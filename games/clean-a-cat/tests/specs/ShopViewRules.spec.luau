@@ -111,7 +111,13 @@ return function()
 			local function measure(text: string, size: number): number
 				return #text * size / 2
 			end
-			local function width(was: number?, price: number, p: number, w: number, gap: number): number
+			local function width(
+				was: number?,
+				price: number,
+				p: number,
+				w: number,
+				gap: number
+			): number
 				local total = #ShopViewRules.priceText(price) * p / 2 + 2 * ShopViewRules.OUTLINE
 				if was then
 					total += gap + #tostring(was) * w / 2 + 2 * ShopViewRules.OUTLINE
