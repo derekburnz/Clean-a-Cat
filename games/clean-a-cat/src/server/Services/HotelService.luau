@@ -25,6 +25,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
+local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local VipRules = require(Shared:WaitForChild("VipRules"))
@@ -140,6 +141,7 @@ local function drawGuests(player: Player, hotel: Model)
 			cat:SetAttribute(HotelRules.ROOM_ATTRIBUTE, tonumber(key))
 			cat:SetAttribute(HotelRules.ENDS_ATTRIBUTE, stay.endsAt)
 			cat:SetAttribute("Ready", ready)
+			IdleRules.mark(cat, "room", LiveFlags.isOn(IdleRules.FLAG)) -- (switch catIdles, issue 1139)
 			cat:ScaleTo(scale)
 			cat:PivotTo((spot :: Attachment).WorldCFrame)
 			cat.Parent = hotel
@@ -153,6 +155,7 @@ local function drawGuests(player: Player, hotel: Model)
 		if cat then
 			cat.Name = GUEST_PREFIX .. "Desk"
 			cat:SetAttribute(HotelRules.GUEST_ATTRIBUTE, guest.kind)
+			IdleRules.mark(cat, "room", LiveFlags.isOn(IdleRules.FLAG)) -- (switch catIdles, issue 1139)
 			cat:ScaleTo(scale)
 			cat:PivotTo(at)
 			cat.Parent = hotel
