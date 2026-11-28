@@ -114,12 +114,16 @@ def cat_rbx_extras(name):
     slot = props.slot(cat)
     if slot in ("Head", "Face"):                      # the game leaves a bow's `_Fan` off such a cat (BowFit): the
         attributes["HeadPiece"] = True                # Golden bow's fan would cross the head piece
-    if slot in ("Head", "Face") and body in cats.BUILT_BODIES:   # a head piece takes the crown (#486): Carry goes
-        top = props.head_top(cat, spec, body, cats.dims(spec, body))   # above it, the bow on the head's front corner
-        carry.z = max(carry.z, joints["Head"][2] + (top + 0.03) * k)
-        at, turn = props.bow_corner(spec, body, cat)
+    if slot in ("Head", "Face") and (body in cats.BUILT_BODIES or body == "loaf"):   # a head piece takes the crown
+        shape = "walk" if body == "loaf" else body    # (#486): Carry goes above it, the bow on the head's front
+        top = props.head_top(cat, spec, shape, cats.dims(spec, shape))   # corner. A loaf's head and head piece are
+        carry.z = max(carry.z, joints["Head"][2] + (top + 0.03) * k)    # the walking cat's, tipped (#1138)
+        at, turn = props.bow_corner(spec, shape, cat)
         attributes["BowScale"] = {"Float64": props.bow_scale(cat)}   # a smaller bow beside the head piece (#845)
-        bow = Matrix.Translation(Vector(joints["Head"]) + Vector(at) * k) @ turn.to_4x4()
+        turn = turn.to_4x4()
+        if body == "loaf":
+            turn = cats.loaf_look_matrix(4) @ turn
+        bow = Matrix.Translation(Vector(joints["Head"]) + look(Vector(at)) * k) @ turn
     extras = {"attachments": [("_Head", "Carry", Matrix.Translation(carry)), ("_Head", "BowSlot", bow)],
               "attributes": attributes}
     if slot:                                          # built-in pieces (props.py): their slots, what each part follows
