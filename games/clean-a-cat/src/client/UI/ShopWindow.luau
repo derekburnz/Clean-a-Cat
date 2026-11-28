@@ -16,6 +16,7 @@
 -- in white words with an ink outline on the green button, so it reads on a phone. The Crates and Starter Pack pages join when bought crates (issue 514) and the starter pack (issue
 -- 519) land. UI never fires remotes: ShopController asks the server, which opens Roblox's prompt.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -304,11 +305,17 @@ local function drawCard(
 end
 
 -- shopRevamp: the price button, its words white with an ink outline (Kit.outlined) so they read on the green.
+-- `room` is the button's width in design px: the price row is fitted to it (ShopViewRules.fitPrice, issue 1150).
+local function measure(text: string, size: number): number
+	return math.ceil(TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X)
+end
+
 local function priceButton(
 	card: ShopViewRules.Card,
 	parent: Instance,
 	height: number,
-	textSize: number
+	textSize: number,
+	room: number
 ): GuiObject
 	if card.owned then
 		local owned = frame("Owned", parent)
@@ -331,25 +338,57 @@ local function priceButton(
 	local buy = Window.button("Buy", "", parent, GREEN_TOP, GREEN_BOTTOM)
 	buy.Size = UDim2.new(1, 0, 0, height)
 	buy:SetAttribute("Says", `Buy {card.name} for {card.price} Robux`)
+	local was = card.was
+	local priceSize, wasSize, gap = ShopViewRules.fitPrice(was, card.price, textSize, room, measure)
 	local row = frame("Price", buy)
 	row.Size = UDim2.fromScale(1, 1)
-	local rowList = list(row, true, 8)
+	local rowList = list(row, true, gap)
 	rowList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	rowList.VerticalAlignment = Enum.VerticalAlignment.Center
-	local was = card.was
+	local struck: TextLabel? = nil
 	if was then
-		local struck = Kit.outlined("Was", row)
-		struck.LayoutOrder = 1
-		struck.RichText = true
-		struck.TextSize = textSize - 4
-		struck.TextColor3 = Color3.fromHex(string.sub(STRUCK, 2))
-		struck.Text = `<s>{was}</s>`
+		struck = Kit.outlined("Was", row)
+		local label = struck :: TextLabel
+		label.LayoutOrder = 1
+		label.RichText = true
+		label.TextSize = wasSize
+		label.TextColor3 = Color3.fromHex(string.sub(STRUCK, 2))
+		label.Text = `<s>{was}</s>`
 		buy:SetAttribute("Says", `Buy {card.name} for {card.price} Robux, was {was}`)
 	end
 	local price = Kit.outlined("Robux", row)
 	price.LayoutOrder = 2
-	price.TextSize = textSize
+	price.TextSize = priceSize
 	price.Text = ShopViewRules.priceText(card.price)
+	-- fitPrice measures with TextService at the design size; the drawn row can still come out a little wider (the
+	-- outline, the font's side bearings) and a player who picked a larger text size gets bigger words (Roblox scales
+	-- fixed-size text by its own factors). So the row is checked as drawn, one step per layout change: the gap
+	-- narrows, then the price steps down to the floor, and only then does the struck price go. The sale tag on the
+	-- picture still says the price is cut, and the price itself always shows (issue 1150).
+	if struck then
+		local wasLabel = struck
+		local function fit()
+			if not wasLabel.Visible or buy.AbsoluteSize.X <= 0 then
+				return
+			end
+			local scale = Kit.screenScale()
+			local need = rowList.AbsoluteContentSize.X + 2 * ShopViewRules.PAD * scale
+			if need <= buy.AbsoluteSize.X then
+				return
+			end
+			local narrow = ShopViewRules.GAPS[#ShopViewRules.GAPS]
+			if rowList.Padding.Offset > narrow then
+				rowList.Padding = UDim.new(0, narrow)
+			elseif price.TextSize > ShopViewRules.FLOOR then
+				price.TextSize -= 1
+			else
+				wasLabel.Visible = false
+			end
+		end
+		rowList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+		buy:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+		task.defer(fit)
+	end
 	local key = card.key
 	buy.Activated:Connect(function()
 		for _, listener in buyListeners do
@@ -454,7 +493,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		line.Size = UDim2.new(1, 0, 0, r.line + 4)
 		Kit.shrinkToFit(line, r.line)
 		line.Text = ShopViewRules.lineOf(featured)
-		local buy = priceButton(featured, c, buyH, r.buyText)
+		local buy = priceButton(featured, c, buyH, r.buyText, featureW - 24)
 		buy.LayoutOrder = 4
 	end
 	local side = frame("Rest", p.grid)
@@ -470,8 +509,8 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 	local columns = if featured and #rest <= 4 then 2 else math.max(3, math.ceil(#rest / 2))
 	local rows = 2
 	local cellH = math.floor((totalH - (rows - 1) * r.gap) / rows)
-	gridLayout.CellSize =
-		UDim2.fromOffset(math.floor((sideW - (columns - 1) * r.gap) / columns), cellH)
+	local cellW = math.floor((sideW - (columns - 1) * r.gap) / columns)
+	gridLayout.CellSize = UDim2.fromOffset(cellW, cellH)
 	gridLayout.Parent = side
 	for index, card in rest do
 		local c = cardFrame(card.key, side, UDim2.new(), Kit.INK, 3)
@@ -500,7 +539,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		line.Size = UDim2.new(1, 0, 0, r.line + 4)
 		Kit.shrinkToFit(line, r.line)
 		line.Text = ShopViewRules.lineOf(card)
-		local buy = priceButton(card, right, buyH, r.buyText)
+		local buy = priceButton(card, right, buyH, r.buyText, cellW - 16 - (picSize + 8))
 		buy.LayoutOrder = 3
 	end
 end
