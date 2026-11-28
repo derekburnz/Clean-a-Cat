@@ -106,6 +106,43 @@ return function()
 			end
 		)
 
+		it("fits a sale price row inside its button, never under the floor (issue 1150)", function()
+			-- a fake font: every character is half its size wide
+			local function measure(text: string, size: number): number
+				return #text * size / 2
+			end
+			local function width(was: number?, price: number, p: number, w: number, gap: number): number
+				local total = #ShopViewRules.priceText(price) * p / 2 + 2 * ShopViewRules.OUTLINE
+				if was then
+					total += gap + #tostring(was) * w / 2 + 2 * ShopViewRules.OUTLINE
+				end
+				return total + 2 * ShopViewRules.PAD
+			end
+			-- plenty of room: nothing changes, and the struck price sits four under the price
+			local p, w, gap = ShopViewRules.fitPrice(299, 149, 24, 400, measure)
+			expect(p).to.equal(24)
+			expect(w).to.equal(20)
+			expect(gap).to.equal(8)
+			-- a narrow button: the gap narrows, then the price shrinks until the row fits
+			for _, room in { 150, 145, 140 } do
+				local p2, w2, gap2 = ShopViewRules.fitPrice(299, 149, 24, room, measure)
+				expect(gap2).to.equal(4)
+				expect(p2 < 24).to.equal(true)
+				expect(width(299, 149, p2, w2, gap2) <= room).to.equal(true)
+				expect(w2 >= ShopViewRules.FLOOR).to.equal(true)
+			end
+			-- the short layout's struck price (22 - 4 = 18) is lifted to the floor
+			local _, w3 = ShopViewRules.fitPrice(299, 149, 22, 400, measure)
+			expect(w3).to.equal(ShopViewRules.FLOOR)
+			-- far too narrow: stops at the floor rather than going under it
+			local p4, w4 = ShopViewRules.fitPrice(299, 149, 24, 10, measure)
+			expect(p4).to.equal(ShopViewRules.FLOOR)
+			expect(w4).to.equal(ShopViewRules.FLOOR)
+			-- no struck price: only the price is fitted
+			local p5 = ShopViewRules.fitPrice(nil, 199, 24, 400, measure)
+			expect(p5).to.equal(24)
+		end)
+
 		it("writes the price in Robux, never a hurry", function()
 			expect(ShopViewRules.priceText(199)).to.equal("199 Robux")
 			local low = string.lower(ShopViewRules.EMPTY)
