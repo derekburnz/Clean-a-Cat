@@ -107,8 +107,12 @@ Products.NONE = table.freeze({
 Products.IDS = Products.pick(Products.IDS_BY_GAME, Products.currentGame(), Products.NONE)
 
 -- key -> product id whose price is read (only for showing it; see priceSet).
-Products.PRICE_IDS =
-	Products.priceSet(Products.IDS_BY_GAME, Products.currentGame(), Products.inStudio(), Products.NONE)
+Products.PRICE_IDS = Products.priceSet(
+	Products.IDS_BY_GAME,
+	Products.currentGame(),
+	Products.inStudio(),
+	Products.NONE
+)
 
 -- The product id for `key`, or nil while it is not created (0) or unknown.
 function Products.id(key: string): number?

@@ -48,24 +48,31 @@ return function()
 			end
 		)
 
-		it("reads prices with the dev ids only in a local Studio copy, never to sell (issue 1147)", function()
-			local Products = require(Shared:WaitForChild("Products"))
-			for _, byGame in { Passes.IDS_BY_GAME, Products.IDS_BY_GAME } do
-				local none = if byGame == Passes.IDS_BY_GAME then Passes.NONE else Products.NONE
-				local dev = byGame[Products.DEV_GAME_ID]
-				local live = byGame[Products.LIVE_GAME_ID]
-				expect(Products.priceSet(byGame, 0, true, none)).to.equal(dev)
-				expect(Products.priceSet(byGame, 0, false, none)).to.equal(none)
-				expect(Products.priceSet(byGame, 12345, true, none)).to.equal(none)
-				expect(Products.priceSet(byGame, Products.DEV_GAME_ID, false, none)).to.equal(dev)
-				expect(Products.priceSet(byGame, Products.LIVE_GAME_ID, true, none)).to.equal(live)
+		it(
+			"reads prices with the dev ids only in a local Studio copy, never to sell (issue 1147)",
+			function()
+				local Products = require(Shared:WaitForChild("Products"))
+				for _, byGame in { Passes.IDS_BY_GAME, Products.IDS_BY_GAME } do
+					local none = if byGame == Passes.IDS_BY_GAME then Passes.NONE else Products.NONE
+					local dev = byGame[Products.DEV_GAME_ID]
+					local live = byGame[Products.LIVE_GAME_ID]
+					expect(Products.priceSet(byGame, 0, true, none)).to.equal(dev)
+					expect(Products.priceSet(byGame, 0, false, none)).to.equal(none)
+					expect(Products.priceSet(byGame, 12345, true, none)).to.equal(none)
+					expect(Products.priceSet(byGame, Products.DEV_GAME_ID, false, none)).to.equal(
+						dev
+					)
+					expect(Products.priceSet(byGame, Products.LIVE_GAME_ID, true, none)).to.equal(
+						live
+					)
+				end
+				-- here (no experience) nothing sells, whatever the price set is
+				for _, key in Passes.KEYS do
+					expect(Passes.id(key)).to.equal(nil)
+				end
+				expect(Products.id("StarterPack")).to.equal(nil)
 			end
-			-- here (no experience) nothing sells, whatever the price set is
-			for _, key in Passes.KEYS do
-				expect(Passes.id(key)).to.equal(nil)
-			end
-			expect(Products.id("StarterPack")).to.equal(nil)
-		end)
+		)
 
 		it("doubles a hand wash with 2x Coins and adds 20% with the Golden Sponge", function()
 			expect(Passes.handExtra(20, owning({}))).to.equal(0)

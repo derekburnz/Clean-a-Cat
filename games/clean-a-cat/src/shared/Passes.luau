@@ -66,7 +66,8 @@ Passes.NONE = table.freeze({
 Passes.IDS = Products.pick(Passes.IDS_BY_GAME, Products.currentGame(), Passes.NONE)
 
 -- key -> pass id whose price is read, for showing it only (Products.priceSet, issue 1147).
-Passes.PRICE_IDS = Products.priceSet(Passes.IDS_BY_GAME, Products.currentGame(), Products.inStudio(), Passes.NONE)
+Passes.PRICE_IDS =
+	Products.priceSet(Passes.IDS_BY_GAME, Products.currentGame(), Products.inStudio(), Passes.NONE)
 
 Passes.KEYS = table.freeze({
 	"DoubleCoins",
