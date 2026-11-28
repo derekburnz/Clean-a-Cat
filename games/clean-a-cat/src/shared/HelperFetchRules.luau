@@ -18,6 +18,7 @@ HelperFetchRules.TO_ATTRIBUTE = "FetchTo" -- Vector3: where they stand to pick t
 HelperFetchRules.AT_ATTRIBUTE = "FetchAt" -- number: server time they set off
 HelperFetchRules.CAT_ATTRIBUTE = "FetchCat" -- string: the cat model they carry (ReplicatedStorage.Assets)
 HelperFetchRules.WAY_ATTRIBUTE = "FetchWay" -- "fetch": out empty, back with the cat; "return": out with it, back empty
+HelperFetchRules.DIRT_ATTRIBUTE = "FetchDirt" -- number: (switch heldDirt) the fetched cat's dirt level; nil when clean
 HelperFetchRules.HELD_NAME = "FetchCat" -- the cat left on the counter for the helper, until they pick it up
 HelperFetchRules.PATH_ATTRIBUTE = "FetchPath" -- string: the corners walked between FROM and TO, "x,y,z;x,y,z" (none:
 -- a straight line). On the big spa the walk keeps to the aisles (route) so no helper walks through a tub (Sync on

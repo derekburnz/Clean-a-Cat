@@ -112,4 +112,26 @@ function DirtRules.keeps(pieceLevel: unknown, level: number): boolean
 	return type(pieceLevel) ~= "number" or pieceLevel <= level
 end
 
+-- (switch heldDirt, issue 1153) A dirt level read from an attribute: a whole number 1 to 4, else nil (show the coat
+-- as built).
+function DirtRules.levelOf(value: unknown): number?
+	if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or value < 1 or value > 4 then
+		return nil
+	end
+	return value
+end
+
+-- Takes the mud and tangle pieces above `level` off a fresh copy of a dirty model (as the tub and stand cats do).
+-- A model without levels (Suds's loaf) is left as it is.
+function DirtRules.trim(model: Instance, level: number)
+	for _, piece in model:GetDescendants() do
+		if
+			piece:IsA("Model")
+			and not DirtRules.keeps(piece:GetAttribute(DirtRules.ATTRIBUTE), level)
+		then
+			piece:Destroy()
+		end
+	end
+end
+
 return table.freeze(DirtRules)

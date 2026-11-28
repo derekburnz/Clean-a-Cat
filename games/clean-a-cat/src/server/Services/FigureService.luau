@@ -54,12 +54,12 @@ local CARRIER_ASSET = "CleanACat_Prop_Carrier"
 local CARRIER_LOOKS = { CARRIER_ASSET, "CleanACat_Prop_CarrierSky", "CleanACat_Prop_CarrierButter" }
 local MAX_SHOWN = 3 -- one on each queue mat
 
--- How many customers are drawn: one on each mat, or with benchGrow every bench place (SpotBench4 to 6).
 -- (switch catIdles) Whether waiting cats get the Idle mark (IdleRules, issue 1139).
 local function idlesOn(): boolean
 	return LiveFlags.isOn(IdleRules.FLAG)
 end
 
+-- How many customers are drawn: one on each mat, or with benchGrow every bench place (SpotBench4 to 6).
 local function maxShown(): number
 	return if LiveFlags.isOn(SpaRules.BENCH_FLAG) then SpaRules.MAX_QUEUE else MAX_SHOWN
 end
