@@ -180,7 +180,7 @@ local function readPrices()
 	while true do
 		local missing = false
 		for _, key in Passes.KEYS do
-			local id = Passes.id(key)
+			local id = Passes.priceId(key) -- the dev ids in a local Studio copy, so prices show (issue 1147)
 			if id == nil or priceOf(key) ~= nil then
 				continue
 			end

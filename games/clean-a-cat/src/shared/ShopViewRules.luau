@@ -136,4 +136,47 @@ function ShopViewRules.priceText(robux: number): string
 	return `{robux} Robux`
 end
 
+-- The price row on a Buy button (issue 1150): the struck regular price and the sale price side by side must stay
+-- inside the button. `room` is the button's width in design px and `measure(text, size)` a word's drawn width in
+-- design px (TextService). Each word also carries its ink outline (OUTLINE each side) and the row keeps PAD clear
+-- at each end. The gap narrows first, then the sale price steps down one size at a time; no word ever goes under
+-- FLOOR. With no struck price only the price itself is fitted. Returns the price size, the struck size and the gap.
+ShopViewRules.FLOOR = 19 -- design px: Kit's text floor, 14 real px at the smallest scale
+ShopViewRules.OUTLINE = 3 -- Kit.outlined's stroke, each side
+ShopViewRules.PAD = 3 -- design px kept clear inside each end of the button
+ShopViewRules.GAPS = { 8, 4 }
+
+function ShopViewRules.fitPrice(
+	was: number?,
+	price: number,
+	size: number,
+	room: number,
+	measure: (text: string, size: number) -> number
+): (number, number, number)
+	local floor = ShopViewRules.FLOOR
+	local priceWords = ShopViewRules.priceText(price)
+	local wasWords = if was then tostring(was) else nil
+	local function width(priceSize: number, wasSize: number, gap: number): number
+		local w = measure(priceWords, priceSize) + 2 * ShopViewRules.OUTLINE + 2 * ShopViewRules.PAD
+		if wasWords then
+			w += gap + measure(wasWords, wasSize) + 2 * ShopViewRules.OUTLINE
+		end
+		return w
+	end
+	local priceSize = math.max(size, floor)
+	local function wasOf(p: number): number
+		return math.max(p - 4, floor)
+	end
+	for _, gap in ShopViewRules.GAPS do
+		if width(priceSize, wasOf(priceSize), gap) <= room then
+			return priceSize, wasOf(priceSize), gap
+		end
+	end
+	local gap = ShopViewRules.GAPS[#ShopViewRules.GAPS]
+	while priceSize > floor and width(priceSize, wasOf(priceSize), gap) > room do
+		priceSize -= 1
+	end
+	return priceSize, wasOf(priceSize), gap
+end
+
 return table.freeze(ShopViewRules)
