@@ -561,6 +561,9 @@ local function sendQueue(player: Player)
 	end
 	NetService.fire(player, "CustomerQueue", kinds, shownNeeds, shownDirt, shownHearts)
 	FigureService.showQueue(player, table.clone(kinds))
+	if shownDirt and LiveFlags.isOn(CounterRules.DIRT_FLAG) then
+		FigureService.setDirt(player, shownDirt) -- (switch counterDirt, issue 1171)
+	end
 	-- (switch benchSave, issue 523) who waits goes into the save each time the line is sent, for the next join
 	local save = DataService.get(player)
 	if save and LiveFlags.isOn(BenchSave.FLAG) then

@@ -216,6 +216,7 @@ LiveFlags.KEYS = {
 	"heldDirt", -- a dirty cat held in the arms (a player's take, a helper's fetch) shows its own dirt level, not the full coat (DirtRules.trim, CarryController, HelperFetchController, SpaService, WorkerService, issue 1153); off by default
 	"cheerFx", -- a finished build glows and sparkles over its top, and a check in claim sparkles where the player tapped (Effects/BuildCheer, ClaimFx.atTap, issue 1164); client only; off by default
 	"helperSettle", -- a helper leaves a counter cat alone until its customer has walked in and set it down, so a newcomer never vanishes mid-walk (SpaService.lineForWorkers, CounterRules.settled); off by default
+	"counterDirt", -- a customer's cat on the counter and in their carrier shows its own dirt level, the same as when it is held (FigureService.setDirt, DirtRules.trim, issue 1171); off by default
 	"starterClear", -- the starter pack's HUD ad steps aside while it would cover a counter card or its cat, and comes back a second after the view is clear (HUD/StarterAd, StarterViewRules.covers, issue 1166); client only; off by default
 }
 
@@ -406,6 +407,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	heldDirt = true,
 	cheerFx = true,
 	helperSettle = true,
+	counterDirt = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
