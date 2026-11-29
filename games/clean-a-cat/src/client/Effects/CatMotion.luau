@@ -460,15 +460,17 @@ local function step()
 		end
 		local mix: CatIdle.Mix? = nil
 		local blending = false
-		local idleBody, t = rig.idleBody, idleTable
-		if idleBody and t then
+		local idleBody: CatIdle.Body? = rig.idleBody
+		local t = idleTable
+		if idleBody ~= nil and t then
+			local body: CatIdle.Body = idleBody
 			local state = rig.idle or CatIdle.newState(now, rig.state.seed)
 			rig.idle = state
 			local place = if idleOn then model:GetAttribute(IdleRules.ATTRIBUTE) else nil
 			blending = CatIdle.step(
 				state,
 				t,
-				idleBody,
+				body,
 				if IdleRules.valid(place) then place :: string else nil,
 				now,
 				rig.state.seed,
