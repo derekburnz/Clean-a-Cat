@@ -37,6 +37,7 @@ local REVEAL_FLAG = "revealEffects"
 local FLUFF_FLAG = "fluffEffects"
 local WALK_OUT_FLAG = "catWalkOut"
 local CLAIM_FLAG = "claimFx" -- issue 802: claim sound and sparkles
+local CHEER_FLAG = "cheerFx" -- issue 1164: a finished build glows and sparkles, a check in claim sparkles
 local MOTION_FLAG = "catMotion"
 local DRY_FLAG = "dryEffects"
 local SHARED_CARRY_FLAG = "carryShared"
@@ -221,6 +222,29 @@ function EffectsController.Start()
 				end
 			end
 		end)
+	end
+	-- A build finished: a soft glow and three sparkle bursts over it; a check in claimed: three sparkles where the
+	-- player tapped (switch cheerFx, issue 1164). AudioController plays their sounds.
+	do
+		local BuildCheer =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuildCheer")) :: any
+		local ClaimFxCheer =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClaimFx")) :: any
+		local Layout = require(shared:WaitForChild("SpaLayout")) :: any
+		if Moments.BuildFinished then
+			Moments.BuildFinished:Connect(function(build: Model)
+				if LiveFlags.isOn(CHEER_FLAG) then
+					BuildCheer.play(build, Layout.STATIONS_FOLDER)
+				end
+			end)
+		end
+		if Moments.CheckInClaimed then
+			Moments.CheckInClaimed:Connect(function()
+				if LiveFlags.isOn(CHEER_FLAG) then
+					ClaimFxCheer.atTap()
+				end
+			end)
+		end
 	end
 	-- A Free Reward or the gift pet claimed: one sound and three sparkles where the player tapped (switch claimFx)
 	do

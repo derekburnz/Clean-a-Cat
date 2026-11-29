@@ -12,6 +12,8 @@
 --
 --   ClaimFx.at(t, i) -> (scale, seen, degrees)   pure: star i (1 to 3) at t seconds; seen 0 is hidden, 1 fully shown
 --   ClaimFx.start(ui, isOn)                       binds once; isOn() is read at claim time
+--   ClaimFx.atTap()                               (switch cheerFx, issue 1164) the three sparkles where the player last
+--                                                 tapped, if that was within PRESS_WINDOW seconds (a check in claim)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -101,6 +103,20 @@ local function sparkle(at: Vector2)
 end
 
 local started = false
+local lastPointer: Vector2? = nil
+local lastPointerAt = -math.huge
+
+function ClaimFx.atTap()
+	local spot = lastPointer
+	if spot == nil or os.clock() - lastPointerAt > ClaimFx.PRESS_WINDOW then
+		return
+	end
+	if Comfort.reducedMotion() or Comfort.lessSparkle() then
+		return
+	end
+	lastPointerAt = -math.huge
+	sparkle(spot)
+end
 
 function ClaimFx.start(ui: any, isOn: () -> boolean)
 	if started then
@@ -115,6 +131,8 @@ function ClaimFx.start(ui: any, isOn: () -> boolean)
 		local kind = input.UserInputType
 		if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
 			pointer = Vector2.new(input.Position.X, input.Position.Y)
+			lastPointer = pointer
+			lastPointerAt = os.clock()
 		end
 	end)
 	local function pressed()

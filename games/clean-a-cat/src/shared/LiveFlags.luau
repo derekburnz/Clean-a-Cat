@@ -214,6 +214,7 @@ LiveFlags.KEYS = {
 	"loafCarry", -- every carried cat lies in the arms as a held loaf like Suds, a player's take and a helper's fetch and walk back, when its kind has one (CarryRules, SpaService, CarryController, WorkerService, issue 1138); off by default
 	"catIdles", -- waiting cats (in a carrier, on the counter, clean on a helper's stand, in the hotel) get the server mark Idle, and Motion-FX poses them now and then: sit, loaf, sleep, stretch, wash a paw (IdleRules, FigureService, WorkerService, HotelService, issue 1139); off by default
 	"heldDirt", -- a dirty cat held in the arms (a player's take, a helper's fetch) shows its own dirt level, not the full coat (DirtRules.trim, CarryController, HelperFetchController, SpaService, WorkerService, issue 1153); off by default
+	"cheerFx", -- a finished build glows and sparkles over its top, and a check in claim sparkles where the player tapped (Effects/BuildCheer, ClaimFx.atTap, issue 1164); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -400,6 +401,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	loafCarry = true,
 	catIdles = true,
 	heldDirt = true,
+	cheerFx = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
