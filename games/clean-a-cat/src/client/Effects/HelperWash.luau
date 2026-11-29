@@ -355,6 +355,10 @@ export type State = {
 	a0: Attachment?,
 	a1: Attachment?,
 	cat: Model?,
+	bodyCat: Model?, -- the cat bodyParts and bodyBox were measured on
+	bodyParts: { Instance }, -- that cat's own body parts (its _Body parts), the only coat the spots land on
+	bodyBox: CFrame?, -- their box, turned as the cat's pivot (world)
+	bodySize: Vector3?,
 	beatWas: boolean,
 	strokes: number,
 	spotR: Vector3?, -- the worked spots, eased (world)
@@ -385,6 +389,7 @@ function HelperWash.new(): State
 		qL = { HelperWash.REACH, 0 },
 		room = 0,
 		roomAt = -math.huge,
+		bodyParts = {},
 		roomRay = nil,
 		contact = Vector3.new(0, -0.25, 0),
 	}
@@ -405,8 +410,56 @@ local function catOf(staff: Model): Model?
 	return if found and found:IsA("Model") then found :: Model else nil
 end
 
--- The cat's coat under spot (u, v) on the helper's side (see Target): a ray straight down onto the cat, else the top
--- of its box there.
+-- The cat's body: its own _Body parts (no head, tail or legs) and their box, turned as the cat's pivot. The whole
+-- model's box took in the tail and the head, so on the sitting stand cats the spots fell on the tail and by the head
+-- (Sync-Agent's rerun on c4a3ffd: the brush nearest the Tail 70% of the time, the towel by the head, the shampoo over
+-- the Tail in 224 of 269 samples). Measured once a cat: the stand cat never moves while it is washed. Nil with no
+-- body parts, so the caller keeps the model's box.
+local function bodyOf(state: State, cat: Model): (CFrame?, Vector3?)
+	if state.bodyCat ~= cat then
+		local parts: { Instance } = {}
+		for _, child in cat:GetChildren() do
+			if child:IsA("BasePart") and string.sub(child.Name, -5) == "_Body" then
+				table.insert(parts, child)
+			end
+		end
+		state.bodyCat = cat
+		state.bodyParts = parts
+		state.bodyBox, state.bodySize = nil, nil
+		if #parts > 0 then
+			local turn = cat:GetPivot().Rotation
+			local lo = Vector3.one * math.huge
+			local hi = -lo
+			for _, item in parts do
+				local part = item :: BasePart
+				local half = part.Size / 2
+				for _, corner in
+					{
+						Vector3.new(-1, -1, -1),
+						Vector3.new(-1, -1, 1),
+						Vector3.new(-1, 1, -1),
+						Vector3.new(-1, 1, 1),
+						Vector3.new(1, -1, -1),
+						Vector3.new(1, -1, 1),
+						Vector3.new(1, 1, -1),
+						Vector3.new(1, 1, 1),
+					}
+				do
+					local point =
+						turn:PointToObjectSpace(part.CFrame:PointToWorldSpace(half * corner))
+					lo = lo:Min(point)
+					hi = hi:Max(point)
+				end
+			end
+			state.bodyBox = turn * CFrame.new((lo + hi) / 2)
+			state.bodySize = hi - lo
+		end
+	end
+	return state.bodyBox, state.bodySize
+end
+
+-- The cat's coat under spot (u, v) on the helper's side (see Target): a ray straight down onto the cat's body parts
+-- (all of the cat when it has none), else the top of its box there.
 local function coatAt(
 	state: State,
 	cat: Model,
@@ -416,7 +469,10 @@ local function coatAt(
 	u: number,
 	v: number
 ): Vector3
-	local alongX = size.X >= size.Z
+	-- across is the box side that faces the helper (the sitting cat's body is wider than it is long, so its longer
+	-- side is not its length)
+	local out = toward - box.Position
+	local alongX = math.abs(out:Dot(box.RightVector)) < math.abs(out:Dot(box.LookVector))
 	local length = if alongX then box.RightVector else box.LookVector
 	local width = if alongX then box.LookVector else box.RightVector
 	local halfLength = (if alongX then size.X else size.Z) / 2
@@ -434,7 +490,9 @@ local function coatAt(
 		params = made
 	end
 	local p = params :: RaycastParams
-	p.FilterDescendantsInstances = { cat }
+	p.FilterDescendantsInstances = if state.bodyCat == cat and #state.bodyParts > 0
+		then state.bodyParts
+		else { cat }
 	local hit =
 		Workspace:Raycast(Vector3.new(at.X, top + 0.5, at.Z), Vector3.new(0, -(size.Y + 1), 0), p)
 	return if hit then hit.Position else Vector3.new(at.X, top, at.Z)
@@ -532,6 +590,10 @@ function HelperWash.pose(
 	local want = HelperWash.target(phase, now, seed, still)
 	state.cur = want
 	local box, size = catModel:GetBoundingBox()
+	local bodyBox, bodySize = bodyOf(state, catModel)
+	if bodyBox and bodySize then
+		box, size = bodyBox, bodySize
+	end
 	local from = staff:GetPivot().Position
 	local spotR = coatAt(state, catModel, box, size, from, want.u, want.v)
 		+ Vector3.yAxis * want.hover
