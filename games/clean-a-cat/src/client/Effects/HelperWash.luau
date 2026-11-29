@@ -99,11 +99,16 @@ HelperWash.CAT_GAP = 1.7
 -- PR 1192's stands put the helper beside the flank with a low rim, so the arms reach and the lean stays small: at
 -- 18 to 24 on the old stands the head went 1.1 past the rim and into the cat (Sync on 37d5770). With WorkerSpot 1.70
 -- from CatSeat and the body's side about 0.33 from it, CAT_GAP keeps the step at 0: the helper stays at the rim.
-HelperWash.LEANS = table.freeze({ soap = 4, scrub = 4, rinse = 4, dry = 4 }) :: { [string]: number } -- degrees
+-- Sync on fd3b241: at 4 the helper's head still touched the cat's (gap -0.01 to -0.08), so the aimed tools, which
+-- work nearest the head, stand straight and the brush and towel bend 3.
+HelperWash.LEANS = table.freeze({ soap = 0, scrub = 3, rinse = 0, dry = 3 }) :: { [string]: number } -- degrees
 HelperWash.LEAN_EASE = 4 -- per second, as FOLLOW
 -- The coat rays run at most RAY_HZ times a second per helper; between them the last hits are reused and FOLLOW eases
 -- the spots. Every-frame rays plus the bounding box went with 117 frames over 16.7 ms on 75c5f28 (45 on 1186).
 HelperWash.RAY_HZ = 15
+-- The shampoo and shower hand keeps HEAD_CLEAR studs from the cat's head box (its _Head model): on fd3b241 the bottle
+-- angled across the head for 180 to 1345 frames with its tip over the back.
+HelperWash.HEAD_CLEAR = 0.8
 
 HelperWash.TOOLS = table.freeze({
 	soap = "CleanACat_Tool_Shampoo",
@@ -387,6 +392,10 @@ export type State = {
 	contact: Vector3, -- the tool's contact point in the Grip's frame (the bristles' face, the towel's underside)
 	rayAt: number, -- when the coat rays last ran (RAY_HZ)
 	rayPhase: Phase?, -- the step they ran for
+	head: Model?, -- bodyCat's head (its _Head model), kept clear of the shampoo and shower
+	headBox: CFrame?, -- its box when the rays last ran (world)
+	headSize: Vector3?,
+	shown: { number }, -- the step and lean last put on the staff model's WashStep and WashLean (for Studio checks)
 	rayR: Ray?, -- their last hits (the right hand's, the left's)
 	rayL: Ray?,
 }
@@ -408,6 +417,7 @@ export type Reach = {
 function HelperWash.new(): State
 	return {
 		rayAt = -math.huge,
+		shown = { -1, -1 },
 		beatWas = false,
 		strokes = 0,
 		qR = { 0, 0, HelperWash.REACH, 0 },
@@ -449,6 +459,12 @@ local function bodyOf(state: State, cat: Model): (CFrame?, Vector3?)
 		end
 		state.bodyCat = cat
 		state.bodyParts = parts
+		state.head = nil
+		for _, child in cat:GetChildren() do
+			if child:IsA("Model") and string.sub(child.Name, -5) == "_Head" then
+				state.head = child :: Model
+			end
+		end
 		state.bodyBox, state.bodySize = nil, nil
 		if #parts > 0 then
 			local turn = cat:GetPivot().Rotation
@@ -537,7 +553,11 @@ local function coatAt(
 	end
 	local at = box.Position + along + width * (side * math.clamp(u, 0, 1) * halfWidth * 0.85)
 	local top = box.Position.Y + size.Y / 2
-	p.FilterDescendantsInstances = { cat }
+	-- onto the body only, so the hit never jumps up onto the head between rays (the rinse hand snapped 1.3 studs on
+	-- fd3b241); the head is kept clear by clearOfHead instead
+	p.FilterDescendantsInstances = if state.bodyCat == cat and #state.bodyParts > 0
+		then state.bodyParts
+		else { cat }
 	local start = math.max(top, cat:GetPivot().Position.Y) + 3
 	local hit = Workspace:Raycast(
 		Vector3.new(at.X, start, at.Z),
@@ -547,6 +567,31 @@ local function coatAt(
 	local perU = width * (side * halfWidth * 0.85)
 	local perV = length * (halfLength * 0.75)
 	return if hit then hit.Position else Vector3.new(at.X, top, at.Z), Vector3.yAxis, perU, perV
+end
+
+-- A point `p` in a box's own frame (the box `size` grown by `clear` on every side) moved out of it the shortest way
+-- that is not down (`up`: the world's up in that frame); a point outside is left alone. Pure, for the specs.
+function HelperWash.clearOf(p: Vector3, size: Vector3, clear: number, up: Vector3): Vector3
+	local half = size / 2 + Vector3.one * clear
+	if math.abs(p.X) >= half.X or math.abs(p.Y) >= half.Y or math.abs(p.Z) >= half.Z then
+		return p
+	end
+	local best = Vector3.zero
+	local bestDepth = math.huge
+	for _, axis in { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis } do
+		local at = p:Dot(axis)
+		local extent = half:Dot(axis)
+		for _, sign in { 1, -1 } do
+			if axis:Dot(up) * sign >= -0.5 then -- never push the hand down into the cat
+				local depth = extent - at * sign
+				if depth < bestDepth then
+					bestDepth = depth
+					best = axis * (sign * depth)
+				end
+			end
+		end
+	end
+	return p + best
 end
 
 local function follow(from: Vector3?, to: Vector3, dt: number): Vector3
@@ -642,6 +687,12 @@ function HelperWash.pose(
 		lastL = { hit = h, out = o, perU = pu, perV = pv, u = want.lu, v = want.lv }
 		state.rayAt = now
 		state.rayPhase = state.phase
+		local head = state.head
+		if head and head.Parent then
+			state.headBox, state.headSize = head:GetBoundingBox()
+		else
+			state.headBox, state.headSize = nil, nil
+		end
 		state.rayR, state.rayL = lastR, lastL
 	end
 	local rayR = lastR :: Ray
@@ -650,6 +701,14 @@ function HelperWash.pose(
 	local hitR = rayR.hit + rayR.perU * (want.u - rayR.u) + rayR.perV * (want.v - rayR.v)
 	local hitL = rayL.hit + rayL.perU * (want.lu - rayL.u) + rayL.perV * (want.lv - rayL.v)
 	local spotR = hitR + rayR.out * want.hover
+	local headBox, headSize = state.headBox, state.headSize
+	if aimed and headBox and headSize then
+		local inHead = (headBox :: CFrame):PointToObjectSpace(spotR)
+		local up = (headBox :: CFrame):VectorToObjectSpace(Vector3.yAxis)
+		spotR = (headBox :: CFrame):PointToWorldSpace(
+			HelperWash.clearOf(inHead, headSize :: Vector3, HelperWash.HEAD_CLEAR, up)
+		)
+	end
 	local spotL = hitL + rayL.out * want.lhover
 	state.spotR = follow(state.spotR, spotR, dt)
 	state.spotL = follow(state.spotL, spotL, dt)
@@ -681,6 +740,14 @@ function HelperWash.pose(
 		return nil, nil, nil, nil
 	end
 	local stepIn, lean = state.qR[1], state.qR[2]
+	-- what the client puts on the helper, for Studio checks (Review-QA on fd3b241: the step read 0.22 with STEP_MAX 0)
+	local shownStep = math.round(stepIn * 100) / 100
+	local shownLean = math.round(math.deg(lean) * 10) / 10
+	if state.shown[1] ~= shownStep or state.shown[2] ~= shownLean then
+		state.shown[1], state.shown[2] = shownStep, shownLean
+		staff:SetAttribute("WashStep", shownStep)
+		staff:SetAttribute("WashLean", shownLean)
+	end
 	local tl = state.spotL :: Vector3
 	HelperWash.solve(state.qL, LO_L, HI_L, function(q: { number }): { number }
 		local grip = reach.hand(stepIn, lean, q[1], q[2], true)

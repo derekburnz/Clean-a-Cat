@@ -95,6 +95,29 @@ return function()
 		end)
 	end)
 
+	describe("HelperWash.clearOf", function()
+		local size = Vector3.new(2, 2, 2)
+		local up = Vector3.new(0, 1, 0)
+		it("leaves a point outside the grown box alone", function()
+			local p = Vector3.new(3, 0, 0)
+			expect(HelperWash.clearOf(p, size, 0.8, up)).to.equal(p)
+		end)
+		it("moves a point inside out the shortest way", function()
+			local out = HelperWash.clearOf(Vector3.new(1.5, 0, 0), size, 0.8, up)
+			expect(math.abs(out.X - 1.8) < 1e-6).to.equal(true)
+			expect(math.abs(out.Y) < 1e-6 and math.abs(out.Z) < 1e-6).to.equal(true)
+		end)
+		it("never pushes the hand down", function()
+			local out = HelperWash.clearOf(Vector3.new(0, -1.5, 0), size, 0.8, up)
+			expect(out.Y >= -1.5).to.equal(true)
+			expect(
+				math.abs(out.X) >= 1.8 - 1e-6
+					or out.Y >= 1.8 - 1e-6
+					or math.abs(out.Z) >= 1.8 - 1e-6
+			).to.equal(true)
+		end)
+	end)
+
 	describe("HelperWash.solve", function()
 		-- a two-link arm in a plane: shoulder at the origin, links of 1 and 0.8
 		local function arm(q: { number }): { number }
