@@ -2622,6 +2622,17 @@ end
 -- (switch doneBusy, issue 1210) True while a washed cat still sits in the tub after its photo and the player has not
 -- been idle with it for DONE_IDLE_SECONDS: the next step (taking it out, the next customer) is still under way, so
 -- the Check-in card and the ask line wait.
+-- (switch doneBusy, issue 1217) True for the first DONE_IDLE_SECONDS after a customer reaches the door with their cat
+-- for the player (CarryCat "door"), counted per customer from their arrival, so a long line never keeps the
+-- Check-in card shut for good (Design-Agent).
+local doorAt: number? = nil
+function ScrubController.doorWaiting(): boolean
+	local at = doorAt
+	return at ~= nil
+		and Players.LocalPlayer:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR
+		and os.clock() - at < DONE_IDLE_SECONDS
+end
+
 function ScrubController.doneWaiting(): boolean
 	local v = visit
 	local at = doneAt
@@ -2649,6 +2660,11 @@ end
 function ScrubController.Init(_controllers: { [string]: any }) end
 
 function ScrubController.Start()
+	Players.LocalPlayer:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(function()
+		doorAt = if Players.LocalPlayer:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR
+			then os.clock()
+			else nil
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
 	-- The plot placed or taken away: the tub moves to its new spot the way a switch flip does, by starting the
 	-- visit again (the server resends a dirty cat as it is).
