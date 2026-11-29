@@ -271,6 +271,32 @@ local SCENES = {
 			UI.open("Settings")
 		end,
 	},
+	-- switch settingsGrid (issue 1220): two columns on every screen, Send feedback beside Reset my game along the
+	-- bottom; the tallest Settings, then with no buttons.
+	{
+		"SettingsGrid",
+		function()
+			flag("settingsCard", true)
+			flag("feedback", true)
+			flag("menuContrast2", true)
+			flag("menuContrast3", true)
+			flag("settingsGrid", true)
+			UI.setFeedback(true, 1, 3)
+			UI.setCanReset(true)
+			UI.setVisitors(true)
+			UI.open("Settings")
+		end,
+	},
+	{
+		"SettingsGridPlain",
+		function()
+			flag("settingsCard", true)
+			flag("menuContrast2", true)
+			flag("menuContrast3", true)
+			flag("settingsGrid", true)
+			UI.open("Settings")
+		end,
+	},
 	-- The Feedback card (issue 1081): as it opens (Send grey), then with "Something is hard" picked and a long note.
 	{
 		"Feedback",
