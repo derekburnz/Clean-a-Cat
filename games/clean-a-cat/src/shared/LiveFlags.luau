@@ -220,6 +220,7 @@ LiveFlags.KEYS = {
 	"starterClear", -- the starter pack's HUD ad steps aside while it would cover a counter card or its cat, and comes back a second after the view is clear (HUD/StarterAd, StarterViewRules.covers, issue 1166); client only; off by default
 	"recapAfterWalk", -- the recap card after a customer's cat goes home waits until the cat's walk-out has played (at most 3 s), so the walk is not hidden behind it (UI/Recap, CatWalkOut.left, issue 1175); client only; off by default
 	"leaveOnTake", -- a washed cat taken out of the tub within 1.2 s of its photo (the carry clears the tub) still walks home and still shows its recap card (ScrubController.clearDoneCat, issue 1185, first session); client only; off by default
+	"firstPreload", -- the HUD fetches the first session's pictures (Suds, the starter pet, every icon, the cats' clean portraits) as it starts, so "Meet Suds!" and the Starter ad never draw a blank frame (UI/Preload, issue 1183); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -412,6 +413,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	counterDirt = true,
 	recapAfterWalk = true,
 	leaveOnTake = true,
+	firstPreload = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
