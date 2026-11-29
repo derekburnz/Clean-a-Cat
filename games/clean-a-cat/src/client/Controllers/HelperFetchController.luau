@@ -28,6 +28,7 @@ local HelperFetchController = {}
 -- Now the facing turns at most TURN_SPEED, and the end eases onto the spot over about SETTLE_RATE's time.
 HelperFetchController.TURN_SPEED = math.rad(540) -- radians a second: a half turn in a third of a second
 HelperFetchController.SETTLE_RATE = 10 -- per second, how fast the end eases onto the server's spot
+HelperFetchController.LEAD_MAX = 3 -- studs: a bigger gap at the start is a new spot, not a step to ease
 HelperFetchController.SETTLE_TURN = math.cos(math.rad(2)) -- the settle ends within 2 degrees of home's turn
 
 -- `from` turned toward `to` (both flat and unit) by at most `most` radians, about the up axis. A half turn goes left.
@@ -59,6 +60,7 @@ type Walk = {
 	held: Model?,
 	facing: Vector3?, -- the way they face now, turning toward the walk's (TURN_SPEED)
 	settling: boolean, -- the walk is over and they ease back onto home
+	lead: Vector3?, -- from the walk's start to where they stood as it began, fading (nil until the first frame)
 }
 
 local walks: { [Model]: Walk } = {}
@@ -142,6 +144,18 @@ local function advance(dt: number)
 		end
 		-- the walk keeps the height the server drew them at; it turns them to face the way they go, at TURN_SPEED
 		local at = Vector3.new(pose.position.X, walk.home.Position.Y, pose.position.Z)
+		-- the walk sets off from where the helper stands, not from the walk's own start (Sync's trace on a77e3e6: the
+		-- first frame jumped 0.43 to 0.85 from home): the gap fades at SETTLE_RATE as they walk
+		local lead = walk.lead
+		if lead == nil then
+			local here = staff:GetPivot().Position
+			local gap = Vector3.new(here.X - at.X, 0, here.Z - at.Z)
+			lead = if gap.Magnitude < HelperFetchController.LEAD_MAX then gap else Vector3.zero
+		else
+			lead *= math.exp(-HelperFetchController.SETTLE_RATE * dt)
+		end
+		walk.lead = lead
+		at += lead :: Vector3
 		local facing = if walk.facing
 			then HelperFetchController.turnToward(
 				walk.facing :: Vector3,
@@ -230,6 +244,7 @@ local function begin(staff: Model)
 		held = nil,
 		facing = if was then was.facing else flatLook(home),
 		settling = false,
+		lead = nil,
 	}
 	if step == nil then
 		step = RunService.RenderStepped:Connect(advance)

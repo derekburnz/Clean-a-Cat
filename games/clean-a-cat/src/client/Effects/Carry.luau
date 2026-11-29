@@ -591,18 +591,26 @@ function Carry.hold(
 				local facing = if flat.Magnitude > 0.01 then flat.Unit else from.LookVector
 				turn = CFrame.lookAlong(Vector3.zero, facing)
 			end
+			-- he lands at the size of what takes him over (the tub's sitting body is drawn at 1.5), so nothing pops
+			local landScale = if type(endScale) == "number"
+					and endScale > 0
+					and endScale <= 3
+				then endScale
+				else ownScale
+			if typeof(target) == "CFrame" then
+				-- his pivot lands over the seat, where the body that takes over has its pivot: his base stays on the
+				-- seat's height, but a loaf's pivot is off its box's centre (Sync's trace on a77e3e6: the swap moved
+				-- 0.37 to 0.69 along the seat's depth)
+				local pivotAt = turn:VectorToWorldSpace(offset.Position * (landScale / heldScale))
+				to -= Vector3.new(pivotAt.X, 0, pivotAt.Z)
+			end
 			hop = {
 				start = os.clock(),
 				from = from,
 				to = to,
 				turn = turn,
 				onDone = onDone,
-				-- he lands at the size of what takes him over (the tub's sitting body is drawn at 1.5), so nothing pops
-				scale = if type(endScale) == "number"
-						and endScale > 0
-						and endScale <= 3
-					then endScale
-					else ownScale,
+				scale = landScale,
 			}
 		end,
 		destroy = function()
