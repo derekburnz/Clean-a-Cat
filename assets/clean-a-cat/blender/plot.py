@@ -124,8 +124,11 @@ SPOTS = {
     # (BACK_DOOR's end to VIP_DOOR's start) and Jo, the first hire, stands alone right of the VIP door, so each hire
     # pad reads as its own spot (Design-Agent: pad centres at least 5 studs apart).
     "SpotWorkerJo": (14.5, 6.5, 0.0, 0.0),
-    "SpotWorkerSam": (-6.0, 6.5, 0.0, 0.0),
-    "SpotWorkerLou": (0.0, 6.5, 0.0, 0.0),
+    # Since the stands were mirrored (#1137) Lou's worker stands between the two basins, so the pair sit 0.5 further
+    # apart than the 6 they had (Sync's Studio check: Lou's spot was 0.32 from Sam's stand), each still inside its
+    # door's edge.
+    "SpotWorkerSam": (-6.3, 6.5, 0.0, 0.0),
+    "SpotWorkerLou": (0.2, 6.5, 0.0, 0.0),
     # The gift stand (#502): against the right wall near the front, between the towel rail and the corner plant, facing
     # across the room. Clear of the door, the queue, station 3 and the walk from the door to the stations.
     "SpotGift": (16.4, -11.8, 0.0, 270.0),
