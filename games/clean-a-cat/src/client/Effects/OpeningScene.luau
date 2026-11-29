@@ -76,7 +76,7 @@ export type Handle = {
 	kitten: Model?,
 	open: (onDone: (() -> ())?) -> (),
 	pickUp: (character: Model, onDone: (() -> ())?) -> (),
-	placeIn: (target: Vector3, onDone: (() -> ())?, endScale: number?) -> (),
+	placeIn: (target: Vector3 | CFrame, onDone: (() -> ())?, endScale: number?) -> (),
 	destroy: () -> (),
 }
 
@@ -771,7 +771,7 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 				task.delay(Carry.settleSeconds(true), onDone)
 			end
 		end,
-		placeIn = function(target: Vector3, onDone: (() -> ())?, endScale: number?)
+		placeIn = function(target: Vector3 | CFrame, onDone: (() -> ())?, endScale: number?)
 			local held = carry
 			if held == nil or destroyed then
 				if onDone then

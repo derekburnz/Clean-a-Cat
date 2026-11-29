@@ -509,7 +509,7 @@ local function putIn()
 	end
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
 	local mine = turn
-	handle.placeIn(seat.Position, function()
+	handle.placeIn(seat, function()
 		if turn ~= mine or where() ~= CarryRules.ARMS then
 			return
 		end
