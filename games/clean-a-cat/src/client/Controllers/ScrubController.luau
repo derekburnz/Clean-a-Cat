@@ -225,6 +225,11 @@ ScrubController.meterChanged = Signal.new() :: Signal.Signal<number?, string?>
 -- comes by itself as before.
 export type RecapHandler = (recap: RecapRules.Recap, nextCat: () -> ()) -> ()
 local RECAP_FLAG = "recapCard"
+-- (switch leaveOnTake, issue 1185) a washed cat removed from the tub inside LEAVE_SECONDS (clearDoneCat, when the
+-- player's carry attribute changes) still walks home and still shows its recap card; before, the late step returned
+-- early, so the tutorial's first customer got neither
+local LEAVE_ON_TAKE_FLAG = "leaveOnTake"
+local leftEarly: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- its leave moment has played
 local recapHandler: RecapHandler? = nil
 
 function ScrubController.setRecapHandler(handler: RecapHandler?)
@@ -2198,7 +2203,17 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 		Moments.SudsNamed:Fire(cat.model)
 	end
 	nextCatThread = task.delay(LEAVE_SECONDS, function()
-		if visit ~= v or v.cat ~= cat then
+		-- leaveOnTake: clearDoneCat already took the cat out and played its leave, so only the recap is left
+		local takenEarly = visit == v and v.cat ~= cat and leftEarly[cat.model] == true
+		if (visit ~= v or v.cat ~= cat) and not takenEarly then
+			if LiveFlags.isOn(LEAVE_ON_TAKE_FLAG) then
+				-- one line for Studio runs (issue 1185): why this cat got no walk-out or recap
+				print(
+					`ScrubController: cat {cat.model.Name} left with no recap ({if visit ~= v
+						then "visit restarted"
+						else "another cat in the tub"})`
+				)
+			end
 			-- gone early: let go of the thread so leaving() reads false (Review-QA's nit on #399)
 			if nextCatThread == coroutine.running() then
 				nextCatThread = nil
@@ -2206,7 +2221,9 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 			return
 		end
 		-- A stray hops into the window; a customer's cat goes home. The prototype's cat just waits.
-		if cat.model:GetAttribute("Stray") == true then
+		if takenEarly then
+			leftEarly[cat.model] = nil
+		elseif cat.model:GetAttribute("Stray") == true then
 			Moments.CatToWindow:Fire(cat.model)
 		elseif cat.model:GetAttribute("Customer") == true then
 			Moments.CatReturned:Fire(cat.model)
@@ -2215,7 +2232,8 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 		nextCatThread = nil
 		local asked = false
 		local function nextCat()
-			if not asked and visit == v then
+			-- taken early: the next cat is already on its way (the carry that cleared the tub)
+			if not asked and visit == v and not takenEarly then
 				asked = true
 				Remotes.event("RequestCat"):FireServer()
 			end
@@ -2252,6 +2270,14 @@ local function clearDoneCat()
 		or Players.LocalPlayer:GetAttribute(CarryRules.ATTRIBUTE) == nil
 	then
 		return
+	end
+	if nextCatThread ~= nil and LiveFlags.isOn(LEAVE_ON_TAKE_FLAG) then
+		-- (switch leaveOnTake, issue 1185) still inside LEAVE_SECONDS: the cat leaves now, before it is removed
+		-- (CatWalkOut walks a copy), and the late step still shows the recap card
+		leftEarly[cat.model] = true
+		if cat.model:GetAttribute("Customer") == true then
+			Moments.CatReturned:Fire(cat.model)
+		end
 	end
 	BrushShine.untrack(cat.model)
 	cat.model:Destroy()
