@@ -1039,8 +1039,9 @@ function HelperWash.place(
 		-- aimed at the hand's spot on the flank, the pour tipped a little down
 		local soap = phase == "soap"
 		local centre = state.coat or box.Position
-		-- both tipped down: level, the shower's spray line met the head (843c8af)
-		tool:PivotTo(aimTool(hand, centre, aim, if soap then 0.25 else 0.35) * build)
+		-- both tipped down: level, the shower's spray line met the head (843c8af); at 0.35 (18 to 20 degrees) the
+		-- nozzle's line still grazed the head box's bottom edge before the Body (46bb2ad), so the shower tips ~30
+		tool:PivotTo(aimTool(hand, centre, aim, if soap then 0.25 else 0.6) * build)
 	else
 		tool:PivotTo(hand * holdFor(phase) * (state.handle or CFrame.identity))
 	end
