@@ -25,6 +25,7 @@ local FLOOR_FLAG = "walkFloor"
 local FLOOR_EVERY = 1 / 12 -- seconds between rays for one walk
 local FLOOR_REACH = 0.6 -- studs above the line's feet a floor is still followed (higher is a wall or a prop)
 local FLOOR_EASE = 12 -- per second, how fast the lift follows the floor
+local FLOOR_SETTLE = 0.35 -- seconds before the mat over which the lift eases back to the line
 
 local CustomerWalkController = {}
 
@@ -213,7 +214,9 @@ local function step(dt: number)
 				walk.want = floorLift(walk, position)
 			end
 			walk.lift += (walk.want - walk.lift) * math.min(1, dt * FLOOR_EASE)
-			position += Vector3.new(0, walk.lift, 0)
+			-- eased out over the last FLOOR_SETTLE seconds, so the last step lands on the mat with no drop (Sync on a77e3e6)
+			local settle = math.clamp((walk.duration - elapsed) / FLOOR_SETTLE, 0, 1)
+			position += Vector3.new(0, walk.lift * settle, 0)
 		end
 		local turn = math.clamp(1 - (walk.duration - elapsed) / WalkRules.TURN_SECONDS, 0, 1)
 		walk.figure:PivotTo(CFrame.new(position) * walk.facing:Lerp(walk.to.Rotation, turn))
