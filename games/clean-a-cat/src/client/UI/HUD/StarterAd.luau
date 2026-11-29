@@ -36,6 +36,12 @@
 -- with a soft shadow under him, the words "Starter Pack" and the prices are drawn in outlined words so they read over
 -- any background, the struck shop total shows only when StarterViewRules.saving says it is true, and the round "i"
 -- stays. A tap on Midas or his price asks for the purchase prompt, the "i" opens the breakdown. Nothing bobs.
+--
+-- Switch starterClear (issue 1166, Sync's Studio run on 0d564b9): the ad sits over the counter's right end on a phone
+-- and an iPad, where it hid a waiting cat and its counter card. A few times a second the ad's box is checked against
+-- every counter card drawn now and its cat (CounterCard.live, StarterViewRules.covers); while one is under it the ad
+-- steps aside, and it comes back a second after the view is clear. Nothing else about it changes.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -50,6 +56,7 @@ local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
+local CounterCard = require(script.Parent.Parent:WaitForChild("CounterCard"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
@@ -155,6 +162,9 @@ local pack: number? = nil
 local noteText: string? = nil
 local aside = false
 local hush = false -- a landscape phone with Suds's bubble up (StarterAd.setHush)
+local covering = false -- starterClear: the ad would cover a counter card or its cat (StarterViewRules.covers)
+local lastCover: number? = nil -- os.clock() when it last did
+local adBox: StarterViewRules.Box? = nil -- the ad's screen box when last shown, kept while it is aside
 local drawn: { string } = {}
 local tooSmall = false -- true while the card would not fit even at MIN_FIT
 local buyHandlers: { () -> () } = {}
@@ -262,6 +272,7 @@ local function fit()
 			and not aside
 			and not (hush and StarterAd.floating())
 			and not tooSmall
+			and not covering
 	end
 	local want = scale * math.max(k, MIN_FIT)
 	-- a 1% step is not visible, and a smaller one let the floored text sizes flip it back and forth every frame
@@ -284,6 +295,7 @@ local function redraw()
 		and not aside
 		and not (hush and StarterAd.floating())
 		and not tooSmall
+		and not covering
 	p.holder.Position = UDim2.new(1, -EDGE * scale, 0, TOP * scale)
 	local float = StarterAd.floating()
 	local width = if float then s.floatWidth else s.width
@@ -460,6 +472,76 @@ end
 function StarterAd.setHush(on: boolean)
 	if hush ~= on then
 		hush = on
+		redraw()
+	end
+end
+
+-- starterClear: the screen boxes of the counter cards drawn now and their cats, in GUI space.
+local function counterSpots(camera: Camera): { StarterViewRules.Box }
+	local spots: { StarterViewRules.Box } = {}
+	local inset = GuiService:GetGuiInset()
+	local eye = camera.CFrame.Position
+	for _, gui in CounterCard.live() do
+		local adornee = gui.Adornee
+		if gui.Enabled and adornee and adornee:IsA("BasePart") then
+			local cat = (adornee :: BasePart).Position
+			if (cat - eye).Magnitude <= gui.MaxDistance then
+				local top = camera:WorldToViewportPoint(cat + gui.StudsOffsetWorldSpace)
+				local low = camera:WorldToViewportPoint(cat)
+				if top.Z > 0 and low.Z > 0 then
+					local size = gui.AbsoluteSize
+					if size.X <= 0 then
+						size = Vector2.new(gui.Size.X.Offset, gui.Size.Y.Offset)
+					end
+					table.insert(
+						spots,
+						StarterViewRules.spotBox(
+							Vector2.new(top.X, top.Y) - inset,
+							Vector2.new(low.X, low.Y) - inset,
+							size
+						)
+					)
+				end
+			end
+		end
+	end
+	return spots
+end
+
+-- starterClear: one check of whether the ad would cover a counter card, and the ad aside or back to match.
+local function checkClear()
+	local p = parts
+	if p == nil then
+		return
+	end
+	local want = false
+	local camera = Workspace.CurrentCamera
+	if
+		LiveFlags.isOn(StarterViewRules.CLEAR_FLAG)
+		and camera
+		and allOn()
+		and not aside
+		and not tooSmall
+		and not (hush and StarterAd.floating())
+	then
+		if p.holder.Visible then
+			local at, size = p.holder.AbsolutePosition, p.holder.AbsoluteSize
+			adBox = { x0 = at.X, y0 = at.Y, x1 = at.X + size.X, y1 = at.Y + size.Y }
+		end
+		local box = adBox
+		local now = os.clock()
+		if
+			box
+			and StarterViewRules.covers(box, counterSpots(camera), StarterViewRules.CLEAR_MARGIN)
+		then
+			lastCover = now
+		end
+		want = StarterViewRules.aside(false, lastCover, now)
+	else
+		lastCover = nil
+	end
+	if want ~= covering then
+		covering = want
 		redraw()
 	end
 end
@@ -865,6 +947,17 @@ function StarterAd.build(root: Instance, open: () -> ())
 		end
 	end)
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit) -- the pictures and prices settle after a redraw
+	-- starterClear: a few checks a second, only while the switch is on
+	local since = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		since += dt
+		if since >= StarterViewRules.CLEAR_EVERY then
+			since = 0
+			if covering or LiveFlags.isOn(StarterViewRules.CLEAR_FLAG) then
+				checkClear()
+			end
+		end
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
