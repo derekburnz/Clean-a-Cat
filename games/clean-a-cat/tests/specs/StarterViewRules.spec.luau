@@ -141,4 +141,34 @@ return function()
 			end
 		end)
 	end)
+
+	describe("StarterViewRules clear of the counter (starterClear, issue 1166)", function()
+		it("boxes a card and its cat", function()
+			local box = StarterViewRules.spotBox(Vector2.new(700, 120), Vector2.new(704, 180), Vector2.new(84, 26))
+			expect(box.x0).to.equal(658)
+			expect(box.x1).to.equal(746)
+			expect(box.y0).to.equal(107)
+			expect(box.y1).to.equal(193)
+		end)
+
+		it("finds a card under the ad, with the margin, and none beside it", function()
+			-- Sync's iPhone 13 numbers: the ad at 583-733 x 81-226, place 3's card at 686-770 x 170-196
+			local ad = { x0 = 583, y0 = 81, x1 = 733, y1 = 226 }
+			local place3 = { x0 = 686, y0 = 170, x1 = 770, y1 = 220 }
+			local place1 = { x0 = 475, y0 = 156, x1 = 559, y1 = 200 }
+			expect(StarterViewRules.covers(ad, { place1, place3 }, 8)).to.equal(true)
+			expect(StarterViewRules.covers(ad, { place1 }, 8)).to.equal(false)
+			local near = { x0 = 470, y0 = 100, x1 = 578, y1 = 140 } -- 5 px left of the ad
+			expect(StarterViewRules.covers(ad, { near }, 0)).to.equal(false)
+			expect(StarterViewRules.covers(ad, { near }, StarterViewRules.CLEAR_MARGIN)).to.equal(true)
+			expect(StarterViewRules.covers(ad, {}, 8)).to.equal(false)
+		end)
+
+		it("steps aside at once and comes back only after the hold", function()
+			expect(StarterViewRules.aside(true, nil, 10)).to.equal(true)
+			expect(StarterViewRules.aside(false, nil, 10)).to.equal(false)
+			expect(StarterViewRules.aside(false, 10, 10 + StarterViewRules.CLEAR_HOLD / 2)).to.equal(true)
+			expect(StarterViewRules.aside(false, 10, 10 + StarterViewRules.CLEAR_HOLD)).to.equal(false)
+		end)
+	end)
 end

@@ -215,6 +215,7 @@ LiveFlags.KEYS = {
 	"catIdles", -- waiting cats (in a carrier, on the counter, clean on a helper's stand, in the hotel) get the server mark Idle, and Motion-FX poses them now and then: sit, loaf, sleep, stretch, wash a paw (IdleRules, FigureService, WorkerService, HotelService, issue 1139); off by default
 	"heldDirt", -- a dirty cat held in the arms (a player's take, a helper's fetch) shows its own dirt level, not the full coat (DirtRules.trim, CarryController, HelperFetchController, SpaService, WorkerService, issue 1153); off by default
 	"cheerFx", -- a finished build glows and sparkles over its top, and a check in claim sparkles where the player tapped (Effects/BuildCheer, ClaimFx.atTap, issue 1164); client only; off by default
+	"starterClear", -- the starter pack's HUD ad steps aside while it would cover a counter card or its cat, and comes back a second after the view is clear (HUD/StarterAd, StarterViewRules.covers, issue 1166); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -398,6 +399,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	starterBuilder = true,
 	hotelNotify = true,
 	helperWash = true,
+	starterClear = true,
 	loafCarry = true,
 	catIdles = true,
 	heldDirt = true,

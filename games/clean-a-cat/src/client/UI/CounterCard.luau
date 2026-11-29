@@ -12,6 +12,7 @@
 --   card.set(fill, shirt)   fill 0 to 1 (nil hides the bar), shirt the owner's colour (nil leaves the chip cream)
 --   card.place(place)      its counter place, for its row
 --   card.destroy()
+--   CounterCard.live()     every card drawn now (the starter ad keeps clear of them, switch starterClear)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -35,6 +36,21 @@ export type Motion = "grow" | "ease"
 -- A card still fading out, by the part it sits over: a new card for the same cat ends it at once, so a redraw never
 -- shows two cards at the same time (Review-QA on #808).
 local fading: { [BasePart]: BillboardGui } = {}
+
+-- Every card drawn now, to its gui, until its destroy() starts (CounterCard.live).
+local cards: { [BillboardGui]: true } = {}
+
+function CounterCard.live(): { BillboardGui }
+	local list: { BillboardGui } = {}
+	for gui in cards do
+		if gui.Parent then
+			table.insert(list, gui)
+		else
+			cards[gui] = nil
+		end
+	end
+	return list
+end
 
 -- Every transparency on the card, with its own value, so a fade multiplies towards it and puts it back exactly.
 type Seen = { object: Instance, property: string, base: number }
@@ -207,6 +223,7 @@ function CounterCard.new(adornee: BasePart, parent: Instance, motion: Motion?, s
 		end)
 	end
 	gui.Parent = parent
+	cards[gui] = true
 
 	local card = {}
 	local drawn = false
@@ -249,6 +266,7 @@ function CounterCard.new(adornee: BasePart, parent: Instance, motion: Motion?, s
 			return
 		end
 		gone = true
+		cards[gui] = nil
 		local old = easing
 		if old then
 			old:Cancel()

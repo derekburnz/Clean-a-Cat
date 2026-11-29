@@ -190,4 +190,50 @@ function StarterViewRules.bobs(visits: unknown, opened: boolean): number
 	return if visits <= 3 then 1 else 0
 end
 
+-- Switch starterClear (issue 1166): the starter ad steps aside while it would cover a counter card or its cat (Sync's
+-- Studio run on 0d564b9: on an iPhone 13 the floating ad hid place 3's card and cat, on an iPad place 2's card). A
+-- box is in screen px; the ad comes back only after CLEAR_HOLD seconds with nothing under it, so a camera swing does not
+-- make it blink.
+StarterViewRules.CLEAR_FLAG = "starterClear"
+StarterViewRules.CLEAR_MARGIN = 8 -- px around the ad
+StarterViewRules.CLEAR_HOLD = 1 -- seconds
+StarterViewRules.CLEAR_EVERY = 0.2 -- seconds between checks
+
+export type Box = { x0: number, y0: number, x1: number, y1: number }
+
+-- The screen box a counter card and its cat take: the card (its size around its centre) down to the cat's middle,
+-- with half a card's height below that for the cat's body.
+function StarterViewRules.spotBox(card: Vector2, cat: Vector2, size: Vector2): Box
+	local half = size / 2
+	return {
+		x0 = math.min(card.X, cat.X) - half.X,
+		x1 = math.max(card.X, cat.X) + half.X,
+		y0 = math.min(card.Y, cat.Y) - half.Y,
+		y1 = math.max(card.Y, cat.Y) + half.Y,
+	}
+end
+
+-- Whether the ad's box, grown by `margin` px, touches any of the spots.
+function StarterViewRules.covers(ad: Box, spots: { Box }, margin: number): boolean
+	for _, spot in spots do
+		if
+			spot.x1 > ad.x0 - margin
+			and spot.x0 < ad.x1 + margin
+			and spot.y1 > ad.y0 - margin
+			and spot.y0 < ad.y1 + margin
+		then
+			return true
+		end
+	end
+	return false
+end
+
+-- Whether the ad is aside now: at once while it covers something, then until CLEAR_HOLD seconds after it last did.
+function StarterViewRules.aside(covering: boolean, lastCover: number?, now: number): boolean
+	if covering then
+		return true
+	end
+	return lastCover ~= nil and now - lastCover < StarterViewRules.CLEAR_HOLD
+end
+
 return table.freeze(StarterViewRules)
