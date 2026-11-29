@@ -14,7 +14,8 @@
 --           held with Reduce Motion; only the lash stops.
 local CatPose = {}
 
-CatPose.JOINTS = { "Body", "Head", "Tail", "EarL", "EarR", "Eye1", "Eye2" }
+CatPose.JOINTS =
+	{ "Body", "Head", "Tail", "EarL", "EarR", "Eye1", "Eye2", "LegF1", "LegF2", "LegB1", "LegB2" }
 
 CatPose.BLINK_SECONDS = 0.14
 CatPose.BLINK_GAP = { 2.5, 6 }

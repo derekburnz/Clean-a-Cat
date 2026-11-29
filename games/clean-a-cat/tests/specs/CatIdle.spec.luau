@@ -1,0 +1,192 @@
+--!strict
+return function()
+	local Client =
+		game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"):WaitForChild("Client")
+	local CatIdle = require(Client:WaitForChild("Effects"):WaitForChild("CatIdle")) :: any
+
+	local function near(a: number, b: number): boolean
+		return math.abs(a - b) < 1e-6
+	end
+
+	-- The shape of assets/clean-a-cat/rbx/CleanACat_IdlePoses.json, cut down
+	local RAW = {
+		note = "test",
+		poses = {
+			stand = { body = "walk", carrier = false, eyesShut = false, pieces = {} },
+			loaf = {
+				body = "walk",
+				carrier = true,
+				eyesShut = false,
+				pieces = { LegB1 = { 90, 0, -26 }, Tail = { 42, 23, -19 } },
+			},
+			sleep = {
+				body = "walk",
+				carrier = true,
+				eyesShut = true,
+				pieces = { Head = { -26, 25, 12 }, LegB1 = { 90, 0, -26 } },
+			},
+			stretch = {
+				body = "walk",
+				carrier = false,
+				eyesShut = false,
+				pieces = { LegF1 = { 62, 0, 0 } },
+				tilt = { about = "hips", deg = { -16, 0, 0 } },
+			},
+			sit = { body = "sit", carrier = true, eyesShut = false, pieces = {} },
+			lick = {
+				body = "sit",
+				carrier = true,
+				eyesShut = false,
+				pieces = { LegF1 = { 128, -11, 8 } },
+			},
+			broken = { body = "fly", pieces = {} },
+		},
+		lift = { Muffin = { loaf = -0.285, sleep = -0.285, stretch = 0.084 } },
+	}
+
+	describe("parse", function()
+		it("reads poses in radians, sorted, and drops broken entries", function()
+			local t = CatIdle.parse(RAW)
+			expect(t ~= nil).to.equal(true)
+			expect(table.concat(t.order, ",")).to.equal("lick,loaf,sit,sleep,stand,stretch")
+			expect(near(t.poses.loaf.pieces.LegB1[1], math.rad(90))).to.equal(true)
+			expect(near(t.poses.stretch.tilt[1], math.rad(-16))).to.equal(true)
+			expect(t.poses.sleep.eyesShut).to.equal(true)
+			expect(t.poses.broken).to.equal(nil)
+		end)
+		it("refuses a table with no poses, and drops wild numbers", function()
+			expect(CatIdle.parse(nil)).to.equal(nil)
+			expect(CatIdle.parse({ poses = {} })).to.equal(nil)
+			local t = CatIdle.parse({
+				poses = {
+					a = { body = "sit", pieces = { Head = { 1e9, 0, 0 }, Nose = { 1, 2, 3 } } },
+				},
+				lift = { X = { a = 50 } },
+			})
+			expect(t.poses.a.pieces.Head).to.equal(nil)
+			expect(t.poses.a.pieces.Nose).to.equal(nil)
+			expect(CatIdle.liftOf(t, "X", "a")).to.equal(0)
+		end)
+	end)
+
+	describe("bodyOf", function()
+		it("tells the walking, sitting and loaf bodies apart", function()
+			expect(CatIdle.bodyOf(true, true, false)).to.equal("walk")
+			expect(CatIdle.bodyOf(false, true, false)).to.equal("sit")
+			expect(CatIdle.bodyOf(true, true, true)).to.equal(nil)
+			expect(CatIdle.bodyOf(false, false, false)).to.equal(nil)
+		end)
+	end)
+
+	describe("choices", function()
+		it(
+			"keeps tall poses out of carriers and stands, and the stretch out of Reduce Motion",
+			function()
+				local t = CatIdle.parse(RAW)
+				expect(table.concat(CatIdle.choices(t, "walk", "room", false), ",")).to.equal(
+					"loaf,sleep,stand,stretch"
+				)
+				expect(table.concat(CatIdle.choices(t, "walk", "carrier", false), ",")).to.equal(
+					"loaf,sleep"
+				)
+				expect(table.concat(CatIdle.choices(t, "walk", "stand", false), ",")).to.equal(
+					"loaf,sleep"
+				)
+				expect(table.concat(CatIdle.choices(t, "walk", "room", true), ",")).to.equal(
+					"loaf,sleep,stand"
+				)
+				expect(table.concat(CatIdle.choices(t, "sit", "table", false), ",")).to.equal(
+					"lick,sit"
+				)
+			end
+		)
+	end)
+
+	describe("pick", function()
+		it("never repeats the pose it is in, and repeats per seed", function()
+			local choices = { "loaf", "sleep", "stand", "stretch" }
+			for n = 1, 40 do
+				local a = CatIdle.pick(choices, "sleep", 0.42, n, false, "walk")
+				expect(a ~= "sleep").to.equal(true)
+				expect(table.find(choices, a) ~= nil).to.equal(true)
+				expect(CatIdle.pick(choices, "sleep", 0.42, n, false, "walk")).to.equal(a)
+			end
+		end)
+		it("holds the calm pose with Reduce Motion", function()
+			expect(CatIdle.pick({ "loaf", "sleep", "stand" }, nil, 0.1, 3, true, "walk")).to.equal(
+				"loaf"
+			)
+			expect(CatIdle.pick({ "lick", "sit" }, nil, 0.1, 3, true, "sit")).to.equal("sit")
+			expect(CatIdle.pick({}, nil, 0.1, 3, false, "sit")).to.equal(nil)
+		end)
+	end)
+
+	describe("step and mix", function()
+		it("waits a moment, takes a pose, blends in, and changes after its hold", function()
+			local t = CatIdle.parse(RAW)
+			local s = CatIdle.newState(0, 0.3)
+			expect(s.nextAt >= CatIdle.FIRST[1] and s.nextAt <= CatIdle.FIRST[2]).to.equal(true)
+			CatIdle.step(s, t, "walk", "room", 0, 0.3, false)
+			expect(s.to).to.equal(nil)
+			local at = s.nextAt
+			expect(CatIdle.step(s, t, "walk", "room", at, 0.3, false)).to.equal(true)
+			local first = s.to
+			expect(first ~= nil).to.equal(true)
+			local done = at + CatIdle.BLEND_SECONDS + 0.01
+			expect(CatIdle.step(s, t, "walk", "room", done, 0.3, false)).to.equal(false)
+			expect(s.nextAt - at >= CatIdle.HOLD[1] and s.nextAt - at <= CatIdle.HOLD[2]).to.equal(
+				true
+			)
+			CatIdle.step(s, t, "walk", "room", s.nextAt, 0.3, false)
+			expect(s.to ~= first).to.equal(true)
+			expect(s.from).to.equal(first)
+		end)
+		it("changes at once when moved where the pose does not fit", function()
+			local t = CatIdle.parse(RAW)
+			local s = CatIdle.newState(0, 0.3)
+			s.to, s.at, s.nextAt = "stretch", -10, 100
+			CatIdle.step(s, t, "walk", "carrier", 0, 0.3, false)
+			expect(s.to == "loaf" or s.to == "sleep").to.equal(true)
+			expect(s.from).to.equal("stretch")
+		end)
+		it("blends back to the built pose when the mark goes", function()
+			local t = CatIdle.parse(RAW)
+			local s = CatIdle.newState(0, 0.3)
+			s.to, s.at, s.nextAt = "sleep", -10, 100
+			CatIdle.step(s, t, "walk", nil, 0, 0.3, false)
+			expect(s.to).to.equal(nil)
+			expect(s.from).to.equal("sleep")
+			local half = CatIdle.mix(s, t, "Muffin", CatIdle.BLEND_SECONDS / 2)
+			expect(near(half.shut, 0.5)).to.equal(true)
+			expect(near(half.lift, -0.285 / 2)).to.equal(true)
+			local done = CatIdle.mix(s, t, "Muffin", CatIdle.BLEND_SECONDS)
+			expect(CatIdle.still(done)).to.equal(true)
+		end)
+		it("keeps a fitting pose with Reduce Motion", function()
+			local t = CatIdle.parse(RAW)
+			local s = CatIdle.newState(0, 0.3)
+			s.to, s.at, s.nextAt = "sleep", -10, 0
+			CatIdle.step(s, t, "walk", "room", 50, 0.3, true)
+			expect(s.to).to.equal("sleep")
+		end)
+		it("mixes a pose's turns, tilt, lift and eyes", function()
+			local t = CatIdle.parse(RAW)
+			local s = CatIdle.newState(0, 0.3)
+			s.to, s.at = "stretch", 0
+			local m = CatIdle.mix(s, t, "Muffin", 5)
+			expect(near(m.pieces.LegF1[1], math.rad(62))).to.equal(true)
+			expect(near(m.tilt[1], math.rad(-16))).to.equal(true)
+			expect(near(m.lift, 0.084)).to.equal(true)
+			expect(m.shut).to.equal(0)
+			expect(CatIdle.liftOf(t, "Nobody", "stretch")).to.equal(0)
+		end)
+	end)
+
+	describe("ease", function()
+		it("runs 0 to 1 over the blend", function()
+			expect(CatIdle.ease(-1)).to.equal(0)
+			expect(near(CatIdle.ease(CatIdle.BLEND_SECONDS / 2), 0.5)).to.equal(true)
+			expect(CatIdle.ease(CatIdle.BLEND_SECONDS * 2)).to.equal(1)
+		end)
+	end)
+end

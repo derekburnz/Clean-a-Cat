@@ -17,12 +17,18 @@
 -- Cats are found by the `Cat` attribute the generator sets on each cat Model, once it is inside Workspace.
 -- A waiting cat's mood follows the HeartFill number attribute (0 to 1) that Gameplay sets on the cat or on the
 -- customer holding its carrier (issue #528); a cat with none in reach has no mood.
+-- Idle poses (issue 1139, switch catIdles): a cat the server marks Idle (IdleRules) takes Model-Agent's poses from
+-- Assets.CleanACat_IdlePoses now and then (CatIdle picks and blends them). The legs turn too, and a pose with a lift
+-- or a tilt moves the whole cat on this device only: the server's frame for the cat is kept as `home`, and a move by
+-- anyone else (the server, or a walk on this device that carries the cat's carrier) becomes the new home.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local CatIdle = require(script.Parent:WaitForChild("CatIdle"))
 local CatPose = require(script.Parent:WaitForChild("CatPose"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local IdleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IdleRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 type EyePart = { part: BasePart, offset: CFrame, size: Vector3 }
@@ -47,6 +53,20 @@ type Rig = {
 	moodFrom: Instance?, -- the cat or the ancestor that carries HeartFill
 	moodLookAt: number, -- when to look for one again, while there is none
 	scale: number, -- the model's GetScale() the rest offsets and eye sizes are measured at
+	blinkWritten: number, -- the blink the eyes were last written at (-1 forces a write)
+	-- idle poses (issue 1139)
+	legs: { [string]: { joint: PVInstance, rest: CFrame } }, -- leg pivots in Body's space
+	hips: Vector3, -- the middle of the back legs' pivots, in Body's space (the stretch tilts about it)
+	idleBody: CatIdle.Body?, -- nil: this model never takes idle poses (a loaf model, a placeholder)
+	idle: CatIdle.State?,
+	kind: string?, -- the Cat attribute, for the lift table
+	anchor: PVInstance?, -- the cat's parent Model (a carrier or a customer), to tell its moves from the server's
+	home: CFrame?, -- while the whole cat is moved: the Body frame it was given
+	written: CFrame?, -- the Body frame this module last left it at
+	target: CFrame?, -- the Body frame asked for at that write
+	anchorAt: CFrame?, -- the anchor's pivot at that write
+	legsAt: CFrame?, -- the Body frame the legs were last written from
+	legsTurned: boolean,
 }
 
 local CatMotion = {}
@@ -56,6 +76,9 @@ local started = false
 local tier: "low" | "high" = "high"
 local enabled = false
 local seedCount = 0
+local idleOn = false -- the catIdles switch, read once a second
+local idleTable: CatIdle.Table? = nil
+local idleLookAt = 0
 
 -- Roblox's Reduced Motion or the Settings card's Less screen shake or Less sparkle (UI/Comfort).
 local function reducedMotion(): boolean
@@ -163,6 +186,22 @@ local function attach(model: Model)
 			end
 		end
 	end
+	local legs: { [string]: { joint: PVInstance, rest: CFrame } } = {}
+	for _, key in CatIdle.LEGS do
+		local leg = findJoint(model, key)
+		if leg then
+			legs[key] = { joint = leg, rest = bodyCF:ToObjectSpace(leg:GetPivot()) }
+		end
+	end
+	local backL, backR = legs.LegB1, legs.LegB2
+	local hips: Vector3 = Vector3.zero
+	if backL and backR then
+		hips = (backL.rest.Position + backR.rest.Position) / 2
+	end
+	local isLoaf = model:GetAttribute("Loaf") ~= nil
+		or string.find(model.Name, "_Loaf", 1, true) ~= nil
+	local kind = model:GetAttribute("Cat")
+	local parent = model.Parent
 	seedCount += 1
 	local now = os.clock()
 	rigs[model] = {
@@ -185,6 +224,23 @@ local function attach(model: Model)
 		moodFrom = moodSource(model),
 		moodLookAt = now + 1,
 		scale = model:GetScale(),
+		blinkWritten = 0,
+		legs = legs,
+		hips = hips,
+		idleBody = CatIdle.bodyOf(
+			legs.LegB1 ~= nil and legs.LegB2 ~= nil,
+			legs.LegF1 ~= nil and legs.LegF2 ~= nil,
+			isLoaf
+		),
+		idle = nil,
+		kind = if type(kind) == "string" then kind else nil,
+		anchor = if parent and parent:IsA("Model") then parent :: Model else nil,
+		home = nil,
+		written = nil,
+		target = nil,
+		anchorAt = nil,
+		legsAt = nil,
+		legsTurned = false,
 	}
 end
 
@@ -227,6 +283,10 @@ local function followScale(rig: Rig)
 	rig.tailRest = CatMotion.scaled(rig.tailRest, ratio)
 	rig.earLRest = CatMotion.scaled(rig.earLRest, ratio)
 	rig.earRRest = CatMotion.scaled(rig.earRRest, ratio)
+	for _, leg in rig.legs do
+		leg.rest = CatMotion.scaled(leg.rest, ratio)
+	end
+	rig.hips *= ratio
 	for _, eye in rig.eyes do
 		eye.rest = CatMotion.scaled(eye.rest, ratio)
 		for _, entry in eye.parts do
@@ -236,18 +296,111 @@ local function followScale(rig: Rig)
 	end
 end
 
-local function apply(rig: Rig, pose: CatPose.Pose)
+-- The Body frame the cat was given: the one this module left it at, moved along with its anchor when a walk on this
+-- device carried the anchor (and the cat, offset and all), or wherever the server or anyone else put it.
+local function homeOf(rig: Rig, now: CFrame): CFrame
+	local written, home = rig.written, rig.home
+	if written == nil or home == nil then
+		return now
+	end
+	if now == written then
+		return home
+	end
+	local anchor, anchorAt = rig.anchor, rig.anchorAt
+	if anchor and anchorAt and anchor.Parent then
+		local delta = anchor:GetPivot() * anchorAt:Inverse()
+		local carried = delta * written
+		if
+			(carried.Position - now.Position).Magnitude < 1e-3
+			and carried.LookVector:Dot(now.LookVector) > 0.99999
+		then
+			return delta * home
+		end
+	end
+	return now
+end
+
+-- (idle poses) Moves the whole cat for the pose's lift and tilt, or back to its home with none; returns Body's
+-- frame to pose the joints from. A cat that was never moved is left alone.
+local function placeBody(rig: Rig, mix: CatIdle.Mix?): CFrame
+	local now = rig.body.CFrame
+	local offset = CFrame.identity
+	local lift = 0
+	if mix then
+		local t = mix.tilt
+		if t[1] ~= 0 or t[2] ~= 0 or t[3] ~= 0 then
+			offset = CFrame.new(rig.hips) * CFrame.Angles(t[1], t[2], t[3]) * CFrame.new(-rig.hips)
+		end
+		lift = mix.lift * rig.model:GetScale()
+	end
+	local moving = lift ~= 0 or offset ~= CFrame.identity
+	if rig.written == nil and not moving then
+		return now
+	end
+	local home = homeOf(rig, now)
+	local target = if moving then CFrame.new(0, lift, 0) * home * offset else home
+	if not (now == rig.written and target == rig.target) and target ~= now then
+		rig.model:PivotTo(target * now:ToObjectSpace(rig.model:GetPivot()))
+	end
+	if moving then
+		local anchor = rig.anchor
+		rig.home = home
+		rig.target = target
+		rig.written = rig.body.CFrame
+		rig.anchorAt = if anchor and anchor.Parent then anchor:GetPivot() else nil
+	else
+		rig.home, rig.target, rig.written, rig.anchorAt = nil, nil, nil, nil
+	end
+	return rig.body.CFrame
+end
+
+local function turnOf(mix: CatIdle.Mix?, piece: string): CFrame
+	local a = if mix then mix.pieces[piece] else nil
+	return if a then CFrame.Angles(a[1], a[2], a[3]) else CFrame.identity
+end
+
+-- (idle poses) The legs only move for a pose, so they are written while one blends, when the body moved, and once
+-- more to put them back.
+local function writeLegs(rig: Rig, bodyCF: CFrame, mix: CatIdle.Mix?, blending: boolean)
+	local turned = false
+	if mix then
+		for _, key in CatIdle.LEGS do
+			if mix.pieces[key] then
+				turned = true
+			end
+		end
+	end
+	if not turned and not rig.legsTurned then
+		return
+	end
+	if turned and not blending and bodyCF == rig.legsAt then
+		return
+	end
+	for key, leg in rig.legs do
+		pivotTo(leg.joint, bodyCF * leg.rest * turnOf(mix, key))
+	end
+	rig.legsAt = bodyCF
+	rig.legsTurned = turned
+end
+
+local function apply(rig: Rig, pose: CatPose.Pose, mix: CatIdle.Mix?, blending: boolean)
 	followScale(rig)
-	local bodyCF = rig.body.CFrame
+	local bodyCF = placeBody(rig, mix)
 	local headCF = bodyCF
 		* rig.headRest
+		* turnOf(mix, "Head")
 		* CFrame.Angles(pose.headPitch, pose.headYaw, pose.headRoll)
 	pivotTo(rig.head, headCF)
 	pivotTo(rig.earL, headCF * rig.earLRest * CFrame.Angles(0, 0, pose.earL))
 	pivotTo(rig.earR, headCF * rig.earRRest * CFrame.Angles(0, 0, pose.earR))
-	pivotTo(rig.tail, bodyCF * rig.tailRest * CFrame.Angles(pose.tailPitch, pose.tailYaw, 0))
-	-- Head:PivotTo carried the eyes along, so a blink only needs writing while one plays and once after it.
-	if pose.blink > 0 or rig.eyesShut then
+	pivotTo(
+		rig.tail,
+		bodyCF * rig.tailRest * turnOf(mix, "Tail") * CFrame.Angles(pose.tailPitch, pose.tailYaw, 0)
+	)
+	writeLegs(rig, bodyCF, mix, blending)
+	-- Head:PivotTo carried the eyes along, so the eyes only need writing when the blink changes (a sleeping cat's
+	-- shut eyes are written once).
+	if pose.blink ~= rig.blinkWritten then
 		local squash = 1 - CatPose.BLINK_SQUASH * pose.blink
 		for _, eye in rig.eyes do
 			local eyeCF = headCF * eye.rest
@@ -257,6 +410,7 @@ local function apply(rig: Rig, pose: CatPose.Pose)
 				entry.part.CFrame = eyeCF * CFrame.new(o.X, o.Y * squash, o.Z) * o.Rotation
 			end
 		end
+		rig.blinkWritten = pose.blink
 		rig.eyesShut = pose.blink > 0
 	end
 end
@@ -265,10 +419,11 @@ local restPose = CatPose.newPose()
 
 local function toRest(rig: Rig)
 	if rig.moved and rig.body.Parent then
-		rig.eyesShut = true -- writes the eyes back to full size once
-		apply(rig, restPose)
+		rig.blinkWritten = -1 -- writes the eyes back to full size once
+		apply(rig, restPose, nil, true)
 	end
 	rig.moved = false
+	rig.idle = nil
 end
 
 local function step()
@@ -298,13 +453,40 @@ local function step()
 		if now < rig.nextAt then
 			continue
 		end
-		rig.nextAt = now + interval
 		CatPose.sample(rig.pose, rig.state, now, reduced)
 		local fill = moodOf(rig, now)
 		if fill then
 			CatPose.applyMood(rig.pose, rig.state, now, fill, reduced)
 		end
-		apply(rig, rig.pose)
+		local mix: CatIdle.Mix? = nil
+		local blending = false
+		local idleBody: CatIdle.Body? = rig.idleBody
+		local t = idleTable
+		if idleBody ~= nil and t then
+			local body: CatIdle.Body = idleBody
+			local state = rig.idle or CatIdle.newState(now, rig.state.seed)
+			rig.idle = state
+			local place = if idleOn then model:GetAttribute(IdleRules.ATTRIBUTE) else nil
+			blending = CatIdle.step(
+				state,
+				t,
+				body,
+				if IdleRules.valid(place) then place :: string else nil,
+				now,
+				rig.state.seed,
+				reduced
+			)
+			local m = CatIdle.mix(state, t, rig.kind, now)
+			if not CatIdle.still(m) then
+				mix = m
+				rig.pose.blink = math.max(rig.pose.blink, m.shut)
+			end
+			if blending then
+				interval = CatPose.baseStep(tier)
+			end
+		end
+		rig.nextAt = now + interval
+		apply(rig, rig.pose, mix, blending)
 		rig.moved = true
 	end
 end
@@ -333,6 +515,7 @@ local function consider(instance: Instance)
 			key == "Body"
 			or (key == "Head" and rig.head == nil)
 			or (key == "Tail" and rig.tail == nil)
+			or (key ~= nil and table.find(CatIdle.LEGS, key) ~= nil and rig.legs[key] == nil)
 		)
 	then
 		toRest(rig)
@@ -341,6 +524,17 @@ local function consider(instance: Instance)
 	if key then
 		attach(model)
 	end
+end
+
+-- Model-Agent's pose table (a JSON ModuleScript in Assets), made safe; nil until it is there.
+local function loadIdleTable(): CatIdle.Table?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local module = if assets then assets:FindFirstChild("CleanACat_IdlePoses") else nil
+	if not (module and module:IsA("ModuleScript")) then
+		return nil
+	end
+	local ok, raw = pcall(require, module)
+	return if ok then CatIdle.parse(raw) else nil
 end
 
 function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
@@ -359,6 +553,11 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 		local now = os.clock()
 		if now >= checkAt then
 			checkAt = now + 1
+			idleOn = LiveFlags.isOn(IdleRules.FLAG)
+			if idleOn and idleTable == nil and now >= idleLookAt then
+				idleLookAt = now + 5
+				idleTable = loadIdleTable()
+			end
 			local on = isOn()
 			if enabled and not on then
 				for _, rig in rigs do
