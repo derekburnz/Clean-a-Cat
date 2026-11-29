@@ -1027,10 +1027,9 @@ function HelperWash.place(
 	end
 	local hand = (grip :: Attachment).WorldCFrame
 	local aim, build = state.aim, state.build
-	local box, size = cat:GetBoundingBox()
-	if state.bodyCat == cat and state.bodyBox and state.bodySize then
-		box, size = state.bodyBox :: CFrame, state.bodySize :: Vector3 -- the body, not the head above it
-	end
+	local box = if state.bodyCat == cat and state.bodyBox
+		then state.bodyBox :: CFrame
+		else cat:GetPivot() -- the body
 	if aim and build then
 		-- aimed at the hand's spot on the flank, the pour tipped a little down
 		local soap = phase == "soap"
