@@ -44,7 +44,6 @@ def _face(b, blush):
     for sx in (-1, 1):
         b.box((sx * 0.25, y, FACE_Z + 0.08), (0.15, 0.03, 0.26), FACE_INK, bevel=False)          # eye
         b.box((sx * 0.25 + 0.03, y - 0.012, FACE_Z + 0.15), (0.05, 0.03, 0.07), GLINT, bevel=False)
-        b.box((sx * 0.37, y, FACE_Z - 0.16), (0.16, 0.02, 0.08), blush, bevel=False)              # cheek
         b.box((sx * 0.2, y, FACE_Z - 0.2), (0.07, 0.03, 0.07), FACE_INK, bevel=False)            # smile corner
     b.box((0, y, FACE_Z - 0.27), (0.4, 0.03, 0.07), FACE_INK, bevel=False)                       # smile
 

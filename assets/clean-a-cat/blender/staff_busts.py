@@ -152,8 +152,6 @@ def _face(b, look):
         _ball(b, p, 0.19, EYE, (0.82, 0.42, 1.12), rot, seg=18, rings=10)
         s, _ = head_point(sx * 0.36 + 0.06, HEAD.z + 0.05, 0.05)
         _ball(b, s, 0.055, SHINE, (1, 0.6, 1), rot, seg=10, rings=6)
-        c, cn = head_point(sx * 0.6, HEAD.z - 0.3, -0.01)
-        _ball(b, c, 0.14, CHEEK, (1.15, 0.35, 0.8), _facing(cn), seg=14, rings=8)
         e, en = head_point(sx * 0.97, HEAD.z - 0.08, -0.1)             # small ears
         _ball(b, e, 0.17, look["skin"], (0.55, 0.9, 1.1), seg=14, rings=8)
         if look["brows"]:
