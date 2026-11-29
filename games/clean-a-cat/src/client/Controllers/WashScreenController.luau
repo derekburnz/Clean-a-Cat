@@ -275,6 +275,11 @@ local function washOwns(item: Instance): boolean
 		if parent == (Workspace :: Instance) then
 			return at.Name == WASH_FOLDER or string.sub(at.Name, 1, #FX_PREFIX) == FX_PREFIX
 		end
+		-- the effects' pooled emitters sit on Terrain attachments (Effects.stream's foam, spray, shower): theirs too, so
+		-- the scrub foam shows on the wash screen and is not turned back on when it closes (Sync's trace on a77e3e6)
+		if parent == (Workspace.Terrain :: Instance) then
+			return string.sub(at.Name, 1, #FX_PREFIX) == FX_PREFIX
+		end
 		at = parent
 	end
 	return false

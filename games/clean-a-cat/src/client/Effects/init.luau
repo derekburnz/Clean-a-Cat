@@ -174,8 +174,9 @@ end
 
 function Effects.stopStream(name: string)
 	local entry = pool[name]
-	if entry and entry.emitter.Enabled then
-		entry.emitter.Enabled = false
+	if entry then
+		-- Rate 0 as well: something that puts Enabled back (WashQuiet did, Sync on a77e3e6) never restarts the stream
+		setRate(entry.emitter, 0)
 	end
 end
 
