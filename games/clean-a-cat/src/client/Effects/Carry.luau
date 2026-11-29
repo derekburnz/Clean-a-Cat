@@ -105,6 +105,13 @@ Carry.LOW6 = table.freeze({
 })
 Carry.SCALE_ATTRIBUTE = "CarryScale"
 
+-- (switch loafClear, issue 1206 item 4) An R15 character holding a loaf. Pressed to the chest with his base at the hand
+-- ends' middle he sat 0.27 to 0.44 inside the lower arms and torso and covered the lower face (Sync-Agent's stills on
+-- 1a1fa766: Suds and Patches). Out from the chest by `out` and down by `gap` (from the hand ends) his front lies on
+-- the forearms in front of the chin, so the face shows over him; Derek's folded arms and hug stay as they are.
+Carry.CLEAR_FLAG = "loafClear"
+Carry.CLEAR15 = table.freeze({ out = 0.4, gap = -0.15 })
+
 -- The first hold (Presets.carryPose from Derek's library): arms crossed over the chest, head tipped down. Live keeps
 -- it until `carryHold` is on.
 Carry.CROSSED = table.freeze({
@@ -249,6 +256,7 @@ type Rig = {
 	r15: boolean,
 	hold: Hold, -- the pose set this carry uses (POSE or CROSSED)
 	low6: boolean, -- (switch loafCarry) an R6 loaf hold with Carry.LOW6's lower arms
+	clear15: boolean, -- (switch loafClear) an R15 loaf held forward and down, on the forearms (Carry.CLEAR15)
 }
 
 local function jointParts(joint: Instance): (BasePart?, BasePart?, CFrame)
@@ -310,6 +318,7 @@ local function bind(character: Model, hold: Hold): Rig?
 		r15 = r15,
 		hold = hold,
 		low6 = false,
+		clear15 = false,
 	}
 end
 
@@ -374,11 +383,19 @@ local function cradle(rig: Rig, reach: number, loaf: boolean): CFrame?
 	-- never back inside the chest (the spot is the middle of his bounding box's base, not his pivot)
 	local spot = Vector3.new(
 		(a.X + b.X) / 2 + (if loaf then c.loafSide else c.sitSide),
-		math.max(a.Y, b.Y) + (if not loaf then c.gap elseif rig.r15 then c.loafGap else c.loafGap6),
+		math.max(a.Y, b.Y)
+			+ (
+				if not loaf
+					then c.gap
+					elseif rig.clear15 then Carry.CLEAR15.gap
+					elseif rig.r15 then c.loafGap
+					else c.loafGap6
+			),
 		if not useHands
 			then ahead
-			elseif loaf and c.hug then -reach - (if rig.r15
-				then 0
+			elseif loaf and c.hug then -reach - (if rig.clear15
+				then Carry.CLEAR15.out
+				elseif rig.r15 then 0
 				elseif rig.low6 then Carry.LOW6.loafOut6
 				else c.loafOut6)
 			else math.min(ahead, -reach)
@@ -439,6 +456,9 @@ function Carry.hold(
 	local rig = bind(character, Carry.holdPose())
 	if rig and loaf and not rig.r15 and rig.hold == Carry.POSE and flagOn(Carry.LOAF_FLAG) then
 		rig.low6 = true
+	end
+	if rig and loaf and rig.r15 and rig.hold == Carry.POSE and flagOn(Carry.CLEAR_FLAG) then
+		rig.clear15 = true
 	end
 	-- A held model can ask to be drawn bigger in the arms than in the box (Model-Agent's CarryScale root attribute,
 	-- 1.4 on the loaf, so he fills the arms as in Derek's reference); scaled about his pivot before anything is measured.
