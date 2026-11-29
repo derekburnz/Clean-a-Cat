@@ -28,6 +28,7 @@ local HelperFetchController = {}
 -- Now the facing turns at most TURN_SPEED, and the end eases onto the spot over about SETTLE_RATE's time.
 HelperFetchController.TURN_SPEED = math.rad(540) -- radians a second: a half turn in a third of a second
 HelperFetchController.SETTLE_RATE = 10 -- per second, how fast the end eases onto the server's spot
+HelperFetchController.STEP_MOST = 1.5 -- walking speeds: the most one frame moves them
 HelperFetchController.LEAD_MAX = 3 -- studs: a bigger gap at the start is a new spot, not a step to ease
 HelperFetchController.SETTLE_TURN = math.cos(math.rad(2)) -- the settle ends within 2 degrees of home's turn
 
@@ -61,6 +62,7 @@ type Walk = {
 	facing: Vector3?, -- the way they face now, turning toward the walk's (TURN_SPEED)
 	settling: boolean, -- the walk is over and they ease back onto home
 	lead: Vector3?, -- from the walk's start to where they stood as it began, fading (nil until the first frame)
+	shown: Vector3?, -- where the last frame put them
 }
 
 local walks: { [Model]: Walk } = {}
@@ -154,8 +156,19 @@ local function advance(dt: number)
 		else
 			lead *= math.exp(-HelperFetchController.SETTLE_RATE * dt)
 		end
+		-- a step along the walk is never more than STEP_MOST walking speeds in one frame: anything past it (Sync on
+		-- 86d41a3: 0.31 to 0.39 in a frame on the walk home) goes into the lead and fades the same way
+		local shown = walk.shown
+		if shown then
+			local move = (at + lead :: Vector3) - shown
+			local most = HelperFetchRules.SPEED * HelperFetchController.STEP_MOST * dt
+			if move.Magnitude > most and move.Magnitude < HelperFetchController.LEAD_MAX then
+				lead = shown + move.Unit * most - at
+			end
+		end
 		walk.lead = lead
 		at += lead :: Vector3
+		walk.shown = at
 		local facing = if walk.facing
 			then HelperFetchController.turnToward(
 				walk.facing :: Vector3,
@@ -245,6 +258,7 @@ local function begin(staff: Model)
 		facing = if was then was.facing else flatLook(home),
 		settling = false,
 		lead = nil,
+		shown = nil,
 	}
 	if step == nil then
 		step = RunService.RenderStepped:Connect(advance)
