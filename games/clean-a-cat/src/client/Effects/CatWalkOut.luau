@@ -22,6 +22,8 @@
 --   CatWalkOut.play(cat, to)                     plays it towards the CFrame `to` (its position; the floor height)
 --   CatWalkOut.at(t, walkSeconds) -> (hop, walk, fade)   pure: each step's share (0 to 1) at `t` seconds
 --   CatWalkOut.walkSeconds(distance) -> number   pure: the trot's length for `distance` studs
+--   CatWalkOut.left() -> number                  seconds until every walk-out playing now has faded (0 when none);
+--                                                the recap card waits for it with recapAfterWalk (issue 1175)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -202,6 +204,12 @@ local function legsOf(copy: Model): { Leg }
 	return legs
 end
 
+local doneAt = 0 -- os.clock() when the last walk-out playing now ends
+
+function CatWalkOut.left(): number
+	return math.max(0, doneAt - os.clock())
+end
+
 function CatWalkOut.play(cat: Model, to: CFrame)
 	if playing[cat] or cat.Parent == nil then
 		return
@@ -264,6 +272,10 @@ function CatWalkOut.play(cat: Model, to: CFrame)
 	local walkSeconds = CatWalkOut.walkSeconds((endAt - landAt).Magnitude)
 	local began = os.clock()
 	local landed = false
+	doneAt = math.max(
+		doneAt,
+		began + (if still then CatWalkOut.FADE else CatWalkOut.HOP_SECONDS + walkSeconds)
+	)
 
 	local connection: RBXScriptConnection? = nil
 	local function finish()

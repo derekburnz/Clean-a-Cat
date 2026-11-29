@@ -12,6 +12,10 @@
 --   Recap.sideShown()            true while the full card shows in its side place (switch recapSide)
 --   Recap.onShownChanged(fn)     fn runs each time the card or strip shows, hides or moves
 --
+-- With the switch recapAfterWalk on (off by default, issue 1175), a customer's cat that walks home is not hidden
+-- behind the card: the card is open at once but draws only when the walk-out has played (CatWalkOut.left, at most
+-- WALK_WAIT seconds).
+--
 -- The full card: the cat's portrait, name, rarity chip and a New! chip beside it (never on the star badge), the spa
 -- stars it earned, one row per coin source (rows worth 0 are left out) and the total, then Next cat. The strip is the
 -- same news in one line at the bottom centre. Only Next cat or the X closes it: no countdown, nothing closes by
@@ -32,6 +36,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 
+local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -68,6 +73,8 @@ end
 
 Recap.FLAG = "recapCard"
 Recap.SIDE_FLAG = "recapSide"
+Recap.WALK_FLAG = "recapAfterWalk" -- the card waits for the cat's walk-out (issue 1175)
+Recap.WALK_WAIT = 3 -- seconds at most
 -- True once the close-up wash camera slides the cat clear of the side card on a phone (Design-Agent); the UI gate
 -- sets it to check the phone layout.
 Recap.sideOnPhones = false
@@ -257,6 +264,7 @@ local parts: Parts? = nil
 local shown: RecapRules.Recap? = nil
 local onClosed: (() -> ())? = nil
 local hidden = false -- a window is open over it (Recap.setHidden)
+local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
 local shownListeners: { () -> () } = {}
 
@@ -443,7 +451,7 @@ end
 -- What shows now: nil, the full card in the middle ("card"), at the side ("side"), or the strip.
 local function shownAs(): string?
 	local recap = shown
-	if recap == nil or hidden or not LiveFlags.isOn(Recap.FLAG) then
+	if recap == nil or hidden or waiting or not LiveFlags.isOn(Recap.FLAG) then
 		return nil
 	end
 	if not recap.full then
@@ -738,11 +746,20 @@ function Recap.close()
 		return
 	end
 	shown = nil
+	waiting = false
 	redraw()
 	local closed = onClosed
 	onClosed = nil
 	if closed then
 		closed()
+	end
+end
+
+local function reveal(recap: RecapRules.Recap)
+	redraw()
+	local p = parts
+	if p and shownAs() ~= nil then
+		Motion.popIn(if recap.full then p.card else p.strip) -- trial springs, switch springUi (#183)
 	end
 end
 
@@ -752,11 +769,25 @@ function Recap.show(recap: RecapRules.Recap, onClose: (() -> ())?)
 	end
 	shown = recap
 	onClosed = onClose
-	redraw()
-	local p = parts
-	if p then
-		Motion.popIn(if recap.full then p.card else p.strip) -- trial springs, switch springUi (#183)
+	-- recapAfterWalk (issue 1175, Sync's C4 run): the customer's cat walked home behind the card. The card is open
+	-- from now (the tub stays empty, Next cat waits for it), but it draws only once the walk-out has played, at most
+	-- WALK_WAIT seconds later.
+	local wait = if LiveFlags.isOn(Recap.WALK_FLAG)
+		then math.min(CatWalkOut.left(), Recap.WALK_WAIT)
+		else 0
+	if wait > 0 then
+		waiting = true
+		redraw()
+		task.delay(wait, function()
+			if shown == recap and waiting then
+				waiting = false
+				reveal(recap)
+			end
+		end)
+		return
 	end
+	waiting = false
+	reveal(recap)
 end
 
 function Recap.build(root: Frame)
