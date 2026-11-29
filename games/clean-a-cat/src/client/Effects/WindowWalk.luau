@@ -15,17 +15,21 @@
 --   WindowWalk.photo(cat)      the photo of `cat` was taken (holds its window cat when it is a stray)
 --   WindowWalk.go(cat) -> bool  the stray goes to the window: true when the walk plays (false: nothing held)
 --   WindowWalk.front(seat, toward, out) -> Vector3   pure: the floor spot `out` studs in front of the cushion
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local CatWalkOut = require(script.Parent:WaitForChild("CatWalkOut"))
 local Effects = require(script.Parent)
 local Hop = require(script.Parent:WaitForChild("Hop"))
+local SpaLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SpaLayout")) :: any
 
 local WindowWalk = {}
 
 WindowWalk.HOLD_SECONDS = 9 -- the photo to CatToWindow is LEAVE_SECONDS (1.2) and the walk at most 4.5
 WindowWalk.OUT = 1.6 -- studs in front of the cushion, toward the tub, where the walk ends
+WindowWalk.FLOOR_RAYS = table.freeze({ 1.6, 2.4, 3.2, 4 }) :: { number } -- studs out, where the floor is looked for
 WindowWalk.WINDOW = "PH_Window" -- WindowController's folder (its Cats folder holds the window cats)
 
 type Hold = { kind: string, untilAt: number, walking: boolean }
@@ -156,12 +160,26 @@ function WindowWalk.go(cat: Model): boolean
 		end
 		params.FilterDescendantsInstances = skip
 		local spot = WindowWalk.front(seat, catAt, WindowWalk.OUT)
-		local hit = Workspace:Raycast(
-			Vector3.new(spot.X, seat.Y + 1, spot.Z),
-			Vector3.new(0, -12, 0),
-			params
-		)
-		target = if hit then hit.Position else Vector3.new(spot.X, floor.Y, spot.Z)
+		-- the floor: the lowest of a few rays from the spot out toward the tub. At the spot alone the ray met the
+		-- window seat, and the cat walked 2.5 studs up in the air the whole way (Sync's run on 2765ee4).
+		local floorY: number? = nil
+		for _, out in WindowWalk.FLOOR_RAYS do
+			local at = WindowWalk.front(seat, catAt, out)
+			local hit = Workspace:Raycast(
+				Vector3.new(at.X, seat.Y + 1, at.Z),
+				Vector3.new(0, -12, 0),
+				params
+			)
+			if hit and (floorY == nil or hit.Position.Y < (floorY :: number)) then
+				floorY = hit.Position.Y
+			end
+		end
+		-- the plot's floor where the line starts (SpaLayout's SpotQueue1, where every walk-out ends) wins over the rays
+		local ok, queue = pcall(SpaLayout.spot, "SpotQueue1", Players.LocalPlayer)
+		if ok and typeof(queue) == "CFrame" then
+			floorY = (queue :: CFrame).Position.Y
+		end
+		target = Vector3.new(spot.X, if floorY then floorY :: number else floor.Y, spot.Z)
 	else
 		target = floor
 	end
