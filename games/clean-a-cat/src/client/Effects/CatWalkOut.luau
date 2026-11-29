@@ -19,7 +19,10 @@
 -- the recap card open, so it never shows again (Review-QA on #792). Its saved values clear on Destroying.
 --
 -- API
---   CatWalkOut.play(cat, to)                     plays it towards the CFrame `to` (its position; the floor height)
+--   CatWalkOut.play(cat, to, arrive?)            plays it towards the CFrame `to` (its position; the floor height).
+--                                                With `arrive` (WindowWalk) the copy does not fade: it walks all
+--                                                the way, then goes and `arrive` runs (with Reduced Motion, after the
+--                                                copy has faded where it was)
 --   CatWalkOut.at(t, walkSeconds) -> (hop, walk, fade)   pure: each step's share (0 to 1) at `t` seconds
 --   CatWalkOut.walkSeconds(distance) -> number   pure: the trot's length for `distance` studs
 --   CatWalkOut.left() -> number                  seconds until every walk-out playing now has faded (0 when none);
@@ -210,12 +213,18 @@ function CatWalkOut.left(): number
 	return math.max(0, doneAt - os.clock())
 end
 
-function CatWalkOut.play(cat: Model, to: CFrame)
+function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 	if playing[cat] or cat.Parent == nil then
+		if arrive then
+			arrive()
+		end
 		return
 	end
 	local cloned = (cat :: Instance):Clone() :: any -- nil when the model is not Archivable
 	if cloned == nil then
+		if arrive then
+			arrive()
+		end
 		return -- not Archivable: leave the cat as it is
 	end
 	local copy: Model = cloned
@@ -285,6 +294,9 @@ function CatWalkOut.play(cat: Model, to: CFrame)
 		end
 		copy:Destroy()
 		forget()
+		if arrive then
+			arrive()
+		end
 	end
 	connection = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - began
@@ -300,6 +312,9 @@ function CatWalkOut.play(cat: Model, to: CFrame)
 			return
 		end
 		local hop, walk, seen = CatWalkOut.at(t, walkSeconds)
+		if arrive then
+			seen = if walk >= 1 then 1 else 0 -- walks in whole, then goes as the window cat shows
+		end
 		local cf: CFrame
 		if hop < 1 then
 			local u = smooth(hop)
