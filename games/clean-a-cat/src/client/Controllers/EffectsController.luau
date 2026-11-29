@@ -35,6 +35,7 @@ local WorkerBar = require(script.Parent.Parent:WaitForChild("Effects"):WaitForCh
 local SCRUB_FLAG = "scrubEffects"
 local REVEAL_FLAG = "revealEffects"
 local FLUFF_FLAG = "fluffEffects"
+local WINDOW_WALK_FLAG = "windowWalk" -- a washed stray walks to its window cushion (issue 1190)
 local WALK_OUT_FLAG = "catWalkOut"
 local CLAIM_FLAG = "claimFx" -- issue 802: claim sound and sparkles
 local CHEER_FLAG = "cheerFx" -- issue 1164: a finished build glows and sparkles, a check in claim sparkles
@@ -199,8 +200,26 @@ function EffectsController.Start()
 		end
 	)
 	-- A stray going to the window seat (#7): a happy little hop where it sits, with a soft puff as it lands.
+	-- (switch windowWalk, issue 1190) it walks from the tub to its window cushion instead: its window cat stays hidden
+	-- from the photo until it gets there, then hops.
+	local WindowWalk =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WindowWalk")) :: any
+	local function windowWalkOn(): boolean
+		return LiveFlags.OFF_BY_DEFAULT[WINDOW_WALK_FLAG] == true
+			and LiveFlags.isOn(WINDOW_WALK_FLAG)
+	end
+	if Moments.PhotoTaken then
+		Moments.PhotoTaken:Connect(function(cat: any)
+			if windowWalkOn() and typeof(cat) == "Instance" and cat:IsA("Model") then
+				WindowWalk.photo(cat)
+			end
+		end)
+	end
 	if Moments.CatToWindow then
 		Moments.CatToWindow:Connect(function(cat: Model)
+			if windowWalkOn() and WindowWalk.go(cat) then
+				return
+			end
 			if LiveFlags.isOn(FLUFF_FLAG) and cat:IsDescendantOf(workspace) then
 				Hop.hop(cat)
 			end
