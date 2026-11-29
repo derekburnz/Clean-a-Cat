@@ -167,5 +167,70 @@ return function()
 			expect(after[1].short).to.equal(nil)
 			expect(BuildViewRules.sameShape(before, after)).to.equal(false)
 		end)
+		describe("tierSlots (issue 1223)", function()
+			local TIERS = flags({
+				"builds",
+				"toolsBoard",
+				"bowTiers",
+				"tubBuilds",
+				"dirtLevels",
+				"tierSlots",
+			})
+			local function count(rows: { BuildViewRules.Row }, name: string): number
+				local n = 0
+				for _, row in rows do
+					if row.name == name then
+						n += 1
+					end
+				end
+				return n
+			end
+
+			it("shows the tubs as one slot that steps up a tier after each build", function()
+				local rows = BuildViewRules.builds({}, {}, 0, TIERS)
+				expect(count(rows, "Tub upgrade")).to.equal(1)
+				local tub = find(rows, "SecondTub")
+				expect(tub.say:find("1 to 2 tubs", 1, true) ~= nil).to.equal(true)
+				expect(tub.state).to.equal("buy")
+				rows = BuildViewRules.builds({}, { SecondTub = true }, 0, TIERS)
+				tub = find(rows, "ThirdTub")
+				expect(tub.name).to.equal("Tub upgrade")
+				expect(tub.say:find("2 to 3 tubs", 1, true) ~= nil).to.equal(true)
+				expect(tub.icon).to.equal(BuildViewRules.buildIcon("ThirdTub"))
+				rows = BuildViewRules.builds(
+					{},
+					{ SecondTub = true, ThirdTub = true, FourthTub = true },
+					0,
+					TIERS
+				)
+				tub = find(rows, "FourthTub")
+				expect(tub.state).to.equal("done")
+				expect(tub.say).to.equal("4 tubs, the most")
+				expect(count(rows, "Tub upgrade")).to.equal(1)
+			end)
+
+			it("says the bow tier it goes from and to, then the best", function()
+				local rows = BuildViewRules.upgrades(TIERS, function()
+					return false
+				end, "Ribbon")
+				local bow = find(rows, "Silk")
+				expect(bow.name).to.equal("Bow upgrade")
+				expect(bow.say).to.equal("Tier 1 to 2 · 150 coins · +2 to +4 a cat")
+				expect(bow.price).to.equal(150)
+				rows = BuildViewRules.upgrades(TIERS, function()
+					return false
+				end, "Golden")
+				bow = find(rows, "Golden")
+				expect(bow.state).to.equal("done")
+				expect(bow.say).to.equal("Tier 4, the best: +12 a cat")
+			end)
+
+			it("leaves every row as before with the switch off", function()
+				local rows = BuildViewRules.builds({}, { SecondTub = true }, 0, TUBS)
+				expect(find(rows, "SecondTub").say).to.equal("Built")
+				expect(find(rows, "ThirdTub").name).to.equal("Third Tub")
+				expect(find(rows, "FourthTub").state).to.equal("locked")
+			end)
+		end)
 	end)
 end
