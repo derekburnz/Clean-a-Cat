@@ -560,7 +560,14 @@ local function sendQueue(player: Player)
 		shownHearts = list
 	end
 	NetService.fire(player, "CustomerQueue", kinds, shownNeeds, shownDirt, shownHearts)
+	local trimDirt = shownDirt ~= nil and LiveFlags.isOn(CounterRules.DIRT_FLAG) -- (switch counterDirt, issue 1171)
+	if trimDirt and shownDirt then
+		FigureService.setDirt(player, shownDirt) -- before showQueue, so new figures trim to this line's levels
+	end
 	FigureService.showQueue(player, table.clone(kinds))
+	if trimDirt then
+		FigureService.trimDrawn(player)
+	end
 	-- (switch benchSave, issue 523) who waits goes into the save each time the line is sent, for the next join
 	local save = DataService.get(player)
 	if save and LiveFlags.isOn(BenchSave.FLAG) then

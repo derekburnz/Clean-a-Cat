@@ -39,6 +39,8 @@ CounterRules.KIND_ATTRIBUTE = "CatKind"
 CounterRules.CRATE_FLAG = "counterCrate"
 -- (switch helperSettle) helpers leave a counter cat alone until its customer has set it down (CounterRules.settled)
 CounterRules.HELPER_SETTLE_FLAG = "helperSettle"
+-- (switch counterDirt, issue 1171) the cat on the counter and in the carrier shows its own dirt level, as when held
+CounterRules.DIRT_FLAG = "counterDirt"
 CounterRules.SET_ATTRIBUTE = "CounterSetAt"
 CounterRules.READY_ATTRIBUTE = "CounterReadyAt"
 CounterRules.CRATE_SPOT_PREFIX = "SpotCounterCrate" -- the plot's spot for the set-down carrier's pivot at <place>

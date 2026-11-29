@@ -67,9 +67,15 @@ type Rig = {
 	anchorAt: CFrame?, -- the anchor's pivot at that write
 	legsAt: CFrame?, -- the Body frame the legs were last written from
 	legsTurned: boolean,
+	restAt: CFrame?, -- (past the motion budget) the Body frame its held idle pose was last written at
 }
 
 local CatMotion = {}
+
+-- (catIdles) Marked cats past the MAX_CATS motion places that still hold their idle poses, nearest first, and how
+-- many times slower than a motion cat they are looked at while a pose is held.
+CatMotion.IDLE_EXTRA = table.freeze({ low = 4, high = 16 }) :: { [string]: number }
+CatMotion.IDLE_SLOW = 6
 
 local rigs: { [Model]: Rig } = {}
 local started = false
@@ -426,6 +432,44 @@ local function toRest(rig: Rig)
 	rig.idle = nil
 end
 
+-- (idle poses) Moves a cat's idle state on and returns its mix (nil: as built) and whether a blend runs.
+local function idleOf(rig: Rig, now: number, reduced: boolean): (CatIdle.Mix?, boolean)
+	local idleBody: CatIdle.Body? = rig.idleBody
+	local t = idleTable
+	if idleBody == nil or t == nil then
+		return nil, false
+	end
+	local body: CatIdle.Body = idleBody
+	local state = rig.idle or CatIdle.newState(now, rig.state.seed)
+	rig.idle = state
+	local place = if idleOn then rig.model:GetAttribute(IdleRules.ATTRIBUTE) else nil
+	local blending = CatIdle.step(
+		state,
+		t,
+		body,
+		if IdleRules.valid(place) then place :: string else nil,
+		now,
+		rig.state.seed,
+		reduced
+	)
+	local m = CatIdle.mix(state, t, rig.kind, now)
+	if CatIdle.still(m) then
+		return nil, blending
+	end
+	return m, blending
+end
+
+-- Whether a cat past the motion budget still takes idle poses: it has an idle body and a mark (Sync's run on
+-- 0d564b9: with 36 cats about, the helper stand cats never got one of the 10 motion places and never changed pose).
+local function idleOnly(rig: Rig): boolean
+	return idleOn
+		and idleTable ~= nil
+		and rig.idleBody ~= nil
+		and (rig.idle ~= nil or IdleRules.valid(rig.model:GetAttribute(IdleRules.ATTRIBUTE)))
+end
+
+type Near = { rig: Rig, distance: number }
+
 local function step()
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
@@ -434,19 +478,53 @@ local function step()
 	local from = camera.CFrame.Position
 	local now = os.clock()
 	local reduced = reducedMotion()
-	local budget = CatPose.maxCats(tier)
+	-- With catIdles on, the nearest cats get the motion places (table order picked them before), and the next
+	-- IDLE_EXTRA marked cats in range hold their idle poses without the breathing and blinks.
+	local order: { Near } = {}
 	for model, rig in rigs do
 		if model.Parent == nil or rig.body.Parent == nil then
 			rigs[model] = nil
 			continue
 		end
-		local distance = (rig.body.Position - from).Magnitude
-		local interval = if budget > 0 then CatPose.step(distance, tier) else nil
-		if interval == nil then
+		table.insert(
+			order,
+			{ model = model, rig = rig, distance = (rig.body.Position - from).Magnitude }
+		)
+	end
+	if idleOn then
+		table.sort(order, function(a: Near, b: Near): boolean
+			return a.distance < b.distance
+		end)
+	end
+	local budget = CatPose.maxCats(tier)
+	local extra = if idleOn then CatMotion.IDLE_EXTRA[tier] else 0
+	for _, entry in order do
+		local rig, distance = entry.rig, entry.distance
+		local found = CatPose.step(distance, tier)
+		if found ~= nil and budget <= 0 then
+			if extra > 0 and idleOnly(rig) then
+				extra -= 1
+				if now >= rig.nextAt then
+					local mix, blending = idleOf(rig, now, reduced)
+					rig.nextAt = now + found * (if blending then 1 else CatMotion.IDLE_SLOW)
+					-- a held pose is written again only when the cat was moved (by its carrier or the server)
+					if blending or rig.restAt ~= rig.body.CFrame or (mix == nil) == rig.moved then
+						apply(rig, restPose, mix, blending)
+						rig.moved = mix ~= nil or blending
+						rig.restAt = rig.body.CFrame
+					end
+				end
+				continue
+			end
+			found = nil
+		end
+		if found == nil then
 			toRest(rig)
 			continue
 		end
+		local interval: number = found
 		budget -= 1
+		rig.restAt = nil
 		if CatPose.busy(rig.state, now) then
 			interval = CatPose.baseStep(tier)
 		end
@@ -458,32 +536,12 @@ local function step()
 		if fill then
 			CatPose.applyMood(rig.pose, rig.state, now, fill, reduced)
 		end
-		local mix: CatIdle.Mix? = nil
-		local blending = false
-		local idleBody: CatIdle.Body? = rig.idleBody
-		local t = idleTable
-		if idleBody ~= nil and t then
-			local body: CatIdle.Body = idleBody
-			local state = rig.idle or CatIdle.newState(now, rig.state.seed)
-			rig.idle = state
-			local place = if idleOn then model:GetAttribute(IdleRules.ATTRIBUTE) else nil
-			blending = CatIdle.step(
-				state,
-				t,
-				body,
-				if IdleRules.valid(place) then place :: string else nil,
-				now,
-				rig.state.seed,
-				reduced
-			)
-			local m = CatIdle.mix(state, t, rig.kind, now)
-			if not CatIdle.still(m) then
-				mix = m
-				rig.pose.blink = math.max(rig.pose.blink, m.shut)
-			end
-			if blending then
-				interval = CatPose.baseStep(tier)
-			end
+		local mix, blending = idleOf(rig, now, reduced)
+		if mix then
+			rig.pose.blink = math.max(rig.pose.blink, mix.shut)
+		end
+		if blending then
+			interval = CatPose.baseStep(tier)
 		end
 		rig.nextAt = now + interval
 		apply(rig, rig.pose, mix, blending)
