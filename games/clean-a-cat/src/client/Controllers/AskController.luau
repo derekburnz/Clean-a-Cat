@@ -48,7 +48,9 @@ end
 local function catInTub(): boolean
 	local stage = if scrub then scrub.stage() else nil
 	if stage == "done" then
-		return scrub ~= nil and scrub.leaving()
+		-- (switch doneBusy, issue 1210) a washed cat still in the tub is busy too, until it has sat a while
+		return scrub ~= nil
+			and (scrub.leaving() or (LiveFlags.isOn("doneBusy") and scrub.doneWaiting()))
 	end
 	return stage ~= nil and stage ~= "waiting"
 end

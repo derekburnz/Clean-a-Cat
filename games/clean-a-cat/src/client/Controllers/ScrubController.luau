@@ -483,8 +483,13 @@ local function shakeOff(v: Visit, cat: Cat, step: string, after: (() -> ())?)
 	end)
 end
 
+-- (switch doneBusy, issue 1210) os.clock() when the current visit's cat reached "done", nil at any other stage
+local doneAt: number? = nil
+local DONE_IDLE_SECONDS = 15 -- a washed cat left in the tub this long with nothing else going on counts as idle
+
 local function setStage(v: Visit, stage: Stage)
 	v.stage = stage
+	doneAt = if stage == "done" then os.clock() else nil
 	ToolOnCat.hide() -- the next touch shows the new step's tool (switch toolOnCat)
 	ScrubController.stageChanged:Fire(hudStage(v))
 	if visit == v then
@@ -2612,6 +2617,19 @@ end
 -- says "done", but the cat is still in the tub and the card is on its way, so no help bubble should show yet.
 function ScrubController.leaving(): boolean
 	return nextCatThread ~= nil
+end
+
+-- (switch doneBusy, issue 1210) True while a washed cat still sits in the tub after its photo and the player has not
+-- been idle with it for DONE_IDLE_SECONDS: the next step (taking it out, the next customer) is still under way, so
+-- the Check-in card and the ask line wait.
+function ScrubController.doneWaiting(): boolean
+	local v = visit
+	local at = doneAt
+	return v ~= nil
+		and v.stage == "done"
+		and v.cat ~= nil
+		and at ~= nil
+		and os.clock() - at < DONE_IDLE_SECONDS
 end
 
 -- Where a cat sits in the tub: the tub's CatSeat once a cat has come, else its usual height over the tub's spot
