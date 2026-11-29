@@ -80,32 +80,32 @@
    "body": "walk",
    "pieces": {
     "LegF1": [
-     62.0,
+     64.0,
      0.0,
      0.0
     ],
     "LegF2": [
-     62.0,
+     64.0,
      0.0,
      0.0
     ],
     "LegB1": [
-     -14.0,
+     20.0,
      0.0,
      0.0
     ],
     "LegB2": [
-     -14.0,
+     20.0,
      0.0,
      0.0
     ],
     "Head": [
-     18.0,
+     30.0,
      0.0,
      0.0
     ],
     "Tail": [
-     40.0,
+     -12.0,
      0.0,
      0.0
     ]
@@ -113,7 +113,7 @@
    "tilt": {
     "about": "hips",
     "deg": [
-     -16.0,
+     -26.0,
      0.0,
      0.0
     ]
@@ -167,7 +167,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -176,7 +176,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -185,7 +185,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -194,7 +194,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -203,7 +203,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -212,7 +212,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -221,7 +221,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -230,7 +230,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -239,7 +239,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -248,7 +248,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -257,7 +257,7 @@
    "stand": 0.0,
    "loaf": -0.28,
    "sleep": -0.28,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -266,7 +266,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -275,7 +275,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -284,7 +284,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -293,7 +293,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -302,7 +302,7 @@
    "stand": 0.0,
    "loaf": -0.275,
    "sleep": -0.275,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -311,7 +311,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -320,7 +320,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -329,7 +329,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -338,7 +338,7 @@
    "stand": 0.0,
    "loaf": -0.275,
    "sleep": -0.275,
-   "stretch": 0.091,
+   "stretch": 0.222,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
@@ -347,7 +347,7 @@
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,
-   "stretch": 0.084,
+   "stretch": 0.216,
    "sit": 0.0,
    "lick": 0.0,
    "doze": 0.0
