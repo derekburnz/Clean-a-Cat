@@ -40,6 +40,7 @@ local crates: any = nil
 local ask: any = nil
 local openedFor: number? = nil -- the day the card already opened by itself for, this session
 local freeSince = -math.huge
+local selfOpened = false -- (doneBusy) the card showing now opened by itself, not from the player's button
 
 local function on(): boolean
 	return LiveFlags.isOn(CheckinRules.FLAG)
@@ -78,6 +79,8 @@ local function free(): boolean
 		or UI.bubbleShown()
 		or catInTub()
 		or player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
+		-- (doneBusy, issue 1210) a customer waiting at the door with their cat for the player is a step under way
+		or (LiveFlags.isOn("doneBusy") and player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR)
 		or player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true
 		or SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) == SudsRules.BOX
 	)
@@ -93,7 +96,9 @@ local function showAsked()
 	openedFor = ready
 	refresh()
 	UI.open(WINDOW)
+	selfOpened = true
 	UI.onceClosed(WINDOW, function()
+		selfOpened = false
 		ask.done(ASK, "closed")
 	end)
 end
@@ -131,6 +136,10 @@ local function tick()
 		openedFor = ready
 		refresh()
 		UI.open(WINDOW)
+		selfOpened = true
+		UI.onceClosed(WINDOW, function()
+			selfOpened = false
+		end)
 	end
 end
 
@@ -160,6 +169,28 @@ function CheckinController.Start()
 			end)
 		end
 	end)
+	-- (doneBusy, issue 1210, Sync on 0997dbd) a card that opened by itself steps aside when the player takes a cat, so
+	-- it never covers the tub prompt with the cat in their arms; it comes back once the screen is free again
+	local function stepAside()
+		if selfOpened and LiveFlags.isOn("doneBusy") and UI.isOpen(WINDOW) then
+			openedFor = nil
+			freeSince = -math.huge
+			UI.close(WINDOW)
+		end
+	end
+	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(function()
+		if player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil then
+			stepAside()
+		end
+	end)
+	-- a cat landing in the tub (catInTub reads true) does the same
+	if scrub then
+		scrub.stageChanged:Connect(function()
+			if catInTub() then
+				stepAside()
+			end
+		end)
+	end
 	player:GetAttributeChangedSignal(CheckinRules.READY_ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(CheckinRules.DAYS_ATTRIBUTE):Connect(refresh)
 	for _, name in { CheckinRules.FLAG, CrateViewRules.FLAG, CrateRules.FLAG } do
