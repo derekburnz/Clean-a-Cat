@@ -29915,12 +29915,12 @@
   "budget": 2500,
   "parts": 47,
   "size_studs": {
-   "x": 5.4,
+   "x": 5.13,
    "y": 5.74,
    "z": 6.47
   },
   "size_roblox": [
-   5.4,
+   5.13,
    6.47,
    5.74
   ],
@@ -29940,7 +29940,7 @@
     "uv": "1220 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.10",
+    "centered": "footprint center x=0.13 y=-0.10",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -29961,12 +29961,12 @@
   "budget": 2500,
   "parts": 56,
   "size_studs": {
-   "x": 5.4,
+   "x": 5.13,
    "y": 6.1,
    "z": 6.45
   },
   "size_roblox": [
-   5.4,
+   5.13,
    6.45,
    6.1
   ],
@@ -29986,7 +29986,7 @@
     "uv": "1554 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.08",
+    "centered": "footprint center x=0.13 y=0.08",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -30007,12 +30007,12 @@
   "budget": 2500,
   "parts": 58,
   "size_studs": {
-   "x": 5.4,
+   "x": 5.13,
    "y": 6.18,
    "z": 5.7
   },
   "size_roblox": [
-   5.4,
+   5.13,
    5.7,
    6.18
   ],
@@ -30032,7 +30032,7 @@
     "uv": "1518 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.12",
+    "centered": "footprint center x=0.13 y=0.12",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }

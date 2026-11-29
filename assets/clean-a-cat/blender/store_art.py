@@ -696,9 +696,9 @@ def thumb_busy(mat, out, res):
         stand = [o for o in _stand_no_pole(ws, who, mat) if not o.name.endswith("_Barrier")]
         _move(stand, (x, 0, 0))
         objs += _fresh(stand)
-        objs += cat_state(cat, mat, "sit", state, (x + ws.BX, ws.BY, ws.SEAT), TUB_K)
+        objs += cat_state(cat, mat, "sit", state, (x + ws.SX, ws.BY, ws.SEAT), TUB_K)
         staff = _staff_sleeved(spa_staff, who, mat)
-        _move(staff, (x + 2.25, 3.4, 0), 1.0, -6 * (i - 1))
+        _move(staff, (x - 2.25, 3.4, 0), 1.0, -6 * (i - 1))
         objs += _fresh(staff)
     lo, hi = common.bounds(objs)
     drift = floating(mat, [(-6.6, -1.6, 3.4, 0.22), (-2.4, -2.2, 3.9, 0.18), (2.3, -2.2, 4.2, 0.2),

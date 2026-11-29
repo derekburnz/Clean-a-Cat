@@ -17,7 +17,13 @@ bubble bath, and its colour is one neither bath has.
       ..._Barrier                       Sam's only: an invisible solid box in the shelf, whose boards are too thin to
                                         collide. The basin and Lou's pot are solid; Jo's thin pole is walk-through
   Attachments: `CatSeat` in the basin (a sitting cat at the attribute `CatScale`, 1.5, faces the front) and
-  `WorkerSpot` on the floor mat right of the basin, turned so a worker pivoted to it faces the cat.
+  `WorkerSpot` on the floor mat left of the basin, turned so a worker pivoted to it faces the cat.
+
+Since #1137 (five Studio rounds of the helper's wash failed on the old layout: the worker stood 2.7 studs from the
+cat with the rim between, and the sitting cat's tail, which curls out on its left, was the nearest part) the stand is
+mirrored: the worker stands at the cat's right flank, 1.7 studs from the CatSeat with their front at the rim, the
+seat sits off the basin's middle toward them, the three rim blocks on their side stop just over the water, and the
+tail curls away on the far side. The store art (`grow` False) is drawn from the same layout.
   Attributes: `Worker` (the staff model's `Look`: Jo, Sam or Lou), `SeatHeight`, `CatScale`.
 
 The three differ by shape as well as colour, so a player can tell whose stand is whose from across the spa:
@@ -48,14 +54,17 @@ WATER = SEAT + 0.27               # as far up the cat as in the tub (dirt.TUB_WA
 RIM = WATER + 0.06                # the water stands just under the rim, as in both baths
 FLOOR = RIM - 0.21                # top of the solid bowl
 HALF_W = 2.0                      # nothing reaches further than this to either side
-BX, BY = -0.5, -0.7               # the basin's centre: its left edge on the stand's left edge
+BX, BY = 0.5, -0.7                # the basin's centre: its right edge on the stand's right edge (#1137: mirrored)
 R = 1.5                           # the basin's outer radius at the rim
 WALL = 0.3
 N = 12                            # blocks in the rim, and the bowl's sides
-WX, WY = 1.5, BY                  # where the worker stands, beside the cat
-TALL = (-1.7, 1.75)               # where the tall piece stands: the back corner away from the worker
+WX, WY = -1.3, BY                 # where the worker stands: at the cat's right flank, front to the rim (#1137)
+SX = BX - 0.54                    # the CatSeat, off the basin's middle toward the worker: 1.7 grown studs from the
+                                  # worker, the cat's flank near the wall on that side (seat())
+LOW = (150.0, 180.0, 210.0)       # rim blocks on the worker's side, cut down to just over the water (#1137)
+TALL = (1.7, 1.75)                # where the tall piece stands: the back corner away from the worker
 HEAD_TIP = 32.0                   # how far Jo's shower head tips towards the cat, degrees
-TAP_DEG = 125.0                   # the tap, on the back rim behind the cat's right ear
+TAP_DEG = 55.0                    # the tap, on the back rim on the side away from the worker
 FRONT = Matrix.Rotation(math.pi / 2, 3, "X")       # stands a disc up to face the front
 TURN = Matrix.Rotation(math.radians(15), 3, "Z")   # a flat side of the twelve sided bowl faces the front
 
@@ -82,8 +91,10 @@ def _basin(b, sw):
     r = R - 0.03 - WALL / 2
     w = 2 * (R - 0.03) * math.tan(math.pi / N) + 0.03
     for i in range(N):
-        x, y, t = _rim_at(360.0 * i / N, r)
-        b.box_base((x, y, FLOOR - 0.03 - 0.003 * (i % 2)), (WALL + 0.06, w, RIM - FLOOR + 0.03 + 0.007 * (i % 2)),
+        deg = 360.0 * i / N
+        x, y, t = _rim_at(deg, r)
+        top = WATER + 0.012 if deg in LOW else RIM       # just over the water where the worker reaches in
+        b.box_base((x, y, FLOOR - 0.03 - 0.003 * (i % 2)), (WALL + 0.06, w, top - FLOOR + 0.03 + 0.007 * (i % 2)),
                    "spa_cream", rot=Matrix.Rotation(t, 3, "Z"))
 
 
@@ -129,8 +140,8 @@ def _tap(b):
 
 def _mat_pad(b, sw):
     """The worker's floor mat: it marks their place while they are away fetching a cat."""
-    b.box_base((WX, WY, 0), (1.0, 1.7, 0.05), "spa_cream")
-    b.box_base((WX, WY, 0.012), (0.78, 1.46, 0.07), sw)
+    b.box_base((WX - 0.05, WY, 0), (0.9, 1.7, 0.05), "spa_cream")
+    b.box_base((WX - 0.05, WY, 0.012), (0.7, 1.46, 0.07), sw)
 
 
 def _shower(b, top_b, sw):
@@ -162,7 +173,7 @@ def _shower(b, top_b, sw):
 
 
 SHELF = (1.2, 0.6, 3.6)                                  # the shelf's width, depth and height
-SHELF_AT = (-HALF_W + (SHELF[0] + 0.1) / 2, TALL[1] + 0.3)
+SHELF_AT = (HALF_W - (SHELF[0] + 0.1) / 2, TALL[1] + 0.3)
 
 
 def _shelf(b, _top_b, sw):
@@ -198,7 +209,7 @@ def _shelf(b, _top_b, sw):
 def _plant(b, top_b, sw):
     """Lou's: a tall leafy plant in a pot of the worker's colour, with three pink flowers. The pot and the stem are
     solid; the leaves and flowers go to `top_b` (the walk-through `_Decor`), so nobody snags on them."""
-    x, y = -HALF_W + 0.8, TALL[1]
+    x, y = HALF_W - 0.8, TALL[1]
     b.cyl_base((x, y, 0), 0.4, 0.78, sw, segments=10, bevel=False, radius2=0.5)
     b.cyl_base((x, y, 0.72), 0.55, 0.14, "spa_cream", segments=10, bevel=False)
     b.cyl_base((x, y, 0.8), 0.44, 0.09, "dark_wood", segments=10, bevel=False)
@@ -214,16 +225,17 @@ def _plant(b, top_b, sw):
 
 TALLS = {"shower": _shower, "shelf": _shelf, "plant": _plant}
 # lather on the water round the cat, as (degrees round the basin, distance from its middle, size)
-MOUNDS = [(205, 0.86, 0.34), (-25, 0.86, 0.32), (62, 0.84, 0.3), (270, 0.92, 0.27)]
-BALLS = [(228, 0.9, 0.15), (-48, 0.92, 0.14), (40, 0.92, 0.13), (180, 0.95, 0.12)]
+# (#1137: the cat sits toward the worker's side, so the lather is on the far side and the front)
+MOUNDS = [(-20, 0.82, 0.34), (35, 0.84, 0.32), (95, 0.8, 0.28), (275, 0.9, 0.27)]
+BALLS = [(-50, 0.9, 0.15), (10, 0.92, 0.14), (65, 0.9, 0.13), (300, 0.95, 0.12)]
 
 
 def _water():
     b = Builder()
     z = FLOOR + 0.004
     b.cyl((BX, BY, (z + WATER) / 2), R - WALL - 0.04, WATER - z, "water", segments=16, bevel=False)
-    water_shine(b, WATER, [(BX - 0.25, BY - 0.98, 0.5, 0), (BX + 0.5, BY - 0.86, 0.26, 20),
-                           (BX - 0.95, BY + 0.3, 0.3, 90)])
+    water_shine(b, WATER, [(BX + 0.25, BY - 0.98, 0.5, 0), (BX - 0.5, BY - 0.86, 0.26, -20),
+                           (BX + 0.95, BY + 0.3, 0.3, 90)])
     return b
 
 
@@ -261,14 +273,14 @@ def build_stand(who, mat, grow=True):
 
 
 def seat():
-    """The grown stand's CatSeat (x, y, z): over the basin's middle, 0.27 under the grown water."""
-    return (round(K * BX, 4), round(K * BY, 4), round(K * WATER - 0.27, 4))
+    """The grown stand's CatSeat (x, y, z): toward the worker's side of the basin (#1137), 0.27 under the grown water."""
+    return (round(K * SX, 4), round(K * BY, 4), round(K * WATER - 0.27, 4))
 
 
 def stand_rbx_extras(who):
     name = PREFIX + who
     # a worker's front to the cat, on the grown mat
-    spot = Matrix.Translation((K * WX, K * WY, 0.0)) @ Matrix.Rotation(-math.pi / 2, 4, "Z")
+    spot = Matrix.Translation((K * WX, K * WY, 0.0)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
     return lambda: {"attachments": [(name, "CatSeat", Matrix.Translation(seat())),
                                     (name, "WorkerSpot", spot)],
                     "attributes": {"Worker": {"String": who}, "SeatHeight": {"Float64": seat()[2]},
