@@ -87,6 +87,19 @@ Carry.POSE = table.freeze({
 })
 
 Carry.HOLD_FLAG = "carryHold"
+Carry.LOAF_FLAG = "loafCarry" -- CarryRules.LOAF_FLAG
+
+-- (switch loafCarry, issue 1138) An R6 character holding a customer's loaf. The loaves at CarryScale stand about 1.9
+-- high, so on POSE's arms (raised 65) the cat's top came to 5.41 against a head centre of 4.96 and covered the face,
+-- 1.68 studs out (Sync-Agent's run on 0d564b9; R15 passes). With the arms raised 35 the hand ends sit about 0.5
+-- lower and closer in (R6's hand end is 1.5 studs from the shoulder joint: 1.5 cos 65 = 0.63 below it, 1.5 cos 35 =
+-- 1.23), so the top comes to about 4.8, under the eyes, and with no extra push out he sits 0.3 nearer the chest.
+Carry.LOW6 = table.freeze({
+	arms6 = table.freeze(
+		{ shL = 35, shR = 35, spL = -35, spR = -35, neck = -12 } :: { [string]: number }
+	),
+	loafOut6 = 0,
+})
 Carry.SCALE_ATTRIBUTE = "CarryScale"
 
 -- The first hold (Presets.carryPose from Derek's library): arms crossed over the chest, head tipped down. Live keeps
@@ -232,6 +245,7 @@ type Rig = {
 	chest: BasePart,
 	r15: boolean,
 	hold: Hold, -- the pose set this carry uses (POSE or CROSSED)
+	low6: boolean, -- (switch loafCarry) an R6 loaf hold with Carry.LOW6's lower arms
 }
 
 local function jointParts(joint: Instance): (BasePart?, BasePart?, CFrame)
@@ -292,6 +306,7 @@ local function bind(character: Model, hold: Hold): Rig?
 		chest = chest :: BasePart,
 		r15 = r15,
 		hold = hold,
+		low6 = false,
 	}
 end
 
@@ -359,7 +374,10 @@ local function cradle(rig: Rig, reach: number, loaf: boolean): CFrame?
 		math.max(a.Y, b.Y) + (if not loaf then c.gap elseif rig.r15 then c.loafGap else c.loafGap6),
 		if not useHands
 			then ahead
-			elseif loaf and c.hug then -reach - (if rig.r15 then 0 else c.loafOut6)
+			elseif loaf and c.hug then -reach - (if rig.r15
+				then 0
+				elseif rig.low6 then Carry.LOW6.loafOut6
+				else c.loafOut6)
 			else math.min(ahead, -reach)
 	)
 	return torso
@@ -387,17 +405,20 @@ function Carry.chooseHold(switchOn: boolean, studio: boolean): Hold
 	return if switchOn or studio then Carry.POSE else Carry.CROSSED
 end
 
-function Carry.holdPose(): Hold
-	local on = false
+local function flagOn(flag: string): boolean
 	local shared = ReplicatedStorage:FindFirstChild("Shared")
 	local module = shared and shared:FindFirstChild("LiveFlags")
 	if module and module:IsA("ModuleScript") then
 		local ok, result = pcall(function(): boolean
-			return (require(module) :: any).isOn(Carry.HOLD_FLAG) == true
+			return (require(module) :: any).isOn(flag) == true
 		end)
-		on = ok and result == true
+		return ok and result == true
 	end
-	return Carry.chooseHold(on, RunService:IsStudio())
+	return false
+end
+
+function Carry.holdPose(): Hold
+	return Carry.chooseHold(flagOn(Carry.HOLD_FLAG), RunService:IsStudio())
 end
 
 export type Held = "sit" | "loaf"
@@ -413,6 +434,9 @@ function Carry.hold(
 	local reaching = reach == true
 	local reduced = Effects.reducedMotion()
 	local rig = bind(character, Carry.holdPose())
+	if rig and loaf and not rig.r15 and rig.hold == Carry.POSE and flagOn(Carry.LOAF_FLAG) then
+		rig.low6 = true
+	end
 	-- A held model can ask to be drawn bigger in the arms than in the box (Model-Agent's CarryScale root attribute,
 	-- 1.4 on the loaf, so he fills the arms as in Derek's reference); scaled about his pivot before anything is measured.
 	-- He eases back to his own size over the hop off the arms (Carry.hopScale), so he never pops in the tub.
@@ -446,7 +470,10 @@ function Carry.hold(
 			return
 		end
 		local set = rig.hold
-		local frames = armFrames(rig, if rig.r15 then set.arms else set.arms6)
+		local frames = armFrames(
+			rig,
+			if rig.r15 then set.arms elseif rig.low6 then Carry.LOW6.arms6 else set.arms6
+		)
 		local reachFrames = if reaching
 			then armFrames(rig, if rig.r15 then Carry.REACH.arms else Carry.REACH.arms6)
 			else nil
