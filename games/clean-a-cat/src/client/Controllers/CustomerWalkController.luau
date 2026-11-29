@@ -12,8 +12,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Players = game:GetService("Players")
+
 local CounterRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CounterRules"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local WalkRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WalkRules"))
+
+-- (switch walkFloor, issue 1206 item 8) the straight line from the pavement to the mat cuts under a kerb or the
+-- pavement edge on the wide street, so feet sank up to 0.46 studs. A down ray at the walk's spot, a few times a
+-- second, lifts the customer onto any floor up to FLOOR_REACH above the line, eased, and never lowers below it.
+local FLOOR_FLAG = "walkFloor"
+local FLOOR_EVERY = 1 / 12 -- seconds between rays for one walk
+local FLOOR_REACH = 0.6 -- studs above the line's feet a floor is still followed (higher is a wall or a prop)
+local FLOOR_EASE = 12 -- per second, how fast the lift follows the floor
 
 local CustomerWalkController = {}
 
@@ -26,6 +37,10 @@ type Walk = {
 	facing: CFrame, -- the turn the customer walks with
 	hidden: boolean,
 	file: boolean, -- a new customer in the file from the pavement: hidden until they set off
+	feet: number, -- (walkFloor) the pivot's height over the figure's lowest point when it set off
+	lift: number, -- (walkFloor) studs the figure is raised over its line now
+	want: number, -- (walkFloor) studs the last ray asked for
+	rayAt: number, -- (walkFloor) os.clock() of the last ray
 }
 
 local walks: { [Model]: Walk } = {}
@@ -124,7 +139,12 @@ local function begin(instance: Instance)
 		local ahead = Vector3.new(mat.X, from.Y, mat.Z)
 		facing = CFrame.lookAt(from.Position, ahead).Rotation
 	end
+	local box, size = figure:GetBoundingBox()
 	local walk: Walk = {
+		feet = from.Position.Y - (box.Position.Y - size.Y / 2),
+		lift = 0,
+		want = 0,
+		rayAt = 0,
 		figure = figure,
 		from = from,
 		to = mat,
@@ -137,10 +157,37 @@ local function begin(instance: Instance)
 	walks[figure] = walk
 end
 
-local function step()
+local floorParams = RaycastParams.new()
+floorParams.FilterType = Enum.RaycastFilterType.Exclude
+floorParams.IgnoreWater = true
+
+-- (walkFloor) How far above the line's feet the floor under `position` is, 0 when it is at or under them.
+local function floorLift(walk: Walk, position: Vector3): number
+	local exclude: { Instance } = { walk.figure }
+	for _, other in walks do
+		table.insert(exclude, other.figure)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(exclude, player.Character)
+		end
+	end
+	floorParams.FilterDescendantsInstances = exclude
+	local feetY = position.Y - walk.feet
+	local origin = Vector3.new(position.X, feetY + FLOOR_REACH + 0.5, position.Z)
+	local hit = Workspace:Raycast(origin, Vector3.new(0, -(FLOOR_REACH + 1.5), 0), floorParams)
+	if hit == nil then
+		return 0
+	end
+	return math.clamp(hit.Position.Y - feetY, 0, FLOOR_REACH)
+end
+
+local function step(dt: number)
 	if next(walks) == nil then
 		return
 	end
+	local floorOn = LiveFlags.isOn(FLOOR_FLAG)
+	local clock = os.clock()
 	local now = Workspace:GetServerTimeNow()
 	for _, walk in walks do
 		if walk.figure.Parent == nil then
@@ -160,6 +207,14 @@ local function step()
 		end
 		setHidden(walk, false)
 		local position = walk.from.Position:Lerp(walk.to.Position, progress)
+		if floorOn then
+			if clock - walk.rayAt >= FLOOR_EVERY then
+				walk.rayAt = clock
+				walk.want = floorLift(walk, position)
+			end
+			walk.lift += (walk.want - walk.lift) * math.min(1, dt * FLOOR_EASE)
+			position += Vector3.new(0, walk.lift, 0)
+		end
 		local turn = math.clamp(1 - (walk.duration - elapsed) / WalkRules.TURN_SECONDS, 0, 1)
 		walk.figure:PivotTo(CFrame.new(position) * walk.facing:Lerp(walk.to.Rotation, turn))
 	end
