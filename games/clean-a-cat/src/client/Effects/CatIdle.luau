@@ -1,0 +1,312 @@
+--!strict
+-- CatIdle: pure rules for the waiting cats' idle poses (issue 1139, switch catIdles). Derek, 2026-11-27: idle cats get
+-- "a mix of poses (sit, loaf, sleep, stretch, wash a paw) in place of one". The server marks a waiting cat with the
+-- attribute Idle (IdleRules: carrier, table, stand or room); Effects/CatMotion reads the mark and plays one of
+-- Model-Agent's poses (assets/clean-a-cat/rbx/CleanACat_IdlePoses.json, written by blender/poses.py), changing pose
+-- every HOLD seconds with a BLEND_SECONDS ease between two poses.
+-- No Roblox types here (angles are radians as numbers, lifts are studs), so every rule has specs.
+local CatIdle = {}
+
+CatIdle.PIECES = table.freeze({ "Head", "Tail", "LegF1", "LegF2", "LegB1", "LegB2" })
+CatIdle.LEGS = table.freeze({ "LegF1", "LegF2", "LegB1", "LegB2" })
+CatIdle.HOLD = table.freeze({ 9, 16 }) -- seconds one pose is held before the next one
+CatIdle.FIRST = table.freeze({ 0.5, 4 }) -- seconds before a newly marked cat takes its first pose, so a row differs
+CatIdle.BLEND_SECONDS = 0.8
+-- With Reduce Motion each cat holds one pose and never stretches.
+CatIdle.REDUCED = table.freeze({ walk = "loaf", sit = "sit" }) :: { [string]: string }
+CatIdle.NO_REDUCED = table.freeze({ stretch = true }) :: { [string]: boolean }
+-- Places where only the poses marked carrier fit (a carrier, a wash stand).
+CatIdle.TIGHT = table.freeze({ carrier = true, stand = true }) :: { [string]: boolean }
+
+export type Body = "walk" | "sit"
+export type Angles = { number } -- x, y, z in radians, CFrame.Angles order
+export type Pose = {
+	name: string,
+	body: Body,
+	carrier: boolean,
+	eyesShut: boolean,
+	pieces: { [string]: Angles },
+	tilt: Angles?, -- the whole cat about the middle of the back hips
+}
+export type Table = {
+	poses: { [string]: Pose },
+	order: { string }, -- every pose name, sorted, so a pick repeats on every device
+	lift: { [string]: { [string]: number } },
+}
+-- A blended moment: what CatMotion writes this frame.
+export type Mix = {
+	pieces: { [string]: Angles },
+	tilt: Angles,
+	lift: number, -- studs at the model's built size
+	shut: number, -- 0 open to 1 shut
+}
+export type State = {
+	from: string?, -- the pose being left (nil: the model as built)
+	to: string?, -- the pose being taken
+	at: number, -- when the blend to `to` started
+	nextAt: number, -- when the next pose is picked
+	n: number, -- picks so far, for the repeatable hash
+	place: string?,
+}
+
+local ZERO: Angles = table.freeze({ 0, 0, 0 })
+
+local function angles(raw: unknown): Angles?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local list = raw :: { unknown }
+	local out: Angles = {}
+	for i = 1, 3 do
+		local v = list[i]
+		if type(v) ~= "number" or v ~= v or math.abs(v) > 360 then
+			return nil
+		end
+		out[i] = math.rad(v)
+	end
+	return table.freeze(out)
+end
+
+-- The JSON table made safe: degrees to radians, unknown pieces and broken entries dropped. Nil when nothing usable.
+function CatIdle.parse(raw: unknown): Table?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local source = raw :: { [string]: unknown }
+	local rawPoses = source.poses
+	if type(rawPoses) ~= "table" then
+		return nil
+	end
+	local poses: { [string]: Pose } = {}
+	local order: { string } = {}
+	for name, entry in rawPoses :: { [unknown]: unknown } do
+		if type(name) ~= "string" or type(entry) ~= "table" then
+			continue
+		end
+		local e = entry :: { [string]: unknown }
+		local body = e.body
+		if body ~= "walk" and body ~= "sit" then
+			continue
+		end
+		local pieces: { [string]: Angles } = {}
+		if type(e.pieces) == "table" then
+			for _, piece in CatIdle.PIECES do
+				local a = angles((e.pieces :: { [string]: unknown })[piece])
+				if a then
+					pieces[piece] = a
+				end
+			end
+		end
+		local tilt: Angles? = nil
+		if type(e.tilt) == "table" then
+			tilt = angles((e.tilt :: { [string]: unknown }).deg)
+		end
+		local pose: Pose = {
+			name = name,
+			body = body :: Body,
+			carrier = e.carrier == true,
+			eyesShut = e.eyesShut == true,
+			pieces = table.freeze(pieces),
+			tilt = tilt,
+		}
+		poses[name] = pose
+		table.insert(order, name)
+	end
+	if #order == 0 then
+		return nil
+	end
+	table.sort(order)
+	local lift: { [string]: { [string]: number } } = {}
+	if type(source.lift) == "table" then
+		for kind, row in source.lift :: { [unknown]: unknown } do
+			if type(kind) == "string" and type(row) == "table" then
+				local clean: { [string]: number } = {}
+				for pose, value in row :: { [unknown]: unknown } do
+					if
+						type(pose) == "string"
+						and type(value) == "number"
+						and math.abs(value) < 10
+					then
+						clean[pose] = value
+					end
+				end
+				lift[kind] = clean
+			end
+		end
+	end
+	return { poses = poses, order = order, lift = lift }
+end
+
+-- Which body a cat model is, from the joints it has: the walking body has back legs, the sitting body front legs
+-- only. Nil for anything else (a loaf model, a placeholder), which keeps the pose it was built in.
+function CatIdle.bodyOf(hasBackLegs: boolean, hasFrontLegs: boolean, isLoaf: boolean): Body?
+	if isLoaf or not hasFrontLegs then
+		return nil
+	end
+	return if hasBackLegs then "walk" else "sit"
+end
+
+-- The poses a `body` cat may take at `place`, in the table's order.
+function CatIdle.choices(t: Table, body: Body, place: string, reduced: boolean): { string }
+	local out: { string } = {}
+	for _, name in t.order do
+		local pose = t.poses[name]
+		if pose.body ~= body then
+			continue
+		end
+		if CatIdle.TIGHT[place] and not pose.carrier then
+			continue
+		end
+		if reduced and CatIdle.NO_REDUCED[name] then
+			continue
+		end
+		table.insert(out, name)
+	end
+	return out
+end
+
+-- The next pose from `choices`: repeatable from the cat's seed and the pick count, never the one it is in now (when
+-- there is another). With Reduce Motion, always the same calm one.
+function CatIdle.pick(
+	choices: { string },
+	current: string?,
+	seed: number,
+	n: number,
+	reduced: boolean,
+	body: Body
+): string?
+	if #choices == 0 then
+		return nil
+	end
+	if reduced then
+		local calm = CatIdle.REDUCED[body]
+		return if table.find(choices, calm) then calm else choices[1]
+	end
+	local x = math.sin(seed * 12.9898 + n * 78.233) * 43758.5453
+	local index = 1 + math.floor((x - math.floor(x)) * #choices)
+	if choices[index] == current and #choices > 1 then
+		index = index % #choices + 1
+	end
+	return choices[index]
+end
+
+-- How long a pose is held, from the cat's seed and the pick count.
+function CatIdle.hold(seed: number, n: number, range: { number }): number
+	local x = math.sin(seed * 7.13 + n * 31.7) * 24634.6345
+	return range[1] + (range[2] - range[1]) * (x - math.floor(x))
+end
+
+-- The blend weight `elapsed` seconds into a change: 0 to 1, eased in and out.
+function CatIdle.ease(elapsed: number): number
+	local t = math.clamp(elapsed / CatIdle.BLEND_SECONDS, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+-- Studs the whole `kind` cat moves up (negative: down) in `pose`, at built size; 0 when the table has none.
+function CatIdle.liftOf(t: Table, kind: string?, pose: string?): number
+	if kind == nil or pose == nil then
+		return 0
+	end
+	local row = t.lift[kind]
+	local value = if row then row[pose] else nil
+	return if type(value) == "number" then value else 0
+end
+
+function CatIdle.newState(now: number, seed: number): State
+	return {
+		from = nil,
+		to = nil,
+		at = -math.huge,
+		nextAt = now + CatIdle.hold(seed, 0, CatIdle.FIRST),
+		n = 0,
+	}
+end
+
+-- Moves `state` on at `now`: a cat with no `place` (busy, or the switch off) blends back to its built pose; a marked
+-- cat picks a new pose when its hold runs out or when it is put somewhere new where its pose does not fit.
+-- Returns true while something changes (a blend runs).
+function CatIdle.step(
+	state: State,
+	t: Table,
+	body: Body,
+	place: string?,
+	now: number,
+	seed: number,
+	reduced: boolean
+): boolean
+	if place == nil then
+		if state.to ~= nil then
+			state.from, state.to, state.at = state.to, nil, now
+		end
+		state.place = nil
+		state.nextAt = math.max(state.nextAt, now + CatIdle.hold(seed, state.n, CatIdle.FIRST))
+		return now - state.at < CatIdle.BLEND_SECONDS
+	end
+	local choices = CatIdle.choices(t, body, place, reduced)
+	local fits = state.to ~= nil and table.find(choices, state.to) ~= nil
+	local due = now >= state.nextAt
+	-- a pose that does not fit where the cat is now changes at once; with Reduce Motion a fitting pose is kept
+	if (state.to ~= nil and not fits) or (due and not (reduced and fits)) then
+		state.n += 1
+		local nextPose = CatIdle.pick(choices, state.to, seed, state.n, reduced, body)
+		if nextPose ~= state.to then
+			state.from, state.to, state.at = state.to, nextPose, now
+		end
+		state.nextAt = now + CatIdle.hold(seed, state.n, CatIdle.HOLD)
+	end
+	state.place = place
+	return now - state.at < CatIdle.BLEND_SECONDS
+end
+
+local function lerp3(a: Angles, b: Angles, w: number): Angles
+	return { a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w, a[3] + (b[3] - a[3]) * w }
+end
+
+-- What to write at `now`: every piece's turn, the tilt, the lift (built size) and the eyes, blended between the
+-- pose being left and the one being taken.
+function CatIdle.mix(state: State, t: Table, kind: string?, now: number): Mix
+	local w = CatIdle.ease(now - state.at)
+	local from = if state.from then t.poses[state.from] else nil
+	local to = if state.to then t.poses[state.to] else nil
+	local pieces: { [string]: Angles } = {}
+	for _, piece in CatIdle.PIECES do
+		local a = if from then from.pieces[piece] else nil
+		local b = if to then to.pieces[piece] else nil
+		if a or b then
+			pieces[piece] = lerp3(a or ZERO, b or ZERO, w)
+		end
+	end
+	local tiltFrom = if from and from.tilt then from.tilt else ZERO
+	local tiltTo = if to and to.tilt then to.tilt else ZERO
+	local liftFrom = CatIdle.liftOf(t, kind, state.from)
+	local liftTo = CatIdle.liftOf(t, kind, state.to)
+	local shutFrom = if from and from.eyesShut then 1 else 0
+	local shutTo = if to and to.eyesShut then 1 else 0
+	return {
+		pieces = pieces,
+		tilt = lerp3(tiltFrom, tiltTo, w),
+		lift = liftFrom + (liftTo - liftFrom) * w,
+		shut = shutFrom + (shutTo - shutFrom) * w,
+	}
+end
+
+-- Whether a mix changes nothing (the cat is as built).
+function CatIdle.still(mix: Mix): boolean
+	if
+		mix.lift ~= 0
+		or mix.shut ~= 0
+		or mix.tilt[1] ~= 0
+		or mix.tilt[2] ~= 0
+		or mix.tilt[3] ~= 0
+	then
+		return false
+	end
+	for _, a in mix.pieces do
+		if a[1] ~= 0 or a[2] ~= 0 or a[3] ~= 0 then
+			return false
+		end
+	end
+	return true
+end
+
+return table.freeze(CatIdle)
