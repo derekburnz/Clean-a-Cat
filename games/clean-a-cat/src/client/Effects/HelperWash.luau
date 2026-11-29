@@ -108,7 +108,15 @@ HelperWash.LEAN_EASE = 4 -- per second, as FOLLOW
 HelperWash.RAY_HZ = 15
 -- The shampoo and shower hand keeps HEAD_CLEAR studs from the cat's head box (its _Head model): on fd3b241 the bottle
 -- angled across the head for 180 to 1345 frames with its tip over the back.
-HelperWash.HEAD_CLEAR = 0.8
+-- Only sideways (b4c31d5: a clamp on every face held the hand still on the head box's face, then snapped it 0.4 to
+-- 1.3 studs when the nearest face changed). With the bottle pointing down the hand is all that must clear.
+HelperWash.HEAD_CLEAR = 0.6
+-- The worked spot moves at most SPOT_SPEED studs a second after FOLLOW, so a new ray or a head push never snaps the
+-- hand (Review-QA on b4c31d5).
+HelperWash.SPOT_SPEED = 3
+-- Studs the helper stands back from where the fetch walk left it while washing. Sync on b4c31d5: the walk stops 0.06
+-- to 0.19 studs short of WorkerSpot, toward the tub, and Lou's head touched the cat's (gap -0.05) with no lean.
+HelperWash.BACK = 0.15
 
 HelperWash.TOOLS = table.freeze({
 	soap = "CleanACat_Tool_Shampoo",
@@ -218,10 +226,10 @@ local function soap(t: number, seed: number, still: boolean): Target
 	local squeeze = if still then 0 else math.max(0, math.sin(TAU * cycle)) ^ 3
 	local along = if still then 0 else math.sin(TAU * 0.35 * (t + seed * 3))
 	return {
-		u = 0.4,
+		u = 0.35,
 		-- the middle of the back to the hips, by the spine: at 0.1 + 0.2 the bottle was in the head for 300 to 1000
 		-- frames (Sync on 75c5f28), and at -0.45 Sam poured over the Tail
-		v = -0.15 + 0.12 * along,
+		v = -0.4 + 0.1 * along, -- (b4c31d5: at -0.15 the hand sat on the head's clearance) the rays land on the body only
 		hover = HelperWash.POUR_HOVER - 0.06 * squeeze,
 		lu = 0.85,
 		lv = -0.4,
@@ -238,10 +246,10 @@ local function rinse(t: number, seed: number, still: boolean): Target
 	local ruffle = if still then 0 else math.sin(TAU * 3 * t + seed)
 	return {
 		u = 0.45 + 0.15 * across,
-		v = -0.15 + 0.15 * sweep, -- mid-back to hips: at 0.55 * sweep the shower went into the head and ears (75c5f28)
+		v = -0.3 + 0.15 * sweep, -- mid-back to hips: at 0.55 * sweep the shower went into the head and ears (75c5f28)
 		hover = HelperWash.SPRAY_HOVER,
 		lu = 0.8,
-		lv = 0.15 * sweep - 0.3 + 0.08 * ruffle, -- the free hand works the water into the fur behind the spray
+		lv = 0.15 * sweep - 0.45 + 0.08 * ruffle, -- the free hand works the water into the fur behind the spray
 		lhover = 0,
 		headPitch = HelperWash.LOOK,
 		headYaw = -math.rad(9) * sweep,
@@ -570,7 +578,7 @@ local function coatAt(
 end
 
 -- A point `p` in a box's own frame (the box `size` grown by `clear` on every side) moved out of it the shortest way
--- that is not down (`up`: the world's up in that frame); a point outside is left alone. Pure, for the specs.
+-- sideways (`up`: the world's up in that frame; never up or down); a point outside is left alone. Pure, for the specs.
 function HelperWash.clearOf(p: Vector3, size: Vector3, clear: number, up: Vector3): Vector3
 	local half = size / 2 + Vector3.one * clear
 	if math.abs(p.X) >= half.X or math.abs(p.Y) >= half.Y or math.abs(p.Z) >= half.Z then
@@ -582,7 +590,7 @@ function HelperWash.clearOf(p: Vector3, size: Vector3, clear: number, up: Vector
 		local at = p:Dot(axis)
 		local extent = half:Dot(axis)
 		for _, sign in { 1, -1 } do
-			if axis:Dot(up) * sign >= -0.5 then -- never push the hand down into the cat
+			if math.abs(axis:Dot(up)) < 0.5 then -- sideways only: the box's axes that are about level
 				local depth = extent - at * sign
 				if depth < bestDepth then
 					bestDepth = depth
@@ -592,6 +600,19 @@ function HelperWash.clearOf(p: Vector3, size: Vector3, clear: number, up: Vector
 		end
 	end
 	return p + best
+end
+
+-- `to`, at most SPOT_SPEED * dt from `from`.
+local function capped(from: Vector3?, to: Vector3, dt: number): Vector3
+	if from == nil then
+		return to
+	end
+	local move = to - (from :: Vector3)
+	local most = HelperWash.SPOT_SPEED * math.max(dt, 0)
+	if move.Magnitude <= most then
+		return to
+	end
+	return (from :: Vector3) + move.Unit * most
 end
 
 local function follow(from: Vector3?, to: Vector3, dt: number): Vector3
@@ -607,7 +628,7 @@ local bounds = false
 local function setBounds()
 	if not bounds then
 		bounds = true
-		LO_R = table.freeze({ 0, 0, HelperWash.ARM_MIN, -HelperWash.SIDE_MAX })
+		LO_R = table.freeze({ -HelperWash.BACK, 0, HelperWash.ARM_MIN, -HelperWash.SIDE_MAX })
 		HI_R = table.freeze({
 			HelperWash.STEP_MAX,
 			HelperWash.LEAN_MAX,
@@ -633,6 +654,7 @@ local function stepOf(reach: Reach, box: CFrame, size: Vector3): number
 		+ math.abs(ahead:Dot(box.LookVector)) * size.Z / 2
 	local near = (box.Position - home.Position):Dot(ahead) - extent
 	return math.clamp(near - reach.depth - HelperWash.CAT_GAP, 0, HelperWash.STEP_MAX)
+		- HelperWash.BACK
 end
 
 -- Lays the step over `pose` by `amount`: the spots on the coat this frame, then the lean and arm turns that put the
@@ -710,7 +732,7 @@ function HelperWash.pose(
 		)
 	end
 	local spotL = hitL + rayL.out * want.lhover
-	state.spotR = follow(state.spotR, spotR, dt)
+	state.spotR = capped(state.spotR, follow(state.spotR, spotR, dt), dt)
 	state.spotL = follow(state.spotL, spotL, dt)
 	setBounds()
 	-- the right hand: the aimed tools (shampoo, shower) put the hand itself on the spot, the others their contact point
@@ -946,7 +968,9 @@ local function aimTool(hand: CFrame, centre: Vector3, aim: CFrame, pour: number)
 	local at = hand.Position
 	-- the shower lands under the hand so the spray follows the sweep; the pour aims at the middle of the back
 	-- (Sync 2026-11-27: aimed under the hand, a steep pour ran down behind the cat onto the tail)
-	local follow = if pour > 0 then 0 else 0.7
+	-- (b4c31d5) the pour now points straight down from the hand, so the bottle stands upright over the back: aimed
+	-- at a point high on the cat's middle, its far end lay across the head in 95% of samples
+	local follow = if pour > 0 then 1 else 0.7
 	local under = Vector3.new(
 		centre.X + (at.X - centre.X) * follow,
 		centre.Y,
@@ -1010,6 +1034,9 @@ function HelperWash.place(
 	local hand = (grip :: Attachment).WorldCFrame
 	local aim, build = state.aim, state.build
 	local box, size = cat:GetBoundingBox()
+	if state.bodyCat == cat and state.bodyBox and state.bodySize then
+		box, size = state.bodyBox :: CFrame, state.bodySize :: Vector3 -- the body, not the head above it
+	end
 	if aim and build then
 		-- the pour aims high on the body with a light tip: the hand sits about level with the cat's middle, so a
 		-- steep pour at the middle ran off behind it onto the tail (Sync 2026-11-27, four checks)
