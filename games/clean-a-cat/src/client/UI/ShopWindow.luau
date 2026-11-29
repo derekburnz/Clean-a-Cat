@@ -361,26 +361,36 @@ local function priceButton(
 	price.TextSize = priceSize
 	price.Text = ShopViewRules.priceText(card.price)
 	-- fitPrice measures with TextService at the design size; the drawn row can still come out a little wider (the
-	-- outline, the font's side bearings) and a player who picked a larger text size gets bigger words (Roblox scales
-	-- fixed-size text by its own factors). So the row is checked as drawn, one step per layout change: the gap
-	-- narrows, then the price steps down to the floor, and only then does the struck price go. The sale tag on the
-	-- picture still says the price is cut, and the price itself always shows (issue 1150).
+	-- outline, the font's side bearings, Roblox's own text drawing on a phone) and a player who picked a larger text
+	-- size gets bigger words (Roblox scales fixed-size text by its own factors). So the row is checked as drawn, one
+	-- step per layout change: the gap narrows, then the price steps down to the floor, then the two prices stack (the
+	-- struck one above), and only if a stack does not fit either does the struck price go. The sale tag on the
+	-- picture still says the price is cut, and the price itself always shows (issues 1150, 1172: on an iPhone 7 the
+	-- struck price went on three of four side cards at the default text size).
 	if struck then
 		local wasLabel = struck
+		local stacked = false
 		local function fit()
 			if not wasLabel.Visible or buy.AbsoluteSize.X <= 0 then
 				return
 			end
 			local scale = Kit.screenScale()
-			local need = rowList.AbsoluteContentSize.X + 2 * ShopViewRules.PAD * scale
-			if need <= buy.AbsoluteSize.X then
+			local content = rowList.AbsoluteContentSize
+			local wide = content.X + 2 * ShopViewRules.PAD * scale > buy.AbsoluteSize.X
+			local tall = content.Y > buy.AbsoluteSize.Y
+			if not wide and not tall then
 				return
 			end
 			local narrow = ShopViewRules.GAPS[#ShopViewRules.GAPS]
-			if rowList.Padding.Offset > narrow then
+			if not stacked and rowList.Padding.Offset > narrow then
 				rowList.Padding = UDim.new(0, narrow)
 			elseif price.TextSize > ShopViewRules.FLOOR then
 				price.TextSize -= 1
+			elseif not stacked then
+				stacked = true
+				rowList.FillDirection = Enum.FillDirection.Vertical
+				rowList.Padding = UDim.new(0, 0)
+				price.TextSize = priceSize
 			else
 				wasLabel.Visible = false
 			end
