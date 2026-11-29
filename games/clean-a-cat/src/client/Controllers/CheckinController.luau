@@ -79,8 +79,9 @@ local function free(): boolean
 		or UI.bubbleShown()
 		or catInTub()
 		or player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
-		-- (doneBusy, issue 1210) a customer waiting at the door with their cat for the player is a step under way
-		or (LiveFlags.isOn("doneBusy") and player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR)
+		-- (doneBusy, issues 1210 and 1217) a customer just arrived at the door with their cat is a step under way, for
+		-- its first 15 s
+		or (LiveFlags.isOn("doneBusy") and scrub ~= nil and scrub.doorWaiting())
 		or player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true
 		or SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) == SudsRules.BOX
 	)
