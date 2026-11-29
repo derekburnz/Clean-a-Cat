@@ -4,7 +4,7 @@
 -- bobs over it. Behind the live switch tutorialTrail, off by default (rule 16: every first-session change ships
 -- behind its own switch). Client only and cosmetic: the parts never collide, catch a ray or touch anything.
 --
---   FloorTrail.show(spot)   points the way to `spot` (a world position) until hidden
+--   FloorTrail.show(spot, plain?)   points the way to `spot` (a world position) until hidden
 --   FloorTrail.hide()
 --   FloorTrail.isShown()
 --   FloorTrail.target()     the spot it leads to while shown, else nil
@@ -66,6 +66,7 @@ local phase = 0
 local clock = 0
 local stepping: RBXScriptConnection? = nil
 local line: TrailLine.Handle? = nil -- the guide line drawn now (trailLine)
+local shownPlain = false -- shown with `plain` (no goal marks), kept for a re-show on a switch change
 local goal = false -- the spot is marked the goalArrow way (big arrow, bigger ring, both looks)
 
 local function part(name: string, parent: Instance): Part
@@ -261,14 +262,16 @@ local function markSpot(f: Folder, target: Vector3)
 	ring, marker = r, gui
 end
 
-function FloorTrail.show(target: Vector3)
+-- `plain`: never the goalArrow marks (the opening's box has Motion-FX's own arrow, switch boxArrow, issue 1226).
+function FloorTrail.show(target: Vector3, plain: boolean?)
 	FloorTrail.hide()
 	local wantLine = LiveFlags.isOn(FloorTrail.LINE_FLAG)
 	if not (LiveFlags.isOn(FloorTrail.FLAG) or wantLine) then
 		return
 	end
 	spot = target
-	goal = LiveFlags.isOn(FloorTrail.GOAL_FLAG)
+	goal = LiveFlags.isOn(FloorTrail.GOAL_FLAG) and plain ~= true
+	shownPlain = plain == true
 	phase, clock = 0, 0
 	if wantLine then
 		local f = Instance.new("Folder") -- kept so the feet's ray skips it, as with the chevrons
@@ -297,7 +300,7 @@ local function onSwitch()
 		return
 	end
 	if LiveFlags.isOn(FloorTrail.FLAG) or LiveFlags.isOn(FloorTrail.LINE_FLAG) then
-		FloorTrail.show(target) -- the other look, the same spot
+		FloorTrail.show(target, shownPlain) -- the other look, the same spot
 	else
 		FloorTrail.hide()
 	end
