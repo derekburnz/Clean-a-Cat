@@ -192,10 +192,30 @@ function EffectsController.Start()
 		return LiveFlags.isOn(SCRUB_FLAG)
 	end
 
+	-- The foam stops on its own FOAM_IDLE seconds after the last ScrubMove: Sync's sweep on 56601b4 found it running
+	-- at Rate 3 over the empty tub from the photo to the next scrub (the stop Moments did not always come after the
+	-- last move).
+	local FOAM_IDLE = 0.35
+	local foamAt = 0
+	local foamWatch = false
+	local function watchFoam()
+		local idle = os.clock() - foamAt
+		if idle >= FOAM_IDLE then
+			foamWatch = false
+			Effects.stopStream(foamPreset)
+		else
+			task.delay(FOAM_IDLE - idle, watchFoam)
+		end
+	end
 	Moments.ScrubMove:Connect(
 		function(_cat: Model, hitPoint: Vector3, _normal: Vector3, dragSpeed: number)
 			if scrubOn() then
 				Effects.stream(foamPreset, hitPoint, dragSpeed)
+				foamAt = os.clock()
+				if not foamWatch then
+					foamWatch = true
+					task.delay(FOAM_IDLE, watchFoam)
+				end
 			end
 		end
 	)

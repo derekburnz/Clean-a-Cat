@@ -23,6 +23,27 @@ local STAFF_PREFIX = "CleanACat_NPC_Staff_"
 
 local HelperFetchController = {}
 
+-- (Sync's effects sweep on 56601b4) the walk turned 90 degrees at a corner, and 180 at the counter, in one frame, the
+-- carried cat swinging 1.4 to 1.7 studs; and at the end the helper jumped 0.3 to 0.8 back onto the server's spot.
+-- Now the facing turns at most TURN_SPEED, and the end eases onto the spot over about SETTLE_RATE's time.
+HelperFetchController.TURN_SPEED = math.rad(540) -- radians a second: a half turn in a third of a second
+HelperFetchController.SETTLE_RATE = 10 -- per second, how fast the end eases onto the server's spot
+
+-- `from` turned toward `to` (both flat and unit) by at most `most` radians, about the up axis. A half turn goes left.
+function HelperFetchController.turnToward(from: Vector3, to: Vector3, most: number): Vector3
+	local dot = math.clamp(from:Dot(to), -1, 1)
+	local angle = math.acos(dot)
+	if angle <= most then
+		return to
+	end
+	local side = from:Cross(to).Y
+	local sign = if side < 0 then -1 else 1
+	-- a turn of `sign * most` about +Y, as CFrame.Angles(0, a, 0) turns a vector
+	local a = sign * most
+	local c, n = math.cos(a), math.sin(a)
+	return Vector3.new(from.X * c + from.Z * n, 0, -from.X * n + from.Z * c).Unit
+end
+
 type Walk = {
 	staff: Model,
 	home: CFrame, -- where the server drew the helper
@@ -35,6 +56,8 @@ type Walk = {
 	catName: string,
 	dirt: number?, -- (switch heldDirt) the fetched cat's dirt level, nil to show the coat as built
 	held: Model?,
+	facing: Vector3?, -- the way they face now, turning toward the walk's (TURN_SPEED)
+	settling: boolean, -- the walk is over and they ease back onto home
 }
 
 local walks: { [Model]: Walk } = {}
@@ -69,6 +92,12 @@ local function heldCopy(name: string, dirt: number?): Model?
 	return copy
 end
 
+-- The way `frame` faces, flat and unit; nil when it looks straight up or down.
+local function flatLook(frame: CFrame): Vector3?
+	local look = Vector3.new(frame.LookVector.X, 0, frame.LookVector.Z)
+	return if look.Magnitude > 1e-3 then look.Unit else nil
+end
+
 local function stop(walk: Walk)
 	walks[walk.staff] = nil
 	local held = walk.held
@@ -81,7 +110,7 @@ local function stop(walk: Walk)
 	end
 end
 
-local function advance()
+local function advance(dt: number)
 	local now = Workspace:GetServerTimeNow()
 	for staff, walk in walks do
 		if staff.Parent == nil or not LiveFlags.isOn(HelperFetchRules.FLAG) then
@@ -89,13 +118,32 @@ local function advance()
 			continue
 		end
 		local pose = HelperFetchRules.pose(walk.way, walk.from, walk.to, now - walk.at, walk.via)
-		if pose.done then
-			stop(walk)
+		if pose.done or walk.settling then
+			if walk.held then
+				(walk.held :: Model):Destroy()
+				walk.held = nil
+			end
+			walk.settling = true
+			local was = staff:GetPivot()
+			local next = was:Lerp(walk.home, 1 - math.exp(-HelperFetchController.SETTLE_RATE * dt))
+			if (next.Position - walk.home.Position).Magnitude < 0.02 then
+				stop(walk)
+			else
+				staff:PivotTo(next)
+			end
 			continue
 		end
-		-- the walk keeps the height the server drew them at; it turns them to face the way they go
+		-- the walk keeps the height the server drew them at; it turns them to face the way they go, at TURN_SPEED
 		local at = Vector3.new(pose.position.X, walk.home.Position.Y, pose.position.Z)
-		local frame = CFrame.lookAt(at, at + pose.facing)
+		local facing = if walk.facing
+			then HelperFetchController.turnToward(
+				walk.facing :: Vector3,
+				pose.facing,
+				HelperFetchController.TURN_SPEED * dt
+			)
+			else pose.facing
+		walk.facing = facing
+		local frame = CFrame.lookAt(at, at + facing)
 		staff:PivotTo(frame)
 		if pose.holding then
 			local held = walk.held
@@ -173,6 +221,8 @@ local function begin(staff: Model)
 		catName = catName :: string,
 		dirt = DirtRules.levelOf(staff:GetAttribute(HelperFetchRules.DIRT_ATTRIBUTE)),
 		held = nil,
+		facing = if was then was.facing else flatLook(home),
+		settling = false,
 	}
 	if step == nil then
 		step = RunService.RenderStepped:Connect(advance)
