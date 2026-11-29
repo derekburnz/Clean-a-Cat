@@ -21,6 +21,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -353,6 +354,44 @@ local function counterCat(kind: string, lookNumber: number, place: number, at: C
 	return cat
 end
 
+-- (switch counterDirt, issue 1171) Each plot's dirt levels in the line as shown (SpaService's shownDirt), and whose.
+local dirtBySlot: { [number]: { player: Player, dirts: { number } } } = {}
+
+-- Trims a figure's cat on the counter and the one in its carrier to `level`, once each (DirtRules.trim, as the held
+-- copy is), so the cat looks the same before and after a take.
+local function trimCats(figure: Instance, level: number)
+	local cats: { Instance } = {}
+	local onCounter = figure:FindFirstChild(CounterRules.CAT_NAME)
+	if onCounter then
+		table.insert(cats, onCounter)
+	end
+	local carrier = figure:FindFirstChild("Carrier", true)
+	if carrier then
+		for _, child in carrier:GetChildren() do
+			if child:IsA("Model") and string.sub(child.Name, 1, 14) == "CleanACat_Cat_" then
+				table.insert(cats, child)
+			end
+		end
+	end
+	for _, cat in cats do
+		if cat:IsA("Model") and cat:GetAttribute(DirtRules.ATTRIBUTE) == nil then
+			DirtRules.trim(cat, level)
+			cat:SetAttribute(DirtRules.ATTRIBUTE, level)
+		end
+	end
+end
+
+local function trimShown(figure: Instance, index: number, slot: number)
+	local entry = dirtBySlot[slot]
+	if entry == nil or not LiveFlags.isOn(CounterRules.DIRT_FLAG) then
+		return
+	end
+	local level = DirtRules.levelOf(entry.dirts[index])
+	if level then
+		trimCats(figure, level)
+	end
+end
+
 -- A figure's place in the line as shown, on it and on its cat on the counter.
 local function setPlace(figure: Model, index: number, slot: number)
 	figure:SetAttribute(PLACE_ATTRIBUTE, index)
@@ -362,6 +401,7 @@ local function setPlace(figure: Model, index: number, slot: number)
 		-- where it sits on the counter, which each device seats it at once the customer stands there (issue 923)
 		cat:SetAttribute(CounterRules.SPOT_AT_ATTRIBUTE, catSpot(index, slot))
 	end
+	trimShown(figure, index, slot)
 end
 
 -- A leaving customer picks their cat up off the counter: it goes back in their carrier, so it walks off with them.
@@ -784,6 +824,34 @@ end
 
 -- Called by SpaService with the player's queue, front first. Customers already known keep their looks
 -- (LineLooks.show); the line before a serve or a pick was already moved by `served` or `picked`.
+-- (switch counterDirt, issue 1171) The dirt level of each customer's cat in the line about to be shown (the customer
+-- at the door first, as in showQueue's kinds). Call it before showQueue, so figures trim as they take their place,
+-- then trimDrawn after it for figures drawn before the switch went on.
+function FigureService.setDirt(player: Player, dirts: { number })
+	local slot = SpaLayout.slotOf(player)
+	if slot ~= nil then
+		dirtBySlot[slot] = { player = player, dirts = table.clone(dirts) }
+	end
+end
+
+-- (switch counterDirt) Trims every drawn figure's cats to the stored dirts by its place now (after showQueue).
+function FigureService.trimDrawn(player: Player)
+	local slot = SpaLayout.slotOf(player)
+	if slot == nil then
+		return
+	end
+	local _, folder = folderOf(player)
+	if folder == nil or not LiveFlags.isOn(CounterRules.DIRT_FLAG) then
+		return
+	end
+	for _, figure in folder:GetChildren() do
+		local index = figure:GetAttribute(PLACE_ATTRIBUTE)
+		if type(index) == "number" and figure:GetAttribute(LEAVING_ATTRIBUTE) ~= true then
+			trimShown(figure, index, slot)
+		end
+	end
+end
+
 function FigureService.showQueue(player: Player, kinds: { string })
 	local clean: { string } = {}
 	for _, kind in kinds do
@@ -1000,6 +1068,11 @@ function FigureService.Start()
 		lines[player] = nil
 		shown[player] = nil
 		redraws[player] = nil
+		for slot, entry in dirtBySlot do
+			if entry.player == player then
+				dirtBySlot[slot] = nil
+			end
+		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(drawAll)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(drawAll)

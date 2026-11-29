@@ -32,6 +32,11 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.HELPER_SETTLE_FLAG]).to.equal(true)
 		end)
 
+		it("ships the counter cat's own dirt level behind counterDirt, off", function()
+			expect(table.find(LiveFlags.KEYS, CounterRules.DIRT_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.DIRT_FLAG]).to.equal(true)
+		end)
+
 		it("lets a cat be taken only once it sits", function()
 			expect(CounterRules.settled(112.4, 112)).to.equal(false)
 			expect(CounterRules.settled(112.4, 112.4)).to.equal(true)
