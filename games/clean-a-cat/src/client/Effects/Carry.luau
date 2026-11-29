@@ -14,8 +14,11 @@
 --       folds the arms over FOLD_SECONDS and lifts `cat` from where it is onto them, with a purr that loops while
 --       it is held. The cat follows the arms every frame until placeIn.
 --   handle.placeIn(target, onDone?, endScale?)  the arms open and the cat hops off them, landing with its base on
---                                     `target` (a world point, e.g. the tub's seat); onDone once it lands. He eases to
---                                     `endScale` over the hop (the size of the body that takes over; default his own)
+--                                     `target` (a world point, or a CFrame such as the tub's seat, whose turn he
+--                                     lands in); onDone once it lands. He eases to `endScale` over the hop (the size
+--                                     of the body that takes over; default his own). He turns from how he lay in the
+--                                     arms to the landing turn over the hop, never in one frame (Sync-Agent's sweep on
+--                                     56601b4: a 0.65 stud snap as the hop began).
 --   handle.destroy()                  lets go at once: the arms go back to the character's own, the purr stops
 --   onDone fires exactly once, deferred, also when placeIn is called twice or the handle is destroyed first.
 --   Reduced Motion (or Less screen shake): no arc on the lift or the hop, so nothing bounces; the arms still fold.
@@ -177,7 +180,7 @@ local FIELDS = { "shL", "shR", "spL", "spR", "twL", "twR", "elL", "elR", "neck",
 
 export type Pose = { [string]: number }
 export type Handle = {
-	placeIn: (target: Vector3, onDone: (() -> ())?, endScale: number?) -> (),
+	placeIn: (target: Vector3 | CFrame, onDone: (() -> ())?, endScale: number?) -> (),
 	destroy: () -> (),
 }
 
@@ -460,7 +463,14 @@ function Carry.hold(
 	local purr: Audio.LoopHandle = if quiet == true
 		then { stop = function() end, setSpeed = function(_speed: number) end }
 		else Audio.loop("carryPurr", ownPart(cat))
-	local hop: { start: number, from: CFrame, to: Vector3, onDone: (() -> ())?, scale: number }? =
+	local hop: {
+		start: number,
+		from: CFrame,
+		to: Vector3,
+		turn: CFrame,
+		onDone: (() -> ())?,
+		scale: number,
+	}? =
 		nil
 	local connection: RBXScriptConnection? = nil
 
@@ -526,16 +536,16 @@ function Carry.hold(
 		if h then
 			local e = os.clock() - h.start
 			local along, arc = Carry.hop(e, reduced)
-			local flat = (h.to - h.from.Position) * Vector3.new(1, 0, 1)
-			local facing = if flat.Magnitude > 0.01 then flat.Unit else h.from.LookVector
 			local pos = h.from.Position:Lerp(h.to, along) + Vector3.yAxis * arc
+			-- from the turn he lay in, in the arms, to the landing turn, on the same ease as the move
+			local turned = h.from.Rotation:Lerp(h.turn, along)
 			local scale = Carry.hopScale(heldScale, h.scale, along)
 			if scale ~= cat:GetScale() then
 				cat:ScaleTo(scale)
 			end
 			-- the pivot's offset from his base shrinks with him
 			local scaled = offset.Rotation + offset.Position * (scale / heldScale)
-			cat:PivotTo(CFrame.lookAt(pos, pos + facing) * scaled)
+			cat:PivotTo(CFrame.new(pos) * turned * scaled)
 			if e >= Carry.HOP_SECONDS and h.onDone then
 				Audio.play("bubblePop", { at = ownPart(cat) })
 				finishHop()
@@ -559,7 +569,7 @@ function Carry.hold(
 	connection = RunService.PreSimulation:Connect(step)
 
 	return {
-		placeIn = function(target: Vector3, onDone: (() -> ())?, endScale: number?)
+		placeIn = function(target: Vector3 | CFrame, onDone: (() -> ())?, endScale: number?)
 			if destroyed or hop then
 				if onDone then
 					task.defer(onDone)
@@ -568,10 +578,24 @@ function Carry.hold(
 			end
 			holding = false
 			purr.stop()
+			local from = cat:GetPivot() * offset:Inverse()
+			local to: Vector3 = if typeof(target) == "CFrame"
+				then target.Position
+				else target :: Vector3
+			-- the landing turn: the seat's own (the body that takes over sits in it), else facing along the hop
+			local turn: CFrame
+			if typeof(target) == "CFrame" then
+				turn = target.Rotation
+			else
+				local flat = (to - from.Position) * Vector3.new(1, 0, 1)
+				local facing = if flat.Magnitude > 0.01 then flat.Unit else from.LookVector
+				turn = CFrame.lookAlong(Vector3.zero, facing)
+			end
 			hop = {
 				start = os.clock(),
-				from = cat:GetPivot() * offset:Inverse(),
-				to = target,
+				from = from,
+				to = to,
+				turn = turn,
 				onDone = onDone,
 				-- he lands at the size of what takes him over (the tub's sitting body is drawn at 1.5), so nothing pops
 				scale = if type(endScale) == "number"

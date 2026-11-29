@@ -246,7 +246,7 @@ local function setDown()
 	enterWash()
 	-- He lands at the tub kitten's size, so the swap to the tub's sit body is not a jump in size.
 	scene.placeIn(
-		if scrub then scrub.seatSpot().Position else SpaLayout.tubSpot().Position,
+		if scrub then scrub.seatSpot() else SpaLayout.tubSpot(),
 		if afterHop
 			then function()
 				if handle == scene and placing and boxState() == false then
