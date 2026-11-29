@@ -81,6 +81,7 @@ local RenameCard = require(script:WaitForChild("RenameCard"))
 local RewardPop = require(script:WaitForChild("RewardPop"))
 local SettingsCard = require(script:WaitForChild("Settings"))
 local ShopWindow = require(script:WaitForChild("ShopWindow"))
+local ShowHow = require(script:WaitForChild("HUD"):WaitForChild("ShowHow"))
 local SideButtons = require(script:WaitForChild("HUD"):WaitForChild("SideButtons"))
 local Spotlight = require(script:WaitForChild("Spotlight"))
 local StarterAd = require(script:WaitForChild("HUD"):WaitForChild("StarterAd"))
@@ -338,6 +339,7 @@ function UI.init()
 	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
+	ShowHow.build(playerGui) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232)
 	Spotlight.build(root, HUD.tipShown) -- the tutorial's dim step (switch tutorialDim), over the HUD and under the
 	-- windows; its words keep clear of the step pill
 	HUD.onTipChanged(Spotlight.refit)
@@ -443,6 +445,7 @@ end
 -- `centre` and `head` where the cat's middle and head are, so the tool keeps off the face (ScrubController.pointerMoved).
 function UI.setToolPoint(at: Vector2?, centre: Vector2?, head: Vector2?)
 	HeldTool.set(if at then HUD.toolIcon() else nil, at, centre, head)
+	ShowHow.touch(at, centre)
 end
 
 function UI.setCoins(coins: unknown)
@@ -504,12 +507,16 @@ end
 
 function UI.setWashStage(stage: string?)
 	HUD.setStage(stage)
+	ShowHow.setStage(stage, HUD.toolIcon())
 end
 
 -- The bar that fills while the player works an area step: fraction 0 to 1 (nil hides it) and the step ("scrub",
 -- "brush", "lather", "rinse", "claws"), from ScrubController.meterChanged.
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
+	if fraction ~= nil and fraction > 0 then
+		ShowHow.progress()
+	end
 end
 
 -- The later steps ("bath", "claws") this cat's wash takes, for the step bar (#267).
