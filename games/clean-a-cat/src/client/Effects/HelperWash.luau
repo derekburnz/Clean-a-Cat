@@ -105,8 +105,9 @@ HelperWash.CAT_GAP = 1.7
 -- 18 to 24 on the old stands the head went 1.1 past the rim and into the cat (Sync on 37d5770). With WorkerSpot 1.70
 -- from CatSeat and the body's side about 0.33 from it, CAT_GAP keeps the step at 0: the helper stays at the rim.
 -- Sync on fd3b241: at 4 the helper's head still touched the cat's (gap -0.01 to -0.08), so the aimed tools, which
--- work nearest the head, stand straight and the brush and towel bend 3.
-HelperWash.LEANS = table.freeze({ soap = 0, scrub = 0, rinse = 0, dry = 0 }) :: { [string]: number } -- degrees
+-- work nearest the head, stand straight. With BACK the head gap was 0.11 at least on 46bb2ad, so the brush bends 2
+-- (at 0 it was within 0.15 of the coat only 78 to 96% of the time, at 3 99 to 100%).
+HelperWash.LEANS = table.freeze({ soap = 0, scrub = 2, rinse = 0, dry = 0 }) :: { [string]: number } -- degrees
 HelperWash.LEAN_EASE = 4 -- per second, as FOLLOW
 -- The coat rays run at most RAY_HZ times a second per helper; between them the last hits are reused and FOLLOW eases
 -- the spots. Every-frame rays plus the bounding box went with 117 frames over 16.7 ms on 75c5f28 (45 on 1186).
