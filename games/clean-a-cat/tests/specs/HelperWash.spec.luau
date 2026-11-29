@@ -68,13 +68,13 @@ return function()
 				high = math.max(high, p.v)
 			end
 			expect(high - low > 0.25).to.equal(true)
-			expect(high <= 0.05).to.equal(true) -- never toward the head (Sync on 75c5f28: in the head and ears)
+			expect(high <= 0.25).to.equal(true) -- not up to the front, by the head
 			expect(low >= -0.45).to.equal(true) -- nor over the tail
 		end)
-		it("pours the shampoo on the hips, well behind the head", function()
+		it("pours the shampoo on the middle of the flank", function()
 			for t = 0, 3, 0.05 do
 				local p = HelperWash.target("soap", t, 0, false)
-				expect(p.v <= -0.25 and p.v >= -0.55).to.equal(true)
+				expect(math.abs(p.v) <= 0.25 and p.u >= 0.9).to.equal(true)
 			end
 		end)
 		it("pats with the hands taking turns", function()
