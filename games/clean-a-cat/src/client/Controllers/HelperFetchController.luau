@@ -15,6 +15,10 @@ local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local CustomerMotion =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CustomerMotion"))
+local StaffCarry = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("StaffCarry"))
+
 local STAFF_PREFIX = "CleanACat_NPC_Staff_"
 
 local HelperFetchController = {}
@@ -102,7 +106,15 @@ local function advance()
 					held.Parent = Workspace
 				end
 			end
-			if held then
+			-- (switch loafCarry, issue 1138) the cat lies on the helper's forearms (Motion-FX's StaffCarry: a loaf across
+			-- them, a sit on them); with no rig with hands to read (staff motion off) it stays at the old spot in front
+			if
+				held
+				and not (
+					LiveFlags.isOn(CarryRules.LOAF_FLAG)
+					and StaffCarry.place(staff, held, CarryRules.isLoaf(walk.catName))
+				)
+			then
 				held:PivotTo(
 					frame
 						* CFrame.new(
@@ -146,7 +158,8 @@ local function begin(staff: Model)
 		oldHeld:Destroy()
 	end
 	-- the server's own spot, taken before this ever moves the model (a walk already under way keeps its home)
-	local home = if was then was.home else staff:GetPivot()
+	-- the rest frame, never a wash step or lean baked into the walk home (Review-QA on 1143)
+	local home = if was then was.home else CustomerMotion.restPivot(staff)
 	local _, size = staff:GetBoundingBox()
 	walks[staff] = {
 		staff = staff,
