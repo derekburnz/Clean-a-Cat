@@ -226,6 +226,7 @@ LiveFlags.KEYS = {
 	"walkFloor", -- a customer walking from the pavement to their mat steps up onto a kerb or the pavement edge instead of sinking into it (CustomerWalkController, issue 1206); client only; off by default
 	"loafClear", -- an R15 player's carried loaf sits forward and lower, on the forearms in front of the chin instead of pressed into the chest and covering the face (Effects/Carry CLEAR15, issue 1206 item 4); client only; off by default
 	"doneBusy", -- the Check-in card and the ask line wait while a washed cat still sits in the tub after its photo, up to 15 s idle (ScrubController.doneWaiting, issue 1210); client only; off by default
+	"settingsGrid", -- the Settings card lays its rows out in two columns on every screen wide enough, with a small gap between row cards, and Send feedback beside Reset my game in one row along the bottom, so more fits at once (UI/Settings, issue 1220); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -424,6 +425,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	walkFloor = true,
 	doneBusy = true,
 	loafClear = true,
+	settingsGrid = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

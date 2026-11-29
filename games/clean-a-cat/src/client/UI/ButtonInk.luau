@@ -216,8 +216,17 @@ local function apply(piece: Instance, on: boolean)
 	end
 end
 
+-- Pieces already followed. A piece moved to another parent inside the card (Settings moves its Feedback and Reset
+-- buttons between its columns on a phone) fires DescendantAdded again: a second set of listeners made each of our own
+-- writes look like the window's, so the outlined words hid themselves and the buttons showed no words at all.
+local followed: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
 -- A window that redraws a button or a label: its new words or colour are its own, applied again while on.
 local function follow(piece: Instance)
+	if followed[piece] then
+		return
+	end
+	followed[piece] = true
 	if piece:IsA("TextButton") then
 		local button = piece :: TextButton
 		local function again()
