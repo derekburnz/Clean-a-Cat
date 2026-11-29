@@ -73,6 +73,7 @@ local HotelWindow = require(script:WaitForChild("HotelWindow"))
 local LeaveLines = require(script:WaitForChild("LeaveLines"))
 local Motion = require(script:WaitForChild("Motion"))
 local PetsWindow = require(script:WaitForChild("PetsWindow"))
+local Preload = require(script:WaitForChild("Preload"))
 local QuestBook = require(script:WaitForChild("QuestBook"))
 local QueueWindow = require(script:WaitForChild("QueueWindow"))
 local Recap = require(script:WaitForChild("Recap"))
@@ -236,6 +237,7 @@ local function syncControls()
 end
 
 function UI.init()
+	Preload.start() -- switch firstPreload: the first session's pictures, before a card shows one (issue 1183)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	local hud = Instance.new("ScreenGui")
