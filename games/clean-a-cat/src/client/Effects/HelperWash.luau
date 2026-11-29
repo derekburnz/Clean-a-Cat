@@ -458,8 +458,14 @@ local function bodyOf(state: State, cat: Model): (CFrame?, Vector3?)
 	return state.bodyBox, state.bodySize
 end
 
--- The cat's coat under spot (u, v) on the helper's side (see Target): a ray straight down onto the cat's body parts
--- (all of the cat when it has none), else the top of its box there.
+-- The cat's coat under spot (u, v) on the helper's side (see Target), and the way out of the coat there.
+--   top    (shampoo, shower: the hand stays over the back) a ray straight down onto the whole cat over the body's
+--          box, so the bottle never presses into the head above the body (Sync-Agent's run on e4bc0f9: Sam's bottle
+--          at -0.05 on the head)
+--   flank  (brush, towel) a level ray from the helper's side in onto the body parts only. The stand cats sit up, so
+--          a ray down onto their body met the body's top under the head, and the brush and towel worked by the head
+--          and tail (0 of the samples nearest the Body on e4bc0f9). u picks the height: 1 low on the flank (0.45 of
+--          the body's height), 0.6 higher up (0.57); v runs along it.
 local function coatAt(
 	state: State,
 	cat: Model,
@@ -467,8 +473,9 @@ local function coatAt(
 	size: Vector3,
 	toward: Vector3,
 	u: number,
-	v: number
-): Vector3
+	v: number,
+	flank: boolean
+): (Vector3, Vector3)
 	-- across is the box side that faces the helper (the sitting cat's body is wider than it is long, so its longer
 	-- side is not its length)
 	local out = toward - box.Position
@@ -477,11 +484,7 @@ local function coatAt(
 	local width = if alongX then box.LookVector else box.RightVector
 	local halfLength = (if alongX then size.X else size.Z) / 2
 	local halfWidth = (if alongX then size.Z else size.X) / 2
-	local side = if (toward - box.Position):Dot(width) >= 0 then 1 else -1
-	local at = box.Position
-		+ length * (math.clamp(v, -1, 1) * halfLength * 0.75)
-		+ width * (side * math.clamp(u, 0, 1) * halfWidth * 0.85)
-	local top = box.Position.Y + size.Y / 2
+	local side = if out:Dot(width) >= 0 then 1 else -1
 	local params = state.ray
 	if params == nil then
 		local made = RaycastParams.new()
@@ -490,12 +493,31 @@ local function coatAt(
 		params = made
 	end
 	local p = params :: RaycastParams
-	p.FilterDescendantsInstances = if state.bodyCat == cat and #state.bodyParts > 0
-		then state.bodyParts
-		else { cat }
-	local hit =
-		Workspace:Raycast(Vector3.new(at.X, top + 0.5, at.Z), Vector3.new(0, -(size.Y + 1), 0), p)
-	return if hit then hit.Position else Vector3.new(at.X, top, at.Z)
+	local along = length * (math.clamp(v, -1, 1) * halfLength * 0.75)
+	if flank then
+		local outward = width * side
+		local height = size.Y * (0.45 + 0.3 * (1 - math.clamp(u, 0, 1))) - size.Y / 2
+		local at = box.Position + along + Vector3.yAxis * height
+		p.FilterDescendantsInstances = if state.bodyCat == cat and #state.bodyParts > 0
+			then state.bodyParts
+			else { cat }
+		local hit =
+			Workspace:Raycast(at + outward * (halfWidth + 1.5), -outward * (halfWidth + 2), p)
+		if hit then
+			return hit.Position, outward
+		end
+		return at + outward * halfWidth, outward
+	end
+	local at = box.Position + along + width * (side * math.clamp(u, 0, 1) * halfWidth * 0.85)
+	local top = box.Position.Y + size.Y / 2
+	p.FilterDescendantsInstances = { cat }
+	local start = math.max(top, cat:GetPivot().Position.Y) + 3
+	local hit = Workspace:Raycast(
+		Vector3.new(at.X, start, at.Z),
+		Vector3.new(0, -(start - top + size.Y + 1), 0),
+		p
+	)
+	return if hit then hit.Position else Vector3.new(at.X, top, at.Z), Vector3.yAxis
 end
 
 local function follow(from: Vector3?, to: Vector3, dt: number): Vector3
@@ -541,6 +563,13 @@ local function roomOf(state: State, staff: Model, reach: Reach, now: number): nu
 	local skip: { Instance } = { staff }
 	if state.tool then
 		table.insert(skip, state.tool :: Model)
+	end
+	-- the stand's base, which the helper stands on: the low ray met its edge 0.4 ahead every time, so no helper could
+	-- step in (Sync-Agent's run on e4bc0f9). The tub and the cat still stop the step.
+	local station = staff.Parent
+	local spot = if station then station:FindFirstChild("WorkerSpot", true) else nil
+	if spot and spot:IsA("Attachment") and spot.Parent then
+		table.insert(skip, spot.Parent :: Instance)
 	end
 	p.FilterDescendantsInstances = skip
 	local home = reach.home()
@@ -595,15 +624,16 @@ function HelperWash.pose(
 		box, size = bodyBox, bodySize
 	end
 	local from = staff:GetPivot().Position
-	local spotR = coatAt(state, catModel, box, size, from, want.u, want.v)
-		+ Vector3.yAxis * want.hover
-	local spotL = coatAt(state, catModel, box, size, from, want.lu, want.lv)
-		+ Vector3.yAxis * want.lhover
+	local aimed = phase == "soap" or phase == "rinse"
+	local hitR, outR = coatAt(state, catModel, box, size, from, want.u, want.v, not aimed)
+	local spotR = hitR + outR * want.hover
+	local hitL, outL = coatAt(state, catModel, box, size, from, want.lu, want.lv, true)
+	local spotL = hitL + outL * want.lhover
 	state.spotR = follow(state.spotR, spotR, dt)
 	state.spotL = follow(state.spotL, spotL, dt)
 	setBounds()
 	-- the right hand: the aimed tools (shampoo, shower) put the hand itself on the spot, the others their contact point
-	local contact = if phase == "soap" or phase == "rinse" then Vector3.zero else state.contact
+	local contact = if aimed then Vector3.zero else state.contact
 	local tr = state.spotR :: Vector3
 	local hit = true
 	local hi = table.clone(HI_R)
