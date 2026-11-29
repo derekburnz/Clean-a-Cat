@@ -115,8 +115,8 @@ SpaLayout.PLOT_SPOTS = table.freeze({
 	-- The workers' wash stands along the back wall, 4 studs apart (WorkerRules, issue 509; Model-Agent's plot
 	-- Attachments SpotWorkerJo, Sam and Lou).
 	SpotWorkerJo = at(-14.5, 0.5, 6.5, 0), -- issue 878: the 1.35x stands, pads at least 5 apart
-	SpotWorkerSam = at(6, 0.5, 6.5, 0),
-	SpotWorkerLou = at(0, 0.5, 6.5, 0),
+	SpotWorkerSam = at(6.3, 0.5, 6.5, 0), -- issue 1195: 0.5 apart more, Lou's worker stands between the mirrored stands
+	SpotWorkerLou = at(-0.2, 0.5, 6.5, 0),
 	-- The gift stand (GiftService, issue 521): Model-Agent's plot Attachment SpotGift, against the right wall near
 	-- the door, facing into the room.
 	SpotGift = at(-16.4, 0.5, -11.8, -math.pi / 2),
@@ -209,8 +209,8 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotGardenDoor = at(12, 0.5, 16.5, 0),
 	SpotGardenSide = at(-7, 0.5, 16.5, 0),
 	SpotWorkerJo = at(-17.5, 0.5, 12.5, 0), -- issue 878: Jo alone right of the VIP door
-	SpotWorkerSam = at(6, 0.5, 12.5, 0),
-	SpotWorkerLou = at(0, 0.5, 12.5, 0),
+	SpotWorkerSam = at(6.3, 0.5, 12.5, 0),
+	SpotWorkerLou = at(-0.2, 0.5, 12.5, 0),
 	SpotWindow1 = at(-21.7, 3.03, -14.2, 0), -- the residents' seat moved to the window left of the entrance
 	SpotWindow2 = at(-19.1, 3.03, -14.2, 0),
 	SpotWindow3 = at(-16.5, 3.03, -14.2, 0),
