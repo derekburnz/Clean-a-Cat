@@ -28,7 +28,8 @@ bell), Crate (the pet crate of crates.py, simplified: slats, a lilac lid with ca
 bow) and Helpers (Jo of the real staff, spa_staff.py, in the headband and the bib apron; the Helpers button used the
 older Helper picture, which has neither). Each was checked at 36 px.
 
-Staff (#929) replaced Helpers on the Helpers button: the staff's apron on its own, no face, so it is never one helper.
+HelpersTeam (#1110) is the Helpers button: two staff heads side by side, so it is never one helper. The apron (#929)
+and the other #1110 options were removed on 2026-11-28.
 
 Five tiny pictures came before those (#255), for the queue window: Crown (a VIP), Lock (a need whose station is not built) and
 the three needs Mud, Tangles and Wet. A need draws at about 18 to 21 px on a phone, inside a round white chip, and the
@@ -551,42 +552,6 @@ def helpers_team(mat):
     return _fin(b, "HelpersTeam", mat, ink=k)
 
 
-def helpers_apron(mat):
-    """Helpers, option B (#1110): the staff apron again, fat this time: a wide mint apron with a thick pink neck
-    loop and waist bow, a big cream pocket with a pink paw, and the sponge and brush standing in it. As heavy as the
-    Shop and Build pictures (the first apron, `Staff`, was thin beside them)."""
-    b = Builder()
-    up = Matrix.Rotation(math.radians(90), 3, "X")
-    b.box((0, 0, 2.3), (1.5, 0.5, 1.3), "spa_mint")                                     # the bib
-    b.prism((0, 0, 0.95), [(-1.5, -0.95), (1.5, -0.95), (1.2, 0.95), (-1.2, 0.95)], 0.5, "spa_mint", bevel=True, rot=X)
-    b.box((0, 0, 1.78), (2.5, 0.6, 0.34), "nose_bubblegum")                             # the waistband
-    for sx in (-1, 1):
-        b.box((sx * 1.62, 0, 1.78), (0.7, 0.44, 0.7), "nose_bubblegum", rot=(math.radians(45), "Y"))   # its bow ends
-        b.box((sx * 0.56, 0, 3.22), (0.26, 0.4, 0.7), "nose_bubblegum")                 # the neck loop's sides
-    b.box((0, 0, 3.6), (1.38, 0.4, 0.26), "nose_bubblegum")                             # and its top
-    b.box((0, -0.3, 0.72), (1.7, 0.2, 1.0), "spa_cream")                                # the pocket
-    _paw(b, 0, -0.42, 0.66, 0.22, "nose_bubblegum", rot=up, depth=0.06)
-    b.box((-0.45, -0.3, 1.42), (0.7, 0.24, 0.6), "pastel_butter")                       # a sponge in it
-    b.box((0.5, -0.3, 1.5), (0.24, 0.2, 0.9), "spa_sky")                                # and a brush
-    b.box((0.5, -0.3, 2.06), (0.66, 0.26, 0.34), "spa_sky")
-    for dx in (-0.2, 0.0, 0.2):
-        b.box((0.5 + dx, -0.3, 2.32), (0.1, 0.14, 0.2), "foam", bevel=False)
-    return _fin(b, "HelpersApron", mat)
-
-
-def helpers_badge(mat):
-    """Helpers, option C (#1110): a staff badge. A fat cream card on a pink clip with one smiling helper on it and a
-    pink name bar."""
-    b, k = Builder(), Builder()
-    b.box((0, 0.3, 1.85), (3.3, 0.5, 3.6), "spa_cream")                                 # the card
-    b.box((0, 0.3, 3.86), (1.2, 0.6, 0.7), "nose_bubblegum")                            # the clip
-    b.box((0, 0.3, 4.28), (0.66, 0.5, 0.34), "pastel_lilac")
-    b.box((0, 0.02, 0.42), (2.7, 0.16, 0.44), "nose_bubblegum")                         # the name bar
-    b.box((0, -0.08, 0.42), (1.6, 0.06, 0.14), "foam", bevel=False)
-    _staff_head(b, k, (0, -0.25, 0.7), 1.0, "skin_tan", "fur_brown", bun=True)
-    return _fin(b, "HelpersBadge", mat, ink=k)
-
-
 def quests(mat):
     """Quests: a lilac clipboard with a gold clip, cream paper and one big green tick. A list of jobs to tick off."""
     b = Builder()
@@ -667,33 +632,6 @@ def bow(mat):
     return _fin(b, "Bow", mat)
 
 
-def staff_apron(mat):
-    """Staff: the spa's work apron on its own, no person in it, so the Helpers button never looks like one helper
-    (Derek, 2026-11-26, issue 929: "switch the helper icon to be something other then the first helper"). The cream
-    bib apron of the uniform with its big pink paw, a pink neck loop, waistband, ties and hem, and a mint pocket with
-    the yellow sponge and the sky brush standing in it."""
-    b = Builder()
-    up = Matrix.Rotation(math.radians(90), 3, "X")
-    b.box((0, 0, 1.94), (0.9, 0.22, 0.96), "spa_cream")                                 # the bib, narrow: a T
-    b.prism((0, 0, 0.78), [(-1.18, -0.72), (1.18, -0.72), (1.0, 0.72), (-1.0, 0.72)], 0.24, "spa_cream", bevel=True,
-            rot=X)                                                                      # the skirt, flared
-    b.box((0, 0, 1.46), (2.06, 0.32, 0.22), "nose_bubblegum")                           # the waistband
-    b.box((0, 0, 0.1), (2.42, 0.3, 0.2), "nose_bubblegum")                              # the hem
-    for sx in (-1, 1):
-        b.box((sx * 1.38, 0.02, 1.3), (0.78, 0.15, 0.15), "nose_bubblegum", rot=(math.radians(sx * 34), "Y"))  # ties
-        b.box((sx * 1.72, 0.02, 1.02), (0.22, 0.17, 0.22), "nose_bubblegum")                # and their ends
-        b.box((sx * 0.38, 0.0, 2.68), (0.09, 0.1, 0.6), "nose_bubblegum", rot=(math.radians(sx * -24), "Y"))  # neck cord
-    b.box((0, 0.0, 2.95), (0.42, 0.1, 0.09), "nose_bubblegum")
-    _paw(b, 0, -0.13, 1.9, 0.16, "nose_bubblegum", rot=up, depth=0.05)
-    b.box((0.42, -0.15, 0.62), (0.96, 0.1, 0.7), "spa_mint")                            # the pocket
-    b.box((0.16, -0.12, 1.06), (0.5, 0.12, 0.5), "pastel_butter")                       # a big sponge in it
-    b.box((0.66, -0.12, 1.2), (0.17, 0.1, 0.78), "spa_sky")                             # and a brush
-    b.box((0.66, -0.12, 1.66), (0.46, 0.16, 0.26), "spa_sky")
-    for dx in (-0.12, 0.0, 0.12):
-        b.box((0.66 + dx, -0.12, 1.86), (0.06, 0.08, 0.16), "foam", bevel=False)       # its bristles
-    return _fin(b, "Staff", mat)
-
-
 def _heart_pts():
     """The usual heart curve, anticlockwise from the top notch, about 2.1 wide."""
     pts = []
@@ -739,9 +677,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Tools": (tools, (-24.0, 20.0)),
     "Helper": (helper, (-18.0, 10.0)),
     "Build": (build, (-14.0, 8.0)),
-    "HelpersTeam": (helpers_team, (-16.0, 10.0)),    # three options for the Helpers button (#1110)
-    "HelpersApron": (helpers_apron, (-16.0, 10.0)),
-    "HelpersBadge": (helpers_badge, (-16.0, 10.0)),
+    "HelpersTeam": (helpers_team, (-16.0, 10.0)),    # the Helpers button (#1110, Derek picked it)
     "Camera": (camera, (-18.0, 12.0)),               # the small pictures (#251)
     "Paw": (paw, (-14.0, 8.0)),
     "Heart": (heart, (-14.0, 8.0)),
@@ -761,7 +697,6 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Crate": (crate, (-28.0, 20.0)),
     "Bow": (bow, (-10.0, 6.0)),
     "Helpers": (helpers, (-18.0, 10.0)),
-    "Staff": (staff_apron, (-18.0, 10.0)),          # the Helpers button with no face (#929)
     "HeartOutline": (heart_outline, (-14.0, 8.0)),   # the like how-to's pictures (#869), no hands
     "TapDot": (tap_dot, (-10.0, 6.0)),
     "RingPuff": (ring_puff, (0.0, 0.0)),             # the hand pictures were removed 2026-11-27

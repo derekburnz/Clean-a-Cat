@@ -43,13 +43,9 @@ Uploaded under the group like the rest once Review-QA has passed them.
 they were small bars. Nothing else in the two pictures changed. They are uploaded again as new assets; the ids in
 `HUD/Icons.luau` are Design-Agent's to swap.
 
-## Staff apron (issue 929)
+## Staff apron (issue 929), removed
 
-`CleanACat_Icon_Hud_Staff.png`, for the Helpers button and the Helpers window badge. Derek, 2026-11-26: "switch the
-helper icon to be something other then the first helper". The staff's cream bib apron on its own, no person and no
-face, so the button never looks like one helper: a big pink paw on the bib, a pink neck loop, waistband, ties and hem,
-and a mint pocket with the yellow sponge and the sky brush standing in it. Review-QA found the first draft read as a tote bag at 36 px under the Shop button, so the bib is narrow for a T, the neck loop is a thin cord, the waist ties stand out at the sides and the sponge and brush are bigger. Made by `hud_icons.py` (`Staff`), checked at
-48 and 36 px beside Shop, Pets and Quests. `Helpers` (Jo) stays for anything that means Jo herself.
+The Helpers button's apron picture (`Staff`, 2026-11-26) was replaced by HelpersTeam (issue 1110) and its file and builder were removed in the cleanup of 2026-11-28. Its uploaded id 75869829179271 is no longer wired.
 
 ## The like how-to pictures (issue 869)
 
@@ -68,8 +64,4 @@ any picture; use hearts, dots and rings instead.
 
 ## Helpers button options (issue 1110)
 
-Derek, 2026-11-27: "make a better helper icon". The thin apron (`Staff`) was weak beside Shop and Build. Three
-options from `hud_icons.py`, each checked at 48 and 36 px beside Shop and Build, for him to pick:
-`CleanACat_Icon_Hud_HelpersTeam.png` (two helpers side by side in the headband and bib, nobody in particular; the
-recommended one), `CleanACat_Icon_Hud_HelpersApron.png` (a fat mint apron with a thick pink loop and bow ends) and
-`CleanACat_Icon_Hud_HelpersBadge.png` (a staff badge with one helper on it). The ones not picked are removed later.
+Derek, 2026-11-27: "make a better helper icon". The thin apron (`Staff`) was weak beside Shop and Build. Of three options from `hud_icons.py` he took `CleanACat_Icon_Hud_HelpersTeam.png` (two helpers side by side in the headband and bib, nobody in particular). The other two options, a fat apron and a staff badge, were removed on 2026-11-28; since #1140 the team picture has no cheeks and no bun.
