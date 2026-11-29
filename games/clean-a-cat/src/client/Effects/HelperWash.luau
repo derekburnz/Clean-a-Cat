@@ -59,15 +59,15 @@ HelperWash.MOVE = 0.7
 HelperWash.STROKE_LENGTH = 0.22 -- each way along the cat, of its half length
 HelperWash.PRESS = -0.04 -- studs: the bristles sink a little into the fur so the contact reads
 HelperWash.LIFT = 0.3 -- studs the brush lifts between patches
--- Sync's run on 0d564b9 (2026-11-29): the stand's WorkerSpot is about 2.4 studs from the cat's middle with the tub's
--- rim in between, so the arm (1.4 studs) only meets the near half of the back: the patches and the other steps' spots
--- sit on the helper's side of the coat (u 0.6 to 1).
+-- The spots sit on the helper's side of the coat (u 0.6 to 1) and on the front half (+v, the end the towel at v 0.3
+-- worked on 37d5770): from v -0.45 the strokes reached the rear, and the brush was nearest the Tail in 99% of Sync's
+-- samples. Model-Agent's PR 1192 puts the helper at the cat's flank, 1.70 studs from CatSeat, the rim low on that side.
 HelperWash.PATCHES = table.freeze({
-	table.freeze({ 0.8, 0 }),
-	table.freeze({ 0.95, -0.45 }),
-	table.freeze({ 0.7, 0.4 }),
-	table.freeze({ 1, 0.25 }),
-	table.freeze({ 0.75, -0.25 }),
+	table.freeze({ 0.8, 0.3 }),
+	table.freeze({ 0.95, 0.05 }),
+	table.freeze({ 0.7, 0.5 }),
+	table.freeze({ 1, 0.4 }),
+	table.freeze({ 0.75, 0.15 }),
 }) -- { u, v } spots on the coat (see Target)
 HelperWash.POUR_HOVER = 0.8 -- studs: the hand over the back while pouring, the cap just above the fur
 HelperWash.SPRAY_HOVER = 1.1 -- the hand over the coat while rinsing, the head about a stud off
@@ -79,7 +79,6 @@ HelperWash.PAT_LIFT = 0.3 -- studs a towel pat lifts
 -- scrub it". So the helper steps up to the tub (never into it: ROOM finds how far it can go) and reaches with the arms;
 -- the waist bends at most LEAN_MAX, the head stays well clear of the cat.
 HelperWash.STEP_MAX = 2 -- studs the helper may step in from the server's spot
-HelperWash.CLEAR = 0.05 -- studs left between the helper's front and the tub (or the cat) after stepping in
 -- The tub's rim leaves almost no room to step in (Sync, 0d564b9: room 0 at every stand), so the reach comes from the
 -- waist: about 35 degrees puts the brush on the near half of the back with the head still above and short of the cat.
 HelperWash.LEAN_MAX = math.rad(36)
@@ -95,8 +94,10 @@ HelperWash.SIDE_MAX = math.rad(45)
 -- outer edge 2.02 from the tub's middle, the body's side about 0.33), so it can never pass the rim. The lean is
 -- fixed per step (LEANS), eased over LEAN_EASE seconds between steps.
 HelperWash.CAT_GAP = 1.7
-HelperWash.LEANS =
-	table.freeze({ soap = 18, scrub = 24, rinse = 18, dry = 24 }) :: { [string]: number } -- degrees
+-- PR 1192's stands put the helper beside the flank with a low rim, so the arms reach and the lean stays small: at
+-- 18 to 24 on the old stands the head went 1.1 past the rim and into the cat (Sync on 37d5770). With WorkerSpot 1.70
+-- from CatSeat and the body's side about 0.33 from it, CAT_GAP keeps the step at 0: the helper stays at the rim.
+HelperWash.LEANS = table.freeze({ soap = 8, scrub = 8, rinse = 8, dry = 8 }) :: { [string]: number } -- degrees
 HelperWash.LEAN_EASE = 4 -- per second, as FOLLOW
 
 HelperWash.TOOLS = table.freeze({
@@ -208,7 +209,7 @@ local function soap(t: number, seed: number, still: boolean): Target
 	local along = if still then 0 else math.sin(TAU * 0.35 * (t + seed * 3))
 	return {
 		u = 0.65,
-		v = 0.45 * along,
+		v = 0.1 + 0.2 * along, -- the middle and front of the back: at 0.45 either way Sam poured over the Tail
 		hover = HelperWash.POUR_HOVER - 0.06 * squeeze,
 		lu = 0.85,
 		lv = -0.4,
@@ -471,9 +472,8 @@ end
 --          at -0.05 on the head)
 --   flank  (brush, towel) a level ray from the helper's side in onto the body parts only. The stand cats sit up, so
 --          a ray down onto their body met the body's top under the head, and the brush and towel worked by the head
---          and tail (0 of the samples nearest the Body on e4bc0f9). u picks the height: 1 at 0.7 of the body's height,
---          0.6 at 0.76, up over the tub's rim (at 0.45 on 0011d3c only Sam reached it, from inside the tub); v runs
---          along it.
+--          and tail (0 of the samples nearest the Body on e4bc0f9). u picks the height: 1 at 0.55 of the body's height
+--          (mid flank, over PR 1192's low rim on the helper's side), 0.6 at 0.61; v runs along it.
 local function coatAt(
 	state: State,
 	cat: Model,
@@ -504,7 +504,7 @@ local function coatAt(
 	local along = length * (math.clamp(v, -1, 1) * halfLength * 0.75)
 	if flank then
 		local outward = width * side
-		local height = size.Y * (0.7 + 0.15 * (1 - math.clamp(u, 0, 1))) - size.Y / 2
+		local height = size.Y * (0.55 + 0.15 * (1 - math.clamp(u, 0, 1))) - size.Y / 2
 		local at = box.Position + along + Vector3.yAxis * height
 		p.FilterDescendantsInstances = if state.bodyCat == cat and #state.bodyParts > 0
 			then state.bodyParts
