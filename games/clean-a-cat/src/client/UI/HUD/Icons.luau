@@ -45,7 +45,8 @@ Icons.IMAGES = {
 	Smell = "", -- the Bubble Bath's need (#267)
 	Claws = "", -- the Pawdicure's need (#267)
 	Pointer = "rbxassetid://86511050552339",
-	Helper = "rbxassetid://73988627805858", -- CleanACat_Icon_Hud_Helper, round cheeks (#784)
+	-- CleanACat_Icon_Hud_Helper. No cheek blush on people (issue 1140, PR 1157); was 73988627805858 with blush (#784)
+	Helper = "rbxassetid://123201195323322",
 	Tools = "rbxassetid://100929090324662",
 	Build = "rbxassetid://84861881998122",
 	-- the HUD buttons' own pictures (Model-Agent, PR 706, group uploads 2026-11-26)
@@ -55,18 +56,20 @@ Icons.IMAGES = {
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
 	-- two helpers side by side (CleanACat_Icon_Hud_HelpersTeam, Model-Agent, issue 1110, Derek 2026-11-27 on the apron:
 	-- "this icon sucks remake it"; image gate passed). Was the staff apron 75869829179271, before that Jo's head
-	Helpers = "rbxassetid://97491083681037",
+	-- Redrawn with no blush and no bun (issue 1140, PR 1157); was 97491083681037.
+	Helpers = "rbxassetid://78834821759974",
 	-- each helper's own smooth bust (issue 1036, Derek: "redo the picture for helpers it looks blocky and mid and it
 	-- shouldn't be the same as the first worker"; Model-Agent's uploads to the group, 2026-11-27)
-	StaffJo = "rbxassetid://85051325996520",
-	StaffSam = "rbxassetid://73703341255691",
-	StaffLou = "rbxassetid://114806114354624",
+	-- No cheek blush (issue 1140, PR 1157); were 85051325996520, 73703341255691 and 114806114354624.
+	StaffJo = "rbxassetid://86292066061547",
+	StaffSam = "rbxassetid://137497050009536",
+	StaffLou = "rbxassetid://100672899850632",
 	-- the shop's big card pictures (issues 1030 and 1031, Model-Agent): their x2, x3 or +1 is drawn in the picture
-	ShopExtraWorker = "rbxassetid://95165289753902",
+	ShopExtraWorker = "rbxassetid://72323313233502", -- no blush (issue 1140); was 95165289753902
 	-- 2x and 3x remade so the two look apart (issue 1122): two coin stacks, and a chest
 	ShopCoins2x = "rbxassetid://71955337810834",
 	ShopCoins3x = "rbxassetid://118344697143431",
-	ShopBuilder2 = "rbxassetid://79901743380915",
+	ShopBuilder2 = "rbxassetid://105410384504894", -- no blush (issue 1140); was 79901743380915
 	ShopGoldenSponge = "rbxassetid://89559848537020",
 	ShopPetSlot2 = "rbxassetid://114149856510592",
 	-- Midas, the starter pack's golden pet, whole with sparkles (issue 1090, Model-Agent's PR 1093, group upload run

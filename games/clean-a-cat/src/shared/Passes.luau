@@ -65,6 +65,10 @@ Passes.NONE = table.freeze({
 -- key -> pass id in the experience this runs in.
 Passes.IDS = Products.pick(Passes.IDS_BY_GAME, Products.currentGame(), Passes.NONE)
 
+-- key -> pass id whose price is read, for showing it only (Products.priceSet, issue 1147).
+Passes.PRICE_IDS =
+	Products.priceSet(Passes.IDS_BY_GAME, Products.currentGame(), Products.inStudio(), Passes.NONE)
+
 Passes.KEYS = table.freeze({
 	"DoubleCoins",
 	"TripleCoins",
@@ -108,6 +112,12 @@ Passes.SPONGE_TIMES = 1.2
 -- The pass id for `key`, or nil while it is not created (0) or unknown.
 function Passes.id(key: string): number?
 	local id = Passes.IDS[key]
+	return if type(id) == "number" and id > 0 then id else nil
+end
+
+-- The pass id whose price shows for `key`, or nil. Never use it to sell or to check ownership: that is Passes.id.
+function Passes.priceId(key: string): number?
+	local id = Passes.PRICE_IDS[key]
 	return if type(id) == "number" and id > 0 then id else nil
 end
 

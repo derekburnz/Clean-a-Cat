@@ -39,6 +39,34 @@ function Products.pick(
 	return set or none
 end
 
+-- Whether this runs in Roblox Studio, false when it cannot be read.
+function Products.inStudio(): boolean
+	local ok, studio = pcall(function()
+		return game:GetService("RunService"):IsStudio()
+	end)
+	return ok and studio == true
+end
+
+-- The ids whose prices are read for the buttons (issue 1147). Inside an experience that is its own set. In a place
+-- file opened on its own in Studio (GameId 0) it is the dev set, so Derek's local test copy shows real prices, while
+-- IDS there stays every id 0 and nothing can be bought. Anywhere else it is `none`.
+function Products.priceSet(
+	byGame: { [number]: { [string]: number } },
+	gameId: number,
+	studio: boolean,
+	none: { [string]: number }
+): { [string]: number }
+	local set: { [string]: number }? = byGame[gameId]
+	if set then
+		return set
+	end
+	local dev: { [string]: number }? = byGame[Products.DEV_GAME_ID]
+	if gameId == 0 and studio and dev then
+		return dev
+	end
+	return none
+end
+
 -- key -> product id, per experience. Finish now tiers (FinishRules.TIERS, issue 515).
 Products.IDS_BY_GAME = table.freeze({
 	[Products.DEV_GAME_ID] = table.freeze({
@@ -78,9 +106,23 @@ Products.NONE = table.freeze({
 -- key -> product id in the experience this runs in.
 Products.IDS = Products.pick(Products.IDS_BY_GAME, Products.currentGame(), Products.NONE)
 
+-- key -> product id whose price is read (only for showing it; see priceSet).
+Products.PRICE_IDS = Products.priceSet(
+	Products.IDS_BY_GAME,
+	Products.currentGame(),
+	Products.inStudio(),
+	Products.NONE
+)
+
 -- The product id for `key`, or nil while it is not created (0) or unknown.
 function Products.id(key: string): number?
 	local id = Products.IDS[key]
+	return if type(id) == "number" and id > 0 then id else nil
+end
+
+-- The product id whose price shows for `key`, or nil. Never use it to sell: that is Products.id.
+function Products.priceId(key: string): number?
+	local id = Products.PRICE_IDS[key]
 	return if type(id) == "number" and id > 0 then id else nil
 end
 
