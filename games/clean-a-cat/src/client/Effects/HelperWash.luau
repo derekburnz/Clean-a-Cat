@@ -73,7 +73,9 @@ HelperWash.PATCHES = table.freeze({
 -- the head right above the body, so a hand over the back was beside the cat or by the head, and the upright bottle's
 -- corner was 0.47 into Sam's head). The hand stands out from the flank by the hover and the tool points in at it.
 HelperWash.POUR_HOVER = 0.7 -- studs out from the flank while pouring
-HelperWash.SPRAY_HOVER = 1 -- out from the flank while rinsing
+-- (843c8af: at 1 stud out the arm could not reach down to mid flank, the shower sat level with the bottom of the
+-- head and its spray line met the head first in every sample)
+HelperWash.SPRAY_HOVER = 0.7 -- out from the flank while rinsing
 HelperWash.PAT_LIFT = 0.3 -- studs a towel pat lifts
 
 -- The solve (issue 1137): step in toward the tub, raise and turn the arm, and bend at the waist only a little, so
@@ -246,7 +248,7 @@ local function rinse(t: number, seed: number, still: boolean): Target
 	local across = if still then 0 else math.sin(TAU * 0.2 * t + seed)
 	local ruffle = if still then 0 else math.sin(TAU * 3 * t + seed)
 	return {
-		u = 0.8 + 0.2 * across, -- the flank, below the head and ears
+		u = 1 - 0.1 * (1 + across) / 2, -- mid flank, below the head and ears
 		v = -0.1 + 0.3 * sweep,
 		hover = HelperWash.SPRAY_HOVER,
 		lu = 0.8,
@@ -995,7 +997,10 @@ local function waterEnd(state: State, cat: Model, from: Vector3, centre: Vector3
 		params = made
 	end
 	local p = params :: RaycastParams
-	p.FilterDescendantsInstances = { cat }
+	-- the body only, so the water's end never lands on the head above the flank (843c8af)
+	p.FilterDescendantsInstances = if state.bodyCat == cat and #state.bodyParts > 0
+		then state.bodyParts
+		else { cat }
 	local toward = centre - from
 	local hit = Workspace:Raycast(from, toward.Unit * (toward.Magnitude + 1), p)
 	return if hit then hit.Position else centre
@@ -1034,7 +1039,8 @@ function HelperWash.place(
 		-- aimed at the hand's spot on the flank, the pour tipped a little down
 		local soap = phase == "soap"
 		local centre = state.coat or box.Position
-		tool:PivotTo(aimTool(hand, centre, aim, if soap then 0.25 else 0) * build)
+		-- both tipped down: level, the shower's spray line met the head (843c8af)
+		tool:PivotTo(aimTool(hand, centre, aim, if soap then 0.25 else 0.35) * build)
 	else
 		tool:PivotTo(hand * holdFor(phase) * (state.handle or CFrame.identity))
 	end
