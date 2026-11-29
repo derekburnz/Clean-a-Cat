@@ -407,15 +407,32 @@ local function copyOf(kind: string): Model?
 	end
 	local model = asset:Clone() :: Model
 	model.Name = "CleanACat_CarriedCat"
-	-- (switch heldDirt, issue 1153) its own dirt level, which the server puts on this character with the take
-	if LiveFlags.isOn(CarryRules.DIRT_FLAG) then
+	-- (switch heldDirt, issue 1153) its own dirt level, which the server puts on this character with the take. The
+	-- attribute can replicate after the take, so the copy also trims (once) when it arrives while the copy is held.
+	local character = player.Character
+	if LiveFlags.isOn(CarryRules.DIRT_FLAG) and character then
 		local DirtRules = require(Shared:WaitForChild("DirtRules"))
-		local character = player.Character
-		local dirt = DirtRules.levelOf(
-			if character then character:GetAttribute(CarryRules.CHARACTER_DIRT) else nil
-		)
-		if dirt then
-			DirtRules.trim(model, dirt)
+		local function trimNow(): boolean
+			local dirt = DirtRules.levelOf(character:GetAttribute(CarryRules.CHARACTER_DIRT))
+			if dirt then
+				DirtRules.trim(model, dirt)
+			end
+			return dirt ~= nil
+		end
+		if not trimNow() then
+			local changed: RBXScriptConnection? = nil
+			changed = character
+				:GetAttributeChangedSignal(CarryRules.CHARACTER_DIRT)
+				:Connect(function()
+					if trimNow() and changed then
+						changed:Disconnect()
+					end
+				end)
+			model.Destroying:Once(function()
+				if changed then
+					changed:Disconnect()
+				end
+			end)
 		end
 	end
 	model:SetAttribute(
