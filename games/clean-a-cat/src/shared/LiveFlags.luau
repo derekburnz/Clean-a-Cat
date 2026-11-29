@@ -223,6 +223,7 @@ LiveFlags.KEYS = {
 	"leaveOnTake", -- a washed cat taken out of the tub within 1.2 s of its photo (the carry clears the tub) still walks home and still shows its recap card (ScrubController.clearDoneCat, issue 1185, first session); client only; off by default
 	"firstPreload", -- the HUD fetches the first session's pictures (Suds, the starter pet, every icon, the cats' clean portraits) as it starts, so "Meet Suds!" and the Starter ad never draw a blank frame (UI/Preload, issue 1183); client only; off by default
 	"bubbleTitle", -- a Suds bubble title too wide for one line steps down at most 4 px and then wraps to two lines at its full size, the card growing to hold them, so "Bring the cat to the tub" is never cut on an iPhone 7 (SudsBubble, BubbleRules.fitTitle, issue 1182); client only; off by default
+	"walkFloor", -- a customer walking from the pavement to their mat steps up onto a kerb or the pavement edge instead of sinking into it (CustomerWalkController, issue 1206); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -418,6 +419,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	leaveOnTake = true,
 	firstPreload = true,
 	bubbleTitle = true,
+	walkFloor = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
