@@ -88,7 +88,16 @@ HelperWash.STEP_COST = 0.08 -- per stud stepped in: cheap, so the helper walks u
 HelperWash.ARM_MIN = 0
 HelperWash.ARM_MAX = math.rad(140)
 HelperWash.SIDE_MAX = math.rad(45)
-HelperWash.ROOM_SECONDS = 1 -- how often the room in front of the helper is measured again
+-- (fixed fallback, Review-QA after Sync's run on 0011d3c) The solved step and lean never settled: with the room ray
+-- blocked by stand pieces Jo and Lou could not step, and with the base skipped Sam stepped 1.89 into the tub and
+-- through the cat. Now only the arms are solved. The step is measured off the cat's own body box: the helper's front
+-- stops CAT_GAP short of the body's near side (the tub's rim is about 1.7 studs out from it on every stand: rim
+-- outer edge 2.02 from the tub's middle, the body's side about 0.33), so it can never pass the rim. The lean is
+-- fixed per step (LEANS), eased over LEAN_EASE seconds between steps.
+HelperWash.CAT_GAP = 1.7
+HelperWash.LEANS =
+	table.freeze({ soap = 18, scrub = 24, rinse = 18, dry = 24 }) :: { [string]: number } -- degrees
+HelperWash.LEAN_EASE = 4 -- per second, as FOLLOW
 
 HelperWash.TOOLS = table.freeze({
 	soap = "CleanACat_Tool_Shampoo",
@@ -365,9 +374,8 @@ export type State = {
 	spotL: Vector3?,
 	qR: { number }, -- the right side's solve: step in (studs), lean, arm raise, sideways turn (radians), warm started
 	qL: { number }, -- the left arm's: raise, sideways turn (the step and lean are the right side's)
-	room: number, -- studs the helper can step in before reaching the tub
-	roomAt: number, -- when room was measured
-	roomRay: RaycastParams?,
+	room: number, -- studs the helper steps in (stepOf)
+	lean: number, -- the eased fixed lean (radians)
 	contact: Vector3, -- the tool's contact point in the Grip's frame (the bristles' face, the towel's underside)
 }
 
@@ -388,9 +396,8 @@ function HelperWash.new(): State
 		qR = { 0, 0, HelperWash.REACH, 0 },
 		qL = { HelperWash.REACH, 0 },
 		room = 0,
-		roomAt = -math.huge,
+		lean = 0,
 		bodyParts = {},
-		roomRay = nil,
 		contact = Vector3.new(0, -0.25, 0),
 	}
 end
@@ -464,8 +471,9 @@ end
 --          at -0.05 on the head)
 --   flank  (brush, towel) a level ray from the helper's side in onto the body parts only. The stand cats sit up, so
 --          a ray down onto their body met the body's top under the head, and the brush and towel worked by the head
---          and tail (0 of the samples nearest the Body on e4bc0f9). u picks the height: 1 low on the flank (0.45 of
---          the body's height), 0.6 higher up (0.57); v runs along it.
+--          and tail (0 of the samples nearest the Body on e4bc0f9). u picks the height: 1 at 0.7 of the body's height,
+--          0.6 at 0.76, up over the tub's rim (at 0.45 on 0011d3c only Sam reached it, from inside the tub); v runs
+--          along it.
 local function coatAt(
 	state: State,
 	cat: Model,
@@ -496,7 +504,7 @@ local function coatAt(
 	local along = length * (math.clamp(v, -1, 1) * halfLength * 0.75)
 	if flank then
 		local outward = width * side
-		local height = size.Y * (0.45 + 0.3 * (1 - math.clamp(u, 0, 1))) - size.Y / 2
+		local height = size.Y * (0.7 + 0.15 * (1 - math.clamp(u, 0, 1))) - size.Y / 2
 		local at = box.Position + along + Vector3.yAxis * height
 		p.FilterDescendantsInstances = if state.bodyCat == cat and #state.bodyParts > 0
 			then state.bodyParts
@@ -545,51 +553,20 @@ local function setBounds()
 	end
 end
 
--- How far the helper can step in toward the tub: rays forward from their spot at hip and knee height (the tub's rim
--- or side, or the cat), less the body's half depth and CLEAR. Measured once a ROOM_SECONDS: the stand never moves.
-local function roomOf(state: State, staff: Model, reach: Reach, now: number): number
-	if now - state.roomAt < HelperWash.ROOM_SECONDS then
-		return state.room
-	end
-	state.roomAt = now
-	local params = state.roomRay
-	if params == nil then
-		local made = RaycastParams.new()
-		made.FilterType = Enum.RaycastFilterType.Exclude
-		state.roomRay = made
-		params = made
-	end
-	local p = params :: RaycastParams
-	local skip: { Instance } = { staff }
-	if state.tool then
-		table.insert(skip, state.tool :: Model)
-	end
-	-- the stand's base, which the helper stands on: the low ray met its edge 0.4 ahead every time, so no helper could
-	-- step in (Sync-Agent's run on e4bc0f9). The tub and the cat still stop the step.
-	local station = staff.Parent
-	local spot = if station then station:FindFirstChild("WorkerSpot", true) else nil
-	if spot and spot:IsA("Attachment") and spot.Parent then
-		table.insert(skip, spot.Parent :: Instance)
-	end
-	p.FilterDescendantsInstances = skip
+-- How far the helper steps in (the fixed fallback): up to CAT_GAP short of the near side of the cat's body box,
+-- along the way the helper faces, less the helper's half depth; never more than STEP_MAX, never back.
+local function stepOf(reach: Reach, box: CFrame, size: Vector3): number
 	local home = reach.home()
 	local ahead = Vector3.new(home.LookVector.X, 0, home.LookVector.Z)
 	if ahead.Magnitude < 1e-3 then
-		state.room = 0
 		return 0
 	end
 	ahead = ahead.Unit
-	local far = HelperWash.STEP_MAX + reach.depth + HelperWash.CLEAR + 0.5
-	local nearest = far
-	for _, drop in { 0.6, 1.5 } do
-		local from = home.Position - Vector3.yAxis * drop
-		local hit = Workspace:Raycast(from, ahead * far, p)
-		if hit then
-			nearest = math.min(nearest, hit.Distance)
-		end
-	end
-	state.room = math.clamp(nearest - reach.depth - HelperWash.CLEAR, 0, HelperWash.STEP_MAX)
-	return state.room
+	local extent = math.abs(ahead:Dot(box.RightVector)) * size.X / 2
+		+ math.abs(ahead:Dot(box.UpVector)) * size.Y / 2
+		+ math.abs(ahead:Dot(box.LookVector)) * size.Z / 2
+	local near = (box.Position - home.Position):Dot(ahead) - extent
+	return math.clamp(near - reach.depth - HelperWash.CAT_GAP, 0, HelperWash.STEP_MAX)
 end
 
 -- Lays the step over `pose` by `amount`: the spots on the coat this frame, then the lean and arm turns that put the
@@ -636,9 +613,16 @@ function HelperWash.pose(
 	local contact = if aimed then Vector3.zero else state.contact
 	local tr = state.spotR :: Vector3
 	local hit = true
+	local step = stepOf(reach, box, size)
+	local leanTo = math.rad(HelperWash.LEANS[phase] or 0)
+	state.lean = leanTo + (state.lean - leanTo) * math.exp(-HelperWash.LEAN_EASE * dt)
+	local lo = table.clone(LO_R)
 	local hi = table.clone(HI_R)
-	hi[1] = roomOf(state, staff, reach, now)
-	HelperWash.solve(state.qR, LO_R, hi, function(q: { number }): { number }
+	lo[1], hi[1] = step, step
+	lo[2], hi[2] = state.lean, state.lean
+	state.room = step
+	state.qR[1], state.qR[2] = step, state.lean
+	HelperWash.solve(state.qR, lo, hi, function(q: { number }): { number }
 		local grip = reach.hand(q[1], q[2], q[3], q[4], false)
 		if grip == nil then
 			hit = false
