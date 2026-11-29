@@ -33,6 +33,7 @@
 --                                                be) the arc clears it; at least HOP_HEIGHT, at most MAX_HOP
 --   CatWalkOut.left() -> number                  seconds until every walk-out playing now has faded (0 when none);
 --                                                the recap card waits for it with recapAfterWalk (issue 1175)
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -41,6 +42,8 @@ local Workspace = game:GetService("Workspace")
 local Effects = require(script.Parent)
 
 local CatWalkOut = {}
+
+local CUSTOMER_TAG = "CleanACatCustomer" -- WalkRules.TAG: every townsfolk customer the server draws
 
 CatWalkOut.HOP_SECONDS = 0.5
 CatWalkOut.HOP_HEIGHT = 1.1
@@ -313,6 +316,10 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 		if other.Character then
 			table.insert(skip, other.Character)
 		end
+	end
+	-- and the customers, so one queued at the counter never lifts the trot (Review-QA on #1208)
+	for _, customer in CollectionService:GetTagged(CUSTOMER_TAG) do
+		table.insert(skip, customer)
 	end
 	params.FilterDescendantsInstances = skip
 	local function surface(at: Vector3, from: number): number?
