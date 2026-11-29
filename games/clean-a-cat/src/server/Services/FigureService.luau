@@ -824,14 +824,22 @@ end
 
 -- Called by SpaService with the player's queue, front first. Customers already known keep their looks
 -- (LineLooks.show); the line before a serve or a pick was already moved by `served` or `picked`.
--- (switch counterDirt, issue 1171) The dirt level of each customer's cat in the line as shown (the customer at the
--- door first, as in showQueue's kinds). Cats drawn already are trimmed now, later ones as they take their place.
+-- (switch counterDirt, issue 1171) The dirt level of each customer's cat in the line about to be shown (the customer
+-- at the door first, as in showQueue's kinds). Call it before showQueue, so figures trim as they take their place,
+-- then trimDrawn after it for figures drawn before the switch went on.
 function FigureService.setDirt(player: Player, dirts: { number })
+	local slot = SpaLayout.slotOf(player)
+	if slot ~= nil then
+		dirtBySlot[slot] = { player = player, dirts = table.clone(dirts) }
+	end
+end
+
+-- (switch counterDirt) Trims every drawn figure's cats to the stored dirts by its place now (after showQueue).
+function FigureService.trimDrawn(player: Player)
 	local slot = SpaLayout.slotOf(player)
 	if slot == nil then
 		return
 	end
-	dirtBySlot[slot] = { player = player, dirts = table.clone(dirts) }
 	local _, folder = folderOf(player)
 	if folder == nil or not LiveFlags.isOn(CounterRules.DIRT_FLAG) then
 		return
