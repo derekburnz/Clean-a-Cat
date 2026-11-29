@@ -78,7 +78,9 @@ HelperWash.PAT_LIFT = 0.3 -- studs a towel pat lifts
 -- puts its model inside the cats face just make it so it stands close enough that its arms can reach over and actually
 -- scrub it". So the helper steps up to the tub (never into it: ROOM finds how far it can go) and reaches with the arms;
 -- the waist bends at most LEAN_MAX, the head stays well clear of the cat.
-HelperWash.STEP_MAX = 2 -- studs the helper may step in from the server's spot
+HelperWash.STEP_MAX = 0 -- studs the helper may step in from the server's spot. 0 since Sync's run on 75c5f28: the
+-- body-box step still came out 0.24 to 0.28 on PR 1192's stands, and with it the head went 0.06 to 0.2 into the cat.
+-- The arms reach from the rim.
 -- The tub's rim leaves almost no room to step in (Sync, 0d564b9: room 0 at every stand), so the reach comes from the
 -- waist: about 35 degrees puts the brush on the near half of the back with the head still above and short of the cat.
 HelperWash.LEAN_MAX = math.rad(36)
@@ -97,8 +99,11 @@ HelperWash.CAT_GAP = 1.7
 -- PR 1192's stands put the helper beside the flank with a low rim, so the arms reach and the lean stays small: at
 -- 18 to 24 on the old stands the head went 1.1 past the rim and into the cat (Sync on 37d5770). With WorkerSpot 1.70
 -- from CatSeat and the body's side about 0.33 from it, CAT_GAP keeps the step at 0: the helper stays at the rim.
-HelperWash.LEANS = table.freeze({ soap = 8, scrub = 8, rinse = 8, dry = 8 }) :: { [string]: number } -- degrees
+HelperWash.LEANS = table.freeze({ soap = 4, scrub = 4, rinse = 4, dry = 4 }) :: { [string]: number } -- degrees
 HelperWash.LEAN_EASE = 4 -- per second, as FOLLOW
+-- The coat rays run at most RAY_HZ times a second per helper; between them the last hits are reused and FOLLOW eases
+-- the spots. Every-frame rays plus the bounding box went with 117 frames over 16.7 ms on 75c5f28 (45 on 1186).
+HelperWash.RAY_HZ = 15
 
 HelperWash.TOOLS = table.freeze({
 	soap = "CleanACat_Tool_Shampoo",
@@ -208,8 +213,10 @@ local function soap(t: number, seed: number, still: boolean): Target
 	local squeeze = if still then 0 else math.max(0, math.sin(TAU * cycle)) ^ 3
 	local along = if still then 0 else math.sin(TAU * 0.35 * (t + seed * 3))
 	return {
-		u = 0.65,
-		v = 0.1 + 0.2 * along, -- the middle and front of the back: at 0.45 either way Sam poured over the Tail
+		u = 0.4,
+		-- the middle of the back to the hips, by the spine: at 0.1 + 0.2 the bottle was in the head for 300 to 1000
+		-- frames (Sync on 75c5f28), and at -0.45 Sam poured over the Tail
+		v = -0.15 + 0.12 * along,
 		hover = HelperWash.POUR_HOVER - 0.06 * squeeze,
 		lu = 0.85,
 		lv = -0.4,
@@ -225,11 +232,11 @@ local function rinse(t: number, seed: number, still: boolean): Target
 	local across = if still then 0 else math.sin(TAU * 0.2 * t + seed)
 	local ruffle = if still then 0 else math.sin(TAU * 3 * t + seed)
 	return {
-		u = 0.7 + 0.2 * across,
-		v = 0.55 * sweep,
+		u = 0.45 + 0.15 * across,
+		v = -0.15 + 0.15 * sweep, -- mid-back to hips: at 0.55 * sweep the shower went into the head and ears (75c5f28)
 		hover = HelperWash.SPRAY_HOVER,
 		lu = 0.8,
-		lv = 0.55 * sweep - 0.3 + 0.08 * ruffle, -- the free hand works the water into the fur behind the spray
+		lv = 0.15 * sweep - 0.3 + 0.08 * ruffle, -- the free hand works the water into the fur behind the spray
 		lhover = 0,
 		headPitch = HelperWash.LOOK,
 		headYaw = -math.rad(9) * sweep,
@@ -378,7 +385,15 @@ export type State = {
 	room: number, -- studs the helper steps in (stepOf)
 	lean: number, -- the eased fixed lean (radians)
 	contact: Vector3, -- the tool's contact point in the Grip's frame (the bristles' face, the towel's underside)
+	rayAt: number, -- when the coat rays last ran (RAY_HZ)
+	rayPhase: Phase?, -- the step they ran for
+	rayR: Ray?, -- their last hits (the right hand's, the left's)
+	rayL: Ray?,
 }
+
+-- One coat ray's result (coatAt), kept between rays: where it hit, the way out, the spot's move per u and per v,
+-- and the u and v it was cast for.
+type Ray = { hit: Vector3, out: Vector3, perU: Vector3, perV: Vector3, u: number, v: number }
 
 -- CustomerMotion's forward reach for one staff rig: the Grip's world frame (right hand, or GripL when `left`) with the
 -- waist leaned `lean` and that arm raised `arm` and turned `side`; nil when the rig has no such hand.
@@ -392,6 +407,7 @@ export type Reach = {
 
 function HelperWash.new(): State
 	return {
+		rayAt = -math.huge,
 		beatWas = false,
 		strokes = 0,
 		qR = { 0, 0, HelperWash.REACH, 0 },
@@ -466,7 +482,8 @@ local function bodyOf(state: State, cat: Model): (CFrame?, Vector3?)
 	return state.bodyBox, state.bodySize
 end
 
--- The cat's coat under spot (u, v) on the helper's side (see Target), and the way out of the coat there.
+-- The cat's coat under spot (u, v) on the helper's side (see Target), the way out of the coat there, and how far
+-- the spot moves per unit of u and of v (so a reused hit can follow the stroke between rays, RAY_HZ).
 --   top    (shampoo, shower: the hand stays over the back) a ray straight down onto the whole cat over the body's
 --          box, so the bottle never presses into the head above the body (Sync-Agent's run on e4bc0f9: Sam's bottle
 --          at -0.05 on the head)
@@ -483,7 +500,7 @@ local function coatAt(
 	u: number,
 	v: number,
 	flank: boolean
-): (Vector3, Vector3)
+): (Vector3, Vector3, Vector3, Vector3)
 	-- across is the box side that faces the helper (the sitting cat's body is wider than it is long, so its longer
 	-- side is not its length)
 	local out = toward - box.Position
@@ -511,10 +528,12 @@ local function coatAt(
 			else { cat }
 		local hit =
 			Workspace:Raycast(at + outward * (halfWidth + 1.5), -outward * (halfWidth + 2), p)
+		local perU = Vector3.yAxis * (-0.15 * size.Y)
+		local perV = length * (halfLength * 0.75)
 		if hit then
-			return hit.Position, outward
+			return hit.Position, outward, perU, perV
 		end
-		return at + outward * halfWidth, outward
+		return at + outward * halfWidth, outward, perU, perV
 	end
 	local at = box.Position + along + width * (side * math.clamp(u, 0, 1) * halfWidth * 0.85)
 	local top = box.Position.Y + size.Y / 2
@@ -525,7 +544,9 @@ local function coatAt(
 		Vector3.new(0, -(start - top + size.Y + 1), 0),
 		p
 	)
-	return if hit then hit.Position else Vector3.new(at.X, top, at.Z), Vector3.yAxis
+	local perU = width * (side * halfWidth * 0.85)
+	local perV = length * (halfLength * 0.75)
+	return if hit then hit.Position else Vector3.new(at.X, top, at.Z), Vector3.yAxis, perU, perV
 end
 
 local function follow(from: Vector3?, to: Vector3, dt: number): Vector3
@@ -595,17 +616,41 @@ function HelperWash.pose(
 	state.phase = phase
 	local want = HelperWash.target(phase, now, seed, still)
 	state.cur = want
-	local box, size = catModel:GetBoundingBox()
+	local fresh = state.bodyCat ~= catModel
 	local bodyBox, bodySize = bodyOf(state, catModel)
+	local box: CFrame, size: Vector3
 	if bodyBox and bodySize then
 		box, size = bodyBox, bodySize
+	else
+		box, size = catModel:GetBoundingBox()
 	end
-	local from = staff:GetPivot().Position
 	local aimed = phase == "soap" or phase == "rinse"
-	local hitR, outR = coatAt(state, catModel, box, size, from, want.u, want.v, not aimed)
-	local spotR = hitR + outR * want.hover
-	local hitL, outL = coatAt(state, catModel, box, size, from, want.lu, want.lv, true)
-	local spotL = hitL + outL * want.lhover
+	local lastR: Ray? = state.rayR
+	local lastL: Ray? = state.rayL
+	if
+		fresh
+		or state.phase ~= state.rayPhase
+		or now - state.rayAt >= 1 / HelperWash.RAY_HZ
+		or now < state.rayAt
+		or lastR == nil
+		or lastL == nil
+	then
+		local from = staff:GetPivot().Position
+		local h, o, pu, pv = coatAt(state, catModel, box, size, from, want.u, want.v, not aimed)
+		lastR = { hit = h, out = o, perU = pu, perV = pv, u = want.u, v = want.v }
+		h, o, pu, pv = coatAt(state, catModel, box, size, from, want.lu, want.lv, true)
+		lastL = { hit = h, out = o, perU = pu, perV = pv, u = want.lu, v = want.lv }
+		state.rayAt = now
+		state.rayPhase = state.phase
+		state.rayR, state.rayL = lastR, lastL
+	end
+	local rayR = lastR :: Ray
+	local rayL = lastL :: Ray
+	-- between rays the spot slides along the coat by the change in u and v (the strokes stay crisp)
+	local hitR = rayR.hit + rayR.perU * (want.u - rayR.u) + rayR.perV * (want.v - rayR.v)
+	local hitL = rayL.hit + rayL.perU * (want.lu - rayL.u) + rayL.perV * (want.lv - rayL.v)
+	local spotR = hitR + rayR.out * want.hover
+	local spotL = hitL + rayL.out * want.lhover
 	state.spotR = follow(state.spotR, spotR, dt)
 	state.spotL = follow(state.spotL, spotL, dt)
 	setBounds()

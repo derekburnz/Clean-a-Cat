@@ -60,14 +60,22 @@ return function()
 			end
 			expect(count >= 4).to.equal(true) -- it works across the coat, not one spot
 		end)
-		it("sweeps the shower along the cat while rinsing", function()
+		it("sweeps the shower along the back, behind the head, while rinsing", function()
 			local low, high = math.huge, -math.huge
 			for t = 0, 3, 0.05 do
 				local p = HelperWash.target("rinse", t, 0, false)
 				low = math.min(low, p.v)
 				high = math.max(high, p.v)
 			end
-			expect(high - low > 0.8).to.equal(true)
+			expect(high - low > 0.25).to.equal(true)
+			expect(high <= 0.05).to.equal(true) -- never toward the head (Sync on 75c5f28: in the head and ears)
+			expect(low >= -0.45).to.equal(true) -- nor over the tail
+		end)
+		it("pours the shampoo on the mid-back, behind the head", function()
+			for t = 0, 3, 0.05 do
+				local p = HelperWash.target("soap", t, 0, false)
+				expect(p.v <= 0 and p.v >= -0.45).to.equal(true)
+			end
 		end)
 		it("pats with the hands taking turns", function()
 			for t = 0, 3, 0.02 do
