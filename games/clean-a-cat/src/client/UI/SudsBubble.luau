@@ -117,6 +117,13 @@ local function span(screen: Vector2, scale: number): (number, number)
 	return centre, width
 end
 
+-- switch bubbleTitle: the title's width on one line at `size`, in design px (BubbleRules.fitTitle)
+local function titleWidth(text: string, size: number): number
+	return TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X
+end
+local TITLE_LINE_H = 1.05 -- a wrapped title's row height, in text sizes
+local wrapTitle: string? = nil -- a title the measure said fits on one line but Roblox drew cut (TextFits false)
+
 local focus = false -- the wash screen (issue 856): a bubble that is up waits out of sight and comes back after
 local lift = 0 -- real px the card sits higher, over the compact recap strip (issue 626)
 
@@ -146,7 +153,18 @@ local function redraw()
 		Kit.FONT,
 		Vector2.new(math.max(wordsWidth, 1), 2000)
 	).Y * LINE_SLACK
-	local height = math.max(s.height, math.ceil(PAD * 2 + s.title + 4 + lineH))
+	-- switch bubbleTitle (issue 1182): a title too wide for one line wraps to two, and the card grows to hold them
+	local titleSize, titleLines = s.title, 1
+	if LiveFlags.isOn(BubbleRules.TITLE_FLAG) then
+		titleSize, titleLines = BubbleRules.fitTitle(current.title, s.title, wordsWidth, titleWidth)
+		if titleLines == 1 and wrapTitle == current.title then
+			titleLines = 2 -- it fit by the measure but Roblox drew it cut (TextFits)
+		end
+	end
+	local titleH = if titleLines > 1
+		then math.ceil(titleSize * TITLE_LINE_H * titleLines)
+		else s.title
+	local height = math.max(s.height, math.ceil(PAD * 2 + titleH + 4 + lineH))
 	p.card.Size = UDim2.fromOffset(designWidth, height)
 	p.card.Position = UDim2.new(0, centre, 1, -BOTTOM_GAP - lift)
 
@@ -155,11 +173,22 @@ local function redraw()
 	p.face.Position = UDim2.fromOffset(PAD, -s.poke)
 
 	p.title.Position = UDim2.fromOffset(wordsLeft, PAD - 2)
-	p.title.Size = UDim2.fromOffset(wordsWidth, s.title + 6)
+	p.title.Size = UDim2.fromOffset(wordsWidth, titleH + 6)
 	p.title.Text = current.title
-	Kit.shrinkToFit(p.title, s.title)
-	p.line.Position = UDim2.fromOffset(wordsLeft, PAD + s.title + 4)
-	p.line.Size = UDim2.fromOffset(wordsWidth, height - PAD * 2 - s.title - 4)
+	if LiveFlags.isOn(BubbleRules.TITLE_FLAG) then
+		local limit = p.title:FindFirstChildOfClass("UITextSizeConstraint")
+		if limit then
+			limit:Destroy()
+		end
+		p.title.TextScaled = false
+		p.title.TextSize = titleSize
+		p.title.TextWrapped = titleLines > 1
+		p.title.TextTruncate = Enum.TextTruncate.AtEnd
+	else
+		Kit.shrinkToFit(p.title, s.title)
+	end
+	p.line.Position = UDim2.fromOffset(wordsLeft, PAD + titleH + 4)
+	p.line.Size = UDim2.fromOffset(wordsWidth, height - PAD * 2 - titleH - 4)
 	p.line.Text = current.line
 	p.line.TextSize = s.line
 
@@ -263,6 +292,19 @@ function SudsBubble.build(root: Frame)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextYAlignment = Enum.TextYAlignment.Center
 	title.Parent = card
+	-- switch bubbleTitle: a one-line title Roblox draws cut, though it fit by the measure, wraps on the next draw
+	title:GetPropertyChangedSignal("TextFits"):Connect(function()
+		if
+			LiveFlags.isOn(BubbleRules.TITLE_FLAG)
+			and not title.TextFits
+			and not title.TextWrapped
+			and title.Text ~= ""
+			and wrapTitle ~= title.Text
+		then
+			wrapTitle = title.Text
+			redraw()
+		end
+	end)
 
 	local line = Instance.new("TextLabel")
 	line.Name = "Line"

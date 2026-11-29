@@ -1676,6 +1676,22 @@ local SCENES = {
 			UI.showBubble(BubbleRules.get("longBuild"))
 		end,
 	},
+	-- switch bubbleTitle (issue 1182): the first customer's guide title, "Bring the cat to the tub", wraps to two
+	-- lines on a small phone instead of being cut.
+	{
+		"SudsBubbleTitleWrap",
+		function()
+			hud(true)
+			flag("sudsBubble", true)
+			flag("contextAsks", true)
+			flag("bubbleTitle", true)
+			UI.setWashStage(nil)
+			local BubbleRules = UIShim.require("ReplicatedStorage.Shared.BubbleRules")
+			UI.showBubble(BubbleRules.pick({ firstCustomer = true }, {}, function(name: string): boolean
+				return name == BubbleRules.CONTEXT_FLAG
+			end))
+		end,
+	},
 	-- A notice at its longest (UI.toast): the old dark bar, then (switch toastCards, issue 877) the small card with
 	-- the visitor's portrait, at the top right clear of the wash's meter.
 	{
