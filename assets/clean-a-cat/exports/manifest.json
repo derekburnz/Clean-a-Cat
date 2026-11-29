@@ -25505,9 +25505,9 @@
    "CleanACat_NPC_Builder_LegL",
    "CleanACat_NPC_Builder_LegR"
   ],
-  "triangles": 1464,
+  "triangles": 1392,
   "budget": 1600,
-  "parts": 54,
+  "parts": 52,
   "size_studs": {
    "x": 2.27,
    "y": 1.75,
@@ -25530,10 +25530,10 @@
     "back to back": 3
    },
    "checks": {
-    "budget": "1464/1600 tris",
+    "budget": "1392/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "852 faces on swatch centers",
+    "uv": "800 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.10",
@@ -25607,9 +25607,9 @@
    "CleanACat_NPC_Customer_Bea_LegL",
    "CleanACat_NPC_Customer_Bea_LegR"
   ],
-  "triangles": 1172,
+  "triangles": 1100,
   "budget": 1600,
-  "parts": 47,
+  "parts": 45,
   "size_studs": {
    "x": 2.21,
    "y": 1.77,
@@ -25632,10 +25632,10 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1172/1600 tris",
+    "budget": "1100/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "682 faces on swatch centers",
+    "uv": "630 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.14",
@@ -25657,9 +25657,9 @@
    "CleanACat_NPC_Customer_Juno_LegL",
    "CleanACat_NPC_Customer_Juno_LegR"
   ],
-  "triangles": 1296,
+  "triangles": 1224,
   "budget": 1600,
-  "parts": 40,
+  "parts": 38,
   "size_studs": {
    "x": 2.22,
    "y": 1.53,
@@ -25681,10 +25681,10 @@
     "back to back": 5
    },
    "checks": {
-    "budget": "1296/1600 tris",
+    "budget": "1224/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "764 faces on swatch centers",
+    "uv": "712 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.02",
@@ -25706,9 +25706,9 @@
    "CleanACat_NPC_Customer_Kit_LegL",
    "CleanACat_NPC_Customer_Kit_LegR"
   ],
-  "triangles": 996,
+  "triangles": 924,
   "budget": 1600,
-  "parts": 49,
+  "parts": 47,
   "size_studs": {
    "x": 2.22,
    "y": 1.6,
@@ -25729,10 +25729,10 @@
     "back to back": 3
    },
    "checks": {
-    "budget": "996/1600 tris",
+    "budget": "924/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "582 faces on swatch centers",
+    "uv": "530 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.02",
@@ -25754,9 +25754,9 @@
    "CleanACat_NPC_Customer_Mo_LegL",
    "CleanACat_NPC_Customer_Mo_LegR"
   ],
-  "triangles": 984,
+  "triangles": 912,
   "budget": 1600,
-  "parts": 38,
+  "parts": 36,
   "size_studs": {
    "x": 2.27,
    "y": 1.45,
@@ -25777,10 +25777,10 @@
     "back to back": 3
    },
    "checks": {
-    "budget": "984/1600 tris",
+    "budget": "912/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "572 faces on swatch centers",
+    "uv": "520 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -25802,9 +25802,9 @@
    "CleanACat_NPC_Customer_Pearl_LegL",
    "CleanACat_NPC_Customer_Pearl_LegR"
   ],
-  "triangles": 1372,
+  "triangles": 1300,
   "budget": 1600,
-  "parts": 55,
+  "parts": 53,
   "size_studs": {
    "x": 2.3,
    "y": 2.2,
@@ -25825,10 +25825,10 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1372/1600 tris",
+    "budget": "1300/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "810 faces on swatch centers",
+    "uv": "758 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -25850,9 +25850,9 @@
    "CleanACat_NPC_Customer_Pip_LegL",
    "CleanACat_NPC_Customer_Pip_LegR"
   ],
-  "triangles": 1184,
+  "triangles": 1112,
   "budget": 1600,
-  "parts": 44,
+  "parts": 42,
   "size_studs": {
    "x": 2.18,
    "y": 1.63,
@@ -25873,10 +25873,10 @@
     "back to back": 6
    },
    "checks": {
-    "budget": "1184/1600 tris",
+    "budget": "1112/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "696 faces on swatch centers",
+    "uv": "644 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.02",
@@ -25898,9 +25898,9 @@
    "CleanACat_NPC_Customer_Rae_LegL",
    "CleanACat_NPC_Customer_Rae_LegR"
   ],
-  "triangles": 1072,
+  "triangles": 1000,
   "budget": 1600,
-  "parts": 44,
+  "parts": 42,
   "size_studs": {
    "x": 2.22,
    "y": 1.8,
@@ -25923,10 +25923,10 @@
     "back to back": 3
    },
    "checks": {
-    "budget": "1072/1600 tris",
+    "budget": "1000/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "620 faces on swatch centers",
+    "uv": "568 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.11",
@@ -25948,9 +25948,9 @@
    "CleanACat_NPC_Customer_Rex_LegL",
    "CleanACat_NPC_Customer_Rex_LegR"
   ],
-  "triangles": 1266,
+  "triangles": 1194,
   "budget": 1600,
-  "parts": 74,
+  "parts": 72,
   "size_studs": {
    "x": 2.24,
    "y": 1.45,
@@ -25972,10 +25972,10 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1266/1600 tris",
+    "budget": "1194/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "745 faces on swatch centers",
+    "uv": "693 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -25997,9 +25997,9 @@
    "CleanACat_NPC_Customer_Sunny_LegL",
    "CleanACat_NPC_Customer_Sunny_LegR"
   ],
-  "triangles": 1124,
+  "triangles": 1052,
   "budget": 1600,
-  "parts": 41,
+  "parts": 39,
   "size_studs": {
    "x": 2.3,
    "y": 2.2,
@@ -26020,10 +26020,10 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1124/1600 tris",
+    "budget": "1052/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "656 faces on swatch centers",
+    "uv": "604 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -26045,9 +26045,9 @@
    "CleanACat_NPC_Customer_Theo_LegL",
    "CleanACat_NPC_Customer_Theo_LegR"
   ],
-  "triangles": 1312,
+  "triangles": 1240,
   "budget": 1600,
-  "parts": 45,
+  "parts": 43,
   "size_studs": {
    "x": 2.24,
    "y": 1.5,
@@ -26069,10 +26069,10 @@
     "back to back": 3
    },
    "checks": {
-    "budget": "1312/1600 tris",
+    "budget": "1240/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "776 faces on swatch centers",
+    "uv": "724 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.02",
@@ -26094,9 +26094,9 @@
    "CleanACat_NPC_Customer_Vivi_LegL",
    "CleanACat_NPC_Customer_Vivi_LegR"
   ],
-  "triangles": 1380,
+  "triangles": 1308,
   "budget": 1600,
-  "parts": 60,
+  "parts": 58,
   "size_studs": {
    "x": 2.22,
    "y": 1.91,
@@ -26117,10 +26117,10 @@
     "back to back": 3
    },
    "checks": {
-    "budget": "1380/1600 tris",
+    "budget": "1308/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "832 faces on swatch centers",
+    "uv": "780 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
@@ -26346,9 +26346,9 @@
    "CleanACat_NPC_Staff_Jo_LegL",
    "CleanACat_NPC_Staff_Jo_LegR"
   ],
-  "triangles": 1580,
+  "triangles": 1508,
   "budget": 1600,
-  "parts": 69,
+  "parts": 67,
   "size_studs": {
    "x": 2.27,
    "y": 1.69,
@@ -26369,10 +26369,10 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1580/1600 tris",
+    "budget": "1508/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "910 faces on swatch centers",
+    "uv": "858 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.01",
@@ -26394,9 +26394,9 @@
    "CleanACat_NPC_Staff_Lou_LegL",
    "CleanACat_NPC_Staff_Lou_LegR"
   ],
-  "triangles": 1576,
+  "triangles": 1504,
   "budget": 1600,
-  "parts": 70,
+  "parts": 68,
   "size_studs": {
    "x": 2.23,
    "y": 1.88,
@@ -26419,10 +26419,10 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1576/1600 tris",
+    "budget": "1504/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "900 faces on swatch centers",
+    "uv": "848 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.08",
@@ -26444,9 +26444,9 @@
    "CleanACat_NPC_Staff_Sam_LegL",
    "CleanACat_NPC_Staff_Sam_LegR"
   ],
-  "triangles": 1492,
+  "triangles": 1420,
   "budget": 1600,
-  "parts": 67,
+  "parts": 65,
   "size_studs": {
    "x": 2.29,
    "y": 1.65,
@@ -26467,10 +26467,10 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1492/1600 tris",
+    "budget": "1420/1600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "850 faces on swatch centers",
+    "uv": "798 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.01",

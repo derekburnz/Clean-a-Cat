@@ -414,10 +414,8 @@ def _face(h, f, look):
         # every mark is 0.03 thick and set 0.01 into the face, so it touches the head and stands 0.02 proud
         h.box((sx * 0.32, y - 0.005, ez), (0.17, 0.03, 0.28), FACE_INK, bevel=False)             # eyes
         h.box((sx * 0.32 - 0.03, y - 0.025, ez + 0.06), (0.06, 0.01, 0.07), "milk", bevel=False)
-        # a round cheek under the eye's outer half (#776): it was a bar 0.24 wide and 0.1 tall, the people's version
-        # of the strips the owner could not read on the cats; ten sides, a true Cylinder as a Part
-        h.cyl((sx * CHEEK_X, y - 0.005, ez - CHEEK_Z), CHEEK_R, 0.03, "blush", segments=10, bevel=False,
-              rot=(math.radians(90), "X"))
+        # no cheek blush on people (#1140, the owner 2026-11-27: "remove the cheek blush from helpers/customer
+        # models it looks weird"); the cats keep their round cheeks
         if look.get("brows"):
             h.box((sx * 0.33, y - 0.005, ez + 0.27), (0.24, 0.03, 0.06), look["hair"], bevel=False)
     mz = ez - 0.33
