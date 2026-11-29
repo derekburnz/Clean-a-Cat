@@ -161,4 +161,27 @@ function BubbleRules.pick(
 	return nil
 end
 
+-- Title fit (switch bubbleTitle, issue 1182): on an iPhone 7 the short card's title box is about 166 px wide, so
+-- "Bring the cat to the tub" was cut to "Bring the cat to..." by the scaled title. With the switch on, the title keeps
+-- one line while it fits, stepping down at most TITLE_STEP px, and otherwise wraps to two lines at its full size (the
+-- card grows to hold them). `measure(text, size)` is the text's width on one line, in design px; real Roblox draws a
+-- little wider, so every width is taken TITLE_SLACK larger. Returns the size and the number of lines.
+BubbleRules.TITLE_FLAG = "bubbleTitle"
+BubbleRules.TITLE_STEP = 4
+BubbleRules.TITLE_SLACK = 1.06
+
+function BubbleRules.fitTitle(
+	text: string,
+	size: number,
+	room: number,
+	measure: (text: string, size: number) -> number
+): (number, number)
+	for s = size, size - BubbleRules.TITLE_STEP, -1 do
+		if measure(text, s) * BubbleRules.TITLE_SLACK <= room then
+			return s, 1
+		end
+	end
+	return size, 2
+end
+
 return table.freeze(BubbleRules)

@@ -29,6 +29,31 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[BubbleRules.FLAG]).to.equal(true)
 		end)
 
+		it(
+			"fits a title on one line, steps down a little, then wraps at full size (issue 1182)",
+			function()
+				local function measure(text: string, size: number): number
+					return #text * size * 0.5 -- a fake font: each letter half its size wide
+				end
+				-- 24 letters at 26 px: 312 wide, 330.7 with the slack
+				expect(select(1, BubbleRules.fitTitle(string.rep("a", 24), 26, 400, measure))).to.equal(
+					26
+				)
+				expect(select(2, BubbleRules.fitTitle(string.rep("a", 24), 26, 400, measure))).to.equal(
+					1
+				)
+				-- at 24 px it is 288 wide, 305.3 with the slack: one step down fits a 310 px box
+				local size, lines = BubbleRules.fitTitle(string.rep("a", 24), 26, 310, measure)
+				expect(size).to.equal(24)
+				expect(lines).to.equal(1)
+				-- the iPhone 7's 166 px box: two lines at the full size
+				size, lines = BubbleRules.fitTitle("Bring the cat to the tub", 26, 166, measure)
+				expect(size).to.equal(26)
+				expect(lines).to.equal(2)
+				expect(LiveFlags.OFF_BY_DEFAULT[BubbleRules.TITLE_FLAG]).to.equal(true)
+			end
+		)
+
 		it("gives a new save an empty list", function()
 			expect(next(SaveSchema.template(0).bubbles)).to.equal(nil)
 		end)
