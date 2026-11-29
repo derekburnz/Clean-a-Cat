@@ -466,16 +466,6 @@ function StarterAd.setAside(on: boolean)
 	end
 end
 
--- Hides the ad while Suds's help bubble is up on a short screen, where the bubble's X came down beside the ad's
--- price on an iPhone 7 and a tap meant for the X could land on a purchase (Sync on 1125). One thing at a time. Only
--- with starterFloat, where Sync measured it (rule 16: the switch off leaves the ad as it was).
-function StarterAd.setHush(on: boolean)
-	if hush ~= on then
-		hush = on
-		redraw()
-	end
-end
-
 -- starterClear: the screen boxes of the counter cards drawn now and their cats, in GUI space.
 local function counterSpots(camera: Camera): { StarterViewRules.Box }
 	local spots: { StarterViewRules.Box } = {}
@@ -542,6 +532,21 @@ local function checkClear()
 	end
 	if want ~= covering then
 		covering = want
+		redraw()
+	end
+end
+
+-- Hides the ad while Suds's help bubble is up on a short screen, where the bubble's X came down beside the ad's
+-- price on an iPhone 7 and a tap meant for the X could land on a purchase (Sync on 1125). One thing at a time. Only
+-- with starterFloat, where Sync measured it (rule 16: the switch off leaves the ad as it was).
+function StarterAd.setHush(on: boolean)
+	if hush ~= on then
+		hush = on
+		-- starterClear: check the counter before the ad comes back, so it does not show for a frame over a card
+		-- and step aside on the next check (a 0.11 s blink on an iPhone 7, Sync's smoke on e4bc0f9, issue 1183)
+		if not on then
+			checkClear()
+		end
 		redraw()
 	end
 end
