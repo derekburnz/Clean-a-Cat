@@ -157,5 +157,20 @@ return function()
 			expect(plain[1].pays).to.equal(10)
 			expect(plain[1].locked.smell).to.equal(true)
 		end)
+
+		it(
+			"reads a held cat's dirt level only as a whole number 1 to 4 (heldDirt, issue 1153)",
+			function()
+				for level = 1, 4 do
+					expect(DirtRules.levelOf(level)).to.equal(level)
+				end
+				expect(DirtRules.levelOf(0)).to.equal(nil)
+				expect(DirtRules.levelOf(5)).to.equal(nil)
+				expect(DirtRules.levelOf(2.5)).to.equal(nil)
+				expect(DirtRules.levelOf(0 / 0)).to.equal(nil)
+				expect(DirtRules.levelOf("2")).to.equal(nil)
+				expect(DirtRules.levelOf(nil)).to.equal(nil)
+			end
+		)
 	end)
 end

@@ -377,10 +377,13 @@ local function showHeld(player: Player)
 		return
 	end
 	local model: string?, held: string? = nil, nil
+	local dirt: number? = nil
 	local cat = cats[player]
 	if carrying[player] == "arms" and cat and cat.kind then
 		model, held =
 			CarryRules.modelName(cat.kind :: string, hasAsset, LiveFlags.isOn(CarryRules.LOAF_FLAG))
+		-- (switch heldDirt, issue 1153) so every game trims the held copy to this cat's own dirt level
+		dirt = if LiveFlags.isOn(CarryRules.DIRT_FLAG) then DirtRules.levelOf(cat.dirt) else nil
 	elseif player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == false then
 		local loaf = SudsRules.asset("_Dirty_Loaf", hasAsset)
 		if hasAsset(loaf) then
@@ -391,6 +394,7 @@ local function showHeld(player: Player)
 	end
 	character:SetAttribute(CarryRules.CHARACTER_CAT, model)
 	character:SetAttribute(CarryRules.CHARACTER_HELD, held)
+	character:SetAttribute(CarryRules.CHARACTER_DIRT, dirt)
 end
 
 local function sayCarry(player: Player, kind: string?)
