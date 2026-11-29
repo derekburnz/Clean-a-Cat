@@ -1344,6 +1344,12 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 	queueFor(player, true) -- keeps the orders in step with the line
 	local now = Workspace:GetServerTimeNow()
 	local out: { WorkerRules.Entry } = {}
+	-- (switch helperSettle) a cat whose customer is still walking in and setting down their crate is not ready for a
+	-- helper yet: taking it made the newcomer vanish 3 s after appearing (Sync on 0d564b9, 2026-11-29)
+	local settle = LiveFlags.isOn(CounterRules.HELPER_SETTLE_FLAG)
+		and LiveFlags.isOn(CounterRules.FLAG)
+		and SpaLayout.big()
+	local door = if carrying[player] == CarryRules.DOOR then 1 else 0
 	for place, order in ordersFor(player) do
 		local kind = line[place]
 		if kind == nil then
@@ -1355,6 +1361,7 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 		-- the player's pick for a while, and a special visitor always, are the player's own
 		local reserved = order.special == true
 			or (order.reservedUntil ~= nil and os.clock() < (order.reservedUntil :: number))
+			or (settle and not FigureService.counterSettled(player, place + door))
 		table.insert(out, { kind = kind, dirt = order.dirt, left = left, reserved = reserved })
 	end
 	return out
