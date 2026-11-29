@@ -19,6 +19,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
+local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -205,6 +206,8 @@ local function seatCat(player: Player, id: string, job: Job, clean: boolean)
 	cat:SetAttribute(DirtRules.ATTRIBUTE, job.dirt)
 	cat:SetAttribute(WorkerRules.WORKER_ATTRIBUTE, id)
 	cat:SetAttribute(WorkerRules.PROGRESS_ATTRIBUTE, if clean then 1 else 0)
+	-- (switch catIdles) a clean cat waits on the stand to be fetched; a dirty one is being washed (issue 1139)
+	IdleRules.mark(cat, if clean then "stand" else nil, LiveFlags.isOn(IdleRules.FLAG))
 	cat.Parent = station
 	job.cat = cat
 	-- the worker reaches and scrubs while this is true (Motion-FX's staff motion, PR 563)
@@ -261,7 +264,8 @@ local function walkHelper(
 	way: string,
 	catName: string,
 	to: Vector3,
-	held: Model?
+	held: Model?,
+	dirt: number?
 ): number
 	local folder = folderOf(player, false)
 	local station = if folder then folder:FindFirstChild(id) else nil
@@ -279,6 +283,11 @@ local function walkHelper(
 	staff:SetAttribute(HelperFetchRules.PATH_ATTRIBUTE, HelperFetchRules.encode(via))
 	staff:SetAttribute(HelperFetchRules.CAT_ATTRIBUTE, catName)
 	staff:SetAttribute(HelperFetchRules.WAY_ATTRIBUTE, way)
+	-- (switch heldDirt, issue 1153) the fetched cat's own dirt level, so every game trims the held copy to it
+	staff:SetAttribute(
+		HelperFetchRules.DIRT_ATTRIBUTE,
+		if dirt and LiveFlags.isOn(CarryRules.DIRT_FLAG) then DirtRules.levelOf(dirt) else nil
+	)
 	staff:SetAttribute(HelperFetchRules.AT_ATTRIBUTE, Workspace:GetServerTimeNow())
 	if held then
 		held.Name = HelperFetchRules.HELD_NAME
@@ -558,7 +567,8 @@ local function tickPlayer(player: Player)
 							"fetch",
 							carriedName(kind, false),
 							heldAt.Position,
-							held
+							held,
+							dirt
 						)
 						else 0
 					if travel > 0 and heldAt then

@@ -22,6 +22,7 @@ local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
+local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
@@ -52,6 +53,11 @@ local CARRIER_ASSET = "CleanACat_Prop_Carrier"
 -- their look number, so a line is not three of one thing. A look not in the game yet falls back to the first.
 local CARRIER_LOOKS = { CARRIER_ASSET, "CleanACat_Prop_CarrierSky", "CleanACat_Prop_CarrierButter" }
 local MAX_SHOWN = 3 -- one on each queue mat
+
+-- (switch catIdles) Whether waiting cats get the Idle mark (IdleRules, issue 1139).
+local function idlesOn(): boolean
+	return LiveFlags.isOn(IdleRules.FLAG)
+end
 
 -- How many customers are drawn: one on each mat, or with benchGrow every bench place (SpotBench4 to 6).
 local function maxShown(): number
@@ -268,6 +274,7 @@ local function carrierFor(
 		copy:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 0.8)
 		copy:PivotTo((seat :: Attachment).WorldCFrame)
 		setAll(copy, true)
+		IdleRules.mark(copy, "carrier", idlesOn())
 		copy.Parent = carrier
 	end
 	return carrier
@@ -342,6 +349,7 @@ local function counterCat(kind: string, lookNumber: number, place: number, at: C
 	cat:SetAttribute(CounterRules.PLACE_ATTRIBUTE, place)
 	cat:SetAttribute(CounterRules.LOOK_ATTRIBUTE, lookNumber)
 	cat:SetAttribute(CounterRules.KIND_ATTRIBUTE, kind)
+	IdleRules.mark(cat, "table", idlesOn())
 	return cat
 end
 
@@ -373,6 +381,7 @@ local function packCat(figure: Model)
 	model:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 0.8)
 	model:PivotTo((seat :: Attachment).WorldCFrame)
 	model:SetAttribute(CounterRules.PLACE_ATTRIBUTE, nil)
+	IdleRules.mark(model, nil, false) -- leaving with its customer: busy
 	model.Name = "PackedCat"
 	model.Parent = carrier
 end
@@ -842,6 +851,7 @@ function FigureService.left(player: Player, index: number, linger: boolean?)
 				if figure:IsA("Model") then
 					packCat(figure :: Model) -- (switch counterLine) they take their cat off the counter with them
 				end
+				IdleRules.clearIn(figure) -- (switch catIdles) a leaving customer's cat is busy
 				if linger and not lingering[figure] then
 					lingering[figure] = true
 					figure.Destroying:Once(function()
@@ -942,6 +952,7 @@ function FigureService.handOver(player: Player, index: number): (Model?, CFrame?
 					elseif slot then catSpot(index, slot)
 					else model:GetPivot()
 				model:SetAttribute(CounterRules.PLACE_ATTRIBUTE, nil)
+				IdleRules.mark(model, nil, false) -- taken: busy from here
 				model.Parent = nil
 				-- seated there for every client, as the helper's cat left on the counter until the pick up
 				model:PivotTo(at)

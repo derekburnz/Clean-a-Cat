@@ -10,6 +10,8 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -27,6 +29,7 @@ type Walk = {
 	via: { Vector3 },
 	at: number,
 	catName: string,
+	dirt: number?, -- (switch heldDirt) the fetched cat's dirt level, nil to show the coat as built
 	held: Model?,
 }
 
@@ -35,13 +38,16 @@ local watched: { [Model]: boolean } = {}
 local step: RBXScriptConnection? = nil
 
 -- A client-only copy of the cat they carry: anchored, never colliding, catching a ray or touching anything.
-local function heldCopy(name: string): Model?
+local function heldCopy(name: string, dirt: number?): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local asset = if assets then assets:FindFirstChild(name) else nil
 	if not (asset and asset:IsA("Model")) then
 		return nil
 	end
 	local copy = (asset :: Model):Clone() :: Model
+	if dirt and LiveFlags.isOn(CarryRules.DIRT_FLAG) then
+		DirtRules.trim(copy, dirt) -- its own dirt level, not the full coat (issue 1153)
+	end
 	for _, item in copy:GetDescendants() do
 		if item:IsA("BasePart") then
 			local part = item :: BasePart
@@ -90,7 +96,7 @@ local function advance()
 		if pose.holding then
 			local held = walk.held
 			if held == nil then
-				held = heldCopy(walk.catName)
+				held = heldCopy(walk.catName, walk.dirt)
 				walk.held = held
 				if held then
 					held.Parent = Workspace
@@ -152,6 +158,7 @@ local function begin(staff: Model)
 		via = HelperFetchRules.viaOf(staff),
 		at = at :: number,
 		catName = catName :: string,
+		dirt = DirtRules.levelOf(staff:GetAttribute(HelperFetchRules.DIRT_ATTRIBUTE)),
 		held = nil,
 	}
 	if step == nil then

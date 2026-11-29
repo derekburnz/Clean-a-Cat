@@ -212,6 +212,8 @@ LiveFlags.KEYS = {
 	"starterNoClock", -- the starter pack keeps its 72 hours, but its HUD chip and window read "New player offer" instead of the time left (StarterViewRules.hudNote, issue 1069, Derek's plan answer of 2026-11-27); off by default
 	"helperWash", -- a helper washing a cat at their stand works through the steps with a tool in hand: shampoo, brush strokes with foam, the shower's water line, towel pats (Effects/HelperWash, CustomerMotion, issue 1135); client only; off by default
 	"loafCarry", -- every carried cat lies in the arms as a held loaf like Suds, a player's take and a helper's fetch and walk back, when its kind has one (CarryRules, SpaService, CarryController, WorkerService, issue 1138); off by default
+	"catIdles", -- waiting cats (in a carrier, on the counter, clean on a helper's stand, in the hotel) get the server mark Idle, and Motion-FX poses them now and then: sit, loaf, sleep, stretch, wash a paw (IdleRules, FigureService, WorkerService, HotelService, issue 1139); off by default
+	"heldDirt", -- a dirty cat held in the arms (a player's take, a helper's fetch) shows its own dirt level, not the full coat (DirtRules.trim, CarryController, HelperFetchController, SpaService, WorkerService, issue 1153); off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -396,6 +398,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	hotelNotify = true,
 	helperWash = true,
 	loafCarry = true,
+	catIdles = true,
+	heldDirt = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

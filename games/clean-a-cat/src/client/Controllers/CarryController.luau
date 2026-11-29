@@ -407,6 +407,17 @@ local function copyOf(kind: string): Model?
 	end
 	local model = asset:Clone() :: Model
 	model.Name = "CleanACat_CarriedCat"
+	-- (switch heldDirt, issue 1153) its own dirt level, which the server puts on this character with the take
+	if LiveFlags.isOn(CarryRules.DIRT_FLAG) then
+		local DirtRules = require(Shared:WaitForChild("DirtRules"))
+		local character = player.Character
+		local dirt = DirtRules.levelOf(
+			if character then character:GetAttribute(CarryRules.CHARACTER_DIRT) else nil
+		)
+		if dirt then
+			DirtRules.trim(model, dirt)
+		end
+	end
 	model:SetAttribute(
 		HELD_ATTRIBUTE,
 		if CarryRules.isLoaf(asset.Name) then CarryRules.LOAF else CarryRules.SIT
