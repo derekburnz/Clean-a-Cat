@@ -41,8 +41,8 @@
 -- and an iPad, where it hid a waiting cat and its counter card. A few times a second the ad's box is checked against
 -- every counter card drawn now and its cat (CounterCard.live, StarterViewRules.covers); while one is under it the ad
 -- steps aside, and it comes back a second after the view is clear. Nothing else about it changes.
-local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")

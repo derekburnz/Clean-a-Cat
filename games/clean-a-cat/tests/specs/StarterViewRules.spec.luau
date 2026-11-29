@@ -144,7 +144,11 @@ return function()
 
 	describe("StarterViewRules clear of the counter (starterClear, issue 1166)", function()
 		it("boxes a card and its cat", function()
-			local box = StarterViewRules.spotBox(Vector2.new(700, 120), Vector2.new(704, 180), Vector2.new(84, 26))
+			local box = StarterViewRules.spotBox(
+				Vector2.new(700, 120),
+				Vector2.new(704, 180),
+				Vector2.new(84, 26)
+			)
 			expect(box.x0).to.equal(658)
 			expect(box.x1).to.equal(746)
 			expect(box.y0).to.equal(107)
@@ -160,15 +164,21 @@ return function()
 			expect(StarterViewRules.covers(ad, { place1 }, 8)).to.equal(false)
 			local near = { x0 = 470, y0 = 100, x1 = 578, y1 = 140 } -- 5 px left of the ad
 			expect(StarterViewRules.covers(ad, { near }, 0)).to.equal(false)
-			expect(StarterViewRules.covers(ad, { near }, StarterViewRules.CLEAR_MARGIN)).to.equal(true)
+			expect(StarterViewRules.covers(ad, { near }, StarterViewRules.CLEAR_MARGIN)).to.equal(
+				true
+			)
 			expect(StarterViewRules.covers(ad, {}, 8)).to.equal(false)
 		end)
 
 		it("steps aside at once and comes back only after the hold", function()
 			expect(StarterViewRules.aside(true, nil, 10)).to.equal(true)
 			expect(StarterViewRules.aside(false, nil, 10)).to.equal(false)
-			expect(StarterViewRules.aside(false, 10, 10 + StarterViewRules.CLEAR_HOLD / 2)).to.equal(true)
-			expect(StarterViewRules.aside(false, 10, 10 + StarterViewRules.CLEAR_HOLD)).to.equal(false)
+			expect(StarterViewRules.aside(false, 10, 10 + StarterViewRules.CLEAR_HOLD / 2)).to.equal(
+				true
+			)
+			expect(StarterViewRules.aside(false, 10, 10 + StarterViewRules.CLEAR_HOLD)).to.equal(
+				false
+			)
 		end)
 	end)
 end
