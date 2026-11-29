@@ -59,12 +59,15 @@ HelperWash.MOVE = 0.7
 HelperWash.STROKE_LENGTH = 0.22 -- each way along the cat, of its half length
 HelperWash.PRESS = -0.04 -- studs: the bristles sink a little into the fur so the contact reads
 HelperWash.LIFT = 0.3 -- studs the brush lifts between patches
+-- Sync's run on 0d564b9 (2026-11-29): the stand's WorkerSpot is about 2.4 studs from the cat's middle with the tub's
+-- rim in between, so the arm (1.4 studs) only meets the near half of the back: the patches and the other steps' spots
+-- sit on the helper's side of the coat (u 0.6 to 1).
 HelperWash.PATCHES = table.freeze({
-	table.freeze({ 0.3, 0 }),
-	table.freeze({ 0.55, -0.5 }),
-	table.freeze({ 0.2, 0.45 }),
-	table.freeze({ 0.6, 0.3 }),
-	table.freeze({ 0.35, -0.3 }),
+	table.freeze({ 0.8, 0 }),
+	table.freeze({ 0.95, -0.45 }),
+	table.freeze({ 0.7, 0.4 }),
+	table.freeze({ 1, 0.25 }),
+	table.freeze({ 0.75, -0.25 }),
 }) -- { u, v } spots on the coat (see Target)
 HelperWash.POUR_HOVER = 0.8 -- studs: the hand over the back while pouring, the cap just above the fur
 HelperWash.SPRAY_HOVER = 1.1 -- the hand over the coat while rinsing, the head about a stud off
@@ -76,9 +79,11 @@ HelperWash.PAT_LIFT = 0.3 -- studs a towel pat lifts
 -- scrub it". So the helper steps up to the tub (never into it: ROOM finds how far it can go) and reaches with the arms;
 -- the waist bends at most LEAN_MAX, the head stays well clear of the cat.
 HelperWash.STEP_MAX = 2 -- studs the helper may step in from the server's spot
-HelperWash.CLEAR = 0.3 -- studs left between the helper's front and the tub (or the cat) after stepping in
-HelperWash.LEAN_MAX = math.rad(12)
-HelperWash.LEAN_COST = 3 -- studs of miss one radian of lean is worth: bending is the last resort
+HelperWash.CLEAR = 0.05 -- studs left between the helper's front and the tub (or the cat) after stepping in
+-- The tub's rim leaves almost no room to step in (Sync, 0d564b9: room 0 at every stand), so the reach comes from the
+-- waist: about 35 degrees puts the brush on the near half of the back with the head still above and short of the cat.
+HelperWash.LEAN_MAX = math.rad(36)
+HelperWash.LEAN_COST = 0.6 -- studs of miss one radian of lean is worth: the step goes first, then the bend
 HelperWash.STEP_COST = 0.08 -- per stud stepped in: cheap, so the helper walks up rather than bends
 HelperWash.ARM_MIN = 0
 HelperWash.ARM_MAX = math.rad(140)
@@ -193,8 +198,8 @@ local function soap(t: number, seed: number, still: boolean): Target
 	local squeeze = if still then 0 else math.max(0, math.sin(TAU * cycle)) ^ 3
 	local along = if still then 0 else math.sin(TAU * 0.35 * (t + seed * 3))
 	return {
-		u = 0.15,
-		v = 0.5 * along,
+		u = 0.65,
+		v = 0.45 * along,
 		hover = HelperWash.POUR_HOVER - 0.06 * squeeze,
 		lu = 0.85,
 		lv = -0.4,
@@ -210,7 +215,7 @@ local function rinse(t: number, seed: number, still: boolean): Target
 	local across = if still then 0 else math.sin(TAU * 0.2 * t + seed)
 	local ruffle = if still then 0 else math.sin(TAU * 3 * t + seed)
 	return {
-		u = 0.3 + 0.25 * across,
+		u = 0.7 + 0.2 * across,
 		v = 0.55 * sweep,
 		hover = HelperWash.SPRAY_HOVER,
 		lu = 0.8,
@@ -227,10 +232,10 @@ local function dry(t: number, seed: number, still: boolean): Target
 	local cycle = (t + seed) * hz
 	local s = if still then 0 else math.sin(TAU * cycle)
 	return {
-		u = 0.45,
+		u = 0.85,
 		v = 0.3,
 		hover = HelperWash.PAT_LIFT * math.max(0, s), -- down onto the coat, then up
-		lu = 0.7,
+		lu = 0.9,
 		lv = -0.3,
 		lhover = HelperWash.PAT_LIFT * math.max(0, -s), -- the hands take turns
 		headPitch = HelperWash.LOOK,
@@ -549,7 +554,7 @@ function HelperWash.pose(
 		end
 		local p = grip * contact
 		return { p.X, p.Y, p.Z, q[1] * HelperWash.STEP_COST, q[2] * HelperWash.LEAN_COST }
-	end, { tr.X, tr.Y, tr.Z, 0, 0 }, 2)
+	end, { tr.X, tr.Y, tr.Z, 0, 0 }, 3)
 	if not hit then
 		state.cat = nil
 		return nil, nil, nil, nil
@@ -563,7 +568,7 @@ function HelperWash.pose(
 		end
 		local p = grip.Position
 		return { p.X, p.Y, p.Z }
-	end, { tl.X, tl.Y, tl.Z }, 2)
+	end, { tl.X, tl.Y, tl.Z }, 3)
 	local a = math.clamp(amount, 0, 1)
 	pose.armR += (state.qR[3] - pose.armR) * a
 	pose.armL += (state.qL[1] - pose.armL) * a
