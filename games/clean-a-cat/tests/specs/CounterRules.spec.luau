@@ -27,6 +27,11 @@ return function()
 			expect(pastReady).to.equal(100)
 		end)
 
+		it("ships helpers waiting for a settled cat behind helperSettle, off", function()
+			expect(table.find(LiveFlags.KEYS, CounterRules.HELPER_SETTLE_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.HELPER_SETTLE_FLAG]).to.equal(true)
+		end)
+
 		it("lets a cat be taken only once it sits", function()
 			expect(CounterRules.settled(112.4, 112)).to.equal(false)
 			expect(CounterRules.settled(112.4, 112.4)).to.equal(true)

@@ -37,6 +37,8 @@ CounterRules.KIND_ATTRIBUTE = "CatKind"
 -- SETTLE_SECONDS (the cat sits, the crate is gone), both Workspace:GetServerTimeNow(). Before READY_ATTRIBUTE the cat
 -- cannot be taken. Motion-FX's Effects play the crate and the cat from these times; the carrier holds the cat again.
 CounterRules.CRATE_FLAG = "counterCrate"
+-- (switch helperSettle) helpers leave a counter cat alone until its customer has set it down (CounterRules.settled)
+CounterRules.HELPER_SETTLE_FLAG = "helperSettle"
 CounterRules.SET_ATTRIBUTE = "CounterSetAt"
 CounterRules.READY_ATTRIBUTE = "CounterReadyAt"
 CounterRules.CRATE_SPOT_PREFIX = "SpotCounterCrate" -- the plot's spot for the set-down carrier's pivot at <place>
