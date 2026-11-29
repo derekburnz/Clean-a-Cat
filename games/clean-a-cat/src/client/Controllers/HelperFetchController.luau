@@ -28,6 +28,7 @@ local HelperFetchController = {}
 -- Now the facing turns at most TURN_SPEED, and the end eases onto the spot over about SETTLE_RATE's time.
 HelperFetchController.TURN_SPEED = math.rad(540) -- radians a second: a half turn in a third of a second
 HelperFetchController.SETTLE_RATE = 10 -- per second, how fast the end eases onto the server's spot
+HelperFetchController.SETTLE_TURN = math.cos(math.rad(2)) -- the settle ends within 2 degrees of home's turn
 
 -- `from` turned toward `to` (both flat and unit) by at most `most` radians, about the up axis. A half turn goes left.
 function HelperFetchController.turnToward(from: Vector3, to: Vector3, most: number): Vector3
@@ -126,7 +127,13 @@ local function advance(dt: number)
 			walk.settling = true
 			local was = staff:GetPivot()
 			local next = was:Lerp(walk.home, 1 - math.exp(-HelperFetchController.SETTLE_RATE * dt))
-			if (next.Position - walk.home.Position).Magnitude < 0.02 then
+			-- done only once both the spot and the turn are there: a walk that ends on the spot still turns home
+			-- (Sync on a77e3e6: a 90 degree snap at home with no cat, 4 to 6 per helper)
+			if
+				(next.Position - walk.home.Position).Magnitude < 0.02
+				and next.LookVector:Dot(walk.home.LookVector)
+					> HelperFetchController.SETTLE_TURN
+			then
 				stop(walk)
 			else
 				staff:PivotTo(next)

@@ -8,9 +8,9 @@
 --           the owner has left the counter by then), facing the way it goes, with a small bob in each step
 --   fade    it fades away over the last FADE seconds of the walk, as if out of the door
 --   comfort Reduced Motion: no hop or walk; the cat fades where it is
---   ground  (Sync-Agent's sweep on 56601b4: floats up to 0.39 and sinks up to 1.10 in 9 of 63 samples) the hop
---           rises high enough to clear what is under its path (the tub's rim) by CLEAR, up to MAX_HOP; it lands on the
---           floor found under its landing spot, and the trot follows the floor under it, within FOLLOW of the line
+--   ground  (Sync-Agent's sweep on 56601b4) the trot follows the floor under it, within FOLLOW of the line. The hop
+--           keeps its own arc and lands at the way out's height: the tub is one box to a ray, so rays under the hop
+--           (#1208) raised it to 4.7 studs and landed it on the box's top, 0.7 over the tiles (Sync on a77e3e6)
 --   stand   (switch catWalkStand, Derek 2026-11-26: "cat should switch to the walking animation/model ... not bouncing
 --           while sitting animation") the copy is the cat's standing model (Assets.CleanACat_Cat_<Cat>, the model's Cat
 --           attribute) with its worn bow moved to the standing head's BowSlot, and its legs step in a trot: the
@@ -28,9 +28,6 @@
 --                                                copy has faded where it was)
 --   CatWalkOut.at(t, walkSeconds) -> (hop, walk, fade)   pure: each step's share (0 to 1) at `t` seconds
 --   CatWalkOut.walkSeconds(distance) -> number   pure: the trot's length for `distance` studs
---   CatWalkOut.arcFor(rises) -> number           pure: the hop's height so that at each { t, rise } (t the hop's
---                                                share of time, rise how far over the straight line the feet must
---                                                be) the arc clears it; at least HOP_HEIGHT, at most MAX_HOP
 --   CatWalkOut.left() -> number                  seconds until every walk-out playing now has faded (0 when none);
 --                                                the recap card waits for it with recapAfterWalk (issue 1175)
 local CollectionService = game:GetService("CollectionService")
@@ -48,8 +45,6 @@ local CUSTOMER_TAG = "CleanACatCustomer" -- WalkRules.TAG: every townsfolk custo
 CatWalkOut.HOP_SECONDS = 0.5
 CatWalkOut.HOP_HEIGHT = 1.1
 CatWalkOut.HOP_OUT = 2.4 -- studs from the tub towards the way out
-CatWalkOut.MAX_HOP = 2.6 -- the highest the hop rises to clear the rim
-CatWalkOut.CLEAR = 0.25 -- the feet pass this far over what is under the hop
 CatWalkOut.FOLLOW = 0.6 -- the trot takes the floor under it only this far from the straight line (not a counter top)
 CatWalkOut.FLOOR_HZ = 15 -- floor rays a second on the trot
 CatWalkOut.FLOOR_RATE = 18 -- how fast the trot eases to the floor found
@@ -84,21 +79,6 @@ function CatWalkOut.at(t: number, walkSeconds: number): (number, number, number)
 	local fade = math.clamp((walkT - fadeFrom) / CatWalkOut.FADE, 0, 1)
 	return hop, walk, fade
 end
-
-export type Rise = { t: number, rise: number }
-
-function CatWalkOut.arcFor(rises: { Rise }): number
-	local height = CatWalkOut.HOP_HEIGHT
-	for _, r in rises do
-		local shape = 4 * r.t * (1 - r.t)
-		if shape > 0.05 and r.rise > 0 then
-			height = math.max(height, r.rise / shape)
-		end
-	end
-	return math.min(height, CatWalkOut.MAX_HOP)
-end
-
-local RISE_SAMPLES = { 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9 }
 
 local function smooth(u: number): number
 	return u * u * (3 - 2 * u)
@@ -326,23 +306,6 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 		local hit = Workspace:Raycast(Vector3.new(at.X, from, at.Z), Vector3.new(0, -8, 0), params)
 		return if hit then hit.Position.Y else nil
 	end
-	-- he lands on the floor under the landing spot, when it is near the way out's height
-	local landFloor = surface(landAt, floorY - lift + 2)
-	if landFloor and math.abs(landFloor - to.Position.Y) < 1.5 then
-		landAt = Vector3.new(landAt.X, landFloor + lift, landAt.Z)
-	end
-	-- the hop rises enough to clear the rim under its path
-	local rises: { Rise } = {}
-	local top = math.max(start.Position.Y, landAt.Y) - lift + 1.5 -- under the shower head, over the rim
-	for _, t in RISE_SAMPLES do
-		local u = smooth(t)
-		local feet = start.Position:Lerp(landAt, u) - Vector3.new(0, lift, 0)
-		local under = surface(feet, top)
-		if under then
-			table.insert(rises, { t = t, rise = under + CatWalkOut.CLEAR - feet.Y })
-		end
-	end
-	local hopHeight = CatWalkOut.arcFor(rises)
 	local ground = landAt.Y -- the floor under the trot (plus lift), from the last ray
 	local level: number? = nil -- the trot's eased height
 	local lastFrame: number? = nil
@@ -389,7 +352,7 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 			local u = smooth(hop)
 			local turn = start.Rotation:Lerp(facing, u)
 			local at = start.Position:Lerp(landAt, u)
-				+ Vector3.new(0, hopHeight * 4 * hop * (1 - hop), 0)
+				+ Vector3.new(0, CatWalkOut.HOP_HEIGHT * 4 * hop * (1 - hop), 0)
 			cf = CFrame.new(at) * turn
 		else
 			if not landed then
