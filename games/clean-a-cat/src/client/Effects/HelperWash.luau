@@ -69,8 +69,11 @@ HelperWash.PATCHES = table.freeze({
 	table.freeze({ 1, 0.4 }),
 	table.freeze({ 0.75, 0.15 }),
 }) -- { u, v } spots on the coat (see Target)
-HelperWash.POUR_HOVER = 0.8 -- studs: the hand over the back while pouring, the cap just above the fur
-HelperWash.SPRAY_HOVER = 1.1 -- the hand over the coat while rinsing, the head about a stud off
+-- The shampoo and shower work the flank from the side, as the brush does (Sync on 44ce7a6: the stand cats sit up with
+-- the head right above the body, so a hand over the back was beside the cat or by the head, and the upright bottle's
+-- corner was 0.47 into Sam's head). The hand stands out from the flank by the hover and the tool points in at it.
+HelperWash.POUR_HOVER = 0.7 -- studs out from the flank while pouring
+HelperWash.SPRAY_HOVER = 1 -- out from the flank while rinsing
 HelperWash.PAT_LIFT = 0.3 -- studs a towel pat lifts
 
 -- The solve (issue 1137): step in toward the tub, raise and turn the arm, and bend at the waist only a little, so
@@ -101,7 +104,7 @@ HelperWash.CAT_GAP = 1.7
 -- from CatSeat and the body's side about 0.33 from it, CAT_GAP keeps the step at 0: the helper stays at the rim.
 -- Sync on fd3b241: at 4 the helper's head still touched the cat's (gap -0.01 to -0.08), so the aimed tools, which
 -- work nearest the head, stand straight and the brush and towel bend 3.
-HelperWash.LEANS = table.freeze({ soap = 0, scrub = 3, rinse = 0, dry = 3 }) :: { [string]: number } -- degrees
+HelperWash.LEANS = table.freeze({ soap = 0, scrub = 0, rinse = 0, dry = 0 }) :: { [string]: number } -- degrees
 HelperWash.LEAN_EASE = 4 -- per second, as FOLLOW
 -- The coat rays run at most RAY_HZ times a second per helper; between them the last hits are reused and FOLLOW eases
 -- the spots. Every-frame rays plus the bounding box went with 117 frames over 16.7 ms on 75c5f28 (45 on 1186).
@@ -226,10 +229,8 @@ local function soap(t: number, seed: number, still: boolean): Target
 	local squeeze = if still then 0 else math.max(0, math.sin(TAU * cycle)) ^ 3
 	local along = if still then 0 else math.sin(TAU * 0.35 * (t + seed * 3))
 	return {
-		u = 0.35,
-		-- the middle of the back to the hips, by the spine: at 0.1 + 0.2 the bottle was in the head for 300 to 1000
-		-- frames (Sync on 75c5f28), and at -0.45 Sam poured over the Tail
-		v = -0.4 + 0.1 * along, -- (b4c31d5: at -0.15 the hand sat on the head's clearance) the rays land on the body only
+		u = 1, -- mid flank, below the head
+		v = -0.05 + 0.15 * along,
 		hover = HelperWash.POUR_HOVER - 0.06 * squeeze,
 		lu = 0.85,
 		lv = -0.4,
@@ -245,8 +246,8 @@ local function rinse(t: number, seed: number, still: boolean): Target
 	local across = if still then 0 else math.sin(TAU * 0.2 * t + seed)
 	local ruffle = if still then 0 else math.sin(TAU * 3 * t + seed)
 	return {
-		u = 0.45 + 0.15 * across,
-		v = -0.3 + 0.15 * sweep, -- mid-back to hips: at 0.55 * sweep the shower went into the head and ears (75c5f28)
+		u = 0.8 + 0.2 * across, -- the flank, below the head and ears
+		v = -0.1 + 0.3 * sweep,
 		hover = HelperWash.SPRAY_HOVER,
 		lu = 0.8,
 		lv = 0.15 * sweep - 0.45 + 0.08 * ruffle, -- the free hand works the water into the fur behind the spray
@@ -263,7 +264,7 @@ local function dry(t: number, seed: number, still: boolean): Target
 	local s = if still then 0 else math.sin(TAU * cycle)
 	return {
 		u = 0.85,
-		v = 0.3,
+		v = 0.05, -- (44ce7a6: at 0.3 a towel corner dipped into the head)
 		hover = HelperWash.PAT_LIFT * math.max(0, s), -- down onto the coat, then up
 		lu = 0.9,
 		lv = -0.3,
@@ -400,6 +401,7 @@ export type State = {
 	contact: Vector3, -- the tool's contact point in the Grip's frame (the bristles' face, the towel's underside)
 	rayAt: number, -- when the coat rays last ran (RAY_HZ)
 	rayPhase: Phase?, -- the step they ran for
+	coat: Vector3?, -- the right hand's spot on the coat this frame (the shampoo and shower point at it)
 	head: Model?, -- bodyCat's head (its _Head model), kept clear of the shampoo and shower
 	headBox: CFrame?, -- its box when the rays last ran (world)
 	headSize: Vector3?,
@@ -703,7 +705,7 @@ function HelperWash.pose(
 		or lastL == nil
 	then
 		local from = staff:GetPivot().Position
-		local h, o, pu, pv = coatAt(state, catModel, box, size, from, want.u, want.v, not aimed)
+		local h, o, pu, pv = coatAt(state, catModel, box, size, from, want.u, want.v, true)
 		lastR = { hit = h, out = o, perU = pu, perV = pv, u = want.u, v = want.v }
 		h, o, pu, pv = coatAt(state, catModel, box, size, from, want.lu, want.lv, true)
 		lastL = { hit = h, out = o, perU = pu, perV = pv, u = want.lu, v = want.lv }
@@ -722,6 +724,7 @@ function HelperWash.pose(
 	-- between rays the spot slides along the coat by the change in u and v (the strokes stay crisp)
 	local hitR = rayR.hit + rayR.perU * (want.u - rayR.u) + rayR.perV * (want.v - rayR.v)
 	local hitL = rayL.hit + rayL.perU * (want.lu - rayL.u) + rayL.perV * (want.lv - rayL.v)
+	state.coat = hitR
 	local spotR = hitR + rayR.out * want.hover
 	local headBox, headSize = state.headBox, state.headSize
 	if aimed and headBox and headSize then
@@ -960,23 +963,14 @@ local function audioModule(): any
 	return audio
 end
 
--- Where an aimed tool goes: its grip at the hand and its business end pointed down onto the cat under the hand (so
--- the pour and the spray follow the arm's sweep), its up side kept up. `aim` is from makeTool.
--- `pour` tips the end further down (the shampoo: the cat's middle is about level with the hand, so aiming at it
--- alone held the bottle level, Sync 2026-11-27).
+-- Where an aimed tool goes: its grip at the hand and its business end pointed at `centre` (the hand's spot on the
+-- coat, so the pour and the spray follow the arm's sweep), its up side kept up. `aim` is from makeTool. `pour` tips
+-- the end further down (the shampoo).
 local function aimTool(hand: CFrame, centre: Vector3, aim: CFrame, pour: number): CFrame
 	local at = hand.Position
-	-- the shower lands under the hand so the spray follows the sweep; the pour aims at the middle of the back
-	-- (Sync 2026-11-27: aimed under the hand, a steep pour ran down behind the cat onto the tail)
-	-- (b4c31d5) the pour now points straight down from the hand, so the bottle stands upright over the back: aimed
-	-- at a point high on the cat's middle, its far end lay across the head in 95% of samples
-	local follow = if pour > 0 then 1 else 0.7
-	local under = Vector3.new(
-		centre.X + (at.X - centre.X) * follow,
-		centre.Y,
-		centre.Z + (at.Z - centre.Z) * follow
-	)
-	local toward = under - at
+	-- the hand stands out from the flank and the tool points in at its spot on the coat (44ce7a6: poured from over
+	-- the back, the bottle met the head that sits right above a stand cat's body)
+	local toward = centre - at
 	local A = if toward.Magnitude > 1e-3 then toward.Unit else -hand.UpVector
 	if pour > 0 then
 		A = (A - Vector3.yAxis * pour).Unit
@@ -1033,22 +1027,25 @@ function HelperWash.place(
 	end
 	local hand = (grip :: Attachment).WorldCFrame
 	local aim, build = state.aim, state.build
-	local box, size = cat:GetBoundingBox()
-	if state.bodyCat == cat and state.bodyBox and state.bodySize then
-		box, size = state.bodyBox :: CFrame, state.bodySize :: Vector3 -- the body, not the head above it
-	end
+	local box = if state.bodyCat == cat and state.bodyBox
+		then state.bodyBox :: CFrame
+		else cat:GetPivot() -- the body
 	if aim and build then
-		-- the pour aims high on the body with a light tip: the hand sits about level with the cat's middle, so a
-		-- steep pour at the middle ran off behind it onto the tail (Sync 2026-11-27, four checks)
+		-- aimed at the hand's spot on the flank, the pour tipped a little down
 		local soap = phase == "soap"
-		local centre = if soap then box.Position + Vector3.new(0, size.Y * 0.3, 0) else box.Position
-		tool:PivotTo(aimTool(hand, centre, aim, if soap then 0.4 else 0) * build)
+		local centre = state.coat or box.Position
+		tool:PivotTo(aimTool(hand, centre, aim, if soap then 0.25 else 0) * build)
 	else
 		tool:PivotTo(hand * holdFor(phase) * (state.handle or CFrame.identity))
 	end
 	local tip = state.a0
 	if phase == "rinse" and tip then
-		showBeam(state, tip, waterEnd(state, cat, tip.WorldPosition, box.Position), now)
+		showBeam(
+			state,
+			tip,
+			waterEnd(state, cat, tip.WorldPosition, state.coat or box.Position),
+			now
+		)
 	else
 		hideBeam(state)
 	end
