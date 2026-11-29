@@ -71,10 +71,10 @@ return function()
 			expect(high <= 0.05).to.equal(true) -- never toward the head (Sync on 75c5f28: in the head and ears)
 			expect(low >= -0.45).to.equal(true) -- nor over the tail
 		end)
-		it("pours the shampoo on the mid-back, behind the head", function()
+		it("pours the shampoo on the hips, well behind the head", function()
 			for t = 0, 3, 0.05 do
 				local p = HelperWash.target("soap", t, 0, false)
-				expect(p.v <= 0 and p.v >= -0.45).to.equal(true)
+				expect(p.v <= -0.25 and p.v >= -0.55).to.equal(true)
 			end
 		end)
 		it("pats with the hands taking turns", function()
@@ -107,9 +107,9 @@ return function()
 			expect(math.abs(out.X - 1.8) < 1e-6).to.equal(true)
 			expect(math.abs(out.Y) < 1e-6 and math.abs(out.Z) < 1e-6).to.equal(true)
 		end)
-		it("never pushes the hand down", function()
+		it("only pushes the hand sideways, never up or down", function()
 			local out = HelperWash.clearOf(Vector3.new(0, -1.5, 0), size, 0.8, up)
-			expect(out.Y >= -1.5).to.equal(true)
+			expect(math.abs(out.Y + 1.5) < 1e-6).to.equal(true)
 			expect(
 				math.abs(out.X) >= 1.8 - 1e-6
 					or out.Y >= 1.8 - 1e-6
