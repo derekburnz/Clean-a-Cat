@@ -180,7 +180,7 @@ function QuestTracker.build(root: Instance)
 		frame.Parent = card
 		local count = label("Count", frame, TEXT)
 		count.AnchorPoint = Vector2.new(1, 0.5)
-		count.Position = UDim2.new(1, 0, 0.5, 0)
+		count.Position = UDim2.fromScale(1, 0.5)
 		count.Size = UDim2.fromOffset(58, ROW)
 		count.TextXAlignment = Enum.TextXAlignment.Right
 		count.Font = Kit.FONT
