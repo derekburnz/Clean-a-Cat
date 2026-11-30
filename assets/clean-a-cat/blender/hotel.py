@@ -315,6 +315,7 @@ def build_door_building(mat):
     # the caution tape stays up until the hotel opens (Derek, 2026-11-30), crossed as on the locked look
     backdoor._tape(d, -2.95, 7.6, 2.95, 1.8)
     backdoor._tape(d, -2.95, 1.8, 2.95, 7.6, backdoor.TAPE_Y - 0.09)
+    backdoor._yard_tape(d)                             # and on the yard side, over the hotel's site
     # a butter plate with a hammer on the door, where the warning sign hung
     y = -backdoor.LEAF_T / 2 - 0.1
     d.box((0.2, y, 6.4), (2.3, 0.1, 1.5), RAIL, bevel=False)
@@ -377,5 +378,5 @@ def suitcase_rbx_extras():
     return {"attachments": [(CASE, "Grip", Matrix.Translation((0.0, 0.0, 0.9)))]}
 
 
-ASSETS = {NAME: (build_hotel, 7500), CASE: (build_suitcase, 300), DOOR_BUILD: (build_door_building, 2600)}
+ASSETS = {NAME: (build_hotel, 7500), CASE: (build_suitcase, 300), DOOR_BUILD: (build_door_building, 3200)}
 EXTRAS = {NAME: hotel_rbx_extras, CASE: suitcase_rbx_extras, DOOR_BUILD: door_building_rbx_extras}
