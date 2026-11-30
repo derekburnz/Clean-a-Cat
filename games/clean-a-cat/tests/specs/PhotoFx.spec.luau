@@ -28,6 +28,32 @@ return function()
 			expect(PhotoFx.DONE <= 1.8).to.equal(true)
 		end)
 	end)
+	describe("PhotoFx.at with slowPrint", function()
+		it(
+			"crawls out steadily over the slow print, hangs, then drops, developing as it comes",
+			function()
+				local out = PhotoFx.PRINT_AT + PhotoFx.SLOW_PRINT_SECONDS
+				expect(PhotoFx.at(PhotoFx.PRINT_AT, true).slide).to.equal(0)
+				expect(PhotoFx.at(PhotoFx.PRINT_AT, true).develop).to.equal(0)
+				local half = PhotoFx.at(PhotoFx.PRINT_AT + PhotoFx.SLOW_PRINT_SECONDS / 2, true)
+				expect(math.abs(half.slide - 0.5) < 0.05).to.equal(true)
+				expect(PhotoFx.at(out + 1e-6, true).slide).to.equal(1)
+				expect(PhotoFx.at(out + PhotoFx.SLOW_HOLD - 0.01, true).drop).to.equal(0)
+				expect(PhotoFx.at(PhotoFx.done(true) + 1e-6, true).drop).to.equal(1)
+				expect(PhotoFx.done(true) > PhotoFx.done(false)).to.equal(true)
+				expect(PhotoFx.done(false)).to.equal(PhotoFx.DONE)
+				-- a steady pace: it never jumps more than its average speed allows in a frame
+				local last = 0
+				for i = 1, 120 do
+					local t = PhotoFx.PRINT_AT + PhotoFx.SLOW_PRINT_SECONDS * i / 120
+					local s = PhotoFx.at(t, true).slide
+					expect(s >= last).to.equal(true)
+					expect(s - last <= 1.2 / 120 + 1e-6).to.equal(true)
+					last = s
+				end
+			end
+		)
+	end)
 	describe("PhotoFx.left", function()
 		it("is 0 with no beat, and the card is out well inside the wipe's wait", function()
 			expect(PhotoFx.left()).to.equal(0)

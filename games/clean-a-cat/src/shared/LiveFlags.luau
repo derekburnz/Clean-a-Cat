@@ -236,6 +236,7 @@ LiveFlags.KEYS = {
 	"doorLead", -- while a customer's cat waits to be taken (door or counter) the floor trail leads to it with no Show me tap, and "First customer!" waits until the cat is at the door (CarryController, BubbleController, issue 1227); client only; off by default
 	"jointWrite", -- cat rigs write each joint's parts from the Body frame instead of pivoting the joint Models, so a whole-cat move (an idle lift or tilt) can no longer leave eyes off the face or legs apart (Effects/CatMotion, issue 1242); client only; off by default
 	"idleFlow", -- an idle cat's stretch is quick and always settles into sleep, and a sleeping cat sends up small Z's (Effects/CatIdle QUICK and THEN, CatMotion, issue 1242); client only; off by default
+	"slowPrint", -- the photo camera's print creeps out of the back slowly like a Polaroid, developing from dark to white, and the wipe back to the spa waits for it (Effects/PhotoFx, BubbleWipe, issue 1252); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 }
@@ -446,6 +447,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	doorLead = true,
 	jointWrite = true,
 	idleFlow = true,
+	slowPrint = true,
 	buyGuard = true,
 	starterAlways = true,
 } :: { [string]: boolean }

@@ -197,16 +197,21 @@ local function bubbleWipe(gui: ScreenGui, fill: Frame, onCovered: () -> ())
 end
 
 BubbleWipe.MAX_HOLD = 1.2 -- seconds
+BubbleWipe.SLOW_MAX_HOLD = 3.2 -- seconds, while PhotoFx's slow Polaroid print (switch slowPrint, issue 1252) plays
 
 function BubbleWipe.holdFor(): number
-	local ok, left = pcall(function()
+	local ok, left, slow = pcall(function()
 		local PhotoFx = require(script.Parent:WaitForChild("PhotoFx")) :: any
-		return PhotoFx.left()
+		return PhotoFx.left(), PhotoFx.slowPlaying()
 	end)
 	if not ok or type(left) ~= "number" then
 		return 0
 	end
-	return math.clamp(left, 0, BubbleWipe.MAX_HOLD)
+	return math.clamp(
+		left,
+		0,
+		if slow == true then BubbleWipe.SLOW_MAX_HOLD else BubbleWipe.MAX_HOLD
+	)
 end
 
 function BubbleWipe.play(onCovered: () -> ())
