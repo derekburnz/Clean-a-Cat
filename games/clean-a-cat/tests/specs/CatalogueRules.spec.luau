@@ -45,6 +45,18 @@ return function()
 			expect(patience).to.equal(0)
 		end)
 
+		it("follows Growth's review on #1369: no 24 h Garden, and one cheap 8 h build", function()
+			local tubs = flags({ "builds", "buildCatalogue", "tubBuilds", "dirtLevels" })
+			local garden = BuildRules.item("Garden", tubs)
+			expect(garden and garden.seconds).to.equal(20 * 3600)
+			expect(garden and garden.price).to.equal(25000)
+			local before = BuildRules.item("Garden", flags({ "tubBuilds", "dirtLevels" }))
+			expect(before and before.seconds).to.equal(24 * 3600)
+			local tank = BuildRules.ITEMS.FishTank
+			expect(tank.seconds >= 8 * 3600).to.equal(true)
+			expect(tank.price <= 1000).to.equal(true)
+		end)
+
 		it("is never a builder board row", function()
 			for _, id in BuildRules.boardOffered(ON) do
 				expect(CatalogueRules.PERKS[id]).never.to.be.ok()
