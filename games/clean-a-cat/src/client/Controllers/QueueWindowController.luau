@@ -65,7 +65,7 @@ local function show()
 	local pickable: { [number]: boolean } = {}
 	local size = SpaRules.benchSize(
 		player:GetAttribute(SpaRules.BENCH_ATTRIBUTE),
-		LiveFlags.isOn(SpaRules.BENCH_FLAG)
+		SpaRules.benchOn(LiveFlags.isOn)
 	)
 	for place = 1, size do
 		pickable[place] = QueueViewRules.canPick(place, pickOn, served, size)
