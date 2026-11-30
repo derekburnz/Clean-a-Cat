@@ -187,8 +187,11 @@ function CatRules.nextTierStars(tier: number?, isOn: ((flag: string) -> boolean)
 end
 
 -- (switch catStash, issue 1329) set by the server's AssetStashService: told each rolled kind, so the cat's models are
--- back in ReplicatedStorage.Assets before the cat is used. Nil on clients and in the specs.
-CatRules.used = nil :: ((kind: string) -> ())?
+-- back in ReplicatedStorage.Assets before the cat is used. None on clients and in the specs.
+local usedHook: ((kind: string) -> ())? = nil
+function CatRules.onRolled(hook: (kind: string) -> ())
+	usedHook = hook
+end
 
 -- One customer's cat. `random()` returns a number in [0, 1) (Random.new():NextNumber in the game). `tier` is the
 -- spa's star tier (1 when nil). The very first customer of a save (`first`) always brings a common cat, so the
@@ -210,7 +213,7 @@ function CatRules.roll(random: () -> number, first: boolean, tier: number?): str
 	local cats = CatRules.ROSTER[rarity]
 	local index = math.clamp(math.floor(random() * #cats) + 1, 1, #cats)
 	local kind = cats[index]
-	local used = CatRules.used
+	local used = usedHook
 	if used then
 		used(kind)
 	end

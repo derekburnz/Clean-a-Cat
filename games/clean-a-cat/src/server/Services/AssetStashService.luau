@@ -3,7 +3,7 @@
 -- them, so a client does not download and hold them for nothing (switch catStash, issue 1329; AssetStashRules). With
 -- the switch on, at start the server moves every stash group not yet needed out of ReplicatedStorage.Assets. A group
 -- goes back into Assets, for good, the moment anything needs it:
---   - a cat rolled for the line, the hotel or a visit (CatRules.used, called by CatRules.roll),
+--   - a cat rolled for the line, the hotel or a visit (CatRules.onRolled, told by CatRules.roll),
 --   - a cat kind anywhere in a save as it loads (the line, the counter, the hotel, the Index),
 --   - a model the server looks up by name (FigureService's asset, AssetStashService.need),
 --   - a Build piece placed (BuildService calls need with its name).
@@ -127,7 +127,7 @@ local function unstashAll()
 end
 
 function AssetStashService.Init(_services: { [string]: any })
-	CatRules.used = AssetStashService.need
+	CatRules.onRolled(AssetStashService.need)
 end
 
 function AssetStashService.Start()
