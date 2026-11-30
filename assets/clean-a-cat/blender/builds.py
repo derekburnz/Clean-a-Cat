@@ -34,6 +34,21 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                     a gold kick plate.
                                   4 gold marble: a pearl top with gold veins and a gold edge, a gold front with three
                                     pearl panels and a pearl kick plate.
+  The Decor tab (rows 23 to 27), each at its own spot on the big plot (front -Y, into the room):
+  CleanACat_Build_PottedPlant   a tall leafy plant in a bubblegum pot with a cream rim, one model the game puts at
+                                SpotPlant1 to 3 (the front left corner, beside the entrance's left jamb and left of
+                                the back door). The pot collides; the leaves are `_Decor`.
+  CleanACat_Build_BubbleWallpaper  pale sky wallpaper with pastel bubbles over the cream side and back walls, from the
+                                mint band's cap rail to the ceiling, round the two back doors, at SpotWallpaper (the
+                                room's middle, so the model is in the plot's own frame). The pink shop front keeps
+                                its colour. 0.03 proud of the walls: what hangs on them stays in front of it.
+  CleanACat_Build_FishTank      a lit tank on a mint wall shelf (water, sand, weed, three fish, rising bubbles), on the
+                                back wall right of the VIP door at SpotFishTank (the shelf's top on the wall's face).
+  CleanACat_Build_Chandelier    a gold ring of six candles with crystal drops, hung from the ceiling at SpotChandelier
+                                (its pivot on the ceiling); nothing collides but the ceiling plate.
+  CleanACat_Build_Rug           a soft oval rug, mint with a cream border and bubble dots, one model the game puts
+                                under each tub at the tub's own spot. It covers the first tub's pink bath mat whole
+                                and stands 0.11 over the floor.
 """
 
 import math
@@ -41,6 +56,7 @@ import math
 from mathutils import Matrix
 
 import common
+import plot
 from common import RB, Builder
 from stations import _tris
 
@@ -220,9 +236,181 @@ def build_counter(tier, mat):
     return [_tris(b.finalize(COUNTER % tier, mat)), _tris(d.finalize(COUNTER % tier + "_Decor", mat))]
 
 
+# ------------------------------------------------------------------------------------------------- the decor --
+PLANT, PAPER, TANK, CHANDELIER, RUG = ("CleanACat_Build_PottedPlant", "CleanACat_Build_BubbleWallpaper",
+                                       "CleanACat_Build_FishTank", "CleanACat_Build_Chandelier", "CleanACat_Build_Rug")
+BUBBLES = ("pastel_lilac", "spa_mint", "spa_bubblegum", "offwhite", "pastel_sky")
+
+
+def build_potted_plant(mat):
+    """A bubblegum pot with a cream rim, dark soil and a tall plant of broad leaves on thin stems."""
+    b, d = Builder(), Builder()
+    b.cyl_base((0, 0, -0.02), 0.42, 1.0, "spa_bubblegum", segments=10, radius2=0.52)        # the pot, wider up
+    b.cyl_base((0, 0, 0.9), 0.58, 0.18, "offwhite", segments=10, bevel=False)                # its rim
+    d.cyl_base((0, 0, 0.96), 0.47, 0.16, "fur_brown", segments=10, bevel=False)              # the soil, under it
+    for i, (ang, tilt, h, ln) in enumerate(((0, 18, 1.5, 0.9), (72, 28, 1.15, 0.8), (144, 22, 1.8, 0.95),
+                                            (216, 30, 1.05, 0.75), (288, 20, 1.4, 0.85), (36, 8, 2.1, 0.8))):
+        a = math.radians(ang)
+        out = math.sin(math.radians(tilt)) * h
+        tx, ty = math.cos(a) * out, math.sin(a) * out
+        tz = 1.1 + math.cos(math.radians(tilt)) * h
+        lean = Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(math.radians(tilt), 3, "Y")
+        d.box((tx / 2, ty / 2, (1.1 + tz) / 2), (0.05, 0.05, h + 0.02), "leaf_dark", bevel=False, rot=lean)   # stem
+        th = math.radians(25 + tilt * 0.5)               # each leaf droops out from its stem's tip
+        leaf = Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(th, 3, "Y")
+        out_ = ln * 0.4                                  # its near end 0.1 of its length back over the tip
+        lx, ly, lz = tx + math.cos(a) * math.cos(th) * out_, ty + math.sin(a) * math.cos(th) * out_, \
+            tz - math.sin(th) * out_
+        d.box((lx, ly, lz), (ln, 0.42 + 0.04 * (i % 2), 0.05), "leaf_green" if i % 2 else "leaf_dark",
+              bevel=False, rot=leaf)
+    return [_tris(b.finalize(PLANT, mat)), _tris(d.finalize(PLANT + "_Decor", mat))]
+
+
+def _paper_runs():
+    """The wallpaper's flat runs in the plot's frame: (axis, wall coordinate, room side sign, from, to, z0, z1)."""
+    x0, x1 = plot.BIG_ROOM_X
+    y0, y1 = plot.BIG_ROOM_Y
+    lo, hi = 2.72, plot.WALL_H - 0.05                  # over the cap rail (2.70) to just under the ceiling (11.97)
+    door_top = plot.DOOR_H + 0.02
+    runs = [("x", x0, 1, y0 - 0.01, y1 - 0.03, lo, hi), ("x", x1, -1, y0 - 0.01, y1 - 0.03, lo, hi)]
+    a = x0
+    for d0, d1 in (plot.BACK_DOOR, plot.VIP_DOOR):
+        runs.append(("y", y1, -1, a, d0 - 0.02, lo, hi))
+        runs.append(("y", y1, -1, d0 - 0.02, d1 + 0.02, door_top, hi))     # over the door
+        a = d1 + 0.02
+    runs.append(("y", y1, -1, a, x1, lo, hi))
+    return runs
+
+
+def build_wallpaper(mat):
+    """Pale sky panels 0.03 proud of the cream walls, with pastel bubbles (a disc and a white glint) scattered on a
+    jittered grid. Built in the plot's frame: the pivot is the room's middle on the floor."""
+    b, d = Builder(), Builder()
+    t = 0.04                                            # 0.01 into the wall, 0.03 out of it
+    k = 0
+    for axis, w, side, a, c, z0, z1 in _paper_runs():
+        mid = w + side * (t / 2 - 0.01)
+        if axis == "x":
+            b.box_base((mid, (a + c) / 2, z0), (t, c - a, z1 - z0), "tile_sky", bevel=False)
+        else:
+            b.box_base(((a + c) / 2, mid, z0), (c - a, t, z1 - z0), "tile_sky", bevel=False)
+        face = w + side * 0.03
+        cols = max(1, int((c - a) / 2.6))
+        rows = max(1, int((z1 - z0) / 2.4))
+        for i in range(cols):
+            for j in range(rows):
+                k += 1
+                if (i * 7 + j * 3) % 5 == 4:            # a few gaps, so it reads as scattered
+                    continue
+                u = a + (c - a) * (i + 0.5) / cols + 0.45 * math.sin(k * 2.3)
+                z = z0 + (z1 - z0) * (j + 0.5) / rows + 0.4 * math.cos(k * 1.7)
+                r = 0.32 + 0.16 * ((k * 5) % 3)
+                if u - r < a + 0.05 or u + r > c - 0.05 or z - r < z0 + 0.05 or z + r > z1 - 0.05:
+                    continue
+                col = BUBBLES[k % len(BUBBLES)]
+                gl = "milk" if col != "offwhite" else "pastel_sky"
+                if axis == "x":
+                    rot = (math.radians(90), "Y")
+                    d.cyl((face + side * 0.01, u, z), r, 0.02, col, segments=8, bevel=False, rot=rot)
+                    d.cyl((face + side * 0.025, u - 0.35 * r, z + 0.35 * r), 0.25 * r, 0.02, gl, segments=6,
+                          bevel=False, rot=rot)
+                else:
+                    rot = (math.radians(90), "X")
+                    d.cyl((u, face + side * 0.01, z), r, 0.02, col, segments=8, bevel=False, rot=rot)
+                    d.cyl((u - 0.35 * r, face + side * 0.025, z + 0.35 * r), 0.25 * r, 0.02, gl, segments=6,
+                          bevel=False, rot=rot)
+    return [_tris(b.finalize(PAPER, mat)), _tris(d.finalize(PAPER + "_Decor", mat))]
+
+
+def _fish(d, x, z, col, flip):
+    """A round little fish facing +x (or -x when flip), with a tail fin and an eye toward the room."""
+    s = -1 if flip else 1
+    d.sphere((x, -0.7, z), 0.22, col, segments=8, rings=5, scale=(1.3, 0.55, 0.9))
+    d.box((x - s * 0.34, -0.7, z), (0.22, 0.06, 0.3), col, bevel=False, rot=Matrix.Rotation(math.radians(45), 3, "Y"))
+    d.box((x + s * 0.13, -0.83, z + 0.05), (0.06, 0.04, 0.06), "fur_black", bevel=False)
+
+
+def build_fish_tank(mat):
+    """The shelf's top at z=0 on the wall (y=0), the tank on it, its lamp hood on top. Water is the clear `bubble`."""
+    b, d, g = Builder(), Builder(), Builder()
+    W, D, H = 3.6, 1.2, 1.9
+    yc = -0.7
+    b.box_base((0, -0.69, -0.22), (4.1, 1.4, 0.22), "spa_mint", bevel=False)                     # the shelf
+    for sx in (1, -1):                                                                            # its brackets
+        b.box_base((sx * 1.5, -0.3, -0.9), (0.16, 0.62, 0.7), "offwhite", bevel=False)
+    b.box_base((0, yc, -0.01), (W, D, 0.16), "spa_cream", bevel=False)                           # the tank's base
+    b.box_base((0, yc, H), (W, D, 0.14), "spa_cream", bevel=False)                               # its lid
+    for sx in (1, -1):
+        for sy in (1, -1):
+            b.box_base((sx * (W / 2 - 0.06), yc + sy * (D / 2 - 0.06), 0.14), (0.12, 0.12, H - 0.13), "spa_cream",
+                       bevel=False)
+    d.box_base((0, yc, 0.15), (W - 0.24, D - 0.24, H - 0.16), "bubble", bevel=False)              # the water
+    d.box_base((0, yc, 0.14), (W - 0.26, D - 0.26, 0.3), "treat_tan", bevel=False)                # the sand
+    for x, h in ((-1.25, 1.1), (-1.05, 0.8), (1.2, 1.3), (0.95, 0.7)):                             # weed
+        d.box_base((x, yc + 0.1, 0.43), (0.08, 0.06, h), "leaf_green", bevel=False,
+                   rot=Matrix.Rotation(math.radians(8 if x > 0 else -8), 3, "Y"))
+    d.sphere((0.2, yc + 0.15, 0.45), 0.2, "pearl", segments=8, rings=4, scale=(1.4, 1, 0.6))          # a pebble
+    _fish(d, -0.45, 1.05, "fur_orange", False)
+    _fish(d, 0.55, 1.4, "spa_bubblegum", True)
+    _fish(d, 0.2, 0.8, "pastel_butter", True)
+    for i, z in enumerate((0.75, 1.05, 1.35, 1.62)):                                              # bubbles
+        d.sphere((-0.85 + 0.05 * (i % 2), yc - 0.05, z), 0.05 + 0.015 * i, "offwhite", segments=6, rings=4)
+    b.box_base((0, yc, H + 0.13), (W - 0.6, D - 0.3, 0.22), "spa_mint", bevel=False)              # the lamp hood
+    g.box_base((0, yc - 0.4, H + 0.15), (W - 0.9, 0.06, 0.08), "lamp_warm", bevel=False)          # its light strip
+    return [_tris(b.finalize(TANK, mat)), _tris(d.finalize(TANK + "_Decor", mat)), _tris(g.finalize(TANK + "_Glow", mat))]
+
+
+def build_chandelier(mat):
+    """Hung from its pivot on the ceiling (z=0) down to about z=-3.3: a plate, a chain, a gold ring of six candles
+    with warm flames (`_Glow`) and twelve crystal drops, a finial under it."""
+    b, d, g = Builder(), Builder(), Builder()
+    b.cyl_base((0, 0, -0.14), 0.5, 0.16, "gold_mid", segments=10, bevel=False)                   # the ceiling plate
+    d.box_base((0, 0, -1.3), (0.07, 0.07, 1.18), "gold_dark", bevel=False)                       # the chain
+    d.cyl_base((0, 0, -2.65), 0.14, 1.37, "gold_light", segments=8, bevel=False)                 # the stem
+    d.sphere((0, 0, -2.7), 0.24, "gold_light", segments=8, rings=5)                               # the finial
+    R, zr = 1.2, -2.35
+    n = 12
+    for i in range(n):                                                                            # the ring
+        a = 2 * math.pi * (i + 0.5) / n
+        d.box((R * math.cos(a), R * math.sin(a), zr), (0.12, 2 * math.pi * R / n + 0.04, 0.12),
+              "gold_mid", bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
+    for i in range(6):                                                                            # arms and candles
+        a = 2 * math.pi * i / 6
+        cx, cy = R * math.cos(a), R * math.sin(a)
+        d.box((cx / 2, cy / 2, zr - 0.02), (R, 0.08, 0.08), "gold_mid", bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
+        d.cyl_base((cx, cy, zr + 0.05), 0.12, 0.08, "gold_light", segments=8, bevel=False)          # the cup
+        d.cyl_base((cx, cy, zr + 0.12), 0.07, 0.38, "offwhite", segments=6, bevel=False)            # the candle
+        g.sphere((cx, cy, zr + 0.57), 0.08, "lamp_warm", segments=6, rings=4, scale=(1, 1, 1.5))    # the flame
+    for i in range(n):                                                                            # crystal drops
+        a = 2 * math.pi * (i + 0.5) / n
+        dx, dy = R * math.cos(a), R * math.sin(a)
+        d.box((dx, dy, zr - 0.17), (0.03, 0.03, 0.26), "gold_light", bevel=False)
+        d.sphere((dx, dy, zr - 0.38), 0.09, "pearl", segments=4, rings=3, scale=(1, 1, 1.8))
+    return [_tris(b.finalize(CHANDELIER, mat)), _tris(d.finalize(CHANDELIER + "_Decor", mat)),
+            _tris(g.finalize(CHANDELIER + "_Glow", mat))]
+
+
+def build_rug(mat):
+    """An oval rug on the floor's tiles, the shape of the first tub's pink bath mat (plot.py) and a little bigger, so
+    it covers that mat whole (its top is 0.065 over the floor): a cream border, a mint middle and pastel dots. Its
+    middle is 0.6 in front of the tub's spot, as the mat's is."""
+    b, d = Builder(), Builder()
+    oval = (1.3, 1, 1)
+    b.cyl_base((0, -0.6, 0.0), 3.7, 0.095, "spa_cream", segments=20, bevel=False, scale=oval)
+    b.cyl_base((0, -0.6, 0.005), 3.25, 0.11, "spa_mint", segments=20, bevel=False, scale=oval)
+    for i in range(10):
+        a = 2 * math.pi * i / 10
+        r = 2.2 if i % 2 else 1.4
+        d.cyl_base((1.3 * r * math.cos(a), -0.6 + r * math.sin(a), 0.1), 0.24, 0.03, BUBBLES[i % 3], segments=8,
+                   bevel=False)
+    return [_tris(b.finalize(RUG, mat)), _tris(d.finalize(RUG + "_Decor", mat))]
+
+
 ASSETS = {GARDEN: (build_front_garden, 5000)}
 for _t in (1, 2, 3, 4):
     ASSETS[COUNTER % _t] = (lambda mat, t=_t: build_counter(t, mat), 1500)
 for _t in (1, 2, 3):
     ASSETS[SIGN % _t] = (lambda mat, t=_t: build_sign(t, mat), 3000)
+ASSETS.update({PLANT: (build_potted_plant, 800), PAPER: (build_wallpaper, 6000), TANK: (build_fish_tank, 2500),
+               CHANDELIER: (build_chandelier, 2500), RUG: (build_rug, 800)})
 EXTRAS = {}

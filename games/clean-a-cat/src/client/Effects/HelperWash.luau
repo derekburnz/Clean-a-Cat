@@ -145,7 +145,8 @@ HelperWash.SPRAY_BACK = 0.35 -- the least the helper steps back from the server'
 -- 194 of 195 samples. So the step back is measured once per cat (sprayBack): far enough that the sprayer's front,
 -- SPRAY_REACH out from the hand, stops SPRAY_CLEAR short of the cat's whole box (head and mud included).
 HelperWash.SPRAY_REACH = 1.45 -- studs from the grip to the sprayer's front (Model-Agent's build: the nozzle's mouth)
-HelperWash.SPRAY_CLEAR = 0.3 -- studs between the sprayer's front and the cat
+-- 0.3 left 3 of 1,246 of Sync's samples touching Tux (#1307)
+HelperWash.SPRAY_CLEAR = 0.45 -- studs between the sprayer's front and the cat
 HelperWash.SPRAY_BACK_MAX = 2.5 -- never further back than this (studs)
 HelperWash.SPRAY_ARM_R = math.rad(62) -- the right arm holds the grip, raised toward the cat
 HelperWash.SPRAY_ARM_L = math.rad(70) -- the left hand steadies the body of the sprayer
