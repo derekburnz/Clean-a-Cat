@@ -2772,12 +2772,28 @@ local function enable()
 	trove:Connect(Remotes.event("CatReady").OnClientEvent, onCatReady)
 	trove:Connect(Remotes.event("PhotoPaid").OnClientEvent, onPhotoPaid)
 	trove:Connect(Remotes.event("CatStage").OnClientEvent, onCatStage)
+	-- (switch washPause, issue 1247) the server holds the line's bars only while the player keeps washing: a press or a
+	-- drag on the wash tells it, at most once every BUSY_EVERY seconds (Design: the hold ends 20 s after the last)
+	local BUSY_EVERY = 5
+	local busyAt = -math.huge
+	local function busy(v: Visit?)
+		if v == nil or v.catId == nil or not LiveFlags.isOn("washPause") then
+			return
+		end
+		local now = os.clock()
+		if now - busyAt < BUSY_EVERY then
+			return
+		end
+		busyAt = now
+		Remotes.event("ReportWashBusy"):FireServer(v.catId)
+	end
 	trove:Connect(UserInputService.InputBegan, function(input: InputObject, processed: boolean)
 		-- `processed` is true for taps on buttons, the thumbstick and the jump button: those never scrub.
 		local v = visit
 		if processed or activeInput ~= nil or not isPress(input) or not v then
 			return
 		end
+		busy(v)
 		if tapButton(v, input) then
 			return
 		end
@@ -2819,6 +2835,7 @@ local function enable()
 				onPointer(input)
 				turnSide() -- (washSides) half way, he turns to show another side
 				turnWhenClean(visit)
+				busy(visit)
 			end
 		elseif
 			active.UserInputType == Enum.UserInputType.MouseButton1
@@ -2827,6 +2844,7 @@ local function enable()
 			onPointer(input)
 			turnSide()
 			turnWhenClean(visit)
+			busy(visit)
 		end
 	end)
 	trove:Connect(UserInputService.InputEnded, function(input: InputObject)

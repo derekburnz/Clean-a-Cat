@@ -189,5 +189,16 @@ return function()
 			expect(heart.frozen).to.equal(nil)
 			expect(math.abs(HeartRules.fill(heart, 50) - 0.5) < 1e-9).to.equal(true)
 		end)
+		it(
+			"holds the bars only 20 s after the last wash input and 120 s per cat (washPause cap)",
+			function()
+				expect(HeartRules.holds(100, 90, 0, 50)).to.equal(true)
+				expect(HeartRules.holds(100, 79, 0, 50)).to.equal(false)
+				expect(HeartRules.holds(100, nil, 0, 85)).to.equal(true) -- no input yet: the hold's start counts
+				expect(HeartRules.holds(100, nil, 0, 70)).to.equal(false)
+				expect(HeartRules.holds(100, 99, 119, 0)).to.equal(true)
+				expect(HeartRules.holds(100, 99, 120, 0)).to.equal(false)
+			end
+		)
 	end)
 end

@@ -123,6 +123,9 @@ Remotes.ClientToServer = {
 	-- Reset my game (ResetService, behind resetSave, issue 1037).
 	"RequestResetSave", -- ()  once in 5 seconds; switch on, save loaded, the dev game, Studio or the group's owner:
 	-- the save goes back to a new one (receipts and passes kept) and the player is kicked to rejoin at the opening
+	-- The wash hold's cap (SpaService, behind washPause, issue 1247).
+	"ReportWashBusy", -- (catId: int)  1 a second; the player touched their wash: the time is kept as their last wash
+	-- input, so the bars' hold ends HeartRules.HOLD_IDLE seconds after the last one; nothing else changes
 }
 
 -- Server -> client.

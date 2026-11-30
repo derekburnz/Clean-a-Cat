@@ -117,6 +117,10 @@ local random = Random.new()
 -- "arms" while carried; nil once it is in the tub, or for a cat that is never carried.
 local carrying: { [Player]: CarryRules.Where } = {}
 local washHeld: { [Player]: number } = {} -- (switch washPause) server time of the last tick that held the bars
+-- (washPause's cap) per player: the cat whose wash holds the bars, when its hold first began, how long it has held them
+-- in all, and the server time of the player's last wash input
+local washHold: { [Player]: { cat: SpaRules.Cat, from: number, held: number } } = {}
+local washInputAt: { [Player]: number } = {}
 -- Special visitors (switch specialVisitors): when the next is due, in seconds of play, and the cat of one who is due
 -- and joins the line at its next free place (the back, as any new customer), so the line never grows past its size.
 local visitorDue: { [Player]: number } = {}
@@ -934,6 +938,7 @@ local function withCat(player: Player, rawId: unknown, rawSeq: unknown, step: (S
 		return
 	end
 	lastSeq[player] = seq
+	washInputAt[player] = Workspace:GetServerTimeNow() -- (washPause) a wash step is a wash input
 	step(cat)
 	sendStage(player, cat, seq)
 end
@@ -1283,11 +1288,29 @@ local function tickHearts()
 		-- (washPause) while the player washes, every bar stands still: each start moves on by the time since the
 		-- last tick. The cards hear once as it starts and once as it ends (sendQueue), and show the share held.
 		local hold = not paused and LiveFlags.isOn(HeartRules.PAUSE_FLAG) and washing(player)
+		if hold then
+			-- the cap: HOLD_IDLE after the last wash input, HOLD_MAX per cat (Design on #1247)
+			local cat = cats[player] :: SpaRules.Cat
+			local record = washHold[player]
+			if record == nil or record.cat ~= cat then
+				record = { cat = cat, from = now, held = 0 }
+				washHold[player] = record
+			end
+			local lastInput: number? = washInputAt[player]
+			if lastInput ~= nil and lastInput < record.from then
+				lastInput = nil -- an input for an earlier cat
+			end
+			hold = HeartRules.holds(now, lastInput, record.held, record.from)
+		end
 		local heldAt = washHeld[player]
 		if hold then
 			if heldAt ~= nil then
 				for _, order in orders do
 					order.since += now - heldAt
+				end
+				local record = washHold[player]
+				if record then
+					record.held += now - heldAt
 				end
 			end
 			washHeld[player] = now
@@ -1597,6 +1620,14 @@ function SpaService.Start()
 	NetService.on("RequestPlaceKitten", { perSecond = 1 }, onPlaceKitten)
 	NetService.on("RequestTakeCat", { perSecond = 1, burst = 2 }, onTakeCat)
 	NetService.on("RequestPlaceCat", { perSecond = 1, burst = 2 }, onPlaceCat)
+	-- (washPause's cap) the player touched their wash: only the time is kept, for their own cat in their own tub
+	NetService.on("ReportWashBusy", { perSecond = 1 }, function(player: Player, rawId: unknown)
+		local id = Guard.int(rawId, 1, MAX_CAT_ID)
+		local cat = cats[player]
+		if id ~= nil and cat ~= nil and cat.id == id and LiveFlags.isOn(HeartRules.PAUSE_FLAG) then
+			washInputAt[player] = Workspace:GetServerTimeNow()
+		end
+	end)
 	-- The opening or the kitten switched off while a kitten waits in a box: the box goes, and the tub gets him (or,
 	-- with sudsWash off, the usual first cat).
 	for _, flag in { SudsRules.BOX_FLAG, SudsRules.FLAG } do
@@ -1677,6 +1708,8 @@ function SpaService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		cats[player] = nil
 		washHeld[player] = nil
+		washHold[player] = nil
+		washInputAt[player] = nil
 		nextId[player] = nil
 		lastSeq[player] = nil
 		queues[player] = nil
