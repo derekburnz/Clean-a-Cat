@@ -68,6 +68,8 @@ type Step = { stage: string, icon: string, say: string, later: boolean? }
 local function sayOf(step: Step): string
 	if step.stage == "bath" then
 		return WashDraft.bathSay(LiveFlags.isOn).bath
+	elseif step.stage == "fluffed" and LiveFlags.isOn("bowGuide") then
+		return "Drag the bow to the yellow outline" -- Spa/BowGuide.SAY (issue 1243)
 	elseif step.stage == "fluffed" and LiveFlags.isOn("bowDrag") then
 		return "Drag a bow onto the cat"
 	end

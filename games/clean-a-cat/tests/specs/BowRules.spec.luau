@@ -67,5 +67,12 @@ return function()
 			expect(BowRules.lookId("BowPink", "Golden")).to.equal("BowPinkGolden")
 			expect(BowRules.lookId("BowSky", nil)).to.equal("BowSky")
 		end)
+
+		it("knows when a bow upgrade brought a new bow (bowGuide, issue 1243)", function()
+			expect(BowRules.rose("Ribbon", "Silk")).to.equal(true)
+			expect(BowRules.rose("Silk", "Silk")).to.equal(false)
+			expect(BowRules.rose(nil, "Golden")).to.equal(false)
+			expect(BowRules.rose("Golden", "Satin")).to.equal(false)
+		end)
 	end)
 end

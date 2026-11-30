@@ -256,6 +256,7 @@ LiveFlags.KEYS = {
 	"mudTurnNow", -- while still scrubbing, the cat turns the moment the side in view has no mud left, with no need to let go (ScrubController, ScrubRules.sideClean, issue 1265); client only; off by default
 	"counterPills", -- each cat on the counter gets its own Take cat pill centred over it, and a tap or click on the cat itself takes it (CarryController, PromptController, issue 1263); client only; off by default
 	"petBreakdown", -- the Pets window says what each pet does in words: every tile "+40% tip money" and "+30% helper coins", each slot row "Clover gives +5% tip money", and a line over the slots adding up what the pets give now (CrateViewRules.tileLines and totals, issue 1249); client only; off by default
+	"bowGuide", -- the bow step shows one bow, the player's best tier, and a see-through copy on the cat's head with a pulsing yellow outline where it goes; the first bow step after an upgrade pops the new bow in with "New bow!"; the step says "Drag the bow to the yellow outline" (Spa/BowGuide, issue 1243); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -484,6 +485,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	mudTurnNow = true,
 	counterPills = true,
 	petBreakdown = true,
+	bowGuide = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -109,4 +109,11 @@ function BowRules.lookId(colourId: string, tier: string?): string
 	return colourId .. info.look
 end
 
+-- (bowGuide, issue 1243) Whether tier `now` is past tier `last`: the bow step pops a new bow in after an upgrade.
+function BowRules.rose(last: string?, now: string?): boolean
+	local a = if last then table.find(BowRules.TIERS, last) else nil
+	local b = if now then table.find(BowRules.TIERS, now) else nil
+	return a ~= nil and b ~= nil and b > a
+end
+
 return table.freeze(BowRules)
