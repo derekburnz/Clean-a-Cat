@@ -21,6 +21,14 @@
 -- Assets.CleanACat_IdlePoses now and then (CatIdle picks and blends them). The legs turn too, and a pose with a lift
 -- or a tilt moves the whole cat on this device only: the server's frame for the cat is kept as `home`, and a move by
 -- anyone else (the server, or a walk on this device that carries the cat's carrier) becomes the new home.
+-- Joint writes (switch jointWrite, Derek 2026-11-29: "cats model eyeballs" out of place and a cat's pieces scattered):
+-- Head, Tail, ears and legs are Models with no PrimaryPart, so their pivot is the stored WorldPivot. Moving the whole
+-- cat (an idle pose's lift or tilt, a carrier's walk) does not move those stored pivots, so Head:PivotTo from then on
+-- shifted the head's parts by the stale gap while the eyes, written from the Body frame, stayed true: eyes off the
+-- face, legs and head apart. With the switch on, each joint's parts are kept in the joint's rest frame when the rig is
+-- built and written straight from the Body frame with one BulkMoveTo; no joint pivot is read or used after that.
+-- Idle flow (switch idleFlow, Derek 2026-11-29: "a quick stretch then sleeping with z's"): see CatIdle.step's quick;
+-- a sleeping cat also sends up small Z's.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -32,6 +40,8 @@ local IdleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 type EyePart = { part: BasePart, offset: CFrame, size: Vector3 }
+-- (jointWrite) a joint's parts and each one's frame in the joint's rest frame
+type JointParts = { parts: { BasePart }, offsets: { CFrame } }
 
 type Rig = {
 	model: Model,
@@ -44,6 +54,11 @@ type Rig = {
 	earLRest: CFrame, -- ear pivot in the head's rest space
 	earR: PVInstance?,
 	earRRest: CFrame,
+	headParts: JointParts?, -- (jointWrite) without the ears' and eyes' parts, which are written on their own
+	tailParts: JointParts?,
+	earLParts: JointParts?,
+	earRParts: JointParts?,
+	zzz: BillboardGui?, -- (idleFlow) the sleeping Z's
 	eyes: { { rest: CFrame, parts: { EyePart } } }, -- eye pivot in the head's space, parts in the eye's space
 	eyesShut: boolean,
 	pose: CatPose.Pose,
@@ -55,7 +70,7 @@ type Rig = {
 	scale: number, -- the model's GetScale() the rest offsets and eye sizes are measured at
 	blinkWritten: number, -- the blink the eyes were last written at (-1 forces a write)
 	-- idle poses (issue 1139)
-	legs: { [string]: { joint: PVInstance, rest: CFrame } }, -- leg pivots in Body's space
+	legs: { [string]: { joint: PVInstance, rest: CFrame, parts: JointParts? } }, -- leg pivots in Body's space
 	hips: Vector3, -- the middle of the back legs' pivots, in Body's space (the stretch tilts about it)
 	idleBody: CatIdle.Body?, -- nil: this model never takes idle poses (a loaf model, a placeholder)
 	idle: CatIdle.State?,
@@ -85,6 +100,10 @@ local seedCount = 0
 local idleOn = false -- the catIdles switch, read once a second
 local idleTable: CatIdle.Table? = nil
 local idleLookAt = 0
+CatMotion.JOINT_FLAG = "jointWrite"
+CatMotion.FLOW_FLAG = "idleFlow"
+local jointOn = false -- the jointWrite switch, read once a second (a rig keeps the way it was built with)
+local flowOn = false -- the idleFlow switch, read once a second
 
 -- Roblox's Reduced Motion or the Settings card's Less screen shake or Less sparkle (UI/Comfort).
 local function reducedMotion(): boolean
@@ -123,6 +142,45 @@ local function eyeParts(eye: PVInstance): { EyePart }
 		end
 	end
 	return list
+end
+
+-- (jointWrite) every part under `root` (and `root` itself when it is a part) outside the `skip` joints, each one's
+-- frame kept in `pivot`'s space.
+local function partsOf(root: PVInstance?, pivot: CFrame, skip: { Instance }): JointParts?
+	if root == nil then
+		return nil
+	end
+	local parts: { BasePart } = {}
+	local offsets: { CFrame } = {}
+	local out: JointParts = { parts = parts, offsets = offsets }
+	local function add(part: BasePart)
+		for _, other in skip do
+			if (part :: Instance) == other or part:IsDescendantOf(other) then
+				return
+			end
+		end
+		table.insert(parts, part)
+		local offset: CFrame = pivot:ToObjectSpace(part.CFrame)
+		table.insert(offsets, offset)
+	end
+	if root:IsA("BasePart") then
+		add(root :: BasePart)
+	end
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			add(d :: BasePart)
+		end
+	end
+	return if #out.parts > 0 then out else nil
+end
+
+-- (jointWrite) the joint's parts put at `cf` (its pivot's frame), in one move.
+local function writeParts(list: JointParts, cf: CFrame)
+	local frames: { CFrame } = {}
+	for i, offset in list.offsets do
+		frames[i] = cf * offset
+	end
+	Workspace:BulkMoveTo(list.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 local MOOD_ATTRIBUTE = "HeartFill"
@@ -192,11 +250,31 @@ local function attach(model: Model)
 			end
 		end
 	end
-	local legs: { [string]: { joint: PVInstance, rest: CFrame } } = {}
+	local absolute = jointOn
+	local legs: { [string]: { joint: PVInstance, rest: CFrame, parts: JointParts? } } = {}
 	for _, key in CatIdle.LEGS do
 		local leg = findJoint(model, key)
 		if leg then
-			legs[key] = { joint = leg, rest = bodyCF:ToObjectSpace(leg:GetPivot()) }
+			local legCF = leg:GetPivot()
+			legs[key] = {
+				joint = leg,
+				rest = bodyCF:ToObjectSpace(legCF),
+				parts = if absolute then partsOf(leg, legCF, {}) else nil,
+			}
+		end
+	end
+	local headSkip: { Instance } = {}
+	for _, part in { earL, earR } do
+		if part then
+			table.insert(headSkip, part)
+		end
+	end
+	if head then
+		for _, key in { "Eye1", "Eye2" } do
+			local eye = findJoint(head, key)
+			if eye then
+				table.insert(headSkip, eye)
+			end
 		end
 	end
 	local backL, backR = legs.LegB1, legs.LegB2
@@ -221,6 +299,11 @@ local function attach(model: Model)
 		earLRest = if earL then headCF:ToObjectSpace(earL:GetPivot()) else CFrame.identity,
 		earR = earR,
 		earRRest = if earR then headCF:ToObjectSpace(earR:GetPivot()) else CFrame.identity,
+		headParts = if absolute then partsOf(head, headCF, headSkip) else nil,
+		tailParts = if absolute and tail then partsOf(tail, tail:GetPivot(), {}) else nil,
+		earLParts = if absolute and earL then partsOf(earL, earL:GetPivot(), {}) else nil,
+		earRParts = if absolute and earR then partsOf(earR, earR:GetPivot(), {}) else nil,
+		zzz = nil,
 		eyes = eyes,
 		eyesShut = false,
 		pose = CatPose.newPose(),
@@ -253,6 +336,17 @@ end
 local function pivotTo(instance: PVInstance?, target: CFrame)
 	if instance and instance.Parent then
 		instance:PivotTo(target)
+	end
+end
+
+-- A joint to `target`: its kept parts when the rig was built with jointWrite, else its pivot.
+local function place(instance: PVInstance?, list: JointParts?, target: CFrame)
+	if list then
+		if instance and instance.Parent then
+			writeParts(list, target)
+		end
+	else
+		pivotTo(instance, target)
 	end
 end
 
@@ -291,6 +385,19 @@ local function followScale(rig: Rig)
 	rig.earRRest = CatMotion.scaled(rig.earRRest, ratio)
 	for _, leg in rig.legs do
 		leg.rest = CatMotion.scaled(leg.rest, ratio)
+		local list = leg.parts
+		if list then
+			for i, offset in list.offsets do
+				list.offsets[i] = CatMotion.scaled(offset, ratio)
+			end
+		end
+	end
+	for _, list in { rig.headParts, rig.tailParts, rig.earLParts, rig.earRParts } do
+		if list then
+			for i, offset in list.offsets do
+				list.offsets[i] = CatMotion.scaled(offset, ratio)
+			end
+		end
 	end
 	rig.hips *= ratio
 	for _, eye in rig.eyes do
@@ -383,7 +490,7 @@ local function writeLegs(rig: Rig, bodyCF: CFrame, mix: CatIdle.Mix?, blending: 
 		return
 	end
 	for key, leg in rig.legs do
-		pivotTo(leg.joint, bodyCF * leg.rest * turnOf(mix, key))
+		place(leg.joint, leg.parts, bodyCF * leg.rest * turnOf(mix, key))
 	end
 	rig.legsAt = bodyCF
 	rig.legsTurned = turned
@@ -396,17 +503,18 @@ local function apply(rig: Rig, pose: CatPose.Pose, mix: CatIdle.Mix?, blending: 
 		* rig.headRest
 		* turnOf(mix, "Head")
 		* CFrame.Angles(pose.headPitch, pose.headYaw, pose.headRoll)
-	pivotTo(rig.head, headCF)
-	pivotTo(rig.earL, headCF * rig.earLRest * CFrame.Angles(0, 0, pose.earL))
-	pivotTo(rig.earR, headCF * rig.earRRest * CFrame.Angles(0, 0, pose.earR))
-	pivotTo(
+	place(rig.head, rig.headParts, headCF)
+	place(rig.earL, rig.earLParts, headCF * rig.earLRest * CFrame.Angles(0, 0, pose.earL))
+	place(rig.earR, rig.earRParts, headCF * rig.earRRest * CFrame.Angles(0, 0, pose.earR))
+	place(
 		rig.tail,
+		rig.tailParts,
 		bodyCF * rig.tailRest * turnOf(mix, "Tail") * CFrame.Angles(pose.tailPitch, pose.tailYaw, 0)
 	)
 	writeLegs(rig, bodyCF, mix, blending)
 	-- Head:PivotTo carried the eyes along, so the eyes only need writing when the blink changes (a sleeping cat's
-	-- shut eyes are written once).
-	if pose.blink ~= rig.blinkWritten then
+	-- shut eyes are written once). With jointWrite the head's own parts leave the eyes out, so they follow every write.
+	if pose.blink ~= rig.blinkWritten or rig.headParts ~= nil then
 		local squash = 1 - CatPose.BLINK_SQUASH * pose.blink
 		for _, eye in rig.eyes do
 			local eyeCF = headCF * eye.rest
@@ -423,6 +531,73 @@ end
 
 local restPose = CatPose.newPose()
 
+-- (idleFlow) Small Z's that float up over a sleeping cat's head, looped by TweenService so no frame code runs.
+CatMotion.Z_COUNT = 3
+CatMotion.Z_SECONDS = 2.4
+local function setZzz(rig: Rig, on: boolean)
+	local shown = rig.zzz
+	if not on then
+		if shown then
+			rig.zzz = nil
+			shown:Destroy()
+		end
+		return
+	end
+	if shown and shown.Parent then
+		return
+	end
+	local over: Instance? = rig.body
+	local headList = rig.headParts
+	if headList and headList.parts[1] then
+		over = headList.parts[1]
+	elseif rig.head and rig.head:IsA("BasePart") then
+		over = rig.head
+	end
+	local TweenService = game:GetService("TweenService")
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "CleanACat_Fx_Zzz"
+	gui.Size = UDim2.fromOffset(60, 70)
+	gui.StudsOffsetWorldSpace = Vector3.new(0.4, 1.1, 0)
+	gui.LightInfluence = 0
+	gui.MaxDistance = 60
+	gui.Adornee = over :: BasePart
+	for i = 1, CatMotion.Z_COUNT do
+		local z = Instance.new("TextLabel")
+		z.Name = "Z" .. i
+		z.BackgroundTransparency = 1
+		z.Text = "z"
+		z.Font = Enum.Font.FredokaOne
+		z.TextColor3 = Color3.fromHex("FFFFFF")
+		z.TextStrokeColor3 = Color3.fromHex("5B6B9A")
+		z.TextStrokeTransparency = 0.2
+		z.TextScaled = true
+		z.Size = UDim2.fromScale(0.3, 0.3)
+		z.Position = UDim2.fromScale(0.1, 0.7)
+		z.TextTransparency = 0
+		z.Parent = gui
+		local tween = TweenService:Create(
+			z,
+			TweenInfo.new(
+				CatMotion.Z_SECONDS,
+				Enum.EasingStyle.Sine,
+				Enum.EasingDirection.Out,
+				-1,
+				false,
+				(i - 1) * CatMotion.Z_SECONDS / CatMotion.Z_COUNT
+			),
+			{
+				Position = UDim2.fromScale(0.6, 0),
+				Size = UDim2.fromScale(0.42, 0.42),
+				TextTransparency = 1,
+				TextStrokeTransparency = 1,
+			}
+		)
+		tween:Play()
+	end
+	gui.Parent = over
+	rig.zzz = gui
+end
+
 local function toRest(rig: Rig)
 	if rig.moved and rig.body.Parent then
 		rig.blinkWritten = -1 -- writes the eyes back to full size once
@@ -430,6 +605,7 @@ local function toRest(rig: Rig)
 	end
 	rig.moved = false
 	rig.idle = nil
+	setZzz(rig, false)
 end
 
 -- (idle poses) Moves a cat's idle state on and returns its mix (nil: as built) and whether a blend runs.
@@ -450,7 +626,8 @@ local function idleOf(rig: Rig, now: number, reduced: boolean): (CatIdle.Mix?, b
 		if IdleRules.valid(place) then place :: string else nil,
 		now,
 		rig.state.seed,
-		reduced
+		reduced,
+		flowOn
 	)
 	local m = CatIdle.mix(state, t, rig.kind, now)
 	if CatIdle.still(m) then
@@ -506,6 +683,7 @@ local function step()
 				extra -= 1
 				if now >= rig.nextAt then
 					local mix, blending = idleOf(rig, now, reduced)
+					setZzz(rig, flowOn and not reduced and mix ~= nil and mix.shut >= 0.99)
 					rig.nextAt = now + found * (if blending then 1 else CatMotion.IDLE_SLOW)
 					-- a held pose is written again only when the cat was moved (by its carrier or the server)
 					if blending or rig.restAt ~= rig.body.CFrame or (mix == nil) == rig.moved then
@@ -537,6 +715,7 @@ local function step()
 			CatPose.applyMood(rig.pose, rig.state, now, fill, reduced)
 		end
 		local mix, blending = idleOf(rig, now, reduced)
+		setZzz(rig, flowOn and not reduced and mix ~= nil and mix.shut >= 0.99)
 		if mix then
 			rig.pose.blink = math.max(rig.pose.blink, mix.shut)
 		end
@@ -555,10 +734,70 @@ end
 
 -- With streaming on, a cat's joints can arrive after the cat Model. A Body, Head or Tail that turns up late
 -- rebuilds that cat's rig, so the rest offsets are always taken from a whole, unmoved cat.
+-- (jointWrite) The cat a late part belongs to, a few levels up (a leg's claw sits two below the cat).
+local function catOf(instance: Instance): Model?
+	local at = instance.Parent
+	for _ = 1, 5 do
+		if at == nil then
+			return nil
+		end
+		if isCat(at) then
+			return at :: Model
+		end
+		at = at.Parent
+	end
+	return nil
+end
+
+local function kept(rig: Rig, part: BasePart): boolean
+	local lists = { rig.headParts, rig.tailParts, rig.earLParts, rig.earRParts }
+	for _, leg in rig.legs do
+		table.insert(lists, leg.parts)
+	end
+	for _, list in lists do
+		if list and table.find(list.parts, part) then
+			return true
+		end
+	end
+	for _, eye in rig.eyes do
+		for _, entry in eye.parts do
+			if entry.part == part then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function consider(instance: Instance)
 	if isCat(instance) then
 		attach(instance :: Model)
 		return
+	end
+	-- (jointWrite) a part that streams into a joint after the rig was built would be left behind by the part writes,
+	-- so the cat goes back to rest and its rig is built again with it
+	if instance:IsA("BasePart") then
+		local cat = catOf(instance)
+		local rig = if cat then rigs[cat] else nil
+		if cat and rig and rig.headParts ~= nil and instance ~= (rig.body :: Instance) then
+			local underJoint = false
+			for _, joint in { rig.head, rig.tail } do
+				if joint and instance:IsDescendantOf(joint) then
+					underJoint = true
+				end
+			end
+			for _, leg in rig.legs do
+				if instance:IsDescendantOf(leg.joint) then
+					underJoint = true
+				end
+			end
+			if underJoint and not kept(rig, instance :: BasePart) then
+				toRest(rig)
+				rigs[cat] = nil
+				attach(cat)
+				return
+			end
+		end
 	end
 	local parent = instance.Parent
 	if not isCat(parent) then
@@ -612,6 +851,21 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 		if now >= checkAt then
 			checkAt = now + 1
 			idleOn = LiveFlags.isOn(IdleRules.FLAG)
+			local wasJoint = jointOn
+			jointOn = LiveFlags.isOn(CatMotion.JOINT_FLAG)
+			if jointOn ~= wasJoint then
+				-- every rig is built again the new way, each from its rest
+				for model, rig in rigs do
+					toRest(rig)
+					rigs[model] = nil
+				end
+				for _, instance in Workspace:GetDescendants() do
+					if isCat(instance) then
+						attach(instance :: Model)
+					end
+				end
+			end
+			flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
 			if idleOn and idleTable == nil and now >= idleLookAt then
 				idleLookAt = now + 5
 				idleTable = loadIdleTable()
