@@ -36,6 +36,9 @@ local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local GHOST_TOP, GHOST_BOTTOM = Color3.fromHex("FFFFFF"), Color3.fromHex("F1ECE6")
 local TAB_ON = Color3.fromHex("45226B")
 
+local TIDY_TOP = 28 -- catIndexTidy: height of the strip above a card's portrait
+local TIDY_GLYPH = 22
+
 local SIZES = {
 	full = {
 		width = 920,
@@ -188,14 +191,15 @@ local function cornerGlyph(
 	parent: Instance,
 	glyph: string,
 	anchor: Vector2,
-	position: UDim2
+	position: UDim2,
+	size: number?
 )
 	local box = Instance.new("TextLabel")
 	box.Name = name
 	box.BackgroundTransparency = 1
 	box.AnchorPoint = anchor
 	box.Position = position
-	box.Size = UDim2.fromOffset(26, 26)
+	box.Size = UDim2.fromOffset(size or 26, size or 26)
 	box.Text = glyph
 	box.TextScaled = true -- a stamp mark, not words
 	box.ZIndex = 3
@@ -203,6 +207,9 @@ local function cornerGlyph(
 end
 
 local function drawCard(card: IndexViewRules.Card, grid: Frame, order: number, s: Sizes)
+	-- catIndexTidy (issue 1256): a strip along the card's top holds the New! chip and the corner marks, so none
+	-- of them sit over the portrait or straddle the card's edge
+	local tidy = LiveFlags.isOn("catIndexTidy")
 	local holder: GuiObject
 	if card.seen then
 		local button = Instance.new("TextButton")
@@ -228,7 +235,7 @@ local function drawCard(card: IndexViewRules.Card, grid: Frame, order: number, s
 
 	local tileBox = frame("TileBox", holder)
 	tileBox.AnchorPoint = Vector2.new(0.5, 0)
-	tileBox.Position = UDim2.new(0.5, 0, 0, 6)
+	tileBox.Position = UDim2.new(0.5, 0, 0, if tidy then TIDY_TOP else 6)
 	tileBox.Size = UDim2.fromOffset(s.cardTile, s.cardTile)
 	if card.seen then
 		Portraits.draw(card.cat, card.rarity, tileBox)
@@ -258,16 +265,36 @@ local function drawCard(card: IndexViewRules.Card, grid: Frame, order: number, s
 	caption.Text = if card.seen then card.cat else card.rarity
 
 	if card.washed then
-		cornerGlyph("Washed", holder, "✅", Vector2.new(1, 0), UDim2.new(1, -2, 0, 2))
+		cornerGlyph(
+			"Washed",
+			holder,
+			"✅",
+			Vector2.new(1, 0),
+			UDim2.new(1, -2, 0, 2),
+			if tidy then TIDY_GLYPH else nil
+		)
 	end
 	if card.resident then
-		cornerGlyph("Resident", holder, "🏠", Vector2.new(0, 0), UDim2.fromOffset(2, 2))
+		cornerGlyph(
+			"Resident",
+			holder,
+			"🏠",
+			Vector2.new(0, 0),
+			UDim2.fromOffset(2, 2),
+			if tidy then TIDY_GLYPH else nil
+		)
 	end
 	if card.isNew then
 		local newChip, newText = chip("New", holder, NEW_PINK, 0)
-		newChip.AnchorPoint = Vector2.new(0.5, 0.5)
-		newChip.Position = UDim2.fromScale(0.5, 0)
-		newChip.Size = UDim2.fromOffset(0, 26)
+		if tidy then
+			newChip.AnchorPoint = Vector2.new(0.5, 0)
+			newChip.Position = UDim2.new(0.5, 0, 0, 3)
+			newChip.Size = UDim2.fromOffset(0, TIDY_TOP - 8)
+		else
+			newChip.AnchorPoint = Vector2.new(0.5, 0.5)
+			newChip.Position = UDim2.fromScale(0.5, 0)
+			newChip.Size = UDim2.fromOffset(0, 26)
+		end
 		newChip.ZIndex = 4
 		newText.Text = "New!"
 	end
@@ -335,8 +362,14 @@ redraw = function()
 			tab.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 			tab.TextColor3 = if on then Kit.WHITE else Kit.INK
 		end
-		p.gridLayout.CellSize = UDim2.fromOffset(s.cardW, s.cardH)
-		p.gridLayout.CellPadding = UDim2.fromOffset(s.gap, s.gap + 4)
+		local tidy = LiveFlags.isOn("catIndexTidy")
+		local tidyPad = p.grid:FindFirstChild("TidyPad") :: UIPadding?
+		if tidyPad then
+			tidyPad.PaddingTop = UDim.new(0, if tidy then 8 else 0)
+		end
+		p.gridLayout.CellSize =
+			UDim2.fromOffset(s.cardW, s.cardH + (if tidy then TIDY_TOP - 6 else 0))
+		p.gridLayout.CellPadding = UDim2.fromOffset(s.gap, s.gap + (if tidy then 8 else 4))
 		clearCards(p.grid)
 		for index, card in IndexViewRules.cards(entries, filter, newCats) do
 			drawCard(card, p.grid, index, s)
@@ -532,6 +565,9 @@ function CatIndex.build(root: Instance): Frame
 	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	gridLayout.Parent = grid
+	local gridPad = Instance.new("UIPadding") -- catIndexTidy: a little air under the filter tabs
+	gridPad.Name = "TidyPad"
+	gridPad.Parent = grid
 
 	-- The detail: portrait on the left; name, chips, rows and Back on the right.
 	local detail = frame("Detail", stack)
