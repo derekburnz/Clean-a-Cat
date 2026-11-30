@@ -7,10 +7,11 @@
 local ClawSnipRules = {}
 
 ClawSnipRules.FLAG = "clawSnip"
-ClawSnipRules.TAP_RADIUS = 40 -- pixels from a claw tip that still snip it (Design: a generous 44 px target)
+ClawSnipRules.TAP_RADIUS = 60 -- pixels from a paw's dot that still snip its next claw (Design: a generous 44 px target)
 ClawSnipRules.HINT_AFTER = 4 -- seconds with no snip before the show-how hand taps the next claw
-ClawSnipRules.CLOSE_DISTANCE = 4.5 -- studs from the paw to the camera in the close-up
-ClawSnipRules.CLOSE_LIFT = 1.6 -- studs the close-up sits above the paw, so it looks down past the tub's rim
+-- Sync on #1319: at 4.5 studs both front paws sat in one shot and the claws 7 to 8 px apart; about 2 frames one paw
+ClawSnipRules.CLOSE_DISTANCE = 2.2 -- studs from the paw to the camera in the close-up
+ClawSnipRules.CLOSE_LIFT = 1.4 -- studs the close-up sits above the paw, so it looks down past the tub's rim
 
 -- The index in `points` (screen points of the claws still long) nearest `at`, and how far it is; nil for none.
 -- With `radius`, only a point within it counts.

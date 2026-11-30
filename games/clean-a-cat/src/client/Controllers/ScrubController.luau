@@ -1181,15 +1181,18 @@ local function pawCentre(paw: Paw): Vector3
 	return if #paw.claws > 0 then sum / #paw.claws else paw.leg:GetPivot().Position
 end
 
--- A dot on each claw still long of every paw still to do, drawn over everything so the tub's rim never hides it.
+-- One dot on each paw still to do, over its claw tips and drawn over everything so the tub's rim never hides it. Sync
+-- on #1319: a dot per claw sat 7 to 8 px apart on a phone and read as two blobs, so each tap on a paw's dot snips that
+-- paw's next long claw (PAW_DOT is the dot's key in paw.dots).
+local PAW_DOT = 0
 local function makeDots(v: Visit, cat: Cat)
 	for _, paw in cat.paws do
-		if paw.clipped then
+		if paw.clipped or paw.dots[PAW_DOT] then
 			continue
 		end
 		for index, claw in paw.claws do
 			local first: BasePart? = claw.parts[1]
-			if paw.snipped[index] or paw.dots[index] or first == nil then
+			if paw.snipped[index] or first == nil then
 				continue
 			end
 			local gui = Instance.new("BillboardGui")
@@ -1198,6 +1201,7 @@ local function makeDots(v: Visit, cat: Cat)
 			gui.AlwaysOnTop = true
 			gui.LightInfluence = 0
 			gui.Adornee = first
+			gui.StudsOffsetWorldSpace = pawCentre(paw) - (first :: BasePart).Position
 			local dot = Instance.new("Frame")
 			dot.Name = "Dot"
 			dot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1214,10 +1218,11 @@ local function makeDots(v: Visit, cat: Cat)
 			stroke.Parent = dot
 			dot.Parent = gui
 			gui.Parent = v.folder
-			paw.dots[index] = gui
+			paw.dots[PAW_DOT] = gui
 			TweenService
 				:Create(dot, DOT_PULSE, { Size = UDim2.fromOffset(DOT_PX * 1.5, DOT_PX * 1.5) })
 				:Play()
+			break -- one dot a paw
 		end
 	end
 end
@@ -1738,9 +1743,15 @@ local function snipClaw(v: Visit, cat: Cat, paw: Paw, index: number)
 	end
 	paw.snipped[index] = true
 	v.clawIdleAt = os.clock()
-	local dot = paw.dots[index]
-	paw.dots[index] = nil
+	local long = false
+	for other in paw.claws do
+		if not paw.snipped[other] then
+			long = true
+		end
+	end
+	local dot = if long then nil else paw.dots[PAW_DOT]
 	if dot then
+		paw.dots[PAW_DOT] = nil -- the paw's last long claw: its dot goes
 		dot:Destroy()
 	end
 	local tip = clawTip(claw)
@@ -1781,25 +1792,31 @@ local function snipTap(v: Visit, cat: Cat, input: InputObject)
 	type Target = { paw: Paw, index: number }
 	local targets: { Target } = {}
 	local points: { Vector2 } = {}
+	-- one target a paw, at its dot; a tap on it snips that paw's next long claw (#1319)
 	for _, paw in cat.paws do
 		if paw.clipped then
 			continue
 		end
-		for index, claw in paw.claws do
-			if paw.snipped[index] then
-				continue
+		local nextIndex: number? = nil
+		for index in paw.claws do
+			if not paw.snipped[index] then
+				nextIndex = index
+				break
 			end
-			local tip = clawTip(claw)
-			local screen, visible
-			if onScreenPress then
-				screen, visible = camera:WorldToScreenPoint(tip)
-			else
-				screen, visible = camera:WorldToViewportPoint(tip)
-			end
-			if visible then
-				table.insert(targets, { paw = paw, index = index })
-				table.insert(points, Vector2.new(screen.X, screen.Y))
-			end
+		end
+		if nextIndex == nil then
+			continue
+		end
+		local centre = pawCentre(paw)
+		local screen, visible
+		if onScreenPress then
+			screen, visible = camera:WorldToScreenPoint(centre)
+		else
+			screen, visible = camera:WorldToViewportPoint(centre)
+		end
+		if visible then
+			table.insert(targets, { paw = paw, index = nextIndex :: number })
+			table.insert(points, Vector2.new(screen.X, screen.Y))
 		end
 	end
 	local hit = ClawSnipRules.nearest(points, at, ClawSnipRules.TAP_RADIUS)
@@ -1811,7 +1828,7 @@ local function snipTap(v: Visit, cat: Cat, input: InputObject)
 	local near = ClawSnipRules.nearest(points, at)
 	if near then
 		local target = targets[near]
-		local dot = target.paw.dots[target.index]
+		local dot = target.paw.dots[PAW_DOT]
 		if dot then
 			wobble(dot)
 		end
