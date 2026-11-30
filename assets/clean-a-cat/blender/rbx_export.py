@@ -85,6 +85,9 @@ RENAME_BIGGEST = {n: "Handle" for n in ("CleanACat_Tool_Sponge", "CleanACat_Tool
                                           "CleanACat_Tool_Towel", "CleanACat_Tool_Clipper", "CleanACat_Tool_Dryer",
                                           "CleanACat_Tool_Shampoo",
                                           "CleanACat_NPC_SunHat", "CleanACat_NPC_Scarf", "CleanACat_NPC_ToteBag")}   # a Roblox Tool's grip part
+# A tool whose working end is not its biggest piece (the pet clipper, 2026-11-30): Handle is the
+# part nearest this Blender point instead, so ToolOnCat puts the jaws, not a grip, on the touch point.
+HANDLE_NEAR = {"CleanACat_Tool_Clipper": (0.0, -0.34, 0.0)}
 PART_NAMES = {"_SignBoard": "SignBoard", "_Screen": "Screen", "_Fill": "Fill", "_Nozzle": "Nozzle", "_Spout": "Spout",
               "_Lamp": "Lamp"}
 # CollectionService tags, keyed by object name, or by name suffix when the key starts with "_".
@@ -418,7 +421,10 @@ def model_json(objs, asset, attachments=(), attributes=None, nest=None, part_att
     if not groups or groups[0][0] is not main:
         return None
     _, main_parts = groups[0]
-    if asset in RENAME_BIGGEST:
+    if asset in HANDLE_NEAR:
+        want = Vector(common.to_roblox(HANDLE_NEAR[asset]))
+        min(main_parts, key=lambda p: (Vector(p["pos"]) - want).length)["name"] = "Handle"
+    elif asset in RENAME_BIGGEST:
         max(main_parts, key=_volume)["name"] = RENAME_BIGGEST[asset]
     root = _group(asset, None, main_parts, Vector((0, 0, 0)), Matrix.Identity(3), f"{asset}/0")
     root["attributes"]["PartBuilt"] = True

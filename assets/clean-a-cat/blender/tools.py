@@ -17,7 +17,10 @@ Drafts for the other wash steps (#123): rinse, pick out burrs, towel dry, trim n
   CleanACat_Tool_Comb      a grooming comb: a mint handle and spine, five wide white teeth pointing down
   CleanACat_Tool_Tweezers  big tweezers: two pink arms open wide toward the front, a round metal bead on each tip
   CleanACat_Tool_Towel     a folded bubblegum towel with two cream stripes
-  CleanACat_Tool_Clipper   a nail clipper: two mint blades with metal jaws, a pale mint lever with a sky thumb pad
+  CleanACat_Tool_Clipper   a pet nail clipper, the plier kind (Derek 2026-11-30: "a proper clipper"): two soft mint
+                           grips with cream ends, a cream leaf spring, a metal rivet, and two metal jaws that close
+                           round a round cutting hole. Attachments `Tip` (the hole's middle) and `Grip`; two
+                           halves as child Models `_JawTop`, `_JawBottom` pivoted on the rivet for a snip
   CleanACat_Tool_Dryer     a hand dryer: a bubblegum barrel, a cream nozzle, a darker pink grip. Attachment `Air`
                            at the nozzle's mouth, its +Y (Roblox) along the air
   CleanACat_Tool_Shampoo   a pump bottle: lilac, a cream label with a pink paw, a white pump
@@ -39,6 +42,7 @@ import math
 
 from mathutils import Matrix, Vector
 
+import common
 from common import Builder
 
 SPONGES = {
@@ -186,26 +190,94 @@ def build_towel(mat):
     return [b.finalize("CleanACat_Tool_Towel", mat)]
 
 
+CLIP_HOLE = (0.0, -0.34)          # the middle of the round cutting hole the claw goes through (x, y)
+CLIP_PIN = (0.0, -0.06)           # the rivet the two halves turn on
+
+
+def _rz(deg):
+    return Matrix.Rotation(math.radians(deg), 3, "Z")
+
+
+CLIP_TOP, CLIP_BOTTOM = "CleanACat_Tool_Clipper_JawTop", "CleanACat_Tool_Clipper_JawBottom"
+
+
+def _rebase(ob, at):
+    """Move an object's origin to `at` without moving its geometry (mesh and the Part list both), so its child Model
+    in Roblox pivots there."""
+    T = Matrix.Translation(-Vector(at))
+    ob.data.transform(T)
+    ob.location = Vector(at)
+    common.PRIMS[ob.data.name] = [(kind, T @ m, swatch, extra) for kind, m, swatch, extra in common.PRIMS[ob.data.name]]
+    return ob
+
+
 def build_clipper(mat):
-    """Trims a claw. Two mint blades joined at the back and open at the front, where each ends in a metal jaw; a
-    paler mint lever on a pin with a sky blue thumb pad at its tail. Only the jaws and the pin are metal, so it
-    does not melt into a grey floor. Pivot at the middle, the jaws to the front."""
-    b = Builder()
-    open_ = math.radians(-6)
-    b.box((0, 0.08, -0.07), (0.32, 0.84, 0.07), "bow_mint")                    # the lower blade
-    b.box((0, -0.42, -0.07), (0.3, 0.2, 0.06), "metal", bevel=False)           # its jaw
-    lift = Matrix.Rotation(open_, 3, "X")
-    b.box(Vector((0, 0.02, 0.02)) + lift @ Vector((0, 0.07, 0)), (0.32, 0.84, 0.07), "bow_mint", rot=lift)   # upper
-    b.box(Vector((0, 0.02, 0.02)) + lift @ Vector((0, -0.42, 0)), (0.3, 0.2, 0.06), "metal", bevel=False, rot=lift)
-    b.box((0, 0.46, -0.04), (0.28, 0.1, 0.1), "bow_mint", bevel=False)         # the rivet block at the back
-    b.cyl((0, -0.24, 0.06), 0.06, 0.26, "metal", segments=8, bevel=False)      # the pin
-    tilt = math.radians(22)
-    along = Vector((0, math.cos(tilt), math.sin(tilt)))                        # from the pin back and up
-    up = Vector((0, -math.sin(tilt), math.cos(tilt)))
-    pin = Vector((0, -0.24, 0.14))
-    b.box(pin + along * 0.38, (0.28, 0.92, 0.07), "spa_mint", rot=(tilt, "X"))             # the lever
-    b.box(pin + along * 0.66 + up * 0.05, (0.32, 0.36, 0.08), "bow_sky", rot=(tilt, "X"))  # its thumb pad
-    return [b.finalize("CleanACat_Tool_Clipper", mat)]
+    """A pet nail clipper (Derek, 2026-11-30: "make sure they are actually holding a proper clipper"): the plier kind
+    groomers use. Two long handles in soft mint grips with cream ends spread back from a metal rivet, a cream leaf
+    spring between them, and two short metal jaws in front that close round a round cutting hole, the notch a claw
+    goes through. A sky safety stop sits behind the hole and a sky lock tab on the right handle. Lies flat (the
+    handles spread in X, thickness in Z), the jaws to the front (-Y), pivot at the middle; it reads as a clipper
+    from above on the fur and edge on in a hand. Only the jaws, the rivet and the spring's coil are metal (#132).
+
+    Two halves, as on a real clipper, each a jaw and the opposite handle crossing at the rivet: `..._JawTop` (the
+    jaw on the model's left from the front, over the other) and `..._JawBottom`, each a child Model pivoted on the
+    rivet, so turning them a few degrees about the pivot's up axis closes the jaws for a snip (Design, #1262)."""
+    base = Builder()
+    halves = {1: Builder(), -1: Builder()}
+    hx, hy = CLIP_HOLE
+    px, py = CLIP_PIN
+    r = 0.075                                          # the hole's radius
+    for sx in (1, -1):
+        b = halves[sx]                                 # the jaw on side sx and the handle on side -sx
+        z = 0.027 * sx                                 # the two halves cross like scissors, one over the other
+        # the jaw: a half ring round its side of the hole, a bright metal crescent, then a neck back to the rivet
+        n = 6
+        for k in range(n):
+            a0 = math.radians(-90 + 180 * k / n)
+            a1 = math.radians(-90 + 180 * (k + 1) / n)
+            am = (a0 + a1) / 2
+            rm = (r + 0.16) / 2                        # the ring from the hole's edge out to 0.16
+            seg = 2 * 0.16 * math.sin((a1 - a0) / 2) + 0.012
+            c = (hx + sx * rm * math.cos(am), hy + rm * math.sin(am), z)
+            b.box(c, (0.16 - r - 0.004 * (k % 2), seg, 0.05 + 0.006 * (k % 2)), "metal", rot=_rz(sx * math.degrees(am)),
+                  bevel=False)                   # every other one a hair thicker: no two faces in one plane
+        b.box((sx * 0.085, (hy + 0.16 + py) / 2 - 0.01, z), (0.13, py - hy - 0.12, 0.044), "metal", bevel=False)
+        b.box((0, py, z), (0.26, 0.18, 0.04), "metal", bevel=False)      # the plate the rivet goes through, crossing over
+        # the handle on the other side: from the rivet back and out, a bare neck then the soft grip
+        hs = -sx
+        turn = -hs * 9                                 # each handle spreads out from the middle line
+        R = _rz(turn)
+        neck = Vector((hs * 0.07, py + 0.15, z * 0.4))
+        b.box(neck, (0.11, 0.3, 0.06), "bow_mint", rot=R, bevel=False)
+        along = R @ Vector((0, 1, 0))
+        grip_mid = neck + along * 0.52 + Vector((hs * 0.02, 0, 0))
+        b.box(grip_mid, (0.17, 0.78, 0.13), "spa_mint", rot=R)                                         # the soft grip
+        for k in range(3):                                                                              # finger ridges
+            b.box(grip_mid + along * (-0.2 + 0.2 * k) + R @ Vector((-hs * 0.08, 0, 0)), (0.04, 0.07, 0.1),
+                  "bow_mint", rot=R, bevel=False)
+        b.box(grip_mid + along * 0.42, (0.19, 0.1, 0.14), "spa_cream", rot=R)                          # the end cap
+        if hs == 1:                                                                                     # the lock tab
+            b.box((0.17, py + 0.3, 0.075 + z * 0.4), (0.09, 0.12, 0.04), "bow_sky", rot=_rz(-9), bevel=False)
+    base.cyl((px, py, 0), 0.07, 0.11, "metal", segments=10, bevel=False)                               # the rivet
+    base.cyl((px, py, 0.06), 0.045, 0.02, "spa_cream", segments=10, bevel=False)                       # its cap
+    # the leaf spring between the handles, curled at the middle round a coil on the rivet's line
+    for sx in (1, -1):
+        base.box((sx * 0.065, py + 0.42, 0), (0.025, 0.36, 0.05), "spa_cream", rot=_rz(sx * 22), bevel=False)
+    base.cyl((0, py + 0.26, 0), 0.04, 0.07, "metal", segments=8, bevel=False)
+    # the safety stop behind the hole
+    base.box((0, hy + 0.2, -0.07), (0.24, 0.06, 0.04), "bow_sky", bevel=False)
+    return [base.finalize("CleanACat_Tool_Clipper", mat),
+            _rebase(halves[1].finalize(CLIP_TOP, mat), (px, py, 0)),
+            _rebase(halves[-1].finalize(CLIP_BOTTOM, mat), (px, py, 0))]
+
+
+def clipper_rbx_extras():
+    """`Tip`: the middle of the cutting hole, +Z (Roblox) up out of the clipper's top face, for where a claw goes.
+    `Grip`: the middle of the handles, where a hand closes. Both on the root part, so they stay put while the halves
+    turn."""
+    tip = Matrix.Translation((CLIP_HOLE[0], CLIP_HOLE[1], 0))
+    grip = Matrix.Translation((0, CLIP_PIN[1] + 0.68, 0))
+    return {"attachments": [("CleanACat_Tool_Clipper", "Tip", tip), ("CleanACat_Tool_Clipper", "Grip", grip)]}
 
 
 def build_dryer(mat):
@@ -291,9 +363,10 @@ for _n in SHOWERS:
     ASSETS[_n] = (lambda mat, n=_n: build_shower(mat, n), 400)
 ASSETS.update({"CleanACat_Tool_Comb": (build_comb, 300),
                "CleanACat_Tool_Tweezers": (build_tweezers, 400), "CleanACat_Tool_Towel": (build_towel, 200),
-               "CleanACat_Tool_Clipper": (build_clipper, 200), "CleanACat_Tool_Dryer": (build_dryer, 400),
+               "CleanACat_Tool_Clipper": (build_clipper, 650), "CleanACat_Tool_Dryer": (build_dryer, 400),
                "CleanACat_Tool_Shampoo": (build_shampoo, 400), "CleanACat_Tool_SoapBar": (build_soap_bar, 500),
                "CleanACat_Tool_Sprayer": (build_sprayer, 500)})
-EXTRAS = {"CleanACat_Tool_Dryer": dryer_rbx_extras, "CleanACat_Tool_Sprayer": sprayer_rbx_extras}
+EXTRAS = {"CleanACat_Tool_Dryer": dryer_rbx_extras, "CleanACat_Tool_Sprayer": sprayer_rbx_extras,
+          "CleanACat_Tool_Clipper": clipper_rbx_extras}
 for _n in SHOWERS:
     EXTRAS[_n] = (lambda n=_n: shower_rbx_extras(n))
