@@ -72,13 +72,13 @@ function RollRules.at(t: number): number
 	return 1 - (1 - share) ^ 3
 end
 
--- Whether this opening may be skipped: never the player's first (they see the whole roll once), always after.
 -- The pets to count as owned before this roll: the count at join (nil, not heard yet: treat as one, so a slow
 -- message never locks the skip) or the rolls already played this session, whichever is more.
 function RollRules.before(join: number?, rolled: number): number
 	return math.max(join or 1, rolled)
 end
 
+-- Whether this opening may be skipped: never the player's first (they see the whole roll once), always after.
 function RollRules.canSkip(opened: number): boolean
 	return opened >= 1
 end
