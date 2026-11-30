@@ -182,16 +182,20 @@ return function()
 		end)
 	end)
 
-	describe("StarterViewRules.jumpClear", function()
-		it("keeps the ad above the jump button on a touch screen (issue 1321)", function()
-			-- a small phone drawn at scale 0.6: 120 design px is only 72 real px, the floor is 150 real px
-			expect(StarterViewRules.jumpClear(128, 0.6, nil)).to.equal(250)
-			-- a big screen at scale 1.5: the base is already more than 150 real px? 128 * 1.5 = 192
-			expect(StarterViewRules.jumpClear(128, 1.5, nil)).to.equal(128)
-			-- a measured button needs more room than the floor
-			expect(StarterViewRules.jumpClear(128, 1, 170)).to.equal(182)
-			-- a reading that cannot be the jump button is ignored
-			expect(StarterViewRules.jumpClear(128, 1, 900)).to.equal(150)
-		end)
+	describe("StarterViewRules.jumpSide", function()
+		it(
+			"moves the ad left of the jump button only while it reaches into its zone (issue 1321)",
+			function()
+				expect(StarterViewRules.jumpReach(nil)).to.equal(150)
+				expect(StarterViewRules.jumpReach(170)).to.equal(182) -- a measured button needs more than the floor
+				expect(StarterViewRules.jumpReach(900)).to.equal(150) -- a reading that cannot be the button is ignored
+				-- a 375 px tall screen: the zone starts at y 225
+				expect(StarterViewRules.jumpSide(300, 375, 150)).to.equal(
+					StarterViewRules.JUMP_SIDE
+				)
+				expect(StarterViewRules.jumpSide(225, 375, 150)).to.equal(0)
+				expect(StarterViewRules.jumpSide(180, 375, 150)).to.equal(0)
+			end
+		)
 	end)
 end

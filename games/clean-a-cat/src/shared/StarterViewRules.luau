@@ -237,20 +237,32 @@ function StarterViewRules.aside(covering: boolean, lastCover: number?, now: numb
 end
 
 -- Switch adJumpClear (issue 1321, Sync-Agent's sweep 7: on an iPhone 7 the ad sat over Roblox's jump button, so a tap
--- meant to jump could open a purchase). On a touch screen the ad keeps its bottom edge above the jump button: at least
--- JUMP_REAL real px from the screen's bottom, or what the button's own place needs when it can be measured. `scale` is
--- the design scale, `measured` the real px from the screen's bottom to the button's top (nil when it cannot be read).
--- Returns the clear room in design px; never less than `base`.
+-- meant to jump could open a purchase). On a touch screen, when the ad's bottom edge would come down into the jump
+-- button's zone (the bottom JUMP_REAL real px of the screen, or what the button's own place needs when it can be
+-- measured), the ad moves left by JUMP_SIDE real px, clear of the button, instead of shrinking or hiding: Sync found the
+-- first version (a taller clearance) hid the ad for good on an iPhone 7, where Derek wants it always shown on dev.
 StarterViewRules.JUMP_FLAG = "adJumpClear"
 StarterViewRules.JUMP_REAL = 150 -- real px: the button's top on a phone, with room to spare
 StarterViewRules.JUMP_MARGIN = 12 -- real px above the measured button
 StarterViewRules.JUMP_MAX = 260 -- real px: a reading above this is not the jump button
-function StarterViewRules.jumpClear(base: number, scale: number, measured: number?): number
+StarterViewRules.JUMP_SIDE = 140 -- real px: the button's width and its margin from the right edge, with room to spare
+
+-- The zone's height in real px from the screen's bottom; `measured` is the button's own reading or nil.
+function StarterViewRules.jumpReach(measured: number?): number
 	local real = StarterViewRules.JUMP_REAL
 	if measured and measured > 0 and measured <= StarterViewRules.JUMP_MAX then
 		real = math.max(real, measured + StarterViewRules.JUMP_MARGIN)
 	end
-	return math.max(base, real / math.max(scale, 0.01))
+	return real
+end
+
+-- Real px the ad moves left: JUMP_SIDE while its bottom edge (`adBottom`, screen px from the top) reaches into the
+-- zone above `screenBottom`, else 0.
+function StarterViewRules.jumpSide(adBottom: number, screenBottom: number, reach: number): number
+	if adBottom > screenBottom - reach then
+		return StarterViewRules.JUMP_SIDE
+	end
+	return 0
 end
 
 return table.freeze(StarterViewRules)
