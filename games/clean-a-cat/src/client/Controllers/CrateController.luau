@@ -12,6 +12,7 @@
 -- Behind the LiveFlags switch `pets`.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19,10 +20,16 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local RollRules = require(Shared:WaitForChild("RollRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local PetRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetRoll"))
+
 local WINDOW_FLAG = "crateWindow"
+local CORNER_FLAG = "crateCorner" -- issue 1246: the held crate waits against the side wall
+local TIP_FLAG = "crateTip" -- issue 1246: the first crate ever shows an arrow and a line saying what to do
 local CRATE_ASSET = "CleanACat_Prop_PetCrate"
 local GIFT_ASSET = "CleanACat_Prop_GiftCrate"
 local NAME = "CleanACat_HeldCrate"
@@ -38,6 +45,7 @@ local crate: Model? = nil
 local shownKind: string? = nil
 local lastCount = 0
 local busy = false
+local petCount: number? = nil -- pets the server last said the player owns (the Pets remote); nil before it says
 
 local function held(): (string?, number)
 	local total = 0
@@ -109,6 +117,74 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 	gui.Parent = parent
 end
 
+-- (crateTip) The first crate's arrow, words and glow; they go with the crate.
+local function firstTip(model: Model, base: BasePart, windowed: boolean)
+	local glow = Instance.new("Highlight")
+	glow.Name = "FirstCrateGlow"
+	glow.FillColor = Color3.fromRGB(255, 214, 51)
+	glow.OutlineColor = Color3.fromRGB(255, 214, 51)
+	glow.FillTransparency = 0.7
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Parent = model
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "FirstCrateTip"
+	gui.Size = UDim2.fromOffset(260, 120)
+	gui.StudsOffset = Vector3.new(0, 4.5, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 200
+	local words = Instance.new("TextLabel")
+	words.Name = "Words"
+	words.Size = UDim2.new(1, 0, 0, 64)
+	words.BackgroundColor3 = Color3.fromRGB(255, 246, 236)
+	words.TextColor3 = Color3.fromRGB(69, 34, 107)
+	words.Font = Enum.Font.FredokaOne
+	words.TextScaled = true
+	words.TextWrapped = true
+	words.Text = if windowed
+		then "You got a crate! Walk to it and tap Look inside"
+		else "You got a crate! Walk to it and tap Open crate"
+	words.Parent = gui
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	pad.Parent = words
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = words
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 3
+	edge.Color = Color3.fromRGB(255, 201, 77)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Parent = words
+	local arrow = Instance.new("TextLabel")
+	arrow.Name = "Arrow"
+	arrow.AnchorPoint = Vector2.new(0.5, 0)
+	arrow.Position = UDim2.new(0.5, 0, 0, 66)
+	arrow.Size = UDim2.fromOffset(60, 50)
+	arrow.BackgroundTransparency = 1
+	arrow.TextColor3 = Color3.fromRGB(255, 201, 77)
+	arrow.TextStrokeTransparency = 0
+	arrow.Font = Enum.Font.FredokaOne
+	arrow.TextScaled = true
+	arrow.Text = "▼"
+	arrow.Parent = gui
+	gui.Parent = base
+	-- the arrow bobs, gently (none with Reduced Motion: the arrow just waits)
+	local started = os.clock()
+	local bob: RBXScriptConnection
+	bob = RunService.RenderStepped:Connect(function()
+		if gui.Parent == nil then
+			bob:Disconnect()
+			return
+		end
+		local still = Comfort.reducedMotion()
+		local lift = if still
+			then 0
+			else math.abs(math.sin((os.clock() - started) * math.pi * 1.4)) * 10
+		arrow.Position = UDim2.new(0.5, 0, 0, 66 - lift)
+	end)
+end
+
 local function clear()
 	local old = crate
 	crate = nil
@@ -159,7 +235,9 @@ local function draw()
 			(part :: BasePart).Anchored = true
 		end
 	end
-	model:PivotTo(SpaLayout.spot("Crate") * CFrame.new(0, if asset then 0 else 1, 0))
+	-- (crateCorner, issue 1246) against the side wall, out of the middle of the spa
+	local spotName = if LiveFlags.isOn(CORNER_FLAG) then "SpotCrateCorner" else "Crate"
+	model:PivotTo(SpaLayout.spot(spotName) * CFrame.new(0, if asset then 0 else 1, 0))
 	local base = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
 	if base then
 		if not windowed then
@@ -187,6 +265,11 @@ local function draw()
 		prompt.Parent = base
 	end
 	model:SetAttribute("Windowed", windowed)
+	if base and LiveFlags.isOn(TIP_FLAG) and petCount == 0 then
+		-- (crateTip, issue 1246) the first crate ever: a gold arrow and words over it, seen from across the spa, and a
+		-- gold glow on the crate, until it is opened
+		firstTip(model, base :: BasePart, windowed)
+	end
 	model.Parent = Workspace
 	crate = model
 	shownKind = kind
@@ -216,7 +299,35 @@ local function petModel(kind: string, star: number): Model?
 	return pet
 end
 
-local function onOpened(_rawKind: unknown, rawPet: unknown)
+local reveal: (rawKind: unknown, rawPet: unknown) -> ()
+
+-- (petRoll, issue 1246) the side scrolling roll plays first, landing on the pet the server picked; then the lid opens
+-- and the pet shows as before. The first opening (no pets owned before it) cannot be skipped.
+local function onOpened(rawKind: unknown, rawPet: unknown)
+	local kind = if type(rawPet) == "table" then (rawPet :: any).kind else nil
+	if
+		LiveFlags.isOn(RollRules.FLAG)
+		and crate ~= nil
+		and type(kind) == "string"
+		and CrateRules.rarityOf(kind) ~= nil
+	then
+		busy = true
+		local strip = RollRules.strip(
+			CrateRules.cleanKind(rawKind) or "normal",
+			kind,
+			function(): number
+				return math.random()
+			end
+		)
+		PetRoll.play(strip, RollRules.canSkip(petCount or 1), function()
+			reveal(rawKind, rawPet)
+		end)
+		return
+	end
+	reveal(rawKind, rawPet)
+end
+
+function reveal(_rawKind: unknown, rawPet: unknown)
 	local open = crate
 	if type(rawPet) ~= "table" or open == nil then
 		draw()
@@ -253,7 +364,17 @@ local function onOpened(_rawKind: unknown, rawPet: unknown)
 	end)
 end
 
-function CrateController.Init(_controllers: { [string]: any }) end
+function CrateController.Init(_controllers: { [string]: any })
+	-- in Init, before any controller's Start, so the join's own Pets message is never missed
+	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
+		if type(raw) == "table" then
+			-- counted before the open's own pet arrives: the roll asks how many there were before it
+			if not busy then
+				petCount = #(raw :: { any })
+			end
+		end
+	end)
+end
 
 function CrateController.Start()
 	for _, kind in CrateRules.KINDS do
