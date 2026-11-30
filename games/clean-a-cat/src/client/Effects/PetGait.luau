@@ -121,7 +121,13 @@ function PetGait.pose(speed: number, stride: number, t: number, still: boolean):
 end
 
 type Joint = { rest: CFrame, parts: { BasePart }, offsets: { CFrame } }
-export type Rig = { joints: { [string]: Joint }, hips: Vector3 }
+-- `parts` and `frames` are every joint part in one list and its reused frames, so a write allocates nothing
+export type Rig = {
+	joints: { [string]: Joint },
+	hips: Vector3,
+	parts: { BasePart },
+	frames: { CFrame },
+}
 
 local function jointOf(model: Model, key: string): Model?
 	for _, child in model:GetChildren() do
@@ -162,7 +168,18 @@ function PetGait.build(model: Model): Rig?
 	end
 	local b1, b2 = joints.LegB1, joints.LegB2
 	local hips = if b1 and b2 then (b1.rest.Position + b2.rest.Position) / 2 else Vector3.zero
-	return { joints = joints, hips = hips }
+	local all: { BasePart } = {}
+	local frames: { CFrame } = {}
+	for _, key in PetGait.JOINTS do
+		local joint = joints[key]
+		if joint then
+			for _, part in joint.parts do
+				table.insert(all, part)
+				table.insert(frames, part.CFrame)
+			end
+		end
+	end
+	return { joints = joints, hips = hips, parts = all, frames = frames }
 end
 
 -- The pet's own body turned by the pose (about the back hips), as a frame for the joints.
@@ -177,9 +194,13 @@ function PetGait.bodyFrame(rig: Rig, frame: CFrame, pose: Pose): CFrame
 end
 
 function PetGait.apply(rig: Rig, frame: CFrame, pose: Pose)
-	local parts: { BasePart } = {}
-	local frames: { CFrame } = {}
-	for key, joint in rig.joints do
+	local frames = rig.frames
+	local n = 0
+	for _, key in PetGait.JOINTS do
+		local joint = rig.joints[key]
+		if joint == nil then
+			continue
+		end
 		local turn: CFrame
 		if key == "Head" then
 			turn = CFrame.Angles(pose.headPitch, 0, pose.headRoll)
@@ -189,14 +210,20 @@ function PetGait.apply(rig: Rig, frame: CFrame, pose: Pose)
 			turn = CFrame.Angles(pose.legs[key] or 0, 0, 0)
 		end
 		local at = frame * joint.rest * turn
-		for i, part in joint.parts do
-			table.insert(parts, part)
-			table.insert(frames, at * joint.offsets[i])
+		for _, offset in joint.offsets do
+			n += 1
+			frames[n] = at * offset
 		end
 	end
-	if #parts > 0 then
-		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	if n > 0 then
+		Workspace:BulkMoveTo(rig.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
+end
+
+-- Every joint back at rest under the pet's pivot `frame` (after the switch goes off).
+PetGait.REST = PetGait.pose(0, 0, 0, true) -- never written to
+function PetGait.rest(rig: Rig, frame: CFrame)
+	PetGait.apply(rig, frame, PetGait.REST)
 end
 
 return PetGait
