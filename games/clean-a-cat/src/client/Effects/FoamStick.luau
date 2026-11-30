@@ -9,7 +9,7 @@
 --
 --   FoamStick.on() -> boolean
 --   FoamStick.add(cat, point, normal)     a blob at `point` when the scrub has moved SPACING studs since the last
---   FoamStick.clear(cat)                  every blob on `cat` shrinks away now
+--   FoamStick.clear(cat, now?)            every blob on `cat` shrinks away; with `now` they go this frame (the photo)
 --   FoamStick.due(lastAt, point) -> boolean   pure: whether `point` is far enough from the last blob for a new one
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -25,7 +25,7 @@ FoamStick.MAX = 40 -- blobs on one cat at once
 FoamStick.LIFE = 4 -- seconds a blob stays before it shrinks away
 FoamStick.SIZE = table.freeze({ 0.32, 0.5 }) -- studs across, smallest and biggest
 FoamStick.LIFT = 0.04 -- studs out from the fur, so a blob reads as on it, never inside it
-local NAME = "FoamBlob"
+local NAME = "CleanACat_Fx_FoamBlob" -- the CleanACat_Fx prefix: the wash screen counts it as a wash effect
 local WHITE = Color3.fromRGB(255, 255, 255)
 local BLUE = Color3.fromRGB(228, 242, 255)
 local GROW = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -133,14 +133,21 @@ function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
 	end)
 end
 
-function FoamStick.clear(cat: Model)
+function FoamStick.clear(cat: Model, now: boolean?)
 	local own = onCat[cat]
-	if own == nil then
-		return
-	end
 	onCat[cat] = nil
-	for _, blob in own.list do
-		shrink(blob)
+	if own then
+		for _, blob in own.list do
+			shrink(blob)
+		end
+	end
+	if now then
+		-- (the photo) every blob goes this frame, shrinking ones too
+		for _, piece in cat:GetDescendants() do
+			if piece.Name == NAME then
+				piece:Destroy()
+			end
+		end
 	end
 end
 

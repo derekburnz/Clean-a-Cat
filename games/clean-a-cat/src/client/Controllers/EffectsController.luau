@@ -236,6 +236,12 @@ function EffectsController.Start()
 	end
 	if Moments.PhotoTaken then
 		Moments.PhotoTaken:Connect(function(cat: any)
+			-- (foamStick) no leftover soap in the photo
+			if typeof(cat) == "Instance" and cat:IsA("Model") then
+				FoamStick.clear(cat, true)
+			end
+		end)
+		Moments.PhotoTaken:Connect(function(cat: any)
 			if windowWalkOn() and typeof(cat) == "Instance" and cat:IsA("Model") then
 				WindowWalk.photo(cat)
 			end
