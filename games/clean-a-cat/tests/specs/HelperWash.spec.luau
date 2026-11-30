@@ -159,4 +159,68 @@ return function()
 			expect(HelperWash.SPRAY_FLAG).to.equal("helperSpray")
 		end)
 	end)
+	describe("HelperWash.sprayBack (helperSpray, #1307)", function()
+		local reach, clear = HelperWash.SPRAY_REACH, HelperWash.SPRAY_CLEAR
+		local ahead = Vector3.new(0, 0, -1)
+		-- the corners of an unturned box at `at` with `size` (the runner has no CFrame)
+		local function corners(at: Vector3, size: Vector3): { Vector3 }
+			local out = {}
+			for _, x in { -0.5, 0.5 } do
+				for _, y in { -0.5, 0.5 } do
+					for _, z in { -0.5, 0.5 } do
+						table.insert(out, at + Vector3.new(x * size.X, y * size.Y, z * size.Z))
+					end
+				end
+			end
+			return out
+		end
+		it("keeps the sprayer's front clear of a near cat", function()
+			-- the hand at the origin facing -Z, the cat's box starting 0.8 in front of it
+			local back = HelperWash.sprayBack(
+				Vector3.zero,
+				ahead,
+				corners(Vector3.new(0, 0, -1.8), Vector3.new(1, 1, 2))
+			)
+			expect(math.abs(back - (reach + clear - 0.8)) < 1e-6).to.equal(true)
+			expect(0.8 + back - reach >= clear - 1e-6).to.equal(true)
+		end)
+		it("uses the nearest corner, whichever it is", function()
+			local list = {
+				Vector3.new(0.5, 0, -2.5),
+				Vector3.new(-0.7, 0.4, -1.3),
+				Vector3.new(0, -0.2, -3),
+			}
+			local back = HelperWash.sprayBack(Vector3.zero, ahead, list)
+			expect(math.abs(back - (reach + clear - 1.3)) < 1e-6).to.equal(true)
+		end)
+		it("never steps back less than SPRAY_BACK or more than SPRAY_BACK_MAX", function()
+			local far = HelperWash.sprayBack(
+				Vector3.zero,
+				ahead,
+				corners(Vector3.new(0, 0, -20), Vector3.one)
+			)
+			expect(far).to.equal(HelperWash.SPRAY_BACK)
+			local inside = HelperWash.sprayBack(
+				Vector3.zero,
+				ahead,
+				corners(Vector3.new(0, 0, 1), Vector3.one)
+			)
+			expect(inside).to.equal(HelperWash.SPRAY_BACK_MAX)
+		end)
+		it(
+			"ignores the facing's tilt and falls back when it points straight up or has no corners",
+			function()
+				local box = corners(Vector3.new(0, 0, -1.8), Vector3.new(1, 1, 2))
+				local level = HelperWash.sprayBack(Vector3.zero, ahead, box)
+				local tilted = HelperWash.sprayBack(Vector3.zero, Vector3.new(0, -0.5, -1), box)
+				expect(math.abs(level - tilted) < 1e-6).to.equal(true)
+				expect(HelperWash.sprayBack(Vector3.zero, Vector3.yAxis, box)).to.equal(
+					HelperWash.SPRAY_BACK
+				)
+				expect(HelperWash.sprayBack(Vector3.zero, ahead, {})).to.equal(
+					HelperWash.SPRAY_BACK
+				)
+			end
+		)
+	end)
 end

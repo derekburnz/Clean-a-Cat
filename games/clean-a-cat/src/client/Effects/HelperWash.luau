@@ -140,7 +140,13 @@ HelperWash.TOOLS = table.freeze({
 -- slowly along the cat. Reduced Motion holds the aim still.
 HelperWash.SPRAY_FLAG = "helperSpray"
 HelperWash.SPRAY_TOOL = "CleanACat_Tool_Sprayer"
-HelperWash.SPRAY_BACK = 0.35 -- studs back from the server's spot while spraying
+HelperWash.SPRAY_BACK = 0.35 -- the least the helper steps back from the server's spot while spraying (studs)
+-- Sync on dev (#1307): with only SPRAY_BACK the sprayer's front sat about 0.5 studs inside the cat's chest or cheek on
+-- 194 of 195 samples. So the step back is measured once per cat (sprayBack): far enough that the sprayer's front,
+-- SPRAY_REACH out from the hand, stops SPRAY_CLEAR short of the cat's whole box (head and mud included).
+HelperWash.SPRAY_REACH = 1.45 -- studs from the grip to the sprayer's front (Model-Agent's build: the nozzle's mouth)
+HelperWash.SPRAY_CLEAR = 0.3 -- studs between the sprayer's front and the cat
+HelperWash.SPRAY_BACK_MAX = 2.5 -- never further back than this (studs)
 HelperWash.SPRAY_ARM_R = math.rad(62) -- the right arm holds the grip, raised toward the cat
 HelperWash.SPRAY_ARM_L = math.rad(70) -- the left hand steadies the body of the sprayer
 HelperWash.SPRAY_SIDE_L = math.rad(18) -- the left arm turned in across the body to the sprayer
@@ -148,6 +154,40 @@ HelperWash.SPRAY_SWEEP_HZ = 0.3 -- sweeps a second, along the cat and back
 HelperWash.SPRAY_SWEEP = 0.45 -- of the body's half length either way
 HelperWash.SPRAY_LIFT = 0.15 -- of the body's height above its middle, where the spray lands
 HelperWash.SPRAY_LOOK = math.rad(8) -- the head looks down at the cat
+
+-- (helperSpray) How far back the helper stands for one cat: `hand` is the right Grip's world position with no step
+-- and the spray's arm angle, `facing` the way the helper faces, `corners` the corners of the cat's whole bounding box
+-- (boxCorners). The nearest corner along the facing (level) sets it, so the sprayer's front stops SPRAY_CLEAR short of
+-- the cat. Measured once per cat, so the stance never moves during the wash.
+function HelperWash.sprayBack(hand: Vector3, facing: Vector3, corners: { Vector3 }): number
+	local level = Vector3.new(facing.X, 0, facing.Z)
+	if level.Magnitude < 1e-3 or #corners == 0 then
+		return HelperWash.SPRAY_BACK
+	end
+	local f = level.Unit
+	local near = math.huge
+	for _, corner in corners do
+		near = math.min(near, (corner - hand):Dot(f))
+	end
+	return math.clamp(
+		HelperWash.SPRAY_REACH + HelperWash.SPRAY_CLEAR - near,
+		HelperWash.SPRAY_BACK,
+		HelperWash.SPRAY_BACK_MAX
+	)
+end
+
+-- The eight corners of a box (world)
+local function boxCorners(box: CFrame, size: Vector3): { Vector3 }
+	local out = {}
+	for _, x in { -0.5, 0.5 } do
+		for _, y in { -0.5, 0.5 } do
+			for _, z in { -0.5, 0.5 } do
+				table.insert(out, box * Vector3.new(x * size.X, y * size.Y, z * size.Z))
+			end
+		end
+	end
+	return out
+end
 
 -- -1 to 1: where along the cat the spray is at `t` (0 when still)
 function HelperWash.sweep(t: number, seed: number, still: boolean): number
@@ -438,6 +478,9 @@ export type State = {
 	spray: boolean, -- (helperSpray) this wash uses the sprayer
 	beamPhase: Phase?, -- the step the beam's colour was last set for
 	puffPhase: Phase?, -- the step the puffs' colour was last set for
+	sprayCat: Model?, -- (helperSpray) the cat sprayBackBy was measured for
+	sprayBackBy: number, -- (helperSpray) studs back for that cat (sprayBack)
+	missing: Phase?, -- the step whose tool was missing from Assets (tried again on the next step)
 	rayR: Ray?, -- their last hits (the right hand's, the left's)
 	rayL: Ray?,
 }
@@ -469,6 +512,7 @@ function HelperWash.new(): State
 		bodyParts = {},
 		contact = Vector3.new(0, -0.25, 0),
 		spray = false,
+		sprayBackBy = HelperWash.SPRAY_BACK,
 	}
 end
 
@@ -739,7 +783,20 @@ function HelperWash.pose(
 			+ box.LookVector * (sweep * HelperWash.SPRAY_SWEEP * size.Z / 2)
 			+ box.UpVector * (HelperWash.SPRAY_LIFT * size.Y)
 		local a = math.clamp(amount, 0, 1)
-		local back = -HelperWash.SPRAY_BACK
+		if state.sprayCat ~= catModel then
+			-- once per cat, from the whole cat (head and mud too): the sprayer stays clear of all of it (#1307)
+			state.sprayCat = catModel
+			local hand = reach.hand(0, 0, HelperWash.SPRAY_ARM_R, 0, false)
+			local wholeBox, wholeSize = catModel:GetBoundingBox()
+			state.sprayBackBy = if hand
+				then HelperWash.sprayBack(
+					hand.Position,
+					reach.home().LookVector,
+					boxCorners(wholeBox, wholeSize)
+				)
+				else HelperWash.SPRAY_BACK
+		end
+		local back = -state.sprayBackBy
 		if state.shown[1] ~= back or state.shown[2] ~= 0 then
 			state.shown[1], state.shown[2] = back, 0
 			staff:SetAttribute("WashStep", back)
@@ -860,6 +917,7 @@ local function dropTool(state: State)
 	state.emitter = nil
 	state.a0 = nil
 	state.puffPhase = nil
+	state.missing = nil
 	if emitter then
 		emitter:Destroy() -- (helperSpray) it may sit on the water's end, outside the tool
 	end
@@ -1075,8 +1133,7 @@ local function waterEnd(state: State, cat: Model, from: Vector3, centre: Vector3
 end
 
 -- (helperSpray) The spray from the nozzle to the cat: a white foam line for the soap and scrub, the water line for the
--- rinse, and for the dry no line, only warm puffs of air from the nozzle. The puffs of foam or drips land where the
--- line meets the fur.
+-- rinse, and for the dry no line, only warm puffs of air from the nozzle. The puffs run only in the dry (#1307).
 local SPRAY_COLOURS: { [string]: Color3 }? = nil
 function HelperWash.sprayEffects(
 	state: State,
@@ -1122,7 +1179,14 @@ function HelperWash.sprayEffects(
 	if emitter == nil then
 		return
 	end
-	local at = if phase == "dry" then tip else state.a1
+	if phase ~= "dry" then
+		-- warm air only in the dry step (Sync, #1307): the foam and water show as the line alone
+		if emitter.Enabled then
+			emitter.Enabled = false
+		end
+		return
+	end
+	local at = tip
 	if at and emitter.Parent ~= at then
 		emitter.Parent = at
 	end
@@ -1136,8 +1200,7 @@ function HelperWash.sprayEffects(
 		end
 		return
 	end
-	local rate = if phase == "rinse" then 8 elseif phase == "dry" then 5 else 10
-	emitter.Rate = if lessSparkle then rate / 2 else rate
+	emitter.Rate = if lessSparkle then 2.5 else 5
 	if not emitter.Enabled then
 		emitter.Enabled = true
 	end
@@ -1158,9 +1221,25 @@ function HelperWash.place(
 		return
 	end
 	local key = if state.spray then "spray" else phase
-	if state.toolPhase ~= key then
+	if state.toolPhase ~= key and state.missing ~= phase then
+		if not state.spray and state.beamPhase ~= nil then
+			-- helperSpray went off mid-wash: the beam keeps no foam colour into the plain rinse (Review-QA, #1270)
+			local beam = state.beam
+			if beam then
+				beam.Color = ColorSequence.new(Color3.fromRGB(190, 225, 255))
+				beam.Transparency = NumberSequence.new(0.35)
+			end
+			state.beamPhase = nil
+		end
 		makeTool(state, phase)
-		state.toolPhase = key
+		if state.tool then
+			state.toolPhase = key
+			state.missing = nil
+		else
+			-- not in Assets: tried again on the next step, not every frame (Review-QA, #1270: "spray" never changed)
+			state.toolPhase = nil
+			state.missing = phase
+		end
 		state.beatWas = false
 	end
 	local tool = state.tool
