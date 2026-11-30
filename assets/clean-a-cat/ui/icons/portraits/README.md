@@ -11,6 +11,9 @@ a file to take (`.github/workflows/upload-asset.yml`).
 | `CleanACat_UI_Portrait_Pet_<Name>.png` (8 crate pets: Clover, Ghost, Ooze, Glitch, Angler, Nebula, Dragon, Blaze) | `Portraits.luau`, keyed by the pet's name once `CrateRules` lists the new pets: the pets window and the crate reveal | `ui_renders.py --only portrait_Pet_` then `ui_compose.py`, `portrait_Pet_<Name>_ink` (#883): the head whole with its head piece, stars left off |
 | `CleanACat_UI_Portrait_Staff_Jo.png`, `_Sam`, `_Lou` | the Helpers screen's rows and cards, one per helper (#1036) | `ui_renders.py --only portrait_Staff_` then `ui_compose.py`, `portrait_Staff_<Name>_ink`: the smooth busts of `staff_busts.py`, 512 px |
 
+| `CleanACat_UI_Portrait_<Cat>.png` and `_Dirty1` to `_Dirty4` for the 20 moreCats cats (Biscuit to Cosmo, 100 files) | `Portraits.luau`, as for the first 20 (switch moreCats, #1274) | Model-Agent's `cat-portraits-2026-11-30` renders, `portrait_<Cat>[_Dirty<n>]_ink` (PR 1302's models) |
+
+- Patches (all five) and `Pet_Nebula` were rendered again on 2026-11-30: Patches's face patch moved off the eye, and Nebula's face redone. Both need new ids.
 - All four dirt levels were rendered again on 2026-11-26 after the tangle and fluff rework (#791); level 1 replaces the first upload and needs new ids.
 - Rendered again on 2026-11-26 with the round cheeks (#771, #784). The first upload (2026-11-24) had the cheek bars.
 - Render, don't edit by hand. Upload under the Creampuff Games group and check the picture loads in the dev game.
