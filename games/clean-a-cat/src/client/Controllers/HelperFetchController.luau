@@ -56,6 +56,59 @@ function HelperFetchController.walkHome(here: Vector3, home: Vector3, dt: number
 	return Vector3.new(here.X, home.Y, here.Z) + gap.Unit * stepBy
 end
 
+-- (fetchWalkHome, #1309: Sync on dev after PR 1340) the walk home now ends on the stand, so walkHome had no gap
+-- left, and the last 2.6 studs went at the walk's own speed (HelperFetchRules.SPEED, about 9.5 studs a second).
+-- The leg back into the stand is read so its last TAIL studs go at WALK_HOME_SPEED and the rest of it a little
+-- faster (never past TAIL_MOST times its own speed), arriving at the same server moment, so the server's timing (the
+-- cat set in the stand) is unchanged.
+HelperFetchController.TAIL = 2.6 -- studs
+HelperFetchController.TAIL_MOST = 1.5
+
+-- The length of the walk from `from` to `to` by way of `via`.
+local function pathLength(from: Vector3, to: Vector3, via: { Vector3 }?): number
+	local total, last = 0, from
+	local corners: { Vector3 } = via or {}
+	for _, point in corners do
+		total += (point - last).Magnitude
+		last = point
+	end
+	return total + (to - last).Magnitude
+end
+
+-- The time to read the walk at, `elapsed` seconds after setting off, for a walk of `walk` seconds each way and
+-- `total` studs with a `pick` stop between: unchanged except on the leg back into the stand. Pure.
+function HelperFetchController.tailTime(
+	elapsed: number,
+	walk: number,
+	pick: number,
+	total: number
+): number
+	local start = walk + pick
+	if
+		total <= 0
+		or walk <= 0
+		or elapsed ~= elapsed
+		or elapsed <= start
+		or elapsed >= start + walk
+	then
+		return elapsed
+	end
+	local tail = math.min(HelperFetchController.TAIL, total / 2)
+	local tailSeconds = tail / HelperFetchController.WALK_HOME_SPEED
+	-- the rest of the leg at no more than TAIL_MOST times the leg's own speed
+	local restLeast = (total - tail) / (total / walk) / HelperFetchController.TAIL_MOST
+	tailSeconds = math.min(tailSeconds, walk - restLeast)
+	if tailSeconds <= 0 or tailSeconds * HelperFetchController.WALK_HOME_SPEED < tail * 0.5 then
+		return elapsed -- too short a leg to slow down: as it was
+	end
+	local restSeconds = walk - tailSeconds
+	local e = elapsed - start
+	local travelled = if e < restSeconds
+		then (total - tail) * e / restSeconds
+		else (total - tail) + tail * (e - restSeconds) / tailSeconds
+	return start + walk * travelled / total
+end
+
 -- `from` turned toward `to` (both flat and unit) by at most `most` radians, about the up axis. A half turn goes left.
 function HelperFetchController.turnToward(from: Vector3, to: Vector3, most: number): Vector3
 	local dot = math.clamp(from:Dot(to), -1, 1)
@@ -152,7 +205,16 @@ local function advance(dt: number)
 			stop(walk)
 			continue
 		end
-		local pose = HelperFetchRules.pose(walk.way, walk.from, walk.to, now - walk.at, walk.via)
+		local elapsed = now - walk.at
+		if LiveFlags.isOn(WALK_HOME_FLAG) then
+			elapsed = HelperFetchController.tailTime(
+				elapsed,
+				HelperFetchRules.walkSeconds(walk.from, walk.to, walk.via),
+				HelperFetchRules.PICK_SECONDS,
+				pathLength(walk.from, walk.to, walk.via)
+			)
+		end
+		local pose = HelperFetchRules.pose(walk.way, walk.from, walk.to, elapsed, walk.via)
 		if pose.done or walk.settling then
 			if walk.held then
 				(walk.held :: Model):Destroy()
