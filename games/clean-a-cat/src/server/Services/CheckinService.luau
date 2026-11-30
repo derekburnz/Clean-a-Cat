@@ -9,6 +9,7 @@
 -- Behind the LiveFlags switch checkinCard.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
@@ -28,6 +29,16 @@ local CHECK_SECONDS = 5 -- how often the waiting day is looked at again (the fir
 
 local CheckinService = {}
 
+local function plusOn(): boolean
+	return LiveFlags.isOn(CheckinRules.FLAG) and LiveFlags.isOn(CheckinRules.PLUS_FLAG)
+end
+
+-- (checkinPlus) Is Lucky Hour running for `player`: their wash pay doubles (SpaService)?
+function CheckinService.lucky(player: Player): boolean
+	local save = DataService.get(player)
+	return plusOn() and save ~= nil and (save.checkin.lucky or 0) > 0
+end
+
 local function show(player: Player)
 	local save = DataService.get(player)
 	if save == nil or not LiveFlags.isOn(CheckinRules.FLAG) then
@@ -46,11 +57,40 @@ local function show(player: Player)
 	if player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE) ~= save.checkin.days then
 		player:SetAttribute(CheckinRules.DAYS_ATTRIBUTE, save.checkin.days)
 	end
+	-- (checkinPlus) the week count and Lucky Hour's end, for Design's card
+	local plus = plusOn()
+	local week = if plus then CheckinRules.weekTimes(save.checkin.weeks) else nil
+	if player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE) ~= week then
+		player:SetAttribute(CheckinRules.WEEK_ATTRIBUTE, week)
+	end
+	local left = save.checkin.lucky or 0
+	local was = player:GetAttribute(CheckinRules.LUCKY_ATTRIBUTE)
+	if plus and left > 0 then
+		local untilAt = math.floor(Workspace:GetServerTimeNow() + left)
+		-- set again only when it drifts, so the card's clock does not jump every look
+		if type(was) ~= "number" or math.abs((was :: number) - untilAt) > 2 then
+			player:SetAttribute(CheckinRules.LUCKY_ATTRIBUTE, untilAt)
+		end
+	elseif was ~= nil then
+		player:SetAttribute(CheckinRules.LUCKY_ATTRIBUTE, nil)
+	end
 end
 
-local function give(player: Player, save: SaveSchema.Save, reward: CheckinRules.Reward)
-	local coins = reward.coins or 0
+local function give(
+	player: Player,
+	save: SaveSchema.Save,
+	reward: CheckinRules.Reward,
+	times: number
+)
+	local coins = CheckinRules.coinsFor(reward, times)
 	local bow = reward.bow
+	if reward.nextBow then
+		-- (checkinPlus) the next bow tier not owned yet; with every tier owned, its worth in coins
+		bow = CheckinRules.nextBow(BowRules.TIERS, save.bows)
+		if bow == nil then
+			coins += reward.worth or 0
+		end
+	end
 	if bow and BowRules.TIER[bow] then
 		if save.bows[bow] then
 			coins += reward.worth or 0 -- already bought: what it is worth instead
@@ -61,8 +101,12 @@ local function give(player: Player, save: SaveSchema.Save, reward: CheckinRules.
 		end
 	end
 	local crate = reward.crate
-	if crate and PetService.give(player, crate, 1) then
-		Telemetry.event(player, "crate_earned", 1, { "checkin" })
+	local count = math.max(1, reward.crates or 1)
+	if crate and PetService.give(player, crate, count) then
+		Telemetry.event(player, "crate_earned", count, { "checkin" })
+	end
+	if reward.lucky then
+		save.checkin.lucky = (save.checkin.lucky or 0) + reward.lucky
 	end
 	if coins > 0 then
 		save.coins += coins
@@ -79,17 +123,23 @@ local function onClaim(player: Player)
 	if save == nil then
 		return
 	end
+	local plus = plusOn()
+	local times = CheckinRules.weekTimes(save.checkin.weeks) -- this card's count, before day 7 moves it on
 	local day, reward = CheckinRules.claim(
 		save.checkin,
 		SaveSchema.day(save, os.time()),
-		Telemetry.played(player) or save.playSeconds
+		Telemetry.played(player) or save.playSeconds,
+		plus
 	)
 	if day == nil or reward == nil then
 		return
 	end
-	give(player, save, reward)
+	give(player, save, reward, if plus then times else 1)
 	show(player)
-	NetService.notice(player, `Day {day}: {reward.text}!`)
+	NetService.notice(
+		player,
+		`Day {day}: {if plus then CheckinRules.textFor(reward, times) else reward.text}!`
+	)
 	Telemetry.event(player, "checkin_claimed", day)
 end
 
@@ -120,10 +170,26 @@ function CheckinService.Start()
 				show(player)
 			end
 		end)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinRules.PLUS_FLAG)
+		:Connect(function()
+			for _, player in Players:GetPlayers() do
+				show(player)
+			end
+		end)
 	task.spawn(function()
+		local last = os.clock()
 		while true do
 			task.wait(CHECK_SECONDS)
+			local now = os.clock()
+			local passed = now - last
+			last = now
 			for _, player in Players:GetPlayers() do
+				-- (checkinPlus) Lucky Hour counts down while the player plays
+				local save = DataService.get(player)
+				if save and plusOn() and (save.checkin.lucky or 0) > 0 then
+					save.checkin.lucky = CheckinRules.luckyLeft(save.checkin.lucky, passed)
+				end
 				show(player)
 			end
 		end
