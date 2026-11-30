@@ -15,8 +15,10 @@
 --                                                    has no rig with hands here, so the caller keeps its own spot
 --   StaffCarry.spot(arms, chestDepth, catSize, loaf) -> Vector3   where the middle of the cat's base goes, in the
 --                                                    Body part's upright frame (pure, for the specs)
---   StaffCarry.clear(at, arms, catSize, loaf, head) -> Vector3   (switch staffClear) `at` moved out along the arms
---                                                    until the cat is clear of the head box `head` (pure)
+--   StaffCarry.release(cat)   shows a copy place hid, for a caller that stops placing it
+--   StaffCarry.clear(at, arms, catSize, loaf, head) -> (Vector3, boolean)   (switch staffClear) `at` moved out along
+--                                                    the arms until the cat is clear of the head box `head`, and
+--                                                    whether it is (false: none clear, place hides it) (pure)
 --
 -- (switch staffClear, issue 1322) Sync's sweep: a fetched loaf rode inside Jo's head and hair on 43% of carry frames,
 -- its back pressed to the chest right under the chin. With the switch on the loaf goes out along the arms (and so
@@ -114,9 +116,9 @@ function StaffCarry.clear(
 	catSize: Vector3,
 	loaf: boolean,
 	head: HeadBox
-): Vector3
+): (Vector3, boolean)
 	if not hits(at, catSize, loaf, head) then
-		return at
+		return at, true
 	end
 	local shoulderL, handL, shoulderR, handR = arms[1], arms[2], arms[3], arms[4]
 	local hands = math.min(handL.Z, handR.Z)
@@ -131,10 +133,56 @@ function StaffCarry.clear(
 			+ StaffCarry.GAP
 		out = Vector3.new(at.X, y, z)
 		if not hits(out, catSize, loaf, head) then
-			return out
+			return out, true
 		end
 	end
-	return out
+	return out, false
+end
+
+-- (issue 1322, Sync on 94c29f4) while the carry pose blends in at pick-up the arms are still low and short, so for
+-- about 0.14 s no spot out to CLEAR_PAST is clear of the head: the copy stays hidden on those frames and shows on the
+-- first frame it is clear. LocalTransparencyModifier is this client's own and leaves the copy's Transparency alone.
+-- A copy is hidden HIDE_MOST seconds at most in all (Review-QA on 1341: a big head or cat that never clears would
+-- otherwise ride invisible the whole fetch); after that it shows wherever clear put it.
+StaffCarry.HIDE_MOST = 0.3
+local hidden: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local hiddenFor: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local lastSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+local function show(cat: Model, on: boolean)
+	if (hidden[cat] == true) == not on then
+		return
+	end
+	hidden[cat] = not on
+	local modifier = if on then 0 else 1
+	for _, d in cat:GetDescendants() do
+		if d:IsA("BasePart") then
+			(d :: BasePart).LocalTransparencyModifier = modifier
+		elseif d:IsA("Decal") then
+			(d :: Decal).LocalTransparencyModifier = modifier
+		end
+	end
+end
+
+-- Hides `cat` when `clear` is false, until it has been hidden HIDE_MOST seconds in all; shows it otherwise.
+local function showWhenClear(cat: Model, clear: boolean)
+	local now = os.clock()
+	local last = lastSeen[cat]
+	lastSeen[cat] = now
+	if not clear then
+		local spent = (hiddenFor[cat] or 0) + (if last and hidden[cat] then now - last else 0)
+		hiddenFor[cat] = spent
+		if spent < StaffCarry.HIDE_MOST then
+			show(cat, false)
+			return
+		end
+	end
+	show(cat, true)
+end
+
+-- Shows `cat` again if place hid it: for a caller that stops placing a copy it keeps (place's false, a switch off).
+function StaffCarry.release(cat: Model)
+	show(cat, true)
 end
 
 -- The head Model with its hair, as a box in the Body frame `base`.
@@ -184,6 +232,7 @@ end
 function StaffCarry.place(staff: Model, cat: Model, loaf: boolean): boolean
 	local base, arms = CustomerMotion.carryArms(staff)
 	if base == nil or arms == nil then
+		show(cat, true)
 		return false
 	end
 	local body = staff.PrimaryPart
@@ -191,12 +240,14 @@ function StaffCarry.place(staff: Model, cat: Model, loaf: boolean): boolean
 	local m = measure(cat)
 	-- the box was measured as built, before any turn, so its size is the cat's own
 	local at = StaffCarry.spot(arms, chestDepth, m.size, loaf)
+	local visible = true
 	if clearOn() then
 		local head = headBox(staff, base :: CFrame)
 		if head then
-			at = StaffCarry.clear(at, arms, m.size, loaf, head)
+			at, visible = StaffCarry.clear(at, arms, m.size, loaf, head)
 		end
 	end
+	showWhenClear(cat, visible)
 	local frame = (base :: CFrame) * CFrame.new(at)
 	if loaf then
 		frame = frame
