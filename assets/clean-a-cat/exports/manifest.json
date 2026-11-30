@@ -2451,11 +2451,11 @@
   "size_studs": {
    "x": 3.24,
    "y": 3.56,
-   "z": 4.79
+   "z": 4.04
   },
   "size_roblox": [
    3.24,
-   4.79,
+   4.04,
    3.56
   ],
   "pivot": "base center (floor contact)",
