@@ -104,5 +104,33 @@ return function()
 			expect(sam and sam.kind).to.equal("Dragon")
 			expect(HelperViewRules.petOf("Lou", pets)).to.equal(nil)
 		end)
+
+		it("says what a level gives and what the next adds (helperStats, issue 1248)", function()
+			local faster, share = HelperViewRules.stats(1)
+			expect(faster).to.equal(0)
+			expect(share).to.equal(25)
+			faster, share = HelperViewRules.stats(3)
+			expect(faster).to.equal(10)
+			expect(share).to.equal(31)
+			local row = {
+				id = "Jo",
+				name = "Jo",
+				hired = true,
+				level = 2,
+				pass = false,
+				hire = false,
+			} :: any
+			expect(HelperViewRules.statText(row)).to.equal("Lv 2 · +5% speed, 28% coins")
+			expect(HelperViewRules.statText({ hired = true, level = 1 } :: any)).to.equal(
+				"Lv 1 · 25% coins"
+			)
+			expect(HelperViewRules.nextText(row)).to.equal("Next: +10% speed, 31% coins")
+			row.level = 5
+			expect(HelperViewRules.nextText(row)).to.equal(nil)
+			expect(HelperViewRules.statText(row)).to.equal("Lv 5 (top) · +20% speed, 37% coins")
+			expect(HelperViewRules.levelNotice("Lou", 3)).to.equal(
+				"Lou is level 3! Now +10% speed, 31% coins"
+			)
+		end)
 	end)
 end

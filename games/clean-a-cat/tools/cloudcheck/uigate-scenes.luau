@@ -861,6 +861,39 @@ local SCENES = {
 			UI.open("Helpers")
 		end,
 	},
+	-- (helperStats, issue 1248) each hired row says what its level gives and, in green, what the next adds; Lou at
+	-- the top says so; the round pictures stay inside their rings.
+	{
+		"HelperStats",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			flag("helpersWindow", true)
+			flag("workers", true)
+			flag("pets", true)
+			flag("helperPets", true)
+			flag("helperStats", true)
+			local HelperViewRules = UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
+			local values = {
+				WorkerLevel_Jo = 2,
+				WorkerMode_Jo = "leaving",
+				WorkerLevel_Sam = 1,
+				WorkerLevel_Lou = 5,
+			}
+			UI.setPets(
+				{ { id = 1, kind = "Angler", star = 2, slot = "Jo1" } },
+				{ Jo = true, Sam = true, Lou = true }
+			)
+			UI.setHelpers(
+				HelperViewRules.rows(function(name)
+					return values[name]
+				end, { Jo = "Captain Bubbles" }),
+				true,
+				true
+			)
+			UI.open("Helpers")
+		end,
+	},
 	{
 		"HelpersAll",
 		function()
