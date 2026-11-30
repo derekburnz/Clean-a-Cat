@@ -10,6 +10,11 @@ CrateViewRules.FLAG = "crateWindow"
 -- With the switch petLines (issue 927, the owner on 2026-11-26: "have a little description under the pets what they
 -- give/do"), a pet's boost says what it boosts: the player's tips beside the player, a helper's pay beside a helper.
 CrateViewRules.LINES_FLAG = "petLines"
+-- (switch petBreakdown, issue 1249) Derek, 2026-11-29: "pet menu just shows stats not what that actually does should
+-- be like +10% tip money like break it down". Each tile says both things a pet does in words ("+40% tip money" with
+-- you, "+30% helper coins" with a helper, the helper cap applied), the slot rows say "Clover gives +5% tip money",
+-- and a line along the top adds up what the pets give now.
+CrateViewRules.BREAKDOWN_FLAG = "petBreakdown"
 
 -- Whether a boost is more than a helper's pets may add to their pay (CrateRules.PET_CAP).
 function CrateViewRules.overCap(share: number): boolean
@@ -33,6 +38,11 @@ function CrateViewRules.effectText(share: number, isOn: ((flag: string) -> boole
 		return `{plus(share)} tips, {plus(CrateRules.PET_CAP)} pay`
 	end
 	return `{plus(share)} tips or pay`
+end
+
+-- (petBreakdown) A tile's two lines: what the pet gives beside you, and beside a helper (at most the helper cap).
+function CrateViewRules.tileLines(share: number): (string, string)
+	return `{plus(share)} tip money`, `{plus(math.min(share, CrateRules.PET_CAP))} helper coins`
 end
 
 -- A pet's boost as shown: "+5%" for `kind` at `star`.
@@ -295,8 +305,16 @@ function CrateViewRules.fuseIds(group: Group): { number }?
 end
 
 -- What a pet in a slot says: its name (and stars past the first) and what it boosts.
-function CrateViewRules.petLine(pet: CrateRules.Pet, slot: string): string
+function CrateViewRules.petLine(pet: CrateRules.Pet, slot: string, breakdown: boolean?): string
 	local name = if pet.star > 1 then `{pet.kind}, {pet.star} stars` else pet.kind
+	if breakdown then
+		-- (petBreakdown) what it does in words: the player's tip money, or the coins a helper's washes bring
+		local share = CrateRules.boost(pet.kind, pet.star)
+		if slot == CrateRules.PLAYER_SLOT then
+			return `{name}: {plus(share)} tip money`
+		end
+		return `{name}: {plus(math.min(share, CrateRules.PET_CAP))} coins a wash`
+	end
 	local what = if slot == CrateRules.PLAYER_SLOT then "tips" else "pay"
 	return `{name}: {what} {boostPercent(pet.kind, pet.star)}`
 end
@@ -312,7 +330,8 @@ end
 function CrateViewRules.slotRows(
 	pets: { CrateRules.Pet },
 	hired: { [string]: boolean },
-	second: boolean?
+	second: boolean?,
+	breakdown: boolean?
 ): { SlotRow }
 	local inSlot: { [string]: CrateRules.Pet } = {}
 	for _, pet in pets do
@@ -335,7 +354,9 @@ function CrateViewRules.slotRows(
 				say = shortLine((pet or pet2) :: CrateRules.Pet)
 			end
 		elseif pet then
-			say = CrateViewRules.petLine(pet, slot)
+			say = CrateViewRules.petLine(pet, slot, breakdown)
+		elseif breakdown then
+			say = "Empty: tap, then a pet"
 		else
 			say = if second then "No pets yet" else "No pet yet"
 		end
@@ -355,6 +376,35 @@ function CrateViewRules.slotRows(
 		add(`{id}1`, `{id}2`, id, id, hired[id] ~= true)
 	end
 	return rows
+end
+
+-- (petBreakdown) The line along the top: what the pets in slots give now, "+5% tip money for you · +18% coins from
+-- Jo", or a hint when no pet is in a slot. `names[id]` is a helper's shown name.
+function CrateViewRules.totals(
+	pets: { CrateRules.Pet },
+	hired: { [string]: boolean },
+	second: boolean?,
+	names: { [string]: string }?
+): string
+	local parts: { string } = {}
+	local mine = CrateRules.boostOf(pets, CrateRules.playerSlots(second))
+	if mine > 0 then
+		table.insert(parts, `{plus(mine)} tip money for you`)
+	end
+	for _, id in CrateViewRules.HELPERS do
+		if hired[id] then
+			local theirs =
+				CrateRules.boostOf(pets, CrateRules.workerSlots(id, second), CrateRules.PET_CAP)
+			if theirs > 0 then
+				local name = if names and names[id] then names[id] else id
+				table.insert(parts, `{plus(theirs)} coins from {name}`)
+			end
+		end
+	end
+	if #parts == 0 then
+		return "Put a pet beside you or a helper to get a boost"
+	end
+	return "Now: " .. table.concat(parts, " · ")
 end
 
 -- The pet id a tap on `group` places in `slot`, and where it goes: the group's pet already in that slot comes off

@@ -216,4 +216,31 @@ return function()
 			end)
 		end)
 	end)
+	describe("CrateViewRules petBreakdown (issue 1249)", function()
+		it("says what a pet does with you and with a helper, the helper cap applied", function()
+			local mine, theirs = CrateViewRules.tileLines(0.4)
+			expect(mine).to.equal("+40% tip money")
+			expect(theirs).to.equal("+30% helper coins")
+			mine, theirs = CrateViewRules.tileLines(0.05)
+			expect(mine).to.equal("+5% tip money")
+			expect(theirs).to.equal("+5% helper coins")
+		end)
+
+		it("says each slot's pet in words and adds up what the pets give now", function()
+			local pets = {
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Angler", star = 2, slot = "Jo1" },
+			}
+			local rows = CrateViewRules.slotRows(pets, { Jo = true, Sam = true }, false, true)
+			expect(rows[1].say).to.equal("Clover: +5% tip money")
+			expect(rows[2].say).to.equal("Angler, 2 stars: +18% coins a wash")
+			expect(rows[3].say).to.equal("Empty: tap, then a pet")
+			expect(CrateViewRules.totals(pets, { Jo = true }, false, { Jo = "Captain Bubbles" })).to.equal(
+				"Now: +5% tip money for you · +18% coins from Captain Bubbles"
+			)
+			expect(CrateViewRules.totals({}, {}, false)).to.equal(
+				"Put a pet beside you or a helper to get a boost"
+			)
+		end)
+	end)
 end
