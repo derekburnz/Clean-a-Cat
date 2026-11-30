@@ -603,6 +603,11 @@ function HUD.setFocus(on: boolean)
 	end
 end
 
+-- A window is open (trackerClear): the quest tracker steps away so a window's X never sits over it.
+function HUD.setWindowOpen(on: boolean)
+	QuestTracker.setCovered(on)
+end
+
 -- The quest tracker's quests (QuestController, switch questTracker).
 function HUD.setQuests(entries: { any })
 	QuestTracker.set(entries)

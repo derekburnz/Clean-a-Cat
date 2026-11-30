@@ -49,6 +49,11 @@ local focus = false
 local listeners: { () -> () } = {}
 local lastReserved = 0
 
+-- Switch trackerClear (issue 1289): while any window is open the tracker steps away, so a window's close X never sits
+-- over its first line (Sync on 1250: the Settings card's X on desktop). UI.syncControls calls setCovered.
+QuestTracker.CLEAR_FLAG = "trackerClear"
+local covered = false
+
 local function flagsOn(): boolean
 	return LiveFlags.isOn(QuestViewRules.TRACKER_FLAG)
 		and LiveFlags.isOn(QUESTS_FLAG)
@@ -56,6 +61,9 @@ local function flagsOn(): boolean
 end
 
 function QuestTracker.isShown(): boolean
+	if covered and LiveFlags.isOn(QuestTracker.CLEAR_FLAG) then
+		return false
+	end
 	return flagsOn() and not focus and QuestViewRules.tracker(entries).mode ~= "none"
 end
 
@@ -119,6 +127,14 @@ end
 function QuestTracker.set(newEntries: { QuestViewRules.Entry })
 	entries = newEntries
 	redraw()
+end
+
+-- true while any window is open (trackerClear)
+function QuestTracker.setCovered(on: boolean)
+	if covered ~= on then
+		covered = on
+		redraw()
+	end
 end
 
 function QuestTracker.setFocus(on: boolean)
