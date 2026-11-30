@@ -702,6 +702,15 @@ def _big_spots():
     s["SpotFrontGarden"] = ((d0 + d1) / 2, ROOM_Y[0] - WALL_T, 0.0, 0.0)
     s["SpotDoorSign"] = ((ENTRANCE[0] + ENTRANCE[1]) / 2, ROOM_Y[0] - WALL_T, DOOR_H + 0.62, 0.0)   # over the trim
     s["SpotCounterTier"] = ((BIG_WINDOW[0] + BIG_WINDOW[1]) / 2, ROOM_Y[0], 0.0, 0.0)
+    # the Build menu's Decor tab (builds.py, 2026-11-30): three pots (the front left corner, beside the entrance's
+    # left jamb, left of the back door), the wallpaper in the plot's own frame, the fish tank on the back wall right
+    # of the VIP door (its shelf's top 3.4 up), the chandelier on the ceiling between the tub and the workers
+    s["SpotPlant1"] = (BIG_ROOM_X[0] + 1.2, BIG_ROOM_Y[0] + 1.0, 0.0, 0.0)
+    s["SpotPlant2"] = (-0.05, BIG_ROOM_Y[0] + 1.0, 0.0, 0.0)
+    s["SpotPlant3"] = (-19.0, BIG_ROOM_Y[1] - 1.0, 0.0, 0.0)
+    s["SpotWallpaper"] = (0.0, 0.0, 0.0, 0.0)
+    s["SpotFishTank"] = (20.0, BIG_ROOM_Y[1], 3.4, 0.0)
+    s["SpotChandelier"] = (2.0, 3.5, WALL_H - 0.03, 0.0)
     for i in range(4):                                # the cushions, 1 furthest from the entrance as before
         s["SpotWindow%d" % (i + 1)] = (d1 - 1.3 - 2.6 * i, -14.2, DISPLAY_SEAT + 0.03, 0.0)
     s["SpotTipJar"] = (-1.5, -15.0, BIG_SEAT, 0.0)                    # the counter's entrance end
