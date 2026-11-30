@@ -190,6 +190,14 @@ BuildRules.ITEMS = table.freeze({
 	SpaSign2 = catalogue("Neon Spa Sign", "station", 4000, 2 * 3600, "SpaSign1", "doorSign"),
 	SpaSign3 = catalogue("Gold Spa Sign", "station", 15000, 8 * 3600, "SpaSign2", "doorSign"),
 	-- the Rinser on each tub (switch rinser): the hand rinse goes faster, CatalogueRules.speed
+	-- the Warm Towel Rack (switch towelRack) and the Grooming Room (switch groomingRoom): a wet cat's tips, a rare
+	-- cat's coins
+	TowelRack = catalogue("Warm Towel Rack", "station", 1800, 45 * 60, nil, "towelRack"),
+	GroomingRoom = catalogue("Grooming Room", "room", 12000, 8 * 3600, nil, "groomingRoom"),
+	-- the Cat Cafe Corner (switch cafeCorner): customers come sooner and wait longer; the Rooftop Sun Deck (switch
+	-- sunDeck, Growth: 45,000 coins and no longer than 20 h): the tip jar fills faster while the player is away
+	CafeCorner = catalogue("Cat Cafe Corner", "room", 9000, 6 * 3600, nil, "cafeCorner"),
+	SunDeck = catalogue("Rooftop Sun Deck", "room", 45000, 20 * 3600, nil, "sunDeck"),
 	Rinser1 = catalogue("Hand Jug", "station", 200, 10, nil, "rinser"),
 	Rinser2 = catalogue("Hose", "station", 900, 5 * 60, "Rinser1", "rinser"),
 	Rinser3 = catalogue("Rain Shower", "station", 3000, 30 * 60, "Rinser2", "rinser"),
@@ -249,6 +257,10 @@ BuildRules.IDS = table.freeze({
 	"Rinser2",
 	"Rinser3",
 	"Rinser4",
+	"TowelRack",
+	"GroomingRoom",
+	"CafeCorner",
+	"SunDeck",
 })
 BuildRules.TUBS = table.freeze({ "SecondTub", "ThirdTub", "FourthTub" })
 -- Rows the builder board can give their own key (BoardProp.rowKeys, issue 574), the bell's included: the offered
@@ -574,9 +586,17 @@ function BuildRules.benchSize(stations: { [string]: boolean }, isOn: IsOn): numb
 	)
 end
 
--- Seconds before a new customer walks in after one is taken: 6 less one per built tub.
+-- Seconds before a new customer walks in after one is taken: 6 less one per built tub, and less the Cafe Corner's
+-- (switch cafeCorner), never under REFILL_MIN.
+BuildRules.REFILL_MIN = 2
 function BuildRules.refillSeconds(stations: { [string]: boolean }, isOn: IsOn): number
-	return BuildRules.REFILL_START - BuildRules.tubsBuilt(stations, isOn)
+	local sooner = CatalogueRules.extras(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
+	return math.max(
+		BuildRules.REFILL_START - BuildRules.tubsBuilt(stations, isOn) - sooner,
+		BuildRules.REFILL_MIN
+	)
 end
 
 -- Whether the tubBuilds VIP Room is built: it brings special visitors more often.
@@ -587,19 +607,38 @@ function BuildRules.hasVip(stations: { [string]: boolean }, isOn: IsOn): boolean
 end
 
 -- The tip jar (issue 517) with the Garden built: hours it holds and how much faster it fills; 8 h and 1 without.
+-- The Rooftop Sun Deck (switch sunDeck) adds its share to how fast it fills.
 function BuildRules.jar(stations: { [string]: boolean }, isOn: IsOn): (number, number)
+	local _, faster = CatalogueRules.extras(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
 	if stations.Garden and BuildRules.shown("Garden", isOn) then
-		return BuildRules.GARDEN_JAR_HOURS, BuildRules.GARDEN_JAR_TIMES
+		return BuildRules.GARDEN_JAR_HOURS, BuildRules.GARDEN_JAR_TIMES + faster
 	end
-	return 8, 1
+	return 8, 1 + faster
 end
 
 -- The Build catalogue's perks for the builds in `stations` that are in the game now (CatalogueRules.perks): the share
 -- added to every tip and to every heart bar's length, each capped. Both 0 while buildCatalogue is off.
-function BuildRules.cataloguePerks(stations: { [string]: boolean }, isOn: IsOn): (number, number)
+function BuildRules.cataloguePerks(
+	stations: { [string]: boolean },
+	isOn: IsOn,
+	cat: CatalogueRules.CatFacts?
+): (number, number)
 	return CatalogueRules.perks(stations, function(id: string): boolean
 		return BuildRules.shown(id, isOn)
-	end)
+	end, cat)
+end
+
+-- The share the built Grooming Room adds to the coins of a cat of `rarity` (Rare and rarer); 0 otherwise.
+function BuildRules.cataloguePay(
+	stations: { [string]: boolean },
+	isOn: IsOn,
+	rarity: string?
+): number
+	return CatalogueRules.pay(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end, rarity)
 end
 
 -- The share of each customer roll the built Spa Sign moves one rarity up (CatRules.shifted); 0 with none.

@@ -289,6 +289,10 @@ LiveFlags.KEYS = {
 	"noBuildPads", -- an unbuilt station or tub leaves its spot empty: no build pad with its name, price, cones and planks; it is offered in the Build window only (StationService, issue 1387); server only; off by default
 	"doorSign", -- the Build catalogue's Spa Sign over the door in three tiers (wood, neon, gold): each tier moves 5% more of every customer roll one rarity up, shown on the chance board, the Index and the line (CatalogueRules, CatRules.shifted, issue 1374); needs buildCatalogue; off by default
 	"rinser", -- the Build catalogue's Rinser on each tub in four tiers (hand jug, hose, rain shower, spa jets): the hand rinse goes 5, 10, 20 or 30% faster, the most any builds give (CatalogueRules.speed, CatalogueService sets RinseSpeed, ScrubController, issue 1374); needs buildCatalogue; off by default
+	"towelRack", -- the Build catalogue's Warm Towel Rack: +10% tips on a cat that needed drying, inside the +20% tips cap (CatalogueRules, SpaService, issue 1374); needs buildCatalogue; off by default
+	"groomingRoom", -- the Build catalogue's Grooming Room: +15% coins on Rare, Epic, Legendary and special cats (CatalogueRules.pay, SpaService, issue 1374); needs buildCatalogue; off by default
+	"cafeCorner", -- the Build catalogue's Cat Cafe Corner: the next customer walks in a second sooner (never under 2 s) and waits 10% longer, inside the +30% bar cap (CatalogueRules, BuildRules.refillSeconds, issue 1374); needs buildCatalogue; off by default
+	"sunDeck", -- the Build catalogue's Rooftop Sun Deck (45,000 coins, 20 h): the tip jar fills 25% faster while the player is away (CatalogueRules, BuildRules.jar, issue 1374); needs buildCatalogue; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -550,6 +554,10 @@ LiveFlags.OFF_BY_DEFAULT = {
 	noBuildPads = true,
 	doorSign = true,
 	rinser = true,
+	towelRack = true,
+	groomingRoom = true,
+	cafeCorner = true,
+	sunDeck = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

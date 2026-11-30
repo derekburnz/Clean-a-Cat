@@ -1100,12 +1100,17 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		end
 	end
 	-- The player's own pet adds to their tips (switch pets, tuning pet.boost)
-	-- and the Build catalogue's counter and decor (switch buildCatalogue, issue 1374; capped in CatalogueRules)
+	-- and the Build catalogue's counter and decor (switch buildCatalogue, issue 1374; capped in CatalogueRules), with
+	-- the Warm Towel Rack on a cat that needed drying (switch towelRack)
+	local facts = { wet = table.find(cat.needs or {}, "wet") ~= nil }
 	local tipBoost = PetService.playerBoost(player)
-		+ (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn))
-	if tipBoost > 0 then
+		+ (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn, facts))
+	-- (switch groomingRoom) the Grooming Room adds to a Rare or rarer cat's coins
+	local coinBoost =
+		BuildRules.cataloguePay(save.stations, LiveFlags.isOn, CatRules.rarityOf(cat.kind or ""))
+	if tipBoost > 0 or coinBoost > 0 then
 		pay = {
-			coins = pay.coins,
+			coins = math.floor(pay.coins * (1 + coinBoost) + 0.5),
 			tip = math.floor(pay.tip * (1 + tipBoost) + 0.5),
 			stars = pay.stars,
 		}

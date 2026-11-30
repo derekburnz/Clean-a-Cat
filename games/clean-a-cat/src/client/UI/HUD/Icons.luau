@@ -299,7 +299,31 @@ local STAND_INS: { [string]: StandIn } = {
 		round = true,
 		bare = true,
 	},
-	-- the Rinser (switch rinser): the hammer until Model-Agent's pictures are uploaded
+	-- the Rinser and the last four builds: the hammer until Model-Agent's pictures are uploaded
+	ShopBuildTowelRack = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildGroomingRoom = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildCafeCorner = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSunDeck = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	ShopBuildRinser1 = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),

@@ -4,7 +4,11 @@
 -- time, slot); this module holds what each one adds once built and where its model stands in the plot:
 --   perks:  tips (a share added to every customer's tip), patience (a share added to every waiting customer's heart
 --           bar) and rarer (the Spa Sign, switch doorSign: the share of each customer roll moved one rarity up,
---           CatRules.shifted) and speed (the Rinser, switch rinser: how much faster the hand rinse goes). Tiers of one group (the Counter) count only the best one built. Totals are capped (TIPS_CAP,
+--           CatRules.shifted), speed (the Rinser, switch rinser: how much faster the hand rinse goes), wetTips (the
+--           Warm Towel Rack, switch towelRack: tips on a cat that needed drying, inside the tips cap) and rarePay (the
+--           Grooming Room, switch groomingRoom: a Rare or rarer cat's coins), refill (the Cat Cafe Corner, switch
+--           cafeCorner: seconds sooner the next customer walks in, with its patience) and jar (the Rooftop Sun Deck,
+--           switch sunDeck: how much faster the tip jar fills while the player is away). Tiers of one group (the Counter) count only the best one built. Totals are capped (TIPS_CAP,
 --           PATIENCE_CAP, Growth: stacked tips about 20%), so a build is always a nice extra, never needed.
 --   places: Model-Agent's CleanACat_Build_ models (PRs 1302 and 1325) and the plot spot attachments each one is
 --           pivoted to. A group shows only its best tier built.
@@ -24,6 +28,10 @@ export type Perk = {
 	patience: number?, -- share of every heart bar's length
 	rarer: number?, -- share of each rarity's chance moved one rarity up (CatRules.shifted)
 	speed: number?, -- share faster the hand rinse goes (ScrubController)
+	wetTips: number?, -- share added to the tip of a cat that needed drying (counts toward TIPS_CAP)
+	rarePay: number?, -- share added to the coins of a Rare or rarer cat (RARE_PAY)
+	refill: number?, -- seconds sooner a new customer walks in after one is taken (BuildRules.refillSeconds)
+	jar: number?, -- share faster the tip jar fills (BuildRules.jar)
 	group: string?, -- tiers of one slot: only the best built counts and shows
 	rank: number?, -- the tier's place in its group, 1 first
 	say: string, -- the Build window's short line ("+2% tips", "Looks nice")
@@ -77,6 +85,14 @@ CatalogueRules.PERKS = table.freeze({
 	Rinser2 = table.freeze({ speed = 0.1, group = "Rinser", rank = 2, say = "Rinse 10% faster" }) :: Perk,
 	Rinser3 = table.freeze({ speed = 0.2, group = "Rinser", rank = 3, say = "Rinse 20% faster" }) :: Perk,
 	Rinser4 = table.freeze({ speed = 0.3, group = "Rinser", rank = 4, say = "Rinse 30% faster" }) :: Perk,
+	TowelRack = table.freeze({ wetTips = 0.1, say = "+10% tips on wet cats" }) :: Perk, -- switch towelRack
+	GroomingRoom = table.freeze({ rarePay = 0.15, say = "+15% coins on rare cats" }) :: Perk, -- switch groomingRoom
+	CafeCorner = table.freeze({ -- switch cafeCorner
+		patience = 0.1,
+		refill = 1,
+		say = "Customers come sooner and wait 10% longer",
+	}) :: Perk,
+	SunDeck = table.freeze({ jar = 0.25, say = "Tip jar fills 25% faster" }) :: Perk, -- switch sunDeck
 }) :: { [string]: Perk }
 
 CatalogueRules.PLACES = table.freeze({
@@ -105,6 +121,13 @@ CatalogueRules.PLACES = table.freeze({
 	SpaSign1 = table.freeze({ model = "CleanACat_Build_SpaSign1", spots = { "SpotDoorSign" } }) :: Place,
 	SpaSign2 = table.freeze({ model = "CleanACat_Build_SpaSign2", spots = { "SpotDoorSign" } }) :: Place,
 	SpaSign3 = table.freeze({ model = "CleanACat_Build_SpaSign3", spots = { "SpotDoorSign" } }) :: Place,
+	TowelRack = table.freeze({ model = "CleanACat_Build_TowelRack", spots = { "SpotTowelRack" } }) :: Place,
+	GroomingRoom = table.freeze({
+		model = "CleanACat_Build_GroomingRoom",
+		spots = { "SpotGrooming" },
+	}) :: Place,
+	CafeCorner = table.freeze({ model = "CleanACat_Build_CafeCorner", spots = { "SpotCafe" } }) :: Place,
+	SunDeck = table.freeze({ model = "CleanACat_Build_SunDeck", spots = { "SpotSunDeck" } }) :: Place,
 	Rinser1 = rinser(1),
 	Rinser2 = rinser(2),
 	Rinser3 = rinser(3),
@@ -139,18 +162,65 @@ function CatalogueRules.counted(
 	return out
 end
 
--- The tip and heart bar shares the builds give, each capped.
+-- The rarities the Grooming Room's rarePay counts for: Rare and rarer, and special visitors' cats.
+CatalogueRules.RARE_PAY = table.freeze({
+	Rare = true,
+	Epic = true,
+	Legendary = true,
+	Special = true,
+}) :: { [string]: boolean }
+
+-- What the builds need to know of one customer's cat: whether it needed drying (the Towel Rack's wetTips).
+export type CatFacts = { wet: boolean }
+
+-- The tip and heart bar shares the builds give, each capped here and nowhere else (Growth: stacked tips at most
+-- +20%, bars at most +30%). With `cat`, the tips include what that cat earns (the Towel Rack on a wet cat).
 function CatalogueRules.perks(
 	stations: { [string]: boolean },
-	shown: (id: string) -> boolean
+	shown: (id: string) -> boolean,
+	cat: CatFacts?
 ): (number, number)
 	local tips, patience = 0, 0
 	for _, id in CatalogueRules.counted(stations, shown) do
 		local perk = CatalogueRules.PERKS[id]
 		tips += perk.tips or 0
 		patience += perk.patience or 0
+		if cat and cat.wet then
+			tips += perk.wetTips or 0
+		end
 	end
 	return math.min(tips, CatalogueRules.TIPS_CAP), math.min(patience, CatalogueRules.PATIENCE_CAP)
+end
+
+-- The seconds sooner a new customer walks in (the Cafe Corner) and the share faster the tip jar fills (the Sun Deck)
+-- with the builds.
+function CatalogueRules.extras(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean
+): (number, number)
+	local refill, jar = 0, 0
+	for _, id in CatalogueRules.counted(stations, shown) do
+		local perk = CatalogueRules.PERKS[id]
+		refill += perk.refill or 0
+		jar += perk.jar or 0
+	end
+	return refill, jar
+end
+
+-- The share the builds add to the coins of a cat of `rarity` (the Grooming Room on Rare and rarer); 0 for others.
+function CatalogueRules.pay(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean,
+	rarity: string?
+): number
+	if rarity == nil or not CatalogueRules.RARE_PAY[rarity] then
+		return 0
+	end
+	local share = 0
+	for _, id in CatalogueRules.counted(stations, shown) do
+		share += CatalogueRules.PERKS[id].rarePay or 0
+	end
+	return share
 end
 
 -- The share of each customer roll the builds move one rarity up (the Spa Sign), capped.
