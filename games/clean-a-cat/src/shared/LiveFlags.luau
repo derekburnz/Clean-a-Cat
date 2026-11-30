@@ -229,6 +229,7 @@ LiveFlags.KEYS = {
 	"settingsGrid", -- the Settings card lays its rows out in two columns on every screen wide enough, with a small gap between row cards, and Send feedback beside Reset my game in one row along the bottom, so more fits at once (UI/Settings, issue 1220); client only; off by default
 	"introWide", -- the opening's truck shot shows a bit more: the camera's field of view widens from 70 to 82 for the shot and goes back after (Effects/OpeningScene SHOT_FOV, issue 1225); client only; off by default
 	"boxArrow", -- a gold arrow bobs over the opening's delivery box from when it lands until it opens (Effects/OpeningScene, issue 1226); client only; off by default
+	"tierSlots", -- the Build window shows a tiered upgrade as one slot that steps to the next tier after each buy: "Bow upgrade, Tier 1 to 2", one "Tub upgrade" for the three tubs, one "Hotel rooms" for rooms 3 and 4 (BuildViewRules.CHAINS, issue 1223); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -430,6 +431,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	settingsGrid = true,
 	introWide = true,
 	boxArrow = true,
+	tierSlots = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

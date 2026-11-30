@@ -17,6 +17,69 @@ BuildViewRules.TITLE = "Build and upgrades"
 BuildViewRules.BUILDS_FLAG = "builds" -- the Builds board's switch: no builds without it
 BuildViewRules.TOOLS_FLAG = "toolsBoard" -- the Tools board's: no tools or bows without it
 
+-- Tier slots (switch tierSlots, issue 1223; Derek 2026-11-29: an upgrade "stay[s] in the same slot" and after a buy
+-- shows "tier 1 -> tier 2 (+10$)", then "tier 2 -> tier 3"). With it on, a line of builds that each need the one before
+-- (the tubs, the hotel's rooms) is ONE row that steps to the next tier after each build, and the bow row is a "Bow
+-- upgrade" that says the tier it goes from and to and what it adds a cat. The picture is the next tier's.
+BuildViewRules.TIER_FLAG = "tierSlots"
+export type Chain = {
+	name: string, -- the slot's name
+	ids: { string }, -- BuildRules ids, each needing the one before
+	unit: string, -- what the tiers count: "tubs", "rooms"
+	base: number, -- how many there are before the first id is built
+}
+BuildViewRules.CHAINS = table.freeze({
+	table.freeze({
+		name = "Tub upgrade",
+		ids = table.freeze({ "SecondTub", "ThirdTub", "FourthTub" }),
+		unit = "tubs",
+		base = 1,
+	}),
+	table.freeze({
+		name = "Hotel rooms",
+		ids = table.freeze({ "HotelRoom3", "HotelRoom4" }),
+		unit = "rooms",
+		base = 2,
+	}),
+}) :: { Chain }
+
+local chainOf: { [string]: Chain } = {}
+for _, chain in BuildViewRules.CHAINS do
+	for _, id in chain.ids do
+		chainOf[id] = chain
+	end
+end
+
+-- The one id a chain's slot shows: the first not built yet, or the last when every one is built. `offered` is the
+-- ids the board offers now (a chain shows only those).
+function BuildViewRules.chainStep(
+	chain: Chain,
+	built: { [string]: boolean },
+	offered: { [string]: boolean }
+): string?
+	local last: string? = nil
+	for _, id in chain.ids do
+		if offered[id] then
+			last = id
+			if not built[id] then
+				return id
+			end
+		end
+	end
+	return last
+end
+
+-- How many of a chain's tiers are built, counting its base: 1 tub before the Second Tub.
+function BuildViewRules.chainHave(chain: Chain, built: { [string]: boolean }): number
+	local have = chain.base
+	for _, id in chain.ids do
+		if built[id] then
+			have += 1
+		end
+	end
+	return have
+end
+
 -- Each build, tool and bow tier its own picture (issue 1122, Derek 2026-11-27: buyable items sharing one icon;
 -- Model-Agent's group uploads): the Icons names ShopBuild<id>, ShopTool<id> and ShopBow<tier>. The Ribbon bow, which
 -- is free, keeps the plain bow, and the VIP Room, gone from the game (noVipRoom), the plain build picture.
@@ -106,8 +169,17 @@ function BuildViewRules.builds(
 	for _, slot in BuildRules.SLOTS do
 		anyRunning = anyRunning or builds[slot]
 	end
+	local tiers = isOn(BuildViewRules.TIER_FLAG)
+	local offeredNow: { [string]: boolean } = {}
+	for _, id in BuildRules.offered(isOn) do
+		offeredNow[id] = true
+	end
 	for _, id in BuildRules.offered(isOn) do
 		local item = BuildRules.item(id, isOn)
+		local chain: Chain? = if tiers then chainOf[id] else nil
+		if chain and BuildViewRules.chainStep(chain, built, offeredNow) ~= id then
+			continue -- tierSlots: one row for the chain, at its current step
+		end
 		if item then
 			local running: BuildRules.Build? = builds[item.slot]
 			if oneBuilder and running == nil then
@@ -140,6 +212,18 @@ function BuildViewRules.builds(
 				row.say = `{item.price} coins · {BuildViewRules.time(item.seconds)}`
 				row.action = "Build"
 				row.price = item.price
+			end
+			if chain then
+				-- tierSlots: "Tub upgrade", "2 to 3 tubs · 1000 coins · 30m"; the last one built says it is the most
+				local have = BuildViewRules.chainHave(chain, built)
+				row.name = chain.name
+				if row.state == "done" then
+					row.say = `{have} {chain.unit}, the most`
+				elseif row.state == "buy" then
+					row.say = `{have} to {have + 1} {chain.unit} · {row.say}`
+				elseif row.state == "running" then
+					row.say = `{have + 1} {chain.unit}: {row.say}`
+				end
 			end
 			table.insert(out, row)
 		end
@@ -181,7 +265,34 @@ function BuildViewRules.upgrades(
 			end
 		end
 		local nextTier = BowRules.nextTier(bows)
-		if nextTier then
+		local tiers = isOn(BuildViewRules.TIER_FLAG)
+		if nextTier and tiers then
+			-- tierSlots: "Bow upgrade", "Tier 1 to 2 · 150 coins · +2 to +4 a cat"
+			local info = BowRules.TIER[nextTier]
+			local now = BowRules.TIER[tier]
+			local at = table.find(BowRules.TIERS, tier) or 1
+			table.insert(out, {
+				kind = "bow",
+				id = nextTier,
+				name = "Bow upgrade",
+				say = `Tier {at} to {at + 1} · {info.price} coins · +{now.bonus} to +{info.bonus} a cat`,
+				state = "buy",
+				action = "Buy",
+				icon = BuildViewRules.bowIcon(nextTier),
+				price = info.price,
+			})
+		elseif tiers then
+			local best = BowRules.TIER[tier]
+			table.insert(out, {
+				kind = "bow",
+				id = tier,
+				name = "Bow upgrade",
+				say = `Tier {#BowRules.TIERS}, the best: +{best.bonus} a cat`,
+				state = "done",
+				action = nil,
+				icon = BuildViewRules.bowIcon(tier),
+			})
+		elseif nextTier then
 			local info = BowRules.TIER[nextTier]
 			table.insert(out, {
 				kind = "bow",
