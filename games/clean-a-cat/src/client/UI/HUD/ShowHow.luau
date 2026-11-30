@@ -9,6 +9,8 @@
 --   ShowHow.progress()              the step's meter moved: the clock starts again
 --   ShowHow.touch(at, centre)       a finger at `at` (nil once it lifts); `centre` is the cat's middle, kept as the
 --                                   finger's target
+--   ShowHow.claws(source)           (clawSnip) source() gives the next claw in the world and the seconds the claw step
+--                                   has waited (ScrubController.nextClaw); while it gives a claw, the finger taps it
 --
 -- It only shows; it is not pressable and never takes a touch.
 local GuiService = game:GetService("GuiService")
@@ -17,6 +19,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -47,6 +50,7 @@ local begun = false
 local touching = false
 local catCentre: Vector2? = nil
 local shownFor = 0 -- seconds the finger has been fading in (or out, going down)
+local clawSource: (() -> (Vector3?, number))? = nil
 
 local function project(world: Vector3): Vector2?
 	local camera = Workspace.CurrentCamera
@@ -86,14 +90,35 @@ local function step(dt: number)
 		return
 	end
 	local now = os.clock()
-	if
-		not LiveFlags.isOn(ShowHow.FLAG) or not ShowHowRules.due(stage, since, begun, touching, now)
-	then
+	if not LiveFlags.isOn(ShowHow.FLAG) then
 		hide(p)
 		return
 	end
-	local motion = ShowHowRules.MOTION[stage :: string]
-	local spot = target(motion)
+	-- (clawSnip) the claw step: a tap on the next claw once the step has waited ClawSnipRules.HINT_AFTER
+	local claw, idle = nil, 0
+	if clawSource then
+		local ok, at, waited = pcall(clawSource :: () -> (Vector3?, number))
+		if ok and typeof(at) == "Vector3" and type(waited) == "number" then
+			claw, idle = at, waited
+		end
+	end
+	local motion: string
+	local spot: Vector2?
+	if claw then
+		if touching or not ClawSnipRules.hintDue(idle) then
+			hide(p)
+			return
+		end
+		motion = "tap"
+		spot = project(claw)
+	else
+		if not ShowHowRules.due(stage, since, begun, touching, now) then
+			hide(p)
+			return
+		end
+		motion = ShowHowRules.MOTION[stage :: string]
+		spot = target(motion)
+	end
 	if spot == nil then
 		hide(p)
 		return
@@ -140,6 +165,10 @@ function ShowHow.setStage(now: string?, tool: string?)
 		begun = false
 	end
 	icon = tool
+end
+
+function ShowHow.claws(source: () -> (Vector3?, number))
+	clawSource = source
 end
 
 function ShowHow.progress()

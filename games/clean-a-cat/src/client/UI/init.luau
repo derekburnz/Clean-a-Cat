@@ -448,6 +448,12 @@ function UI.setToolPoint(at: Vector2?, centre: Vector2?, head: Vector2?)
 	ShowHow.touch(at, centre)
 end
 
+-- (clawSnip, washShowHow) Where the next claw is and how long the claw step has waited (ScrubController.nextClaw),
+-- for the show-how tap on it.
+function UI.setClawSource(source: () -> (Vector3?, number))
+	ShowHow.claws(source)
+end
+
 function UI.setCoins(coins: unknown)
 	HUD.setCoins(coins)
 end
