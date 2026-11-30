@@ -244,6 +244,7 @@ LiveFlags.KEYS = {
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
 	"jointParts", -- customers', staff's and the builder's joints are moved by their own parts, kept in the joint's rest frame at attach, never by the joint Model's stored pivot, so a pivot out of step with its parts can no longer leave legs or a head floating apart from the body (Effects/CustomerMotion, issue 1240); client only; off by default
 	"helperSpray", -- (with helperWash) a helper washing at their stand stands a step back and sprays the cat with Model-Agent's foam and rinse sprayer instead of reaching for it: foam, water, warm air; no touching and no back and forth (Effects/HelperWash); client only; off by default
+	"washSettle", -- a helper who starts washing while still easing home from a fetch is put home at once, so the ease never fights the wash pose (HelperFetchController); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -460,6 +461,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	doorGate = true,
 	jointParts = true,
 	helperSpray = true,
+	washSettle = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
