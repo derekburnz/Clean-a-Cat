@@ -233,6 +233,7 @@ LiveFlags.KEYS = {
 	"introWide", -- the opening's truck shot shows a bit more: the camera's field of view widens from 70 to 82 for the shot and goes back after (Effects/OpeningScene SHOT_FOV, issue 1225); client only; off by default
 	"boxArrow", -- a gold arrow bobs over the opening's delivery box from when it lands until it opens (Effects/OpeningScene, issue 1226); client only; off by default
 	"tierSlots", -- the Build window shows a tiered upgrade as one slot that steps to the next tier after each buy: "Bow upgrade, Tier 1 to 2", one "Tub upgrade" for the three tubs, one "Hotel rooms" for rooms 3 and 4 (BuildViewRules.CHAINS, issue 1223); client only; off by default
+	"catIndexTidy", -- the Cat Index cards keep a strip above the portrait for the New! chip and the corner ticks, so nothing overlaps the cat or the card edge, with a little more room between rows (UI/CatIndex, issue 1256); client only; off by default
 	"sudsHome", -- closing Suds's naming card asks for the next cat at once, so Suds goes straight to his bed and the first customer walks in; his bubbles show after, when due (RecapController, issue 1227); client only; off by default
 	"doorLead", -- while a customer's cat waits to be taken (door or counter) the floor trail leads to it with no Show me tap, and "First customer!" waits until the cat is at the door (CarryController, BubbleController, issue 1227); client only; off by default
 	"jointWrite", -- cat rigs write each joint's parts from the Body frame instead of pivoting the joint Models, so a whole-cat move (an idle lift or tilt) can no longer leave eyes off the face or legs apart (Effects/CatMotion, issue 1242); client only; off by default
@@ -253,6 +254,7 @@ LiveFlags.KEYS = {
 	"helperStats", -- each hired helper's row says what their level gives ("Lv 2 · +5% speed, 28% coins") and in green what the next level adds, their round picture stays inside its ring, and the level up notice says the gain (HelperViewRules.statText, issue 1248); off by default
 	"mudTurnNow", -- while still scrubbing, the cat turns the moment the side in view has no mud left, with no need to let go (ScrubController, ScrubRules.sideClean, issue 1265); client only; off by default
 	"counterPills", -- each cat on the counter gets its own Take cat pill centred over it, and a tap or click on the cat itself takes it (CarryController, PromptController, issue 1263); client only; off by default
+	"petBreakdown", -- the Pets window says what each pet does in words: every tile "+40% tip money" and "+30% helper coins", each slot row "Clover gives +5% tip money", and a line over the slots adding up what the pets give now (CrateViewRules.tileLines and totals, issue 1249); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -452,6 +454,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	walkFloor = true,
 	doneBusy = true,
 	guideHold = true,
+	catIndexTidy = true,
 	loafClear = true,
 	settingsGrid = true,
 	goalArrow = true,
@@ -478,6 +481,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	helperStats = true,
 	mudTurnNow = true,
 	counterPills = true,
+	petBreakdown = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

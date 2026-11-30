@@ -15,6 +15,13 @@ local UI = require(script.Parent.Parent:WaitForChild("UI"))
 -- customer walk in; his bubbles show after, between washes, once their moment comes (the cat at the door).
 local SUDS_HOME_FLAG = "sudsHome"
 
+-- (issue 1292, switch slowPrint) Sync's dev check: on 2 of 4 photos the recap card was up 1.5 to 1.7 s into the slow
+-- Polaroid print and hid most of it. With slowPrint on, the card waits until the print is out (PhotoFx.left), at
+-- most PRINT_WAIT seconds, so the whole crawl shows. A card that then fails to show still sends the next cat.
+local PRINT_FLAG = "slowPrint"
+local PRINT_WAIT = 3.2 -- seconds, the same cap as BubbleWipe.SLOW_MAX_HOLD
+local PhotoFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx"))
+
 local RecapController = {}
 
 local scrub: any = nil
@@ -27,38 +34,60 @@ function RecapController.Init(controllers: { [string]: any })
 	opening = controllers.OpeningController
 end
 
+local function show(recap: any, nextCat: () -> ())
+	UI.showRecap(recap, function()
+		local function onward()
+			if bubbles then
+				bubbles.afterRecap(nextCat)
+			else
+				nextCat()
+			end
+		end
+		-- "Open the spa!" on Suds's naming card: the close-up wash view eases back to the player, and Suds's
+		-- bubbles and the first customer wait for the ease (Sync-Agent's run on 507cdce: the next cat's view
+		-- cut in 20 ms after the ease began)
+		if recap.mascot and LiveFlags.isOn(SUDS_HOME_FLAG) then
+			local function home()
+				nextCat()
+				if bubbles then
+					bubbles.afterRecap(function() end) -- whatever is due now; the rest come by themselves
+				end
+			end
+			if opening then
+				opening.leaveWash(home)
+			else
+				home()
+			end
+		elseif recap.mascot and opening then
+			opening.leaveWash(onward)
+		else
+			onward()
+		end
+	end)
+end
+
 function RecapController.Start()
 	if scrub then
 		scrub.setRecapHandler(function(recap, nextCat: () -> ())
-			UI.showRecap(recap, function()
-				local function onward()
-					if bubbles then
-						bubbles.afterRecap(nextCat)
-					else
+			local wait = if LiveFlags.isOn(PRINT_FLAG) and PhotoFx.slowPlaying()
+				then math.min(PhotoFx.left(), PRINT_WAIT)
+				else 0
+			if wait > 0 then
+				task.delay(wait, function()
+					local failure = ""
+					local ok = xpcall(show, function(err: unknown)
+						failure = tostring(err)
+					end, recap, nextCat)
+					if not ok then
+						warn(
+							`RecapController: the recap card failed to show after the print, next cat now: {failure}`
+						)
 						nextCat()
 					end
-				end
-				-- "Open the spa!" on Suds's naming card: the close-up wash view eases back to the player, and Suds's
-				-- bubbles and the first customer wait for the ease (Sync-Agent's run on 507cdce: the next cat's view
-				-- cut in 20 ms after the ease began)
-				if recap.mascot and LiveFlags.isOn(SUDS_HOME_FLAG) then
-					local function home()
-						nextCat()
-						if bubbles then
-							bubbles.afterRecap(function() end) -- whatever is due now; the rest come by themselves
-						end
-					end
-					if opening then
-						opening.leaveWash(home)
-					else
-						home()
-					end
-				elseif recap.mascot and opening then
-					opening.leaveWash(onward)
-				else
-					onward()
-				end
-			end)
+				end)
+				return
+			end
+			show(recap, nextCat)
 		end)
 	end
 end

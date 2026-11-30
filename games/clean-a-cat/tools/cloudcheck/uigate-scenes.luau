@@ -383,6 +383,16 @@ local SCENES = {
 			UI.open("CatIndex")
 		end,
 	},
+	-- catIndexTidy (#1256): the New! chip and corner ticks sit in a strip above each portrait.
+	{
+		"CatIndexTidy",
+		function()
+			flag("catIndexWindow", true)
+			flag("catIndexTidy", true)
+			UI.setIndex(indexEntries(), { Muffin = true, LilacCloud = true }, 2)
+			UI.open("CatIndex")
+		end,
+	},
 	{
 		"CatIndexDetail",
 		function()
@@ -1616,6 +1626,27 @@ local SCENES = {
 			UI.open("Pets")
 		end,
 	},
+	-- (petBreakdown, issue 1249) each tile says what the pet does with you and with a helper, the rows say it in words,
+	-- and the line over the slots adds up what the pets give now.
+	{
+		"PetsBreakdown",
+		function()
+			flag("petsWindow", true)
+			flag("petLines", true)
+			flag("petSingles", true)
+			flag("petBreakdown", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 5, kind = "Ooze", star = 1 },
+				{ id = 7, kind = "Blaze", star = 3 },
+				{ id = 8, kind = "Ghost", star = 1 },
+			}, { Jo = true, Sam = true })
+			UI.open("Pets")
+		end,
+	},
 	-- The same pets, each tile with its line of what it gives at its stars (issue 927, switch petLines).
 	{
 		"PetsLines",
@@ -2251,6 +2282,7 @@ function Scenes.close()
 	flag("checkinCard", false)
 	flag("quests", false)
 	flag("questTracker", false)
+	flag("catIndexTidy", false)
 	UI.setQuests({}, false, false)
 	flag("passes", false)
 	flag("starterPack", false)
