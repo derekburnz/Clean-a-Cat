@@ -730,6 +730,19 @@ def claws(mat):
     return _fin(b, "Claws", mat)
 
 
+def odds(mat):
+    """The odds a paid random item shows before purchase (2026-11-30, Derek wanted better than the dice): a round
+    mint badge with a cream rim and a big friendly lilac percent sign standing out of it. No dice, cards or coins."""
+    b = Builder()
+    b.cyl((0, 0, 0), 1.3, 0.42, "spa_cream", segments=36, rot=X)                       # the rim
+    b.cyl((0, -0.06, 0), 1.12, 0.42, "spa_mint", segments=36, rot=X)                   # the badge
+    b.box((0, -0.3, 0), (0.3, 0.2, 2.05), "velvet_lilac", rot=Matrix.Rotation(math.radians(40), 3, "Y"))  # the bar
+    for x, z in ((-0.5, 0.5), (0.5, -0.5)):
+        b.cyl((x, -0.32, z), 0.36, 0.24, "velvet_lilac", segments=24, rot=X)            # the two rings,
+        b.cyl((x, -0.45, z), 0.15, 0.04, "spa_mint", segments=16, bevel=False, rot=X)   # their holes
+    return _fin(b, "Odds", mat)
+
+
 BUILDERS = {                                       # name -> (builder, (yaw, pitch)[, outline px])
     "Index": (index, (22.0, 12.0)),
     "Settings": (settings, (-16.0, 8.0)),
@@ -768,6 +781,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Claws": (claws, TINY_VIEW, TINY_OUTLINE),
     "Sponge": (sponge, (-20.0, 14.0)),               # the wash steps' pictures (2026-11-29)
     "Brush": (brush, (-18.0, 10.0)),
+    "Odds": (odds, (-14.0, 8.0)),                    # odds before purchase (2026-11-30), in place of the dice
 }
 
 

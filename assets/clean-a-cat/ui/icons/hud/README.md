@@ -48,6 +48,12 @@ Camera; Smell and Claws in the tiny build like Mud, Tangles and Wet, for the 18 
 see-through, made by `hud_icons.py`. They go in `Icons.IMAGES` as Sponge, Brush, Smell and Claws once uploaded under
 the group.
 
+## Odds (2026-11-30)
+
+`CleanACat_Icon_Hud_Odds`: the odds shown before a paid random item, in place of the dice (Derek wanted a better odds
+symbol). A round mint badge with a cream rim and a big lilac percent sign; no dice, cards or coins. Button build,
+512 px. It goes in `Icons.IMAGES` as Odds once uploaded under the group.
+
 ## Round cheeks (issue 784)
 
 `Helper` and `Helpers` were rendered again on 2026-11-26: the staff's cheeks are round, as on the models (#776), where
