@@ -27,7 +27,7 @@
 -- clone, a client walk) leaves the parts off by that much for good. With the switch on, attach keeps each joint's
 -- parts in the joint's own rest frame and apply writes the parts themselves (BulkMoveTo); no joint's pivot is read or
 -- written after attach. The rest frame is the authored pivot when it sits on the parts (within PIVOT_SLACK of their
--- box), else a hinge worked out from the box: the top middle for an arm or leg, the bottom middle for the head, the
+-- box, CustomerMotion.hinge), else a hinge worked out from the box: the top middle for an arm or leg, the bottom middle for the head, the
 -- middle for anything else. Turning the switch either way rebuilds every rig from rest.
 --
 -- Budget: 30 updates a second near the camera, 15 past 30 studs, none past 60 (back to rest), at most MAX customers.
@@ -235,33 +235,32 @@ local function partsOf(pv: PVInstance): { BasePart }
 	return found
 end
 
--- Pure: the rest frame for a joint whose parts' box, in frame F, runs from `low` to `high`, given its authored pivot
--- `pivot` in F. The pivot when it lies within PIVOT_SLACK of the box; else a hinge on the box (top middle for an arm
--- or leg, bottom middle for the head, the middle otherwise), turned as F is.
-function CustomerMotion.restFrame(key: string, low: Vector3, high: Vector3, pivot: CFrame): CFrame
+-- Pure: where to hinge a joint whose parts' box, in frame F, runs from `low` to `high`, given its authored pivot at
+-- `pivot` in F. nil (keep the pivot) when it lies within PIVOT_SLACK of the box; else a point on the box: the top
+-- middle for an arm or leg, the bottom middle for the head, the middle otherwise.
+function CustomerMotion.hinge(key: string, low: Vector3, high: Vector3, pivot: Vector3): Vector3?
 	local slack = CustomerMotion.PIVOT_SLACK
-	local p = pivot.Position
 	if
-		p.X >= low.X - slack
-		and p.X <= high.X + slack
-		and p.Y >= low.Y - slack
-		and p.Y <= high.Y + slack
-		and p.Z >= low.Z - slack
-		and p.Z <= high.Z + slack
+		pivot.X >= low.X - slack
+		and pivot.X <= high.X + slack
+		and pivot.Y >= low.Y - slack
+		and pivot.Y <= high.Y + slack
+		and pivot.Z >= low.Z - slack
+		and pivot.Z <= high.Z + slack
 	then
-		return pivot
+		return nil
 	end
 	local middle = (low + high) / 2
 	if key == "Head" then
-		return CFrame.new(middle.X, low.Y, middle.Z)
+		return Vector3.new(middle.X, low.Y, middle.Z)
 	elseif key == "ArmL" or key == "ArmR" or key == "LegL" or key == "LegR" then
-		return CFrame.new(middle.X, high.Y, middle.Z)
+		return Vector3.new(middle.X, high.Y, middle.Z)
 	end
-	return CFrame.new(middle)
+	return middle
 end
 
 -- The joint `pv` with its rest in `frame` (the Body part's frame, or the arm's for the Hammer). With jointParts on,
--- its parts and their offsets are kept and the rest comes from CustomerMotion.restFrame; else the pivot as it is.
+-- its parts and their offsets are kept and the rest comes from CustomerMotion.hinge; else the pivot as it is.
 jointOf = function(pv: PVInstance, frame: CFrame, key: string, partsOn: boolean): Joint
 	local pivot = frame:ToObjectSpace(pv:GetPivot())
 	if not partsOn then
@@ -290,7 +289,8 @@ jointOf = function(pv: PVInstance, frame: CFrame, key: string, partsOn: boolean)
 			high = high:Max(point)
 		end
 	end
-	local rest = if #parts > 0 then CustomerMotion.restFrame(key, low, high, pivot) else pivot
+	local at = if #parts > 0 then CustomerMotion.hinge(key, low, high, pivot.Position) else nil
+	local rest = if at then CFrame.new(at) else pivot
 	local offsets: { CFrame } = {}
 	for index, part in parts do
 		offsets[index] = rest:ToObjectSpace(frame:ToObjectSpace(part.CFrame))
