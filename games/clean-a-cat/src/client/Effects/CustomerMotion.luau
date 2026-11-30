@@ -269,7 +269,15 @@ jointOf = function(pv: PVInstance, frame: CFrame, key: string, partsOn: boolean)
 	local parts = partsOf(pv)
 	local low = Vector3.new(math.huge, math.huge, math.huge)
 	local high = -low
+	local boxed = 0
 	for _, part in parts do
+		-- the Carrier FigureService hangs under the arm moves with it, but its crate is no part of the arm's own shape:
+		-- left out of the box, so the hinge is the shoulder (Sync's pivot watch, 2026-11-30: Mo's carrying arm)
+		local carrier = part:FindFirstAncestor("Carrier")
+		if carrier and carrier:IsDescendantOf(pv) then
+			continue
+		end
+		boxed += 1
 		local at = frame:ToObjectSpace(part.CFrame)
 		local half = part.Size / 2
 		for _, corner in
@@ -289,7 +297,7 @@ jointOf = function(pv: PVInstance, frame: CFrame, key: string, partsOn: boolean)
 			high = high:Max(point)
 		end
 	end
-	local at = if #parts > 0 then CustomerMotion.hinge(key, low, high, pivot.Position) else nil
+	local at = if boxed > 0 then CustomerMotion.hinge(key, low, high, pivot.Position) else nil
 	local rest = if at then CFrame.new(at) else pivot
 	local offsets: { CFrame } = {}
 	for index, part in parts do
