@@ -861,9 +861,11 @@ function StarterAd.build(root: Instance, open: () -> ())
 	tagPad.PaddingTop, tagPad.PaddingBottom = UDim.new(0, 2), UDim.new(0, 2)
 	tagPad.Parent = tag
 	tag.Parent = holder -- outside the card's list, on its top-left corner
-	tag:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		StarterAd.clearInfo() -- adInfoClear
-	end)
+	for _, property in { "AbsoluteSize", "AbsolutePosition" } do
+		tag:GetPropertyChangedSignal(property):Connect(function()
+			StarterAd.clearInfo() -- adInfoClear: the tag can move without changing size (starterFloat)
+		end)
+	end
 
 	-- the time left: a calm white chip on the bottom edge (days, hours and minutes, never seconds)
 	local note = Instance.new("TextLabel")
@@ -1009,6 +1011,8 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterAd.FLOAT_FLAG,
 			StarterViewRules.PET_FLAG,
 			StarterRules.BUILDER_FLAG,
+			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
+			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
