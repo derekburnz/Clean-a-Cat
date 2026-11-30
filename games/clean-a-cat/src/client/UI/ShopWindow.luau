@@ -108,6 +108,7 @@ type Revamp = typeof(REVAMP.full)
 local FEATURE_EDGE = Color3.fromHex("FFB020") -- the featured card's gold edge (ink on its white card reads 12.4)
 
 type Parts = {
+	holder: Instance,
 	window: Window.Window,
 	pad: UIPadding,
 	grid: Frame,
@@ -118,6 +119,8 @@ type Parts = {
 local parts: Parts? = nil
 local cards: { ShopViewRules.Card } = {}
 local buyListeners: { (key: string) -> () } = {}
+local infoKey: string? = nil -- shopInfo: the pass whose info card is open
+local redraw: () -> () -- below
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -470,6 +473,119 @@ local function cardFrame(
 	return c
 end
 
+-- shopInfo (issue 1255): the round "i" in a card's top-right corner. It only opens the info card; buying stays on the
+-- price button. Its tap area keeps MIN_TAP real px.
+local INFO_DOT = 30 -- design px
+local function infoDot(card: ShopViewRules.Card, parent: Instance)
+	if not LiveFlags.isOn(ShopViewRules.INFO_FLAG) or ShopViewRules.infoOf(card.key) == nil then
+		return
+	end
+	local reach = tapSize(INFO_DOT + 8)
+	local info = Instance.new("TextButton")
+	info.Name = "Info"
+	info.Text = ""
+	info.AutoButtonColor = false
+	info.BackgroundTransparency = 1
+	info.AnchorPoint = Vector2.new(1, 0)
+	info.Position = UDim2.new(1, 4, 0, -4)
+	info.Size = UDim2.fromOffset(reach, reach)
+	info.ZIndex = 6
+	info:SetAttribute("Says", `{card.name}: what it does`)
+	local dot = Instance.new("TextLabel")
+	dot.Name = "Dot"
+	dot.AnchorPoint = Vector2.new(1, 0)
+	dot.Position = UDim2.fromScale(1, 0)
+	dot.Size = UDim2.fromOffset(INFO_DOT, INFO_DOT)
+	dot.BackgroundColor3 = Kit.WHITE
+	dot.Font = Kit.FONT
+	dot.Text = "i"
+	dot.TextColor3 = Kit.INK
+	dot.TextSize = 22
+	dot.ZIndex = 7
+	Kit.corner(dot, UDim.new(0.5, 0))
+	local edge = Kit.stroke(dot, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = Kit.GOLD
+	dot.Parent = info
+	info.Parent = parent
+	info.Activated:Connect(function()
+		infoKey = card.key
+		redraw()
+	end)
+end
+
+-- shopInfo: the info card over the shop: the pass's name, at most three lines, Close. No price and no Buy.
+local function drawInfo(p: Parts, s: Sizes, width: number)
+	local old = p.holder:FindFirstChild("InfoCard")
+	if old then
+		old:Destroy()
+	end
+	local key = infoKey
+	local info = if key then ShopViewRules.infoOf(key) else nil
+	if key == nil or info == nil or not LiveFlags.isOn(ShopViewRules.INFO_FLAG) then
+		infoKey = nil
+		return
+	end
+	local name = key
+	for _, card in cards do
+		if card.key == key then
+			name = card.name
+		end
+	end
+	local layer = frame("InfoCard", p.holder)
+	layer.Size = UDim2.fromScale(1, 1)
+	layer.ZIndex = 20
+	local dim = frame("Backdrop", layer) -- takes presses so a tap beside the card does not reach the cards below
+	dim.Size = UDim2.fromScale(1.5, 1.5)
+	dim.AnchorPoint = Vector2.new(0.5, 0.5)
+	dim.Position = UDim2.fromScale(0.5, 0.5)
+	dim.BackgroundColor3 = Kit.INK
+	dim.BackgroundTransparency = 0.5
+	dim.Active = true
+	dim.ZIndex = 20
+	local card = frame("Card", layer)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromOffset(math.min(width - 2 * s.pad, 560), 0)
+	card.AutomaticSize = Enum.AutomaticSize.Y
+	card.BackgroundTransparency = 0
+	card.BackgroundColor3 = Kit.WHITE
+	card.ZIndex = 21
+	Kit.corner(card, UDim.new(0, 20))
+	Kit.stroke(card, 4)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 16), UDim.new(0, 16)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 14), UDim.new(0, 14)
+	pad.Parent = card
+	local column = list(card, false, 8)
+	column.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	local title = words("Title", card, s.name + 4)
+	title.LayoutOrder = 1
+	title.ZIndex = 22
+	title.Size = UDim2.new(1, 0, 0, s.name + 8)
+	Kit.shrinkToFit(title, s.name + 4)
+	title.Text = name
+	for index, line in info.lines do
+		local row = words("Line", card, s.name - 2)
+		row.LayoutOrder = 1 + index
+		row.ZIndex = 22
+		row.FontFace = Kit.BODY_FACE
+		row.TextWrapped = true
+		row.AutomaticSize = Enum.AutomaticSize.Y
+		row.Size = UDim2.fromScale(1, 0)
+		row.Text = line
+	end
+	local close = Window.button("Close", "Close", card, GREEN_TOP, GREEN_BOTTOM)
+	close.LayoutOrder = 10
+	close.ZIndex = 22
+	close.TextSize = s.buyText
+	close.Size = UDim2.fromOffset(160, tapSize(s.buy - 6))
+	close.Activated:Connect(function()
+		infoKey = nil
+		redraw()
+	end)
+end
+
 -- shopRevamp: the featured card (tall, picture on top) and the small ones (picture on the left).
 local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 	local featured, rest = ShopViewRules.arrange(cards)
@@ -505,6 +621,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		line.Text = ShopViewRules.lineOf(featured)
 		local buy = priceButton(featured, c, buyH, r.buyText, featureW - 24)
 		buy.LayoutOrder = 4
+		infoDot(featured, pic) -- the card itself has a list layout; the picture's corner is free
 	end
 	local side = frame("Rest", p.grid)
 	side.LayoutOrder = 2
@@ -551,10 +668,14 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		line.Text = ShopViewRules.lineOf(card)
 		local buy = priceButton(card, right, buyH, r.buyText, cellW - 16 - (picSize + 8))
 		buy.LayoutOrder = 3
+		if ShopViewRules.infoOf(card.key) and LiveFlags.isOn(ShopViewRules.INFO_FLAG) then
+			name.Size = UDim2.new(1, -(INFO_DOT + 6), 0, r.name + 4) -- keep the name clear of the "i"
+		end
+		infoDot(card, c)
 	end
 end
 
-local function redraw()
+redraw = function()
 	local p = parts
 	if p == nil then
 		return
@@ -577,6 +698,7 @@ local function redraw()
 		drawRevamp(p, r, s, width - 2 * s.pad)
 		p.grid.Visible = true
 		p.empty.Visible = false
+		drawInfo(p, s, width)
 		return
 	end
 	local columns = Passes.SHOP_CARDS -- 2x and 3x Coins never show together (Passes.offered, issue 1031)
@@ -601,6 +723,15 @@ function ShopWindow.set(newCards: { ShopViewRules.Card })
 	end
 end
 
+-- Opens a pass's info card (the "i" does the same; the UI gate and tests call this).
+function ShopWindow.showInfo(key: string)
+	infoKey = key
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
 function ShopWindow.onBuy(fn: (key: string) -> ())
 	table.insert(buyListeners, fn)
 end
@@ -608,6 +739,7 @@ end
 function ShopWindow.build(root: Instance): Frame
 	local window = Window.new(ShopViewRules.WINDOW, "Shop", "Shop", root)
 	window.close.Activated:Connect(function()
+		infoKey = nil
 		window.layer.Visible = false
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
@@ -628,9 +760,23 @@ function ShopWindow.build(root: Instance): Frame
 	empty.FontFace = Kit.BODY_FACE
 	empty.TextColor3 = Kit.INK_SOFT
 
-	parts = { window = window, pad = pad, grid = grid, gridLayout = gridLayout, empty = empty }
+	parts = {
+		window = window,
+		holder = window.card.Parent :: Instance,
+		pad = pad,
+		grid = grid,
+		gridLayout = gridLayout,
+		empty = empty,
+	}
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ShopViewRules.REVAMP_FLAG)
+		:Connect(function()
+			if window.layer.Visible then
+				redraw()
+			end
+		end)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ShopViewRules.INFO_FLAG)
 		:Connect(function()
 			if window.layer.Visible then
 				redraw()
