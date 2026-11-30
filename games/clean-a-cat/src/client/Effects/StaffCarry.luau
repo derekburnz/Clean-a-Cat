@@ -52,7 +52,6 @@ StaffCarry.CLEAR_FLAG = "staffClear"
 StaffCarry.HEAD_GAP = 0.15
 StaffCarry.CLEAR_PAST = 0.25 -- the most a loaf may sit out past the hand ends (on the fingers' line, still held)
 StaffCarry.CLEAR_STEP = 0.05 -- studs per step out along the arms
-StaffCarry.DROP_MOST = 0.6 -- studs a loaf may sit below the arms, under the chin, while the carry pose blends in
 
 export type HeadBox = { front: number, back: number, bottom: number, left: number, right: number }
 
@@ -101,9 +100,14 @@ local function rise(catSize: Vector3, loaf: boolean): number
 	return if loaf then catSize.Z / 2 * math.sin(math.rad(StaffCarry.ROLL)) else 0
 end
 
-local function hits(at: Vector3, catSize: Vector3, loaf: boolean, head: HeadBox): boolean
+local function hits(
+	at: Vector3,
+	catSize: Vector3,
+	loaf: boolean,
+	head: HeadBox,
+	gap: number
+): boolean
 	local halfDepth, halfWidth = extent(catSize, loaf)
-	local gap = StaffCarry.HEAD_GAP
 	return at.Z + halfDepth > head.front - gap
 		and at.Z - halfDepth < head.back + gap
 		and at.Y + catSize.Y + rise(catSize, loaf) > head.bottom - gap
@@ -118,7 +122,7 @@ function StaffCarry.clear(
 	loaf: boolean,
 	head: HeadBox
 ): (Vector3, boolean)
-	if not hits(at, catSize, loaf, head) then
+	if not hits(at, catSize, loaf, head, StaffCarry.HEAD_GAP) then
 		return at, true
 	end
 	local shoulderL, handL, shoulderR, handR = arms[1], arms[2], arms[3], arms[4]
@@ -133,21 +137,14 @@ function StaffCarry.clear(
 		local y = math.max(armTop(shoulderL, handL, onArm), armTop(shoulderR, handR, onArm))
 			+ StaffCarry.GAP
 		out = Vector3.new(at.X, y, z)
-		if not hits(out, catSize, loaf, head) then
+		if not hits(out, catSize, loaf, head, StaffCarry.HEAD_GAP) then
 			return out, true
 		end
 	end
-	-- (Sync on 1341: every pick-up hid the loaf for the whole HIDE_MOST) while the carry pose blends in, the arms are
-	-- low and short, so no step out along them is clear: sit it just under the chin instead, down to DROP_MOST below
-	-- the arms, so it stays shown and only dips into the arms for those frames
-	local under = head.bottom - StaffCarry.HEAD_GAP - catSize.Y - rise(catSize, loaf) - 1e-3
-	if under < out.Y and under >= out.Y - StaffCarry.DROP_MOST then
-		local dropped = Vector3.new(out.X, under, out.Z)
-		if not hits(dropped, catSize, loaf, head) then
-			return dropped, true
-		end
-	end
-	return out, false
+	-- (Sync on 1341 and 1345) while the carry pose blends in at pick-up no step out along the arms keeps HEAD_GAP
+	-- from the head for about 0.3 s, though the loaf truly touches it for only about 0.14 s: it is hidden only while
+	-- it truly touches (no gap), so it shows as soon as it is out of the head and never dips below the arms
+	return out, not hits(out, catSize, loaf, head, 0)
 end
 
 -- (issue 1322, Sync on 94c29f4) while the carry pose blends in at pick-up the arms are still low and short, so for
