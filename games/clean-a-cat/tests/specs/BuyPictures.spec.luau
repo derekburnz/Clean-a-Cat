@@ -11,7 +11,6 @@ return function()
 	local BowRules = require(Shared:WaitForChild("BowRules")) :: any
 	local BuildRules = require(Shared:WaitForChild("BuildRules")) :: any
 	local BuildViewRules = require(Shared:WaitForChild("BuildViewRules")) :: any
-	local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 	local Passes = require(Shared:WaitForChild("Passes")) :: any
 	local ShopViewRules = require(Shared:WaitForChild("ShopViewRules")) :: any
 	local StarterViewRules = require(Shared:WaitForChild("StarterViewRules")) :: any
@@ -50,13 +49,7 @@ return function()
 				itemOf[image] = item
 			end
 			for id in BuildRules.ITEMS do
-				-- the Build catalogue's rows (switch buildCatalogue, issue 1374) draw the plain build picture until
-				-- Model-Agent's own pictures are uploaded; once buildIcon names one, this checks it like the rest
-				local icon = BuildViewRules.buildIcon(id)
-				if CatalogueRules.PERKS[id] and icon == "Build" then
-					continue
-				end
-				claim(`build {id}`, icon)
+				claim(`build {id}`, BuildViewRules.buildIcon(id))
 			end
 			for id in ToolRules.TOOLS do
 				claim(`tool {id}`, BuildViewRules.toolIcon(id))

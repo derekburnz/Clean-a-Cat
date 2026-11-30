@@ -104,7 +104,7 @@ return function()
 		it("says what a decor build adds", function()
 			local rug = find(BuildViewRules.builds({}, {}, 0, ON), "RugSet")
 			expect(rug.say).to.equal("400 coins · 10m · Looks nice")
-			expect(rug.icon).to.equal("Build")
+			expect(rug.icon).to.equal("ShopBuildRugSet")
 		end)
 	end)
 end

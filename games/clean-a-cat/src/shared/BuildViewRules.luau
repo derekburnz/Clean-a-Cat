@@ -95,11 +95,7 @@ end
 -- is free, keeps the plain bow, and the VIP Room, gone from the game (noVipRoom), the plain build picture.
 local PLAIN: { [string]: string } = { VipRoom = "Build", Ribbon = "Bow" }
 
--- The Build catalogue's rows (issue 1374) keep the plain build picture until their own icons are uploaded.
 function BuildViewRules.buildIcon(id: string): string
-	if CatalogueRules.PERKS[id] then
-		return "Build"
-	end
 	return PLAIN[id] or `ShopBuild{id}`
 end
 
