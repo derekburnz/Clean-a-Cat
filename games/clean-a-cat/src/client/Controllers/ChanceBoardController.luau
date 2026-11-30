@@ -25,7 +25,7 @@ local ChanceBoardController = {}
 
 local board: Instance? = nil
 local shownTier = 0 -- the tier the board was drawn for
-local shownRarer = 0 -- (switch spaSign) the Spa Sign share it was drawn for
+local shownRarer = 0 -- (switch doorSign) the Spa Sign share it was drawn for
 
 -- The board standing at SpotBoard, its front facing the way the spot faces, and the part its text goes on:
 -- Model-Agent's board and its Screen, or a placeholder part when the model is missing.
@@ -109,7 +109,7 @@ local function refresh()
 		and not LiveFlags.isOn(HIDE_FLAG)
 		and Players.LocalPlayer:GetAttribute(LIT) == true
 	local tier = CatRules.cleanTier(Players.LocalPlayer:GetAttribute(CatRules.TIER_ATTRIBUTE))
-	-- (switch spaSign) the built Spa Sign's share, set by the server's CatalogueService: the rolls' own chances
+	-- (switch doorSign) the built Spa Sign's share, set by the server's CatalogueService: the rolls' own chances
 	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
 	if board and (not show or tier ~= shownTier or rarer ~= shownRarer) then
 		board:Destroy()

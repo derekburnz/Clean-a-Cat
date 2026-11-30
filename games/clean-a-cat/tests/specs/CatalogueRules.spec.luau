@@ -13,7 +13,7 @@ return function()
 	end
 	local ON = flags({ "builds", "buildCatalogue", "tierSlots" })
 	local OFF = flags({ "builds", "tierSlots" })
-	local SIGN = flags({ "builds", "buildCatalogue", "tierSlots", "spaSign" })
+	local SIGN = flags({ "builds", "buildCatalogue", "tierSlots", "doorSign" })
 	local function all(_id: string): boolean
 		return true
 	end
@@ -115,7 +115,7 @@ return function()
 			expect(next.say).to.equal("Tier 1 to 2 · 1500 coins · 30m · +4% tips")
 		end)
 
-		it("keeps the Spa Sign out until spaSign is on, then counts its best tier", function()
+		it("keeps the Spa Sign out until doorSign is on, then counts its best tier", function()
 			local stations: { [string]: boolean } = { SpaSign1 = true, SpaSign2 = true }
 			expect(BuildRules.catalogueRarer(stations, ON)).to.equal(0)
 			expect(BuildRules.shown("SpaSign1", ON)).to.equal(false)

@@ -280,7 +280,7 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	ShopBuildRugSet = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	-- the Spa Sign (switch spaSign): the hammer until Model-Agent's pictures are uploaded
+	-- the Spa Sign (switch doorSign): the hammer until Model-Agent's pictures are uploaded
 	ShopBuildSpaSign1 = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),

@@ -25,7 +25,7 @@ end
 
 local function show()
 	local entries: { [string]: IndexRules.Entry } = if index then index.entries else {}
-	-- (switch spaSign) the built Spa Sign's share, set by the server's CatalogueService
+	-- (switch doorSign) the built Spa Sign's share, set by the server's CatalogueService
 	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
 	UI.setIndex(entries, newCats, tier(), rarer)
 end

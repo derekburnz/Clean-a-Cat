@@ -51,7 +51,7 @@ BuildViewRules.CHAINS = table.freeze({
 		base = 0,
 		tiers = true,
 	}),
-	-- the Spa Sign (switch spaSign): wood, neon, gold
+	-- the Spa Sign (switch doorSign): wood, neon, gold
 	table.freeze({
 		name = "Spa Sign upgrade",
 		ids = table.freeze({ "SpaSign1", "SpaSign2", "SpaSign3" }),

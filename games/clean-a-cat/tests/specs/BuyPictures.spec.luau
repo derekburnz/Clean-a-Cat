@@ -48,7 +48,7 @@ return function()
 				end
 				itemOf[image] = item
 			end
-			-- (switch spaSign) the Spa Sign's rows draw the hammer stand-in until Model-Agent's pictures are uploaded;
+			-- (switch doorSign) the Spa Sign's rows draw the hammer stand-in until Model-Agent's pictures are uploaded;
 			-- take this out with their ids
 			local noPictureYet = { SpaSign1 = true, SpaSign2 = true, SpaSign3 = true }
 			for id in BuildRules.ITEMS do

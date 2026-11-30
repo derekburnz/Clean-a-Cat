@@ -71,7 +71,7 @@ local function show()
 		pickable[place] = QueueViewRules.canPick(place, pickOn, served, size)
 	end
 	local tier = CatRules.cleanTier(player:GetAttribute(CatRules.TIER_ATTRIBUTE))
-	local rarer = CatRules.cleanRarer(player:GetAttribute(CatRules.RARER_ATTRIBUTE)) -- (spaSign) the Spa Sign's share
+	local rarer = CatRules.cleanRarer(player:GetAttribute(CatRules.RARER_ATTRIBUTE)) -- (doorSign) the Spa Sign's share
 	UI.setQueue(cards, QueueViewRules.headline(cards, tier, rarer), pickable)
 end
 

@@ -42,7 +42,7 @@ CatRules.TIERS = table.freeze({
 	}),
 }) :: { Tier }
 CatRules.TIER_ATTRIBUTE = "ChanceTier" -- Player attribute the server sets, so the board shows the player's tier
--- (switch spaSign) Player attribute the server sets to the share the built Spa Sign moves one rarity up
+-- (switch doorSign) Player attribute the server sets to the share the built Spa Sign moves one rarity up
 -- (BuildRules.catalogueRarer), so the board, the Index and the line show the chances the rolls use; nil with none.
 CatRules.RARER_ATTRIBUTE = "RarerShare"
 -- The wash's grade is the stars it earns (switch gradeStars, issue 868). The owner on 2026-11-26, of the recap's

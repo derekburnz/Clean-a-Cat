@@ -185,10 +185,10 @@ BuildRules.ITEMS = table.freeze({
 	FishTank = catalogue("Fish Tank", "station", 800, 8 * 3600),
 	Chandelier = catalogue("Chandelier", "station", 7500, 4 * 3600),
 	RugSet = catalogue("Rug Set", "station", 400, 10 * 60),
-	-- the Spa Sign over the door (switch spaSign): rarer customers, CatalogueRules.rarer
-	SpaSign1 = catalogue("Wood Spa Sign", "station", 800, 10 * 60, nil, "spaSign"),
-	SpaSign2 = catalogue("Neon Spa Sign", "station", 4000, 2 * 3600, "SpaSign1", "spaSign"),
-	SpaSign3 = catalogue("Gold Spa Sign", "station", 15000, 8 * 3600, "SpaSign2", "spaSign"),
+	-- the Spa Sign over the door (switch doorSign): rarer customers, CatalogueRules.rarer
+	SpaSign1 = catalogue("Wood Spa Sign", "station", 800, 10 * 60, nil, "doorSign"),
+	SpaSign2 = catalogue("Neon Spa Sign", "station", 4000, 2 * 3600, "SpaSign1", "doorSign"),
+	SpaSign3 = catalogue("Gold Spa Sign", "station", 15000, 8 * 3600, "SpaSign2", "doorSign"),
 }) :: { [string]: Item }
 
 -- The VIP Room while tubBuilds is on (tuning build.VipRoom): its own price and time, and nothing to build first.

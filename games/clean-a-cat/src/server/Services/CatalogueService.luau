@@ -8,7 +8,7 @@
 -- spot (the small plot) gets nothing rather than a piece in the wrong place. Pieces are scenery: anchored, and no
 -- collisions, touches or ray hits, so they never block a walk or a tap. The perks themselves are read by SpaService
 -- through BuildRules.cataloguePerks. It also keeps the Player attribute CatRules.RARER_ATTRIBUTE at the built Spa
--- Sign's share (switch spaSign), so the chance board, the Index and the line show the chances SpaService rolls. No
+-- Sign's share (switch doorSign), so the chance board, the Index and the line show the chances SpaService rolls. No
 -- remote.
 --
 -- API: none; it runs on its own.
@@ -67,7 +67,7 @@ end
 
 local function refresh(player: Player)
 	local save = DataService.get(player)
-	-- (switch spaSign) the Spa Sign's share of rarer rolls, for the board, the Index and the line; nil with none
+	-- (switch doorSign) the Spa Sign's share of rarer rolls, for the board, the Index and the line; nil with none
 	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
 	local shown: number? = if rarer > 0 then rarer else nil
 	if player:GetAttribute(CatRules.RARER_ATTRIBUTE) ~= shown then

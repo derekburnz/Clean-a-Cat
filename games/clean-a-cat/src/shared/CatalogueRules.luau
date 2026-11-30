@@ -3,7 +3,7 @@
 -- build-catalogue-2026-11-30.md with Growth-Agent's review on #1369). BuildRules holds each one as a build item (price,
 -- time, slot); this module holds what each one adds once built and where its model stands in the plot:
 --   perks:  tips (a share added to every customer's tip), patience (a share added to every waiting customer's heart
---           bar) and rarer (the Spa Sign, switch spaSign: the share of each customer roll moved one rarity up,
+--           bar) and rarer (the Spa Sign, switch doorSign: the share of each customer roll moved one rarity up,
 --           CatRules.shifted). Tiers of one group (the Counter) count only the best one built. Totals are capped (TIPS_CAP,
 --           PATIENCE_CAP, Growth: stacked tips about 20%), so a build is always a nice extra, never needed.
 --   places: Model-Agent's CleanACat_Build_ models (PRs 1302 and 1325) and the plot spot attachments each one is
@@ -43,7 +43,7 @@ CatalogueRules.PERKS = table.freeze({
 	FishTank = table.freeze({ patience = 0.1, say = "Heart bars last 10% longer" }) :: Perk,
 	Chandelier = table.freeze({ tips = 0.03, say = "Looks nice, +3% tips" }) :: Perk,
 	RugSet = table.freeze({ say = "Looks nice" }) :: Perk,
-	-- the Spa Sign (switch spaSign): wood, neon, gold
+	-- the Spa Sign (switch doorSign): wood, neon, gold
 	SpaSign1 = table.freeze({ rarer = 0.05, group = "Sign", rank = 1, say = "+5% rarer cats" }) :: Perk,
 	SpaSign2 = table.freeze({ rarer = 0.1, group = "Sign", rank = 2, say = "+10% rarer cats" }) :: Perk,
 	SpaSign3 = table.freeze({ rarer = 0.15, group = "Sign", rank = 3, say = "+15% rarer cats" }) :: Perk,

@@ -4,7 +4,7 @@
 --
 --   CatIndex.build(root)                    makes the window once and returns its layer (UI registers "CatIndex")
 --   CatIndex.set(entries, newCats, tier, rarer?)  draws the stamps IndexController holds, the New! marks, the star
---                                           tier and the Spa Sign's share (switch spaSign) the chance line uses
+--                                           tier and the Spa Sign's share (switch doorSign) the chance line uses
 --   CatIndex.onClosed(fn)                   fn() each time the window closes (IndexController clears New! then)
 --
 -- The grid: All and one tab per rarity, the "Wash all 10" bar with the full-set bonus, and one card per cat. A washed
