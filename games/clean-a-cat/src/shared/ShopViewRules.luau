@@ -70,15 +70,15 @@ ShopViewRules.INFO = table.freeze({
 	},
 	SecondPetSlot = {
 		lines = {
-			"Your pet gets a second pet beside it.",
+			"Have a second pet beside you.",
 			"Every helper you hire gets a second pet too.",
-			"Pets keep helping while you play.",
+			"More pets means more boosts.",
 		},
 	},
 	SecondBuilder = {
 		lines = {
 			"Build a tub or station and a room at the same time.",
-			"Your builds finish together, not one after another.",
+			"Two builds run at once instead of one after another.",
 		},
 	},
 	Lou = {
