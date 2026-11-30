@@ -771,6 +771,10 @@ function UI.setShop(cards: { ShopViewRules.Card })
 	ShopWindow.set(cards)
 end
 
+function UI.showShopInfo(key: string)
+	ShopWindow.showInfo(key)
+end
+
 function UI.onShopBuy(fn: (key: string) -> ())
 	ShopWindow.onBuy(fn)
 end

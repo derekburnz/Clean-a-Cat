@@ -2157,6 +2157,26 @@ for _, name in { "Shop", "ShopSale", "ShopLadder" } do
 					open()
 				end,
 			})
+			-- shopInfo (issue 1255): the round "i" on the cards, then each info card open
+			table.insert(SCENES, {
+				name .. "RevampInfo",
+				function()
+					flag("shopRevamp", true)
+					flag("shopInfo", true)
+					open()
+				end,
+			})
+			for _, key in { "GoldenSponge", "SecondPetSlot" } do
+				table.insert(SCENES, {
+					`{name}RevampInfo{key}`,
+					function()
+						flag("shopRevamp", true)
+						flag("shopInfo", true)
+						open()
+						UI.showShopInfo(key)
+					end,
+				})
+			end
 			table.insert(SCENES, {
 				name .. "RevampShort",
 				function()
@@ -2214,6 +2234,8 @@ function Scenes.close()
 	flag("menuContrast3", false)
 	flag("shortText", false)
 	flag("shopRevamp", false)
+	flag("shopInfo", false)
+	UI.showShopInfo("")
 	flag("coinLadder", false)
 	flag("giftCrate", false)
 	flag("giftFlow", false)

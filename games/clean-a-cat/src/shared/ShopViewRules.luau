@@ -53,6 +53,47 @@ ShopViewRules.LINE = table.freeze({
 	Lou = "A third helper",
 	SecondPetSlot = "You and helpers",
 }) :: { [string]: string }
+-- Switch shopInfo (issue 1255, needs shopRevamp): a round "i" on the cards whose pass needs more than one line opens a
+-- small card with the card's name as its title and at most three short lines (INFO_LINES lines of at most INFO_WIDTH characters each).
+-- It has no price and no Buy: the card keeps those, and a tap on the card or its Buy still goes to Roblox's own prompt.
+ShopViewRules.INFO_FLAG = "shopInfo"
+ShopViewRules.INFO_LINES = 3
+ShopViewRules.INFO_WIDTH = 60
+export type Info = { lines: { string } }
+ShopViewRules.INFO = table.freeze({
+	GoldenSponge = {
+		lines = {
+			"Gold bubbles every time you scrub.",
+			"+20% coins on every cat you wash by hand.",
+			"Stacks with 2x and 3x coins. Helpers' pay is not changed.",
+		},
+	},
+	SecondPetSlot = {
+		lines = {
+			"Your pet gets a second pet beside it.",
+			"Every helper you hire gets a second pet too.",
+			"Pets keep helping while you play.",
+		},
+	},
+	SecondBuilder = {
+		lines = {
+			"Build a tub or station and a room at the same time.",
+			"Your builds finish together, not one after another.",
+		},
+	},
+	Lou = {
+		lines = {
+			"A third helper with a wash stand of their own.",
+			"They wash cats for you and pay you coins.",
+		},
+	},
+}) :: { [string]: Info }
+
+-- The info card for a pass, or nil when its one line says enough.
+function ShopViewRules.infoOf(key: string): Info?
+	return ShopViewRules.INFO[key]
+end
+
 -- The passes that can be the featured card, best first: what a new player feels at once (Growth: "passes ordered by
 -- what a new player needs first"). The first one priced and not owned is featured; else the first card not owned.
 ShopViewRules.FEATURE_ORDER =

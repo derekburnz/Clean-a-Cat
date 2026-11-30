@@ -155,4 +155,25 @@ return function()
 			expect(string.find(low, "hurry", 1, true)).to.equal(nil)
 		end)
 	end)
+
+	describe("ShopViewRules.INFO", function()
+		it(
+			"keeps each info card to three short lines and only for real passes (issue 1255)",
+			function()
+				for key, info in ShopViewRules.INFO do
+					expect(Passes.INFO[key] ~= nil).to.equal(true)
+					expect(#info.lines >= 1 and #info.lines <= ShopViewRules.INFO_LINES).to.equal(
+						true
+					)
+					for _, line in info.lines do
+						expect(#line <= ShopViewRules.INFO_WIDTH).to.equal(true)
+						expect(string.find(line, "Robux", 1, true)).to.equal(nil) -- the card has the price
+					end
+				end
+				expect(ShopViewRules.infoOf("GoldenSponge") ~= nil).to.equal(true)
+				expect(ShopViewRules.infoOf("SecondPetSlot") ~= nil).to.equal(true)
+				expect(ShopViewRules.infoOf("DoubleCoins")).to.equal(nil)
+			end
+		)
+	end)
 end
