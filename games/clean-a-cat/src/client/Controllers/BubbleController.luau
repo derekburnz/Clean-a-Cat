@@ -32,6 +32,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
@@ -72,6 +73,7 @@ local HUD_FLAG = "gameHud" -- the Quests button lives on the HUD
 local BubbleController = {}
 
 local player = Players.LocalPlayer
+local LEAD_FLAG = "doorLead" -- issue 1227: CarryController leads to the cat to take
 local happened = { firstCustomer = false, wetCat = false, stationReady = false, special = false } -- this session's sightings
 local scrub: any = nil
 local ask: any = nil -- AskController
@@ -107,11 +109,20 @@ local function canBuild(id: string): boolean
 	)
 end
 
+-- (switch doorLead, issue 1227) "First customer!" waits until the cat is at the door to be taken: shown before, it
+-- told the player to bring a cat that was still walking in (Sync's sweep on 04261db).
+local function firstCustomerDue(): boolean
+	if not LiveFlags.isOn(LEAD_FLAG) then
+		return happened.firstCustomer
+	end
+	return happened.firstCustomer and player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR
+end
+
 local function facts(): { [string]: boolean }
 	local soap = ToolRules.TOOLS[SOAP]
 	return {
 		openSpa = SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) >= SudsRules.DONE,
-		firstCustomer = happened.firstCustomer,
+		firstCustomer = firstCustomerDue(),
 		stationReady = happened.stationReady,
 		wetCat = happened.wetCat,
 		newSoap = LiveFlags.isOn(TOOLS_FLAG) and player:GetAttribute(
@@ -246,6 +257,18 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 	if window then
 		UI.showBubble(bubble, function()
 			UI.open(window)
+		end, onGone)
+		return
+	end
+	if bubble.id == "firstCustomer" and LiveFlags.isOn(LEAD_FLAG) then
+		-- (doorLead) CarryController already leads to the cat; "Show me" only has Suds point at it, so no second
+		-- trail of ours replaces that one and hides it as the player arrives
+		UI.showBubble(bubble, function()
+			local at = FloorTrail.target()
+			local suds = sudsOnBed()
+			if at and suds then
+				Moments.SudsPoint:Fire(suds, at)
+			end
 		end, onGone)
 		return
 	end

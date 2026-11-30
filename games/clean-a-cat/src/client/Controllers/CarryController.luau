@@ -67,6 +67,7 @@ local prompt: BasePart? = nil -- the anchor of the current prompt ("Take" at the
 local carried: Model? = nil -- the client-only copy of the cat
 local held: Carry.Handle? = nil
 local trailShown = false -- the floor trail is this controller's (the opening uses it too)
+local LEAD_FLAG = "doorLead" -- (issue 1227) the trail leads to the cat waiting to be taken, at the door or counter
 local walking = false
 local placing = false -- the copy is hopping in or in the tub, waiting for the server
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
@@ -354,12 +355,40 @@ local function offerCounter(): boolean
 	return true
 end
 
+-- (switch doorLead, issue 1227; Derek 2026-11-30: "the go get your first cat should have an arrow to it no need to
+-- click the show me box") Where the cat to take sits: the front cat on the counter (counterLine), else the door's
+-- front spot.
+local function takeSpot(): Vector3
+	for cat, place in counterCats() do
+		if place == 1 then
+			return cat:GetPivot().Position
+		end
+	end
+	return frontSpot().Position
+end
+
+-- (switch doorLead) While a cat waits to be taken, the floor trail (and with goalArrow its big arrow) leads to it,
+-- with no tap on Suds's "Show me". It goes when the cat is in the player's arms, and the tub's trail takes over.
+local function leadToTake()
+	if not LiveFlags.isOn(LEAD_FLAG) or where() ~= CarryRules.DOOR then
+		return
+	end
+	local spot = takeSpot()
+	local shown = FloorTrail.target()
+	if trailShown and shown ~= nil and (shown - spot).Magnitude < 0.5 then
+		return -- already leads there
+	end
+	trailShown = true
+	FloorTrail.show(spot)
+end
+
 -- "door": the front customer holds the cat; "Take" walks the player up and asks for it.
 local function offerTake()
 	letGo()
 	hideTrail()
 	takenFrom = nil
 	if offerCounter() then
+		leadToTake()
 		return
 	end
 	local front = frontSpot()
@@ -385,11 +414,13 @@ local function offerTake()
 				if turn == mine and where() == CarryRules.DOOR and next(counterCats()) ~= nil then
 					clearPrompt()
 					offerCounter()
+					leadToTake() -- the counter's front cat, now that it is there
 					return
 				end
 			end
 		end)
 	end
+	leadToTake()
 end
 
 -- A client-only copy of the cat of `kind`, posed to sit, that never collides, catches a ray or touches anything.
@@ -569,6 +600,9 @@ local function update()
 		pendingPlace = nil
 		if held == nil then
 			clearPrompt()
+			if LiveFlags.isOn(LEAD_FLAG) then
+				hideTrail() -- the take's lead goes; the tub's trail shows from the lift (leadToTub)
+			end
 			local kind = player:GetAttribute(CarryRules.KIND_ATTRIBUTE)
 			if type(kind) == "string" then
 				local from = takenFrom or frontSpot() * CFrame.new(0, CAT_HEIGHT, 0)
