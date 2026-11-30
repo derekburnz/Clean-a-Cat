@@ -25,6 +25,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
+local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local CHECK_SECONDS = 1
@@ -82,6 +83,8 @@ local function free(): boolean
 		-- (doneBusy, issues 1210 and 1217) a customer just arrived at the door with their cat is a step under way, for
 		-- its first 15 s
 		or (LiveFlags.isOn("doneBusy") and scrub ~= nil and scrub.doorWaiting())
+		-- (guideHold, issue 1280) the gold guide is up: the card must not cover its arrow
+		or (LiveFlags.isOn("guideHold") and FloorTrail.isShown())
 		or player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true
 		or SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) == SudsRules.BOX
 	)
