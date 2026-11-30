@@ -276,6 +276,7 @@ LiveFlags.KEYS = {
 	"catStash", -- the 20 moreCats cats' models and the Build pieces wait in ServerStorage until a line, a save or a placed piece needs them, so clients join faster and hold less (AssetStashService, issue 1329); server only; off by default
 	"helperTubLabel", -- carrying a cat at the Second, Third or Fourth Tub (the helpers' tubs) shows a "Helper tub" label (or "Hire a helper to wash here") instead of the carry prompt that sent the cat to the player's own tub (Spa/HelperTubLabel, issue 1335); client only; off by default
 	"washShowHow", -- when a wash step has gone a while with no progress (4 s before the first stroke, 6 s after), a see-through finger dot with the step's tool plays the motion over the cat: circles to scrub, strokes to brush, a tap on the camera (UI/HUD/ShowHow, ShowHowRules, issue 1232); client only; off by default
+	"oddsLook", -- every odds sign is a percent badge, not a dice, and the "good" crate is called the "Cute crate" wherever a player reads it (Icons.oddsIcon, CrateRules.goodName, issue 1239); the save keeps the kind "good"; client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -524,6 +525,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	catStash = true,
 	helperTubLabel = true,
 	washShowHow = true,
+	oddsLook = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

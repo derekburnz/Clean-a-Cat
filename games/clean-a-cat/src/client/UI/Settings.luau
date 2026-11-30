@@ -331,7 +331,7 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 
 	local iconBox = frame("IconBox", holder)
 	iconBox.AnchorPoint = Vector2.new(0, 0.5)
-	Icons.draw(spec.icon, iconBox)
+	Icons.draw(if spec.icon == "Dice" then Icons.oddsIcon() else spec.icon, iconBox) -- the odds sign (oddsLook)
 
 	local block = frame("Words", holder)
 	block.AnchorPoint = Vector2.new(0, 0.5)

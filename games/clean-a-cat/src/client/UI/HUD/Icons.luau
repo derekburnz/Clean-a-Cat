@@ -124,6 +124,8 @@ local STAND_INS: { [string]: StandIn } = {
 	Shake = { glyph = "📳", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Sparkle = { glyph = "✨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Dice = { glyph = "🎲", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- the odds sign (switch oddsLook): a percent on a mint tile until Model-Agent's icon is uploaded
+	Odds = { glyph = "%", fill = Color3.fromHex("BFF0DA"), round = true },
 	Check = { glyph = "✅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Crown = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Lock = { glyph = "🔒", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -273,6 +275,15 @@ export type Provider = {
 -- the string form always reports Failure, which swapped every picture for its stand-in (Sync on #1054). Then only a
 -- fetch Roblox reports as Failure for this id counts; a slow or timed out fetch, or a hidden label not drawn yet, never
 -- does. Yields while it preloads.
+-- The odds sign: a percent badge with the switch oddsLook (Derek 2026-11-29: "add a better symbol for odds not
+-- dice"), else the old dice. Odds are about chances shown up front, never about rolling.
+function Icons.oddsIcon(): string
+	local LiveFlags = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
+	)
+	return if LiveFlags.isOn("oddsLook") then "Odds" else "Dice"
+end
+
 function Icons.check(label: ImageLabel, image: string, provider: Provider): boolean
 	local ok = pcall(function()
 		provider:PreloadAsync({ label })

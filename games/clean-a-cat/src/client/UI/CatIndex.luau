@@ -609,7 +609,7 @@ function CatIndex.build(root: Instance): Frame
 	hlist(stampRow, 10)
 	local washedChip, washedText = chip("Washed", stampRow, Kit.CREAM, 1)
 	local residentChip, residentText = chip("Resident", stampRow, Kit.CREAM, 2)
-	local chanceValue = infoRow("Chance", right, 3, "Dice", "Chance")
+	local chanceValue = infoRow("Chance", right, 3, Icons.oddsIcon(), "Chance")
 	local fromValue = infoRow("ComesFrom", right, 4, "Paw", "Comes from")
 	local back = Window.button("Back", "Back", left, GHOST_TOP, GHOST_BOTTOM)
 	back.LayoutOrder = 2

@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -211,13 +212,13 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 		Kit.corner(chances, UDim.new(0, 12))
 		local ring = Kit.stroke(chances, 3)
 		ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		chances:SetAttribute("Hint", "See the chances in the good crate")
+		chances:SetAttribute("Hint", `See the chances in the {string.lower(CrateRules.goodName())}`)
 		chances.Parent = column
 		local dice = frame("Pic", chances)
 		dice.AnchorPoint = Vector2.new(0.5, 0.5)
 		dice.Position = UDim2.fromScale(0.5, 0.5)
 		dice.Size = UDim2.fromScale(0.7, 0.7)
-		Icons.draw("Dice", dice)
+		Icons.draw(Icons.oddsIcon(), dice)
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do
 				task.spawn(listener, kind)

@@ -4,6 +4,12 @@
 -- on this card, 0 to 7). Seven tiles, one per day played, not days in a row: no streak, nothing is lost by missing a
 -- day, and the words never say "don't lose it". Pure, so tests/specs/CheckinViewRules.spec.luau covers it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+
+-- A reward's words, with the good crate under its current name (switch oddsLook)
+local function textOf(reward: CheckinRules.Reward): string
+	return if reward.crate == "good" then CrateRules.goodName() else reward.text
+end
 
 local CheckinViewRules = {}
 
@@ -49,7 +55,7 @@ function CheckinViewRules.what(reward: CheckinRules.Reward): string
 	if reward.coins and not reward.crate and not reward.bow then
 		return tostring(reward.coins)
 	end
-	return reward.text
+	return textOf(reward)
 end
 
 -- The seven tiles. A day 1 waiting after day 7 starts a fresh card, so nothing shows ticked then.
@@ -85,7 +91,7 @@ function CheckinViewRules.claimText(ready: number?): string?
 	if reward.bow then
 		return `Claim the {reward.text}` -- a bow keeps its name's capital: "Claim the Silk bow"
 	end
-	return `Claim the {string.lower(reward.text)}`
+	return `Claim the {string.lower(textOf(reward))}`
 end
 
 -- The line beside the button: when the next gift comes. Never a countdown and never a warning.
