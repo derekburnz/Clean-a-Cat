@@ -152,8 +152,8 @@ local function placeText(gui: SurfaceGui, face: boolean)
 	local width = 1 - left - 0.06
 	for _, label in { name, spa } do
 		if label and label:IsA("TextLabel") then
-			label.Position = UDim2.new(left, 0, label.Position.Y.Scale, 0)
-			label.Size = UDim2.new(width, 0, label.Size.Y.Scale, 0)
+			label.Position = UDim2.fromScale(left, label.Position.Y.Scale)
+			label.Size = UDim2.fromScale(width, label.Size.Y.Scale)
 		end
 	end
 end
