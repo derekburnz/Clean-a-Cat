@@ -48,7 +48,7 @@ return function()
 				end
 				itemOf[image] = item
 			end
-			-- (switches doorSign and rinser) the Spa Sign's and the Rinser's rows draw the hammer stand-in until Model-Agent's pictures are uploaded;
+			-- (switches doorSign, rinser, towelRack, groomingRoom) these rows draw the hammer stand-in until Model-Agent's pictures are uploaded;
 			-- take this out with their ids
 			local noPictureYet = {
 				SpaSign1 = true,
@@ -58,6 +58,8 @@ return function()
 				Rinser2 = true,
 				Rinser3 = true,
 				Rinser4 = true,
+				TowelRack = true,
+				GroomingRoom = true,
 			}
 			for id in BuildRules.ITEMS do
 				if not noPictureYet[id] then

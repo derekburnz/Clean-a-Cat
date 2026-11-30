@@ -15,6 +15,7 @@ return function()
 	local OFF = flags({ "builds", "tierSlots" })
 	local SIGN = flags({ "builds", "buildCatalogue", "tierSlots", "doorSign" })
 	local RINSE = flags({ "builds", "buildCatalogue", "tierSlots", "rinser" })
+	local PERKS = flags({ "builds", "buildCatalogue", "tierSlots", "towelRack", "groomingRoom" })
 	local function all(_id: string): boolean
 		return true
 	end
@@ -234,6 +235,39 @@ return function()
 			local hose = find(BuildViewRules.builds({}, { Rinser1 = true }, 0, RINSE), "Rinser2")
 			expect(hose.name).to.equal("Rinser upgrade")
 			expect(hose.say).to.equal("Tier 1 to 2 · 900 coins · 5m · Rinse 10% faster")
+		end)
+
+		it("adds the Towel Rack's tips on a wet cat only, inside the tips cap", function()
+			local stations: { [string]: boolean } = { TowelRack = true }
+			local dry = BuildRules.cataloguePerks(stations, PERKS, { wet = false })
+			local wet = BuildRules.cataloguePerks(stations, PERKS, { wet = true })
+			expect(dry).to.equal(0)
+			expect(math.abs(wet - 0.1) < 1e-9).to.equal(true)
+			expect(BuildRules.cataloguePerks(stations, ON, { wet = true })).to.equal(0)
+			stations.Counter4 = true
+			stations.Chandelier = true
+			stations.BubbleWallpaper = true
+			stations.PottedPlants = true
+			local most = BuildRules.cataloguePerks(stations, PERKS, { wet = true })
+			expect(math.abs(most - CatalogueRules.TIPS_CAP) < 1e-9).to.equal(true) -- 14% + 10%, capped at 20%
+		end)
+
+		it("adds the Grooming Room's coins on Rare and rarer cats only", function()
+			local stations: { [string]: boolean } = { GroomingRoom = true }
+			expect(BuildRules.cataloguePay(stations, PERKS, "Common")).to.equal(0)
+			expect(BuildRules.cataloguePay(stations, PERKS, "Uncommon")).to.equal(0)
+			expect(BuildRules.cataloguePay(stations, PERKS, nil)).to.equal(0)
+			for _, rarity in { "Rare", "Epic", "Legendary", "Special" } do
+				expect(math.abs(BuildRules.cataloguePay(stations, PERKS, rarity) - 0.15) < 1e-9).to.equal(
+					true
+				)
+			end
+			expect(BuildRules.cataloguePay(stations, ON, "Rare")).to.equal(0)
+			local placed = CatalogueRules.placements(stations, function(id: string): boolean
+				return BuildRules.shown(id, PERKS)
+			end)
+			expect(#placed).to.equal(1)
+			expect(placed[1].spot).to.equal("SpotGrooming")
 		end)
 
 		it("says what a decor build adds", function()

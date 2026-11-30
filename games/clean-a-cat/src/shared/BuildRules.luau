@@ -190,6 +190,10 @@ BuildRules.ITEMS = table.freeze({
 	SpaSign2 = catalogue("Neon Spa Sign", "station", 4000, 2 * 3600, "SpaSign1", "doorSign"),
 	SpaSign3 = catalogue("Gold Spa Sign", "station", 15000, 8 * 3600, "SpaSign2", "doorSign"),
 	-- the Rinser on each tub (switch rinser): the hand rinse goes faster, CatalogueRules.speed
+	-- the Warm Towel Rack (switch towelRack) and the Grooming Room (switch groomingRoom): a wet cat's tips, a rare
+	-- cat's coins
+	TowelRack = catalogue("Warm Towel Rack", "station", 1800, 45 * 60, nil, "towelRack"),
+	GroomingRoom = catalogue("Grooming Room", "room", 12000, 8 * 3600, nil, "groomingRoom"),
 	Rinser1 = catalogue("Hand Jug", "station", 200, 10, nil, "rinser"),
 	Rinser2 = catalogue("Hose", "station", 900, 5 * 60, "Rinser1", "rinser"),
 	Rinser3 = catalogue("Rain Shower", "station", 3000, 30 * 60, "Rinser2", "rinser"),
@@ -249,6 +253,8 @@ BuildRules.IDS = table.freeze({
 	"Rinser2",
 	"Rinser3",
 	"Rinser4",
+	"TowelRack",
+	"GroomingRoom",
 })
 BuildRules.TUBS = table.freeze({ "SecondTub", "ThirdTub", "FourthTub" })
 -- Rows the builder board can give their own key (BoardProp.rowKeys, issue 574), the bell's included: the offered
@@ -596,10 +602,25 @@ end
 
 -- The Build catalogue's perks for the builds in `stations` that are in the game now (CatalogueRules.perks): the share
 -- added to every tip and to every heart bar's length, each capped. Both 0 while buildCatalogue is off.
-function BuildRules.cataloguePerks(stations: { [string]: boolean }, isOn: IsOn): (number, number)
+function BuildRules.cataloguePerks(
+	stations: { [string]: boolean },
+	isOn: IsOn,
+	cat: CatalogueRules.CatFacts?
+): (number, number)
 	return CatalogueRules.perks(stations, function(id: string): boolean
 		return BuildRules.shown(id, isOn)
-	end)
+	end, cat)
+end
+
+-- The share the built Grooming Room adds to the coins of a cat of `rarity` (Rare and rarer); 0 otherwise.
+function BuildRules.cataloguePay(
+	stations: { [string]: boolean },
+	isOn: IsOn,
+	rarity: string?
+): number
+	return CatalogueRules.pay(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end, rarity)
 end
 
 -- The share of each customer roll the built Spa Sign moves one rarity up (CatRules.shifted); 0 with none.
