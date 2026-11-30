@@ -50,7 +50,8 @@ RZ90 = Matrix(((0, -1, 0), (1, 0, 0), (0, 0, 1)))   # Roblox local X (cylinder a
 
 # Asset families whose big parts block players. Everything else (cats, people, tools, small props) is walk-through.
 # the gift stand is a present as big as a station: nobody walks through it (#502)
-COLLIDE_PREFIXES = ("CleanACat_Station_", "CleanACat_Area_", "CleanACat_Street_", "CleanACat_Prop_GiftStand")
+COLLIDE_PREFIXES = ("CleanACat_Station_", "CleanACat_Area_", "CleanACat_Street_", "CleanACat_Prop_GiftStand",
+                    "CleanACat_Build_")   # the Build menu's builds (builds.py): beds, benches and counters block players
 NO_COLLIDE_OBJECTS = ("_Bulb", "_Bulbs", "_Tube", "_Water", "_Foam", "_Decor", "_Glow", "_Flowers", "_Canopy",
                       "_Bubbles", "_Stream", "_Balloon", "_Balloon_Heart")
 INVISIBLE_OBJECTS = ("_Barrier",)     # volumes never drawn: walls that keep players out of a spot
