@@ -74,10 +74,13 @@ function RecapController.Start()
 				else 0
 			if wait > 0 then
 				task.delay(wait, function()
-					local ok, err = pcall(show, recap, nextCat)
+					local failure = ""
+					local ok = xpcall(show, function(err: unknown)
+						failure = tostring(err)
+					end, recap, nextCat)
 					if not ok then
 						warn(
-							`RecapController: the recap card failed to show after the print, next cat now: {err}`
+							`RecapController: the recap card failed to show after the print, next cat now: {failure}`
 						)
 						nextCat()
 					end
