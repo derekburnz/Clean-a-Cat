@@ -280,6 +280,7 @@ LiveFlags.KEYS = {
 	"checkinPlus", -- Design's better check in card: coins that grow each card (x1 to x2.5), the Cute crate, a Lucky Hour of double wash coins, the next bow, two crates and a Star crate on day 7 (CheckinRules, CheckinService, issue 1286); needs checkinCard; off by default
 	"washShowHow", -- when a wash step has gone a while with no progress (4 s before the first stroke, 6 s after), a see-through finger dot with the step's tool plays the motion over the cat: circles to scrub, strokes to brush, a tap on the camera (UI/HUD/ShowHow, ShowHowRules, issue 1232); client only; off by default
 	"oddsLook", -- every odds sign is a percent badge, not a dice, and the "good" crate is called the "Cute crate" wherever a player reads it (Icons.oddsIcon, CrateRules.goodName, issue 1239); the save keeps the kind "good"; client only; off by default
+	"boxTip", -- the opening's tip line shows "1/3 Open the box" once the box has landed, then "2/3 Pick him up" and "3/3 Wash him" (OpeningController, issue 1230); client only; first session, so off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -532,6 +533,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	checkinPlus = true,
 	washShowHow = true,
 	oddsLook = true,
+	boxTip = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

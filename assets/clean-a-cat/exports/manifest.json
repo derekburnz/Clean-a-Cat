@@ -51422,6 +51422,48 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_CoinStack.png"
  },
  {
+  "name": "CleanACat_Prop_CrateCorner",
+  "category": "Prop",
+  "module": "spa_props",
+  "objects": [
+   "CleanACat_Prop_CrateCorner"
+  ],
+  "triangles": 804,
+  "budget": 900,
+  "parts": 81,
+  "size_studs": {
+   "x": 4.0,
+   "y": 4.19,
+   "z": 3.9
+  },
+  "size_roblox": [
+   4.0,
+   3.9,
+   4.19
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "804/900 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "486 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.19",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Prop_Cushion",
   "category": "Prop",
   "module": "spa_props",
