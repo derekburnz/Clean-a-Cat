@@ -5,7 +5,9 @@
 -- small foam blobs on the fur itself: at the ray's hit point, a hair out along the surface, welded to the nearest
 -- body part so they turn and bob with the cat. Each blob grows in, stays while the player scrubs, then shrinks away
 -- LIFE seconds later; at most MAX on a cat at once (the oldest goes first). Client only and cosmetic: the blobs never
--- collide, catch a ray or touch, so the scrub's own rays never hit them.
+-- collide, catch a ray or touch, so the scrub's own rays never hit them. They live in one folder in the Workspace,
+-- not inside the cat, so the cat's box and its joint list never change as foam comes and goes (Review-QA on 1326),
+-- and they are welded to body parts only, never to a mud, tangle or fluff piece that fades away.
 --
 --   FoamStick.on() -> boolean
 --   FoamStick.add(cat, point, normal)     a blob at `point` when the scrub has moved SPACING studs since the last
@@ -31,7 +33,10 @@ local BLUE = Color3.fromRGB(228, 242, 255)
 local GROW = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local SHRINK = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
-type Blobs = { list: { BasePart }, last: Vector3? }
+local FOLDER = "CleanACat_Fx_Foam"
+local KINDS = table.freeze({ "Mud", "Tangle", "Fluff" }) -- the wash pieces (ScrubRules.pieceNumber names)
+
+type Blobs = { list: { BasePart }, last: Vector3?, gone: RBXScriptConnection? }
 local onCat: { [Model]: Blobs } = setmetatable({}, { __mode = "k" }) :: any
 
 function FoamStick.on(): boolean
@@ -58,12 +63,43 @@ local function shrink(blob: BasePart)
 	tween:Play()
 end
 
+local function folder(): Folder
+	local found = workspace:FindFirstChild(FOLDER)
+	if found and found:IsA("Folder") then
+		return found :: Folder
+	end
+	local made = Instance.new("Folder")
+	made.Name = FOLDER
+	made.Parent = workspace
+	return made
+end
+
+-- Whether `part` sits inside a wash piece (a Model named like Cat_Mud3) of `cat`.
+local function inPiece(cat: Model, part: BasePart): boolean
+	local at: Instance? = part.Parent
+	while at and at ~= (cat :: Instance) do
+		if at:IsA("Model") then
+			for _, kind in KINDS do
+				if string.match(at.Name, "_" .. kind .. "%d+$") then
+					return true
+				end
+			end
+		end
+		at = at.Parent
+	end
+	return false
+end
+
 -- The body part nearest `point`: the blob is welded to it, so it moves with that part.
 local function nearestPart(cat: Model, point: Vector3): BasePart?
 	local best: BasePart? = nil
 	local bestGap = math.huge
 	for _, piece in cat:GetDescendants() do
-		if piece:IsA("BasePart") and piece.Name ~= NAME and piece.Transparency < 1 then
+		if
+			piece:IsA("BasePart")
+			and piece.Transparency < 1
+			and not inPiece(cat, piece :: BasePart)
+		then
 			local part = piece :: BasePart
 			local localPoint = part.CFrame:PointToObjectSpace(point)
 			local half = part.Size / 2
@@ -84,8 +120,13 @@ end
 function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
 	local blobs = onCat[cat]
 	if blobs == nil then
-		blobs = { list = {}, last = nil } :: Blobs
-		onCat[cat] = blobs
+		local fresh: Blobs = { list = {}, last = nil, gone = nil }
+		-- the cat goes home or is replaced: its foam goes with it
+		fresh.gone = cat.Destroying:Connect(function()
+			FoamStick.clear(cat, true)
+		end)
+		blobs = fresh
+		onCat[cat] = fresh
 	end
 	local own = blobs :: Blobs
 	if not FoamStick.due(own.last, point) then
@@ -121,7 +162,8 @@ function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
 	weld.Part0 = anchor
 	weld.Part1 = blob
 	weld.Parent = blob
-	blob.Parent = cat
+	blob:SetAttribute("Cat", cat.Name)
+	blob.Parent = folder()
 	table.insert(own.list, blob)
 	TweenService:Create(blob, GROW, { Size = Vector3.new(size, size, size) }):Play()
 	task.delay(FoamStick.LIFE, function()
@@ -136,17 +178,17 @@ end
 function FoamStick.clear(cat: Model, now: boolean?)
 	local own = onCat[cat]
 	onCat[cat] = nil
-	if own then
-		for _, blob in own.list do
-			shrink(blob)
-		end
+	if own == nil then
+		return
 	end
-	if now then
-		-- (the photo) every blob goes this frame, shrinking ones too
-		for _, piece in cat:GetDescendants() do
-			if piece.Name == NAME then
-				piece:Destroy()
-			end
+	if own.gone then
+		own.gone:Disconnect()
+	end
+	for _, blob in own.list do
+		if now then
+			blob:Destroy() -- (the photo) every blob goes this frame
+		else
+			shrink(blob)
 		end
 	end
 end
