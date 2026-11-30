@@ -65,8 +65,8 @@ export type CheckIn = {
 	days: number, -- rewards taken on this card, 0 to 7; the card starts again after 7
 	lastDay: number, -- the day number (SaveSchema.day, the player's own time zone as quests use) of the last reward,
 	-- so one a day
-	weeks: number, -- (checkinPlus, issue 1286) cards finished, for the week count CheckinRules.weekTimes
-	lucky: number, -- (checkinPlus) seconds of play left of Lucky Hour (double coins from washes)
+	weeks: number?, -- (checkinPlus, issue 1286) cards finished, for the week count CheckinRules.weekTimes
+	lucky: number?, -- (checkinPlus) seconds of play left of Lucky Hour (double coins from washes)
 }
 
 -- A cat waiting on the bench, so the bench survives a rejoin (issue 523).

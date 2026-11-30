@@ -4,13 +4,13 @@ return function()
 
 	describe("CheckinRules", function()
 		it("waits for 3:45 of play before the very first card", function()
-			local card = { days = 0, lastDay = 0 }
+			local card: CheckinRules.CheckIn = { days = 0, lastDay = 0 }
 			expect(CheckinRules.ready(card, 100, 200)).to.equal(nil)
 			expect(CheckinRules.ready(card, 100, 225)).to.equal(1)
 		end)
 
 		it("gives one day a day, counting days played, not days in a row", function()
-			local card = { days = 0, lastDay = 0 }
+			local card: CheckinRules.CheckIn = { days = 0, lastDay = 0 }
 			local day, reward = CheckinRules.claim(card, 100, 300)
 			expect(day).to.equal(1)
 			expect((reward :: CheckinRules.Reward).coins).to.equal(50)
@@ -23,7 +23,7 @@ return function()
 		end)
 
 		it("starts again after day 7 and never goes back in time", function()
-			local card = { days = 7, lastDay = 50 }
+			local card: CheckinRules.CheckIn = { days = 7, lastDay = 50 }
 			expect(CheckinRules.ready(card, 51, 0)).to.equal(1)
 			expect(CheckinRules.ready(card, 49, 0)).to.equal(nil) -- a clock that went back
 			expect(CheckinRules.nextDay({ days = 0 / 0, lastDay = 0 })).to.equal(1)
@@ -62,7 +62,7 @@ return function()
 		end)
 
 		it("finishes a card on day 7 and moves the week count on", function()
-			local card = { days = 6, lastDay = 10, weeks = 0 }
+			local card: CheckinRules.CheckIn = { days = 6, lastDay = 10, weeks = 0 }
 			local day, reward = CheckinRules.claim(card, 11, 9999, true)
 			expect(day).to.equal(7)
 			expect((reward :: any).crate).to.equal("star")
@@ -73,7 +73,7 @@ return function()
 		end)
 
 		it("keeps the first card's rewards with the switch off", function()
-			local card = { days = 1, lastDay = 10 }
+			local card: CheckinRules.CheckIn = { days = 1, lastDay = 10 }
 			local _, reward = CheckinRules.claim(card, 11, 9999)
 			expect(reward).to.equal(CheckinRules.REWARDS[2])
 		end)
