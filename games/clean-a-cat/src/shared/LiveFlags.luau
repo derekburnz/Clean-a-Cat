@@ -250,6 +250,7 @@ LiveFlags.KEYS = {
 	"tubSplash", -- a cat hopping onto the tub seat lands with a small water splash, and with Reduced Motion takes the seat size at once; a washed cat shrinks back to its waiting size over the hop out (Effects/Carry, Effects/CatWalkOut, issue 1296); client only; off by default
 	"staffClear", -- a helper carrying a loaf holds it out along the arms, clear of their head and hair, at most a little past the hands (Effects/StaffCarry, issue 1322); client only; off by default
 	"washHome", -- when a helper's wash ends, their step in, lean and sideways arms ease back over about half a second instead of jumping back to the stand in one frame (Effects/CustomerMotion, issue 1343); client only; off by default
+	"rollBurst", -- when the pet roll stops, a gold burst of rays and a soft glow show behind the won card, with three small sparkles; Reduced Motion or Less sparkle shows the glow only (Effects/RollBurst, issue 1246); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
@@ -499,6 +500,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	tubSplash = true,
 	staffClear = true,
 	washHome = true,
+	rollBurst = true,
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,

@@ -307,6 +307,16 @@ function EffectsController.Start()
 			end)
 		end
 	end
+	-- (switch rollBurst, issue 1246) the pet roll stops: a gold burst and a soft glow behind the won card
+	if Moments.PetRollLanded then
+		local RollBurst =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("RollBurst")) :: any
+		Moments.PetRollLanded:Connect(function(card: GuiObject, _petName: string)
+			if LiveFlags.isOn(RollBurst.FLAG) then
+				RollBurst.play(card)
+			end
+		end)
+	end
 	-- A Free Reward or the gift pet claimed: one sound and three sparkles where the player tapped (switch claimFx)
 	do
 		local ClaimFx =
