@@ -145,6 +145,11 @@ local washWas = false -- a wash under way when last drawn (the side buttons step
 -- Between two steps the stage passes through a moment with no shown step. The wash's look holds through it for up
 -- to GAP_HOLD seconds, so the side buttons never pop in over the step line and the meter never jumps (issue 698).
 local GAP_HOLD = 1.2
+-- (stepPlanWait, #1229) a new wash's first stage reaches the HUD before its plan: the step line waits for the plan,
+-- at most PLAN_WAIT seconds, so it never shows the last wash's count for a frame
+local PLAN_WAIT_FLAG = "stepPlanWait"
+local PLAN_WAIT = 0.5
+local planWait = false
 local heldStep: number? = nil
 local heldUntil = 0
 local holdCheck = false
@@ -281,11 +286,11 @@ local function redraw()
 	)
 
 	local shown = shownSteps()
-	local current = stepIndex(stage, shown)
+	local current = if planWait then nil else stepIndex(stage, shown)
 	local held = heldStep
 	if current ~= nil then
 		heldStep, heldUntil = current, os.clock() + GAP_HOLD
-	elseif held ~= nil and on() and os.clock() < heldUntil then
+	elseif held ~= nil and on() and not planWait and os.clock() < heldUntil then
 		current = held
 		if not holdCheck then
 			holdCheck = true
@@ -655,7 +660,12 @@ function HUD.onListChanged(fn: () -> ())
 end
 
 function HUD.setPlan(later: { string })
+	local waited = planWait
+	planWait = false
 	if table.concat(later, ",") == table.concat(plan, ",") then
+		if waited then
+			redraw()
+		end
 		return
 	end
 	plan = table.clone(later)
@@ -681,6 +691,17 @@ end
 function HUD.setStage(value: string?)
 	if value == stage then
 		return
+	end
+	if value == "dirty" and LiveFlags.isOn(PLAN_WAIT_FLAG) then
+		-- a new wash: its plan follows in the same frame or soon after; never wait past PLAN_WAIT
+		planWait = true
+		heldStep = nil
+		task.delay(PLAN_WAIT, function()
+			if planWait then
+				planWait = false
+				redraw()
+			end
+		end)
 	end
 	stage = value
 	redraw()
