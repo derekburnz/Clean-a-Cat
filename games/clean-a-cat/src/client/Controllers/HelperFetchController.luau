@@ -33,6 +33,28 @@ HelperFetchController.SETTLE_RATE = 10 -- per second, how fast the end eases ont
 HelperFetchController.STEP_MOST = 1.5 -- walking speeds: the most one frame moves them
 HelperFetchController.LEAD_MAX = 3 -- studs: a bigger gap at the start is a new spot, not a step to ease
 HelperFetchController.SETTLE_TURN = math.cos(math.rad(2)) -- the settle ends within 2 degrees of home's turn
+-- (switch fetchWalkHome, issue 1309) Sync on 0c5f766: the walk home ends about 2.6 studs short of the stand (the
+-- server's walk ends at its FetchFrom, the stand's front, and home is the model's rest frame), and the ease covered
+-- it in 0.3 s with no step. Now a gap over WALK_GAP is walked at WALK_HOME_SPEED, facing the way they go, and only the
+-- last bit eases on.
+local WALK_HOME_FLAG = "fetchWalkHome"
+HelperFetchController.WALK_GAP = 0.3 -- studs: a smaller gap eases on
+HelperFetchController.WALK_HOME_SPEED = 4.5 -- studs a second: a calm walk (CustomerPose swings fully from 2.5)
+
+-- One frame of the walk onto home from `here`: where they stand next and the way they face, flat. Nil once within
+-- WALK_GAP, for the ease to finish. Pure.
+function HelperFetchController.walkHome(here: Vector3, home: Vector3, dt: number): Vector3?
+	local gap = Vector3.new(home.X - here.X, 0, home.Z - here.Z)
+	local far = gap.Magnitude
+	if far <= HelperFetchController.WALK_GAP then
+		return nil
+	end
+	local stepBy = math.min(
+		HelperFetchController.WALK_HOME_SPEED * dt,
+		far - HelperFetchController.WALK_GAP * 0.5
+	)
+	return Vector3.new(here.X, home.Y, here.Z) + gap.Unit * stepBy
+end
 
 -- `from` turned toward `to` (both flat and unit) by at most `most` radians, about the up axis. A half turn goes left.
 function HelperFetchController.turnToward(from: Vector3, to: Vector3, most: number): Vector3
@@ -143,6 +165,24 @@ local function advance(dt: number)
 				continue
 			end
 			local was = staff:GetPivot()
+			if LiveFlags.isOn(WALK_HOME_FLAG) then
+				local onward = HelperFetchController.walkHome(was.Position, walk.home.Position, dt)
+				if onward then
+					-- walked, not glided: face the way they go (at TURN_SPEED), legs swing from the movement
+					local way = Vector3.new(onward.X - was.Position.X, 0, onward.Z - was.Position.Z)
+					local facing = walk.facing or flatLook(was) or way.Unit
+					if way.Magnitude > 1e-4 then
+						facing = HelperFetchController.turnToward(
+							facing :: Vector3,
+							way.Unit,
+							HelperFetchController.TURN_SPEED * dt
+						)
+					end
+					walk.facing = facing
+					staff:PivotTo(CFrame.lookAt(onward, onward + (facing :: Vector3)))
+					continue
+				end
+			end
 			local next = was:Lerp(walk.home, 1 - math.exp(-HelperFetchController.SETTLE_RATE * dt))
 			-- done only once both the spot and the turn are there: a walk that ends on the spot still turns home
 			-- (Sync on a77e3e6: a 90 degree snap at home with no cat, 4 to 6 per helper)
