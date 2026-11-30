@@ -63,7 +63,9 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 round head with a pearl face, 6.5 over the floor (1.7 over a 1.5 scale cat's ears,
                                 2.9 under the pendant lamp). `Rinse` under the head's face, +Y straight down.
   CleanACat_Build_Rinser4       4 spa jets: the rain shower in gold, a bigger head with a mint ring and a lit pearl
-                                rim (`_Glow`), and three gold jets on the rim (`Jet1` to `Jet3`, aimed at the cat).
+                                rim (`_Glow`), hung lower (its face 5.75 over the floor, so the wash view shows it
+                                under the step title), and three gold jets on the rim (`Jet1` to `Jet3`, aimed at the
+                                cat).
   CleanACat_Build_TowelRack     row 12, the Warm Towel Rack: a brass ladder rail (two posts on feet braced to the wall,
                                 six rails, ball finials) with three fluffy striped towels over it (sky, bubblegum and
                                 a folded mint one) and a brass heat dial with a warm light (`_Glow`). On the big plot's
@@ -474,7 +476,8 @@ def _rim_mount():
 
 HEAD = (0.1, 0.3, 6.5)            # the shower head's face centre: 1.7 over a 1.5 scale cat's ears (4.8) in the tub,
 #                                   2.9 under the pendant lamp's shade (9.4)
-RISER_TOP = HEAD[2] + 0.38
+JETS_HEAD_Z = 5.75                # the spa jets' bigger head hangs lower: at 6.5 it sat behind the wash view's step title
+#                                   and meter (Sync on dev); its face is 0.95 over the ears
 
 
 def _spout_at(m, z, deg, swatch, b, r=0.11):
@@ -567,15 +570,16 @@ def _shower(b, d, g, gold):
     rim (`_Glow`), and three jets on the rim aimed at the cat."""
     x, y, z, turn = _rim_mount()
     metal, dark = ("gold_mid", "gold_dark") if gold else ("brass", "gold_dark")
+    hx, hy, hz = HEAD[0], HEAD[1], (JETS_HEAD_Z if gold else HEAD[2])
+    riser_top = hz + 0.38
     b.cyl_base((x, y, z - 0.02), 0.24, 0.1, metal, segments=10, bevel=False)                  # the flange
-    d.cyl_base((x, y, z + 0.06), 0.1, RISER_TOP - z - 0.06, metal, segments=8, bevel=False)    # the riser
-    d.sphere((x, y, RISER_TOP), 0.15, metal, segments=8, rings=5)                              # the elbow
-    hx, hy, hz = HEAD
+    d.cyl_base((x, y, z + 0.06), 0.1, riser_top - z - 0.06, metal, segments=8, bevel=False)    # the riser
+    d.sphere((x, y, riser_top), 0.15, metal, segments=8, rings=5)                              # the elbow
     ln = math.hypot(hx - x, hy - y)
     a = math.atan2(hy - y, hx - x)
-    d.cyl(((x + hx) / 2, (y + hy) / 2, RISER_TOP), 0.09, ln, metal, segments=8, bevel=False,
+    d.cyl(((x + hx) / 2, (y + hy) / 2, riser_top), 0.09, ln, metal, segments=8, bevel=False,
           rot=Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "Y"))                # the arm
-    d.cyl_base((hx, hy, hz + 0.2), 0.09, RISER_TOP - hz - 0.2, metal, segments=8, bevel=False)  # the drop
+    d.cyl_base((hx, hy, hz + 0.2), 0.09, riser_top - hz - 0.2, metal, segments=8, bevel=False)  # the drop
     R = 0.9 if gold else 0.72
     d.cyl_base((hx, hy, hz + 0.05), R, 0.17, metal, segments=16, bevel=False, radius2=R * 0.55)   # the head
     d.cyl_base((hx, hy, hz), R - 0.06, 0.06, "pearl", segments=16, bevel=False)                    # its face
