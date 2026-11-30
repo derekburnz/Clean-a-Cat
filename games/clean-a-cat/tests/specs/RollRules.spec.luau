@@ -47,6 +47,18 @@ return function()
 			expect(RollRules.canSkip(3)).to.equal(true)
 		end)
 
+		it(
+			"lets the second roll of a first session be skipped, whatever order the pets update comes in",
+			function()
+				-- no pets at join: the first roll is locked, the next one is not (Sync on #1246: the count stayed 0)
+				expect(RollRules.canSkip(RollRules.before(0, 0))).to.equal(false)
+				expect(RollRules.canSkip(RollRules.before(0, 1))).to.equal(true)
+				-- pets owned at join, or the count not heard yet: never locked
+				expect(RollRules.canSkip(RollRules.before(2, 0))).to.equal(true)
+				expect(RollRules.canSkip(RollRules.before(nil, 0))).to.equal(true)
+			end
+		)
+
 		it("ships its three switches off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT.petRoll).to.equal(true)
 			expect(LiveFlags.OFF_BY_DEFAULT.crateCorner).to.equal(true)
