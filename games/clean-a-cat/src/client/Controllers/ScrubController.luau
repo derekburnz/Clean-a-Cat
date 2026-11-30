@@ -1182,7 +1182,7 @@ local function makeDots(v: Visit, cat: Cat)
 			continue
 		end
 		for index, claw in paw.claws do
-			local first = claw.parts[1]
+			local first: BasePart? = claw.parts[1]
 			if paw.snipped[index] or paw.dots[index] or first == nil then
 				continue
 			end
