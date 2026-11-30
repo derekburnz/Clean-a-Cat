@@ -128,7 +128,7 @@ local function firstTip(model: Model, base: BasePart, windowed: boolean)
 	glow.Parent = model
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FirstCrateTip"
-	gui.Size = UDim2.fromOffset(260, 120)
+	gui.Size = UDim2.fromOffset(190, 120) -- narrow, so the HUD's quest tracker never covers its end on a phone (Sync, #1246)
 	gui.StudsOffset = Vector3.new(0, 4.5, 0)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = 200
@@ -141,8 +141,8 @@ local function firstTip(model: Model, base: BasePart, windowed: boolean)
 	words.TextScaled = true
 	words.TextWrapped = true
 	words.Text = if windowed
-		then "You got a crate! Walk to it and tap Look inside"
-		else "You got a crate! Walk to it and tap Open crate"
+		then "New crate! Walk up and tap Look inside"
+		else "New crate! Walk up and tap Open crate"
 	words.Parent = gui
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)

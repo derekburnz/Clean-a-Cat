@@ -74,6 +74,8 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
 	screen.Name = "CleanACat_PetRoll"
 	screen.DisplayOrder = 50
 	screen.IgnoreGuiInset = true
+	-- each frame draws over its parent: a new ScreenGui is Global, so the cards (ZIndex 1) hid under the band (51)
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.ResetOnSpawn = false
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local root: Instance = screen
