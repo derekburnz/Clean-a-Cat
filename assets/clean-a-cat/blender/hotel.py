@@ -16,8 +16,9 @@ brings the butter frame and the open door leaf; this model has neither.
                                with a round cat bed and a pillow in the room's own colour (pink, sky, mint, butter)
                                and an arch over its front with a plate of one to four pips
                              - a round rug, two potted plants, two wall lamps and a pendant lamp (`_Bulbs`)
-      ..._Room3Lock_Decor, ..._Room4Lock_Decor   rooms 3 and 4 before they are built: a soft pink rope on two butter
-                           posts across the alcove and an "opening soon" plate with a little hammer. Each is its
+      ..._Room3Lock_Decor, ..._Room4Lock_Decor   rooms 3 and 4 before they are built: caution tape crossed between
+                           two orange striped posts across the alcove and an "opening soon" plate with a little hammer
+                           (no pink: Derek, 2026-11-30). Each is its
                            own object, so the game removes one when its room is built. Not solid.
       ..._Room3Build_Decor, ..._Room4Build_Decor   shown with the lock while that room's timed build runs (Derek,
                            2026-11-27: the hotel unlock and rooms 3 and 4 are timed builds like the others): a
@@ -35,7 +36,7 @@ brings the butter frame and the open door leaf; this model has neither.
 
   CleanACat_Area_BackDoorBuilding  the back door while the hotel's own timed build runs, between
                            CleanACat_Area_BackDoorLocked and CleanACat_Area_BackDoorOpen: the same closed door and
-                           frame with the tape taken down, a stepladder, planks, pots, the cone and a butter plate with a hammer on the door. Same pivot, `_Barrier`
+                           frame with the caution tape still crossed over it (Derek, 2026-11-30), a stepladder, planks, pots, the cone and a butter plate with a hammer on the door. Same pivot, `_Barrier`
                            and `PromptAnchor` as the locked look; attributes `Expansion`, `Locked`, `Building`.
 
 No rules here: prices, stays and which rooms are open are the game's.
@@ -243,27 +244,27 @@ def _lamps(name, mat):
 
 
 def _lock(i, mat):
-    """Room i (3 or 4) before it is built: a soft rope on two posts across the alcove and an opening soon plate."""
+    """Room i (3 or 4) before it is built: caution tape crossed between two striped posts across the alcove and an
+    opening soon plate. The building site's colours, as on the back door (Derek, #1063 and 2026-11-30: no pink, and
+    caution tape on the parts of the hotel that are not done)."""
     x = ROOM_X[i - 1]
     y = ROOM_Y0 - 0.75
     b = Builder()
     for sx in (1, -1):
-        px = x + sx * 1.55
-        b.cyl_base((px, y, FLOOR_UP - 0.01), 0.3, 0.12, RAIL, segments=8, bevel=False)
-        b.cyl_base((px, y, FLOOR_UP + 0.1), 0.1, 2.2, RAIL, segments=6, bevel=False)
-        b.sphere((px, y, FLOOR_UP + 2.42), 0.2, RAIL, segments=6, rings=4)
-    for k in range(7):                               # the rope sags between the posts
-        t = (k + 0.5) / 7 - 0.5
-        z = FLOOR_UP + 2.05 - 0.55 * (1 - (2 * t) ** 2)
-        slope = math.atan2(0.55 * 8 * t / 3.1, 1.0)
-        b.box((x + t * 3.1, y, z), (3.1 / 7 + 0.08, 0.16 - 0.02 * (k % 2), 0.16 - 0.02 * (k % 2)), "spa_bubblegum", bevel=False,
-              rot=Matrix.Rotation(-slope, 3, "Y"))
-    # the plate hangs from the rope's middle: cream on a butter back, a little hammer on it
-    pz = FLOOR_UP + 1.0
-    b.box((x, y - 0.025, pz), (1.5, 0.1, 0.9), RAIL, bevel=False)
-    b.box((x, y - 0.08, pz), (1.3, 0.06, 0.7), "offwhite", bevel=False)
-    b.box((x - 0.05, y - 0.13, pz - 0.04), (0.1, 0.05, 0.46), "wood_light", bevel=False, rot=Matrix.Rotation(0.6, 3, "Y"))
-    b.box((x + 0.12, y - 0.135, pz + 0.14), (0.4, 0.07, 0.2), "spa_bubblegum", bevel=False, rot=Matrix.Rotation(0.6, 3, "Y"))
+        px = x + sx * 1.62
+        b.cyl_base((px, y, FLOOR_UP - 0.01), 0.3, 0.12, backdoor.STRIPE, segments=8, bevel=False)
+        b.cyl_base((px, y, FLOOR_UP + 0.1), 0.1, 2.5, backdoor.SIGNAL, segments=6, bevel=False)    # an orange post
+        b.cyl_base((px, y, FLOOR_UP + 1.3), 0.115, 0.5, "offwhite", segments=6, bevel=False)      # with a cream band
+        b.box((px, y, FLOOR_UP + 2.63), (0.32, 0.32, 0.12), backdoor.TAPE, bevel=False)        # and a yellow cap
+    lo, hi = FLOOR_UP + 0.75, FLOOR_UP + 2.45
+    backdoor._tape(b, x - 1.55, hi, x + 1.55, lo, ty=y - 0.16, k=0.45)
+    backdoor._tape(b, x - 1.55, lo, x + 1.55, hi, ty=y - 0.25, k=0.45)      # in front of the first, so the crossing never flickers
+    # the plate hangs below the crossing: cream on a butter back, a little hammer on it
+    pz = FLOOR_UP + 0.55
+    b.box((x, y - 0.025, pz), (1.3, 0.1, 0.62), RAIL, bevel=False)
+    b.box((x, y - 0.08, pz), (1.12, 0.06, 0.46), "offwhite", bevel=False)
+    b.box((x - 0.05, y - 0.13, pz - 0.02), (0.08, 0.05, 0.34), "wood_light", bevel=False, rot=Matrix.Rotation(0.6, 3, "Y"))
+    b.box((x + 0.07, y - 0.135, pz + 0.1), (0.3, 0.07, 0.15), backdoor.SIGNAL, bevel=False, rot=Matrix.Rotation(0.6, 3, "Y"))
     return _tris(b.finalize(f"{NAME}_Room{i}Lock_Decor", mat))
 
 
@@ -311,6 +312,9 @@ def build_door_building(mat):
     backdoor._pot(d, 0.95, -2.55, -SINK + 0.002, backdoor.POTS[2], 2)
     backdoor._cone(d, 2.2, -2.5)
     _ladder(d, -1.7, -1.55, -SINK, h=4.8, turn=0)
+    # the caution tape stays up until the hotel opens (Derek, 2026-11-30), crossed as on the locked look
+    backdoor._tape(d, -2.95, 7.6, 2.95, 1.8)
+    backdoor._tape(d, -2.95, 1.8, 2.95, 7.6, backdoor.TAPE_Y - 0.09)
     # a butter plate with a hammer on the door, where the warning sign hung
     y = -backdoor.LEAF_T / 2 - 0.1
     d.box((0.2, y, 6.4), (2.3, 0.1, 1.5), RAIL, bevel=False)
@@ -373,5 +377,5 @@ def suitcase_rbx_extras():
     return {"attachments": [(CASE, "Grip", Matrix.Translation((0.0, 0.0, 0.9)))]}
 
 
-ASSETS = {NAME: (build_hotel, 6500), CASE: (build_suitcase, 300), DOOR_BUILD: (build_door_building, 2600)}
+ASSETS = {NAME: (build_hotel, 7500), CASE: (build_suitcase, 300), DOOR_BUILD: (build_door_building, 2600)}
 EXTRAS = {NAME: hotel_rbx_extras, CASE: suitcase_rbx_extras, DOOR_BUILD: door_building_rbx_extras}
