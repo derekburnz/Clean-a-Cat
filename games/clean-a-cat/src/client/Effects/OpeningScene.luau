@@ -30,6 +30,7 @@
 --   Both onDone callbacks fire exactly once, deferred, even when the call does nothing (not landed yet, already
 --   opened or carried, no kitten, destroyed) or the scene is destroyed part way.
 --   handle.destroy()   removes everything this scene made and gives the camera back
+--   OpeningScene.arrowBob(t, still) -> number   pure: how far the box arrow (switch boxArrow) bobs up at scene time t
 --   OpeningScene.holdCamera(getOrigin) -> release   holds the camera from the moment a new save's box is known, before
 --                                   the scene can start (the spot or the character may still be on the way), so the
 --                                   default camera never shows a frame behind the player first (issue #541). Each
@@ -44,10 +45,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
 local Audio = require(script.Parent.Parent:WaitForChild("Audio"))
 local Carry = require(script.Parent:WaitForChild("Carry"))
 local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local Effects = require(script.Parent)
+local Icons =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 local TruckDrop = require(script.Parent:WaitForChild("TruckDrop"))
 
 local TRUCK_ASSET = "CleanACat_Prop_DeliveryTruck"
@@ -66,6 +71,15 @@ local FLAP_SIGN = 1 -- each flap turns outward about its hinge edge
 -- The shot camera, in scene space: behind and above the player, who stands about 6 studs behind the landing spot.
 local SHOT_FROM = Vector3.new(0, 6, -11)
 local SHOT_LOOK_Y = 1.5
+-- Switch introWide (Derek 2026-11-29, issue 1225: "a little too zoomed in"): the shot widens its field of view instead
+-- of moving back, so the camera can never end up inside a wall behind the player. Roblox's default is 70.
+local SHOT_FOV = 82
+-- Switch boxArrow (Derek 2026-11-29, issue 1226: "have an arrow pointing at the box before it opens"): the tutorial's
+-- gold pointer (FloorTrail's) bobs over the landed box until it opens.
+local ARROW_LIFT = 2 -- studs over the box's top
+local ARROW_BOB = 0.4 -- studs
+local ARROW_BEAT = 0.55 -- seconds a bob takes (FloorTrail's)
+local ARROW_PIXELS = 64
 local MAX_STEP = 0.1 -- the most the scene's clock moves on in one frame
 local STALL = 0.25 -- a frame longer than this is a stall (nothing drawn): the clock does not move on at all
 local CHEST = 0.55 -- how far up a sitting cat its chest is, as a share of its height
@@ -86,6 +100,39 @@ type PartRest = { part: BasePart, offset: CFrame, size: Vector3 }
 local OpeningScene = {}
 
 OpeningScene.BUMP_NAME = BUMP_NAME -- Gameplay clears it once Suds is inside
+OpeningScene.FOV_FLAG = "introWide"
+OpeningScene.ARROW_FLAG = "boxArrow"
+OpeningScene.SHOT_FOV = SHOT_FOV
+
+function OpeningScene.arrowBob(t: number, still: boolean): number
+	if still then
+		return 0
+	end
+	return ARROW_BOB * math.abs(math.sin(t * math.pi / ARROW_BEAT))
+end
+
+-- The field of view the camera had before the shot widened it (switch introWide); nil while the shot hasn't.
+local savedFov: number? = nil
+
+local function widen(cam: Camera)
+	if not LiveFlags.isOn(OpeningScene.FOV_FLAG) then
+		return
+	end
+	if savedFov == nil then
+		savedFov = cam.FieldOfView
+	end
+	if cam.FieldOfView ~= SHOT_FOV then
+		cam.FieldOfView = SHOT_FOV
+	end
+end
+
+local function unwiden(cam: Camera)
+	local was = savedFov
+	if was ~= nil then
+		savedFov = nil
+		cam.FieldOfView = was
+	end
+end
 
 local function keyOf(name: string, keys: { string }): string?
 	for _, key in keys do
@@ -392,6 +439,7 @@ function OpeningScene.holdCamera(getOrigin: () -> CFrame?): () -> ()
 		local ok, origin = pcall(getOrigin)
 		if ok and typeof(origin) == "CFrame" then
 			cam.CFrame = shotFraming(origin, 0, TruckDrop.bumpAt(bumpOffset(origin, nil)))
+			widen(cam)
 		end
 	end
 	local hold = { connection = RunService.PreRender:Connect(place) }
@@ -410,6 +458,7 @@ function OpeningScene.holdCamera(getOrigin: () -> CFrame?): () -> ()
 				cam.CameraSubject = humanoid :: Humanoid
 			end
 			cam.CameraType = Enum.CameraType.Custom
+			unwiden(cam)
 		end
 	end
 end
@@ -514,6 +563,7 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 			cam.CameraSubject = humanoid :: Humanoid
 		end
 		cam.CameraType = Enum.CameraType.Custom
+		unwiden(cam)
 	end
 
 	local last = -1
@@ -526,6 +576,40 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 
 	local prompt: ProximityPrompt? = nil
 	local click: ClickDetector? = nil
+	local arrow: BillboardGui? = nil
+	local arrowY = 0
+	local function dropArrow()
+		local shown = arrow
+		arrow = nil
+		if shown then
+			shown:Destroy()
+		end
+	end
+	local function showArrow()
+		local found: Instance? = box.PrimaryPart or box:FindFirstChildWhichIsA("BasePart", true)
+		local over: BasePart? = if found and found:IsA("BasePart") then found :: BasePart else nil
+		if over == nil or not LiveFlags.isOn(OpeningScene.ARROW_FLAG) then
+			return
+		end
+		local frameNow, size = box:GetBoundingBox()
+		arrowY = frameNow.Position.Y + size.Y / 2 + ARROW_LIFT - (over :: BasePart).Position.Y
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "CleanACat_BoxArrow"
+		gui.Adornee = over
+		gui.AlwaysOnTop = true
+		gui.LightInfluence = 0
+		gui.Size = UDim2.fromOffset(ARROW_PIXELS, ARROW_PIXELS)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, arrowY, 0)
+		local holder = Instance.new("Frame")
+		holder.Name = "IconBox"
+		holder.BackgroundTransparency = 1
+		holder.Size = UDim2.fromScale(1, 1)
+		holder.Rotation = -90 -- the left-pointing arrow turned to point down, as FloorTrail does
+		holder.Parent = gui
+		Icons.draw("Pointer", holder)
+		gui.Parent = over
+		arrow = gui
+	end
 	local function tapped()
 		if landed and opened == nil and opts.onTap then
 			opts.onTap()
@@ -681,6 +765,12 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 				c.MouseClick:Connect(tapped)
 				c.Parent = box
 				click = c
+				showArrow()
+			end
+			local shown = arrow
+			if shown then
+				shown.StudsOffsetWorldSpace =
+					Vector3.new(0, arrowY + OpeningScene.arrowBob(t, reduced), 0)
 			end
 			local n = TruckDrop.wiggleIndex(t)
 			if n and n ~= lastWiggle then
@@ -698,6 +788,7 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 				giveCameraBack(if t >= TruckDrop.BEATS.done then "shot over" else "no camera")
 			else
 				cam.CFrame = shotFraming(origin, t, bumpX)
+				widen(cam)
 			end
 		end
 	end
@@ -724,6 +815,7 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 			if click then
 				click:Destroy()
 			end
+			dropArrow()
 			local cat = clone(KITTEN_ASSETS, placeholderKitten)
 			makeClientOnly(cat)
 			cat.Parent = folder
@@ -793,6 +885,7 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 				connection:Disconnect()
 			end
 			rumble.stop()
+			dropArrow()
 			giveCameraBack("scene ended early")
 			folder:Destroy()
 		end,
