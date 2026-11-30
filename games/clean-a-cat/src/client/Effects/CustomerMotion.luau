@@ -69,7 +69,17 @@ CustomerMotion.PIVOT_SLACK = 0.5 -- studs past a joint's box that its authored p
 
 -- instance: the joint; rest: its frame in the Body part's frame (or, for the Hammer, in the right arm's);
 -- parts and offsets: (jointParts) its parts and each one's CFrame in that frame, kept at attach
-type Joint = { instance: PVInstance, rest: CFrame, parts: { BasePart }, offsets: { CFrame } }
+type Joint = {
+	instance: PVInstance,
+	rest: CFrame,
+	parts: { BasePart },
+	offsets: { CFrame },
+	-- (jointParts) a part came or went under the joint (packCat puts the leaving cat in the Carrier under the arm):
+	-- the parts are taken again, each from where the joint was last put, before the next write
+	dirty: boolean?,
+	last: CFrame?, -- where place() last put the joint
+	watch: { RBXScriptConnection }?,
+}
 
 type Rig = {
 	model: Model,
@@ -303,28 +313,18 @@ jointOf = function(pv: PVInstance, frame: CFrame, key: string, partsOn: boolean)
 	for index, part in parts do
 		offsets[index] = rest:ToObjectSpace(frame:ToObjectSpace(part.CFrame))
 	end
-	return { instance = pv, rest = rest, parts = parts, offsets = offsets }
+	local joint: Joint = { instance = pv, rest = rest, parts = parts, offsets = offsets }
+	local function mark(item: Instance)
+		if item:IsA("BasePart") then
+			joint.dirty = true
+		end
+	end
+	joint.watch = { pv.DescendantAdded:Connect(mark), pv.DescendantRemoving:Connect(mark) }
+	return joint
 end
 
 local placeParts: { BasePart } = {}
 local placeFrames: { CFrame } = {}
-
--- Puts `joint` at world frame `cf`: its own parts (jointParts) or its pivot (the old way).
-local function place(joint: Joint, cf: CFrame)
-	if #joint.parts == 0 then
-		joint.instance:PivotTo(cf)
-		return
-	end
-	table.clear(placeParts)
-	table.clear(placeFrames)
-	for index, part in joint.parts do
-		if part.Parent then
-			table.insert(placeParts, part)
-			table.insert(placeFrames, cf * joint.offsets[index])
-		end
-	end
-	Workspace:BulkMoveTo(placeParts, placeFrames, Enum.BulkMoveMode.FireCFrameChanged)
-end
 
 -- Where `joint` is now: the frame its first part says (jointParts), else its pivot.
 local function frameOf(joint: Joint): CFrame
@@ -333,6 +333,50 @@ local function frameOf(joint: Joint): CFrame
 		return first.CFrame * joint.offsets[1]:Inverse()
 	end
 	return joint.instance:GetPivot()
+end
+
+-- Puts `joint` at world frame `cf`: its own parts (jointParts) or its pivot (the old way).
+local function place(joint: Joint, cf: CFrame)
+	if joint.dirty then
+		-- (jointParts) parts came or went: each part now under the joint keeps where it stands from where the joint
+		-- was last put, so a cat packed into the Carrier swings with the arm from here on
+		joint.dirty = nil
+		local from = joint.last or frameOf(joint)
+		local parts = partsOf(joint.instance)
+		local offsets: { CFrame } = {}
+		for index, part in parts do
+			offsets[index] = from:ToObjectSpace(part.CFrame)
+		end
+		joint.parts = parts
+		joint.offsets = offsets
+	end
+	if #joint.parts == 0 then
+		joint.instance:PivotTo(cf)
+		return
+	end
+	joint.last = cf
+	table.clear(placeParts)
+	table.clear(placeFrames)
+	for index, part in joint.parts do
+		if part:IsDescendantOf(joint.instance) then
+			table.insert(placeParts, part)
+			table.insert(placeFrames, cf * joint.offsets[index])
+		end
+	end
+	Workspace:BulkMoveTo(placeParts, placeFrames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- (jointParts) Lets go of the rig's joints' watches, when the rig is dropped or built again.
+local function unwatch(rig: Rig)
+	for _, joint in rig.joints do
+		local watch = joint.watch
+		if watch then
+			for _, connection in watch do
+				connection:Disconnect()
+			end
+		end
+		joint.watch = nil
+	end
 end
 
 local function attach(model: Model)
@@ -772,6 +816,7 @@ local function step()
 	for model, rig in rigs do
 		if model.Parent == nil or rig.body.Parent == nil then
 			stopHelper(rig) -- the tool and water are client-only copies in Workspace: they go with the helper
+			unwatch(rig)
 			rigs[model] = nil
 			continue
 		end
@@ -864,6 +909,7 @@ local function consider(instance: Instance)
 	local rig = rigs[model]
 	if rig and (key == "Body" or rig.joints[key] == nil) then
 		toRest(rig)
+		unwatch(rig)
 		rigs[model] = nil
 	end
 	attach(model)
@@ -886,6 +932,7 @@ function CustomerMotion.start(isOn: () -> boolean)
 			local models = {}
 			for model, rig in rigs do
 				stopHelper(rig)
+				unwatch(rig)
 				if rig.body.Parent then
 					rig.armIn = 0 -- the arm as the server turned it, as atRest does, so the new rest is the true one
 					apply(rig, restPose)
