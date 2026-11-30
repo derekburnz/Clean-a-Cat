@@ -104,6 +104,7 @@ Carry.LOW6 = table.freeze({
 	loafOut6 = 0,
 })
 Carry.SCALE_ATTRIBUTE = "CarryScale"
+Carry.SIZE_FLAG = "carrySize" -- CarryRules.SIZE_FLAG: no CarryScale grow in the arms
 
 -- (switch loafClear, issue 1206 item 4) An R15 character holding a loaf. Pressed to the chest with his base at the hand
 -- ends' middle he sat 0.27 to 0.44 inside the lower arms and torso and covered the lower face (Sync-Agent's stills on
@@ -466,7 +467,14 @@ function Carry.hold(
 	local ownScale = cat:GetScale()
 	local heldScale = ownScale
 	local carryScale = cat:GetAttribute(Carry.SCALE_ATTRIBUTE)
-	if type(carryScale) == "number" and carryScale > 0 and carryScale <= 3 and carryScale ~= 1 then
+	-- (switch carrySize, issue 1266) Derek: a cat should not change size when picked up, so the grow is skipped
+	if
+		type(carryScale) == "number"
+		and carryScale > 0
+		and carryScale <= 3
+		and carryScale ~= 1
+		and not flagOn(Carry.SIZE_FLAG)
+	then
 		heldScale = ownScale * carryScale
 		cat:ScaleTo(heldScale)
 	end
