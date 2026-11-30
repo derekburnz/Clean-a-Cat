@@ -62,7 +62,7 @@ end
 
 -- How many customers are drawn: one on each mat, or with benchGrow every bench place (SpotBench4 to 6).
 local function maxShown(): number
-	return if LiveFlags.isOn(SpaRules.BENCH_FLAG) then SpaRules.MAX_QUEUE else MAX_SHOWN
+	return if SpaRules.benchOn(LiveFlags.isOn) then SpaRules.MAX_QUEUE else MAX_SHOWN
 end
 
 local FigureService = {}
@@ -315,7 +315,7 @@ local function queueSpot(index: number, slot: number): CFrame
 		return counter -- (switch counterLine) at the counter window
 	end
 	local bench = `SpotBench{index}`
-	if LiveFlags.isOn(SpaRules.BENCH_FLAG) and SpaLayout.plotSpot(bench) then
+	if SpaRules.benchOn(LiveFlags.isOn) and SpaLayout.plotSpot(bench) then
 		return SpaLayout.slotSpot(bench, slot)
 	end
 	return lineSpotOf(index, slot)

@@ -116,6 +116,7 @@ local random = Random.new()
 -- Where each player's customer cat is while it is carried in (switch customerCarry): "door" with the front customer,
 -- "arms" while carried; nil once it is in the tub, or for a cat that is never carried.
 local carrying: { [Player]: CarryRules.Where } = {}
+local washHeld: { [Player]: number } = {} -- (switch washPause) server time of the last tick that held the bars
 -- Special visitors (switch specialVisitors): when the next is due, in seconds of play, and the cat of one who is due
 -- and joins the line at its next free place (the back, as any new customer), so the line never grows past its size.
 local visitorDue: { [Player]: number } = {}
@@ -185,7 +186,7 @@ local function newOrder(player: Player, kind: string, place: number, orders: { O
 	local dirt = rollDirt(player, kind, place)
 	local save = DataService.get(player)
 	local fresh = save == nil or save.stars <= 0
-	local lasts = HeartRules.lasts(kind, played(player))
+	local lasts = HeartRules.lasts(kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG))
 	return {
 		needs = rollNeeds(kind, dirt),
 		dirt = dirt,
@@ -206,8 +207,11 @@ local function benchSize(player: Player): number
 	if tutorial then
 		return tutorial -- bench.tutorialSize: 1, then 2 at 2:00, until the tutorial ends at 2:45
 	end
-	if not LiveFlags.isOn(SpaRules.BENCH_FLAG) or save == nil or save.stars <= 0 then
+	if not SpaRules.benchOn(LiveFlags.isOn) or save == nil or save.stars <= 0 then
 		return QUEUE_SIZE
+	end
+	if LiveFlags.isOn(SpaRules.SIX_FLAG) then
+		return SpaRules.MAX_QUEUE -- (benchSix, issue 1247) the full bench once the tutorial is over
 	end
 	return BuildRules.benchSize(save.stations, LiveFlags.isOn)
 end
@@ -225,7 +229,7 @@ end
 -- bench.refillSeconds (6 less one per built tub) after the line came up short.
 local function mayJoin(player: Player, length: number): boolean
 	local save = DataService.get(player)
-	if not LiveFlags.isOn(SpaRules.BENCH_FLAG) or length == 0 or save == nil or save.stars <= 0 then
+	if not SpaRules.benchOn(LiveFlags.isOn) or length == 0 or save == nil or save.stars <= 0 then
 		return true
 	end
 	local at = refillAt[player]
@@ -551,8 +555,18 @@ local function sendQueue(player: Player)
 		local stops = if played(player) < HeartRules.NO_LEAVE_BEFORE then 1 else 0
 		local save = DataService.get(player)
 		local paused = if save == nil or save.stars <= 0 then 1 else 0
+		local frozen = washHeld[player] ~= nil
+		local now = Workspace:GetServerTimeNow()
 		for place, order in orders do
-			list[place] = { order.since, order.lasts, stops, paused }
+			list[place] = if frozen
+				then {
+					order.since,
+					order.lasts,
+					stops,
+					paused,
+					HeartRules.left(order.since, order.lasts, now),
+				}
+				else { order.since, order.lasts, stops, paused }
 		end
 		if #kinds > #line then
 			table.insert(list, 1, { 0, 0, 1, 1 })
@@ -590,7 +604,8 @@ local function restoreBench(player: Player, save: SaveSchema.Save)
 		if #line >= size then
 			break
 		end
-		local lasts = HeartRules.lasts(entry.kind, played(player))
+		local lasts =
+			HeartRules.lasts(entry.kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG))
 		table.insert(line, entry.kind)
 		table.insert(orders, {
 			needs = entry.needs,
@@ -759,7 +774,7 @@ local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number)
 		needs = (cat.needs or CatRules.needs(kind)) :: any,
 		dirt = cat.dirt or 1,
 		since = now, -- their bar was held full at the door
-		lasts = HeartRules.lasts(kind, played(player)),
+		lasts = HeartRules.lasts(kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG)),
 		tutorial = cat.tutorial == true,
 		special = cat.special,
 		-- the player put them back: workers leave them for a moment, as for a pick (tuning worker.reserve)
@@ -1235,6 +1250,13 @@ local function customerLeaves(player: Player, place: number)
 	LikeAskService.bad(player) -- (likeAsk) never within two minutes of a lost cat
 end
 
+-- (switch washPause, issue 1247) Whether the player's own tub holds a cat they are washing: in the tub (not at the
+-- door or in their arms) and not yet photographed.
+local function washing(player: Player): boolean
+	local cat = cats[player]
+	return cat ~= nil and carrying[player] == nil and cat.stage ~= "done"
+end
+
 -- Once a second (switch heartBar): bars drain, a customer whose bar is empty leaves (one a second at most), and each
 -- figure gets its bar as HeartFill. Nothing drains before the spa's first serve, which is the tutorial.
 local function tickHearts()
@@ -1256,6 +1278,27 @@ local function tickHearts()
 			for place, order in orders do
 				order.since = HeartRules.graceSince(order.since, order.lasts, now, place)
 			end
+			sendQueue(player)
+		end
+		-- (washPause) while the player washes, every bar stands still: each start moves on by the time since the
+		-- last tick. The cards hear once as it starts and once as it ends (sendQueue), and show the share held.
+		local hold = not paused and LiveFlags.isOn(HeartRules.PAUSE_FLAG) and washing(player)
+		local heldAt = washHeld[player]
+		if hold then
+			if heldAt ~= nil then
+				for _, order in orders do
+					order.since += now - heldAt
+				end
+			end
+			washHeld[player] = now
+			if heldAt == nil then
+				sendQueue(player)
+			end
+		elseif heldAt ~= nil then
+			for _, order in orders do
+				order.since += now - heldAt
+			end
+			washHeld[player] = nil
 			sendQueue(player)
 		end
 		local leaving: number? = nil
@@ -1428,10 +1471,7 @@ function SpaService.Start()
 				end
 			end
 			if
-				(
-					LiveFlags.isOn(SpaRules.BENCH_FLAG)
-					or LiveFlags.isOn(SpaRules.TUTORIAL_BENCH_FLAG)
-				)
+				(SpaRules.benchOn(LiveFlags.isOn) or LiveFlags.isOn(SpaRules.TUTORIAL_BENCH_FLAG))
 				and LiveFlags.isOn(FLAG)
 				and LiveFlags.isOn(CUSTOMERS_FLAG)
 			then
@@ -1636,6 +1676,7 @@ function SpaService.Start()
 		end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		cats[player] = nil
+		washHeld[player] = nil
 		nextId[player] = nil
 		lastSeq[player] = nil
 		queues[player] = nil

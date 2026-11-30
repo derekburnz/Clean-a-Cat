@@ -164,4 +164,30 @@ return function()
 			})).to.equal(nil)
 		end)
 	end)
+	describe("benchSix and washPause (issue 1247)", function()
+		it(
+			"gives shorter bars after the first minutes with short on, and the same ones before",
+			function()
+				local after = HeartRules.FIRST_MINUTES + 1
+				expect(HeartRules.lasts("Ginger", after, true)).to.equal(
+					HeartRules.SHORT_SECONDS.Common
+				)
+				expect(HeartRules.lasts("Ginger", after, false)).to.equal(HeartRules.SECONDS.Common)
+				expect(HeartRules.lasts("Ginger", 0, true)).to.equal(
+					HeartRules.FIRST_MINUTES_SECONDS
+				)
+			end
+		)
+		it("shows a held bar at its frozen share whatever the time", function()
+			local heart = HeartRules.cleanHeart({ 0, 100, 0, 0, 0.4 }) :: any
+			expect(heart.frozen).to.equal(0.4)
+			expect(HeartRules.fill(heart, 10)).to.equal(0.4)
+			expect(HeartRules.fill(heart, 1000)).to.equal(0.4)
+		end)
+		it("reads a bar with no fifth field as running", function()
+			local heart = HeartRules.cleanHeart({ 0, 100, 0, 0 }) :: any
+			expect(heart.frozen).to.equal(nil)
+			expect(math.abs(HeartRules.fill(heart, 50) - 0.5) < 1e-9).to.equal(true)
+		end)
+	end)
 end

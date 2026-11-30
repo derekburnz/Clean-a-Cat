@@ -56,7 +56,7 @@ local function refresh()
 	folder.Name = "QueuePick"
 	-- The front customer (place 1) is already next, so only places 2 and up get a prompt; with benchGrow, one for each
 	-- bench place, 4 to 6 on SpotBench<index>.
-	local benchOn = LiveFlags.isOn(SpaRules.BENCH_FLAG)
+	local benchOn = SpaRules.benchOn(LiveFlags.isOn)
 	for index = 2, SpaRules.benchSize(player:GetAttribute(SpaRules.BENCH_ATTRIBUTE), benchOn) do
 		local anchor = Instance.new("Part")
 		anchor.Name = `Pick{index}`
@@ -96,8 +96,10 @@ function QueuePickController.Start()
 	end
 	Players.LocalPlayer:GetAttributeChangedSignal(SERVED):Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal(SpaRules.BENCH_ATTRIBUTE):Connect(refresh)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaRules.BENCH_FLAG)
-		:Connect(refresh)
+	for _, flag in { SpaRules.BENCH_FLAG, SpaRules.SIX_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
+	end
 	Players.LocalPlayer:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(refresh)
 	-- The plot came or went: the line's spots moved.
 	SpaLayout.changed(function()

@@ -258,6 +258,8 @@ LiveFlags.KEYS = {
 	"petBreakdown", -- the Pets window says what each pet does in words: every tile "+40% tip money" and "+30% helper coins", each slot row "Clover gives +5% tip money", and a line over the slots adding up what the pets give now (CrateViewRules.tileLines and totals, issue 1249); client only; off by default
 	"clawSnip", -- the claw step as taps: the camera moves in on each front paw, a yellow dot on each claw, a tap snips one at once and the bar fills a claw at a time (ScrubController, Spa/WashView, ClawSnipRules, issue 1262); client only; off by default
 	"bowGuide", -- the bow step shows one bow, the player's best tier, and a see-through copy on the cat's head with a pulsing yellow outline where it goes; the first bow step after an upgrade pops the new bow in with "New bow!"; the step says "Drag the bow to the yellow outline" (Spa/BowGuide, issue 1243); client only; off by default
+	"benchSix", -- once the tutorial is over the bench holds 6 customers whatever is built, and the heart bars after the first 10 minutes run shorter (90, 85, 75, 65, 60 s by rarity) so the line turns over more often (SpaRules.benchOn, HeartRules.SHORT_SECONDS, issue 1247); off by default
+	"washPause", -- while the player's own tub holds a cat they are washing, every waiting heart bar stands still and the cards show it held (SpaService.tickHearts, HeartRules.fill, issue 1247); off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -488,6 +490,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	petBreakdown = true,
 	clawSnip = true,
 	bowGuide = true,
+	benchSix = true,
+	washPause = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
