@@ -2203,6 +2203,196 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_PottedPlant.png"
  },
  {
+  "name": "CleanACat_Build_Rinser1",
+  "category": "Build",
+  "module": "builds",
+  "objects": [
+   "CleanACat_Build_Rinser1",
+   "CleanACat_Build_Rinser1_Decor"
+  ],
+  "triangles": 228,
+  "budget": 1500,
+  "parts": 12,
+  "size_studs": {
+   "x": 1.35,
+   "y": 1.11,
+   "z": 1.44
+  },
+  "size_roblox": [
+   1.35,
+   1.44,
+   1.11
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "228/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "144 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=2.03 (want 0)",
+    "centered": "footprint center x=1.62 y=1.74",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_Rinser1.png"
+ },
+ {
+  "name": "CleanACat_Build_Rinser2",
+  "category": "Build",
+  "module": "builds",
+  "objects": [
+   "CleanACat_Build_Rinser2",
+   "CleanACat_Build_Rinser2_Decor"
+  ],
+  "triangles": 604,
+  "budget": 1500,
+  "parts": 38,
+  "size_studs": {
+   "x": 1.05,
+   "y": 0.84,
+   "z": 4.28
+  },
+  "size_roblox": [
+   1.05,
+   4.28,
+   0.84
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "604/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "346 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.03 (want 0)",
+    "centered": "footprint center x=1.49 y=1.55",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_Rinser2.png"
+ },
+ {
+  "name": "CleanACat_Build_Rinser3",
+  "category": "Build",
+  "module": "builds",
+  "objects": [
+   "CleanACat_Build_Rinser3",
+   "CleanACat_Build_Rinser3_Decor"
+  ],
+  "triangles": 844,
+  "budget": 1500,
+  "parts": 31,
+  "size_studs": {
+   "x": 2.73,
+   "y": 2.46,
+   "z": 4.67
+  },
+  "size_roblox": [
+   2.73,
+   4.67,
+   2.46
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "844/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "584 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=2.36 (want 0)",
+    "centered": "footprint center x=0.74 y=0.81",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_Rinser3.png"
+ },
+ {
+  "name": "CleanACat_Build_Rinser4",
+  "category": "Build",
+  "module": "builds",
+  "objects": [
+   "CleanACat_Build_Rinser4",
+   "CleanACat_Build_Rinser4_Decor",
+   "CleanACat_Build_Rinser4_Glow"
+  ],
+  "triangles": 1240,
+  "budget": 1500,
+  "parts": 42,
+  "size_studs": {
+   "x": 3.24,
+   "y": 3.56,
+   "z": 4.79
+  },
+  "size_roblox": [
+   3.24,
+   4.79,
+   3.56
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1240/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "864 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=2.24 (want 0)",
+    "centered": "footprint center x=0.77 y=0.35",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_Rinser4.png"
+ },
+ {
   "name": "CleanACat_Build_Rug",
   "category": "Build",
   "module": "builds",
