@@ -64,6 +64,36 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 2.9 under the pendant lamp). `Rinse` under the head's face, +Y straight down.
   CleanACat_Build_Rinser4       4 spa jets: the rain shower in gold, a bigger head with a mint ring and a lit pearl
                                 rim (`_Glow`), and three gold jets on the rim (`Jet1` to `Jet3`, aimed at the cat).
+  CleanACat_Build_TowelRack     row 12, the Warm Towel Rack: a brass ladder rail (two posts on feet braced to the wall,
+                                six rails, ball finials) with three fluffy striped towels over it (sky, bubblegum and
+                                a folded mint one) and a brass heat dial with a warm light (`_Glow`). On the big plot's
+                                right wall under the paw poster, between the chance board and the builder's stand, at
+                                SpotTowelRack (its back on the wall's face, front into the room). 3.4 wide, 4.35 tall.
+                                The frame collides; the towels and dial are `_Decor`. Attachment `Steam` over the top
+                                rail, +Y up, for a warm wisp.
+  CleanACat_Build_CafeCorner    row 17, the Cat Café Corner, on the pavement past the counter's far end at SpotCafe
+                                (the table's middle on the ground): a round light wood deck, a cream bistro table with
+                                a mint edge (its top 2.3 up), two mint chairs with bubblegum cushions facing each other
+                                across it, a sky teapot, a cup and a cake stand on the far half, and a bubblegum
+                                parasol with a scalloped cream and pink valance (5.5 to 6.4 up). One more customer
+                                waits here: SpotCafeSeat is on the ground under the right chair, facing the table (the
+                                line's frame: the spot's front is the way they face), and their cat sits at
+                                SpotCafeCat on the table, facing them. Root attributes SeatHeight (1.45) and
+                                TableHeight. The deck, table and pedestal collide; chairs, parasol and tea are
+                                `_Decor`.
+  CleanACat_Build_SunDeck       row 18, the Rooftop Sun Deck, on the big plot's flat roof over the entrance at
+                                SpotSunDeck (the roof's top, front -Y to the street): an 18 by 10 light wood deck with
+                                board lines and a caramel edge, three loungers under a mint and a bubblegum parasol,
+                                two cat beds and a water bowl, a cat tree with a bed on top, pastel bunting on three
+                                posts along the front and two potted bushes. The parasols, bunting and cat tree show
+                                over the parapet from the street. Looks only (no one walks up there): pets nap at
+                                Attachments PetBed1 to 3 (the two beds and the tree's top), facing the street.
+  CleanACat_Build_GroomingRoom  row 16, the Grooming Room: a styling nook on the left wall past station 4, on the
+                                same 5 by 5 pad and quarter turn as stations 4 and 5, at SpotGrooming (front into the
+                                room, the wall's face 2.8 behind the pivot): a bubblegum salon chair on a gold
+                                pedestal (`CatSeat` 1.8 up, root SeatHeight and CatScale 1.5 as the stations), a cream
+                                vanity with bottles and a comb, an oval gold mirror ringed with warm bulbs (`_Glow`),
+                                two mint boards of six bows and a lilac rug. The chair and vanity collide.
 """
 
 import math
@@ -619,6 +649,320 @@ def rinser_rbx_extras(tier):
     return extras
 
 
+# -------------------------------------------------------------------------------------------- warm towel rack --
+# Row 12, a heated rail of fluffy towels for the dry step. It stands on the big plot's right wall under the paw
+# poster, between the chance board and the builder's stand, at SpotTowelRack (on the floor at the wall's face, front
+# -Y into the room). Pivot at its base centre on the wall's face.
+TOWEL_RACK = "CleanACat_Build_TowelRack"
+RACK_W, RACK_Y = 3.0, -0.36                 # between the posts; the posts' and rails' line off the wall
+RAILS = (0.9, 1.5, 2.1, 2.7, 3.3, 3.9)
+
+
+def _towel_over(d, x, w, rail, drop, swatch, stripe):
+    """A fluffy towel folded over the rail at height `rail`: a roll over the rail, a front and a back drape, a cream
+    stripe across the front near its hem."""
+    r = 0.18
+    d.cyl((x, RACK_Y, rail), r, w + 0.04, swatch, segments=8, bevel=False, rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
+    for y, ln in ((RACK_Y - 0.12, drop), (RACK_Y + 0.12, drop * 0.7)):
+        d.box((x, y, rail - ln / 2), (w, 0.12, ln), swatch, bevel=False)
+    for k in (0, 1):                                    # two cream stripes near the hem
+        d.box((x, RACK_Y - 0.12, rail - drop + 0.2 + 0.24 * k), (w + 0.02, 0.14, 0.1), stripe, bevel=False)
+
+
+def build_towel_rack(mat):
+    """A brass ladder rail on two feet, braced to the wall: two posts, six rails, ball finials. Three fluffy towels
+    hang over it (sky, bubblegum and a folded mint one), and a brass heat dial with a warm light sits on the right
+    post (`_Glow`)."""
+    b, d, g = Builder(), Builder(), Builder()
+    top = RAILS[-1] + 0.25
+    for sx in (-1, 1):
+        x = sx * (RACK_W / 2 + 0.07)
+        b.box_base((x, RACK_Y - 0.04, 0.0), (0.3, 0.62, 0.14), "gold_dark", bevel=False)              # the foot
+        b.cyl_base((x, RACK_Y, 0.12), 0.09, top - 0.12, "brass", segments=8, bevel=False)              # the post
+        b.sphere((x, RACK_Y, top + 0.05), 0.15, "gold_mid", segments=8, rings=5)                       # finial
+        for z in (0.9, top - 0.3):                                                                     # wall braces
+            b.box((x, RACK_Y / 2 + 0.01, z), (0.08, -RACK_Y + 0.02, 0.08), "brass", bevel=False)
+    for z in RAILS:
+        b.cyl((0, RACK_Y, z), 0.06, RACK_W + 0.1, "brass", segments=8, bevel=False,
+              rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
+    _towel_over(d, -0.72, 0.95, RAILS[5], 1.5, "spa_sky", "offwhite")
+    _towel_over(d, 0.66, 0.95, RAILS[4], 1.5, "spa_bubblegum", "offwhite")
+    _towel_over(d, -0.45, 1.15, RAILS[2], 0.95, "spa_mint", "offwhite")
+    # the heat dial, facing the room on the right post, with its warm light
+    dx = RACK_W / 2 + 0.07
+    face = Matrix.Rotation(math.pi / 2, 3, "X")
+    d.cyl((dx, RACK_Y - 0.14, 1.2), 0.17, 0.12, "gold_mid", segments=10, bevel=False, rot=face)
+    g.cyl((dx, RACK_Y - 0.21, 1.2), 0.07, 0.04, "lamp_warm", segments=8, bevel=False, rot=face)
+    return [_tris(b.finalize(TOWEL_RACK, mat)), _tris(d.finalize(TOWEL_RACK + "_Decor", mat)),
+            _tris(g.finalize(TOWEL_RACK + "_Glow", mat))]
+
+
+def towel_rack_rbx_extras():
+    steam = Matrix.Translation((0.0, RACK_Y - 0.1, RAILS[-1] + 0.2))      # +Z (Roblox +Y) up, for warm steam
+    return {"attachments": [(TOWEL_RACK, "Steam", steam)]}
+
+
+# ------------------------------------------------------------------------------------------------ cat cafe corner --
+# Row 17, the Cat Café Corner: a round bistro table under a striped parasol on the pavement past the counter's far
+# end, where one more customer waits seated with their cat on the table. At SpotCafe (the table's middle on the
+# ground). The seated customer's place is SpotCafeSeat (on the ground under the right chair, facing the table, the
+# same frame as the line's SpotCounter<i>: the spot's front is the way they face), and their cat sits at SpotCafeCat
+# on the table top, facing them.
+CAFE = "CleanACat_Build_CafeCorner"
+CAFE_TOP = 2.3                    # the table top's surface, a little under the counter's (2.8)
+CAFE_R = 1.4
+CAFE_CHAIR = 1.85                 # the chairs' middles from the table's middle, along x
+CAFE_SEAT = 1.45                  # the chair seat's top
+CAFE_CAT = (0.35, 0.0)            # where the cat sits on the table, toward the customer
+
+
+def _parasol(d, x, y, z0, z1, top, canopy, r=2.1):
+    """A parasol: an off-white pole from z0, a cone canopy from z1 to `top`, a scalloped valance alternating the
+    canopy's colour and cream, and a gold finial."""
+    d.cyl_base((x, y, z0), 0.06, top - z0 - 0.05, "offwhite", segments=6, bevel=False)
+    d.cyl_base((x, y, z1), r, top - z1, canopy, segments=12, bevel=False, radius2=0.12)
+    d.sphere((x, y, top + 0.06), 0.12, "gold_mid", segments=8, rings=5)
+    n = 12
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.5) / n
+        d.box((x + (r - 0.08) * math.cos(a), y + (r - 0.08) * math.sin(a), z1 - 0.1),
+              (0.18, 2 * math.pi * (r - 0.1) / n - 0.02, 0.22), "offwhite" if i % 2 else canopy, bevel=False,
+              rot=Matrix.Rotation(a, 3, "Z"))
+
+
+def _cafe_chair(d, x, face):
+    """A bistro chair at (x, 0): four mint legs, a bubblegum cushion and a mint back away from the table. `face` is
+    +1 when it faces +x."""
+    d.cyl_base((x, 0, CAFE_SEAT - 0.14), 0.55, 0.1, "spa_mint", segments=12, bevel=False)              # the seat
+    d.cyl_base((x, 0, CAFE_SEAT - 0.05), 0.5, 0.05, "spa_bubblegum", segments=12, bevel=False)         # cushion
+    for dx, dy in ((0.33, 0.33), (0.33, -0.33), (-0.33, 0.33), (-0.33, -0.33)):
+        d.box_base((x + dx, dy, 0.0), (0.07, 0.07, CAFE_SEAT - 0.13), "spa_mint", bevel=False)
+    bx = x - face * 0.52                                                                             # the back
+    for dy in (-0.32, 0.32):
+        d.box_base((bx, dy, CAFE_SEAT - 0.1), (0.07, 0.07, 1.25), "spa_mint", bevel=False)
+    d.box((bx, 0, CAFE_SEAT + 0.95), (0.09, 0.8, 0.36), "spa_mint", bevel=False)
+    d.box((bx, 0, CAFE_SEAT + 0.5), (0.08, 0.68, 0.08), "spa_mint", bevel=False)
+
+
+def build_cafe_corner(mat):
+    """A cream bistro table with a mint edge on a pedestal, two chairs, a teapot, a cup and a cake stand, a striped
+    bubblegum and cream parasol, all on a round light wood deck."""
+    b, d = Builder(), Builder()
+    b.cyl_base((0, 0, -0.02), 2.6, 0.08, "wood_light", segments=20, bevel=False)                       # the deck
+    b.cyl_base((0, 0, 0.05), 0.6, 0.12, "offwhite", segments=12, bevel=False, radius2=0.45)             # pedestal
+    b.cyl_base((0, 0, 0.15), 0.1, CAFE_TOP - 0.25, "offwhite", segments=8, bevel=False)                 # stem
+    b.cyl_base((0, 0, CAFE_TOP - 0.13), CAFE_R + 0.04, 0.09, "spa_mint", segments=20, bevel=False)      # edge
+    b.cyl_base((0, 0, CAFE_TOP - 0.1), CAFE_R, 0.1, "spa_cream", segments=20, bevel=False)              # top
+    _cafe_chair(d, CAFE_CHAIR, -1)
+    _cafe_chair(d, -CAFE_CHAIR, 1)
+    # on the table, away from the cat: a sky teapot, a cup on a saucer and a gold cake stand
+    tx, ty = -0.85, 0.35
+    d.sphere((tx, ty, CAFE_TOP + 0.2), 0.24, "spa_sky", segments=10, rings=6, scale=(1, 1, 0.85))
+    d.sphere((tx, ty, CAFE_TOP + 0.4), 0.06, "offwhite", segments=6, rings=4)                           # lid knob
+    d.cyl((tx + 0.27, ty, CAFE_TOP + 0.26), 0.04, 0.24, "spa_sky", segments=6, bevel=False,
+          rot=Matrix.Rotation(math.radians(50), 3, "Y"))                                                # spout
+    d.box((tx - 0.24, ty, CAFE_TOP + 0.21), (0.08, 0.06, 0.2), "spa_sky", bevel=False)                  # handle
+    cx, cy = -0.65, -0.72
+    d.cyl_base((cx, cy, CAFE_TOP - 0.01), 0.17, 0.03, "offwhite", segments=10, bevel=False)             # saucer
+    d.cyl_base((cx, cy, CAFE_TOP + 0.01), 0.1, 0.13, "offwhite", segments=8, bevel=False, radius2=0.12) # cup
+    d.cyl_base((cx, cy, CAFE_TOP + 0.13), 0.1, 0.02, "choco", segments=8, bevel=False)                  # tea
+    kx, ky = -1.0, -0.2
+    d.cyl_base((kx, ky, CAFE_TOP - 0.01), 0.07, 0.25, "gold_mid", segments=6, bevel=False)              # stand
+    d.cyl_base((kx, ky, CAFE_TOP + 0.23), 0.24, 0.03, "gold_mid", segments=10, bevel=False)             # plate
+    d.cyl_base((kx, ky, CAFE_TOP + 0.24), 0.16, 0.16, "spa_bubblegum", segments=10, bevel=False)        # cake
+    d.sphere((kx, ky, CAFE_TOP + 0.43), 0.05, "bowl_red", segments=6, rings=4)                          # cherry
+    # the parasol: a pole through the table, a bubblegum canopy with a cream and pink scalloped valance, a finial
+    _parasol(d, 0, 0, CAFE_TOP, 5.6, 6.4, "spa_bubblegum")
+    return [_tris(b.finalize(CAFE, mat)), _tris(d.finalize(CAFE + "_Decor", mat))]
+
+
+def cafe_rbx_extras():
+    return {"attributes": {"SeatHeight": {"Float64": CAFE_SEAT}, "TableHeight": {"Float64": CAFE_TOP}}}
+
+
+# ------------------------------------------------------------------------------------------------ rooftop sun deck --
+# Row 18, the Rooftop Sun Deck: a wooden deck on the big plot's flat mint roof, inside its cream parapet, toward the
+# front so the parasol and loungers show over the parapet from the street. At SpotSunDeck (on the roof's top, front
+# -Y to the street). Looks only: no one walks up there. Pets nap on its two cat beds while the player is away
+# (Attachments PetBed1 and PetBed2 on the cushions, facing the street).
+SUN_DECK = "CleanACat_Build_SunDeck"
+DECK_W, DECK_D = 18.0, 10.0
+DECK_H = 0.22
+BEDS = ((2.8, -1.6, "spa_bubblegum"), (5.4, -0.9, "spa_sky"))
+TOWER, TOWER_TOP = (7.4, 2.6), 3.6                # the cat tree and the height of its top shelf
+
+
+def _lounger(d, x, y):
+    """A white deck lounger, its back up at the +Y end: a frame on four legs, a mint seat cushion and a tilted back
+    with a mint cushion."""
+    z = DECK_H
+    for dx in (-0.55, 0.55):
+        for dy in (-1.3, 0.9):
+            d.box_base((x + dx, y + dy, z - 0.01), (0.1, 0.1, 0.42), "offwhite", bevel=False)
+    d.box_base((x, y - 0.25, z + 0.4), (1.3, 2.4, 0.12), "offwhite", bevel=False)                       # frame
+    d.box_base((x, y - 0.25, z + 0.51), (1.16, 2.26, 0.14), "spa_mint", bevel=False)                    # cushion
+    tilt = Matrix.Rotation(math.radians(-55), 3, "X")
+    d.box((x, y + 1.25, z + 0.95), (1.3, 1.3, 0.12), "offwhite", bevel=False, rot=tilt)                 # back
+    d.box((x, y + 1.18, z + 1.0), (1.16, 1.18, 0.14), "spa_mint", bevel=False,
+          rot=tilt)
+    d.box((x, y - 0.9, z + 0.67), (1.18, 0.5, 0.05), "spa_bubblegum", bevel=False)                     # a towel
+
+
+def _cat_bed(d, x, y, sw, z=DECK_H):
+    """A round cat bed: a cushion ring of ten soft blocks round a cream cushion, on a low base, standing on z."""
+    d.cyl_base((x, y, z - 0.01), 0.95, 0.16, sw, segments=12, bevel=False)
+    d.cyl_base((x, y, z + 0.14), 0.68, 0.14, "offwhite", segments=12, bevel=False)
+    n = 10
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        k = i % 2                                       # neighbours differ a hair, so no two share a plane
+        d.box((x + 0.8 * math.cos(a), y + 0.8 * math.sin(a), z + 0.3 + 0.008 * k), (0.3, 0.58, 0.3 + 0.03 * k), sw,
+              bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
+
+
+def _cat_tower(d, x, y):
+    """A cat tree, tall enough to show over the parapet from the street: a cream base, a rope post, a sky and a
+    bubblegum shelf, a mint bed on top and a toy ball on a string."""
+    z = DECK_H
+    d.box_base((x, y, z - 0.01), (1.6, 1.6, 0.22), "spa_cream", bevel=False)
+    d.cyl_base((x, y, z + 0.2), 0.2, TOWER_TOP - 0.1, "cardboard", segments=8, bevel=False)
+    for h, r, sw in ((1.4, 0.75, "spa_sky"), (2.6, 0.85, "spa_bubblegum")):
+        d.cyl_base((x + (0.25 if h < 2 else -0.25), y, z + h), r, 0.14, sw, segments=12, bevel=False)
+    d.box((x - 0.85, y, z + 2.35), (0.03, 0.03, 0.42), "offwhite", bevel=False)                       # the string
+    d.sphere((x - 0.85, y, z + 2.07), 0.14, "pastel_butter", segments=8, rings=5)                      # the ball
+    _cat_bed(d, x, y, "spa_mint", z + TOWER_TOP)
+
+
+def _bunting(d, x0, x1, y, top):
+    """Pastel pennants on a sagging string between two posts' tops."""
+    n = 8
+    sag = 0.35
+    pts = [(x0 + (x1 - x0) * k / n, top - sag * 4 * (k / n) * (1 - k / n)) for k in range(n + 1)]
+    for k in range(n):
+        (xa, za), (xb, zb) = pts[k], pts[k + 1]
+        ln = math.hypot(xb - xa, zb - za)
+        t = math.atan2(zb - za, xb - xa)
+        d.box(((xa + xb) / 2, y, (za + zb) / 2), (ln + 0.02, 0.03, 0.03), "offwhite", bevel=False,
+              rot=Matrix.Rotation(-t, 3, "Y"))
+        cx, cz = (xa + xb) / 2, (za + zb) / 2
+        d.cyl((cx, y, cz - 0.19), 0.2, 0.4, BUBBLES[k % 5] if k % 5 != 3 else "pastel_butter", segments=3,
+              bevel=False, radius2=0.0, rot=Matrix.Rotation(math.pi, 3, "X"))
+
+
+def build_sun_deck(mat):
+    """The deck (light wood with darker board lines and a caramel edge), three loungers under a mint and a bubblegum
+    parasol, two cat beds with a water bowl, a cat tree with a bed on top, pastel bunting along the front, and two
+    potted bushes at the back corners."""
+    b, d = Builder(), Builder()
+    b.box_base((0, 0, -0.02), (DECK_W, DECK_D, DECK_H + 0.02), "wood_light", bevel=False)
+    for k in range(1, 12):                                                                 # board lines
+        y = -DECK_D / 2 + DECK_D * k / 12
+        d.box_base((0, y, DECK_H - 0.005), (DECK_W - 0.3, 0.06, 0.017), "caramel_wood", bevel=False)
+    for sy in (-1, 1):                                                                     # the edge
+        d.box_base((0, sy * (DECK_D / 2 + 0.06), -0.02), (DECK_W + 0.24, 0.12, DECK_H + 0.1), "caramel_wood",
+                   bevel=False)
+    for sx in (-1, 1):
+        d.box_base((sx * (DECK_W / 2 + 0.06), 0, -0.021), (0.12, DECK_D, DECK_H + 0.098), "caramel_wood",
+                   bevel=False)
+    for x in (-6.5, -3.4, -0.3):
+        _lounger(d, x, 0.4)
+    for x, sw in ((-4.95, "spa_mint"), (-1.85, "spa_bubblegum")):
+        _parasol(d, x, 3.0, DECK_H - 0.01, 3.4, 4.2, sw, r=1.5)
+    for x, y, sw in BEDS:
+        _cat_bed(d, x, y, sw)
+    d.cyl_base((4.4, -3.4, DECK_H - 0.01), 0.3, 0.14, "spa_sky", segments=10, bevel=False, radius2=0.36)   # bowl
+    d.cyl_base((4.4, -3.4, DECK_H + 0.09), 0.27, 0.03, "water", segments=10, bevel=False)
+    _cat_tower(d, *TOWER)
+    for x in (-DECK_W / 2 + 0.9, DECK_W / 2 - 0.9):                                        # bushes at the back
+        d.cyl_base((x, DECK_D / 2 - 0.9, DECK_H - 0.01), 0.5, 0.9, "terracotta", segments=10, bevel=False,
+                   radius2=0.62)
+        d.sphere((x, DECK_D / 2 - 0.9, DECK_H + 1.45), 0.8, "leaf_green", segments=8, rings=6)
+    by, bt = -DECK_D / 2 + 0.35, DECK_H + 2.9                                              # the bunting's posts
+    xs = (-DECK_W / 2 + 0.35, 0.0, DECK_W / 2 - 0.35)
+    for x in xs:
+        d.box_base((x, by, DECK_H - 0.01), (0.14, 0.14, bt - DECK_H + 0.12), "offwhite", bevel=False)
+        d.sphere((x, by, bt + 0.14), 0.1, "gold_mid", segments=6, rings=4)
+    _bunting(d, xs[0] + 0.08, xs[1] - 0.08, by, bt)
+    _bunting(d, xs[1] + 0.08, xs[2] - 0.08, by, bt)
+    return [_tris(b.finalize(SUN_DECK, mat)), _tris(d.finalize(SUN_DECK + "_Decor", mat))]
+
+
+def sun_deck_rbx_extras():
+    beds = [(x, y, DECK_H) for x, y, _ in BEDS] + [(TOWER[0], TOWER[1], DECK_H + TOWER_TOP)]
+    return {"attachments": [(SUN_DECK, "PetBed%d" % (i + 1), Matrix.Translation((x, y, z + 0.28)))
+                            for i, (x, y, z) in enumerate(beds)]}
+
+
+# ---------------------------------------------------------------------------------------------- grooming room --
+# Row 16, the Grooming Room: a styling nook against the big plot's left wall, a third station on that wall past
+# SpotStation4 (the same 5 by 5 pad and quarter turn), at SpotGrooming. Front -Y into the room, the wall's face 2.8
+# behind the pivot. A bubblegum salon chair where the cat sits for the Style step (`CatSeat`, root attributes
+# SeatHeight and CatScale as the stations), a cream vanity against the wall with bottles and a comb, a big gold
+# framed mirror with warm bulbs (`_Glow`), two mint boards of bows either side of it and a lilac rug.
+GROOMING = "CleanACat_Build_GroomingRoom"
+GROOM_WALL = 2.8                  # the wall's face behind the pivot
+STYLE_SEAT = 1.8                  # the chair's CatSeat, as high as the brush tables' (stations.GROOM_Z)
+CHAIR_Y = 0.2
+BOWS = ("bow_pink", "spa_sky", "velvet_lilac", "pastel_butter", "spa_mint", "bowl_red")
+
+
+def _bow(d, x, y, z, sw, k=1.0):
+    """A ribbon bow on a board, its face to the room: two loops and a knot, `k` times the size."""
+    for sx in (-1, 1):
+        d.cyl((x + sx * 0.17 * k, y, z), 0.16 * k, 0.08 * k, sw, segments=3, bevel=False, radius2=0.04 * k,
+              rot=Matrix.Rotation(-sx * math.pi / 2, 3, "Y") @ Matrix.Rotation(math.pi / 6, 3, "Z"))
+    d.sphere((x, y - 0.02, z), 0.07 * k, sw, segments=6, rings=4)
+
+
+def build_grooming_room(mat):
+    b, d, g = Builder(), Builder(), Builder()
+    w = GROOM_WALL
+    d.cyl_base((0, CHAIR_Y, -0.01), 2.1, 0.04, "pastel_lilac", segments=16, bevel=False)                 # the rug
+    # the salon chair: a gold pedestal, a bubblegum seat, a tall rounded back and arms
+    b.cyl_base((0, CHAIR_Y, 0.02), 0.65, 0.12, "gold_mid", segments=12, bevel=False, radius2=0.5)
+    b.cyl_base((0, CHAIR_Y, 0.13), 0.14, STYLE_SEAT - 0.55, "gold_mid", segments=8, bevel=False)
+    b.box_base((0, CHAIR_Y, STYLE_SEAT - 0.45), (1.5, 1.4, 0.36), "spa_bubblegum")                     # the seat
+    b.box_base((0, CHAIR_Y, STYLE_SEAT - 0.1), (1.24, 1.14, 0.1), "spa_cream", bevel=False)             # cushion
+    b.box_base((0, CHAIR_Y + 0.62, STYLE_SEAT - 0.12), (1.5, 0.26, 1.5), "spa_bubblegum")              # the back
+    b.cyl((0, CHAIR_Y + 0.62, STYLE_SEAT + 1.38), 0.75, 0.24, "spa_bubblegum", segments=12, bevel=False,
+          rot=Matrix.Rotation(math.pi / 2, 3, "X"), scale=(1, 0.5, 1))                                   # its top
+    for sx in (-1, 1):                                                                                  # arms
+        b.box_base((sx * 0.68, CHAIR_Y - 0.05, STYLE_SEAT - 0.12), (0.2, 1.1, 0.38), "spa_bubblegum")
+    # the vanity against the wall: a cream cabinet with gold knobs and a pink top, bottles and a comb on it
+    vy, vh = w - 0.42, 1.5
+    b.box_base((0, vy, 0.0), (3.2, 0.8, vh), "spa_cream")
+    b.box_base((0, vy - 0.02, vh - 0.02), (3.34, 0.88, 0.1), "spa_bubblegum", bevel=False)
+    for x in (-0.8, 0.8):
+        d.box((x, vy - 0.41, 0.85), (1.3, 0.04, 0.9), "spa_cream", bevel=False)                         # doors
+        d.sphere((x - 0.5 * (1 if x > 0 else -1), vy - 0.45, 0.85), 0.07, "gold_mid", segments=6, rings=4)
+    for x, h, sw in ((-1.25, 0.42, "spa_sky"), (-1.0, 0.3, "spa_bubblegum"), (1.2, 0.36, "spa_mint")):
+        d.cyl_base((x, vy, vh + 0.07), 0.1, h, sw, segments=8, bevel=False)
+        d.cyl_base((x, vy, vh + 0.06 + h), 0.05, 0.08, "offwhite", segments=6, bevel=False)
+    d.box_base((0.7, vy - 0.15, vh + 0.07), (0.5, 0.12, 0.04), "spa_sky", bevel=False)                  # a comb
+    # the mirror on the wall over the vanity: a gold oval frame, glass, warm bulbs round it
+    mz = 3.45
+    face = Matrix.Rotation(math.pi / 2, 3, "X")
+    b.cyl((0, w - 0.05, mz), 1.15, 0.1, "gold_mid", segments=16, bevel=False, rot=face, scale=(1, 1.3, 1))
+    d.cyl((0, w - 0.11, mz), 1.0, 0.04, "glass", segments=16, bevel=False, rot=face, scale=(1, 1.3, 1))
+    for i in range(12):
+        a = 2 * math.pi * (i + 0.5) / 12
+        g.sphere((1.12 * math.sin(a), w - 0.13, mz + 1.46 * math.cos(a)), 0.1, "lamp_warm", segments=6, rings=4)
+    # the bow boards either side of the mirror
+    for k, sx in enumerate((-1, 1)):
+        bx = sx * 2.0
+        d.box((bx, w - 0.06, mz), (1.0, 0.03, 2.6), "offwhite", bevel=False)
+        b.box((bx, w - 0.04, mz), (0.9, 0.08, 2.5), "spa_mint", bevel=False)
+        for j in range(3):
+            _bow(d, bx, w - 0.12, mz + 0.8 - 0.8 * j, BOWS[k * 3 + j], 1.35)
+    return [_tris(b.finalize(GROOMING, mat)), _tris(d.finalize(GROOMING + "_Decor", mat)),
+            _tris(g.finalize(GROOMING + "_Glow", mat))]
+
+
+def grooming_rbx_extras():
+    return {"attachments": [(GROOMING, "CatSeat", Matrix.Translation((0.0, CHAIR_Y - 0.05, STYLE_SEAT)))],
+            "attributes": {"SeatHeight": {"Float64": STYLE_SEAT}, "CatScale": {"Float64": st.STATION_CAT_SCALE}}}
+
+
 ASSETS = {GARDEN: (build_front_garden, 5000)}
 for _t in (1, 2, 3, 4):
     ASSETS[COUNTER % _t] = (lambda mat, t=_t: build_counter(t, mat), 1500)
@@ -630,3 +974,11 @@ EXTRAS = {}
 for _t in (1, 2, 3, 4):
     ASSETS[RINSER % _t] = (lambda mat, t=_t: build_rinser(t, mat), 1500)
     EXTRAS[RINSER % _t] = rinser_rbx_extras(_t)
+ASSETS[TOWEL_RACK] = (build_towel_rack, 1500)
+ASSETS[CAFE] = (build_cafe_corner, 2500)
+EXTRAS[CAFE] = cafe_rbx_extras
+ASSETS[SUN_DECK] = (build_sun_deck, 4000)
+EXTRAS[SUN_DECK] = sun_deck_rbx_extras
+ASSETS[GROOMING] = (build_grooming_room, 3000)
+EXTRAS[GROOMING] = grooming_rbx_extras
+EXTRAS[TOWEL_RACK] = towel_rack_rbx_extras
