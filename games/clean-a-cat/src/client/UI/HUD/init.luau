@@ -35,6 +35,7 @@ local WashDraft = require(Shared:WaitForChild("WashDraft"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script:WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local QuestTracker = require(script:WaitForChild("QuestTracker"))
 local StepList = require(script:WaitForChild("StepList"))
 local TipLine = require(script:WaitForChild("TipLine"))
 local WashMeter = require(script:WaitForChild("WashMeter"))
@@ -525,6 +526,7 @@ function HUD.build(rootFrame: Frame)
 	steps:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeMeter)
 	StepList.build(rootFrame)
 	StepList.onFlagsChanged(redraw)
+	QuestTracker.build(rootFrame) -- the quest tracker under the coins (switch questTracker, issue 1250)
 
 	pieces = {
 		coins = coinsFrame,
@@ -589,8 +591,14 @@ end
 function HUD.setFocus(on: boolean)
 	if focus ~= on then
 		focus = on
+		QuestTracker.setFocus(on)
 		redraw()
 	end
+end
+
+-- The quest tracker's quests (QuestController, switch questTracker).
+function HUD.setQuests(entries: { any })
+	QuestTracker.set(entries)
 end
 
 function HUD.setTip(tip: TipLine.Tip?)

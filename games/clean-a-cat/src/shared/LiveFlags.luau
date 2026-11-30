@@ -149,6 +149,7 @@ LiveFlags.KEYS = {
 	"crateShop", -- normal crates for Robux (one for 49, five for 199), the same crate and chances as an earned one, shown only to players whose PolicyService info allows paid random items, with the chances shown before any buy (CrateRules.SHOP, CrateShopService, issue 514); needs pets on too; off by default
 	"starterPack", -- the starter pack: one Robux product giving the Golden Sponge, the Second pet slot and 2x Coins, offered for 72 hours from first join (from the first join after this ships for older saves) to players who own none of the three, from the end of the tutorial; never restarts (StarterRules, StarterService, issue 519); needs passes on too; off by default
 	"quests", -- the quest book: two daily quests from the pool each day of the player's own calendar and three weekly ones from Monday 00:00 UTC, counted from each customer's cat washed by hand and paid at once, with a normal crate for all three weekly ones (QuestRules, QuestService, issue 516); off by default
+	"questTracker", -- with quests: a small card under the coins and the friend chip lists today's quests with their progress, then this week's once every daily one is paid, then reads "Come back tomorrow"; the Starter Pack ad moves down below it (QuestViewRules.tracker, UI/HUD/QuestTracker, issue 1250); off by default
 	"tubBuilds", -- the Build board sells the Second, Third and Fourth Tub, the VIP Room at its new price and the Garden; one builder; a built tub pays +2 on every hand wash and the VIP Room brings special visitors more often; with dirtLevels on, the old stations leave (BuildRules, issue 515); off by default
 	"pets", -- crates the player holds stand by their tub with their chance list over them; a tap opens one, the pet walks beside the player (boosting tips) or sits by a worker (boosting their pay, capped), and three of the same fuse into a star up (CrateRules, PetService, issues 511 and 512); off by default
 	"helpersWindow", -- a Helpers button on the HUD, shown once a helper is hired, opens one row per helper: their name, level with Level up and its price, the line they wash first (tap to change) and Rename; a helper not hired yet shows their price at their pad, and Lou his pass in the Shop (UI/HelpersWindow, HelperViewRules, issue 526 item 3); off by default
@@ -344,6 +345,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	lineReuse = true,
 	checkinCard = true,
 	quests = true,
+	questTracker = true,
 	passes = true,
 	starterPack = true,
 	crateShop = true,
