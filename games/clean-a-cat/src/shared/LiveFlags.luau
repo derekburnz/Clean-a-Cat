@@ -233,6 +233,7 @@ LiveFlags.KEYS = {
 	"tierSlots", -- the Build window shows a tiered upgrade as one slot that steps to the next tier after each buy: "Bow upgrade, Tier 1 to 2", one "Tub upgrade" for the three tubs, one "Hotel rooms" for rooms 3 and 4 (BuildViewRules.CHAINS, issue 1223); client only; off by default
 	"sudsHome", -- closing Suds's naming card asks for the next cat at once, so Suds goes straight to his bed and the first customer walks in; his bubbles show after, when due (RecapController, issue 1227); client only; off by default
 	"doorLead", -- while a customer's cat waits to be taken (door or counter) the floor trail leads to it with no Show me tap, and "First customer!" waits until the cat is at the door (CarryController, BubbleController, issue 1227); client only; off by default
+	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -438,6 +439,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	tierSlots = true,
 	sudsHome = true,
 	doorLead = true,
+	buyGuard = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

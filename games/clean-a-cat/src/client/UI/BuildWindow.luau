@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -175,6 +176,11 @@ local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent:
 		drawnButtons[card.Name] = button
 		local kind, id = row.kind, row.id
 		button.Activated:Connect(function()
+			-- buyGuard (issue 1234): a slot steps to its next tier in place and changes its name ("Silk bow" to "Satin
+			-- bow" with tierSlots off), so the spot is the kind alone: a double tap never buys two
+			if not BuyGuard.take(`build:{kind}`) then
+				return
+			end
 			for _, listener in pressListeners do
 				task.spawn(listener, kind, id)
 			end
