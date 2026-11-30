@@ -69,6 +69,11 @@ function CheckinViewRules.what(reward: CheckinRules.Reward, week: number?): stri
 	if coinsOnly(reward) then
 		return tostring(CheckinRules.coinsFor(reward, week or 1))
 	end
+	-- (checkinPlus) a crate with coins says both, short, so it fits a tile: "Star crate +1500" (issue 1365)
+	local coins = CheckinRules.coinsFor(reward, week or 1)
+	if reward.crate and coins > 0 then
+		return `{textOf(reward)} +{coins}`
+	end
 	return textOf(reward)
 end
 

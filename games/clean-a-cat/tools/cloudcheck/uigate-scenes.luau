@@ -1613,6 +1613,18 @@ local SCENES = {
 			UI.open("Checkin")
 		end,
 	},
+	-- (checkinPlus, issue 1365) Design's new card at week count 1.5 on day 3: "Lucky Hour" in full, and day 7 with
+	-- its coins.
+	{
+		"CheckinPlus",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CheckinWeek", 1.5)
+			UI.setCheckin(3, 2, true)
+			UI.open("Checkin")
+		end,
+	},
 	{
 		"CheckinDay2",
 		function()
