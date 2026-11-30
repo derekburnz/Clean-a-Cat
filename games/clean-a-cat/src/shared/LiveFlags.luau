@@ -281,6 +281,7 @@ LiveFlags.KEYS = {
 	"washShowHow", -- when a wash step has gone a while with no progress (4 s before the first stroke, 6 s after), a see-through finger dot with the step's tool plays the motion over the cat: circles to scrub, strokes to brush, a tap on the camera (UI/HUD/ShowHow, ShowHowRules, issue 1232); client only; off by default
 	"oddsLook", -- every odds sign is a percent badge, not a dice, and the "good" crate is called the "Cute crate" wherever a player reads it (Icons.oddsIcon, CrateRules.goodName, issue 1239); the save keeps the kind "good"; client only; off by default
 	"boxTip", -- the opening's tip line shows "1/3 Open the box" once the box has landed, then "2/3 Pick him up" and "3/3 Wash him" (OpeningController, issue 1230); client only; first session, so off by default
+	"crateRug", -- Model-Agent's corner set (a paw print rug and two starred posts with bunting) under a held crate at the side wall spot (CrateController, issue 1246); client only; needs crateCorner; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -534,6 +535,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	washShowHow = true,
 	oddsLook = true,
 	boxTip = true,
+	crateRug = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
