@@ -1418,7 +1418,15 @@ local SCENES = {
 		"BuildTiers",
 		function()
 			for _, name in
-				{ "buildWindow", "builds", "toolsBoard", "bowTiers", "tubBuilds", "dirtLevels", "tierSlots" }
+				{
+					"buildWindow",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"tierSlots",
+				}
 			do
 				flag(name, true)
 			end
@@ -1736,9 +1744,11 @@ local SCENES = {
 			flag("bubbleTitle", true)
 			UI.setWashStage(nil)
 			local BubbleRules = UIShim.require("ReplicatedStorage.Shared.BubbleRules")
-			UI.showBubble(BubbleRules.pick({ firstCustomer = true }, {}, function(name: string): boolean
-				return name == BubbleRules.CONTEXT_FLAG
-			end))
+			UI.showBubble(
+				BubbleRules.pick({ firstCustomer = true }, {}, function(name: string): boolean
+					return name == BubbleRules.CONTEXT_FLAG
+				end)
+			)
 		end,
 	},
 	-- A notice at its longest (UI.toast): the old dark bar, then (switch toastCards, issue 877) the small card with
@@ -1882,6 +1892,75 @@ local SCENES = {
 			UI.setCoins(1240)
 			UI.setWashPlan({ "bath", "claws" })
 			UI.setWashStage("bath")
+		end,
+	},
+	-- The quest tracker under the coins (switch questTracker, issue 1250): three long daily quests with the friend
+	-- chip and the starter pack's card under it; then the same HUD with everything paid, which reads Come back tomorrow.
+	{
+		"QuestTracker",
+		function()
+			allButtons(true)
+			flag("questTracker", true)
+			local QuestViewRules = UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
+			UI.setQuests(
+				QuestViewRules.clean({
+					{
+						id = "wash5",
+						text = "Wash 5 customer cats",
+						goal = 5,
+						progress = 5,
+						coins = 50,
+						done = true,
+					},
+					{
+						id = "dirty2",
+						text = "Wash 2 cats at dirt level 3 or 4",
+						goal = 20,
+						progress = 12,
+						coins = 60,
+					},
+					{
+						id = "threeStars",
+						text = "Get 3 stars on 20 customer cats today",
+						goal = 20,
+						progress = 3,
+						coins = 80,
+					},
+				}),
+				false,
+				false
+			)
+		end,
+	},
+	{
+		"QuestTrackerRest",
+		function()
+			allButtons(true)
+			flag("questTracker", true)
+			local QuestViewRules = UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
+			UI.setQuests(
+				QuestViewRules.clean({
+					{
+						id = "wash5",
+						text = "Wash 5 customer cats",
+						goal = 5,
+						progress = 5,
+						coins = 50,
+						done = true,
+					},
+					{
+						id = "wStars20",
+						text = "Get 3 stars on 20 cats",
+						goal = 20,
+						progress = 20,
+						coins = 300,
+						weekly = true,
+						done = true,
+					},
+				}),
+				true,
+				false
+			)
 		end,
 	},
 	-- The wash meter (switch washMeter) under the step line, part filled, with the tick list on; and under the
@@ -2137,6 +2216,8 @@ function Scenes.close()
 	flag("workers", false)
 	flag("checkinCard", false)
 	flag("quests", false)
+	flag("questTracker", false)
+	UI.setQuests({}, false, false)
 	flag("passes", false)
 	flag("starterPack", false)
 	flag("hudTidy", false)

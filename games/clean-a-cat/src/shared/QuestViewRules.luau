@@ -119,4 +119,37 @@ function QuestViewRules.doneCount(weekly: { Entry }): number
 	return n
 end
 
+-- The HUD tracker (UI/HUD/QuestTracker, issue 1250, switch questTracker): what the small card under the coins shows.
+-- Today's quests while any is open; once every daily one is paid, this week's; once those are paid too, one line that
+-- reads "Come back tomorrow". Nothing at all while the book has no quests (before it opens at 6:00 of play).
+QuestViewRules.TRACKER_FLAG = "questTracker"
+QuestViewRules.TRACKER_TODAY = "Today's quests"
+QuestViewRules.TRACKER_WEEK = "This week"
+QuestViewRules.TRACKER_REST = "Come back tomorrow"
+
+export type Tracker = { mode: "none" | "daily" | "weekly" | "rest", title: string, lines: { Entry } }
+
+local function allDone(list: { Entry }): boolean
+	for _, entry in list do
+		if not entry.done then
+			return false
+		end
+	end
+	return true
+end
+
+function QuestViewRules.tracker(entries: { Entry }): Tracker
+	local daily, weekly = QuestViewRules.split(entries)
+	if #daily == 0 and #weekly == 0 then
+		return { mode = "none", title = "", lines = {} }
+	end
+	if #daily > 0 and not allDone(daily) then
+		return { mode = "daily", title = QuestViewRules.TRACKER_TODAY, lines = daily }
+	end
+	if #weekly > 0 and not allDone(weekly) then
+		return { mode = "weekly", title = QuestViewRules.TRACKER_WEEK, lines = weekly }
+	end
+	return { mode = "rest", title = QuestViewRules.TRACKER_REST, lines = {} }
+end
+
 return table.freeze(QuestViewRules)

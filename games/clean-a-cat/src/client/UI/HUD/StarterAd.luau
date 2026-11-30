@@ -60,6 +60,7 @@ local CounterCard = require(script.Parent.Parent:WaitForChild("CounterCard"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
+local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 
 local StarterAd = {}
 
@@ -73,6 +74,10 @@ local REACH_REAL = 46
 
 local EDGE = 22 -- design px from the root's right edge, as the coins
 local TOP = 108 -- design px from the root's top: under the coin pill and the friend tag
+-- With the quest tracker (switch questTracker, issue 1250) showing in that place, the card starts below it.
+local function top(): number
+	return TOP + QuestTracker.reserved()
+end
 -- Issue 857: in a small Studio window or on a short phone the card ran off the bottom of the screen. It shrinks to fit
 -- the room between TOP and the bottom edge (on a touch screen, above the jump button's corner), and hides when even
 -- MIN_FIT of its size would not fit; the Shop still sells the pack.
@@ -263,7 +268,7 @@ local function fit()
 	if StarterAd.floating() then
 		clear += FLOAT_ROOM
 	end
-	local room = (bottom - root.AbsolutePosition.Y) / scale - TOP - clear
+	local room = (bottom - root.AbsolutePosition.Y) / scale - top() - clear
 	local k = math.min(1, room / natural)
 	local small = k < MIN_FIT
 	if small ~= tooSmall then
@@ -296,7 +301,7 @@ local function redraw()
 		and not (hush and StarterAd.floating())
 		and not tooSmall
 		and not covering
-	p.holder.Position = UDim2.new(1, -EDGE * scale, 0, TOP * scale)
+	p.holder.Position = UDim2.new(1, -EDGE * scale, 0, top() * scale)
 	local float = StarterAd.floating()
 	local width = if float then s.floatWidth else s.width
 	p.holder.Size = UDim2.fromOffset(width, 0)
@@ -946,6 +951,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			:Connect(redraw)
 	end
 	Players.LocalPlayer:GetAttributeChangedSignal(StarterRules.ENDS_ATTRIBUTE):Connect(redraw)
+	QuestTracker.onChanged(redraw)
 	Players.LocalPlayer.AttributeChanged:Connect(function(name: string)
 		if string.sub(name, 1, #Passes.ATTRIBUTE_PREFIX) == Passes.ATTRIBUTE_PREFIX then
 			redraw() -- a pass of the pack bought on its own, or granted by the pack

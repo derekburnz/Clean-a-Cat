@@ -759,6 +759,7 @@ end
 -- can open (QuestController).
 function UI.setQuests(entries: { QuestViewRules.Entry }, crateTaken: boolean, chances: boolean)
 	QuestBook.set(entries, crateTaken, chances)
+	HUD.setQuests(entries) -- the tracker under the coins (switch questTracker, issue 1250)
 end
 
 function UI.onQuestChances(fn: (kind: string) -> ())
