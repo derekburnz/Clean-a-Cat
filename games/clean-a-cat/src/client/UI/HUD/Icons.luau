@@ -99,6 +99,19 @@ Icons.IMAGES = {
 	ShopBuildFishTank = "rbxassetid://102206964286819",
 	ShopBuildChandelier = "rbxassetid://88996364713452",
 	ShopBuildRugSet = "rbxassetid://71416731886622",
+	-- the catalogue's later rows (switches doorSign, rinser, towelRack, groomingRoom, cafeCorner, sunDeck; Model-Agent's
+	-- group uploads, run 46450933124)
+	ShopBuildSpaSign1 = "rbxassetid://80287511783388",
+	ShopBuildSpaSign2 = "rbxassetid://81955730751533",
+	ShopBuildSpaSign3 = "rbxassetid://76120021736394",
+	ShopBuildRinser1 = "rbxassetid://72853845462758",
+	ShopBuildRinser2 = "rbxassetid://118580889490527",
+	ShopBuildRinser3 = "rbxassetid://91288173877791",
+	ShopBuildRinser4 = "rbxassetid://86167192586381",
+	ShopBuildTowelRack = "rbxassetid://105197892347977",
+	ShopBuildCafeCorner = "rbxassetid://114146956431280",
+	ShopBuildGroomingRoom = "rbxassetid://122784039223041",
+	ShopBuildSunDeck = "rbxassetid://121230234218412",
 	ShopToolBubbleSoap = "rbxassetid://130017740181643",
 	ShopToolProBrush = "rbxassetid://73568133107511",
 	ShopBowSilk = "rbxassetid://95988167326795",
@@ -280,7 +293,7 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	ShopBuildRugSet = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	-- the Spa Sign (switch doorSign): the hammer until Model-Agent's pictures are uploaded
+	-- the Spa Sign (switch doorSign): the hammer if a picture fails to load
 	ShopBuildSpaSign1 = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),
@@ -299,7 +312,7 @@ local STAND_INS: { [string]: StandIn } = {
 		round = true,
 		bare = true,
 	},
-	-- the Rinser and the last four builds: the hammer until Model-Agent's pictures are uploaded
+	-- the Rinser and the last four builds: the hammer if a picture fails to load
 	ShopBuildTowelRack = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),
