@@ -372,6 +372,8 @@ local function followBoxes()
 	end)
 end
 
+local boxWarned = false -- (issue 1330) a failed tap box is warned about once a session
+
 -- (switch counterLine) A "Take cat" prompt on each cat on the counter, following the line as it changes.
 local function syncCounter()
 	local served = player:GetAttribute(SERVED_ATTRIBUTE) == true
@@ -413,12 +415,41 @@ local function syncCounter()
 			takeFromCounter(cat)
 		end)
 		if LiveFlags.isOn(PILLS_FLAG) then
-			local box = hitboxFor(cat)
-			p:SetAttribute(PILL_ABOVE, true)
-			p.Destroying:Connect(function()
-				box:Destroy()
+			-- (issue 1330) a box that cannot take its prompt is dropped with it, the reason is warned once, and the next
+			-- scan makes a fresh one, so one bad box never leaves a cat with no Take cat.
+			local box: BasePart? = nil
+			local placed, why = pcall(function()
+				local made = hitboxFor(cat)
+				box = made
+				p:SetAttribute(PILL_ABOVE, true)
+				p.Parent = made
 			end)
-			p.Parent = box
+			local madeBox = box
+			if not placed or madeBox == nil then
+				if not boxWarned then
+					boxWarned = true
+					warn(
+						`[CarryController] a counter cat's tap box failed, retrying on the next scan: {why}`
+					)
+				end
+				pcall(function()
+					p:Destroy()
+					if madeBox then
+						madeBox:Destroy()
+					end
+				end)
+				continue
+			end
+			local hit = madeBox :: BasePart
+			-- deferred: when the box itself is being destroyed (its prompt goes with it), destroying it again from
+			-- inside that is the locked-Parent error of issue 1330 (Review-QA on 1332)
+			p.Destroying:Connect(function()
+				task.defer(function()
+					if hit.Parent ~= nil then
+						hit:Destroy()
+					end
+				end)
+			end)
 			followBoxes()
 		else
 			p.Parent = holder
@@ -433,8 +464,8 @@ local function offerCounter(): boolean
 	if not LiveFlags.isOn(CounterRules.FLAG) or next(counterCats()) == nil then
 		return false
 	end
-	syncCounter()
 	local mine = turn
+	-- the scan starts first, so one failed sync can never stop the retries (issue 1330)
 	task.spawn(function()
 		while turn == mine and where() == CarryRules.DOOR do
 			task.wait(COUNTER_SCAN_SECONDS)
@@ -443,6 +474,7 @@ local function offerCounter(): boolean
 			end
 		end
 	end)
+	syncCounter()
 	return true
 end
 
