@@ -38,7 +38,7 @@ Each row of chances adds up to 100.
 | `rarity.chance` | Common 60, Uncommon 25, Rare 11, Epic 3.5, Legendary 0.5 | Unchanged from the current `CatRules.CHANCES`; the star tiers stay as they are | 2026-11-25 |
 | `stars.perCustomer` | the wash's grade, 1 to 3, plus the rarity's stars over 1 (Common and Uncommon 1 to 3, Rare 2 to 4, Epic 3 to 5, Legendary and special 5 to 7); switch `gradeStars`, issue 868. Off: the rarity's stars (1, 1, 2, 3, 5, 5) | Derek 2026-11-26: "it should be +3 stars if I got a 3 star". The card said +1 star under a 3 star wash | 2026-11-26 |
 | `stars.tiers` | rarer customers from 45 and 120 spa stars with `gradeStars` (15 and 40 off) | About three times the stars, so the tiers start three times higher and still land near the 15th and 40th customer. The full recap card still covers the first three customers | 2026-11-26 |
-| `bench.size` | 3 at the start, plus one per built tub (`build.tub.effect`), at most 6 | "Three or four cats wait" | 2026-11-25 |
+| `bench.size` | 3 at the start, plus one per built tub (`build.tub.effect`), at most 6. With the customer loop switch (issue 1247): 6 as soon as the tutorial ends, and a built tub no longer adds a place (it keeps its faster refill and +2 coins) | "Three or four cats wait"; a full line from the start gives more choice with the shorter bars | 2026-11-29 |
 | `bench.refillSeconds` | 6 | A new customer walks in about 6 s after one is taken | 2026-11-25 |
 | `bench.tutorialSize` | 1, then 2 at 2:00 | Matches the first session timeline | 2026-11-25 |
 
@@ -72,7 +72,7 @@ Worked example (the recap mockup): an Uncommon at level 3, 3 stars, picked early
 | `heart.seconds.first10min` | 240 for every cat | Long early bars so a new player on a phone does not lose cats | 2026-11-25 |
 | `heart.noLeaveBefore` | 10 min of play in the first session | Before then a bar stops at its last sliver and the cat stays grumpy but never leaves (Review-QA, issue 531) | 2026-11-25 |
 | `heart.releaseStagger` | +15 s of grace per place in the line (first in line 0, second +15 s, third +30 s, fourth +45 s) | When the first 10 minutes end, cats held on their last sliver get their grumpy share back; without a stagger they would all leave on the same tick (Review-QA on PR 543). One cat at a time reads kinder | 2026-11-25 |
-| `heart.seconds` | Common 150, Uncommon 140, Rare 120, Epic 100, Legendary 90 | Rarer cats are more tempting and a bit more urgent | 2026-11-25 |
+| `heart.seconds` | Common 150, Uncommon 140, Rare 120, Epic 100, Legendary 90. With the customer loop switch (issue 1247): Common 90, Uncommon 85, Rare 75, Epic 65, Legendary 60, and every waiting bar stops while the player's own tub holds a cat being washed (`washPause`) | Rarer cats are more tempting and a bit more urgent. Derek wants the line to turn over more; the pause keeps a slow washer from losing cats while busy | 2026-11-29 |
 | `heart.seconds.firstSpecial` | 600 | "Long heart bar so nobody rushes" | 2026-11-25 |
 | `heart.seconds.special` | 240 | | 2026-11-25 |
 | `heart.grumpyAt` | 30% left | The cat's face turns grumpy | 2026-11-25 |
