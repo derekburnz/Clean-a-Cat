@@ -1389,6 +1389,30 @@ local SCENES = {
 			flag("adJumpClear", true)
 		end,
 	},
+	-- starterStrip: a small picture of each item under the big one, card and floating, with the clearances on.
+	{
+		"HudStarterStrip",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterStrip", true)
+			flag("adInfoClear", true)
+			flag("adJumpClear", true)
+		end,
+	},
+	{
+		"HudStarterFloatStrip",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("starterStrip", true)
+			flag("adInfoClear", true)
+			flag("adJumpClear", true)
+		end,
+	},
 	{
 		"HudStarterFloatNoPrice",
 		function()
@@ -2357,6 +2381,7 @@ function Scenes.close()
 	flag("questTracker", false)
 	flag("trackerClear", false)
 	flag("adInfoClear", false)
+	flag("starterStrip", false)
 	flag("adJumpClear", false)
 	flag("catIndexTidy", false)
 	UI.setQuests({}, false, false)

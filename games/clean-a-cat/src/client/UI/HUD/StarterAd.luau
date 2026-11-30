@@ -67,6 +67,7 @@ local StarterAd = {}
 StarterAd.FLAG = "hudTidy"
 StarterAd.CARD_FLAG = "starterCard"
 StarterAd.FLOAT_FLAG = "starterFloat"
+StarterAd.STRIP_FLAG = "starterStrip" -- the card's big picture gets a row of small pictures of the pack's other items under it
 StarterAd.HERO = "Sponge" -- the one big picture: the Golden Sponge, the pack's best item
 local FLAGS = { "gameHud", "hudTidy", StarterRules.FLAG, "passes" }
 local MIN_REACH = 48 -- design px: the "i" button's tap area, at least REACH_REAL real px however small the card is drawn
@@ -109,6 +110,7 @@ local SIZES = {
 		ribbon = 30,
 		ribbonText = 20,
 		icon = 64,
+		strip = 44,
 		gap = 6,
 		price = 26,
 		was = 21,
@@ -122,6 +124,7 @@ local SIZES = {
 		ribbon = 28,
 		ribbonText = 19,
 		icon = 52,
+		strip = 40,
 		gap = 6,
 		price = 26,
 		was = 20,
@@ -380,7 +383,10 @@ local function redraw()
 	p.ribbon.TextSize = s.ribbonText
 
 	local calm = StarterAd.calm()
-	p.icons.Visible = not calm
+	local strip = calm and LiveFlags.isOn(StarterAd.STRIP_FLAG)
+	p.icons.Visible = strip or not calm
+	p.icons.LayoutOrder = if calm then 3 else 2
+	p.prices.LayoutOrder = if strip then 4 else 3
 	p.hero.Visible = calm
 	local heroSize = if float then s.float else s.hero
 	p.hero.Size = UDim2.fromOffset(heroSize, heroSize)
@@ -470,7 +476,8 @@ local function redraw()
 	for index, box in p.boxes do
 		local key = keys[index]
 		box.Visible = key ~= nil
-		box.Size = UDim2.fromOffset(s.icon, s.icon)
+		local side = if strip then s.strip else s.icon
+		box.Size = UDim2.fromOffset(side, side)
 		if key and not same then
 			for _, child in box:GetChildren() do
 				if not child:IsA("UICorner") and not child:IsA("UIStroke") then
@@ -1019,6 +1026,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterAd.FLOAT_FLAG,
 			StarterViewRules.PET_FLAG,
 			StarterRules.BUILDER_FLAG,
+			StarterAd.STRIP_FLAG, -- starterStrip: a flip redraws the card at once
 			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
 			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once
 		}
