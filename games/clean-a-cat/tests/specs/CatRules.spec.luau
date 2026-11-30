@@ -40,7 +40,8 @@ return function()
 	describe("CatRules more cats (moreCats)", function()
 		it("adds 20 cats for 30 in all, 9 / 7 / 6 / 5 / 3 by rarity", function()
 			local full = CatRules.rosterFor(true)
-			local want = { Common = 9, Uncommon = 7, Rare = 6, Epic = 5, Legendary = 3 }
+			local want: { [string]: number } =
+				{ Common = 9, Uncommon = 7, Rare = 6, Epic = 5, Legendary = 3 }
 			local total = 0
 			for rarity, count in want do
 				expect(#full[rarity]).to.equal(count)
