@@ -36,6 +36,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local LaterStepRules = require(Shared:WaitForChild("LaterStepRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -144,6 +145,8 @@ type Paw = {
 	claws: { Piece },
 	sizes: { [BasePart]: Vector3 }, -- each claw part's long size at tub scale, to put it back after a roll back
 	clipped: boolean,
+	snipped: { [number]: boolean }, -- (clawSnip) the claws (by index in `claws`) already tapped short
+	dots: { [number]: BillboardGui }, -- (clawSnip) the pulsing yellow dot on each claw still long
 }
 
 -- The cat in the tub, cloned fresh for every visit.
@@ -195,6 +198,7 @@ type Visit = {
 	hold: Paw?, -- the paw under the press in the Pawdicure, held since holdSince
 	holdSince: number,
 	ring: Highlight?, -- the outline on the paw to press next
+	clawIdleAt: number?, -- (clawSnip) os.clock() at the claw step's start or its last snip
 	mascot: boolean, -- the opening's kitten (SudsRules, #285): no bows, and his collar pops on at the naming
 	steppedOut: boolean, -- the player pressed Walk: the cat waits in the tub, the close-up is let go (washView)
 	marker: BasePart?, -- while stepped out: the paw marker over the cat and the tub's "Wash" prompt
@@ -315,6 +319,19 @@ local function workOf(v: Visit): (string?, number)
 		end
 		return "lather", WashMeter.fill(#v.suds, LATHER.count, 1)
 	elseif v.step == "claws" then
+		if LiveFlags.isOn(ClawSnipRules.FLAG) then
+			-- (clawSnip) the bar fills one claw at a time: 1/8 a claw on a cat with eight
+			local snipped, total = 0, 0
+			for _, paw in cat.paws do
+				for index in paw.claws do
+					total += 1
+					if paw.clipped or paw.snipped[index] then
+						snipped += 1
+					end
+				end
+			end
+			return "claws", WashMeter.fill(snipped, total, 1)
+		end
 		local clipped = 0
 		for _, paw in cat.paws do
 			if paw.clipped then
@@ -818,6 +835,8 @@ local function buildCat(asset: Model, parent: Instance, seat: CFrame, dirt: numb
 					claws = {},
 					sizes = {},
 					clipped = false,
+					snipped = {},
+					dots = {},
 				}
 				pawOf[leg :: Model] = paw
 				table.insert(paws, paw)
@@ -1116,6 +1135,11 @@ end
 local function showClaws(cat: Cat, long: boolean)
 	for _, paw in cat.paws do
 		paw.clipped = not long
+		paw.snipped = {}
+		for _, dot in paw.dots do
+			dot:Destroy()
+		end
+		paw.dots = {}
 		for _, claw in paw.claws do
 			for _, part in claw.parts do
 				part.Size = paw.sizes[part] or part.Size
@@ -1123,6 +1147,79 @@ local function showClaws(cat: Cat, long: boolean)
 				part.Transparency = if long then 0 else 1
 			end
 		end
+	end
+end
+
+-- (switch clawSnip, issue 1262) Design-Agent's claw step: the camera moves in on the paw, each claw still long shows a
+-- pulsing yellow dot, a tap on a claw snips it at once, a miss wobbles the nearest dot, the right trigger snips the
+-- claw nearest the middle of the screen, and the camera eases to the next paw once one is done.
+local DOT_COLOR = Color3.fromHex("FFD84D")
+local DOT_PULSE = TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local DOT_WOBBLE = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 2, true)
+local DOT_PX = 22
+
+local function snipOn(): boolean
+	return LiveFlags.isOn(ClawSnipRules.FLAG)
+end
+
+-- The tip of a claw in the world: the middle of its parts' box.
+local function clawTip(claw: Piece): Vector3
+	return (claw.model:GetBoundingBox()).Position
+end
+
+local function pawCentre(paw: Paw): Vector3
+	local sum = Vector3.zero
+	for _, claw in paw.claws do
+		sum += clawTip(claw)
+	end
+	return if #paw.claws > 0 then sum / #paw.claws else paw.leg:GetPivot().Position
+end
+
+-- A dot on each claw still long of every paw still to do, drawn over everything so the tub's rim never hides it.
+local function makeDots(v: Visit, cat: Cat)
+	for _, paw in cat.paws do
+		if paw.clipped then
+			continue
+		end
+		for index, claw in paw.claws do
+			local first = claw.parts[1]
+			if paw.snipped[index] or paw.dots[index] or first == nil then
+				continue
+			end
+			local gui = Instance.new("BillboardGui")
+			gui.Name = "PH_ClawDot"
+			gui.Size = UDim2.fromOffset(DOT_PX * 2, DOT_PX * 2)
+			gui.AlwaysOnTop = true
+			gui.LightInfluence = 0
+			gui.Adornee = first
+			local dot = Instance.new("Frame")
+			dot.Name = "Dot"
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(0.5, 0.5)
+			dot.Size = UDim2.fromOffset(DOT_PX, DOT_PX)
+			dot.BackgroundColor3 = DOT_COLOR
+			dot.BackgroundTransparency = 0.1
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.Parent = dot
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = Color3.new(1, 1, 1)
+			stroke.Thickness = 2
+			stroke.Parent = dot
+			dot.Parent = gui
+			gui.Parent = v.folder
+			paw.dots[index] = gui
+			TweenService
+				:Create(dot, DOT_PULSE, { Size = UDim2.fromOffset(DOT_PX * 1.5, DOT_PX * 1.5) })
+				:Play()
+		end
+	end
+end
+
+local function wobble(gui: BillboardGui)
+	local dot = gui:FindFirstChild("Dot")
+	if dot and dot:IsA("Frame") then
+		TweenService:Create(dot, DOT_WOBBLE, { Rotation = 18 }):Play()
 	end
 end
 
@@ -1333,7 +1430,18 @@ local function nextLater(v: Visit, cat: Cat)
 		-- the step went by unseen (Sync-Agent on 92f0410); the claws wait for a new press
 		dropPress()
 		setStep(v, "claws")
-		ringPaw(v, nextPaw(cat))
+		if snipOn() then
+			-- (clawSnip) no ring and no hold: a dot on each claw, and the camera moves in on the first paw
+			ringPaw(v, nil)
+			makeDots(v, cat)
+			v.clawIdleAt = os.clock()
+			local first = nextPaw(cat)
+			if first then
+				WashView.closeUp(pawCentre(first))
+			end
+		else
+			ringPaw(v, nextPaw(cat))
+		end
 		Moments.ClawsStart:Fire(cat.model)
 	elseif step ~= nil then
 		nextLater(v, cat) -- a cat model with no claws: nothing to clip
@@ -1529,7 +1637,13 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 			left += 1
 		end
 	end
-	ringPaw(v, nextPaw(cat))
+	if snipOn() then
+		-- (clawSnip) the camera eases to the next paw, or back to the whole cat after the last
+		local after = nextPaw(cat)
+		WashView.closeUp(if after then pawCentre(after) else nil)
+	else
+		ringPaw(v, nextPaw(cat))
+	end
 	Moments.PawClipped:Fire(cat.model, paw.leg:GetPivot().Position, left)
 	if left == 0 and LiveFlags.isOn(WashMeter.FLAG) then
 		shakeOff(v, cat, "claws")
@@ -1538,6 +1652,9 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 	end
 	task.spawn(function()
 		for index, claw in paw.claws do
+			if paw.snipped[index] then
+				continue -- (clawSnip) tapped short already
+			end
 			if index > 1 then
 				task.wait(WashDraft.SNIP_GAP)
 			end
@@ -1570,6 +1687,116 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 	end
 end
 
+-- (clawSnip) Snips claw `index` of `paw`: it shortens and fades, its dot goes, the clipper's jaws close, the bar
+-- moves one claw on, and the snip's sound and sparkle play (Moments.ClawSnipped). The paw's last claw clips the paw.
+local function snipClaw(v: Visit, cat: Cat, paw: Paw, index: number)
+	local claw = paw.claws[index]
+	if claw == nil or paw.snipped[index] or paw.clipped then
+		return
+	end
+	paw.snipped[index] = true
+	v.clawIdleAt = os.clock()
+	local dot = paw.dots[index]
+	paw.dots[index] = nil
+	if dot then
+		dot:Destroy()
+	end
+	local tip = clawTip(claw)
+	for _, part in claw.parts do
+		local size = part.Size
+		local short = if size.X >= size.Y and size.X >= size.Z
+			then Vector3.new(size.X * 0.35, size.Y, size.Z)
+			elseif size.Y >= size.Z then Vector3.new(size.X, size.Y * 0.35, size.Z)
+			else Vector3.new(size.X, size.Y, size.Z * 0.35)
+		TweenService:Create(part, SNIP, { Size = short, Transparency = 1 }):Play()
+	end
+	ToolOnCat.show(ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade), tip, Vector3.yAxis, false)
+	ToolOnCat.snip()
+	Moments.ClawSnipped:Fire(cat.model, tip)
+	for other in paw.claws do
+		if not paw.snipped[other] then
+			syncMeter(v)
+			return
+		end
+	end
+	clipPaw(v, cat, paw)
+end
+
+-- (clawSnip) A tap, click or trigger press in the claw step: the claw still long nearest it on screen within
+-- ClawSnipRules.TAP_RADIUS is snipped; a miss wobbles the nearest claw's dot, so every tap gets an answer. A mouse or
+-- finger counts where it pressed, the trigger the middle of the screen.
+local function snipTap(v: Visit, cat: Cat, input: InputObject)
+	local camera = Workspace.CurrentCamera
+	if camera == nil or v.shaking ~= nil then
+		return
+	end
+	local kind = input.UserInputType
+	local onScreenPress = kind == Enum.UserInputType.Touch
+		or kind == Enum.UserInputType.MouseButton1
+	local at = if onScreenPress
+		then Vector2.new(input.Position.X, input.Position.Y)
+		else camera.ViewportSize / 2
+	type Target = { paw: Paw, index: number }
+	local targets: { Target } = {}
+	local points: { Vector2 } = {}
+	for _, paw in cat.paws do
+		if paw.clipped then
+			continue
+		end
+		for index, claw in paw.claws do
+			if paw.snipped[index] then
+				continue
+			end
+			local tip = clawTip(claw)
+			local screen, visible
+			if onScreenPress then
+				screen, visible = camera:WorldToScreenPoint(tip)
+			else
+				screen, visible = camera:WorldToViewportPoint(tip)
+			end
+			if visible then
+				table.insert(targets, { paw = paw, index = index })
+				table.insert(points, Vector2.new(screen.X, screen.Y))
+			end
+		end
+	end
+	local hit = ClawSnipRules.nearest(points, at, ClawSnipRules.TAP_RADIUS)
+	if hit then
+		local target = targets[hit]
+		snipClaw(v, cat, target.paw, target.index)
+		return
+	end
+	local near = ClawSnipRules.nearest(points, at)
+	if near then
+		local target = targets[near]
+		local dot = target.paw.dots[target.index]
+		if dot then
+			wobble(dot)
+		end
+	end
+end
+
+-- (clawSnip) For Design-Agent's show-how hand (washShowHow): the next claw to snip in the world and the seconds the
+-- claw step has waited since it began or since the last snip; nil when no claw step with clawSnip is under way.
+-- The hand is due when ClawSnipRules.hintDue(idle).
+function ScrubController.nextClaw(): (Vector3?, number)
+	local v = visit
+	local cat = if v then v.cat else nil
+	if v == nil or cat == nil or v.step ~= "claws" or not snipOn() or v.shaking ~= nil then
+		return nil, 0
+	end
+	for _, paw in cat.paws do
+		if not paw.clipped then
+			for index, claw in paw.claws do
+				if not paw.snipped[index] then
+					return clawTip(claw), os.clock() - (v.clawIdleAt or os.clock())
+				end
+			end
+		end
+	end
+	return nil, 0
+end
+
 -- A later step's switch went off mid-visit (the rollback, Review-QA on #267): the step is dropped at once. Its suds or
 -- long claws go, the bar loses it, and a cat at that station moves on to the next step, or back to the tub and the
 -- bows. A step still to come is just taken out.
@@ -1591,6 +1818,7 @@ local function dropLater(need: string)
 	ScrubController.planChanged:Fire(table.clone(v.plan))
 	if need == "claws" then
 		showClaws(cat, false)
+		WashView.closeUp(nil) -- (clawSnip) out of the paw's close-up
 	end
 	if v.step ~= need then
 		ScrubController.stageChanged:Fire(hudStage(v))
@@ -2519,6 +2747,11 @@ local function enable()
 			if ray and cast(ray, v.catParams) then
 				stepIn(v)
 			end
+			return
+		end
+		if v.step == "claws" and snipOn() and v.cat then
+			-- (clawSnip) a tap snips at once: no hold, and anywhere on the screen counts (the nearest claw)
+			snipTap(v, v.cat :: Cat, input)
 			return
 		end
 		if

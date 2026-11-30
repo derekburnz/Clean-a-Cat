@@ -252,6 +252,60 @@ function ToolOnCat.show(name: string?, at: Vector3, normal: Vector3, faint: bool
 	end
 end
 
+-- (switch clawSnip, issue 1262) The shown clipper snips: Model-Agent's CleanACat_Tool_Clipper has two jaw Models
+-- (names ending _JawTop and _JawBottom) pivoted on the rivet; each turns JAW_DEGREES about its own pivot to close,
+-- and opens again JAW_OPEN seconds later. A tool with no jaws does nothing.
+local JAW_DEGREES = 7
+local JAW_OPEN = 0.12
+local jawRest: { [Model]: { model: Model, rest: CFrame, sign: number } } = {}
+local snipTurn = 0
+
+function ToolOnCat.snip()
+	local copy = shown
+	if copy == nil then
+		return
+	end
+	local root = copy.model
+	local base = root:GetPivot()
+	local jaws: { { model: Model, rest: CFrame, sign: number } } = {}
+	for _, item in root:GetDescendants() do
+		if item:IsA("Model") then
+			local sign = if string.sub(item.Name, -7) == "_JawTop"
+				then -1
+				elseif string.sub(item.Name, -10) == "_JawBottom" then 1
+				else 0
+			if sign ~= 0 then
+				local jaw = item :: Model
+				local known = jawRest[jaw]
+				if known == nil then
+					known = { model = jaw, rest = base:ToObjectSpace(jaw:GetPivot()), sign = sign }
+					jawRest[jaw] = known
+				end
+				table.insert(jaws, known)
+			end
+		end
+	end
+	if #jaws == 0 then
+		return
+	end
+	snipTurn += 1
+	local my = snipTurn
+	for _, jaw in jaws do
+		jaw.model:PivotTo(base * jaw.rest * CFrame.Angles(0, math.rad(JAW_DEGREES * jaw.sign), 0))
+	end
+	task.delay(JAW_OPEN, function()
+		if my ~= snipTurn then
+			return
+		end
+		local now = root:GetPivot()
+		for _, jaw in jaws do
+			if jaw.model.Parent then
+				jaw.model:PivotTo(now * jaw.rest)
+			end
+		end
+	end)
+end
+
 function ToolOnCat.nozzle(): CFrame?
 	local on = shown
 	if on == nil or not on.aimed or on.model.Parent == nil then
