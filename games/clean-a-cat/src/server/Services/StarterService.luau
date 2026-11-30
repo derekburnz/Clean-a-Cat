@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local Products = require(Shared:WaitForChild("Products"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
@@ -30,15 +31,39 @@ local SHOWN_ASK = "starterShown" -- save.asks key: pack_offer_shown was logged (
 
 local StarterService = {}
 
+-- (switch starterAlways, issue 1258, dev only) Derek, 2026-11-29: "don't put a time limit from player start on dev so
+-- that we can make sure its there so I can see how it looks / test". On the dev experience alone, with the switch on,
+-- the pack shows from the first second of play and never runs out: an ended clock starts a fresh 72 hours for the
+-- server's life. Owning the pack's passes still takes it away. Live never reads it (the game id check).
+local ALWAYS_FLAG = "starterAlways"
+local freshEnds: { [Player]: number } = {}
+
+local function always(): boolean
+	return game.GameId == Products.DEV_GAME_ID and LiveFlags.isOn(ALWAYS_FLAG)
+end
+
+-- The offer's end as used: the save's, or on dev with starterAlways a fresh one when the save's has passed.
+local function endsOf(player: Player, save: SaveSchema.Save): number
+	if not always() or save.starterEndsAt > os.time() then
+		return save.starterEndsAt
+	end
+	local fresh = freshEnds[player]
+	if fresh == nil or fresh <= os.time() then
+		fresh = os.time() + SaveSchema.STARTER_SECONDS
+		freshEnds[player] = fresh
+	end
+	return fresh
+end
+
 local function on(): boolean
 	return LiveFlags.isOn(StarterRules.FLAG) and LiveFlags.isOn(Passes.FLAG)
 end
 
 local function offered(player: Player, save: SaveSchema.Save): boolean
 	return StarterRules.offered(
-		save.starterEndsAt,
+		endsOf(player, save),
 		os.time(),
-		Telemetry.played(player) or save.playSeconds,
+		if always() then math.huge else Telemetry.played(player) or save.playSeconds,
 		function(key: string): boolean
 			return PassService.owns(player, key) or save.passes[key] == true
 		end,
@@ -52,7 +77,7 @@ local function show(player: Player)
 		return
 	end
 	local open = on() and offered(player, save)
-	local ends = if open then save.starterEndsAt else nil
+	local ends = if open then endsOf(player, save) else nil
 	if open and save.asks[SHOWN_ASK] ~= true then
 		save.asks[SHOWN_ASK] = true
 		Telemetry.event(player, "pack_offer_shown", 1) -- the button's first show, once per save (Review-QA on #615)
@@ -174,6 +199,9 @@ end
 function StarterService.Start()
 	NetService.on("RequestStarter", { perSecond = 1, burst = 2 }, onRequest)
 	NetService.on("RequestStarterOpened", { perSecond = 1, burst = 2 }, onOpened)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		freshEnds[player] = nil
+	end)
 	DataService.onLoaded:Connect(function(player: Player, save)
 		save.visits += 1
 		stamp(player, save)
