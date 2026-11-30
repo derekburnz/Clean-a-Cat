@@ -30677,6 +30677,54 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_SpongeGolden.png"
  },
  {
+  "name": "CleanACat_Tool_Sprayer",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_Sprayer"
+  ],
+  "triangles": 460,
+  "budget": 500,
+  "parts": 9,
+  "size_studs": {
+   "x": 0.38,
+   "y": 1.58,
+   "z": 1.3
+  },
+  "size_roblox": [
+   0.38,
+   1.3,
+   1.58
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "enclosed parts": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "460/500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "314 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.33 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.54",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Sprayer.png"
+ },
+ {
   "name": "CleanACat_Tool_Towel",
   "category": "Tool",
   "module": "tools",

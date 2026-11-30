@@ -21,6 +21,10 @@ Drafts for the other wash steps (#123): rinse, pick out burrs, towel dry, trim n
   CleanACat_Tool_Dryer     a hand dryer: a bubblegum barrel, a cream nozzle, a darker pink grip. Attachment `Air`
                            at the nozzle's mouth, its +Y (Roblox) along the air
   CleanACat_Tool_Shampoo   a pump bottle: lilac, a cream label with a pink paw, a white pump
+  CleanACat_Tool_Sprayer   the helpers' foam and rinse sprayer (2026-11-30, Derek: "give them like foam gun/water rinser
+                           to rinse so that they don't need to touch them"): a pink pistol grip with a cream trigger, a
+                           mint body with a clear blue tank on top, a metal wand and a sky nozzle. Attachment `Nozzle`
+                           at the nozzle's mouth, its +Y (Roblox) along the spray, which is the model's front (-Z)
   CleanACat_Tool_SoapBar   the foam step (#888, Derek 2026-11-26: "it should be like a soap bar and it be like foam up
                            the cat"): a rounded bubblegum bar of soap, a cream paw pressed into its top, a few balls
                            of white lather on one end. The sponge's size; its flat bottom is the working face
@@ -257,6 +261,29 @@ def build_soap_bar(mat):
     return [b.finalize("CleanACat_Tool_SoapBar", mat)]
 
 
+SPRAY_Z = 0.36                                  # the body and wand's height over the grip's middle
+SPRAY_MOUTH = -1.33                             # the nozzle's mouth
+
+
+def build_sprayer(mat):
+    """The helpers' foam and rinse sprayer. Held by the grip, pivot at its middle; the wand points forward (-Y) so a
+    helper sprays the cat from a step away and never touches it. The grip is the biggest part, so it is `Handle`."""
+    b = Builder()
+    b.box((0, 0.04, 0), (0.22, 0.3, 0.62), "bow_pink", rot=(math.radians(-14), "X"))           # the grip
+    b.box((0, -0.19, 0.12), (0.08, 0.08, 0.2), "spa_cream", rot=(math.radians(-14), "X"))      # the trigger
+    b.box((0, -0.22, SPRAY_Z), (0.28, 0.74, 0.26), "spa_mint")                                 # the body
+    b.cyl((0, -0.06, SPRAY_Z + 0.33), 0.2, 0.4, "bubble", segments=12)                        # the tank
+    b.cyl((0, -0.06, SPRAY_Z + 0.57), 0.13, 0.08, "spa_cream", segments=12, bevel=False)      # its cap
+    b.cyl((0, -0.84, SPRAY_Z), 0.06, 0.5, "metal", segments=8, rot=_ALONG_Y, bevel=False)     # the wand
+    b.cyl((0, -1.2, SPRAY_Z), 0.11, 0.26, "bow_sky", segments=12, rot=_ALONG_Y, radius2=0.17)  # the nozzle
+    return [b.finalize("CleanACat_Tool_Sprayer", mat)]
+
+
+def sprayer_rbx_extras():
+    at = Matrix.Translation((0, SPRAY_MOUTH, SPRAY_Z)) @ Matrix.Rotation(math.radians(90), 4, "X")   # +Z toward -Y
+    return {"attachments": [("CleanACat_Tool_Sprayer", "Nozzle", at)]}
+
+
 ASSETS = {n: (lambda mat, n=n: build_sponge(n, mat), 400) for n in SPONGES}
 for _n in BRUSHES:
     ASSETS[_n] = (lambda mat, n=_n: build_brush(mat, n), 450 if BRUSHES[_n][5] else 200)
@@ -265,7 +292,8 @@ for _n in SHOWERS:
 ASSETS.update({"CleanACat_Tool_Comb": (build_comb, 300),
                "CleanACat_Tool_Tweezers": (build_tweezers, 400), "CleanACat_Tool_Towel": (build_towel, 200),
                "CleanACat_Tool_Clipper": (build_clipper, 200), "CleanACat_Tool_Dryer": (build_dryer, 400),
-               "CleanACat_Tool_Shampoo": (build_shampoo, 400), "CleanACat_Tool_SoapBar": (build_soap_bar, 500)})
-EXTRAS = {"CleanACat_Tool_Dryer": dryer_rbx_extras}
+               "CleanACat_Tool_Shampoo": (build_shampoo, 400), "CleanACat_Tool_SoapBar": (build_soap_bar, 500),
+               "CleanACat_Tool_Sprayer": (build_sprayer, 500)})
+EXTRAS = {"CleanACat_Tool_Dryer": dryer_rbx_extras, "CleanACat_Tool_Sprayer": sprayer_rbx_extras}
 for _n in SHOWERS:
     EXTRAS[_n] = (lambda n=_n: shower_rbx_extras(n))

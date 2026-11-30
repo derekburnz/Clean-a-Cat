@@ -131,6 +131,32 @@ HelperWash.TOOLS = table.freeze({
 	dry = "CleanACat_Tool_Towel",
 } :: { [string]: string })
 
+-- (switch helperSpray, on top of helperWash) Derek, 2026-11-30: "helper glitching back and forth when washing and still
+-- doesnt exactly touch him, maybe give them like foam gun/water rinser to rinse so that they don't need to touch them".
+-- With it on, the helper stands SPRAY_BACK studs back from their spot with Model-Agent's CleanACat_Tool_Sprayer in
+-- both hands and never reaches for the cat: foam for the soap and scrub steps, water for the rinse, warm air for the
+-- dry. No coat rays, no solve and no lean, so nothing moves the helper's body during the wash (the old step was
+-- measured off the cat's body box every frame, and the cat breathes and poses: the back and forth). The aim sweeps
+-- slowly along the cat. Reduced Motion holds the aim still.
+HelperWash.SPRAY_FLAG = "helperSpray"
+HelperWash.SPRAY_TOOL = "CleanACat_Tool_Sprayer"
+HelperWash.SPRAY_BACK = 0.35 -- studs back from the server's spot while spraying
+HelperWash.SPRAY_ARM_R = math.rad(62) -- the right arm holds the grip, raised toward the cat
+HelperWash.SPRAY_ARM_L = math.rad(70) -- the left hand steadies the body of the sprayer
+HelperWash.SPRAY_SIDE_L = math.rad(18) -- the left arm turned in across the body to the sprayer
+HelperWash.SPRAY_SWEEP_HZ = 0.3 -- sweeps a second, along the cat and back
+HelperWash.SPRAY_SWEEP = 0.45 -- of the body's half length either way
+HelperWash.SPRAY_LIFT = 0.15 -- of the body's height above its middle, where the spray lands
+HelperWash.SPRAY_LOOK = math.rad(8) -- the head looks down at the cat
+
+-- -1 to 1: where along the cat the spray is at `t` (0 when still)
+function HelperWash.sweep(t: number, seed: number, still: boolean): number
+	if still then
+		return 0
+	end
+	return math.sin(2 * math.pi * HelperWash.SPRAY_SWEEP_HZ * t + seed * 2 * math.pi)
+end
+
 -- How each tool sits in the hand, from the Grip's frame (the arm's length is the Grip's -Y). The tool's Handle part
 -- goes to the Grip; this turns it so it points along the arm into the work. Tuned on Sync's Studio pictures (the
 -- brush and towel read right). The shampoo and shower are aimed instead (see aimTool): their grip at the hand and
@@ -409,6 +435,9 @@ export type State = {
 	headBox: CFrame?, -- its box when the rays last ran (world)
 	headSize: Vector3?,
 	shown: { number }, -- the step and lean last put on the staff model's WashStep and WashLean (for Studio checks)
+	spray: boolean, -- (helperSpray) this wash uses the sprayer
+	beamPhase: Phase?, -- the step the beam's colour was last set for
+	puffPhase: Phase?, -- the step the puffs' colour was last set for
 	rayR: Ray?, -- their last hits (the right hand's, the left's)
 	rayL: Ray?,
 }
@@ -439,11 +468,17 @@ function HelperWash.new(): State
 		lean = 0,
 		bodyParts = {},
 		contact = Vector3.new(0, -0.25, 0),
+		spray = false,
 	}
 end
 
 function HelperWash.on(): boolean
 	return LiveFlags.OFF_BY_DEFAULT[HelperWash.FLAG] == true and LiveFlags.isOn(HelperWash.FLAG)
+end
+
+function HelperWash.spraying(): boolean
+	return LiveFlags.OFF_BY_DEFAULT[HelperWash.SPRAY_FLAG] == true
+		and LiveFlags.isOn(HelperWash.SPRAY_FLAG)
 end
 
 -- The helper's cat in their stand, or nil.
@@ -696,6 +731,27 @@ function HelperWash.pose(
 	else
 		box, size = catModel:GetBoundingBox()
 	end
+	if HelperWash.spraying() then
+		-- (helperSpray) a fixed stance a step back, the sprayer aimed at the cat: nothing to solve, nothing to jitter
+		state.spray = true
+		local sweep = HelperWash.sweep(now, seed, still)
+		state.coat = box.Position
+			+ box.LookVector * (sweep * HelperWash.SPRAY_SWEEP * size.Z / 2)
+			+ box.UpVector * (HelperWash.SPRAY_LIFT * size.Y)
+		local a = math.clamp(amount, 0, 1)
+		local back = -HelperWash.SPRAY_BACK
+		if state.shown[1] ~= back or state.shown[2] ~= 0 then
+			state.shown[1], state.shown[2] = back, 0
+			staff:SetAttribute("WashStep", back)
+			staff:SetAttribute("WashLean", 0)
+		end
+		pose.armR += (HelperWash.SPRAY_ARM_R - pose.armR) * a
+		pose.armL += (HelperWash.SPRAY_ARM_L - pose.armL) * a
+		pose.headPitch += (HelperWash.SPRAY_LOOK - pose.headPitch) * a
+		pose.headYaw += (-sweep * math.rad(8) - pose.headYaw) * a
+		return HelperWash.SPRAY_SIDE_L * a, 0, 0, back * a
+	end
+	state.spray = false
 	local aimed = phase == "soap" or phase == "rinse"
 	local lastR: Ray? = state.rayR
 	local lastL: Ray? = state.rayL
@@ -800,8 +856,13 @@ local function dropTool(state: State)
 	state.handle = nil
 	state.aim = nil
 	state.build = nil
+	local emitter = state.emitter
 	state.emitter = nil
 	state.a0 = nil
+	state.puffPhase = nil
+	if emitter then
+		emitter:Destroy() -- (helperSpray) it may sit on the water's end, outside the tool
+	end
 	if tool then
 		tool:Destroy()
 	end
@@ -817,7 +878,8 @@ end
 local function makeTool(state: State, phase: Phase)
 	dropTool(state)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local asset = if assets then assets:FindFirstChild(HelperWash.TOOLS[phase]) else nil
+	local name = if state.spray then HelperWash.SPRAY_TOOL else HelperWash.TOOLS[phase]
+	local asset = if assets then assets:FindFirstChild(name) else nil
 	if asset == nil or not asset:IsA("Model") then
 		state.toolPhase = phase -- try again on the next step, not every frame
 		return
@@ -843,7 +905,7 @@ local function makeTool(state: State, phase: Phase)
 		else CFrame.identity
 	-- the brush and towel meet the coat with the far side of the tool from the palm (along the Grip's -Y, out of the
 	-- hand): the solve puts that point on the spot (issue 1137)
-	if phase == "scrub" or phase == "dry" then
+	if not state.spray and (phase == "scrub" or phase == "dry") then
 		local inGrip = holdFor(phase) * (state.handle :: CFrame) * pivot:Inverse()
 		local box, size = tool:GetBoundingBox()
 		local low = math.huge
@@ -863,7 +925,12 @@ local function makeTool(state: State, phase: Phase)
 	-- aimed tools, read while the copy still sits where Model-Agent built it (its grip at the origin): the shower
 	-- sprays out of its Nozzle (the head's +X), the shampoo bottle pours out of its cap (+Y)
 	local spray: Vector3? = nil
-	if phase == "rinse" and nozzle and nozzle:IsA("Attachment") then
+	if state.spray then
+		-- the sprayer's wand points along its Nozzle's +Y (Model-Agent's build: the model's front)
+		spray = if nozzle and nozzle:IsA("Attachment")
+			then (nozzle :: Attachment).WorldCFrame.UpVector
+			else pivot.LookVector
+	elseif phase == "rinse" and nozzle and nozzle:IsA("Attachment") then
 		spray = ((nozzle :: Attachment).Parent :: any).CFrame.RightVector
 	elseif phase == "soap" then
 		spray = Vector3.yAxis
@@ -1007,6 +1074,75 @@ local function waterEnd(state: State, cat: Model, from: Vector3, centre: Vector3
 	return if hit then hit.Position else centre
 end
 
+-- (helperSpray) The spray from the nozzle to the cat: a white foam line for the soap and scrub, the water line for the
+-- rinse, and for the dry no line, only warm puffs of air from the nozzle. The puffs of foam or drips land where the
+-- line meets the fur.
+local SPRAY_COLOURS: { [string]: Color3 }? = nil
+function HelperWash.sprayEffects(
+	state: State,
+	cat: Model,
+	_tool: Model,
+	phase: Phase,
+	box: CFrame,
+	near: boolean,
+	now: number,
+	lessSparkle: boolean
+)
+	if SPRAY_COLOURS == nil then
+		SPRAY_COLOURS = {
+			soap = Color3.fromRGB(250, 252, 255),
+			scrub = Color3.fromRGB(250, 252, 255),
+			rinse = Color3.fromRGB(190, 225, 255),
+			dry = Color3.fromRGB(255, 244, 226),
+		}
+	end
+	local colours = SPRAY_COLOURS :: { [string]: Color3 }
+	local tip = state.a0
+	local emitter = state.emitter
+	if tip == nil then
+		hideBeam(state)
+		return
+	end
+	if phase ~= "dry" then
+		showBeam(
+			state,
+			tip,
+			waterEnd(state, cat, tip.WorldPosition, state.coat or box.Position),
+			now
+		)
+		local beam = state.beam
+		if beam and state.beamPhase ~= phase then
+			state.beamPhase = phase
+			beam.Color = ColorSequence.new(colours[phase])
+			beam.Transparency = NumberSequence.new(if phase == "rinse" then 0.35 else 0.2)
+		end
+	else
+		hideBeam(state)
+	end
+	if emitter == nil then
+		return
+	end
+	local at = if phase == "dry" then tip else state.a1
+	if at and emitter.Parent ~= at then
+		emitter.Parent = at
+	end
+	if state.puffPhase ~= phase then
+		state.puffPhase = phase
+		emitter.Color = ColorSequence.new(colours[phase])
+	end
+	if not near then
+		if emitter.Enabled then
+			emitter.Enabled = false
+		end
+		return
+	end
+	local rate = if phase == "rinse" then 8 elseif phase == "dry" then 5 else 10
+	emitter.Rate = if lessSparkle then rate / 2 else rate
+	if not emitter.Enabled then
+		emitter.Enabled = true
+	end
+end
+
 -- Puts the tool at the staff's right hand and runs the step's effects. `near`: within NEAR studs of the camera.
 function HelperWash.place(
 	state: State,
@@ -1021,8 +1157,10 @@ function HelperWash.place(
 		HelperWash.stop(state)
 		return
 	end
-	if state.toolPhase ~= phase then
+	local key = if state.spray then "spray" else phase
+	if state.toolPhase ~= key then
 		makeTool(state, phase)
+		state.toolPhase = key
 		state.beatWas = false
 	end
 	local tool = state.tool
@@ -1042,9 +1180,14 @@ function HelperWash.place(
 		local centre = state.coat or box.Position
 		-- both tipped down: level, the shower's spray line met the head (843c8af). 0.35 (18 to 20 degrees) passed on
 		-- 46bb2ad; at 0.6 (31 degrees) the shower's head swung up into the cat's head in 93% of rinse frames (b4bf0d9)
-		tool:PivotTo(aimTool(hand, centre, aim, if soap then 0.25 else 0.35) * build)
+		local pour = if state.spray then 0.1 elseif soap then 0.25 else 0.35
+		tool:PivotTo(aimTool(hand, centre, aim, pour) * build)
 	else
 		tool:PivotTo(hand * holdFor(phase) * (state.handle or CFrame.identity))
+	end
+	if state.spray then
+		HelperWash.sprayEffects(state, cat, tool, phase, box, near, now, lessSparkle)
+		return
 	end
 	local tip = state.a0
 	if phase == "rinse" and tip then
@@ -1093,6 +1236,7 @@ function HelperWash.stop(state: State)
 	local a1 = state.a1
 	state.beam = nil
 	state.a1 = nil
+	state.beamPhase = nil
 	if beam then
 		beam:Destroy()
 	end
