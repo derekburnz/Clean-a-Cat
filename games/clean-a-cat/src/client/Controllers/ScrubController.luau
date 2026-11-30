@@ -2437,7 +2437,11 @@ local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: numb
 	cat.bow.CanQuery = false
 	showCamera(v, false)
 	for _, button in v.bowButtons do
-		show(button, stage == "fluffed")
+		show(button, false)
+	end
+	if stage == "fluffed" then
+		-- the same bows as the first time: with bowGuide on, only the one bow and its yellow outline (#1316)
+		showBows(v, cat)
 	end
 end
 
