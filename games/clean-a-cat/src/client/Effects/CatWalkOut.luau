@@ -151,6 +151,27 @@ local function standOn(): boolean
 	return ok and on == true
 end
 
+-- (switch tubSplash, issue 1296; Design: "the reverse, taking a washed cat out, shrinks back the same way") the size
+-- the cat shrinks to over the hop out of the tub: CounterRules.CAT_SCALE, as it waited; nil with the switch off.
+CatWalkOut.SHRINK_FLAG = "tubSplash"
+local function shrinkTo(): number?
+	local ok, size = pcall(function()
+		local Shared = ReplicatedStorage:WaitForChild("Shared")
+		local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
+		if not LiveFlags.isOn(CatWalkOut.SHRINK_FLAG) then
+			return nil
+		end
+		return (require(Shared:WaitForChild("CounterRules")) :: any).CAT_SCALE
+	end)
+	return if ok and type(size) == "number" and size > 0 then size else nil
+end
+
+-- The copy's scale `hop` (0 to 1) along the hop out: from its tub size to `to`, on the hop's own ease.
+function CatWalkOut.hopScale(from: number, to: number, hop: number): number
+	local u = math.clamp(hop, 0, 1)
+	return from + (to - from) * u * u * (3 - 2 * u)
+end
+
 local function findSlot(root: Instance): Attachment?
 	for _, d in root:GetDescendants() do
 		if d:IsA("Attachment") and d.Name == "BowSlot" then
@@ -281,6 +302,12 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 	local start = copy:GetPivot()
 	local box, size = copy:GetBoundingBox()
 	local lift = start.Position.Y - (box.Position.Y - size.Y / 2) -- pivot over the cat's feet
+	-- (tubSplash) a tub-sized cat shrinks back to its waiting size over the hop; everything measured from its
+	-- tub size (the pivot's height over its feet, its legs) is scaled to the landed size
+	local fromScale = copy:GetScale()
+	local toScale = if still then nil else shrinkTo()
+	local shrink = if toScale and toScale < fromScale - 1e-3 then toScale / fromScale else 1
+	lift *= shrink
 	local floorY = to.Position.Y + lift
 	local flat = Vector3.new(to.Position.X - start.Position.X, 0, to.Position.Z - start.Position.Z)
 	local away = if flat.Magnitude > 0.01 then flat.Unit else start.LookVector
@@ -354,9 +381,19 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 			local at = start.Position:Lerp(landAt, u)
 				+ Vector3.new(0, CatWalkOut.HOP_HEIGHT * 4 * hop * (1 - hop), 0)
 			cf = CFrame.new(at) * turn
+			if shrink ~= 1 then
+				copy:ScaleTo(CatWalkOut.hopScale(fromScale, fromScale * shrink, hop))
+			end
 		else
 			if not landed then
 				landed = true
+				if shrink ~= 1 then
+					copy:ScaleTo(fromScale * shrink)
+					for _, leg in legs do
+						leg.hip *= shrink
+						leg.rest = leg.rest.Rotation + leg.rest.Position * shrink
+					end
+				end
 				Effects.burst("roadDust", landAt - Vector3.new(0, lift - 0.1, 0))
 			end
 			local walked = t - CatWalkOut.HOP_SECONDS

@@ -105,6 +105,11 @@ Carry.LOW6 = table.freeze({
 })
 Carry.SCALE_ATTRIBUTE = "CarryScale"
 Carry.SIZE_FLAG = "carrySize" -- CarryRules.SIZE_FLAG: no CarryScale grow in the arms
+-- (switch tubSplash, issue 1296; Design: "a small water splash plays when it lands, so the size change reads as
+-- settling into the water") the cat's landing on the tub seat splashes; with Reduced Motion he takes the seat's size
+-- at once instead of growing over the hop, with the splash only.
+Carry.SPLASH_FLAG = "tubSplash"
+Carry.SPLASH = "shakeDroplets" -- the Effects burst preset
 
 -- (switch loafClear, issue 1206 item 4) An R15 character holding a loaf. Pressed to the chest with his base at the hand
 -- ends' middle he sat 0.27 to 0.44 inside the lower arms and torso and covered the lower face (Sync-Agent's stills on
@@ -170,6 +175,17 @@ Carry.REACH = table.freeze({
 -- His scale `along` (0 to 1) the hop off the arms: from the held size back to his own, landing at his own.
 function Carry.hopScale(held: number, own: number, along: number): number
 	return held + (own - held) * math.clamp(along, 0, 1)
+end
+
+-- (tubSplash, Design on #1296) his scale `elapsed` seconds into a hop onto the tub seat: from the held size to the
+-- seat's over GROW_SECONDS, easing out (Quad); with Reduced Motion the seat's size at once.
+Carry.GROW_SECONDS = 0.35
+function Carry.growScale(held: number, own: number, elapsed: number, reduced: boolean): number
+	if reduced then
+		return own
+	end
+	local u = math.clamp(elapsed / Carry.GROW_SECONDS, 0, 1)
+	return held + (own - held) * (1 - (1 - u) * (1 - u))
 end
 
 -- Seconds from Carry.hold until the cat is in the arms: the reach (when asked for), then the fold.
@@ -498,6 +514,7 @@ function Carry.hold(
 		turn: CFrame,
 		onDone: (() -> ())?,
 		scale: number,
+		splash: boolean,
 	}? =
 		nil
 	local connection: RBXScriptConnection? = nil
@@ -567,7 +584,9 @@ function Carry.hold(
 			local pos = h.from.Position:Lerp(h.to, along) + Vector3.yAxis * arc
 			-- from the turn he lay in, in the arms, to the landing turn, on the same ease as the move
 			local turned = h.from.Rotation:Lerp(h.turn, along)
-			local scale = Carry.hopScale(heldScale, h.scale, along)
+			local scale = if h.splash
+				then Carry.growScale(heldScale, h.scale, e, reduced)
+				else Carry.hopScale(heldScale, h.scale, along)
 			if scale ~= cat:GetScale() then
 				cat:ScaleTo(scale)
 			end
@@ -576,6 +595,9 @@ function Carry.hold(
 			cat:PivotTo(CFrame.new(pos) * turned * scaled)
 			if e >= Carry.HOP_SECONDS and h.onDone then
 				Audio.play("bubblePop", { at = ownPart(cat) })
+				if h.splash then
+					Effects.burst(Carry.SPLASH, h.to)
+				end
 				finishHop()
 			end
 			if weight <= 0 and e >= Carry.HOP_SECONDS and connection then
@@ -639,6 +661,8 @@ function Carry.hold(
 				turn = turn,
 				onDone = onDone,
 				scale = landScale,
+				-- a landing on a seat (the tub): the hop to a plain spot never splashes
+				splash = typeof(target) == "CFrame" and flagOn(Carry.SPLASH_FLAG),
 			}
 		end,
 		destroy = function()
