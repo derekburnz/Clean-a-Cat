@@ -27,7 +27,7 @@ HelperTubLabel.HELPER_TEXT = "Helper tub"
 HelperTubLabel.HIRE_TEXT = "Hire a helper to wash here"
 local CHECK_SECONDS = 0.2
 local TEXT_SIZE = 26 -- real px: a world label read on a phone
-local LIFT = 4.5 -- studs over the tub's middle
+local LIFT = 5.5 -- studs over the tub's middle, clear of the player standing at it
 
 function HelperTubLabel.textFor(hired: boolean): string
 	return if hired then HelperTubLabel.HELPER_TEXT else HelperTubLabel.HIRE_TEXT
@@ -88,6 +88,7 @@ function HelperTubLabel.start(carryPrompt: () -> ProximityPrompt?, carrying: () 
 	gui.StudsOffsetWorldSpace = Vector3.new(0, LIFT, 0)
 	gui.MaxDistance = 40
 	gui.LightInfluence = 0
+	gui.AlwaysOnTop = true -- the player's body stood at the tub must not cover it (iPhone 13, issue 1335)
 	gui.Enabled = false
 	local label = Kit.outlined("Text", gui) :: TextLabel
 	label.AutomaticSize = Enum.AutomaticSize.None

@@ -28,6 +28,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -272,13 +273,12 @@ function OwnerPickup.expect(place: number)
 			if done then
 				return
 			end
-			local now: unknown = real:GetAttribute(PLACE_ATTRIBUTE)
+			-- the cat in the player's arms is the take landing: with lineReuse the figure can stay, redrawn for someone
+			-- else (a customer ahead leaving only moves this one up, so the place alone says nothing: Review-QA on #1312)
 			if
-				real:GetAttribute("LineLeaving") ~= true
-				and now ~= place
+				player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
 				and real:IsDescendantOf(Workspace)
 			then
-				-- redrawn in place for someone else (lineReuse): this customer is gone from the line
 				done = true
 				unhook()
 				arrive(owner, last, copy)
