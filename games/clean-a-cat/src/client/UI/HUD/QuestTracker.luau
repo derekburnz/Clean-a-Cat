@@ -34,7 +34,14 @@ local TICK_GREEN = Color3.fromHex("3FA868")
 local MAX_ROWS = 3
 
 type Row = { frame: Frame, words: TextLabel, count: TextLabel }
-type Parts = { holder: Frame, card: Frame, scale: UIScale, title: TextLabel, rows: { Row }, rest: TextLabel }
+type Parts = {
+	holder: Frame,
+	card: Frame,
+	scale: UIScale,
+	title: TextLabel,
+	rows: { Row },
+	rest: TextLabel,
+}
 
 local parts: Parts? = nil
 local entries: { QuestViewRules.Entry } = {}
@@ -200,7 +207,8 @@ function QuestTracker.build(root: Instance)
 
 	parts = { holder = holder, card = card, scale = scale, title = title, rows = rows, rest = rest }
 	for _, name in { QuestViewRules.TRACKER_FLAG, QUESTS_FLAG, HUD_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name):Connect(redraw)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
+			:Connect(redraw)
 	end
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(announce)
 	local camera = workspace.CurrentCamera

@@ -59,8 +59,8 @@ local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local CounterCard = require(script.Parent.Parent:WaitForChild("CounterCard"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
-local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
+local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 
 local StarterAd = {}
 

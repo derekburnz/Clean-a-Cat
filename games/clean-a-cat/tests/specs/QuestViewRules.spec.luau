@@ -93,7 +93,15 @@ return function()
 	end)
 	describe("QuestViewRules.tracker", function()
 		local function entry(id: string, weekly: boolean, done: boolean): QuestViewRules.Entry
-			return { id = id, text = id, goal = 2, progress = if done then 2 else 0, coins = 5, weekly = weekly, done = done }
+			return {
+				id = id,
+				text = id,
+				goal = 2,
+				progress = if done then 2 else 0,
+				coins = 5,
+				weekly = weekly,
+				done = done,
+			}
 		end
 
 		it("shows nothing while the book has no quests", function()
@@ -101,14 +109,23 @@ return function()
 		end)
 
 		it("lists today's quests, done ones included, while any is open", function()
-			local view = QuestViewRules.tracker({ entry("a", false, true), entry("b", false, false), entry("w", true, false) })
+			local view = QuestViewRules.tracker({
+				entry("a", false, true),
+				entry("b", false, false),
+				entry("w", true, false),
+			})
 			expect(view.mode).to.equal("daily")
 			expect(#view.lines).to.equal(2)
 			expect(view.title).to.equal(QuestViewRules.TRACKER_TODAY)
 		end)
 
 		it("moves to this week's quests once every daily one is paid", function()
-			local view = QuestViewRules.tracker({ entry("a", false, true), entry("b", false, true), entry("w", true, false), entry("v", true, true) })
+			local view = QuestViewRules.tracker({
+				entry("a", false, true),
+				entry("b", false, true),
+				entry("w", true, false),
+				entry("v", true, true),
+			})
 			expect(view.mode).to.equal("weekly")
 			expect(#view.lines).to.equal(2)
 			expect(view.title).to.equal(QuestViewRules.TRACKER_WEEK)
