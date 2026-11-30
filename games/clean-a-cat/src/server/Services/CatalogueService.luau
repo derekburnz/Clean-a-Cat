@@ -78,17 +78,17 @@ local function refresh(player: Player)
 		clear(player) -- the player moved plot, or the plot was rebuilt
 		folder = nil
 	end
-	if #want == 0 and folder == nil then
+	local inFolder: Folder
+	if folder then
+		inFolder = folder
+	elseif #want == 0 then
 		return
+	else
+		inFolder = Instance.new("Folder")
+		inFolder.Name = CatalogueRules.FOLDER
+		inFolder.Parent = plot
+		folders[player] = inFolder
 	end
-	if folder == nil then
-		local made = Instance.new("Folder")
-		made.Name = CatalogueRules.FOLDER
-		made.Parent = plot
-		folders[player] = made
-		folder = made
-	end
-	local inFolder = folder :: Folder
 	local keep: { [string]: boolean } = {}
 	for _, entry in want do
 		keep[entry.key] = true
