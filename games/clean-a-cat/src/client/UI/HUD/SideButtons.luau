@@ -275,7 +275,8 @@ function SideButtons.onChanged(fn: () -> ())
 		if also and not table.find(names, also) then
 			table.insert(names, also)
 		end
-		for _, name in spec.anyFlag or {} do
+		local anyFlag: { string } = spec.anyFlag or {}
+		for _, name in anyFlag do
 			if not table.find(names, name) then
 				table.insert(names, name)
 			end
