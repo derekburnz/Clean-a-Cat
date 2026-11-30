@@ -177,6 +177,17 @@ function Carry.hopScale(held: number, own: number, along: number): number
 	return held + (own - held) * math.clamp(along, 0, 1)
 end
 
+-- (tubSplash, Design on #1296) his scale `elapsed` seconds into a hop onto the tub seat: from the held size to the
+-- seat's over GROW_SECONDS, easing out (Quad); with Reduced Motion the seat's size at once.
+Carry.GROW_SECONDS = 0.35
+function Carry.growScale(held: number, own: number, elapsed: number, reduced: boolean): number
+	if reduced then
+		return own
+	end
+	local u = math.clamp(elapsed / Carry.GROW_SECONDS, 0, 1)
+	return held + (own - held) * (1 - (1 - u) * (1 - u))
+end
+
 -- Seconds from Carry.hold until the cat is in the arms: the reach (when asked for), then the fold.
 function Carry.settleSeconds(reach: boolean?): number
 	local lead = if reach then Carry.REACH.seconds + Carry.REACH.grab else 0
@@ -573,8 +584,8 @@ function Carry.hold(
 			local pos = h.from.Position:Lerp(h.to, along) + Vector3.yAxis * arc
 			-- from the turn he lay in, in the arms, to the landing turn, on the same ease as the move
 			local turned = h.from.Rotation:Lerp(h.turn, along)
-			local scale = if reduced and h.splash
-				then h.scale
+			local scale = if h.splash
+				then Carry.growScale(heldScale, h.scale, e, reduced)
 				else Carry.hopScale(heldScale, h.scale, along)
 			if scale ~= cat:GetScale() then
 				cat:ScaleTo(scale)
