@@ -227,7 +227,7 @@ return function()
 		end)
 
 		it("says each slot's pet in words and adds up what the pets give now", function()
-			local pets = {
+			local pets: { CrateRules.Pet } = {
 				{ id = 1, kind = "Clover", star = 1, slot = "player" },
 				{ id = 2, kind = "Angler", star = 2, slot = "Jo1" },
 			}
