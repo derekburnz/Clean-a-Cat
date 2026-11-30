@@ -11,6 +11,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ClawSnipRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClawSnipRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local SpaLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SpaLayout"))
 local WashScreenRules =
@@ -102,6 +104,19 @@ local function shotFor(where: CFrame, cat: Model?): CFrame
 	)
 end
 
+-- (switch clawSnip, issue 1262) a close-up on one paw (WashView.closeUp), or nil for the shot as framed
+local close: Vector3? = nil
+
+-- The shot now: as framed, or moved in on the paw the claw step works on.
+local function shotNow(): CFrame
+	local shot = shotFor(spot or SpaLayout.tubSpot(), framed)
+	local target = close
+	if target == nil then
+		return shot
+	end
+	return CFrame.lookAt(ClawSnipRules.closeEye(target, shot.Position), target)
+end
+
 local function changed()
 	for _, listener in listeners do
 		task.spawn(listener)
@@ -155,6 +170,7 @@ end
 local function release(onDone: (() -> ())?)
 	local view = wash
 	wash = nil
+	close = nil
 	local cover = transition
 	if view and cover then
 		-- the wash screen: everything comes back at once under the cover, the camera cut back with it
@@ -203,7 +219,7 @@ local function apply()
 				end
 				return
 			end
-			wash = WashCamera.enter(shotFor(spot or SpaLayout.tubSpot(), framed), nil, cover ~= nil)
+			wash = WashCamera.enter(shotNow(), nil, cover ~= nil)
 			hideCharacter(true)
 			changed()
 		end
@@ -254,8 +270,19 @@ function WashView.frame(where: CFrame?, cat: Model?)
 	framed = cat
 	local view = wash
 	if view then
-		view.moveTo(shotFor(where or SpaLayout.tubSpot(), cat))
+		view.moveTo(shotNow())
 		changed()
+	end
+end
+
+-- (switch clawSnip, issue 1262) Eases the open view in on `target` (a paw, in the world), seen from the framed shot's
+-- side and a little above it (ClawSnipRules.closeEye), or back to the framed shot with nil. The spot does not change,
+-- so the wash screen's room stays where it is.
+function WashView.closeUp(target: Vector3?)
+	close = target
+	local view = wash
+	if view then
+		view.moveTo(shotNow())
 	end
 end
 
