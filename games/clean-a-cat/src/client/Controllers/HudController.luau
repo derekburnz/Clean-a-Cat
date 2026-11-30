@@ -52,6 +52,10 @@ function HudController.Start()
 		scrub.pointerMoved:Connect(function(at: Vector2?, centre: Vector2?, head: Vector2?)
 			UI.setToolPoint(at, centre, head)
 		end)
+		-- the show-how tap on the next claw (switches washShowHow and clawSnip)
+		if scrub.nextClaw then
+			UI.setClawSource(scrub.nextClaw)
+		end
 	end
 end
 
