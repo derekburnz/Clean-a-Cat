@@ -103,6 +103,19 @@ return function()
 				expect(math.abs(picked.Y - last.Y) < 1e-6).to.equal(true)
 			end
 		)
+		it("keeps a drop once taken and eases it in, never snapping", function()
+			local dt = 1 / 60
+			local shown = StaffCarry.settleDrop(0, 0.3, dt)
+			expect(shown > 0 and shown <= StaffCarry.DROP_RATE * dt + 1e-9).to.equal(true)
+			for _ = 1, 30 do
+				shown = StaffCarry.settleDrop(shown, 0.3, dt)
+			end
+			expect(math.abs(shown - 0.3) < 1e-9).to.equal(true)
+			-- the head nods away: the drop asked for is 0, but the target stays the deepest so far
+			expect(StaffCarry.settleDrop(shown, 0.3, dt)).to.equal(shown)
+			-- and it never comes back up, even with a smaller target
+			expect(StaffCarry.settleDrop(shown, 0.1, dt)).to.equal(shown)
+		end)
 		it("never goes more than CLEAR_PAST past the hands", function()
 			local at = StaffCarry.spot(ARMS, 0.8, LOAF, true)
 			local huge = { front = -5, back = 5, bottom = -5, left = -5, right = 5 }
