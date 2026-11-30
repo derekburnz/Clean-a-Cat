@@ -244,6 +244,21 @@ local function label(name: string, parent: Instance, size: number, colour: Color
 	return l
 end
 
+-- adJumpClear (issue 1321): real px from the screen's bottom to the top of Roblox's jump button, or nil when the
+-- touch controls are not there to read.
+local function jumpHeight(): number?
+	local gui = Players.LocalPlayer and Players.LocalPlayer:FindFirstChild("PlayerGui")
+	local touch = if gui then gui:FindFirstChild("TouchGui") else nil
+	local frame = if touch then touch:FindFirstChild("TouchControlFrame") else nil
+	local jump = if frame then frame:FindFirstChild("JumpButton") else nil
+	if jump == nil or not jump:IsA("GuiObject") or not touch:IsA("GuiBase2d") then
+		return nil
+	end
+	local button = jump :: GuiObject
+	local screen = touch :: GuiBase2d
+	return screen.AbsoluteSize.Y - button.AbsolutePosition.Y
+end
+
 -- Shrinks the card so it ends above BOTTOM_ROOM, or hides it when it would have to go under MIN_FIT (issue 857).
 -- The card's own height in design px is its drawn height over the scale it is drawn at, so a new scale never feeds
 -- back into the next measure.
@@ -267,6 +282,9 @@ local function fit()
 	local clear = if UserInputService.TouchEnabled then BOTTOM_ROOM else BOTTOM_EDGE
 	if StarterAd.floating() then
 		clear += FLOAT_ROOM
+	end
+	if UserInputService.TouchEnabled and LiveFlags.isOn(StarterViewRules.JUMP_FLAG) then
+		clear = StarterViewRules.jumpClear(clear, scale, jumpHeight())
 	end
 	local room = (bottom - root.AbsolutePosition.Y) / scale - top() - clear
 	local k = math.min(1, room / natural)

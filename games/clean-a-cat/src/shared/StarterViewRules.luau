@@ -236,4 +236,21 @@ function StarterViewRules.aside(covering: boolean, lastCover: number?, now: numb
 	return lastCover ~= nil and now - lastCover < StarterViewRules.CLEAR_HOLD
 end
 
+-- Switch adJumpClear (issue 1321, Sync-Agent's sweep 7: on an iPhone 7 the ad sat over Roblox's jump button, so a tap
+-- meant to jump could open a purchase). On a touch screen the ad keeps its bottom edge above the jump button: at least
+-- JUMP_REAL real px from the screen's bottom, or what the button's own place needs when it can be measured. `scale` is
+-- the design scale, `measured` the real px from the screen's bottom to the button's top (nil when it cannot be read).
+-- Returns the clear room in design px; never less than `base`.
+StarterViewRules.JUMP_FLAG = "adJumpClear"
+StarterViewRules.JUMP_REAL = 150 -- real px: the button's top on a phone, with room to spare
+StarterViewRules.JUMP_MARGIN = 12 -- real px above the measured button
+StarterViewRules.JUMP_MAX = 260 -- real px: a reading above this is not the jump button
+function StarterViewRules.jumpClear(base: number, scale: number, measured: number?): number
+	local real = StarterViewRules.JUMP_REAL
+	if measured and measured > 0 and measured <= StarterViewRules.JUMP_MAX then
+		real = math.max(real, measured + StarterViewRules.JUMP_MARGIN)
+	end
+	return math.max(base, real / math.max(scale, 0.01))
+end
+
 return table.freeze(StarterViewRules)
