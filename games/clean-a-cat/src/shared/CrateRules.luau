@@ -17,7 +17,7 @@ local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local CrateRules = {}
 
 CrateRules.FLAG = "pets"
-CrateRules.KINDS = table.freeze({ "normal", "good", "gift" }) :: { string }
+CrateRules.KINDS = table.freeze({ "normal", "good", "gift", "star" }) :: { string }
 
 -- The "good" crate's name (switch oddsLook, issue 1239; Derek 2026-11-29: "name the crate something better then
 -- good crate like maybe cute crate"). Only the words change: the save, the remotes and the odds keep the kind "good".
@@ -72,6 +72,9 @@ CrateRules.CHANCES = table.freeze({
 	normal = table.freeze({ Common = 50, Uncommon = 26, Rare = 16, Epic = 6, Legendary = 2 }),
 	good = table.freeze({ Common = 30, Uncommon = 30, Rare = 24, Epic = 12, Legendary = 4 }),
 	gift = table.freeze({ Common = 0, Uncommon = 69, Rare = 24, Epic = 6, Legendary = 1 }),
+	-- (switch checkinPlus, issue 1286) the check in card's day 7 crate: earned only, never sold, its list shown as
+	-- every crate's is
+	star = table.freeze({ Common = 0, Uncommon = 0, Rare = 70, Epic = 25, Legendary = 5 }),
 }) :: { [string]: { [string]: number } }
 
 -- (switch giftCrate, issue 859) Derek, 2026-11-26: "for the group reward maybe make it a crate to open so that people

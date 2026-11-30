@@ -48,6 +48,7 @@ export type Recap = {
 	passLine: string?, -- the line's words, one of Passes.LINES
 	friends: number?, -- what friends in the server added (switch friendBonus, VisitRules.friendExtra); 0 or nil without
 	opening: number?, -- the first customer's one-time gift up to Jo's price (switch openingBonus, issue 913)
+	lucky: number?, -- what Lucky Hour doubled (switch checkinPlus, CheckinRules.LUCKY_TIMES); 0 or nil without
 }
 
 -- The pay formula's lines for make; each 0 when not given.
@@ -62,6 +63,7 @@ export type Extra = {
 	passLine: string?,
 	friends: number?,
 	opening: number?,
+	lucky: number?,
 }
 
 export type Row = { key: string, say: string, value: number }
@@ -112,6 +114,7 @@ function RecapRules.make(
 		passLine = more.passLine,
 		friends = more.friends or 0,
 		opening = more.opening or 0,
+		lucky = more.lucky or 0,
 	}
 end
 
@@ -169,6 +172,7 @@ function RecapRules.rows(recap: Recap): { Row }
 	add("friends", "Friends here", recap.friends or 0)
 	add("pass", recap.passLine or "Pass bonus", recap.pass or 0)
 	add("opening", "Grand opening gift", recap.opening or 0)
+	add("lucky", "Lucky Hour", recap.lucky or 0)
 	return rows
 end
 
@@ -213,6 +217,7 @@ function RecapRules.clean(raw: unknown): Recap?
 	local pass = optional(t.pass, MAX_AMOUNT)
 	local friends = optional(t.friends, MAX_AMOUNT)
 	local opening = optional(t.opening, MAX_AMOUNT)
+	local lucky = optional(t.lucky, MAX_AMOUNT)
 	if
 		speed == nil
 		or early == nil
@@ -222,6 +227,7 @@ function RecapRules.clean(raw: unknown): Recap?
 		or pass == nil
 		or friends == nil
 		or opening == nil
+		or lucky == nil
 	then
 		return nil
 	end
@@ -256,6 +262,7 @@ function RecapRules.clean(raw: unknown): Recap?
 		passLine = if type(passLine) == "string" then passLine else nil,
 		friends = friends,
 		opening = opening,
+		lucky = lucky,
 	}
 end
 

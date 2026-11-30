@@ -94,8 +94,12 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 6)
 	pad.Parent = frame
-	local lines =
-		{ `{if kind == "good" then CrateRules.goodName() else "Crate"} x{count}: what's inside` }
+	local lines = {
+		`{if kind == "good"
+			then CrateRules.goodName()
+			elseif kind == "star" then "Star crate"
+			else "Crate"} x{count}: what's inside`,
+	}
 	for _, entry in CrateRules.odds(kind) do
 		table.insert(
 			lines,
@@ -259,7 +263,10 @@ local function draw()
 		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = if windowed then "Look inside" else "Open crate"
-		prompt.ObjectText = if kind == "good" then CrateRules.goodName() else "Crate"
+		prompt.ObjectText = if kind == "good"
+			then CrateRules.goodName()
+			elseif kind == "star" then "Star crate"
+			else "Crate"
 		prompt.HoldDuration = 0
 		-- its own key, so it never takes E from the door's Take cat or the Tools board's prompts (bug hunt B7, #648)
 		prompt.KeyboardKeyCode = Enum.KeyCode.R

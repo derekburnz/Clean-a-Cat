@@ -99,6 +99,9 @@ function CrateViewRules.title(kind: string): string
 	if kind == CrateRules.GIFT_KIND then
 		return "Gift crate" -- the gift stand's crate (switch giftCrate, issue 859)
 	end
+	if kind == "star" then
+		return "Star crate" -- the check in card's day 7 crate (switch checkinPlus, issue 1286)
+	end
 	return if kind == "good" then CrateRules.goodName() else "Crate"
 end
 
