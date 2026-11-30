@@ -42,6 +42,7 @@ WOOD, WOOD2 = "wood_light", "caramel_wood"
 POTS = ("pastel_butter", "spa_sky", "spa_mint")
 CONE = SIGNAL
 TAPE_Y = -0.92                    # just in front of the frame's face (-0.83)
+YARD_TAPE_Y = 0.6                 # the same tape across the wall's yard face (+0.5), seen from outside (Derek, 2026-11-30)
 _RZ = lambda deg: Matrix.Rotation(math.radians(deg), 3, "Z")      # noqa: E731
 _RY = lambda rad: Matrix.Rotation(rad, 3, "Y")                     # noqa: E731
 _STAND = Matrix.Rotation(math.pi / 2, 3, "X")
@@ -77,10 +78,11 @@ def _door(b, at, turn):
         b.sphere(p(lw - 0.55, side * (LEAF_T / 2 + 0.14), 4.3), 0.2, "pastel_butter", segments=8, rings=5)
 
 
-def _tape(d, x0, z0, x1, z1, ty=TAPE_Y, k=1.0):
+def _tape(d, x0, z0, x1, z1, ty=TAPE_Y, k=1.0, face=-1):
     """One strip of caution tape from (x0, z0) to (x1, z1) across the door's front: yellow with slanted ink stripes
     inside the tape's own edges, and a yellow knot where each end is tied to the frame. No pink (#1063). `k` scales
-    the tape's width, stripes and knots (the hotel's room locks use a narrower tape)."""
+    the tape's width, stripes and knots (the hotel's room locks use a narrower tape). `face` is the side the stripes
+    and knots stand out to: -1 the room (-Y), +1 the yard (+Y), for the tape across the wall's outside face."""
     dx, dz = x1 - x0, z1 - z0
     length = math.hypot(dx, dz)
     rot = _RY(-math.atan2(dz, dx))
@@ -91,11 +93,18 @@ def _tape(d, x0, z0, x1, z1, ty=TAPE_Y, k=1.0):
     for i in range(n):
         t = (i + 0.5) / n - 0.5
         f = t * (length - 1.0 * k) / length
-        d.box((cx + dx * f, ty - 0.035, cz + dz * f), (bar, 0.03, 0.62 * k), STRIPE, bevel=False,
+        d.box((cx + dx * f, ty + face * 0.035, cz + dz * f), (bar, 0.03, 0.62 * k), STRIPE, bevel=False,
               rot=rot @ _RY(-lean))
     for x, z in ((x0, z0), (x1, z1)):                                 # the knots on the frame
-        d.box((x, ty - 0.03, z), (0.42 * k, 0.2, 0.86 * k), TAPE, rot=rot)
-        d.box((x, ty - 0.05, z), (0.5 * k, 0.2, 0.3 * k), TAPE, rot=rot)
+        d.box((x, ty + face * 0.03, z), (0.42 * k, 0.2, 0.86 * k), TAPE, rot=rot)
+        d.box((x, ty + face * 0.05, z), (0.5 * k, 0.2, 0.3 * k), TAPE, rot=rot)
+
+
+def _yard_tape(d):
+    """The crossed tape again on the yard side of the wall, so the door reads as closed off from outside too: the
+    unbuilt Cat Hotel's site is out there (Derek, 2026-11-30: "caution tape on the cat hotel area not done")."""
+    _tape(d, -2.95, 7.6, 2.95, 1.8, YARD_TAPE_Y, face=1)
+    _tape(d, -2.95, 1.8, 2.95, 7.6, YARD_TAPE_Y + 0.09, face=1)
 
 
 def _sign(d, x, z, y):
@@ -173,6 +182,7 @@ def build_locked(mat):
     _tape(d, -2.95, 7.6, 2.95, 1.8)
     _tape(d, -2.95, 1.8, 2.95, 7.6, TAPE_Y - 0.09)       # in front of the first, so the crossing never flickers
     _sign(d, 0.0, 4.7, TAPE_Y - 0.24)
+    _yard_tape(d)
     beam = _sawhorse(d, -1.75)
     _planks(d)
     _pot(d, -1.95, -2.35, -SINK, POTS[0], 0)
@@ -227,5 +237,5 @@ def fill_rbx_extras():
     return {"attributes": {"Fills": "SpotVipDoor"}}
 
 
-ASSETS = {LOCKED: (build_locked, 2600), OPEN: (build_open, 800), FILL: (build_fill, 300)}
+ASSETS = {LOCKED: (build_locked, 3200), OPEN: (build_open, 800), FILL: (build_fill, 300)}
 EXTRAS = {LOCKED: locked_rbx_extras, OPEN: open_rbx_extras, FILL: fill_rbx_extras}
