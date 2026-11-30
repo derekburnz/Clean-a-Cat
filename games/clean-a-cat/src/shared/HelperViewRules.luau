@@ -17,6 +17,9 @@ HelperViewRules.FLAG = "helpersWindow"
 HelperViewRules.PETS_FLAG = "helperPets" -- a pet box on each hired row; pets are given only from the menu (issue 929)
 HelperViewRules.LEVEL_PREFIX = "WorkerLevel_"
 HelperViewRules.MODE_PREFIX = "WorkerMode_"
+-- (switch helperStats, issue 1248) Derek: "show level up what it does / helper stats better": each hired row says
+-- what its level gives in plain words and what the next level adds; the level up notice says the same
+HelperViewRules.STATS_FLAG = "helperStats"
 
 export type Row = {
 	id: string,
@@ -105,6 +108,44 @@ end
 function HelperViewRules.levelText(row: Row): string?
 	local cost = row.nextCost
 	return if cost then `Level up · {cost}` else nil
+end
+
+-- What a helper at `level` gives: how much faster than level 1 they wash (percent) and their share of a cat's coins
+-- (percent), from WorkerRules.washSeconds and WorkerRules.pay.
+function HelperViewRules.stats(level: number): (number, number)
+	local at = WorkerRules.cleanLevel(level)
+	local faster = math.floor(WorkerRules.LEVEL_SPEED * (at - 1) * 100 + 0.5)
+	local share = math.floor((WorkerRules.SHARE + WorkerRules.SHARE_STEP * (at - 1)) * 100 + 0.5)
+	return faster, share
+end
+
+local function statWords(level: number): string
+	local faster, share = HelperViewRules.stats(level)
+	return if faster > 0 then `+{faster}% speed, {share}% coins` else `{share}% coins`
+end
+
+-- (helperStats) The line under a hired helper's name: their level and what it gives.
+function HelperViewRules.statText(row: Row): string?
+	local level = row.level
+	if not row.hired or level == nil then
+		return nil
+	end
+	local top = if level >= WorkerRules.MAX_LEVEL then " (top)" else ""
+	return `Lv {level}{top} · {statWords(level)}`
+end
+
+-- (helperStats) What the next level adds, shown in green under the stats, or nil at the top level.
+function HelperViewRules.nextText(row: Row): string?
+	local level = row.level
+	if not row.hired or level == nil or level >= WorkerRules.MAX_LEVEL then
+		return nil
+	end
+	return `Next: {statWords(level + 1)}`
+end
+
+-- (helperStats) The notice when `name` reaches `level`.
+function HelperViewRules.levelNotice(name: string, level: number): string
+	return `{name} is level {level}! Now {statWords(level)}`
 end
 
 -- The pet beside helper `id` (in their first slot, else their second), or nil: the pet box on their row.

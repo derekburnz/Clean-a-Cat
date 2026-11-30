@@ -41,6 +41,7 @@ local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local SOFT_TOP, SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fromHex("ECDCCA")
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE9A8"), Color3.fromHex("FFC94D")
 local WHO_FILL = Color3.fromHex("E8F7FF")
+local GAIN_INK = Color3.fromHex("2E8B3A") -- (helperStats) the next level's gain, a deep green that reads on white
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window keeps the X clear of the coin pill)
 local MIN_TAP = 44 -- real px
@@ -220,6 +221,16 @@ local function drawRow(
 	if Icons.IMAGES[own] then
 		whoIcon.Size = UDim2.fromScale(0.92, 0.92)
 		Icons.draw(own, whoIcon, not row.hired)
+		if LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
+			-- (helperStats, issue 1248) the square picture's corners poked past the ring: round the picture itself,
+			-- a little inside the ring's stroke
+			whoIcon.Size = UDim2.fromScale(0.86, 0.86)
+			for _, piece in whoIcon:GetDescendants() do
+				if piece:IsA("ImageLabel") and piece:FindFirstChildOfClass("UICorner") == nil then
+					Kit.corner(piece, UDim.new(0.5, 0))
+				end
+			end
+		end
 	else
 		Icons.draw(if row.hired then "Helper" elseif row.pass then "Star" else "Coins", whoIcon)
 	end
@@ -412,6 +423,20 @@ local function drawRow(
 	say.Size = UDim2.new(1, 0, 0, s.say + 6)
 	Kit.shrinkToFit(say, s.say)
 	say.Text = HelperViewRules.say(row)
+	if LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
+		-- (helperStats, issue 1248) what their level gives, and in green what the next one adds
+		say.Text = HelperViewRules.statText(row) or say.Text
+		local nextWords = HelperViewRules.nextText(row)
+		if nextWords then
+			local gain = words("Next", text, s.say)
+			gain.LayoutOrder = 3
+			gain.FontFace = Kit.BODY_FACE
+			gain.TextColor3 = GAIN_INK
+			gain.Size = UDim2.new(1, 0, 0, s.say + 6)
+			Kit.shrinkToFit(gain, s.say)
+			gain.Text = nextWords
+		end
+	end
 end
 
 local function redraw()
