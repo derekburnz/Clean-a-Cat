@@ -32,6 +32,8 @@ local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
 local LineLooks = require(script.Parent.Parent.Util.LineLooks)
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
+
 local FLAG = "customerFigures"
 local TOWNSFOLK_FLAG = "townsfolk"
 local SWAP_FLAG = "lineSwap" -- issue 571
@@ -145,6 +147,11 @@ end
 local function asset(name: string): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local found = if assets then assets:FindFirstChild(name) else nil
+	if found == nil and assets then
+		-- (switch catStash, issue 1329) a stashed model comes back into Assets before it is drawn
+		AssetStashService.need(name)
+		found = assets:FindFirstChild(name)
+	end
 	if found and found:IsA("Model") then
 		return found :: Model
 	end
