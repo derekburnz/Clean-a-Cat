@@ -275,6 +275,7 @@ LiveFlags.KEYS = {
 	"petRoll", -- opening a crate plays a side scrolling strip of pet cards that slows and stops on the pet the server picked, the cards beside the stop never rarer than it (no near miss), the same 2.4 s for every pet; tap to skip after the first opening (UI/PetRoll, RollRules, issue 1246); client only; off by default
 	"catStash", -- the 20 moreCats cats' models and the Build pieces wait in ServerStorage until a line, a save or a placed piece needs them, so clients join faster and hold less (AssetStashService, issue 1329); server only; off by default
 	"helperTubLabel", -- carrying a cat at the Second, Third or Fourth Tub (the helpers' tubs) shows a "Helper tub" label (or "Hire a helper to wash here") instead of the carry prompt that sent the cat to the player's own tub (Spa/HelperTubLabel, issue 1335); client only; off by default
+	"checkinPlus", -- Design's better check in card: coins that grow each card (x1 to x2.5), the Cute crate, a Lucky Hour of double wash coins, the next bow, two crates and a Star crate on day 7 (CheckinRules, CheckinService, issue 1286); needs checkinCard; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -522,6 +523,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	petRoll = true,
 	catStash = true,
 	helperTubLabel = true,
+	checkinPlus = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
