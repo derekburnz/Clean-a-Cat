@@ -183,6 +183,18 @@ local function writeParts(list: JointParts, cf: CFrame)
 	Workspace:BulkMoveTo(list.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
+CatMotion.Z_NAME = "CleanACat_Fx_Zzz"
+
+-- Every Z cloud in the cat but `keep`, gone: a copy of a sleeping cat (the carried copy, a cat moved into a carrier)
+-- is cloned with its Z's, and its own rig would add a second set (issue 1277).
+local function sweepZzz(model: Model, keep: Instance?)
+	for _, d in model:GetDescendants() do
+		if d.Name == CatMotion.Z_NAME and d:IsA("BillboardGui") and d ~= keep then
+			d:Destroy()
+		end
+	end
+end
+
 local MOOD_ATTRIBUTE = "HeartFill"
 
 local function parentOf(instance: Instance): Instance?
@@ -231,6 +243,9 @@ local function attach(model: Model)
 	local body = findBody(model)
 	if body == nil then
 		return
+	end
+	if flowOn then
+		sweepZzz(model, nil)
 	end
 	local bodyCF = body.CFrame
 	local head = findJoint(model, "Head")
@@ -534,6 +549,29 @@ local restPose = CatPose.newPose()
 -- (idleFlow) Small Z's that float up over a sleeping cat's head, looped by TweenService so no frame code runs.
 CatMotion.Z_COUNT = 3
 CatMotion.Z_SECONDS = 2.4
+-- The part the Z's float over: the head's own biggest part, never a dirt piece (Mud01, Tangle06: Models inside the
+-- head), an ear or an eye, so the Z's sit over the head on every cat look (issue 1277).
+local function zAnchor(rig: Rig): BasePart
+	local head = rig.head
+	if head and head:IsA("BasePart") then
+		return head :: BasePart
+	end
+	local best: BasePart? = nil
+	local size = 0
+	if head then
+		for _, child in head:GetChildren() do
+			if child:IsA("BasePart") then
+				local part = child :: BasePart
+				local volume = part.Size.X * part.Size.Y * part.Size.Z
+				if volume > size then
+					best, size = part, volume
+				end
+			end
+		end
+	end
+	return best or rig.body
+end
+
 local function setZzz(rig: Rig, on: boolean)
 	local shown = rig.zzz
 	if not on then
@@ -546,21 +584,16 @@ local function setZzz(rig: Rig, on: boolean)
 	if shown and shown.Parent then
 		return
 	end
-	local over: Instance? = rig.body
-	local headList = rig.headParts
-	if headList and headList.parts[1] then
-		over = headList.parts[1]
-	elseif rig.head and rig.head:IsA("BasePart") then
-		over = rig.head
-	end
+	sweepZzz(rig.model, nil)
+	local over = zAnchor(rig)
 	local TweenService = game:GetService("TweenService")
 	local gui = Instance.new("BillboardGui")
-	gui.Name = "CleanACat_Fx_Zzz"
+	gui.Name = CatMotion.Z_NAME
 	gui.Size = UDim2.fromOffset(60, 70)
 	gui.StudsOffsetWorldSpace = Vector3.new(0.4, 1.1, 0)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 60
-	gui.Adornee = over :: BasePart
+	gui.Adornee = over
 	for i = 1, CatMotion.Z_COUNT do
 		local z = Instance.new("TextLabel")
 		z.Name = "Z" .. i
@@ -685,6 +718,12 @@ local function step()
 					local mix, blending = idleOf(rig, now, reduced)
 					setZzz(rig, flowOn and not reduced and mix ~= nil and mix.shut >= 0.99)
 					rig.nextAt = now + found * (if blending then 1 else CatMotion.IDLE_SLOW)
+					-- (idleFlow) the slow look-in never runs past the end of a hold, so a stretch is not held over
+					-- its cap while the cat waits for its next look (issue 1277: dirty Patches 3.3 to 3.5 s)
+					local idle = rig.idle
+					if flowOn and idle then
+						rig.nextAt = math.min(rig.nextAt, math.max(idle.nextAt, now))
+					end
 					-- a held pose is written again only when the cat was moved (by its carrier or the server)
 					if blending or rig.restAt ~= rig.body.CFrame or (mix == nil) == rig.moved then
 						apply(rig, restPose, mix, blending)
@@ -897,6 +936,9 @@ function CatMotion.hold(cat: Model)
 	if rig then
 		toRest(rig)
 		rigs[cat] = nil
+	end
+	if flowOn then
+		sweepZzz(cat, nil) -- a held copy cloned from a sleeping cat brings its Z's along
 	end
 end
 
