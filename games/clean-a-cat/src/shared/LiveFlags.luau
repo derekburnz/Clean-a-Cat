@@ -269,6 +269,9 @@ LiveFlags.KEYS = {
 	"fetchWalkHome", -- a helper back from a fetch walks the last gap onto their stand spot at a calm walk, facing the way they go, instead of gliding it in 0.3 s (HelperFetchController, issue 1309); client only; off by default
 	"foamStick", -- the scrub's soap goes on the cat: small foam blobs at the scrubbed spot on the fur, welded to the body so they move with the cat, gone a few seconds later or when the cat shakes, instead of foam particles hanging in the air (Effects/FoamStick, issue 1245); client only; off by default
 	"meterFresh", -- a new cat's wash meter opens on its empty first step instead of flashing the last cat's "Squeaky clean!" for about 2 s (ScrubController startCat, issue 1317); client only; off by default
+	"crateCorner", -- a crate the player holds waits against the side wall between the Pawdicure stand and the front window, out of the middle of the spa (SpaLayout SpotCrateCorner, issue 1246); client only; off by default
+	"crateTip", -- the first crate a player ever gets (no pets yet) shows a bobbing gold arrow, a gold glow and "You got a crate! Walk to it and tap Look inside" until it is opened (CrateController, issue 1246, first session); client only; off by default
+	"petRoll", -- opening a crate plays a side scrolling strip of pet cards that slows and stops on the pet the server picked, the cards beside the stop never rarer than it (no near miss), the same 2.4 s for every pet; tap to skip after the first opening (UI/PetRoll, RollRules, issue 1246); client only; off by default
 	"catStash", -- the 20 moreCats cats' models and the Build pieces wait in ServerStorage until a line, a save or a placed piece needs them, so clients join faster and hold less (AssetStashService, issue 1329); server only; off by default
 }
 
@@ -511,6 +514,9 @@ LiveFlags.OFF_BY_DEFAULT = {
 	fetchWalkHome = true,
 	foamStick = true,
 	meterFresh = true,
+	crateCorner = true,
+	crateTip = true,
+	petRoll = true,
 	catStash = true,
 } :: { [string]: boolean }
 

@@ -86,6 +86,9 @@ local crateDropped: Signal<Model> = Signal.new()
 local crateOpened: Signal<Model> = Signal.new()
 -- (pet): (switch pets) the pet from the crate, just placed on the crate's PetSeat.
 local petRevealed: Signal<Model> = Signal.new()
+-- (card, petName): (switch petRoll) the pet roll strip stopped on the won card, a Frame in the roll's ScreenGui. It
+-- stays on screen about a second, then the reveal follows. For a burst and glow behind it.
+local petRollLanded: Signal<GuiObject, string> = Signal.new()
 -- (pet): (switch pets) three pets fused: the pet beside the player or worker, now a star higher.
 local petStarUp: Signal<Model> = Signal.new()
 -- (build): (switch builds) a build the player started just finished, or finished while they were away: the built
@@ -131,6 +134,7 @@ local Moments = {
 	CrateDropped = crateDropped,
 	CrateOpened = crateOpened,
 	PetRevealed = petRevealed,
+	PetRollLanded = petRollLanded,
 	PetStarUp = petStarUp,
 	BuildFinished = buildFinished,
 	QuestDone = questDone,
@@ -172,6 +176,7 @@ local Moments = {
 		"CrateDropped",
 		"CrateOpened",
 		"PetRevealed",
+		"PetRollLanded",
 		"PetStarUp",
 		"BuildFinished",
 		"QuestDone",
