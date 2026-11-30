@@ -28,7 +28,7 @@ local QUESTS_FLAG = "quests"
 local EDGE = 22 -- design px from the right edge, as the coins
 local TOP = 108 -- design px from the top: under the coin pill and the friend tag (StarterAd.TOP's old place)
 local GAP = 10 -- design px between this card and the Starter Pack ad under it
-local WIDTH = 236
+local WIDTH = 256
 local PAD, ROW, TEXT, SMALL = 10, 26, 18, 16
 local TICK_GREEN = Color3.fromHex("3FA868")
 local MAX_ROWS = 3
@@ -183,18 +183,20 @@ function QuestTracker.build(root: Instance)
 		frame.Name = `Quest{index}`
 		frame.LayoutOrder = index
 		frame.BackgroundTransparency = 1
+		frame.AutomaticSize = Enum.AutomaticSize.Y
 		frame.Size = UDim2.new(1, 0, 0, ROW)
 		frame.Parent = card
 		local count = label("Count", frame, TEXT)
-		count.AnchorPoint = Vector2.new(1, 0.5)
-		count.Position = UDim2.fromScale(1, 0.5)
+		count.AnchorPoint = Vector2.new(1, 0)
+		count.Position = UDim2.fromScale(1, 0)
 		count.Size = UDim2.fromOffset(58, ROW)
 		count.TextXAlignment = Enum.TextXAlignment.Right
 		count.Font = Kit.FONT
 		local words = label("Words", frame, TEXT)
 		words.TextXAlignment = Enum.TextXAlignment.Left
-		words.TextTruncate = Enum.TextTruncate.AtEnd
-		words.Size = UDim2.new(1, -62, 1, 0)
+		words.TextWrapped = true -- a long quest takes a second line, never a cut-off word
+		words.AutomaticSize = Enum.AutomaticSize.Y
+		words.Size = UDim2.new(1, -62, 0, ROW)
 		table.insert(rows, { frame = frame, words = words, count = count })
 	end
 
