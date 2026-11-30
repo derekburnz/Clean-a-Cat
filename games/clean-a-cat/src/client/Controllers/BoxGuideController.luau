@@ -96,7 +96,7 @@ local function check()
 				return -- another step's trail is up; leave it be
 			end
 			mine = true
-			FloorTrail.show(target.Position) -- once: the trail follows the feet by itself, and the box stays put
+			FloorTrail.show(target.Position, true) -- no goalArrow marks: the box has its own arrow (boxArrow); once: the trail follows the feet by itself, and the box stays put
 		end
 	else
 		stop()
