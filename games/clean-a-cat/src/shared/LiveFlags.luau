@@ -243,6 +243,7 @@ LiveFlags.KEYS = {
 	"carrySize", -- a cat picked up by the player or a helper keeps the size it had waiting (CounterRules.CAT_SCALE) instead of growing in the arms (CarryController, HelperFetchController, Effects/Carry, issue 1266); client only; off by default
 	"rinseSlow", -- the rinse takes longer (a foam puff shrinks as it soaks and pops after 0.4 s of spray) and the shower is held the right way up, grip down the screen and head spraying down (ScrubController, Spa/ToolOnCat, issue 1273); client only; off by default
 	"bubbleSides", -- the wash tub's clear bubbles start in the water's outer ring and never on the camera's side, so none pops up in front of the cat's face (Effects/TubLife, issue 1275); client only; off by default
+	"petWalk", -- a following pet walks instead of gliding: it faces its way, steps its legs in a walk, trot or gallop with a small bob, and breathes and swishes its tail standing (Effects/PetGait, PetController, issue 1279); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
@@ -467,6 +468,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	carrySize = true,
 	rinseSlow = true,
 	bubbleSides = true,
+	petWalk = true,
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,
