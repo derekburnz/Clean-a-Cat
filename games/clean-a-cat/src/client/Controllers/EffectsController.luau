@@ -110,6 +110,9 @@ function EffectsController.Start()
 	-- The wash bar (switch washMeter, Derek's salon video 2026-11-25): when a step's bar fills the cat shakes off the
 	-- rest with flecks flying; the rinse sprays water off the fur and ends with the last foam dropping round the feet.
 	-- The Moments arrive with Gameplay's wash bar PR, so each is hooked only when it exists.
+	-- (foamStick, issue 1245) the soap goes on the fur as blobs that move with the cat, not particles in the air
+	local FoamStick =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamStick")) :: any
 	local function meterOn(): boolean
 		return LiveFlags.OFF_BY_DEFAULT[WASH_METER_FLAG] == true and LiveFlags.isOn(WASH_METER_FLAG)
 	end
@@ -119,6 +122,7 @@ function EffectsController.Start()
 				return
 			end
 			CatMotion.shake(cat)
+			FoamStick.clear(cat) -- (foamStick) the shake throws the soap off
 			Effects.stopStream(foamPreset)
 			Effects.stopStream("rinseSpray")
 			Effects.stopStream("showerStream")
@@ -208,8 +212,10 @@ function EffectsController.Start()
 		end
 	end
 	Moments.ScrubMove:Connect(
-		function(_cat: Model, hitPoint: Vector3, _normal: Vector3, dragSpeed: number)
-			if scrubOn() then
+		function(cat: Model, hitPoint: Vector3, normal: Vector3, dragSpeed: number)
+			if scrubOn() and FoamStick.on() then
+				FoamStick.add(cat, hitPoint, normal)
+			elseif scrubOn() then
 				Effects.stream(foamPreset, hitPoint, dragSpeed)
 				foamAt = os.clock()
 				if not foamWatch then
