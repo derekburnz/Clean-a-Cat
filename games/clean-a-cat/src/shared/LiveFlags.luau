@@ -240,6 +240,7 @@ LiveFlags.KEYS = {
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
+	"jointParts", -- customers', staff's and the builder's joints are moved by their own parts, kept in the joint's rest frame at attach, never by the joint Model's stored pivot, so a pivot out of step with its parts can no longer leave legs or a head floating apart from the body (Effects/CustomerMotion, issue 1240); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -452,6 +453,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,
+	jointParts = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
