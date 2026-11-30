@@ -99,6 +99,11 @@ local function moreModels(): boolean
 	if assets == nil then
 		return false
 	end
+	-- (switch catStash, issue 1329) the server holds the new cats' models in ServerStorage and brings each back
+	-- before it is used (AssetStashService), so their being missing from Assets is expected
+	if assets:GetAttribute("AssetStash") == true then
+		return true
+	end
 	for _, names in CatRules.MORE_ROSTER do
 		for _, name in names do
 			if assets:FindFirstChild(`CleanACat_Cat_{name}_Dirty`) == nil then
