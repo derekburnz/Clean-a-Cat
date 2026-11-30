@@ -71,7 +71,8 @@ local function show()
 		pickable[place] = QueueViewRules.canPick(place, pickOn, served, size)
 	end
 	local tier = CatRules.cleanTier(player:GetAttribute(CatRules.TIER_ATTRIBUTE))
-	UI.setQueue(cards, QueueViewRules.headline(cards, tier), pickable)
+	local rarer = CatRules.cleanRarer(player:GetAttribute(CatRules.RARER_ATTRIBUTE)) -- (doorSign) the Spa Sign's share
+	UI.setQueue(cards, QueueViewRules.headline(cards, tier, rarer), pickable)
 end
 
 function QueueWindowController.Init(controllers: { [string]: any })
@@ -105,6 +106,7 @@ function QueueWindowController.Start()
 	player:GetAttributeChangedSignal(SERVED):Connect(show)
 	player:GetAttributeChangedSignal(SpaRules.BENCH_ATTRIBUTE):Connect(show)
 	player:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(show)
+	player:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(show)
 	SpaLayout.changed(show) -- the plot came or went: which stations stand changed
 	show()
 end

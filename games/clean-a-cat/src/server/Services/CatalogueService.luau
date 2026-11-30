@@ -7,7 +7,9 @@
 -- (AssetStashService.find), pivoted onto the plot's spot Attachment of the same name. A plot model without that
 -- spot (the small plot) gets nothing rather than a piece in the wrong place. Pieces are scenery: anchored, and no
 -- collisions, touches or ray hits, so they never block a walk or a tap. The perks themselves are read by SpaService
--- through BuildRules.cataloguePerks. No remote.
+-- through BuildRules.cataloguePerks. It also keeps the Player attribute CatRules.RARER_ATTRIBUTE at the built Spa
+-- Sign's share (switch doorSign), so the chance board, the Index and the line show the chances SpaService rolls. No
+-- remote.
 --
 -- API: none; it runs on its own.
 
@@ -16,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CatRules = require(Shared:WaitForChild("CatRules"))
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -64,6 +67,12 @@ end
 
 local function refresh(player: Player)
 	local save = DataService.get(player)
+	-- (switch doorSign) the Spa Sign's share of rarer rolls, for the board, the Index and the line; nil with none
+	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
+	local shown: number? = if rarer > 0 then rarer else nil
+	if player:GetAttribute(CatRules.RARER_ATTRIBUTE) ~= shown then
+		player:SetAttribute(CatRules.RARER_ATTRIBUTE, shown)
+	end
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
 	if save == nil or plot == nil then
