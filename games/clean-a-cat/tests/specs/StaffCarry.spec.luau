@@ -88,4 +88,14 @@ return function()
 			expect(math.abs(out.Z - (-1.05 - StaffCarry.CLEAR_PAST)) < 1e-6).to.equal(true)
 		end)
 	end)
+
+	describe("StaffCarry.fadeIn (staffClear, issue 1322)", function()
+		it("fades a copy in from hidden to shown over FADE_IN, never back", function()
+			expect(StaffCarry.fadeIn(0)).to.equal(1)
+			expect(StaffCarry.fadeIn(StaffCarry.FADE_IN)).to.equal(0)
+			expect(StaffCarry.fadeIn(1)).to.equal(0)
+			local half = StaffCarry.fadeIn(StaffCarry.FADE_IN / 2)
+			expect(half > 0 and half < 0.5).to.equal(true) -- eased out: past halfway shown at half time
+		end)
+	end)
 end
