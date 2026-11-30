@@ -177,7 +177,9 @@ BuildRules.ITEMS = table.freeze({
 	Counter4 = catalogue("Gold Marble Counter", "station", 20000, 12 * 3600, "Counter3"),
 	PottedPlants = catalogue("Potted Plants", "station", 150, 2 * 60),
 	BubbleWallpaper = catalogue("Bubble Wallpaper", "station", 600, 15 * 60),
-	FishTank = catalogue("Fish Tank", "station", 1500, 40 * 60),
+	-- Growth on #1369 (Derek 2026-11-30: "go with all suggestions"): one 8 h build a new player can buy in their
+	-- first 45 minutes, for a reason to come back tomorrow
+	FishTank = catalogue("Fish Tank", "station", 800, 8 * 3600),
 	Chandelier = catalogue("Chandelier", "station", 7500, 4 * 3600),
 	RugSet = catalogue("Rug Set", "station", 400, 10 * 60),
 }) :: { [string]: Item }
@@ -190,6 +192,18 @@ local VIP_TUNED: Item = table.freeze({
 	seconds = 12 * 3600,
 	requires = nil,
 	payBonus = 0,
+}) :: Item
+
+-- The Garden while buildCatalogue is on: 20 h, not 24 (Growth on #1369, Derek 2026-11-30: "go with all
+-- suggestions"), so a player back at the same time tomorrow finds it done rather than a Finish now button.
+local GARDEN_SHORT: Item = table.freeze({
+	name = "Garden",
+	slot = "room",
+	price = 25000,
+	seconds = 20 * 3600,
+	payBonus = 0,
+	flag = BuildRules.TUBS_FLAG,
+	alsoFlag = DIRT_FLAG,
 }) :: Item
 
 -- board order; every id is a key of ITEMS
@@ -272,7 +286,8 @@ end
 
 type IsOn = (flag: string) -> boolean
 
--- Item `id` as the switches `isOn` make it (the VIP Room's price and time under tubBuilds), or nil.
+-- Item `id` as the switches `isOn` make it (the VIP Room's price and time under tubBuilds, the Garden's 20 h under
+-- buildCatalogue), or nil.
 function BuildRules.item(id: string, isOn: IsOn?): Item?
 	local base = BuildRules.ITEMS[id]
 	if base == nil then
@@ -280,6 +295,9 @@ function BuildRules.item(id: string, isOn: IsOn?): Item?
 	end
 	if id == "VipRoom" and isOn and isOn(BuildRules.TUBS_FLAG) then
 		return VIP_TUNED
+	end
+	if id == "Garden" and isOn and isOn(CatalogueRules.FLAG) then
+		return GARDEN_SHORT
 	end
 	return base
 end
