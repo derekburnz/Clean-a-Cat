@@ -77,23 +77,25 @@ def _door(b, at, turn):
         b.sphere(p(lw - 0.55, side * (LEAF_T / 2 + 0.14), 4.3), 0.2, "pastel_butter", segments=8, rings=5)
 
 
-def _tape(d, x0, z0, x1, z1, ty=TAPE_Y):
+def _tape(d, x0, z0, x1, z1, ty=TAPE_Y, k=1.0):
     """One strip of caution tape from (x0, z0) to (x1, z1) across the door's front: yellow with slanted ink stripes
-    inside the tape's own edges, and a yellow knot where each end is tied to the frame. No pink (#1063)."""
+    inside the tape's own edges, and a yellow knot where each end is tied to the frame. No pink (#1063). `k` scales
+    the tape's width, stripes and knots (the hotel's room locks use a narrower tape)."""
     dx, dz = x1 - x0, z1 - z0
     length = math.hypot(dx, dz)
     rot = _RY(-math.atan2(dz, dx))
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-    w, lean, bar = 0.7, 0.5, 0.28         # each stripe is one slanted block that stays inside the tape's edges
+    w, lean, bar = 0.7 * k, 0.5, 0.28 * k     # each stripe is one slanted block that stays inside the tape's edges
     d.box((cx, ty, cz), (length, 0.06, w), TAPE, bevel=False, rot=rot)
-    n = int((length - 1.0) / 0.78)
+    n = int((length - 1.0 * k) / (0.78 * k))
     for i in range(n):
         t = (i + 0.5) / n - 0.5
-        k = t * (length - 1.0) / length
-        d.box((cx + dx * k, ty - 0.035, cz + dz * k), (bar, 0.03, 0.62), STRIPE, bevel=False, rot=rot @ _RY(-lean))
+        f = t * (length - 1.0 * k) / length
+        d.box((cx + dx * f, ty - 0.035, cz + dz * f), (bar, 0.03, 0.62 * k), STRIPE, bevel=False,
+              rot=rot @ _RY(-lean))
     for x, z in ((x0, z0), (x1, z1)):                                 # the knots on the frame
-        d.box((x, ty - 0.03, z), (0.42, 0.2, 0.86), TAPE, rot=rot)
-        d.box((x, ty - 0.05, z), (0.5, 0.2, 0.3), TAPE, rot=rot)
+        d.box((x, ty - 0.03, z), (0.42 * k, 0.2, 0.86 * k), TAPE, rot=rot)
+        d.box((x, ty - 0.05, z), (0.5 * k, 0.2, 0.3 * k), TAPE, rot=rot)
 
 
 def _sign(d, x, z, y):
