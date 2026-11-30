@@ -47,7 +47,7 @@ end
 
 -- A scenery copy of `asset` whose pivot sits on `at`.
 local function place(asset: Model, at: CFrame, key: string): Model
-	local model = asset:Clone()
+	local model = asset:Clone() :: Model
 	model.Name = key
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
