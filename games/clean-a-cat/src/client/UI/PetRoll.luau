@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local Moments = require(Shared:WaitForChild("Moments"))
 local RollRules = require(Shared:WaitForChild("RollRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -189,6 +190,7 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
 		title.Text = `You got {strip[to]}!`
 		local won = cards[to]
 		won.ZIndex = 55
+		Moments.PetRollLanded:Fire(won, strip[to])
 		local grow = Instance.new("UIScale")
 		grow.Parent = won
 		local popAt = os.clock()
