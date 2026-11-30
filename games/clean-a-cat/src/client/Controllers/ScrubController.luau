@@ -1099,6 +1099,11 @@ end
 -- The later step under way, or none; the HUD hears it as a stage of its own.
 local function setStep(v: Visit, step: string?)
 	v.step = step
+	if step ~= "claws" then
+		-- (clawSnip) any other step, or none, is never seen through a paw's close-up, whatever left it held (Sync on
+		-- #1319: the switch turned off mid-step kept the close-up into "Drag the bow", so the wash could not go on)
+		WashView.closeUp(nil)
+	end
 	ScrubController.stageChanged:Fire(hudStage(v))
 	syncMeter(v)
 end
@@ -1166,6 +1171,16 @@ local DOT_PX = 22
 
 local function snipOn(): boolean
 	return LiveFlags.isOn(ClawSnipRules.FLAG)
+end
+
+-- (clawSnip) Takes every paw's dot away; claws already tapped short stay short.
+local function clearDots(cat: Cat)
+	for _, paw in cat.paws do
+		for _, dot in paw.dots do
+			dot:Destroy()
+		end
+		paw.dots = {}
+	end
 end
 
 -- The tip of a claw in the world: the middle of its parts' box.
@@ -1679,6 +1694,7 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 		local after = nextPaw(cat)
 		WashView.closeUp(if after then pawCentre(after) else nil)
 	else
+		WashView.closeUp(nil) -- (clawSnip turned off mid-step) the hold flow works from the whole cat
 		ringPaw(v, nextPaw(cat))
 	end
 	Moments.PawClipped:Fire(cat.model, paw.leg:GetPivot().Position, left)
@@ -3003,6 +3019,7 @@ local function disable()
 		BrushShine.untrack(ending.cat.model) -- the folder and the cat go with the trove below
 	end
 	visit = nil
+	WashView.closeUp(nil) -- (clawSnip) the next view never opens on this cat's paw
 	WashView.set(WASH_REASON, false)
 	WashView.frame(nil)
 	updateWashView(nil)
@@ -3105,6 +3122,31 @@ function ScrubController.Start()
 			updateWashView(visit)
 		end)
 	end)
+	-- (clawSnip) The switch is the rollback, so flipping it mid claw step must never strand the wash (Sync on #1319):
+	-- off, the dots go, the camera leaves the paw and the ring and hold take over the paws still to do; on, the
+	-- dots and the close-up come back for them.
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ClawSnipRules.FLAG)
+		:Connect(function()
+			local v = visit
+			local cat = if v then v.cat else nil
+			if v == nil or cat == nil or v.step ~= "claws" then
+				return
+			end
+			local paw = nextPaw(cat)
+			if snipOn() then
+				dropPress()
+				v.hold = nil
+				ringPaw(v, nil)
+				makeDots(v, cat)
+				v.clawIdleAt = os.clock()
+				WashView.closeUp(if paw then pawCentre(paw) else nil)
+			else
+				clearDots(cat)
+				v.clawIdleAt = nil
+				WashView.closeUp(nil)
+				ringPaw(v, paw)
+			end
+		end)
 	-- spawnView turns the tub (SpaLayout.tubSpot): start the visit again so the tub and buttons turn with it.
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.VIEW_FLAG)
 		:Connect(restart)

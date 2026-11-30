@@ -114,7 +114,8 @@ local function shotNow(): CFrame
 	if target == nil then
 		return shot
 	end
-	return CFrame.lookAt(ClawSnipRules.closeEye(target, shot.Position), target)
+	local aim = ClawSnipRules.closeAim(target)
+	return CFrame.lookAt(ClawSnipRules.closeEye(aim, shot.Position), aim)
 end
 
 local function changed()
@@ -278,12 +279,23 @@ end
 -- (switch clawSnip, issue 1262) Eases the open view in on `target` (a paw, in the world), seen from the framed shot's
 -- side and a little above it (ClawSnipRules.closeEye), or back to the framed shot with nil. The spot does not change,
 -- so the wash screen's room stays where it is.
+-- The move eases (moveTo's glide) even when the wash screen's cover made the view's other moves cuts: Sync on #1319
+-- saw the close-up and the move to the next paw jump in one frame. Asking again for the shot it already holds does
+-- nothing, so a step that clears a close-up that is not there never restarts the camera's ease.
 function WashView.closeUp(target: Vector3?)
+	if target == close then
+		return
+	end
 	close = target
 	local view = wash
 	if view then
-		view.moveTo(shotNow())
+		view.moveTo(shotNow(), ClawSnipRules.GLIDE)
 	end
+end
+
+-- Is the view moved in on a paw now (WashView.closeUp)?
+function WashView.closedUp(): boolean
+	return close ~= nil
 end
 
 -- Sets (or clears, with nil) the cover the view comes up and goes down under: cover(swap) plays it and calls swap
