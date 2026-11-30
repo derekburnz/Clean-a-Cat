@@ -415,10 +415,8 @@ local function syncCounter()
 			takeFromCounter(cat)
 		end)
 		if LiveFlags.isOn(PILLS_FLAG) then
-			-- (issue 1330) Sync saw "The Parent property of CleanACat_CounterHit.CleanACat_CounterTake is locked" here:
-			-- the error left the cat with no prompt and stopped the counter's scan (offerCounter), so no Take cat came
-			-- back. Now a box that cannot take its prompt is dropped with it, the reason is warned once, and the next
-			-- scan makes a fresh one.
+			-- (issue 1330) a box that cannot take its prompt is dropped with it, the reason is warned once, and the next
+			-- scan makes a fresh one, so one bad box never leaves a cat with no Take cat.
 			local box: BasePart? = nil
 			local placed, why = pcall(function()
 				local made = hitboxFor(cat)
@@ -443,8 +441,14 @@ local function syncCounter()
 				continue
 			end
 			local hit = madeBox :: BasePart
+			-- deferred: when the box itself is being destroyed (its prompt goes with it), destroying it again from
+			-- inside that is the locked-Parent error of issue 1330 (Review-QA on 1332)
 			p.Destroying:Connect(function()
-				hit:Destroy()
+				task.defer(function()
+					if hit.Parent ~= nil then
+						hit:Destroy()
+					end
+				end)
 			end)
 			followBoxes()
 		else
