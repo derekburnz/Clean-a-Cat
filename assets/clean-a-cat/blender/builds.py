@@ -71,6 +71,16 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 SpotTowelRack (its back on the wall's face, front into the room). 3.4 wide, 4.35 tall.
                                 The frame collides; the towels and dial are `_Decor`. Attachment `Steam` over the top
                                 rail, +Y up, for a warm wisp.
+  CleanACat_Build_CafeCorner    row 17, the Cat Café Corner, on the pavement past the counter's far end at SpotCafe
+                                (the table's middle on the ground): a round light wood deck, a cream bistro table with
+                                a mint edge (its top 2.3 up), two mint chairs with bubblegum cushions facing each other
+                                across it, a sky teapot, a cup and a cake stand on the far half, and a bubblegum
+                                parasol with a scalloped cream and pink valance (5.5 to 6.4 up). One more customer
+                                waits here: SpotCafeSeat is on the ground under the right chair, facing the table (the
+                                line's frame: the spot's front is the way they face), and their cat sits at
+                                SpotCafeCat on the table, facing them. Root attributes SeatHeight (1.45) and
+                                TableHeight. The deck, table and pedestal collide; chairs, parasol and tea are
+                                `_Decor`.
 """
 
 import math
@@ -679,6 +689,78 @@ def towel_rack_rbx_extras():
     return {"attachments": [(TOWEL_RACK, "Steam", steam)]}
 
 
+# ------------------------------------------------------------------------------------------------ cat cafe corner --
+# Row 17, the Cat Café Corner: a round bistro table under a striped parasol on the pavement past the counter's far
+# end, where one more customer waits seated with their cat on the table. At SpotCafe (the table's middle on the
+# ground). The seated customer's place is SpotCafeSeat (on the ground under the right chair, facing the table, the
+# same frame as the line's SpotCounter<i>: the spot's front is the way they face), and their cat sits at SpotCafeCat
+# on the table top, facing them.
+CAFE = "CleanACat_Build_CafeCorner"
+CAFE_TOP = 2.3                    # the table top's surface, a little under the counter's (2.8)
+CAFE_R = 1.4
+CAFE_CHAIR = 1.85                 # the chairs' middles from the table's middle, along x
+CAFE_SEAT = 1.45                  # the chair seat's top
+CAFE_CAT = (0.35, 0.0)            # where the cat sits on the table, toward the customer
+
+
+def _cafe_chair(d, x, face):
+    """A bistro chair at (x, 0): four mint legs, a bubblegum cushion and a mint back away from the table. `face` is
+    +1 when it faces +x."""
+    d.cyl_base((x, 0, CAFE_SEAT - 0.14), 0.55, 0.1, "spa_mint", segments=12, bevel=False)              # the seat
+    d.cyl_base((x, 0, CAFE_SEAT - 0.05), 0.5, 0.05, "spa_bubblegum", segments=12, bevel=False)         # cushion
+    for dx, dy in ((0.33, 0.33), (0.33, -0.33), (-0.33, 0.33), (-0.33, -0.33)):
+        d.box_base((x + dx, dy, 0.0), (0.07, 0.07, CAFE_SEAT - 0.13), "spa_mint", bevel=False)
+    bx = x - face * 0.52                                                                             # the back
+    for dy in (-0.32, 0.32):
+        d.box_base((bx, dy, CAFE_SEAT - 0.1), (0.07, 0.07, 1.25), "spa_mint", bevel=False)
+    d.box((bx, 0, CAFE_SEAT + 0.95), (0.09, 0.8, 0.36), "spa_mint", bevel=False)
+    d.box((bx, 0, CAFE_SEAT + 0.5), (0.08, 0.68, 0.08), "spa_mint", bevel=False)
+
+
+def build_cafe_corner(mat):
+    """A cream bistro table with a mint edge on a pedestal, two chairs, a teapot, a cup and a cake stand, a striped
+    bubblegum and cream parasol, all on a round light wood deck."""
+    b, d = Builder(), Builder()
+    b.cyl_base((0, 0, -0.02), 2.6, 0.08, "wood_light", segments=20, bevel=False)                       # the deck
+    b.cyl_base((0, 0, 0.05), 0.6, 0.12, "offwhite", segments=12, bevel=False, radius2=0.45)             # pedestal
+    b.cyl_base((0, 0, 0.15), 0.1, CAFE_TOP - 0.25, "offwhite", segments=8, bevel=False)                 # stem
+    b.cyl_base((0, 0, CAFE_TOP - 0.13), CAFE_R + 0.04, 0.09, "spa_mint", segments=20, bevel=False)      # edge
+    b.cyl_base((0, 0, CAFE_TOP - 0.1), CAFE_R, 0.1, "spa_cream", segments=20, bevel=False)              # top
+    _cafe_chair(d, CAFE_CHAIR, -1)
+    _cafe_chair(d, -CAFE_CHAIR, 1)
+    # on the table, away from the cat: a sky teapot, a cup on a saucer and a gold cake stand
+    tx, ty = -0.85, 0.35
+    d.sphere((tx, ty, CAFE_TOP + 0.2), 0.24, "spa_sky", segments=10, rings=6, scale=(1, 1, 0.85))
+    d.sphere((tx, ty, CAFE_TOP + 0.4), 0.06, "offwhite", segments=6, rings=4)                           # lid knob
+    d.cyl((tx + 0.27, ty, CAFE_TOP + 0.26), 0.04, 0.24, "spa_sky", segments=6, bevel=False,
+          rot=Matrix.Rotation(math.radians(50), 3, "Y"))                                                # spout
+    d.box((tx - 0.24, ty, CAFE_TOP + 0.21), (0.08, 0.06, 0.2), "spa_sky", bevel=False)                  # handle
+    cx, cy = -0.65, -0.72
+    d.cyl_base((cx, cy, CAFE_TOP - 0.01), 0.17, 0.03, "offwhite", segments=10, bevel=False)             # saucer
+    d.cyl_base((cx, cy, CAFE_TOP + 0.01), 0.1, 0.13, "offwhite", segments=8, bevel=False, radius2=0.12) # cup
+    d.cyl_base((cx, cy, CAFE_TOP + 0.13), 0.1, 0.02, "choco", segments=8, bevel=False)                  # tea
+    kx, ky = -1.0, -0.2
+    d.cyl_base((kx, ky, CAFE_TOP - 0.01), 0.07, 0.25, "gold_mid", segments=6, bevel=False)              # stand
+    d.cyl_base((kx, ky, CAFE_TOP + 0.23), 0.24, 0.03, "gold_mid", segments=10, bevel=False)             # plate
+    d.cyl_base((kx, ky, CAFE_TOP + 0.24), 0.16, 0.16, "spa_bubblegum", segments=10, bevel=False)        # cake
+    d.sphere((kx, ky, CAFE_TOP + 0.43), 0.05, "bowl_red", segments=6, rings=4)                          # cherry
+    # the parasol: a pole through the table, a bubblegum canopy with a cream and pink scalloped valance, a finial
+    top = 6.4
+    d.cyl_base((0, 0, CAFE_TOP), 0.06, top - CAFE_TOP - 0.05, "offwhite", segments=6, bevel=False)
+    d.cyl_base((0, 0, 5.6), 2.1, top - 5.6, "spa_bubblegum", segments=12, bevel=False, radius2=0.12)
+    d.sphere((0, 0, top + 0.06), 0.12, "gold_mid", segments=8, rings=5)
+    n = 12
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.5) / n
+        d.box((2.02 * math.cos(a), 2.02 * math.sin(a), 5.5), (0.18, 2 * math.pi * 2.0 / n - 0.02, 0.22),
+              "offwhite" if i % 2 else "spa_bubblegum", bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
+    return [_tris(b.finalize(CAFE, mat)), _tris(d.finalize(CAFE + "_Decor", mat))]
+
+
+def cafe_rbx_extras():
+    return {"attributes": {"SeatHeight": {"Float64": CAFE_SEAT}, "TableHeight": {"Float64": CAFE_TOP}}}
+
+
 ASSETS = {GARDEN: (build_front_garden, 5000)}
 for _t in (1, 2, 3, 4):
     ASSETS[COUNTER % _t] = (lambda mat, t=_t: build_counter(t, mat), 1500)
@@ -691,4 +773,6 @@ for _t in (1, 2, 3, 4):
     ASSETS[RINSER % _t] = (lambda mat, t=_t: build_rinser(t, mat), 1500)
     EXTRAS[RINSER % _t] = rinser_rbx_extras(_t)
 ASSETS[TOWEL_RACK] = (build_towel_rack, 1500)
+ASSETS[CAFE] = (build_cafe_corner, 2500)
+EXTRAS[CAFE] = cafe_rbx_extras
 EXTRAS[TOWEL_RACK] = towel_rack_rbx_extras

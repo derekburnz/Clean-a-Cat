@@ -713,6 +713,13 @@ def _big_spots():
     s["SpotChandelier"] = (2.0, 3.5, WALL_H - 0.03, 0.0)
     # the Warm Towel Rack (row 12): on the right wall under the paw poster, between the chance board and the builder
     s["SpotTowelRack"] = (BIG_ROOM_X[1], 0.9, 0.0, 270.0)
+    # the Cat Café Corner (row 17): on the pavement past the counter's far end. The table's middle; the seated
+    # customer under the right chair facing the table (as SpotCounter<i>, front the way they face); their cat on the
+    # table facing them
+    cafe = (BIG_WINDOW[0] - 3.0, ROOM_Y[0] - WALL_T - 3.3)
+    s["SpotCafe"] = (cafe[0], cafe[1], 0.0, 0.0)
+    s["SpotCafeSeat"] = (cafe[0] + 1.85, cafe[1], 0.0, 270.0)
+    s["SpotCafeCat"] = (cafe[0] + 0.35, cafe[1], 2.3, 90.0)
     for i in range(4):                                # the cushions, 1 furthest from the entrance as before
         s["SpotWindow%d" % (i + 1)] = (d1 - 1.3 - 2.6 * i, -14.2, DISPLAY_SEAT + 0.03, 0.0)
     s["SpotTipJar"] = (-1.5, -15.0, BIG_SEAT, 0.0)                    # the counter's entrance end
