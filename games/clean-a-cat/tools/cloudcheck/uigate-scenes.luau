@@ -70,6 +70,7 @@ local function allButtons(priced: boolean)
 			"queueWindow",
 			"friendBonus",
 			"buildWindow",
+			"builds", -- the Build button needs something to list (issue 1235)
 		}
 	do
 		flag(name, true)

@@ -40,6 +40,7 @@ type Spec = {
 	attribute: string?, -- also waits for this Player attribute to be set and not false (QuestsOpen, StarterEndsAt)
 	also: string?, -- a second switch it needs (the starter pack gives passes, so it needs passes too)
 	anyOf: { string }?, -- also waits for at least one of these Player attributes to be set (a helper hired)
+	anyFlag: { string }?, -- also needs at least one of these switches on (what the window lists), else it opens empty
 	tidy: string?, -- with hudTidy on: "main" (the 2 by 2 grid), "more" (the More tray) or "ad" (HUD/StarterAd)
 	tidyOrder: number?, -- its place in the grid or the tray
 }
@@ -85,6 +86,8 @@ SideButtons.BUTTONS = {
 		window = "Build",
 		flag = "buildWindow",
 		also = TIDY_FLAG,
+		-- issue 1235: with the Builds and Tools boards both off the window has no rows, so no button
+		anyFlag = { "builds", "toolsBoard" },
 		tidy = "main",
 		tidyOrder = 2,
 		icon = "Build",
@@ -202,6 +205,16 @@ local function shown(spec: Spec): boolean
 	if also and not LiveFlags.isOn(also) then
 		return false
 	end
+	local anyFlag = spec.anyFlag
+	if anyFlag then
+		local found = false
+		for _, name in anyFlag do
+			found = found or LiveFlags.isOn(name)
+		end
+		if not found then
+			return false
+		end
+	end
 	local anyOf = spec.anyOf
 	if anyOf then
 		local found = false
@@ -261,6 +274,12 @@ function SideButtons.onChanged(fn: () -> ())
 		local also = spec.also
 		if also and not table.find(names, also) then
 			table.insert(names, also)
+		end
+		local anyFlag: { string } = spec.anyFlag or {}
+		for _, name in anyFlag do
+			if not table.find(names, name) then
+				table.insert(names, name)
+			end
 		end
 	end
 	for _, name in names do
