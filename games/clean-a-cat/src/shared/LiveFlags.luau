@@ -273,6 +273,7 @@ LiveFlags.KEYS = {
 	"crateTip", -- the first crate a player ever gets (no pets yet) shows a bobbing gold arrow, a gold glow and "You got a crate! Walk to it and tap Look inside" until it is opened (CrateController, issue 1246, first session); client only; off by default
 	"petRoll", -- opening a crate plays a side scrolling strip of pet cards that slows and stops on the pet the server picked, the cards beside the stop never rarer than it (no near miss), the same 2.4 s for every pet; tap to skip after the first opening (UI/PetRoll, RollRules, issue 1246); client only; off by default
 	"catStash", -- the 20 moreCats cats' models and the Build pieces wait in ServerStorage until a line, a save or a placed piece needs them, so clients join faster and hold less (AssetStashService, issue 1329); server only; off by default
+	"helperTubLabel", -- carrying a cat at the Second, Third or Fourth Tub (the helpers' tubs) shows a "Helper tub" label (or "Hire a helper to wash here") instead of the carry prompt that sent the cat to the player's own tub (Spa/HelperTubLabel, issue 1335); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -518,6 +519,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	crateTip = true,
 	petRoll = true,
 	catStash = true,
+	helperTubLabel = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -32,6 +32,7 @@ local Client = script.Parent.Parent
 local Carry = require(Client:WaitForChild("Effects"):WaitForChild("Carry"))
 local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold"))
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local HelperTubLabel = require(Client:WaitForChild("Spa"):WaitForChild("HelperTubLabel"))
 local OwnerPickup = require(Client:WaitForChild("Spa"):WaitForChild("OwnerPickup"))
 local PromptFocus = require(Client:WaitForChild("Spa"):WaitForChild("PromptFocus"))
 local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
@@ -750,6 +751,14 @@ end
 
 function CarryController.Start()
 	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(update)
+	-- (switch helperTubLabel, issue 1335) at a helper tub the carry prompt gives way to that tub's label
+	HelperTubLabel.start(function(): ProximityPrompt?
+		local anchor = prompt
+		local found = if anchor then anchor:FindFirstChildWhichIsA("ProximityPrompt") else nil
+		return if found then found :: ProximityPrompt else nil
+	end, function(): boolean
+		return where() == CarryRules.ARMS
+	end)
 	player:GetAttributeChangedSignal(CarryRules.KIND_ATTRIBUTE):Connect(function()
 		-- a new cat while one is carried (it should not happen): start over with the right one
 		if where() == CarryRules.ARMS and carried ~= nil and not placing then
