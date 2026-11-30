@@ -160,6 +160,7 @@ local modifiers: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local hiddenFor: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local lastSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local shownAt: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local shownOnce: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 -- How see-through a copy is `since` seconds after it shows from a hide: 1 to 0 over FADE_IN, eased out.
 function StaffCarry.fadeIn(since: number): number
@@ -192,7 +193,9 @@ local function showWhenClear(cat: Model, clear: boolean)
 	local now = os.clock()
 	local last = lastSeen[cat]
 	lastSeen[cat] = now
-	if not clear then
+	-- (Sync on 1354: 4 of 7 carries hid again mid-fade, a flicker) a copy hides only at its pick-up, before it has
+	-- ever shown: once it shows, or starts to fade in, it stays shown for the carry
+	if not clear and not shownOnce[cat] then
 		local spent = (hiddenFor[cat] or 0) + (if last and isHidden(cat) then now - last else 0)
 		hiddenFor[cat] = spent
 		if spent < StaffCarry.HIDE_MOST then
@@ -201,6 +204,7 @@ local function showWhenClear(cat: Model, clear: boolean)
 			return
 		end
 	end
+	shownOnce[cat] = true
 	if (modifiers[cat] or 0) > 0 then
 		local from = shownAt[cat]
 		if from == nil then
@@ -273,14 +277,16 @@ function StaffCarry.place(staff: Model, cat: Model, loaf: boolean): boolean
 	local m = measure(cat)
 	-- the box was measured as built, before any turn, so its size is the cat's own
 	local at = StaffCarry.spot(arms, chestDepth, m.size, loaf)
-	local visible = true
 	if clearOn() then
+		local visible = true
 		local head = headBox(staff, base :: CFrame)
 		if head then
 			at, visible = StaffCarry.clear(at, arms, m.size, loaf, head)
 		end
+		showWhenClear(cat, visible)
+	else
+		StaffCarry.release(cat) -- the switch off (even mid-hide): shown at once, no fade (Sync on 1354)
 	end
-	showWhenClear(cat, visible)
 	local frame = (base :: CFrame) * CFrame.new(at)
 	if loaf then
 		frame = frame
