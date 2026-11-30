@@ -179,6 +179,18 @@ local function played(player: Player): number
 	return base.play + math.max(0, os.clock() - base.at)
 end
 
+-- How long a waiting customer's heart bar lasts: HeartRules' length, longer by the Build catalogue's patience
+-- (switch buildCatalogue, issue 1374: the Front Garden and the Fish Tank, capped in CatalogueRules).
+local function lastsFor(player: Player, kind: string): number
+	local lasts = HeartRules.lasts(kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG))
+	local save = DataService.get(player)
+	if save == nil then
+		return lasts
+	end
+	local _, patience = BuildRules.cataloguePerks(save.stations, LiveFlags.isOn)
+	return lasts * (1 + patience)
+end
+
 -- A new customer's order for a cat of `kind`, joining the line now at `place`.
 -- Where the bar of the order last in `orders` ends (server time), or nil for an empty line.
 local function lastEnds(orders: { Order }): number?
@@ -192,7 +204,7 @@ local function newOrder(player: Player, kind: string, place: number, orders: { O
 	local dirt = rollDirt(player, kind, place)
 	local save = DataService.get(player)
 	local fresh = save == nil or save.stars <= 0
-	local lasts = HeartRules.lasts(kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG))
+	local lasts = lastsFor(player, kind)
 	return {
 		needs = rollNeeds(kind, dirt),
 		dirt = dirt,
@@ -610,8 +622,7 @@ local function restoreBench(player: Player, save: SaveSchema.Save)
 		if #line >= size then
 			break
 		end
-		local lasts =
-			HeartRules.lasts(entry.kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG))
+		local lasts = lastsFor(player, entry.kind)
 		table.insert(line, entry.kind)
 		table.insert(orders, {
 			needs = entry.needs,
@@ -780,7 +791,7 @@ local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number)
 		needs = (cat.needs or CatRules.needs(kind)) :: any,
 		dirt = cat.dirt or 1,
 		since = now, -- their bar was held full at the door
-		lasts = HeartRules.lasts(kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG)),
+		lasts = lastsFor(player, kind),
 		tutorial = cat.tutorial == true,
 		special = cat.special,
 		-- the player put them back: workers leave them for a moment, as for a pick (tuning worker.reserve)
@@ -1087,7 +1098,9 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		end
 	end
 	-- The player's own pet adds to their tips (switch pets, tuning pet.boost)
+	-- and the Build catalogue's counter and decor (switch buildCatalogue, issue 1374; capped in CatalogueRules)
 	local tipBoost = PetService.playerBoost(player)
+		+ (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn))
 	if tipBoost > 0 then
 		pay = {
 			coins = pay.coins,

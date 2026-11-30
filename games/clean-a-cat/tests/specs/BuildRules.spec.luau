@@ -54,7 +54,11 @@ return function()
 
 		it("offers the Bubble Bath and Pawdicure only with their switches on (#267)", function()
 			local function on(flag: string): boolean
-				return flag ~= "tubBuilds" and flag ~= "noVipRoom" and flag ~= "catHotel" -- every switch but the tubs' (below), noVipRoom and catHotel
+				-- every switch but the tubs' (below), noVipRoom, catHotel and buildCatalogue (CatalogueRules.spec)
+				return flag ~= "tubBuilds"
+					and flag ~= "noVipRoom"
+					and flag ~= "catHotel"
+					and flag ~= "buildCatalogue"
 			end
 			local function off(_flag: string): boolean
 				return false
