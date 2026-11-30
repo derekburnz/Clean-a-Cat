@@ -8,18 +8,18 @@
    "CleanACat_Area_BackDoorBuilding_Decor",
    "CleanACat_Area_BackDoorBuilding_Barrier"
   ],
-  "triangles": 1944,
-  "budget": 2600,
-  "parts": 77,
+  "triangles": 2536,
+  "budget": 3200,
+  "parts": 105,
   "size_studs": {
    "x": 7.2,
-   "y": 3.48,
+   "y": 3.79,
    "z": 12.0
   },
   "size_roblox": [
    7.2,
    12.0,
-   3.48
+   3.79
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -35,13 +35,13 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "1944/2600 tris",
+    "budget": "2536/3200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1170 faces on swatch centers",
+    "uv": "1498 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.05 (want 0)",
-    "centered": "footprint center x=0.00 y=-1.21",
+    "centered": "footprint center x=0.00 y=-1.06",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -57,18 +57,18 @@
    "CleanACat_Area_BackDoorLocked_Decor",
    "CleanACat_Area_BackDoorLocked_Barrier"
   ],
-  "triangles": 2420,
-  "budget": 2600,
-  "parts": 91,
+  "triangles": 3012,
+  "budget": 3200,
+  "parts": 119,
   "size_studs": {
    "x": 7.2,
-   "y": 3.47,
+   "y": 3.78,
    "z": 12.0
   },
   "size_roblox": [
    7.2,
    12.0,
-   3.47
+   3.78
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -83,13 +83,13 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2420/2600 tris",
+    "budget": "3012/3200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1466 faces on swatch centers",
+    "uv": "1794 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.05 (want 0)",
-    "centered": "footprint center x=0.00 y=-1.20",
+    "centered": "footprint center x=0.00 y=-1.05",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -30182,20 +30182,22 @@
   "category": "Tool",
   "module": "tools",
   "objects": [
-   "CleanACat_Tool_Clipper"
+   "CleanACat_Tool_Clipper",
+   "CleanACat_Tool_Clipper_JawTop",
+   "CleanACat_Tool_Clipper_JawBottom"
   ],
-  "triangles": 192,
-  "budget": 200,
-  "parts": 8,
+  "triangles": 580,
+  "budget": 650,
+  "parts": 35,
   "size_studs": {
-   "x": 0.32,
-   "y": 1.06,
-   "z": 0.63
+   "x": 0.66,
+   "y": 1.58,
+   "z": 0.17
   },
   "size_roblox": [
-   0.32,
-   0.63,
-   1.06
+   0.66,
+   0.17,
+   1.58
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -30203,19 +30205,21 @@
    "pass": true,
    "failed": [],
    "warnings": [
-    "pivot"
+    "pivot",
+    "centered"
    ],
    "qa_accepted": {
+    "back to back": 2,
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "192/200 tris",
+    "budget": "580/650 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "118 faces on swatch centers",
+    "uv": "328 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.11 (want 0)",
-    "centered": "footprint center x=0.00 y=0.01",
+    "pivot": "floor at z=-0.09 (want 0)",
+    "centered": "footprint center x=-0.00 y=0.28",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
