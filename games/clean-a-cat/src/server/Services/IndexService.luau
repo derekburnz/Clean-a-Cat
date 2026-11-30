@@ -27,7 +27,7 @@ end
 local function allCats(): { string }
 	local cats = {}
 	for _, rarity in CatRules.RARITIES do
-		for _, name in CatRules.ROSTER[rarity] do
+		for _, name in CatRules.roster()[rarity] do
 			table.insert(cats, name)
 		end
 	end

@@ -52,7 +52,7 @@ end
 local function heaviestKinds(): { string }
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local counted: { { kind: string, parts: number } } = {}
-	for _, names in CatRules.ROSTER do
+	for _, names in CatRules.roster() do
 		for _, kind in names do
 			local model = if assets
 				then assets:FindFirstChild(`CleanACat_Cat_{kind}_Dirty`)

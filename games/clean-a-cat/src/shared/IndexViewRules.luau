@@ -42,7 +42,7 @@ function IndexViewRules.cards(
 	end
 	for _, rarity in CatRules.RARITIES do
 		if filter == "All" or filter == rarity then
-			for _, cat in CatRules.ROSTER[rarity] do
+			for _, cat in CatRules.roster()[rarity] do
 				local entry = entries[cat]
 				local washed = entry ~= nil and entry.washed
 				table.insert(cards, {
@@ -63,7 +63,7 @@ end
 function IndexViewRules.allCats(): { string }
 	local cats = {}
 	for _, rarity in CatRules.RARITIES do
-		for _, cat in CatRules.ROSTER[rarity] do
+		for _, cat in CatRules.roster()[rarity] do
 			table.insert(cats, cat)
 		end
 	end
