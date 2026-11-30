@@ -535,22 +535,14 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	local layer = frame("InfoCard", p.holder)
 	layer.Size = UDim2.fromScale(1, 1)
 	layer.ZIndex = 20
-	local dim = Instance.new("TextButton") -- a tap beside the card closes it
-	dim.Name = "Backdrop"
-	dim.Text = ""
-	dim.AutoButtonColor = false
+	local dim = frame("Backdrop", layer) -- takes presses so a tap beside the card does not reach the cards below
 	dim.Size = UDim2.fromScale(1.5, 1.5)
 	dim.AnchorPoint = Vector2.new(0.5, 0.5)
 	dim.Position = UDim2.fromScale(0.5, 0.5)
 	dim.BackgroundColor3 = Kit.INK
 	dim.BackgroundTransparency = 0.5
-	dim.BorderSizePixel = 0
+	dim.Active = true
 	dim.ZIndex = 20
-	dim.Parent = layer
-	dim.Activated:Connect(function()
-		infoKey = nil
-		redraw()
-	end)
 	local card = frame("Card", layer)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.5)
