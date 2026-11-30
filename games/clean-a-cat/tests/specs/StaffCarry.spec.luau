@@ -59,6 +59,19 @@ return function()
 				or out.Y + LOAF.Y <= head.bottom - StaffCarry.HEAD_GAP + 1e-6
 			expect(clear).to.equal(true)
 		end)
+		it(
+			"sits a loaf under the chin when no step out along the arms clears (the pick-up blend)",
+			function()
+				local at = StaffCarry.spot(ARMS, 0.8, LOAF, true)
+				-- a head reaching far in front, its chin a little over where the loaf lies
+				local head =
+					{ front = -5, back = 5, bottom = at.Y + LOAF.Y - 0.1, left = -5, right = 5 }
+				local out, found = StaffCarry.clear(at, ARMS, LOAF, true, head)
+				expect(found).to.equal(true)
+				expect(out.Y < at.Y).to.equal(true)
+				expect(out.Y >= at.Y - StaffCarry.DROP_MOST - 0.1).to.equal(true)
+			end
+		)
 		it("never goes more than CLEAR_PAST past the hands", function()
 			local at = StaffCarry.spot(ARMS, 0.8, LOAF, true)
 			local huge = { front = -5, back = 5, bottom = -5, left = -5, right = 5 }
