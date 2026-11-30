@@ -17,7 +17,7 @@ CatIdle.REDUCED = table.freeze({ walk = "loaf", sit = "sit" }) :: { [string]: st
 CatIdle.NO_REDUCED = table.freeze({ stretch = true }) :: { [string]: boolean }
 -- Switch idleFlow (Derek 2026-11-29: "cat looks stuck in stretching for a while it should be a quick stretch then
 -- sleeping"): a quick pose is held only a moment, and some poses always lead into the next one.
-CatIdle.QUICK = table.freeze({ stretch = table.freeze({ 1.6, 2.4 }) }) :: { [string]: { number } }
+CatIdle.QUICK = table.freeze({ stretch = table.freeze({ 1.5, 2.2 }) }) :: { [string]: { number } }
 CatIdle.THEN = table.freeze({ stretch = "sleep" }) :: { [string]: string }
 -- Places where only the poses marked carrier fit (a carrier, a wash stand).
 CatIdle.TIGHT = table.freeze({ carrier = true, stand = true }) :: { [string]: boolean }
