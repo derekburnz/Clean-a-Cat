@@ -227,6 +227,7 @@ LiveFlags.KEYS = {
 	"loafClear", -- an R15 player's carried loaf sits forward and lower, on the forearms in front of the chin instead of pressed into the chest and covering the face (Effects/Carry CLEAR15, issue 1206 item 4); client only; off by default
 	"doneBusy", -- the Check-in card and the ask line wait while a washed cat still sits in the tub after its photo, up to 15 s idle (ScrubController.doneWaiting, issue 1210); client only; off by default
 	"settingsGrid", -- the Settings card lays its rows out in two columns on every screen wide enough, with a small gap between row cards, and Send feedback beside Reset my game in one row along the bottom, so more fits at once (UI/Settings, issue 1220); client only; off by default
+	"tierSlots", -- the Build window shows a tiered upgrade as one slot that steps to the next tier after each buy: "Bow upgrade, Tier 1 to 2", one "Tub upgrade" for the three tubs, one "Hotel rooms" for rooms 3 and 4 (BuildViewRules.CHAINS, issue 1223); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -426,6 +427,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	doneBusy = true,
 	loafClear = true,
 	settingsGrid = true,
+	tierSlots = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
