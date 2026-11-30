@@ -1368,6 +1368,27 @@ local SCENES = {
 			flag("starterFloat", true)
 		end,
 	},
+	-- adInfoClear (issue 1293): the round "i" clears the SAVE tag in each look, with the jump clearance on too.
+	{
+		"HudStarterInfoClear",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("adInfoClear", true)
+			flag("adJumpClear", true)
+		end,
+	},
+	{
+		"HudStarterFloatInfoClear",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("adInfoClear", true)
+			flag("adJumpClear", true)
+		end,
+	},
 	{
 		"HudStarterFloatNoPrice",
 		function()
@@ -2321,6 +2342,8 @@ function Scenes.close()
 	flag("quests", false)
 	flag("questTracker", false)
 	flag("trackerClear", false)
+	flag("adInfoClear", false)
+	flag("adJumpClear", false)
 	flag("catIndexTidy", false)
 	UI.setQuests({}, false, false)
 	flag("passes", false)

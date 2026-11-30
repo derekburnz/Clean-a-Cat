@@ -171,6 +171,8 @@ local covering = false -- starterClear: the ad would cover a counter card or its
 local lastCover: number? = nil -- os.clock() when it last did
 local adBox: StarterViewRules.Box? = nil -- the ad's screen box when last shown, kept while it is aside
 local drawn: { string } = {}
+local infoBaseY = 0 -- design px: where redraw puts the "i", before adInfoClear moves it
+local infoShift = 0 -- design px adInfoClear moved the "i" down so it never covers the SAVE tag
 local tooSmall = false -- true while the card would not fit even at MIN_FIT
 local buyHandlers: { () -> () } = {}
 local heroDrawn = "" -- the Icons name the big picture shows now
@@ -259,6 +261,45 @@ local function jumpHeight(): number?
 	return screen.AbsoluteSize.Y - button.AbsolutePosition.Y
 end
 
+-- Switch adInfoClear (issue 1293, Sync on 1250: on an iPhone 7 the round "i" covered the end of "SAVE 66%"). The words
+-- are measured as drawn: when the "i"'s round face (as it sits without any shift) crosses the SAVE tag, the "i" moves
+-- down until it clears the tag's bottom edge; with no crossing it goes back to its own place. Only the round face
+-- counts: the button's tap area is larger and may overlap, a tap there still opens the breakdown, never a purchase.
+StarterAd.INFO_FLAG = "adInfoClear"
+local function overlaps(a0: number, a1: number, b0: number, b1: number): boolean
+	return a0 < b1 and b0 < a1
+end
+function StarterAd.clearInfo()
+	local p = parts
+	if p == nil then
+		return
+	end
+	local shift = 0
+	local dot = p.info:FindFirstChild("Dot")
+	if
+		LiveFlags.isOn(StarterAd.INFO_FLAG)
+		and p.info.Visible
+		and p.tag.Visible
+		and dot
+		and dot:IsA("GuiObject")
+	then
+		local face = dot :: GuiObject
+		local scale = math.max(p.scale.Scale, 0.01)
+		local x0, w = face.AbsolutePosition.X, face.AbsoluteSize.X
+		local y0 = face.AbsolutePosition.Y - infoShift * scale -- where the face sits unshifted
+		local h = face.AbsoluteSize.Y
+		local tx, tw = p.tag.AbsolutePosition.X, p.tag.AbsoluteSize.X
+		local ty, th = p.tag.AbsolutePosition.Y, p.tag.AbsoluteSize.Y
+		if overlaps(x0, x0 + w, tx, tx + tw) and overlaps(y0, y0 + h, ty, ty + th) then
+			shift = (ty + th + 4 - y0) / scale
+		end
+	end
+	if math.abs(shift - infoShift) > 0.5 then
+		infoShift = shift
+		p.info.Position = UDim2.new(1, -8, 0, infoBaseY + infoShift)
+	end
+end
+
 -- Shrinks the card so it ends above BOTTOM_ROOM, or hides it when it would have to go under MIN_FIT (issue 857).
 -- The card's own height in design px is its drawn height over the scale it is drawn at, so a new scale never feeds
 -- back into the next measure.
@@ -305,6 +346,7 @@ local function fit()
 	-- the "i" keeps a real 46 px tap area when the card is drawn small (a short phone, issue 857's shrink)
 	local reach = math.max(MIN_REACH, math.ceil(REACH_REAL / math.max(want, 0.01)))
 	p.info.Size = UDim2.fromOffset(reach, reach)
+	StarterAd.clearInfo()
 end
 
 local function redraw()
@@ -378,7 +420,8 @@ local function redraw()
 		p.glow.Size = UDim2.fromScale(1.1, 1.1)
 	end
 	p.info.Visible = calm
-	p.info.Position = UDim2.new(1, -8, 0, 6 + ribbonHeight + 8) -- inside the card, under the ribbon's right end
+	infoBaseY = 6 + ribbonHeight + 8
+	p.info.Position = UDim2.new(1, -8, 0, infoBaseY + infoShift) -- inside the card, under the ribbon's right end
 	-- starterFloat: the SAVE tag hangs from just under the words by Midas's top-left, never over them (Sync on 1119)
 	p.tag.AnchorPoint = if float then Vector2.new(0, 0) else Vector2.new(0, 0.5)
 	p.tag.Position = if float
@@ -818,6 +861,11 @@ function StarterAd.build(root: Instance, open: () -> ())
 	tagPad.PaddingTop, tagPad.PaddingBottom = UDim.new(0, 2), UDim.new(0, 2)
 	tagPad.Parent = tag
 	tag.Parent = holder -- outside the card's list, on its top-left corner
+	for _, property in { "AbsoluteSize", "AbsolutePosition" } do
+		tag:GetPropertyChangedSignal(property):Connect(function()
+			StarterAd.clearInfo() -- adInfoClear: the tag can move without changing size (starterFloat)
+		end)
+	end
 
 	-- the time left: a calm white chip on the bottom edge (days, hours and minutes, never seconds)
 	local note = Instance.new("TextLabel")
@@ -963,6 +1011,8 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterAd.FLOAT_FLAG,
 			StarterViewRules.PET_FLAG,
 			StarterRules.BUILDER_FLAG,
+			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
+			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
