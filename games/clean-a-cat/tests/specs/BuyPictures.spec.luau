@@ -48,9 +48,17 @@ return function()
 				end
 				itemOf[image] = item
 			end
-			-- (switch doorSign) the Spa Sign's rows draw the hammer stand-in until Model-Agent's pictures are uploaded;
+			-- (switches doorSign and rinser) the Spa Sign's and the Rinser's rows draw the hammer stand-in until Model-Agent's pictures are uploaded;
 			-- take this out with their ids
-			local noPictureYet = { SpaSign1 = true, SpaSign2 = true, SpaSign3 = true }
+			local noPictureYet = {
+				SpaSign1 = true,
+				SpaSign2 = true,
+				SpaSign3 = true,
+				Rinser1 = true,
+				Rinser2 = true,
+				Rinser3 = true,
+				Rinser4 = true,
+			}
 			for id in BuildRules.ITEMS do
 				if not noPictureYet[id] then
 					claim(`build {id}`, BuildViewRules.buildIcon(id))

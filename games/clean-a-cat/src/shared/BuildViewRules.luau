@@ -59,6 +59,14 @@ BuildViewRules.CHAINS = table.freeze({
 		base = 0,
 		tiers = true,
 	}),
+	-- the Rinser (switch rinser): hand jug, hose, rain shower, spa jets
+	table.freeze({
+		name = "Rinser upgrade",
+		ids = table.freeze({ "Rinser1", "Rinser2", "Rinser3", "Rinser4" }),
+		unit = "tiers",
+		base = 0,
+		tiers = true,
+	}),
 }) :: { Chain }
 
 local chainOf: { [string]: Chain } = {}

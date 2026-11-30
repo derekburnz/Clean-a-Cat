@@ -288,6 +288,7 @@ LiveFlags.KEYS = {
 	"leadFirstOnly", -- the trails to the cat to take (doorLead) and to the tub show only until the first session's tutorial ends, not on every carry (CarryController, OutdoorWalkService sets TutorialDone, issue 1383); first session, so off by default
 	"noBuildPads", -- an unbuilt station or tub leaves its spot empty: no build pad with its name, price, cones and planks; it is offered in the Build window only (StationService, issue 1387); server only; off by default
 	"doorSign", -- the Build catalogue's Spa Sign over the door in three tiers (wood, neon, gold): each tier moves 5% more of every customer roll one rarity up, shown on the chance board, the Index and the line (CatalogueRules, CatRules.shifted, issue 1374); needs buildCatalogue; off by default
+	"rinser", -- the Build catalogue's Rinser on each tub in four tiers (hand jug, hose, rain shower, spa jets): the hand rinse goes 5, 10, 20 or 30% faster, the most any builds give (CatalogueRules.speed, CatalogueService sets RinseSpeed, ScrubController, issue 1374); needs buildCatalogue; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -548,6 +549,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	leadFirstOnly = true,
 	noBuildPads = true,
 	doorSign = true,
+	rinser = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -4,7 +4,7 @@
 -- time, slot); this module holds what each one adds once built and where its model stands in the plot:
 --   perks:  tips (a share added to every customer's tip), patience (a share added to every waiting customer's heart
 --           bar) and rarer (the Spa Sign, switch doorSign: the share of each customer roll moved one rarity up,
---           CatRules.shifted). Tiers of one group (the Counter) count only the best one built. Totals are capped (TIPS_CAP,
+--           CatRules.shifted) and speed (the Rinser, switch rinser: how much faster the hand rinse goes). Tiers of one group (the Counter) count only the best one built. Totals are capped (TIPS_CAP,
 --           PATIENCE_CAP, Growth: stacked tips about 20%), so a build is always a nice extra, never needed.
 --   places: Model-Agent's CleanACat_Build_ models (PRs 1302 and 1325) and the plot spot attachments each one is
 --           pivoted to. A group shows only its best tier built.
@@ -17,11 +17,13 @@ CatalogueRules.FOLDER = "CleanACat_Catalogue" -- in each plot model: the placed 
 CatalogueRules.TIPS_CAP = 0.2
 CatalogueRules.PATIENCE_CAP = 0.3
 CatalogueRules.RARER_CAP = 0.15
+CatalogueRules.SPEED_CAP = 0.3 -- Growth on #1369: hand step speed from builds is 30% at most, all together
 
 export type Perk = {
 	tips: number?, -- share of every tip, 0.02 is +2%
 	patience: number?, -- share of every heart bar's length
 	rarer: number?, -- share of each rarity's chance moved one rarity up (CatRules.shifted)
+	speed: number?, -- share faster the hand rinse goes (ScrubController)
 	group: string?, -- tiers of one slot: only the best built counts and shows
 	rank: number?, -- the tier's place in its group, 1 first
 	say: string, -- the Build window's short line ("+2% tips", "Looks nice")
@@ -30,7 +32,25 @@ export type Perk = {
 export type Place = {
 	model: string, -- an Assets (or catStash) model name
 	spots: { string }, -- plot spot attachments, one copy at each
+	needs: { [string]: string }?, -- a spot that shows only once this station is built (a tub there)
+	tub: boolean?, -- stands as the tub at its spot does: SpotTub turned with spawnView (SpaLayout.slotTubSpot)
 }
+
+-- The tubs: the first at SpotTub, the bought ones at their station spots (SpaLayout's tub stations).
+local TUB_SPOTS = { "SpotTub", "SpotStation2", "SpotStation3", "SpotStation4" }
+local TUB_NEEDS = table.freeze({
+	SpotStation2 = "SecondTub",
+	SpotStation3 = "ThirdTub",
+	SpotStation4 = "FourthTub",
+})
+local function rinser(tier: number): Place
+	return table.freeze({
+		model = `CleanACat_Build_Rinser{tier}`,
+		spots = TUB_SPOTS,
+		needs = TUB_NEEDS,
+		tub = true,
+	}) :: Place
+end
 
 CatalogueRules.PERKS = table.freeze({
 	FrontGarden = table.freeze({ patience = 0.15, say = "Heart bars last 15% longer" }) :: Perk,
@@ -47,6 +67,11 @@ CatalogueRules.PERKS = table.freeze({
 	SpaSign1 = table.freeze({ rarer = 0.05, group = "Sign", rank = 1, say = "+5% rarer cats" }) :: Perk,
 	SpaSign2 = table.freeze({ rarer = 0.1, group = "Sign", rank = 2, say = "+10% rarer cats" }) :: Perk,
 	SpaSign3 = table.freeze({ rarer = 0.15, group = "Sign", rank = 3, say = "+15% rarer cats" }) :: Perk,
+	-- the Rinser on each tub (switch rinser): hand jug, hose, rain shower, spa jets
+	Rinser1 = table.freeze({ speed = 0.05, group = "Rinser", rank = 1, say = "Rinse 5% faster" }) :: Perk,
+	Rinser2 = table.freeze({ speed = 0.1, group = "Rinser", rank = 2, say = "Rinse 10% faster" }) :: Perk,
+	Rinser3 = table.freeze({ speed = 0.2, group = "Rinser", rank = 3, say = "Rinse 20% faster" }) :: Perk,
+	Rinser4 = table.freeze({ speed = 0.3, group = "Rinser", rank = 4, say = "Rinse 30% faster" }) :: Perk,
 }) :: { [string]: Perk }
 
 CatalogueRules.PLACES = table.freeze({
@@ -75,6 +100,10 @@ CatalogueRules.PLACES = table.freeze({
 	SpaSign1 = table.freeze({ model = "CleanACat_Build_SpaSign1", spots = { "SpotDoorSign" } }) :: Place,
 	SpaSign2 = table.freeze({ model = "CleanACat_Build_SpaSign2", spots = { "SpotDoorSign" } }) :: Place,
 	SpaSign3 = table.freeze({ model = "CleanACat_Build_SpaSign3", spots = { "SpotDoorSign" } }) :: Place,
+	Rinser1 = rinser(1),
+	Rinser2 = rinser(2),
+	Rinser3 = rinser(3),
+	Rinser4 = rinser(4),
 }) :: { [string]: Place }
 
 -- The ids that count now: built (`stations`) and in the game (`shown`), with only the best tier of each group.
@@ -131,10 +160,22 @@ function CatalogueRules.rarer(
 	return math.min(rarer, CatalogueRules.RARER_CAP)
 end
 
-export type Placement = { key: string, model: string, spot: string }
+-- The share faster the hand rinse goes with the builds (the Rinser), capped.
+function CatalogueRules.speed(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean
+): number
+	local speed = 0
+	for _, id in CatalogueRules.counted(stations, shown) do
+		speed += CatalogueRules.PERKS[id].speed or 0
+	end
+	return math.min(speed, CatalogueRules.SPEED_CAP)
+end
+
+export type Placement = { key: string, model: string, spot: string, tub: boolean? }
 
 -- Every model to stand in the plot now: one per spot of each counted id, keyed "<id>_<spot>" so a tier swap is a
--- new key (the old tier goes, the new one comes).
+-- new key (the old tier goes, the new one comes). A spot that needs a station (a tub) counts only once it is built.
 function CatalogueRules.placements(
 	stations: { [string]: boolean },
 	shown: (id: string) -> boolean
@@ -143,8 +184,15 @@ function CatalogueRules.placements(
 	for _, id in CatalogueRules.counted(stations, shown) do
 		local place = CatalogueRules.PLACES[id]
 		if place then
+			local needs = place.needs
 			for _, spot in place.spots do
-				table.insert(out, { key = `{id}_{spot}`, model = place.model, spot = spot })
+				local station: string? = if needs then needs[spot] else nil
+				if station == nil or stations[station] == true then
+					table.insert(
+						out,
+						{ key = `{id}_{spot}`, model = place.model, spot = spot, tub = place.tub }
+					)
+				end
 			end
 		end
 	end

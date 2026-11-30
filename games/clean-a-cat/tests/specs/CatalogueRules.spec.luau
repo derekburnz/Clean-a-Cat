@@ -14,6 +14,7 @@ return function()
 	local ON = flags({ "builds", "buildCatalogue", "tierSlots" })
 	local OFF = flags({ "builds", "tierSlots" })
 	local SIGN = flags({ "builds", "buildCatalogue", "tierSlots", "doorSign" })
+	local RINSE = flags({ "builds", "buildCatalogue", "tierSlots", "rinser" })
 	local function all(_id: string): boolean
 		return true
 	end
@@ -190,6 +191,49 @@ return function()
 			expect(CatRules.rarityOf(signed)).to.equal("Uncommon")
 			local first = CatRules.roll(seq({ 0.99, 0 }), true, 3, 0.15)
 			expect(CatRules.rarityOf(first)).to.equal("Common")
+		end)
+
+		it("speeds the hand rinse with the best Rinser built, only while rinser is on", function()
+			local stations: { [string]: boolean } =
+				{ Rinser1 = true, Rinser2 = true, Rinser3 = true }
+			expect(BuildRules.catalogueSpeed(stations, ON)).to.equal(0)
+			expect(math.abs(BuildRules.catalogueSpeed(stations, RINSE) - 0.2) < 1e-9).to.equal(true)
+			stations.Rinser4 = true
+			local most = BuildRules.catalogueSpeed(stations, RINSE)
+			expect(math.abs(most - 0.3) < 1e-9).to.equal(true)
+			expect(most <= CatalogueRules.SPEED_CAP + 1e-9).to.equal(true)
+		end)
+
+		it("stands a Rinser on each built tub only, as the tub stands", function()
+			local function shown(id: string): boolean
+				return BuildRules.shown(id, RINSE)
+			end
+			local one = CatalogueRules.placements({ Rinser2 = true }, shown)
+			expect(#one).to.equal(1)
+			expect(one[1].spot).to.equal("SpotTub")
+			expect(one[1].tub).to.equal(true)
+			expect(one[1].model).to.equal("CleanACat_Build_Rinser2")
+			local three = CatalogueRules.placements(
+				{ Rinser2 = true, SecondTub = true, FourthTub = true },
+				shown
+			)
+			expect(#three).to.equal(3)
+			local spots: { [string]: boolean } = {}
+			for _, placed in three do
+				spots[placed.spot] = true
+			end
+			expect(spots.SpotStation2).to.equal(true)
+			expect(spots.SpotStation3).to.equal(nil)
+			expect(spots.SpotStation4).to.equal(true)
+		end)
+
+		it("shows the Rinser as one tier slot", function()
+			local jug = find(BuildViewRules.builds({}, {}, 0, RINSE), "Rinser1")
+			expect(jug.name).to.equal("Hand Jug")
+			expect(jug.say).to.equal("200 coins · 10s · Rinse 5% faster")
+			local hose = find(BuildViewRules.builds({}, { Rinser1 = true }, 0, RINSE), "Rinser2")
+			expect(hose.name).to.equal("Rinser upgrade")
+			expect(hose.say).to.equal("Tier 1 to 2 · 900 coins · 5m · Rinse 10% faster")
 		end)
 
 		it("says what a decor build adds", function()

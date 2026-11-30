@@ -1567,9 +1567,15 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		return
 	end
 	Moments.RinseSpray:Fire(cat.model, point, normal)
-	local reach = spongeRadius() * WashPace.pace(LiveFlags.isOn).rinseReach
-	local count = #v.suds
+	-- (switch rinser) the built Rinser rinses this much faster (CatalogueService sets RinseSpeed, capped at 0.3): a
+	-- wider spray, or with rinseSlow more water a second
+	local fast = Players.LocalPlayer:GetAttribute("RinseSpeed")
+	local boost = 1 + (if type(fast) == "number" then math.clamp(fast, 0, 0.3) else 0)
 	local slow = LiveFlags.isOn(RINSE_FLAG)
+	local reach = spongeRadius()
+		* WashPace.pace(LiveFlags.isOn).rinseReach
+		* (if slow then 1 else boost)
+	local count = #v.suds
 	local soak = 0
 	if slow then
 		local now = os.clock()
@@ -1587,7 +1593,7 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 				within += 1
 			end
 		end
-		soak /= math.max(within, 1) -- one shower's water, shared
+		soak = soak * boost / math.max(within, 1) -- one shower's water, shared
 	end
 	for _, puff in v.suds do
 		if
