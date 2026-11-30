@@ -238,6 +238,7 @@ LiveFlags.KEYS = {
 	"signFace", -- the spa sign shows the owner's Roblox headshot beside their name, and is drawn a little smaller and higher so it covers less of the front window (Controllers/SpaSignController, issue 1257); client only; needs spaSign; off by default
 	"adJumpClear", -- on a touch screen the Starter Pack ad keeps its bottom edge at least 150 real px above the screen's bottom (or above Roblox's jump button when it can be measured), so a jump tap never lands on the ad, and it hides when it would not fit (UI/HUD/StarterAd, StarterViewRules.jumpClear, issue 1321); client only; off by default
 	"trackerClear", -- the quest tracker steps away while any window is open, so a window's close X never sits over its first line (UI/HUD/QuestTracker, issue 1289); client only; needs questTracker; off by default
+	"adInfoClear", -- the Starter Pack ad's round "i" moves below the SAVE tag when the two would cross, so "SAVE 66%" always reads in full (UI/HUD/StarterAd.clearInfo, issue 1293); client only; off by default
 	"sudsHome", -- closing Suds's naming card asks for the next cat at once, so Suds goes straight to his bed and the first customer walks in; his bubbles show after, when due (RecapController, issue 1227); client only; off by default
 	"doorLead", -- while a customer's cat waits to be taken (door or counter) the floor trail leads to it with no Show me tap, and "First customer!" waits until the cat is at the door (CarryController, BubbleController, issue 1227); client only; off by default
 	"jointWrite", -- cat rigs write each joint's parts from the Body frame instead of pivoting the joint Models, so a whole-cat move (an idle lift or tilt) can no longer leave eyes off the face or legs apart (Effects/CatMotion, issue 1242); client only; off by default
@@ -480,6 +481,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	signFace = true,
 	adJumpClear = true,
 	trackerClear = true,
+	adInfoClear = true,
 	loafClear = true,
 	settingsGrid = true,
 	goalArrow = true,
