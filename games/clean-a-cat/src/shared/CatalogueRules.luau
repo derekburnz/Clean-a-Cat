@@ -64,9 +64,14 @@ CatalogueRules.PERKS = table.freeze({
 	Chandelier = table.freeze({ tips = 0.03, say = "Looks nice, +3% tips" }) :: Perk,
 	RugSet = table.freeze({ say = "Looks nice" }) :: Perk,
 	-- the Spa Sign (switch doorSign): wood, neon, gold
-	SpaSign1 = table.freeze({ rarer = 0.05, group = "Sign", rank = 1, say = "+5% rarer cats" }) :: Perk,
-	SpaSign2 = table.freeze({ rarer = 0.1, group = "Sign", rank = 2, say = "+10% rarer cats" }) :: Perk,
-	SpaSign3 = table.freeze({ rarer = 0.15, group = "Sign", rank = 3, say = "+15% rarer cats" }) :: Perk,
+	SpaSign1 = table.freeze({
+		rarer = 0.05,
+		group = "Sign",
+		rank = 1,
+		say = "A few more rare cats",
+	}) :: Perk,
+	SpaSign2 = table.freeze({ rarer = 0.1, group = "Sign", rank = 2, say = "More rare cats" }) :: Perk,
+	SpaSign3 = table.freeze({ rarer = 0.15, group = "Sign", rank = 3, say = "Lots more rare cats" }) :: Perk,
 	-- the Rinser on each tub (switch rinser): hand jug, hose, rain shower, spa jets
 	Rinser1 = table.freeze({ speed = 0.05, group = "Rinser", rank = 1, say = "Rinse 5% faster" }) :: Perk,
 	Rinser2 = table.freeze({ speed = 0.1, group = "Rinser", rank = 2, say = "Rinse 10% faster" }) :: Perk,

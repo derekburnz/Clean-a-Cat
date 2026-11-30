@@ -137,10 +137,10 @@ return function()
 		it("shows the Spa Sign as one tier slot", function()
 			local wood = find(BuildViewRules.builds({}, {}, 0, SIGN), "SpaSign1")
 			expect(wood.name).to.equal("Wood Spa Sign")
-			expect(wood.say).to.equal("800 coins · 10m · +5% rarer cats")
+			expect(wood.say).to.equal("800 coins · 10m · A few more rare cats")
 			local neon = find(BuildViewRules.builds({}, { SpaSign1 = true }, 0, SIGN), "SpaSign2")
 			expect(neon.name).to.equal("Spa Sign upgrade")
-			expect(neon.say).to.equal("Tier 1 to 2 · 4000 coins · 2h · +10% rarer cats")
+			expect(neon.say).to.equal("Tier 1 to 2 · 4000 coins · 2h · More rare cats")
 		end)
 
 		it(
