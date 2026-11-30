@@ -383,6 +383,16 @@ local SCENES = {
 			UI.open("CatIndex")
 		end,
 	},
+	-- catIndexTidy (#1256): the New! chip and corner ticks sit in a strip above each portrait.
+	{
+		"CatIndexTidy",
+		function()
+			flag("catIndexWindow", true)
+			flag("catIndexTidy", true)
+			UI.setIndex(indexEntries(), { Muffin = true, LilacCloud = true }, 2)
+			UI.open("CatIndex")
+		end,
+	},
 	{
 		"CatIndexDetail",
 		function()
@@ -2251,6 +2261,7 @@ function Scenes.close()
 	flag("checkinCard", false)
 	flag("quests", false)
 	flag("questTracker", false)
+	flag("catIndexTidy", false)
 	UI.setQuests({}, false, false)
 	flag("passes", false)
 	flag("starterPack", false)
