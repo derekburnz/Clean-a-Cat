@@ -126,4 +126,24 @@ function ScrubRules.turnToShow(offsets: { Vector3 }, toCamera: Vector3, needed: 
 	return (yaw + math.pi) % (2 * math.pi) - math.pi
 end
 
+-- (mudTurnNow, issue 1265) Whether the side the player sees is fully clean while mud is left round the back: some
+-- of `offsets` (the mud patches still on him, as positions from his pivot) remain and none of them faces `toCamera`
+-- (from his pivot to the camera) by turnToShow's own facing test. A patch on top counts as seen from every side.
+function ScrubRules.sideClean(offsets: { Vector3 }, toCamera: Vector3): boolean
+	local camera = Vector3.new(toCamera.X, 0, toCamera.Z)
+	if #offsets == 0 or camera.Magnitude < 1e-6 then
+		return false
+	end
+	local look = camera.Unit
+	local cone = math.cos(ScrubRules.FACING_ANGLE)
+	for _, offset in offsets do
+		local flat = Vector3.new(offset.X, 0, offset.Z)
+		local size = flat.Magnitude
+		if size <= ScrubRules.ON_TOP or flat:Dot(look) >= cone * size then
+			return false
+		end
+	end
+	return true
+end
+
 return table.freeze(ScrubRules)
