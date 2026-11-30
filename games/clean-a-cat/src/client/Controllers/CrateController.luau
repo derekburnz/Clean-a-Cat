@@ -46,6 +46,8 @@ local shownKind: string? = nil
 local lastCount = 0
 local busy = false
 local petCount: number? = nil -- pets the server last said the player owns (the Pets remote); nil before it says
+local joinCount: number? = nil -- the first count this session: the pets owned before any crate opened here
+local rolled = 0 -- (petRoll) rolls played this session
 
 local function held(): (string?, number)
 	local total = 0
@@ -265,7 +267,7 @@ local function draw()
 		prompt.Parent = base
 	end
 	model:SetAttribute("Windowed", windowed)
-	if base and LiveFlags.isOn(TIP_FLAG) and petCount == 0 then
+	if base and LiveFlags.isOn(TIP_FLAG) and petCount == 0 and rolled == 0 then
 		-- (crateTip, issue 1246) the first crate ever: a gold arrow and words over it, seen from across the spa, and a
 		-- gold glow on the crate, until it is opened
 		firstTip(model, base :: BasePart, windowed)
@@ -319,7 +321,11 @@ local function onOpened(rawKind: unknown, rawPet: unknown)
 				return math.random()
 			end
 		)
-		PetRoll.play(strip, RollRules.canSkip(petCount or 1), function()
+		-- the first crate ever (no pets at join and no roll yet this session) cannot be skipped; the Pets message
+		-- with the new pet can come before or after this one, so the live count is not used here (Sync, #1246)
+		local before = RollRules.before(joinCount, rolled)
+		rolled += 1
+		PetRoll.play(strip, RollRules.canSkip(before), function()
 			reveal(rawKind, rawPet)
 		end)
 		return
@@ -368,9 +374,10 @@ function CrateController.Init(_controllers: { [string]: any })
 	-- in Init, before any controller's Start, so the join's own Pets message is never missed
 	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
 		if type(raw) == "table" then
-			-- counted before the open's own pet arrives: the roll asks how many there were before it
-			if not busy then
-				petCount = #(raw :: { any })
+			-- every update counts, busy or not, so the first crate tip never comes back once a pet is owned
+			petCount = #(raw :: { any })
+			if joinCount == nil then
+				joinCount = petCount
 			end
 		end
 	end)
