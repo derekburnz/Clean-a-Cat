@@ -56,6 +56,73 @@ function HelperFetchController.walkHome(here: Vector3, home: Vector3, dt: number
 	return Vector3.new(here.X, home.Y, here.Z) + gap.Unit * stepBy
 end
 
+-- (switch fetchLoafClear, issue 1322) Sync's sweep 9b: the fetched loaf sat inside the helper's head or hair on 43%
+-- of carry frames, riding at the shoulder. With the switch on, after StaffCarry lays it on the arms the cat is moved
+-- out in front (the helper's -Z) until its back clears every part of the head model (face, hair, ears) by CLEAR_GAP,
+-- at most CLEAR_MOST, the way loafClear moves the player's loaf out from the chin. Only parts it overlaps in height and
+-- width count, so long hair down the back never pushes it.
+local LOAF_CLEAR_FLAG = "fetchLoafClear"
+HelperFetchController.CLEAR_GAP = 0.05 -- studs between the cat's back and the head's front
+HelperFetchController.CLEAR_MOST = 0.9 -- studs: the most it moves out, so it stays on the forearms
+
+export type Box = { low: Vector3, high: Vector3 }
+
+-- The box around a part of size `size` at `cf`, in `frame`'s axes. Pure.
+function HelperFetchController.boxIn(frame: CFrame, cf: CFrame, size: Vector3): Box
+	local rel = frame:ToObjectSpace(cf)
+	local half = size / 2
+	local r = rel.Position
+	local x, y, z = rel.XVector, rel.YVector, rel.ZVector
+	local ext = Vector3.new(
+		math.abs(x.X) * half.X + math.abs(y.X) * half.Y + math.abs(z.X) * half.Z,
+		math.abs(x.Y) * half.X + math.abs(y.Y) * half.Y + math.abs(z.Y) * half.Z,
+		math.abs(x.Z) * half.X + math.abs(y.Z) * half.Y + math.abs(z.Z) * half.Z
+	)
+	return { low = r - ext, high = r + ext }
+end
+
+-- How far the cat's box must move out (-Z) for its back to clear each head part it shares height and width with, by
+-- CLEAR_GAP; 0 when none, at most CLEAR_MOST. Pure.
+function HelperFetchController.clearOut(cat: Box, head: { Box }): number
+	local need = 0
+	for _, part in head do
+		local across = cat.low.X < part.high.X and cat.high.X > part.low.X
+		local tall = cat.low.Y < part.high.Y and cat.high.Y > part.low.Y
+		if across and tall and cat.low.Z < part.high.Z then
+			need = math.max(need, cat.high.Z - (part.low.Z - HelperFetchController.CLEAR_GAP))
+		end
+	end
+	return math.clamp(need, 0, HelperFetchController.CLEAR_MOST)
+end
+
+local function headOf(staff: Model): Instance?
+	for _, child in staff:GetChildren() do
+		if child:IsA("Model") and string.sub(child.Name, -5) == "_Head" then
+			return child
+		end
+	end
+	return nil
+end
+
+-- Moves the held cat out in front of the helper's head and hair (fetchLoafClear).
+local function clearHead(staff: Model, held: Model, frame: CFrame)
+	local head = headOf(staff)
+	if head == nil then
+		return
+	end
+	local boxes: { Box } = {}
+	for _, part in head:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			table.insert(boxes, HelperFetchController.boxIn(frame, part.CFrame, part.Size))
+		end
+	end
+	local cf, size = held:GetBoundingBox()
+	local out = HelperFetchController.clearOut(HelperFetchController.boxIn(frame, cf, size), boxes)
+	if out > 0 then
+		held:PivotTo(held:GetPivot() + frame.LookVector * out)
+	end
+end
+
 -- `from` turned toward `to` (both flat and unit) by at most `most` radians, about the up axis. A half turn goes left.
 function HelperFetchController.turnToward(from: Vector3, to: Vector3, most: number): Vector3
 	local dot = math.clamp(from:Dot(to), -1, 1)
@@ -258,6 +325,9 @@ local function advance(dt: number)
 							-HelperFetchRules.HELD_AHEAD
 						)
 				)
+			end
+			if held and LiveFlags.isOn(LOAF_CLEAR_FLAG) then
+				clearHead(staff, held, frame)
 			end
 		elseif walk.held then
 			local held = walk.held :: Model
