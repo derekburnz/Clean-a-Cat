@@ -24,6 +24,8 @@
 -- the shot. Client only, nothing is sent: the wash's server checks do not change.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local StarterGui = game:GetService("StarterGui")
 local Workspace = game:GetService("Workspace")
 
@@ -53,6 +55,44 @@ local FX_PREFIX = "CleanACat_Fx" -- the effects' folders in Workspace
 
 local function on(): boolean
 	return WashScreenRules.on(LiveFlags.isOn)
+end
+
+-- (switch washSolo, issue 1268) Derek on dev, 2026-11-30: "in the background during minigame can see customer desk
+-- cats flashing in and out of frame, and helper holding/walking with cats in and out and can hear other stuff from
+-- shop it should be completely different screen/noises". The look every REFRESH seconds left a figure showing until it
+-- came, and the effects' figure copies (a crate's cat walking out, a leaving customer's cat, a helper's tool) sat in
+-- CleanACat_Fx folders the wash counts as its own. With washSolo on, while the screen is up:
+--   * every figure is hidden at once and kept hidden every frame, wherever it stands, unless it is at the tub
+--     (WashScreenRules.keeps): the plots' figures (parts with CanQuery off, or in a Model with a Humanoid or an
+--     AnimationController), the effects' figure folders in SOLO_FOLDERS, the pets, and the cats carried in Workspace;
+--   * every 3D sound in Workspace away from the tub plays through HUSH_GROUP, a SoundGroup at volume 0, and gets its
+--     own group back when the screen closes. 2D sounds (the music, the UI, the wash's own cues) are untouched.
+local SOLO_FLAG = "washSolo"
+local SOLO_FOLDERS = table.freeze({
+	CleanACat_Fx_CounterCrate = true,
+	CleanACat_Fx_CatWalkOut = true,
+	CleanACat_Fx_CatGoingHome = true,
+	CleanACat_Fx_Leaving = true,
+	CleanACat_Fx_HelperTool = true,
+	CleanACat_Fx_HelperWater = true,
+	CleanACat_Fx_HelperWaterEnd = true,
+	CleanACat_Fx_HelperPuff = true,
+	CleanACat_Fx_HelperTip = true,
+	CleanACat_Fx_WorkerBar = true,
+	CleanACat_Fx_Zzz = true,
+	CleanACat_Pets = true,
+	CleanACat_OtherCarriedCat = true,
+}) :: { [string]: boolean }
+local CAT_PREFIX = "CleanACat_Cat_" -- a helper's carried cat, cloned straight into Workspace
+local HUSH_GROUP = "CleanACat_WashHush"
+local soloParts: { [BasePart]: boolean } = {}
+local soloWatch: { RBXScriptConnection } = {}
+type Hushed = { group: SoundGroup?, watch: { RBXScriptConnection } }
+local hushed: { [Sound]: Hushed } = {}
+local sounds: { [Sound]: RBXScriptConnection } = {}
+
+local function soloOn(): boolean
+	return on() and LiveFlags.isOn(SOLO_FLAG)
 end
 
 -- Motion-FX's wipe (Effects/BubbleWipe): covers the screen, calls onCovered once while covered, then uncovers. If it
@@ -285,6 +325,214 @@ local function washOwns(item: Instance): boolean
 	return false
 end
 
+-- (washSolo) The Workspace child `item` sits under, or nil when it is not in Workspace.
+local function topOf(item: Instance): Instance?
+	local at: Instance? = item
+	while at do
+		local parent = at.Parent
+		if parent == (Workspace :: Instance) then
+			return at
+		end
+		at = parent
+	end
+	return nil
+end
+
+local function inFigure(part: BasePart, top: Instance): boolean
+	if not part.CanQuery then
+		return true
+	end
+	local at: Instance? = part.Parent
+	while at and at ~= top do
+		if
+			at:IsA("Model")
+			and (
+				at:FindFirstChildWhichIsA("Humanoid") ~= nil
+				or at:FindFirstChildWhichIsA("AnimationController") ~= nil
+			)
+		then
+			return true
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+-- (washSolo) Is `part` a figure's (see SOLO_FLAG)?
+local function isFigure(part: BasePart): boolean
+	local top = topOf(part)
+	if top == nil or top == room or top.Name == WASH_FOLDER then
+		return false
+	end
+	if
+		SOLO_FOLDERS[top.Name]
+		or (top:IsA("Model") and string.sub(top.Name, 1, #CAT_PREFIX) == CAT_PREFIX)
+	then
+		return true
+	end
+	return top.Name == SpaLayout.PLOTS_FOLDER and inFigure(part, top)
+end
+
+local function soloTrack(item: Instance)
+	if item:IsA("BasePart") and isFigure(item :: BasePart) then
+		soloParts[item :: BasePart] = true
+	end
+end
+
+-- (washSolo) Every figure part away from the tub is hidden, again each frame, since a walk or an effect may reset it.
+local function soloHide()
+	local at = roomAt
+	if at == nil then
+		return
+	end
+	for part in soloParts do
+		if not part:IsDescendantOf(Workspace) then
+			soloParts[part] = nil
+		elseif not WashScreenRules.keeps(part.Position, at) then
+			if hidden[part] == nil then
+				for _, child in part:GetChildren() do
+					if child:IsA("Decal") or child:IsA("Texture") then
+						hideOne(child)
+					end
+				end
+			end
+			if hidden[part] == nil or part.LocalTransparencyModifier ~= 1 then
+				hideOne(part)
+			end
+		end
+	end
+end
+
+local function hushGroup(): SoundGroup
+	local found = SoundService:FindFirstChild(HUSH_GROUP)
+	if found and found:IsA("SoundGroup") then
+		return found :: SoundGroup
+	end
+	local made = Instance.new("SoundGroup")
+	made.Name = HUSH_GROUP
+	made.Volume = 0
+	made.Parent = SoundService
+	return made
+end
+
+local function unhush(sound: Sound)
+	local entry = hushed[sound]
+	if entry == nil then
+		return
+	end
+	hushed[sound] = nil
+	for _, connection in entry.watch do
+		connection:Disconnect()
+	end
+	if sound.SoundGroup and sound.SoundGroup.Name == HUSH_GROUP then
+		sound.SoundGroup = entry.group
+	end
+end
+
+-- (washSolo) Where a 3D sound plays from, or nil for a 2D one.
+local function soundAt(sound: Sound): Vector3?
+	local parent = sound.Parent
+	if parent and parent:IsA("BasePart") then
+		return (parent :: BasePart).Position
+	elseif parent and parent:IsA("Attachment") then
+		return (parent :: Attachment).WorldPosition
+	end
+	return nil
+end
+
+-- (washSolo) Hushes `sound` while it plays from away from the tub, and gives it back its group when it moves there
+-- (Audio's pooled voices move from part to part) or the screen closes.
+local function judgeSound(sound: Sound)
+	local spot = roomAt
+	local from = soundAt(sound)
+	local top = topOf(sound)
+	local away = up
+		and soloOn()
+		and spot ~= nil
+		and from ~= nil
+		and top ~= nil
+		and top ~= room
+		and top.Name ~= WASH_FOLDER
+		and not WashScreenRules.keeps(from, spot)
+	if not away then
+		unhush(sound)
+		return
+	end
+	if hushed[sound] then
+		return
+	end
+	local group = hushGroup()
+	local entry: Hushed = { group = sound.SoundGroup, watch = {} }
+	hushed[sound] = entry
+	sound.SoundGroup = group
+	-- Audio may set a group meanwhile: remembered for the end, and hushed again
+	table.insert(
+		entry.watch,
+		sound:GetPropertyChangedSignal("SoundGroup"):Connect(function()
+			if hushed[sound] == entry and sound.SoundGroup ~= group then
+				entry.group = sound.SoundGroup
+				sound.SoundGroup = group
+			end
+		end)
+	)
+end
+
+local function watchSound(sound: Sound)
+	if sounds[sound] then
+		return
+	end
+	sounds[sound] = sound.AncestryChanged:Connect(function()
+		judgeSound(sound)
+	end)
+	judgeSound(sound)
+end
+
+local function soloStart()
+	if not soloOn() then
+		return
+	end
+	for _, item in Workspace:GetDescendants() do
+		if item:IsA("Sound") then
+			watchSound(item :: Sound)
+		else
+			soloTrack(item)
+		end
+	end
+	table.insert(
+		soloWatch,
+		Workspace.DescendantAdded:Connect(function(item: Instance)
+			if item:IsA("Sound") then
+				watchSound(item :: Sound)
+				return
+			end
+			-- a figure's parts are set up after they are parented: look once that is done
+			task.defer(function()
+				if up and item.Parent then
+					soloTrack(item)
+				end
+			end)
+		end)
+	)
+	table.insert(soloWatch, RunService.RenderStepped:Connect(soloHide))
+	soloHide()
+end
+
+local function soloStop()
+	for _, connection in soloWatch do
+		connection:Disconnect()
+	end
+	table.clear(soloWatch)
+	table.clear(soloParts)
+	for sound, connection in sounds do
+		connection:Disconnect()
+		unhush(sound)
+	end
+	table.clear(sounds)
+	for sound in hushed do
+		unhush(sound)
+	end
+end
+
 local function inRoom(point: Vector3): boolean
 	local at = roomAt
 	return at ~= nil and WashScreenRules.inRoom(point, at)
@@ -341,6 +589,7 @@ local function enter(my: number)
 	trackPlots()
 	placeRoom(spot)
 	WashQuiet.start(washOwns, inRoom)
+	soloStart()
 	-- a passer by or a new prop in the room is hidden too, while this screen is up
 	task.spawn(function()
 		while turn == my and up do
@@ -354,6 +603,7 @@ local function enter(my: number)
 end
 
 local function leave()
+	soloStop()
 	untrackPlots()
 	WashQuiet.stop()
 	dropRoom()
@@ -382,6 +632,9 @@ local function update()
 		if at and (at - spot.Position).Magnitude > 0.5 then
 			placeRoom(spot)
 			WashQuiet.refresh(inRoom)
+			for sound in sounds do
+				judgeSound(sound) -- (washSolo) what is near the new spot plays again
+			end
 		end
 	elseif not want and up then
 		up = false
@@ -396,6 +649,16 @@ function WashScreenController.Start()
 	WashView.onChanged(update)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WashScreenRules.FLAG)
 		:Connect(update)
+	-- (washSolo) flipped while the screen is up: it starts or stops at once; what it hid comes back when it closes
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SOLO_FLAG)
+		:Connect(function()
+			if up then
+				soloStop()
+				if soloOn() then
+					soloStart()
+				end
+			end
+		end)
 	update()
 end
 
