@@ -37,6 +37,23 @@ bib apron, for the HUD's Helpers button; the older `Helper` picture has neither)
 by `hud_icons.py`. Checked down to 36 px; the sheet is `docs/concepts/clean-a-cat/2026-11-26-menu-icons.png`.
 Uploaded under the group like the rest once Review-QA has passed them.
 
+## Wash step pictures (2026-11-29)
+
+Four more for the wash step list and the queue chips, which still drew emoji: `CleanACat_Icon_Hud_`Sponge (Scrub
+the mud: a yellow bath sponge with pores and a cap of suds), Brush (Brush the fur: a pet grooming brush with a cream
+head of pins and a pink handle, never a paint brush), Smell (the Bubble Bath's need and step: three lilac bubbles
+rising on a slant, never two equal ones on a big one, which reads as a cartoon mouse) and Claws (the Pawdicure's
+need and step: a yellow paw print with a white claw tip on each toe). Sponge and Brush are in the button build like
+Camera; Smell and Claws in the tiny build like Mud, Tangles and Wet, for the 18 to 21 px chips. `.png`, 512 px,
+see-through, made by `hud_icons.py`. They go in `Icons.IMAGES` as Sponge, Brush, Smell and Claws once uploaded under
+the group.
+
+## Odds (2026-11-30)
+
+`CleanACat_Icon_Hud_Odds`: the odds shown before a paid random item, in place of the dice (Derek wanted a better odds
+symbol). A round mint badge with a cream rim and a big lilac percent sign; no dice, cards or coins. Button build,
+512 px. It goes in `Icons.IMAGES` as Odds once uploaded under the group.
+
 ## Round cheeks (issue 784)
 
 `Helper` and `Helpers` were rendered again on 2026-11-26: the staff's cheeks are round, as on the models (#776), where
