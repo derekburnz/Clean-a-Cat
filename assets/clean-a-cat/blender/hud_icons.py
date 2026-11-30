@@ -37,6 +37,9 @@ lock badge at about 13 to 16 px. So each is one flat shape seen almost straight 
 stands off white, with at most one mark on it, and its outline is nearly twice as thick (TINY_OUTLINE), which leaves
 about one pixel of ink at 20 px. Check them at 18 px in the chip, not on a big tile.
 
+Four for the wash step list joined them (2026-11-29), where the steps drew emoji: Sponge and Brush in the button
+pictures' build, Smell (lilac bubbles) and Claws (a paw with claw tips) in the tiny build, as they are also needs.
+
 There is no coin here on purpose. The owner picked his library's own coin picture for the HUD (2026-11-24: "use
 library coin ... the other new coin doesn't look as good", the paw on it was done badly), then asked for it to be
 re-outlined to match. hud_coin.py does that from the library's CatCafe_Icon_Coins.png; a rebuild here must not bring a
@@ -671,6 +674,75 @@ def ring_puff(mat):
     return _fin(b, "RingPuff", mat)
 
 
+def sponge(mat):
+    """The wash step Scrub the mud (#wash steps, 2026-11-29): a fat yellow bath sponge with darker pores on its
+    face and a cap of white suds with one blue bubble, so it is a sponge and not a block of cheese."""
+    b = Builder()
+    b.box((0, 0, 0), (2.5, 1.1, 1.5), "coat_star")                                     # the sponge
+    for x, z, r in ((-0.8, 0.25, 0.13), (-0.25, -0.3, 0.1), (0.35, 0.2, 0.12), (0.85, -0.35, 0.1),
+                    (-0.75, -0.45, 0.08), (0.05, 0.42, 0.08), (0.7, 0.45, 0.07)):
+        b.cyl((x, -0.55, z), r, 0.04, "eye_gold", segments=12, bevel=False, rot=X)      # its pores
+    for x, z, r in ((-0.75, 0.86, 0.36), (-0.2, 0.98, 0.42), (0.42, 0.9, 0.36), (0.9, 0.8, 0.26)):
+        b.sphere((x, -0.05, z), r, "foam", segments=16, rings=10)                       # the suds on top
+    b.sphere((0.95, -0.2, 1.55), 0.24, "bubble", segments=16, rings=10)                 # one bubble
+    b.cyl((0.88, -0.44, 1.62), 0.06, 0.03, "foam", segments=10, bevel=False, rot=X)     # its glint
+    return _fin(b, "Sponge", mat)
+
+
+def brush(mat):
+    """The wash step Brush the fur: a pet grooming brush, not a paint brush. A wide cream head with rows of pins
+    on its face and a short fat pink handle, leaned like the brush in the player's hand."""
+    b, k = Builder(), Builder()
+    b.box((0, 0, 0.75), (2.2, 0.5, 1.4), "spa_cream")                                   # the head
+    b.box((0, -0.18, 0.75), (2.0, 0.24, 1.2), "spa_bubblegum")                          # its pad
+    for i in range(5):
+        for j in range(4):
+            x, z = -0.76 + 0.38 * i, 0.3 + 0.3 * j
+            b.cyl((x, -0.36, z), 0.07, 0.12, "metal", segments=8, bevel=False, rot=X)   # the pins
+            k.cyl((x, -0.43, z), 0.04, 0.02, "coat_inky", segments=8, bevel=False, rot=X)
+    b.box((0, 0, -0.08), (0.62, 0.42, 0.4), "nose_bubblegum")                           # the neck
+    b.cyl((0, 0, -0.9), 0.34, 1.4, "nose_bubblegum", segments=16, scale=(1.15, 1, 1))   # the handle
+    b.cyl((0, 0, -1.62), 0.36, 0.14, "spa_cream", segments=16, scale=(1.15, 1, 1))      # its cap
+    return _fin(b, "Brush", mat, tilt=24.0, ink=k)
+
+
+def smell(mat):
+    """The Bubble Bath's need (the queue chip and the Smell step): three lilac bubbles rising on a slant, big to
+    small, each with a glint. Never two equal bubbles on top of a big one: that reads as a cartoon mouse."""
+    b = Builder()
+    for x, z, r in ((-0.48, -0.5, 0.74), (0.5, 0.2, 0.46), (0.98, 0.92, 0.28)):
+        b.cyl((x, 0.06 * r, z), r, 0.5, "pastel_lilac", segments=28, rot=X)
+        b.cyl((x - 0.4 * r, -0.26, z + 0.36 * r), 0.24 * r, 0.04, "foam", segments=12, bevel=False, rot=X)
+    return _fin(b, "Smell", mat)
+
+
+def claws(mat):
+    """The Pawdicure's need: a yellow paw print with a white claw tip over each toe."""
+    b = Builder()
+    b.cyl((0, 0, -0.55), 0.7, 0.5, "coat_star", segments=24, rot=X, scale=(1.3, 1, 0.82))
+    for dx, dz, deg in ((-1.0, 0.05, 30), (-0.37, 0.62, 10), (0.37, 0.62, -10), (1.0, 0.05, -30)):
+        b.cyl((dx, 0, dz), 0.3, 0.5, "coat_star", segments=20, rot=X, scale=(0.9, 1, 1.12))
+        t = math.radians(deg)
+        tip = (dx - 0.24 * math.sin(t), dz + 0.24 * math.cos(t))
+        pts = [(-0.12, 0.0), (0.12, 0.0), (0.0, 0.26)]
+        pts = [(px * math.cos(t) - pz * math.sin(t), px * math.sin(t) + pz * math.cos(t)) for px, pz in pts]
+        b.prism((tip[0], -0.02, tip[1]), pts, 0.3, "foam", bevel=True, rot=X)
+    return _fin(b, "Claws", mat)
+
+
+def odds(mat):
+    """The odds a paid random item shows before purchase (2026-11-30, Derek wanted better than the dice): a round
+    mint badge with a cream rim and a big friendly lilac percent sign standing out of it. No dice, cards or coins."""
+    b = Builder()
+    b.cyl((0, 0, 0), 1.3, 0.42, "spa_cream", segments=36, rot=X)                       # the rim
+    b.cyl((0, -0.06, 0), 1.12, 0.42, "spa_mint", segments=36, rot=X)                   # the badge
+    b.box((0, -0.3, 0), (0.3, 0.2, 2.05), "velvet_lilac", rot=Matrix.Rotation(math.radians(40), 3, "Y"))  # the bar
+    for x, z in ((-0.5, 0.5), (0.5, -0.5)):
+        b.cyl((x, -0.32, z), 0.36, 0.24, "velvet_lilac", segments=24, rot=X)            # the two rings,
+        b.cyl((x, -0.45, z), 0.15, 0.04, "spa_mint", segments=16, bevel=False, rot=X)   # their holes
+    return _fin(b, "Odds", mat)
+
+
 BUILDERS = {                                       # name -> (builder, (yaw, pitch)[, outline px])
     "Index": (index, (22.0, 12.0)),
     "Settings": (settings, (-16.0, 8.0)),
@@ -705,6 +777,11 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Mud": (mud, TINY_VIEW, TINY_OUTLINE),
     "Tangles": (tangles, TINY_VIEW, TINY_OUTLINE),
     "Wet": (wet, TINY_VIEW, TINY_OUTLINE),
+    "Smell": (smell, TINY_VIEW, TINY_OUTLINE),       # the last two needs (wash steps, 2026-11-29)
+    "Claws": (claws, TINY_VIEW, TINY_OUTLINE),
+    "Sponge": (sponge, (-20.0, 14.0)),               # the wash steps' pictures (2026-11-29)
+    "Brush": (brush, (-18.0, 10.0)),
+    "Odds": (odds, (-14.0, 8.0)),                    # odds before purchase (2026-11-30), in place of the dice
 }
 
 
