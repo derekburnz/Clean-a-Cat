@@ -42,13 +42,16 @@ return function()
 		it("leaves a loaf clear of the head where it is", function()
 			local at = StaffCarry.spot(ARMS, 0.8, LOAF, true)
 			local far = { front = -0.4, back = 0.4, bottom = 5, left = -0.5, right = 0.5 }
-			expect(StaffCarry.clear(at, ARMS, LOAF, true, far)).to.equal(at)
+			local out, clear = StaffCarry.clear(at, ARMS, LOAF, true, far)
+			expect(out).to.equal(at)
+			expect(clear).to.equal(true)
 		end)
 		it("moves a loaf under the chin out along the arms until it clears the head", function()
 			local at = StaffCarry.spot(ARMS, 0.8, LOAF, true)
 			-- a head whose chin is just over the loaf's back, its front a little ahead of the chest
 			local head = { front = -0.5, back = 0.4, bottom = at.Y + 0.5, left = -0.5, right = 0.5 }
-			local out = StaffCarry.clear(at, ARMS, LOAF, true, head)
+			local out, found = StaffCarry.clear(at, ARMS, LOAF, true, head)
+			expect(found).to.equal(true)
 			expect(out.Z < at.Z).to.equal(true)
 			expect(out.Y <= at.Y + 1e-6).to.equal(true) -- never higher: the arms slope down
 			expect(out.Z >= -1.05 - StaffCarry.CLEAR_PAST - 1e-6).to.equal(true)
@@ -59,7 +62,8 @@ return function()
 		it("never goes more than CLEAR_PAST past the hands", function()
 			local at = StaffCarry.spot(ARMS, 0.8, LOAF, true)
 			local huge = { front = -5, back = 5, bottom = -5, left = -5, right = 5 }
-			local out = StaffCarry.clear(at, ARMS, LOAF, true, huge)
+			local out, found = StaffCarry.clear(at, ARMS, LOAF, true, huge)
+			expect(found).to.equal(false) -- no clear spot (the pick-up frames): place hides the copy
 			expect(math.abs(out.Z - (-1.05 - StaffCarry.CLEAR_PAST)) < 1e-6).to.equal(true)
 		end)
 	end)
