@@ -134,7 +134,14 @@ function HelperTubLabel.start(carryPrompt: () -> ProximityPrompt?, carrying: () 
 				continue
 			end
 			local tub = tubs[index]
-			gui.Adornee = tub.PrimaryPart or tub:FindFirstChildWhichIsA("BasePart", true)
+			local adornee: Instance? = tub.PrimaryPart
+				or tub:FindFirstChildWhichIsA("BasePart", true)
+			if adornee == nil then
+				gui.Enabled = false
+				unmute()
+				continue
+			end
+			gui.Adornee = adornee
 			label.Text = HelperTubLabel.textFor(anyHired(player))
 			gui.Enabled = true
 			if p and p ~= muted then
