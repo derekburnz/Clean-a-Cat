@@ -75,7 +75,8 @@ local function joined(): { [string]: { string } }
 	local all: { [string]: { string } } = {}
 	for rarity, names in CatRules.ROSTER do
 		local list = table.clone(names)
-		for _, name in CatRules.MORE_ROSTER[rarity] or {} do
+		local more: { string } = CatRules.MORE_ROSTER[rarity] or {}
+		for _, name in more do
 			table.insert(list, name)
 		end
 		all[rarity] = table.freeze(list)
