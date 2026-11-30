@@ -41,6 +41,11 @@ local KEY = 28 -- real px: the key chip
 local PAD = 12 -- real px inside the pill, each side
 local GAP = 8 -- real px between the key chip and the words
 local SIDE = 0.6 -- the pill's own widths right of the thing's edge, so it never covers it
+-- (switch counterPills, issue 1263) A prompt with this attribute true has its pill centred over the thing's top as the
+-- camera sees it, not beside it: the counter's cats sit close together, so a pill to the right of one stood between
+-- two (Derek 2026-11-30: "the take my cat buttons don't line up properly with cats").
+local ABOVE_ATTRIBUTE = "PillAbove" -- PromptController.ABOVE_ATTRIBUTE
+local ABOVE = 0.7 -- the pill's own heights over the top edge
 local SETTLE_SECONDS = 0.1 -- how often overlapping pills are sorted out
 local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonA] = "A",
@@ -55,6 +60,8 @@ local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 }
 
 local PromptController = {}
+
+PromptController.ABOVE_ATTRIBUTE = ABOVE_ATTRIBUTE
 
 local player = Players.LocalPlayer
 local drawn: { [ProximityPrompt]: BillboardGui } = {}
@@ -130,6 +137,10 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	-- and then clear of it; a board row's pill also steps up or down by its PillStep (BoardProp, issue 574)
 	local step = prompt:GetAttribute("PillStep")
 	gui.SizeOffset = Vector2.new(SIDE, if type(step) == "number" and step == step then step else 0)
+	if prompt:GetAttribute(ABOVE_ATTRIBUTE) == true then
+		gui.ExtentsOffset = Vector3.new(0, 1, 0) -- (counterPills) over the thing's top, centred on it
+		gui.SizeOffset = Vector2.new(0, ABOVE)
+	end
 
 	local pill = Instance.new("TextButton")
 	pill.Name = "Pill"
@@ -218,7 +229,10 @@ end
 -- moved by SizeOffset in its own sizes (up for a positive Y). Nil when it is behind the camera.
 local function measure(gui: BillboardGui, camera: Camera): (Vector2?, Vector3?)
 	local adornee = gui.Adornee
-	local right = camera.CFrame.RightVector
+	-- (counterPills) a pill over the top measures from the top edge, as the camera sees it
+	local right = if gui.ExtentsOffset.Y > 0
+		then camera.CFrame.UpVector
+		else camera.CFrame.RightVector
 	local at: Vector3
 	if adornee and adornee:IsA("BasePart") then
 		local part = adornee :: BasePart
