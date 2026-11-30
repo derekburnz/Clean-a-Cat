@@ -536,7 +536,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	layer.Size = UDim2.fromScale(1, 1)
 	layer.ZIndex = 20
 	local dim = Instance.new("TextButton") -- a tap beside the card closes it
-	dim.Name = "Dim"
+	dim.Name = "Backdrop"
 	dim.Text = ""
 	dim.AutoButtonColor = false
 	dim.Size = UDim2.fromScale(1.5, 1.5)
