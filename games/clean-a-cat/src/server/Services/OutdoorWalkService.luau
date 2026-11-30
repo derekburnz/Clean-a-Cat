@@ -1,6 +1,7 @@
 --!strict
 -- OutdoorWalkService: marks each player whose first session's tutorial has ended (OutdoorWalkRules.ATTRIBUTE, from
--- their play time), so the client walks faster outside the spa (switch outdoorWalk, issue 886). Reads only; nothing
+-- their play time), so the client walks faster outside the spa (switch outdoorWalk, issue 886) and the carry's
+-- trails stop (switch leadFirstOnly, issue 1383). Reads only; nothing
 -- is saved: play time already is.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,8 +17,11 @@ local CHECK_SECONDS = 5
 
 local OutdoorWalkService = {}
 
+-- The attribute also tells the carry's trails the tutorial is over (switch leadFirstOnly, issue 1383).
+local FIRST_ONLY_FLAG = "leadFirstOnly"
+
 local function check(player: Player)
-	if not LiveFlags.isOn(OutdoorWalkRules.FLAG) then
+	if not LiveFlags.isOn(OutdoorWalkRules.FLAG) and not LiveFlags.isOn(FIRST_ONLY_FLAG) then
 		if player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) ~= nil then
 			player:SetAttribute(OutdoorWalkRules.ATTRIBUTE, nil)
 		end
