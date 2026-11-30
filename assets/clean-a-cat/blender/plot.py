@@ -711,6 +711,8 @@ def _big_spots():
     s["SpotWallpaper"] = (0.0, 0.0, 0.0, 0.0)
     s["SpotFishTank"] = (20.0, BIG_ROOM_Y[1], 3.4, 0.0)
     s["SpotChandelier"] = (2.0, 3.5, WALL_H - 0.03, 0.0)
+    # the Warm Towel Rack (row 12): on the right wall under the paw poster, between the chance board and the builder
+    s["SpotTowelRack"] = (BIG_ROOM_X[1], 0.9, 0.0, 270.0)
     for i in range(4):                                # the cushions, 1 furthest from the entrance as before
         s["SpotWindow%d" % (i + 1)] = (d1 - 1.3 - 2.6 * i, -14.2, DISPLAY_SEAT + 0.03, 0.0)
     s["SpotTipJar"] = (-1.5, -15.0, BIG_SEAT, 0.0)                    # the counter's entrance end

@@ -64,6 +64,13 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 2.9 under the pendant lamp). `Rinse` under the head's face, +Y straight down.
   CleanACat_Build_Rinser4       4 spa jets: the rain shower in gold, a bigger head with a mint ring and a lit pearl
                                 rim (`_Glow`), and three gold jets on the rim (`Jet1` to `Jet3`, aimed at the cat).
+  CleanACat_Build_TowelRack     row 12, the Warm Towel Rack: a brass ladder rail (two posts on feet braced to the wall,
+                                six rails, ball finials) with three fluffy striped towels over it (sky, bubblegum and
+                                a folded mint one) and a brass heat dial with a warm light (`_Glow`). On the big plot's
+                                right wall under the paw poster, between the chance board and the builder's stand, at
+                                SpotTowelRack (its back on the wall's face, front into the room). 3.4 wide, 4.35 tall.
+                                The frame collides; the towels and dial are `_Decor`. Attachment `Steam` over the top
+                                rail, +Y up, for a warm wisp.
 """
 
 import math
@@ -619,6 +626,59 @@ def rinser_rbx_extras(tier):
     return extras
 
 
+# -------------------------------------------------------------------------------------------- warm towel rack --
+# Row 12, a heated rail of fluffy towels for the dry step. It stands on the big plot's right wall under the paw
+# poster, between the chance board and the builder's stand, at SpotTowelRack (on the floor at the wall's face, front
+# -Y into the room). Pivot at its base centre on the wall's face.
+TOWEL_RACK = "CleanACat_Build_TowelRack"
+RACK_W, RACK_Y = 3.0, -0.36                 # between the posts; the posts' and rails' line off the wall
+RAILS = (0.9, 1.5, 2.1, 2.7, 3.3, 3.9)
+
+
+def _towel_over(d, x, w, rail, drop, swatch, stripe):
+    """A fluffy towel folded over the rail at height `rail`: a roll over the rail, a front and a back drape, a cream
+    stripe across the front near its hem."""
+    r = 0.18
+    d.cyl((x, RACK_Y, rail), r, w + 0.04, swatch, segments=8, bevel=False, rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
+    for y, ln in ((RACK_Y - 0.12, drop), (RACK_Y + 0.12, drop * 0.7)):
+        d.box((x, y, rail - ln / 2), (w, 0.12, ln), swatch, bevel=False)
+    for k in (0, 1):                                    # two cream stripes near the hem
+        d.box((x, RACK_Y - 0.12, rail - drop + 0.2 + 0.24 * k), (w + 0.02, 0.14, 0.1), stripe, bevel=False)
+
+
+def build_towel_rack(mat):
+    """A brass ladder rail on two feet, braced to the wall: two posts, six rails, ball finials. Three fluffy towels
+    hang over it (sky, bubblegum and a folded mint one), and a brass heat dial with a warm light sits on the right
+    post (`_Glow`)."""
+    b, d, g = Builder(), Builder(), Builder()
+    top = RAILS[-1] + 0.25
+    for sx in (-1, 1):
+        x = sx * (RACK_W / 2 + 0.07)
+        b.box_base((x, RACK_Y - 0.04, 0.0), (0.3, 0.62, 0.14), "gold_dark", bevel=False)              # the foot
+        b.cyl_base((x, RACK_Y, 0.12), 0.09, top - 0.12, "brass", segments=8, bevel=False)              # the post
+        b.sphere((x, RACK_Y, top + 0.05), 0.15, "gold_mid", segments=8, rings=5)                       # finial
+        for z in (0.9, top - 0.3):                                                                     # wall braces
+            b.box((x, RACK_Y / 2 + 0.01, z), (0.08, -RACK_Y + 0.02, 0.08), "brass", bevel=False)
+    for z in RAILS:
+        b.cyl((0, RACK_Y, z), 0.06, RACK_W + 0.1, "brass", segments=8, bevel=False,
+              rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
+    _towel_over(d, -0.72, 0.95, RAILS[5], 1.5, "spa_sky", "offwhite")
+    _towel_over(d, 0.66, 0.95, RAILS[4], 1.5, "spa_bubblegum", "offwhite")
+    _towel_over(d, -0.45, 1.15, RAILS[2], 0.95, "spa_mint", "offwhite")
+    # the heat dial, facing the room on the right post, with its warm light
+    dx = RACK_W / 2 + 0.07
+    face = Matrix.Rotation(math.pi / 2, 3, "X")
+    d.cyl((dx, RACK_Y - 0.14, 1.2), 0.17, 0.12, "gold_mid", segments=10, bevel=False, rot=face)
+    g.cyl((dx, RACK_Y - 0.21, 1.2), 0.07, 0.04, "lamp_warm", segments=8, bevel=False, rot=face)
+    return [_tris(b.finalize(TOWEL_RACK, mat)), _tris(d.finalize(TOWEL_RACK + "_Decor", mat)),
+            _tris(g.finalize(TOWEL_RACK + "_Glow", mat))]
+
+
+def towel_rack_rbx_extras():
+    steam = Matrix.Translation((0.0, RACK_Y - 0.1, RAILS[-1] + 0.2))      # +Z (Roblox +Y) up, for warm steam
+    return {"attachments": [(TOWEL_RACK, "Steam", steam)]}
+
+
 ASSETS = {GARDEN: (build_front_garden, 5000)}
 for _t in (1, 2, 3, 4):
     ASSETS[COUNTER % _t] = (lambda mat, t=_t: build_counter(t, mat), 1500)
@@ -630,3 +690,5 @@ EXTRAS = {}
 for _t in (1, 2, 3, 4):
     ASSETS[RINSER % _t] = (lambda mat, t=_t: build_rinser(t, mat), 1500)
     EXTRAS[RINSER % _t] = rinser_rbx_extras(_t)
+ASSETS[TOWEL_RACK] = (build_towel_rack, 1500)
+EXTRAS[TOWEL_RACK] = towel_rack_rbx_extras
