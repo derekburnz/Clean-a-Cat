@@ -3,6 +3,7 @@
 -- and the steps to it. Favourite and Join each open Roblox's own prompt and tick once the server has them; the like
 -- has no check on Roblox, so it is asked for in words and never ticked, and the pet never waits on it. Nothing costs
 -- Robux and nothing is random. Plain words, no hurry. Pure, so tests/specs/GiftViewRules.spec.luau covers it.
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local FreeRewardRules = require(script.Parent:WaitForChild("FreeRewardRules"))
 local GiftRules = require(script.Parent:WaitForChild("GiftRules"))
 
@@ -116,7 +117,7 @@ local function likeStep(free: Free): Step
 end
 
 local function playStep(free: Free, good: boolean?): Step
-	local reward = if good then "A good crate" else rewardText("play") -- (giftFlow) the playtime gift is a good crate
+	local reward = if good then `A {string.lower(CrateRules.goodName())}` else rewardText("play") -- (giftFlow) the playtime gift is a good crate
 	local goalMinutes = FreeRewardRules.PLAY_SECONDS // 60
 	if free.playClaimed then
 		return {
@@ -322,7 +323,7 @@ function GiftViewRules.prize(state: State, crate: boolean?): Prize
 		local minutes = FreeRewardRules.PLAY_SECONDS // 60
 		return {
 			crate = true,
-			name = GiftViewRules.GOOD_CRATE,
+			name = CrateRules.goodName(),
 			line = `Yours at {minutes} minutes of play`,
 		}
 	end

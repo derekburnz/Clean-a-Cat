@@ -24,6 +24,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 
@@ -126,6 +127,11 @@ local function step(dt: number)
 	shownFor += dt
 	local scale = Kit.screenScale()
 	local offset, pressed = ShowHowRules.at(motion, shownFor)
+	if Comfort.reducedMotion() then
+		-- Reduced Motion: the finger rests on the spot and presses slowly, with no circles or strokes
+		offset = Vector2.zero
+		pressed = 0.5 + 0.5 * math.sin(shownFor * math.pi)
+	end
 	local size = if motion == "tap" then 120 * scale else CAT_SIZE * scale
 	local at = spot + offset * size
 	local fade = math.clamp(shownFor / ShowHowRules.FADE, 0, 1)

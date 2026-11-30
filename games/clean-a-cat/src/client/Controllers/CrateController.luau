@@ -95,7 +95,10 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 	pad.PaddingTop = UDim.new(0, 6)
 	pad.Parent = frame
 	local lines = {
-		`{if kind == "good" then "Good crate" elseif kind == "star" then "Star crate" else "Crate"} x{count}: what's inside`,
+		`{if kind == "good"
+			then CrateRules.goodName()
+			elseif kind == "star" then "Star crate"
+			else "Crate"} x{count}: what's inside`,
 	}
 	for _, entry in CrateRules.odds(kind) do
 		table.insert(
@@ -120,6 +123,8 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 	end
 	gui.Parent = parent
 end
+
+local WORDS_NEAR = 20 -- (crateTip) studs from the camera within which the tip's words show
 
 -- (crateTip) The first crate's arrow, words and glow; they go with the crate.
 local function firstTip(model: Model, base: BasePart, windowed: boolean)
@@ -183,6 +188,12 @@ local function firstTip(model: Model, base: BasePart, windowed: boolean)
 		if gui.Parent == nil then
 			bob:Disconnect()
 			return
+		end
+		-- from afar only the arrow and the glow show: the words come within WORDS_NEAR studs, where the crate is big
+		-- in the middle of the screen and no HUD piece covers them (Sync on #1246, the counter end on an iPhone 13)
+		local camera = workspace.CurrentCamera
+		if camera then
+			words.Visible = (camera.CFrame.Position - base.Position).Magnitude <= WORDS_NEAR
 		end
 		local still = Comfort.reducedMotion()
 		local lift = if still
@@ -253,7 +264,7 @@ local function draw()
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = if windowed then "Look inside" else "Open crate"
 		prompt.ObjectText = if kind == "good"
-			then "Good crate"
+			then CrateRules.goodName()
 			elseif kind == "star" then "Star crate"
 			else "Crate"
 		prompt.HoldDuration = 0

@@ -102,7 +102,7 @@ function CrateViewRules.title(kind: string): string
 	if kind == "star" then
 		return "Star crate" -- the check in card's day 7 crate (switch checkinPlus, issue 1286)
 	end
-	return if kind == "good" then "Good crate" else "Crate"
+	return if kind == "good" then CrateRules.goodName() else "Crate"
 end
 
 -- The line under the crate: how many of this kind the player holds. The good crate is the day 2 gift.
@@ -111,7 +111,9 @@ function CrateViewRules.haveLine(kind: string, count: number): string
 		return "No crates yet"
 	end
 	if kind == "good" then
-		return if count == 1 then "Your day 2 gift" else `You have {count} good crates`
+		return if count == 1
+			then "Your day 2 gift"
+			else `You have {count} {string.lower(CrateRules.goodName())}s`
 	end
 	return if count == 1 then "You have 1 crate" else `You have {count} crates`
 end

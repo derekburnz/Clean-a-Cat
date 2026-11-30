@@ -28,7 +28,7 @@ function LeaveLineRules.top(state: State): string?
 end
 
 -- The bottom line, about the next visit, or nil.
-function LeaveLineRules.bottom(state: State): string?
+function LeaveLineRules.bottom(state: State, isOn: ((flag: string) -> boolean)?): string?
 	if not state.checkin then
 		return nil
 	end
@@ -44,7 +44,9 @@ function LeaveLineRules.bottom(state: State): string?
 	if reward == nil then
 		return nil
 	end
-	local what = if state.plus then CheckinRules.textFor(reward, state.week or 1) else reward.text
+	local what = if state.plus
+		then CheckinRules.textFor(reward, state.week or 1, isOn)
+		else CheckinRules.nameOf(reward, isOn)
 	return `Come back tomorrow for day {nextDay}: {what}!`
 end
 

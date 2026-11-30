@@ -12,11 +12,20 @@
 -- The numbers are Design-Agent's in docs/design/clean-a-cat/tuning.md, section 10 (and worker.petCap); change them
 -- there and here together. Pure, so tests/specs/CrateRules.spec.luau covers it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local CrateRules = {}
 
 CrateRules.FLAG = "pets"
 CrateRules.KINDS = table.freeze({ "normal", "good", "gift", "star" }) :: { string }
+
+-- The "good" crate's name (switch oddsLook, issue 1239; Derek 2026-11-29: "name the crate something better then
+-- good crate like maybe cute crate"). Only the words change: the save, the remotes and the odds keep the kind "good".
+CrateRules.LOOK_FLAG = "oddsLook"
+function CrateRules.goodName(isOn: ((flag: string) -> boolean)?): string
+	local on = if isOn then isOn(CrateRules.LOOK_FLAG) else LiveFlags.isOn(CrateRules.LOOK_FLAG)
+	return if on then "Cute crate" else "Good crate"
+end
 CrateRules.CRATE_ATTRIBUTE_PREFIX = "Crates_" -- Player attribute Crates_<kind>: crates of that kind held
 CrateRules.PET_ATTRIBUTE_PREFIX = "Pet_" -- Player attribute Pet_<slot>: "<kind>:<star>" of the pet in that slot
 CrateRules.ODDS_NOTE =
