@@ -1413,6 +1413,29 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- switch tierSlots (issue 1223): the tubs as one "Tub upgrade" slot building its third, the bow as "Bow upgrade"
+	{
+		"BuildTiers",
+		function()
+			for _, name in
+				{ "buildWindow", "builds", "toolsBoard", "bowTiers", "tubBuilds", "dirtLevels", "tierSlots" }
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			UI.setBuild(
+				BuildViewRules.builds({}, { SecondTub = true, BrushTable = true }, 1000, isOn),
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Satin")
+			)
+			UI.open("Build")
+		end,
+	},
 	-- The quest book (issue 516, switch quests): one daily done, the weekly crate one of three, then a short week.
 	{
 		"Quests",

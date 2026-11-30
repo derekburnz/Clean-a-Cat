@@ -228,6 +228,7 @@ LiveFlags.KEYS = {
 	"doneBusy", -- the Check-in card and the ask line wait while a washed cat still sits in the tub after its photo, up to 15 s idle (ScrubController.doneWaiting, issue 1210); client only; off by default
 	"settingsGrid", -- the Settings card lays its rows out in two columns on every screen wide enough, with a small gap between row cards, and Send feedback beside Reset my game in one row along the bottom, so more fits at once (UI/Settings, issue 1220); client only; off by default
 	"goalArrow", -- the tutorial's floor trail marks each step's destination itself in both looks: a big gold arrow bobs just over the spot and a ring pulses round it, staying while the player stands there until the step is done; never on the opening box, which has its own arrow (Spa/FloorTrail, issue 1231); client only; off by default
+	"tierSlots", -- the Build window shows a tiered upgrade as one slot that steps to the next tier after each buy: "Bow upgrade, Tier 1 to 2", one "Tub upgrade" for the three tubs, one "Hotel rooms" for rooms 3 and 4 (BuildViewRules.CHAINS, issue 1223); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -428,6 +429,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	loafClear = true,
 	settingsGrid = true,
 	goalArrow = true,
+	tierSlots = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
