@@ -49,7 +49,7 @@ ShopViewRules.LINE = table.freeze({
 	DoubleCoins = "2x coins",
 	TripleCoins = "3x coins",
 	SecondBuilder = "2 builds at once",
-	GoldenSponge = "+20% coins",
+	GoldenSponge = "+20% wash coins",
 	Lou = "A third helper",
 	SecondPetSlot = "You and helpers",
 }) :: { [string]: string }
