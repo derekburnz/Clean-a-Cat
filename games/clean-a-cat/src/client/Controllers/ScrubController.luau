@@ -2027,6 +2027,15 @@ local function onPointer(input: InputObject)
 		lastMoveTime = os.clock()
 		if v.stage == "dirty" then
 			Moments.ScrubStart:Fire(cat.model, point)
+		elseif
+			v.step == "smell"
+			and v.rinsing
+			and LiveFlags.isOn(WashMeter.FLAG)
+			and LiveFlags.isOn(RINSE_FLAG)
+		then
+			-- (rinseSlow, issue 1313) the press itself sprays, so a finger that never moves still soaks (Sync: 3.3 s
+			-- held still soaked nothing, the hold was only set by a move)
+			rinseAt(v, cat, point, result.Normal)
 		end
 		return
 	end
