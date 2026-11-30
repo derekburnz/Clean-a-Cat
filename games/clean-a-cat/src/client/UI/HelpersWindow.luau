@@ -29,6 +29,7 @@ local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
+local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -350,6 +351,9 @@ local function drawRow(
 			level.Size = UDim2.fromOffset(levelW, buttonH)
 			level:SetAttribute("Says", `Level up {row.name} for {row.nextCost} coins`)
 			level.Activated:Connect(function()
+				if not BuyGuard.take(`helper:{id}`) then
+					return -- buyGuard: a second tap too soon (issue 1234)
+				end
 				tell(levelListeners, id)
 			end)
 			used += levelW + BUTTON_GAP
@@ -365,6 +369,9 @@ local function drawRow(
 		hire.Size = UDim2.fromOffset(hireW, buttonH)
 		hire:SetAttribute("Says", `Hire {row.name} for {row.price or 0} coins`)
 		hire.Activated:Connect(function()
+			if not BuyGuard.take(`helper:{id}`) then
+				return -- buyGuard: Level up takes Hire's place, so the same spot waits (issue 1234)
+			end
 			tell(hireListeners, id)
 		end)
 		used += hireW + BUTTON_GAP

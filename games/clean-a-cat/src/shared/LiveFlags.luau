@@ -232,6 +232,7 @@ LiveFlags.KEYS = {
 	"introWide", -- the opening's truck shot shows a bit more: the camera's field of view widens from 70 to 82 for the shot and goes back after (Effects/OpeningScene SHOT_FOV, issue 1225); client only; off by default
 	"boxArrow", -- a gold arrow bobs over the opening's delivery box from when it lands until it opens (Effects/OpeningScene, issue 1226); client only; off by default
 	"tierSlots", -- the Build window shows a tiered upgrade as one slot that steps to the next tier after each buy: "Bow upgrade, Tier 1 to 2", one "Tub upgrade" for the three tubs, one "Hotel rooms" for rooms 3 and 4 (BuildViewRules.CHAINS, issue 1223); client only; off by default
+	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -436,6 +437,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	introWide = true,
 	boxArrow = true,
 	tierSlots = true,
+	buyGuard = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
