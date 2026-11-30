@@ -73,7 +73,7 @@ local function refresh(player: Player)
 	local want = CatalogueRules.placements(save.stations, function(id: string): boolean
 		return BuildRules.shown(id, LiveFlags.isOn)
 	end)
-	local folder = folders[player]
+	local folder: Folder? = folders[player]
 	if folder and folder.Parent ~= plot then
 		clear(player) -- the player moved plot, or the plot was rebuilt
 		folder = nil
@@ -120,10 +120,9 @@ function CatalogueService.Start()
 	task.spawn(function()
 		while true do
 			for _, player in Players:GetPlayers() do
-				local ok, err = pcall(refresh, player)
-				if not ok then
+				xpcall(refresh, function(err: unknown)
 					warn(`[CatalogueService] {err}`)
-				end
+				end, player)
 			end
 			task.wait(CHECK_SECONDS)
 		end
