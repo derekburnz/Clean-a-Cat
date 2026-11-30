@@ -265,6 +265,7 @@ LiveFlags.KEYS = {
 	"bowGuide", -- the bow step shows one bow, the player's best tier, and a see-through copy on the cat's head with a pulsing yellow outline where it goes; the first bow step after an upgrade pops the new bow in with "New bow!"; the step says "Drag the bow to the yellow outline" (Spa/BowGuide, issue 1243); client only; off by default
 	"benchSix", -- once the tutorial is over the bench holds 6 customers whatever is built, and the heart bars after the first 10 minutes run shorter (90, 85, 75, 65, 60 s by rarity) so the line turns over more often (SpaRules.benchOn, HeartRules.SHORT_SECONDS, issue 1247); off by default
 	"washPause", -- while the player's own tub holds a cat they are washing, every waiting heart bar stands still and the cards show it held (SpaService.tickHearts, HeartRules.fill, issue 1247); off by default
+	"fetchWalkHome", -- a helper back from a fetch walks the last gap onto their stand spot at a calm walk, facing the way they go, instead of gliding it in 0.3 s (HelperFetchController, issue 1309); client only; off by default
 	"foamStick", -- the scrub's soap goes on the cat: small foam blobs at the scrubbed spot on the fur, welded to the body so they move with the cat, gone a few seconds later or when the cat shakes, instead of foam particles hanging in the air (Effects/FoamStick, issue 1245); client only; off by default
 }
 
@@ -503,6 +504,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	bowGuide = true,
 	benchSix = true,
 	washPause = true,
+	fetchWalkHome = true,
 	foamStick = true,
 } :: { [string]: boolean }
 
