@@ -52,6 +52,7 @@ StaffCarry.CLEAR_FLAG = "staffClear"
 StaffCarry.HEAD_GAP = 0.15
 StaffCarry.CLEAR_PAST = 0.25 -- the most a loaf may sit out past the hand ends (on the fingers' line, still held)
 StaffCarry.CLEAR_STEP = 0.05 -- studs per step out along the arms
+StaffCarry.DROP_MOST = 0.3 -- studs a carried loaf may sit below the arms, under the chin, when no step out clears
 
 export type HeadBox = { front: number, back: number, bottom: number, left: number, right: number }
 
@@ -120,10 +121,11 @@ function StaffCarry.clear(
 	arms: { Vector3 },
 	catSize: Vector3,
 	loaf: boolean,
-	head: HeadBox
-): (Vector3, boolean)
+	head: HeadBox,
+	settled: boolean?
+): (Vector3, boolean, number)
 	if not hits(at, catSize, loaf, head, StaffCarry.HEAD_GAP) then
-		return at, true
+		return at, true, 0
 	end
 	local shoulderL, handL, shoulderR, handR = arms[1], arms[2], arms[3], arms[4]
 	local hands = math.min(handL.Z, handR.Z)
@@ -138,13 +140,34 @@ function StaffCarry.clear(
 			+ StaffCarry.GAP
 		out = Vector3.new(at.X, y, z)
 		if not hits(out, catSize, loaf, head, StaffCarry.HEAD_GAP) then
-			return out, true
+			return out, true, 0
 		end
 	end
 	-- (Sync on 1341 and 1345) while the carry pose blends in at pick-up no step out along the arms keeps HEAD_GAP
 	-- from the head for about 0.3 s, though the loaf truly touches it for only about 0.14 s: it is hidden only while
 	-- it truly touches (no gap), so it shows as soon as it is out of the head and never dips below the arms
-	return out, not hits(out, catSize, loaf, head, 0)
+	-- (Sync on 1358: Jo's loaf rides at the CLEAR_PAST limit the whole carry, and on 4 of 14 carries his head's nod
+	-- brought it into the head mid-carry) once the copy has shown (`settled`), a loaf that no step clears sits just
+	-- under the chin instead, at most DROP_MOST below the arms. Not at pick-up, where the arms are still rising (a dip
+	-- there read badly on 1345): there the hide covers it.
+	if settled then
+		local under = head.bottom - StaffCarry.HEAD_GAP - catSize.Y - rise(catSize, loaf) - 1e-3
+		if under < out.Y and under >= out.Y - StaffCarry.DROP_MOST then
+			local dropped = Vector3.new(out.X, under, out.Z)
+			if not hits(dropped, catSize, loaf, head, StaffCarry.HEAD_GAP) then
+				return dropped, true, out.Y - under
+			end
+		end
+	end
+	return out, not hits(out, catSize, loaf, head, 0), 0
+end
+
+-- (Review-QA on 1366) the drop under the chin sticks for the rest of the carry: `shown` (studs below the arms now)
+-- eases toward `target` (the deepest drop asked for so far) at DROP_RATE, and never comes back up, so the head's nod
+-- never makes the loaf jump down and back.
+StaffCarry.DROP_RATE = 3 -- studs a second: the deepest drop (0.3) settles in about 0.1 s
+function StaffCarry.settleDrop(shown: number, target: number, dt: number): number
+	return math.max(shown, math.min(target, shown + StaffCarry.DROP_RATE * dt))
 end
 
 -- (issue 1322, Sync on 94c29f4) while the carry pose blends in at pick-up the arms are still low and short, so for
@@ -161,6 +184,9 @@ local hiddenFor: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local lastSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local shownAt: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local shownOnce: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local dropTarget: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local dropShown: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local dropAt: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 -- How see-through a copy is `since` seconds after it shows from a hide: 1 to 0 over FADE_IN, eased out.
 function StaffCarry.fadeIn(since: number): number
@@ -281,7 +307,21 @@ function StaffCarry.place(staff: Model, cat: Model, loaf: boolean): boolean
 		local visible = true
 		local head = headBox(staff, base :: CFrame)
 		if head then
-			at, visible = StaffCarry.clear(at, arms, m.size, loaf, head)
+			local settled = shownOnce[cat] == true
+			local drop = 0
+			at, visible, drop = StaffCarry.clear(at, arms, m.size, loaf, head, settled)
+			if settled then
+				-- back on the arms, then down by the drop kept for this carry, eased in
+				local onArms = at.Y + drop
+				local target = math.max(dropTarget[cat] or 0, drop)
+				dropTarget[cat] = target
+				local now = os.clock()
+				local dt = math.clamp(now - (dropAt[cat] or now), 0, 0.1)
+				dropAt[cat] = now
+				local shown = StaffCarry.settleDrop(dropShown[cat] or 0, target, dt)
+				dropShown[cat] = shown
+				at = Vector3.new(at.X, onArms - shown, at.Z)
+			end
 		end
 		showWhenClear(cat, visible)
 	else
