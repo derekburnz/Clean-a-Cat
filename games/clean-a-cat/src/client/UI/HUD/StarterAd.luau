@@ -171,6 +171,7 @@ local covering = false -- starterClear: the ad would cover a counter card or its
 local lastCover: number? = nil -- os.clock() when it last did
 local adBox: StarterViewRules.Box? = nil -- the ad's screen box when last shown, kept while it is aside
 local drawn: { string } = {}
+local jumpShift = 0 -- real px adJumpClear moved the card left of the jump button
 local infoBaseY = 0 -- design px: where redraw puts the "i", before adInfoClear moves it
 local infoShift = 0 -- design px adInfoClear moved the "i" down so it never covers the SAVE tag
 local tooSmall = false -- true while the card would not fit even at MIN_FIT
@@ -324,9 +325,6 @@ local function fit()
 	if StarterAd.floating() then
 		clear += FLOAT_ROOM
 	end
-	if UserInputService.TouchEnabled and LiveFlags.isOn(StarterViewRules.JUMP_FLAG) then
-		clear = StarterViewRules.jumpClear(clear, scale, jumpHeight())
-	end
 	local room = (bottom - root.AbsolutePosition.Y) / scale - top() - clear
 	local k = math.min(1, room / natural)
 	local small = k < MIN_FIT
@@ -339,6 +337,16 @@ local function fit()
 			and not covering
 	end
 	local want = scale * math.max(k, MIN_FIT)
+	-- adJumpClear: a card that comes down into the jump button's zone moves left of it, never hides (issue 1321)
+	local side = 0
+	if UserInputService.TouchEnabled and LiveFlags.isOn(StarterViewRules.JUMP_FLAG) then
+		local adBottom = root.AbsolutePosition.Y + top() * scale + natural * want
+		side = StarterViewRules.jumpSide(adBottom, bottom, StarterViewRules.jumpReach(jumpHeight()))
+	end
+	if side ~= jumpShift then
+		jumpShift = side
+		p.holder.Position = UDim2.new(1, -(EDGE * scale + jumpShift), 0, top() * scale)
+	end
 	-- a 1% step is not visible, and a smaller one let the floored text sizes flip it back and forth every frame
 	if math.abs(p.scale.Scale - want) > 0.01 then
 		p.scale.Scale = want
@@ -361,7 +369,7 @@ local function redraw()
 		and not (hush and StarterAd.floating())
 		and not tooSmall
 		and not covering
-	p.holder.Position = UDim2.new(1, -EDGE * scale, 0, top() * scale)
+	p.holder.Position = UDim2.new(1, -(EDGE * scale + jumpShift), 0, top() * scale)
 	local float = StarterAd.floating()
 	local width = if float then s.floatWidth else s.width
 	p.holder.Size = UDim2.fromOffset(width, 0)
