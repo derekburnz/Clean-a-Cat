@@ -25,6 +25,7 @@ local ChanceBoardController = {}
 
 local board: Instance? = nil
 local shownTier = 0 -- the tier the board was drawn for
+local shownRarer = 0 -- (switch spaSign) the Spa Sign share it was drawn for
 
 -- The board standing at SpotBoard, its front facing the way the spot faces, and the part its text goes on:
 -- Model-Agent's board and its Screen, or a placeholder part when the model is missing.
@@ -57,7 +58,7 @@ local function frame(): (Instance, BasePart)
 	return part, part
 end
 
-local function build(tier: number): Instance
+local function build(tier: number, rarer: number): Instance
 	local root, screen = frame()
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front -- the front (-Z) faces the way the spot faces
@@ -76,7 +77,7 @@ local function build(tier: number): Instance
 	title.Text = "Who might visit"
 	title.LayoutOrder = 0
 	title.Parent = gui
-	for index, line in CatRules.boardLines(tier) do
+	for index, line in CatRules.boardLines(tier, rarer) do
 		local label = Instance.new("TextLabel")
 		label.Name = line.rarity
 		label.Size = UDim2.fromScale(1, 0.14)
@@ -108,15 +109,18 @@ local function refresh()
 		and not LiveFlags.isOn(HIDE_FLAG)
 		and Players.LocalPlayer:GetAttribute(LIT) == true
 	local tier = CatRules.cleanTier(Players.LocalPlayer:GetAttribute(CatRules.TIER_ATTRIBUTE))
-	if board and (not show or tier ~= shownTier) then
+	-- (switch spaSign) the built Spa Sign's share, set by the server's CatalogueService: the rolls' own chances
+	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
+	if board and (not show or tier ~= shownTier or rarer ~= shownRarer) then
 		board:Destroy()
 		board = nil
 	end
 	if show and not board then
-		local part = build(tier)
+		local part = build(tier, rarer)
 		part.Parent = Workspace
 		board = part
 		shownTier = tier
+		shownRarer = rarer
 	end
 end
 
@@ -128,6 +132,7 @@ function ChanceBoardController.Start()
 		:Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal(LIT):Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(refresh)
+	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(refresh)
 	-- The plot placed or taken away: the board is drawn again at its spot.
 	SpaLayout.changed(function()
 		local old = board

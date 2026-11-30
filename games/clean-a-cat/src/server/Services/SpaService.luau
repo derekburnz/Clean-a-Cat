@@ -134,9 +134,11 @@ local function rollCustomer(player: Player): string
 	local queue = queues[player]
 	-- The first customer of a save is common: no stars yet and nobody queued ahead of them.
 	local first = (save == nil or save.stars <= 0) and (queue == nil or #queue == 0)
+	-- (switch spaSign) the built Spa Sign moves a share of each roll one rarity up, as the board shows
+	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
 	return CatRules.roll(function()
 		return random:NextNumber()
-	end, first, if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1)
+	end, first, if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1, rarer)
 end
 
 local function nextNumber(): number

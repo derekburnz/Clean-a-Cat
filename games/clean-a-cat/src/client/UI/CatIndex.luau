@@ -3,7 +3,8 @@
 -- switch catIndexWindow, off by default; it opens from the Index button in the HUD row (HUD/SideButtons).
 --
 --   CatIndex.build(root)                    makes the window once and returns its layer (UI registers "CatIndex")
---   CatIndex.set(entries, newCats, tier)    draws the stamps IndexController holds, the New! marks and the star tier
+--   CatIndex.set(entries, newCats, tier, rarer?)  draws the stamps IndexController holds, the New! marks, the star
+--                                           tier and the Spa Sign's share (switch spaSign) the chance line uses
 --   CatIndex.onClosed(fn)                   fn() each time the window closes (IndexController clears New! then)
 --
 -- The grid: All and one tab per rarity, the "Wash all 10" bar with the full-set bonus, and one card per cat. A washed
@@ -114,6 +115,7 @@ local parts: Parts? = nil
 local entries: { [string]: IndexRules.Entry } = {}
 local newCats: { [string]: boolean } = {}
 local tier = 1
+local rarerShare: number? = nil -- the Spa Sign's share (CatRules.shifted), so the chance line is the rolled one
 local filter = "All"
 local selected: string? = nil
 
@@ -392,7 +394,7 @@ redraw = function()
 	p.detailNew.Visible = newCats[cat] == true
 	stampChip(p.washedChip, p.washedText, entry.washed, "Washed")
 	stampChip(p.residentChip, p.residentText, entry.resident, "Resident")
-	p.chanceValue.Text = IndexViewRules.chanceLine(rarity, tier)
+	p.chanceValue.Text = IndexViewRules.chanceLine(rarity, tier, rarerShare)
 	p.fromValue.Text = `{rarity} customers at your door`
 	p.back.Size = UDim2.fromOffset(s.detailTile, s.button)
 end
@@ -436,11 +438,13 @@ end
 function CatIndex.set(
 	newEntries: { [string]: IndexRules.Entry },
 	marks: { [string]: boolean },
-	starTier: number
+	starTier: number,
+	rarer: number?
 )
 	entries = newEntries
 	newCats = marks
 	tier = starTier
+	rarerShare = rarer
 	redraw()
 end
 

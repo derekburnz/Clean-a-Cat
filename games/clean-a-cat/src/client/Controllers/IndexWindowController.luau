@@ -25,7 +25,9 @@ end
 
 local function show()
 	local entries: { [string]: IndexRules.Entry } = if index then index.entries else {}
-	UI.setIndex(entries, newCats, tier())
+	-- (switch spaSign) the built Spa Sign's share, set by the server's CatalogueService
+	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
+	UI.setIndex(entries, newCats, tier(), rarer)
 end
 
 function IndexWindowController.Init(controllers: { [string]: any })
@@ -51,6 +53,7 @@ function IndexWindowController.Start()
 		show()
 	end)
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(show)
+	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(show)
 	show()
 end
 

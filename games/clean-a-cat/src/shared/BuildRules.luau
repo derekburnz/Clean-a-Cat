@@ -71,13 +71,15 @@ local function tub(name: string, price: number, seconds: number, requires: strin
 	}) :: Item
 end
 
--- A Build catalogue item (CatalogueRules): window only, behind buildCatalogue; its perks are not coins a cat.
+-- A Build catalogue item (CatalogueRules): window only, behind buildCatalogue (and its own switch `also`, if any);
+-- its perks are not coins a cat.
 local function catalogue(
 	name: string,
 	slot: string,
 	price: number,
 	seconds: number,
-	requires: string?
+	requires: string?,
+	also: string?
 ): Item
 	return table.freeze({
 		name = name,
@@ -87,6 +89,7 @@ local function catalogue(
 		requires = requires,
 		payBonus = 0,
 		flag = CatalogueRules.FLAG,
+		alsoFlag = also,
 		windowOnly = true,
 	}) :: Item
 end
@@ -182,6 +185,10 @@ BuildRules.ITEMS = table.freeze({
 	FishTank = catalogue("Fish Tank", "station", 800, 8 * 3600),
 	Chandelier = catalogue("Chandelier", "station", 7500, 4 * 3600),
 	RugSet = catalogue("Rug Set", "station", 400, 10 * 60),
+	-- the Spa Sign over the door (switch spaSign): rarer customers, CatalogueRules.rarer
+	SpaSign1 = catalogue("Wood Spa Sign", "station", 800, 10 * 60, nil, "spaSign"),
+	SpaSign2 = catalogue("Neon Spa Sign", "station", 4000, 2 * 3600, "SpaSign1", "spaSign"),
+	SpaSign3 = catalogue("Gold Spa Sign", "station", 15000, 8 * 3600, "SpaSign2", "spaSign"),
 }) :: { [string]: Item }
 
 -- The VIP Room while tubBuilds is on (tuning build.VipRoom): its own price and time, and nothing to build first.
@@ -230,6 +237,9 @@ BuildRules.IDS = table.freeze({
 	"FishTank",
 	"Chandelier",
 	"RugSet",
+	"SpaSign1",
+	"SpaSign2",
+	"SpaSign3",
 })
 BuildRules.TUBS = table.freeze({ "SecondTub", "ThirdTub", "FourthTub" })
 -- Rows the builder board can give their own key (BoardProp.rowKeys, issue 574), the bell's included: the offered
@@ -579,6 +589,13 @@ end
 -- added to every tip and to every heart bar's length, each capped. Both 0 while buildCatalogue is off.
 function BuildRules.cataloguePerks(stations: { [string]: boolean }, isOn: IsOn): (number, number)
 	return CatalogueRules.perks(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
+end
+
+-- The share of each customer roll the built Spa Sign moves one rarity up (CatRules.shifted); 0 with none.
+function BuildRules.catalogueRarer(stations: { [string]: boolean }, isOn: IsOn): number
+	return CatalogueRules.rarer(stations, function(id: string): boolean
 		return BuildRules.shown(id, isOn)
 	end)
 end

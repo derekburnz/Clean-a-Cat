@@ -51,6 +51,14 @@ BuildViewRules.CHAINS = table.freeze({
 		base = 0,
 		tiers = true,
 	}),
+	-- the Spa Sign (switch spaSign): wood, neon, gold
+	table.freeze({
+		name = "Spa Sign upgrade",
+		ids = table.freeze({ "SpaSign1", "SpaSign2", "SpaSign3" }),
+		unit = "tiers",
+		base = 0,
+		tiers = true,
+	}),
 }) :: { Chain }
 
 local chainOf: { [string]: Chain } = {}
