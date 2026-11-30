@@ -15,7 +15,15 @@ return function()
 	local OFF = flags({ "builds", "tierSlots" })
 	local SIGN = flags({ "builds", "buildCatalogue", "tierSlots", "doorSign" })
 	local RINSE = flags({ "builds", "buildCatalogue", "tierSlots", "rinser" })
-	local PERKS = flags({ "builds", "buildCatalogue", "tierSlots", "towelRack", "groomingRoom" })
+	local PERKS = flags({
+		"builds",
+		"buildCatalogue",
+		"tierSlots",
+		"towelRack",
+		"groomingRoom",
+		"cafeCorner",
+		"sunDeck",
+	})
 	local function all(_id: string): boolean
 		return true
 	end
@@ -268,6 +276,27 @@ return function()
 			end)
 			expect(#placed).to.equal(1)
 			expect(placed[1].spot).to.equal("SpotGrooming")
+		end)
+
+		it("brings customers a second sooner and longer bars with the Cafe Corner", function()
+			local stations: { [string]: boolean } = { CafeCorner = true }
+			expect(BuildRules.refillSeconds(stations, ON)).to.equal(BuildRules.REFILL_START)
+			expect(BuildRules.refillSeconds(stations, PERKS)).to.equal(BuildRules.REFILL_START - 1)
+			local _, patience = BuildRules.cataloguePerks(stations, PERKS)
+			expect(math.abs(patience - 0.1) < 1e-9).to.equal(true)
+			stations.FrontGarden = true
+			stations.FishTank = true
+			local _, most = BuildRules.cataloguePerks(stations, PERKS)
+			expect(math.abs(most - CatalogueRules.PATIENCE_CAP) < 1e-9).to.equal(true) -- 15 + 10 + 10, capped at 30
+		end)
+
+		it("fills the tip jar 25% faster with the Sun Deck, on top of the Garden", function()
+			local _, plain = BuildRules.jar({ SunDeck = true }, ON)
+			expect(plain).to.equal(1)
+			local _, deck = BuildRules.jar({ SunDeck = true }, PERKS)
+			expect(math.abs(deck - 1.25) < 1e-9).to.equal(true)
+			expect(BuildRules.ITEMS.SunDeck.price).to.equal(45000)
+			expect(BuildRules.ITEMS.SunDeck.seconds).to.equal(20 * 3600)
 		end)
 
 		it("says what a decor build adds", function()
