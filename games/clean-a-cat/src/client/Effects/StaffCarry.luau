@@ -52,6 +52,7 @@ StaffCarry.CLEAR_FLAG = "staffClear"
 StaffCarry.HEAD_GAP = 0.15
 StaffCarry.CLEAR_PAST = 0.25 -- the most a loaf may sit out past the hand ends (on the fingers' line, still held)
 StaffCarry.CLEAR_STEP = 0.05 -- studs per step out along the arms
+StaffCarry.DROP_MOST = 0.3 -- studs a carried loaf may sit below the arms, under the chin, when no step out clears
 
 export type HeadBox = { front: number, back: number, bottom: number, left: number, right: number }
 
@@ -120,7 +121,8 @@ function StaffCarry.clear(
 	arms: { Vector3 },
 	catSize: Vector3,
 	loaf: boolean,
-	head: HeadBox
+	head: HeadBox,
+	settled: boolean?
 ): (Vector3, boolean)
 	if not hits(at, catSize, loaf, head, StaffCarry.HEAD_GAP) then
 		return at, true
@@ -144,6 +146,19 @@ function StaffCarry.clear(
 	-- (Sync on 1341 and 1345) while the carry pose blends in at pick-up no step out along the arms keeps HEAD_GAP
 	-- from the head for about 0.3 s, though the loaf truly touches it for only about 0.14 s: it is hidden only while
 	-- it truly touches (no gap), so it shows as soon as it is out of the head and never dips below the arms
+	-- (Sync on 1358: Jo's loaf rides at the CLEAR_PAST limit the whole carry, and on 4 of 14 carries his head's nod
+	-- brought it into the head mid-carry) once the copy has shown (`settled`), a loaf that no step clears sits just
+	-- under the chin instead, at most DROP_MOST below the arms. Not at pick-up, where the arms are still rising (a dip
+	-- there read badly on 1345): there the hide covers it.
+	if settled then
+		local under = head.bottom - StaffCarry.HEAD_GAP - catSize.Y - rise(catSize, loaf) - 1e-3
+		if under < out.Y and under >= out.Y - StaffCarry.DROP_MOST then
+			local dropped = Vector3.new(out.X, under, out.Z)
+			if not hits(dropped, catSize, loaf, head, StaffCarry.HEAD_GAP) then
+				return dropped, true
+			end
+		end
+	end
 	return out, not hits(out, catSize, loaf, head, 0)
 end
 
@@ -281,7 +296,7 @@ function StaffCarry.place(staff: Model, cat: Model, loaf: boolean): boolean
 		local visible = true
 		local head = headBox(staff, base :: CFrame)
 		if head then
-			at, visible = StaffCarry.clear(at, arms, m.size, loaf, head)
+			at, visible = StaffCarry.clear(at, arms, m.size, loaf, head, shownOnce[cat] == true)
 		end
 		showWhenClear(cat, visible)
 	else
