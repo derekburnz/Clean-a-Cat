@@ -131,7 +131,10 @@ local function firstTip(model: Model, base: BasePart, windowed: boolean)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FirstCrateTip"
 	gui.Size = UDim2.fromOffset(190, 120) -- narrow, so the HUD's quest tracker never covers its end on a phone (Sync, #1246)
-	gui.StudsOffset = Vector3.new(0, 4.5, 0)
+	-- low over the crate and a little to its left (the crate sits on the right wall, so mostly toward the screen middle)
+	-- so the quest tracker on the right never covers it (Sync on #1246, iPhone 13 from the counter end)
+	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.SizeOffset = Vector2.new(-0.25, 0)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = 200
 	local words = Instance.new("TextLabel")
