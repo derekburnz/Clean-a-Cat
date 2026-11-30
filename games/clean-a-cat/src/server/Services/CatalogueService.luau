@@ -8,8 +8,9 @@
 -- spot (the small plot) gets nothing rather than a piece in the wrong place. Pieces are scenery: anchored, and no
 -- collisions, touches or ray hits, so they never block a walk or a tap. The perks themselves are read by SpaService
 -- through BuildRules.cataloguePerks. It also keeps the Player attribute CatRules.RARER_ATTRIBUTE at the built Spa
--- Sign's share (switch doorSign), so the chance board, the Index and the line show the chances SpaService rolls. No
--- remote.
+-- Sign's share (switch doorSign), so the chance board, the Index and the line show the chances SpaService rolls, and
+-- RINSE_ATTRIBUTE at the built Rinser's speed (switch rinser), which the hand rinse reads (ScrubController). A Rinser
+-- stands on each built tub as the tub stands (SpotTub turned with spawnView), and follows it when it turns. No remote.
 --
 -- API: none; it runs on its own.
 
@@ -27,6 +28,7 @@ local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"
 local DataService = require(script.Parent:WaitForChild("DataService"))
 
 local CHECK_SECONDS = 2
+local RINSE_ATTRIBUTE = "RinseSpeed" -- (switch rinser) ScrubController reads the same name
 
 local CatalogueService = {}
 
@@ -73,9 +75,15 @@ local function refresh(player: Player)
 	if player:GetAttribute(CatRules.RARER_ATTRIBUTE) ~= shown then
 		player:SetAttribute(CatRules.RARER_ATTRIBUTE, shown)
 	end
+	-- (switch rinser) the Rinser's share faster on the hand rinse; nil with none
+	local speed = if save then BuildRules.catalogueSpeed(save.stations, LiveFlags.isOn) else 0
+	local fast: number? = if speed > 0 then speed else nil
+	if player:GetAttribute(RINSE_ATTRIBUTE) ~= fast then
+		player:SetAttribute(RINSE_ATTRIBUTE, fast)
+	end
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
-	if save == nil or plot == nil then
+	if save == nil or plot == nil or slot == nil then
 		clear(player)
 		return
 	end
@@ -101,19 +109,32 @@ local function refresh(player: Player)
 	local keep: { [string]: boolean } = {}
 	for _, entry in want do
 		keep[entry.key] = true
-		if inFolder:FindFirstChild(entry.key) then
-			continue
-		end
 		local spot = plot:FindFirstChild(entry.spot, true)
 		if spot == nil or not spot:IsA("Attachment") then
 			continue -- this plot has no such spot
+		end
+		-- a tub's piece stands as the tub does: the first tub turns with spawnView (SpaLayout.slotTubSpot)
+		local at = if not entry.tub
+			then (spot :: Attachment).WorldCFrame
+			elseif entry.spot == "SpotTub" then SpaLayout.slotTubSpot(slot :: number)
+			else SpaLayout.slotSpot(entry.spot, slot :: number)
+		local standing = inFolder:FindFirstChild(entry.key)
+		if standing then
+			if
+				entry.tub
+				and standing:IsA("Model")
+				and not (standing :: Model):GetPivot():FuzzyEq(at, 1e-3)
+			then
+				(standing :: Model):PivotTo(at) -- the tub turned
+			end
+			continue
 		end
 		local asset = AssetStashService.find(entry.model)
 		if asset == nil or not asset:IsA("Model") then
 			missing(entry.model)
 			continue
 		end
-		place(asset :: Model, (spot :: Attachment).WorldCFrame, entry.key).Parent = inFolder
+		place(asset :: Model, at, entry.key).Parent = inFolder
 	end
 	for _, child in inFolder:GetChildren() do
 		if not keep[child.Name] then

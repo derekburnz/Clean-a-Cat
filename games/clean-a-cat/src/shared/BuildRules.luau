@@ -189,6 +189,11 @@ BuildRules.ITEMS = table.freeze({
 	SpaSign1 = catalogue("Wood Spa Sign", "station", 800, 10 * 60, nil, "doorSign"),
 	SpaSign2 = catalogue("Neon Spa Sign", "station", 4000, 2 * 3600, "SpaSign1", "doorSign"),
 	SpaSign3 = catalogue("Gold Spa Sign", "station", 15000, 8 * 3600, "SpaSign2", "doorSign"),
+	-- the Rinser on each tub (switch rinser): the hand rinse goes faster, CatalogueRules.speed
+	Rinser1 = catalogue("Hand Jug", "station", 200, 10, nil, "rinser"),
+	Rinser2 = catalogue("Hose", "station", 900, 5 * 60, "Rinser1", "rinser"),
+	Rinser3 = catalogue("Rain Shower", "station", 3000, 30 * 60, "Rinser2", "rinser"),
+	Rinser4 = catalogue("Spa Jets", "station", 9000, 2 * 3600, "Rinser3", "rinser"),
 }) :: { [string]: Item }
 
 -- The VIP Room while tubBuilds is on (tuning build.VipRoom): its own price and time, and nothing to build first.
@@ -240,6 +245,10 @@ BuildRules.IDS = table.freeze({
 	"SpaSign1",
 	"SpaSign2",
 	"SpaSign3",
+	"Rinser1",
+	"Rinser2",
+	"Rinser3",
+	"Rinser4",
 })
 BuildRules.TUBS = table.freeze({ "SecondTub", "ThirdTub", "FourthTub" })
 -- Rows the builder board can give their own key (BoardProp.rowKeys, issue 574), the bell's included: the offered
@@ -596,6 +605,13 @@ end
 -- The share of each customer roll the built Spa Sign moves one rarity up (CatRules.shifted); 0 with none.
 function BuildRules.catalogueRarer(stations: { [string]: boolean }, isOn: IsOn): number
 	return CatalogueRules.rarer(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
+end
+
+-- The share faster the hand rinse goes with the built Rinser (CatalogueRules.speed); 0 with none.
+function BuildRules.catalogueSpeed(stations: { [string]: boolean }, isOn: IsOn): number
+	return CatalogueRules.speed(stations, function(id: string): boolean
 		return BuildRules.shown(id, isOn)
 	end)
 end

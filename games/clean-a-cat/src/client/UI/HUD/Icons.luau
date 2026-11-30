@@ -299,6 +299,31 @@ local STAND_INS: { [string]: StandIn } = {
 		round = true,
 		bare = true,
 	},
+	-- the Rinser (switch rinser): the hammer until Model-Agent's pictures are uploaded
+	ShopBuildRinser1 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser2 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser4 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	ShopToolBubbleSoap = {
 		glyph = "🧴",
 		fill = Color3.fromHex("FFFFFF"),
