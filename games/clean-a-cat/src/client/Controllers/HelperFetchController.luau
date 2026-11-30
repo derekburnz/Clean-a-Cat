@@ -67,7 +67,8 @@ HelperFetchController.TAIL_MOST = 1.5
 -- The length of the walk from `from` to `to` by way of `via`.
 local function pathLength(from: Vector3, to: Vector3, via: { Vector3 }?): number
 	local total, last = 0, from
-	for _, point in via or {} do
+	local corners: { Vector3 } = via or {}
+	for _, point in corners do
 		total += (point - last).Magnitude
 		last = point
 	end
