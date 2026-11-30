@@ -18,6 +18,7 @@
 -- so the player is never left with a cat stuck in the tub and no wash. Nothing here decides anything.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -336,6 +337,38 @@ local function hitboxFor(cat: Model): BasePart
 	return box
 end
 
+-- (switch counterPills) Each frame every hit box sits on its cat: counter cats are seated on the device after the box
+-- is made (CustomerWalkController.seatCounterCat at the mat, the crate's settle), so a box set once stays at the
+-- server's spot (Review-QA on #1297). At most one box per counter cat; the follow stops when none is left.
+local boxFollow: RBXScriptConnection? = nil
+local function followBoxes()
+	if boxFollow ~= nil then
+		return
+	end
+	boxFollow = RunService.PreRender:Connect(function()
+		local any = false
+		for cat, counterPrompt in counterPrompts do
+			local box = counterPrompt.Parent
+			if box and box:IsA("BasePart") and box.Name == "CleanACat_CounterHit" then
+				any = true
+				if cat.Parent ~= nil then
+					local frame = cat:GetBoundingBox()
+					if (box :: BasePart).CFrame ~= frame then
+						(box :: BasePart).CFrame = frame
+					end
+				end
+			end
+		end
+		if not any then
+			local connection = boxFollow
+			boxFollow = nil
+			if connection then
+				connection:Disconnect()
+			end
+		end
+	end)
+end
+
 -- (switch counterLine) A "Take cat" prompt on each cat on the counter, following the line as it changes.
 local function syncCounter()
 	local served = player:GetAttribute(SERVED_ATTRIBUTE) == true
@@ -383,6 +416,7 @@ local function syncCounter()
 				box:Destroy()
 			end)
 			p.Parent = box
+			followBoxes()
 		else
 			p.Parent = holder
 		end
