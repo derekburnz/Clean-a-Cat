@@ -255,6 +255,7 @@ LiveFlags.KEYS = {
 	"washSolo", -- the wash screen hides every spa figure at once and each frame (counter cats, helpers and their cats, leaving customers, pets) and hushes the shop's 3D sounds away from the tub (WashScreenController, issue 1268); client only; off by default
 	"helperStats", -- each hired helper's row says what their level gives ("Lv 2 · +5% speed, 28% coins") and in green what the next level adds, their round picture stays inside its ring, and the level up notice says the gain (HelperViewRules.statText, issue 1248); off by default
 	"mudTurnNow", -- while still scrubbing, the cat turns the moment the side in view has no mud left, with no need to let go (ScrubController, ScrubRules.sideClean, issue 1265); client only; off by default
+	"counterPills", -- each cat on the counter gets its own Take cat pill centred over it, and a tap or click on the cat itself takes it (CarryController, PromptController, issue 1263); client only; off by default
 	"petBreakdown", -- the Pets window says what each pet does in words: every tile "+40% tip money" and "+30% helper coins", each slot row "Clover gives +5% tip money", and a line over the slots adding up what the pets give now (CrateViewRules.tileLines and totals, issue 1249); client only; off by default
 }
 
@@ -483,6 +484,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	washSolo = true,
 	helperStats = true,
 	mudTurnNow = true,
+	counterPills = true,
 	petBreakdown = true,
 } :: { [string]: boolean }
 

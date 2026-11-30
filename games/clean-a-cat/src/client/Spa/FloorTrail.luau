@@ -103,6 +103,10 @@ local function feet(): (Vector3?, number)
 	if f then
 		table.insert(skip, f)
 	end
+	local hits = Workspace:FindFirstChild("CleanACat_CounterHits") -- (counterPills) the counter cats' tap boxes
+	if hits then
+		table.insert(skip, hits)
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = skip

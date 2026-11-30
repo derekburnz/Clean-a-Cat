@@ -18,6 +18,7 @@
 -- so the player is never left with a cat stuck in the tub and no wash. Nothing here decides anything.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -37,6 +38,10 @@ local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 local CarryController = {}
 
 local PROMPT_REACH = 10 -- studs; well inside the server's CarryRules reaches
+local PILLS_FLAG = "counterPills" -- issue 1263: each counter cat's pill over that cat, and a tap on the cat takes it
+local PILL_ABOVE = "PillAbove" -- PromptController.ABOVE_ATTRIBUTE
+local HIT_FOLDER = "CleanACat_CounterHits"
+local CLICK_REACH_COUNTER = 32 -- studs: a tap on a cat this far away walks the player up to take it
 local PROMPT_HEIGHT = 3 -- studs above the front customer's spot, about their chest
 local CAT_HEIGHT = 2 -- studs above the front spot where the cat sits in the carrier, where the lift starts
 local STAND = 2.6 -- studs from the customer where the player stops to take the cat (as the opening's PICK_STAND)
@@ -272,6 +277,98 @@ local function takePending()
 	ask("RequestTakeCat", CarryRules.DOOR, nil, place)
 end
 
+-- (switch counterLine) A tap on `cat` on the counter, from its prompt or (counterPills) a tap on the cat itself.
+local function takeFromCounter(cat: Model)
+	local now = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+	if not walking and type(now) == "number" and holdingForTip() then
+		-- (tipTake) the tap asks for the next cat now; this cat is taken once it is at the door
+		pendingPlace = now :: number
+		pendingAt = os.clock()
+		bubbles.hurry()
+		walkUpTo(cat:GetPivot().Position, function()
+			if where() == CarryRules.DOOR then
+				takePending()
+			end
+		end)
+		return
+	end
+	if walking or where() ~= CarryRules.DOOR or type(now) ~= "number" then
+		return
+	end
+	local mine = turn
+	local at = cat:GetPivot()
+	walkUpTo(at.Position, function()
+		local still = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+		if turn == mine and where() == CarryRules.DOOR and type(still) == "number" then
+			takenFrom = cat:GetPivot()
+			ask("RequestTakeCat", CarryRules.DOOR, nil, still)
+		end
+	end)
+end
+
+-- (switch counterPills, issue 1263) A see-through box over `cat`'s whole body: the counter's prompt sits on it, so its
+-- pill stands centred over that cat, and a tap or click on the cat itself takes it (a ClickDetector; the figures
+-- themselves catch no rays). Kept in its own folder, so nothing that measures the cat counts it.
+local function hitboxFor(cat: Model): BasePart
+	local frame, size = cat:GetBoundingBox()
+	local box = Instance.new("Part")
+	box.Name = "CleanACat_CounterHit"
+	box.Anchored = true
+	box.CanCollide = false
+	box.CanTouch = false
+	box.CanQuery = true -- the ClickDetector needs the box to catch the tap
+	box.Transparency = 1
+	box.CastShadow = false
+	box.Size = size + Vector3.new(0.3, 0.3, 0.3)
+	box.CFrame = frame
+	local click = Instance.new("ClickDetector")
+	click.MaxActivationDistance = CLICK_REACH_COUNTER
+	click.MouseClick:Connect(function()
+		takeFromCounter(cat)
+	end)
+	click.Parent = box
+	local folder = Workspace:FindFirstChild(HIT_FOLDER)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = HIT_FOLDER
+		folder.Parent = Workspace
+	end
+	box.Parent = folder
+	return box
+end
+
+-- (switch counterPills) Each frame every hit box sits on its cat: counter cats are seated on the device after the box
+-- is made (CustomerWalkController.seatCounterCat at the mat, the crate's settle), so a box set once stays at the
+-- server's spot (Review-QA on #1297). At most one box per counter cat; the follow stops when none is left.
+local boxFollow: RBXScriptConnection? = nil
+local function followBoxes()
+	if boxFollow ~= nil then
+		return
+	end
+	boxFollow = RunService.PreRender:Connect(function()
+		local any = false
+		for cat, counterPrompt in counterPrompts do
+			local box = counterPrompt.Parent
+			if box and box:IsA("BasePart") and box.Name == "CleanACat_CounterHit" then
+				any = true
+				if cat.Parent ~= nil then
+					local frame = cat:GetBoundingBox()
+					if (box :: BasePart).CFrame ~= frame then
+						(box :: BasePart).CFrame = frame
+					end
+				end
+			end
+		end
+		if not any then
+			local connection = boxFollow
+			boxFollow = nil
+			if connection then
+				connection:Disconnect()
+			end
+		end
+	end)
+end
+
 -- (switch counterLine) A "Take cat" prompt on each cat on the counter, following the line as it changes.
 local function syncCounter()
 	local served = player:GetAttribute(SERVED_ATTRIBUTE) == true
@@ -288,6 +385,11 @@ local function syncCounter()
 		if place == nil or (place > 1 and not served) or counterPrompt.Parent == nil then
 			counterPrompt:Destroy()
 			counterPrompts[cat] = nil
+		else
+			local box = counterPrompt.Parent
+			if box and box:IsA("BasePart") and box.Name == "CleanACat_CounterHit" then
+				(box :: BasePart).CFrame = cat:GetBoundingBox() -- (counterPills) the line moved: the box follows
+			end
 		end
 	end
 	for cat, place in wanted do
@@ -305,33 +407,19 @@ local function syncCounter()
 		p.RequiresLineOfSight = false
 		p.MaxActivationDistance = PROMPT_REACH
 		p.Triggered:Connect(function(_who: Player)
-			local now = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
-			if not walking and type(now) == "number" and holdingForTip() then
-				-- (tipTake) the tap asks for the next cat now; this cat is taken once it is at the door
-				pendingPlace = now :: number
-				pendingAt = os.clock()
-				bubbles.hurry()
-				walkUpTo(cat:GetPivot().Position, function()
-					if where() == CarryRules.DOOR then
-						takePending()
-					end
-				end)
-				return
-			end
-			if walking or where() ~= CarryRules.DOOR or type(now) ~= "number" then
-				return
-			end
-			local mine = turn
-			local at = cat:GetPivot()
-			walkUpTo(at.Position, function()
-				local still = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
-				if turn == mine and where() == CarryRules.DOOR and type(still) == "number" then
-					takenFrom = cat:GetPivot()
-					ask("RequestTakeCat", CarryRules.DOOR, nil, still)
-				end
-			end)
+			takeFromCounter(cat)
 		end)
-		p.Parent = holder
+		if LiveFlags.isOn(PILLS_FLAG) then
+			local box = hitboxFor(cat)
+			p:SetAttribute(PILL_ABOVE, true)
+			p.Destroying:Connect(function()
+				box:Destroy()
+			end)
+			p.Parent = box
+			followBoxes()
+		else
+			p.Parent = holder
+		end
 		counterPrompts[cat] = p
 	end
 end
