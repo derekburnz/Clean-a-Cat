@@ -251,7 +251,7 @@ local function jumpHeight(): number?
 	local touch = if gui then gui:FindFirstChild("TouchGui") else nil
 	local frame = if touch then touch:FindFirstChild("TouchControlFrame") else nil
 	local jump = if frame then frame:FindFirstChild("JumpButton") else nil
-	if jump == nil or not jump:IsA("GuiObject") or not touch:IsA("GuiBase2d") then
+	if jump == nil or touch == nil or not jump:IsA("GuiObject") or not touch:IsA("GuiBase2d") then
 		return nil
 	end
 	local button = jump :: GuiObject
