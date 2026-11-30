@@ -123,6 +123,9 @@ SpaLayout.PLOT_SPOTS = table.freeze({
 	-- Not in the model: where a crate the player holds waits, on the floor right of the spawn, well away from the
 	-- Tools board and the door so its prompt never sits on theirs (bug hunt B7, #648).
 	Crate = at(10, 0.5, -8.5, 0),
+	-- (switch crateCorner, issue 1246) Derek: "move the crate spawning area not to be in the middle of cafe". Against the
+	-- side wall on the tub's side, between the Pawdicure stand and the front window, facing into the room.
+	SpotCrateCorner = at(15, 0.5, -11, math.pi / 2),
 	-- Not in the model: the bench's places 4 to 6 once tubs are built (switch benchGrow, issue 515), along the pavement
 	-- beside the line's last mat. Model-Agent may move them when the extra mats are modelled.
 	SpotBench4 = at(-1, 0.5, -21.5, TURNED),
@@ -204,6 +207,7 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotStray = at(22.4, 0.5, 13.6, math.pi / 2),
 	SpotStation4 = at(21.2, 0.5, 1, 0),
 	SpotStation5 = at(21.2, 0.5, -6.6, 0),
+	SpotCrateCorner = at(21.2, 0.5, -11, math.pi / 2), -- (crateCorner) the big spa's side wall
 	SpotBuilder = at(-22.5, 0.5, 5, -math.pi / 2), -- issue 878
 	SpotVipDoor = at(-7, 0.5, 16.5, 0),
 	SpotGardenDoor = at(12, 0.5, 16.5, 0),
