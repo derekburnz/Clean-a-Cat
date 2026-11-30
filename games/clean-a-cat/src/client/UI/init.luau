@@ -222,6 +222,7 @@ local function syncControls()
 	-- over them
 	if anyOpen ~= windowOpen then
 		windowOpen = anyOpen
+		HUD.setWindowOpen(anyOpen) -- switch trackerClear
 		local refit = refitScreen
 		if refit then
 			refit()

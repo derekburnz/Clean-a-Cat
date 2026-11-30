@@ -2243,6 +2243,22 @@ for _, name in { "Shop", "ShopSale", "ShopLadder" } do
 	end
 end
 
+-- trackerClear (issue 1289): the quest tracker steps away while the Settings card is open, so its X never sits over
+-- the tracker's first line.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "QuestTracker" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"QuestTrackerSettings",
+			function()
+				open()
+				flag("trackerClear", true)
+				UI.open("Settings")
+			end,
+		})
+	end
+end
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -2304,6 +2320,7 @@ function Scenes.close()
 	flag("checkinCard", false)
 	flag("quests", false)
 	flag("questTracker", false)
+	flag("trackerClear", false)
 	flag("catIndexTidy", false)
 	UI.setQuests({}, false, false)
 	flag("passes", false)

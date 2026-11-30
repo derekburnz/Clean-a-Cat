@@ -237,6 +237,7 @@ LiveFlags.KEYS = {
 	"shopInfo", -- with shopRevamp, a round "i" on the Golden Sponge, 2nd pet slot, Second Builder and third helper cards opens a small card saying what the pass does and who gets it; no price, no Buy (UI/ShopWindow, ShopViewRules.INFO, issue 1255); client only; off by default
 	"signFace", -- the spa sign shows the owner's Roblox headshot beside their name, and is drawn a little smaller and higher so it covers less of the front window (Controllers/SpaSignController, issue 1257); client only; needs spaSign; off by default
 	"adJumpClear", -- on a touch screen the Starter Pack ad keeps its bottom edge at least 150 real px above the screen's bottom (or above Roblox's jump button when it can be measured), so a jump tap never lands on the ad, and it hides when it would not fit (UI/HUD/StarterAd, StarterViewRules.jumpClear, issue 1321); client only; off by default
+	"trackerClear", -- the quest tracker steps away while any window is open, so a window's close X never sits over its first line (UI/HUD/QuestTracker, issue 1289); client only; needs questTracker; off by default
 	"sudsHome", -- closing Suds's naming card asks for the next cat at once, so Suds goes straight to his bed and the first customer walks in; his bubbles show after, when due (RecapController, issue 1227); client only; off by default
 	"doorLead", -- while a customer's cat waits to be taken (door or counter) the floor trail leads to it with no Show me tap, and "First customer!" waits until the cat is at the door (CarryController, BubbleController, issue 1227); client only; off by default
 	"jointWrite", -- cat rigs write each joint's parts from the Body frame instead of pivoting the joint Models, so a whole-cat move (an idle lift or tilt) can no longer leave eyes off the face or legs apart (Effects/CatMotion, issue 1242); client only; off by default
@@ -471,6 +472,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	shopInfo = true,
 	signFace = true,
 	adJumpClear = true,
+	trackerClear = true,
 	loafClear = true,
 	settingsGrid = true,
 	goalArrow = true,
