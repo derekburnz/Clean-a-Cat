@@ -438,6 +438,10 @@ local function copyOf(kind: string): Model?
 	end
 	local model = asset:Clone() :: Model
 	model.Name = "CleanACat_CarriedCat"
+	-- (switch carrySize, issue 1266) the size it had waiting on the counter or in its carrier, not the asset's own
+	if LiveFlags.isOn(CarryRules.SIZE_FLAG) then
+		model:ScaleTo(CounterRules.CAT_SCALE)
+	end
 	-- (switch heldDirt, issue 1153) its own dirt level, which the server puts on this character with the take. The
 	-- attribute can replicate after the take, so the copy also trims (once) when it arrives while the copy is held.
 	local character = player.Character

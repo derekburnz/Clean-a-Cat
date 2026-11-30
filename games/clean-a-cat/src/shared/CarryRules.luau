@@ -26,6 +26,9 @@ CarryRules.CHARACTER_HELD = "CarryHeld"
 -- (switch heldDirt, issue 1153) the dirt level, 1 to 4, of the customer's cat in their arms; nil for any other
 CarryRules.CHARACTER_DIRT = "CarryDirt"
 CarryRules.DIRT_FLAG = "heldDirt"
+-- (switch carrySize, issue 1266; Derek 2026-11-29: "cats get way too big when players or helpers pick them up") a held
+-- cat keeps the size it had where it waited (CounterRules.CAT_SCALE): no CarryScale grow in the arms.
+CarryRules.SIZE_FLAG = "carrySize"
 CarryRules.SHARED_FLAG = "carryShared"
 CarryRules.TAKE_REACH = 14 -- studs, flat, from the front customer's spot; the client's prompt reaches 10
 CarryRules.PLACE_REACH = 16 -- studs, flat, from the tub's spot; the client's prompt reaches 10

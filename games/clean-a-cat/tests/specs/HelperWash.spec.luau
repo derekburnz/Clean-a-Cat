@@ -138,4 +138,25 @@ return function()
 			expect(q[1] >= 0 and q[1] <= 0.5 and q[2] >= 0 and q[2] <= 0.5).to.equal(true)
 		end)
 	end)
+	describe("HelperWash.sweep (helperSpray)", function()
+		it("sways the spray along the coat within one half length either way", function()
+			local lo, hi = math.huge, -math.huge
+			for t = 0, 10, 1 / 30 do
+				local s = HelperWash.sweep(t, 0.37, false)
+				expect(s >= -1 and s <= 1).to.equal(true)
+				lo, hi = math.min(lo, s), math.max(hi, s)
+			end
+			expect(lo < -0.9 and hi > 0.9).to.equal(true) -- it reaches both ends in a few seconds
+		end)
+		it("holds the middle when motion is reduced", function()
+			for t = 0, 3, 0.25 do
+				expect(HelperWash.sweep(t, 0.5, true)).to.equal(0)
+			end
+		end)
+		it("stands the helper back and names the sprayer", function()
+			expect(HelperWash.SPRAY_BACK > 0).to.equal(true)
+			expect(HelperWash.SPRAY_TOOL).to.equal("CleanACat_Tool_Sprayer")
+			expect(HelperWash.SPRAY_FLAG).to.equal("helperSpray")
+		end)
+	end)
 end

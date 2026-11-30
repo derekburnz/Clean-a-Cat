@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -92,7 +93,12 @@ local function heldCopy(name: string, dirt: number?): Model?
 			item:Destroy()
 		end
 	end
-	copy:ScaleTo(HelperFetchRules.HELD_SCALE)
+	-- (switch carrySize, issue 1266) the counter cat's own size, so it does not grow in the helper's arms
+	copy:ScaleTo(
+		if LiveFlags.isOn(CarryRules.SIZE_FLAG)
+			then CounterRules.CAT_SCALE
+			else HelperFetchRules.HELD_SCALE
+	)
 	copy.Name = "CleanACat_FetchHeld"
 	return copy
 end

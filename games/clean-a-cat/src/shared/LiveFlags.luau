@@ -237,10 +237,13 @@ LiveFlags.KEYS = {
 	"jointWrite", -- cat rigs write each joint's parts from the Body frame instead of pivoting the joint Models, so a whole-cat move (an idle lift or tilt) can no longer leave eyes off the face or legs apart (Effects/CatMotion, issue 1242); client only; off by default
 	"idleFlow", -- an idle cat's stretch is quick and always settles into sleep, and a sleeping cat sends up small Z's (Effects/CatIdle QUICK and THEN, CatMotion, issue 1242); client only; off by default
 	"slowPrint", -- the photo camera's print creeps out of the back slowly like a Polaroid, developing from dark to white, and the wipe back to the spa waits for it (Effects/PhotoFx, BubbleWipe, issue 1252); client only; off by default
+	"carrySize", -- a cat picked up by the player or a helper keeps the size it had waiting (CounterRules.CAT_SCALE) instead of growing in the arms (CarryController, HelperFetchController, Effects/Carry, issue 1266); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
 	"stepPlanWait", -- at the start of a wash the top step line waits for this cat's plan (at most 0.5 s) before it shows, so it never flashes the last wash's step count (UI/HUD, issue 1229, first session); client only; off by default
+	"jointParts", -- customers', staff's and the builder's joints are moved by their own parts, kept in the joint's rest frame at attach, never by the joint Model's stored pivot, so a pivot out of step with its parts can no longer leave legs or a head floating apart from the body (Effects/CustomerMotion, issue 1240); client only; off by default
+	"helperSpray", -- (with helperWash) a helper washing at their stand stands a step back and sprays the cat with Model-Agent's foam and rinse sprayer instead of reaching for it: foam, water, warm air; no touching and no back and forth (Effects/HelperWash); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -450,10 +453,13 @@ LiveFlags.OFF_BY_DEFAULT = {
 	jointWrite = true,
 	idleFlow = true,
 	slowPrint = true,
+	carrySize = true,
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,
 	stepPlanWait = true,
+	jointParts = true,
+	helperSpray = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

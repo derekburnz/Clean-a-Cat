@@ -20,6 +20,16 @@
 -- the same way, and while his Building attribute is true he hammers (StaffPose.hammer); his Hammer, held at his right
 -- hand, follows that arm.
 --
+-- Joint parts (switch jointParts, issue 1240, Derek 2026-11-30: customers "still randomly floating", their legs apart
+-- from the body): each joint (Head, arms, legs, the builder's Hammer) is a Model with no PrimaryPart, so its GetPivot()
+-- is the stored WorldPivot, not where its parts are. Writing a joint with PivotTo moves its parts by the target times
+-- that pivot's inverse, so a WorldPivot that ever falls out of step with its parts (a server move, replication, a
+-- clone, a client walk) leaves the parts off by that much for good. With the switch on, attach keeps each joint's
+-- parts in the joint's own rest frame and apply writes the parts themselves (BulkMoveTo); no joint's pivot is read or
+-- written after attach. The rest frame is the authored pivot when it sits on the parts (within PIVOT_SLACK of their
+-- box, CustomerMotion.hinge), else a hinge worked out from the box: the top middle for an arm or leg, the bottom middle for the head, the
+-- middle for anything else. Turning the switch either way rebuilds every rig from rest.
+--
 -- Budget: 30 updates a second near the camera, 15 past 30 studs, none past 60 (back to rest), at most MAX customers.
 --
 -- API
@@ -54,7 +64,22 @@ CustomerMotion.STEP = 1 / 30
 
 local LEG_LENGTH = 2.2 -- studs, when a model has no LegLength attribute
 
-type Joint = { instance: PVInstance, rest: CFrame }
+CustomerMotion.PARTS_FLAG = "jointParts"
+CustomerMotion.PIVOT_SLACK = 0.5 -- studs past a joint's box that its authored pivot may sit and still be trusted
+
+-- instance: the joint; rest: its frame in the Body part's frame (or, for the Hammer, in the right arm's);
+-- parts and offsets: (jointParts) its parts and each one's CFrame in that frame, kept at attach
+type Joint = {
+	instance: PVInstance,
+	rest: CFrame,
+	parts: { BasePart },
+	offsets: { CFrame },
+	-- (jointParts) a part came or went under the joint (packCat puts the leaving cat in the Carrier under the arm):
+	-- the parts are taken again, each from where the joint was last put, before the next write
+	dirty: boolean?,
+	last: CFrame?, -- where place() last put the joint
+	watch: { RBXScriptConnection }?,
+}
 
 type Rig = {
 	model: Model,
@@ -97,6 +122,7 @@ type Rig = {
 }
 
 -- A staff rig's forward reach (set below, used by the closure attach gives each staff rig).
+local jointOf: (pv: PVInstance, frame: CFrame, key: string, partsOn: boolean) -> Joint
 local reachOf: (rig: Rig, step: number, lean: number, arm: number, side: number, left: boolean) -> CFrame?
 local baseOf: (rig: Rig) -> CFrame
 
@@ -205,6 +231,154 @@ local function findBody(model: Model): BasePart?
 	return primary
 end
 
+-- A joint's parts: itself when it is a part, and every part under it.
+local function partsOf(pv: PVInstance): { BasePart }
+	local found: { BasePart } = {}
+	if pv:IsA("BasePart") then
+		table.insert(found, pv :: BasePart)
+	end
+	for _, item in pv:GetDescendants() do
+		if item:IsA("BasePart") then
+			table.insert(found, item :: BasePart)
+		end
+	end
+	return found
+end
+
+-- Pure: where to hinge a joint whose parts' box, in frame F, runs from `low` to `high`, given its authored pivot at
+-- `pivot` in F. nil (keep the pivot) when it lies within PIVOT_SLACK of the box; else a point on the box: the top
+-- middle for an arm or leg, the bottom middle for the head, the middle otherwise.
+function CustomerMotion.hinge(key: string, low: Vector3, high: Vector3, pivot: Vector3): Vector3?
+	local slack = CustomerMotion.PIVOT_SLACK
+	if
+		pivot.X >= low.X - slack
+		and pivot.X <= high.X + slack
+		and pivot.Y >= low.Y - slack
+		and pivot.Y <= high.Y + slack
+		and pivot.Z >= low.Z - slack
+		and pivot.Z <= high.Z + slack
+	then
+		return nil
+	end
+	local middle = (low + high) / 2
+	if key == "Head" then
+		return Vector3.new(middle.X, low.Y, middle.Z)
+	elseif key == "ArmL" or key == "ArmR" or key == "LegL" or key == "LegR" then
+		return Vector3.new(middle.X, high.Y, middle.Z)
+	end
+	return middle
+end
+
+-- The joint `pv` with its rest in `frame` (the Body part's frame, or the arm's for the Hammer). With jointParts on,
+-- its parts and their offsets are kept and the rest comes from CustomerMotion.hinge; else the pivot as it is.
+jointOf = function(pv: PVInstance, frame: CFrame, key: string, partsOn: boolean): Joint
+	local pivot = frame:ToObjectSpace(pv:GetPivot())
+	if not partsOn then
+		return { instance = pv, rest = pivot, parts = {}, offsets = {} }
+	end
+	local parts = partsOf(pv)
+	local low = Vector3.new(math.huge, math.huge, math.huge)
+	local high = -low
+	local boxed = 0
+	for _, part in parts do
+		-- the Carrier FigureService hangs under the arm moves with it, but its crate is no part of the arm's own shape:
+		-- left out of the box, so the hinge is the shoulder (Sync's pivot watch, 2026-11-30: Mo's carrying arm)
+		local carrier = part:FindFirstAncestor("Carrier")
+		if carrier and carrier:IsDescendantOf(pv) then
+			continue
+		end
+		boxed += 1
+		local at = frame:ToObjectSpace(part.CFrame)
+		local half = part.Size / 2
+		for _, corner in
+			{
+				Vector3.new(-1, -1, -1),
+				Vector3.new(1, 1, 1),
+				Vector3.new(-1, 1, 1),
+				Vector3.new(1, -1, 1),
+				Vector3.new(1, 1, -1),
+				Vector3.new(-1, -1, 1),
+				Vector3.new(-1, 1, -1),
+				Vector3.new(1, -1, -1),
+			}
+		do
+			local point = at * (half * corner)
+			low = low:Min(point)
+			high = high:Max(point)
+		end
+	end
+	local at = if boxed > 0 then CustomerMotion.hinge(key, low, high, pivot.Position) else nil
+	local rest = if at then CFrame.new(at) else pivot
+	local offsets: { CFrame } = {}
+	for index, part in parts do
+		offsets[index] = rest:ToObjectSpace(frame:ToObjectSpace(part.CFrame))
+	end
+	local joint: Joint = { instance = pv, rest = rest, parts = parts, offsets = offsets }
+	local function mark(item: Instance)
+		if item:IsA("BasePart") then
+			joint.dirty = true
+		end
+	end
+	joint.watch = { pv.DescendantAdded:Connect(mark), pv.DescendantRemoving:Connect(mark) }
+	return joint
+end
+
+local placeParts: { BasePart } = {}
+local placeFrames: { CFrame } = {}
+
+-- Where `joint` is now: the frame its first part says (jointParts), else its pivot.
+local function frameOf(joint: Joint): CFrame
+	local first = joint.parts[1]
+	if first and first.Parent then
+		return first.CFrame * joint.offsets[1]:Inverse()
+	end
+	return joint.instance:GetPivot()
+end
+
+-- Puts `joint` at world frame `cf`: its own parts (jointParts) or its pivot (the old way).
+local function place(joint: Joint, cf: CFrame)
+	if joint.dirty then
+		-- (jointParts) parts came or went: each part now under the joint keeps where it stands from where the joint
+		-- was last put, so a cat packed into the Carrier swings with the arm from here on
+		joint.dirty = nil
+		local from = joint.last or frameOf(joint)
+		local parts = partsOf(joint.instance)
+		local offsets: { CFrame } = {}
+		for index, part in parts do
+			offsets[index] = from:ToObjectSpace(part.CFrame)
+		end
+		joint.parts = parts
+		joint.offsets = offsets
+	end
+	if #joint.parts == 0 then
+		joint.instance:PivotTo(cf)
+		return
+	end
+	joint.last = cf
+	table.clear(placeParts)
+	table.clear(placeFrames)
+	for index, part in joint.parts do
+		if part:IsDescendantOf(joint.instance) then
+			table.insert(placeParts, part)
+			table.insert(placeFrames, cf * joint.offsets[index])
+		end
+	end
+	Workspace:BulkMoveTo(placeParts, placeFrames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- (jointParts) Lets go of the rig's joints' watches, when the rig is dropped or built again.
+local function unwatch(rig: Rig)
+	for _, joint in rig.joints do
+		local watch = joint.watch
+		if watch then
+			for _, connection in watch do
+				connection:Disconnect()
+			end
+		end
+		joint.watch = nil
+	end
+end
+
 local function attach(model: Model)
 	if rigs[model] or not model:IsDescendantOf(Workspace) then
 		return
@@ -215,12 +389,13 @@ local function attach(model: Model)
 		return
 	end
 	local bodyCF = body.CFrame
+	local partsOn = LiveFlags.isOn(CustomerMotion.PARTS_FLAG)
 	local joints: { [string]: Joint } = {}
 	for _, child in model:GetChildren() do
 		local key = CustomerPose.jointKey(child.Name)
 		if key and key ~= "Body" and child:IsA("PVInstance") then
 			local pv = child :: PVInstance
-			joints[key] = { instance = pv, rest = bodyCF:ToObjectSpace(pv:GetPivot()) }
+			joints[key] = jointOf(pv, bodyCF, key, partsOn)
 		end
 	end
 	if next(joints) == nil then
@@ -232,8 +407,9 @@ local function attach(model: Model)
 	local hammer = if builder then model:FindFirstChild("Hammer") else nil
 	local arm = joints.ArmR
 	if hammer and hammer:IsA("PVInstance") and arm then
-		local pv = hammer :: PVInstance
-		tool = { instance = pv, rest = arm.rest:Inverse() * bodyCF:ToObjectSpace(pv:GetPivot()) }
+		-- its rest in the right arm's rest frame
+		local made = jointOf(hammer :: PVInstance, bodyCF * arm.rest, "Hammer", partsOn)
+		tool = made
 	end
 	local legLength = model:GetAttribute("LegLength")
 	local staff = isStaff(model.Name) or builder
@@ -398,7 +574,7 @@ local function gripIn(rig: Rig, left: boolean): CFrame?
 			then joint.instance:FindFirstChild(if left then "GripL" else "Grip", true)
 			else nil
 		if joint and grip and grip:IsA("Attachment") then
-			local made = joint.instance:GetPivot():ToObjectSpace((grip :: Attachment).WorldCFrame)
+			local made = frameOf(joint):ToObjectSpace((grip :: Attachment).WorldCFrame)
 			rig.grips[key] = made
 			found = made
 		else
@@ -436,7 +612,7 @@ end
 local function turn(rig: Rig, key: string, bodyCF: CFrame, rotation: CFrame)
 	local joint = rig.joints[key]
 	if joint and joint.instance.Parent then
-		joint.instance:PivotTo(bodyCF * joint.rest * rotation)
+		place(joint, bodyCF * joint.rest * rotation)
 	end
 end
 
@@ -459,7 +635,7 @@ local function apply(rig: Rig, pose: CustomerPose.Pose)
 	local tool = rig.tool
 	local arm = rig.joints.ArmR
 	if tool and arm and tool.instance.Parent then
-		tool.instance:PivotTo(bodyCF * arm.rest * armR * tool.rest)
+		place(tool, bodyCF * arm.rest * armR * tool.rest)
 	end
 	turn(
 		rig,
@@ -640,6 +816,7 @@ local function step()
 	for model, rig in rigs do
 		if model.Parent == nil or rig.body.Parent == nil then
 			stopHelper(rig) -- the tool and water are client-only copies in Workspace: they go with the helper
+			unwatch(rig)
 			rigs[model] = nil
 			continue
 		end
@@ -732,6 +909,7 @@ local function consider(instance: Instance)
 	local rig = rigs[model]
 	if rig and (key == "Body" or rig.joints[key] == nil) then
 		toRest(rig)
+		unwatch(rig)
 		rigs[model] = nil
 	end
 	attach(model)
@@ -747,6 +925,25 @@ function CustomerMotion.start(isOn: () -> boolean)
 		consider(instance)
 	end
 	Workspace.DescendantAdded:Connect(consider)
+	-- jointParts either way: every rig back to rest the way it was built, then built again the new way
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CustomerMotion.PARTS_FLAG)
+		:Connect(function()
+			local models = {}
+			for model, rig in rigs do
+				stopHelper(rig)
+				unwatch(rig)
+				if rig.body.Parent then
+					rig.armIn = 0 -- the arm as the server turned it, as atRest does, so the new rest is the true one
+					apply(rig, restPose)
+				end
+				table.insert(models, model)
+			end
+			table.clear(rigs)
+			for _, model in models do
+				attach(model)
+			end
+		end)
 	local checkAt = 0
 	-- PreRender: after this frame's replicated moves land and before the frame draws, so a server move never shows
 	-- a customer at rest for a frame
