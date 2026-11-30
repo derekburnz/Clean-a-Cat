@@ -7,6 +7,7 @@
 -- tests/specs/BuildViewRules.spec.luau covers it.
 local BowRules = require(script.Parent:WaitForChild("BowRules"))
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
+local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local ToolRules = require(script.Parent:WaitForChild("ToolRules"))
 
 local BuildViewRules = {}
@@ -27,6 +28,7 @@ export type Chain = {
 	ids: { string }, -- BuildRules ids, each needing the one before
 	unit: string, -- what the tiers count: "tubs", "rooms"
 	base: number, -- how many there are before the first id is built
+	tiers: boolean?, -- say "Tier 1 to 2" (the Counter) instead of counting units
 }
 BuildViewRules.CHAINS = table.freeze({
 	table.freeze({
@@ -40,6 +42,14 @@ BuildViewRules.CHAINS = table.freeze({
 		ids = table.freeze({ "HotelRoom3", "HotelRoom4" }),
 		unit = "rooms",
 		base = 2,
+	}),
+	-- the Build catalogue's Counter (switch buildCatalogue, issue 1374): wood, painted, marble, gold marble
+	table.freeze({
+		name = "Counter upgrade",
+		ids = table.freeze({ "Counter1", "Counter2", "Counter3", "Counter4" }),
+		unit = "tiers",
+		base = 0,
+		tiers = true,
 	}),
 }) :: { Chain }
 
@@ -85,7 +95,11 @@ end
 -- is free, keeps the plain bow, and the VIP Room, gone from the game (noVipRoom), the plain build picture.
 local PLAIN: { [string]: string } = { VipRoom = "Build", Ribbon = "Bow" }
 
+-- The Build catalogue's rows (issue 1374) keep the plain build picture until their own icons are uploaded.
 function BuildViewRules.buildIcon(id: string): string
+	if CatalogueRules.PERKS[id] then
+		return "Build"
+	end
 	return PLAIN[id] or `ShopBuild{id}`
 end
 
@@ -213,7 +227,24 @@ function BuildViewRules.builds(
 				row.action = "Build"
 				row.price = item.price
 			end
-			if chain then
+			-- the Build catalogue (issue 1374): what the build adds, "+2% tips" or "Looks nice"
+			local perk = CatalogueRules.PERKS[id]
+			if perk and (row.state == "buy" or row.state == "done") then
+				row.say = `{row.say} · {perk.say}`
+			end
+			if chain and chain.tiers then
+				-- the Counter: "Counter upgrade", "Tier 1 to 2 · 1500 coins · 30m · +4% tips"; the first buy keeps the
+				-- tier's own name, and the last one built says it is the best
+				local have = BuildViewRules.chainHave(chain, built)
+				row.name = if have == 0 then item.name else chain.name
+				if row.state == "done" then
+					row.say = `Tier {have}, the best · {if perk then perk.say else "Built"}`
+				elseif row.state == "buy" and have > 0 then
+					row.say = `Tier {have} to {have + 1} · {row.say}`
+				elseif row.state == "running" then
+					row.say = `Tier {have + 1}: {row.say}`
+				end
+			elseif chain then
 				-- tierSlots: "Tub upgrade", "2 to 3 tubs · 1000 coins · 30m"; the last one built says it is the most
 				local have = BuildViewRules.chainHave(chain, built)
 				row.name = chain.name
