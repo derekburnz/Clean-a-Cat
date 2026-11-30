@@ -49,9 +49,9 @@ ShopViewRules.LINE = table.freeze({
 	DoubleCoins = "2x coins",
 	TripleCoins = "3x coins",
 	SecondBuilder = "2 builds at once",
-	GoldenSponge = "+20% coins, gold bubbles",
+	GoldenSponge = "+20% coins",
 	Lou = "A third helper",
-	SecondPetSlot = "2nd pet for you and helpers",
+	SecondPetSlot = "You and helpers",
 }) :: { [string]: string }
 -- The passes that can be the featured card, best first: what a new player feels at once (Growth: "passes ordered by
 -- what a new player needs first"). The first one priced and not owned is featured; else the first card not owned.
