@@ -18,6 +18,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local FigureService = require(script.Parent:WaitForChild("FigureService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 
@@ -50,13 +51,11 @@ end
 
 -- The LINE_LENGTH cat kinds whose dirty model has the most parts, heaviest first.
 local function heaviestKinds(): { string }
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local counted: { { kind: string, parts: number } } = {}
-	for _, names in CatRules.ROSTER do
+	for _, names in CatRules.roster() do
 		for _, kind in names do
-			local model = if assets
-				then assets:FindFirstChild(`CleanACat_Cat_{kind}_Dirty`)
-				else nil
+			-- find also looks in the server's stash (catStash), so a cat whose model waits there still counts
+			local model = AssetStashService.find(`CleanACat_Cat_{kind}_Dirty`)
 			if model then
 				table.insert(counted, { kind = kind, parts = partCount(model) })
 			end

@@ -37,6 +37,42 @@ return function()
 		end)
 	end)
 
+	describe("CatRules more cats (moreCats)", function()
+		it("adds 20 cats for 30 in all, 9 / 7 / 6 / 5 / 3 by rarity", function()
+			local full = CatRules.rosterFor(true)
+			local want: { [string]: number } =
+				{ Common = 9, Uncommon = 7, Rare = 6, Epic = 5, Legendary = 3 }
+			local total = 0
+			for rarity, count in want do
+				expect(#full[rarity]).to.equal(count)
+				total += count
+			end
+			expect(total).to.equal(30)
+			expect(CatRules.rosterFor(false)).to.equal(CatRules.ROSTER)
+		end)
+
+		it("keeps every name unique, one word and 11 letters or fewer", function()
+			local seen: { [string]: boolean } = {}
+			for _, names in CatRules.rosterFor(true) do
+				for _, name in names do
+					expect(seen[name]).to.equal(nil)
+					seen[name] = true
+					expect(#name <= 11).to.equal(true)
+					expect(string.find(name, "%s")).to.equal(nil)
+				end
+			end
+		end)
+
+		it("gives a new cat its rarity with the switch off", function()
+			expect(CatRules.rarityOf("Biscuit")).to.equal("Common")
+			expect(CatRules.rarityOf("Cosmo")).to.equal("Legendary")
+		end)
+
+		it("leaves the line on the old roster until the models are in", function()
+			expect(CatRules.roster()).to.equal(CatRules.ROSTER)
+		end)
+	end)
+
 	describe("CatRules.roll", function()
 		it("gives the first customer a common cat whatever the roll", function()
 			for _, r in { 0, 0.5, 0.999 } do
