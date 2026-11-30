@@ -227,6 +227,7 @@ LiveFlags.KEYS = {
 	"walkFloor", -- a customer walking from the pavement to their mat steps up onto a kerb or the pavement edge instead of sinking into it (CustomerWalkController, issue 1206); client only; off by default
 	"loafClear", -- an R15 player's carried loaf sits forward and lower, on the forearms in front of the chin instead of pressed into the chest and covering the face (Effects/Carry CLEAR15, issue 1206 item 4); client only; off by default
 	"doneBusy", -- the Check-in card and the ask line wait while a washed cat still sits in the tub after its photo, up to 15 s idle (ScrubController.doneWaiting, issue 1210); client only; off by default
+	"guideHold", -- the Check-in card and the ask line stay shut while the gold guide (the floor trail's arrow and ring, Spa/FloorTrail.isShown) is on screen, so a card that opens by itself never covers the guide on the first customer's walk (CheckinController, AskController, issue 1280); off by default
 	"settingsGrid", -- the Settings card lays its rows out in two columns on every screen wide enough, with a small gap between row cards, and Send feedback beside Reset my game in one row along the bottom, so more fits at once (UI/Settings, issue 1220); client only; off by default
 	"goalArrow", -- the tutorial's floor trail marks each step's destination itself in both looks: a big gold arrow bobs just over the spot and a ring pulses round it, staying while the player stands there until the step is done; never on the opening box, which has its own arrow (Spa/FloorTrail, issue 1231); client only; off by default
 	"introWide", -- the opening's truck shot shows a bit more: the camera's field of view widens from 70 to 82 for the shot and goes back after (Effects/OpeningScene SHOT_FOV, issue 1225); client only; off by default
@@ -442,6 +443,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	bubbleTitle = true,
 	walkFloor = true,
 	doneBusy = true,
+	guideHold = true,
 	loafClear = true,
 	settingsGrid = true,
 	goalArrow = true,
