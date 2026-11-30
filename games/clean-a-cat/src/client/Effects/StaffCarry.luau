@@ -15,9 +15,27 @@
 --                                                    has no rig with hands here, so the caller keeps its own spot
 --   StaffCarry.spot(arms, chestDepth, catSize, loaf) -> Vector3   where the middle of the cat's base goes, in the
 --                                                    Body part's upright frame (pure, for the specs)
+--   StaffCarry.clear(at, arms, catSize, loaf, head) -> Vector3   (switch staffClear) `at` moved out along the arms
+--                                                    until the cat is clear of the head box `head` (pure)
+--
+-- (switch staffClear, issue 1322) Sync's sweep: a fetched loaf rode inside Jo's head and hair on 43% of carry frames,
+-- its back pressed to the chest right under the chin. With the switch on the loaf goes out along the arms (and so
+-- lower, the arms slope down) until its back is HEAD_GAP in front of the head's front, or its top is under the chin;
+-- at most CLEAR_PAST past the hands. The head box is the staff's Head Model with its hair, measured each frame.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local CustomerMotion = require(script.Parent:WaitForChild("CustomerMotion"))
 
 local StaffCarry = {}
+
+local function clearOn(): boolean
+	local ok, on = pcall(function()
+		local LiveFlags =
+			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
+		return LiveFlags.isOn(StaffCarry.CLEAR_FLAG)
+	end)
+	return ok and on == true
+end
 
 StaffCarry.ARM_HALF = 0.22 -- studs from an arm's middle line to its top surface (the staff's 0.42 to 0.47 arm blocks)
 StaffCarry.GAP = 0.02 -- the cat's base this far over the arms' top: resting on them
@@ -26,6 +44,12 @@ StaffCarry.SIDE = -0.2 -- a loaf a touch left, its head past the left arm (Carry
 StaffCarry.TURN = 90 -- degrees: a loaf lies across the arms (Carry's loafTurn)
 StaffCarry.ROLL = 5 -- degrees: the head end rolled up a little (Carry's loafRoll)
 StaffCarry.SIT_BACK = 0.3 -- a sitting cat this far back from the hands toward the chest (Carry's forward)
+StaffCarry.CLEAR_FLAG = "staffClear"
+StaffCarry.HEAD_GAP = 0.06 -- studs kept between the cat and the head or hair
+StaffCarry.CLEAR_PAST = 0.25 -- the most a loaf may sit out past the hand ends (on the fingers' line, still held)
+StaffCarry.CLEAR_STEP = 0.05 -- studs per step out along the arms
+
+export type HeadBox = { front: number, back: number, bottom: number, left: number, right: number }
 
 -- The top of the arm from `shoulder` to `hand` over depth `z` (-Z is in front), clamped to the arm's length.
 local function armTop(shoulder: Vector3, hand: Vector3, z: number): number
@@ -58,6 +82,83 @@ function StaffCarry.spot(
 	return Vector3.new(x, y, z)
 end
 
+-- The cat's extent in the Body frame around its base middle `at`: a loaf lies turned across the arms, so its depth
+-- is its own width (X) and its width its length (Z).
+local function extent(catSize: Vector3, loaf: boolean): (number, number)
+	if loaf then
+		return catSize.X / 2, catSize.Z / 2
+	end
+	return catSize.Z / 2, catSize.X / 2
+end
+
+local function hits(at: Vector3, catSize: Vector3, loaf: boolean, head: HeadBox): boolean
+	local halfDepth, halfWidth = extent(catSize, loaf)
+	local gap = StaffCarry.HEAD_GAP
+	return at.Z + halfDepth > head.front - gap
+		and at.Z - halfDepth < head.back + gap
+		and at.Y + catSize.Y > head.bottom - gap
+		and at.X + halfWidth > head.left - gap
+		and at.X - halfWidth < head.right + gap
+end
+
+function StaffCarry.clear(
+	at: Vector3,
+	arms: { Vector3 },
+	catSize: Vector3,
+	loaf: boolean,
+	head: HeadBox
+): Vector3
+	if not hits(at, catSize, loaf, head) then
+		return at
+	end
+	local shoulderL, handL, shoulderR, handR = arms[1], arms[2], arms[3], arms[4]
+	local hands = math.min(handL.Z, handR.Z)
+	local limit = hands - StaffCarry.CLEAR_PAST
+	local z = at.Z
+	local out = at
+	while z > limit do
+		z = math.max(z - StaffCarry.CLEAR_STEP, limit)
+		-- past the hands the arms end: the cat stays at the hands' height
+		local onArm = math.max(z, hands)
+		local y = math.max(armTop(shoulderL, handL, onArm), armTop(shoulderR, handR, onArm))
+			+ StaffCarry.GAP
+		out = Vector3.new(at.X, y, z)
+		if not hits(out, catSize, loaf, head) then
+			return out
+		end
+	end
+	return out
+end
+
+-- The head Model with its hair, as a box in the Body frame `base`.
+local function headBox(staff: Model, base: CFrame): HeadBox?
+	local head: Model? = nil
+	for _, child in staff:GetChildren() do
+		if child:IsA("Model") and string.sub(child.Name, -5) == "_Head" then
+			head = child :: Model
+			break
+		end
+	end
+	if head == nil then
+		return nil
+	end
+	local box, size = head:GetBoundingBox()
+	local low = Vector3.one * math.huge
+	local high = -low
+	for _, sx in { -0.5, 0.5 } do
+		for _, sy in { -0.5, 0.5 } do
+			for _, sz in { -0.5, 0.5 } do
+				local corner = base:PointToObjectSpace(
+					box * Vector3.new(size.X * sx, size.Y * sy, size.Z * sz)
+				)
+				low = low:Min(corner)
+				high = high:Max(corner)
+			end
+		end
+	end
+	return { front = low.Z, back = high.Z, bottom = low.Y, left = low.X, right = high.X }
+end
+
 -- The cat's pivot from the middle of its base, measured once per copy (a copy keeps its scale while held).
 local offsets: { [Model]: { offset: CFrame, size: Vector3 } } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -83,6 +184,12 @@ function StaffCarry.place(staff: Model, cat: Model, loaf: boolean): boolean
 	local m = measure(cat)
 	-- the box was measured as built, before any turn, so its size is the cat's own
 	local at = StaffCarry.spot(arms, chestDepth, m.size, loaf)
+	if clearOn() then
+		local head = headBox(staff, base :: CFrame)
+		if head then
+			at = StaffCarry.clear(at, arms, m.size, loaf, head)
+		end
+	end
 	local frame = (base :: CFrame) * CFrame.new(at)
 	if loaf then
 		frame = frame

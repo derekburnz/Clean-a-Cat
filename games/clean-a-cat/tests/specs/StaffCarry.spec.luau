@@ -37,4 +37,30 @@ return function()
 			expect(math.abs(at.X) < 1e-6).to.equal(true)
 		end)
 	end)
+	describe("StaffCarry.clear (staffClear)", function()
+		local LOAF = Vector3.new(1.0, 0.9, 2.2)
+		it("leaves a loaf clear of the head where it is", function()
+			local at = StaffCarry.spot(ARMS, 0.8, LOAF, true)
+			local far = { front = -0.4, back = 0.4, bottom = 5, left = -0.5, right = 0.5 }
+			expect(StaffCarry.clear(at, ARMS, LOAF, true, far)).to.equal(at)
+		end)
+		it("moves a loaf under the chin out along the arms until it clears the head", function()
+			local at = StaffCarry.spot(ARMS, 0.8, LOAF, true)
+			-- a head whose chin is just over the loaf's back, its front a little ahead of the chest
+			local head = { front = -0.5, back = 0.4, bottom = at.Y + 0.5, left = -0.5, right = 0.5 }
+			local out = StaffCarry.clear(at, ARMS, LOAF, true, head)
+			expect(out.Z < at.Z).to.equal(true)
+			expect(out.Y <= at.Y + 1e-6).to.equal(true) -- never higher: the arms slope down
+			expect(out.Z >= -1.05 - StaffCarry.CLEAR_PAST - 1e-6).to.equal(true)
+			local clear = out.Z + LOAF.X / 2 <= head.front - StaffCarry.HEAD_GAP + 1e-6
+				or out.Y + LOAF.Y <= head.bottom - StaffCarry.HEAD_GAP + 1e-6
+			expect(clear).to.equal(true)
+		end)
+		it("never goes more than CLEAR_PAST past the hands", function()
+			local at = StaffCarry.spot(ARMS, 0.8, LOAF, true)
+			local huge = { front = -5, back = 5, bottom = -5, left = -5, right = 5 }
+			local out = StaffCarry.clear(at, ARMS, LOAF, true, huge)
+			expect(math.abs(out.Z - (-1.05 - StaffCarry.CLEAR_PAST)) < 1e-6).to.equal(true)
+		end)
+	end)
 end
