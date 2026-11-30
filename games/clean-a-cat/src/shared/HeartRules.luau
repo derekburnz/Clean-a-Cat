@@ -45,6 +45,21 @@ HeartRules.SHORT_SECONDS = table.freeze({
 -- (switch washPause, issue 1247: "Patience bar should stop when starting wash") While the player's own tub holds a cat
 -- being washed, every waiting bar stands still; the server moves each start on by the time it stood.
 HeartRules.PAUSE_FLAG = "washPause"
+-- The hold's cap (Design on #1247, 2026-11-30): it ends HOLD_IDLE seconds after the player's last wash input, and it
+-- never holds one cat's line more than HOLD_MAX seconds in all, so a cat left in the tub never freezes the line.
+HeartRules.HOLD_IDLE = 20
+HeartRules.HOLD_MAX = 120
+-- Whether the bars may stand still now: the last wash input (server time; nil: none yet, the cat's hold start counts)
+-- within HOLD_IDLE and this cat's hold so far under HOLD_MAX.
+function HeartRules.holds(
+	now: number,
+	lastInput: number?,
+	heldSeconds: number,
+	holdFrom: number
+): boolean
+	local since = now - (lastInput or holdFrom)
+	return since <= HeartRules.HOLD_IDLE and heldSeconds < HeartRules.HOLD_MAX
+end
 HeartRules.FIRST_SPECIAL_SECONDS = 600 -- heart.seconds.firstSpecial: the scripted first visitor, "so nobody rushes"
 HeartRules.FIRST_MINUTES_SECONDS = 240 -- every bar while the save has played less than FIRST_MINUTES
 HeartRules.FIRST_MINUTES = 10 * 60 -- seconds of play

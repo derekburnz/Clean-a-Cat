@@ -13,7 +13,8 @@
 -- LEAVE_SECONDS. With Reduced Motion it fades where it stands.
 --
 -- API
---   CustomerLeave.leave(figure)          walks a copy of `figure` away
+--   CustomerLeave.leave(figure, happy?)  walks a copy of `figure` away; `happy` (OwnerPickup, switch ownerPickup)
+--                                        keeps their heart full, so they leave smiling with their clean cat
 --   CustomerLeave.at(t) -> (turn, walked, seen)   pure: at `t` seconds, how far round (0 to 1 of the quarter
 --                                                 turn), how far walked sideways (studs) and how see-through (0 to 1)
 local CollectionService = game:GetService("CollectionService")
@@ -94,7 +95,7 @@ local function fade(parts: { BasePart }, seen: number)
 	end
 end
 
-function CustomerLeave.leave(figure: Model)
+function CustomerLeave.leave(figure: Model, happy: boolean?)
 	if not figure:IsDescendantOf(Workspace) then
 		return
 	end
@@ -124,7 +125,7 @@ function CustomerLeave.leave(figure: Model)
 	end
 	local copy = cloned :: Model
 	local parts = quiet(copy)
-	copy:SetAttribute("HeartFill", 0)
+	copy:SetAttribute("HeartFill", if happy then 1 else 0)
 	local start = figure:GetPivot()
 	copy:PivotTo(start)
 	copy.Parent = folder()

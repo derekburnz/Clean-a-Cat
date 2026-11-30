@@ -236,6 +236,7 @@ LiveFlags.KEYS = {
 	"catIndexTidy", -- the Cat Index cards keep a strip above the portrait for the New! chip and the corner ticks, so nothing overlaps the cat or the card edge, with a little more room between rows (UI/CatIndex, issue 1256); client only; off by default
 	"shopInfo", -- with shopRevamp, a round "i" on the Golden Sponge, 2nd pet slot, Second Builder and third helper cards opens a small card saying what the pass does and who gets it; no price, no Buy (UI/ShopWindow, ShopViewRules.INFO, issue 1255); client only; off by default
 	"signFace", -- the spa sign shows the owner's Roblox headshot beside their name, and is drawn a little smaller and higher so it covers less of the front window (Controllers/SpaSignController, issue 1257); client only; needs spaSign; off by default
+	"adJumpClear", -- on a touch screen the Starter Pack ad keeps its bottom edge at least 150 real px above the screen's bottom (or above Roblox's jump button when it can be measured), so a jump tap never lands on the ad, and it hides when it would not fit (UI/HUD/StarterAd, StarterViewRules.jumpClear, issue 1321); client only; off by default
 	"sudsHome", -- closing Suds's naming card asks for the next cat at once, so Suds goes straight to his bed and the first customer walks in; his bubbles show after, when due (RecapController, issue 1227); client only; off by default
 	"doorLead", -- while a customer's cat waits to be taken (door or counter) the floor trail leads to it with no Show me tap, and "First customer!" waits until the cat is at the door (CarryController, BubbleController, issue 1227); client only; off by default
 	"jointWrite", -- cat rigs write each joint's parts from the Body frame instead of pivoting the joint Models, so a whole-cat move (an idle lift or tilt) can no longer leave eyes off the face or legs apart (Effects/CatMotion, issue 1242); client only; off by default
@@ -256,6 +257,7 @@ LiveFlags.KEYS = {
 	"washSettle", -- a helper who starts washing while still easing home from a fetch is put home at once, so the ease never fights the wash pose (HelperFetchController); client only; off by default
 	"washSolo", -- the wash screen hides every spa figure at once and each frame (counter cats, helpers and their cats, leaving customers, pets) and hushes the shop's 3D sounds away from the tub (WashScreenController, issue 1268); client only; off by default
 	"helperStats", -- each hired helper's row says what their level gives ("Lv 2 · +5% speed, 28% coins") and in green what the next level adds, their round picture stays inside its ring, and the level up notice says the gain (HelperViewRules.statText, issue 1248); off by default
+	"ownerPickup", -- the customer whose cat is taken waits by the door, the clean cat walks back to them, a heart pops and they leave happy with it (Spa/OwnerPickup, issue 1247 part 3); client only; off by default
 	"mudTurnNow", -- while still scrubbing, the cat turns the moment the side in view has no mud left, with no need to let go (ScrubController, ScrubRules.sideClean, issue 1265); client only; off by default
 	"counterPills", -- each cat on the counter gets its own Take cat pill centred over it, and a tap or click on the cat itself takes it (CarryController, PromptController, issue 1263); client only; off by default
 	"petBreakdown", -- the Pets window says what each pet does in words: every tile "+40% tip money" and "+30% helper coins", each slot row "Clover gives +5% tip money", and a line over the slots adding up what the pets give now (CrateViewRules.tileLines and totals, issue 1249); client only; off by default
@@ -465,6 +467,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	catIndexTidy = true,
 	shopInfo = true,
 	signFace = true,
+	adJumpClear = true,
 	loafClear = true,
 	settingsGrid = true,
 	goalArrow = true,
@@ -491,6 +494,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	washSettle = true,
 	washSolo = true,
 	helperStats = true,
+	ownerPickup = true,
 	mudTurnNow = true,
 	counterPills = true,
 	petBreakdown = true,

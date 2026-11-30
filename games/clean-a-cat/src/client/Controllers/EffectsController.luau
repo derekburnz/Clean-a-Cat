@@ -249,7 +249,17 @@ function EffectsController.Start()
 	-- goes out (switch catWalkOut; Sync's issue 773 run found nothing carried it out).
 	if Moments.CatReturned then
 		local SpaLayout = require(shared:WaitForChild("SpaLayout")) :: any
+		local OwnerPickup =
+			require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("OwnerPickup")) :: any
 		Moments.CatReturned:Connect(function(cat: Model)
+			-- (switch ownerPickup, issue 1247) the clean cat walks back to its owner waiting by the door
+			local kind: unknown = cat:GetAttribute("Cat")
+			if
+				cat:IsDescendantOf(workspace)
+				and OwnerPickup.meet(cat, if type(kind) == "string" then kind else nil)
+			then
+				return
+			end
 			if
 				LiveFlags.OFF_BY_DEFAULT[WALK_OUT_FLAG] == true
 				and LiveFlags.isOn(WALK_OUT_FLAG)
