@@ -1710,9 +1710,19 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 	end)
 	if left == 0 then
 		Moments.ClawsDone:Fire(cat.model)
-		-- the bar moves on once the last paw's snips have played out, not before
-		task.delay((#paw.claws - 1) * WashDraft.SNIP_GAP + SNIP.Time, function()
+		-- the bar moves on once the last paw's snips have played out, not before; (clawSnip) claws tapped short already
+		-- play no more, so a paw finished by taps waits one snip only (Review-QA on #1304)
+		local long = 0
+		for index in paw.claws do
+			if not paw.snipped[index] then
+				long += 1
+			end
+		end
+		task.delay(math.max(long - 1, 0) * WashDraft.SNIP_GAP + SNIP.Time, function()
 			if visit == v and v.cat == cat and v.step == "claws" then
+				if snipOn() then
+					ToolOnCat.hide() -- (clawSnip) the clipper goes with the last claw
+				end
 				nextLater(v, cat)
 			end
 		end)
