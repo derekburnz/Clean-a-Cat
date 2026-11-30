@@ -65,6 +65,26 @@ CustomerMotion.STEP = 1 / 30
 local LEG_LENGTH = 2.2 -- studs, when a model has no LegLength attribute
 
 CustomerMotion.PARTS_FLAG = "jointParts"
+-- (switch washHome, issue 1343) when a wash ends the helper's step in, lean and sideways arms ease back to 0 instead of
+-- snapping in one frame (Model's trace: Jo jumped 2.11 studs from the wash spot to his stand)
+CustomerMotion.HOME_FLAG = "washHome"
+CustomerMotion.STEP_HOME = 4.5 -- studs a second the step in comes home at most (2.11 studs in about half a second)
+CustomerMotion.TURN_HOME = 8 -- rate a second the lean and the arms' sideways turn ease home at
+
+-- `step` moved toward 0 by at most STEP_HOME * dt, never past it.
+function CustomerMotion.stepHome(step: number, dt: number): number
+	local most = CustomerMotion.STEP_HOME * dt
+	if math.abs(step) <= most then
+		return 0
+	end
+	return step - math.sign(step) * most
+end
+
+-- `angle` eased toward 0 at TURN_HOME, snapped to 0 under 0.001.
+function CustomerMotion.turnHome(angle: number, dt: number): number
+	local eased = CustomerPose.approach(angle, 0, CustomerMotion.TURN_HOME, dt)
+	return if math.abs(eased) < 0.001 then 0 else eased
+end
 CustomerMotion.PIVOT_SLACK = 0.5 -- studs past a joint's box that its authored pivot may sit and still be trusted
 
 -- instance: the joint; rest: its frame in the Body part's frame (or, for the Hammer, in the right arm's);
@@ -775,7 +795,15 @@ local function update(rig: Rig, now: number)
 		end
 		if sideL == nil or sideR == nil or lean == nil or stepIn == nil then
 			-- no step to show (switch off, no cat in the stand, or the wash just ended): the plain rub
+			local wasL, wasR, wasLean, wasStep = rig.sideL, rig.sideR, rig.lean, rig.step
 			stopHelper(rig)
+			if LiveFlags.isOn(CustomerMotion.HOME_FLAG) then
+				-- (washHome) eased home over a few frames rather than zeroed in one
+				rig.sideL = CustomerMotion.turnHome(wasL, dt)
+				rig.sideR = CustomerMotion.turnHome(wasR, dt)
+				rig.lean = CustomerMotion.turnHome(wasLean, dt)
+				rig.step = CustomerMotion.stepHome(wasStep, dt)
+			end
 			StaffPose.scrub(rig.pose, now, rig.seed, amount, still)
 		else
 			rig.sideL = sideL
