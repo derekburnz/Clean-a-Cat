@@ -189,7 +189,9 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 	local what = words("What", column, s.what)
 	what.LayoutOrder = 3
 	what.TextWrapped = true
-	what.Size = UDim2.new(1, 0, 0, s.what * 2 + 2) -- room for "Good crate" on two lines
+	-- room for two lines at the font's real line height (about 1.2 times its size): at twice the size the second line
+	-- did not fit, and Roblox leaves out a wrapped line that does not fit, so "Lucky Hour" read "Lucky" (issue 1365)
+	what.Size = UDim2.new(1, 0, 0, math.ceil(s.what * 2.5))
 	what.TextYAlignment = Enum.TextYAlignment.Top
 	what.TextTransparency = if tile.got then 0.45 else 0
 	what.Text = tile.what

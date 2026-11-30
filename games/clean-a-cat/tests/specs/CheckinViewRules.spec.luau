@@ -101,5 +101,20 @@ return function()
 			expect(CheckinViewRules.week(0 / 0)).to.equal(1)
 			expect(CheckinViewRules.week(2.5)).to.equal(2.5)
 		end)
+
+		it(
+			"shows day 7's crate with its coins on the tile, at each week count (issue 1365)",
+			function()
+				local base = CheckinRules.coinsFor(CheckinRules.rewards(true)[7], 1)
+				expect(base > 0).to.equal(true)
+				expect(CheckinViewRules.tiles(7, 6, true, 1)[7].what).to.equal(`Star crate +{base}`)
+				expect(CheckinViewRules.tiles(7, 6, true, 1.5)[7].what).to.equal(
+					`Star crate +{CheckinRules.coinsFor(CheckinRules.rewards(true)[7], 1.5)}`
+				)
+				expect(CheckinViewRules.tiles(3, 2, true, 1)[3].what).to.equal("Lucky Hour")
+				-- the first card is unchanged
+				expect(CheckinViewRules.tiles(1, 0)[7].what).to.equal(CheckinRules.REWARDS[7].text)
+			end
+		)
 	end)
 end
