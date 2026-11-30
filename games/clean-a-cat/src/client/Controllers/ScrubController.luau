@@ -57,6 +57,7 @@ local WashSidesRules = require(Shared:WaitForChild("WashSidesRules"))
 local FLAG = "scrubPrototype"
 local TOOLS_FLAG = "toolsBoard" -- owned tools (Bubble Soap) widen the sponge only while this is on
 local TURN_FLAG = "scrubTurn" -- the cat turns to show its muddy side when too little faces the camera
+local NOW_FLAG = "mudTurnNow" -- issue 1265: he turns mid-scrub, still held, the moment the side in view is clean
 local FEEL_FLAG = "scrubFeel" -- a patch takes a few strokes, and a finger on the cat never walks the player
 local WASH_FLAG = "washView" -- every cat in the tub is washed in the close-up wash view, the avatar hidden
 local SCENE_FLAG = "washScene" -- Motion-FX's tighter close-up (Effects/WashCamera): the bow column moves in to stay in it
@@ -1908,6 +1909,40 @@ local function turnToShow(v: Visit, cat: Cat)
 	turnBy(v, cat, yaw)
 end
 
+-- (mudTurnNow, issue 1265) Derek: "it shouldn't wait for you to let go of mouse it should just do it when that
+-- side is fully clean". Called as the pointer scrubs: the moment no mud is left on the side the camera sees and
+-- some is left round the back (ScrubRules.sideClean), he turns to bring the middle of it round, still held.
+local function turnWhenClean(v: Visit?)
+	local cat = if v then v.cat else nil
+	local camera = Workspace.CurrentCamera
+	if
+		v == nil
+		or cat == nil
+		or camera == nil
+		or v.stage ~= "dirty"
+		or v.shaking ~= nil
+		or turningCat ~= nil
+		or not LiveFlags.isOn(NOW_FLAG)
+	then
+		return
+	end
+	local centre = cat.model:GetPivot().Position
+	local offsets: { Vector3 } = {}
+	for index, piece in cat.mud do
+		if not v.scrub.cleared[index] then
+			table.insert(offsets, piece.position - centre)
+		end
+	end
+	local toCamera = camera.CFrame.Position - centre
+	if not ScrubRules.sideClean(offsets, toCamera) then
+		return
+	end
+	local yaw = ScrubRules.turnToShow(offsets, toCamera, #offsets)
+	if yaw then
+		turnBy(v, cat, yaw)
+	end
+end
+
 -- Studio only, for Sync-Agent's runs: a test sets the Workspace attribute TEST_STEP_ATTRIBUTE (from the server or the
 -- client) and the drag the current step needs is finished through the same paths a finger takes: every mud patch is
 -- rubbed off, the brush strokes run out, the Bubble Bath's swirl ends or each long-clawed paw is clipped. Taps (a bow,
@@ -2509,6 +2544,7 @@ local function enable()
 			if input == active then
 				onPointer(input)
 				turnSide() -- (washSides) half way, he turns to show another side
+				turnWhenClean(visit)
 			end
 		elseif
 			active.UserInputType == Enum.UserInputType.MouseButton1
@@ -2516,6 +2552,7 @@ local function enable()
 		then
 			onPointer(input)
 			turnSide()
+			turnWhenClean(visit)
 		end
 	end)
 	trove:Connect(UserInputService.InputEnded, function(input: InputObject)
@@ -2575,6 +2612,7 @@ local function enable()
 		if active and active.KeyCode == GAMEPAD_BUTTON then
 			onPointer(active)
 			turnSide()
+			turnWhenClean(visit)
 		end
 		-- the Pawdicure: a press held on a paw for CLAW_HOLD clips it
 		local v = visit

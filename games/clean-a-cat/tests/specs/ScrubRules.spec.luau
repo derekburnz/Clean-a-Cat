@@ -80,6 +80,32 @@ return function()
 		end)
 	end)
 
+	describe("ScrubRules.sideClean", function()
+		local toCamera = Vector3.new(0, 2, 10)
+
+		it("is clean when every patch left is round the back", function()
+			expect(
+				ScrubRules.sideClean({ Vector3.new(0, 0, -1), Vector3.new(0.3, 1, -1) }, toCamera)
+			).to.equal(true)
+		end)
+
+		it("is not clean while a patch still faces the camera or sits on top", function()
+			expect(ScrubRules.sideClean({ Vector3.new(0, 0, -1), Vector3.new(0, 0, 1) }, toCamera)).to.equal(
+				false
+			)
+			expect(ScrubRules.sideClean({ Vector3.new(0, 0, -1), Vector3.new(0, 2, 0) }, toCamera)).to.equal(
+				false
+			)
+		end)
+
+		it("is not clean with no mud left or no camera direction", function()
+			expect(ScrubRules.sideClean({}, toCamera)).to.equal(false)
+			expect(ScrubRules.sideClean({ Vector3.new(0, 0, -1) }, Vector3.new(0, 5, 0))).to.equal(
+				false
+			)
+		end)
+	end)
+
 	describe("ScrubRules.turnToShow", function()
 		local toCamera = Vector3.new(0, 2, 10) -- the camera is in front (+Z) and a little above
 
