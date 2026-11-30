@@ -1,0 +1,2038 @@
+{
+ "className": "Model",
+ "attributes": {
+  "Rojo_Target_PrimaryPart": "CleanACat_Build_Rinser2/0",
+  "PartBuilt": true,
+  "Tier": {
+   "Float64": 2.0
+  }
+ },
+ "children": [
+  {
+   "name": "CleanACat_Build_Rinser2",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -1.625,
+       2.409,
+       1.7393
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.1,
+     0.4,
+     0.4
+    ],
+    "Color": [
+     0.7216,
+     0.5686,
+     0.2275
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder",
+    "PivotOffset": {
+     "CFrame": {
+      "position": [
+       -2.409,
+       -1.625,
+       -1.7393
+      ],
+      "orientation": [
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "attributes": {
+    "Rojo_Id": "CleanACat_Build_Rinser2/0"
+   },
+   "children": [
+    {
+     "name": "Rinse",
+     "className": "Attachment",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.2891,
+         -0.3851,
+         -0.4122
+        ],
+        "orientation": [
+         [
+          0.0,
+          -0.5736,
+          0.8192
+         ],
+         [
+          -0.7307,
+          -0.5592,
+          -0.3916
+         ],
+         [
+          0.6827,
+          -0.5986,
+          -0.4191
+         ]
+        ]
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Build_Rinser2/1"
+   },
+   "children": [
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.3469,
+         1.4445,
+         1.2077
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       2.949,
+       0.13,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         -1.4445,
+         -1.3469,
+         -1.2077
+        ],
+        "orientation": [
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Build_Rinser2/1"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.625,
+         3.284,
+         1.7393
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       1.69,
+       0.16,
+       0.16
+      ],
+      "Color": [
+       0.7216,
+       0.5686,
+       0.2275
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.625,
+         4.129,
+         1.7393
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.24,
+       0.24,
+       0.24
+      ],
+      "Color": [
+       0.7882,
+       0.5608,
+       0.1647
+      ],
+      "Material": "Metal",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.5647,
+         3.849,
+         1.6241
+        ],
+        "orientation": [
+         [
+          -0.8861,
+          0.0,
+          0.4636
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.4636,
+          0.0,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1,
+       0.09,
+       0.3
+      ],
+      "Color": [
+       0.7216,
+       0.5686,
+       0.2275
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.1336,
+         3.339,
+         1.7707
+        ],
+        "orientation": [
+         [
+          -0.8861,
+          0.0,
+          0.4636
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.4636,
+          0.0,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.173,
+         3.5342,
+         1.7501
+        ],
+        "orientation": [
+         [
+          -0.7983,
+          -0.3844,
+          0.4636
+         ],
+         [
+          -0.4339,
+          0.901,
+          0.0
+         ],
+         [
+          -0.4177,
+          -0.2011,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.2837,
+         3.6908,
+         1.6922
+        ],
+        "orientation": [
+         [
+          -0.5524,
+          -0.6927,
+          0.4636
+         ],
+         [
+          -0.7818,
+          0.6235,
+          0.0
+         ],
+         [
+          -0.289,
+          -0.3624,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.4436,
+         3.7777,
+         1.6085
+        ],
+        "orientation": [
+         [
+          -0.1972,
+          -0.8638,
+          0.4636
+         ],
+         [
+          -0.9749,
+          0.2225,
+          0.0
+         ],
+         [
+          -0.1032,
+          -0.452,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.621,
+         3.7777,
+         1.5157
+        ],
+        "orientation": [
+         [
+          0.1972,
+          -0.8638,
+          0.4636
+         ],
+         [
+          -0.9749,
+          -0.2225,
+          0.0
+         ],
+         [
+          0.1032,
+          -0.452,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.7809,
+         3.6908,
+         1.4321
+        ],
+        "orientation": [
+         [
+          0.5524,
+          -0.6927,
+          0.4636
+         ],
+         [
+          -0.7818,
+          -0.6235,
+          0.0
+         ],
+         [
+          0.289,
+          -0.3624,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.8915,
+         3.5342,
+         1.3742
+        ],
+        "orientation": [
+         [
+          0.7983,
+          -0.3844,
+          0.4636
+         ],
+         [
+          -0.4339,
+          -0.901,
+          0.0
+         ],
+         [
+          0.4177,
+          -0.2011,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.931,
+         3.339,
+         1.3535
+        ],
+        "orientation": [
+         [
+          0.8861,
+          0.0,
+          0.4636
+         ],
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.4636,
+          0.0,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.8915,
+         3.1438,
+         1.3742
+        ],
+        "orientation": [
+         [
+          0.7983,
+          0.3844,
+          0.4636
+         ],
+         [
+          0.4339,
+          -0.901,
+          0.0
+         ],
+         [
+          0.4177,
+          0.2011,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.7809,
+         2.9872,
+         1.4321
+        ],
+        "orientation": [
+         [
+          0.5524,
+          0.6927,
+          0.4636
+         ],
+         [
+          0.7818,
+          -0.6235,
+          0.0
+         ],
+         [
+          0.289,
+          0.3624,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.621,
+         2.9003,
+         1.5157
+        ],
+        "orientation": [
+         [
+          0.1972,
+          0.8638,
+          0.4636
+         ],
+         [
+          0.9749,
+          -0.2225,
+          0.0
+         ],
+         [
+          0.1032,
+          0.452,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.4436,
+         2.9003,
+         1.6085
+        ],
+        "orientation": [
+         [
+          -0.1972,
+          0.8638,
+          0.4636
+         ],
+         [
+          0.9749,
+          0.2225,
+          0.0
+         ],
+         [
+          -0.1032,
+          0.452,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.2837,
+         2.9872,
+         1.6922
+        ],
+        "orientation": [
+         [
+          -0.5524,
+          0.6927,
+          0.4636
+         ],
+         [
+          0.7818,
+          0.6235,
+          0.0
+         ],
+         [
+          -0.289,
+          0.3624,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.173,
+         3.1438,
+         1.7501
+        ],
+        "orientation": [
+         [
+          -0.7983,
+          0.3844,
+          0.4636
+         ],
+         [
+          0.4339,
+          0.901,
+          0.0
+         ],
+         [
+          -0.4177,
+          0.2011,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.074,
+         3.4391,
+         1.6326
+        ],
+        "orientation": [
+         [
+          -0.8638,
+          -0.1972,
+          0.4636
+         ],
+         [
+          -0.2225,
+          0.9749,
+          0.0
+         ],
+         [
+          -0.452,
+          -0.1032,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.151,
+         3.6196,
+         1.5923
+        ],
+        "orientation": [
+         [
+          -0.6927,
+          -0.5524,
+          0.4636
+         ],
+         [
+          -0.6235,
+          0.7818,
+          0.0
+         ],
+         [
+          -0.3624,
+          -0.289,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.2897,
+         3.7444,
+         1.5197
+        ],
+        "orientation": [
+         [
+          -0.3844,
+          -0.7983,
+          0.4636
+         ],
+         [
+          -0.901,
+          0.4339,
+          0.0
+         ],
+         [
+          -0.2011,
+          -0.4177,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.4627,
+         3.789,
+         1.4292
+        ],
+        "orientation": [
+         [
+          0.0,
+          -0.8861,
+          0.4636
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          -0.4636,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.6357,
+         3.7444,
+         1.3387
+        ],
+        "orientation": [
+         [
+          0.3844,
+          -0.7983,
+          0.4636
+         ],
+         [
+          -0.901,
+          -0.4339,
+          0.0
+         ],
+         [
+          0.2011,
+          -0.4177,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.7745,
+         3.6196,
+         1.2661
+        ],
+        "orientation": [
+         [
+          0.6927,
+          -0.5524,
+          0.4636
+         ],
+         [
+          -0.6235,
+          -0.7818,
+          0.0
+         ],
+         [
+          0.3624,
+          -0.289,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.8515,
+         3.4391,
+         1.2258
+        ],
+        "orientation": [
+         [
+          0.8638,
+          -0.1972,
+          0.4636
+         ],
+         [
+          -0.2225,
+          -0.9749,
+          0.0
+         ],
+         [
+          0.452,
+          -0.1032,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.8515,
+         3.2389,
+         1.2258
+        ],
+        "orientation": [
+         [
+          0.8638,
+          0.1972,
+          0.4636
+         ],
+         [
+          0.2225,
+          -0.9749,
+          0.0
+         ],
+         [
+          0.452,
+          0.1032,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.7745,
+         3.0584,
+         1.2661
+        ],
+        "orientation": [
+         [
+          0.6927,
+          0.5524,
+          0.4636
+         ],
+         [
+          0.6235,
+          -0.7818,
+          0.0
+         ],
+         [
+          0.3624,
+          0.289,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.6357,
+         2.9336,
+         1.3387
+        ],
+        "orientation": [
+         [
+          0.3844,
+          0.7983,
+          0.4636
+         ],
+         [
+          0.901,
+          -0.4339,
+          0.0
+         ],
+         [
+          0.2011,
+          0.4177,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.4627,
+         2.889,
+         1.4292
+        ],
+        "orientation": [
+         [
+          0.0,
+          0.8861,
+          0.4636
+         ],
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.4636,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.2897,
+         2.9336,
+         1.5197
+        ],
+        "orientation": [
+         [
+          -0.3844,
+          0.7983,
+          0.4636
+         ],
+         [
+          0.901,
+          0.4339,
+          0.0
+         ],
+         [
+          -0.2011,
+          0.4177,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.151,
+         3.0584,
+         1.5923
+        ],
+        "orientation": [
+         [
+          -0.6927,
+          0.5524,
+          0.4636
+         ],
+         [
+          0.6235,
+          0.7818,
+          0.0
+         ],
+         [
+          -0.3624,
+          0.289,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.222,
+       0.13
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.074,
+         3.2389,
+         1.6326
+        ],
+        "orientation": [
+         [
+          -0.8638,
+          0.1972,
+          0.4636
+         ],
+         [
+          0.2225,
+          0.9749,
+          0.0
+         ],
+         [
+          -0.452,
+          0.1032,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.13,
+       0.242,
+       0.118
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.4025,
+         2.889,
+         1.314
+        ],
+        "orientation": [
+         [
+          -0.8861,
+          0.0,
+          0.4636
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.4636,
+          0.0,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.12,
+       0.26
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.6714,
+         2.799,
+         1.8279
+        ],
+        "orientation": [
+         [
+          -0.8861,
+          0.0,
+          0.4636
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.4636,
+          0.0,
+          -0.8861
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.2,
+       0.14,
+       0.22
+      ],
+      "Color": [
+       0.7882,
+       0.5608,
+       0.1647
+      ],
+      "Material": "Metal",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.4748,
+         2.819,
+         1.5786
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.34,
+       0.22,
+       0.22
+      ],
+      "Color": [
+       1.0,
+       0.702,
+       0.7804
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.3574,
+         2.8185,
+         1.4529
+        ],
+        "orientation": [
+         [
+          0.5592,
+          -0.3916,
+          -0.7307
+         ],
+         [
+          -0.5736,
+          -0.8192,
+          0.0
+         ],
+         [
+          -0.5986,
+          0.4191,
+          -0.6827
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.42,
+       0.16,
+       0.16
+      ],
+      "Color": [
+       0.7216,
+       0.5686,
+       0.2275
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser2_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.2399,
+         2.6981,
+         1.3272
+        ],
+        "orientation": [
+         [
+          0.5592,
+          -0.3916,
+          -0.7307
+         ],
+         [
+          -0.5736,
+          -0.8192,
+          0.0
+         ],
+         [
+          -0.5986,
+          0.4191,
+          -0.6827
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.06,
+       0.2,
+       0.2
+      ],
+      "Color": [
+       0.7882,
+       0.5608,
+       0.1647
+      ],
+      "Material": "Metal",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "name": "CleanACat_Build_Rinser2_Decor"
+  }
+ ],
+ "properties": {
+  "WorldPivotData": {
+   "OptionalCFrame": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "orientation": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  }
+ }
+}

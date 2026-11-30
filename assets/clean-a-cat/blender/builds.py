@@ -49,15 +49,31 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
   CleanACat_Build_Rug           a soft oval rug, mint with a cream border and bubble dots, one model the game puts
                                 under each tub at the tub's own spot. It covers the first tub's pink bath mat whole
                                 and stands 0.11 over the floor.
+  The Rinser slot (row 20, four tiers; row 11's Rain Shower Head is tier 3), one model the game puts at each tub's own
+  CFrame (the claw-foot tub's pivot and turn, as the Rug, so it follows spawnView's turn). Everything stands on the
+  tub's back rim at its right end, the mirror of the tap, clear of the cat and the towel. Only the flange or tray on
+  the rim is the main part; the rest is `_Decor` (no collisions over the tub). Attachment `Rinse` on the main part is
+  where the water leaves, its +Y along the water, for Motion-FX's stream. Same pivot in every tier, so a tier swaps
+  in place.
+  CleanACat_Build_Rinser1       1 hand jug: a brass caddy hooked over the rim with a big sky jug in it, spout to the
+                                cat (`Rinse` at the spout, aimed in and down).
+  CleanACat_Build_Rinser2       2 hose: a brass post on the rim with a mint hose coiled on its hook, its tail down
+                                the tub's back to the floor, the nozzle in a clip aimed at the cat (`Rinse` at it).
+  CleanACat_Build_Rinser3       3 rain shower: a brass riser with a pink and a sky valve, an arm over the tub and a
+                                round head with a pearl face, 6.5 over the floor (1.7 over a 1.5 scale cat's ears,
+                                2.9 under the pendant lamp). `Rinse` under the head's face, +Y straight down.
+  CleanACat_Build_Rinser4       4 spa jets: the rain shower in gold, a bigger head with a mint ring and a lit pearl
+                                rim (`_Glow`), and three gold jets on the rim (`Jet1` to `Jet3`, aimed at the cat).
 """
 
 import math
 
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 import common
 import plot
 from common import RB, Builder
+import stations as st
 from stations import _tris
 
 GARDEN = "CleanACat_Build_FrontGarden"
@@ -406,6 +422,203 @@ def build_rug(mat):
     return [_tris(b.finalize(RUG, mat)), _tris(d.finalize(RUG + "_Decor", mat))]
 
 
+# ------------------------------------------------------------------------------------------------------ rinser --
+# Row 20, the Rinser slot in four tiers (row 11's Rain Shower Head is tier 3). Each is one model the game puts at each
+# tub's own CFrame (the tub's pivot and turn, as the Rug), so it sits on the grown claw-foot tub (stations.py) and
+# follows it when spawnView turns the tub. Everything stands on the tub's back rim at its right end, the mirror of
+# the tap on the left, so the cat in the middle and the towel at the front stay clear. Attachment `Rinse` (on the
+# main part) is where the water comes out, its +Y (Roblox) along the water: Motion-FX's stream starts there.
+RINSER = "CleanACat_Build_Rinser%d"
+RINSER_NAMES = ("Hand Jug", "Hose", "Rain Shower", "Spa Jets")
+_TK = st.TUB_K
+
+
+def _rim_mount():
+    """The back rim's middle at the right end, mirrored from the tap (grown): (x, y, rim top, the rim's tangent turn)."""
+    r = st.END_R - 0.03 - st.RIM_W / 2
+    x = -st.TAP_X
+    y = math.sqrt(r * r - (x - st.HALF) ** 2)
+    turn = math.atan2(y, x - st.HALF) + math.pi / 2          # a box's local +X along the rim
+    return _TK * x, _TK * y, _TK * st.RIM_Z, turn
+
+
+HEAD = (0.1, 0.3, 6.5)            # the shower head's face centre: 1.7 over a 1.5 scale cat's ears (4.8) in the tub,
+#                                   2.9 under the pendant lamp's shade (9.4)
+RISER_TOP = HEAD[2] + 0.38
+
+
+def _spout_at(m, z, deg, swatch, b, r=0.11):
+    """A short pipe from point m at height z towards the tub's middle, tipped `deg` down; returns its mouth."""
+    x, y = m
+    a = math.atan2(-y, -x)
+    t = math.radians(deg)
+    ln = 0.42
+    c = (x + math.cos(a) * math.cos(t) * ln / 2, y + math.sin(a) * math.cos(t) * ln / 2, z - math.sin(t) * ln / 2)
+    rot = Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(math.pi / 2 + t, 3, "Y")
+    b.cyl(c, r, ln, swatch, segments=8, bevel=False, rot=rot)
+    return (x + math.cos(a) * math.cos(t) * ln, y + math.sin(a) * math.cos(t) * ln, z - math.sin(t) * ln), a, t
+
+
+def _jug(b, d):
+    """Tier 1: a brass caddy hooked over the back rim and a big sky jug standing in it, its spout to the cat, tall
+    enough to show over the lather from the front."""
+    x, y, z, turn = _rim_mount()
+    rot = Matrix.Rotation(turn, 3, "Z")
+    b.box_base((x, y, z - 0.02), (1.2, 0.62, 0.08), "brass", bevel=False, rot=rot)          # the caddy's tray
+    out = Matrix.Rotation(turn + math.pi / 2, 3, "Z") @ Vector((1, 0, 0))                # away from the tub
+    for sgn in (-1, 1):                                                                   # its lips, front and back
+        q = Vector((x, y, z + 0.1)) + out * (sgn * 0.29)
+        d.box(q, (1.16, 0.05, 0.16), "brass", bevel=False, rot=rot)
+    hk = Vector((x, y, z - 0.17)) + out * 0.29                                            # the hook down the back
+    d.box(hk, (0.3, 0.05, 0.36), "gold_dark", bevel=False, rot=rot)
+    jx, jy = x - 0.1 * math.cos(turn), y - 0.1 * math.sin(turn)
+    H, R0, R1 = 0.95, 0.3, 0.25
+    d.cyl_base((jx, jy, z + 0.06), R0, H, "spa_sky", segments=12, bevel=False, radius2=R1)          # the jug
+    d.cyl_base((jx, jy, z + 0.04 + H), R1 + 0.03, 0.1, "offwhite", segments=12, bevel=False)         # its lip
+    d.cyl_base((jx, jy, z + 0.33), R0 - (R0 - R1) * 0.27 / H + 0.012, 0.14, "offwhite", segments=12,
+               bevel=False, radius2=R0 - (R0 - R1) * 0.41 / H + 0.012)                             # a stripe
+    a = math.atan2(-jy, -jx)                                                              # the spout, to the cat
+    ra = Matrix.Rotation(a, 3, "Z")
+    sp = (jx + math.cos(a) * 0.3, jy + math.sin(a) * 0.3, z + H - 0.02)
+    d.box(sp, (0.26, 0.16, 0.12), "spa_sky", bevel=False, rot=ra @ Matrix.Rotation(math.radians(-25), 3, "Y"))
+    hx, hy = jx - math.cos(a) * 0.36, jy - math.sin(a) * 0.36                             # the handle, away
+    d.box((hx, hy, z + 0.55), (0.08, 0.09, 0.56), "spa_sky", bevel=False, rot=ra)
+    for zz in (0.3, 0.8):
+        d.box((jx - math.cos(a) * 0.3, jy - math.sin(a) * 0.3, z + zz), (0.14, 0.076, 0.07), "spa_sky",
+              bevel=False, rot=ra)
+    mouth = (sp[0] + math.cos(a) * 0.13, sp[1] + math.sin(a) * 0.13, sp[2] + 0.05)
+    return mouth, (math.cos(a), math.sin(a), -0.6)
+
+
+def _hose(b, d):
+    """Tier 2: a brass post on the back rim with a mint hose coiled on its hook, high enough to show over the lather
+    from the front, its tail running down the back of the tub to the floor, and the nozzle (a bubblegum grip, a
+    brass barrel) in a clip on the post, aimed in and down at the cat."""
+    x, y, z, turn = _rim_mount()
+    rot = Matrix.Rotation(turn, 3, "Z")
+    out = Matrix.Rotation(turn + math.pi / 2, 3, "Z") @ Vector((1, 0, 0))
+    along = Vector((math.cos(turn), math.sin(turn), 0))
+    b.cyl_base((x, y, z - 0.02), 0.2, 0.1, "brass", segments=10, bevel=False)              # the flange
+    top = z + 1.75
+    d.cyl_base((x, y, z + 0.06), 0.08, top - z - 0.06, "brass", segments=8, bevel=False)    # the post
+    d.sphere((x, y, top), 0.12, "gold_dark", segments=8, rings=5)                           # its knob
+    hook = Vector((x, y, top - 0.28)) + out * 0.13
+    d.box(hook, (0.1, 0.3, 0.09), "brass", bevel=False, rot=rot)                           # the hook, outwards
+    R = 0.45
+    c = Vector((x, y, top - 0.28 - 0.06 - R)) + out * 0.2                                 # the coil hangs on it
+    n = 14
+    for k in range(2):                                                                    # two loops, side by side
+        cc = c + out * (0.15 * k)
+        for i in range(n):
+            ang = 2 * math.pi * (i + 0.5 * k) / n
+            p = cc + along * (R * math.cos(ang)) + Vector((0, 0, R * math.sin(ang)))
+            seg = 2 * math.pi * R / n + 0.02 * (1 + i % 2)
+            d.box(p, (0.13, 0.13 - 0.012 * (i % 2), seg), "spa_mint", bevel=False,
+                  rot=rot @ Matrix.Rotation(-ang, 3, "Y"))
+    tail = c + out * 0.3 + Vector((0, 0, -R))                                             # down the back
+    d.box(tail + out * -0.02 + Vector((0, 0, 0.0)), (0.12, 0.26, 0.12), "spa_mint", bevel=False, rot=rot)
+    d.cyl((tail.x + out.x * 0.1, tail.y + out.y * 0.1, tail.z / 2), 0.065, tail.z + 0.06, "spa_mint", segments=6,
+          bevel=False)
+    # the clip on the post and the nozzle in it
+    cz = z + 0.42
+    d.box(Vector((x, y, cz)) - out * 0.1, (0.2, 0.22, 0.14), "gold_dark", bevel=False, rot=rot)
+    a = math.atan2(-y, -x)
+    gx, gy = x + math.cos(a) * 0.22, y + math.sin(a) * 0.22
+    d.cyl((gx, gy, cz + 0.02), 0.11, 0.34, "spa_bubblegum", segments=8, bevel=False)      # the grip, upright
+    mouth, a, t = _spout_at((gx, gy), cz + 0.14, 35, "brass", d, r=0.08)
+    d.cyl(mouth, 0.1, 0.06, "gold_dark", segments=8, bevel=False,
+          rot=Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(math.pi / 2 + math.radians(35), 3, "Y"))
+    return mouth, (math.cos(a) * math.cos(t), math.sin(a) * math.cos(t), -math.sin(t))
+
+
+def _shower(b, d, g, gold):
+    """Tiers 3 and 4: a riser from a flange on the rim up past the cat, an arm over the tub to a big round head with
+    a pearl face and nozzle dots. `gold` makes it the spa jets: gold, a bigger head with a mint ring and a lit pearl
+    rim (`_Glow`), and three jets on the rim aimed at the cat."""
+    x, y, z, turn = _rim_mount()
+    metal, dark = ("gold_mid", "gold_dark") if gold else ("brass", "gold_dark")
+    b.cyl_base((x, y, z - 0.02), 0.24, 0.1, metal, segments=10, bevel=False)                  # the flange
+    d.cyl_base((x, y, z + 0.06), 0.1, RISER_TOP - z - 0.06, metal, segments=8, bevel=False)    # the riser
+    d.sphere((x, y, RISER_TOP), 0.15, metal, segments=8, rings=5)                              # the elbow
+    hx, hy, hz = HEAD
+    ln = math.hypot(hx - x, hy - y)
+    a = math.atan2(hy - y, hx - x)
+    d.cyl(((x + hx) / 2, (y + hy) / 2, RISER_TOP), 0.09, ln, metal, segments=8, bevel=False,
+          rot=Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "Y"))                # the arm
+    d.cyl_base((hx, hy, hz + 0.2), 0.09, RISER_TOP - hz - 0.2, metal, segments=8, bevel=False)  # the drop
+    R = 0.9 if gold else 0.72
+    d.cyl_base((hx, hy, hz + 0.05), R, 0.17, metal, segments=16, bevel=False, radius2=R * 0.55)   # the head
+    d.cyl_base((hx, hy, hz), R - 0.06, 0.06, "pearl", segments=16, bevel=False)                    # its face
+    holes = [(0.0, 0.0)] + [(R * 0.4, 2 * math.pi * i / 6) for i in range(6)] + \
+        [(R * 0.72, 2 * math.pi * (i + 0.5) / 10) for i in range(10)]
+    for rr, aa in holes:
+        d.cyl_base((hx + rr * math.cos(aa), hy + rr * math.sin(aa), hz - 0.02), 0.05, 0.03, "water", segments=6,
+                   bevel=False)
+    # the valve halfway up the riser, a pink and a sky knob like the tap's
+    vz = z + 1.05
+    d.sphere((x, y, vz), 0.17, metal, segments=8, rings=5)
+    for sgn, sw in ((1, "spa_bubblegum"), (-1, "spa_sky")):
+        d.cyl((x + sgn * 0.26 * math.cos(turn), y + sgn * 0.26 * math.sin(turn), vz), 0.07, 0.26, dark, segments=6,
+              bevel=False, rot=Matrix.Rotation(turn, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "Y"))
+        d.sphere((x + sgn * 0.42 * math.cos(turn), y + sgn * 0.42 * math.sin(turn), vz), 0.11, sw,
+                 segments=8, rings=4)
+    jets = []
+    if gold:
+        d.cyl_base((hx, hy, hz + 0.21), R * 0.6, 0.05, "spa_mint", segments=16, bevel=False)    # a mint ring on top
+        g.cyl_base((hx, hy, hz + 0.075), R + 0.05, 0.07, "pearl", segments=16, bevel=False)    # the lit rim
+        rr = st.END_R - 0.03 - st.RIM_W / 2
+        for deg in (-40.0, 0.0, 40.0):                  # round the right end and the straight back, off the tap
+            if deg == 0.0:
+                px, py = 0.0, rr
+            else:
+                px, py, _ = st._on_end(1, deg, rr)
+            px, py = _TK * px, _TK * py
+            b.cyl_base((px, py, z - 0.02), 0.17, 0.08, metal, segments=8, bevel=False)
+            m, ja, jt = _spout_at((px, py), z + 0.12, 25, metal, d, r=0.09)
+            g.sphere(m, 0.07, "pearl", segments=6, rings=4)
+            jets.append((m, (math.cos(ja) * math.cos(jt), math.sin(ja) * math.cos(jt), -math.sin(jt))))
+    return (hx, hy, hz - 0.03), (0.0, 0.0, -1.0), jets
+
+
+def build_rinser(tier, mat):
+    name = RINSER % tier
+    b, d, g = Builder(), Builder(), Builder()
+    if tier == 1:
+        _jug(b, d)
+    elif tier == 2:
+        _hose(b, d)
+    else:
+        _shower(b, d, g, tier == 4)
+    objs = [_tris(b.finalize(name, mat)), _tris(d.finalize(name + "_Decor", mat))]
+    if tier == 4:
+        objs.append(_tris(g.finalize(name + "_Glow", mat)))
+    return objs
+
+
+def _aim(at, along):
+    """An attachment at `at` whose +Z in Blender (+Y in Roblox) runs along `along`."""
+    q = Vector(along).normalized().to_track_quat("Z", "Y")
+    return Matrix.Translation(at) @ q.to_matrix().to_4x4()
+
+
+def rinser_rbx_extras(tier):
+    def extras():
+        b = Builder()                                   # throwaway: the builders only give back the points
+        if tier == 1:
+            m, along = _jug(b, b)
+            jets = []
+        elif tier == 2:
+            m, along = _hose(b, b)
+            jets = []
+        else:
+            m, along, jets = _shower(b, b, b, tier == 4)
+        b.bm.free()
+        atts = [(RINSER % tier, "Rinse", _aim(m, along))]
+        atts += [(RINSER % tier, "Jet%d" % (i + 1), _aim(p, al)) for i, (p, al) in enumerate(jets)]
+        return {"attachments": atts, "attributes": {"Tier": {"Float64": float(tier)}}}
+    return extras
+
+
 ASSETS = {GARDEN: (build_front_garden, 5000)}
 for _t in (1, 2, 3, 4):
     ASSETS[COUNTER % _t] = (lambda mat, t=_t: build_counter(t, mat), 1500)
@@ -414,3 +627,6 @@ for _t in (1, 2, 3):
 ASSETS.update({PLANT: (build_potted_plant, 800), PAPER: (build_wallpaper, 6000), TANK: (build_fish_tank, 2500),
                CHANDELIER: (build_chandelier, 2500), RUG: (build_rug, 800)})
 EXTRAS = {}
+for _t in (1, 2, 3, 4):
+    ASSETS[RINSER % _t] = (lambda mat, t=_t: build_rinser(t, mat), 1500)
+    EXTRAS[RINSER % _t] = rinser_rbx_extras(_t)
