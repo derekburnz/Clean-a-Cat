@@ -1,0 +1,385 @@
+--!strict
+-- OwnerPickup: the clean cat walks back to its owner (issue 1247 part 3, switch ownerPickup; Derek 2026-11-30: "make it
+-- walk back to the customer that goes to door to meet cat and pick it up in crate or arms and a heart pops up customer
+-- smiles and walks away dissapearing so thats the loop").
+--
+--   wait    the player asks for a cat (CarryController): the customer at that place is copied on this device. When
+--           the server takes their figure away (the line moves up), the copy steps STEP_ASIDE studs off the line by
+--           the door, turns back to face the spa and waits there, smiling, with no heart bar
+--   meet    the cat's wash is done (Moments.CatReturned, EffectsController): CatWalkOut walks the clean cat to the
+--           waiting owner of that cat instead of to the line's front
+--   home    on arrival a heart pops over the owner, the clean cat sits in their carrier, and they walk off happy and
+--           fade (CustomerLeave, happy)
+--
+-- Client only and cosmetic: the server never knows of the copy. It has no tags, prompts or collisions. An owner who
+-- waits WAIT_SECONDS (a wash given up) walks off happy anyway, and at most MAX_WAITING wait at once; the oldest goes
+-- first. With the switch off nothing is copied and CatWalkOut walks the cat to the line's front as before.
+--
+-- API
+--   OwnerPickup.FLAG
+--   OwnerPickup.expect(place)            the customer at line place `place` is about to hand over their cat
+--   OwnerPickup.meet(cat, kind?) -> bool walks `cat` (the tub cat) to its waiting owner; false when none waits
+--   OwnerPickup.waitingCount() -> number
+--   OwnerPickup.asideAt(start, index) -> CFrame   pure: where the `index`th waiting owner stands, from their spot
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+
+local Client = script.Parent.Parent :: Instance
+local EffectsFolder = Client:WaitForChild("Effects")
+local CatWalkOut = require(EffectsFolder:WaitForChild("CatWalkOut")) :: any
+local CustomerLeave = require(EffectsFolder:WaitForChild("CustomerLeave")) :: any
+local CustomerMotion = require(EffectsFolder:WaitForChild("CustomerMotion")) :: any
+local Effects = require(EffectsFolder) :: any
+
+local OwnerPickup = {}
+
+OwnerPickup.FLAG = "ownerPickup"
+OwnerPickup.FOLDER_NAME = "CleanACat_OwnerWaits"
+OwnerPickup.STEP_ASIDE = 4 -- studs off the line, the way CustomerLeave walks out (its SIDE)
+OwnerPickup.SPACING = 2.5 -- studs between two waiting owners
+OwnerPickup.STEP_SECONDS = 1.2
+OwnerPickup.MEET_GAP = 2.5 -- studs in front of the owner where the cat stops
+OwnerPickup.HAND_PAUSE = 0.6 -- seconds with the cat in the carrier before they set off
+OwnerPickup.WAIT_SECONDS = 300
+OwnerPickup.MAX_WAITING = 2
+local TAKE_SECONDS = 6 -- the figure must leave this long after the ask, or the take was refused and the copy goes
+local CUSTOMERS_FOLDER = "Customers"
+local PLACE_ATTRIBUTE = "LinePlace"
+local FILL_ATTRIBUTE = "HeartFill"
+
+type Owner = { copy: Model, kind: string?, since: number, index: number }
+
+local waiting: { Owner } = {}
+local player = Players.LocalPlayer
+
+local function isOn(): boolean
+	return LiveFlags.isOn(OwnerPickup.FLAG)
+end
+
+function OwnerPickup.waitingCount(): number
+	return #waiting
+end
+
+-- Where the `index`th waiting owner (1 first) stands, from the spot their figure stood at the counter: off the line
+-- sideways, facing the way they faced.
+function OwnerPickup.asideAt(start: CFrame, index: number): CFrame
+	local out = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
+	local far = OwnerPickup.STEP_ASIDE + OwnerPickup.SPACING * (math.max(index, 1) - 1)
+	return start + out.LookVector * far
+end
+
+local function folder(): Folder
+	local found = Workspace:FindFirstChild(OwnerPickup.FOLDER_NAME)
+	if found and found:IsA("Folder") then
+		return found :: Folder
+	end
+	local made = Instance.new("Folder")
+	made.Name = OwnerPickup.FOLDER_NAME
+	made.Parent = Workspace
+	return made
+end
+
+local function figureAt(place: number): Model?
+	local slot = SpaLayout.slotOf(player)
+	local plot = if slot then SpaLayout.plotModel(slot) else nil
+	local customers = if plot then plot:FindFirstChild(CUSTOMERS_FOLDER) else nil
+	if customers == nil then
+		return nil
+	end
+	for _, figure in customers:GetChildren() do
+		if figure:IsA("Model") and figure:GetAttribute(PLACE_ATTRIBUTE) == place then
+			return figure :: Model
+		end
+	end
+	return nil
+end
+
+-- The cat's name the customer brought: the counter cat's, else the carrier cat's (its asset's Cat attribute).
+local function kindOf(figure: Model): string?
+	for _, item in figure:GetDescendants() do
+		if item:IsA("Model") then
+			local cat: unknown = item:GetAttribute("Cat")
+			if type(cat) == "string" then
+				return cat
+			end
+		end
+	end
+	return nil
+end
+
+-- The copy with no cat, no bar, nothing that collides, catches a ray, is tagged or runs.
+local function strip(copy: Model)
+	for _, d in copy:GetDescendants() do
+		if d.Parent == nil then
+			continue
+		end
+		if
+			d:IsA("Model")
+			and (
+				d.Name == CounterRules.CAT_NAME
+				or d.Name == "PackedCat"
+				or d:GetAttribute("Cat") ~= nil
+			)
+		then
+			d:Destroy()
+			continue
+		end
+		for _, tag in CollectionService:GetTags(d) do
+			CollectionService:RemoveTag(d, tag)
+		end
+		if d:IsA("BasePart") then
+			local p = d :: BasePart
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+		elseif
+			d:IsA("ProximityPrompt")
+			or d:IsA("ClickDetector")
+			or d:IsA("BillboardGui")
+			or d:IsA("Script")
+			or d:IsA("LocalScript")
+		then
+			d:Destroy()
+		end
+	end
+	for _, tag in CollectionService:GetTags(copy) do
+		CollectionService:RemoveTag(copy, tag)
+	end
+	copy:SetAttribute(FILL_ATTRIBUTE, 1) -- a full heart: CustomerPose shows them happy
+	copy:SetAttribute(PLACE_ATTRIBUTE, nil)
+end
+
+local function leave(owner: Owner)
+	local at = table.find(waiting, owner)
+	if at then
+		table.remove(waiting, at)
+	end
+	if owner.copy.Parent ~= nil then
+		pcall(CustomerLeave.leave, owner.copy, true)
+	end
+end
+
+-- Steps the copy from `from` to `to` over STEP_SECONDS, turning out and back (Reduced Motion: there at once).
+local function stepAside(copy: Model, from: CFrame, to: CFrame)
+	if Effects.reducedMotion() then
+		copy:PivotTo(to)
+		return
+	end
+	local out = from * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
+	local began = os.clock()
+	local connection: RBXScriptConnection? = nil
+	connection = RunService.PreRender:Connect(function()
+		local u = math.clamp((os.clock() - began) / OwnerPickup.STEP_SECONDS, 0, 1)
+		if copy.Parent == nil or u >= 1 then
+			if connection then
+				connection:Disconnect()
+			end
+			if copy.Parent ~= nil then
+				copy:PivotTo(to)
+			end
+			return
+		end
+		-- turn out over the first quarter, walk, turn back over the last quarter
+		local turn = if u < 0.25 then u / 0.25 elseif u > 0.75 then (1 - u) / 0.25 else 1
+		local walked = math.clamp((u - 0.1) / 0.8, 0, 1)
+		local smooth = walked * walked * (3 - 2 * walked)
+		local spot = from.Position:Lerp(to.Position, smooth)
+		local facing = from.Rotation:Lerp(out.Rotation, turn)
+		copy:PivotTo(CFrame.new(spot) * facing)
+	end)
+end
+
+local function arrive(owner: Owner, start: CFrame, copy: Model)
+	copy:PivotTo(start)
+	copy.Parent = folder()
+	table.insert(waiting, owner)
+	while #waiting > OwnerPickup.MAX_WAITING do
+		leave(waiting[1])
+	end
+	owner.index = #waiting
+	stepAside(copy, start, OwnerPickup.asideAt(start, owner.index))
+	task.delay(OwnerPickup.WAIT_SECONDS, function()
+		if table.find(waiting, owner) then
+			leave(owner)
+		end
+	end)
+end
+
+-- Called as the player asks for the cat at line place `place`: copies that customer now, while they still hold it,
+-- and shows the copy the moment the server takes their figure away.
+function OwnerPickup.expect(place: number)
+	if not isOn() then
+		return
+	end
+	local figure = figureAt(place)
+	if figure == nil then
+		return
+	end
+	local real = figure :: Model
+	local wasArchivable = real.Archivable
+	real.Archivable = true
+	local ok, made = false, nil :: Model?
+	CustomerMotion.atRest(real, function()
+		ok, made = pcall(function(): Model?
+			return real:Clone() :: Model
+		end)
+	end)
+	real.Archivable = wasArchivable
+	local cloned: Model? = if ok then made else nil
+	if cloned == nil then
+		return
+	end
+	local copy = cloned :: Model
+	strip(copy)
+	local owner: Owner = { copy = copy, kind = kindOf(real), since = os.clock(), index = 0 }
+	local last = real:GetPivot()
+	local done = false
+	local hook: { connection: RBXScriptConnection? } = {}
+	local function unhook()
+		local connection = hook.connection
+		if connection then
+			connection:Disconnect()
+		end
+	end
+	hook.connection = real.AncestryChanged:Connect(function()
+		if done then
+			return
+		end
+		if not real:IsDescendantOf(Workspace) then
+			done = true
+			unhook()
+			if isOn() then
+				arrive(owner, last, copy) -- the server took the figure: the copy stands where it stood
+			else
+				copy:Destroy()
+			end
+		end
+	end)
+	-- the line moving up changes the place; that is the take landing too
+	task.spawn(function()
+		local began = os.clock()
+		while not done and os.clock() - began < TAKE_SECONDS do
+			task.wait(0.1)
+			if done then
+				return
+			end
+			local now: unknown = real:GetAttribute(PLACE_ATTRIBUTE)
+			if
+				real:GetAttribute("LineLeaving") ~= true
+				and now ~= place
+				and real:IsDescendantOf(Workspace)
+			then
+				-- redrawn in place for someone else (lineReuse): this customer is gone from the line
+				done = true
+				unhook()
+				arrive(owner, last, copy)
+				return
+			end
+			if real.Parent ~= nil then
+				last = real:GetPivot()
+			end
+		end
+		if not done then
+			done = true
+			unhook()
+			copy:Destroy() -- the take was refused: they still stand in the line
+		end
+	end)
+end
+
+-- The clean cat sits in the owner's carrier: its sitting model, or none when that is missing.
+local function seatCat(copy: Model, kind: string?)
+	local carrier = copy:FindFirstChild("Carrier", true)
+	local seat = if carrier then carrier:FindFirstChild("CatSeat", true) else nil
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	if
+		carrier == nil
+		or seat == nil
+		or not seat:IsA("Attachment")
+		or assets == nil
+		or kind == nil
+	then
+		return
+	end
+	local model = assets:FindFirstChild(`CleanACat_Cat_{kind}_Sit`)
+		or assets:FindFirstChild(`CleanACat_Cat_{kind}`)
+	if model == nil or not model:IsA("Model") then
+		return
+	end
+	local cat = (model :: Model):Clone()
+	local scale = carrier:GetAttribute("CatScale")
+	cat:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 0.8)
+	cat:PivotTo((seat :: Attachment).WorldCFrame)
+	for _, d in cat:GetDescendants() do
+		if d:IsA("BasePart") then
+			local p = d :: BasePart
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+		end
+	end
+	cat.Name = "PackedCat"
+	cat.Parent = carrier
+end
+
+-- Walks the tub cat to the owner waiting for it (the same cat's name, else the one waiting longest). False when no
+-- owner waits, so the caller walks it out as before.
+function OwnerPickup.meet(cat: Model, kind: string?): boolean
+	if not isOn() then
+		return false
+	end
+	local found: Owner? = nil
+	for _, owner in waiting do
+		if owner.copy.Parent ~= nil and kind ~= nil and owner.kind == kind then
+			found = owner
+			break
+		end
+	end
+	if found == nil then
+		for _, owner in waiting do
+			if owner.copy.Parent ~= nil then
+				found = owner
+				break
+			end
+		end
+	end
+	if found == nil then
+		return false
+	end
+	local owner = found :: Owner
+	local at = table.find(waiting, owner)
+	if at then
+		table.remove(waiting, at) -- no other cat walks to them
+	end
+	local stand = owner.copy:GetPivot()
+	local floor = SpaLayout.spot("SpotQueue1", player).Position.Y
+	local meetAt = stand.Position + stand.LookVector * OwnerPickup.MEET_GAP
+	local to =
+		CFrame.lookAt(Vector3.new(meetAt.X, floor, meetAt.Z), Vector3.new(stand.X, floor, stand.Z))
+	CatWalkOut.play(cat, to, function()
+		if owner.copy.Parent == nil then
+			return
+		end
+		Effects.burst("bowHearts", stand.Position + Vector3.new(0, 3, 0))
+		seatCat(owner.copy, owner.kind or kind)
+		local copy = owner.copy
+		task.delay(OwnerPickup.HAND_PAUSE, function()
+			if copy:IsDescendantOf(Workspace) then
+				pcall(CustomerLeave.leave, copy, true)
+			end
+		end)
+	end)
+	return true
+end
+
+return OwnerPickup

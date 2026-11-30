@@ -71,6 +71,7 @@ local SOLO_FLAG = "washSolo"
 local SOLO_FOLDERS = table.freeze({
 	CleanACat_Fx_CounterCrate = true,
 	CleanACat_Fx_CatWalkOut = true,
+	CleanACat_OwnerWaits = true, -- (switch ownerPickup) owners waiting by the door
 	CleanACat_Fx_CatGoingHome = true,
 	CleanACat_Fx_Leaving = true,
 	CleanACat_Fx_HelperTool = true,
