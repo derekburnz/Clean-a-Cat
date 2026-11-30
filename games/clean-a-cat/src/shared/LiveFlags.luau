@@ -283,6 +283,7 @@ LiveFlags.KEYS = {
 	"boxTip", -- the opening's tip line shows "1/3 Open the box" once the box has landed, then "2/3 Pick him up" and "3/3 Wash him" (OpeningController, issue 1230); client only; first session, so off by default
 	"crateRug", -- Model-Agent's corner set (a paw print rug and two starred posts with bunting) under a held crate at the side wall spot (CrateController, issue 1246); client only; needs crateCorner; off by default
 	"moreCats", -- Model-Agent's 20 new cats join the line, the chance board and the Index, 30 cats in all; only once all their models are in (CatRules.roster, issue 1274); odds per rarity unchanged; off by default
+	"buildCatalogue", -- the Build window's new builds: Front Garden, Counter tiers 1 to 4 and the Decor rows, each standing in the plot once built and adding a little to tips or heart bar length, capped at +20% and +30% (CatalogueRules, CatalogueService, issue 1374); needs builds; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -538,6 +539,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	boxTip = true,
 	crateRug = true,
 	moreCats = true,
+	buildCatalogue = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

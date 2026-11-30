@@ -20,6 +20,7 @@
 -- A finished build is saved as save.stations[id] = true. These ids are the only station keys in the save; the
 -- tub and the hand brush are there from the start (CatRules.STARTING_STATIONS) and never saved.
 
+local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local WashDraft = require(script.Parent:WaitForChild("WashDraft"))
 
 local BuildRules = {}
@@ -67,6 +68,26 @@ local function tub(name: string, price: number, seconds: number, requires: strin
 		payBonus = 0, -- a tub's coins are TUB_HAND_BONUS, for hand washes only (handBonus)
 		flag = BuildRules.TUBS_FLAG,
 		alsoFlag = DIRT_FLAG,
+	}) :: Item
+end
+
+-- A Build catalogue item (CatalogueRules): window only, behind buildCatalogue; its perks are not coins a cat.
+local function catalogue(
+	name: string,
+	slot: string,
+	price: number,
+	seconds: number,
+	requires: string?
+): Item
+	return table.freeze({
+		name = name,
+		slot = slot,
+		price = price,
+		seconds = seconds,
+		requires = requires,
+		payBonus = 0,
+		flag = CatalogueRules.FLAG,
+		windowOnly = true,
 	}) :: Item
 end
 
@@ -146,6 +167,19 @@ BuildRules.ITEMS = table.freeze({
 		alsoFlag = "expansionDoor",
 		windowOnly = true,
 	}) :: Item,
+	-- The Build catalogue (switch buildCatalogue, claim issue 1374; CatalogueRules holds what each one adds and where
+	-- its model stands): started from the Build window, never a board row. The Front Garden takes the room slot,
+	-- the Counter tiers and the decor the station slot.
+	FrontGarden = catalogue("Front Garden", "room", 2500, 3600),
+	Counter1 = catalogue("Wood Counter", "station", 300, 5 * 60),
+	Counter2 = catalogue("Painted Counter", "station", 1500, 30 * 60, "Counter1"),
+	Counter3 = catalogue("Marble Counter", "station", 6000, 3 * 3600, "Counter2"),
+	Counter4 = catalogue("Gold Marble Counter", "station", 20000, 12 * 3600, "Counter3"),
+	PottedPlants = catalogue("Potted Plants", "station", 150, 2 * 60),
+	BubbleWallpaper = catalogue("Bubble Wallpaper", "station", 600, 15 * 60),
+	FishTank = catalogue("Fish Tank", "station", 1500, 40 * 60),
+	Chandelier = catalogue("Chandelier", "station", 7500, 4 * 3600),
+	RugSet = catalogue("Rug Set", "station", 400, 10 * 60),
 }) :: { [string]: Item }
 
 -- The VIP Room while tubBuilds is on (tuning build.VipRoom): its own price and time, and nothing to build first.
@@ -172,6 +206,16 @@ BuildRules.IDS = table.freeze({
 	"CatHotel",
 	"HotelRoom3",
 	"HotelRoom4",
+	"FrontGarden",
+	"Counter1",
+	"Counter2",
+	"Counter3",
+	"Counter4",
+	"PottedPlants",
+	"BubbleWallpaper",
+	"FishTank",
+	"Chandelier",
+	"RugSet",
 })
 BuildRules.TUBS = table.freeze({ "SecondTub", "ThirdTub", "FourthTub" })
 -- Rows the builder board can give their own key (BoardProp.rowKeys, issue 574), the bell's included: the offered
@@ -511,6 +555,14 @@ function BuildRules.jar(stations: { [string]: boolean }, isOn: IsOn): (number, n
 		return BuildRules.GARDEN_JAR_HOURS, BuildRules.GARDEN_JAR_TIMES
 	end
 	return 8, 1
+end
+
+-- The Build catalogue's perks for the builds in `stations` that are in the game now (CatalogueRules.perks): the share
+-- added to every tip and to every heart bar's length, each capped. Both 0 while buildCatalogue is off.
+function BuildRules.cataloguePerks(stations: { [string]: boolean }, isOn: IsOn): (number, number)
+	return CatalogueRules.perks(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
 end
 
 -- A running build's time left for a sign (issue 679): "2h 15m left" from an hour up, "15m left" from a minute up,
