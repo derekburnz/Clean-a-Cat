@@ -14,6 +14,9 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_Coins2x        two stacks of coins and "2x"; shop_Coins3x a chest brimming with coins and "3x"
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
+  shop_Build_<Id>     the Build catalogue's rows too (builds.py): the Front Garden, the counter tiers (a short stretch
+                      of each and its number), three potted plants, a papered corner with a roll, the fish tank
+                      with its front water taken off, the chandelier, and the rug with a tub on it
 
 No hands, no money signs (Review-QA's image gate). ui_compose.py trims each to 512 px and adds the ink outline.
 """
@@ -235,6 +238,90 @@ def finish(tier):
     return make
 
 
+def counter(tier):
+    """A counter tier (builds.py): a short stretch of the 20 stud skin, its room side to the camera, and the tier's
+    number big in front, as the tubs have theirs. The four tiers differ in colour and in the front's panels."""
+    def make(mat, makers):
+        objs = _model(makers, mat, f"CleanACat_Build_Counter{tier}")
+        for ob in objs:
+            ob.matrix_world = Matrix.Diagonal((0.32, 1.0, 1.0, 1.0)) @ ob.matrix_world
+        _move(objs, turn=180)
+        lo, hi = common.bounds(objs)
+        size = (hi.z - lo.z) * 1.15
+        words = word(str(tier), size, ((lo.x + hi.x) / 2 + (hi.x - lo.x) * 0.3, lo.y - 0.6, lo.z + size * 0.2), mat)
+        if tier == 4:                                  # the gold marble twinkles, as the Golden bow does
+            objs.append(_twinkles(objs, mat, ((0.08, 1.05, 0.12), (0.62, 1.12, 0.09), (0.02, 0.35, 0.08))))
+        return objs + words
+    return make
+
+
+def plants(mat, makers):
+    """Three potted plants, big to small, for the three plant spots."""
+    objs = []
+    for x, y, k, turn in ((-1.2, 0.8, 1.0, 0), (1.3, 0.9, 0.82, 70), (0.4, -1.5, 0.66, 150)):
+        objs += _move(_model(makers, mat, "CleanACat_Build_PottedPlant"), at=(x, y, 0), turn=turn, scale=k)
+    return objs
+
+
+def wallpaper(mat, makers):
+    """A corner of the room papered: two cream walls under a mint band with the pale sky bubble paper over it, as
+    builds.build_wallpaper draws it, and a roll of the paper leaning in front."""
+    import builds
+    b, d = common.Builder(), common.Builder()
+    W, S, H, band = 4.4, 3.0, 4.2, 1.1
+    b.box_base((0, 0, 0), (W, 0.2, band), "spa_cream", bevel=False)                            # the back wall
+    b.box_base((-W / 2 + 0.1, -S / 2 + 0.1, 0), (0.2, S - 0.2, band), "spa_cream", bevel=False)   # the side wall
+    b.box_base((0.1, -0.13, band - 0.04), (W - 0.2, 0.06, 0.16), "spa_mint", bevel=False)      # the cap rail
+    b.box_base((-W / 2 + 0.23, -S / 2 + 0.07, band - 0.04), (0.06, S - 0.34, 0.16), "spa_mint", bevel=False)
+    b.box_base((0, 0, band), (W, 0.2, H - band), "tile_sky", bevel=False)                     # the paper
+    b.box_base((-W / 2 + 0.1, -S / 2 + 0.1, band), (0.2, S - 0.2, H - band), "tile_sky", bevel=False)
+    k = 0
+    for u, z, r in ((-1.2, 2.0, 0.42), (0.1, 3.3, 0.36), (1.3, 2.2, 0.5), (0.4, 1.7, 0.28), (1.6, 3.6, 0.3)):
+        k += 1
+        col = builds.BUBBLES[k % len(builds.BUBBLES)]
+        d.cyl((u, -0.11, z), r, 0.02, col, segments=12, bevel=False, rot=(math.pi / 2, "X"))
+        d.cyl((u - 0.35 * r, -0.125, z + 0.35 * r), 0.25 * r, 0.02, "milk", segments=8, bevel=False,
+              rot=(math.pi / 2, "X"))
+    for v, z, r in ((-0.9, 2.6, 0.4), (-1.9, 1.7, 0.3), (-1.7, 3.5, 0.34)):
+        k += 1
+        col = builds.BUBBLES[k % len(builds.BUBBLES)]
+        d.cyl((-W / 2 + 0.21, v, z), r, 0.02, col, segments=12, bevel=False, rot=(math.pi / 2, "Y"))
+        d.cyl((-W / 2 + 0.225, v - 0.35 * r, z + 0.35 * r), 0.25 * r, 0.02, "milk", segments=8, bevel=False,
+              rot=(math.pi / 2, "Y"))
+    tilt = Matrix.Rotation(math.radians(-14), 3, "X")                                         # the roll, leaning
+    b.cyl((0.9, -1.3, 1.25), 0.38, 2.4, "tile_sky", segments=12, bevel=False, rot=tilt)
+    for z, col in ((0.75, "spa_bubblegum"), (1.35, "pastel_butter"), (1.85, "spa_mint")):
+        p = tilt @ Vector((0, 0, z - 1.25))
+        d.cyl((0.9 + p.x, -1.3 + p.y, 1.25 + p.z), 0.395, 0.18, col, segments=12, bevel=False, rot=tilt)
+    return [b.finalize("CleanACat_WallpaperCard", mat, bevel=0), d.finalize("CleanACat_WallpaperCard_Dots", mat,
+                                                                                    bevel=0)]
+
+
+def fish_tank(mat, makers):
+    """The fish tank with the water's front face taken off, so the fish, weed and bubbles show through."""
+    import bmesh
+    objs = _model(makers, mat, "CleanACat_Build_FishTank")
+    for ob in objs:
+        if not ob.name.endswith("_Decor"):
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        front = [f for f in bm.faces if abs(f.normal.y + 1) < 1e-3
+                 and all(abs(v.co.y - (-0.7 - 0.48)) < 2e-3 for v in f.verts) and f.calc_area() > 4]
+        bmesh.ops.delete(bm, geom=front, context="FACES")
+        bm.to_mesh(ob.data)
+        bm.free()
+    return objs
+
+
+def rug_set(mat, makers):
+    """The rug with a tub standing on it, as the game lays one under each tub."""
+    rug = _model(makers, mat, "CleanACat_Build_Rug")
+    tub = _model(makers, mat, "CleanACat_Station_Tub")
+    _move(tub, at=(0, 0, 0.11))
+    return rug + tub
+
+
 SHOTS = {
     "shop_Build_BrushTable": station("CleanACat_Station_BrushTable"),
     "shop_Build_Dryer": station("CleanACat_Station_Dryer"),
@@ -257,6 +344,14 @@ SHOTS = {
     "shop_Crate1": crates(1),
     "shop_Crate5": crates(5),
     **{f"shop_Finish{t}": finish(t) for t in FINISH},
+    # the Build catalogue's rows (builds.py, switch buildCatalogue)
+    "shop_Build_FrontGarden": station("CleanACat_Build_FrontGarden"),
+    **{f"shop_Build_Counter{t}": counter(t) for t in (1, 2, 3, 4)},
+    "shop_Build_PottedPlants": plants,
+    "shop_Build_BubbleWallpaper": wallpaper,
+    "shop_Build_FishTank": fish_tank,
+    "shop_Build_Chandelier": station("CleanACat_Build_Chandelier"),
+    "shop_Build_RugSet": rug_set,
 }
 
 # a view of its own where the shop's low one hides the thing: (azimuth, elevation) in degrees
@@ -266,4 +361,7 @@ VIEWS = {
     "shop_Build_BrushTable": (24, 22), "shop_Build_Dryer": (24, 22), "shop_Build_BubbleBath": (24, 26),
     "shop_Build_Pawdicure": (24, 22), "shop_Crate5": (18, 20), "shop_Crate1": (18, 22),
     "shop_Tool_BubbleSoap": (24, 24), "shop_Tool_ProBrush": (24, 24),
+    "shop_Build_FrontGarden": (24, 34), "shop_Build_RugSet": (22, 36), "shop_Build_PottedPlants": (24, 20),
+    "shop_Build_BubbleWallpaper": (30, 14), "shop_Build_FishTank": (18, 12), "shop_Build_Chandelier": (24, 16),
+    **{f"shop_Build_Counter{t}": (20, 26) for t in (1, 2, 3, 4)},
 }
