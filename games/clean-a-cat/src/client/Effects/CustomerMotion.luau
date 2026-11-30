@@ -368,7 +368,15 @@ end
 
 -- (jointParts) Lets go of the rig's joints' watches, when the rig is dropped or built again.
 local function unwatch(rig: Rig)
+	local joints: { Joint } = {}
 	for _, joint in rig.joints do
+		table.insert(joints, joint)
+	end
+	local tool = rig.tool
+	if tool then
+		table.insert(joints, tool) -- the builder's Hammer (Review-QA on 1271)
+	end
+	for _, joint in joints do
 		local watch = joint.watch
 		if watch then
 			for _, connection in watch do
