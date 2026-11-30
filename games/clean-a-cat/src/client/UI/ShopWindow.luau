@@ -553,7 +553,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	end)
 	local card = frame("Card", layer)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.new(0.5, 0, 0.5, 0)
+	card.Position = UDim2.fromScale(0.5, 0.5)
 	card.Size = UDim2.fromOffset(math.min(width - 2 * s.pad, 560), 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.BackgroundTransparency = 0
@@ -580,7 +580,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		row.FontFace = Kit.BODY_FACE
 		row.TextWrapped = true
 		row.AutomaticSize = Enum.AutomaticSize.Y
-		row.Size = UDim2.new(1, 0, 0, 0)
+		row.Size = UDim2.fromScale(1, 0)
 		row.Text = line
 	end
 	local close = Window.button("Close", "Close", card, GREEN_TOP, GREEN_BOTTOM)
