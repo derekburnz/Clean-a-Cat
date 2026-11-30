@@ -45,7 +45,9 @@ StaffCarry.TURN = 90 -- degrees: a loaf lies across the arms (Carry's loafTurn)
 StaffCarry.ROLL = 5 -- degrees: the head end rolled up a little (Carry's loafRoll)
 StaffCarry.SIT_BACK = 0.3 -- a sitting cat this far back from the hands toward the chest (Carry's forward)
 StaffCarry.CLEAR_FLAG = "staffClear"
-StaffCarry.HEAD_GAP = 0.06 -- studs kept between the cat and the head or hair
+-- studs kept between the cat and the head or hair: room for the head's nod in the frame after the cat is placed (Sync's
+-- re-run on 2baa792: 0.8% of frames still touched at 0.06)
+StaffCarry.HEAD_GAP = 0.15
 StaffCarry.CLEAR_PAST = 0.25 -- the most a loaf may sit out past the hand ends (on the fingers' line, still held)
 StaffCarry.CLEAR_STEP = 0.05 -- studs per step out along the arms
 
@@ -91,12 +93,17 @@ local function extent(catSize: Vector3, loaf: boolean): (number, number)
 	return catSize.Z / 2, catSize.X / 2
 end
 
+-- How much higher a loaf's raised end reaches than its box: it lies rolled ROLL degrees, head end up.
+local function rise(catSize: Vector3, loaf: boolean): number
+	return if loaf then catSize.Z / 2 * math.sin(math.rad(StaffCarry.ROLL)) else 0
+end
+
 local function hits(at: Vector3, catSize: Vector3, loaf: boolean, head: HeadBox): boolean
 	local halfDepth, halfWidth = extent(catSize, loaf)
 	local gap = StaffCarry.HEAD_GAP
 	return at.Z + halfDepth > head.front - gap
 		and at.Z - halfDepth < head.back + gap
-		and at.Y + catSize.Y > head.bottom - gap
+		and at.Y + catSize.Y + rise(catSize, loaf) > head.bottom - gap
 		and at.X + halfWidth > head.left - gap
 		and at.X - halfWidth < head.right + gap
 end
