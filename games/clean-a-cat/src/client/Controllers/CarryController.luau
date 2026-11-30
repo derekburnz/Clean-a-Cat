@@ -32,6 +32,7 @@ local Client = script.Parent.Parent
 local Carry = require(Client:WaitForChild("Effects"):WaitForChild("Carry"))
 local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold"))
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local OwnerPickup = require(Client:WaitForChild("Spa"):WaitForChild("OwnerPickup"))
 local PromptFocus = require(Client:WaitForChild("Spa"):WaitForChild("PromptFocus"))
 local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 
@@ -274,6 +275,7 @@ local function takePending()
 			takenFrom = cat:GetPivot()
 		end
 	end
+	OwnerPickup.expect(place) -- (switch ownerPickup) this customer waits by the door for the clean cat
 	ask("RequestTakeCat", CarryRules.DOOR, nil, place)
 end
 
@@ -301,6 +303,7 @@ local function takeFromCounter(cat: Model)
 		local still = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
 		if turn == mine and where() == CarryRules.DOOR and type(still) == "number" then
 			takenFrom = cat:GetPivot()
+			OwnerPickup.expect(still)
 			ask("RequestTakeCat", CarryRules.DOOR, nil, still)
 		end
 	end)
@@ -487,6 +490,7 @@ local function offerTake()
 		local mine = turn
 		walkUpTo(front.Position, function()
 			if turn == mine and where() == CarryRules.DOOR then
+				OwnerPickup.expect(1)
 				ask("RequestTakeCat", CarryRules.DOOR, nil)
 			end
 		end)
