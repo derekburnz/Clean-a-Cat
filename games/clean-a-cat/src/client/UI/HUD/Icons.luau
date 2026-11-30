@@ -280,6 +280,74 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	ShopBuildRugSet = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- the Spa Sign (switch doorSign): the hammer until Model-Agent's pictures are uploaded
+	ShopBuildSpaSign1 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSpaSign2 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSpaSign3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	-- the Rinser and the last four builds: the hammer until Model-Agent's pictures are uploaded
+	ShopBuildTowelRack = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildGroomingRoom = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildCafeCorner = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSunDeck = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser1 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser2 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser4 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	ShopToolBubbleSoap = {
 		glyph = "🧴",
 		fill = Color3.fromHex("FFFFFF"),

@@ -38,6 +38,7 @@ local CatPose = require(script.Parent:WaitForChild("CatPose"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local IdleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IdleRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local SleepZ = require(script.Parent:WaitForChild("SleepZ"))
 
 type EyePart = { part: BasePart, offset: CFrame, size: Vector3 }
 -- (jointWrite) a joint's parts and each one's frame in the joint's rest frame
@@ -59,6 +60,10 @@ type Rig = {
 	earLParts: JointParts?,
 	earRParts: JointParts?,
 	zzz: BillboardGui?, -- (idleFlow) the sleeping Z's
+	zLabels: { TextLabel }?, -- (sleepSmooth) the Z's, drawn each frame
+	zWant: boolean?, -- (sleepSmooth) whether the Z's should show
+	zSeen: number?, -- (sleepSmooth) their fade, 0 to 1
+	zBorn: number?, -- (sleepSmooth) when they were made
 	eyes: { { rest: CFrame, parts: { EyePart } } }, -- eye pivot in the head's space, parts in the eye's space
 	eyesShut: boolean,
 	pose: CatPose.Pose,
@@ -104,6 +109,8 @@ CatMotion.JOINT_FLAG = "jointWrite"
 CatMotion.FLOW_FLAG = "idleFlow"
 local jointOn = false -- the jointWrite switch, read once a second (a rig keeps the way it was built with)
 local flowOn = false -- the idleFlow switch, read once a second
+local smoothOn = false -- the sleepSmooth switch, read once a second
+local lastStep = os.clock()
 
 -- Roblox's Reduced Motion or the Settings card's Less screen shake or Less sparkle (UI/Comfort).
 local function reducedMotion(): boolean
@@ -665,14 +672,104 @@ local function setZzz(rig: Rig, on: boolean)
 	rig.zzz = gui
 end
 
-local function toRest(rig: Rig)
+-- (sleepSmooth) Gone at once, as setZzz(rig, false).
+local function dropZzz(rig: Rig)
+	setZzz(rig, false)
+	rig.zLabels, rig.zWant, rig.zSeen, rig.zBorn = nil, nil, nil, nil
+end
+
+-- (sleepSmooth) The Z cloud: in the head's size, up and to the right of its top in the camera's axes, drawn over the
+-- cat (AlwaysOnTop) so the head or body never hides it. drawZzz moves the Z's each frame.
+local function buildZzz(rig: Rig): (BillboardGui, { TextLabel })
+	sweepZzz(rig.model, nil)
+	local over = zAnchor(rig)
+	local head = rig.head
+	local reach = if head and head:IsA("Model") then (head :: Model):GetExtentsSize() else over.Size
+	local w, h, side, up = SleepZ.place(reach.Magnitude / 2)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = CatMotion.Z_NAME
+	gui.Size = UDim2.fromScale(w, h) -- studs
+	gui.StudsOffset = Vector3.new(side, up, 0)
+	gui.LightInfluence = 0
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = SleepZ.MAX_DISTANCE
+	gui.Adornee = over
+	local labels: { TextLabel } = {}
+	for i = 1, SleepZ.COUNT do
+		local z = Instance.new("TextLabel")
+		z.Name = "Z" .. i
+		z.BackgroundTransparency = 1
+		z.AnchorPoint = Vector2.new(0.5, 0.5)
+		z.Text = if i == SleepZ.COUNT then "Z" else "z"
+		z.Font = Enum.Font.FredokaOne
+		z.TextColor3 = Color3.fromHex("FFFFFF")
+		z.TextStrokeColor3 = Color3.fromHex("5B6B9A")
+		z.TextScaled = true
+		z.TextTransparency = 1
+		z.TextStrokeTransparency = 1
+		z.Parent = gui
+		labels[i] = z
+	end
+	gui.Parent = over
+	return gui, labels
+end
+
+-- (sleepSmooth) Fades the cloud in or out by rig.zWant and moves each Z up its path; gone once faded out.
+local function drawZzz(rig: Rig, now: number, dt: number)
+	local seen = SleepZ.seen(rig.zSeen or 0, rig.zWant == true, dt)
+	rig.zSeen = seen
+	local gui = rig.zzz
+	if seen <= 0 then
+		if gui then
+			rig.zzz, rig.zLabels = nil, nil
+			gui:Destroy()
+		end
+		return
+	end
+	local labels = rig.zLabels
+	if gui == nil or gui.Parent == nil or labels == nil then
+		local made, list = buildZzz(rig)
+		rig.zzz, rig.zLabels, rig.zBorn = made, list, now
+		gui, labels = made, list
+	end
+	local box = (gui :: BillboardGui).Size
+	local aspect = box.X.Scale / math.max(box.Y.Scale, 1e-3)
+	local t = now - (rig.zBorn or now)
+	for i, z in labels :: { TextLabel } do
+		local x, y, size, fade, tilt = SleepZ.at(i, SleepZ.COUNT, t)
+		local a = SleepZ.Z_SIZE * size
+		z.Position = UDim2.fromScale(x, y)
+		z.Size = UDim2.fromScale(a, a * aspect)
+		z.Rotation = tilt
+		local clear = 1 - (1 - fade) * seen
+		z.TextTransparency = clear
+		z.TextStrokeTransparency = 0.2 + 0.8 * clear
+	end
+end
+
+-- Whether the Z's show over a cat whose idle mix is `mix`. (sleepSmooth) Only notes it, with hysteresis; drawZzz
+-- fades them.
+local function wantZzz(rig: Rig, allowed: boolean, mix: CatIdle.Mix?)
+	if smoothOn then
+		rig.zWant = allowed and mix ~= nil and SleepZ.want(rig.zWant == true, mix.shut)
+		return
+	end
+	setZzz(rig, allowed and mix ~= nil and mix.shut >= 0.99)
+end
+
+-- `fade` (sleepSmooth, a cat leaving the motion places): its Z's fade out rather than vanish.
+local function toRest(rig: Rig, fade: boolean?)
 	if rig.moved and rig.body.Parent then
 		rig.blinkWritten = -1 -- writes the eyes back to full size once
 		apply(rig, restPose, nil, true)
 	end
 	rig.moved = false
 	rig.idle = nil
-	setZzz(rig, false)
+	if fade and smoothOn then
+		rig.zWant = false
+	else
+		dropZzz(rig)
+	end
 end
 
 -- (idle poses) Moves a cat's idle state on and returns its mix (nil: as built) and whether a blend runs.
@@ -694,7 +791,9 @@ local function idleOf(rig: Rig, now: number, reduced: boolean): (CatIdle.Mix?, b
 		now,
 		rig.state.seed,
 		reduced,
-		flowOn
+		flowOn,
+		smoothOn,
+		rig.kind
 	)
 	local m = CatIdle.mix(state, t, rig.kind, now)
 	if CatIdle.still(m) then
@@ -750,7 +849,7 @@ local function step()
 				extra -= 1
 				if now >= rig.nextAt then
 					local mix, blending = idleOf(rig, now, reduced)
-					setZzz(rig, flowOn and not reduced and mix ~= nil and mix.shut >= 0.99)
+					wantZzz(rig, flowOn and not reduced, mix)
 					rig.nextAt = now + found * (if blending then 1 else CatMotion.IDLE_SLOW)
 					-- (idleFlow) the slow look-in never runs past the end of a hold, so a stretch is not held over
 					-- its cap while the cat waits for its next look (issue 1277: dirty Patches 3.3 to 3.5 s)
@@ -770,7 +869,7 @@ local function step()
 			found = nil
 		end
 		if found == nil then
-			toRest(rig)
+			toRest(rig, true)
 			continue
 		end
 		local interval: number = found
@@ -788,7 +887,7 @@ local function step()
 			CatPose.applyMood(rig.pose, rig.state, now, fill, reduced)
 		end
 		local mix, blending = idleOf(rig, now, reduced)
-		setZzz(rig, flowOn and not reduced and mix ~= nil and mix.shut >= 0.99)
+		wantZzz(rig, flowOn and not reduced, mix)
 		if mix then
 			rig.pose.blink = math.max(rig.pose.blink, mix.shut)
 		end
@@ -798,6 +897,16 @@ local function step()
 		rig.nextAt = now + interval
 		apply(rig, rig.pose, mix, blending)
 		rig.moved = true
+	end
+	-- (sleepSmooth) the Z's move every frame, whatever each cat's own interval
+	local dt = math.min(now - lastStep, 0.1)
+	lastStep = now
+	if smoothOn then
+		for _, rig in rigs do
+			if rig.zzz or rig.zWant then
+				drawZzz(rig, now, dt)
+			end
+		end
 	end
 end
 
@@ -939,6 +1048,13 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 				end
 			end
 			flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
+			local wasSmooth = smoothOn
+			smoothOn = LiveFlags.isOn(SleepZ.FLAG)
+			if smoothOn ~= wasSmooth then
+				for _, rig in rigs do
+					dropZzz(rig) -- each way draws its own Z's
+				end
+			end
 			if idleOn and idleTable == nil and now >= idleLookAt then
 				idleLookAt = now + 5
 				idleTable = loadIdleTable()

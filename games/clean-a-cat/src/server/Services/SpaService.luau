@@ -134,9 +134,11 @@ local function rollCustomer(player: Player): string
 	local queue = queues[player]
 	-- The first customer of a save is common: no stars yet and nobody queued ahead of them.
 	local first = (save == nil or save.stars <= 0) and (queue == nil or #queue == 0)
+	-- (switch doorSign) the built Spa Sign moves a share of each roll one rarity up, as the board shows
+	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
 	return CatRules.roll(function()
 		return random:NextNumber()
-	end, first, if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1)
+	end, first, if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1, rarer)
 end
 
 local function nextNumber(): number
@@ -1098,12 +1100,17 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		end
 	end
 	-- The player's own pet adds to their tips (switch pets, tuning pet.boost)
-	-- and the Build catalogue's counter and decor (switch buildCatalogue, issue 1374; capped in CatalogueRules)
+	-- and the Build catalogue's counter and decor (switch buildCatalogue, issue 1374; capped in CatalogueRules), with
+	-- the Warm Towel Rack on a cat that needed drying (switch towelRack)
+	local facts = { wet = table.find(cat.needs or {}, "wet") ~= nil }
 	local tipBoost = PetService.playerBoost(player)
-		+ (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn))
-	if tipBoost > 0 then
+		+ (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn, facts))
+	-- (switch groomingRoom) the Grooming Room adds to a Rare or rarer cat's coins
+	local coinBoost =
+		BuildRules.cataloguePay(save.stations, LiveFlags.isOn, CatRules.rarityOf(cat.kind or ""))
+	if tipBoost > 0 or coinBoost > 0 then
 		pay = {
-			coins = pay.coins,
+			coins = math.floor(pay.coins * (1 + coinBoost) + 0.5),
 			tip = math.floor(pay.tip * (1 + tipBoost) + 0.5),
 			stars = pay.stars,
 		}

@@ -75,6 +75,10 @@ local carried: Model? = nil -- the client-only copy of the cat
 local held: Carry.Handle? = nil
 local trailShown = false -- the floor trail is this controller's (the opening uses it too)
 local LEAD_FLAG = "doorLead" -- (issue 1227) the trail leads to the cat waiting to be taken, at the door or counter
+-- (issue 1383, Derek 2026-11-30: the tutorial's trail still showed long after it was done) with this switch on, the
+-- trails to the cat to take and to the tub show only until the first session's tutorial ends; the prompts stay
+local FIRST_ONLY_FLAG = "leadFirstOnly"
+local TUTORIAL_DONE = "TutorialDone" -- OutdoorWalkRules.ATTRIBUTE: set by the server at SpaRules.TUTORIAL_ENDS_AT
 local walking = false
 local placing = false -- the copy is hopping in or in the tub, waiting for the server
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
@@ -491,10 +495,15 @@ local function takeSpot(): Vector3
 	return frontSpot().Position
 end
 
+-- Whether the carry's trails still guide this player: always, unless leadFirstOnly is on and the tutorial is done.
+local function guiding(): boolean
+	return not (LiveFlags.isOn(FIRST_ONLY_FLAG) and player:GetAttribute(TUTORIAL_DONE) == true)
+end
+
 -- (switch doorLead) While a cat waits to be taken, the floor trail (and with goalArrow its big arrow) leads to it,
 -- with no tap on Suds's "Show me". It goes when the cat is in the player's arms, and the tub's trail takes over.
 local function leadToTake()
-	if not LiveFlags.isOn(LEAD_FLAG) or where() ~= CarryRules.DOOR then
+	if not LiveFlags.isOn(LEAD_FLAG) or where() ~= CarryRules.DOOR or not guiding() then
 		return
 	end
 	local spot = takeSpot()
@@ -686,7 +695,7 @@ end
 
 function leadToTub()
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
-	if not trailShown then
+	if not trailShown and guiding() then
 		trailShown = true
 		FloorTrail.show(SpaLayout.tubSpot().Position)
 	end
@@ -751,6 +760,15 @@ end
 
 function CarryController.Start()
 	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(update)
+	-- (leadFirstOnly) the tutorial ending mid carry takes a trail away at once
+	local function unguide()
+		if not guiding() then
+			hideTrail()
+		end
+	end
+	player:GetAttributeChangedSignal(TUTORIAL_DONE):Connect(unguide)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIRST_ONLY_FLAG)
+		:Connect(unguide)
 	-- (switch helperTubLabel, issue 1335) at a helper tub the carry prompt gives way to that tub's label
 	HelperTubLabel.start(function(): ProximityPrompt?
 		local anchor = prompt

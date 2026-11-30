@@ -15,7 +15,7 @@
 --   UI.setWashPlan(later)     the later steps ("bath", "claws") this wash takes, which join the step bar (#267)
 --   UI.onSettingsChanged(fn)  fn(settings) on every change on the Settings card (UI/Settings, switch settingsCard,
 --                             #230); with the switch on, the Menu opens that card
---   UI.setIndex(entries, newCats, tier)  the Cat Index window (UI/CatIndex, switch catIndexWindow, #238)
+--   UI.setIndex(entries, newCats, tier, rarer?)  the Cat Index window (UI/CatIndex, switch catIndexWindow, #238)
 --   UI.setQueue(cards, headline, pickable)  the "Who's next?" window and the HUD's waiting faces (UI/QueueWindow,
 --                             HUD/Waiting, switch queueWindow, #246); UI.onQueuePick(fn) gets fn(place) on Wash next
 --   UI.setTip(tip)            the tutorial's tip line, { step, total, say } or nil (UI/HUD/TipLine, switch
@@ -534,13 +534,14 @@ function UI.setTip(tip: { step: number, total: number, say: string }?)
 	HUD.setTip(tip)
 end
 
--- The Cat Index window's stamps, New! marks and star tier (IndexWindowController).
+-- The Cat Index window's stamps, New! marks, star tier and Spa Sign share (IndexWindowController).
 function UI.setIndex(
 	entries: { [string]: IndexRules.Entry },
 	newCats: { [string]: boolean },
-	tier: number
+	tier: number,
+	rarer: number?
 )
-	CatIndex.set(entries, newCats, tier)
+	CatIndex.set(entries, newCats, tier, rarer)
 end
 
 -- fn() each time the Cat Index window closes.

@@ -48,8 +48,25 @@ return function()
 				end
 				itemOf[image] = item
 			end
+			-- (switches doorSign, rinser, towelRack, groomingRoom, cafeCorner, sunDeck) these rows draw the hammer stand-in until Model-Agent's pictures are uploaded;
+			-- take this out with their ids
+			local noPictureYet = {
+				SpaSign1 = true,
+				SpaSign2 = true,
+				SpaSign3 = true,
+				Rinser1 = true,
+				Rinser2 = true,
+				Rinser3 = true,
+				Rinser4 = true,
+				TowelRack = true,
+				GroomingRoom = true,
+				CafeCorner = true,
+				SunDeck = true,
+			}
 			for id in BuildRules.ITEMS do
-				claim(`build {id}`, BuildViewRules.buildIcon(id))
+				if not noPictureYet[id] then
+					claim(`build {id}`, BuildViewRules.buildIcon(id))
+				end
 			end
 			for id in ToolRules.TOOLS do
 				claim(`tool {id}`, BuildViewRules.toolIcon(id))
