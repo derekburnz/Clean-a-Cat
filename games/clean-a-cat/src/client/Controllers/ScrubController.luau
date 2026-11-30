@@ -1375,6 +1375,16 @@ local function rinseOff(v: Visit, cat: Cat)
 	end)
 end
 
+-- (switch rinseSlow, issue 1273; Derek 2026-11-29: "for the rinsing minigame make it take longer") a puff in the
+-- spray shrinks as it soaks and pops only after RINSE_SOAK seconds of spray, so the rinse is a slow sweep.
+local RINSE_FLAG = "rinseSlow"
+local RINSE_SOAK = 0.4 -- seconds of spray a puff takes
+local RINSE_GAP = 0.12 -- the most seconds counted between two sprays (a pause is not soaking)
+local RINSE_SHRINK = 0.45 -- how much smaller a puff is just before it pops
+local soaked: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local soakScale: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local sprayedAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 -- (washMeter) Spraying the foam off: each puff within the shower's reach of `point` pops. At a full bar the rest
 -- drops off as he shakes, and the bath is done.
 local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
@@ -1384,12 +1394,30 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	Moments.RinseSpray:Fire(cat.model, point, normal)
 	local reach = spongeRadius() * WashPace.pace(LiveFlags.isOn).rinseReach
 	local count = #v.suds
+	local slow = LiveFlags.isOn(RINSE_FLAG)
+	local soak = 0
+	if slow then
+		local now = os.clock()
+		local last = sprayedAt[v]
+		soak = if last then math.clamp(now - last, 0, RINSE_GAP) else 0
+		sprayedAt[v] = now
+	end
 	for _, puff in v.suds do
 		if
 			not v.popped[puff]
 			and puff.Parent
 			and (puff:GetPivot().Position - point).Magnitude <= reach
 		then
+			if slow then
+				local wet = (soaked[puff] or 0) + soak
+				soaked[puff] = wet
+				local own = soakScale[puff] or puff:GetScale()
+				soakScale[puff] = own
+				if wet < RINSE_SOAK then
+					puff:ScaleTo(own * (1 - RINSE_SHRINK * wet / RINSE_SOAK))
+					continue
+				end
+			end
 			v.popped[puff] = true
 			v.rinsed += 1
 			local at = puff:GetBoundingBox().Position
