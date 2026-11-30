@@ -4,15 +4,19 @@
 -- while building, what it waits for, or Built) and the upgrades (each tool, then the next bow). The lists scroll when
 -- they are taller than the screen allows. The buttons ask; a row changes only when the server's state comes back.
 -- UI never fires remotes: BuildWindowController asks the server. No Robux here: Finish now stays on the board.
+-- With buildTabs on (issue 1392, Derek 2026-11-30: "make tabs for the build and upgrades sections"): pill tabs at the
+-- top, Build, Decor and Upgrades as BuildTabRules gives them, and only the chosen tab's rows below, with no headings.
 --
 --   BuildWindow.build(root)          makes the window once and returns its layer (UI registers "Build")
 --   BuildWindow.set(builds, upgrades)  the rows (BuildViewRules.builds and .upgrades)
 --   BuildWindow.onPress(fn)          fn(kind, id) when a row's button is pressed
+--   BuildWindow.choose(name)         buildTabs: the tab to show (the UI gate's scenes use it)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildTabRules = require(Shared:WaitForChild("BuildTabRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -36,6 +40,8 @@ local TOPBAR = 58 -- real px of Roblox's top bar
 local TEXT_FLOOR = 19
 local MEASURE_SLACK = 1.08
 local EDGE_ROOM = 4 -- design px inside the scrolling list for the rows' outlines
+local TAB_ON = Color3.fromHex("45226B") -- the chosen tab, as in the Cat Index
+local DOT = Color3.fromHex("3DBF3F") -- a tab with a Buy the player can afford now
 
 local SIZES = {
 	full = {
@@ -50,6 +56,8 @@ local SIZES = {
 		name = 24,
 		say = 18,
 		head = 24,
+		tab = 56,
+		tabText = 22,
 		button = 56,
 		buttonText = 22,
 		room = 130, -- design px of screen height kept for the X and margins
@@ -66,6 +74,8 @@ local SIZES = {
 		name = 21,
 		say = 16,
 		head = 21,
+		tab = 52,
+		tabText = 20,
 		button = 52,
 		buttonText = 20,
 		room = 50,
@@ -78,12 +88,14 @@ type Parts = {
 	pad: UIPadding,
 	scroller: ScrollingFrame,
 	stack: UIListLayout,
+	tabsRow: Frame,
 }
 
 local parts: Parts? = nil
 local buildRows: { BuildViewRules.Row } = {}
 local upgradeRows: { BuildViewRules.Row } = {}
 local pressListeners: { (kind: string, id: string) -> () } = {}
+local chosenTab: string = BuildTabRules.BUILD -- buildTabs: the tab last pressed, kept while the window closes
 -- Each drawn row's words and button by "<kind>_<id>", so a ticking countdown changes only its words (issue 822): a
 -- row rebuilt every second costs a phone a full redraw and can drop a tap whose button is replaced mid press.
 local drawnSays: { [string]: TextLabel } = {}
@@ -220,7 +232,67 @@ local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent:
 	return height
 end
 
-local function redraw()
+local redraw: () -> ()
+
+-- buildTabs: the pill tabs, the chosen one filled; a dot on a tab with a Buy the player can afford. Returns the row's
+-- height in design px.
+local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, row: Frame): number
+	for _, child in row:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local scale = Kit.screenScale()
+	local height = math.max(s.tab, math.ceil(MIN_TAP / scale))
+	for index, tab in tabs do
+		local on = tab.name == chosen
+		local button = Instance.new("TextButton")
+		button.Name = `Tab{tab.name}`
+		button.LayoutOrder = index
+		button.AutoButtonColor = true
+		button.AutomaticSize = Enum.AutomaticSize.X
+		button.Size = UDim2.fromOffset(0, height)
+		button.Font = Kit.FONT
+		button.TextSize = s.tabText
+		button.Text = tab.name
+		button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
+		button.TextColor3 = if on then Kit.WHITE else Kit.INK
+		button:SetAttribute("Says", if tab.dot then `{tab.name}, something to buy` else tab.name)
+		Kit.minText(button)
+		Kit.corner(button, UDim.new(0.5, 0))
+		local edge = Kit.stroke(button, 3)
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color = Kit.INK
+		local least = Instance.new("UISizeConstraint")
+		least.MinSize = Vector2.new(height + 24, 0)
+		least.Parent = button
+		local side = Instance.new("UIPadding")
+		side.PaddingLeft, side.PaddingRight =
+			UDim.new(0, 22), UDim.new(0, if tab.dot then 32 else 22)
+		side.Parent = button
+		if tab.dot then
+			local dot = frame("Dot", button)
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.new(1, 10, 0.5, 0) -- just after the word, inside the pill's right padding
+			dot.Size = UDim2.fromOffset(14, 14)
+			dot.BackgroundTransparency = 0
+			dot.BackgroundColor3 = DOT
+			Kit.corner(dot, UDim.new(0.5, 0))
+		end
+		local name = tab.name
+		button.Activated:Connect(function()
+			if chosenTab ~= name then
+				chosenTab = name
+				redraw()
+			end
+		end)
+		button.Parent = row
+	end
+	row.Size = UDim2.new(1, 0, 0, height + EDGE_ROOM * 2)
+	return height + EDGE_ROOM * 2
+end
+
+function redraw()
 	local p = parts
 	if p == nil then
 		return
@@ -246,7 +318,21 @@ local function redraw()
 	local function add(height: number)
 		total += height + (if order > 1 then s.gap else 0)
 	end
-	if #buildRows > 0 then
+	local tabsHigh = 0
+	local tabbed = LiveFlags.isOn(BuildTabRules.FLAG)
+	p.tabsRow.Visible = tabbed
+	if tabbed then
+		local tabs = BuildTabRules.tabs(buildRows, upgradeRows)
+		local shownTab = BuildTabRules.pick(tabs, chosenTab)
+		local chosen = if shownTab then shownTab.name else chosenTab
+		tabsHigh = drawTabs(tabs, chosen, s, p.tabsRow) + s.gap
+		if shownTab then
+			for _, row in shownTab.rows do
+				order += 1
+				add(drawRow(row, order, s, p.scroller))
+			end
+		end
+	elseif #buildRows > 0 then
 		order += 1
 		add(heading("Builds", order, s, p.scroller))
 		for _, row in buildRows do
@@ -254,7 +340,7 @@ local function redraw()
 			add(drawRow(row, order, s, p.scroller))
 		end
 	end
-	if #upgradeRows > 0 then
+	if not tabbed and #upgradeRows > 0 then
 		order += 1
 		add(heading("Upgrades", order, s, p.scroller))
 		for _, row in upgradeRows do
@@ -263,8 +349,9 @@ local function redraw()
 		end
 	end
 	-- as tall as the rows, but never past the room under Roblox's top bar; past that it scrolls
-	local room = screen.Y - TOPBAR / scale - s.room - s.band - s.pad * 2
+	local room = screen.Y - TOPBAR / scale - s.room - s.band - s.pad * 2 - tabsHigh
 	local shown = math.max(s.rowH, math.min(total, room))
+	p.scroller.Position = UDim2.fromOffset(0, tabsHigh)
 	p.scroller.Size = UDim2.new(1, 0, 0, shown + EDGE_ROOM * 2)
 	p.scroller.CanvasSize = UDim2.fromOffset(0, total + EDGE_ROOM * 2)
 	p.scroller.ScrollingEnabled = total > shown
@@ -297,6 +384,15 @@ function BuildWindow.set(builds: { BuildViewRules.Row }, upgrades: { BuildViewRu
 		if not (same and retext(builds) and retext(upgrades)) then
 			redraw()
 		end
+	end
+end
+
+-- buildTabs: shows tab `name` (one of BuildTabRules.ORDER) the next time the window draws, as a press on it does.
+function BuildWindow.choose(name: string)
+	chosenTab = name
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
 	end
 end
 
@@ -336,7 +432,21 @@ function BuildWindow.build(root: Instance): Frame
 	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, EDGE_ROOM), UDim.new(0, EDGE_ROOM)
 	inset.Parent = scroller
 
-	parts = { window = window, pad = pad, scroller = scroller, stack = stack }
+	-- buildTabs: the tabs above the list (issue 1392)
+	local tabsRow = frame("Tabs", window.body)
+	tabsRow.Visible = false
+	tabsRow.Size = UDim2.fromScale(1, 0)
+	local tabsList = Instance.new("UIListLayout")
+	tabsList.FillDirection = Enum.FillDirection.Horizontal
+	tabsList.SortOrder = Enum.SortOrder.LayoutOrder
+	tabsList.VerticalAlignment = Enum.VerticalAlignment.Center
+	tabsList.Padding = UDim.new(0, 12)
+	tabsList.Parent = tabsRow
+	local tabsInset = Instance.new("UIPadding")
+	tabsInset.PaddingLeft = UDim.new(0, EDGE_ROOM)
+	tabsInset.Parent = tabsRow
+
+	parts = { window = window, pad = pad, scroller = scroller, stack = stack, tabsRow = tabsRow }
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuildViewRules.FLAG)
 		:Connect(function()
 			if not LiveFlags.isOn(BuildViewRules.FLAG) then

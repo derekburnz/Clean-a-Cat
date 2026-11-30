@@ -134,6 +134,7 @@ export type Row = {
 	icon: string, -- an Icons name
 	price: number?, -- the coin price while state is "buy"
 	short: boolean?, -- true while the player has fewer coins than the price: the button shows grey (markShort, #825)
+	group: string?, -- "decor": the Build window's Decor tab shows the row (BuildTabRules, issue 1392)
 }
 
 type IsOn = (flag: string) -> boolean

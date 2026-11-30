@@ -1,0 +1,75 @@
+--!strict
+return function()
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local BuildTabRules = require(Shared:WaitForChild("BuildTabRules"))
+	local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
+
+	local function row(
+		kind: string,
+		id: string,
+		state: string,
+		short: boolean?,
+		group: string?
+	): BuildViewRules.Row
+		return {
+			kind = kind,
+			id = id,
+			name = id,
+			say = "",
+			state = state,
+			icon = "",
+			short = short,
+			group = group,
+		}
+	end
+
+	describe("BuildTabRules.tabOf", function()
+		it("puts builds in Build, decor in Decor and tools and bows in Upgrades", function()
+			expect(BuildTabRules.tabOf(row("build", "Tub2", "buy"))).to.equal("Build")
+			expect(BuildTabRules.tabOf(row("build", "Plants", "buy", nil, "decor"))).to.equal(
+				"Decor"
+			)
+			expect(BuildTabRules.tabOf(row("tool", "Brush", "buy"))).to.equal("Upgrades")
+			expect(BuildTabRules.tabOf(row("bow", "Silk", "buy"))).to.equal("Upgrades")
+		end)
+	end)
+
+	describe("BuildTabRules.tabs", function()
+		it("shows only tabs with rows, in order, with a dot for an affordable Buy", function()
+			local tabs = BuildTabRules.tabs(
+				{ row("build", "Tub2", "buy", true), row("build", "Counter", "done") },
+				{ row("tool", "Brush", "buy"), row("bow", "Silk", "locked") }
+			)
+			expect(#tabs).to.equal(2)
+			expect(tabs[1].name).to.equal("Build")
+			expect(#tabs[1].rows).to.equal(2)
+			expect(tabs[1].dot).to.equal(false) -- the only Buy is one the player cannot afford yet
+			expect(tabs[2].name).to.equal("Upgrades")
+			expect(tabs[2].dot).to.equal(true)
+		end)
+
+		it("adds Decor between Build and Upgrades when a row is decor", function()
+			local tabs = BuildTabRules.tabs(
+				{ row("build", "Tub2", "done"), row("build", "Plants", "buy", nil, "decor") },
+				{ row("tool", "Brush", "done") }
+			)
+			expect(#tabs).to.equal(3)
+			expect(tabs[2].name).to.equal("Decor")
+			expect(tabs[2].dot).to.equal(true)
+		end)
+	end)
+
+	describe("BuildTabRules.pick", function()
+		it("keeps the wanted tab, else falls back to the first", function()
+			local tabs = BuildTabRules.tabs(
+				{ row("build", "Tub2", "buy") },
+				{ row("tool", "Brush", "buy") }
+			)
+			local picked = BuildTabRules.pick(tabs, "Upgrades")
+			expect(picked and picked.name).to.equal("Upgrades")
+			local fallback = BuildTabRules.pick(tabs, "Decor")
+			expect(fallback and fallback.name).to.equal("Build")
+			expect(BuildTabRules.pick({}, "Build")).to.equal(nil)
+		end)
+	end)
+end
