@@ -120,6 +120,8 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 	gui.Parent = parent
 end
 
+local WORDS_NEAR = 20 -- (crateTip) studs from the camera within which the tip's words show
+
 -- (crateTip) The first crate's arrow, words and glow; they go with the crate.
 local function firstTip(model: Model, base: BasePart, windowed: boolean)
 	local glow = Instance.new("Highlight")
@@ -182,6 +184,12 @@ local function firstTip(model: Model, base: BasePart, windowed: boolean)
 		if gui.Parent == nil then
 			bob:Disconnect()
 			return
+		end
+		-- from afar only the arrow and the glow show: the words come within WORDS_NEAR studs, where the crate is big
+		-- in the middle of the screen and no HUD piece covers them (Sync on #1246, the counter end on an iPhone 13)
+		local camera = workspace.CurrentCamera
+		if camera then
+			words.Visible = (camera.CFrame.Position - base.Position).Magnitude <= WORDS_NEAR
 		end
 		local still = Comfort.reducedMotion()
 		local lift = if still
