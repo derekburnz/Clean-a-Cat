@@ -26,7 +26,21 @@ local MAX_NAME = 10 -- longer display names end in "..." on the sign (shortName)
 local MAX_TEXT = 56 -- short names stop growing here, so "Jo's" does not fill the whole board
 local SPA_TEXT_SIZE = 34 -- "Spa" has a line of its own at one size, so it reads whatever the name above does
 
+-- Switch signFace (issue 1257, Derek 2026-11-29: "spa sign should show roblox character face and be less in window"):
+-- the owner's Roblox headshot (Players:GetUserThumbnailAsync, a small picture of their avatar's head) stands on the
+-- left of the face with the two lines beside it; the sign itself is drawn a little smaller and lifted, so it covers
+-- less of the front window. It is all on this client's copy of the sign: nothing changes on the server or in a save.
+-- A free plot, a guest without a real user id or a thumbnail that fails keeps the plain sign.
+local FACE_FLAG = "signFace"
+local FACE_NAME = "Face"
+local SIGN_SCALE = 0.8 -- the sign's size on this client with signFace on (1 is as built)
+local SIGN_LIFT = 0.5 -- studs the sign rises with signFace on; Sync-Agent tunes both with real pixels
+local FACE_WIDTH = 0.3 -- the headshot's share of the face's width
+local FACE_GAP = 0.04
+
 local SpaSignController = {}
+local thumbnails: { [number]: string } = {} -- user id to the picture's content id; "" while it loads or failed
+local scaled: { [Model]: { scale: number, pivot: CFrame } } = {}
 
 local watched: { [Player]: RBXScriptConnection } = {}
 -- still listed while they leave; a strong table (a weak one on Instances can drop a player who still exists), each
@@ -103,7 +117,104 @@ local function line(
 	return label
 end
 
-local function draw(screen: BasePart, text: string)
+local refreshFace: () -> () = function() end
+
+-- The owner's headshot id, or nil while it loads (the load starts here, once per user) or when they have none.
+local function thumbnailOf(owner: Player?): string?
+	if owner == nil or owner.UserId <= 0 then
+		return nil
+	end
+	local id = owner.UserId
+	local have = thumbnails[id]
+	if have == nil then
+		thumbnails[id] = ""
+		task.spawn(function()
+			local ok, content, ready = pcall(function()
+				return Players:GetUserThumbnailAsync(
+					id,
+					Enum.ThumbnailType.HeadShot,
+					Enum.ThumbnailSize.Size100x100
+				)
+			end)
+			if ok and ready and type(content) == "string" and content ~= "" then
+				thumbnails[id] = content
+				refreshFace()
+			end
+		end)
+		return nil
+	end
+	return if have == "" then nil else have
+end
+
+local function placeText(gui: SurfaceGui, face: boolean)
+	local name, spa = gui:FindFirstChild("Name"), gui:FindFirstChild("Spa")
+	local left = if face then FACE_WIDTH + 2 * FACE_GAP else 0.06
+	local width = 1 - left - 0.06
+	for _, piece in { name, spa } do
+		if piece and piece:IsA("TextLabel") then
+			local label = piece :: TextLabel
+			label.Position = UDim2.fromScale(left, label.Position.Y.Scale)
+			label.Size = UDim2.fromScale(width, label.Size.Y.Scale)
+		end
+	end
+end
+
+local function drawFace(gui: SurfaceGui, content: string?)
+	local image = gui:FindFirstChild(FACE_NAME)
+	if content == nil then
+		if image then
+			image:Destroy()
+		end
+		placeText(gui, false)
+		return
+	end
+	if image == nil or not image:IsA("ImageLabel") then
+		if image then
+			image:Destroy()
+		end
+		local made = Instance.new("ImageLabel")
+		made.Name = FACE_NAME
+		made.AnchorPoint = Vector2.new(0, 0.5)
+		made.Position = UDim2.fromScale(FACE_GAP, 0.5)
+		made.Size = UDim2.fromScale(FACE_WIDTH, 0.86)
+		made.BackgroundColor3 = Color3.fromHex("FFF6D6")
+		local ratio = Instance.new("UIAspectRatioConstraint")
+		ratio.Parent = made
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.2, 0)
+		round.Parent = made
+		local edge = Instance.new("UIStroke")
+		edge.Thickness = 3
+		edge.Color = INK
+		edge.Parent = made
+		made.Parent = gui
+		image = made
+	end
+	(image :: ImageLabel).Image = content
+	placeText(gui, true)
+end
+
+-- The sign model drawn smaller and lifted on this client while signFace is on, and put back when it goes off.
+local function fitSign(plot: Model, on: boolean)
+	local props = plot:FindFirstChild(SpaLayout.PROPS_FOLDER)
+	local sign = if props then props:FindFirstChild(SIGN_NAME) else nil
+	if sign == nil or not sign:IsA("Model") then
+		return
+	end
+	local model = sign :: Model
+	local kept = scaled[model]
+	if on and kept == nil then
+		scaled[model] = { scale = model:GetScale(), pivot = model:GetPivot() }
+		model:ScaleTo(model:GetScale() * SIGN_SCALE)
+		model:PivotTo(model:GetPivot() + Vector3.new(0, SIGN_LIFT, 0))
+	elseif not on and kept ~= nil then
+		model:ScaleTo(kept.scale)
+		model:PivotTo(kept.pivot)
+		scaled[model] = nil
+	end
+end
+
+local function draw(screen: BasePart, text: string, owner: Player?)
 	local existing = screen:FindFirstChild(GUI_NAME)
 	local found = if existing then existing:FindFirstChild("Name") else nil
 	local label: TextLabel
@@ -128,6 +239,11 @@ local function draw(screen: BasePart, text: string)
 	if label.Text ~= text then
 		label.Text = text
 	end
+	local made = screen:FindFirstChild(GUI_NAME)
+	if made and made:IsA("SurfaceGui") then
+		local face = LiveFlags.isOn(FACE_FLAG)
+		drawFace(made :: SurfaceGui, if face then thumbnailOf(owner) else nil)
+	end
 end
 
 local function clear(screen: BasePart)
@@ -139,12 +255,17 @@ end
 
 local function refresh()
 	local on = LiveFlags.isOn(FLAG)
+	local face = LiveFlags.isOn(FACE_FLAG)
 	for slot = 1, SpaLayout.PLOT_COUNT do
 		local plot = SpaLayout.plotModel(slot)
 		local screen = if plot then screenOf(plot) else nil
+		if plot then
+			fitSign(plot, on and face)
+		end
 		if screen then
 			if on then
-				draw(screen, signText(ownerOf(slot)))
+				local owner = ownerOf(slot)
+				draw(screen, signText(owner), owner)
 			else
 				clear(screen)
 			end
@@ -161,10 +282,14 @@ local function watch(player: Player)
 	refresh()
 end
 
+refreshFace = refresh
+
 function SpaSignController.Init(_controllers: { [string]: any }) end
 
 function SpaSignController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FACE_FLAG)
+		:Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(refresh)
 	-- The street can reach this client a moment after the attribute that says it is placed, and a plot rebuilt or
 	-- streamed in late brings its sign face after that: redraw once a sign's Screen shows up.

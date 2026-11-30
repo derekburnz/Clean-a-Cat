@@ -47,6 +47,7 @@ end
 -- right direction". A tool with a Nozzle attachment (the showers) is held this far from the touch point, tilted this
 -- far up the screen from the fur's normal, its nozzle aimed at the point, so the water crosses the screen into the fur.
 local AIM_FLAG = "showerAim"
+local SNIP_FLAG = "clawSnip" -- (issue 1262) the clipper is held by its Tip on the claw
 local NOZZLE = "Nozzle"
 local STANDOFF = 1.2 -- studs from the touch point to the nozzle
 local TILT = math.rad(40)
@@ -91,7 +92,8 @@ local follow: RBXScriptConnection? = nil
 local function copyOf(name: string): Copy?
 	local scale = if small() then SMALL_SCALE else SCALE
 	local aim = LiveFlags.isOn(AIM_FLAG)
-	local key = `{name}@{scale}@{aim}` -- a copy per size and hold, so a switch changing mid-session makes a new one
+	local snip = LiveFlags.isOn(SNIP_FLAG)
+	local key = `{name}@{scale}@{aim}@{snip}` -- a copy per size and hold, so a switch changing mid-session makes a new one
 	local have = copies[key]
 	if have then
 		return have
@@ -135,10 +137,14 @@ local function copyOf(name: string): Copy?
 	-- (showerAim) a tool with a nozzle is placed by its nozzle: the frame is the nozzle's, +Y the way it sprays
 	local nozzle = if aim then model:FindFirstChild(NOZZLE, true) else nil
 	local aimed = nozzle ~= nil and nozzle:IsA("Attachment")
+	-- (clawSnip) the clipper is placed by its Tip (the middle of the jaw ring), right on the claw (Model-Agent, #1283)
+	local tip = if snip then model:FindFirstChild("Tip", true) else nil
+	local tipped = tip ~= nil and tip:IsA("Attachment")
 	local copy = {
 		model = model,
 		offset = if aimed
 			then (nozzle :: Attachment).WorldCFrame:Inverse()
+			elseif tipped then CFrame.new(-(tip :: Attachment).WorldPosition)
 			else CFrame.new(-bottom + Vector3.new(0, LIFT, 0)),
 		parts = parts,
 		faint = false,
@@ -250,6 +256,60 @@ function ToolOnCat.show(name: string?, at: Vector3, normal: Vector3, faint: bool
 			on.model:PivotTo(step * on.offset)
 		end)
 	end
+end
+
+-- (switch clawSnip, issue 1262) The shown clipper snips: Model-Agent's CleanACat_Tool_Clipper has two jaw Models
+-- (names ending _JawTop and _JawBottom) pivoted on the rivet; each turns JAW_DEGREES about its own pivot to close,
+-- and opens again JAW_OPEN seconds later. A tool with no jaws does nothing.
+local JAW_DEGREES = 7
+local JAW_OPEN = 0.12
+local jawRest: { [Model]: { model: Model, rest: CFrame, sign: number } } = {}
+local snipTurn = 0
+
+function ToolOnCat.snip()
+	local copy = shown
+	if copy == nil then
+		return
+	end
+	local root = copy.model
+	local base = root:GetPivot()
+	local jaws: { { model: Model, rest: CFrame, sign: number } } = {}
+	for _, item in root:GetDescendants() do
+		if item:IsA("Model") then
+			local sign = if string.sub(item.Name, -7) == "_JawTop"
+				then -1
+				elseif string.sub(item.Name, -10) == "_JawBottom" then 1
+				else 0
+			if sign ~= 0 then
+				local jaw = item :: Model
+				local known = jawRest[jaw]
+				if known == nil then
+					known = { model = jaw, rest = base:ToObjectSpace(jaw:GetPivot()), sign = sign }
+					jawRest[jaw] = known
+				end
+				table.insert(jaws, known)
+			end
+		end
+	end
+	if #jaws == 0 then
+		return
+	end
+	snipTurn += 1
+	local my = snipTurn
+	for _, jaw in jaws do
+		jaw.model:PivotTo(base * jaw.rest * CFrame.Angles(0, math.rad(JAW_DEGREES * jaw.sign), 0))
+	end
+	task.delay(JAW_OPEN, function()
+		if my ~= snipTurn then
+			return
+		end
+		local now = root:GetPivot()
+		for _, jaw in jaws do
+			if jaw.model.Parent then
+				jaw.model:PivotTo(now * jaw.rest)
+			end
+		end
+	end)
 end
 
 function ToolOnCat.nozzle(): CFrame?

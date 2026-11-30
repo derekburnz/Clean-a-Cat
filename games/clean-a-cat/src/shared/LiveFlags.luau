@@ -235,6 +235,7 @@ LiveFlags.KEYS = {
 	"tierSlots", -- the Build window shows a tiered upgrade as one slot that steps to the next tier after each buy: "Bow upgrade, Tier 1 to 2", one "Tub upgrade" for the three tubs, one "Hotel rooms" for rooms 3 and 4 (BuildViewRules.CHAINS, issue 1223); client only; off by default
 	"catIndexTidy", -- the Cat Index cards keep a strip above the portrait for the New! chip and the corner ticks, so nothing overlaps the cat or the card edge, with a little more room between rows (UI/CatIndex, issue 1256); client only; off by default
 	"shopInfo", -- with shopRevamp, a round "i" on the Golden Sponge, 2nd pet slot, Second Builder and third helper cards opens a small card saying what the pass does and who gets it; no price, no Buy (UI/ShopWindow, ShopViewRules.INFO, issue 1255); client only; off by default
+	"signFace", -- the spa sign shows the owner's Roblox headshot beside their name, and is drawn a little smaller and higher so it covers less of the front window (Controllers/SpaSignController, issue 1257); client only; needs spaSign; off by default
 	"sudsHome", -- closing Suds's naming card asks for the next cat at once, so Suds goes straight to his bed and the first customer walks in; his bubbles show after, when due (RecapController, issue 1227); client only; off by default
 	"doorLead", -- while a customer's cat waits to be taken (door or counter) the floor trail leads to it with no Show me tap, and "First customer!" waits until the cat is at the door (CarryController, BubbleController, issue 1227); client only; off by default
 	"jointWrite", -- cat rigs write each joint's parts from the Body frame instead of pivoting the joint Models, so a whole-cat move (an idle lift or tilt) can no longer leave eyes off the face or legs apart (Effects/CatMotion, issue 1242); client only; off by default
@@ -256,6 +257,7 @@ LiveFlags.KEYS = {
 	"mudTurnNow", -- while still scrubbing, the cat turns the moment the side in view has no mud left, with no need to let go (ScrubController, ScrubRules.sideClean, issue 1265); client only; off by default
 	"counterPills", -- each cat on the counter gets its own Take cat pill centred over it, and a tap or click on the cat itself takes it (CarryController, PromptController, issue 1263); client only; off by default
 	"petBreakdown", -- the Pets window says what each pet does in words: every tile "+40% tip money" and "+30% helper coins", each slot row "Clover gives +5% tip money", and a line over the slots adding up what the pets give now (CrateViewRules.tileLines and totals, issue 1249); client only; off by default
+	"clawSnip", -- the claw step as taps: the camera moves in on each front paw, a yellow dot on each claw, a tap snips one at once and the bar fills a claw at a time (ScrubController, Spa/WashView, ClawSnipRules, issue 1262); client only; off by default
 	"bowGuide", -- the bow step shows one bow, the player's best tier, and a see-through copy on the cat's head with a pulsing yellow outline where it goes; the first bow step after an upgrade pops the new bow in with "New bow!"; the step says "Drag the bow to the yellow outline" (Spa/BowGuide, issue 1243); client only; off by default
 }
 
@@ -458,6 +460,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	guideHold = true,
 	catIndexTidy = true,
 	shopInfo = true,
+	signFace = true,
 	loafClear = true,
 	settingsGrid = true,
 	goalArrow = true,
@@ -485,6 +488,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	mudTurnNow = true,
 	counterPills = true,
 	petBreakdown = true,
+	clawSnip = true,
 	bowGuide = true,
 } :: { [string]: boolean }
 
