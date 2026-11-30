@@ -615,9 +615,31 @@ local function showCamera(v: { camera: BasePart, cameraModel: Model? }, visible:
 	end
 end
 
+-- (clawSnip) The tub's water parts, kept by buildTub, so the claw step's close-up can see through them.
+local tubWater: { BasePart } = {}
+local WATER_SEE_THROUGH = 0.7 -- LocalTransparencyModifier on the water while a paw's close-up is up
+
+-- (clawSnip, Sync and Review-QA on #1319) The claws sit about a quarter stud under the water in the claw step, so no
+-- camera angle showed them: while the close-up is on a paw the water turns see-through on this screen only (nothing
+-- moves, and everyone else sees the tub as it is), and solid again when the close-up lets go.
+local function seeThroughWater(on: boolean)
+	for _, part in tubWater do
+		if part.Parent ~= nil then
+			part.LocalTransparencyModifier = if on then WATER_SEE_THROUGH else 0
+		end
+	end
+end
+
+-- The close-up on a paw (WashView.closeUp), or back to the whole cat with nil, with the water to match.
+local function closeUp(target: Vector3?)
+	WashView.closeUp(target)
+	seeThroughWater(target ~= nil)
+end
+
 -- The wash tub at SpaLayout.tubSpot, facing the spawn. Returns where the cat sits: the tub's CatSeat attachment.
 local function buildTub(asset: Model, parent: Instance): CFrame
 	local tub = asset:Clone() :: Model
+	tubWater = {}
 	tub:PivotTo(SpaLayout.tubSpot()) -- the pivot is the base centre on the floor
 	for _, part in partsOf(tub) do
 		part.Anchored = true
@@ -630,8 +652,12 @@ local function buildTub(asset: Model, parent: Instance): CFrame
 				string.match(descendant.Name, "_Water$") or string.match(descendant.Name, "_Foam$")
 			)
 		then
+			local water = string.match(descendant.Name, "_Water$") ~= nil
 			for _, part in partsOf(descendant) do
 				part.CanQuery = false
+				if water then
+					table.insert(tubWater, part)
+				end
 			end
 		end
 	end
@@ -1102,7 +1128,7 @@ local function setStep(v: Visit, step: string?)
 	if step ~= "claws" then
 		-- (clawSnip) any other step, or none, is never seen through a paw's close-up, whatever left it held (Sync on
 		-- #1319: the switch turned off mid-step kept the close-up into "Drag the bow", so the wash could not go on)
-		WashView.closeUp(nil)
+		closeUp(nil)
 	end
 	ScrubController.stageChanged:Fire(hudStage(v))
 	syncMeter(v)
@@ -1474,7 +1500,7 @@ local function nextLater(v: Visit, cat: Cat)
 			v.clawIdleAt = os.clock()
 			local first = nextPaw(cat)
 			if first then
-				WashView.closeUp(pawCentre(first))
+				closeUp(pawCentre(first))
 			end
 		else
 			ringPaw(v, nextPaw(cat))
@@ -1692,9 +1718,9 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 	if snipOn() then
 		-- (clawSnip) the camera eases to the next paw, or back to the whole cat after the last
 		local after = nextPaw(cat)
-		WashView.closeUp(if after then pawCentre(after) else nil)
+		closeUp(if after then pawCentre(after) else nil)
 	else
-		WashView.closeUp(nil) -- (clawSnip turned off mid-step) the hold flow works from the whole cat
+		closeUp(nil) -- (clawSnip turned off mid-step) the hold flow works from the whole cat
 		ringPaw(v, nextPaw(cat))
 	end
 	Moments.PawClipped:Fire(cat.model, paw.leg:GetPivot().Position, left)
@@ -1893,7 +1919,7 @@ local function dropLater(need: string)
 	ScrubController.planChanged:Fire(table.clone(v.plan))
 	if need == "claws" then
 		showClaws(cat, false)
-		WashView.closeUp(nil) -- (clawSnip) out of the paw's close-up
+		closeUp(nil) -- (clawSnip) out of the paw's close-up
 	end
 	if v.step ~= need then
 		ScrubController.stageChanged:Fire(hudStage(v))
@@ -3019,7 +3045,7 @@ local function disable()
 		BrushShine.untrack(ending.cat.model) -- the folder and the cat go with the trove below
 	end
 	visit = nil
-	WashView.closeUp(nil) -- (clawSnip) the next view never opens on this cat's paw
+	closeUp(nil) -- (clawSnip) the next view never opens on this cat's paw
 	WashView.set(WASH_REASON, false)
 	WashView.frame(nil)
 	updateWashView(nil)
@@ -3139,11 +3165,11 @@ function ScrubController.Start()
 				ringPaw(v, nil)
 				makeDots(v, cat)
 				v.clawIdleAt = os.clock()
-				WashView.closeUp(if paw then pawCentre(paw) else nil)
+				closeUp(if paw then pawCentre(paw) else nil)
 			else
 				clearDots(cat)
 				v.clawIdleAt = nil
-				WashView.closeUp(nil)
+				closeUp(nil)
 				ringPaw(v, paw)
 			end
 		end)

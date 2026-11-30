@@ -13,8 +13,10 @@ ClawSnipRules.HINT_AFTER = 4 -- seconds with no snip before the show-how hand ta
 -- Sync on #1319 (build 1710714): at 2.2 studs and aimed at the claw tips the close-up framed the tub water with the
 -- legs cut off at the top, so it now stands a little further back and aims a little above the tips: the paw and the
 -- lower leg fill the shot, not the water.
-ClawSnipRules.CLOSE_DISTANCE = 3 -- studs from the paw to the camera in the close-up
-ClawSnipRules.CLOSE_LIFT = 1.2 -- studs the close-up sits above the paw, so it looks down past the tub's rim
+-- Sync's live tune on #1319 then found the claws under the water in every pair tried, so the water turns see-through
+-- for the close-up (ScrubController) and the camera comes in close: Review-QA's pick, 1.6 and 0.6.
+ClawSnipRules.CLOSE_DISTANCE = 1.6 -- studs from the paw to the camera in the close-up
+ClawSnipRules.CLOSE_LIFT = 0.6 -- studs the close-up sits above the paw, so it looks down past the tub's rim
 ClawSnipRules.CLOSE_AIM_UP = 0.4 -- studs above the claw tips the close-up looks at
 ClawSnipRules.GLIDE = true -- the close-up eases in, between paws and out, even when the wash screen cuts its other moves
 
