@@ -28,6 +28,7 @@ local HelperFetchController = {}
 -- carried cat swinging 1.4 to 1.7 studs; and at the end the helper jumped 0.3 to 0.8 back onto the server's spot.
 -- Now the facing turns at most TURN_SPEED, and the end eases onto the spot over about SETTLE_RATE's time.
 HelperFetchController.TURN_SPEED = math.rad(540) -- radians a second: a half turn in a third of a second
+local WASH_SETTLE_FLAG = "washSettle"
 HelperFetchController.SETTLE_RATE = 10 -- per second, how fast the end eases onto the server's spot
 HelperFetchController.STEP_MOST = 1.5 -- walking speeds: the most one frame moves them
 HelperFetchController.LEAD_MAX = 3 -- studs: a bigger gap at the start is a new spot, not a step to ease
@@ -135,6 +136,12 @@ local function advance(dt: number)
 				walk.held = nil
 			end
 			walk.settling = true
+			-- (switch washSettle) a helper already washing is put home at once, so the ease never fights the wash
+			-- pose over their root (Model-Agent and Motion-FX on PR 1270: the back and forth at the tub)
+			if LiveFlags.isOn(WASH_SETTLE_FLAG) and staff:GetAttribute("Washing") == true then
+				stop(walk)
+				continue
+			end
 			local was = staff:GetPivot()
 			local next = was:Lerp(walk.home, 1 - math.exp(-HelperFetchController.SETTLE_RATE * dt))
 			-- done only once both the spot and the turn are there: a walk that ends on the spot still turns home
