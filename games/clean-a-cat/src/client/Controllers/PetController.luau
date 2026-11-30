@@ -220,8 +220,13 @@ local function step(dt: number)
 			PetGait.apply(rig, body, pose)
 			continue
 		end
+		local was = entry.pos ~= nil
 		entry.pos, entry.facing = nil, nil
-		entry.model:PivotTo(now:Lerp(at, blend))
+		local next = now:Lerp(at, blend)
+		entry.model:PivotTo(next)
+		if rig and was then
+			PetGait.rest(rig, next) -- petWalk went off mid-step: the legs, head and tail go back to rest once
+		end
 	end
 end
 

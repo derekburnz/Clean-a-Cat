@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local BowDrag = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowDrag"))
 local BowFit = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowFit"))
+local BowGuide = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowGuide"))
 local BrushShine = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BrushShine"))
 local ControlHold = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("ControlHold"))
 local Icons =
@@ -1392,7 +1393,13 @@ local function showBows(v: Visit, cat: Cat)
 			return
 		end
 		local tub = SpaLayout.tubSpot()
+		local guide = BowGuide.on()
 		for index, button in v.bowButtons do
+			-- (bowGuide, #1243) one bow, the player's best, in the middle; the others stay hidden
+			if guide and index ~= BowGuide.ONLY then
+				show(button, false)
+				continue
+			end
 			-- (bowDrag, #889) each button shows the bow itself, in the player's best tier
 			local bowId = button:GetAttribute("BowId")
 			if BowDrag.on() and type(bowId) == "string" then
@@ -1400,6 +1407,11 @@ local function showBows(v: Visit, cat: Cat)
 			end
 			placeBow(button, tub * bowSpot(index)) -- the switch is read as they show
 			show(button, true)
+			if guide and type(bowId) == "string" then
+				-- the yellow outline where it goes, and a pop when an upgrade brought a new bow
+				BowGuide.show(cat.model, bowId, CAT_SCALE)
+				BowGuide.announce(button)
+			end
 		end
 	end
 end
@@ -1938,7 +1950,11 @@ end
 
 local function onPointer(input: InputObject)
 	if BowDrag.active() then
-		BowDrag.move(pointerRay(input)) -- (bowDrag) the held bow follows the pointer
+		local ray = pointerRay(input)
+		BowDrag.move(ray) -- (bowDrag) the held bow follows the pointer
+		if ray then
+			BowGuide.follow(ray) -- (bowGuide) the outline glows while the bow is over it
+		end
 		return
 	end
 	local v = visit
@@ -2025,6 +2041,7 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 		return
 	end
 	setStage(v, "styled")
+	BowGuide.hide(cat.model) -- (bowGuide) the outline goes as the bow goes on
 	-- the tier in use decides the look (switch bowTiers); the plain bow while that tier's model is not in the place
 	local tier = Players.LocalPlayer:GetAttribute(BowRules.ATTRIBUTE)
 	local look = if LiveFlags.isOn(BowRules.FLAG)
@@ -2396,6 +2413,7 @@ local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: numb
 		armLater(v, cat) -- back before the fluff: the bath and the claws come again after it
 	end
 	BowFit.remove(cat.model)
+	BowGuide.hide(cat.model)
 	show(cat.bow, false)
 	cat.bow.CanQuery = false
 	showCamera(v, false)

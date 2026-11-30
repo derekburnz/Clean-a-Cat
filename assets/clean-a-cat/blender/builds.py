@@ -1,0 +1,228 @@
+"""Builds from the Build and upgrades catalogue (Gameplay-Engineer's draft of 2026-11-30, Derek: fill the Build menu).
+Each is one model named CleanACat_Build_<Name>, placed by the game at a plot spot (plot.py) and drawn once built.
+Original designs in the spa's pastel family; no rules here (prices, times and bonuses are BuildRules').
+
+  CleanACat_Build_FrontGarden   row 14. Outside the big spa's front wall, under the display window, at the plot's
+                                SpotFrontGarden (the middle of the window's span on the wall's outside face, on the
+                                ground, front -Z to the street): two raised wooden flower beds with soil and pastel
+                                flowers, a cream bench between them under the window facing the street, a low white
+                                picket fence along the front with a gap in the middle so the bench is reachable, and
+                                a round bush at each end. The beds and the bench's seat collide; the flowers, bushes
+                                and pickets do not (`_Flowers`, `_Decor`). 10.6 wide and 4 deep: it stops 3 studs
+                                short of the plot's front edge and 3.4 studs clear of the entrance.
+  CleanACat_Build_SpaSign1      row 15, the Spa Sign in three tiers over the entrance, at the plot's SpotDoorSign
+  CleanACat_Build_SpaSign2      (on the front wall's outside face, its bottom 0.62 over the entrance's top, front -Z):
+  CleanACat_Build_SpaSign3      a board 10.6 wide and 1.0 tall with "CLEAN A CAT" in block letters.
+                                  1 wood: a light wood board in a caramel frame, cream painted letters, a brass
+                                    screw in each corner.
+                                  2 neon: an ink board in a mint tube frame, bubblegum neon letters (`_Glow`: Neon day
+                                    and night), a sky neon underline.
+                                  3 gold: a gold board in a deep gold frame with a row of warm bulbs all round
+                                    (`_Bulbs`, lit at night), pearl letters and a gold medallion with a pearl paw at each end.
+                                Same size and pivot in every tier, so a tier swaps in place. Nothing collides (it is
+                                over everyone's head).
+  CleanACat_Build_Counter1..4   row 22, the counter in four tiers (wood, painted, marble, gold marble; row 13's Marble
+                                Counter is tier 3), at the plot's SpotCounterTier (the middle of the big plot's counter
+                                window on the front wall's inner face, on the floor, front -Z to the street). A skin
+                                over the plot's own counter: a new top a hair bigger than the mint one all round and
+                                a new front on the room side, so the plot's counter stays as it is under it and the
+                                waiting cats, mats and carriers keep their places (the top's face is 0.02 over the old
+                                one). Top and front collide like the plot's; trims and veins are `_Decor`.
+                                  1 wood: a light wood top with a caramel edge, a caramel front of upright boards.
+                                  2 painted: a cream top with a mint edge, a sky front with three cream panels.
+                                  3 marble: a pearl top with grey veins and a gold edge, a pearl front with veins and
+                                    a gold kick plate.
+                                  4 gold marble: a pearl top with gold veins and a gold edge, a gold front with three
+                                    pearl panels and a pearl kick plate.
+"""
+
+import math
+
+from mathutils import Matrix
+
+import common
+from common import RB, Builder
+from stations import _tris
+
+GARDEN = "CleanACat_Build_FrontGarden"
+SIGN = "CleanACat_Build_SpaSign%d"
+GW, GD = 10.6, 4.0                # the garden's width (the display window's span) and depth from the wall
+BED_W, BED_D, BED_H = 3.7, 1.5, 0.7
+FLOWERS = ("bow_pink", "pastel_butter", "spa_sky", "velvet_lilac", "coat_cotton")
+SW, SH, ST = 10.6, 1.0, 0.3       # the sign board's width, height and depth off the wall: between the entrance's
+                                  # trim (DOOR_H + 0.4) and the awning, whose underside is 10.8 over the floor here
+_STAND = Matrix.Rotation(math.pi / 2, 3, "X")
+
+
+# ---------------------------------------------------------------------------------------------- front garden --
+def _bed(b, f, d, x):
+    """A raised flower bed centred on x against the wall (Blender: the wall at y=0, the street at -Y)."""
+    y = -BED_D / 2 - 0.25
+    b.box_base((x, y, -0.02), (BED_W, BED_D, BED_H), "wood_light")                      # the planter box
+    b.box_base((x, y, BED_H - 0.12), (BED_W + 0.16, BED_D + 0.16, 0.14), "caramel_wood", bevel=False)   # its rim
+    d.box_base((x, y, BED_H - 0.1), (BED_W - 0.2, BED_D - 0.2, 0.09), "fur_brown", bevel=False)        # the soil
+    k = 0
+    for i in range(4):
+        for j in range(2):
+            fx = x - BED_W / 2 + 0.5 + i * (BED_W - 1.0) / 3 + (0.14 if j else -0.1)
+            fy = y - 0.35 + j * 0.7
+            h = 0.55 + 0.15 * ((i + j) % 3)
+            f.cyl_base((fx, fy, BED_H - 0.02), 0.04, h, "leaf_green", segments=5, bevel=False)    # the stem
+            f.box((fx + 0.1, fy, BED_H + h * 0.45), (0.16, 0.05, 0.08), "leaf_dark", bevel=False,
+                  rot=Matrix.Rotation(0.5, 3, "Y"))                                               # a leaf
+            col = FLOWERS[k % len(FLOWERS)]
+            for a in range(4):                                                                    # four petals
+                t = a * 2 * math.pi / 4 + 0.4 * j
+                f.sphere((fx + 0.13 * math.cos(t), fy + 0.13 * math.sin(t), BED_H + h), 0.1, col, segments=6,
+                         rings=4, scale=(1, 1, 0.55))
+            f.sphere((fx, fy, BED_H + h + 0.02), 0.08, "pastel_butter" if col != "pastel_butter" else "fur_golden",
+                     segments=6, rings=4, scale=(1, 1, 0.6))                                      # its middle
+            k += 1
+
+
+def _bench(b, x, y):
+    """A cream bench with mint legs, its seat facing the street (-Y)."""
+    b.box_base((x, y, 0.95), (2.8, 1.0, 0.4), "spa_cream")                               # the seat
+    b.box_base((x, y + 0.42, 1.35), (2.8, 0.22, 1.0), "spa_cream")                       # the back
+    for sx in (1, -1):
+        for sy in (1, -1):
+            b.box_base((x + sx * 1.2, y + sy * 0.32, -0.02), (0.22, 0.22, 0.99), "spa_mint", bevel=False)
+        b.box_base((x + sx * 1.45, y, 1.35), (0.16, 0.9, 0.12), "spa_mint", bevel=False)   # the arms
+        b.box_base((x + sx * 1.45, y - 0.3, 0.95), (0.14, 0.14, 0.42), "spa_mint", bevel=False)
+
+
+def _fence(d, y, x0, x1):
+    """A run of low white pickets on two rails between x0 and x1."""
+    n = max(2, int((x1 - x0) / 0.5))
+    for i in range(n + 1):
+        x = x0 + (x1 - x0) * i / n
+        d.box_base((x, y, -0.02), (0.16, 0.1, 1.05), "coat_cotton", bevel=False)
+        d.box((x, y, 1.08), (0.115, 0.08, 0.115), "coat_cotton", bevel=False, rot=Matrix.Rotation(math.pi / 4, 3, "Y"))
+    for z in (0.3, 0.75):
+        d.box((((x0 + x1) / 2), y + 0.085, z), (x1 - x0 + 0.1, 0.08, 0.12), "coat_cotton", bevel=False)
+
+
+def build_front_garden(mat):
+    b, f, d = Builder(), Builder(), Builder()
+    for sx in (1, -1):
+        _bed(b, f, d, sx * (GW / 2 - BED_W / 2 - 0.1))
+        d.sphere((sx * (GW / 2 - 0.45), -GD + 0.75, 0.55), 0.6, "leaf_green", segments=8, rings=6)   # the bushes
+        d.sphere((sx * (GW / 2 - 0.7), -GD + 0.95, 0.75), 0.42, "leaf_dark", segments=8, rings=5)
+    _bench(b, 0.0, -0.9)
+    gap = 1.6                                                    # the way in to the bench
+    _fence(d, -GD + 0.1, -GW / 2 + 0.05, -gap / 2)
+    _fence(d, -GD + 0.1, gap / 2, GW / 2 - 0.05)
+    return [_tris(b.finalize(GARDEN, mat)), _tris(f.finalize(GARDEN + "_Flowers", mat)),
+            _tris(d.finalize(GARDEN + "_Decor", mat))]
+
+
+# -------------------------------------------------------------------------------------------------- the sign --
+WORD = "CLEAN A CAT"
+PX = 0.16                          # one letter pixel: letters 0.8 tall
+
+
+def _letters(r, swatch, z_face, depth):
+    w = common.text_width(WORD, PX)
+    r.text(WORD, (w / 2, SH / 2 - 2.5 * PX, z_face), PX, depth, swatch, right=(-1, 0, 0), up=(0, 1, 0))
+
+
+def build_sign(tier, mat):
+    """Tier 1 wood, 2 neon, 3 gold. Roblox axes: the wall's face at z=0, the board in front of it (-Z), its
+    bottom at y=0, centred on x."""
+    name = SIGN % tier
+    b, g, bulbs = RB(), RB(), RB()
+    z0 = -ST                                               # the board's front face
+    board, frame, letters = {1: ("wood_light", "caramel_wood", "spa_cream"),
+                             2: ("fur_ink", "spa_mint", "spa_bubblegum"),
+                             3: ("gold_mid", "gold_dark", "pearl")}[tier]
+    b.span((-SW / 2, 0.0, z0), (SW / 2, SH, -0.01), board)
+    fr = 0.16
+    for y0, y1 in ((-fr, 0.0), (SH, SH + fr)):             # top and bottom of the frame
+        (g if tier == 2 else b).span((-SW / 2 - fr, y0, z0 - 0.06), (SW / 2 + fr, y1, -0.01), frame)
+    for x0, x1 in ((-SW / 2 - fr, -SW / 2), (SW / 2, SW / 2 + fr)):
+        (g if tier == 2 else b).span((x0, 0.0, z0 - 0.06), (x1, SH, -0.01), frame)
+    _letters(g if tier == 2 else b, letters, z0, 0.08)
+    if tier == 1:                                          # a brass screw in each corner of the board
+        for sx in (1, -1):
+            for y in (0.17, SH - 0.17):
+                b.box((sx * (SW / 2 - 0.2), y, z0 - 0.025), (0.12, 0.12, 0.05), "brass")
+    elif tier == 2:                                        # a sky neon line under the letters
+        g.span((-3.9, 0.025, z0 - 0.05), (3.9, 0.075, z0), "spa_sky")
+    else:                                                  # a ring of bulbs and a paw medallion at each end
+        n = 16
+        for i in range(n):
+            x = -SW / 2 + 0.2 + i * (SW - 0.4) / (n - 1)
+            for y in (-fr / 2, SH + fr / 2):
+                bulbs.box((x, y, z0 - 0.12), (0.16, 0.16, 0.12), "lamp_warm")
+        for y in (0.25, 0.75):
+            for sx in (1, -1):
+                bulbs.box((sx * (SW / 2 + fr / 2), y, z0 - 0.12), (0.16, 0.16, 0.12), "lamp_warm")
+        st = Builder()                                     # gold medallions with a pearl paw, Blender axes
+        cz, y, r = SH / 2, -ST - 0.04, 0.38                # on the board's face either side of the letters
+        for mx in (SW / 2 - 0.62, -SW / 2 + 0.62):
+            st.cyl((mx, y, cz), r, 0.1, "gold_light", segments=14, bevel=False, rot=_STAND)
+            st.cyl((mx, y - 0.06, cz - 0.06), 0.13, 0.04, "pearl", segments=10, bevel=False, rot=_STAND)      # pad
+            for dx, dz in ((-0.15, 0.1), (-0.05, 0.18), (0.05, 0.18), (0.15, 0.1)):                         # toes
+                st.cyl((mx + dx, y - 0.06, cz + dz), 0.05, 0.04, "pearl", segments=8, bevel=False, rot=_STAND)
+    out = [_tris(b.b.finalize(name, mat))]
+    if tier == 2:
+        out.append(_tris(g.b.finalize(name + "_Glow", mat)))
+    if tier == 3:
+        out.append(_tris(bulbs.b.finalize(name + "_Bulbs", mat)))
+        out.append(_tris(st.finalize(name + "_Paw_Decor", mat)))
+    return out
+
+
+# ----------------------------------------------------------------------------------------------- the counter --
+COUNTER = "CleanACat_Build_Counter%d"
+CW = 20.8                          # plot.BIG_WINDOW's width
+TOP_Y = (-1.74, 2.44)              # the top from 1.74 out over the pavement to 2.44 into the room (plot: -1.7, 2.4)
+TOP_Z = (2.40, 2.82)               # its thickness (plot: 2.44 to 2.8, the counter's top at BIG_SEAT)
+FRONT_Y = 2.2                      # the new front's room face (the plot's front and its pink panel end by 2.145)
+LOOK = {1: dict(top="wood_light", edge="caramel_wood", front="caramel_wood", panel=None, line="wood_light",
+                kick="caramel_wood", vein=None),
+        2: dict(top="spa_cream", edge="spa_mint", front="spa_sky", panel="spa_cream", line=None, kick="spa_mint",
+                vein=None),
+        3: dict(top="pearl", edge="gold_mid", front="pearl", panel=None, line=None, kick="gold_mid", vein="fur_mist"),
+        4: dict(top="pearl", edge="gold_mid", front="gold_mid", panel="pearl", line=None, kick="pearl",
+                vein="gold_light")}
+
+
+def build_counter(tier, mat):
+    L = LOOK[tier]
+    b, d = Builder(), Builder()
+    y0, y1 = TOP_Y
+    z0, z1 = TOP_Z
+    b.box_base((0, (y0 + y1) / 2, z0), (CW - 0.04, y1 - y0, z1 - z0), L["top"], bevel=False)            # the top
+    b.box_base((0, (2.0 + FRONT_Y) / 2, -0.03), (CW - 0.08, FRONT_Y - 2.0, z0 + 0.03), L["front"], bevel=False)
+    # an edge strip round the top's street and room edges
+    for y in (y0 - 0.02, y1 + 0.02):                                       # sunk 0.01 into the top, so it holds
+        d.box_base((0, y, z1 - 0.26), (CW - 0.02, 0.06, 0.2), L["edge"], bevel=False)
+    d.box_base((0, FRONT_Y + 0.02, -0.02), (CW - 0.1, 0.06, 0.32), L["kick"], bevel=False)                 # kick plate
+    if L["line"]:                                                                                          # boards
+        n = 26
+        for i in range(1, n):
+            x = -CW / 2 + i * CW / n
+            d.box_base((x, FRONT_Y + 0.02, 0.32), (0.05, 0.04, z0 - 0.36), L["line"], bevel=False)
+    if L["panel"]:                                                                                         # panels
+        pw = (CW - 1.6) / 3
+        for i in range(3):
+            x = -CW / 2 + 0.4 + pw / 2 + i * (pw + 0.4)
+            d.box_base((x, FRONT_Y + 0.025, 0.55), (pw, 0.05, z0 - 0.95), L["panel"], bevel=False)
+    if L["vein"]:                                                                                          # marble
+        for i, (x, ln, turn) in enumerate(((-8.6, 2.6, 28), (-4.9, 3.2, -22), (-1.2, 2.2, 35), (2.6, 3.0, -30),
+                                            (6.1, 2.4, 24), (8.9, 1.8, -36))):
+            d.box((x, (y0 + y1) / 2 + 0.2 * (i % 2), z1 + 0.004), (ln, 0.06, 0.008), L["vein"], bevel=False,
+                  rot=Matrix.Rotation(math.radians(turn), 3, "Z"))
+            if tier == 3:
+                d.box((x + 0.4, FRONT_Y + 0.004, 1.3 + 0.3 * (i % 3)), (ln * 0.8, 0.008, 0.06), L["vein"],
+                      bevel=False, rot=Matrix.Rotation(math.radians(turn * 0.6), 3, "Y"))
+    return [_tris(b.finalize(COUNTER % tier, mat)), _tris(d.finalize(COUNTER % tier + "_Decor", mat))]
+
+
+ASSETS = {GARDEN: (build_front_garden, 5000)}
+for _t in (1, 2, 3, 4):
+    ASSETS[COUNTER % _t] = (lambda mat, t=_t: build_counter(t, mat), 1500)
+for _t in (1, 2, 3):
+    ASSETS[SIGN % _t] = (lambda mat, t=_t: build_sign(t, mat), 3000)
+EXTRAS = {}

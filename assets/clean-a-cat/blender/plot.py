@@ -696,6 +696,12 @@ def _big_spots():
     s["SpotBoard"] = (BIG_ROOM_X[1] - 0.9, -3.5, 0.0, 270.0)
     d0, d1 = BIG_DISPLAY
     s["SpotSign"] = ((d0 + d1) / 2, ROOM_Y[0] - WALL_T, 8.2, 0.0)     # on the wall over the display window
+    # the Build menu's outside builds (builds.py, 2026-11-30): the Front Garden on the ground under the display window,
+    # the Spa Sign over the entrance on the wall's outside face, and the counter tiers over the counter window's
+    # counter (the middle of the window on the wall's inner face, on the floor)
+    s["SpotFrontGarden"] = ((d0 + d1) / 2, ROOM_Y[0] - WALL_T, 0.0, 0.0)
+    s["SpotDoorSign"] = ((ENTRANCE[0] + ENTRANCE[1]) / 2, ROOM_Y[0] - WALL_T, DOOR_H + 0.62, 0.0)   # over the trim
+    s["SpotCounterTier"] = ((BIG_WINDOW[0] + BIG_WINDOW[1]) / 2, ROOM_Y[0], 0.0, 0.0)
     for i in range(4):                                # the cushions, 1 furthest from the entrance as before
         s["SpotWindow%d" % (i + 1)] = (d1 - 1.3 - 2.6 * i, -14.2, DISPLAY_SEAT + 0.03, 0.0)
     s["SpotTipJar"] = (-1.5, -15.0, BIG_SEAT, 0.0)                    # the counter's entrance end
