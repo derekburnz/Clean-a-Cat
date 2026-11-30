@@ -87,6 +87,7 @@ type Walk = {
 	settling: boolean, -- the walk is over and they ease back onto home
 	lead: Vector3?, -- from the walk's start to where they stood as it began, fading (nil until the first frame)
 	shown: Vector3?, -- where the last frame put them
+	walked: Vector3?, -- (fetchWalkHome) where the walk home put them last frame, without CustomerMotion's lean
 }
 
 local walks: { [Model]: Walk } = {}
@@ -166,10 +167,15 @@ local function advance(dt: number)
 			end
 			local was = staff:GetPivot()
 			if LiveFlags.isOn(WALK_HOME_FLAG) then
-				local onward = HelperFetchController.walkHome(was.Position, walk.home.Position, dt)
+				-- (Sync on dev, #1309 reopened: the last 2.64 studs took 0.28 s, about 9.3 studs a second) the pivot
+				-- read back includes CustomerMotion's walking lean, so stepping on from it added the lean every frame;
+				-- each step now goes on from where the last one put them
+				local here = walk.walked or walk.shown or was.Position
+				local onward =
+					HelperFetchController.walkHome(here :: Vector3, walk.home.Position, dt)
 				if onward then
 					-- walked, not glided: face the way they go (at TURN_SPEED), legs swing from the movement
-					local way = Vector3.new(onward.X - was.Position.X, 0, onward.Z - was.Position.Z)
+					local way = Vector3.new(onward.X - here.X, 0, onward.Z - here.Z)
 					local facing = walk.facing or flatLook(was) or way.Unit
 					if way.Magnitude > 1e-4 then
 						facing = HelperFetchController.turnToward(
@@ -179,6 +185,7 @@ local function advance(dt: number)
 						)
 					end
 					walk.facing = facing
+					walk.walked = onward
 					staff:PivotTo(CFrame.lookAt(onward, onward + (facing :: Vector3)))
 					continue
 				end
@@ -308,10 +315,17 @@ local function begin(staff: Model)
 		catName = catName :: string,
 		dirt = DirtRules.levelOf(staff:GetAttribute(HelperFetchRules.DIRT_ATTRIBUTE)),
 		held = nil,
-		facing = if was then was.facing else flatLook(home),
+		-- (fetchWalkHome, #1309) a helper still easing home has turned toward home since their last walking facing:
+		-- the next walk turns from the way they face now, not from that, so it never snaps 70 degrees in a frame
+		facing = if was
+			then (if was.settling and LiveFlags.isOn(WALK_HOME_FLAG)
+				then flatLook(staff:GetPivot())
+				else was.facing)
+			else flatLook(home),
 		settling = false,
 		lead = nil,
 		shown = nil,
+		walked = nil,
 	}
 	if step == nil then
 		step = RunService.RenderStepped:Connect(advance)
