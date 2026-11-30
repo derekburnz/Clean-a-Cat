@@ -211,6 +211,24 @@ Days played, not days in a row. Missing a day loses nothing.
 | `checkin.6` | 300 coins | | 2026-11-25 |
 | `checkin.7` | a normal crate | Then the card starts again | 2026-11-25 |
 
+### With the switch `checkinPlus` (Derek 2026-11-29: "improve the checkin rewards being the same boring items but make them really good and worth coming back for")
+
+Every day gives something the player can feel in the next few minutes, the card climbs to a big day 7, and each new card is richer than the last. Days played, not days in a row: missing a day still loses nothing, and the card just waits. Odds are shown on every crate tile before it is taken.
+
+| key | value | why | changed |
+|---|---|---|---|
+| `checkinPlus.1` | 150 coins × week | Day 1 pays for a real buy (a tool or the Second Tub) right away | 2026-11-30 |
+| `checkinPlus.2` | the Cute crate (`crate.good` chances) | Kept from the old card: a pet on day 2 is the best early hook | 2026-11-30 |
+| `checkinPlus.3` | Lucky Hour: double coins on every cat for 15 minutes of play | Something to use now, not a number. It counts play time only, so it never runs out while away. It stacks with the 2x Coins pass as +100%, never ×4 | 2026-11-30 |
+| `checkinPlus.4` | the next bow tier the player does not own (Silk, then Satin, then Golden); when all are owned, coins equal to the Golden's price × 0.25 (500) | A visible upgrade on every cat they wash. The bow slot (`tierSlots`) steps up with it | 2026-11-30 |
+| `checkinPlus.5` | 2 normal crates | Two pets to open in a row, so a fuse comes sooner | 2026-11-30 |
+| `checkinPlus.6` | 600 coins × week | Pays a good share of the Third Tub (1,000) on the first card | 2026-11-30 |
+| `checkinPlus.7` | the Star crate: Rare 70, Epic 25, Legendary 5 (one pet), plus 1,000 coins × week | The big day. Every pet in it is Rare or better, and its chances show on the tile before it is taken. Earned only, never sold, so there is no Robux price on random items | 2026-11-30 |
+| `checkinPlus.week` | 1 on the first card, then +0.5 a card up to 2.5 (the fourth card on) | Coming back keeps paying more. Coin days only; crates, the bow and the hour stay as they are | 2026-11-30 |
+| `checkinPlus.look` | day 7 is the big tile (with its chance button); days 2 and 7 show their chance buttons; tomorrow's tile glows softly with "Tomorrow" | The player sees what tomorrow brings, which is the reason to return. No timers, no streak to lose | 2026-11-30 |
+
+Server: Gameplay-Engineer (the Star crate kind, the Lucky Hour boost, the week count in the save). Card: Design-Agent.
+
 ## 13. Tip jar, notifications
 
 | key | value | why | changed |
