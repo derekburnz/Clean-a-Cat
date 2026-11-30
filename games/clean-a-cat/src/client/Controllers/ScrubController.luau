@@ -247,6 +247,9 @@ local enabled = false
 local activeInput: InputObject? = nil -- the one press (mouse button, finger or trigger) on the cat
 local stroking = false -- the active press is on the cat right now
 local lastHit: Vector3? = nil
+-- (rinseSlow, issue 1313) where the shower sprays now, while the finger is down on him
+type RinseHold = { v: Visit, cat: Cat, point: Vector3, normal: Vector3 }
+local rinseHold: RinseHold? = nil
 local lastMoveTime = 0
 local savedCameraType: Enum.CameraType? = nil
 local trove = Trove.new() -- everything a visit makes; one Clean ends it
@@ -992,6 +995,7 @@ local function endStroke()
 	end
 	stroking = false
 	lastHit = nil
+	rinseHold = nil
 end
 
 -- The press on the cat is let go as if the finger lifted: the next touch is a new press.
@@ -1499,7 +1503,10 @@ end
 -- (switch rinseSlow, issue 1273; Derek 2026-11-29: "for the rinsing minigame make it take longer") a puff in the
 -- spray shrinks as it soaks and pops only after RINSE_SOAK seconds of spray, so the rinse is a slow sweep.
 local RINSE_FLAG = "rinseSlow"
-local RINSE_SOAK = 0.4 -- seconds of spray a puff takes
+-- (issue 1313) Sync on dev: a whole rinse took 1.34 s on against 1.87 s off, since one stroke soaked every puff in
+-- reach at once and a still finger soaked nothing. The spray's seconds are now shared by the puffs in its reach, and
+-- a finger held still keeps spraying (the Heartbeat below), so the whole rinse scales with the foam on him.
+local RINSE_SOAK = 0.28 -- seconds of spray a puff takes, when it has the spray to itself
 local RINSE_GAP = 0.12 -- the most seconds counted between two sprays (a pause is not soaking)
 local RINSE_SHRINK = 0.45 -- how much smaller a puff is just before it pops
 local soaked: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
@@ -1522,6 +1529,18 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		local last = sprayedAt[v]
 		soak = if last then math.clamp(now - last, 0, RINSE_GAP) else 0
 		sprayedAt[v] = now
+		rinseHold = { v = v, cat = cat, point = point, normal = normal }
+		local within = 0
+		for _, puff in v.suds do
+			if
+				not v.popped[puff]
+				and puff.Parent
+				and (puff:GetPivot().Position - point).Magnitude <= reach
+			then
+				within += 1
+			end
+		end
+		soak /= math.max(within, 1) -- one shower's water, shared
 	end
 	for _, puff in v.suds do
 		if
@@ -2859,6 +2878,22 @@ local function enable()
 		end
 	)
 	trove:Connect(RunService.Heartbeat, function()
+		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
+		local hold = rinseHold
+		if hold then
+			local hv = hold.v
+			if
+				visit ~= hv
+				or hv.cat ~= hold.cat
+				or not hv.rinsing
+				or not stroking
+				or not LiveFlags.isOn(RINSE_FLAG)
+			then
+				rinseHold = nil
+			elseif os.clock() - (sprayedAt[hv] or 0) >= RINSE_GAP / 2 then
+				rinseAt(hv, hold.cat, hold.point, hold.normal)
+			end
+		end
 		local active = activeInput
 		if active and active.KeyCode == GAMEPAD_BUTTON then
 			onPointer(active)
