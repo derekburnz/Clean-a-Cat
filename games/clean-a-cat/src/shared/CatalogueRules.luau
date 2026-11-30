@@ -30,41 +30,41 @@ export type Place = {
 }
 
 CatalogueRules.PERKS = table.freeze({
-	FrontGarden = table.freeze({ patience = 0.15, say = "Heart bars last 15% longer" }),
-	Counter1 = table.freeze({ tips = 0.02, group = "Counter", rank = 1, say = "+2% tips" }),
-	Counter2 = table.freeze({ tips = 0.04, group = "Counter", rank = 2, say = "+4% tips" }),
-	Counter3 = table.freeze({ tips = 0.06, group = "Counter", rank = 3, say = "+6% tips" }),
-	Counter4 = table.freeze({ tips = 0.08, group = "Counter", rank = 4, say = "+8% tips" }),
-	PottedPlants = table.freeze({ tips = 0.01, say = "Looks nice, +1% tips" }),
-	BubbleWallpaper = table.freeze({ tips = 0.02, say = "Looks nice, +2% tips" }),
-	FishTank = table.freeze({ patience = 0.1, say = "Heart bars last 10% longer" }),
-	Chandelier = table.freeze({ tips = 0.03, say = "Looks nice, +3% tips" }),
-	RugSet = table.freeze({ say = "Looks nice" }),
+	FrontGarden = table.freeze({ patience = 0.15, say = "Heart bars last 15% longer" }) :: Perk,
+	Counter1 = table.freeze({ tips = 0.02, group = "Counter", rank = 1, say = "+2% tips" }) :: Perk,
+	Counter2 = table.freeze({ tips = 0.04, group = "Counter", rank = 2, say = "+4% tips" }) :: Perk,
+	Counter3 = table.freeze({ tips = 0.06, group = "Counter", rank = 3, say = "+6% tips" }) :: Perk,
+	Counter4 = table.freeze({ tips = 0.08, group = "Counter", rank = 4, say = "+8% tips" }) :: Perk,
+	PottedPlants = table.freeze({ tips = 0.01, say = "Looks nice, +1% tips" }) :: Perk,
+	BubbleWallpaper = table.freeze({ tips = 0.02, say = "Looks nice, +2% tips" }) :: Perk,
+	FishTank = table.freeze({ patience = 0.1, say = "Heart bars last 10% longer" }) :: Perk,
+	Chandelier = table.freeze({ tips = 0.03, say = "Looks nice, +3% tips" }) :: Perk,
+	RugSet = table.freeze({ say = "Looks nice" }) :: Perk,
 }) :: { [string]: Perk }
 
 CatalogueRules.PLACES = table.freeze({
 	FrontGarden = table.freeze({
 		model = "CleanACat_Build_FrontGarden",
 		spots = { "SpotFrontGarden" },
-	}),
-	Counter1 = table.freeze({ model = "CleanACat_Build_Counter1", spots = { "SpotCounterTier" } }),
-	Counter2 = table.freeze({ model = "CleanACat_Build_Counter2", spots = { "SpotCounterTier" } }),
-	Counter3 = table.freeze({ model = "CleanACat_Build_Counter3", spots = { "SpotCounterTier" } }),
-	Counter4 = table.freeze({ model = "CleanACat_Build_Counter4", spots = { "SpotCounterTier" } }),
+	}) :: Place,
+	Counter1 = table.freeze({ model = "CleanACat_Build_Counter1", spots = { "SpotCounterTier" } }) :: Place,
+	Counter2 = table.freeze({ model = "CleanACat_Build_Counter2", spots = { "SpotCounterTier" } }) :: Place,
+	Counter3 = table.freeze({ model = "CleanACat_Build_Counter3", spots = { "SpotCounterTier" } }) :: Place,
+	Counter4 = table.freeze({ model = "CleanACat_Build_Counter4", spots = { "SpotCounterTier" } }) :: Place,
 	PottedPlants = table.freeze({
 		model = "CleanACat_Build_PottedPlant",
 		spots = { "SpotPlant1", "SpotPlant2", "SpotPlant3" },
-	}),
+	}) :: Place,
 	BubbleWallpaper = table.freeze({
 		model = "CleanACat_Build_BubbleWallpaper",
 		spots = { "SpotWallpaper" },
-	}),
-	FishTank = table.freeze({ model = "CleanACat_Build_FishTank", spots = { "SpotFishTank" } }),
+	}) :: Place,
+	FishTank = table.freeze({ model = "CleanACat_Build_FishTank", spots = { "SpotFishTank" } }) :: Place,
 	Chandelier = table.freeze({
 		model = "CleanACat_Build_Chandelier",
 		spots = { "SpotChandelier" },
-	}),
-	RugSet = table.freeze({ model = "CleanACat_Build_Rug", spots = { "SpotTub" } }), -- the first tub's mat
+	}) :: Place,
+	RugSet = table.freeze({ model = "CleanACat_Build_Rug", spots = { "SpotTub" } }) :: Place, -- the first tub's mat
 }) :: { [string]: Place }
 
 -- The ids that count now: built (`stations`) and in the game (`shown`), with only the best tier of each group.
