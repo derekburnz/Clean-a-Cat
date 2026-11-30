@@ -425,8 +425,19 @@ local function drawRow(
 	say.Text = HelperViewRules.say(row)
 	if LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
 		-- (helperStats, issue 1248) what their level gives, and in green what the next one adds
-		say.Text = HelperViewRules.statText(row) or say.Text
-		local nextWords = HelperViewRules.nextText(row)
+		-- the fullest words that fit beside the buttons (a phone with bigger text takes the shorter ones)
+		local textW = rowW - 20 - (s.who + 12 + used + 4)
+		local fit = 1
+		while fit < 3 do
+			local stat = HelperViewRules.statText(row, fit) or ""
+			local gain = HelperViewRules.nextText(row, fit) or ""
+			if math.max(measure(stat, s.say), measure(gain, s.say)) <= textW then
+				break
+			end
+			fit += 1
+		end
+		say.Text = HelperViewRules.statText(row, fit) or say.Text
+		local nextWords = HelperViewRules.nextText(row, fit)
 		if nextWords then
 			local gain = words("Next", text, s.say)
 			gain.LayoutOrder = 3

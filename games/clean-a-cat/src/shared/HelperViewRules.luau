@@ -119,28 +119,39 @@ function HelperViewRules.stats(level: number): (number, number)
 	return faster, share
 end
 
-local function statWords(level: number): string
+-- `fit` 1 says both stats, 2 the speed only (the coins when there is no speed yet), 3 the bare number: a narrow row
+-- (a phone with bigger text) takes the first that fits.
+local function statWords(level: number, fit: number?): string
 	local faster, share = HelperViewRules.stats(level)
+	local step = fit or 1
+	if step >= 3 then
+		return if faster > 0 then `+{faster}%` else `{share}%`
+	elseif step == 2 then
+		return if faster > 0 then `+{faster}% speed` else `{share}% coins`
+	end
 	return if faster > 0 then `+{faster}% speed, {share}% coins` else `{share}% coins`
 end
 
 -- (helperStats) The line under a hired helper's name: their level and what it gives.
-function HelperViewRules.statText(row: Row): string?
+function HelperViewRules.statText(row: Row, fit: number?): string?
 	local level = row.level
 	if not row.hired or level == nil then
 		return nil
 	end
 	local top = if level >= WorkerRules.MAX_LEVEL then " (top)" else ""
-	return `Lv {level}{top} · {statWords(level)}`
+	if (fit or 1) >= 3 then
+		return `Lv {level}{top}`
+	end
+	return `Lv {level}{top} · {statWords(level, fit)}`
 end
 
 -- (helperStats) What the next level adds, shown in green under the stats, or nil at the top level.
-function HelperViewRules.nextText(row: Row): string?
+function HelperViewRules.nextText(row: Row, fit: number?): string?
 	local level = row.level
 	if not row.hired or level == nil or level >= WorkerRules.MAX_LEVEL then
 		return nil
 	end
-	return `Next: {statWords(level + 1)}`
+	return `Next: {statWords(level + 1, fit)}`
 end
 
 -- (helperStats) The notice when `name` reaches `level`.
