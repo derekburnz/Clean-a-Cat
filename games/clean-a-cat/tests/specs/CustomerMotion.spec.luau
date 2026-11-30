@@ -38,4 +38,34 @@ return function()
 			expect(CustomerMotion.hinge("LegR", low, high, just)).to.equal(nil)
 		end)
 	end)
+
+	describe("CustomerMotion.stepHome and turnHome (washHome, issue 1343)", function()
+		local DT = 1 / 30
+		it("brings a 2.11 stud step home in 14 to 15 frames, never past 0", function()
+			local step, frames = 2.11, 0
+			while step > 0 and frames < 100 do
+				local nextStep = CustomerMotion.stepHome(step, DT)
+				expect(nextStep >= 0).to.equal(true)
+				expect(step - nextStep <= CustomerMotion.STEP_HOME * DT + 1e-9).to.equal(true)
+				step = nextStep
+				frames += 1
+			end
+			expect(frames >= 14 and frames <= 15).to.equal(true)
+		end)
+		it("brings a small step home in one frame, and a negative one too", function()
+			expect(CustomerMotion.stepHome(0.1, DT)).to.equal(0)
+			expect(CustomerMotion.stepHome(-0.1, DT)).to.equal(0)
+		end)
+		it("eases a lean home and snaps it to 0 at the end", function()
+			local angle, frames = 0.5, 0
+			while angle ~= 0 and frames < 200 do
+				local eased = CustomerMotion.turnHome(angle, DT)
+				expect(math.abs(eased) < math.abs(angle)).to.equal(true)
+				angle = eased
+				frames += 1
+			end
+			expect(angle).to.equal(0)
+			expect(frames > 1).to.equal(true)
+		end)
+	end)
 end
