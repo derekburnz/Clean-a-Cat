@@ -58,5 +58,12 @@ return function()
 				end
 			end
 		end)
+		it("names the next of Design's rewards with checkinPlus on (issue 1286)", function()
+			local line =
+				LeaveLineRules.bottom(state({ checkin = true, days = 6, plus = true, week = 2 }))
+			expect(line).to.equal("Come back tomorrow for day 7: Star crate + 2000 coins!")
+			local old = LeaveLineRules.bottom(state({ checkin = true, days = 6 }))
+			expect(old).to.equal(`Come back tomorrow for day 7: {CheckinRules.REWARDS[7].text}!`)
+		end)
 	end)
 end
