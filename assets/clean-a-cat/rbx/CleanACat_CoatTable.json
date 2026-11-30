@@ -5,12 +5,32 @@
   "Smudge",
   "Inky",
   "Cotton",
+  "Biscuit",
+  "Pepper",
+  "Pumpkin",
+  "Misty",
+  "Acorn",
   "Tux",
   "Patches",
+  "Domino",
+  "Latte",
+  "Bramble",
+  "Peaches",
+  "Smoky",
   "Toffee",
   "Marble",
+  "Mossy",
+  "Sprinkles",
+  "Bluebell",
+  "Copper",
   "LilacCloud",
-  "Starcoat"
+  "Aurora",
+  "Mocha",
+  "Tigerlily",
+  "Seafoam",
+  "Starcoat",
+  "Sunbeam",
+  "Cosmo"
  ],
  "RarityColors": {
   "Common": "#8E97B2",
@@ -106,9 +126,109 @@
     "DirtySit": "CleanACat_Cat_Cotton_Dirty_Sit"
    }
   },
+  "Biscuit": {
+   "Rarity": "Common",
+   "IndexOrder": 5,
+   "Pattern": "solid",
+   "Extras": [],
+   "Colors": {
+    "fur": "#E6CFA8",
+    "second": "#E6CFA8",
+    "muzzle": "#EFD9B4",
+    "eyes": "#F2B53A",
+    "nose": "#E07A8C",
+    "eyes2": "#F2B53A"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Biscuit",
+    "Sit": "CleanACat_Cat_Biscuit_Sit",
+    "Dirty": "CleanACat_Cat_Biscuit_Dirty",
+    "DirtySit": "CleanACat_Cat_Biscuit_Dirty_Sit"
+   }
+  },
+  "Pepper": {
+   "Rarity": "Common",
+   "IndexOrder": 6,
+   "Pattern": "stripes",
+   "Extras": [],
+   "Colors": {
+    "fur": "#6B6C73",
+    "second": "#625D59",
+    "muzzle": "#3A373C",
+    "eyes": "#B9D84A",
+    "nose": "#E07A8C",
+    "eyes2": "#B9D84A"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Pepper",
+    "Sit": "CleanACat_Cat_Pepper_Sit",
+    "Dirty": "CleanACat_Cat_Pepper_Dirty",
+    "DirtySit": "CleanACat_Cat_Pepper_Dirty_Sit"
+   }
+  },
+  "Pumpkin": {
+   "Rarity": "Common",
+   "IndexOrder": 7,
+   "Pattern": "stripes",
+   "Extras": [],
+   "Colors": {
+    "fur": "#E18C3C",
+    "second": "#B8732B",
+    "muzzle": "#EFD9B4",
+    "eyes": "#6FCF97",
+    "nose": "#E07A8C",
+    "eyes2": "#6FCF97"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Pumpkin",
+    "Sit": "CleanACat_Cat_Pumpkin_Sit",
+    "Dirty": "CleanACat_Cat_Pumpkin_Dirty",
+    "DirtySit": "CleanACat_Cat_Pumpkin_Dirty_Sit"
+   }
+  },
+  "Misty": {
+   "Rarity": "Common",
+   "IndexOrder": 8,
+   "Pattern": "solid",
+   "Extras": [],
+   "Colors": {
+    "fur": "#C3D0DE",
+    "second": "#C3D0DE",
+    "eyes": "#E0782F",
+    "nose": "#4A4450",
+    "eyes2": "#E0782F"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Misty",
+    "Sit": "CleanACat_Cat_Misty_Sit",
+    "Dirty": "CleanACat_Cat_Misty_Dirty",
+    "DirtySit": "CleanACat_Cat_Misty_Dirty_Sit"
+   }
+  },
+  "Acorn": {
+   "Rarity": "Common",
+   "IndexOrder": 9,
+   "Pattern": "solid",
+   "Extras": [],
+   "Colors": {
+    "fur": "#A0683A",
+    "second": "#A0683A",
+    "muzzle": "#EFD9B4",
+    "eyes": "#73DDB4",
+    "socks": "#EFD9B4",
+    "nose": "#E07A8C",
+    "eyes2": "#73DDB4"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Acorn",
+    "Sit": "CleanACat_Cat_Acorn_Sit",
+    "Dirty": "CleanACat_Cat_Acorn_Dirty",
+    "DirtySit": "CleanACat_Cat_Acorn_Dirty_Sit"
+   }
+  },
   "Tux": {
    "Rarity": "Uncommon",
-   "IndexOrder": 5,
+   "IndexOrder": 10,
    "Pattern": "patches",
    "Extras": [
     "tuxedo"
@@ -131,7 +251,7 @@
   },
   "Patches": {
    "Rarity": "Uncommon",
-   "IndexOrder": 6,
+   "IndexOrder": 11,
    "Pattern": "patches",
    "Extras": [],
    "Colors": {
@@ -149,9 +269,112 @@
     "DirtySit": "CleanACat_Cat_Patches_Dirty_Sit"
    }
   },
+  "Domino": {
+   "Rarity": "Uncommon",
+   "IndexOrder": 12,
+   "Pattern": "patches",
+   "Extras": [],
+   "Colors": {
+    "fur": "#F7F1E6",
+    "second": "#2B2B35",
+    "third": "#4A4F58",
+    "eyes": "#F2B53A",
+    "nose": "#4A4450",
+    "eyes2": "#F2B53A"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Domino",
+    "Sit": "CleanACat_Cat_Domino_Sit",
+    "Dirty": "CleanACat_Cat_Domino_Dirty",
+    "DirtySit": "CleanACat_Cat_Domino_Dirty_Sit"
+   }
+  },
+  "Latte": {
+   "Rarity": "Uncommon",
+   "IndexOrder": 13,
+   "Pattern": "points",
+   "Extras": [],
+   "Colors": {
+    "fur": "#C79F7A",
+    "second": "#CF8F52",
+    "eyes": "#5FA8FF",
+    "nose": "#E07A8C",
+    "eyes2": "#5FA8FF"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Latte",
+    "Sit": "CleanACat_Cat_Latte_Sit",
+    "Dirty": "CleanACat_Cat_Latte_Dirty",
+    "DirtySit": "CleanACat_Cat_Latte_Dirty_Sit"
+   }
+  },
+  "Bramble": {
+   "Rarity": "Uncommon",
+   "IndexOrder": 14,
+   "Pattern": "stripes",
+   "Extras": [
+    "ear_tufts"
+   ],
+   "Colors": {
+    "fur": "#6E5140",
+    "second": "#A0683A",
+    "muzzle": "#E6CFA8",
+    "eyes": "#F2B134",
+    "nose": "#E07A8C",
+    "eyes2": "#F2B134"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Bramble",
+    "Sit": "CleanACat_Cat_Bramble_Sit",
+    "Dirty": "CleanACat_Cat_Bramble_Dirty",
+    "DirtySit": "CleanACat_Cat_Bramble_Dirty_Sit"
+   }
+  },
+  "Peaches": {
+   "Rarity": "Uncommon",
+   "IndexOrder": 15,
+   "Pattern": "solid",
+   "Extras": [],
+   "Colors": {
+    "fur": "#EDBBA1",
+    "second": "#F2B88A",
+    "muzzle": "#EFD9B4",
+    "eyes": "#73DDB4",
+    "nose": "#F28DAE",
+    "tip": "#EFD9B4",
+    "socks": "#EFD9B4",
+    "eyes2": "#73DDB4"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Peaches",
+    "Sit": "CleanACat_Cat_Peaches_Sit",
+    "Dirty": "CleanACat_Cat_Peaches_Dirty",
+    "DirtySit": "CleanACat_Cat_Peaches_Dirty_Sit"
+   }
+  },
+  "Smoky": {
+   "Rarity": "Uncommon",
+   "IndexOrder": 16,
+   "Pattern": "gradient",
+   "Extras": [],
+   "Colors": {
+    "fur": "#8A8F99",
+    "second": "#6E7E98",
+    "third": "#A5A5AA",
+    "eyes": "#E0782F",
+    "nose": "#4A4450",
+    "eyes2": "#E0782F"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Smoky",
+    "Sit": "CleanACat_Cat_Smoky_Sit",
+    "Dirty": "CleanACat_Cat_Smoky_Dirty",
+    "DirtySit": "CleanACat_Cat_Smoky_Dirty_Sit"
+   }
+  },
   "Toffee": {
    "Rarity": "Rare",
-   "IndexOrder": 7,
+   "IndexOrder": 17,
    "Pattern": "points",
    "Extras": [
     "ear_tufts"
@@ -172,7 +395,7 @@
   },
   "Marble": {
    "Rarity": "Rare",
-   "IndexOrder": 8,
+   "IndexOrder": 18,
    "Pattern": "spots",
    "Extras": [
     "ear_tufts"
@@ -192,9 +415,93 @@
     "DirtySit": "CleanACat_Cat_Marble_Dirty_Sit"
    }
   },
+  "Mossy": {
+   "Rarity": "Rare",
+   "IndexOrder": 19,
+   "Pattern": "spots",
+   "Extras": [
+    "ear_tufts"
+   ],
+   "Colors": {
+    "fur": "#8D9B6E",
+    "second": "#A4C08F",
+    "muzzle": "#E6CFA8",
+    "eyes": "#F2B53A",
+    "nose": "#E07A8C",
+    "eyes2": "#F2B53A"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Mossy",
+    "Sit": "CleanACat_Cat_Mossy_Sit",
+    "Dirty": "CleanACat_Cat_Mossy_Dirty",
+    "DirtySit": "CleanACat_Cat_Mossy_Dirty_Sit"
+   }
+  },
+  "Sprinkles": {
+   "Rarity": "Rare",
+   "IndexOrder": 20,
+   "Pattern": "solid",
+   "Extras": [],
+   "Colors": {
+    "fur": "#F28FAA",
+    "second": "#F28FAA",
+    "muzzle": "#FBF7F1",
+    "eyes": "#5EBEFF",
+    "nose": "#F28DAE",
+    "tip": "#FBF7F1",
+    "eyes2": "#5EBEFF"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Sprinkles",
+    "Sit": "CleanACat_Cat_Sprinkles_Sit",
+    "Dirty": "CleanACat_Cat_Sprinkles_Dirty",
+    "DirtySit": "CleanACat_Cat_Sprinkles_Dirty_Sit"
+   }
+  },
+  "Bluebell": {
+   "Rarity": "Rare",
+   "IndexOrder": 21,
+   "Pattern": "solid",
+   "Extras": [],
+   "Colors": {
+    "fur": "#9AA9C2",
+    "second": "#9AA9C2",
+    "muzzle": "#C3D0DE",
+    "eyes": "#F2B53A",
+    "nose": "#4A4450",
+    "eyes2": "#F2B53A"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Bluebell",
+    "Sit": "CleanACat_Cat_Bluebell_Sit",
+    "Dirty": "CleanACat_Cat_Bluebell_Dirty",
+    "DirtySit": "CleanACat_Cat_Bluebell_Dirty_Sit"
+   }
+  },
+  "Copper": {
+   "Rarity": "Rare",
+   "IndexOrder": 22,
+   "Pattern": "stripes",
+   "Extras": [],
+   "Colors": {
+    "fur": "#B5602F",
+    "second": "#8E4A2C",
+    "third": "#F2C14E",
+    "muzzle": "#EFD9B4",
+    "eyes": "#6FCF97",
+    "nose": "#E07A8C",
+    "eyes2": "#6FCF97"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Copper",
+    "Sit": "CleanACat_Cat_Copper_Sit",
+    "Dirty": "CleanACat_Cat_Copper_Dirty",
+    "DirtySit": "CleanACat_Cat_Copper_Dirty_Sit"
+   }
+  },
   "LilacCloud": {
    "Rarity": "Epic",
-   "IndexOrder": 9,
+   "IndexOrder": 23,
    "Pattern": "gradient",
    "Extras": [
     "ruff",
@@ -216,9 +523,102 @@
     "DirtySit": "CleanACat_Cat_LilacCloud_Dirty_Sit"
    }
   },
+  "Aurora": {
+   "Rarity": "Epic",
+   "IndexOrder": 24,
+   "Pattern": "gradient",
+   "Extras": [
+    "ruff",
+    "fluffy"
+   ],
+   "Colors": {
+    "fur": "#8E7CF0",
+    "second": "#A8D8F0",
+    "third": "#F7A8C8",
+    "ruff": "#A8D8F0",
+    "muzzle": "#A8D8F0",
+    "eyes": "#73DDB4",
+    "nose": "#F28DAE",
+    "eyes2": "#73DDB4"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Aurora",
+    "Sit": "CleanACat_Cat_Aurora_Sit",
+    "Dirty": "CleanACat_Cat_Aurora_Dirty",
+    "DirtySit": "CleanACat_Cat_Aurora_Dirty_Sit"
+   }
+  },
+  "Mocha": {
+   "Rarity": "Epic",
+   "IndexOrder": 25,
+   "Pattern": "points",
+   "Extras": [
+    "ruff"
+   ],
+   "Colors": {
+    "fur": "#3E2A22",
+    "second": "#C79F7A",
+    "ruff": "#C79F7A",
+    "muzzle": "#C79F7A",
+    "eyes": "#E0782F",
+    "nose": "#E07A8C",
+    "eyes2": "#E0782F"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Mocha",
+    "Sit": "CleanACat_Cat_Mocha_Sit",
+    "Dirty": "CleanACat_Cat_Mocha_Dirty",
+    "DirtySit": "CleanACat_Cat_Mocha_Dirty_Sit"
+   }
+  },
+  "Tigerlily": {
+   "Rarity": "Epic",
+   "IndexOrder": 26,
+   "Pattern": "stripes",
+   "Extras": [
+    "ear_tufts"
+   ],
+   "Colors": {
+    "fur": "#F2B88A",
+    "second": "#C4512F",
+    "third": "#F8E4BE",
+    "muzzle": "#F8E4BE",
+    "eyes": "#9C7CF2",
+    "nose": "#E07A8C",
+    "eyes2": "#9C7CF2"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Tigerlily",
+    "Sit": "CleanACat_Cat_Tigerlily_Sit",
+    "Dirty": "CleanACat_Cat_Tigerlily_Dirty",
+    "DirtySit": "CleanACat_Cat_Tigerlily_Dirty_Sit"
+   }
+  },
+  "Seafoam": {
+   "Rarity": "Epic",
+   "IndexOrder": 27,
+   "Pattern": "solid",
+   "Extras": [],
+   "Colors": {
+    "fur": "#7A9C9E",
+    "second": "#A8E6CF",
+    "third": "#F4EEF6",
+    "muzzle": "#F4EEF6",
+    "eyes": "#5EBEFF",
+    "nose": "#F28DAE",
+    "tip": "#A8E6CF",
+    "eyes2": "#5EBEFF"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Seafoam",
+    "Sit": "CleanACat_Cat_Seafoam_Sit",
+    "Dirty": "CleanACat_Cat_Seafoam_Dirty",
+    "DirtySit": "CleanACat_Cat_Seafoam_Dirty_Sit"
+   }
+  },
   "Starcoat": {
    "Rarity": "Legendary",
-   "IndexOrder": 10,
+   "IndexOrder": 28,
    "Pattern": "solid",
    "Extras": [
     "sparkle"
@@ -237,6 +637,52 @@
     "Sit": "CleanACat_Cat_Starcoat_Sit",
     "Dirty": "CleanACat_Cat_Starcoat_Dirty",
     "DirtySit": "CleanACat_Cat_Starcoat_Dirty_Sit"
+   }
+  },
+  "Sunbeam": {
+   "Rarity": "Legendary",
+   "IndexOrder": 29,
+   "Pattern": "solid",
+   "Extras": [
+    "sparkle"
+   ],
+   "Colors": {
+    "fur": "#F8E4BE",
+    "second": "#F6DFA0",
+    "muzzle": "#F6DFA0",
+    "eyes": "#F2B53A",
+    "nose": "#F28DAE",
+    "tip": "#F2C14E",
+    "eyes2": "#F2B53A"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Sunbeam",
+    "Sit": "CleanACat_Cat_Sunbeam_Sit",
+    "Dirty": "CleanACat_Cat_Sunbeam_Dirty",
+    "DirtySit": "CleanACat_Cat_Sunbeam_Dirty_Sit"
+   }
+  },
+  "Cosmo": {
+   "Rarity": "Legendary",
+   "IndexOrder": 30,
+   "Pattern": "gradient",
+   "Extras": [
+    "sparkle"
+   ],
+   "Colors": {
+    "fur": "#1F2A44",
+    "second": "#8E7CF0",
+    "third": "#3B4C8C",
+    "eyes": "#9C7CF2",
+    "nose": "#F28DAE",
+    "tip": "#8E7CF0",
+    "eyes2": "#9C7CF2"
+   },
+   "Models": {
+    "Walk": "CleanACat_Cat_Cosmo",
+    "Sit": "CleanACat_Cat_Cosmo_Sit",
+    "Dirty": "CleanACat_Cat_Cosmo_Dirty",
+    "DirtySit": "CleanACat_Cat_Cosmo_Dirty_Sit"
    }
   }
  }
