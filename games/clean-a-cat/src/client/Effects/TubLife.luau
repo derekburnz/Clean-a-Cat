@@ -18,7 +18,13 @@
 --   TubLife.bubble(t, life) -> (rise, wobble, pop)   pure: a bubble's rise (0 to 1), sideways wobble (-1 to 1) and pop
 --                                                    (0 none to 1 gone) at t seconds into a life of `life` seconds
 --   TubLife.ripple(t) -> (size, seen)                pure: the ripple ring's width share (0 to 1) and how shown (0 to 1)
+--   TubLife.sideSpot(x, z, towardCamera) -> boolean  pure: (switch bubbleSides) whether a spot at (x, z), as shares
+--                                                    of the water's half size, is out of the cat's way and not in front
 --   TubLife.start(isOn)                              binds once; isOn() is read every few frames
+--
+-- Switch bubbleSides (issue 1275; Derek 2026-11-29: "bubbles sometimes pop up infront of cats face which is
+-- distracting make it more on the sides"): a new bubble starts in the water's outer ring, where the cat isn't, and
+-- never on the side facing the camera.
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
@@ -80,6 +86,35 @@ type Tub = {
 }
 
 local rng = Random.new()
+
+TubLife.SIDES_FLAG = "bubbleSides"
+TubLife.SIDE_INNER = 0.6 -- of the water's half size: closer to the middle is where the cat sits
+TubLife.SIDE_FRONT = 0.3 -- a spot whose direction from the middle is this much toward the camera is in front
+
+function TubLife.sideSpot(x: number, z: number, towardCamera: Vector3?): boolean
+	local reach = math.sqrt(x * x + z * z)
+	if reach < TubLife.SIDE_INNER then
+		return false
+	end
+	if towardCamera == nil or towardCamera.Magnitude < 1e-4 then
+		return true
+	end
+	local flat = Vector3.new(towardCamera.X, 0, towardCamera.Z)
+	if flat.Magnitude < 1e-4 then
+		return true -- the camera straight above: every side is fine
+	end
+	return Vector3.new(x, 0, z).Unit:Dot(flat.Unit) <= TubLife.SIDE_FRONT
+end
+
+local function sidesOn(): boolean
+	local ok, on = pcall(function(): boolean
+		local shared = game:GetService("ReplicatedStorage"):FindFirstChild("Shared")
+		local module = shared and shared:FindFirstChild("LiveFlags")
+		return module ~= nil
+			and (require(module :: ModuleScript) :: any).isOn(TubLife.SIDES_FLAG) == true
+	end)
+	return ok and on == true
+end
 local tubs: { [Model]: Tub } = {}
 
 local function partsIn(model: Instance?): { BasePart }
@@ -106,6 +141,23 @@ end
 local function waterSpot(tub: Tub, radius: number): Vector3
 	local half = tub.waterSize * 0.38
 	local local_ = Vector3.new(rng:NextNumber(-half.X, half.X), 0, rng:NextNumber(-half.Z, half.Z))
+	if sidesOn() then
+		-- (bubbleSides) the outer ring, away from the camera's side; the water's own frame, as shares of half
+		local camera = Workspace.CurrentCamera
+		local toward = if camera
+			then tub.waterBox:VectorToObjectSpace(camera.CFrame.Position - tub.waterBox.Position)
+			else nil
+		local wide = tub.waterSize * 0.45
+		for _ = 1, 12 do
+			local angle = rng:NextNumber(0, 2 * math.pi)
+			local reach = rng:NextNumber(TubLife.SIDE_INNER, 1)
+			local x, z = math.cos(angle) * reach, math.sin(angle) * reach
+			if TubLife.sideSpot(x, z, toward) then
+				local_ = Vector3.new(x * wide.X, 0, z * wide.Z)
+				break
+			end
+		end
+	end
 	local p = tub.waterBox:PointToWorldSpace(local_)
 	return Vector3.new(p.X, tub.waterTop + radius * 0.6, p.Z)
 end

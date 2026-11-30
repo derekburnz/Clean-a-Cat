@@ -33,4 +33,16 @@ return function()
 			expect(seen1 < seen0).to.equal(true)
 		end)
 	end)
+	describe("TubLife.sideSpot", function()
+		it("keeps new bubbles off the middle and off the camera's side", function()
+			local cam = Vector3.new(0, 5, -10) -- the camera on the -Z side
+			expect(TubLife.sideSpot(0, 0, cam)).to.equal(false)
+			expect(TubLife.sideSpot(0.3, 0, cam)).to.equal(false)
+			expect(TubLife.sideSpot(0, -0.9, cam)).to.equal(false) -- in front of the cat
+			expect(TubLife.sideSpot(0.9, 0, cam)).to.equal(true) -- a side
+			expect(TubLife.sideSpot(-0.9, 0, cam)).to.equal(true)
+			expect(TubLife.sideSpot(0, 0.9, cam)).to.equal(true) -- behind
+			expect(TubLife.sideSpot(0, -0.9, nil)).to.equal(true)
+		end)
+	end)
 end
