@@ -487,7 +487,7 @@ local function infoDot(card: ShopViewRules.Card, parent: Instance)
 	info.AutoButtonColor = false
 	info.BackgroundTransparency = 1
 	info.AnchorPoint = Vector2.new(1, 0)
-	info.Position = UDim2.new(1, 4, 0, -4)
+	info.Position = UDim2.new(1, 6, 0, -12) -- hangs on the card's corner, so the name keeps its whole width
 	info.Size = UDim2.fromOffset(reach, reach)
 	info.ZIndex = 6
 	info:SetAttribute("Says", `{card.name}: what it does`)
@@ -668,9 +668,6 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		line.Text = ShopViewRules.lineOf(card)
 		local buy = priceButton(card, right, buyH, r.buyText, cellW - 16 - (picSize + 8))
 		buy.LayoutOrder = 3
-		if ShopViewRules.infoOf(card.key) and LiveFlags.isOn(ShopViewRules.INFO_FLAG) then
-			name.Size = UDim2.new(1, -(INFO_DOT + 6), 0, r.name + 4) -- keep the name clear of the "i"
-		end
 		infoDot(card, c)
 	end
 end
