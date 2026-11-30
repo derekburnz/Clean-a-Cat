@@ -239,6 +239,7 @@ LiveFlags.KEYS = {
 	"slowPrint", -- the photo camera's print creeps out of the back slowly like a Polaroid, developing from dark to white, and the wipe back to the spa waits for it (Effects/PhotoFx, BubbleWipe, issue 1252); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
+	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -450,6 +451,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	slowPrint = true,
 	buyGuard = true,
 	starterAlways = true,
+	doorGate = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

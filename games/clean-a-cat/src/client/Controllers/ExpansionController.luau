@@ -18,9 +18,15 @@ local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local ANCHOR_NAME = "CleanACat_BackDoorPrompt"
 local ANCHOR_HEIGHT = 3 -- studs over the door's spot, about the middle of the doorway
+-- (issue 1228, Sync's sweep on 04261db: "Build the Cat Hotel" was live on a brand new save with builds off on dev)
+-- With it on, the door's prompt waits for the opening to end (Suds washed, with sudsWash on), and the hotel's build
+-- prompt shows only while builds is on too, since the server refuses RequestBuild without it.
+local GATE_FLAG = "doorGate"
+local BUILDS_FLAG = "builds"
 
 local ExpansionController = {}
 
@@ -41,8 +47,19 @@ local function mode(): string?
 	then
 		return nil
 	end
+	local gate = LiveFlags.isOn(GATE_FLAG)
+	if
+		gate
+		and LiveFlags.isOn(SudsRules.FLAG)
+		and SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) < SudsRules.DONE
+	then
+		return nil -- the opening first: nothing at the back door before the player has met Suds
+	end
 	if not LiveFlags.isOn(HotelRules.FLAG) then
 		return "unlock"
+	end
+	if gate and not LiveFlags.isOn(BUILDS_FLAG) then
+		return nil -- the server takes no build with builds off, so no prompt that does nothing
 	end
 	if player:GetAttribute(HotelRules.BUILDING_ATTRIBUTE) == true then
 		return if LiveFlags.isOn(FinishRules.FLAG) then "finish" else nil
@@ -100,7 +117,9 @@ function ExpansionController.Start()
 	Players.LocalPlayer:GetAttributeChangedSignal(ExpansionRules.ATTRIBUTE):Connect(refresh)
 	-- (catHotel) the hotel's build starts or ends, or a switch the door's prompt reads changes
 	Players.LocalPlayer:GetAttributeChangedSignal(HotelRules.BUILDING_ATTRIBUTE):Connect(refresh)
-	for _, flag in { HotelRules.FLAG, FinishRules.FLAG } do
+	-- (doorGate) the opening's stage, and the switches the gate reads
+	Players.LocalPlayer:GetAttributeChangedSignal(SudsRules.ATTRIBUTE):Connect(refresh)
+	for _, flag in { HotelRules.FLAG, FinishRules.FLAG, GATE_FLAG, BUILDS_FLAG, SudsRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
