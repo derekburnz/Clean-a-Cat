@@ -47,6 +47,7 @@ end
 -- right direction". A tool with a Nozzle attachment (the showers) is held this far from the touch point, tilted this
 -- far up the screen from the fur's normal, its nozzle aimed at the point, so the water crosses the screen into the fur.
 local AIM_FLAG = "showerAim"
+local SNIP_FLAG = "clawSnip" -- (issue 1262) the clipper is held by its Tip on the claw
 local NOZZLE = "Nozzle"
 local STANDOFF = 1.2 -- studs from the touch point to the nozzle
 local TILT = math.rad(40)
@@ -91,7 +92,8 @@ local follow: RBXScriptConnection? = nil
 local function copyOf(name: string): Copy?
 	local scale = if small() then SMALL_SCALE else SCALE
 	local aim = LiveFlags.isOn(AIM_FLAG)
-	local key = `{name}@{scale}@{aim}` -- a copy per size and hold, so a switch changing mid-session makes a new one
+	local snip = LiveFlags.isOn(SNIP_FLAG)
+	local key = `{name}@{scale}@{aim}@{snip}` -- a copy per size and hold, so a switch changing mid-session makes a new one
 	local have = copies[key]
 	if have then
 		return have
@@ -135,10 +137,14 @@ local function copyOf(name: string): Copy?
 	-- (showerAim) a tool with a nozzle is placed by its nozzle: the frame is the nozzle's, +Y the way it sprays
 	local nozzle = if aim then model:FindFirstChild(NOZZLE, true) else nil
 	local aimed = nozzle ~= nil and nozzle:IsA("Attachment")
+	-- (clawSnip) the clipper is placed by its Tip (the middle of the jaw ring), right on the claw (Model-Agent, #1283)
+	local tip = if snip then model:FindFirstChild("Tip", true) else nil
+	local tipped = tip ~= nil and tip:IsA("Attachment")
 	local copy = {
 		model = model,
 		offset = if aimed
 			then (nozzle :: Attachment).WorldCFrame:Inverse()
+			elseif tipped then CFrame.new(-(tip :: Attachment).WorldPosition)
 			else CFrame.new(-bottom + Vector3.new(0, LIFT, 0)),
 		parts = parts,
 		faint = false,
