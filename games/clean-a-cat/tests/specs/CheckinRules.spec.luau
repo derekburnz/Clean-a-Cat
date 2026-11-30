@@ -55,7 +55,7 @@ return function()
 			expect(CheckinRules.coinsFor(list[1], 2)).to.equal(300)
 			expect(CheckinRules.textFor(list[1], 2)).to.equal("300 coins")
 			expect(CheckinRules.coinsFor(list[2], 2)).to.equal(0)
-			expect(CheckinRules.textFor(list[2], 2)).to.equal("Cute crate")
+			expect(CheckinRules.textFor(list[2], 2)).to.equal("Good crate") -- oddsLook off by default
 			expect(CheckinRules.textFor(list[7], 1.5)).to.equal("Star crate + 1500 coins")
 			expect(list[7].crate).to.equal("star")
 			expect(list[3].lucky).to.equal(CheckinRules.LUCKY_SECONDS)

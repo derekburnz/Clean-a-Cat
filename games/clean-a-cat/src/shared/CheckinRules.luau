@@ -6,6 +6,8 @@
 -- Pure, so tests/specs/CheckinRules.spec.luau covers it; CheckinService runs it. Behind the LiveFlags switch
 -- checkinCard. The card itself is Design's (UI); it reads the Player attributes below and asks RequestCheckin.
 
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+
 local CheckinRules = {}
 
 CheckinRules.FLAG = "checkinCard"
@@ -52,7 +54,7 @@ CheckinRules.LUCKY_SECONDS = 15 * 60
 CheckinRules.LUCKY_TIMES = 2 -- a hand wash's pay while Lucky Hour runs
 CheckinRules.PLUS_REWARDS = table.freeze({
 	table.freeze({ coins = 150, scaled = true, text = "150 coins" } :: Reward),
-	table.freeze({ crate = "good", text = "Cute crate" } :: Reward),
+	table.freeze({ crate = "good", text = "Good crate" } :: Reward), -- words from nameOf (switch oddsLook)
 	table.freeze({ lucky = 15 * 60, text = "Lucky Hour" } :: Reward),
 	table.freeze({ nextBow = true, worth = 500, text = "Next bow" } :: Reward),
 	table.freeze({ crate = "normal", crates = 2, text = "2 crates" } :: Reward),
@@ -75,14 +77,24 @@ function CheckinRules.coinsFor(reward: Reward, times: number): number
 end
 
 -- The card's words for `reward` at week count `times` ("300 coins", "Star crate + 2000 coins").
-function CheckinRules.textFor(reward: Reward, times: number): string
+-- A reward's own words, with the good crate under its current name (CrateRules.goodName, switch oddsLook, issue
+-- 1239). `isOn` stands in for LiveFlags.isOn in tests.
+function CheckinRules.nameOf(reward: Reward, isOn: ((flag: string) -> boolean)?): string
+	return if reward.crate == "good" then CrateRules.goodName(isOn) else reward.text
+end
+
+function CheckinRules.textFor(
+	reward: Reward,
+	times: number,
+	isOn: ((flag: string) -> boolean)?
+): string
 	local coins = CheckinRules.coinsFor(reward, times)
 	if reward.crate and coins > 0 then
-		return `{reward.text} + {coins} coins`
+		return `{CheckinRules.nameOf(reward, isOn)} + {coins} coins`
 	elseif reward.scaled then
 		return `{coins} coins`
 	end
-	return reward.text
+	return CheckinRules.nameOf(reward, isOn)
 end
 
 -- The reward list in play: Design's new one with checkinPlus on (`plus`), else the first one.
