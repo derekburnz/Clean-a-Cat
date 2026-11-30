@@ -230,6 +230,8 @@ LiveFlags.KEYS = {
 	"introWide", -- the opening's truck shot shows a bit more: the camera's field of view widens from 70 to 82 for the shot and goes back after (Effects/OpeningScene SHOT_FOV, issue 1225); client only; off by default
 	"boxArrow", -- a gold arrow bobs over the opening's delivery box from when it lands until it opens (Effects/OpeningScene, issue 1226); client only; off by default
 	"tierSlots", -- the Build window shows a tiered upgrade as one slot that steps to the next tier after each buy: "Bow upgrade, Tier 1 to 2", one "Tub upgrade" for the three tubs, one "Hotel rooms" for rooms 3 and 4 (BuildViewRules.CHAINS, issue 1223); client only; off by default
+	"jointWrite", -- cat rigs write each joint's parts from the Body frame instead of pivoting the joint Models, so a whole-cat move (an idle lift or tilt) can no longer leave eyes off the face or legs apart (Effects/CatMotion, issue 1242); client only; off by default
+	"idleFlow", -- an idle cat's stretch is quick and always settles into sleep, and a sleeping cat sends up small Z's (Effects/CatIdle QUICK and THEN, CatMotion, issue 1242); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -432,6 +434,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	introWide = true,
 	boxArrow = true,
 	tierSlots = true,
+	jointWrite = true,
+	idleFlow = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

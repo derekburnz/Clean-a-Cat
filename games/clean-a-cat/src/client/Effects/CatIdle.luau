@@ -15,6 +15,10 @@ CatIdle.BLEND_SECONDS = 0.8
 -- With Reduce Motion each cat holds one pose and never stretches.
 CatIdle.REDUCED = table.freeze({ walk = "loaf", sit = "sit" }) :: { [string]: string }
 CatIdle.NO_REDUCED = table.freeze({ stretch = true }) :: { [string]: boolean }
+-- Switch idleFlow (Derek 2026-11-29: "cat looks stuck in stretching for a while it should be a quick stretch then
+-- sleeping"): a quick pose is held only a moment, and some poses always lead into the next one.
+CatIdle.QUICK = table.freeze({ stretch = table.freeze({ 1.6, 2.4 }) }) :: { [string]: { number } }
+CatIdle.THEN = table.freeze({ stretch = "sleep" }) :: { [string]: string }
 -- Places where only the poses marked carrier fit (a carrier, a wash stand).
 CatIdle.TIGHT = table.freeze({ carrier = true, stand = true }) :: { [string]: boolean }
 
@@ -232,7 +236,8 @@ function CatIdle.step(
 	place: string?,
 	now: number,
 	seed: number,
-	reduced: boolean
+	reduced: boolean,
+	quick: boolean?
 ): boolean
 	if place == nil then
 		if state.to ~= nil then
@@ -249,10 +254,21 @@ function CatIdle.step(
 	if (state.to ~= nil and not fits) or (due and not (reduced and fits)) then
 		state.n += 1
 		local nextPose = CatIdle.pick(choices, state.to, seed, state.n, reduced, body)
+		local after = if quick and state.to then CatIdle.THEN[state.to] else nil
+		if after and fits and table.find(choices, after) then
+			nextPose = after -- the stretch always settles into sleep
+		end
 		if nextPose ~= state.to then
 			state.from, state.to, state.at = state.to, nextPose, now
 		end
-		state.nextAt = now + CatIdle.hold(seed, state.n, CatIdle.HOLD)
+		local range = if quick
+				and nextPose
+				and CatIdle.QUICK[nextPose]
+			then CatIdle.QUICK[nextPose]
+			else CatIdle.HOLD
+		state.nextAt = now
+			+ CatIdle.BLEND_SECONDS * (if range == CatIdle.HOLD then 0 else 1)
+			+ CatIdle.hold(seed, state.n, range)
 	end
 	state.place = place
 	return now - state.at < CatIdle.BLEND_SECONDS
