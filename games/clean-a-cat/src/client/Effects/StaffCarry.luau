@@ -52,6 +52,7 @@ StaffCarry.CLEAR_FLAG = "staffClear"
 StaffCarry.HEAD_GAP = 0.15
 StaffCarry.CLEAR_PAST = 0.25 -- the most a loaf may sit out past the hand ends (on the fingers' line, still held)
 StaffCarry.CLEAR_STEP = 0.05 -- studs per step out along the arms
+StaffCarry.DROP_MOST = 0.6 -- studs a loaf may sit below the arms, under the chin, while the carry pose blends in
 
 export type HeadBox = { front: number, back: number, bottom: number, left: number, right: number }
 
@@ -134,6 +135,16 @@ function StaffCarry.clear(
 		out = Vector3.new(at.X, y, z)
 		if not hits(out, catSize, loaf, head) then
 			return out, true
+		end
+	end
+	-- (Sync on 1341: every pick-up hid the loaf for the whole HIDE_MOST) while the carry pose blends in, the arms are
+	-- low and short, so no step out along them is clear: sit it just under the chin instead, down to DROP_MOST below
+	-- the arms, so it stays shown and only dips into the arms for those frames
+	local under = head.bottom - StaffCarry.HEAD_GAP - catSize.Y - rise(catSize, loaf) - 1e-3
+	if under < out.Y and under >= out.Y - StaffCarry.DROP_MOST then
+		local dropped = Vector3.new(out.X, under, out.Z)
+		if not hits(dropped, catSize, loaf, head) then
+			return dropped, true
 		end
 	end
 	return out, false
