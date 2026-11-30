@@ -153,16 +153,26 @@ end
 -- A copy is hidden HIDE_MOST seconds at most in all (Review-QA on 1341: a big head or cat that never clears would
 -- otherwise ride invisible the whole fetch); after that it shows wherever clear put it.
 StaffCarry.HIDE_MOST = 0.3
-local hidden: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- (Sync on 1349) a stand pick-up truly touches the head for the whole cap, so the copy fades in over FADE_IN seconds
+-- when it shows after a hide: it reads as lifted into the arms rather than blinking on
+StaffCarry.FADE_IN = 0.1
+local modifiers: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local hiddenFor: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local lastSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local shownAt: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
-local function show(cat: Model, on: boolean)
-	if (hidden[cat] == true) == not on then
+-- How see-through a copy is `since` seconds after it shows from a hide: 1 to 0 over FADE_IN, eased out.
+function StaffCarry.fadeIn(since: number): number
+	local u = math.clamp(since / StaffCarry.FADE_IN, 0, 1)
+	return (1 - u) * (1 - u)
+end
+
+-- Sets the copy's LocalTransparencyModifier (0 shown, 1 hidden) on its parts and decals, only when it changes.
+local function setModifier(cat: Model, modifier: number)
+	if (modifiers[cat] or 0) == modifier then
 		return
 	end
-	hidden[cat] = not on
-	local modifier = if on then 0 else 1
+	modifiers[cat] = modifier
 	for _, d in cat:GetDescendants() do
 		if d:IsA("BasePart") then
 			(d :: BasePart).LocalTransparencyModifier = modifier
@@ -172,25 +182,40 @@ local function show(cat: Model, on: boolean)
 	end
 end
 
--- Hides `cat` when `clear` is false, until it has been hidden HIDE_MOST seconds in all; shows it otherwise.
+local function isHidden(cat: Model): boolean
+	return (modifiers[cat] or 0) >= 1 and shownAt[cat] == nil
+end
+
+-- Hides `cat` when `clear` is false, until it has been hidden HIDE_MOST seconds in all; shows it otherwise, fading
+-- in when it was hidden.
 local function showWhenClear(cat: Model, clear: boolean)
 	local now = os.clock()
 	local last = lastSeen[cat]
 	lastSeen[cat] = now
 	if not clear then
-		local spent = (hiddenFor[cat] or 0) + (if last and hidden[cat] then now - last else 0)
+		local spent = (hiddenFor[cat] or 0) + (if last and isHidden(cat) then now - last else 0)
 		hiddenFor[cat] = spent
 		if spent < StaffCarry.HIDE_MOST then
-			show(cat, false)
+			shownAt[cat] = nil
+			setModifier(cat, 1)
 			return
 		end
 	end
-	show(cat, true)
+	if (modifiers[cat] or 0) > 0 then
+		local from = shownAt[cat]
+		if from == nil then
+			from = now
+			shownAt[cat] = from
+		end
+		setModifier(cat, StaffCarry.fadeIn(now - from :: number))
+	end
 end
 
--- Shows `cat` again if place hid it: for a caller that stops placing a copy it keeps (place's false, a switch off).
+-- Shows `cat` again at once if place hid it: for a caller that stops placing a copy it keeps (place's false, a
+-- switch off).
 function StaffCarry.release(cat: Model)
-	show(cat, true)
+	shownAt[cat] = nil
+	setModifier(cat, 0)
 end
 
 -- The head Model with its hair, as a box in the Body frame `base`.
@@ -240,7 +265,7 @@ end
 function StaffCarry.place(staff: Model, cat: Model, loaf: boolean): boolean
 	local base, arms = CustomerMotion.carryArms(staff)
 	if base == nil or arms == nil then
-		show(cat, true)
+		StaffCarry.release(cat)
 		return false
 	end
 	local body = staff.PrimaryPart
