@@ -13,6 +13,7 @@
 -- gift and closes the card, so the player sees the server's notice; with nothing waiting the button hides and the
 -- line says when the next gift comes. Only the X or Claim closes it. UI never fires remotes: CheckinController sends
 -- the claim and decides when the card opens by itself (between washes only).
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -267,12 +268,16 @@ local function redraw()
 	local tileW = math.floor((inner - (CheckinRules.DAYS - 1) * s.gap) / CheckinRules.DAYS)
 	p.daysLayout.Padding = UDim.new(0, s.gap)
 	clearDays(p.days)
-	for _, tile in CheckinViewRules.tiles(ready, taken) do
+	-- (checkinPlus) the rewards the server gives now, at this card's week count
+	local plus = LiveFlags.isOn(CheckinRules.PLUS_FLAG)
+	local week =
+		CheckinViewRules.week(Players.LocalPlayer:GetAttribute(CheckinRules.WEEK_ATTRIBUTE))
+	for _, tile in CheckinViewRules.tiles(ready, taken, plus, week) do
 		drawTile(tile, p.days, s, tileW)
 	end
 	p.days.Size = UDim2.new(1, 0, 0, s.tileH + 6) -- the glow's 5 px outside the tile
 
-	local claimText = CheckinViewRules.claimText(ready)
+	local claimText = CheckinViewRules.claimText(ready, plus, week)
 	local claimH = tapSize(s.foot)
 	p.foot.Size = UDim2.new(1, 0, 0, claimH)
 	p.claim.Visible = claimText ~= nil
@@ -366,6 +371,11 @@ function CheckinCard.build(root: Instance): Frame
 				window.layer.Visible = false
 			end
 		end)
+	-- (checkinPlus) the switch or the week count changing redraws the tiles and the button
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinRules.PLUS_FLAG)
+		:Connect(redraw)
+	Players.LocalPlayer:GetAttributeChangedSignal(CheckinRules.WEEK_ATTRIBUTE):Connect(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

@@ -30,6 +30,7 @@ local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
@@ -50,6 +51,7 @@ local WindowRules = require(Shared:WaitForChild("WindowRules"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 local OPENING_BONUS_FLAG = "openingBonus" -- WorkerRules.OPENING_FLAG: the first customer tops up to Jo (issue 913)
 
+local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local FigureService = require(script.Parent:WaitForChild("FigureService"))
 local IndexService = require(script.Parent:WaitForChild("IndexService"))
@@ -1118,6 +1120,16 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		more.passLine = Passes.handLine(owns)
 		extra = more
 		coins += passExtra
+	end
+	-- Lucky Hour (switch checkinPlus, issue 1286; the check in card's day 3): this hand wash's whole pay again, its own
+	-- line, while the player's 15 minutes of play run
+	if CheckinService.lucky(player) then
+		local luckyExtra = math.floor(coins * (CheckinRules.LUCKY_TIMES - 1))
+		if luckyExtra > 0 then
+			more.lucky = luckyExtra
+			extra = more
+			coins += luckyExtra
+		end
 	end
 	-- The Grand opening gift (switch openingBonus, issue 913; Derek: "make it so you can afford 300 coins after your
 	-- first wash"): a brand new spa's first customer tops the player up to Jo's price, once a save (save.asks).
