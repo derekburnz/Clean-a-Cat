@@ -241,6 +241,7 @@ LiveFlags.KEYS = {
 	"carrySize", -- a cat picked up by the player or a helper keeps the size it had waiting (CounterRules.CAT_SCALE) instead of growing in the arms (CarryController, HelperFetchController, Effects/Carry, issue 1266); client only; off by default
 	"rinseSlow", -- the rinse takes longer (a foam puff shrinks as it soaks and pops after 0.4 s of spray) and the shower is held the right way up, grip down the screen and head spraying down (ScrubController, Spa/ToolOnCat, issue 1273); client only; off by default
 	"bubbleSides", -- the wash tub's clear bubbles start in the water's outer ring and never on the camera's side, so none pops up in front of the cat's face (Effects/TubLife, issue 1275); client only; off by default
+	"petWalk", -- a following pet walks instead of gliding: it faces its way, steps its legs in a walk, trot or gallop with a small bob, and breathes and swishes its tail standing (Effects/PetGait, PetController, issue 1279); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
@@ -249,6 +250,7 @@ LiveFlags.KEYS = {
 	"helperSpray", -- (with helperWash) a helper washing at their stand stands a step back and sprays the cat with Model-Agent's foam and rinse sprayer instead of reaching for it: foam, water, warm air; no touching and no back and forth (Effects/HelperWash); client only; off by default
 	"washSettle", -- a helper who starts washing while still easing home from a fetch is put home at once, so the ease never fights the wash pose (HelperFetchController); client only; off by default
 	"washSolo", -- the wash screen hides every spa figure at once and each frame (counter cats, helpers and their cats, leaving customers, pets) and hushes the shop's 3D sounds away from the tub (WashScreenController, issue 1268); client only; off by default
+	"helperStats", -- each hired helper's row says what their level gives ("Lv 2 · +5% speed, 28% coins") and in green what the next level adds, their round picture stays inside its ring, and the level up notice says the gain (HelperViewRules.statText, issue 1248); off by default
 	"mudTurnNow", -- while still scrubbing, the cat turns the moment the side in view has no mud left, with no need to let go (ScrubController, ScrubRules.sideClean, issue 1265); client only; off by default
 	"counterPills", -- each cat on the counter gets its own Take cat pill centred over it, and a tap or click on the cat itself takes it (CarryController, PromptController, issue 1263); client only; off by default
 }
@@ -464,6 +466,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	carrySize = true,
 	rinseSlow = true,
 	bubbleSides = true,
+	petWalk = true,
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,
@@ -472,6 +475,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	helperSpray = true,
 	washSettle = true,
 	washSolo = true,
+	helperStats = true,
 	mudTurnNow = true,
 	counterPills = true,
 } :: { [string]: boolean }

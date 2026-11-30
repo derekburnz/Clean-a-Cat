@@ -19,6 +19,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
+local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
@@ -445,9 +446,14 @@ local function onLevel(player: Player, rawId: unknown)
 	end
 	WalletService.show(player)
 	player:SetAttribute(`WorkerLevel_{id}`, save.workers[id].level)
+	local level = save.workers[id].level
+	local name = StaffNameService.nameOf(player, id)
+	-- (helperStats, issue 1248) the notice says what the level gives
 	NetService.notice(
 		player,
-		`{StaffNameService.nameOf(player, id)} is level {save.workers[id].level}`
+		if LiveFlags.isOn(HelperViewRules.STATS_FLAG)
+			then HelperViewRules.levelNotice(name, level)
+			else `{name} is level {level}`
 	)
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", `WorkerLevel{id}`)
 end
