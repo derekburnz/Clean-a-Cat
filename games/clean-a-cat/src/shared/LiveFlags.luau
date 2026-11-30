@@ -268,6 +268,7 @@ LiveFlags.KEYS = {
 	"fetchWalkHome", -- a helper back from a fetch walks the last gap onto their stand spot at a calm walk, facing the way they go, instead of gliding it in 0.3 s (HelperFetchController, issue 1309); client only; off by default
 	"foamStick", -- the scrub's soap goes on the cat: small foam blobs at the scrubbed spot on the fur, welded to the body so they move with the cat, gone a few seconds later or when the cat shakes, instead of foam particles hanging in the air (Effects/FoamStick, issue 1245); client only; off by default
 	"meterFresh", -- a new cat's wash meter opens on its empty first step instead of flashing the last cat's "Squeaky clean!" for about 2 s (ScrubController startCat, issue 1317); client only; off by default
+	"catStash", -- the 20 moreCats cats' models and the Build pieces wait in ServerStorage until a line, a save or a placed piece needs them, so clients join faster and hold less (AssetStashService, issue 1329); server only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -508,6 +509,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	fetchWalkHome = true,
 	foamStick = true,
 	meterFresh = true,
+	catStash = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

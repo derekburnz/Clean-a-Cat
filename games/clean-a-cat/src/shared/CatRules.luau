@@ -186,6 +186,10 @@ function CatRules.nextTierStars(tier: number?, isOn: ((flag: string) -> boolean)
 	return if following then following.stars * CatRules.starScale(isOn) else nil
 end
 
+-- (switch catStash, issue 1329) set by the server's AssetStashService: told each rolled kind, so the cat's models are
+-- back in ReplicatedStorage.Assets before the cat is used. Nil on clients and in the specs.
+CatRules.used = nil :: ((kind: string) -> ())?
+
 -- One customer's cat. `random()` returns a number in [0, 1) (Random.new():NextNumber in the game). `tier` is the
 -- spa's star tier (1 when nil). The very first customer of a save (`first`) always brings a common cat, so the
 -- board only lights up once its chances are true.
@@ -205,7 +209,12 @@ function CatRules.roll(random: () -> number, first: boolean, tier: number?): str
 	end
 	local cats = CatRules.ROSTER[rarity]
 	local index = math.clamp(math.floor(random() * #cats) + 1, 1, #cats)
-	return cats[index]
+	local kind = cats[index]
+	local used = CatRules.used
+	if used then
+		used(kind)
+	end
+	return kind
 end
 
 -- What a cat needs. Every cat needs the sponge and the brush; any cat rarer than common also has a wet coat
