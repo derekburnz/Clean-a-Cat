@@ -2315,6 +2315,8 @@ function Scenes.close()
 	hud(false)
 	flag("recapCard", false)
 	flag("settingsCard", false)
+	flag("checkinPlus", false) -- (CheckinPlus, issue 1365) back to the first card for the scenes after it
+	game:GetService("Players").LocalPlayer:SetAttribute("CheckinWeek", nil)
 	flag("catIndexWindow", false)
 	flag("queueWindow", false)
 	flag("crateWindow", false)
