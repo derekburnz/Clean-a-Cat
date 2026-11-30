@@ -29,6 +29,11 @@ local PetRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Pe
 
 local WINDOW_FLAG = "crateWindow"
 local CORNER_FLAG = "crateCorner" -- issue 1246: the held crate waits against the side wall
+-- (switch crateRug, issue 1246) Model-Agent's corner set under a held crate at SpotCrateCorner: a rug with paw prints
+-- and two starred posts with bunting behind it. Its pivot is the crate's, so it takes the crate's own CFrame. It comes
+-- and goes with the crate, and nothing in it collides or catches a ray.
+local RUG_FLAG = "crateRug"
+local RUG_ASSET = "CleanACat_Prop_CrateCorner"
 local TIP_FLAG = "crateTip" -- issue 1246: the first crate ever shows an arrow and a line saying what to do
 local CRATE_ASSET = "CleanACat_Prop_PetCrate"
 local GIFT_ASSET = "CleanACat_Prop_GiftCrate"
@@ -42,6 +47,7 @@ local CrateController = {}
 CrateController.lookInside = Signal.new() :: Signal.Signal<string>
 
 local crate: Model? = nil
+local rug: Model? = nil -- (crateRug) the corner set under the crate shown now
 local shownKind: string? = nil
 local lastCount = 0
 local busy = false
@@ -210,6 +216,33 @@ local function clear()
 	if old then
 		old:Destroy()
 	end
+	local oldRug = rug
+	rug = nil
+	if oldRug then
+		oldRug:Destroy()
+	end
+end
+
+-- (crateRug) Model-Agent's corner set at `at`, the crate's own spot, or nothing when the model is not in.
+local function placeRug(at: CFrame)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local asset = if assets then assets:FindFirstChild(RUG_ASSET) else nil
+	if not (asset and asset:IsA("Model")) then
+		return
+	end
+	local made = (asset :: Model):Clone() :: Model
+	for _, part in made:GetDescendants() do
+		if part:IsA("BasePart") then
+			local p = part :: BasePart
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+		end
+	end
+	made:PivotTo(at)
+	made.Parent = Workspace
+	rug = made
 end
 
 local function draw()
@@ -254,8 +287,12 @@ local function draw()
 		end
 	end
 	-- (crateCorner, issue 1246) against the side wall, out of the middle of the spa
-	local spotName = if LiveFlags.isOn(CORNER_FLAG) then "SpotCrateCorner" else "Crate"
+	local corner = LiveFlags.isOn(CORNER_FLAG)
+	local spotName = if corner then "SpotCrateCorner" else "Crate"
 	model:PivotTo(SpaLayout.spot(spotName) * CFrame.new(0, if asset then 0 else 1, 0))
+	if corner and LiveFlags.isOn(RUG_FLAG) then
+		placeRug(SpaLayout.spot(spotName))
+	end
 	local base = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
 	if base then
 		if not windowed then
@@ -412,6 +449,16 @@ function CrateController.Start()
 		:Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WINDOW_FLAG)
 		:Connect(draw)
+	-- (crateRug) the corner set comes or goes with the switch, and with crateCorner: the crate is drawn again
+	for _, flag in { CORNER_FLAG, RUG_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				if not busy then
+					clear()
+					draw()
+				end
+			end)
+	end
 	Remotes.event("CrateOpened").OnClientEvent:Connect(onOpened)
 	SpaLayout.changed(function()
 		clear()
