@@ -1,8 +1,8 @@
 --!strict
 -- BuildTabRules: the Build window's tabs (issue 1392, Derek 2026-11-30: "make tabs for the build and upgrades
--- sections"), behind the live switch buildTabs, off by default. Build holds the builds, Decor the builds the catalogue
--- marks group = "decor" (issue 1374), Upgrades the tools and bows. A tab shows only while it has rows; a tab with a
--- Buy the player can afford now shows a dot. Pure, so tests/specs/BuildTabRules.spec.luau covers it.
+-- sections"), behind the live switch buildTabs, off by default. Build holds the builds, Decor the catalogue's decor
+-- (DECOR_IDS, or a row marked group = "decor"; issue 1374), Upgrades the tools and bows. A tab shows only while it
+-- has rows; a tab with a Buy the player can afford now shows a dot. Pure, so tests/specs/BuildTabRules.spec.luau covers it.
 local BuildViewRules = require(script.Parent:WaitForChild("BuildViewRules"))
 
 local BuildTabRules = {}
@@ -12,13 +12,22 @@ BuildTabRules.BUILD = "Build"
 BuildTabRules.DECOR = "Decor"
 BuildTabRules.UPGRADES = "Upgrades"
 BuildTabRules.ORDER = { BuildTabRules.BUILD, BuildTabRules.DECOR, BuildTabRules.UPGRADES }
+-- The catalogue's decor (BuildRules, CatalogueRules, issue 1374): their rows go in the Decor tab.
+BuildTabRules.DECOR_IDS = table.freeze({
+	PottedPlants = true,
+	BubbleWallpaper = true,
+	FishTank = true,
+	Chandelier = true,
+	RugSet = true,
+}) :: { [string]: boolean }
 
 -- The tab a row belongs in.
 function BuildTabRules.tabOf(row: BuildViewRules.Row): string
 	if row.kind ~= "build" then
 		return BuildTabRules.UPGRADES
 	end
-	return if row.group == "decor" then BuildTabRules.DECOR else BuildTabRules.BUILD
+	local decor = row.group == "decor" or BuildTabRules.DECOR_IDS[row.id] == true
+	return if decor then BuildTabRules.DECOR else BuildTabRules.BUILD
 end
 
 export type Tab = {

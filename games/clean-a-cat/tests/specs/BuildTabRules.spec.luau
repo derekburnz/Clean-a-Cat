@@ -29,6 +29,7 @@ return function()
 			expect(BuildTabRules.tabOf(row("build", "Plants", "buy", nil, "decor"))).to.equal(
 				"Decor"
 			)
+			expect(BuildTabRules.tabOf(row("build", "Chandelier", "buy"))).to.equal("Decor")
 			expect(BuildTabRules.tabOf(row("tool", "Brush", "buy"))).to.equal("Upgrades")
 			expect(BuildTabRules.tabOf(row("bow", "Silk", "buy"))).to.equal("Upgrades")
 		end)
