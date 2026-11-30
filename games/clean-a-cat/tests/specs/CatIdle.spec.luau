@@ -141,6 +141,31 @@ return function()
 			expect(s.to ~= first).to.equal(true)
 			expect(s.from).to.equal(first)
 		end)
+		it("with idleFlow holds a stretch only briefly and settles into sleep", function()
+			local t = CatIdle.parse(RAW)
+			local s = CatIdle.newState(0, 0.3)
+			s.to, s.at, s.nextAt = "loaf", -10, 0
+			-- force the pick to the stretch by trying seeds until one lands there
+			local seed = 0
+			for k = 1, 200 do
+				local probe = CatIdle.newState(0, k)
+				probe.to, probe.at, probe.nextAt = "loaf", -10, 0
+				CatIdle.step(probe, t, "walk", "room", 0, k, false, true)
+				if probe.to == "stretch" then
+					seed = k
+					s = probe
+					break
+				end
+			end
+			expect(s.to).to.equal("stretch")
+			local quick = CatIdle.QUICK.stretch
+			local held = s.nextAt - CatIdle.BLEND_SECONDS
+			expect(held >= quick[1] - 1e-6 and held <= quick[2] + 1e-6).to.equal(true)
+			CatIdle.step(s, t, "walk", "room", s.nextAt, seed, false, true)
+			expect(s.from).to.equal("stretch")
+			expect(s.to).to.equal("sleep")
+			expect(s.nextAt - s.at >= CatIdle.HOLD[1]).to.equal(true)
+		end)
 		it("changes at once when moved where the pose does not fit", function()
 			local t = CatIdle.parse(RAW)
 			local s = CatIdle.newState(0, 0.3)
