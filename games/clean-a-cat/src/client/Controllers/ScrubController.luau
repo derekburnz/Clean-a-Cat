@@ -367,6 +367,7 @@ local function meterOf(v: Visit?): (string?, number)
 	return step, fill
 end
 
+local METER_FRESH_FLAG = "meterFresh" -- issue 1317
 local meterStep: string? = nil
 local meterFill = 0
 
@@ -2267,6 +2268,13 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	end
 	v.catParams.FilterDescendantsInstances = { cat.model }
 	v.catId = catId
+	-- (switch meterFresh, issue 1317) the last cat's finished scrub, held bar and shake are cleared before the stage
+	-- is set, so the meter opens on the new cat's empty first step, not the last cat's "Squeaky clean!"
+	if LiveFlags.isOn(METER_FRESH_FLAG) then
+		v.scrub = ScrubRules.newState(#cat.mud)
+		v.held = nil
+		v.shaking = nil
+	end
 	setStage(v, "dirty")
 	v.scrub = ScrubRules.newState(#cat.mud)
 	v.strokes = 0
