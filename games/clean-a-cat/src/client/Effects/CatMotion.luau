@@ -128,9 +128,41 @@ local function findBody(model: Model): BasePart?
 	return if body and body:IsA("BasePart") then body :: BasePart else nil
 end
 
-local function eyeParts(eye: PVInstance): { EyePart }
+-- The middle of an eye's parts' box in the eye pivot's space.
+local function eyeMiddle(eye: PVInstance, pivot: CFrame): Vector3
+	local low = Vector3.one * math.huge
+	local high = -low
+	for _, part in eye:GetDescendants() do
+		if part:IsA("BasePart") then
+			local basePart = part :: BasePart
+			local frame = pivot:ToObjectSpace(basePart.CFrame)
+			local half = basePart.Size / 2
+			for _, sx in { -1, 1 } do
+				for _, sy in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						local corner = frame * Vector3.new(half.X * sx, half.Y * sy, half.Z * sz)
+						low = low:Min(corner)
+						high = high:Max(corner)
+					end
+				end
+			end
+		end
+	end
+	if low.X > high.X then
+		return Vector3.zero
+	end
+	return (low + high) / 2
+end
+
+-- An eye's frame for the blink to close about. (idleFlow, issue 1277) the middle of its parts, not its pivot: a
+-- pivot off the eye's middle (Patches) slid the whole eye toward it at every blink, 0.07 studs off the face.
+function CatMotion.eyeFrame(pivot: CFrame, middle: Vector3, centred: boolean): CFrame
+	return if centred then pivot * CFrame.new(middle) else pivot
+end
+
+local function eyeParts(eye: PVInstance, centred: boolean): { EyePart }
 	local list: { EyePart } = {}
-	local pivot = eye:GetPivot()
+	local pivot = CatMotion.eyeFrame(eye:GetPivot(), eyeMiddle(eye, eye:GetPivot()), centred)
 	for _, part in eye:GetDescendants() do
 		if part:IsA("BasePart") then
 			local basePart = part :: BasePart
@@ -258,9 +290,11 @@ local function attach(model: Model)
 		for _, key in { "Eye1", "Eye2" } do
 			local eye = findJoint(head, key)
 			if eye then
+				local frame =
+					CatMotion.eyeFrame(eye:GetPivot(), eyeMiddle(eye, eye:GetPivot()), flowOn)
 				table.insert(
 					eyes,
-					{ rest = headCF:ToObjectSpace(eye:GetPivot()), parts = eyeParts(eye) }
+					{ rest = headCF:ToObjectSpace(frame), parts = eyeParts(eye, flowOn) }
 				)
 			end
 		end
