@@ -150,8 +150,9 @@ local function placeText(gui: SurfaceGui, face: boolean)
 	local name, spa = gui:FindFirstChild("Name"), gui:FindFirstChild("Spa")
 	local left = if face then FACE_WIDTH + 2 * FACE_GAP else 0.06
 	local width = 1 - left - 0.06
-	for _, label in { name, spa } do
-		if label and label:IsA("TextLabel") then
+	for _, piece in { name, spa } do
+		if piece and piece:IsA("TextLabel") then
+			local label = piece :: TextLabel
 			label.Position = UDim2.fromScale(left, label.Position.Y.Scale)
 			label.Size = UDim2.fromScale(width, label.Size.Y.Scale)
 		end
@@ -238,10 +239,10 @@ local function draw(screen: BasePart, text: string, owner: Player?)
 	if label.Text ~= text then
 		label.Text = text
 	end
-	local gui = screen:FindFirstChild(GUI_NAME)
-	if gui and gui:IsA("SurfaceGui") then
+	local made = screen:FindFirstChild(GUI_NAME)
+	if made and made:IsA("SurfaceGui") then
 		local face = LiveFlags.isOn(FACE_FLAG)
-		drawFace(gui, if face then thumbnailOf(owner) else nil)
+		drawFace(made :: SurfaceGui, if face then thumbnailOf(owner) else nil)
 	end
 end
 
