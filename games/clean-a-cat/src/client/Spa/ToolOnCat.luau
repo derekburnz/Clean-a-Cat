@@ -50,6 +50,9 @@ local AIM_FLAG = "showerAim"
 local NOZZLE = "Nozzle"
 local STANDOFF = 1.2 -- studs from the touch point to the nozzle
 local TILT = math.rad(40)
+-- (switch rinseSlow, issue 1273; Derek 2026-11-29: "actually turn the rinser the proper way up") the shower's grip
+-- runs down the screen toward the player's thumb, its head up top spraying down into the fur, not hanging upside down.
+local UPRIGHT_FLAG = "rinseSlow"
 
 -- The tool each wash step shows. A later step (step) wins over the stage it runs in, as in ScrubController.
 -- Owned upgrades show their own model (Bubble Soap's sponge, the Pro Brush's fluffy brush).
@@ -176,7 +179,7 @@ local function aimFrame(at: Vector3, normal: Vector3): CFrame
 	local from = at + (out * math.cos(TILT) + up * math.sin(TILT)) * STANDOFF
 	local spray = (at - from).Unit
 	local grip = (up - spray * up:Dot(spray)).Unit
-	local back = -grip
+	local back = if LiveFlags.isOn(UPRIGHT_FLAG) then grip else -grip
 	return CFrame.fromMatrix(from, spray:Cross(back), spray, back)
 end
 
