@@ -2202,6 +2202,53 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_FrontGarden.png"
  },
  {
+  "name": "CleanACat_Build_GroomingRoom",
+  "category": "Build",
+  "module": "builds",
+  "objects": [
+   "CleanACat_Build_GroomingRoom",
+   "CleanACat_Build_GroomingRoom_Decor",
+   "CleanACat_Build_GroomingRoom_Glow"
+  ],
+  "triangles": 1584,
+  "budget": 3000,
+  "parts": 83,
+  "size_studs": {
+   "x": 5.0,
+   "y": 4.77,
+   "z": 4.97
+  },
+  "size_roblox": [
+   5.0,
+   4.97,
+   4.77
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1584/3000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1042 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=0.00 y=0.48",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_GroomingRoom.png"
+ },
+ {
   "name": "CleanACat_Build_PottedPlant",
   "category": "Build",
   "module": "builds",
@@ -2627,6 +2674,54 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_SpaSign3.png"
+ },
+ {
+  "name": "CleanACat_Build_SunDeck",
+  "category": "Build",
+  "module": "builds",
+  "objects": [
+   "CleanACat_Build_SunDeck",
+   "CleanACat_Build_SunDeck_Decor"
+  ],
+  "triangles": 2592,
+  "budget": 4000,
+  "parts": 198,
+  "size_studs": {
+   "x": 18.24,
+   "y": 10.24,
+   "z": 4.4
+  },
+  "size_roblox": [
+   18.24,
+   4.4,
+   10.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "back to back": 2,
+    "enclosed parts": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "2592/4000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1532 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.02 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_SunDeck.png"
  },
  {
   "name": "CleanACat_Build_TowelRack",

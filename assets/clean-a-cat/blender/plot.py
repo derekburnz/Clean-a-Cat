@@ -720,6 +720,12 @@ def _big_spots():
     s["SpotCafe"] = (cafe[0], cafe[1], 0.0, 0.0)
     s["SpotCafeSeat"] = (cafe[0] + 1.85, cafe[1], 0.0, 270.0)
     s["SpotCafeCat"] = (cafe[0] + 0.35, cafe[1], 2.3, 90.0)
+    # the Rooftop Sun Deck (row 18): on the flat roof's top over the entrance, toward the front so its parasol shows
+    # over the parapet from the street
+    # the Grooming Room (row 16): a styling nook on the left wall past station 4, the same pad and turn as stations 4
+    # and 5, clear of the stray's box and under the framed cats
+    s["SpotGrooming"] = (s["SpotStation4"][0], s["SpotStation4"][1] + 5.5, 0.0, 90.0)
+    s["SpotSunDeck"] = ((ENTRANCE[0] + ENTRANCE[1]) / 2, ROOM_Y[0] + 5.0, WALL_H - 0.03 + 0.8, 0.0)
     for i in range(4):                                # the cushions, 1 furthest from the entrance as before
         s["SpotWindow%d" % (i + 1)] = (d1 - 1.3 - 2.6 * i, -14.2, DISPLAY_SEAT + 0.03, 0.0)
     s["SpotTipJar"] = (-1.5, -15.0, BIG_SEAT, 0.0)                    # the counter's entrance end
