@@ -176,8 +176,9 @@ local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent:
 		drawnButtons[card.Name] = button
 		local kind, id = row.kind, row.id
 		button.Activated:Connect(function()
-			-- buyGuard (issue 1234): a tier slot steps to its next tier in place, so a double tap would buy two
-			if not BuyGuard.take(`{kind}:{row.name}`) then
+			-- buyGuard (issue 1234): a slot steps to its next tier in place and changes its name ("Silk bow" to "Satin
+			-- bow" with tierSlots off), so the spot is the kind alone: a double tap never buys two
+			if not BuyGuard.take(`build:{kind}`) then
 				return
 			end
 			for _, listener in pressListeners do
