@@ -252,6 +252,7 @@ LiveFlags.KEYS = {
 	"helperSpray", -- (with helperWash) a helper washing at their stand stands a step back and sprays the cat with Model-Agent's foam and rinse sprayer instead of reaching for it: foam, water, warm air; no touching and no back and forth (Effects/HelperWash); client only; off by default
 	"washSettle", -- a helper who starts washing while still easing home from a fetch is put home at once, so the ease never fights the wash pose (HelperFetchController); client only; off by default
 	"washSolo", -- the wash screen hides every spa figure at once and each frame (counter cats, helpers and their cats, leaving customers, pets) and hushes the shop's 3D sounds away from the tub (WashScreenController, issue 1268); client only; off by default
+	"helperStats", -- each hired helper's row says what their level gives ("Lv 2 · +5% speed, 28% coins") and in green what the next level adds, their round picture stays inside its ring, and the level up notice says the gain (HelperViewRules.statText, issue 1248); off by default
 	"mudTurnNow", -- while still scrubbing, the cat turns the moment the side in view has no mud left, with no need to let go (ScrubController, ScrubRules.sideClean, issue 1265); client only; off by default
 }
 
@@ -477,6 +478,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	helperSpray = true,
 	washSettle = true,
 	washSolo = true,
+	helperStats = true,
 	mudTurnNow = true,
 } :: { [string]: boolean }
 
