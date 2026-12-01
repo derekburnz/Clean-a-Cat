@@ -76,6 +76,12 @@ SCRUB_REACH = 0.6
 # times). Every piece of the sitting coat shows at least WATER_CLEAR above it, so none is washed out of sight.
 TUB_WATER = 0.18
 WATER_CLEAR = 0.1
+# The walking dirty cat (`_Dirty`) is only ever shown: in a customer's carrier and on the counter, at 0.8 times, cloned
+# by the server for every customer on the street. Nothing scrubs, brushes or fluffs it (the tub uses `_Dirty_Sit`, the
+# arms `_Dirty_Loaf`). So it carries no hidden fluff and no hidden claws, and its mud pieces have no ragged-edge box,
+# which was sized for the tub view: about 40 parts fewer on every one (issue 1432: the full street was 13,718 parts
+# against a budget of 8,000, and mud, tangles, fluff and claws were 107 of a median dirty cat's 151).
+CARRIER_LIGHT = ("walk",)
 RIDES = ("Head", "Tail", "LegF1", "LegF2", "LegB1", "LegB2")   # pieces whose Model carries the blobs on them
 ALLOWED = ("Body",) + RIDES
 
@@ -570,8 +576,9 @@ def _settle(objs, pieces):
     return out
 
 
-def _coat(objs, base, body, k, eyes, mat):
-    """The MUD pieces of the coat for a built cat: [(object, the cat piece it rides)]."""
+def _coat(objs, base, body, k, eyes, mat, fringe_max=FRINGE_MAX):
+    """The MUD pieces of the coat for a built cat: [(object, the cat piece it rides)]. `fringe_max` is how many
+    ragged-edge boxes a piece may get (0 on the light walking model, see CARRIER_LIGHT)."""
     pieces = {_piece(o, base): o for o in objs}
     BOXES[0] = FIRST_BOX[0]
     taken = {}                                         # (piece, block): the mud pixels already used
@@ -598,7 +605,7 @@ def _coat(objs, base, body, k, eyes, mat):
         shells = [g[4] for g in got]
         fringe = []
         for key, block, span, n in _fringe(i, got):
-            if len(fringe) == FRINGE_MAX:
+            if len(fringe) == fringe_max:
                 break
             cells = {(x, y, z) for x in range(*span[0]) for y in range(*span[1]) for z in range(*span[2])}
             if cells & taken[key]:
@@ -720,7 +727,8 @@ def build_dirty(name, mat, body, base=None):
     cat_objs = list(objs)
     BROW_PAINT[0] = bool(spec.get("face") or spec.get("mark"))
     FIRST_BOX[0] = spec.get("mud_step", {}).get(body, 0)
-    for ob, piece in _coat(cat_objs, base, body, k, eyes, mat):
+    light = own and body in CARRIER_LIGHT           # the carrier and counter cat: nothing washes it
+    for ob, piece in _coat(cat_objs, base, body, k, eyes, mat, fringe_max=0 if light else FRINGE_MAX):
         objs.append(ob)
         if piece in RIDES:
             nest[ob.name[len(base):]] = "_" + piece
@@ -736,8 +744,8 @@ def build_dirty(name, mat, body, base=None):
         if piece in RIDES:
             nest["_" + part] = "_" + piece
     clean = objs[:len(objs) - MUD - TANGLES]
-    fspots = _spots(clean, base, [(t, d) for t, d, _ in _F], FLUFF, FLUFF_SPACING * k, [], keep_index=True)
-    if len(fspots) < FLUFF:
+    fspots = [] if light else _spots(clean, base, [(t, d) for t, d, _ in _F], FLUFF, FLUFF_SPACING * k, [], keep_index=True)
+    if not light and len(fspots) < FLUFF:
         raise RuntimeError(f"{base}: only {len(fspots)} fluff spots found, need {FLUFF}")
     for i, (p, nrm, piece, j) in enumerate(fspots):
         part = f"Fluff{i + 1:02d}"
@@ -754,7 +762,7 @@ def build_dirty(name, mat, body, base=None):
         objs.append(ob)
         if piece in RIDES:
             nest["_" + part] = "_" + piece
-    for leg in ("LegF1", "LegF2"):                     # #23: long claws, hidden until a customer's cat needs the
+    for leg in (() if light else ("LegF1", "LegF2")):  # #23: long claws, hidden until a customer's cat needs the
         paw = [o for o in clean if _piece(o, base) == leg][0]   # pawdicure; four on each front paw, riding the leg
         for j, (p, tilt) in enumerate(_claw_spots(paw, k)):
             part = f"Claw{len([o for o in objs if '_Claw' in o.name]) + 1:02d}"
@@ -766,8 +774,9 @@ def build_dirty(name, mat, body, base=None):
             ob.hide_render = True
             objs.append(ob)
             nest["_" + part] = "_" + leg
-    attributes = {"Dirty": True, "MudCount": MUD, "TangleCount": TANGLES, "FluffCount": FLUFF,
-                  "ClawCount": 2 * CLAWS_PER_PAW, "WetDarken": {"Float64": WET_DARKEN}, "DirtLevels": LEVELS}
+    attributes = {"Dirty": True, "MudCount": MUD, "TangleCount": TANGLES, "FluffCount": 0 if light else FLUFF,
+                  "ClawCount": 0 if light else 2 * CLAWS_PER_PAW, "WetDarken": {"Float64": WET_DARKEN},
+                  "DirtLevels": LEVELS}
     for lv in range(1, LEVELS + 1):                    # how many pieces a cat of each level arrives with
         attributes[f"MudAtLevel{lv}"] = sum(1 for n in MUD_LEVEL[body] if n <= lv)
         attributes[f"TanglesAtLevel{lv}"] = sum(1 for n in TANGLE_LEVEL if n <= lv)
