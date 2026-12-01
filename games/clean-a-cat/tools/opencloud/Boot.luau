@@ -55,7 +55,35 @@ LogService.MessageOut:Connect(function(message, kind)
 	end
 end)
 
-local started = os.clock()
+-- Self-test: the check is only worth something if this task can hear the server's log. One warning and one error
+-- from a spawned thread must both arrive; if either does not, that is reported as an error instead of a clean pass.
+local SELF_TEST = "[CleanACat] boot check self-test"
+warn(SELF_TEST)
+task.spawn(function()
+	error(SELF_TEST, 0)
+end)
+task.wait(1)
+local function heard(list)
+	for _, text in list.order do
+		if string.find(text, SELF_TEST, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+local hearsWarnings, hearsErrors = heard(warnings), heard(errors)
+errors, warnings = newList(), newList()
+if not (hearsWarnings and hearsErrors) then
+	note(
+		errors,
+		string.format(
+			"this task cannot hear the server log (warnings %s, errors %s), so the lists below are not complete",
+			if hearsWarnings then "heard" else "NOT heard",
+			if hearsErrors then "heard" else "NOT heard"
+		)
+	)
+end
+
 local services, names = {}, {}
 for _, module in folder:GetChildren() do
 	if module:IsA("ModuleScript") then
@@ -153,10 +181,9 @@ print(
 )
 print(
 	string.format(
-		"  %d services started in a real server, then %d s of running (%.0f s in all)",
+		"  %d services started in a real server, then %d s of running",
 		#names - #skipped,
-		RUN_SECONDS,
-		os.clock() - started
+		RUN_SECONDS
 	)
 )
 if #skipped > 0 then
