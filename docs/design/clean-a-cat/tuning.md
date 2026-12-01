@@ -38,7 +38,7 @@ Each row of chances adds up to 100.
 | `rarity.chance` | Common 60, Uncommon 25, Rare 11, Epic 3.5, Legendary 0.5 | Unchanged from the current `CatRules.CHANCES`; the star tiers stay as they are | 2026-11-25 |
 | `stars.perCustomer` | the wash's grade, 1 to 3, plus the rarity's stars over 1 (Common and Uncommon 1 to 3, Rare 2 to 4, Epic 3 to 5, Legendary and special 5 to 7); switch `gradeStars`, issue 868. Off: the rarity's stars (1, 1, 2, 3, 5, 5) | Derek 2026-11-26: "it should be +3 stars if I got a 3 star". The card said +1 star under a 3 star wash | 2026-11-26 |
 | `stars.tiers` | rarer customers from 45 and 120 spa stars with `gradeStars` (15 and 40 off) | About three times the stars, so the tiers start three times higher and still land near the 15th and 40th customer. The full recap card still covers the first three customers | 2026-11-26 |
-| `bench.size` | 3 at the start, plus one per built tub (`build.tub.effect`), at most 6 | "Three or four cats wait" | 2026-11-25 |
+| `bench.size` | 3 at the start, plus one per built tub (`build.tub.effect`), at most 6. With the customer loop switch (issue 1247): 6 as soon as the tutorial ends, and a built tub no longer adds a place (it keeps its faster refill and +2 coins) | "Three or four cats wait"; a full line from the start gives more choice with the shorter bars | 2026-11-29 |
 | `bench.refillSeconds` | 6 | A new customer walks in about 6 s after one is taken | 2026-11-25 |
 | `bench.tutorialSize` | 1, then 2 at 2:00 | Matches the first session timeline | 2026-11-25 |
 
@@ -72,7 +72,7 @@ Worked example (the recap mockup): an Uncommon at level 3, 3 stars, picked early
 | `heart.seconds.first10min` | 240 for every cat | Long early bars so a new player on a phone does not lose cats | 2026-11-25 |
 | `heart.noLeaveBefore` | 10 min of play in the first session | Before then a bar stops at its last sliver and the cat stays grumpy but never leaves (Review-QA, issue 531) | 2026-11-25 |
 | `heart.releaseStagger` | +15 s of grace per place in the line (first in line 0, second +15 s, third +30 s, fourth +45 s) | When the first 10 minutes end, cats held on their last sliver get their grumpy share back; without a stagger they would all leave on the same tick (Review-QA on PR 543). One cat at a time reads kinder | 2026-11-25 |
-| `heart.seconds` | Common 150, Uncommon 140, Rare 120, Epic 100, Legendary 90 | Rarer cats are more tempting and a bit more urgent | 2026-11-25 |
+| `heart.seconds` | Common 150, Uncommon 140, Rare 120, Epic 100, Legendary 90. With the customer loop switch (issue 1247): Common 90, Uncommon 85, Rare 75, Epic 65, Legendary 60, and every waiting bar stops while the player's own tub holds a cat being washed (`washPause`) | Rarer cats are more tempting and a bit more urgent. Derek wants the line to turn over more; the pause keeps a slow washer from losing cats while busy | 2026-11-29 |
 | `heart.seconds.firstSpecial` | 600 | "Long heart bar so nobody rushes" | 2026-11-25 |
 | `heart.seconds.special` | 240 | | 2026-11-25 |
 | `heart.grumpyAt` | 30% left | The cat's face turns grumpy | 2026-11-25 |
@@ -165,6 +165,25 @@ Derek picked it on the plan page (2026-11-27, q2-expansion2) and took these star
 | `hotel.guests` | normal cats only, never special visitors; one wash at check in | Special visitors stay in the main spa | 2026-11-27 |
 | `build.Garden.spot` | the Garden stands on the old VIP site, right of the hotel, and is reached through a side gate in the hotel's right wall (SpotGardenSide) | The back wall keeps one door, as Derek asked (issue 1063); the strips beside the spa are only 3 studs wide, so there is no side yard. Model-Agent's option A, picked by Design-Agent 2026-11-27; Derek can still pick a second back door instead | 2026-11-27 |
 
+### 8b. Build catalogue (switch `buildCatalogue`, Derek 2026-11-30: each entry says what it is, its bonus, cost and time)
+
+Design-Agent's calls on Gameplay-Engineer's draft (shared folder Gameplay-Engineer/build-catalogue-2026-11-30.md), recorded as built on main (BuildRules, CatalogueRules; PRs 1401, 1403 and 1405), 2026-12-01. Each row with its own switch says so.
+
+| Key | Value | Why | Date |
+|---|---|---|---|
+| `catalogue.rinser` | One tier slot (switch `rinser`): Hand Jug 200 coins 10 s, Hose 900 coins 5 min, Rain Shower 3,000 coins 30 min, Spa Jets 9,000 coins 2 h. Rinse 5%, 10%, 20%, 30% faster | Draft row 11 (Rain Shower Head) is folded in as tier 3, so one thing is never sold twice. Hand step speed from builds is 30% at most (SPEED_CAP) | 2026-12-01 |
+| `catalogue.washer` | Not built. Proposed: one tier slot on the Tools board, Sponge (start), Mitt 250 coins 5 min, Bubble Glove 1,200 coins 30 min, Golden Glove 5,000 coins 2 h, scrub faster inside SPEED_CAP | The sponge is the start tier, never a price | 2026-11-30 |
+| `catalogue.counter` | One tier slot: Wood 300 coins 5 min, Painted 1,500 coins 30 min, Marble 6,000 coins 3 h, Gold Marble 20,000 coins 12 h. +2%, +4%, +6%, +8% tips; only the best tier counts | Draft row 13 (Marble Counter) is folded in as a tier | 2026-12-01 |
+| `catalogue.towels` | Warm Towel Rack (switch `towelRack`), 1,800 coins, 45 min: +10% tips on cats that needed drying | Stars are whole numbers, so a star bonus would round to nothing or jump | 2026-12-01 |
+| `catalogue.frontGarden` | 2,500 coins, 1 h: waiting heart bars last 15% longer | As drafted | 2026-11-30 |
+| `catalogue.sign` | One tier slot (switch `doorSign`): Wood 800 coins 10 min, Neon 4,000 coins 2 h, Gold 15,000 coins 8 h. "A few more rare cats", "More rare cats", "Lots more rare cats": the Rare or better share up 5%, 10%, 15% (RARER_CAP 0.15) | Customer rarity is not a paid random item (no Robux) | 2026-12-01 |
+| `catalogue.groomingRoom` | Grooming Room (switch `groomingRoom`), 12,000 coins, 8 h: +15% coins on Rare and rarer cats. No new step for now | A new Style step needs UI and motion work; it can follow as its own feature | 2026-12-01 |
+| `catalogue.cafeCorner` | Cat Cafe Corner (switch `cafeCorner`), 9,000 coins, 6 h: "Customers come sooner and wait 10% longer": the next customer walks in 1 s sooner (never under 2 s) and heart bars are 10% longer | The bench is already at 6 once the tubs are built, so a bench place would do nothing | 2026-12-01 |
+| `catalogue.sunDeck` | Rooftop Sun Deck (switch `sunDeck`), 45,000 coins, 20 h: "Tip jar fills 25% faster", added to the Garden's rate (1.25 + 0.25), not multiplied | Pets do not level over time, so the tip jar is what grows while away. 20 h is the longest build (Growth's cap) | 2026-12-01 |
+| `catalogue.decor` | The Decor tab (switch `buildTabs`). Potted Plants 150 coins 2 min +1% tips; Bubble Wallpaper 600 coins 15 min +2% tips; Rug Set 400 coins 10 min, looks only; Fish Tank 800 coins 8 h, heart bars 10% longer; Chandelier 7,500 coins 4 h +3% tips | As built | 2026-12-01 |
+| `catalogue.caps` | Tips from builds and decor together at most +20% (TIPS_CAP), heart bar length at most +30% (PATIENCE_CAP); pets are separate (PET_CAP) | Growth on #1369: builds stay a nice extra; washing stays the best pay | 2026-12-01 |
+| `catalogue.card` | Each card: name, one "what it is" line, the bonus ("+2% tips", "Rinse 10% faster"), cost and time on the button. A tier slot shows "Tier 2 to 3" as in tierSlots | Derek's ask: what it is, its bonus, cost and time at a glance | 2026-11-30 |
+
 ## 9. Special visitors
 
 | key | value | why | changed |
@@ -211,6 +230,24 @@ Days played, not days in a row. Missing a day loses nothing.
 | `checkin.6` | 300 coins | | 2026-11-25 |
 | `checkin.7` | a normal crate | Then the card starts again | 2026-11-25 |
 
+### With the switch `checkinPlus` (Derek 2026-11-29: "improve the checkin rewards being the same boring items but make them really good and worth coming back for")
+
+Every day gives something the player can feel in the next few minutes, the card climbs to a big day 7, and each new card is richer than the last. Days played, not days in a row: missing a day still loses nothing, and the card just waits. Odds are shown on every crate tile before it is taken.
+
+| key | value | why | changed |
+|---|---|---|---|
+| `checkinPlus.1` | 150 coins × week | Day 1 pays for a real buy (a tool or the Second Tub) right away | 2026-11-30 |
+| `checkinPlus.2` | the Cute crate (`crate.good` chances) | Kept from the old card: a pet on day 2 is the best early hook | 2026-11-30 |
+| `checkinPlus.3` | Lucky Hour: double coins on every cat for 15 minutes of play | Something to use now, not a number. It counts play time only, so it never runs out while away. It stacks with the 2x Coins pass as +100%, never ×4 | 2026-11-30 |
+| `checkinPlus.4` | the next bow tier the player does not own (Silk, then Satin, then Golden); when all are owned, coins equal to the Golden's price × 0.25 (500) | A visible upgrade on every cat they wash. The bow slot (`tierSlots`) steps up with it | 2026-11-30 |
+| `checkinPlus.5` | 2 normal crates | Two pets to open in a row, so a fuse comes sooner | 2026-11-30 |
+| `checkinPlus.6` | 600 coins × week | Pays a good share of the Third Tub (1,000) on the first card | 2026-11-30 |
+| `checkinPlus.7` | the Star crate: Rare 70, Epic 25, Legendary 5 (one pet), plus 1,000 coins × week | The big day. Every pet in it is Rare or better, and its chances show on the tile before it is taken. Earned only, never sold, so there is no Robux price on random items | 2026-11-30 |
+| `checkinPlus.week` | 1 on the first card, then +0.5 a card up to 2.5 (the fourth card on) | Coming back keeps paying more. Coin days only; crates, the bow and the hour stay as they are | 2026-11-30 |
+| `checkinPlus.look` | day 7 is the big tile (with its chance button); days 2 and 7 show their chance buttons; tomorrow's tile glows softly with "Tomorrow" | The player sees what tomorrow brings, which is the reason to return. No timers, no streak to lose | 2026-11-30 |
+
+Server: Gameplay-Engineer (the Star crate kind, the Lucky Hour boost, the week count in the save). Card: Design-Agent.
+
 ## 13. Tip jar, notifications
 
 | key | value | why | changed |
@@ -242,3 +279,47 @@ Cats washed to afford the next purchase. Re-time on the iPhone 12 once dirt leve
 | Third Tub (1,000) | offered about minute 15, bought in the second session | |
 
 Average early cat (no friends, plain ribbon): base 14.3 across rarities × dirt 1.18 × stars 1.1 (1 to 1.2) + tip 3 + bow 2 ≈ 23.6 coins on paper. Measured 2026-11-26 (Sync, fresh save): about 16, as early stars sit near 1, the tutorial cats are cheap and early dirt is mostly level 1. Plan on 16 for the first ten cats.
+
+## 16. Advent calendar (issue 1394, switch `advent`)
+
+Free, nothing random behind a closed door, nothing for Robux. Each door shows its prize before it opens. Doors open in order, one tap each. Times come from the server clock only.
+
+- **Dates:** door 1 opens Dec 1 at 17:00 UTC (noon ET), one more door every 24 h, door 24 on Dec 24. The calendar closes Jan 3 at 17:00 UTC; doors still shut then are gone.
+- **Catch-up:** today's door always opens. A player who is behind may open up to 2 earlier doors a day as well. No streak, no penalty, no "you missed it" wording: a missed door reads "Ready", never "Missed".
+- **Prizes** reuse rewards we already pay (CheckinRules.Reward), so no new save kinds beyond the calendar itself:
+
+| Door | Prize | Door | Prize |
+|---|---|---|---|
+| 1 | 200 coins | 13 | 600 coins |
+| 2 | Crate | 14 | Lucky Hour (10 min) |
+| 3 | 250 coins | 15 | 700 coins |
+| 4 | Lucky Hour (10 min) | 16 | 2 crates |
+| 5 | 300 coins | 17 | 800 coins |
+| **6** | **Cute crate + 500 coins** | **18** | **Next bow (worth 1,500 coins when all owned) + 1,000 coins** |
+| 7 | 350 coins | 19 | 900 coins |
+| 8 | Crate | 20 | Cute crate |
+| 9 | 400 coins | 21 | 1,000 coins |
+| 10 | Lucky Hour (15 min) | 22 | Lucky Hour (20 min) |
+| 11 | 500 coins | 23 | 1,200 coins |
+| **12** | **Star crate + 750 coins** | **24** | **Star crate + 2,500 coins** |
+
+Doors 6, 12, 18 and 24 are the gold doors: a bigger door with a bow on it. If Model-Agent makes a Christmas visitor cat in time, door 24 adds that cat to the Special page of the Index; the coins and Star crate stay either way. Crates and the Star crate show their odds as everywhere else (oddsLook).
+
+Total over 24 doors: about 14,000 coins, 4 plain crates, 2 Cute crates, 2 Star crates, 1 bow and 55 min of Lucky Hour. A daily player earns very roughly 60,000 coins in December (Design estimate, for Growth to check), so the calendar adds about a fifth: enough to want, not enough to skip a build tier. If it ships after Dec 1, catch-up covers the late start: every door whose date has passed counts as behind.
+
+**Look:** the calendar opens from a small gift button left of the coin pill only while the switch is on and a door is ready, and never by itself on join (no pop-ups in the first minute). A dot shows on the button while a door is ready.
+
+## 17. Live events (issue 1399, switch `liveEvents`)
+
+Every effect is free and none touches a paid random item. A record outside these caps is dropped whole, not clamped.
+
+| Effect | What it does | Cap |
+|---|---|---|
+| `coins` | wash coins times this | 1 to 2 (2x is the most) |
+| `visitors` | special visitors this many times as often | 1 to 3 |
+| `rareRush` | Rare and rarer cats come this many times as often in the line | 1 to 2, never touches crates |
+| `freeBow` | a bow tier given once for washing 3 cats during the event | one bow; worth coins if owned |
+
+- **Length:** 30 min to 72 h per event; at most 2 events at once, and never two with the same effect (the larger one wins).
+- **Words:** a small banner under the coin pill, "2x coins for 1h 20m". No countdown pressure in red, no "last chance" wording.
+- **Lucky Hour and 2x coins stack by adding, not multiplying:** 2x event plus Lucky Hour pays 3x at most.

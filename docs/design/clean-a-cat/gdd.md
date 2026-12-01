@@ -51,7 +51,7 @@ Rules for the whole session: one ask at a time and at least a minute apart, noth
 - The bar: foam, rinse and trim fill a bar at the top. It is full at about 90%, then the cat shakes off the rest and the next step starts.
 - Turning: the cat holds still and turns by itself when a side is done. This is the version to try first.
 - Praise: short praise words and a combo that pauses on a slip. Kept light.
-- The bow: tying a bow is the easy last step on every cat, one tap that cannot fail. It adds money, and better bows bought with coins add more, so washing by hand stays rewarding next to the workers.
+- The bow: tying a bow is the easy last step on every cat, one tap that cannot fail. It adds money, and better bows bought with coins add more, so washing by hand stays rewarding next to the workers. With bowGuide on (decided 2026-11-30), the bow step shows one bow only: the best one the player owns, with no colour choice, so the player always gets the middle colour and the step reads at a glance. A yellow outline on the cat shows where to drop it, and a newly bought bow is announced the first time it appears.
 - Recap: the full card after every cat with stars, coins, the tip, each bonus and the coat that was hiding. One tap closes it.
 - Dirt: mud that gets darker with the dirt level. No stink wisps.
 
