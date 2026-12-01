@@ -11,6 +11,9 @@ ShowHowRules.FLAG = "washShowHow"
 ShowHowRules.FIRST_WAIT = 4 -- seconds on a step with no stroke yet before the finger shows
 ShowHowRules.AGAIN_WAIT = 6 -- seconds after the last bit of progress, once the step has begun
 ShowHowRules.FADE = 0.25 -- seconds the finger takes to fade in or out
+-- (issue 1375) With this switch on, the finger hides while any window is open and waits again once it closes. On an
+-- iPhone 7 it sat over the Cat Index's Uncommon tab: its layer draws over the windows.
+ShowHowRules.CLEAR_FLAG = "showHowClear"
 
 -- The motion each step shows: "circles" over the cat, "strokes" down the cat, "tap" on the camera.
 ShowHowRules.MOTION = table.freeze({
@@ -33,6 +36,11 @@ function ShowHowRules.due(
 	end
 	local wait = if begun then ShowHowRules.AGAIN_WAIT else ShowHowRules.FIRST_WAIT
 	return now - since >= wait
+end
+
+-- Whether an open window hides the finger: only with the showHowClear switch on (`clear`).
+function ShowHowRules.covered(windowOpen: boolean, clear: boolean): boolean
+	return clear and windowOpen
 end
 
 local CIRCLE_SECONDS = 1.1 -- one loop of the scrub

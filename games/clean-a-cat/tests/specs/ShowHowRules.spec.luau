@@ -38,5 +38,13 @@ return function()
 		it("ships behind its switch, off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[ShowHowRules.FLAG]).to.equal(true)
 		end)
+
+		it("hides under an open window only with showHowClear on (issue 1375)", function()
+			expect(table.find(LiveFlags.KEYS, ShowHowRules.CLEAR_FLAG) ~= nil).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT[ShowHowRules.CLEAR_FLAG]).to.equal(true)
+			expect(ShowHowRules.covered(true, true)).to.equal(true)
+			expect(ShowHowRules.covered(true, false)).to.equal(false)
+			expect(ShowHowRules.covered(false, true)).to.equal(false)
+		end)
 	end)
 end
