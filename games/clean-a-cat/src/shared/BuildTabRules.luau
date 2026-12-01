@@ -1,0 +1,77 @@
+--!strict
+-- BuildTabRules: the Build window's tabs (issue 1392, Derek 2026-11-30: "make tabs for the build and upgrades
+-- sections"), behind the live switch buildTabs, off by default. Build holds the builds, Decor the catalogue's decor
+-- (DECOR_IDS, or a row marked group = "decor"; issue 1374), Upgrades the tools and bows. A tab shows only while it
+-- has rows; a tab with a Buy the player can afford now shows a dot. Pure, so tests/specs/BuildTabRules.spec.luau covers it.
+local BuildViewRules = require(script.Parent:WaitForChild("BuildViewRules"))
+
+local BuildTabRules = {}
+
+BuildTabRules.FLAG = "buildTabs"
+BuildTabRules.BUILD = "Build"
+BuildTabRules.DECOR = "Decor"
+BuildTabRules.UPGRADES = "Upgrades"
+BuildTabRules.ORDER = { BuildTabRules.BUILD, BuildTabRules.DECOR, BuildTabRules.UPGRADES }
+-- The catalogue's decor (BuildRules, CatalogueRules, issue 1374): their rows go in the Decor tab.
+BuildTabRules.DECOR_IDS = table.freeze({
+	PottedPlants = true,
+	BubbleWallpaper = true,
+	FishTank = true,
+	Chandelier = true,
+	RugSet = true,
+}) :: { [string]: boolean }
+
+-- The tab a row belongs in.
+function BuildTabRules.tabOf(row: BuildViewRules.Row): string
+	if row.kind ~= "build" then
+		return BuildTabRules.UPGRADES
+	end
+	local decor = row.group == "decor" or BuildTabRules.DECOR_IDS[row.id] == true
+	return if decor then BuildTabRules.DECOR else BuildTabRules.BUILD
+end
+
+export type Tab = {
+	name: string,
+	rows: { BuildViewRules.Row },
+	dot: boolean, -- a Buy the player can afford now
+}
+
+-- The tabs that have rows, in ORDER, each with its rows in their list order.
+function BuildTabRules.tabs(
+	builds: { BuildViewRules.Row },
+	upgrades: { BuildViewRules.Row }
+): { Tab }
+	local byName: { [string]: Tab } = {}
+	for _, name in BuildTabRules.ORDER do
+		byName[name] = { name = name, rows = {}, dot = false }
+	end
+	for _, list in { builds, upgrades } do
+		for _, row in list do
+			local tab = byName[BuildTabRules.tabOf(row)]
+			table.insert(tab.rows, row)
+			if row.state == "buy" and row.short ~= true then
+				tab.dot = true
+			end
+		end
+	end
+	local shown: { Tab } = {}
+	for _, name in BuildTabRules.ORDER do
+		local tab = byName[name]
+		if #tab.rows > 0 then
+			table.insert(shown, tab)
+		end
+	end
+	return shown
+end
+
+-- The tab to show: `wanted` while it has rows, else the first that has, else nil.
+function BuildTabRules.pick(tabs: { Tab }, wanted: string?): Tab?
+	for _, tab in tabs do
+		if tab.name == wanted then
+			return tab
+		end
+	end
+	return tabs[1]
+end
+
+return BuildTabRules

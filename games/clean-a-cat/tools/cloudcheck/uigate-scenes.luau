@@ -1533,6 +1533,85 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- buildTabs (issue 1392): the Build tab chosen, with a decor row giving a Decor tab; then the Upgrades tab on a
+	-- short phone, the dot on each tab with a Buy the player can afford.
+	{
+		"BuildTabs",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{ station = { item = "ThirdTub", endsAt = 1000 + 1500 } },
+				{ SecondTub = true },
+				1000,
+				isOn
+			)
+			builds[#builds].group = "decor"
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
+	{
+		"BuildTabsUpgrades",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Upgrades")
+			UI.setBuild(
+				BuildViewRules.markShort(
+					BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn),
+					5000
+				),
+				BuildViewRules.markShort(
+					BuildViewRules.upgrades(isOn, function(id: string): boolean
+						return id == "BubbleSoap"
+					end, "Ribbon"),
+					5000
+				)
+			)
+			UI.open("Build")
+		end,
+	},
 	-- The quest book (issue 516, switch quests): one daily done, the weekly crate one of three, then a short week.
 	{
 		"Quests",
@@ -2370,6 +2449,8 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	flag("buildTabs", false)
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)
 	UI.setWashMeter(nil, nil)
 	UI.setWashPlan({})
