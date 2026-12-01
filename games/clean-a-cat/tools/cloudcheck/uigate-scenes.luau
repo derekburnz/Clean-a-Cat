@@ -2555,6 +2555,7 @@ function Scenes.close()
 	flag("adJumpClear", false)
 	flag("catIndexTidy", false)
 	flag("hudRead", false)
+	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
 	flag("indexScroll", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
