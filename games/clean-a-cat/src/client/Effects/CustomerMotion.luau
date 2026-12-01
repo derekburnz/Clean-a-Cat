@@ -355,13 +355,33 @@ local function frameOf(joint: Joint): CFrame
 	return joint.instance:GetPivot()
 end
 
+-- (jointParts) Where `joint` stands right now, from the first part it still holds: the walk moves the whole figure
+-- with PivotTo every frame, so this is current even when the joint has not been written for a while. Nil when no
+-- tracked part is left under it.
+function CustomerMotion.frameNow(partFrames: { CFrame? }, offsets: { CFrame }): CFrame?
+	for index, at in partFrames do
+		if at then
+			return at * offsets[index]:Inverse()
+		end
+	end
+	return nil
+end
+
 -- Puts `joint` at world frame `cf`: its own parts (jointParts) or its pivot (the old way).
 local function place(joint: Joint, cf: CFrame)
 	if joint.dirty then
 		-- (jointParts) parts came or went: each part now under the joint keeps where it stands from where the joint
-		-- was last put, so a cat packed into the Carrier swings with the arm from here on
+		-- is now, so a cat packed into the Carrier swings with the arm from here on. Issue 1390: never from
+		-- joint.last, which goes stale while the walk carries the figure on unwritten (toRest, past FAR, over budget)
+		-- and left legs, arms and the carrier 2.5 to 4.4 studs behind for good.
 		joint.dirty = nil
-		local from = joint.last or frameOf(joint)
+		local seen: { CFrame? } = {}
+		for index, part in joint.parts do
+			seen[index] = if part.Parent and part:IsDescendantOf(joint.instance)
+				then part.CFrame
+				else nil
+		end
+		local from = CustomerMotion.frameNow(seen, joint.offsets) or joint.last or frameOf(joint)
 		local parts = partsOf(joint.instance)
 		local offsets: { CFrame } = {}
 		for index, part in parts do

@@ -68,4 +68,10 @@ return function()
 			expect(frames > 1).to.equal(true)
 		end)
 	end)
+
+	describe("CustomerMotion.frameNow (jointParts, issue 1390)", function()
+		it("is nil when no tracked part is left, so place falls back", function()
+			expect(CustomerMotion.frameNow({}, {})).to.equal(nil)
+		end)
+	end)
 end
