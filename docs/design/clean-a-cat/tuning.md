@@ -167,22 +167,22 @@ Derek picked it on the plan page (2026-11-27, q2-expansion2) and took these star
 
 ### 8b. Build catalogue (switch `buildCatalogue`, Derek 2026-11-30: each entry says what it is, its bonus, cost and time)
 
-Design-Agent's calls on Gameplay-Engineer's draft (shared folder Gameplay-Engineer/build-catalogue-2026-11-30.md), 2026-11-30. Rows 1 to 10 and the bow are as built. The new rows:
+Design-Agent's calls on Gameplay-Engineer's draft (shared folder Gameplay-Engineer/build-catalogue-2026-11-30.md), recorded as built on main (BuildRules, CatalogueRules; PRs 1401, 1403 and 1405), 2026-12-01. Each row with its own switch says so.
 
 | Key | Value | Why | Date |
 |---|---|---|---|
-| `catalogue.rinser` | One tier slot: Hand jug (start), Hose 200 coins instant, Rain Shower 900 coins 20 min, Spa Jets 3,000 coins 2 h. Rinse 15% faster a tier | Draft row 11 (Rain Shower Head) is folded in as tier 3, so one thing is never sold twice | 2026-11-30 |
-| `catalogue.washer` | One tier slot on the Tools board: Sponge (start), Mitt 250 coins 5 min, Bubble Glove 1,200 coins 30 min, Golden Glove 5,000 coins 2 h. Scrub 15% faster a tier | The sponge is the start tier, never a price | 2026-11-30 |
-| `catalogue.counter` | One tier slot: Wood (start), Painted 300 coins 5 min, Marble 1,500 coins 30 min, Gold Marble 6,000 coins 3 h. +2%, +4%, +6% tips | Draft row 13 (Marble Counter) is folded in as a tier; the top tier comes down to 3 h | 2026-11-30 |
-| `catalogue.towels` | Warm Towel Rack, 1,800 coins, 45 min: the dry step 25% faster | "+10% stars" has no stars to raise; speed is what the player feels | 2026-11-30 |
+| `catalogue.rinser` | One tier slot (switch `rinser`): Hand Jug 200 coins 10 s, Hose 900 coins 5 min, Rain Shower 3,000 coins 30 min, Spa Jets 9,000 coins 2 h. Rinse 5%, 10%, 20%, 30% faster | Draft row 11 (Rain Shower Head) is folded in as tier 3, so one thing is never sold twice. Hand step speed from builds is 30% at most (SPEED_CAP) | 2026-12-01 |
+| `catalogue.washer` | Not built. Proposed: one tier slot on the Tools board, Sponge (start), Mitt 250 coins 5 min, Bubble Glove 1,200 coins 30 min, Golden Glove 5,000 coins 2 h, scrub faster inside SPEED_CAP | The sponge is the start tier, never a price | 2026-11-30 |
+| `catalogue.counter` | One tier slot: Wood 300 coins 5 min, Painted 1,500 coins 30 min, Marble 6,000 coins 3 h, Gold Marble 20,000 coins 12 h. +2%, +4%, +6%, +8% tips; only the best tier counts | Draft row 13 (Marble Counter) is folded in as a tier | 2026-12-01 |
+| `catalogue.towels` | Warm Towel Rack (switch `towelRack`), 1,800 coins, 45 min: +10% tips on cats that needed drying | Stars are whole numbers, so a star bonus would round to nothing or jump | 2026-12-01 |
 | `catalogue.frontGarden` | 2,500 coins, 1 h: waiting heart bars last 15% longer | As drafted | 2026-11-30 |
-| `catalogue.sign` | One tier slot: Wood 800 coins 10 min, Neon 4,000 coins 2 h, Gold 15,000 coins 8 h. Each tier makes a Rare or better customer 5% more likely (the weight times 1.05, 1.10, 1.15), shown on the card | Rarity odds for customers are not paid random items (no Robux), but the card still says the real numbers | 2026-11-30 |
-| `catalogue.groomingRoom` | 12,000 coins, 8 h: +15% pay on Rare and better cats. No new step for now | A new step is a big build; the pay bonus ships first, the Style step later on its own switch | 2026-11-30 |
-| `catalogue.cafeCorner` | 9,000 coins, 6 h: a waiting customer's face stays happy for the first half of their bar. No bench place | The bench is fixed at 6 after the tutorial (issue 1247) | 2026-11-30 |
-| `catalogue.sunDeck` | 30,000 coins, 12 h: pets give +5% more while you are away | Builds stop at 12 h for a young audience; the Garden's 24 h stays as built. "Pets level" has no pet levels to raise | 2026-11-30 |
-| `catalogue.decor` | A Decor tab. Potted Plants 150 coins 2 min +1% tips; Bubble Wallpaper 600 coins 15 min +2% tips; Rug Set 400 coins 10 min +1% tips; Fish Tank 1,500 coins 40 min heart bars 10% longer; Chandelier 7,500 coins 4 h +3% tips | The Rug Set's "+1 star" has no spa rating behind it, so it gives tips like the rest | 2026-11-30 |
-| `catalogue.tipCap` | Tips from builds and decor together at most +15% (pets are separate, PET_CAP) | Builds stay a nice extra; washing stays the best pay | 2026-11-30 |
-| `catalogue.card` | Each card: name, one "what it is" line, the bonus in green ("+2% tips", "Rinse 15% faster"), cost and time on the button. A tier slot shows "Tier 2 to 3" as in tierSlots | Derek's ask: what it is, its bonus, cost and time at a glance | 2026-11-30 |
+| `catalogue.sign` | One tier slot (switch `doorSign`): Wood 800 coins 10 min, Neon 4,000 coins 2 h, Gold 15,000 coins 8 h. "A few more rare cats", "More rare cats", "Lots more rare cats": the Rare or better share up 5%, 10%, 15% (RARER_CAP 0.15) | Customer rarity is not a paid random item (no Robux) | 2026-12-01 |
+| `catalogue.groomingRoom` | Grooming Room (switch `groomingRoom`), 12,000 coins, 8 h: +15% coins on Rare and rarer cats. No new step for now | A new Style step needs UI and motion work; it can follow as its own feature | 2026-12-01 |
+| `catalogue.cafeCorner` | Cat Cafe Corner (switch `cafeCorner`), 9,000 coins, 6 h: "Customers come sooner and wait 10% longer": the next customer walks in 1 s sooner (never under 2 s) and heart bars are 10% longer | The bench is already at 6 once the tubs are built, so a bench place would do nothing | 2026-12-01 |
+| `catalogue.sunDeck` | Rooftop Sun Deck (switch `sunDeck`), 45,000 coins, 20 h: "Tip jar fills 25% faster", added to the Garden's rate (1.25 + 0.25), not multiplied | Pets do not level over time, so the tip jar is what grows while away. 20 h is the longest build (Growth's cap) | 2026-12-01 |
+| `catalogue.decor` | The Decor tab (switch `buildTabs`). Potted Plants 150 coins 2 min +1% tips; Bubble Wallpaper 600 coins 15 min +2% tips; Rug Set 400 coins 10 min, looks only; Fish Tank 800 coins 8 h, heart bars 10% longer; Chandelier 7,500 coins 4 h +3% tips | As built | 2026-12-01 |
+| `catalogue.caps` | Tips from builds and decor together at most +20% (TIPS_CAP), heart bar length at most +30% (PATIENCE_CAP); pets are separate (PET_CAP) | Growth on #1369: builds stay a nice extra; washing stays the best pay | 2026-12-01 |
+| `catalogue.card` | Each card: name, one "what it is" line, the bonus ("+2% tips", "Rinse 10% faster"), cost and time on the button. A tier slot shows "Tier 2 to 3" as in tierSlots | Derek's ask: what it is, its bonus, cost and time at a glance | 2026-11-30 |
 
 ## 9. Special visitors
 
