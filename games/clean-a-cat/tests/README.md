@@ -7,6 +7,7 @@ Unit tests for pure modules: modules that load without DataStores, Players event
 | `TestKit.luau` | Small TestEZ-compatible framework: describe / it / expect, hooks, skip and focus. Runs in Studio and in a plain Luau VM. |
 | `StudioRunner.luau` | Finds `*.spec` ModuleScripts under a folder, requires them and runs them with TestKit. |
 | `specs/*.spec.luau` | One spec file per module under test. |
+| `specs/fixtures/LiveSaveSchema.luau` | The save reader exactly as the build on live has it, for `SaveCompat.spec`. Written by `tools/live-save-fixture.sh <sha>` after every promotion to live; never edited by hand. |
 
 ## Writing a spec
 
