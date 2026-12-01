@@ -15,9 +15,9 @@ on:
         options: [dev, studio, live]
         default: dev
       action:
-        description: "show | set | clear (clear puts the switch back at its default) | migrate (rebuild the one entry from the older per-switch entries)"
+        description: "show | set | clear (clear puts the switch back at its default) | migrate (rebuild the one entry from the older per-switch entries) | new-show, new-on (dev and studio only: list or turn on every new switch, the ones never set and not in tools/opencloud/dev-switch-hold.txt; every automatic dev publish runs new-on by itself)"
         type: choice
-        options: [show, set, clear, migrate]
+        options: [show, set, clear, migrate, new-show, new-on]
         default: show
       key:
         description: "Which switch (set and clear): a name in LiveFlags.KEYS, or several split by commas"
@@ -40,6 +40,7 @@ env:
   GAME_DIR: games/clean-a-cat
   # Switches live in each experience's own DataStore, so dev and live are set apart.
   UNIVERSE_ID: ${{ inputs.target == 'live' && (vars.ROBLOX_UNIVERSE_ID || '10778773655') || (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') }}
+  LIVE_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
 
 jobs:
   flags:
@@ -66,6 +67,14 @@ jobs:
           case "$ACTION" in
           show) bash tools/opencloud/flags.sh show ;;
           migrate) bash tools/opencloud/flags.sh migrate && bash tools/opencloud/flags.sh show ;;
+          new-show | new-on)
+            # Never on live: live switches go on one at a time, on the owner's word. flags.sh refuses the live id too.
+            if [ "${{ inputs.target }}" = live ]; then
+              echo "::error::$ACTION is for dev and studio only. On live, set each switch by name when the owner says so."
+              exit 1
+            fi
+            bash tools/opencloud/flags.sh "$ACTION"
+            ;;
           set | clear)
             IFS=',' read -ra keys <<< "$KEY"
             for k in "${keys[@]}"; do
