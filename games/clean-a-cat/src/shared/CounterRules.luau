@@ -47,6 +47,16 @@ CounterRules.CRATE_SPOT_PREFIX = "SpotCounterCrate" -- the plot's spot for the s
 CounterRules.CRATE_SPOT_ATTRIBUTE = "CounterCrateSpot" -- CFrame on the CounterCat: where its carrier is set down
 CounterRules.SETTLE_SECONDS = 2.4 -- about 0.5 s the crate down, 1.1 s the cat out and sitting, the crate fading 0.8 s
 
+-- (switch carrierOneCat, issue 1475, with counterCrate) The cat in a customer's carrier is only there for the
+-- set-down: each device copies the carrier, cat and all, when the crate goes down, and hides the real one from then
+-- until a leave. So once the cat on the counter sits, the one in the carrier is a second full cat nobody sees (111
+-- parts, about 660 on a full street). The server takes it out SPARE_GRACE after READY_ATTRIBUTE: the grace is for a
+-- device whose customer arrived late, which plays its set-down that much later (Motion-FX's CounterCrate.shifted).
+CounterRules.ONE_CAT_FLAG = "carrierOneCat"
+CounterRules.SPARE_GRACE = 2
+CounterRules.CARRIER_CAT_PREFIX = "CleanACat_Cat_" -- the carrier's own cat keeps its asset's name
+CounterRules.PACKED_NAME = "PackedCat" -- the counter cat, back in the carrier for a leave
+
 -- Which entry of the server's line the shown `place` is: with a cat at the door (`door`), place 1 is that cat (0)
 -- and place p is entry p - 1; else place p is entry p. Nil past the line or for a place under 1.
 function CounterRules.entryFor(place: number, door: boolean, length: number): number?
@@ -86,6 +96,30 @@ function CounterRules.settleTimes(arriveAt: number?, now: number): (number, numb
 		return now, now
 	end
 	return arriveAt, arriveAt + CounterRules.SETTLE_SECONDS
+end
+
+-- (switch carrierOneCat) Seconds from `now` until the cat in the carrier can go, for a counter cat set down at `setAt`
+-- and sitting at `readyAt`. 0 when both are the same time: no set-down plays for a customer drawn at their place.
+-- A `newcomer` (WalkFile) with both the same still gets a whole set-down on each device (CounterCrate.span).
+function CounterRules.spareWait(
+	setAt: number,
+	readyAt: number,
+	now: number,
+	newcomer: boolean?
+): number
+	local sits = readyAt
+	if readyAt <= setAt then
+		if not newcomer then
+			return 0
+		end
+		sits = setAt + CounterRules.SETTLE_SECONDS
+	end
+	return math.max(sits + CounterRules.SPARE_GRACE - now, 0)
+end
+
+-- Whether `name` is the carrier's own cat (not the counter cat packed back in for a leave).
+function CounterRules.isCarrierCat(name: string): boolean
+	return string.sub(name, 1, #CounterRules.CARRIER_CAT_PREFIX) == CounterRules.CARRIER_CAT_PREFIX
 end
 
 -- Whether a cat whose READY_ATTRIBUTE is `readyAt` can be taken at `now`. A cat with none (counterCrate off, or drawn
