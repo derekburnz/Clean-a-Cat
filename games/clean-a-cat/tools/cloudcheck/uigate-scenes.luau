@@ -2482,6 +2482,26 @@ for _, name in { "RecapFull", "RecapStrip", "SudsBubble", "ShopRevampInfoGoldenS
 	end
 end
 
+-- petsRead (issue 1461): the Pets and Helpers windows as dev shows them (the lilac panel of menuContrast2), with the
+-- switch on. On a phone the pet tiles say "+40% tips" and "+30% helper", the line over the slots is ink, the gain
+-- lines are the deeper green and the "+" on an empty slot sits on the deeper green.
+for _, name in { "PetsBreakdown", "HelperStats" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Read",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("petsRead", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -2518,6 +2538,7 @@ function Scenes.close()
 	flag("helperPets", false)
 	flag("petLines", false)
 	flag("petSingles", false)
+	flag("petBreakdown", false) -- PetsBreakdown left it on for PetsLines, PetsSingles and PetsEmpty after it
 	flag("launchSale", false)
 	flag("menuOnly", false)
 	UI.setCanReset(false)
@@ -2557,6 +2578,7 @@ function Scenes.close()
 	flag("hudRead", false)
 	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
 	flag("indexScroll", false)
+	flag("petsRead", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
 	flag("passes", false)

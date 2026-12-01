@@ -41,7 +41,6 @@ local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local SOFT_TOP, SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fromHex("ECDCCA")
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE9A8"), Color3.fromHex("FFC94D")
 local WHO_FILL = Color3.fromHex("E8F7FF")
-local GAIN_INK = Color3.fromHex("2E8B3A") -- (helperStats) the next level's gain, a deep green that reads on white
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window keeps the X clear of the coin pill)
 local MIN_TAP = 44 -- real px
@@ -442,7 +441,7 @@ local function drawRow(
 			local gain = words("Next", text, s.say)
 			gain.LayoutOrder = 3
 			gain.FontFace = Kit.BODY_FACE
-			gain.TextColor3 = GAIN_INK
+			gain.TextColor3 = Kit.gain() -- (helperStats) the next level's gain, a green that reads on white
 			gain.Size = UDim2.new(1, 0, 0, s.say + 6)
 			Kit.shrinkToFit(gain, s.say)
 			gain.Text = nextWords

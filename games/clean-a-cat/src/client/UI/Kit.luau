@@ -193,15 +193,27 @@ function Kit.rarityChip(
 	return c
 end
 
+-- (petsRead, issue 1461) A gain in words ("+40% tip money", "Next: +10% speed") is green. GAIN was picked on white,
+-- where it is 4.3 to 1; GAIN_STRONG is 5.4 to 1 there. Kit.gain() is the one to draw with.
+Kit.GAIN = Color3.fromHex("2E8B3A")
+Kit.GAIN_STRONG = Color3.fromHex("1E7A45")
+Kit.PETS_READ_FLAG = "petsRead" -- CrateViewRules.READ_FLAG
+function Kit.gain(): Color3
+	return if LiveFlags.isOn(Kit.PETS_READ_FLAG) then Kit.GAIN_STRONG else Kit.GAIN
+end
+
 -- An empty pet slot's "+" (issue 1034, Derek saw empty slots as plain grey circles): a small green round badge at the
--- box's bottom right, so the box reads as "put a pet here".
+-- box's bottom right, so the box reads as "put a pet here". With petsRead the badge is the deeper green: the white
+-- "+" was 2.0 to 1 on the mint and is 5.4 to 1 on this.
 function Kit.plusBadge(box: GuiObject): Frame
 	local badge = Instance.new("Frame")
 	badge.Name = "Plus"
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	badge.Position = UDim2.fromScale(0.86, 0.86)
 	badge.Size = UDim2.fromScale(0.42, 0.42)
-	badge.BackgroundColor3 = Color3.fromHex("5BCB8A")
+	badge.BackgroundColor3 = if LiveFlags.isOn(Kit.PETS_READ_FLAG)
+		then Kit.GAIN_STRONG
+		else Color3.fromHex("5BCB8A")
 	badge.ZIndex = box.ZIndex + 2
 	Kit.corner(badge, UDim.new(0.5, 0))
 	Kit.stroke(badge, 2)

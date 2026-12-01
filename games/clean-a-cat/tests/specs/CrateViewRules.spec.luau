@@ -226,6 +226,15 @@ return function()
 			expect(theirs).to.equal("+5% helper coins")
 		end)
 
+		it("says the same two lines in fewer words for a narrow tile (issue 1461)", function()
+			local mine, theirs = CrateViewRules.tileLinesShort(0.4)
+			expect(mine).to.equal("+40% tips")
+			expect(theirs).to.equal("+30% helper")
+			mine, theirs = CrateViewRules.tileLinesShort(0.05)
+			expect(mine).to.equal("+5% tips")
+			expect(theirs).to.equal("+5% helper")
+		end)
+
 		it("says each slot's pet in words and adds up what the pets give now", function()
 			local pets: { CrateRules.Pet } = {
 				{ id = 1, kind = "Clover", star = 1, slot = "player" },
