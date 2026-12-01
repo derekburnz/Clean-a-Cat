@@ -7,7 +7,7 @@ Built from Derek's 65 plan page answers, his chat decisions of 2026-11-22 to 202
 **Core loop**
 - Every minute: pick a cat from the bench, wash it by hand in 3 to 10 short steps and tie its bow. You get coins, a tip and stars, and its coat fills a slot in the Cat Index. Coins buy tools, workers, stations and builds.
 - Every session (20 minutes or more): wash about 12 cats, catch a special visitor, tick off daily quests, hire or level a worker and start a build before you leave.
-- Every week: finish the weekly quests for a crate, open crates for pets, fuse three of the same pet into a star up and play the owner's events. Christmas is likely the first.
+- Every week: finish the weekly quests for a crate, open crates for pets, fuse three of the same pet into a star up. Events (holidays, live events) wait until after launch (Derek 2026-12-01).
 
 **First session** (targets for a new player on a phone; the full timeline and its rules are Design-Agent's, issue #5)
 
