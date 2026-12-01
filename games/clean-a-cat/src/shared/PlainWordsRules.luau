@@ -6,6 +6,8 @@
 -- turning the switch off puts every one back.
 -- Not here on purpose: the passes' long descriptions ("pays triple, in place of double"), which shortText already
 -- hides on the cards, and the save service's three "Please rejoin" messages (Services/DataService is not touched).
+-- Three words are swapped inside lines too (WORDS below): "Tier" to "Level", "Favourite" to "Favorite" and a
+-- helper's "his own" to "their own".
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local PlainWordsRules = {}
@@ -49,8 +51,18 @@ for _, swap in SWAPS do
 	WHOLE[swap[1]] = swap[2]
 end
 
--- How many lines have easier words (for the spec).
+-- Words swapped inside a line, for the lines that are built from parts ("Tier 2 to 3 · 150 coins") or sit in several
+-- places: a Lua pattern and its easier words. Only the places that ask PlainWordsRules.wordsNow draw these, so a line
+-- another rule matches by its exact words (ShortTextRules) is never changed under it.
+local WORDS: { { string } } = {
+	{ "%f[%a]Tier (%d)", "Level %1" }, -- helpers say "Level" already: one easy word for both
+	{ "%f[%a]Favourite%f[%A]", "Favorite" }, -- as Roblox's own button, which the line tells the player to tap
+	{ "%f[%a]his own%f[%A]", "their own" }, -- a helper can be renamed, so "their" fits every name
+}
+
+-- How many lines have easier words, and how many words inside lines (for the spec).
 PlainWordsRules.COUNT = #SWAPS
+PlainWordsRules.WORD_COUNT = #WORDS
 
 -- The words to draw for `text`: with `on`, a line in the list gives its easier words, and a longer line that holds
 -- one (the crate's "The chances add up to 100%." before the pets note) has that part swapped. Anything else, and
@@ -77,6 +89,23 @@ end
 -- The same, by the switch as it is now.
 function PlainWordsRules.now(text: string): string
 	return PlainWordsRules.say(text, LiveFlags.isOn(PlainWordsRules.FLAG))
+end
+
+-- `text` with the words in WORDS swapped wherever they stand in it: "Tier 2 to 3 · 150 coins" comes back as
+-- "Level 2 to 3 · 150 coins". Everything else, and everything while off, comes back as it was.
+function PlainWordsRules.words(text: string, on: boolean): string
+	if not on then
+		return text
+	end
+	for _, swap in WORDS do
+		text = (string.gsub(text, swap[1], swap[2]))
+	end
+	return text
+end
+
+-- The same, by the switch as it is now.
+function PlainWordsRules.wordsNow(text: string): string
+	return PlainWordsRules.words(text, LiveFlags.isOn(PlainWordsRules.FLAG))
 end
 
 return PlainWordsRules
