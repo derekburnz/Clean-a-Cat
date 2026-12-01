@@ -48,6 +48,8 @@ ToastCard.MIDDLE_FLAG = "toastMiddle"
 local MIDDLE_TEXT = 21 -- px: the bubble's words (toastMiddle)
 local MIDDLE_Y = 0.36 -- of the screen's height: the bubble's middle, a little above the player
 local MIDDLE_W = 380 -- design px: the bubble's widest; clear of the left buttons on a small phone
+local BASE_H = 40 -- px: the label's height as UI/init makes it; the bubble's changes are undone from these
+local BASE_RADIUS = 10 -- px: the label's corner as UI/init makes it
 local MIDDLE_H = 48 -- px: the bubble's least height; it grows when its words wrap
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
@@ -117,6 +119,11 @@ function ToastCard.style(
 	local tab = child(label, "Tab", "Frame") :: Frame
 	local face = child(tab, "Icon", "ImageLabel") :: ImageLabel
 	local thing = child(tab, "Thing", "Frame") :: Frame -- an icon's holder (Icons.draw fills it)
+	local base = label:FindFirstChildOfClass("UICorner") :: UICorner?
+	if base then
+		base.CornerRadius = UDim.new(0, BASE_RADIUS) -- (toastMiddle off undoes the bubble's round ends)
+	end
+	label.Size = UDim2.new(label.Size.X.Scale, label.Size.X.Offset, 0, BASE_H)
 	if not on then
 		label.AnchorPoint = Vector2.new(0.5, 0)
 		label.Position = UDim2.new(0.5, 0, 0, 70)
