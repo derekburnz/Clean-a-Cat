@@ -375,7 +375,7 @@ local function trimCats(figure: Instance, level: number)
 	local carrier = figure:FindFirstChild("Carrier", true)
 	if carrier then
 		for _, child in carrier:GetChildren() do
-			if child:IsA("Model") and string.sub(child.Name, 1, 14) == "CleanACat_Cat_" then
+			if child:IsA("Model") and CounterRules.isCarrierCat(child.Name) then
 				table.insert(cats, child)
 			end
 		end
@@ -411,6 +411,22 @@ local function setPlace(figure: Model, index: number, slot: number)
 	trimShown(figure, index, slot)
 end
 
+local SPARE_SLACK = 0.25 -- a timer that wakes this much early still counts as due
+
+-- (switch carrierOneCat, issue 1475) Takes the carrier's own cat out of `figure`'s carrier: the cat on the counter is
+-- the one players see from the set-down on (CounterRules.ONE_CAT_FLAG).
+local function dropSpare(figure: Instance)
+	local carrier = figure:FindFirstChild("Carrier", true)
+	if carrier == nil then
+		return
+	end
+	for _, child in carrier:GetChildren() do
+		if child:IsA("Model") and CounterRules.isCarrierCat(child.Name) then
+			child:Destroy()
+		end
+	end
+end
+
 -- A leaving customer picks their cat up off the counter: it goes back in their carrier, so it walks off with them.
 local function packCat(figure: Model)
 	local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
@@ -423,13 +439,16 @@ local function packCat(figure: Model)
 		cat:Destroy()
 		return
 	end
+	if LiveFlags.isOn(CounterRules.ONE_CAT_FLAG) then
+		dropSpare(figure) -- a customer leaving mid set-down: one cat in the carrier, not two
+	end
 	local scale = carrier:GetAttribute("CatScale")
 	local model = cat :: Model
 	model:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 0.8)
 	model:PivotTo((seat :: Attachment).WorldCFrame)
 	model:SetAttribute(CounterRules.PLACE_ATTRIBUTE, nil)
 	IdleRules.mark(model, nil, false) -- leaving with its customer: busy
-	model.Name = "PackedCat"
+	model.Name = CounterRules.PACKED_NAME
 	model.Parent = carrier
 end
 
@@ -556,9 +575,33 @@ local function settleCat(figure: Model, mat: CFrame, walkAt: number?, slot: numb
 		arriveAt = walkAt
 			+ WalkRules.duration(distance, if type(speed) == "number" then speed else nil)
 	end
-	local setAt, readyAt = CounterRules.settleTimes(arriveAt, Workspace:GetServerTimeNow())
+	local now = Workspace:GetServerTimeNow()
+	local setAt, readyAt = CounterRules.settleTimes(arriveAt, now)
 	cat:SetAttribute(CounterRules.SET_ATTRIBUTE, setAt)
 	cat:SetAttribute(CounterRules.READY_ATTRIBUTE, readyAt)
+	if not LiveFlags.isOn(CounterRules.ONE_CAT_FLAG) then
+		return
+	end
+	-- (switch carrierOneCat, issue 1475) the cat in the carrier goes once no device still needs it for the set-down
+	local newcomer = figure:GetAttribute(WalkRules.FILE_ATTRIBUTE) == true
+	local wait = CounterRules.spareWait(setAt, readyAt, now, newcomer)
+	if wait <= 0 then
+		dropSpare(figure) -- drawn at their place: no set-down plays, so it never reaches a device
+		return
+	end
+	task.delay(wait, function()
+		local set = cat:GetAttribute(CounterRules.SET_ATTRIBUTE)
+		local ready = cat:GetAttribute(CounterRules.READY_ATTRIBUTE)
+		if cat.Parent ~= figure or type(set) ~= "number" or type(ready) ~= "number" then
+			return -- packed for a leave or gone with its figure: packCat and Destroy see to it
+		end
+		-- a step-up that moved the set-down later ran this again and has its own, later timer
+		local file = figure:GetAttribute(WalkRules.FILE_ATTRIBUTE) == true
+		local left = CounterRules.spareWait(set, ready, Workspace:GetServerTimeNow(), file)
+		if left <= SPARE_SLACK then
+			dropSpare(figure)
+		end
+	end)
 end
 
 -- The townsfolk for `kinds` in plot `slot`, front first. `from[index]` is where that customer stood as last drawn
