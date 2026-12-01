@@ -307,6 +307,7 @@ LiveFlags.KEYS = {
 	"ownerTest", -- owner test mode: in Studio, or for the group's owner on the dev experience only, Buy grants at once with no Roblox prompt and no Robux (a TEST receipt never stored, a pass for the session only, a TEST notice); never on live (OwnerTestRules, OwnerTestService, issue 1397); off by default
 	"liveEvents", -- live events: every server reads the events list (the events workflow) once a minute and runs each event on the server clock, with capped free effects (2x coins at most, adding to Lucky Hour) and a banner under the coins (EventRules, EventService, UI/EventBanner, issue 1399); off by default
 	"showHowClear", -- the wash show-how finger hides while any window is open (the Cat Index, the shop) and waits again once it closes, so it never sits over a window's tabs (UI/HUD/ShowHow, ShowHowRules.covered, issue 1375); needs washShowHow; client only; off by default
+	"shadowTrim", -- no shadow from a dirty cat's mud, tangle and fluff pieces or from any part under 1 stud on its longest side, on the model templates and the street, so the shadow pass draws less; the part count stays the same; the switch off puts exactly those shadows back (ShadowRules, ShadowTrimService, issue 1432); off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -585,6 +586,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	ownerTest = true,
 	liveEvents = true,
 	showHowClear = true,
+	shadowTrim = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
