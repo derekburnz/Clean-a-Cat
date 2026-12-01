@@ -14,8 +14,12 @@
 -- Settings puts each of its rows on a white card under the same switch (Settings.luau).
 -- Each piece keeps its own values in attributes, so turning the switch off puts every piece back exactly. Nothing
 -- else changes: fills, sizes and words stay as the window drew them.
+-- inkReach (issue 1463): three green and mint buttons are not on a window card, so they kept the old 1 px edge:
+-- Suds's "Show me", the recap's "Next cat" and the shop info card's "Close". Their cards are watched too, each with
+-- the switch inkReach as a second key, so their words change only while both switches are on.
 --
---   ButtonInk.watch(card)   applies the above to the window card and everything in it, now and as it changes
+--   ButtonInk.watch(card)        applies the above to the window card and everything in it, now and as it changes
+--   ButtonInk.watch(card, also)  the same, but only while the switch `also` is on as well
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -25,6 +29,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local ButtonInk = {}
 
 ButtonInk.FLAG = "menuContrast3"
+ButtonInk.REACH_FLAG = "inkReach"
 ButtonInk.OUTLINE = 3 -- design px, as Kit.outlined
 ButtonInk.TICK_GREEN = Color3.fromHex("3FA868")
 ButtonInk.TICK_STRONG = Color3.fromHex("1E7A45")
@@ -56,7 +61,13 @@ local MIRROR = {
 	"ZIndex",
 }
 
-local cards: { Frame } = {}
+-- Every watched card, with the second switch it waits for (nil for a window card).
+local cards: { { card: Frame, also: string? } } = {}
+
+-- Whether a card that also waits for the switch `also` is drawn with the ink now.
+local function inked(also: string?): boolean
+	return LiveFlags.isOn(ButtonInk.FLAG) and (also == nil or LiveFlags.isOn(also))
+end
 
 local function same(a: Color3, b: Color3): boolean
 	return math.abs(a.R - b.R) < 0.004
@@ -222,7 +233,7 @@ end
 local followed: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 -- A window that redraws a button or a label: its new words or colour are its own, applied again while on.
-local function follow(piece: Instance)
+local function follow(piece: Instance, also: string?)
 	if followed[piece] then
 		return
 	end
@@ -230,7 +241,7 @@ local function follow(piece: Instance)
 	if piece:IsA("TextButton") then
 		local button = piece :: TextButton
 		local function again()
-			if LiveFlags.isOn(ButtonInk.FLAG) then
+			if inked(also) then
 				outline(button, true)
 			end
 		end
@@ -257,7 +268,7 @@ local function follow(piece: Instance)
 	elseif piece:IsA("TextLabel") and piece.Name ~= LABEL then
 		local label = piece :: TextLabel
 		label:GetPropertyChangedSignal("TextColor3"):Connect(function()
-			if not LiveFlags.isOn(ButtonInk.FLAG) then
+			if not inked(also) then
 				return
 			end
 			local now = label.TextColor3
@@ -274,30 +285,51 @@ local function follow(piece: Instance)
 	end
 end
 
-local function applyAll(card: Frame)
-	local on = LiveFlags.isOn(ButtonInk.FLAG)
+local function applyAll(card: Frame, also: string?)
+	local on = inked(also)
 	for _, piece in card:GetDescendants() do
 		apply(piece, on)
 	end
 end
 
-function ButtonInk.watch(card: Frame)
-	table.insert(cards, card)
-	for _, piece in card:GetDescendants() do
-		follow(piece)
+-- Every watched card again, after a switch changed. A card that was destroyed (the shop's info card is made anew
+-- each time it opens) is dropped from the list here.
+local function applyEvery()
+	for index = #cards, 1, -1 do
+		local entry = cards[index]
+		if entry.card.Parent == nil then
+			table.remove(cards, index)
+		else
+			applyAll(entry.card, entry.also)
+		end
 	end
-	card.DescendantAdded:Connect(function(piece: Instance)
-		follow(piece)
-		apply(piece, LiveFlags.isOn(ButtonInk.FLAG))
-	end)
-	applyAll(card)
 end
 
-ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ButtonInk.FLAG)
-	:Connect(function()
-		for _, card in cards do
-			applyAll(card)
-		end
+local heard: { [string]: boolean } = {}
+local function hear(flag: string)
+	if heard[flag] then
+		return
+	end
+	heard[flag] = true
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+		:Connect(applyEvery)
+end
+
+function ButtonInk.watch(card: Frame, also: string?)
+	table.insert(cards, { card = card, also = also })
+	if also then
+		hear(also)
+	end
+	for _, piece in card:GetDescendants() do
+		follow(piece, also)
+	end
+	card.DescendantAdded:Connect(function(piece: Instance)
+		follow(piece, also)
+		apply(piece, inked(also))
 	end)
+	applyAll(card, also)
+end
+
+hear(ButtonInk.FLAG)
 
 return ButtonInk

@@ -27,6 +27,10 @@ on:
         description: "set only: true or false"
         required: false
         default: ""
+      owner_go_ahead:
+        description: "Live only: Derek's own words that say this may happen (for example: turn bowGuide on in live). A live set, clear or migrate with this empty stops before it changes anything; show needs none"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -53,6 +57,7 @@ jobs:
       ACTION: ${{ inputs.action }}
       KEY: ${{ inputs.key }}
       VALUE: ${{ inputs.value }}
+      GO_AHEAD: ${{ inputs.owner_go_ahead }}
     steps:
       - uses: actions/checkout@v5
 
@@ -64,6 +69,15 @@ jobs:
             exit 1
           fi
           echo "Switches of the ${{ inputs.target }} experience ($UNIVERSE_ID)"
+          # (issue 1438) A change to live's switches happens only on the owner's word, written on the run. Reading
+          # them (show) and everything on dev and studio needs none.
+          if [ "${{ inputs.target }}" = live ] && [ "$ACTION" != show ]; then
+            if [ -z "$(printf '%s' "$GO_AHEAD" | tr -d '[:space:]')" ]; then
+              echo "::error::Changing a live switch needs owner_go_ahead: Derek's own words that say so. Nothing was changed."
+              exit 1
+            fi
+            echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
+          fi
           case "$ACTION" in
           show) bash tools/opencloud/flags.sh show ;;
           migrate) bash tools/opencloud/flags.sh migrate && bash tools/opencloud/flags.sh show ;;

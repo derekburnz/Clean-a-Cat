@@ -309,6 +309,7 @@ LiveFlags.KEYS = {
 	"showHowClear", -- the wash show-how finger hides while any window is open (the Cat Index, the shop) and waits again once it closes, so it never sits over a window's tabs (UI/HUD/ShowHow, ShowHowRules.covered, issue 1375); needs washShowHow; client only; off by default
 	"shadowTrim", -- no shadow from a dirty cat's mud, tangle and fluff pieces or from any part under 1 stud on its longest side, on the model templates and the street, so the shadow pass draws less; the part count stays the same; the switch off puts exactly those shadows back (ShadowRules, ShadowTrimService, issue 1432); off by default
 	"indexScroll", -- the Cat Index's grid scrolls inside the window when its rows are taller than the screen (30 cats on a phone), and the card stays under the coin pill (UI/CatIndex, IndexScrollRules, issue 1459); client only; off by default
+	"inkReach", -- the thick ink outline of menuContrast3 reaches the three buttons that are not on a window card (Suds's "Show me", the recap's "Next cat", the shop info card's "Close"), and the shop's "Owned" turns the deeper tick green; needs menuContrast3 on (UI/ButtonInk, issue 1463); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -589,6 +590,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	showHowClear = true,
 	shadowTrim = true,
 	indexScroll = true,
+	inkReach = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

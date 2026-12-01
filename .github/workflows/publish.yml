@@ -5,8 +5,8 @@
 # - Automatic: when the repo variable AUTO_PUBLISH is "true", the tip of main is published to the DEV copy after every
 #   check run on main that passes. Automatic runs never touch the live place.
 # - Promote to live: only when the owner says so in their own words. Actions > publish > Run workflow with target
-#   "live", and commit set to the full sha the owner tested on dev (each dev publish prints it in its summary). A live
-#   run with no commit stops before building.
+#   "live", commit set to the full sha the owner tested on dev (each dev publish prints it in its summary), and
+#   owner_go_ahead set to the owner's words (issue 1438). A live run with no commit or no go-ahead stops before building.
 # - By hand to dev: target "dev" (the default).
 # Published goes live for new servers of that place; Saved only adds a version to the place history.
 #
@@ -46,6 +46,10 @@ on:
         description: "Also move running servers onto it. Only on the owner's say: it disconnects players"
         type: boolean
         default: false
+      owner_go_ahead:
+        description: "Live only: Derek's own words that say this may happen (for example: send it to live). A live run with this empty stops before it does anything"
+        type: string
+        default: ""
   workflow_run:
     workflows: [check]
     types: [completed]
@@ -125,10 +129,19 @@ jobs:
       - name: Pick the place (dev unless a hand run says live) and check the key
         env:
           COMMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.commit || '' }}
+          GO_AHEAD: ${{ github.event_name == 'workflow_dispatch' && inputs.owner_go_ahead || '' }}
         run: |
           if [ -z "$ROBLOX_PUBLISH_KEY" ]; then
             echo "::error::The repo secret ROBLOX_PUBLISH_KEY (or OWNER_KEY) is missing. Steps: docs/setup-guide.md step 8."
             exit 1
+          fi
+          # (issue 1438) Live happens only on the owner's word, and the word is written on the run. Dev needs none.
+          if [ "$TARGET" = live ] && [ -z "$(printf '%s' "$GO_AHEAD" | tr -d '[:space:]')" ]; then
+            echo "::error::A live publish needs owner_go_ahead: Derek's own words that say this may go live. Nothing was built or published."
+            exit 1
+          fi
+          if [ "$TARGET" = live ]; then
+            echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
           fi
           # A promotion names the commit the owner tested on dev, so live never gets anything newer by accident.
           if [ "$TARGET" = live ] && [ -z "$COMMIT" ]; then

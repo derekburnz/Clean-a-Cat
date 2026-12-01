@@ -2448,6 +2448,26 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- The ink outline's reach (issue 1463, switch inkReach, with menuContrast2 and 3 as on dev): the buttons that are not
+-- on a window card (the recap's "Next cat" on the card and the strip, Suds's "Show me", the shop info card's "Close")
+-- and the shop's "Owned".
+for _, name in { "RecapFull", "RecapStrip", "SudsBubble", "ShopRevampInfoGoldenSponge", "Shop" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Ink",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("inkReach", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -2496,6 +2516,7 @@ function Scenes.close()
 	flag("catHotel", false)
 	flag("menuContrast2", false)
 	flag("menuContrast3", false)
+	flag("inkReach", false)
 	flag("shortText", false)
 	flag("shopRevamp", false)
 	flag("shopInfo", false)
