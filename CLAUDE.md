@@ -6,32 +6,32 @@ Repo: `derekburnz/Clean-a-Cat`. This repo is the source of truth for the game. W
 These rules load in every Claude session that opens this repo. Each rule has its reason, so you can use judgment when a case is not covered.
 
 ## Read first, in this order
-1. `docs/design/clean-a-cat/gdd.md` (the one-page design; owned by the game-designer).
+1. `docs/design/clean-a-cat/gdd.md` (the one-page design; owned by Design-Agent).
 2. `docs/decisions.md` (what has been decided and why). Append, never rewrite.
 3. The skill for your task in `.claude/skills/<name>/SKILL.md`.
 4. `docs/setup-guide.md` when a tool is missing on the PC.
 
 ## Where things live
-| What | Path | Owner role |
+| What | Path | Owner thread |
 |---|---|---|
-| Luau code (Rojo synced) | `games/clean-a-cat/src/{server,client,shared}` | luau-engineer; `src/client/UI/` is the ui-designer's |
-| Rojo project, tool configs, check gate | `games/clean-a-cat/` | lead |
-| CI, Open Cloud publish, live switches | `.github/`, `games/clean-a-cat/tools/opencloud/` | lead |
-| Tool versions | `rokit.toml` (repo root) | lead |
-| Design docs | `docs/design/clean-a-cat/` | game-designer |
-| Style guide | `docs/art/style-guide.md` | asset-artist |
-| Concept screenshots, UI mockups | `docs/concepts/clean-a-cat/`, `assets/clean-a-cat/ui/` | asset-artist, ui-designer |
-| 3D sources and exports | `assets/clean-a-cat/blender/`, `assets/clean-a-cat/exports/` | asset-artist |
-| Rojo-synced model files | `assets/clean-a-cat/rbx/` (becomes `ReplicatedStorage.Assets`) | asset-artist |
-| Animation and VFX code (client only) | `games/clean-a-cat/src/client/Effects/` | vfx-animator |
-| Animation sources, VFX textures | `assets/clean-a-cat/anim/`, `assets/clean-a-cat/vfx/` | vfx-animator |
-| Client audio code, audio files and license log | `games/clean-a-cat/src/client/Audio/`, `assets/clean-a-cat/audio/`, `docs/audio/` | sound-designer |
-| Code reviews | `docs/reviews/<date>-<topic>.md` | luau-reviewer |
-| Playtest reports and tickets | `docs/playtests/<date>.md` | qa-playtester |
-| Research, analytics plan, store page, launch plan | `docs/growth/` | growth-analyst |
-| Decisions, devlog, setup guide | `docs/decisions.md`, `docs/devlog.md`, `docs/setup-guide.md` | lead |
+| Luau code (Rojo synced) | `games/clean-a-cat/src/{server,client,shared}` | Gameplay-Engineer (UI-Engineer helper for `src/client/UI/`) |
+| Rojo project, tool configs, check gate | `games/clean-a-cat/` | Gameplay-Engineer |
+| CI, Open Cloud publish, live switches | `.github/`, `games/clean-a-cat/tools/opencloud/` | Gameplay-Engineer |
+| Tool versions | `rokit.toml` (repo root) | Gameplay-Engineer |
+| Design docs | `docs/design/clean-a-cat/` | Design-Agent |
+| Style guide | `docs/art/style-guide.md` | Model-Agent |
+| Concept screenshots, UI mockups | `docs/concepts/clean-a-cat/`, `assets/clean-a-cat/ui/` | Model-Agent (UI mockups: Design-Agent) |
+| 3D sources and exports | `assets/clean-a-cat/blender/`, `assets/clean-a-cat/exports/` | Model-Agent |
+| Rojo-synced model files | `assets/clean-a-cat/rbx/` (becomes `ReplicatedStorage.Assets`) | Model-Agent |
+| Animation and VFX code (client only) | `games/clean-a-cat/src/client/Effects/` | Motion-FX-Agent |
+| Animation sources, VFX textures | `assets/clean-a-cat/anim/`, `assets/clean-a-cat/vfx/` | Motion-FX-Agent |
+| Client audio code, audio files and license log | `games/clean-a-cat/src/client/Audio/`, `assets/clean-a-cat/audio/`, `docs/audio/` | Motion-FX-Agent |
+| Code reviews | `docs/reviews/<date>-<topic>.md` | Review-QA-Agent |
+| Playtest reports and tickets | `docs/playtests/<date>.md` | Review-QA-Agent |
+| Research, analytics plan, store page, launch plan | `docs/growth/` | Growth-Agent |
+| Decisions, devlog, setup guide | `docs/decisions.md`, `docs/devlog.md`, `docs/setup-guide.md` | Coordinator (decisions.md: Design-Agent) |
 
-Most of these folders do not exist yet. Create one when its first file arrives. Write only inside the folders your role owns. If you need a change elsewhere, open an issue for the owner or write a note in `docs/decisions.md` under "Proposed". Reason: two agents editing one file is the main source of merge conflicts and lost work.
+Threads and models are listed in the library repo's `library/Roster.md`. The nine files in `.claude/agents/` are helper roles that threads can spin up: game-designer is Design-Agent, luau-engineer and ui-designer are Gameplay-Engineer, luau-reviewer and qa-playtester are Review-QA-Agent, vfx-animator and sound-designer are Motion-FX-Agent, asset-artist is Model-Agent, growth-analyst is Growth-Agent. Sync-Agent owns nothing here. Create a folder when its first file arrives. Write only inside the folders your thread owns. If you need a change elsewhere, open an issue for the owner or write a note in `docs/decisions.md` under "Proposed". Reason: two agents editing one file is the main source of merge conflicts and lost work.
 
 ## Rules
 1. **Back up first.** Commit before any agent session. Agents work in a dev copy of the place, never the published one. Reason: an agent mistake in the live place reaches players at once.
