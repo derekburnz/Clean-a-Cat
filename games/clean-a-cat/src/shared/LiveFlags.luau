@@ -257,6 +257,7 @@ LiveFlags.KEYS = {
 	"washHome", -- when a helper's wash ends, their step in, lean and sideways arms ease back over about half a second instead of jumping back to the stand in one frame (Effects/CustomerMotion, issue 1343); client only; off by default
 	"rollBurst", -- when the pet roll stops, a gold burst of rays and a soft glow show behind the won card, with three small sparkles; Reduced Motion or Less sparkle shows the glow only (Effects/RollBurst, issue 1246); client only; off by default
 	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
+	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
@@ -311,6 +312,7 @@ LiveFlags.KEYS = {
 	"indexScroll", -- the Cat Index's grid scrolls inside the window when its rows are taller than the screen (30 cats on a phone), and the card stays under the coin pill (UI/CatIndex, IndexScrollRules, issue 1459); client only; off by default
 	"inkReach", -- the thick ink outline of menuContrast3 reaches the three buttons that are not on a window card (Suds's "Show me", the recap's "Next cat", the shop info card's "Close"), and the shop's "Owned" turns the deeper tick green; needs menuContrast3 on (UI/ButtonInk, issue 1463); client only; off by default
 	"hudRead", -- the HUD's done ticks (the wash pips, the step list, the quest tracker) take the deeper tick green, and the step list's rows are wider with words that wrap, so "Drag the bow to the yellow outline" is not cut on a tablet (UI/Kit, HUD, issue 1462); client only; off by default
+	"petsRead", -- the Pets and Helpers windows' words read on a phone with dev's switches on: a pet tile too narrow for "+30% helper coins" says "+40% tips" and "+30% helper", the line over the slots is ink, the gain lines are a deeper green and the "+" on an empty slot sits on a deeper green (UI/PetsWindow, Kit.gain and Kit.plusBadge, CrateViewRules.READ_FLAG, issue 1461); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -539,6 +541,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	washHome = true,
 	rollBurst = true,
 	sleepSmooth = true,
+	headLook = true,
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,
@@ -593,6 +596,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	indexScroll = true,
 	inkReach = true,
 	hudRead = true,
+	petsRead = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

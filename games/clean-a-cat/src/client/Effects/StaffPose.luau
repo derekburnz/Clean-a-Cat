@@ -37,7 +37,18 @@ function StaffPose.freeArms(pose: Pose)
 end
 
 -- Lays the wash pose over `pose` by `amount` (0 to 1, the blend times how much the worker is standing still).
-function StaffPose.scrub(pose: Pose, now: number, seed: number, amount: number, still: boolean)
+-- `down` (switch headLook, issue 1322): CustomerMotion turns the head by -headPitch about X, and a positive X turn
+-- tips a head that faces -Z up, so a positive headPitch looks down (as HelperWash's does). The looks here were written
+-- negative and tipped the head up; with `down` they look down as they were meant to.
+function StaffPose.scrub(
+	pose: Pose,
+	now: number,
+	seed: number,
+	amount: number,
+	still: boolean,
+	down: boolean?
+)
+	local sign = if down then 1 else -1
 	local a = math.clamp(amount, 0, 1)
 	if a <= 0 then
 		return
@@ -49,7 +60,7 @@ function StaffPose.scrub(pose: Pose, now: number, seed: number, amount: number, 
 	pose.armL = mix(pose.armL, StaffPose.REACH + StaffPose.RUB * rub)
 	pose.armR = mix(pose.armR, StaffPose.REACH - StaffPose.RUB * rub)
 	local nod = StaffPose.NOD * math.abs(rub)
-	pose.headPitch = mix(pose.headPitch, -StaffPose.LOOK_DOWN - nod)
+	pose.headPitch = mix(pose.headPitch, sign * (StaffPose.LOOK_DOWN + nod))
 	pose.headYaw = mix(pose.headYaw, 0)
 end
 
@@ -57,14 +68,15 @@ StaffPose.CARRY = math.rad(62) -- both arms forward under the cat
 StaffPose.CARRY_LOOK = math.rad(8)
 
 -- Lays the carry pose over `pose` by `amount` (0 to 1). It holds steady at a walk too, since the arms hold the cat.
-function StaffPose.carry(pose: Pose, amount: number)
+function StaffPose.carry(pose: Pose, amount: number, down: boolean?)
+	local sign = if down then 1 else -1
 	local a = math.clamp(amount, 0, 1)
 	if a <= 0 then
 		return
 	end
 	pose.armL += (StaffPose.CARRY - pose.armL) * a
 	pose.armR += (StaffPose.CARRY - pose.armR) * a
-	pose.headPitch += (-StaffPose.CARRY_LOOK - pose.headPitch) * a
+	pose.headPitch += (sign * StaffPose.CARRY_LOOK - pose.headPitch) * a
 end
 
 StaffPose.HAMMER_HZ = 1.3 -- strikes a second
@@ -88,7 +100,14 @@ function StaffPose.hammerLift(u: number): number
 end
 
 -- Lays the hammering pose over `pose` by `amount`. Reduced Motion holds the hammer still, halfway up.
-function StaffPose.hammer(pose: Pose, now: number, seed: number, amount: number, still: boolean)
+function StaffPose.hammer(
+	pose: Pose,
+	now: number,
+	seed: number,
+	amount: number,
+	still: boolean,
+	down: boolean?
+)
 	local a = math.clamp(amount, 0, 1)
 	if a <= 0 then
 		return
@@ -97,7 +116,7 @@ function StaffPose.hammer(pose: Pose, now: number, seed: number, amount: number,
 	local arm = StaffPose.HAMMER_DOWN + (StaffPose.HAMMER_UP - StaffPose.HAMMER_DOWN) * h
 	pose.armR += (arm - pose.armR) * a
 	pose.armL += (StaffPose.STEADY - pose.armL) * a
-	pose.headPitch += (-StaffPose.HAMMER_LOOK - pose.headPitch) * a
+	pose.headPitch += ((if down then 1 else -1) * StaffPose.HAMMER_LOOK - pose.headPitch) * a
 	pose.headYaw += (0 - pose.headYaw) * a
 end
 
