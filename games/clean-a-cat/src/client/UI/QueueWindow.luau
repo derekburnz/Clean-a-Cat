@@ -584,6 +584,9 @@ local function drawCard(
 		say.BackgroundColor3 = if card.place == 1 then Color3.fromHex("DFF6E8") else Kit.CREAM
 		Kit.corner(say, UDim.new(0, 14))
 		local line = Kit.stroke(say, 2)
+		-- the chip's edge, not the letters': under a label a stroke outlines the words unless told Border, and with
+		-- menuContrast the edge is ink like the words, which ran together into a blob (issue 1460)
+		line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		line.Color = Kit.line()
 		say.Text = if card.place == 1 then "Up next" else "Waiting"
 		act = say
