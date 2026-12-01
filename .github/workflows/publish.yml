@@ -228,6 +228,23 @@ jobs:
             echo "- Street count: **could not run** (see the log)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # Boot check (issue 1437): start the whole server in that Saved version with no player and list every error and
+      # warning it prints (tools/opencloud/Boot.luau). It is the console half of a Studio playtest, with no Studio.
+      # Dev only, because it starts the services for real. Report only for now: it warns and never stops a publish.
+      - name: Start the server with no player and list its errors (dev only, report only)
+        if: vars.SMOKE_TEST != 'false' && env.TARGET == 'dev'
+        working-directory: ${{ env.GAME_DIR }}
+        env:
+          SMOKE_VERSION: ${{ steps.smokeversion.outputs.version }}
+        run: |
+          code=0
+          bash tools/opencloud/boot-check.sh "$SMOKE_VERSION" || code=$?
+          case "$code" in
+          0 | 3) ;;
+          2) echo "::warning::The server printed errors while starting with no player. See the boot check in this run's summary." ;;
+          *) echo "::warning::The boot check could not run; the publish goes on. See this step's log." ;;
+          esac
+
       - name: Upload (Saved or Published)
         working-directory: ${{ env.GAME_DIR }}
         run: bash tools/opencloud/publish.sh "${{ github.event_name == 'workflow_dispatch' && inputs.version_type || 'Published' }}" build.rbxl
