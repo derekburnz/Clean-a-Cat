@@ -24,6 +24,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
+local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -34,6 +35,13 @@ local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local PIC_TOP, PIC_BOTTOM = Color3.fromHex("FFF6D6"), Color3.fromHex("FFE7A8")
 local BADGE_PINK = Color3.fromHex("FF7EB0")
 local OWNED_GREEN = Color3.fromHex("2F9A63")
+
+-- "Owned" on a white card: 3.6 to 1 in OWNED_GREEN, 5.4 in the windows' deeper tick green (issue 1463, inkReach).
+local function ownedInk(): Color3
+	return if LiveFlags.isOn(ButtonInk.FLAG) and LiveFlags.isOn(ButtonInk.REACH_FLAG)
+		then ButtonInk.TICK_STRONG
+		else OWNED_GREEN
+end
 local SALE_RED = Color3.fromHex("E83A3A") -- the launch sale's tag (issue 1032)
 local STRUCK = "#DFFFD2" -- the struck regular price on the green button: pale, so the sale price reads first
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
@@ -258,7 +266,7 @@ local function drawCard(
 		Icons.draw("Check", tick)
 		local label = words("Label", owned, s.buyText)
 		label.LayoutOrder = 2
-		label.TextColor3 = OWNED_GREEN
+		label.TextColor3 = ownedInk()
 		label.AutomaticSize = Enum.AutomaticSize.X
 		label.Size = UDim2.fromOffset(0, buyH)
 		label.Text = "Owned"
@@ -332,7 +340,7 @@ local function priceButton(
 		Icons.draw("Check", tick)
 		local label = words("Label", owned, textSize)
 		label.LayoutOrder = 2
-		label.TextColor3 = OWNED_GREEN
+		label.TextColor3 = ownedInk()
 		label.AutomaticSize = Enum.AutomaticSize.X
 		label.Size = UDim2.fromOffset(0, height)
 		label.Text = "Owned"
@@ -584,6 +592,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		infoKey = nil
 		redraw()
 	end)
+	ButtonInk.watch(card, ButtonInk.REACH_FLAG) -- the info card is not on the window's card (issue 1463)
 end
 
 -- shopRevamp: the featured card (tall, picture on top) and the small ones (picture on the left).

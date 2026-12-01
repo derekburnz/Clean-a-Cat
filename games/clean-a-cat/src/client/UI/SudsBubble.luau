@@ -26,6 +26,7 @@ local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
+local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -365,6 +366,7 @@ function SudsBubble.build(root: Frame)
 		close = close,
 	}
 	card.Parent = root
+	ButtonInk.watch(card, ButtonInk.REACH_FLAG) -- "Show me" in the windows' thick ink outline (issue 1463)
 
 	local camera = Workspace.CurrentCamera
 	if camera then
