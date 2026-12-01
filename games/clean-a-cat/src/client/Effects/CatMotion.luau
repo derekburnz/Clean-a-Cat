@@ -811,6 +811,28 @@ local function idleOnly(rig: Rig): boolean
 		and (rig.idle ~= nil or IdleRules.valid(rig.model:GetAttribute(IdleRules.ATTRIBUTE)))
 end
 
+-- (sleepSmooth, issue 1429) A cat that lost its motion place while in an idle pose blends back to its built pose
+-- first, as a cat whose Idle mark goes does. True while that blend runs; false once there is nothing left to ease
+-- (the caller then rests it as before).
+local function easeOut(rig: Rig, now: number): boolean
+	local state, t = rig.idle, idleTable
+	local idleBody: CatIdle.Body? = rig.idleBody
+	if state == nil or t == nil or idleBody == nil then
+		return false
+	end
+	local body: CatIdle.Body = idleBody
+	local blending =
+		CatIdle.step(state, t, body, nil, now, rig.state.seed, false, flowOn, true, rig.kind)
+	if not blending then
+		return false
+	end
+	rig.zWant = false
+	apply(rig, restPose, CatIdle.mix(state, t, rig.kind, now), true)
+	rig.moved = true
+	rig.restAt = nil
+	return true
+end
+
 type Near = { rig: Rig, distance: number }
 
 local function step()
@@ -869,7 +891,9 @@ local function step()
 			found = nil
 		end
 		if found == nil then
-			toRest(rig, true)
+			if not (smoothOn and easeOut(rig, now)) then
+				toRest(rig, true)
+			end
 			continue
 		end
 		local interval: number = found
