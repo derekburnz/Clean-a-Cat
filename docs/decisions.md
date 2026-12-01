@@ -47,3 +47,4 @@ Format: `YYYY-MM-DD: <decision>. Why: <reason>. (who decided)`
 
 ## Proposed
 Notes from a role that needs a change outside its own folders, or a design call waiting on the owner.
+2026-12-01: The owner's go-ahead guard now also covers `store-setup` (live, with confirm yes), `notify-key` (live install or string) and `events` (live add, remove or tidy), found on the go-live checklist dry run (issue 1450). Reason: section 2 of the checklist says passes, products, the notification string and the secret go on live only on Derek's word, and until now only publish, switches and restarts stopped without it. Reading (`list`, a plan, `check`, `show`) needs none. `asset-permissions` on live is left open: it only lets the live game load an asset already approved and changes nothing players see.
