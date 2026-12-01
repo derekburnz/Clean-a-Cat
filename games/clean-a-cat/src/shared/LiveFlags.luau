@@ -294,6 +294,7 @@ LiveFlags.KEYS = {
 	"groomingRoom", -- the Build catalogue's Grooming Room: +15% coins on Rare, Epic, Legendary and special cats (CatalogueRules.pay, SpaService, issue 1374); needs buildCatalogue; off by default
 	"cafeCorner", -- the Build catalogue's Cat Cafe Corner: the next customer walks in a second sooner (never under 2 s) and waits 10% longer, inside the +30% bar cap (CatalogueRules, BuildRules.refillSeconds, issue 1374); needs buildCatalogue; off by default
 	"sunDeck", -- the Build catalogue's Rooftop Sun Deck (45,000 coins, 20 h): the tip jar fills 25% faster while the player is away (CatalogueRules, BuildRules.jar, issue 1374); needs buildCatalogue; off by default
+	"leaveCleanup", -- server memory: an old character is destroyed a few seconds after it is replaced or its player leaves, and the Player object half a minute after leave, once the save is released (shared/LeaveCleanup, LeaveCleanupService, issue 1395); server only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -560,6 +561,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	groomingRoom = true,
 	cafeCorner = true,
 	sunDeck = true,
+	leaveCleanup = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
