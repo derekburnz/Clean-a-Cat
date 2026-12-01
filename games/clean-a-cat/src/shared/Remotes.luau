@@ -106,6 +106,9 @@ Remotes.ClientToServer = {
 	-- events only in the save's first session; nothing else changes
 	-- Build notification (NotifyService, behind longBuildOffer).
 	"ReportOptIn", -- (result: one of NotifyRules.RESULTS)  1 a second; logged as notify_opt_in, nothing else changes
+	-- Scene skips (SplitService, behind sceneSkip, issue 1398).
+	"ReportSkip", -- (scene: one of SceneSkips.SCENES, seconds: number, step: number)  1 a second (burst 3); switch on;
+	-- logged as scene_skip with the seconds watched; nothing else changes
 	-- Suds's help bubble (BubbleService, behind sudsBubble).
 	"ReportBubbleSeen", -- (id: one of BubbleRules.IDS)  2 a second; switch on, save loaded; marks that bubble shown in the
 	-- save so it never shows again, nothing else changes

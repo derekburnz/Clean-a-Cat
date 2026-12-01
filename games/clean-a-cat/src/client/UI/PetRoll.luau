@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local RollRules = require(Shared:WaitForChild("RollRules"))
+local SceneSkips = require(Shared:WaitForChild("SceneSkips"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -179,6 +180,9 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
 	local skipped = Comfort.reducedMotion()
 	if skip then
 		skip.Activated:Connect(function()
+			if not skipped then
+				SceneSkips.skipped:Fire("crate_roll", os.clock() - started, 0) -- (sceneSkip, issue 1398)
+			end
 			skipped = true
 		end)
 	end

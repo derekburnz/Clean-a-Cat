@@ -297,6 +297,12 @@ LiveFlags.KEYS = {
 	"cafeCorner", -- the Build catalogue's Cat Cafe Corner: the next customer walks in a second sooner (never under 2 s) and waits 10% longer, inside the +30% bar cap (CatalogueRules, BuildRules.refillSeconds, issue 1374); needs buildCatalogue; off by default
 	"sunDeck", -- the Build catalogue's Rooftop Sun Deck (45,000 coins, 20 h): the tip jar fills 25% faster while the player is away (CatalogueRules, BuildRules.jar, issue 1374); needs buildCatalogue; off by default
 	"leaveCleanup", -- server memory: an old character is destroyed a few seconds after it is replaced or its player leaves, and the Player object half a minute after leave, once the save is released (shared/LeaveCleanup, LeaveCleanupService, issue 1395); server only; off by default
+	"splitTests", -- the master switch for split tests and the holdout: with it on, each player gets a group (A or B by user id) tagged on every onboarding funnel step, and a split whose own switch is on turns its feature on for one group only; never a price or odds (SplitRules, SplitService, SplitController, issue 1398); off by default
+	"holdout", -- with splitTests on, 1 new player in 10 sees SplitRules.HOLDOUT_SWITCHES as off for their first week, tagged H (Growth: only from about 300 new players a day; issue 1398); off by default
+	"splitStarterLook", -- split test: starterStrip (the Starter Pack ad's item strip) on only for group B (SplitRules, issue 1398); needs splitTests; off by default
+	"splitStarterClock", -- split test: starterNoClock (New player offer instead of the clock) on only for group B; one split per step, so it waits while splitStarterLook runs (SplitRules, issue 1398); needs splitTests; off by default
+	"splitShowHow", -- split test: washShowHow (the wash show-how finger) on only for group B (SplitRules, issue 1398); needs splitTests; off by default
+	"sceneSkip", -- each skippable scene logs scene_skip with its name, the seconds watched and the split tag; for now the crate's pet roll (SceneSkips, SplitService, issue 1398); off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -565,6 +571,12 @@ LiveFlags.OFF_BY_DEFAULT = {
 	cafeCorner = true,
 	sunDeck = true,
 	leaveCleanup = true,
+	splitTests = true,
+	holdout = true,
+	splitStarterLook = true,
+	splitStarterClock = true,
+	splitShowHow = true,
+	sceneSkip = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
