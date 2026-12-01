@@ -32,7 +32,8 @@
     "Workspace": {
       "$className": "Workspace",
       "$properties": {
-        "FilteringEnabled": true
+        "FilteringEnabled": true,
+        "PlayerCharacterDestroyBehavior": "Enabled"
       },
       "PH_Floor": {
         "$className": "Part",
