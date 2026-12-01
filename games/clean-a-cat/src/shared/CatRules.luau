@@ -244,9 +244,57 @@ function CatRules.cleanTier(raw: unknown): number
 	return raw
 end
 
--- The chances at a tier (tier 1 when nil).
-function CatRules.chancesAt(tier: number?, rarer: number?): { [string]: number }
-	return CatRules.shifted(CatRules.TIERS[CatRules.cleanTier(tier)].chances, rarer)
+-- A live event's rare rush (EventRules, switch liveEvents, issue 1399) as rolls use it: 1 to 2, or 1 for anything
+-- else (nil, a bad attribute).
+function CatRules.cleanRush(times: unknown): number
+	if type(times) ~= "number" or times ~= times or times <= 1 then
+		return 1
+	end
+	return math.min(times, 2)
+end
+
+-- The ReplicatedStorage attribute EventService keeps with the running rush (EventRules.ATTRIBUTE_PREFIX .. "rareRush")
+CatRules.RUSH_ATTRIBUTE = "Event_rareRush"
+CatRules.RUSH_FROM = "Rare" -- a rare rush makes this rarity and every rarer one come more often
+
+-- `chances` with Rare and rarer `rush` times as likely (a live event's rareRush), the extra taken from Common, then
+-- Uncommon; rounded to tenths of a percent with the total kept at 100. With no rush it is `chances` itself.
+function CatRules.rushed(chances: { [string]: number }, rush: number?): { [string]: number }
+	local times = CatRules.cleanRush(rush)
+	if times == 1 then
+		return chances
+	end
+	local from = table.find(CatRules.RARITIES, CatRules.RUSH_FROM) or #CatRules.RARITIES
+	local out: { [string]: number } = {}
+	local extra = 0
+	for index, rarity in CatRules.RARITIES do
+		local percent = chances[rarity] or 0
+		if index >= from then
+			local more = math.round(percent * times * 10) / 10
+			extra += more - percent
+			percent = more
+		end
+		out[rarity] = percent
+	end
+	for index = 1, from - 1 do
+		local rarity = CatRules.RARITIES[index]
+		local take = math.min(out[rarity], extra)
+		out[rarity] = math.round((out[rarity] - take) * 10) / 10
+		extra -= take
+	end
+	if extra > 0 then
+		-- not enough below Rare to give (never at Design's caps): no rush rather than a total over 100
+		return chances
+	end
+	return out
+end
+
+-- The chances at a tier (tier 1 when nil), with the Spa Sign's share `rarer` and a live event's rare rush `rush`.
+function CatRules.chancesAt(tier: number?, rarer: number?, rush: number?): { [string]: number }
+	return CatRules.rushed(
+		CatRules.shifted(CatRules.TIERS[CatRules.cleanTier(tier)].chances, rarer),
+		rush
+	)
 end
 
 -- A Spa Sign share as rolls use it: a number in (0, 0.5], or 0 for anything else (nil, a bad attribute).
@@ -298,8 +346,14 @@ end
 -- One customer's cat. `random()` returns a number in [0, 1) (Random.new():NextNumber in the game). `tier` is the
 -- spa's star tier (1 when nil) and `rarer` the Spa Sign's share (shifted; none when nil). The very first customer of
 -- a save (`first`) always brings a common cat, so the board only lights up once its chances are true.
-function CatRules.roll(random: () -> number, first: boolean, tier: number?, rarer: number?): string
-	local chances = CatRules.chancesAt(tier, rarer)
+function CatRules.roll(
+	random: () -> number,
+	first: boolean,
+	tier: number?,
+	rarer: number?,
+	rush: number?
+): string
+	local chances = CatRules.chancesAt(tier, rarer, rush)
 	local rarity = "Common"
 	if not first then
 		local pick = random() * 100
@@ -386,8 +440,8 @@ export type BoardLine = { rarity: Rarity, percent: number, cats: { string } }
 
 -- The chance board's lines at a star tier, read straight from TIERS and ROSTER (the tables roll uses), rarest
 -- last. The board shows these and nothing else, so a shown chance is always the real one.
-function CatRules.boardLines(tier: number?, rarer: number?): { BoardLine }
-	local chances = CatRules.chancesAt(tier, rarer)
+function CatRules.boardLines(tier: number?, rarer: number?, rush: number?): { BoardLine }
+	local chances = CatRules.chancesAt(tier, rarer, rush)
 	local lines: { BoardLine } = {}
 	for _, rarity in CatRules.RARITIES do
 		table.insert(lines, {

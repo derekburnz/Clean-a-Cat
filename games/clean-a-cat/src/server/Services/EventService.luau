@@ -33,6 +33,15 @@ function EventService.value(effect: string): number?
 	return if now ~= nil and os.time() < now.ends then now.value else nil
 end
 
+-- The running event behind an effect (its id, for freeBow's count), or nil as value() would be.
+function EventService.eventOf(effect: string): string?
+	if EventService.value(effect) == nil then
+		return nil
+	end
+	local now = running[effect]
+	return if now then now.id else nil
+end
+
 local function setIf(name: string, value: any)
 	if ReplicatedStorage:GetAttribute(name) ~= value then
 		ReplicatedStorage:SetAttribute(name, value)

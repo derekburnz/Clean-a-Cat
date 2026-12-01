@@ -29,6 +29,8 @@ EventRules.MAX_SECONDS = 72 * 3600
 EventRules.MAX_AT_ONCE = 2
 EventRules.MAX_EVENTS = 50 -- records read from the list; the rest are ignored
 EventRules.FREE_BOW_WASHES = 3
+EventRules.FREE_BOW_WORTH = 1500 -- coins instead when every bow tier is owned (as the advent calendar's bow door)
+EventRules.WASHES_KEPT = 20 -- event ids save.eventWashes keeps
 
 -- The effects in a fixed order (the banner's), with their caps. A number effect is a multiplier from min to max; a
 -- flag effect is true.
@@ -40,9 +42,12 @@ EventRules.EFFECTS = table.freeze({
 	table.freeze({ name = "freeBow", flag = true }) :: Cap,
 }) :: { Cap }
 
--- The effects this build applies (issue 1399 part 1: coins). A running effect not listed here is not applied and
+-- The effects this build applies (issue 1399: all four since part 2). A running effect not listed here is not applied and
 -- not shown, so an event written ahead of the code that applies it promises nothing.
-EventRules.APPLIED = table.freeze({ coins = true }) :: { [string]: boolean }
+EventRules.APPLIED =
+	table.freeze({ coins = true, visitors = true, rareRush = true, freeBow = true }) :: {
+		[string]: boolean,
+	}
 
 export type Event = {
 	id: string,
@@ -171,6 +176,30 @@ function EventRules.coinExtra(coins: number, value: number?): number
 		return 0
 	end
 	return math.floor(coins * (math.min(value, 2) - 1) + 0.5)
+end
+
+-- Counts one hand wash during freeBow event `id` in `washes` (save.eventWashes). True when this wash earns the bow:
+-- the FREE_BOW_WASHES-th, once an event. Keeps at most WASHES_KEPT ids (the others are dropped). Changes `washes`.
+function EventRules.countWash(washes: { [string]: number }, id: string): boolean
+	local had: number? = washes[id]
+	local count = if type(had) == "number" and had == had then had else 0
+	if count >= EventRules.FREE_BOW_WASHES then
+		return false
+	end
+	if had == nil then
+		local kept = 0
+		for _ in washes do
+			kept += 1
+		end
+		if kept >= EventRules.WASHES_KEPT then
+			for key in washes do
+				washes[key] = nil
+			end
+		end
+	end
+	count += 1
+	washes[id] = count
+	return count == EventRules.FREE_BOW_WASHES
 end
 
 -- "1h 20m", "45m", or "1m" for less than a minute.

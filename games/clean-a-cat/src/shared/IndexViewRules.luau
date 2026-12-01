@@ -82,11 +82,16 @@ function IndexViewRules.progress(entries: { [string]: IndexRules.Entry }): (numb
 end
 
 -- The detail's Chance line at the player's star tier and Spa Sign share (`rarer`), from the chance board's own numbers.
-function IndexViewRules.chanceLine(rarity: string, tier: number?, rarer: number?): string
+function IndexViewRules.chanceLine(
+	rarity: string,
+	tier: number?,
+	rarer: number?,
+	rush: number?
+): string
 	if rarity == CatRules.SPECIAL then
 		return "Only special visitors bring these cats"
 	end
-	for _, line in CatRules.boardLines(tier, rarer) do
+	for _, line in CatRules.boardLines(tier, rarer, rush) do
 		if line.rarity == rarity then
 			return `{rarity} cats: {CatRules.percentText(line.percent)} of customers`
 		end
