@@ -308,6 +308,7 @@ LiveFlags.KEYS = {
 	"liveEvents", -- live events: every server reads the events list (the events workflow) once a minute and runs each event on the server clock, with capped free effects (2x coins at most, adding to Lucky Hour) and a banner under the coins (EventRules, EventService, UI/EventBanner, issue 1399); off by default
 	"showHowClear", -- the wash show-how finger hides while any window is open (the Cat Index, the shop) and waits again once it closes, so it never sits over a window's tabs (UI/HUD/ShowHow, ShowHowRules.covered, issue 1375); needs washShowHow; client only; off by default
 	"shadowTrim", -- no shadow from a dirty cat's mud, tangle and fluff pieces or from any part under 1 stud on its longest side, on the model templates and the street, so the shadow pass draws less; the part count stays the same; the switch off puts exactly those shadows back (ShadowRules, ShadowTrimService, issue 1432); off by default
+	"indexScroll", -- the Cat Index's grid scrolls inside the window when its rows are taller than the screen (30 cats on a phone), and the card stays under the coin pill (UI/CatIndex, IndexScrollRules, issue 1459); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -587,6 +588,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	liveEvents = true,
 	showHowClear = true,
 	shadowTrim = true,
+	indexScroll = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

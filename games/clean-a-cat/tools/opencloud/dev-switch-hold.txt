@@ -1,0 +1,20 @@
+# Switches that stay OFF in the dev experience (issue 1436).
+#
+# After every automatic dev publish, the publish run turns on each new switch in dev: every off-by-default switch in
+# src/shared/LiveFlags.luau that has never been set there (tools/opencloud/flags.sh new-on). A switch named here is
+# left off. Add a line, with the reason, in the same pull request that adds a switch which must not go on in dev by
+# itself (a tool, parked work, one half of a feature that waits for the other half). Take the line out when the
+# switch should go on; the next publish turns it on.
+#
+# One switch per line, the reason after a "#". Live is never touched by any of this.
+
+exampleFeature   # an example to copy, read by no module
+streetLoadTest   # a test tool: fills all six plots for the street count (issue 1426)
+strays           # replaced by pets in the design
+spaVisitors      # look-only visits are the design
+benchGrow        # parked until Design's place 4 to 6 cards land
+recapSide        # an older recap layout
+bubbleBath       # the older WashDraft stations (Review-QA, 2026-12-01)
+pawdicure        # the older WashDraft stations (Review-QA, 2026-12-01)
+proBrush         # the older WashDraft stations (Review-QA, 2026-12-01)
+liveEvents       # events are parked until the core game is done (Derek, 2026-12-01)

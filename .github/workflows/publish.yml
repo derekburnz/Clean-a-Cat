@@ -228,6 +228,23 @@ jobs:
             echo "- Street count: **could not run** (see the log)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # Boot check (issue 1437): start the whole server in that Saved version with no player and list every error and
+      # warning it prints (tools/opencloud/Boot.luau). It is the console half of a Studio playtest, with no Studio.
+      # Dev only, because it starts the services for real. Report only for now: it warns and never stops a publish.
+      - name: Start the server with no player and list its errors (dev only, report only)
+        if: vars.SMOKE_TEST != 'false' && env.TARGET == 'dev'
+        working-directory: ${{ env.GAME_DIR }}
+        env:
+          SMOKE_VERSION: ${{ steps.smokeversion.outputs.version }}
+        run: |
+          code=0
+          bash tools/opencloud/boot-check.sh "$SMOKE_VERSION" || code=$?
+          case "$code" in
+          0 | 3) ;;
+          2) echo "::warning::The server printed errors while starting with no player. See the boot check in this run's summary." ;;
+          *) echo "::warning::The boot check could not run; the publish goes on. See this step's log." ;;
+          esac
+
       - name: Upload (Saved or Published)
         working-directory: ${{ env.GAME_DIR }}
         run: bash tools/opencloud/publish.sh "${{ github.event_name == 'workflow_dispatch' && inputs.version_type || 'Published' }}" build.rbxl
@@ -245,3 +262,39 @@ jobs:
           (github.event_name != 'workflow_dispatch' && vars.AUTO_RESTART == 'true')
         working-directory: ${{ env.GAME_DIR }}
         run: bash tools/opencloud/restart-servers.sh
+
+  # New switches go on in dev by themselves (issue 1436; Derek's rule is that a switch is on in dev the same hour its
+  # publish lands). After an AUTOMATIC publish, which is always a dev publish, this turns on every off-by-default
+  # switch that has never been set in the dev experience and is not named in tools/opencloud/dev-switch-hold.txt
+  # (flags.sh new-on), and lists them in the run's summary. It never runs after a hand run, so never after a live
+  # promotion, and it has no way to pick live: the experience id below is the dev one, and flags.sh refuses the live
+  # id. If it cannot write, the run stays green with a warning; the next publish tries again (or run flags > new-on).
+  dev-switches:
+    name: Turn new switches on in dev
+    needs: publish
+    if: github.event_name == 'workflow_run' && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ROBLOX_PUBLISH_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          sparse-checkout: |
+            /games/clean-a-cat/tools/opencloud/
+            /games/clean-a-cat/src/shared/LiveFlags.luau
+          sparse-checkout-cone-mode: false
+      - name: Turn on the switches that are new in dev
+        working-directory: ${{ env.GAME_DIR }}
+        env:
+          UNIVERSE_ID: ${{ env.DEV_UNIVERSE_ID }}
+        run: |
+          if [ -z "$UNIVERSE_ID" ] || [ "$UNIVERSE_ID" = "$LIVE_UNIVERSE_ID" ]; then
+            echo "::warning::No dev experience id (or it is the live one); no switches were changed."
+            exit 0
+          fi
+          if ! bash tools/opencloud/flags.sh new-on; then
+            echo "::warning::New switches could not be turned on in dev. The next publish tries again, or run flags with action new-on."
+            echo "- New switches in dev: **could not be turned on** (see the log); the next publish tries again" >> "$GITHUB_STEP_SUMMARY"
+          fi

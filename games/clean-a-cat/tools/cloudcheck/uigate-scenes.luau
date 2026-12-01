@@ -393,6 +393,21 @@ local SCENES = {
 			UI.open("CatIndex")
 		end,
 	},
+	-- indexScroll (#1459): the 30 cats of moreCats on the tidy cards, with the HUD's coin pill behind. The All page is
+	-- five rows: it scrolls inside the window, the card stays on screen and its X stays off the coin pill.
+	{
+		"CatIndexScroll",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			flag("catIndexWindow", true)
+			flag("catIndexTidy", true)
+			flag("moreCats", true)
+			flag("indexScroll", true)
+			UI.setIndex(indexEntries(), { Muffin = true, LilacCloud = true }, 2)
+			UI.open("CatIndex")
+		end,
+	},
 	{
 		"CatIndexDetail",
 		function()
@@ -2236,7 +2251,8 @@ local SCENES = {
 }
 
 -- The menus with their stronger card edges (issue 928, switch menuContrast): the same scenes, the switch on.
-for _, name in { "Shop", "Build", "Quests", "Helpers", "Pets", "Crate" } do
+-- Queue (#1460): its "Up next" chip took the card edge's ink round its letters.
+for _, name in { "Shop", "Build", "Quests", "Helpers", "Pets", "Crate", "Queue" } do
 	for _, scene in table.clone(SCENES) do
 		if scene[1] == name then
 			local open = scene[2]
@@ -2503,6 +2519,8 @@ function Scenes.close()
 	flag("starterStrip", false)
 	flag("adJumpClear", false)
 	flag("catIndexTidy", false)
+	flag("indexScroll", false)
+	flag("moreCats", false)
 	UI.setQuests({}, false, false)
 	flag("passes", false)
 	flag("starterPack", false)
