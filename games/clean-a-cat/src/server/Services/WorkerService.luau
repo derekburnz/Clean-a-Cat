@@ -23,6 +23,7 @@ local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
@@ -636,7 +637,10 @@ local function onPass(player: Player, key: string)
 	WorkerService.refresh(player)
 	PetService.show(player)
 	if isOn() then
-		NetService.notice(player, `{info.name} works here now, with his own wash stand`)
+		NetService.notice(
+			player,
+			PlainWordsRules.wordsNow(`{info.name} works here now, with his own wash stand`)
+		)
 	end
 	Telemetry.event(
 		player,

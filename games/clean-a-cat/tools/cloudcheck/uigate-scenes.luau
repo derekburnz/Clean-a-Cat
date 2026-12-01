@@ -2545,6 +2545,38 @@ for _, scene in table.clone(SCENES) do
 		})
 	end
 end
+-- the words swapped inside lines: the Build window's "Level 2 to 3" and the gift card's "Favorite"
+for _, name in { "BuildTiers", "FreeGiftsReady" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Plain",
+				function()
+					flag("plainWords", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+-- the favourite ask's bubble with "Favorite" in its line and on its button
+table.insert(SCENES, {
+	"FavouriteAskPlain",
+	function()
+		hud(true)
+		flag("sudsBubble", true)
+		flag("plainWords", true)
+		UI.setCoins(1240)
+		UI.setWashStage(nil)
+		local FavouriteAskRules = UIShim.require("ReplicatedStorage.Shared.FavouriteAskRules")
+		local PlainWordsRules = UIShim.require("ReplicatedStorage.Shared.PlainWordsRules")
+		local bubble = table.clone(FavouriteAskRules.BUBBLE)
+		bubble.line = PlainWordsRules.wordsNow(bubble.line)
+		bubble.button = PlainWordsRules.wordsNow(bubble.button)
+		UI.showBubble(bubble)
+	end,
+})
 -- and the notify ask's bubble with its new title
 table.insert(SCENES, {
 	"NotifyAskPlain",
