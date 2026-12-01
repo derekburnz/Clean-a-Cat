@@ -128,5 +128,6 @@ if [ "$QUICK" = 0 ]; then
 	echo "== UI gate"
 	node uigate.mjs --out "${TMPDIR:-/tmp}/uigate"
 	node uigate.mjs --tablets --out "${TMPDIR:-/tmp}/uigate-tablets"
+	node uigate.mjs --devstate --out "${TMPDIR:-/tmp}/uigate-devstate"
 fi
 echo "Pre-push check passed. Push now, before main moves again."

@@ -11,6 +11,7 @@ npm run analyze:tests        # strict type check and lint of src/ and tests/, Ro
 npm run uigate               # the UI gate at desktop, laptop and phone sizes, plus the phone at the largest text size
 npm run uigate:tablets       # the same on iPad mini, a 4:3 iPad, iPad Pro, a 16:10 Android tablet and a Fire 7
 npm run uigate:devices       # a 10th-gen iPad, the smallest iPhone, a small Android phone and a console
+npm run uigate:devstate      # the phone and the small phone with every switch dev has on (all but dev-switch-hold.txt), plus the small phone as is
 npm run check                # everything CI runs
 node run-tests.mjs --filter Guard        # one spec
 node uigate.mjs --profile phone --scene Example --out /tmp/look   # one scene at one size, pictures in /tmp/look

@@ -18,3 +18,4 @@ bubbleBath       # the older WashDraft stations (Review-QA, 2026-12-01)
 pawdicure        # the older WashDraft stations (Review-QA, 2026-12-01)
 proBrush         # the older WashDraft stations (Review-QA, 2026-12-01)
 liveEvents       # events are parked until the core game is done (Derek, 2026-12-01)
+toolCursor       # set false in dev by hand before issue 1436; listed so the UI gate's dev state (issue 1465) matches dev

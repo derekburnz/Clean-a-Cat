@@ -14,9 +14,14 @@ local Scenes = {}
 
 local UI
 
--- A switch, as the flags workflow would set it.
+-- A switch, as the flags workflow would set it. In dev's switch state (uigate.mjs --devstate, issue 1465) a switch dev
+-- has on is pinned and stays on, as it would on a dev server, whatever the scene asks.
 local function flag(name, on)
-	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_" .. name, on)
+	local storage = game:GetService("ReplicatedStorage")
+	if not on and storage:GetAttribute("UIGatePin_" .. name) then
+		return
+	end
+	storage:SetAttribute("LiveFlag_" .. name, on)
 end
 local function hud(on)
 	flag("gameHud", on)
