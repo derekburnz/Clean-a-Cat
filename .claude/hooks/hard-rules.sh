@@ -32,12 +32,21 @@ refuse() {
 	exit 2
 }
 
-if has 'git( +[^ ;&|]+){0,3} +push( |\\|"|$)'; then
-	if has '--no-verify'; then
+# The push itself: from "git ... push" to the end of that command (the next ; & | or line break), so a flag of some
+# other command on the same line (gh api -f, tail -n +2) is never taken for a force push.
+PUSH='git( +[^ ;&|]+){0,3} +push( ([^;&|\\]|\\[^n])*|\\|"|$)'
+push=$(grep -Eo -- "$PUSH" <<<"$input")
+if [ -n "$push" ]; then
+	in_push() {
+		grep -Eq -- "$1" <<<"$push"
+	}
+	if in_push '--no-verify'; then
 		refuse "a push with --no-verify skips the push guard." \
 			"Push without it. If the guard stops the push, read what it says."
 	fi
-	if has '(--force|--mirror| -f( |\\|"|$)| -[a-zA-Z]*f[a-zA-Z]*( |\\|"|$)| \+[A-Za-z0-9_./:-]+)' && ! has 'OWNER_GO_AHEAD='; then
+	# the go-ahead counts only written on the push itself: OWNER_GO_AHEAD="..." git push ...
+	if in_push '(--force|--mirror| -f( |\\|"|$)| -[a-zA-Z]*f[a-zA-Z]*( |\\|"|$)| \+[A-Za-z0-9_./:-]+)' &&
+		! has "OWNER_GO_AHEAD=[^;&|]* +$PUSH"; then
 		refuse "a force push needs the owner's go-ahead." \
 			"To update a branch, merge main into it (tools/prepush.sh) and push. To start new work after a merge, run games/clean-a-cat/tools/newbranch.sh. Only if Derek said so in his own words: OWNER_GO_AHEAD=\"<his words>\" git push ..."
 	fi
