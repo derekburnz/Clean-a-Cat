@@ -1,0 +1,228 @@
+-- Street count for Clean a Cat (issue 1426), run by tools/opencloud/run-luau.sh against a Saved version of the place
+-- (.github/workflows/publish.yml, after Smoke.luau). It reads the speed budget's parts row
+-- (docs/playtests/speed-budget.md: the full street with six customers, up to PASS parts, fails above FAIL) in a real
+-- Roblox server, with no Studio and no phone.
+--
+-- It places the street the way a server does: the experience's own switches (one read of the switch store; every
+-- switch on when that fails), with FORCED on top so the worst view is always the one counted. StreetLoadService then
+-- fills all six plots with every station and a door line of the heaviest dirty cats. Only PlotService, the stash, the
+-- stations, the figures and the street filler are started: none of them opens a DataStore session, there is no
+-- player, and a task's changes to the data model are thrown away.
+--
+-- It never fails the task for a count over budget (report only; the workflow warns). It fails only when the street
+-- could not be placed at all.
+
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
+
+local PASS = 8000
+local FAIL = 9000
+local PLACE_SECONDS = 20 -- the street's own wait for Assets is 10
+local SETTLE_SECONDS = 4 -- the six fills run in their own threads after the street is placed
+local HEAVIEST = 25 -- how many of plot 1's pieces are listed
+local FORCED = { "spaPlot", "bigSpa", "wideStreet", "streetLoadTest" }
+local STARTED =
+	{ "PlotService", "AssetStashService", "StationService", "FigureService", "StreetLoadService" }
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local Services = ServerScriptService:WaitForChild("Server"):WaitForChild("Services")
+
+-- The switches: the experience's own, else every one on, then FORCED.
+local readOk, stored = pcall(function()
+	return DataStoreService:GetDataStore(LiveFlags.STORE):GetAsync(LiveFlags.ALL_ENTRY)
+end)
+local fromStore = readOk and type(stored) == "table"
+for _, key in LiveFlags.KEYS do
+	local on = true
+	if fromStore then
+		on = LiveFlags.resolve(key, LiveFlags.storedIn(stored, key))
+	end
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. key, on)
+end
+local forcedOn = {}
+for _, key in FORCED do
+	if not LiveFlags.isOnForAll(key) then
+		table.insert(forcedOn, key)
+	end
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. key, true)
+end
+ReplicatedStorage:SetAttribute(LiveFlags.READ_ATTRIBUTE, true)
+
+local services = {}
+for _, name in STARTED do
+	services[name] = require(Services:WaitForChild(name))
+end
+for _, name in STARTED do
+	local service = services[name]
+	if service.Init then
+		service.Init(services)
+	end
+end
+for _, name in STARTED do
+	local service = services[name]
+	if service.Start then
+		task.spawn(service.Start)
+	end
+end
+
+local deadline = os.clock() + PLACE_SECONDS
+while
+	ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) ~= true and os.clock() < deadline
+do
+	task.wait(0.1)
+end
+assert(
+	ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) == true,
+	string.format("the street was not placed within %d s", PLACE_SECONDS)
+)
+task.wait(SETTLE_SECONDS)
+
+-- What a phone has to draw and keep in memory, for one part of the tree.
+local function count(root)
+	local c = { parts = 0, loose = 0, shadows = 0, lights = 0, emitters = 0, highlights = 0 }
+	for _, item in root:GetDescendants() do
+		if item:IsA("BasePart") then
+			c.parts += 1
+			if not item.Anchored then
+				c.loose += 1
+			end
+			if item.CastShadow and item.Transparency < 1 then
+				c.shadows += 1
+			end
+		elseif item:IsA("Light") then
+			c.lights += 1
+		elseif item:IsA("ParticleEmitter") then
+			c.emitters += 1
+		elseif item:IsA("Highlight") then
+			c.highlights += 1
+		end
+	end
+	return c
+end
+
+local meshes, textures = {}, {}
+local meshCount, textureCount = 0, 0
+local function note(set, id)
+	if type(id) == "string" and id ~= "" and not set[id] then
+		set[id] = true
+		return 1
+	end
+	return 0
+end
+for _, item in Workspace:GetDescendants() do
+	if item:IsA("MeshPart") then
+		meshCount += note(meshes, item.MeshId)
+		textureCount += note(textures, item.TextureID)
+	elseif item:IsA("Decal") then -- a Texture is a Decal
+		textureCount += note(textures, item.Texture)
+	elseif item:IsA("SurfaceAppearance") then
+		textureCount += note(textures, item.ColorMap)
+	end
+end
+
+local total = count(Workspace)
+local lines = {}
+local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+if folder then
+	local rows = {}
+	for _, child in folder:GetChildren() do
+		table.insert(rows, { name = child.Name, parts = count(child).parts })
+	end
+	table.sort(rows, function(a, b)
+		return a.name < b.name
+	end)
+	for _, row in rows do
+		table.insert(lines, string.format("  %s: %d parts", row.name, row.parts))
+	end
+end
+
+-- Where one plot's parts are: its heaviest pieces, looking inside folders (a folder is only a drawer for models).
+local heavy = {}
+local function weigh(root, path)
+	for _, child in root:GetChildren() do
+		local name = if path == "" then child.Name else path .. "/" .. child.Name
+		if child:IsA("Folder") then
+			weigh(child, name)
+		else
+			local parts = count(child).parts + (if child:IsA("BasePart") then 1 else 0)
+			if parts > 0 then
+				table.insert(heavy, { name = name, parts = parts })
+			end
+		end
+	end
+end
+local firstPlot = SpaLayout.plotModel(1)
+if firstPlot then
+	weigh(firstPlot, "")
+	table.sort(heavy, function(a, b)
+		return a.parts > b.parts
+	end)
+end
+
+-- The door lines' share (FigureService's Customers folder in each plot): StreetLoadService gives every plot three
+-- customers holding the heaviest dirty cats, far more than a usual street, so the rest is shown beside it.
+local customerParts, customerCount = 0, 0
+for slot = 1, SpaLayout.PLOT_COUNT do
+	local plot = SpaLayout.plotModel(slot)
+	local customers = if plot then plot:FindFirstChild("Customers") else nil
+	if customers then
+		customerParts += count(customers).parts
+		customerCount += #customers:GetChildren()
+	end
+end
+
+local verdict = if total.parts > FAIL
+	then string.format("OVER the fail line of %d", FAIL)
+	elseif total.parts > PASS then string.format("over %d: needs a note", PASS)
+	else string.format("inside the budget of %d", PASS)
+
+print(string.format("[CleanACat] street count: %d parts, %s", total.parts, verdict))
+print(
+	string.format(
+		"  switches: %s%s",
+		if fromStore
+			then "the experience's own"
+			else "every switch on (the store could not be read)",
+		if #forcedOn > 0 then ", forced on for the count: " .. table.concat(forcedOn, ", ") else ""
+	)
+)
+print(
+	string.format(
+		"  street: big %s, wide %s",
+		tostring(ReplicatedStorage:GetAttribute(SpaLayout.BIG_ATTRIBUTE)),
+		tostring(ReplicatedStorage:GetAttribute(SpaLayout.WIDE_ATTRIBUTE))
+	)
+)
+print(
+	string.format(
+		"  %d customers with their cats: %d parts; everything else: %d parts",
+		customerCount,
+		customerParts,
+		total.parts - customerParts
+	)
+)
+print(string.format("  Workspace.StreamingEnabled: %s", tostring(Workspace.StreamingEnabled)))
+for _, line in lines do
+	print(line)
+end
+print(
+	string.format(
+		"  not anchored %d, shadow casters %d, lights %d, particle emitters %d, highlights %d",
+		total.loose,
+		total.shadows,
+		total.lights,
+		total.emitters,
+		total.highlights
+	)
+)
+print(string.format("  distinct meshes %d, distinct textures %d", meshCount, textureCount))
+print(string.format("  plot 1's %d heaviest pieces of %d:", math.min(HEAVIEST, #heavy), #heavy))
+for index = 1, math.min(HEAVIEST, #heavy) do
+	print(string.format("    %s: %d", heavy[index].name, heavy[index].parts))
+end
+print(string.format("STREET_PARTS=%d", total.parts))
+return total.parts
