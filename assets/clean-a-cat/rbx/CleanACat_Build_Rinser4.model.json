@@ -94,7 +94,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         4.061,
+         3.311,
          -1.525,
          -1.4393
         ],
@@ -380,9 +380,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -1.625,
-         4.6595,
-         1.7393
+         -0.1,
+         5.78,
+         0.3
         ],
         "orientation": [
          [
@@ -404,16 +404,16 @@
        }
       },
       "Size": [
-       4.441,
-       0.2,
-       0.2
+       0.06,
+       1.68,
+       1.68
       ],
       "Color": [
-       0.949,
-       0.7569,
-       0.3059
+       0.9569,
+       0.9333,
+       0.9647
       ],
-      "Material": "Metal",
+      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -424,9 +424,9 @@
       "PivotOffset": {
        "CFrame": {
         "position": [
-         -4.6595,
-         -1.625,
-         -1.7393
+         -5.78,
+         -0.1,
+         -0.3
         ],
         "orientation": [
          [
@@ -460,7 +460,57 @@
        "CFrame": {
         "position": [
          -1.625,
-         6.88,
+         4.2845,
+         1.7393
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       3.691,
+       0.2,
+       0.2
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "Metal",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_Rinser4_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.625,
+         6.13,
          1.7393
         ],
         "orientation": [
@@ -510,7 +560,7 @@
        "CFrame": {
         "position": [
          -0.8625,
-         6.88,
+         6.13,
          1.0197
         ],
         "orientation": [
@@ -560,7 +610,7 @@
        "CFrame": {
         "position": [
          -0.1,
-         6.79,
+         6.04,
          0.3
         ],
         "orientation": [
@@ -610,7 +660,7 @@
        "CFrame": {
         "position": [
          -0.1,
-         6.5783,
+         5.8283,
          0.3
         ],
         "orientation": [
@@ -660,7 +710,7 @@
        "CFrame": {
         "position": [
          -0.1,
-         6.635,
+         5.885,
          0.3
         ],
         "orientation": [
@@ -710,7 +760,7 @@
        "CFrame": {
         "position": [
          -0.1,
-         6.6917,
+         5.9417,
          0.3
         ],
         "orientation": [
@@ -760,57 +810,7 @@
        "CFrame": {
         "position": [
          -0.1,
-         6.53,
-         0.3
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.06,
-       1.68,
-       1.68
-      ],
-      "Color": [
-       0.9569,
-       0.9333,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Build_Rinser4_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -0.1,
-         6.495,
+         5.745,
          0.3
         ],
         "orientation": [
@@ -860,7 +860,7 @@
        "CFrame": {
         "position": [
          -0.46,
-         6.495,
+         5.745,
          0.3
         ],
         "orientation": [
@@ -910,7 +910,7 @@
        "CFrame": {
         "position": [
          -0.28,
-         6.495,
+         5.745,
          0.6118
         ],
         "orientation": [
@@ -960,7 +960,7 @@
        "CFrame": {
         "position": [
          0.08,
-         6.495,
+         5.745,
          0.6118
         ],
         "orientation": [
@@ -1010,7 +1010,7 @@
        "CFrame": {
         "position": [
          0.26,
-         6.495,
+         5.745,
          0.3
         ],
         "orientation": [
@@ -1060,7 +1060,7 @@
        "CFrame": {
         "position": [
          0.08,
-         6.495,
+         5.745,
          -0.0118
         ],
         "orientation": [
@@ -1110,7 +1110,7 @@
        "CFrame": {
         "position": [
          -0.28,
-         6.495,
+         5.745,
          -0.0118
         ],
         "orientation": [
@@ -1160,7 +1160,7 @@
        "CFrame": {
         "position": [
          -0.7163,
-         6.495,
+         5.745,
          0.5002
         ],
         "orientation": [
@@ -1210,7 +1210,7 @@
        "CFrame": {
         "position": [
          -0.4809,
-         6.495,
+         5.745,
          0.8242
         ],
         "orientation": [
@@ -1260,7 +1260,7 @@
        "CFrame": {
         "position": [
          -0.1,
-         6.495,
+         5.745,
          0.948
         ],
         "orientation": [
@@ -1310,7 +1310,7 @@
        "CFrame": {
         "position": [
          0.2809,
-         6.495,
+         5.745,
          0.8242
         ],
         "orientation": [
@@ -1360,7 +1360,7 @@
        "CFrame": {
         "position": [
          0.5163,
-         6.495,
+         5.745,
          0.5002
         ],
         "orientation": [
@@ -1410,7 +1410,7 @@
        "CFrame": {
         "position": [
          0.5163,
-         6.495,
+         5.745,
          0.0998
         ],
         "orientation": [
@@ -1460,7 +1460,7 @@
        "CFrame": {
         "position": [
          0.2809,
-         6.495,
+         5.745,
          -0.2242
         ],
         "orientation": [
@@ -1510,7 +1510,7 @@
        "CFrame": {
         "position": [
          -0.1,
-         6.495,
+         5.745,
          -0.348
         ],
         "orientation": [
@@ -1560,7 +1560,7 @@
        "CFrame": {
         "position": [
          -0.4809,
-         6.495,
+         5.745,
          -0.2242
         ],
         "orientation": [
@@ -1610,7 +1610,7 @@
        "CFrame": {
         "position": [
          -0.7163,
-         6.495,
+         5.745,
          0.0998
         ],
         "orientation": [
@@ -1910,7 +1910,7 @@
        "CFrame": {
         "position": [
          -0.1,
-         6.735,
+         5.985,
          0.3
         ],
         "orientation": [
@@ -2147,7 +2147,7 @@
        "CFrame": {
         "position": [
          -0.1,
-         6.61,
+         5.86,
          0.3
         ],
         "orientation": [
@@ -2190,7 +2190,7 @@
       "PivotOffset": {
        "CFrame": {
         "position": [
-         -6.61,
+         -5.86,
          -0.1,
          -0.3
         ],

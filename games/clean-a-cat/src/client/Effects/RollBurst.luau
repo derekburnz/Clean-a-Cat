@@ -14,7 +14,8 @@
 --
 --   RollBurst.at(t) -> (glow, reach, rays, degrees)   pure: at t seconds, the glow's and the rays' seen (0 to 1), the
 --                                                     rays' length (0 to 1) and their turn in degrees
---   RollBurst.play(card)                              plays it on `card` (does nothing if it is not in a row)
+--   RollBurst.play(card, isOn?)                       plays it on `card` (does nothing if it is not in a row); when
+--                                                     isOn() turns false mid-roll the burst goes at once
 local RunService = game:GetService("RunService")
 
 local Client = script.Parent.Parent
@@ -76,7 +77,7 @@ local function corner(frame: GuiObject, radius: UDim)
 	c.Parent = frame
 end
 
-function RollBurst.play(card: GuiObject)
+function RollBurst.play(card: GuiObject, isOn: (() -> boolean)?)
 	local row = card.Parent
 	if row == nil or not row:IsA("GuiObject") then
 		return
@@ -207,10 +208,12 @@ function RollBurst.play(card: GuiObject)
 		return t
 	end
 	step()
-	if still then
-		return -- the glow stays as it is until the roll's gui goes
-	end
+	local done = still -- Reduced Motion: the glow stands still from the start
 	connection = RunService.RenderStepped:Connect(function()
+		-- (Sync on 1363) the switch turned off mid-roll: the burst goes at once
+		if burst.Parent ~= nil and isOn ~= nil and not (isOn :: () -> boolean)() then
+			burst:Destroy()
+		end
 		if burst.Parent == nil then
 			if connection then
 				connection:Disconnect()
@@ -221,15 +224,15 @@ function RollBurst.play(card: GuiObject)
 			end
 			return
 		end
+		if done then
+			return -- the glow holds until the roll's gui goes (or the switch goes off)
+		end
 		local t = step()
 		if
 			t >= math.max(RollBurst.SECONDS, RollBurst.SPARKLE_SECONDS + 2 * RollBurst.SPARKLE_GAP)
 		then
-			-- the rays and stars are done; the glow holds until the roll's gui goes
-			if connection then
-				connection:Disconnect()
-				connection = nil
-			end
+			-- the rays and stars are done
+			done = true
 			if spin then
 				spin:Destroy()
 			end

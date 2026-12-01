@@ -16,7 +16,9 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
   shop_Build_<Id>     the Build catalogue's rows too (builds.py): the Front Garden, the counter tiers (a short stretch
                       of each and its number), three potted plants, a papered corner with a roll, the fish tank
-                      with its front water taken off, the chandelier, and the rug with a tub on it
+                      with its front water taken off, the chandelier, the rug with a tub on it, each Spa Sign
+                      over a stretch of shop front, each Rinser on its tub, the Towel Rack, the Cafe Corner,
+                      the Grooming Room and the Sun Deck
 
 No hands, no money signs (Review-QA's image gate). ui_compose.py trims each to 512 px and adds the ink outline.
 """
@@ -322,6 +324,40 @@ def rug_set(mat, makers):
     return rug + tub
 
 
+def spa_sign(tier):
+    """A Spa Sign tier (builds.py) on a stretch of the pink shop front over a mint door, as it hangs over the
+    entrance, and the tier's number: the sign alone is a thin strip at card size."""
+    def make(mat, makers):
+        b = common.Builder()
+        b.box_base((0, 0.2, -4.9), (13.0, 0.4, 7.0), "spa_bubblegum", bevel=False)            # the shop front
+        b.box_base((0, -0.04, -4.9), (4.8, 0.1, 4.28), "offwhite", bevel=False)              # the door's trim
+        b.box_base((0, -0.1, -4.9), (4.2, 0.1, 4.0), "spa_mint", bevel=False)                # the door
+        b.box((1.4, -0.2, -3.0), (0.2, 0.12, 0.7), "gold_mid", bevel=False)                  # its handle
+        objs = [b.finalize(f"CleanACat_SignCard{tier}", mat, bevel=0)]
+        objs += _model(makers, mat, f"CleanACat_Build_SpaSign{tier}")
+        objs += word(str(tier), 3.4, (4.6, -1.2, -4.0), mat)
+        return objs
+    return make
+
+
+def rinser(tier):
+    """A Rinser tier (builds.py) on the tub it stands on, turned so the rinser shows at the back of the tub, without
+    the tub's foam, and the tier's number."""
+    def make(mat, makers):
+        tub = []
+        for ob in _model(makers, mat, "CleanACat_Station_Tub"):     # no foam or bubbles: they hide a jug or a hose
+            if ob.name.endswith(("_Foam", "_Bubbles", "_Stream")):
+                bpy.data.objects.remove(ob, do_unlink=True)
+            else:
+                tub.append(ob)
+        objs = _move(tub + _model(makers, mat, f"CleanACat_Build_Rinser{tier}"), turn=45)   # rinser in view
+        lo, hi = common.bounds(objs)
+        size = min(hi.z - lo.z, 4.0) * 0.75
+        objs += word(str(tier), size, (lo.x + (hi.x - lo.x) * 0.15, lo.y - 0.6, lo.z + size * 0.25), mat)
+        return objs
+    return make
+
+
 SHOTS = {
     "shop_Build_BrushTable": station("CleanACat_Station_BrushTable"),
     "shop_Build_Dryer": station("CleanACat_Station_Dryer"),
@@ -352,6 +388,12 @@ SHOTS = {
     "shop_Build_FishTank": fish_tank,
     "shop_Build_Chandelier": station("CleanACat_Build_Chandelier"),
     "shop_Build_RugSet": rug_set,
+    **{f"shop_Build_SpaSign{t}": spa_sign(t) for t in (1, 2, 3)},
+    **{f"shop_Build_Rinser{t}": rinser(t) for t in (1, 2, 3, 4)},
+    "shop_Build_TowelRack": station("CleanACat_Build_TowelRack"),
+    "shop_Build_CafeCorner": station("CleanACat_Build_CafeCorner"),
+    "shop_Build_GroomingRoom": station("CleanACat_Build_GroomingRoom"),
+    "shop_Build_SunDeck": station("CleanACat_Build_SunDeck"),
 }
 
 # a view of its own where the shop's low one hides the thing: (azimuth, elevation) in degrees
@@ -364,4 +406,8 @@ VIEWS = {
     "shop_Build_FrontGarden": (24, 34), "shop_Build_RugSet": (22, 36), "shop_Build_PottedPlants": (24, 20),
     "shop_Build_BubbleWallpaper": (30, 14), "shop_Build_FishTank": (18, 12), "shop_Build_Chandelier": (24, 16),
     **{f"shop_Build_Counter{t}": (20, 26) for t in (1, 2, 3, 4)},
+    **{f"shop_Build_SpaSign{t}": (12, 8) for t in (1, 2, 3)},
+    **{f"shop_Build_Rinser{t}": (24, 22) for t in (1, 2, 3, 4)},
+    "shop_Build_TowelRack": (24, 16), "shop_Build_CafeCorner": (24, 26), "shop_Build_GroomingRoom": (24, 24),
+    "shop_Build_SunDeck": (28, 42),
 }

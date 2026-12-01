@@ -21,6 +21,11 @@ CatIdle.QUICK = table.freeze({ stretch = table.freeze({ 1.5, 2.2 }) }) :: { [str
 CatIdle.THEN = table.freeze({ stretch = "sleep" }) :: { [string]: string }
 -- Places where only the poses marked carrier fit (a carrier, a wash stand).
 CatIdle.TIGHT = table.freeze({ carrier = true, stand = true }) :: { [string]: boolean }
+-- Switch sleepSmooth (Derek 2026-11-30: "make the animation transitions better", issue 1384): a change that starts in
+-- the middle of a blend starts from where the cat is right now (a snapshot of its mix), lying down into sleep or
+-- getting up from it takes SLEEP_BLEND, every other change SMOOTH_BLEND, and the ease is smootherstep.
+CatIdle.SMOOTH_BLEND = 1.1
+CatIdle.SLEEP_BLEND = 1.6
 
 export type Body = "walk" | "sit"
 export type Angles = { number } -- x, y, z in radians, CFrame.Angles order
@@ -51,6 +56,10 @@ export type State = {
 	nextAt: number, -- when the next pose is picked
 	n: number, -- picks so far, for the repeatable hash
 	place: string?,
+	-- (sleepSmooth) this blend's seconds, its ease and where it starts when it began mid-blend
+	blend: number?,
+	smooth: boolean?,
+	fromMix: Mix?,
 }
 
 local ZERO: Angles = table.freeze({ 0, 0, 0 })
@@ -200,10 +209,29 @@ function CatIdle.hold(seed: number, n: number, range: { number }): number
 	return range[1] + (range[2] - range[1]) * (x - math.floor(x))
 end
 
--- The blend weight `elapsed` seconds into a change: 0 to 1, eased in and out.
-function CatIdle.ease(elapsed: number): number
-	local t = math.clamp(elapsed / CatIdle.BLEND_SECONDS, 0, 1)
+-- The blend weight `elapsed` seconds into a change: 0 to 1, eased in and out (smootherstep when `smooth`).
+function CatIdle.ease(elapsed: number, seconds: number?, smooth: boolean?): number
+	local t = math.clamp(elapsed / (seconds or CatIdle.BLEND_SECONDS), 0, 1)
+	if smooth then
+		return t * t * t * (t * (t * 6 - 15) + 10)
+	end
 	return t * t * (3 - 2 * t)
+end
+
+-- (sleepSmooth) How long a change from pose `from` to pose `to` (nil: as built) blends: longer into or out of a pose
+-- with the eyes shut.
+function CatIdle.blendFor(t: Table, from: string?, to: string?): number
+	local a = if from then t.poses[from] else nil
+	local b = if to then t.poses[to] else nil
+	if (a and a.eyesShut) or (b and b.eyesShut) then
+		return CatIdle.SLEEP_BLEND
+	end
+	return CatIdle.SMOOTH_BLEND
+end
+
+-- Seconds the blend `state` is in lasts.
+function CatIdle.blendOf(state: State): number
+	return state.blend or CatIdle.BLEND_SECONDS
 end
 
 -- Studs the whole `kind` cat moves up (negative: down) in `pose`, at built size; 0 when the table has none.
@@ -226,6 +254,27 @@ function CatIdle.newState(now: number, seed: number): State
 	}
 end
 
+-- Starts a blend to `nextPose` at `now`. (smooth) It starts from the cat's mix right now when a blend was running.
+local function change(
+	state: State,
+	t: Table,
+	nextPose: string?,
+	now: number,
+	smooth: boolean?,
+	kind: string?
+)
+	if smooth then
+		state.fromMix = if now - state.at < CatIdle.blendOf(state)
+			then CatIdle.mix(state, t, kind, now)
+			else nil
+		state.blend = CatIdle.blendFor(t, state.to, nextPose)
+		state.smooth = true
+	else
+		state.fromMix, state.blend, state.smooth = nil, nil, nil
+	end
+	state.from, state.to, state.at = state.to, nextPose, now
+end
+
 -- Moves `state` on at `now`: a cat with no `place` (busy, or the switch off) blends back to its built pose; a marked
 -- cat picks a new pose when its hold runs out or when it is put somewhere new where its pose does not fit.
 -- Returns true while something changes (a blend runs).
@@ -237,15 +286,17 @@ function CatIdle.step(
 	now: number,
 	seed: number,
 	reduced: boolean,
-	quick: boolean?
+	quick: boolean?,
+	smooth: boolean?,
+	kind: string?
 ): boolean
 	if place == nil then
 		if state.to ~= nil then
-			state.from, state.to, state.at = state.to, nil, now
+			change(state, t, nil, now, smooth, kind)
 		end
 		state.place = nil
 		state.nextAt = math.max(state.nextAt, now + CatIdle.hold(seed, state.n, CatIdle.FIRST))
-		return now - state.at < CatIdle.BLEND_SECONDS
+		return now - state.at < CatIdle.blendOf(state)
 	end
 	local choices = CatIdle.choices(t, body, place, reduced)
 	local fits = state.to ~= nil and table.find(choices, state.to) ~= nil
@@ -259,7 +310,7 @@ function CatIdle.step(
 			nextPose = after -- the stretch always settles into sleep
 		end
 		if nextPose ~= state.to then
-			state.from, state.to, state.at = state.to, nextPose, now
+			change(state, t, nextPose, now, smooth, kind)
 		end
 		local range = if quick
 				and nextPose
@@ -267,11 +318,11 @@ function CatIdle.step(
 			then CatIdle.QUICK[nextPose]
 			else CatIdle.HOLD
 		state.nextAt = now
-			+ CatIdle.BLEND_SECONDS * (if range == CatIdle.HOLD then 0 else 1)
+			+ CatIdle.blendOf(state) * (if range == CatIdle.HOLD then 0 else 1)
 			+ CatIdle.hold(seed, state.n, range)
 	end
 	state.place = place
-	return now - state.at < CatIdle.BLEND_SECONDS
+	return now - state.at < CatIdle.blendOf(state)
 end
 
 local function lerp3(a: Angles, b: Angles, w: number): Angles
@@ -279,24 +330,25 @@ local function lerp3(a: Angles, b: Angles, w: number): Angles
 end
 
 -- What to write at `now`: every piece's turn, the tilt, the lift (built size) and the eyes, blended between the
--- pose being left and the one being taken.
+-- pose being left (or, sleepSmooth, where the cat was when this blend began) and the one being taken.
 function CatIdle.mix(state: State, t: Table, kind: string?, now: number): Mix
-	local w = CatIdle.ease(now - state.at)
+	local w = CatIdle.ease(now - state.at, state.blend, state.smooth)
+	local snap = state.fromMix
 	local from = if state.from then t.poses[state.from] else nil
 	local to = if state.to then t.poses[state.to] else nil
 	local pieces: { [string]: Angles } = {}
 	for _, piece in CatIdle.PIECES do
-		local a = if from then from.pieces[piece] else nil
+		local a = if snap then snap.pieces[piece] elseif from then from.pieces[piece] else nil
 		local b = if to then to.pieces[piece] else nil
 		if a or b then
 			pieces[piece] = lerp3(a or ZERO, b or ZERO, w)
 		end
 	end
-	local tiltFrom = if from and from.tilt then from.tilt else ZERO
+	local tiltFrom = if snap then snap.tilt elseif from and from.tilt then from.tilt else ZERO
 	local tiltTo = if to and to.tilt then to.tilt else ZERO
-	local liftFrom = CatIdle.liftOf(t, kind, state.from)
+	local liftFrom = if snap then snap.lift else CatIdle.liftOf(t, kind, state.from)
 	local liftTo = CatIdle.liftOf(t, kind, state.to)
-	local shutFrom = if from and from.eyesShut then 1 else 0
+	local shutFrom = if snap then snap.shut elseif from and from.eyesShut then 1 else 0
 	local shutTo = if to and to.eyesShut then 1 else 0
 	return {
 		pieces = pieces,

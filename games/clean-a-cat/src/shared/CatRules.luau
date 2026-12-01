@@ -42,6 +42,9 @@ CatRules.TIERS = table.freeze({
 	}),
 }) :: { Tier }
 CatRules.TIER_ATTRIBUTE = "ChanceTier" -- Player attribute the server sets, so the board shows the player's tier
+-- (switch doorSign) Player attribute the server sets to the share the built Spa Sign moves one rarity up
+-- (BuildRules.catalogueRarer), so the board, the Index and the line show the chances the rolls use; nil with none.
+CatRules.RARER_ATTRIBUTE = "RarerShare"
 -- The wash's grade is the stars it earns (switch gradeStars, issue 868). The owner on 2026-11-26, of the recap's
 -- "+1 star" over "Quick wash, 3 stars": "it should be +3 stars if I got a 3 star". A customer gives the wash's 1 to 3
 -- stars plus its rarity's extra (gradeStars), so a spa earns about three times the stars; the tiers start three times
@@ -242,8 +245,41 @@ function CatRules.cleanTier(raw: unknown): number
 end
 
 -- The chances at a tier (tier 1 when nil).
-function CatRules.chancesAt(tier: number?): { [string]: number }
-	return CatRules.TIERS[CatRules.cleanTier(tier)].chances
+function CatRules.chancesAt(tier: number?, rarer: number?): { [string]: number }
+	return CatRules.shifted(CatRules.TIERS[CatRules.cleanTier(tier)].chances, rarer)
+end
+
+-- A Spa Sign share as rolls use it: a number in (0, 0.5], or 0 for anything else (nil, a bad attribute).
+function CatRules.cleanRarer(share: unknown): number
+	if type(share) ~= "number" or share ~= share or share <= 0 then
+		return 0
+	end
+	return math.min(share, 0.5)
+end
+
+-- `chances` with `rarer` (the Spa Sign's share, 0.05 is 5%) of each rarity's chance moved one rarity up, rounded to
+-- tenths of a percent so the board prints exactly what is rolled. The total stays 100 and no chance goes below 0;
+-- Legendary keeps all of its own. With no share it is `chances` itself.
+function CatRules.shifted(chances: { [string]: number }, rarer: number?): { [string]: number }
+	local share = CatRules.cleanRarer(rarer)
+	if share == 0 then
+		return chances
+	end
+	local out: { [string]: number } = {}
+	for _, rarity in CatRules.RARITIES do
+		out[rarity] = chances[rarity] or 0
+	end
+	for index = 1, #CatRules.RARITIES - 1 do
+		local from = CatRules.RARITIES[index]
+		local into = CatRules.RARITIES[index + 1]
+		local moved = math.round((chances[from] or 0) * share * 10) / 10
+		out[from] -= moved
+		out[into] += moved
+	end
+	for rarity, percent in out do
+		out[rarity] = math.round(percent * 10) / 10
+	end
+	return out
 end
 
 -- The stars the next tier starts at (times starScale(isOn)), or nil at the top tier.
@@ -260,10 +296,10 @@ function CatRules.onRolled(hook: (kind: string) -> ())
 end
 
 -- One customer's cat. `random()` returns a number in [0, 1) (Random.new():NextNumber in the game). `tier` is the
--- spa's star tier (1 when nil). The very first customer of a save (`first`) always brings a common cat, so the
--- board only lights up once its chances are true.
-function CatRules.roll(random: () -> number, first: boolean, tier: number?): string
-	local chances = CatRules.chancesAt(tier)
+-- spa's star tier (1 when nil) and `rarer` the Spa Sign's share (shifted; none when nil). The very first customer of
+-- a save (`first`) always brings a common cat, so the board only lights up once its chances are true.
+function CatRules.roll(random: () -> number, first: boolean, tier: number?, rarer: number?): string
+	local chances = CatRules.chancesAt(tier, rarer)
 	local rarity = "Common"
 	if not first then
 		local pick = random() * 100
@@ -350,8 +386,8 @@ export type BoardLine = { rarity: Rarity, percent: number, cats: { string } }
 
 -- The chance board's lines at a star tier, read straight from TIERS and ROSTER (the tables roll uses), rarest
 -- last. The board shows these and nothing else, so a shown chance is always the real one.
-function CatRules.boardLines(tier: number?): { BoardLine }
-	local chances = CatRules.chancesAt(tier)
+function CatRules.boardLines(tier: number?, rarer: number?): { BoardLine }
+	local chances = CatRules.chancesAt(tier, rarer)
 	local lines: { BoardLine } = {}
 	for _, rarity in CatRules.RARITIES do
 		table.insert(lines, {

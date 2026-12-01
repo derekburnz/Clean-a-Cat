@@ -124,6 +124,10 @@ function ToastCard.style(
 		base.CornerRadius = UDim.new(0, BASE_RADIUS) -- (toastMiddle off undoes the bubble's round ends)
 	end
 	label.Size = UDim2.new(label.Size.X.Scale, label.Size.X.Offset, 0, BASE_H)
+	local oldPop = label:FindFirstChild("Pop") :: UIScale?
+	if oldPop then
+		oldPop.Scale = 1
+	end
 	if not on then
 		label.AnchorPoint = Vector2.new(0.5, 0)
 		label.Position = UDim2.new(0.5, 0, 0, 70)

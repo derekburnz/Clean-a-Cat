@@ -313,7 +313,9 @@ function EffectsController.Start()
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("RollBurst")) :: any
 		Moments.PetRollLanded:Connect(function(card: GuiObject, _petName: string)
 			if LiveFlags.isOn(RollBurst.FLAG) then
-				RollBurst.play(card)
+				RollBurst.play(card, function(): boolean
+					return LiveFlags.isOn(RollBurst.FLAG)
+				end)
 			end
 		end)
 	end

@@ -35,6 +35,8 @@ local LABEL_COLOR = Color3.fromRGB(90, 70, 110)
 
 local StationService = {}
 
+local NO_PADS_FLAG = "noBuildPads" -- (issue 1387) unbuilt stations draw no build pad; offered in the Build window only
+
 local warned: { [string]: boolean } = {}
 local drawnHooks: { (player: Player, folder: Folder) -> () } = {}
 
@@ -482,6 +484,11 @@ local function drawInto(
 			continue
 		end
 		local built = save.stations[entry.id] == true
+		-- (switch noBuildPads, Derek 2026-11-30: "dont show these juts in the build menu only") an unbuilt station
+		-- leaves its spot empty: no pad, sign, cones or planks; the Build window offers it
+		if not built and isOn(NO_PADS_FLAG) then
+			continue
+		end
 		local assetName = if built then entry.asset else SpaLayout.PAD_ASSET
 		local asset = (assets :: Instance):FindFirstChild(assetName)
 		if asset == nil or not asset:IsA("Model") then
@@ -686,6 +693,8 @@ function StationService.Start()
 		:Connect(refreshAll)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.BUILDER_FLAG)
+		:Connect(refreshAll)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. NO_PADS_FLAG)
 		:Connect(refreshAll)
 	-- a station's own switches (#267, tubBuilds) show or hide it and its pad
 	for _, flag in BuildRules.itemFlags() do

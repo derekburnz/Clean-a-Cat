@@ -4,6 +4,7 @@ return function()
 	local BuildRules = require(Shared:WaitForChild("BuildRules"))
 	local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 	local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
+	local CatRules = require(Shared:WaitForChild("CatRules"))
 
 	local function flags(on: { string }): (string) -> boolean
 		return function(name: string): boolean
@@ -12,6 +13,17 @@ return function()
 	end
 	local ON = flags({ "builds", "buildCatalogue", "tierSlots" })
 	local OFF = flags({ "builds", "tierSlots" })
+	local SIGN = flags({ "builds", "buildCatalogue", "tierSlots", "doorSign" })
+	local RINSE = flags({ "builds", "buildCatalogue", "tierSlots", "rinser" })
+	local PERKS = flags({
+		"builds",
+		"buildCatalogue",
+		"tierSlots",
+		"towelRack",
+		"groomingRoom",
+		"cafeCorner",
+		"sunDeck",
+	})
 	local function all(_id: string): boolean
 		return true
 	end
@@ -111,6 +123,184 @@ return function()
 			local next = find(BuildViewRules.builds({}, built, 0, ON), "Counter2")
 			expect(next.name).to.equal("Counter upgrade")
 			expect(next.say).to.equal("Tier 1 to 2 · 1500 coins · 30m · +4% tips")
+		end)
+
+		it("keeps the Spa Sign out until doorSign is on, then counts its best tier", function()
+			local stations: { [string]: boolean } = { SpaSign1 = true, SpaSign2 = true }
+			expect(BuildRules.catalogueRarer(stations, ON)).to.equal(0)
+			expect(BuildRules.shown("SpaSign1", ON)).to.equal(false)
+			expect(math.abs(BuildRules.catalogueRarer(stations, SIGN) - 0.1) < 1e-9).to.equal(true)
+			stations.SpaSign3 = true
+			expect(math.abs(BuildRules.catalogueRarer(stations, SIGN) - 0.15) < 1e-9).to.equal(true)
+			expect(BuildRules.catalogueRarer(stations, SIGN) <= CatalogueRules.RARER_CAP + 1e-9).to.equal(
+				true
+			)
+			local placed = CatalogueRules.placements(stations, function(id: string): boolean
+				return BuildRules.shown(id, SIGN)
+			end)
+			expect(#placed).to.equal(1)
+			expect(placed[1].model).to.equal("CleanACat_Build_SpaSign3")
+			expect(placed[1].spot).to.equal("SpotDoorSign")
+		end)
+
+		it("shows the Spa Sign as one tier slot", function()
+			local wood = find(BuildViewRules.builds({}, {}, 0, SIGN), "SpaSign1")
+			expect(wood.name).to.equal("Wood Spa Sign")
+			expect(wood.say).to.equal("800 coins · 10m · A few more rare cats")
+			local neon = find(BuildViewRules.builds({}, { SpaSign1 = true }, 0, SIGN), "SpaSign2")
+			expect(neon.name).to.equal("Spa Sign upgrade")
+			expect(neon.say).to.equal("Tier 1 to 2 · 4000 coins · 2h · More rare cats")
+		end)
+
+		it(
+			"moves the Sign's share of each rarity one up, and the board shows what is rolled",
+			function()
+				local base = CatRules.chancesAt(1)
+				expect(CatRules.chancesAt(1, 0)).to.equal(base)
+				expect(CatRules.chancesAt(1, nil)).to.equal(base)
+				expect(CatRules.shifted(base, -1)).to.equal(base)
+				expect(CatRules.shifted(base, 0 / 0)).to.equal(base)
+				for tier = 1, #CatRules.TIERS do
+					for _, share in { 0.05, 0.1, 0.15 } do
+						local moved = CatRules.chancesAt(tier, share)
+						local was = CatRules.chancesAt(tier)
+						local total = 0
+						for _, rarity in CatRules.RARITIES do
+							total += moved[rarity]
+							expect(moved[rarity] >= 0).to.equal(true)
+						end
+						expect(math.abs(total - 100) < 1e-6).to.equal(true)
+						expect(moved.Common < was.Common).to.equal(true)
+						expect(moved.Legendary > was.Legendary).to.equal(true)
+						for _, line in CatRules.boardLines(tier, share) do
+							expect(line.percent).to.equal(moved[line.rarity])
+						end
+					end
+				end
+				-- tier 1 at 5%: 3 of Common's 60 move to Uncommon, 1.3 of Uncommon's 25 to Rare, and so on
+				local five = CatRules.chancesAt(1, 0.05)
+				expect(five.Common).to.equal(57)
+				expect(math.abs(five.Uncommon - 26.7) < 1e-9).to.equal(true)
+				expect(math.abs(five.Legendary - 0.7) < 1e-9).to.equal(true)
+			end
+		)
+
+		it("rolls with the Sign's chances, and the first customer stays common", function()
+			local function seq(values: { number }): () -> number
+				local at = 0
+				return function(): number
+					at += 1
+					return values[at] or 0
+				end
+			end
+			-- 58 of 100: Common without the Sign (under 60), Uncommon with it (over 57)
+			local plain = CatRules.roll(seq({ 0.58, 0 }), false, 1)
+			local signed = CatRules.roll(seq({ 0.58, 0 }), false, 1, 0.05)
+			expect(CatRules.rarityOf(plain)).to.equal("Common")
+			expect(CatRules.rarityOf(signed)).to.equal("Uncommon")
+			local first = CatRules.roll(seq({ 0.99, 0 }), true, 3, 0.15)
+			expect(CatRules.rarityOf(first)).to.equal("Common")
+		end)
+
+		it("speeds the hand rinse with the best Rinser built, only while rinser is on", function()
+			local stations: { [string]: boolean } =
+				{ Rinser1 = true, Rinser2 = true, Rinser3 = true }
+			expect(BuildRules.catalogueSpeed(stations, ON)).to.equal(0)
+			expect(math.abs(BuildRules.catalogueSpeed(stations, RINSE) - 0.2) < 1e-9).to.equal(true)
+			stations.Rinser4 = true
+			local most = BuildRules.catalogueSpeed(stations, RINSE)
+			expect(math.abs(most - 0.3) < 1e-9).to.equal(true)
+			expect(most <= CatalogueRules.SPEED_CAP + 1e-9).to.equal(true)
+		end)
+
+		it("stands a Rinser on each built tub only, as the tub stands", function()
+			local function shown(id: string): boolean
+				return BuildRules.shown(id, RINSE)
+			end
+			local one = CatalogueRules.placements({ Rinser2 = true }, shown)
+			expect(#one).to.equal(1)
+			expect(one[1].spot).to.equal("SpotTub")
+			expect(one[1].tub).to.equal(true)
+			expect(one[1].model).to.equal("CleanACat_Build_Rinser2")
+			local three = CatalogueRules.placements(
+				{ Rinser2 = true, SecondTub = true, FourthTub = true },
+				shown
+			)
+			expect(#three).to.equal(3)
+			local spots: { [string]: boolean } = {}
+			for _, placed in three do
+				spots[placed.spot] = true
+			end
+			expect(spots.SpotStation2).to.equal(true)
+			expect(spots.SpotStation3).to.equal(nil)
+			expect(spots.SpotStation4).to.equal(true)
+		end)
+
+		it("shows the Rinser as one tier slot", function()
+			local jug = find(BuildViewRules.builds({}, {}, 0, RINSE), "Rinser1")
+			expect(jug.name).to.equal("Hand Jug")
+			expect(jug.say).to.equal("200 coins · 10s · Rinse 5% faster")
+			local hose = find(BuildViewRules.builds({}, { Rinser1 = true }, 0, RINSE), "Rinser2")
+			expect(hose.name).to.equal("Rinser upgrade")
+			expect(hose.say).to.equal("Tier 1 to 2 · 900 coins · 5m · Rinse 10% faster")
+		end)
+
+		it("adds the Towel Rack's tips on a wet cat only, inside the tips cap", function()
+			local stations: { [string]: boolean } = { TowelRack = true }
+			local dry = BuildRules.cataloguePerks(stations, PERKS, { wet = false })
+			local wet = BuildRules.cataloguePerks(stations, PERKS, { wet = true })
+			expect(dry).to.equal(0)
+			expect(math.abs(wet - 0.1) < 1e-9).to.equal(true)
+			expect(BuildRules.cataloguePerks(stations, ON, { wet = true })).to.equal(0)
+			stations.Counter4 = true
+			stations.Chandelier = true
+			stations.BubbleWallpaper = true
+			stations.PottedPlants = true
+			local most = BuildRules.cataloguePerks(stations, PERKS, { wet = true })
+			expect(math.abs(most - CatalogueRules.TIPS_CAP) < 1e-9).to.equal(true) -- 14% + 10%, capped at 20%
+		end)
+
+		it("adds the Grooming Room's coins on Rare and rarer cats only", function()
+			local stations: { [string]: boolean } = { GroomingRoom = true }
+			expect(BuildRules.cataloguePay(stations, PERKS, "Common")).to.equal(0)
+			expect(BuildRules.cataloguePay(stations, PERKS, "Uncommon")).to.equal(0)
+			expect(BuildRules.cataloguePay(stations, PERKS, nil)).to.equal(0)
+			for _, rarity in { "Rare", "Epic", "Legendary", "Special" } do
+				expect(math.abs(BuildRules.cataloguePay(stations, PERKS, rarity) - 0.15) < 1e-9).to.equal(
+					true
+				)
+			end
+			expect(BuildRules.cataloguePay(stations, ON, "Rare")).to.equal(0)
+			local placed = CatalogueRules.placements(stations, function(id: string): boolean
+				return BuildRules.shown(id, PERKS)
+			end)
+			expect(#placed).to.equal(1)
+			expect(placed[1].spot).to.equal("SpotGrooming")
+		end)
+
+		it("brings customers a second sooner and longer bars with the Cafe Corner", function()
+			local stations: { [string]: boolean } = { CafeCorner = true }
+			expect(BuildRules.refillSeconds(stations, ON)).to.equal(BuildRules.REFILL_START)
+			expect(BuildRules.refillSeconds(stations, PERKS)).to.equal(BuildRules.REFILL_START - 1)
+			local _, patience = BuildRules.cataloguePerks(stations, PERKS)
+			expect(math.abs(patience - 0.1) < 1e-9).to.equal(true)
+			stations.FrontGarden = true
+			stations.FishTank = true
+			local _, most = BuildRules.cataloguePerks(stations, PERKS)
+			expect(math.abs(most - CatalogueRules.PATIENCE_CAP) < 1e-9).to.equal(true) -- 15 + 10 + 10, capped at 30
+		end)
+
+		it("fills the tip jar 25% faster with the Sun Deck, on top of the Garden", function()
+			local _, plain = BuildRules.jar({ SunDeck = true }, ON)
+			expect(plain).to.equal(1)
+			local _, deck = BuildRules.jar({ SunDeck = true }, PERKS)
+			expect(math.abs(deck - 1.25) < 1e-9).to.equal(true)
+			local gardenOn = flags({ "builds", "buildCatalogue", "sunDeck" })
+			local _, both = BuildRules.jar({ SunDeck = true, Garden = true }, gardenOn)
+			local _, gardenOnly = BuildRules.jar({ Garden = true }, gardenOn)
+			expect(math.abs(both - (gardenOnly + 0.25)) < 1e-9).to.equal(true) -- adds to the Garden's rate
+			expect(BuildRules.ITEMS.SunDeck.price).to.equal(45000)
+			expect(BuildRules.ITEMS.SunDeck.seconds).to.equal(20 * 3600)
 		end)
 
 		it("says what a decor build adds", function()

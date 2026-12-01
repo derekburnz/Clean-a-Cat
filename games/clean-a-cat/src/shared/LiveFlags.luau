@@ -239,6 +239,7 @@ LiveFlags.KEYS = {
 	"signFace", -- the spa sign shows the owner's Roblox headshot beside their name, and is drawn a little smaller and higher so it covers less of the front window (Controllers/SpaSignController, issue 1257); client only; needs spaSign; off by default
 	"adJumpClear", -- on a touch screen the Starter Pack ad moves left of Roblox's jump button (140 real px) whenever its bottom edge would come down into the button's zone (the bottom 150 real px, or what the button measures), so a jump tap never lands on the ad and the ad is never hidden for it (UI/HUD/StarterAd, StarterViewRules.jumpSide, issue 1321); client only; off by default
 	"trackerClear", -- the quest tracker steps away while any window is open, so a window's close X never sits over its first line (UI/HUD/QuestTracker, issue 1289); client only; needs questTracker; off by default
+	"starterStrip", -- the Starter Pack ad shows a small picture of each item under the big one, to show what is in the pack (UI/HUD/StarterAd, issue: Derek 2026-11-30 "show a little bit of everything in it"); client only; off by default
 	"adInfoClear", -- the Starter Pack ad's round "i" moves below the SAVE tag when the two would cross, so "SAVE 66%" always reads in full (UI/HUD/StarterAd.clearInfo, issue 1293); client only; off by default
 	"sudsHome", -- closing Suds's naming card asks for the next cat at once, so Suds goes straight to his bed and the first customer walks in; his bubbles show after, when due (RecapController, issue 1227); client only; off by default
 	"doorLead", -- while a customer's cat waits to be taken (door or counter) the floor trail leads to it with no Show me tap, and "First customer!" waits until the cat is at the door (CarryController, BubbleController, issue 1227); client only; off by default
@@ -253,6 +254,7 @@ LiveFlags.KEYS = {
 	"staffClear", -- a helper carrying a loaf holds it out along the arms, clear of their head and hair, at most a little past the hands (Effects/StaffCarry, issue 1322); client only; off by default
 	"washHome", -- when a helper's wash ends, their step in, lean and sideways arms ease back over about half a second instead of jumping back to the stand in one frame (Effects/CustomerMotion, issue 1343); client only; off by default
 	"rollBurst", -- when the pet roll stops, a gold burst of rays and a soft glow show behind the won card, with three small sparkles; Reduced Motion or Less sparkle shows the glow only (Effects/RollBurst, issue 1246); client only; off by default
+	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
@@ -285,6 +287,14 @@ LiveFlags.KEYS = {
 	"crateRug", -- Model-Agent's corner set (a paw print rug and two starred posts with bunting) under a held crate at the side wall spot (CrateController, issue 1246); client only; needs crateCorner; off by default
 	"moreCats", -- Model-Agent's 20 new cats join the line, the chance board and the Index, 30 cats in all; only once all their models are in (CatRules.roster, issue 1274); odds per rarity unchanged; off by default
 	"buildCatalogue", -- the Build window's new builds: Front Garden, Counter tiers 1 to 4 and the Decor rows, each standing in the plot once built and adding a little to tips or heart bar length, capped at +20% and +30% (CatalogueRules, CatalogueService, issue 1374); needs builds; off by default
+	"leadFirstOnly", -- the trails to the cat to take (doorLead) and to the tub show only until the first session's tutorial ends, not on every carry (CarryController, OutdoorWalkService sets TutorialDone, issue 1383); first session, so off by default
+	"noBuildPads", -- an unbuilt station or tub leaves its spot empty: no build pad with its name, price, cones and planks; it is offered in the Build window only (StationService, issue 1387); server only; off by default
+	"doorSign", -- the Build catalogue's Spa Sign over the door in three tiers (wood, neon, gold): each tier moves 5% more of every customer roll one rarity up, shown on the chance board, the Index and the line (CatalogueRules, CatRules.shifted, issue 1374); needs buildCatalogue; off by default
+	"rinser", -- the Build catalogue's Rinser on each tub in four tiers (hand jug, hose, rain shower, spa jets): the hand rinse goes 5, 10, 20 or 30% faster, the most any builds give (CatalogueRules.speed, CatalogueService sets RinseSpeed, ScrubController, issue 1374); needs buildCatalogue; off by default
+	"towelRack", -- the Build catalogue's Warm Towel Rack: +10% tips on a cat that needed drying, inside the +20% tips cap (CatalogueRules, SpaService, issue 1374); needs buildCatalogue; off by default
+	"groomingRoom", -- the Build catalogue's Grooming Room: +15% coins on Rare, Epic, Legendary and special cats (CatalogueRules.pay, SpaService, issue 1374); needs buildCatalogue; off by default
+	"cafeCorner", -- the Build catalogue's Cat Cafe Corner: the next customer walks in a second sooner (never under 2 s) and waits 10% longer, inside the +30% bar cap (CatalogueRules, BuildRules.refillSeconds, issue 1374); needs buildCatalogue; off by default
+	"sunDeck", -- the Build catalogue's Rooftop Sun Deck (45,000 coins, 20 h): the tip jar fills 25% faster while the player is away (CatalogueRules, BuildRules.jar, issue 1374); needs buildCatalogue; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -491,6 +501,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	adJumpClear = true,
 	trackerClear = true,
 	adInfoClear = true,
+	starterStrip = true,
 	loafClear = true,
 	settingsGrid = true,
 	goalArrow = true,
@@ -510,6 +521,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	staffClear = true,
 	washHome = true,
 	rollBurst = true,
+	sleepSmooth = true,
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,
@@ -542,6 +554,14 @@ LiveFlags.OFF_BY_DEFAULT = {
 	crateRug = true,
 	moreCats = true,
 	buildCatalogue = true,
+	leadFirstOnly = true,
+	noBuildPads = true,
+	doorSign = true,
+	rinser = true,
+	towelRack = true,
+	groomingRoom = true,
+	cafeCorner = true,
+	sunDeck = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
