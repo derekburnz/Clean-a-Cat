@@ -290,6 +290,116 @@ if sixParts then
 	end
 end
 
+-- What a phone draws and holds (issue 1443), read in the six-customer view when there is one: the drawn parts by
+-- shape with a triangle count, the see-through and hidden parts, the materials, the labels in the world, and how
+-- many instances reach every phone. A block, a wedge and a corner wedge have a fixed triangle count. A cylinder's and
+-- a ball's are OUR ESTIMATE of the shape at full detail (the engine draws fewer far away and at low graphics
+-- quality), so the total is a ceiling to compare between builds. Studio's scene analysis on the worst view stays the
+-- judge of the budget's triangle row (docs/playtests/speed-budget.md).
+local TRIANGLES = { Block = 12, Wedge = 8, CornerWedge = 6, Cylinder = 92, Ball = 432 }
+local function draws(root)
+	local d = {
+		shapes = { Block = 0, Wedge = 0, CornerWedge = 0, Cylinder = 0, Ball = 0, Other = 0 },
+		drawn = 0,
+		hidden = 0,
+		seeThrough = 0,
+		materials = 0,
+		labels = 0,
+		decals = 0,
+		instances = 0,
+	}
+	local materials = {}
+	for _, item in root:GetDescendants() do
+		d.instances += 1
+		if item:IsA("BasePart") then
+			if item.Transparency >= 1 then
+				d.hidden += 1 -- held in memory, never drawn
+				continue
+			end
+			d.drawn += 1
+			if item.Transparency > 0 then
+				d.seeThrough += 1
+			end
+			local shape = "Other" -- a mesh, a union or a truss: no fixed count
+			if item:IsA("WedgePart") then
+				shape = "Wedge"
+			elseif item:IsA("CornerWedgePart") then
+				shape = "CornerWedge"
+			elseif item:IsA("Part") and d.shapes[item.Shape.Name] ~= nil then
+				shape = item.Shape.Name
+			end
+			d.shapes[shape] += 1
+			if not materials[item.Material] then
+				materials[item.Material] = true
+				d.materials += 1
+			end
+		elseif item:IsA("SurfaceGui") or item:IsA("BillboardGui") then
+			d.labels += 1
+		elseif item:IsA("Decal") then -- a Texture is a Decal
+			d.decals += 1
+		end
+	end
+	return d
+end
+local function drawLines(title, d)
+	local flat = d.shapes.Block * TRIANGLES.Block
+		+ d.shapes.Wedge * TRIANGLES.Wedge
+		+ d.shapes.CornerWedge * TRIANGLES.CornerWedge
+	local round = d.shapes.Cylinder * TRIANGLES.Cylinder + d.shapes.Ball * TRIANGLES.Ball
+	return {
+		string.format(
+			"  what a phone draws, %s: %d parts drawn (%d of them see-through) and %d hidden; %d materials, %d labels, %d decals",
+			title,
+			d.drawn,
+			d.seeThrough,
+			d.hidden,
+			d.materials,
+			d.labels,
+			d.decals
+		),
+		string.format(
+			"    shapes: %d blocks, %d wedges, %d corner wedges, %d cylinders, %d balls, %d other",
+			d.shapes.Block,
+			d.shapes.Wedge,
+			d.shapes.CornerWedge,
+			d.shapes.Cylinder,
+			d.shapes.Ball,
+			d.shapes.Other
+		),
+		string.format(
+			"    triangles at full detail: about %d (%d in flat shapes; %d in cylinders and balls at our estimate of %d and %d each)",
+			flat + round,
+			flat,
+			round,
+			TRIANGLES.Cylinder,
+			TRIANGLES.Ball
+		),
+	}
+end
+local view = if sixParts then "six customers" else "the stress fill"
+local phoneLines = drawLines(view, draws(Workspace))
+if firstPlot then
+	for _, line in drawLines("plot 1 alone, " .. view, draws(firstPlot)) do
+		table.insert(phoneLines, line)
+	end
+end
+local held, heldParts = 0, 0
+for _, item in ReplicatedStorage:GetDescendants() do
+	held += 1
+	if item:IsA("BasePart") then
+		heldParts += 1
+	end
+end
+table.insert(
+	phoneLines,
+	string.format(
+		"  instances every phone holds: %d in the Workspace, %d in ReplicatedStorage (%d of them parts)",
+		#Workspace:GetDescendants(),
+		held,
+		heldParts
+	)
+)
+
 local function judge(parts)
 	return if parts > FAIL
 		then string.format("OVER the fail line of %d", FAIL)
@@ -318,6 +428,9 @@ if sixParts then
 	if doorLine then
 		print(doorLine)
 	end
+	for _, line in phoneLines do
+		print(line)
+	end
 	print(
 		string.format(
 			"  stress fill (report only): %d parts. The lines below are the stress fill.",
@@ -332,6 +445,9 @@ else
 			judge(total.parts)
 		)
 	)
+	for _, line in phoneLines do
+		print(line)
+	end
 end
 print(
 	string.format(
