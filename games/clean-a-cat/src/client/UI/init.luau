@@ -340,7 +340,7 @@ function UI.init()
 	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
-	ShowHow.build(playerGui) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232)
+	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
 	Spotlight.build(root, HUD.tipShown) -- the tutorial's dim step (switch tutorialDim), over the HUD and under the
 	-- windows; its words keep clear of the step pill
 	HUD.onTipChanged(Spotlight.refit)

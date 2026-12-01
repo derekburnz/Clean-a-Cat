@@ -4,7 +4,8 @@
 -- step's tool beside it plays the motion over the cat: circles to scrub, strokes down the fur to brush, a tap on the
 -- camera. It fades in after the wait, and goes the moment a finger touches the screen or the step moves on.
 --
---   ShowHow.build(playerGui)        makes it once, hidden, in its own ScreenGui in GUI space
+--   ShowHow.build(playerGui, windowOpen)  makes it once, hidden, in its own ScreenGui in GUI space; windowOpen()
+--                                   says whether any window is open (switch showHowClear, issue 1375: it hides then)
 --   ShowHow.setStage(stage, icon)   the wash step now (ScrubController.stage) and its tool's Icons name; nil ends it
 --   ShowHow.progress()              the step's meter moved: the clock starts again
 --   ShowHow.touch(at, centre)       a finger at `at` (nil once it lifts); `centre` is the cat's middle, kept as the
@@ -52,6 +53,7 @@ local touching = false
 local catCentre: Vector2? = nil
 local shownFor = 0 -- seconds the finger has been fading in (or out, going down)
 local clawSource: (() -> (Vector3?, number))? = nil
+local windowOpen: (() -> boolean)? = nil
 
 local function project(world: Vector3): Vector2?
 	local camera = Workspace.CurrentCamera
@@ -92,6 +94,13 @@ local function step(dt: number)
 	end
 	local now = os.clock()
 	if not LiveFlags.isOn(ShowHow.FLAG) then
+		hide(p)
+		return
+	end
+	-- (showHowClear) under an open window the finger goes, and the step's wait starts again when the window closes
+	local open = if windowOpen then windowOpen() else false
+	if ShowHowRules.covered(open, LiveFlags.isOn(ShowHowRules.CLEAR_FLAG)) then
+		since = now
 		hide(p)
 		return
 	end
@@ -192,10 +201,11 @@ function ShowHow.touch(at: Vector2?, centre: Vector2?)
 	end
 end
 
-function ShowHow.build(playerGui: Instance)
+function ShowHow.build(playerGui: Instance, anyWindowOpen: (() -> boolean)?)
 	if parts then
 		return
 	end
+	windowOpen = anyWindowOpen
 	local layer = Instance.new("ScreenGui")
 	layer.Name = "ShowHow"
 	layer.ResetOnSpawn = false
