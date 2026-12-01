@@ -2502,6 +2502,66 @@ for _, name in { "PetsBreakdown", "HelperStats" } do
 	end
 end
 
+-- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
+-- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
+for _, name in
+	{
+		"GiftVerify",
+		"GiftVerifyNotYet",
+		"GiftVerifyWait",
+		"Checkin",
+		"Crate",
+		"PetsBreakdownRead", -- with petsRead, as dev has it
+		"Feedback",
+		"ShopRevampInfoGoldenSponge",
+	}
+do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Plain",
+				function()
+					flag("plainWords", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+-- the Second Builder's info card, which has no scene of its own to clone
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Shop" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"ShopRevampInfoSecondBuilderPlain",
+			function()
+				flag("shopRevamp", true)
+				flag("shopInfo", true)
+				flag("plainWords", true)
+				open()
+				UI.showShopInfo("SecondBuilder")
+			end,
+		})
+	end
+end
+-- and the notify ask's bubble with its new title
+table.insert(SCENES, {
+	"NotifyAskPlain",
+	function()
+		hud(true)
+		flag("sudsBubble", true)
+		flag("plainWords", true)
+		UI.setCoins(1240)
+		UI.setWashStage(nil)
+		local NotifyAskRules = UIShim.require("ReplicatedStorage.Shared.NotifyAskRules")
+		local PlainWordsRules = UIShim.require("ReplicatedStorage.Shared.PlainWordsRules")
+		local bubble = table.clone(NotifyAskRules.BUBBLE)
+		bubble.title = PlainWordsRules.now(bubble.title)
+		UI.showBubble(bubble)
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -2579,6 +2639,7 @@ function Scenes.close()
 	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
 	flag("indexScroll", false)
 	flag("petsRead", false)
+	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
 	flag("passes", false)

@@ -29,6 +29,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local NotifyRules = require(Shared:WaitForChild("NotifyRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Signal = require(Shared:WaitForChild("Signal"))
@@ -119,7 +120,7 @@ local function finishText(left: number): string?
 		return nil
 	end
 	if FinishRules.creditFor(credits, tier) then
-		return "Finish now with your saved finish"
+		return PlainWordsRules.now("Finish now with your saved finish")
 	end
 	local key = FinishRules.TIERS[tier].key
 	local price = ReplicatedStorage:GetAttribute(Products.PRICE_PREFIX .. key)

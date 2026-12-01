@@ -22,6 +22,7 @@ local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GiftFlowRules = require(Shared:WaitForChild("GiftFlowRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
@@ -398,7 +399,7 @@ local function onVerify(player: Player)
 	)
 	if not member then
 		claiming[player] = nil
-		NetService.notice(player, GiftRules.NOT_YET_TEXT, "warning")
+		NetService.notice(player, PlainWordsRules.now(GiftRules.NOT_YET_TEXT), "warning")
 		return
 	end
 	local grant = GiftRules.verifyGrant(member, save.giftClaimed, save.freeRewards.like)
