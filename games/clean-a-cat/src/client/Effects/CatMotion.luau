@@ -1023,6 +1023,10 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 	started = true
 	tier = deviceTier
 	enabled = isOn()
+	-- (issue 1277) the switches a rig is built by are read before the first rigs: the cats already here at start were
+	-- built with them all off, so their eyes kept the off-middle blink (Patches' 0.07 stud drift) for the whole visit
+	jointOn = LiveFlags.isOn(CatMotion.JOINT_FLAG)
+	flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
 	for _, instance in Workspace:GetDescendants() do
 		consider(instance)
 	end
@@ -1033,9 +1037,11 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 		if now >= checkAt then
 			checkAt = now + 1
 			idleOn = LiveFlags.isOn(IdleRules.FLAG)
-			local wasJoint = jointOn
+			local wasJoint, wasFlow = jointOn, flowOn
 			jointOn = LiveFlags.isOn(CatMotion.JOINT_FLAG)
-			if jointOn ~= wasJoint then
+			flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
+			-- (issue 1277) idleFlow changes how the eyes are kept too, so its flip rebuilds the rigs as jointWrite's does
+			if jointOn ~= wasJoint or flowOn ~= wasFlow then
 				-- every rig is built again the new way, each from its rest
 				for model, rig in rigs do
 					toRest(rig)
@@ -1047,7 +1053,6 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 					end
 				end
 			end
-			flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
 			local wasSmooth = smoothOn
 			smoothOn = LiveFlags.isOn(SleepZ.FLAG)
 			if smoothOn ~= wasSmooth then
