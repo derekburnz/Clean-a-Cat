@@ -33,6 +33,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
+local EventRules = require(Shared:WaitForChild("EventRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -53,6 +54,7 @@ local OPENING_BONUS_FLAG = "openingBonus" -- WorkerRules.OPENING_FLAG: the first
 
 local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local EventService = require(script.Parent:WaitForChild("EventService"))
 local FigureService = require(script.Parent:WaitForChild("FigureService"))
 local IndexService = require(script.Parent:WaitForChild("IndexService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
@@ -1141,6 +1143,7 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		extra = more
 		coins += passExtra
 	end
+	local beforeLucky = coins
 	-- Lucky Hour (switch checkinPlus, issue 1286; the check in card's day 3): this hand wash's whole pay again, its own
 	-- line, while the player's 15 minutes of play run
 	if CheckinService.lucky(player) then
@@ -1150,6 +1153,14 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 			extra = more
 			coins += luckyExtra
 		end
+	end
+	-- A live event's coins (switch liveEvents, issue 1399): from the pay before Lucky Hour, so the two add (2x and
+	-- Lucky Hour pay 3x, never 4x), its own line
+	local eventExtra = EventRules.coinExtra(beforeLucky, EventService.value("coins"))
+	if eventExtra > 0 then
+		more.event = eventExtra
+		extra = more
+		coins += eventExtra
 	end
 	-- The Grand opening gift (switch openingBonus, issue 913; Derek: "make it so you can afford 300 coins after your
 	-- first wash"): a brand new spa's first customer tops the player up to Jo's price, once a save (save.asks).
