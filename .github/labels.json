@@ -14,6 +14,7 @@
     { "name": "claim", "color": "fef2c0", "description": "Someone is working on this; the comment says who" },
     { "name": "on-hold", "color": "bfbfbf", "description": "Parked by the owner; not being worked and never auto-merged" },
     { "name": "template", "color": "5319e7", "description": "Problem with the starter template (library/)" },
+    { "name": "ready", "color": "0e8a16", "description": "Core launch work any idle thread can take: claim it first" },
     { "name": "automerge", "color": "0e8a16", "description": "Fallback when GitHub refuses native auto-merge: the automerge workflow merges once both checks pass" }
   ]
 }
