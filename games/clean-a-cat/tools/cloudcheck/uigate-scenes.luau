@@ -1892,6 +1892,26 @@ local SCENES = {
 			UI.toast("Marshmallow is here! Only you can wash their cat", "info", "Marshmallow")
 		end,
 	},
+	-- (toastMiddle, issue 1385) the notice as a bubble a little above the middle: a short "not yet" and the longest.
+	{
+		"ToastMiddle",
+		function()
+			allButtons(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			UI.toast("859 more coins to hire Sam", "warning")
+		end,
+	},
+	{
+		"ToastMiddleLong",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			UI.setCoins(1240)
+			UI.toast("Marshmallow is here! Only you can wash their cat", "info", "Marshmallow")
+		end,
+	},
 	-- (issue 1024) every notice with its picture: a crate's icon in the card's tab; then the big reward popup for a
 	-- crate pet (its portrait on the sunburst, rarity colour) and for a crate bought (the crate icon).
 	{
@@ -2339,6 +2359,7 @@ function Scenes.close()
 	hud(false)
 	flag("recapCard", false)
 	flag("settingsCard", false)
+	flag("toastMiddle", false)
 	flag("checkinPlus", false) -- (CheckinPlus, issue 1365) back to the first card for the scenes after it
 	game:GetService("Players").LocalPlayer:SetAttribute("CheckinWeek", nil)
 	flag("catIndexWindow", false)

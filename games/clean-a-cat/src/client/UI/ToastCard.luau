@@ -11,13 +11,18 @@
 --   * left of anything else at the top right in its band (the coin pill, the friend tag, the starter pack ad), so it
 --     never covers them (issue 925).
 -- Off, it is the old dark bar. Design-Agent, 2026-11-26.
+-- With toastMiddle as well (issue 1385; Derek, 2026-11-30: "the need # coins pop ups ... in top right of screen are off
+-- centred and hard to see maybe put them in the middle of screen more with a little bubble") the card is a round
+-- bubble centred across the screen a little above the middle, with bigger words, and it pops in.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ToastRules = require(Shared:WaitForChild("ToastRules"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -39,6 +44,14 @@ local SIDE = 14 -- px of room right of the words
 local EDGE = 16 -- px from the screen's right edge
 local TOP = 64 -- px from the top: under Roblox's top bar row
 local GAP = 10 -- px between the card and a piece it moves left of
+ToastCard.MIDDLE_FLAG = "toastMiddle"
+local MIDDLE_TEXT = 21 -- px: the bubble's words (toastMiddle)
+local MIDDLE_Y = 0.36 -- of the screen's height: the bubble's middle, a little above the player
+local MIDDLE_W = 380 -- design px: the bubble's widest; clear of the left buttons on a small phone
+local BASE_H = 40 -- px: the label's height as UI/init makes it; the bubble's changes are undone from these
+local BASE_RADIUS = 10 -- px: the label's corner as UI/init makes it
+local MIDDLE_H = 48 -- px: the bubble's least height; it grows when its words wrap
+local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 -- The card's type for a notice (ToastRules, pure and covered by its spec).
 ToastCard.lookOf = ToastRules.lookOf
@@ -106,6 +119,15 @@ function ToastCard.style(
 	local tab = child(label, "Tab", "Frame") :: Frame
 	local face = child(tab, "Icon", "ImageLabel") :: ImageLabel
 	local thing = child(tab, "Thing", "Frame") :: Frame -- an icon's holder (Icons.draw fills it)
+	local base = label:FindFirstChildOfClass("UICorner") :: UICorner?
+	if base then
+		base.CornerRadius = UDim.new(0, BASE_RADIUS) -- (toastMiddle off undoes the bubble's round ends)
+	end
+	label.Size = UDim2.new(label.Size.X.Scale, label.Size.X.Offset, 0, BASE_H)
+	local oldPop = label:FindFirstChild("Pop") :: UIScale?
+	if oldPop then
+		oldPop.Scale = 1
+	end
 	if not on then
 		label.AnchorPoint = Vector2.new(0.5, 0)
 		label.Position = UDim2.new(0.5, 0, 0, 70)
@@ -127,8 +149,10 @@ function ToastCard.style(
 	local image = if picture and picture.kind == "portrait"
 		then Portraits.imageFor(picture.name)
 		else ""
+	local middle = LiveFlags.isOn(ToastCard.MIDDLE_FLAG)
+	local textSize = if middle then MIDDLE_TEXT else TEXT_SIZE
 	label.Font = Kit.FONT
-	label.TextSize = TEXT_SIZE
+	label.TextSize = textSize
 	label.TextColor3 = Kit.INK
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.BackgroundColor3 = Kit.CREAM
@@ -138,15 +162,47 @@ function ToastCard.style(
 	stroke.Thickness = 2.5
 	stroke.Enabled = true
 	-- as wide as the words on one line, wrapping past MAX_W
-	local room = MAX_W - TAB_W - 10 - SIDE -- the words' own width inside the card's padding
-	local words = TextService:GetTextSize(text, TEXT_SIZE, Kit.FONT, Vector2.new(room, 1000))
-	local width = math.min(words.X + 2, room) + TAB_W + 10 + SIDE
 	local parent = label.Parent
 	local root: GuiObject? = if parent and parent:IsA("GuiObject") then parent :: GuiObject else nil
+	local widest = MAX_W
+	if middle then
+		-- the bubble: centred, so it stays as clear of each side as the top right pieces in its row need (a small
+		-- phone's starter ad), and never under 220 px
+		local screenW = if root then root.AbsoluteSize.X else 0
+		local screenH = if root then root.AbsoluteSize.Y else 0
+		local rowY = screenH * MIDDLE_Y
+		local clear = rightGap(root, around or {}, rowY - MIDDLE_H, rowY + MIDDLE_H)
+		widest = if screenW > 0
+			then math.max(220, math.min(MIDDLE_W, screenW - 2 * clear))
+			else MIDDLE_W
+	end
+	local room = widest - TAB_W - 10 - SIDE -- the words' own width inside the card's padding
+	local words = TextService:GetTextSize(text, textSize, Kit.FONT, Vector2.new(room, 1000))
+	local width = math.min(words.X + (if middle then 8 else 2), room) + TAB_W + 10 + SIDE -- (a little slack: no early wrap)
 	local right = rightGap(root, around or {}, TOP, TOP + math.max(label.Size.Y.Offset, 40))
 	label.AnchorPoint = Vector2.new(1, 0)
 	label.Position = UDim2.new(1, -right, 0, TOP)
 	label.Size = UDim2.fromOffset(width, label.Size.Y.Offset)
+	local pop = child(label, "Pop", "UIScale") :: UIScale
+	local bubble = label:FindFirstChildOfClass("UICorner") :: UICorner?
+	if middle then
+		-- (toastMiddle) the bubble: centred, a little above the middle, round ends, and a quick pop in
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, MIDDLE_Y)
+		label.Size = UDim2.fromOffset(width, math.max(MIDDLE_H, math.ceil(words.Y) + 16))
+		if bubble then
+			bubble.CornerRadius = UDim.new(0, 18)
+		end
+		stroke.Thickness = 3
+		if Comfort.reducedMotion() then
+			pop.Scale = 1
+		else
+			pop.Scale = 0.8
+			TweenService:Create(pop, POP, { Scale = 1 }):Play()
+		end
+	else
+		pop.Scale = 1
+	end
 	pad.PaddingLeft = UDim.new(0, TAB_W + 10)
 	pad.PaddingRight = UDim.new(0, SIDE)
 	tab.Visible = true
