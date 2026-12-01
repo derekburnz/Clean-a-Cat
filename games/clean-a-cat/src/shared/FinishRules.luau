@@ -78,6 +78,22 @@ function FinishRules.cleanCredits(raw: unknown): { [string]: number }
 	return out
 end
 
+-- (switch saveKeep, issue 1469) Is `count`, found in the save's credits under `key`, a real credit of a tier this
+-- server does not have (a newer server's dearer Finish now)? cleanCredits leaves it out; BuildService keeps it.
+function FinishRules.isStranger(key: string, count: unknown): boolean
+	local tier = tonumber(key)
+	if
+		tier == nil
+		or tostring(tier) ~= key
+		or tier % 1 ~= 0
+		or tier < 1
+		or FinishRules.TIERS[tier] ~= nil
+	then
+		return false
+	end
+	return type(count) == "number" and count == count and count >= 1 and count < math.huge
+end
+
 -- The cheapest credit that covers a finish of tier `tier` (its own tier, or up to CREDIT_REACH tiers dearer): its
 -- tier, or nil when there is none.
 function FinishRules.creditFor(credits: { [string]: number }, tier: number): number?
