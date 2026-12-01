@@ -28,6 +28,7 @@ local STARTED =
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local ShadowRules = require(Shared:WaitForChild("ShadowRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local Services = ServerScriptService:WaitForChild("Server"):WaitForChild("Services")
 
@@ -83,7 +84,8 @@ task.wait(SETTLE_SECONDS)
 
 -- What a phone has to draw and keep in memory, for one part of the tree.
 local function count(root)
-	local c = { parts = 0, loose = 0, shadows = 0, lights = 0, emitters = 0, highlights = 0 }
+	local c =
+		{ parts = 0, loose = 0, shadows = 0, trimmed = 0, lights = 0, emitters = 0, highlights = 0 }
 	for _, item in root:GetDescendants() do
 		if item:IsA("BasePart") then
 			c.parts += 1
@@ -92,6 +94,12 @@ local function count(root)
 			end
 			if item.CastShadow and item.Transparency < 1 then
 				c.shadows += 1
+				-- (issue 1432) what the switch shadowTrim takes off; ShadowTrimService is not started here, so the
+				-- count is the same whether the switch is on or off
+				local size = item.Size
+				if ShadowRules.trims(item.Name, size.X, size.Y, size.Z) then
+					c.trimmed += 1
+				end
 			end
 		elseif item:IsA("Light") then
 			c.lights += 1
@@ -217,6 +225,14 @@ print(
 		total.lights,
 		total.emitters,
 		total.highlights
+	)
+)
+print(
+	string.format(
+		"  shadowTrim (%s here) takes %d of those shadow casters, leaving %d",
+		if LiveFlags.isOnForAll(ShadowRules.FLAG) then "on" else "off",
+		total.trimmed,
+		total.shadows - total.trimmed
 	)
 )
 print(string.format("  distinct meshes %d, distinct textures %d", meshCount, textureCount))
