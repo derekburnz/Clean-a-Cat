@@ -14,7 +14,8 @@
 #   LIVE_UNIVERSE_ID     optional: the live experience id, which new-show and new-on refuse (built in below)
 #   HOLD_FILE            optional: the list of switches new-on leaves off (dev-switch-hold.txt beside this script)
 #
-# Usage:  flags.sh show | set <switch> true|false | clear <switch> | migrate | new-show | new-on
+# Usage:  flags.sh show [old] | set <switch> true|false | clear <switch> | migrate | new-show | new-on
+#   show reads the one entry (a second or two). "show old" also compares each switch's own older entry (over a minute).
 #   clear takes the switch out, which puts it back at its default.
 #   migrate rebuilds the one entry from the older per-switch entries (set and clear do it when it is missing).
 #   new-on (issue 1436) turns on every new switch in the DEV experience: each off-by-default switch that has no entry
@@ -44,7 +45,7 @@ LIVE_UNIVERSE_ID=${LIVE_UNIVERSE_ID:-10778773655}
 HOLD_FILE=${HOLD_FILE:-$(dirname "$0")/dev-switch-hold.txt}
 
 usage() {
-	echo "usage: flags.sh show | set <switch> true|false | clear <switch> | migrate | new-show | new-on" >&2
+	echo "usage: flags.sh show [old] | set <switch> true|false | clear <switch> | migrate | new-show | new-on" >&2
 	echo "switches (src/shared/LiveFlags.luau KEYS): ${KEYS[*]}" >&2
 	exit 2
 }
@@ -235,7 +236,9 @@ show)
 	else
 		echo "== $STORE, one entry per switch ($ALL not written yet; the first set or migrate writes it)"
 	fi
-	for key in "${KEYS[@]}"; do show_key "$key" both; done
+	# One read shows every switch. "show old" also reads each switch's own older entry and says where it differs: one
+	# call per switch, over a minute for the whole list (the go-live dry run, issue 1450), so only when asked.
+	for key in "${KEYS[@]}"; do show_key "$key" "${2:+both}"; done
 	;;
 set)
 	key=${2:-} value=${3:-}

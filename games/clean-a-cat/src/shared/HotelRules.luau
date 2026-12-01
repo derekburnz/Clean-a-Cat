@@ -179,6 +179,36 @@ function HotelRules.cleanStays(raw: unknown): { [string]: Stay }
 	return out
 end
 
+-- (switch saveKeep, issue 1469) Is `raw`, found in the save's stays under `room`, a well formed stay that this server
+-- does not know: a cat, a length or a room a newer server has and this one has not? cleanStays leaves it out;
+-- HotelService parks it (SaveKeep) instead of losing it and its pay.
+function HotelRules.isStranger(room: string, raw: unknown): boolean
+	if type(raw) ~= "table" then
+		return false
+	end
+	local stay = raw :: any
+	local kind, hours, endsAt = stay.kind, stay.hours, stay.endsAt
+	if type(kind) ~= "string" or type(hours) ~= "number" or type(endsAt) ~= "number" then
+		return false
+	end
+	if endsAt ~= endsAt or endsAt <= 0 or endsAt >= math.huge or CatRules.isSpecial(kind) then
+		return false
+	end
+	local number = tonumber(room)
+	return CatRules.rarityOf(kind) == nil
+		or HotelRules.STAY_PAY[hours] == nil
+		or (number ~= nil and number > HotelRules.MAX_ROOMS)
+end
+
+-- One room's stay as this server reads it, or nil (for SaveKeep.restore).
+function HotelRules.checkedStay(room: string, raw: unknown): Stay?
+	local number = tonumber(room)
+	if number == nil or number < 1 or number > HotelRules.MAX_ROOMS or number % 1 ~= 0 then
+		return nil
+	end
+	return cleanStay(raw)
+end
+
 -- The first free room of `rooms`, or nil when every one holds a guest.
 function HotelRules.freeRoom(stays: { [string]: Stay }, rooms: number): number?
 	for room = 1, rooms do

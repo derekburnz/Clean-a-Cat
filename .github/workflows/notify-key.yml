@@ -24,6 +24,10 @@ on:
         type: choice
         options: [build_done, hotel_ready]
         default: build_done
+      owner_go_ahead:
+        description: "Live only: Derek's own words that say this may happen (for example: install the notification key on live). A live install or string with this empty stops before it changes anything; check needs none"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -42,6 +46,17 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+      # (issues 1438 and 1450) A change to the live game happens only on the owner's word, written on the run.
+      - name: Owner's go-ahead for a live change
+        if: inputs.target == 'live' && inputs.action != 'check'
+        env:
+          GO_AHEAD: ${{ inputs.owner_go_ahead }}
+        run: |
+          if [ -z "$(printf '%s' "$GO_AHEAD" | tr -d '[:space:]')" ]; then
+            echo "::error::Saving a secret or making a notification string on live needs owner_go_ahead: Derek's own words that say so. Nothing was saved or made."
+            exit 1
+          fi
+          echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
       - name: Install PyNaCl
         if: inputs.action == 'install'
         run: python3 -m pip install --quiet pynacl==1.5.0

@@ -1,0 +1,209 @@
+# Nightly headless check of the DEV copy of the game (issue 1437), with no Studio and no phone.
+#
+# Every night it runs, in a real Roblox server of dev's newest place version (Open Cloud Luau Execution):
+# 1. Modules load: every shared and server module is required (tools/opencloud/Smoke.luau).
+# 2. The server starts: every service is started with dev's own switches and no player, and every error and warning
+#    it prints is listed (tools/opencloud/Boot.luau).
+# 3. The street count: the speed budget's parts row (tools/opencloud/StreetCount.luau). Report only.
+# 4. The switches: new switches that are still off in dev (tools/opencloud/flags.sh new-show). Report only.
+#
+# The publish run does 1 to 3 for each new build. This run catches what changes with no publish: a switch flipped
+# during the day, an asset taken down, a Roblox engine update.
+#
+# Where the result goes: this run's summary, every night. When check 1 or 2 fails, one issue titled
+# "Nightly dev check is failing" is opened (labels qa and tools), or gets a comment when it is already open. When
+# the checks pass again it gets a comment and is closed. The run itself stays green, so a failing night never sends a
+# red-run email; the issue is the signal.
+#
+# Dev only. It never touches the live experience: the ids below are dev's, and boot-check.sh and flags.sh new-show
+# refuse the live id. To run it now: Actions > nightly > Run workflow.
+# Needs: secret ROBLOX_GROUP_KEY with luau-execution-sessions Write and universe-datastores read on the dev copy
+# (the same key the dev publish and the flags workflow use).
+name: nightly
+
+on:
+  schedule:
+    - cron: "23 9 * * *" # 09:23 UTC, the middle of the night in the Americas
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+env:
+  GAME_DIR: games/clean-a-cat
+  # The ids are public. A repo variable of the same name overrides the default.
+  UNIVERSE_ID: ${{ vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478' }}
+  PLACE_ID: ${{ vars.ROBLOX_DEV_PLACE_ID || '111265803618777' }}
+  LIVE_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
+  ISSUE_TITLE: Nightly dev check is failing
+
+jobs:
+  nightly:
+    name: Headless check of dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ROBLOX_PUBLISH_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          sparse-checkout: |
+            /games/clean-a-cat/tools/opencloud/
+            /games/clean-a-cat/src/shared/LiveFlags.luau
+          sparse-checkout-cone-mode: false
+
+      - name: Stop unless this is the dev experience
+        run: |
+          if [ -z "$ROBLOX_PUBLISH_KEY" ]; then
+            echo "::error::No Open Cloud key (secret ROBLOX_GROUP_KEY). Steps: docs/setup-guide.md step 8."
+            exit 1
+          fi
+          if [ -z "$UNIVERSE_ID" ] || [ -z "$PLACE_ID" ] || [ "$UNIVERSE_ID" = "$LIVE_UNIVERSE_ID" ]; then
+            echo "::error::The nightly check runs on the dev experience only, and the ids are missing or are live's."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/nightly"
+          echo "### Nightly check of dev" >> "$GITHUB_STEP_SUMMARY"
+
+      # Each check writes one line to $RUNNER_TEMP/nightly/results: PASS, FAIL, NOTE or SKIP, then what it found.
+      - name: 1. Every module loads
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          out="$RUNNER_TEMP/nightly/smoke.txt"
+          code=0
+          bash tools/opencloud/run-luau.sh tools/opencloud/Smoke.luau latest >"$out" 2>&1 || code=$?
+          cat "$out"
+          line=$(grep -E '^\[CleanACat\] engine smoke|modules failed to load' "$out" | tail -1)
+          case "$code" in
+          0) echo "PASS|Modules load|${line:-every module loaded}" >> "$RUNNER_TEMP/nightly/results" ;;
+          3) echo "SKIP|Modules load|the key lacks luau-execution-sessions Write on the dev experience" >> "$RUNNER_TEMP/nightly/results" ;;
+          *) echo "FAIL|Modules load|${line:-the task failed or could not be followed; see the log}" >> "$RUNNER_TEMP/nightly/results" ;;
+          esac
+
+      - name: 2. The server starts with no player and prints no errors
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          out="$RUNNER_TEMP/nightly/boot.txt"
+          code=0
+          bash tools/opencloud/boot-check.sh latest >"$out" 2>&1 || code=$?
+          cat "$out"
+          line=$(grep -E '^\[CleanACat\] boot check' "$out" | tail -1)
+          case "$code" in
+          0) echo "PASS|Server start|${line:-no errors}" >> "$RUNNER_TEMP/nightly/results" ;;
+          2) echo "FAIL|Server start|${line:-the server printed errors}" >> "$RUNNER_TEMP/nightly/results" ;;
+          3) echo "SKIP|Server start|the key lacks luau-execution-sessions Write on the dev experience" >> "$RUNNER_TEMP/nightly/results" ;;
+          *) echo "FAIL|Server start|the check could not run; see the log" >> "$RUNNER_TEMP/nightly/results" ;;
+          esac
+
+      - name: 3. Street count (report only)
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          out="$RUNNER_TEMP/nightly/street.txt"
+          if bash tools/opencloud/run-luau.sh tools/opencloud/StreetCount.luau latest >"$out" 2>&1; then
+            cat "$out"
+            line=$(grep -E '^\[CleanACat\] street count' "$out" | tail -1)
+            echo "NOTE|Street count|${line:-counted}" >> "$RUNNER_TEMP/nightly/results"
+            {
+              echo
+              echo '```'
+              grep -A60 'street count:' "$out" | grep -v -e 'STREET_PARTS' -e '^== '
+              echo '```'
+            } > "$RUNNER_TEMP/nightly/street-block.txt"
+          else
+            cat "$out"
+            echo "NOTE|Street count|could not run; see the log" >> "$RUNNER_TEMP/nightly/results"
+          fi
+
+      - name: 4. New switches still off in dev (report only)
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          out="$RUNNER_TEMP/nightly/switches.txt"
+          # flags.sh writes its own lines to the summary; this step keeps them for the report step instead
+          if GITHUB_STEP_SUMMARY="" bash tools/opencloud/flags.sh new-show >"$out" 2>&1; then
+            cat "$out"
+            line=$(grep -E '^(No new switches|new-on would turn on)' "$out" | tail -1)
+            held=$(grep -E '^Held off by' "$out" | tail -1)
+            echo "NOTE|Switches|${line:-read}${held:+. $held}" >> "$RUNNER_TEMP/nightly/results"
+          else
+            cat "$out"
+            echo "NOTE|Switches|could not be read; see the log" >> "$RUNNER_TEMP/nightly/results"
+          fi
+
+      - name: Report, and open or close the issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          dir="$RUNNER_TEMP/nightly"
+          touch "$dir/results" 2>/dev/null || { mkdir -p "$dir" && touch "$dir/results"; }
+          if [ ! -s "$dir/results" ]; then
+            echo "FAIL|Nightly check|no check ran; see the log" >> "$dir/results"
+          fi
+          failed=$(grep -c '^FAIL|' "$dir/results" || true)
+          report="$dir/report.md"
+          {
+            if [ "$failed" -gt 0 ]; then
+              echo "**$failed of the checks failed.**"
+            else
+              echo "**The checks passed.**"
+            fi
+            echo
+            echo "| Check | Result | What it found |"
+            echo "|---|---|---|"
+            while IFS='|' read -r result name found; do
+              echo "| $name | $result | $(printf '%s' "$found" | tr '|' '/' | cut -c1-600) |"
+            done < "$dir/results"
+            if [ -s "$dir/boot.txt" ] && grep -q 'boot check:' "$dir/boot.txt"; then
+              echo
+              echo "Server start, in full:"
+              echo
+              echo '```'
+              sed -n '/boot check:/,$p' "$dir/boot.txt" | grep -v -e '^BOOT_' -e '^== ' | cut -c1-500 | head -120
+              echo '```'
+            fi
+            if [ "$failed" -gt 0 ] && [ -s "$dir/smoke.txt" ] && grep -q '^FAIL|Modules load' "$dir/results"; then
+              echo
+              echo "Modules load, the end of its log:"
+              echo
+              echo '```'
+              tail -30 "$dir/smoke.txt" | cut -c1-500
+              echo '```'
+            fi
+          } > "$report"
+          {
+            cat "$report"
+            if [ -s "$dir/street-block.txt" ]; then
+              echo
+              echo "Street count, in full:"
+              cat "$dir/street-block.txt"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # One issue while it fails. Titles and bodies here are this workflow's own text, never anyone's input.
+          # every page of the open qa issues, so a long list can never hide the one this run opened before
+          number=$(gh api --paginate "repos/$REPO/issues?state=open&labels=qa&per_page=100" \
+            --jq ".[] | select(.pull_request == null and .title == \"$ISSUE_TITLE\") | .number" | head -1 || true)
+          foot=$'\n\n---\n_Generated by the nightly workflow_'
+          if [ "$failed" -gt 0 ]; then
+            if [ -n "$number" ]; then
+              body="Still failing in [tonight's run]($RUN_URL)."$'\n\n'"$(cat "$report")$foot"
+              jq -n --arg b "$body" '{body: $b}' | gh api -X POST "repos/$REPO/issues/$number/comments" --input - --jq .html_url
+            else
+              body="The nightly headless check of the dev copy failed in [this run]($RUN_URL)."$'\n\n'"$(cat "$report")"$'\n\n'"**To take it:** \`bash games/clean-a-cat/tools/claim.sh <this issue's number> <your thread name>\`. Run the check again from Actions > nightly > Run workflow. This issue closes itself when a night passes."$'\n\n'"Area: qa, tools.$foot"
+              jq -n --arg t "$ISSUE_TITLE" --arg b "$body" '{title: $t, body: $b, labels: ["qa", "tools"]}' |
+                gh api -X POST "repos/$REPO/issues" --input - --jq .html_url
+            fi
+            echo "::warning::The nightly dev check failed. See this run's summary and the issue \"$ISSUE_TITLE\"."
+          elif [ -n "$number" ]; then
+            body="Passing again in [this run]($RUN_URL), so this closes.$foot"
+            jq -n --arg b "$body" '{body: $b}' | gh api -X POST "repos/$REPO/issues/$number/comments" --input - --jq .html_url
+            gh api -X PATCH "repos/$REPO/issues/$number" -f state=closed -f state_reason=completed --jq .state
+          fi

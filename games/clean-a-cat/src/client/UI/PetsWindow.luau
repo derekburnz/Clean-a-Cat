@@ -21,9 +21,11 @@ local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -41,6 +43,7 @@ local TOPBAR = 58 -- real px of Roblox's top bar
 local ROOM = 40 -- design px kept clear above and below the window, so both lists fit the screen (#834)
 local SLOTS_EDGE = 16 -- design px of the helpers' list taken by its padding (4 each side) and scroll bar (8)
 local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
+local LEFT_NOTE = "Three the same fuse into a star up" -- beside "Your pets"; PlainWordsRules has its easier words
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -124,7 +127,6 @@ local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
 local picked = CrateRules.PLAYER_SLOT
 local pickOnOpen: string? = nil -- the slot the next open starts on (a helper's pet box in Helpers, issue 929)
-local TIP_INK = Color3.fromHex("2E8B3A") -- (petBreakdown) the tip money line, a deep green that reads on white
 local secondSlot = false -- the Second pet slot pass (Pass_SecondPetSlot): two slots a row
 local placeListeners: { (id: number, slot: string?) -> () } = {}
 local names: { [string]: string } = {} -- helper id -> the name the server showed; the default when missing
@@ -253,12 +255,31 @@ local function tileHeight(s: Sizes, twoLines: boolean?): number
 	return s.tileH - s.fuse + fuseHeight(s) + extra
 end
 
+-- (petsRead, issue 1461) True when a tile `cellW` wide cannot hold a pet's two lines in full at the text floor, so
+-- every tile says them in fewer words ("+40% tips", "+30% helper"). All tiles change together, so the grid reads as
+-- one list. BodyTextRules has the body font's own widths: the window's `measure` asks about the heading font.
+local function shortLines(groups: { CrateViewRules.Group }, s: Sizes, cellW: number): boolean
+	if not (breakdown() and LiveFlags.isOn(CrateViewRules.READ_FLAG)) then
+		return false
+	end
+	local size = math.max(s.effect, TEXT_FLOOR)
+	for _, group in groups do
+		for _, text in { CrateViewRules.tileLines(CrateRules.boost(group.kind, group.star)) } do
+			if not BodyTextRules.fits(text, size, cellW - 8) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function drawTile(
 	group: CrateViewRules.Group,
 	order: number,
 	s: Sizes,
 	container: Instance,
-	cellW: number
+	cellW: number,
+	fewWords: boolean
 )
 	local tile = frame(`Pet{order}`, container)
 	tile.LayoutOrder = order
@@ -295,12 +316,16 @@ local function drawTile(
 	Kit.rarityChip(line, group.rarity, s.chip, 1, cellW - 8) -- never past the tile (issue 609)
 	if breakdown() then
 		-- (petBreakdown, issue 1249) both things it does, in words, each line fitted to the tile
-		local mine, theirs = CrateViewRules.tileLines(CrateRules.boost(group.kind, group.star))
+		local share = CrateRules.boost(group.kind, group.star)
+		local mine, theirs = CrateViewRules.tileLines(share)
+		if fewWords then
+			mine, theirs = CrateViewRules.tileLinesShort(share)
+		end
 		for index, text in { mine, theirs } do
 			local gives = words(if index == 1 then "Gives" else "GivesHelper", body, s.effect)
 			gives.LayoutOrder = 3 + index
 			gives.FontFace = Kit.BODY_FACE
-			gives.TextColor3 = if index == 1 then TIP_INK else Kit.INK_SOFT
+			gives.TextColor3 = if index == 1 then Kit.gain() else Kit.INK_SOFT
 			gives.Size = UDim2.new(1, -8, 0, s.effect + 2)
 			gives.Text = text
 			Kit.shrinkToFit(gives, s.effect)
@@ -493,9 +518,10 @@ local function drawSlot(
 	local d = soft("Says", text, s.say)
 	d.LayoutOrder = 2
 	d.TextXAlignment = Enum.TextXAlignment.Left
-	d.Text = row.say
+	local say = PlainWordsRules.now(row.say)
+	d.Text = say
 	local textW = rowW - 20 - (s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12)
-	local twoRows = measure(row.say, s.say) > textW
+	local twoRows = measure(say, s.say) > textW
 	d.Size = UDim2.new(1, 0, 0, if twoRows then 2 * s.say + 6 else s.say + 4)
 	Kit.shrinkToFit(d, s.say)
 	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
@@ -570,6 +596,7 @@ function PetsWindow.redraw()
 	end
 	-- on a short screen the notes give way; the titles say enough
 	p.leftNote.Visible = not short
+	p.leftNote.Text = PlainWordsRules.now(LEFT_NOTE)
 	p.rightNote.Visible = not short
 
 	-- the pets
@@ -593,6 +620,8 @@ function PetsWindow.redraw()
 	local totalsOn = breakdown()
 	p.totals.Visible = totalsOn
 	p.totals.TextSize = s.say
+	-- (petsRead) in ink: the green was picked on white and is 2.8 to 1 on the lilac panel menuContrast2 gave the window
+	p.totals.TextColor3 = if LiveFlags.isOn(CrateViewRules.READ_FLAG) then Kit.INK else Kit.GAIN
 	p.totals.Text = if totalsOn then CrateViewRules.totals(pets, hired, secondSlot, names) else ""
 	-- one line when it fits the column, else two
 	local totalsLines =
@@ -604,8 +633,9 @@ function PetsWindow.redraw()
 	local lines = math.ceil(#groups / s.cols)
 	p.scroll.CanvasSize =
 		UDim2.fromOffset(0, lines * tileH + math.max(lines - 1, 0) * s.tileGap + 4)
+	local fewWords = shortLines(groups, s, cellW)
 	for index, group in groups do
-		drawTile(group, index, s, p.scroll, cellW)
+		drawTile(group, index, s, p.scroll, cellW, fewWords)
 	end
 	p.empty.Visible = #groups == 0
 	p.scroll.Visible = #groups > 0
@@ -712,8 +742,7 @@ function PetsWindow.build(root: Instance): Frame
 	left.LayoutOrder = 1
 	left.AutomaticSize = Enum.AutomaticSize.Y
 	list(left, false, 8)
-	local leftHead, leftTitle, leftNote =
-		heading(left, "Your pets", "Three the same fuse into a star up")
+	local leftHead, leftTitle, leftNote = heading(left, "Your pets", LEFT_NOTE)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "List"
 	scroll.LayoutOrder = 2
@@ -760,7 +789,7 @@ function PetsWindow.build(root: Instance): Frame
 	local totals = words("Totals", right, 18)
 	totals.LayoutOrder = 2
 	totals.FontFace = Kit.BODY_FACE
-	totals.TextColor3 = TIP_INK
+	totals.TextColor3 = Kit.GAIN
 	totals.TextXAlignment = Enum.TextXAlignment.Left
 	totals.TextYAlignment = Enum.TextYAlignment.Top
 	totals.Visible = false

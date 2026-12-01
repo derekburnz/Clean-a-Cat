@@ -15,6 +15,10 @@ CrateViewRules.LINES_FLAG = "petLines"
 -- you, "+30% helper coins" with a helper, the helper cap applied), the slot rows say "Clover gives +5% tip money",
 -- and a line along the top adds up what the pets give now.
 CrateViewRules.BREAKDOWN_FLAG = "petBreakdown"
+-- (issue 1461) The Pets and Helpers windows' words that were cut or too pale with dev's switches on: tile lines in
+-- fewer words where the long ones do not fit, the line over the slots in ink, the gain lines in a deeper green and a
+-- deeper green "+" badge. Off by default.
+CrateViewRules.READ_FLAG = "petsRead"
 
 -- Whether a boost is more than a helper's pets may add to their pay (CrateRules.PET_CAP).
 function CrateViewRules.overCap(share: number): boolean
@@ -43,6 +47,12 @@ end
 -- (petBreakdown) A tile's two lines: what the pet gives beside you, and beside a helper (at most the helper cap).
 function CrateViewRules.tileLines(share: number): (string, string)
 	return `{plus(share)} tip money`, `{plus(math.min(share, CrateRules.PET_CAP))} helper coins`
+end
+
+-- (petsRead, issue 1461) The same two lines in fewer words, for a tile too narrow for the long ones (a phone: "+30%
+-- helper coins" ended in "..."). The slot rows and the line over them still say "tip money" and "coins" in full.
+function CrateViewRules.tileLinesShort(share: number): (string, string)
+	return `{plus(share)} tips`, `{plus(math.min(share, CrateRules.PET_CAP))} helper`
 end
 
 -- A pet's boost as shown: "+5%" for `kind` at `star`.

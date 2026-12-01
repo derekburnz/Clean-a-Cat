@@ -9,6 +9,11 @@
 -- stations, the figures and the street filler are started: none of them opens a DataStore session, there is no
 -- player, and a task's changes to the data model are thrown away.
 --
+-- Two counts come out (Review-QA's ruling of 2026-12-01, docs/playtests/speed-budget.md):
+-- - the stress fill, as placed above: 18 customers with the three heaviest dirty cats. Report only.
+-- - the budget's own row, "six customers": the same street with one customer at each door, each with a dirty cat of
+--   median weight. The door lines are redrawn that way and the street is counted again. PASS and FAIL judge this one.
+--
 -- It never fails the task for a count over budget (report only; the workflow warns). It fails only when the street
 -- could not be placed at all.
 
@@ -183,12 +188,151 @@ for slot = 1, SpaLayout.PLOT_COUNT do
 	end
 end
 
-local verdict = if total.parts > FAIL
-	then string.format("OVER the fail line of %d", FAIL)
-	elseif total.parts > PASS then string.format("over %d: needs a note", PASS)
-	else string.format("inside the budget of %d", PASS)
+-- The budget's row: one customer at each door with a dirty cat of median weight. The median is taken over every cat
+-- on the roster whose dirty model the server has, by parts; the door lines are redrawn and the street counted again.
+local CatRules = require(Shared:WaitForChild("CatRules"))
+local weights = {}
+for _, names in CatRules.roster() do
+	for _, kind in names do
+		local model = services.AssetStashService.find("CleanACat_Cat_" .. kind .. "_Dirty")
+		if model then
+			table.insert(weights, { kind = kind, parts = count(model).parts })
+		end
+	end
+end
+table.sort(weights, function(a, b)
+	if a.parts == b.parts then
+		return a.kind < b.kind
+	end
+	return a.parts < b.parts
+end)
+local median = weights[math.ceil(#weights / 2)]
+local sixParts, sixCustomers, sixCustomerParts = nil, 0, 0
+if median then
+	for slot = 1, SpaLayout.PLOT_COUNT do
+		task.spawn(services.FigureService.drawSlot, slot, { median.kind })
+	end
+	task.wait(SETTLE_SECONDS)
+	sixParts = count(Workspace).parts
+	for slot = 1, SpaLayout.PLOT_COUNT do
+		local plot = SpaLayout.plotModel(slot)
+		local customers = if plot then plot:FindFirstChild("Customers") else nil
+		if customers then
+			sixCustomerParts += count(customers).parts
+			sixCustomers += #customers:GetChildren()
+		end
+	end
+end
 
-print(string.format("[CleanACat] street count: %d parts, %s", total.parts, verdict))
+-- What one door customer is made of in the six-customer view (issue 1432: is a second cat drawn that nobody sees?):
+-- the figure's own parts, the carrier's, and each cat model with where it sits.
+local doorLine = nil
+if sixParts then
+	local plot = SpaLayout.plotModel(1)
+	local customers = if plot then plot:FindFirstChild("Customers") else nil
+	local figure = if customers then customers:FindFirstChildWhichIsA("Model") else nil
+	if figure then
+		local own, carrier, all = 0, 0, 0
+		local cats, order = {}, {}
+		for _, item in figure:GetDescendants() do
+			if item:IsA("BasePart") then
+				all += 1
+				-- the outermost cat model above this part (a cat's head, legs and dirt are models of their own
+				-- inside it, named after it), and whether a carrier is above it
+				local cat, inCarrier = nil, false
+				local up = item.Parent
+				while up and up ~= figure do
+					local isCat = up:IsA("Model")
+						and (
+							up.Name == "CounterCat"
+							or up.Name == "PackedCat"
+							or string.sub(up.Name, 1, 14) == "CleanACat_Cat_"
+						)
+					if isCat then
+						cat = up
+					end
+					if up.Name == "Carrier" then
+						inCarrier = true
+					end
+					up = up.Parent
+				end
+				if cat then
+					local key = string.format(
+						"%s %s",
+						cat.Name,
+						if inCarrier then "in the carrier" else "on the counter"
+					)
+					if cats[key] == nil then
+						cats[key] = 0
+						table.insert(order, key)
+					end
+					cats[key] += 1
+				elseif inCarrier then
+					carrier += 1
+				else
+					own += 1
+				end
+			end
+		end
+		table.sort(order)
+		local listed = {}
+		for _, key in order do
+			table.insert(listed, string.format("%s %d", key, cats[key]))
+		end
+		doorLine = string.format(
+			"  one door customer (%s, plot 1): %d parts: the figure %d, the carrier %d, cats: %s",
+			figure.Name,
+			all,
+			own,
+			carrier,
+			if #listed > 0 then table.concat(listed, "; ") else "none"
+		)
+	end
+end
+
+local function judge(parts)
+	return if parts > FAIL
+		then string.format("OVER the fail line of %d", FAIL)
+		elseif parts > PASS then string.format("over %d: needs a note", PASS)
+		else string.format("inside the budget of %d", PASS)
+end
+
+if sixParts then
+	print(
+		string.format(
+			"[CleanACat] street count: %d parts with six customers, %s",
+			sixParts,
+			judge(sixParts)
+		)
+	)
+	print(
+		string.format(
+			"  six customers: %d at the doors, each with %s (the median dirty cat, %d parts): %d parts; everything else: %d parts",
+			sixCustomers,
+			median.kind,
+			median.parts,
+			sixCustomerParts,
+			sixParts - sixCustomerParts
+		)
+	)
+	if doorLine then
+		print(doorLine)
+	end
+	print(
+		string.format(
+			"  stress fill (report only): %d parts. The lines below are the stress fill.",
+			total.parts
+		)
+	)
+else
+	print(
+		string.format(
+			"[CleanACat] street count: %d parts in the stress fill, %s (no dirty cat model was found for the six-customer count)",
+			total.parts,
+			judge(total.parts)
+		)
+	)
+end
 print(
 	string.format(
 		"  switches: %s%s",
@@ -240,5 +384,6 @@ print(string.format("  plot 1's %d heaviest pieces of %d:", math.min(HEAVIEST, #
 for index = 1, math.min(HEAVIEST, #heavy) do
 	print(string.format("    %s: %d", heavy[index].name, heavy[index].parts))
 end
-print(string.format("STREET_PARTS=%d", total.parts))
-return total.parts
+print(string.format("STREET_PARTS=%d", sixParts or total.parts))
+print(string.format("STREET_PARTS_STRESS=%d", total.parts))
+return sixParts or total.parts

@@ -135,6 +135,10 @@ local coins = 0
 local coinBump = 1 -- the pill's bump (issue 826), 1 when still
 local coinShown: number? = nil -- the number shown while it counts up, nil for `coins`
 local focus = false -- the wash screen (issue 856, switch washScreen): the coin pill and friend tag step away
+-- (switch coinBand, issue 1464) an open window's X needs their spot on a short phone: they step away and the
+-- window's band shows the coins (Window). `home`: which of the two has a place at the top right right now.
+local away = false
+local home = { coins = false, friends = false }
 local friendsHere: unknown = nil -- the Player attribute FriendsHere (switch friendBonus, issue 520)
 local stage: string? = nil
 local plan: { string } = {} -- the later steps this wash takes
@@ -262,7 +266,8 @@ local function redraw()
 	end
 	p.coinsScale.Scale = scale * coinBump
 
-	p.coins.Visible = on() and not focus
+	home.coins = on() and not focus
+	p.coins.Visible = home.coins and not away
 	local pill = LiveFlags.isOn(TIDY_FLAG)
 	local lift = if pill then PILL_LIFT * scale else 0
 	p.coins.Position = UDim2.new(1, -EDGE, 0, 8 - lift)
@@ -277,7 +282,8 @@ local function redraw()
 	p.coinText.Text = Wallet.format(coinShown or coins)
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
 	local friendText = FriendViewRules.chipText(friendsHere)
-	p.friends.Visible = on() and friendText ~= nil and not focus
+	home.friends = on() and friendText ~= nil and not focus
+	p.friends.Visible = home.friends and not away
 	p.friendText.Text = friendText or ""
 	p.friendText.TextSize = FRIEND_TEXT
 	p.friends.Position = UDim2.new(
@@ -353,6 +359,7 @@ local function redraw()
 			elseif at == current then GOLD_TEXT
 			else WHITE
 		p.ticks[index].Visible = at < current
+		p.ticks[index].TextColor3 = Kit.tick() -- the deeper green with switch hudRead (issue 1462)
 	end
 	for index, slot in p.slots do
 		local at = placeOf[index] or 0
@@ -641,19 +648,41 @@ function HUD.listShown(): boolean
 end
 
 -- The pieces at the top right (the coin pill and the friend tag), so a notice card can sit clear of them
--- (ToastCard, issue 925). Hidden ones are left out.
+-- (ToastCard, issue 925). Hidden ones are left out, but not one that only stepped away for an open window
+-- (setCoinsAway): its place is still its own, and the window that asked is placed from it.
 function HUD.topRight(): { GuiObject }
 	local p = pieces
 	local out: { GuiObject } = {}
 	if p == nil then
 		return out
 	end
-	for _, piece in { p.coins, p.friends } do
-		if piece.Visible then
-			table.insert(out, piece)
-		end
+	if home.coins then
+		table.insert(out, p.coins)
+	end
+	if home.friends then
+		table.insert(out, p.friends)
 	end
 	return out
+end
+
+-- (switch coinBand, issue 1464) True while an open window's X needs the coin pill's spot: the pill and the friend
+-- tag step away, and come back when the window closes. The window shows the coins itself (Window's band).
+function HUD.setCoinsAway(on: boolean)
+	if away == on then
+		return
+	end
+	away = on
+	local p = pieces
+	if p then
+		p.coins.Visible = home.coins and not away
+		p.friends.Visible = home.friends and not away
+	end
+end
+
+-- The coin pill's number, for a window that shows it while the pill is away (nil before the HUD is built).
+function HUD.coinAmount(): TextLabel?
+	local p = pieces
+	return if p then p.coinText else nil
 end
 
 -- True while a wash is under way and the HUD is on: the step line has the top of the screen.

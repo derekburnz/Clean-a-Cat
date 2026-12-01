@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -364,7 +365,7 @@ local function redraw()
 	local lines = math.ceil(#rows / 2)
 	p.grid.Size = UDim2.new(1, 0, 0, lines * s.rowH + math.max(lines - 1, 0) * rowGap)
 	p.sum.TextSize = s.sum
-	p.sum.Text = CrateViewRules.SUM_LINE
+	p.sum.Text = PlainWordsRules.now(CrateViewRules.SUM_LINE)
 	p.sum.Parent = if sumInBox then p.box else p.right
 	p.sum.LayoutOrder = if sumInBox then 5 else 2
 	p.sum.TextXAlignment = if sumInBox then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left

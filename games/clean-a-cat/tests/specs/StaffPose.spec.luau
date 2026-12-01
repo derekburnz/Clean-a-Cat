@@ -62,6 +62,20 @@ return function()
 			expect(math.abs(p.headPitch + StaffPose.CARRY_LOOK) < 1e-9).to.equal(true)
 			expect(p.legL).to.equal(0.1)
 		end)
+		it(
+			"with headLook the looks are positive, which CustomerMotion draws as down (issue 1322)",
+			function()
+				local p = pose()
+				StaffPose.carry(p, 1, true)
+				expect(math.abs(p.headPitch - StaffPose.CARRY_LOOK) < 1e-9).to.equal(true)
+				p = pose()
+				StaffPose.scrub(p, 0, 0, 1, true, true)
+				expect(math.abs(p.headPitch - StaffPose.LOOK_DOWN) < 1e-9).to.equal(true)
+				p = pose()
+				StaffPose.hammer(p, 0, 0, 1, true, true)
+				expect(math.abs(p.headPitch - StaffPose.HAMMER_LOOK) < 1e-9).to.equal(true)
+			end
+		)
 	end)
 
 	describe("StaffPose.hammer (humanBuilder, issue 891)", function()

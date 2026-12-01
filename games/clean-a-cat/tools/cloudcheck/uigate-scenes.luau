@@ -2152,6 +2152,20 @@ local SCENES = {
 			UI.setWashStage("bath")
 		end,
 	},
+	-- hudRead (issue 1462): the tick list on its last step with the bow guide's long words, which wrap in the wider
+	-- rows, and the deeper green ticks on the steps done.
+	{
+		"HudChecklistRead",
+		function()
+			hud(true)
+			flag("washChecklist", true)
+			flag("bowGuide", true)
+			flag("hudRead", true)
+			UI.setCoins(1240)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("fluffed")
+		end,
+	},
 	-- The quest tracker under the coins (switch questTracker, issue 1250): three long daily quests with the friend
 	-- chip and the starter pack's card under it; then the same HUD with everything paid, which reads Come back tomorrow.
 	{
@@ -2453,6 +2467,106 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- The ink outline's reach (issue 1463, switch inkReach, with menuContrast2 and 3 as on dev): the buttons that are not
+-- on a window card (the recap's "Next cat" on the card and the strip, Suds's "Show me", the shop info card's "Close")
+-- and the shop's "Owned".
+for _, name in { "RecapFull", "RecapStrip", "SudsBubble", "ShopRevampInfoGoldenSponge", "Shop" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Ink",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("inkReach", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
+-- petsRead (issue 1461): the Pets and Helpers windows as dev shows them (the lilac panel of menuContrast2), with the
+-- switch on. On a phone the pet tiles say "+40% tips" and "+30% helper", the line over the slots is ink, the gain
+-- lines are the deeper green and the "+" on an empty slot sits on the deeper green.
+for _, name in { "PetsBreakdown", "HelperStats" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Read",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("petsRead", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
+-- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
+-- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
+for _, name in
+	{
+		"GiftVerify",
+		"GiftVerifyNotYet",
+		"GiftVerifyWait",
+		"Checkin",
+		"Crate",
+		"PetsBreakdownRead", -- with petsRead, as dev has it
+		"Feedback",
+		"ShopRevampInfoGoldenSponge",
+	}
+do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Plain",
+				function()
+					flag("plainWords", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+-- the Second Builder's info card, which has no scene of its own to clone
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Shop" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"ShopRevampInfoSecondBuilderPlain",
+			function()
+				flag("shopRevamp", true)
+				flag("shopInfo", true)
+				flag("plainWords", true)
+				open()
+				UI.showShopInfo("SecondBuilder")
+			end,
+		})
+	end
+end
+-- and the notify ask's bubble with its new title
+table.insert(SCENES, {
+	"NotifyAskPlain",
+	function()
+		hud(true)
+		flag("sudsBubble", true)
+		flag("plainWords", true)
+		UI.setCoins(1240)
+		UI.setWashStage(nil)
+		local NotifyAskRules = UIShim.require("ReplicatedStorage.Shared.NotifyAskRules")
+		local PlainWordsRules = UIShim.require("ReplicatedStorage.Shared.PlainWordsRules")
+		local bubble = table.clone(NotifyAskRules.BUBBLE)
+		bubble.title = PlainWordsRules.now(bubble.title)
+		UI.showBubble(bubble)
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -2489,6 +2603,7 @@ function Scenes.close()
 	flag("helperPets", false)
 	flag("petLines", false)
 	flag("petSingles", false)
+	flag("petBreakdown", false) -- PetsBreakdown left it on for PetsLines, PetsSingles and PetsEmpty after it
 	flag("launchSale", false)
 	flag("menuOnly", false)
 	UI.setCanReset(false)
@@ -2501,6 +2616,7 @@ function Scenes.close()
 	flag("catHotel", false)
 	flag("menuContrast2", false)
 	flag("menuContrast3", false)
+	flag("inkReach", false)
 	flag("shortText", false)
 	flag("shopRevamp", false)
 	flag("shopInfo", false)
@@ -2524,7 +2640,11 @@ function Scenes.close()
 	flag("starterStrip", false)
 	flag("adJumpClear", false)
 	flag("catIndexTidy", false)
+	flag("hudRead", false)
+	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
 	flag("indexScroll", false)
+	flag("petsRead", false)
+	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
 	flag("passes", false)

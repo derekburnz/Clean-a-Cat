@@ -36,6 +36,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 
+local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -992,6 +993,9 @@ function Recap.build(root: Frame)
 	stripNextPad.PaddingLeft, stripNextPad.PaddingRight = UDim.new(0, 20), UDim.new(0, 20)
 	stripNextPad.Parent = stripNext
 
+	-- "Next cat" in the windows' thick ink outline, on the card and on the strip (issue 1463, switch inkReach)
+	ButtonInk.watch(card, ButtonInk.REACH_FLAG)
+	ButtonInk.watch(strip, ButtonInk.REACH_FLAG)
 	parts = {
 		layer = layer,
 		backdrop = backdrop,
