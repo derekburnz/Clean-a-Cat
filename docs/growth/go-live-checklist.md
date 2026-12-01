@@ -44,7 +44,8 @@ Order, and why:
    - `passes` after the live passes and their ids exist.
    - `finishNow` after the five Finish now products exist.
    - `pets` and `crateShop` after the questionnaire is in, the live crate products exist and the policy check is current. `giftStand`, `giftCrate`, `giftFlow` with `freeRewards` and the like asks (`likeAsk`, then `likeAskPurchase` last, each its own switch).
-   - `launchSale` on live only with a planned end date, then run store-setup regular-prices and switch `launchSale` off. The sale shows the regular price struck through, which is only honest if the sale really ends. End date: the one Derek picks (Review-QA suggested 7 days after launch).
+   - `launchSale`: Review-QA's policy review (issue 1448) found its struck-through "regular" price is one no one has ever paid on live at launch. Recommended: launch with `launchSale` off, or show "Launch price" with no strike. If Derek still wants the strike, it needs a planned end date, then run store-setup regular-prices and switch `launchSale` off. Derek's call.
+   - `starterNoClock`: Review-QA recommends it on at launch. `giftGroupOnly` must be on whenever `giftStand` is on.
    - the `starterPack` switch last of all, so its 72 hour clock only starts for players who see everything it buys.
 8. **Held until they pass the iPhone 12:** `wideStreet`, `bigSpa`, `worldBackdrop`. They need a new server once flipped.
 
