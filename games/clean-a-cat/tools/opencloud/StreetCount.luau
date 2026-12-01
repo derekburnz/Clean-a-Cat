@@ -383,22 +383,120 @@ if firstPlot then
 		table.insert(phoneLines, line)
 	end
 end
-local held, heldParts = 0, 0
-for _, item in ReplicatedStorage:GetDescendants() do
-	held += 1
-	if item:IsA("BasePart") then
-		heldParts += 1
+-- Where the cylinders and balls are, since they carry most of the triangles: the street's own, and plot 1's pieces
+-- with the most (folders are looked inside, as for the heaviest pieces).
+local ROUNDEST = 8
+local roundRows = {}
+local function weighRound(root, path)
+	for _, child in root:GetChildren() do
+		local name = if path == "" then child.Name else path .. "/" .. child.Name
+		if child:IsA("Folder") then
+			weighRound(child, name)
+		else
+			local shapes = draws(child).shapes
+			if shapes.Cylinder + shapes.Ball > 0 then
+				table.insert(
+					roundRows,
+					{ name = name, cylinders = shapes.Cylinder, balls = shapes.Ball }
+				)
+			end
+		end
 	end
 end
+if firstPlot then
+	weighRound(firstPlot, "")
+	table.sort(roundRows, function(x, y)
+		local xTriangles = x.cylinders * TRIANGLES.Cylinder + x.balls * TRIANGLES.Ball
+		local yTriangles = y.cylinders * TRIANGLES.Cylinder + y.balls * TRIANGLES.Ball
+		if xTriangles == yTriangles then
+			return x.name < y.name
+		end
+		return xTriangles > yTriangles
+	end)
+	local listed = {}
+	for index = 1, math.min(ROUNDEST, #roundRows) do
+		local row = roundRows[index]
+		table.insert(
+			listed,
+			string.format("%s %d cylinders and %d balls", row.name, row.cylinders, row.balls)
+		)
+	end
+	table.insert(
+		phoneLines,
+		string.format(
+			"  plot 1's %d roundest pieces of %d: %s",
+			#listed,
+			#roundRows,
+			table.concat(listed, "; ")
+		)
+	)
+end
+local streetModel = if folder then folder:FindFirstChild("Street") else nil
+if streetModel then
+	local shapes = draws(streetModel).shapes
+	table.insert(
+		phoneLines,
+		string.format(
+			"  the street itself: %d cylinders and %d balls",
+			shapes.Cylinder,
+			shapes.Ball
+		)
+	)
+end
+
+-- What every phone holds without drawing it: ReplicatedStorage, and in it the Assets by kind (the second word of a
+-- model's name: CleanACat_<Kind>_<Name>). The stash (AssetStashService, switch catStash) is what the server keeps
+-- back in ServerStorage instead.
+local function partsIn(root)
+	local parts = if root:IsA("BasePart") then 1 else 0
+	for _, item in root:GetDescendants() do
+		if item:IsA("BasePart") then
+			parts += 1
+		end
+	end
+	return parts
+end
+local held = #ReplicatedStorage:GetDescendants()
+local heldParts = partsIn(ReplicatedStorage)
 table.insert(
 	phoneLines,
 	string.format(
-		"  instances every phone holds: %d in the Workspace, %d in ReplicatedStorage (%d of them parts)",
+		"  instances every phone holds: %d in the Workspace, %d in ReplicatedStorage (%d of them parts); kept back in ServerStorage: %d parts",
 		#Workspace:GetDescendants(),
 		held,
-		heldParts
+		heldParts,
+		partsIn(game:GetService("ServerStorage"))
 	)
 )
+local assets = ReplicatedStorage:FindFirstChild("Assets")
+if assets then
+	local kinds, kindRows = {}, {}
+	for _, child in assets:GetChildren() do
+		local kind = string.match(child.Name, "^CleanACat_(%a+)_") or "other"
+		local row = kinds[kind]
+		if row == nil then
+			row = { kind = kind, models = 0, parts = 0 }
+			kinds[kind] = row
+			table.insert(kindRows, row)
+		end
+		row.models += 1
+		row.parts += partsIn(child)
+	end
+	table.sort(kindRows, function(x, y)
+		if x.parts == y.parts then
+			return x.kind < y.kind
+		end
+		return x.parts > y.parts
+	end)
+	local listed = {}
+	for _, row in kindRows do
+		table.insert(listed, string.format("%s %d in %d", row.kind, row.parts, row.models))
+	end
+	table.insert(
+		phoneLines,
+		"    ReplicatedStorage.Assets by kind (parts in models): " .. table.concat(listed, "; ")
+	)
+end
 
 local function judge(parts)
 	return if parts > FAIL
