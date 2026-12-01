@@ -386,7 +386,16 @@ function UI.init()
 	-- the live events banner under the coin pill (switch liveEvents, issue 1399), out of the way of an open window
 	EventBanner.build(root, HUD.topRight, UI.anyWindowOpen)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
-	require(script:WaitForChild("Window")).avoid = HUD.topRight
+	local WindowKit = require(script:WaitForChild("Window"))
+	WindowKit.avoid = HUD.topRight
+	-- on a short phone a tall window has no room under the pill: the pill steps away and the window's band shows
+	-- the coins (switch coinBand, issue 1464)
+	WindowKit.cover = HUD.setCoinsAway
+	WindowKit.coinText = HUD.coinAmount
+	local coinAmount = HUD.coinAmount()
+	if coinAmount then
+		coinAmount:GetPropertyChangedSignal("Text"):Connect(WindowKit.coinsChanged)
+	end
 	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)
 	HelpersWindow.onPet(function(id: string)
 		PetsWindow.pickOnOpen(`{id}1`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
