@@ -65,6 +65,7 @@ local CatIndex = require(script:WaitForChild("CatIndex"))
 local CheckinCard = require(script:WaitForChild("CheckinCard"))
 local Comfort = require(script:WaitForChild("Comfort"))
 local CrateWindow = require(script:WaitForChild("CrateWindow"))
+local EventBanner = require(script:WaitForChild("EventBanner"))
 local FeedbackCard = require(script:WaitForChild("FeedbackCard"))
 local GiftCard = require(script:WaitForChild("GiftCard"))
 local HUD = require(script:WaitForChild("HUD"))
@@ -396,6 +397,8 @@ function UI.init()
 			UI.open("Advent")
 		end
 	)
+	-- the live events banner under the coin pill (switch liveEvents, issue 1399), out of the way of an open window
+	EventBanner.build(root, HUD.topRight, UI.anyWindowOpen)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
 	require(script:WaitForChild("Window")).avoid = HUD.topRight
 	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)

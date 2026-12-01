@@ -1692,6 +1692,23 @@ local SCENES = {
 			UI.setAdvent("oorlllllllllllllllllllll")
 		end,
 	},
+	-- (liveEvents, issue 1399) the live events banner under the coin pill and friend tag, two effects running
+	{
+		"EventBanner",
+		function()
+			flag("liveEvents", true)
+			hud(true)
+			UI.setCoins(999999)
+			UI.setFriends(2)
+			flag("friendBonus", true)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local ends = workspace:GetServerTimeNow() + 80 * 60
+			ReplicatedStorage:SetAttribute("Event_coins", 2)
+			ReplicatedStorage:SetAttribute("Event_coinsEnds", ends)
+			ReplicatedStorage:SetAttribute("Event_visitors", 1.5)
+			ReplicatedStorage:SetAttribute("Event_visitorsEnds", ends)
+		end,
+	},
 	-- The pets window (issue 526, switch petsWindow): three Clover ready to fuse, a 2 star Angler with Jo, Sam not hired.
 	{
 		"Pets",

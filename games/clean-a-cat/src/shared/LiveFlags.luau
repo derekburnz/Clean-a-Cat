@@ -305,6 +305,7 @@ LiveFlags.KEYS = {
 	"sceneSkip", -- each skippable scene logs scene_skip with its name, the seconds watched and the split tag; for now the crate's pet roll (SceneSkips, SplitService, issue 1398); off by default
 	"advent", -- the Christmas advent calendar: 24 free doors from Dec 1 17:00 UTC to Jan 3, today's door plus up to 2 missed ones a day, each showing its prize first; a gift button left of the coins while a door is ready (AdventRules, AdventService, AdventController, UI/AdventWindow, issue 1394); off by default
 	"ownerTest", -- owner test mode: in Studio, or for the group's owner on the dev experience only, Buy grants at once with no Roblox prompt and no Robux (a TEST receipt never stored, a pass for the session only, a TEST notice); never on live (OwnerTestRules, OwnerTestService, issue 1397); off by default
+	"liveEvents", -- live events: every server reads the events list (the events workflow) once a minute and runs each event on the server clock, with capped free effects (2x coins at most, adding to Lucky Hour) and a banner under the coins (EventRules, EventService, UI/EventBanner, issue 1399); off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -581,6 +582,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	sceneSkip = true,
 	advent = true,
 	ownerTest = true,
+	liveEvents = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
