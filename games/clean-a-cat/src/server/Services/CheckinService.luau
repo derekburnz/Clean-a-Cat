@@ -76,12 +76,16 @@ local function show(player: Player)
 	end
 end
 
-local function give(
+-- Pays `reward` at week count `times` into the save. Also the advent calendar's door prizes (AdventService, issue
+-- 1394), with `source` "advent" for analytics ("checkin" when nil).
+function CheckinService.give(
 	player: Player,
 	save: SaveSchema.Save,
 	reward: CheckinRules.Reward,
-	times: number
+	times: number,
+	source: string?
 )
+	local from = source or "checkin"
 	local coins = CheckinRules.coinsFor(reward, times)
 	local bow = reward.bow
 	if reward.nextBow then
@@ -103,7 +107,7 @@ local function give(
 	local crate = reward.crate
 	local count = math.max(1, reward.crates or 1)
 	if crate and PetService.give(player, crate, count) then
-		Telemetry.event(player, "crate_earned", count, { "checkin" })
+		Telemetry.event(player, "crate_earned", count, { from })
 	end
 	if reward.lucky then
 		save.checkin.lucky = (save.checkin.lucky or 0) + reward.lucky
@@ -111,7 +115,7 @@ local function give(
 	if coins > 0 then
 		save.coins += coins
 		WalletService.show(player)
-		Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", "checkin")
+		Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", from)
 	end
 end
 
@@ -134,7 +138,7 @@ local function onClaim(player: Player)
 	if day == nil or reward == nil then
 		return
 	end
-	give(player, save, reward, if plus then times else 1)
+	CheckinService.give(player, save, reward, if plus then times else 1)
 	show(player)
 	NetService.notice(
 		player,

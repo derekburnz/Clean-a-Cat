@@ -303,6 +303,7 @@ LiveFlags.KEYS = {
 	"splitStarterClock", -- split test: starterNoClock (New player offer instead of the clock) on only for group B; one split per step, so it waits while splitStarterLook runs (SplitRules, issue 1398); needs splitTests; off by default
 	"splitShowHow", -- split test: washShowHow (the wash show-how finger) on only for group B (SplitRules, issue 1398); needs splitTests; off by default
 	"sceneSkip", -- each skippable scene logs scene_skip with its name, the seconds watched and the split tag; for now the crate's pet roll (SceneSkips, SplitService, issue 1398); off by default
+	"advent", -- the Christmas advent calendar: 24 free doors from Dec 1 17:00 UTC to Jan 3, today's door plus up to 2 missed ones a day, each showing its prize first; a gift button left of the coins while a door is ready (AdventRules, AdventService, AdventController, UI/AdventWindow, issue 1394); off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -577,6 +578,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	splitStarterClock = true,
 	splitShowHow = true,
 	sceneSkip = true,
+	advent = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
