@@ -43,7 +43,7 @@ Order, and why:
 7. **Money, last and only after sections 2 and 0.5 are ticked:**
    - `passes` after the live passes and their ids exist.
    - `finishNow` after the five Finish now products exist.
-   - `pets` and `crateShop` after the questionnaire is in, the live crate products exist and the policy check is current. `giftStand`, `giftCrate`, `giftFlow` with `freeRewards` and the like asks (`likeAsk`, then `likeAskPurchase` last, each its own switch).
+   - `pets` and `crateShop` after the questionnaire is in, the live crate products exist and the policy check is current. `giftGroupOnly` first (or in the same run), then `giftStand`, `giftCrate`, `giftFlow` with `freeRewards` and the like asks (`likeAsk`, then `likeAskPurchase` last, each its own switch).
    - `launchSale`: Review-QA's policy review (issue 1448) found its struck-through "regular" price is one no one has ever paid on live at launch. Recommended: launch with `launchSale` off, or show "Launch price" with no strike. If Derek still wants the strike, it needs a planned end date, then run store-setup regular-prices and switch `launchSale` off. Derek's call.
    - `starterNoClock`: Review-QA recommends it on at launch. `giftGroupOnly` must be on whenever `giftStand` is on.
    - the `starterPack` switch last of all, so its 72 hour clock only starts for players who see everything it buys.
