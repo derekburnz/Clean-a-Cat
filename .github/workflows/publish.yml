@@ -213,8 +213,9 @@ jobs:
           esac
 
       # Street count (issue 1426): the speed budget's parts row (docs/playtests/speed-budget.md), read in a real
-      # Roblox server of the same Saved version: the full street, six plots filled, counted. Report only: it warns
-      # over 8,000 parts and never stops a publish.
+      # Roblox server of the same Saved version: the full street with six customers (one at each door, a dirty cat
+      # of median weight), and the stress fill of 18 customers beside it. Report only: it warns when the six-customer
+      # count is over 8,000 parts and never stops a publish.
       - name: Count the full street's parts (speed budget, report only)
         if: vars.SMOKE_TEST != 'false'
         working-directory: ${{ env.GAME_DIR }}
@@ -229,11 +230,11 @@ jobs:
               echo "- Street count on version $SMOKE_VERSION (budget 8,000 parts, fail line 9,000):"
               echo
               echo '```'
-              grep -A60 'street count:' "$out" | grep -v 'STREET_PARTS=' | grep -v '^== '
+              grep -A60 'street count:' "$out" | grep -v 'STREET_PARTS' | grep -v '^== '
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             if [ -n "$parts" ] && [ "$parts" -gt 8000 ]; then
-              echo "::warning::The full street has $parts parts, over the speed budget's 8,000 (docs/playtests/speed-budget.md)."
+              echo "::warning::The street with six customers has $parts parts, over the speed budget's 8,000 (docs/playtests/speed-budget.md)."
             fi
           else
             cat "$out"
