@@ -312,6 +312,7 @@ LiveFlags.KEYS = {
 	"indexScroll", -- the Cat Index's grid scrolls inside the window when its rows are taller than the screen (30 cats on a phone), and the card stays under the coin pill (UI/CatIndex, IndexScrollRules, issue 1459); client only; off by default
 	"inkReach", -- the thick ink outline of menuContrast3 reaches the three buttons that are not on a window card (Suds's "Show me", the recap's "Next cat", the shop info card's "Close"), and the shop's "Owned" turns the deeper tick green; needs menuContrast3 on (UI/ButtonInk, issue 1463); client only; off by default
 	"hudRead", -- the HUD's done ticks (the wash pips, the step list, the quest tracker) take the deeper tick green, and the step list's rows are wider with words that wrap, so "Drag the bow to the yellow outline" is not cut on a tablet (UI/Kit, HUD, issue 1462); client only; off by default
+	"petsRead", -- the Pets and Helpers windows' words read on a phone with dev's switches on: a pet tile too narrow for "+30% helper coins" says "+40% tips" and "+30% helper", the line over the slots is ink, the gain lines are a deeper green and the "+" on an empty slot sits on a deeper green (UI/PetsWindow, Kit.gain and Kit.plusBadge, CrateViewRules.READ_FLAG, issue 1461); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -595,6 +596,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	indexScroll = true,
 	inkReach = true,
 	hudRead = true,
+	petsRead = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
