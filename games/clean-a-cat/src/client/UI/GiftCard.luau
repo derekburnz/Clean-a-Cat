@@ -24,6 +24,7 @@ local GiftFlowRules = require(Shared:WaitForChild("GiftFlowRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
 local LikeHowToRules = require(Shared:WaitForChild("LikeHowToRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -353,7 +354,7 @@ local function redraw()
 	end
 	local ready = GiftViewRules.ready(state)
 	p.claim.Visible = GiftViewRules.hasClaim(state) -- the playtime stage's row has its own Claim
-	p.claim.Text = GiftViewRules.claimText(state, crate)
+	p.claim.Text = PlainWordsRules.now(GiftViewRules.claimText(state, crate))
 	p.claim.TextSize = s.claimText
 	p.claim.Size = UDim2.new(1, 0, 0, math.max(s.claimH, math.ceil(MIN_TAP / scale)))
 	p.claim.AutoButtonColor = ready
@@ -381,7 +382,7 @@ local function redraw()
 	p.askText.Text = table.concat(askWords, "\n")
 	p.wait.TextSize = s.wait
 	p.wait.Size = UDim2.new(1, 0, 0, s.wait + 4)
-	p.wait.Text = waitLine or ""
+	p.wait.Text = PlainWordsRules.now(waitLine or "")
 end
 
 -- Draws one frame of the how-to's loop (LikeHowToRules.frame).

@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
@@ -574,6 +575,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	Kit.shrinkToFit(title, s.name + 4)
 	title.Text = name
 	for index, line in info.lines do
+		line = PlainWordsRules.now(line)
 		local row = words("Line", card, s.name - 2)
 		row.LayoutOrder = 1 + index
 		row.ZIndex = 22
