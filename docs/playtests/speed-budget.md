@@ -36,6 +36,9 @@ Counts are BasePart counts in the workspace from Sync-Agent's Studio runs and Re
 | `bigSpa` world (six plots) | 2,585, against 2,222 with the small plot | issue 773, PRs 753 to 765 |
 | `wideStreet` on | 4,369 | Sync-Agent, 2026-11-26 |
 | `wideStreet` on with six customers | 7,572 | Sync-Agent, 2026-11-26 |
+| Stress fill: six plots with every station, 18 customers holding the three heaviest dirty cats | 13,718 (customers 7,594, everything else 6,124) | street count in a real server, publish run 46686019690, issue 1432 |
+
+**What "six customers" means (Review-QA, 2026-12-01, issue 1432).** The parts row is a usual busy street, not the stress fill: six plots, each with every station built, and one customer at each door carrying a dirty cat of median weight (about 151 parts; the stress fill uses the three heaviest, up to 250). The publish run's street count (`tools/opencloud/StreetCount.luau`) reads the stress fill, so its total sits well above this row by design. Its "everything else" figure (the plots and the street, no customers) is the one to compare with the 8,000 until the count also reports the six-customer view. The iPhone 12 frame rate run stays the real gate.
 
 The floors we hold the iPhone 12 to. These are our own rules of thumb, not Roblox's (Roblox gives only 16.67 ms a frame and the example draw call and triangle sizes in the table above), and the first iPhone 12 run may reset them openly in a PR:
 
@@ -44,6 +47,7 @@ The floors we hold the iPhone 12 to. These are our own rules of thumb, not Roblo
 | Frame rate in the wash (the most common view) | 60 fps, 5 or fewer frames over 14 ms in 100 | any minute below 45 fps |
 | Frame rate on the full street with six customers (`wideStreet`, `bigSpa`) | 30 fps or better (Review-QA's gate for flipping them on live) | below 30 fps at any point, or a drop of more than 25 percent from the same view without them |
 | Parts in the workspace, six customers | up to 8,000 | above 8,000 needs a note in the PR; above 9,000 fails until a cheaper version or a streaming plan exists |
+| Parts, stress fill (every station, 18 heavy customers) | report only, no gate | a rise of 15 percent between milestones |
 | Draw calls, worst view | 150 (the existing interim) | a rise of 25 percent between milestones |
 | Triangles, worst view | 200,000 (the existing interim) | a rise of 25 percent between milestones |
 | Client memory | flat over 20 minutes; flag over 900 MB | growth of more than 10 percent between minute 0 and minute 20 |
