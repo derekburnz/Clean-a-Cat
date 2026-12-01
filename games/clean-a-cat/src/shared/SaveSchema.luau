@@ -69,14 +69,6 @@ export type CheckIn = {
 	lucky: number?, -- (checkinPlus) seconds of play left of Lucky Hour (double coins from washes)
 }
 
--- The Christmas advent calendar (AdventRules, switch advent, issue 1394). A save from another year starts afresh.
-export type Advent = {
-	year: number, -- the calendar's year (its door 1 is Dec 1 of it), 0 before the first door
-	opened: { number }, -- the doors opened, 1 to 24
-	day: number, -- the calendar day (AdventRules.dayIndex) `caught` counts for
-	caught: number, -- earlier doors opened as catch-up on `day`, at most AdventRules.CATCH_UP
-}
-
 -- A cat waiting on the bench, so the bench survives a rejoin (issue 523).
 export type BenchCat = {
 	kind: string,
@@ -112,7 +104,6 @@ export type Save = {
 	crates: { [string]: number }, -- unopened crates by kind ("normal", "good")
 	quests: Quests,
 	checkin: CheckIn,
-	advent: Advent, -- (switch advent, issue 1394) the advent calendar's doors
 	eventWashes: { [string]: number }, -- (switch liveEvents, issue 1399) hand washes during each freeBow live event,
 	-- by event id; at EventRules.FREE_BOW_WASHES its bow was given, and it counts no further
 	receipts: { string }, -- the newest PurchaseIds already granted (at most RECEIPTS_KEPT), so a product is never
@@ -183,7 +174,6 @@ function SaveSchema.template(now: number): Save
 			weeklyCrate = false,
 		},
 		checkin = { days = 0, lastDay = 0, weeks = 0, lucky = 0 },
-		advent = { year = 0, opened = {}, day = 0, caught = 0 },
 		eventWashes = {},
 		receipts = {},
 		starterEndsAt = 0,

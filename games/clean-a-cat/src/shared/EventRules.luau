@@ -29,7 +29,7 @@ EventRules.MAX_SECONDS = 72 * 3600
 EventRules.MAX_AT_ONCE = 2
 EventRules.MAX_EVENTS = 50 -- records read from the list; the rest are ignored
 EventRules.FREE_BOW_WASHES = 3
-EventRules.FREE_BOW_WORTH = 1500 -- coins instead when every bow tier is owned (as the advent calendar's bow door)
+EventRules.FREE_BOW_WORTH = 1500 -- coins instead when every bow tier is owned
 EventRules.WASHES_KEPT = 20 -- event ids save.eventWashes keeps
 
 -- The effects in a fixed order (the banner's), with their caps. A number effect is a multiplier from min to max; a
