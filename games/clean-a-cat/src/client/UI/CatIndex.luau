@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
+local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
 local IndexViewRules = require(Shared:WaitForChild("IndexViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -39,6 +40,13 @@ local TAB_ON = Color3.fromHex("45226B")
 
 local TIDY_TOP = 28 -- catIndexTidy: height of the strip above a card's portrait
 local TIDY_GLYPH = 22
+
+-- indexScroll (issue 1459): the grid in a scrolling list when its rows are taller than the screen.
+local STACK_GAP = 12 -- between the tabs and the grid (the stack's own padding)
+local SCROLL_SIDE = 4 -- design px the list is wider than the grid on each side, so it never clips a card's outline
+local SCROLL_BOTTOM = 4 -- and under the last row
+local SCROLL_TOP = 14 -- over the first row: a New! chip stands half above its card (catIndexTidy keeps it inside)
+local SCROLL_BAR = 6
 
 local SIZES = {
 	full = {
@@ -95,6 +103,9 @@ type Parts = {
 	tabs: { [string]: TextButton },
 	grid: Frame,
 	gridLayout: UIGridLayout,
+	scrollBox: Frame,
+	scroll: ScrollingFrame,
+	scrollPad: UIPadding,
 	detail: Frame,
 	detailTile: Frame,
 	right: Frame,
@@ -177,6 +188,14 @@ local function screenWidth(scale: number): number
 	local width = if camera then camera.ViewportSize.X else 1280
 	return width / scale
 end
+
+local function screenHeight(scale: number): number
+	local camera = Workspace.CurrentCamera
+	local height = if camera then camera.ViewportSize.Y else 720
+	return height / scale
+end
+
+local scrolledFilter = "" -- the page the scrolling list last showed (indexScroll): a new page starts at its top
 
 local redraw: () -> ()
 
@@ -344,8 +363,15 @@ redraw = function()
 
 	local cat = selected
 	local showDetail = cat ~= nil and entries[cat] ~= nil and entries[cat].washed
+	-- indexScroll: the grid moves into the scrolling list while the switch is on, and back when it is off
+	local scrolls = LiveFlags.isOn(IndexScrollRules.FLAG)
+	local home: Instance = if scrolls then p.scroll else p.stack
+	if p.grid.Parent ~= home then
+		p.grid.Parent = home
+	end
 	p.tabsRow.Visible = not showDetail
 	p.grid.Visible = not showDetail
+	p.scrollBox.Visible = scrolls and not showDetail
 	p.detail.Visible = showDetail
 
 	if not showDetail or cat == nil then
@@ -373,8 +399,28 @@ redraw = function()
 			UDim2.fromOffset(s.cardW, s.cardH + (if tidy then TIDY_TOP - 6 else 0))
 		p.gridLayout.CellPadding = UDim2.fromOffset(s.gap, s.gap + (if tidy then 8 else 4))
 		clearCards(p.grid)
-		for index, card in IndexViewRules.cards(entries, filter, newCats) do
+		local cards = IndexViewRules.cards(entries, filter, newCats)
+		for index, card in cards do
 			drawCard(card, p.grid, index, s)
+		end
+		if scrolls then
+			-- as tall as its rows, but never past the room under the top bar and the coin pill; past that it scrolls
+			local cellH = s.cardH + (if tidy then TIDY_TOP - 6 else 0)
+			local gapY = s.gap + (if tidy then 8 else 4)
+			local padTop = if tidy then 8 else SCROLL_TOP -- catIndexTidy's own air (TidyPad) does for the outlines
+			local columns = IndexScrollRules.columns(width - s.pad * 2, s.cardW, s.gap)
+			local total = IndexScrollRules.total(#cards, columns, cellH, gapY, padTop, SCROLL_BOTTOM)
+			local chrome = s.band + (s.pad - 6) + s.tab + STACK_GAP + s.pad
+			local room = IndexScrollRules.room(screenHeight(scale), scale, chrome)
+			local shown, moves = IndexScrollRules.shown(total, room, padTop + cellH + SCROLL_BOTTOM)
+			p.scrollPad.PaddingTop = UDim.new(0, if tidy then 0 else SCROLL_TOP)
+			p.scrollBox.Size = UDim2.new(1, 0, 0, shown)
+			p.scroll.CanvasSize = UDim2.fromOffset(0, total)
+			p.scroll.ScrollingEnabled = moves
+			if not moves or filter ~= scrolledFilter then
+				p.scroll.CanvasPosition = Vector2.zero -- a new page starts at its top
+			end
+			scrolledFilter = filter
 		end
 		return
 	end
@@ -471,6 +517,7 @@ function CatIndex.build(root: Instance): Frame
 		if window.layer.Visible then
 			selected = nil
 			filter = "All"
+			scrolledFilter = ""
 			redraw()
 		end
 	end)
@@ -483,7 +530,7 @@ function CatIndex.build(root: Instance): Frame
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	local stackList = Instance.new("UIListLayout")
 	stackList.SortOrder = Enum.SortOrder.LayoutOrder
-	stackList.Padding = UDim.new(0, 12) -- tabs' outlines sit outside their boxes
+	stackList.Padding = UDim.new(0, STACK_GAP) -- tabs' outlines sit outside their boxes
 	stackList.Parent = stack
 
 	-- The "Wash all 10" bar with the full-set bonus, at the right of the title band (clear of the X).
@@ -573,6 +620,32 @@ function CatIndex.build(root: Instance): Frame
 	gridPad.Name = "TidyPad"
 	gridPad.Parent = grid
 
+	-- indexScroll (issue 1459): the scrolling list the grid sits in while the switch is on. It is a little wider than
+	-- the grid, so the cards keep their place and the list's edge never clips their outlines. Hidden, and so out of
+	-- the stack, while the switch is off.
+	local scrollBox = frame("ScrollBox", stack)
+	scrollBox.LayoutOrder = 3
+	scrollBox.Size = UDim2.fromScale(1, 0)
+	scrollBox.Visible = false
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Scroll"
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Position = UDim2.fromOffset(-SCROLL_SIDE, 0)
+	-- the bar has its own strip at the right, always kept (Always), so the grid is as wide scrolling as not and
+	-- holds the same cards in a row
+	scroll.Size = UDim2.new(1, SCROLL_SIDE * 2 + SCROLL_BAR, 1, 0)
+	scroll.CanvasSize = UDim2.fromOffset(0, 0)
+	scroll.ScrollBarThickness = SCROLL_BAR
+	scroll.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+	scroll.ScrollBarImageColor3 = Kit.INK_SOFT
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.Parent = scrollBox
+	local scrollPad = Instance.new("UIPadding")
+	scrollPad.PaddingLeft, scrollPad.PaddingRight = UDim.new(0, SCROLL_SIDE), UDim.new(0, SCROLL_SIDE)
+	scrollPad.PaddingBottom = UDim.new(0, SCROLL_BOTTOM)
+	scrollPad.Parent = scroll
+
 	-- The detail: portrait on the left; name, chips, rows and Back on the right.
 	local detail = frame("Detail", stack)
 	detail.LayoutOrder = 4
@@ -640,6 +713,9 @@ function CatIndex.build(root: Instance): Frame
 		tabs = tabs,
 		grid = grid,
 		gridLayout = gridLayout,
+		scrollBox = scrollBox,
+		scroll = scroll,
+		scrollPad = scrollPad,
 		detail = detail,
 		detailTile = detailTile,
 		right = right,
@@ -659,6 +735,7 @@ function CatIndex.build(root: Instance): Frame
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexScrollRules.FLAG):Connect(redraw)
 	redraw()
 	return window.layer
 end
