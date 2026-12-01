@@ -15,6 +15,9 @@
 -- Every effect but Lou reads owns(), so turning the switch passes off takes them away at once (and back on gives them
 -- back): the rollback. Lou is hired into the save the moment his pass counts and stays like any hire, with his level.
 -- Coins are never sold. Behind the LiveFlags switch passes.
+-- Owner test mode (switch ownerTest, issue 1397; OwnerTestRules): for a tester, RequestPass gives the pass for this
+-- session only, without Roblox's prompt or Robux. It is never written to the save, so a rejoin drops it (Lou, hired
+-- when his pass counts, stays hired like any hire).
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local Signal = require(Shared:WaitForChild("Signal"))
@@ -29,6 +33,7 @@ local Signal = require(Shared:WaitForChild("Signal"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local OwnerTestService = require(script.Parent:WaitForChild("OwnerTestService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local SAVE_WAIT = 15 -- seconds a completed purchase waits for the player's save to load
@@ -132,6 +137,19 @@ local function onRequest(player: Player, rawKey: unknown)
 	end
 	if not Passes.offered(key, owns, LiveFlags.isOn) then
 		return -- 3x Coins before 2x (coinLadder, issue 1031): its card does not show either
+	end
+	if priceOf(key) ~= nil and OwnerTestService.isTester(player) then
+		-- (ownerTest) this session only: ownedNow, never the save (onLoaded has already run, so it is not copied in)
+		local now = ownedNow[player]
+		if now == nil then
+			now = {}
+			ownedNow[player] = now
+		end
+		now[key] = true
+		show(player)
+		PassService.changed:Fire(player, key)
+		NetService.notice(player, OwnerTestRules.notice(Passes.INFO[key].name))
+		return
 	end
 	local id = Passes.id(key)
 	if id == nil or priceOf(key) == nil then

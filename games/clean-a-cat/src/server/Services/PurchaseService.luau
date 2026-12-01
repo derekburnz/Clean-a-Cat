@@ -16,6 +16,10 @@
 -- NotProcessedYet: the purchase stays open and Roblox sends it again when the player next joins; it is never lost
 -- that way. A repeat of a receipt already in the save is answered from the save without granting again.
 --
+-- Owner test mode (switch ownerTest, issue 1397; OwnerTestRules): for a tester, prompt() runs the product's grant
+-- at once with a TEST receipt, without Roblox's prompt or Robux. The TEST receipt is never stored in save.receipts,
+-- nothing goes to purchase analytics, and `closed` fires as for a real buy.
+--
 -- Each product's price, set by the owner on Roblox, is read with GetProductInfo into the ReplicatedStorage attribute
 -- Products.PRICE_PREFIX .. key, for the buttons. Not behind a switch itself: each product's own feature is, and a
 -- product with id 0 (not created) can never be prompted.
@@ -24,12 +28,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
 local Products = require(Shared:WaitForChild("Products"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
+local NetService = require(script.Parent:WaitForChild("NetService"))
+local OwnerTestService = require(script.Parent:WaitForChild("OwnerTestService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 export type Grant = (player: Player, save: SaveSchema.Save, receipt: { [string]: any }) -> boolean
@@ -59,9 +66,39 @@ function PurchaseService.priced(key: string): boolean
 	return Products.id(key) ~= nil and priceOf(key) ~= nil
 end
 
+local testCount = 0
+
+-- (ownerTest) Runs `key`'s grant for a tester at once. Its receipt is a TEST one and is never stored.
+local function testGrant(player: Player, key: string, grant: Grant)
+	local save = DataService.get(player)
+	if save == nil then
+		PurchaseService.closed:Fire(player, key, false)
+		return
+	end
+	testCount += 1
+	local receipt = OwnerTestRules.receipt(player.UserId, Products.id(key) or 0, testCount)
+	local ok, granted = pcall(grant, player, save, receipt)
+	if not ok then
+		warn(`PurchaseService: test grant for {key} failed: {granted}`)
+	end
+	local done = ok and granted == true
+	PurchaseService.closed:Fire(player, key, done)
+	NetService.notice(
+		player,
+		if done then OwnerTestRules.notice(key) else `TEST: {key} could not be given now.`,
+		if done then "info" else "warning"
+	)
+end
+
 function PurchaseService.prompt(player: Player, key: string): boolean
+	local grant = grants[key]
+	if grant ~= nil and priceOf(key) ~= nil and OwnerTestService.isTester(player) then
+		-- after this call returns, as Roblox's prompt would, so the caller has set what it waits on
+		task.defer(testGrant, player, key, grant)
+		return true
+	end
 	local id = Products.id(key)
-	if id == nil or priceOf(key) == nil or grants[key] == nil then
+	if id == nil or priceOf(key) == nil or grant == nil then
 		return false
 	end
 	local ok, err = pcall(function()
@@ -102,6 +139,10 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	local purchaseId = tostring(receipt.PurchaseId)
+	if OwnerTestRules.isTest(purchaseId) then
+		-- only testGrant makes these; one from Roblox would be wrong, so it is never granted (ownerTest)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	if table.find(save.receipts, purchaseId) == nil then
 		local ok, granted = pcall(grant, player, save, receipt)
 		if not ok or granted ~= true then
