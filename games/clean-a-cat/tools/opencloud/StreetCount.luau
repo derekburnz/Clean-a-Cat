@@ -290,6 +290,214 @@ if sixParts then
 	end
 end
 
+-- What a phone draws and holds (issue 1443), read in the six-customer view when there is one: the drawn parts by
+-- shape with a triangle count, the see-through and hidden parts, the materials, the labels in the world, and how
+-- many instances reach every phone. A block, a wedge and a corner wedge have a fixed triangle count. A cylinder's and
+-- a ball's are OUR ESTIMATE of the shape at full detail (the engine draws fewer far away and at low graphics
+-- quality), so the total is a ceiling to compare between builds. Studio's scene analysis on the worst view stays the
+-- judge of the budget's triangle row (docs/playtests/speed-budget.md).
+local TRIANGLES = { Block = 12, Wedge = 8, CornerWedge = 6, Cylinder = 92, Ball = 432 }
+local function draws(root)
+	local d = {
+		shapes = { Block = 0, Wedge = 0, CornerWedge = 0, Cylinder = 0, Ball = 0, Other = 0 },
+		drawn = 0,
+		hidden = 0,
+		seeThrough = 0,
+		materials = 0,
+		labels = 0,
+		decals = 0,
+		instances = 0,
+	}
+	local materials = {}
+	for _, item in root:GetDescendants() do
+		d.instances += 1
+		if item:IsA("BasePart") then
+			if item.Transparency >= 1 then
+				d.hidden += 1 -- held in memory, never drawn
+				continue
+			end
+			d.drawn += 1
+			if item.Transparency > 0 then
+				d.seeThrough += 1
+			end
+			local shape = "Other" -- a mesh, a union or a truss: no fixed count
+			if item:IsA("WedgePart") then
+				shape = "Wedge"
+			elseif item:IsA("CornerWedgePart") then
+				shape = "CornerWedge"
+			elseif item:IsA("Part") and d.shapes[item.Shape.Name] ~= nil then
+				shape = item.Shape.Name
+			end
+			d.shapes[shape] += 1
+			if not materials[item.Material] then
+				materials[item.Material] = true
+				d.materials += 1
+			end
+		elseif item:IsA("SurfaceGui") or item:IsA("BillboardGui") then
+			d.labels += 1
+		elseif item:IsA("Decal") then -- a Texture is a Decal
+			d.decals += 1
+		end
+	end
+	return d
+end
+local function drawLines(title, d)
+	local flat = d.shapes.Block * TRIANGLES.Block
+		+ d.shapes.Wedge * TRIANGLES.Wedge
+		+ d.shapes.CornerWedge * TRIANGLES.CornerWedge
+	local round = d.shapes.Cylinder * TRIANGLES.Cylinder + d.shapes.Ball * TRIANGLES.Ball
+	return {
+		string.format(
+			"  what a phone draws, %s: %d parts drawn (%d of them see-through) and %d hidden; %d materials, %d labels, %d decals",
+			title,
+			d.drawn,
+			d.seeThrough,
+			d.hidden,
+			d.materials,
+			d.labels,
+			d.decals
+		),
+		string.format(
+			"    shapes: %d blocks, %d wedges, %d corner wedges, %d cylinders, %d balls, %d other",
+			d.shapes.Block,
+			d.shapes.Wedge,
+			d.shapes.CornerWedge,
+			d.shapes.Cylinder,
+			d.shapes.Ball,
+			d.shapes.Other
+		),
+		string.format(
+			"    triangles at full detail: about %d (%d in flat shapes; %d in cylinders and balls at our estimate of %d and %d each)",
+			flat + round,
+			flat,
+			round,
+			TRIANGLES.Cylinder,
+			TRIANGLES.Ball
+		),
+	}
+end
+local view = if sixParts then "six customers" else "the stress fill"
+local phoneLines = drawLines(view, draws(Workspace))
+if firstPlot then
+	for _, line in drawLines("plot 1 alone, " .. view, draws(firstPlot)) do
+		table.insert(phoneLines, line)
+	end
+end
+-- Where the cylinders and balls are, since they carry most of the triangles: the street's own, and plot 1's pieces
+-- with the most (folders are looked inside, as for the heaviest pieces).
+local ROUNDEST = 8
+local roundRows = {}
+local function weighRound(root, path)
+	for _, child in root:GetChildren() do
+		local name = if path == "" then child.Name else path .. "/" .. child.Name
+		if child:IsA("Folder") then
+			weighRound(child, name)
+		else
+			local shapes = draws(child).shapes
+			if shapes.Cylinder + shapes.Ball > 0 then
+				table.insert(
+					roundRows,
+					{ name = name, cylinders = shapes.Cylinder, balls = shapes.Ball }
+				)
+			end
+		end
+	end
+end
+if firstPlot then
+	weighRound(firstPlot, "")
+	table.sort(roundRows, function(x, y)
+		local xTriangles = x.cylinders * TRIANGLES.Cylinder + x.balls * TRIANGLES.Ball
+		local yTriangles = y.cylinders * TRIANGLES.Cylinder + y.balls * TRIANGLES.Ball
+		if xTriangles == yTriangles then
+			return x.name < y.name
+		end
+		return xTriangles > yTriangles
+	end)
+	local listed = {}
+	for index = 1, math.min(ROUNDEST, #roundRows) do
+		local row = roundRows[index]
+		table.insert(
+			listed,
+			string.format("%s %d cylinders and %d balls", row.name, row.cylinders, row.balls)
+		)
+	end
+	table.insert(
+		phoneLines,
+		string.format(
+			"  plot 1's %d roundest pieces of %d: %s",
+			#listed,
+			#roundRows,
+			table.concat(listed, "; ")
+		)
+	)
+end
+local streetModel = if folder then folder:FindFirstChild("Street") else nil
+if streetModel then
+	local shapes = draws(streetModel).shapes
+	table.insert(
+		phoneLines,
+		string.format(
+			"  the street itself: %d cylinders and %d balls",
+			shapes.Cylinder,
+			shapes.Ball
+		)
+	)
+end
+
+-- What every phone holds without drawing it: ReplicatedStorage, and in it the Assets by kind (the second word of a
+-- model's name: CleanACat_<Kind>_<Name>). The stash (AssetStashService, switch catStash) is what the server keeps
+-- back in ServerStorage instead.
+local function partsIn(root)
+	local parts = if root:IsA("BasePart") then 1 else 0
+	for _, item in root:GetDescendants() do
+		if item:IsA("BasePart") then
+			parts += 1
+		end
+	end
+	return parts
+end
+local held = #ReplicatedStorage:GetDescendants()
+local heldParts = partsIn(ReplicatedStorage)
+table.insert(
+	phoneLines,
+	string.format(
+		"  instances every phone holds: %d in the Workspace, %d in ReplicatedStorage (%d of them parts); kept back in ServerStorage: %d parts",
+		#Workspace:GetDescendants(),
+		held,
+		heldParts,
+		partsIn(game:GetService("ServerStorage"))
+	)
+)
+local assets = ReplicatedStorage:FindFirstChild("Assets")
+if assets then
+	local kinds, kindRows = {}, {}
+	for _, child in assets:GetChildren() do
+		local kind = string.match(child.Name, "^CleanACat_(%a+)_") or "other"
+		local row = kinds[kind]
+		if row == nil then
+			row = { kind = kind, models = 0, parts = 0 }
+			kinds[kind] = row
+			table.insert(kindRows, row)
+		end
+		row.models += 1
+		row.parts += partsIn(child)
+	end
+	table.sort(kindRows, function(x, y)
+		if x.parts == y.parts then
+			return x.kind < y.kind
+		end
+		return x.parts > y.parts
+	end)
+	local listed = {}
+	for _, row in kindRows do
+		table.insert(listed, string.format("%s %d in %d", row.kind, row.parts, row.models))
+	end
+	table.insert(
+		phoneLines,
+		"    ReplicatedStorage.Assets by kind (parts in models): " .. table.concat(listed, "; ")
+	)
+end
+
 local function judge(parts)
 	return if parts > FAIL
 		then string.format("OVER the fail line of %d", FAIL)
@@ -318,6 +526,9 @@ if sixParts then
 	if doorLine then
 		print(doorLine)
 	end
+	for _, line in phoneLines do
+		print(line)
+	end
 	print(
 		string.format(
 			"  stress fill (report only): %d parts. The lines below are the stress fill.",
@@ -332,6 +543,9 @@ else
 			judge(total.parts)
 		)
 	)
+	for _, line in phoneLines do
+		print(line)
+	end
 end
 print(
 	string.format(
