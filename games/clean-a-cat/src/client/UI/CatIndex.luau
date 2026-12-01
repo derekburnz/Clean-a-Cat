@@ -409,7 +409,8 @@ redraw = function()
 			local gapY = s.gap + (if tidy then 8 else 4)
 			local padTop = if tidy then 8 else SCROLL_TOP -- catIndexTidy's own air (TidyPad) does for the outlines
 			local columns = IndexScrollRules.columns(width - s.pad * 2, s.cardW, s.gap)
-			local total = IndexScrollRules.total(#cards, columns, cellH, gapY, padTop, SCROLL_BOTTOM)
+			local total =
+				IndexScrollRules.total(#cards, columns, cellH, gapY, padTop, SCROLL_BOTTOM)
 			local chrome = s.band + (s.pad - 6) + s.tab + STACK_GAP + s.pad
 			local room = IndexScrollRules.room(screenHeight(scale), scale, chrome)
 			local shown, moves = IndexScrollRules.shown(total, room, padTop + cellH + SCROLL_BOTTOM)
@@ -642,7 +643,8 @@ function CatIndex.build(root: Instance): Frame
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	scroll.Parent = scrollBox
 	local scrollPad = Instance.new("UIPadding")
-	scrollPad.PaddingLeft, scrollPad.PaddingRight = UDim.new(0, SCROLL_SIDE), UDim.new(0, SCROLL_SIDE)
+	scrollPad.PaddingLeft, scrollPad.PaddingRight =
+		UDim.new(0, SCROLL_SIDE), UDim.new(0, SCROLL_SIDE)
 	scrollPad.PaddingBottom = UDim.new(0, SCROLL_BOTTOM)
 	scrollPad.Parent = scroll
 
@@ -735,7 +737,8 @@ function CatIndex.build(root: Instance): Frame
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexScrollRules.FLAG):Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexScrollRules.FLAG)
+		:Connect(redraw)
 	redraw()
 	return window.layer
 end
