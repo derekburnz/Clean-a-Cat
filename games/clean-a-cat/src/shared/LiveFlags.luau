@@ -15,6 +15,7 @@
 --
 -- Keep one key per line in the shape below: flags.sh reads the names straight from this file.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local LiveFlags = {}
 
@@ -583,10 +584,35 @@ function LiveFlags.storedIn(all: unknown, key: string): unknown
 	return (all :: { [any]: unknown })[key]
 end
 
--- Is the switch on right now? Works on the server and the client. Before LiveFlagService's first read the
--- attribute is missing, which gives each switch its default.
-function LiveFlags.isOn(key: string): boolean
+-- The switch as the store has it, the same in every server and on every client (no per-player answer).
+function LiveFlags.isOnForAll(key: string): boolean
 	return LiveFlags.resolve(key, ReplicatedStorage:GetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. key))
+end
+
+-- (issue 1398) On a client only: a per-player answer for a switch, given the store's. The split tests' controller
+-- sets it once, so a switch in a running split is on for one half of players only. Nil everywhere else, and the
+-- server never has one, so server code always reads the store's answer.
+local override: ((key: string, on: boolean) -> boolean)? = nil
+function LiveFlags.setOverride(fn: ((key: string, on: boolean) -> boolean)?)
+	if RunService:IsServer() then
+		return
+	end
+	override = fn
+end
+
+-- Is the switch on right now? Works on the server and the client. Before LiveFlagService's first read the
+-- attribute is missing, which gives each switch its default. On a client, a split test can answer for this player
+-- (setOverride); an override that errors falls back to the store's answer.
+function LiveFlags.isOn(key: string): boolean
+	local on = LiveFlags.isOnForAll(key)
+	local fn = override
+	if fn then
+		local ok, answer = pcall(fn, key, on)
+		if ok and type(answer) == "boolean" then
+			return answer
+		end
+	end
+	return on
 end
 
 -- Has this server read the switches yet (READ_ATTRIBUTE)?
