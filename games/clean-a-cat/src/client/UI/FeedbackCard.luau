@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FeedbackRules = require(Shared:WaitForChild("FeedbackRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -122,6 +123,7 @@ local function redraw()
 	end
 	p.box.Size = UDim2.new(1, 0, 0, math.max(s.box, tap))
 	p.box.TextSize = s.boxText
+	p.box.PlaceholderText = PlainWordsRules.now(FeedbackCard.HINT) -- each time the card is laid out, so it follows the switch
 	p.send.Size = UDim2.new(1, 0, 0, math.max(s.button, tap))
 	p.send.TextSize = s.text
 	local gradient = p.send:FindFirstChildOfClass("UIGradient") :: UIGradient?
@@ -235,7 +237,7 @@ function FeedbackCard.build(root: Instance): Frame
 	box.TextYAlignment = Enum.TextYAlignment.Top
 	box.FontFace = Kit.BODY_FACE
 	box.TextColor3 = Kit.INK
-	box.PlaceholderText = FeedbackCard.HINT
+	box.PlaceholderText = PlainWordsRules.now(FeedbackCard.HINT)
 	box.PlaceholderColor3 = Kit.INK_SOFT
 	box.BackgroundColor3 = Kit.WHITE
 	box.Text = ""

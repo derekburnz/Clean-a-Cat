@@ -25,6 +25,7 @@ local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -42,6 +43,7 @@ local TOPBAR = 58 -- real px of Roblox's top bar
 local ROOM = 40 -- design px kept clear above and below the window, so both lists fit the screen (#834)
 local SLOTS_EDGE = 16 -- design px of the helpers' list taken by its padding (4 each side) and scroll bar (8)
 local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
+local LEFT_NOTE = "Three the same fuse into a star up" -- beside "Your pets"; PlainWordsRules has its easier words
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -516,9 +518,10 @@ local function drawSlot(
 	local d = soft("Says", text, s.say)
 	d.LayoutOrder = 2
 	d.TextXAlignment = Enum.TextXAlignment.Left
-	d.Text = row.say
+	local say = PlainWordsRules.now(row.say)
+	d.Text = say
 	local textW = rowW - 20 - (s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12)
-	local twoRows = measure(row.say, s.say) > textW
+	local twoRows = measure(say, s.say) > textW
 	d.Size = UDim2.new(1, 0, 0, if twoRows then 2 * s.say + 6 else s.say + 4)
 	Kit.shrinkToFit(d, s.say)
 	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
@@ -593,6 +596,7 @@ function PetsWindow.redraw()
 	end
 	-- on a short screen the notes give way; the titles say enough
 	p.leftNote.Visible = not short
+	p.leftNote.Text = PlainWordsRules.now(LEFT_NOTE)
 	p.rightNote.Visible = not short
 
 	-- the pets
@@ -738,8 +742,7 @@ function PetsWindow.build(root: Instance): Frame
 	left.LayoutOrder = 1
 	left.AutomaticSize = Enum.AutomaticSize.Y
 	list(left, false, 8)
-	local leftHead, leftTitle, leftNote =
-		heading(left, "Your pets", "Three the same fuse into a star up")
+	local leftHead, leftTitle, leftNote = heading(left, "Your pets", LEFT_NOTE)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "List"
 	scroll.LayoutOrder = 2

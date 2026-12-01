@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local RollRules = require(Shared:WaitForChild("RollRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
@@ -114,7 +115,7 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 			)}%`
 		)
 	end
-	table.insert(lines, CrateRules.ODDS_NOTE)
+	table.insert(lines, PlainWordsRules.now(CrateRules.ODDS_NOTE))
 	for index, line in lines do
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.new(1, -12, 0, if index == #lines then 34 else 20)

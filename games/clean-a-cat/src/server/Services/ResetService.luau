@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local Products = require(Shared:WaitForChild("Products"))
 local ResetRules = require(Shared:WaitForChild("ResetRules"))
 
@@ -52,7 +53,7 @@ local function onReset(player: Player)
 		return
 	end
 	Telemetry.event(player, "save_reset", Telemetry.sessionSeconds(player) // 60)
-	player:Kick(ResetRules.KICK_TEXT)
+	player:Kick(PlainWordsRules.now(ResetRules.KICK_TEXT))
 end
 
 function ResetService.Init(_services: { [string]: any }) end

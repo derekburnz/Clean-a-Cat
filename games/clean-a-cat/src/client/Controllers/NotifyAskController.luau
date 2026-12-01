@@ -13,6 +13,7 @@ local AskRules = require(Shared:WaitForChild("AskRules"))
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local NotifyAskRules = require(Shared:WaitForChild("NotifyAskRules"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local Client = script.Parent.Parent
@@ -42,7 +43,9 @@ local function show()
 	shown = true
 	Remotes.event("RequestNotifyAskSeen"):FireServer()
 	local pressed = false
-	UI.showBubble(NotifyAskRules.BUBBLE, function()
+	local bubble = table.clone(NotifyAskRules.BUBBLE)
+	bubble.title = PlainWordsRules.now(bubble.title)
+	UI.showBubble(bubble, function()
 		pressed = true
 		-- only this tap opens Roblox's prompt
 		if pcall(function()

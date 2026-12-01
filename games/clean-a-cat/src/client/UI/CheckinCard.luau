@@ -22,6 +22,7 @@ local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -265,7 +266,7 @@ local function redraw()
 	p.lead.Visible = s.lead > 0
 	p.lead.TextSize = math.max(s.lead, 14)
 	p.lead.Size = UDim2.new(1, 0, 0, s.lead + 6)
-	p.lead.Text = CheckinViewRules.LEAD
+	p.lead.Text = PlainWordsRules.now(CheckinViewRules.LEAD)
 
 	local inner = width - 2 * s.pad
 	local tileW = math.floor((inner - (CheckinRules.DAYS - 1) * s.gap) / CheckinRules.DAYS)
