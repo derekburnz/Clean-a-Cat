@@ -237,7 +237,8 @@ if sixParts then
 		for _, item in figure:GetDescendants() do
 			if item:IsA("BasePart") then
 				all += 1
-				-- the nearest cat model above this part, and whether a carrier is above it
+				-- the outermost cat model above this part (a cat's head, legs and dirt are models of their own
+				-- inside it, named after it), and whether a carrier is above it
 				local cat, inCarrier = nil, false
 				local up = item.Parent
 				while up and up ~= figure do
@@ -247,7 +248,7 @@ if sixParts then
 							or up.Name == "PackedCat"
 							or string.sub(up.Name, 1, 14) == "CleanACat_Cat_"
 						)
-					if isCat and cat == nil then
+					if isCat then
 						cat = up
 					end
 					if up.Name == "Carrier" then
