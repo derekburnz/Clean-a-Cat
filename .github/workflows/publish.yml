@@ -199,6 +199,35 @@ jobs:
             ;;
           esac
 
+      # Street count (issue 1426): the speed budget's parts row (docs/playtests/speed-budget.md), read in a real
+      # Roblox server of the same Saved version: the full street, six plots filled, counted. Report only: it warns
+      # over 8,000 parts and never stops a publish.
+      - name: Count the full street's parts (speed budget, report only)
+        if: vars.SMOKE_TEST != 'false'
+        working-directory: ${{ env.GAME_DIR }}
+        env:
+          SMOKE_VERSION: ${{ steps.smokeversion.outputs.version }}
+        run: |
+          out=$(mktemp)
+          if bash tools/opencloud/run-luau.sh tools/opencloud/StreetCount.luau "$SMOKE_VERSION" >"$out" 2>&1; then
+            cat "$out"
+            parts=$(grep -oE 'STREET_PARTS=[0-9]+' "$out" | grep -oE '[0-9]+$' | tail -1)
+            {
+              echo "- Street count on version $SMOKE_VERSION (budget 8,000 parts, fail line 9,000):"
+              echo
+              echo '```'
+              grep -A60 'street count:' "$out" | grep -v 'STREET_PARTS=' | grep -v '^== '
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ -n "$parts" ] && [ "$parts" -gt 8000 ]; then
+              echo "::warning::The full street has $parts parts, over the speed budget's 8,000 (docs/playtests/speed-budget.md)."
+            fi
+          else
+            cat "$out"
+            echo "::warning::The street count could not run; the publish goes on. See this step's log."
+            echo "- Street count: **could not run** (see the log)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload (Saved or Published)
         working-directory: ${{ env.GAME_DIR }}
         run: bash tools/opencloud/publish.sh "${{ github.event_name == 'workflow_dispatch' && inputs.version_type || 'Published' }}" build.rbxl
