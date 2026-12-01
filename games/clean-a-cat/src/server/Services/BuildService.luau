@@ -22,6 +22,7 @@ local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -61,14 +62,33 @@ local function nearHotel(player: Player): boolean
 end
 
 -- The save's builds as BuildRules works on them, with the running builds read through a check.
+-- (saveKeep) One slot's build as this server reads it, or nil for one it does not know.
+local function checkedBuild(slot: string, raw: unknown): BuildRules.Build?
+	return BuildRules.cleanBuilds({ [slot] = raw })[slot]
+end
+
 local function stateOf(save: any): BuildRules.State
-	save.builds = BuildRules.cleanBuilds(save.builds)
+	local builds = BuildRules.cleanBuilds(save.builds)
+	if LiveFlags.isOn(SaveKeep.FLAG) then
+		-- A running build of an item this server does not know (a newer server started it) is parked in
+		-- save.keptBuilds, untouched, and its slot is free here. A server that knows it puts it back when the slot
+		-- is free, with its end time as it was.
+		local kept = SaveKeep.park(save.builds, save.keptBuilds, BuildRules.isStranger)
+		save.keptBuilds = SaveKeep.restore(kept, builds, checkedBuild)
+	end
+	save.builds = builds
 	return save :: BuildRules.State
 end
 
 local function creditsOf(save: any): { [string]: number }
-	save.finishCredits = FinishRules.cleanCredits(save.finishCredits)
-	return save.finishCredits
+	local credits = FinishRules.cleanCredits(save.finishCredits)
+	if LiveFlags.isOn(SaveKeep.FLAG) then
+		-- A credit of a tier this server does not have stays in the save. creditFor and the client read credits by
+		-- the tiers they know, so it is never spent or shown here.
+		SaveKeep.putBack(credits, save.finishCredits, FinishRules.isStranger)
+	end
+	save.finishCredits = credits
+	return credits
 end
 
 local function finishOn(): boolean

@@ -27,6 +27,7 @@ local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local VipRules = require(Shared:WaitForChild("VipRules"))
 
@@ -58,8 +59,15 @@ local function staysOf(save: any): { [string]: HotelRules.Stay }
 	if type(save.hotel) ~= "table" then
 		save.hotel = { stays = {} }
 	end
-	save.hotel.stays = HotelRules.cleanStays(save.hotel.stays)
-	return save.hotel.stays
+	local stays = HotelRules.cleanStays(save.hotel.stays)
+	if LiveFlags.isOn(SaveKeep.FLAG) then
+		-- A stay this server does not know (a newer server's cat, length or room) is parked in save.hotel.kept,
+		-- untouched and unpaid, and its room is free here. A server that knows it puts it back when the room is free.
+		local kept = SaveKeep.park(save.hotel.stays, save.hotel.kept, HotelRules.isStranger)
+		save.hotel.kept = SaveKeep.restore(kept, stays, HotelRules.checkedStay)
+	end
+	save.hotel.stays = stays
+	return stays
 end
 
 local function isOpen(save: any): boolean

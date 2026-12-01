@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local WindowRules = require(Shared:WaitForChild("WindowRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -21,6 +22,11 @@ local WindowService = {}
 
 local function isCat(name: string): boolean
 	return CatRules.rarityOf(name) ~= nil
+end
+
+-- (saveKeep) A window cat this server does not know: a newer server moved it in.
+local function isStranger(entry: unknown): boolean
+	return WindowRules.isStranger(entry, isCat)
 end
 
 -- The player's window cats, checked: only well formed entries count, up to the cushions.
@@ -46,11 +52,17 @@ function WindowService.addResident(player: Player, cat: string, bow: string?): b
 	end
 	-- Rewrite the list from its checked entries, so a broken entry never sits between real cats.
 	local residents = WindowRules.validResidents(save.residents, isCat)
-	if #residents >= WindowRules.CUSHIONS then
+	-- (saveKeep) cats this server does not know keep their cushions: they are not shown or paid for here, they
+	-- count toward a full window, and they go back in the list after the cats this server knows.
+	local keep = LiveFlags.isOn(SaveKeep.FLAG)
+	local strangers = if keep then #SaveKeep.strangersIn(save.residents, isStranger) else 0
+	if #residents + strangers >= WindowRules.CUSHIONS then
 		return false
 	end
 	table.insert(residents, { cat = cat, bow = bow, since = os.time() })
-	save.residents = residents
+	save.residents = if keep
+		then SaveKeep.addBack(residents, save.residents, isStranger)
+		else residents
 	WindowService.send(player)
 	IndexService.stamp(player, cat, "resident")
 	return true
