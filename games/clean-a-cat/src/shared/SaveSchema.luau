@@ -89,6 +89,8 @@ export type Save = {
 	tools: { [string]: boolean }, -- bought tools, for example BubbleSoap = true
 	stations: { [string]: boolean }, -- finished stations and rooms, for example BrushTable = true
 	builds: { [string]: Build }, -- running builds by slot name ("station", "room")
+	keptBuilds: { { key: string, value: any } }?, -- running builds of items this server does not know, parked until a
+	-- server that knows them loads the save (SaveKeep, issue 1469). Not in a new save.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
 	index: { [string]: IndexEntry }, -- Cat Index stamps by coat name
 	indexBonusPaid: boolean, -- the full set bonus, paid once
@@ -123,7 +125,8 @@ export type Save = {
 	likeYes: boolean, -- the like ask was once answered "yes": it never comes again
 	visiting: boolean, -- others may visit this spa (issue 520)
 	expansionUnlocked: boolean, -- the back door expansion is unlocked with coins (ExpansionRules, issue 1041)
-	hotel: { stays: { [string]: any } }, -- the Cat Hotel's stays by room "1" to "4" (HotelRules.Stay; issue 1049)
+	hotel: { stays: { [string]: any }, kept: { { key: string, value: any } }? }, -- the Cat Hotel's stays by room "1"
+	-- to "4" (HotelRules.Stay; issue 1049). `kept`: stays this server does not know, parked (SaveKeep, issue 1469)
 	jarCoins: number, -- the tip jar's coins waiting (issue 517)
 	jarAt: number, -- os.time() the jar was last filled or emptied
 	bench: { BenchCat }, -- the cats waiting, front first, as last saved
@@ -231,6 +234,7 @@ function SaveSchema.reopen(save: Save, now: number): Save
 	for _, key in SaveSchema.REOPEN_RESETS do
 		data[key] = fresh[key]
 	end
+	data.keptBuilds = nil -- parked builds go with `builds`
 	for _, pet in save.pets do
 		if pet.slot ~= nil and string.sub(pet.slot, 1, 6) ~= "player" then
 			pet.slot = nil

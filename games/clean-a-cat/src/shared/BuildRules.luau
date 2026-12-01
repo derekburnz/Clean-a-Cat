@@ -315,6 +315,27 @@ function BuildRules.cleanBuilds(raw: unknown): { [string]: Build }
 	return out
 end
 
+-- (switch saveKeep, issue 1469) Is `raw`, found in the save's builds under `slot`, a well formed running build that
+-- this server does not know: an item or a slot a newer server has and this one has not? cleanBuilds leaves it out;
+-- BuildService parks it (SaveKeep) instead of losing it. A known item in the wrong slot is broken, not a stranger.
+function BuildRules.isStranger(slot: string, raw: unknown): boolean
+	if type(raw) ~= "table" then
+		return false
+	end
+	local e = raw :: { [string]: unknown }
+	local item = e.item
+	local endsAt = e.endsAt
+	if
+		type(item) ~= "string"
+		or type(endsAt) ~= "number"
+		or endsAt ~= endsAt
+		or endsAt >= math.huge
+	then
+		return false
+	end
+	return BuildRules.ITEMS[item] == nil or table.find(BuildRules.SLOTS, slot) == nil
+end
+
 type IsOn = (flag: string) -> boolean
 
 -- Item `id` as the switches `isOn` make it (the VIP Room's price and time under tubBuilds, the Garden's 20 h under

@@ -25,6 +25,17 @@ function IndexRules.clean(raw: unknown, isCat: (name: string) -> boolean): { [st
 	return out
 end
 
+-- (switch saveKeep, issue 1469) Is `entry`, found in the save's index under `name`, a stamp for a cat this server
+-- does not know (a newer server's)? clean leaves it out; IndexService keeps it in the save as it is. Everything here
+-- reads an index by the names of cats this server knows, so a kept one is never counted, shown or paid.
+function IndexRules.isStranger(
+	name: string,
+	entry: unknown,
+	isCat: (name: string) -> boolean
+): boolean
+	return type(entry) == "table" and not isCat(name)
+end
+
 -- Stamps `cat` in `index`. True only when the stamp is new.
 function IndexRules.stamp(index: { [string]: Entry }, cat: string, stamp: Stamp): boolean
 	local entry = index[cat]
