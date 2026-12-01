@@ -353,6 +353,7 @@ local function redraw()
 			elseif at == current then GOLD_TEXT
 			else WHITE
 		p.ticks[index].Visible = at < current
+		p.ticks[index].TextColor3 = Kit.tick() -- the deeper green with switch hudRead (issue 1462)
 	end
 	for index, slot in p.slots do
 		local at = placeOf[index] or 0

@@ -30,7 +30,6 @@ local TOP = 108 -- design px from the top: under the coin pill and the friend ta
 local GAP = 10 -- design px between this card and the Starter Pack ad under it
 local WIDTH = 256
 local PAD, ROW, TEXT, SMALL = 10, 26, 18, 16
-local TICK_GREEN = Color3.fromHex("3FA868")
 local MAX_ROWS = 3
 
 type Row = { frame: Frame, words: TextLabel, count: TextLabel }
@@ -119,7 +118,7 @@ local function redraw()
 		row.words.Text = entry.text
 		row.words.TextColor3 = if entry.done then Kit.INK_SOFT else Kit.INK
 		row.count.Text = if entry.done then "✓" else QuestViewRules.progressText(entry)
-		row.count.TextColor3 = if entry.done then TICK_GREEN else Kit.GOLD_INK
+		row.count.TextColor3 = if entry.done then Kit.tick() else Kit.GOLD_INK -- deeper with hudRead (issue 1462)
 	end
 	announce()
 end
@@ -224,7 +223,7 @@ function QuestTracker.build(root: Instance)
 	rest.Visible = false
 
 	parts = { holder = holder, card = card, scale = scale, title = title, rows = rows, rest = rest }
-	for _, name in { QuestViewRules.TRACKER_FLAG, QUESTS_FLAG, HUD_FLAG } do
+	for _, name in { QuestViewRules.TRACKER_FLAG, QUESTS_FLAG, HUD_FLAG, Kit.HUD_READ_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
 			:Connect(redraw)
 	end

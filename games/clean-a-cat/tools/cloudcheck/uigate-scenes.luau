@@ -2147,6 +2147,20 @@ local SCENES = {
 			UI.setWashStage("bath")
 		end,
 	},
+	-- hudRead (issue 1462): the tick list on its last step with the bow guide's long words, which wrap in the wider
+	-- rows, and the deeper green ticks on the steps done.
+	{
+		"HudChecklistRead",
+		function()
+			hud(true)
+			flag("washChecklist", true)
+			flag("bowGuide", true)
+			flag("hudRead", true)
+			UI.setCoins(1240)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("fluffed")
+		end,
+	},
 	-- The quest tracker under the coins (switch questTracker, issue 1250): three long daily quests with the friend
 	-- chip and the starter pack's card under it; then the same HUD with everything paid, which reads Come back tomorrow.
 	{
@@ -2540,6 +2554,8 @@ function Scenes.close()
 	flag("starterStrip", false)
 	flag("adJumpClear", false)
 	flag("catIndexTidy", false)
+	flag("hudRead", false)
+	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
 	flag("indexScroll", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
