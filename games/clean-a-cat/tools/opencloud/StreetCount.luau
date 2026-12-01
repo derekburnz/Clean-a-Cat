@@ -224,6 +224,71 @@ if median then
 	end
 end
 
+-- What one door customer is made of in the six-customer view (issue 1432: is a second cat drawn that nobody sees?):
+-- the figure's own parts, the carrier's, and each cat model with where it sits.
+local doorLine = nil
+if sixParts then
+	local plot = SpaLayout.plotModel(1)
+	local customers = if plot then plot:FindFirstChild("Customers") else nil
+	local figure = if customers then customers:FindFirstChildWhichIsA("Model") else nil
+	if figure then
+		local own, carrier, all = 0, 0, 0
+		local cats, order = {}, {}
+		for _, item in figure:GetDescendants() do
+			if item:IsA("BasePart") then
+				all += 1
+				-- the nearest cat model above this part, and whether a carrier is above it
+				local cat, inCarrier = nil, false
+				local up = item.Parent
+				while up and up ~= figure do
+					local isCat = up:IsA("Model")
+						and (
+							up.Name == "CounterCat"
+							or up.Name == "PackedCat"
+							or string.sub(up.Name, 1, 14) == "CleanACat_Cat_"
+						)
+					if isCat and cat == nil then
+						cat = up
+					end
+					if up.Name == "Carrier" then
+						inCarrier = true
+					end
+					up = up.Parent
+				end
+				if cat then
+					local key = string.format(
+						"%s %s",
+						cat.Name,
+						if inCarrier then "in the carrier" else "on the counter"
+					)
+					if cats[key] == nil then
+						cats[key] = 0
+						table.insert(order, key)
+					end
+					cats[key] += 1
+				elseif inCarrier then
+					carrier += 1
+				else
+					own += 1
+				end
+			end
+		end
+		table.sort(order)
+		local listed = {}
+		for _, key in order do
+			table.insert(listed, string.format("%s %d", key, cats[key]))
+		end
+		doorLine = string.format(
+			"  one door customer (%s, plot 1): %d parts: the figure %d, the carrier %d, cats: %s",
+			figure.Name,
+			all,
+			own,
+			carrier,
+			if #listed > 0 then table.concat(listed, "; ") else "none"
+		)
+	end
+end
+
 local function judge(parts)
 	return if parts > FAIL
 		then string.format("OVER the fail line of %d", FAIL)
@@ -249,6 +314,9 @@ if sixParts then
 			sixParts - sixCustomerParts
 		)
 	)
+	if doorLine then
+		print(doorLine)
+	end
 	print(
 		string.format(
 			"  stress fill (report only): %d parts. The lines below are the stress fill.",
