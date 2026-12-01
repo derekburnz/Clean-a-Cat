@@ -29,6 +29,10 @@ on:
         description: "icons: 1 to 4 keys, comma separated (e.g. DoubleCoins,TripleCoins), per the image gate's run rule; empty plan lists all"
         required: false
         default: ""
+      owner_go_ahead:
+        description: "Live only: Derek's own words that say this may happen (for example: make the live passes and products). A live run with confirm yes and this empty stops before it changes anything; list and a plan need none"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -48,6 +52,22 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      # (issues 1438 and 1450) A change to the live game happens only on the owner's word, written on the run.
+      - name: Owner's go-ahead for a live change
+        if: inputs.target == 'live' && inputs.action != 'list'
+        env:
+          GO_AHEAD: ${{ inputs.owner_go_ahead }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          # read as the script reads it (spaces and capitals ignored); without yes the run only prints the plan
+          if [ "$(printf '%s' "$CONFIRM" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" != yes ]; then
+            exit 0
+          fi
+          if [ -z "$(printf '%s' "$GO_AHEAD" | tr -d '[:space:]')" ]; then
+            echo "::error::Changing the live game's store needs owner_go_ahead: Derek's own words that say so. Nothing was made or changed."
+            exit 1
+          fi
+          echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
       # The store art images pass the same approval as upload-asset.yml: main's two lists, read by the script.
       - name: Copy main's upload approval lists
         run: |
