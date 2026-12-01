@@ -600,6 +600,11 @@ local function watch(instance: Instance)
 	-- a leave: Gameplay packs the cat back into the carrier, so the crate shows again round it
 	local carrier = carrierOf(figure :: Model)
 	if carrier then
+		-- (issue 1475) a part the server takes out of a hidden carrier (its own cat, once the counter cat is ready) is
+		-- forgotten at once: `saved` holds the part itself, and would keep it in memory until this customer leaves
+		carrier.DescendantRemoving:Connect(function(d)
+			saved[d] = nil
+		end)
 		carrier.ChildAdded:Connect(function(child)
 			if child.Name == CounterCrate.PACKED_NAME then
 				show(carrier :: Model)
@@ -607,6 +612,9 @@ local function watch(instance: Instance)
 			end
 		end)
 	end
+	cat.DescendantRemoving:Connect(function(d)
+		saved[d] = nil -- the same for a dirt or fluff part taken off the waiting cat while it is hidden
+	end)
 	cat.AncestryChanged:Connect(function()
 		if cat.Parent ~= entry.figure then
 			clean(entry)
