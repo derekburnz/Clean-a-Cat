@@ -59,6 +59,7 @@ local SettingsRules = require(Shared:WaitForChild("SettingsRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 
+local AdventWindow = require(script:WaitForChild("AdventWindow"))
 local BuildWindow = require(script:WaitForChild("BuildWindow"))
 local CatIndex = require(script:WaitForChild("CatIndex"))
 local CheckinCard = require(script:WaitForChild("CheckinCard"))
@@ -382,6 +383,19 @@ function UI.init()
 	windows.Hotel = HotelWindow.build(root) -- the Cat Hotel's front desk (switch catHotel, issue 1051)
 	windows.Build = BuildWindow.build(root) -- builds and upgrades from the HUD (switch buildWindow, issue 751)
 	windows.Helpers = HelpersWindow.build(root) -- the helpers' levels, modes and names (switch helpersWindow, 526)
+	windows.Advent = AdventWindow.build(root) -- the Christmas advent calendar (switch advent, issue 1394)
+	-- its gift button, left of the coin pill, while a door is ready and no window is open
+	AdventWindow.buildButton(
+		root,
+		function(): GuiObject?
+			local pill = HUD.topRight()[1]
+			return if pill and pill.Name == "Coins" then pill else nil
+		end,
+		UI.anyWindowOpen,
+		function()
+			UI.open("Advent")
+		end
+	)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
 	require(script:WaitForChild("Window")).avoid = HUD.topRight
 	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)
@@ -760,6 +774,15 @@ end
 -- open (CheckinController).
 function UI.setCheckin(ready: number?, days: number, chances: boolean)
 	CheckinCard.set(ready, days, chances)
+end
+
+-- (advent, issue 1394) the calendar from the AdventDoors attribute; fn(door) when a ready door is pressed.
+function UI.setAdvent(value: unknown)
+	AdventWindow.set(value)
+end
+
+function UI.onAdventDoor(fn: (door: number) -> ())
+	AdventWindow.onDoor(fn)
 end
 
 function UI.onCheckinClaim(fn: () -> ())

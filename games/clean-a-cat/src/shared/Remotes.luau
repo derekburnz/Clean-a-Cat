@@ -61,6 +61,9 @@ Remotes.ClientToServer = {
 	"RequestCheckin", -- ()  1 a second; switch on, save loaded, today's day not taken yet (and for a save that never
 	-- took one, 3:45 of play): gives that day's reward once
 	"ReportTimeZone", -- (hours: int -12..14)  1 a second; switch on, save loaded, no time zone saved yet: saves it once
+	-- Advent calendar (AdventService, behind advent, issue 1394).
+	"RequestAdventDoor", -- (door: int 1..24)  2 a second (burst 3); switch on, save loaded, the calendar open on the
+	-- server's clock and that door ready (today's, or up to 2 earlier ones a day): marks it and pays its prize once
 	-- Game passes (PassService, behind passes).
 	"RequestPass", -- (key: one of Passes.KEYS)  1 a second; switch on, save loaded, the pass created and priced, not
 	-- owned yet: opens Roblox's purchase prompt for it (the only way one opens)
