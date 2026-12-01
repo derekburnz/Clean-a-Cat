@@ -3257,9 +3257,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -3268,12 +3268,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -3530,18 +3529,18 @@
        "CFrame": {
         "position": [
          289.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -3553,9 +3552,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -3568,8 +3567,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -3580,18 +3578,18 @@
        "CFrame": {
         "position": [
          288.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -3603,9 +3601,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -3618,8 +3616,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -3630,18 +3627,18 @@
        "CFrame": {
         "position": [
          287.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -3653,9 +3650,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -3668,8 +3665,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -3877,18 +3873,18 @@
        "CFrame": {
         "position": [
          276.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -3900,9 +3896,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -3915,8 +3911,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -3927,18 +3922,18 @@
        "CFrame": {
         "position": [
          275.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -3950,9 +3945,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -3965,8 +3960,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -3977,18 +3971,18 @@
        "CFrame": {
         "position": [
          274.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -4000,9 +3994,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -4015,8 +4009,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -4344,9 +4337,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -4355,12 +4348,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -5475,9 +5467,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -5486,12 +5478,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -5748,18 +5739,18 @@
        "CFrame": {
         "position": [
          229.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -5771,9 +5762,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -5786,8 +5777,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -5798,18 +5788,18 @@
        "CFrame": {
         "position": [
          228.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -5821,9 +5811,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -5836,8 +5826,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -5848,18 +5837,18 @@
        "CFrame": {
         "position": [
          227.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -5871,9 +5860,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -5886,8 +5875,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -6243,18 +6231,18 @@
        "CFrame": {
         "position": [
          216.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -6266,9 +6254,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -6281,8 +6269,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -6293,18 +6280,18 @@
        "CFrame": {
         "position": [
          215.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -6316,9 +6303,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -6331,8 +6318,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -6343,18 +6329,18 @@
        "CFrame": {
         "position": [
          214.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -6366,9 +6352,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -6381,8 +6367,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -7056,9 +7041,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -7067,12 +7052,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -7329,18 +7313,18 @@
        "CFrame": {
         "position": [
          199.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -7352,9 +7336,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -7367,8 +7351,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -7379,18 +7362,18 @@
        "CFrame": {
         "position": [
          198.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -7402,9 +7385,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -7417,8 +7400,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -7429,18 +7411,18 @@
        "CFrame": {
         "position": [
          197.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -7452,9 +7434,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -7467,8 +7449,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -7676,18 +7657,18 @@
        "CFrame": {
         "position": [
          186.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -7699,9 +7680,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -7714,8 +7695,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -7726,18 +7706,18 @@
        "CFrame": {
         "position": [
          185.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -7749,9 +7729,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -7764,8 +7744,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -7776,18 +7755,18 @@
        "CFrame": {
         "position": [
          184.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -7799,9 +7778,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -7814,8 +7793,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -8143,9 +8121,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -8154,12 +8132,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -9225,9 +9202,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -9236,12 +9213,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -9498,18 +9474,18 @@
        "CFrame": {
         "position": [
          139.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -9521,9 +9497,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -9536,8 +9512,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -9548,18 +9523,18 @@
        "CFrame": {
         "position": [
          138.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -9571,9 +9546,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -9586,8 +9561,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -9598,18 +9572,18 @@
        "CFrame": {
         "position": [
          137.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -9621,9 +9595,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -9636,8 +9610,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -9993,18 +9966,18 @@
        "CFrame": {
         "position": [
          126.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -10016,9 +9989,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -10031,8 +10004,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -10043,18 +10015,18 @@
        "CFrame": {
         "position": [
          125.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -10066,9 +10038,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -10081,8 +10053,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -10093,18 +10064,18 @@
        "CFrame": {
         "position": [
          124.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -10116,9 +10087,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -10131,8 +10102,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -10806,9 +10776,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -10817,12 +10787,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11079,18 +11048,18 @@
        "CFrame": {
         "position": [
          109.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -11102,9 +11071,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -11117,8 +11086,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11129,18 +11097,18 @@
        "CFrame": {
         "position": [
          108.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -11152,9 +11120,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -11167,8 +11135,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11179,18 +11146,18 @@
        "CFrame": {
         "position": [
          107.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -11202,9 +11169,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -11217,8 +11184,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11426,18 +11392,18 @@
        "CFrame": {
         "position": [
          96.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -11449,9 +11415,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -11464,8 +11430,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11476,18 +11441,18 @@
        "CFrame": {
         "position": [
          95.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -11499,9 +11464,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -11514,8 +11479,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11526,18 +11490,18 @@
        "CFrame": {
         "position": [
          94.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -11549,9 +11513,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -11564,8 +11528,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11893,9 +11856,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -11904,12 +11867,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -13024,9 +12986,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -13035,12 +12997,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -13297,18 +13258,18 @@
        "CFrame": {
         "position": [
          49.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -13320,9 +13281,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -13335,8 +13296,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -13347,18 +13307,18 @@
        "CFrame": {
         "position": [
          48.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -13370,9 +13330,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -13385,8 +13345,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -13397,18 +13356,18 @@
        "CFrame": {
         "position": [
          47.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -13420,9 +13379,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -13435,8 +13394,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -13792,18 +13750,18 @@
        "CFrame": {
         "position": [
          36.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -13815,9 +13773,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -13830,8 +13788,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -13842,18 +13799,18 @@
        "CFrame": {
         "position": [
          35.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -13865,9 +13822,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -13880,8 +13837,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -13892,18 +13848,18 @@
        "CFrame": {
         "position": [
          34.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -13915,9 +13871,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -13930,8 +13886,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -14605,9 +14560,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -14616,12 +14571,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -14878,18 +14832,18 @@
        "CFrame": {
         "position": [
          19.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -14901,9 +14855,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -14916,8 +14870,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -14928,18 +14881,18 @@
        "CFrame": {
         "position": [
          18.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -14951,9 +14904,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -14966,8 +14919,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -14978,18 +14930,18 @@
        "CFrame": {
         "position": [
          17.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -15001,9 +14953,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -15016,8 +14968,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -15225,18 +15176,18 @@
        "CFrame": {
         "position": [
          6.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -15248,9 +15199,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -15263,8 +15214,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -15275,18 +15225,18 @@
        "CFrame": {
         "position": [
          5.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -15298,9 +15248,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -15313,8 +15263,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -15325,18 +15274,18 @@
        "CFrame": {
         "position": [
          4.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -15348,9 +15297,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -15363,8 +15312,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -15692,9 +15640,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -15703,12 +15651,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -16823,9 +16770,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -16834,12 +16781,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -17096,18 +17042,18 @@
        "CFrame": {
         "position": [
          -40.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -17119,9 +17065,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -17134,8 +17080,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -17146,18 +17091,18 @@
        "CFrame": {
         "position": [
          -41.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -17169,9 +17114,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -17184,8 +17129,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -17196,18 +17140,18 @@
        "CFrame": {
         "position": [
          -42.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -17219,9 +17163,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -17234,8 +17178,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -17591,18 +17534,18 @@
        "CFrame": {
         "position": [
          -53.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -17614,9 +17557,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -17629,8 +17572,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -17641,18 +17583,18 @@
        "CFrame": {
         "position": [
          -54.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -17664,9 +17606,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -17679,8 +17621,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -17691,18 +17632,18 @@
        "CFrame": {
         "position": [
          -55.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -17714,9 +17655,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -17729,8 +17670,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -18404,9 +18344,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -18415,12 +18355,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -18677,18 +18616,18 @@
        "CFrame": {
         "position": [
          -70.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -18700,9 +18639,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -18715,8 +18654,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -18727,18 +18665,18 @@
        "CFrame": {
         "position": [
          -71.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -18750,9 +18688,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -18765,8 +18703,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -18777,18 +18714,18 @@
        "CFrame": {
         "position": [
          -72.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -18800,9 +18737,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -18815,8 +18752,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -19024,18 +18960,18 @@
        "CFrame": {
         "position": [
          -83.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -19047,9 +18983,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -19062,8 +18998,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -19074,18 +19009,18 @@
        "CFrame": {
         "position": [
          -84.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -19097,9 +19032,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -19112,8 +19047,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -19124,18 +19058,18 @@
        "CFrame": {
         "position": [
          -85.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -19147,9 +19081,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -19162,8 +19096,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -19491,9 +19424,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -19502,12 +19435,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -20622,9 +20554,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -20633,12 +20565,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -20895,18 +20826,18 @@
        "CFrame": {
         "position": [
          -130.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -20918,9 +20849,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -20933,8 +20864,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -20945,18 +20875,18 @@
        "CFrame": {
         "position": [
          -131.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -20968,9 +20898,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -20983,8 +20913,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -20995,18 +20924,18 @@
        "CFrame": {
         "position": [
          -132.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -21018,9 +20947,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -21033,8 +20962,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -21390,18 +21318,18 @@
        "CFrame": {
         "position": [
          -143.3,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -21413,9 +21341,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -21428,8 +21356,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -21440,18 +21367,18 @@
        "CFrame": {
         "position": [
          -144.5,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -21463,9 +21390,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -21478,8 +21405,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -21490,18 +21416,18 @@
        "CFrame": {
         "position": [
          -145.7,
-         3.58,
+         3.6,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -21513,9 +21439,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -21528,8 +21454,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -22203,9 +22128,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -22214,12 +22139,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -22476,18 +22400,18 @@
        "CFrame": {
         "position": [
          -160.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -22499,9 +22423,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -22514,8 +22438,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -22526,18 +22449,18 @@
        "CFrame": {
         "position": [
          -161.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -22549,9 +22472,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -22564,8 +22487,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -22576,18 +22498,18 @@
        "CFrame": {
         "position": [
          -162.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -22599,9 +22521,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -22614,8 +22536,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -22823,18 +22744,18 @@
        "CFrame": {
         "position": [
          -173.3,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -22846,9 +22767,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -22861,8 +22782,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -22873,18 +22793,18 @@
        "CFrame": {
         "position": [
          -174.5,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -22896,9 +22816,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        0.9647,
@@ -22911,8 +22831,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -22923,18 +22842,18 @@
        "CFrame": {
         "position": [
          -175.7,
-         3.98,
+         4.0,
          -60.68
         ],
         "orientation": [
          [
-          1.0,
-          0.0,
+          0.7071,
+          -0.7071,
           0.0
          ],
          [
-          0.0,
-          1.0,
+          0.7071,
+          0.7071,
           0.0
          ],
          [
@@ -22946,9 +22865,9 @@
        }
       },
       "Size": [
-       0.72,
-       0.72,
-       0.72
+       0.56,
+       0.56,
+       0.56
       ],
       "Color": [
        1.0,
@@ -22961,8 +22880,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -23290,9 +23208,9 @@
        }
       },
       "Size": [
-       0.36,
-       0.36,
-       0.36
+       0.3,
+       0.3,
+       0.3
       ],
       "Color": [
        0.949,
@@ -23301,12 +23219,11 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": true,
+      "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
