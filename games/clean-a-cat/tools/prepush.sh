@@ -32,6 +32,15 @@ ROOT=$(git rev-parse --show-toplevel)
 GAME="$ROOT/games/clean-a-cat"
 cd "$ROOT"
 
+# The push guard (issue 1438): git runs tools/githooks/pre-push before every push from this clone. It refuses a push
+# to main and a force push unless the owner's go-ahead is on the command. Set here, so every thread has it by its
+# first push; the path is relative, so each worktree uses its own copy of the hook.
+HOOKS=games/clean-a-cat/tools/githooks
+if [ -f "$ROOT/$HOOKS/pre-push" ] && [ "$(git config --get core.hooksPath || true)" != "$HOOKS" ]; then
+	git config core.hooksPath "$HOOKS"
+	echo "Installed the push guard ($HOOKS/pre-push)."
+fi
+
 # GitHub tests the commit, not this folder: a change not committed (or a new file not added) would pass here only
 if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
 	echo "Uncommitted or untracked files. Commit (or stash) them first, so this checks what you will push:" >&2
