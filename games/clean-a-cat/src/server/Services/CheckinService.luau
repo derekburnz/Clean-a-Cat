@@ -76,8 +76,8 @@ local function show(player: Player)
 	end
 end
 
--- Pays `reward` at week count `times` into the save. Also the advent calendar's door prizes (AdventService, issue
--- 1394), with `source` "advent" for analytics ("checkin" when nil).
+-- Pays `reward` at week count `times` into the save. Also a live event's free bow (EventBowService, issue 1399), with
+-- `source` "event" for analytics ("checkin" when nil).
 function CheckinService.give(
 	player: Player,
 	save: SaveSchema.Save,

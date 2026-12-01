@@ -1665,33 +1665,6 @@ local SCENES = {
 			UI.open("Checkin")
 		end,
 	},
-	-- (advent, issue 1394) the advent calendar on Dec 10 for a player who opened doors 1 to 6: door 10 and two missed
-	-- doors (7 and 8) ready, the rest later; then everything opened. The gift button stands left of the coin pill.
-	{
-		"Advent",
-		function()
-			flag("advent", true)
-			UI.setAdvent("oooooorrlrllllllllllllll")
-			UI.open("Advent")
-		end,
-	},
-	{
-		"AdventDone",
-		function()
-			flag("advent", true)
-			UI.setAdvent("oooooooooooooooooooooooo")
-			UI.open("Advent")
-		end,
-	},
-	{
-		"AdventButton",
-		function()
-			flag("advent", true)
-			hud(true)
-			UI.setCoins(999999)
-			UI.setAdvent("oorlllllllllllllllllllll")
-		end,
-	},
 	-- (liveEvents, issue 1399) the live events banner under the coin pill and friend tag, two effects running
 	{
 		"EventBanner",
