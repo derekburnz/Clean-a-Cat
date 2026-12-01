@@ -138,9 +138,16 @@ local function rollCustomer(player: Player): string
 	local first = (save == nil or save.stars <= 0) and (queue == nil or #queue == 0)
 	-- (switch doorSign) the built Spa Sign moves a share of each roll one rarity up, as the board shows
 	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
-	return CatRules.roll(function()
-		return random:NextNumber()
-	end, first, if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1, rarer)
+	-- (switch liveEvents, issue 1399) a live event's rare rush, as the board shows it
+	return CatRules.roll(
+		function()
+			return random:NextNumber()
+		end,
+		first,
+		if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1,
+		rarer,
+		EventService.value("rareRush")
+	)
 end
 
 local function nextNumber(): number
@@ -1436,7 +1443,8 @@ local function tickVisitors()
 				base.play,
 				not scripted,
 				nextNumber,
-				BuildRules.hasVip(save.stations, LiveFlags.isOn)
+				BuildRules.hasVip(save.stations, LiveFlags.isOn),
+				EventService.value("visitors") -- (liveEvents) a live event's visitors effect
 			)
 			visitorDue[player] = due
 		end

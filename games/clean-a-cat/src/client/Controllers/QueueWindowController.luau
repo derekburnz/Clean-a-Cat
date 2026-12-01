@@ -72,7 +72,8 @@ local function show()
 	end
 	local tier = CatRules.cleanTier(player:GetAttribute(CatRules.TIER_ATTRIBUTE))
 	local rarer = CatRules.cleanRarer(player:GetAttribute(CatRules.RARER_ATTRIBUTE)) -- (doorSign) the Spa Sign's share
-	UI.setQueue(cards, QueueViewRules.headline(cards, tier, rarer), pickable)
+	local rush = CatRules.cleanRush(ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE)) -- (liveEvents)
+	UI.setQueue(cards, QueueViewRules.headline(cards, tier, rarer, rush), pickable)
 end
 
 function QueueWindowController.Init(controllers: { [string]: any })
@@ -107,6 +108,7 @@ function QueueWindowController.Start()
 	player:GetAttributeChangedSignal(SpaRules.BENCH_ATTRIBUTE):Connect(show)
 	player:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(show)
 	player:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(show)
+	ReplicatedStorage:GetAttributeChangedSignal(CatRules.RUSH_ATTRIBUTE):Connect(show)
 	SpaLayout.changed(show) -- the plot came or went: which stations stand changed
 	show()
 end

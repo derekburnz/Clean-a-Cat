@@ -34,20 +34,23 @@ SpecialRules.CARRIER = "CleanACat_Prop_CarrierRoyal"
 
 -- When the next visitor is due, in seconds of play. `played` is the save's play now, `joinedAt` its play at this
 -- session's join, `firstDone` whether the first visitor's crate was given, `vip` whether the VIP Room is built.
--- `random()` is in [0, 1).
+-- `random()` is in [0, 1). `often` (a live event's visitors effect) divides the wait.
 function SpecialRules.dueAt(
 	played: number,
 	joinedAt: number,
 	firstDone: boolean,
 	random: () -> number,
-	vip: boolean?
+	vip: boolean?,
+	often: number?
 ): number
 	if not firstDone then
 		return math.max(SpecialRules.FIRST_AT, joinedAt + SpecialRules.FIRST_AFTER_JOIN)
 	end
 	local least = if vip then SpecialRules.VIP_EVERY_MIN else SpecialRules.EVERY_MIN
 	local most = if vip then SpecialRules.VIP_EVERY_MAX else SpecialRules.EVERY_MAX
-	return played + least + random() * (most - least)
+	-- (switch liveEvents, issue 1399) a live event's visitors effect: this many times as often, 1 to 3
+	local times = if type(often) == "number" and often == often then math.clamp(often, 1, 3) else 1
+	return played + (least + random() * (most - least)) / times
 end
 
 -- Which special cat a visitor brings.

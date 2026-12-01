@@ -113,6 +113,8 @@ export type Save = {
 	quests: Quests,
 	checkin: CheckIn,
 	advent: Advent, -- (switch advent, issue 1394) the advent calendar's doors
+	eventWashes: { [string]: number }, -- (switch liveEvents, issue 1399) hand washes during each freeBow live event,
+	-- by event id; at EventRules.FREE_BOW_WASHES its bow was given, and it counts no further
 	receipts: { string }, -- the newest PurchaseIds already granted (at most RECEIPTS_KEPT), so a product is never
 	-- granted twice
 	starterEndsAt: number, -- os.time() the starter pack offer ends: stamped once by SaveSchema.stampStarter as
@@ -182,6 +184,7 @@ function SaveSchema.template(now: number): Save
 		},
 		checkin = { days = 0, lastDay = 0, weeks = 0, lucky = 0 },
 		advent = { year = 0, opened = {}, day = 0, caught = 0 },
+		eventWashes = {},
 		receipts = {},
 		starterEndsAt = 0,
 		starterOpened = false,
