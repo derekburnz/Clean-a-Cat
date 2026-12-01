@@ -19,7 +19,8 @@
 # restart the dev servers too.
 #
 # Needs: secret ROBLOX_PUBLISH_KEY (or OWNER_KEY) with universe-places Write on live, and ROBLOX_GROUP_KEY with it on
-# the dev copy (universe 10778775478, place 111265803618777, Clean-a-Cat-Dev). The ids are public and
+# the dev copy (universe 10778775478, place 111265803618777, Clean-a-Cat-Dev). The same keys run the engine smoke test
+# before each upload when they also have luau-execution-sessions Write (issue 1396). The ids are public and
 # built in below; repo variables of the same name override them (docs/setup-guide.md step 8).
 # A restart from here first shows players the in-game countdown (tools/opencloud/restart-countdown.sh).
 name: publish
@@ -166,6 +167,37 @@ jobs:
       - name: Build the place
         working-directory: ${{ env.GAME_DIR }}
         run: rojo build default.project.json -o build.rbxl
+
+      # Engine smoke test (issue 1396): upload this build as a Saved version first, then require every shared and
+      # server module inside a real Roblox server of that version (tools/opencloud/Smoke.luau), before players get it.
+      # A module that errors or hangs fails the run here, so nothing is published. It uses the same key as the upload
+      # (ROBLOX_GROUP_KEY on dev, OWNER_KEY on live); while that key lacks luau-execution-sessions Write, the run warns
+      # and publishes as before. To turn it off: set the repo variable SMOKE_TEST to "false".
+      - name: Upload a Saved version for the smoke test
+        id: smokeversion
+        if: vars.SMOKE_TEST != 'false'
+        working-directory: ${{ env.GAME_DIR }}
+        run: bash tools/opencloud/publish.sh Saved build.rbxl
+
+      - name: Smoke test that version in a real Roblox server
+        if: vars.SMOKE_TEST != 'false'
+        working-directory: ${{ env.GAME_DIR }}
+        env:
+          SMOKE_VERSION: ${{ steps.smokeversion.outputs.version }}
+        run: |
+          code=0
+          bash tools/opencloud/run-luau.sh tools/opencloud/Smoke.luau "$SMOKE_VERSION" || code=$?
+          case "$code" in
+          0) echo "- Engine smoke test passed on version $SMOKE_VERSION" >> "$GITHUB_STEP_SUMMARY" ;;
+          3)
+            echo "::warning::Smoke test skipped: the key cannot run Luau tasks on universe $UNIVERSE_ID. Add the luau-execution-sessions Write permission for this experience to the key (Creator Dashboard, Open Cloud, API Keys)."
+            echo "- Smoke test **skipped**: the key lacks luau-execution-sessions Write on universe $UNIVERSE_ID" >> "$GITHUB_STEP_SUMMARY"
+            ;;
+          *)
+            echo "- Engine smoke test **failed** on version $SMOKE_VERSION; nothing was published" >> "$GITHUB_STEP_SUMMARY"
+            exit "$code"
+            ;;
+          esac
 
       - name: Upload (Saved or Published)
         working-directory: ${{ env.GAME_DIR }}
