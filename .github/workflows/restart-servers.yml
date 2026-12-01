@@ -23,6 +23,10 @@ on:
         description: "With warn_players: the countdown, in seconds before the restart, largest first (\"300 60 0\" for 5 minutes)"
         type: string
         default: "600 120 30 0"
+      owner_go_ahead:
+        description: "Live only: Derek's own words that say this may happen (for example: restart the live servers). A live run with this empty stops before it does anything"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -49,7 +53,17 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Check the key and the experience id are set
+        env:
+          GO_AHEAD: ${{ inputs.owner_go_ahead }}
         run: |
+          # (issue 1438) A live restart disconnects every player, so it needs the owner's word, written on the run.
+          if [ "${{ inputs.target }}" = live ]; then
+            if [ -z "$(printf '%s' "$GO_AHEAD" | tr -d '[:space:]')" ]; then
+              echo "::error::A live restart needs owner_go_ahead: Derek's own words that say so. No server was restarted."
+              exit 1
+            fi
+            echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ -z "$ROBLOX_PUBLISH_KEY" ] || [ -z "$UNIVERSE_ID" ]; then
             echo "::error::Set the secret ROBLOX_PUBLISH_KEY (or OWNER_KEY) and, for dev, ROBLOX_DEV_UNIVERSE_ID. Steps: docs/setup-guide.md step 8."
             exit 1
