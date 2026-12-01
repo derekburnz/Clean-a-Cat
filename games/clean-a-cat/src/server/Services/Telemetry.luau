@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DataService = require(script.Parent.DataService)
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SplitRules = require(Shared:WaitForChild("SplitRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
 
 local FUNNEL_FLAG = "onboardingFunnel"
@@ -131,7 +132,10 @@ function Telemetry.onboarding(player: Player, stepName: string): boolean
 	if current == nil or not TelemetryRules.inFunnel(current.funnel, step, current.playSeconds) then
 		return false
 	end
-	if not Telemetry.funnelStep(player, TelemetryRules.ONBOARDING, step, stepName) then
+	-- (switch splitTests, issue 1398) the player's split group, or H when held out, so each half reads apart
+	local tag = player:GetAttribute(SplitRules.TAG_ATTRIBUTE)
+	local fields: { string }? = if type(tag) == "string" then { tag } else nil
+	if not Telemetry.funnelStep(player, TelemetryRules.ONBOARDING, step, stepName, fields) then
 		return false
 	end
 	-- The seconds of play it took to get here, every session counted (the first session's steps: since its load).
