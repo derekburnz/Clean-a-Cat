@@ -85,6 +85,9 @@ ROOFS = ("blush", "terracotta", "fur_slate", "nose_brick")
 AWNINGS = ("spa_bubblegum", "spa_mint", "spa_sky", "pastel_butter")
 
 
+BLOOM = 0.56                      # a window box bloom's side
+
+
 def _window(b, x, fy, z, w=3.6, h=3.2, box=True):
     """A framed window on a house front (the front faces +Y): glass, a cream frame, a sill and a flower box."""
     b.box_base((x, fy, z), (w, 0.3, h), "glass", bevel=False)
@@ -93,7 +96,10 @@ def _window(b, x, fy, z, w=3.6, h=3.2, box=True):
     if box:
         b.box_base((x, fy + 0.42, z - 0.28), (w - 0.2, 0.5, 0.5), "wood_light", bevel=False)            # the flower box
         for i, sw in enumerate(("spa_bubblegum", "pastel_butter", "spa_bubblegum")):
-            b.sphere((x + (i - 1) * (w - 1.2) / 2, fy + 0.42, z + 0.38), 0.36, sw, segments=6, rings=4)
+            # a bloom is a small block stood on its corner, not a ball (#1490: a ball is about 36 blocks' worth of
+            # triangles, and there are 60 of these across the road)
+            b.box((x + (i - 1) * (w - 1.2) / 2, fy + 0.42, z + 0.4), (BLOOM, BLOOM, BLOOM), sw, bevel=False,
+                  rot=(math.radians(45), "Y"))
 
 
 def _door(b, x, fy, colour, awning):
@@ -101,7 +107,7 @@ def _door(b, x, fy, colour, awning):
     b.box_base((x, fy + 0.35, -0.02), (4.4, 1.3, TOP + 0.3), "paving_light", bevel=False)               # the step
     b.box_base((x, fy, TOP), (3.0, 0.3, 5.6), colour, bevel=False)
     b.box_base((x, fy - 0.04, TOP + 5.58), (3.6, 0.34, 0.34), "spa_cream", bevel=False)
-    b.sphere((x + 1.0, fy + 0.2, TOP + 2.7), 0.18, "fur_golden", segments=6, rings=4)
+    b.box((x + 1.0, fy + 0.2, TOP + 2.7), (0.3, 0.3, 0.3), "fur_golden", bevel=False)      # the knob (a block, #1490)
     b.wedge((x, fy + 0.85, TOP + 6.5), (4.6, 1.8, 0.9), awning, bevel=False, rot=(math.radians(180), "Z"))
 
 

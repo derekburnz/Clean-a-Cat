@@ -809,7 +809,7 @@
    "CleanACat_Area_Street_Pavement",
    "CleanACat_Area_Street_Barrier"
   ],
-  "triangles": 7844,
+  "triangles": 6764,
   "budget": 20000,
   "parts": 379,
   "size_studs": {
@@ -862,7 +862,7 @@
    "CleanACat_Area_StreetBig_Pavement",
    "CleanACat_Area_StreetBig_Barrier"
   ],
-  "triangles": 9548,
+  "triangles": 8276,
   "budget": 24000,
   "parts": 460,
   "size_studs": {
@@ -916,7 +916,7 @@
    "CleanACat_Area_StreetWide_Gardens",
    "CleanACat_Area_StreetWide_Barrier"
   ],
-  "triangles": 20036,
+  "triangles": 18044,
   "budget": 40000,
   "parts": 915,
   "size_studs": {
