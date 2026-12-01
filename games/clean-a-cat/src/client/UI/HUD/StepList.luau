@@ -33,9 +33,11 @@ export type Step = { icon: string, say: string }
 local MAX_STEPS = 6 -- HUD.STEPS' length: one row each at most
 local EDGE = Vector2.new(16, 14) -- real px from the root's top left, as the HUD's button row
 local DONE_FILL = Color3.fromHex("E7F6EF")
-local TICK_GREEN = Color3.fromHex("3FA868")
 -- Design px. Model icons are never drawn under 48 (Design-Agent).
 local ICON, ROW, WORDS, WIDTH, PAD, GAP, TICK = 48, 56, 22, 262, 10, 4, 24
+-- hudRead (issue 1462): "Drag the bow to the yellow outline" is twice as wide as the words' box and ended in "...".
+-- With the switch on the rows are wider and the words wrap to a second line, which the row's height already holds.
+local WIDTH_READ = 316
 
 type Row = {
 	frame: Frame,
@@ -88,8 +90,12 @@ local function redraw()
 			row.icon, row.faded = step.icon, done
 			Icons.draw(step.icon, row.iconBox, done)
 		end
+		local read = LiveFlags.isOn(Kit.HUD_READ_FLAG)
+		row.frame.Size = UDim2.fromOffset(if read then WIDTH_READ else WIDTH, ROW)
+		row.words.TextWrapped = read
 		row.words.Text = step.say
 		row.words.TextColor3 = if done then Kit.INK_SOFT else Kit.INK
+		row.tick.TextColor3 = Kit.tick()
 		row.tick.Visible = done
 	end
 end
@@ -101,7 +107,7 @@ function StepList.set(newSteps: { Step }, newCurrent: number)
 end
 
 function StepList.onFlagsChanged(fn: () -> ())
-	for _, name in { StepList.FLAG, HUD_FLAG } do
+	for _, name in { StepList.FLAG, HUD_FLAG, Kit.HUD_READ_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name):Connect(fn)
 	end
 end
@@ -164,7 +170,7 @@ function StepList.build(root: Instance)
 		tick.Size = UDim2.fromOffset(TICK, TICK)
 		tick.Text = "✓"
 		tick.TextScaled = true -- a mark, not words
-		tick.TextColor3 = TICK_GREEN
+		tick.TextColor3 = Kit.tick()
 		tick.Font = Kit.FONT
 		tick.Parent = frame
 		table.insert(rows, { frame = frame, iconBox = iconBox, words = words, tick = tick })
