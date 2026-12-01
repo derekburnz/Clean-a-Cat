@@ -10,6 +10,10 @@
 #   bash games/clean-a-cat/tools/live-save-fixture.sh <full sha now on live>
 # The only line changed from the original is the require of CrateRules, which is given by its full path because the
 # copy does not sit in src/shared.
+# So the fixture runs with MAIN's CrateRules, not live's (Review-QA on PR 1480). Live's migrate only calls
+# CrateRules.renamed, which reads RENAMED. While those two are as live has them the fixture behaves as live does; the
+# script says so at the end when CrateRules.luau differs from the live build's, and then they need a look. If they did
+# change, copy the live CrateRules as a second fixture and point the require at it.
 set -euo pipefail
 
 SHA=${1:?the full sha of the build on live}
@@ -37,3 +41,8 @@ if grep -q 'script\.Parent' "$OUT"; then
 	exit 1
 fi
 echo "Wrote $OUT from $full"
+RULES=games/clean-a-cat/src/shared/CrateRules.luau
+if ! git -C "$ROOT" show "$full:$RULES" 2>/dev/null | cmp -s - "$ROOT/$RULES"; then
+	echo "Note: CrateRules.luau here differs from the live build's, and the fixture uses this one." >&2
+	echo "Check that CrateRules.renamed and RENAMED are unchanged: git diff $full -- $RULES" >&2
+fi
