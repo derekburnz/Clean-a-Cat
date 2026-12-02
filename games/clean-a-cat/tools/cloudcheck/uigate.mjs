@@ -2,7 +2,7 @@
 // UI gate: a cloud check that fails tiny buttons,
 // small text and off-screen windows.
 //
-//   node uigate.mjs [--out dir] [--devices] [--tablets] [--profile phone] [--scene Example] [--update-baseline] [--verbose]
+//   node uigate.mjs [--out dir] [--devices] [--tablets] [--devstate] [--profile phone] [--scene Example] [--update-baseline] [--verbose]
 //   node uigate.mjs --shard 2/4 --save dir     (CI: build one quarter of the scenes, write them to dir, check nothing)
 //   node uigate.mjs --merge dir                (CI: read every shard back in order and check them as one full run)
 //
@@ -36,7 +36,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Lua } from '@luau-rs/luau';
 import { buildTree, jsonToLuau } from './rojo-tree.mjs';
-import { DEVICE_PROFILES, PROFILES, TABLET_PROFILES, checkScene, compareBaseline, writeReport } from './uigate-checks.mjs';
+import { DEVICE_PROFILES, DEVSTATE_PROFILES, PROFILES, TABLET_PROFILES, checkScene, compareBaseline, writeReport } from './uigate-checks.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameRoot = path.resolve(here, '..', '..');
@@ -128,6 +128,15 @@ async function runProfile(profile) {
   for (const flag of flags.split(',').filter((f) => /^[A-Za-z0-9]+$/.test(f))) {
     lua.load(`game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_${flag}", true)`, { name: 'uigate-flag', environment: env }).call();
   }
+  // --devstate (issue 1465): every switch dev has on reads true, and stays true; the scenes' flag() reads the pin
+  for (const flag of profile.devState ? devSwitches() : []) {
+    lua
+      .load(
+        `local r = game:GetService("ReplicatedStorage") r:SetAttribute("LiveFlag_${flag}", true) r:SetAttribute("UIGatePin_${flag}", true)`,
+        { name: 'uigate-devstate', environment: env },
+      )
+      .call();
+  }
   run(scenes.rawGet('setup'), 3);
   run(scenes.rawGet('close'), 0.6); // a window the login opens by itself (a Daily Treat that is due)
   const hudJitter = watch();
@@ -166,10 +175,15 @@ const profiles = args.tablets
   ? TABLET_PROFILES
   : args.devices
     ? DEVICE_PROFILES
-    : args.profile
-      ? [...PROFILES, ...DEVICE_PROFILES, ...TABLET_PROFILES]
-      : PROFILES;
-const wanted = profiles.filter((profile) => !args.profile || args.profile === profile.name);
+    : args.devstate
+      ? DEVSTATE_PROFILES
+      : args.profile
+        ? [...PROFILES, ...DEVICE_PROFILES, ...TABLET_PROFILES, ...DEVSTATE_PROFILES]
+        : PROFILES;
+// the small phone is in two lists (--devices and --devstate): one run of it is enough
+const wanted = profiles.filter(
+  (profile, i) => (!args.profile || args.profile === profile.name) && profiles.findIndex((p) => p.name === profile.name) === i,
+);
 // The sizes run side by side, one child process each (CI has 4 cores; run in turn they took about 25 minutes of the
 // job's 31, 2026-11-06). Their scenes are read back in order below, so the report and the baseline check are the same.
 const childScenes = new Map();
@@ -294,6 +308,24 @@ function parseShard(text) {
   return { k, n };
 }
 
+// The switches dev has on (issue 1465): every key in LiveFlags.KEYS but the ones dev-switch-hold.txt keeps off. Since
+// issue 1436 the dev publish turns on each new switch by itself unless it is held, so this is dev's state.
+function devSwitches() {
+  const flagsFile = fs.readFileSync(path.join(gameRoot, 'src', 'shared', 'LiveFlags.luau'), 'utf8');
+  const list = /\nLiveFlags\.KEYS = \{\n([\s\S]*?)\n\}/.exec(flagsFile);
+  if (!list) throw new Error('UI gate --devstate: LiveFlags.KEYS not found');
+  const keys = [...list[1].matchAll(/^\s*"([A-Za-z0-9]+)"/gm)].map((m) => m[1]);
+  const held = new Set(
+    fs
+      .readFileSync(path.join(gameRoot, 'tools', 'opencloud', 'dev-switch-hold.txt'), 'utf8')
+      .split('\n')
+      .map((line) => line.replace(/#.*/, '').trim())
+      .filter(Boolean),
+  );
+  if (keys.length < 50) throw new Error(`UI gate --devstate: only ${keys.length} switches read from LiveFlags.KEYS`);
+  return keys.filter((key) => !held.has(key));
+}
+
 function parseArgs(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
@@ -302,6 +334,7 @@ function parseArgs(argv) {
     else if (arg === '--profile') out.profile = argv[++i];
     else if (arg === '--devices') out.devices = true;
     else if (arg === '--tablets') out.tablets = true;
+    else if (arg === '--devstate') out.devstate = true;
     else if (arg === '--scene') out.scene = argv[++i];
     else if (arg === '--flag') process.env.UIGATE_FLAG = argv[++i]; // live switches set true before the UI is built, comma separated (menuFamily)
     else if (arg === '--update-baseline') out.updateBaseline = true;
@@ -312,7 +345,7 @@ function parseArgs(argv) {
     else if (arg === '--save') out.save = argv[++i]; // with --shard: write each size's scenes to this folder
     else if (arg === '--merge') out.merge = argv[++i]; // check the scenes every --save shard wrote to this folder
     else if (arg === '--help' || arg === '-h') {
-      console.log('usage: node uigate.mjs [--out dir] [--devices] [--tablets] [--profile desktop|laptop|phone|phonecomfort|tablet|smallphone|console|ipadmini|ipad43|ipadpro|tab1610|fire7] [--scene Name] [--flag menuFamily] [--update-baseline] [--verbose]');
+      console.log('usage: node uigate.mjs [--out dir] [--devices] [--tablets] [--devstate] [--profile desktop|laptop|phone|phonecomfort|tablet|smallphone|console|a06|ipadmini|ipad43|ipadpro|tab1610|fire7|phonedev|smallphonedev] [--scene Name] [--flag menuFamily] [--update-baseline] [--verbose]');
       process.exit(0);
     } else throw new Error(`unknown argument ${arg}`);
   }

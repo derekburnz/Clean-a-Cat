@@ -23,6 +23,18 @@ export const DEVICE_PROFILES = [
   { name: 'a06', width: 705, height: 338, touch: true, inset: 58 }, // a Galaxy A06's game view in Studio's Device Simulator (800 x 360 screen)
 ];
 
+// Dev's switch state (issue 1465), run on their own with --devstate. The scenes above build each window with only
+// the switches their own scene names, but dev (and later live) runs with every switch on at once, and that is where
+// the #1446 pass found a grid running off a phone, X buttons over the coin pill and cut words. devState: every
+// switch in LiveFlags.KEYS except the ones dev holds off (tools/opencloud/dev-switch-hold.txt) reads true for every
+// scene; a scene's own flag(name, false) cannot turn one off. The small phone is here at its default switches too,
+// so the size iPhone 7 and SE players see is gated on every pull request.
+export const DEVSTATE_PROFILES = [
+  { name: 'phonedev', width: 844, height: 390, touch: true, inset: 58, devState: true },
+  { name: 'smallphonedev', width: 667, height: 375, touch: true, inset: 58, devState: true },
+  { name: 'smallphone', width: 667, height: 375, touch: true, inset: 58 },
+];
+
 // Tablets (players on tablets can leave sooner than on phones), run on their own with --tablets. The
 // place keeps Roblox's default landscape orientation, so each is held sideways, in points: iPad mini (1133 x 744),
 // a 4:3 iPad (1024 x 768), iPad Pro 12.9 (1366 x 1024), a 16:10 Android tablet (1280 x 800) and a Fire 7 (1024 x 600).

@@ -18,5 +18,6 @@ bubbleBath       # the older WashDraft stations (Review-QA, 2026-12-01)
 pawdicure        # the older WashDraft stations (Review-QA, 2026-12-01)
 proBrush         # the older WashDraft stations (Review-QA, 2026-12-01)
 liveEvents       # events are parked until the core game is done (Derek, 2026-12-01)
+toolCursor       # set false in dev by hand before issue 1436; listed so the UI gate's dev state (issue 1465) matches dev
 starterNoClock   # the Starter Pack keeps its countdown at launch: it is per player and time limited (Derek, 2026-12-02)
 splitStarterClock # the split test of starterNoClock; not run while the countdown is the decision (Derek, 2026-12-02)

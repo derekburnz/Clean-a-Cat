@@ -142,6 +142,11 @@ jobs:
       - name: UI gate on tablets (iPad mini, iPad, iPad Pro, Android, Fire)
         run: node uigate.mjs --tablets --out "$RUNNER_TEMP/uigate-tablets"
 
+      # Issue 1465: every screen with every switch dev has on at once (all of LiveFlags.KEYS but the dev hold list),
+      # on the phone and the small phone, plus the small phone at default switches.
+      - name: UI gate in dev's switch state (phone, small phone)
+        run: node uigate.mjs --devstate --out "$RUNNER_TEMP/uigate-devstate"
+
       - name: Keep the UI gate pictures
         if: always()
         uses: actions/upload-artifact@v4
@@ -150,5 +155,6 @@ jobs:
           path: |
             ${{ runner.temp }}/uigate
             ${{ runner.temp }}/uigate-tablets
+            ${{ runner.temp }}/uigate-devstate
           retention-days: 7
           if-no-files-found: ignore
