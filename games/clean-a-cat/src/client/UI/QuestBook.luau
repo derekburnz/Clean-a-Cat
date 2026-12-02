@@ -21,6 +21,7 @@ local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local QuestBook = {}
@@ -290,6 +291,14 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		tick.Position = UDim2.new(1, -inset, 0.5, 0)
 		tick.Size = UDim2.fromOffset(s.crateIcon, s.crateIcon)
 		Icons.draw("Check", tick)
+	elseif canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) then
+		-- (oddsCorner, issue 1501) a small badge in the crate picture's corner, not a big square beside the row
+		local chances = OddsBadge.attach(gift, s.crateIcon, "See the chances in the crate")
+		chances.Activated:Connect(function()
+			for _, listener in chanceListeners do
+				task.spawn(listener, QuestRules.WEEK_CRATE)
+			end
+		end)
 	elseif canSeeChances then
 		local size = tapSize(s.chances)
 		buttonW = size + inset
