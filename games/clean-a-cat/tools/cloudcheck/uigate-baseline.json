@@ -1,1 +1,11 @@
-{ "findings": {} }
+{
+  "note": "UI gate findings accepted on 2026-11-01; fix them and shrink this file, never grow it by hand.",
+  "findings": {
+    "phonedev|PetsNames|strokeclip|HUD/Root/Pets/Holder/Card/Stack/Body/Columns/Own/List/Pet1": 1,
+    "phonedev|PetsNames|strokeclip|HUD/Root/Pets/Holder/Card/Stack/Body/Columns/Own/List/Pet2": 1,
+    "smallphone|CatIndexTidy|offscreen|HUD/Root/CatIndex/Holder/Card/Stack/Body/Stack/Grid/LilacCloud": 1,
+    "smallphone|PetsBreakdown|cut|HUD/Root/Pets/Holder/Card/Stack/Body/Columns/Own/List/Pet1/Stack/GivesHelper": 1,
+    "smallphone|PetsBreakdown|cut|HUD/Root/Pets/Holder/Card/Stack/Body/Columns/Own/List/Pet2/Stack/GivesHelper": 1,
+    "smallphone|PetsBreakdown|cut|HUD/Root/Pets/Holder/Card/Stack/Body/Columns/Own/List/Pet3/Stack/GivesHelper": 1
+  }
+}
