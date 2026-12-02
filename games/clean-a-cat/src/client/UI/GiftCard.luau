@@ -207,7 +207,7 @@ local function drawStep(
 	title.Size = UDim2.new(1, -(textX + rightRoom), 0, s.rowTitle + 2)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	Kit.shrinkToFit(title, s.rowTitle)
-	title.Text = step.title
+	title.Text = PlainWordsRules.wordsNow(step.title)
 	local line = words("Line", row, s.rowLine)
 	line.FontFace = Kit.BODY_FACE
 	line.TextColor3 = Kit.INK_SOFT
@@ -217,7 +217,7 @@ local function drawStep(
 	Kit.shrinkToFit(line, s.rowLine)
 	line.Text = step.line
 
-	local action = step.action
+	local action = if step.action then PlainWordsRules.wordsNow(step.action) else nil
 	if action then
 		local key = step.key
 		local style = step.style or "ask"

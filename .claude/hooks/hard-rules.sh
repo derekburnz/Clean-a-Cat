@@ -32,16 +32,29 @@ refuse() {
 	exit 2
 }
 
-if has 'git( +[^ ;&|]+){0,3} +push( |\\|"|$)'; then
-	if has '--no-verify'; then
+# The push itself: from "git ... push" to the end of that command (the next ; & | or line break), so a flag of some
+# other command on the same line (gh api -f, tail -n +2) is never taken for a force push.
+# A backslash at the end of a line joins it to the next (in the JSON: a doubled backslash, then \n). The shell takes
+# both out, so they are taken out here first, or a flag on the next line would fall outside the push.
+joined=$(sed 's/\\\\\\n//g' <<<"$input")
+BODY='([^;&|\\]|\\[^n])*' # anything up to the end of the command; a JSON \n (a line break) ends it
+PUSH="git( +[^ ;&|]+){0,3} +push( $BODY"'|\\|"|$)'
+# The go-ahead counts only written on the push itself, on the same line: OWNER_GO_AHEAD="..." git push ...
+GO="OWNER_GO_AHEAD=$BODY +"
+FORCE='(--force|--mirror| -f( |\\|"|$)| -[a-zA-Z]*f[a-zA-Z]*( |\\|"|$)| \+[A-Za-z0-9_./:-]+)'
+# Each push is judged by itself, with the go-ahead in front of it if it has one: a go-ahead on one push never covers
+# a force flag on another push in the same command.
+while IFS= read -r one; do
+	[ -n "$one" ] || continue
+	if grep -Eq -- '--no-verify' <<<"$one"; then
 		refuse "a push with --no-verify skips the push guard." \
 			"Push without it. If the guard stops the push, read what it says."
 	fi
-	if has '(--force|--mirror| -f( |\\|"|$)| -[a-zA-Z]*f[a-zA-Z]*( |\\|"|$)| \+[A-Za-z0-9_./:-]+)' && ! has 'OWNER_GO_AHEAD='; then
+	if grep -Eq -- "$FORCE" <<<"$one" && ! grep -Eq -- "^$GO" <<<"$one"; then
 		refuse "a force push needs the owner's go-ahead." \
 			"To update a branch, merge main into it (tools/prepush.sh) and push. To start new work after a merge, run games/clean-a-cat/tools/newbranch.sh. Only if Derek said so in his own words: OWNER_GO_AHEAD=\"<his words>\" git push ..."
 	fi
-fi
+done < <(grep -Eo -- "($GO)?$PUSH" <<<"$joined")
 
 # A workflow started on the live game: publish, a switch change, a restart. Reading live switches (show) is fine.
 if has '(dispatches|workflow +run)' && has 'target[]\\" ]*[=:][\\" ]*live' && ! has 'owner_go_ahead'; then

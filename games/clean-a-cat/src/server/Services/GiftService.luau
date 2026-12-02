@@ -311,7 +311,7 @@ local function onClaim(player: Player)
 				player,
 				if not member
 					then "Join the group to get Starcoat"
-					else "Favourite the game to get Starcoat",
+					else PlainWordsRules.wordsNow("Favourite the game to get Starcoat"),
 				"warning"
 			)
 		end

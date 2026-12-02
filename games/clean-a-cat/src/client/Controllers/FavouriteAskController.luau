@@ -12,6 +12,7 @@ local AskRules = require(Shared:WaitForChild("AskRules"))
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local FavouriteAskRules = require(Shared:WaitForChild("FavouriteAskRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local Client = script.Parent.Parent
@@ -40,7 +41,13 @@ local function show()
 	shown = true
 	Remotes.event("RequestFavouriteAskSeen"):FireServer()
 	local pressed = false
-	UI.showBubble(FavouriteAskRules.BUBBLE, function()
+	-- switch plainWords (issue 1445): "Favorite", as Roblox's own button spells it
+	local bubble = table.clone(FavouriteAskRules.BUBBLE)
+	bubble.line = PlainWordsRules.wordsNow(bubble.line)
+	if bubble.button then
+		bubble.button = PlainWordsRules.wordsNow(bubble.button)
+	end
+	UI.showBubble(bubble, function()
 		pressed = true
 		gift.favourite() -- only this tap opens Roblox's prompt
 	end, function(closed: boolean)

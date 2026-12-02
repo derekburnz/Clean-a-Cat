@@ -230,7 +230,7 @@ jobs:
               echo "- Street count on version $SMOKE_VERSION (budget 8,000 parts, fail line 9,000):"
               echo
               echo '```'
-              grep -A60 'street count:' "$out" | grep -v 'STREET_PARTS' | grep -v '^== '
+              grep -A80 'street count:' "$out" | grep -v 'STREET_PARTS' | grep -v '^== '
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             if [ -n "$parts" ] && [ "$parts" -gt 8000 ]; then

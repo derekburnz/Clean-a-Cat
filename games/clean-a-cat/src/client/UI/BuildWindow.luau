@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildTabRules = require(Shared:WaitForChild("BuildTabRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -134,6 +135,11 @@ local function measure(text: string, size: number): number
 	return TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(2000, 200)).X * MEASURE_SLACK
 end
 
+-- A row's line as drawn: with the switch plainWords "Tier 2 to 3" reads "Level 2 to 3" (issue 1445).
+local function sayOf(row: BuildViewRules.Row): string
+	return PlainWordsRules.wordsNow(row.say)
+end
+
 local function heading(text: string, order: number, s: Sizes, parent: Instance): number
 	local label = words(`Head{order}`, parent, s.head)
 	label.LayoutOrder = order
@@ -184,7 +190,7 @@ local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent:
 		button.Position = UDim2.fromScale(1, 0.5)
 		button.Size = UDim2.fromOffset(width, buttonH)
 		button.TextSize = s.buttonText
-		button:SetAttribute("Says", `{action} {row.name}, {row.say}`)
+		button:SetAttribute("Says", `{action} {row.name}, {sayOf(row)}`)
 		drawnButtons[card.Name] = button
 		local kind, id = row.kind, row.id
 		button.Activated:Connect(function()
@@ -227,7 +233,7 @@ local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent:
 	say.TextColor3 = Kit.INK_SOFT
 	say.Size = UDim2.new(1, 0, 0, s.say + 6)
 	Kit.shrinkToFit(say, s.say)
-	say.Text = row.say
+	say.Text = sayOf(row)
 	drawnSays[card.Name] = say
 	return height
 end
@@ -365,11 +371,11 @@ local function retext(rows: { BuildViewRules.Row }): boolean
 		if say == nil or say.Parent == nil then
 			return false
 		end
-		say.Text = row.say
+		say.Text = sayOf(row)
 		local button: GuiButton? = drawnButtons[key]
 		local action = row.action
 		if button and action then
-			button:SetAttribute("Says", `{action} {row.name}, {row.say}`)
+			button:SetAttribute("Says", `{action} {row.name}, {sayOf(row)}`)
 		end
 	end
 	return true
