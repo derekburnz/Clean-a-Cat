@@ -191,7 +191,7 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	local portrait = Portraits.draw(row.pet, row.rarity, pic, true)
 	local oddsRead = LiveFlags.isOn(CrateViewRules.ODDS_READ_FLAG)
 	local found = portrait:FindFirstChild("Image")
-	local face: ImageLabel? = if found and found:IsA("ImageLabel") then found else nil
+	local face: ImageLabel? = if found and found:IsA("ImageLabel") then found :: ImageLabel else nil
 	if oddsRead and face then
 		-- (petOddsRead, issue 1500) inside the circle; a pet not owned yet is a dark shape of itself, so it gives
 		-- less away (Derek 2026-12-02: "a black darker shade of the character")
