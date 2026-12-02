@@ -37,8 +37,28 @@ Counts are BasePart counts in the workspace from Sync-Agent's Studio runs and Re
 | `wideStreet` on | 4,369 | Sync-Agent, 2026-11-26 |
 | `wideStreet` on with six customers | 7,572 | Sync-Agent, 2026-11-26 |
 | Stress fill: six plots with every station, 18 customers holding the three heaviest dirty cats | 13,718 (customers 7,594, everything else 6,124) | street count in a real server, publish run 46686019690, issue 1432 |
+| Six customers, as the street count now reads it | 8,012: passed with a note, 12 over the 8,000 line | street count, 2026-12-01, issue 1432 |
+| Six customers with `carrierOneCat` on (one cat per door customer, 211 parts each instead of 322) | **7,346: PASS** | dev run 46727441641, main eb5d94c, issues 1475 and 1432 |
+| Stress fill with `carrierOneCat` on | 10,100 (report only) | same run |
 
-**What "six customers" means (Review-QA, 2026-12-01, issue 1432).** The parts row is a usual busy street, not the stress fill: six plots, each with every station built, and one customer at each door carrying a dirty cat of median weight (about 151 parts; the stress fill uses the three heaviest, up to 250). The publish run's street count (`tools/opencloud/StreetCount.luau`) reads the stress fill, so its total sits well above this row by design. Its "everything else" figure (the plots and the street, no customers) is the one to compare with the 8,000 until the count also reports the six-customer view. The iPhone 12 frame rate run stays the real gate.
+## Headless measurement against this page (Gameplay-Engineer, 2026-12-01, issue 1443)
+Read in a real Roblox server on dev with no renderer: publish run 46732886741, commit 5e21416, dev's own switches, six plots with every station, one customer at each door with the median dirty cat. Every publish prints these lines since PR 1489. They are server counts, not phone results.
+
+| Budget row | Measured | Result |
+|---|---|---|
+| Parts, six customers | 7,346 | inside |
+| Triangles, worst view | ceiling of about 507,000 for the whole street at full detail (blocks and wedges 64,752; 1,044 cylinders at an estimated 92 and 802 balls at 432); about 65,600 for one plot | **likely over** the 200,000 interim. Studio's scene analysis is the judge: issue 1490. PR 1491 took StreetWide from 212 balls to 129 (about 34,900 fewer). Main run 46994744434, after it: 719 balls, a ceiling of about 472,400 |
+| Draw calls, worst view | not readable without a renderer. Inputs: 4 materials, 229 see-through parts, 6 labels in the world, 0 decals, 0 meshes, 0 textures | needs Studio |
+| Effects | server side: 0 particle emitters, 0 highlights, 0 lights. The client adds its own while playing | server side inside; the client count is Motion-FX's handoff number |
+| Frame time, client memory | not readable without a phone | waits on the iPhone 12 run |
+
+**Not in the server count:** the backdrop (`worldBackdrop`, about 690 parts and 143 balls) is placed by each client, so the street count misses it (Model-Agent, issue 1490). Add it by hand when comparing with a Studio read until the count includes it.
+
+**Report-only row, parts held in ReplicatedStorage:** 26,500 parts (33,008 instances) that every phone holds without drawing. By kind: cats 16,223 parts in 167 models (61 percent), areas 6,039, pets 1,262, props 1,144, customers 974, stations 531, tools 192, bows 135. No gate. Flag a rise of 15 percent between milestones, and if the phone's memory read comes out high, look at the cat models first.
+
+Other reads from the same run: 0 unanchored parts; 5,489 parts cast a shadow, and `shadowTrim` takes 1,705 of them; `Workspace.StreamingEnabled` is false.
+
+**What "six customers" means (Review-QA, 2026-12-01, issue 1432).** The parts row is a usual busy street, not the stress fill: six plots, each with every station built, and one customer at each door carrying a dirty cat of median weight (about 151 parts; the stress fill uses the three heaviest, up to 250). The publish run's street count (`tools/opencloud/StreetCount.luau`) now reports this six-customer view first and the stress fill after it; compare the six-customer total with the 8,000. The iPhone 12 frame rate run stays the real gate.
 
 The floors we hold the iPhone 12 to. These are our own rules of thumb, not Roblox's (Roblox gives only 16.67 ms a frame and the example draw call and triangle sizes in the table above), and the first iPhone 12 run may reset them openly in a PR:
 
@@ -48,6 +68,7 @@ The floors we hold the iPhone 12 to. These are our own rules of thumb, not Roblo
 | Frame rate on the full street with six customers (`wideStreet`, `bigSpa`) | 30 fps or better (Review-QA's gate for flipping them on live) | below 30 fps at any point, or a drop of more than 25 percent from the same view without them |
 | Parts in the workspace, six customers | up to 8,000 | above 8,000 needs a note in the PR; above 9,000 fails until a cheaper version or a streaming plan exists |
 | Parts, stress fill (every station, 18 heavy customers) | report only, no gate | a rise of 15 percent between milestones |
+| Parts held in ReplicatedStorage (every phone holds them) | report only, no gate | a rise of 15 percent between milestones |
 | Draw calls, worst view | 150 (the existing interim) | a rise of 25 percent between milestones |
 | Triangles, worst view | 200,000 (the existing interim) | a rise of 25 percent between milestones |
 | Client memory | flat over 20 minutes; flag over 900 MB | growth of more than 10 percent between minute 0 and minute 20 |
