@@ -47,7 +47,7 @@ Read in a real Roblox server on dev with no renderer: publish run 46732886741, c
 | Budget row | Measured | Result |
 |---|---|---|
 | Parts, six customers | 7,346 | inside |
-| Triangles, worst view | ceiling of about 507,000 for the whole street at full detail (blocks and wedges 64,752; 1,044 cylinders at an estimated 92 and 802 balls at 432); about 65,600 for one plot | **likely over** the 200,000 interim. Studio's scene analysis is the judge: issue 1490. PR 1491 took the far houses from 212 balls to 129 (about 34,900 fewer) |
+| Triangles, worst view | ceiling of about 507,000 for the whole street at full detail (blocks and wedges 64,752; 1,044 cylinders at an estimated 92 and 802 balls at 432); about 65,600 for one plot | **likely over** the 200,000 interim. Studio's scene analysis is the judge: issue 1490. PR 1491 took StreetWide from 212 balls to 129 (about 34,900 fewer). Main run 46994744434, after it: 719 balls, a ceiling of about 472,400 |
 | Draw calls, worst view | not readable without a renderer. Inputs: 4 materials, 229 see-through parts, 6 labels in the world, 0 decals, 0 meshes, 0 textures | needs Studio |
 | Effects | server side: 0 particle emitters, 0 highlights, 0 lights. The client adds its own while playing | server side inside; the client count is Motion-FX's handoff number |
 | Frame time, client memory | not readable without a phone | waits on the iPhone 12 run |
@@ -58,7 +58,7 @@ Read in a real Roblox server on dev with no renderer: publish run 46732886741, c
 
 Other reads from the same run: 0 unanchored parts; 5,489 parts cast a shadow, and `shadowTrim` takes 1,705 of them; `Workspace.StreamingEnabled` is false.
 
-**What "six customers" means (Review-QA, 2026-12-01, issue 1432).** The parts row is a usual busy street, not the stress fill: six plots, each with every station built, and one customer at each door carrying a dirty cat of median weight (about 151 parts; the stress fill uses the three heaviest, up to 250). The publish run's street count (`tools/opencloud/StreetCount.luau`) reads the stress fill, so its total sits well above this row by design. Its "everything else" figure (the plots and the street, no customers) is the one to compare with the 8,000 until the count also reports the six-customer view. The iPhone 12 frame rate run stays the real gate.
+**What "six customers" means (Review-QA, 2026-12-01, issue 1432).** The parts row is a usual busy street, not the stress fill: six plots, each with every station built, and one customer at each door carrying a dirty cat of median weight (about 151 parts; the stress fill uses the three heaviest, up to 250). The publish run's street count (`tools/opencloud/StreetCount.luau`) now reports this six-customer view first and the stress fill after it; compare the six-customer total with the 8,000. The iPhone 12 frame rate run stays the real gate.
 
 The floors we hold the iPhone 12 to. These are our own rules of thumb, not Roblox's (Roblox gives only 16.67 ms a frame and the example draw call and triangle sizes in the table above), and the first iPhone 12 run may reset them openly in a PR:
 
