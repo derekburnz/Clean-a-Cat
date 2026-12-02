@@ -22,7 +22,7 @@ For Design-Agent's shop layout (issue 1030). Labels: OFFICIAL = on a Roblox page
 1. Three tabs at most: Boosts and Passes, Crates, New player offer (while it lasts). Skips stay on the build panel.
 2. Three to four cards visible at once on a phone, each at least a finger wide, one clear button per card with the price on it. Icon on the left or top, one line saying what it does, no more than three bullets.
 3. Put the starter offer first while it is available, then passes ordered by what a new player needs first. Cheapest useful purchase near the top, not hidden.
-4. Strike through the regular price only for a real sale with a planned end (see `launchSale` in the go live checklist). No "best value" ribbon, no stock counters, no restarting clocks.
+4. Strike through the regular price only for a real sale with a planned end (see `launchSale` in the go live checklist; Derek chose to keep the crossout, 2026-12-02). The Starter Pack countdown stays: it is per player and time limited. No "best value" ribbon, no stock counters, no restarting clocks.
 5. Crates: odds one tap away and in words ("Chances"), shown before the buy button; Robux crate hidden where PolicyService restricts.
 6. Button words: "View Item", "See Price", "Open Shop" style, never "BUY NOW" urgency lines.
 7. Every card gets its own icon that passes the image gate (no hand gestures, nothing a filter could misread), 512 by 512 with the picture inside the circle.

@@ -45,8 +45,8 @@ Order, and why:
    - `passes` after the live passes and their ids exist.
    - `finishNow` after the five Finish now products exist.
    - `pets` and `crateShop` after the questionnaire is in, the live crate products exist and the policy check is current. `giftGroupOnly` first (or in the same run), then `giftStand`, `giftCrate`, `giftFlow` with `freeRewards` and the like asks (`likeAsk`, then `likeAskPurchase` last, each its own switch).
-   - `launchSale`: Review-QA's policy review (issue 1448) found its struck-through "regular" price is one no one has ever paid on live at launch. Recommended: launch with `launchSale` off, or show "Launch price" with no strike. If Derek still wants the strike, it needs a planned end date, then run store-setup regular-prices and switch `launchSale` off. Derek's call.
-   - `starterNoClock`: Review-QA recommends it on at launch. `giftGroupOnly` must be on whenever `giftStand` is on.
+   - `launchSale`: Derek decided 2026-12-02 to keep the crossed-out regular price. Review-QA's policy review (issue 1448) notes no one has paid that regular price on live at launch, so the sale needs a planned end date. When it ends, run store-setup regular-prices and switch `launchSale` off. End date: the one Derek picks (Review-QA suggested 7 days after launch).
+   - `starterNoClock`: Derek decided 2026-12-02 to keep the Starter Pack countdown, because it is per player and time limited. So `starterNoClock` is not turned on at launch; it stays a split test. The clock must stay true: per player, never restarting by itself. The free gift pet rewards a group join only for now: `giftGroupOnly` must be on whenever `giftStand` is on.
    - the `starterPack` switch last of all, so its 72 hour clock only starts for players who see everything it buys.
 8. **Held until they pass the iPhone 12:** `wideStreet`, `bigSpa`, `worldBackdrop`. They need a new server once flipped.
 
