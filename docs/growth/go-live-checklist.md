@@ -1,6 +1,6 @@
 # Go-live checklist (promotion day)
 
-Planned launch: around 2026-12-10 (Derek, 2026-12-02). The Starter Pack countdown shows at launch and is per player, not per server, so it must start from each player's own first view and never restart by itself.
+Planned launch: around 2026-12-10 (Derek, 2026-12-02). The Starter Pack countdown shows at launch and is per player, not per server, which the code already does (`StarterEndsAt` is set on each player). It must never restart by itself.
 
 Owner: Review-QA-Agent keeps issue 893; Growth-Agent wrote this page (2026-11-26 night). Nothing here runs before Derek says "send it to live" in his own words. This repo is public: no prices, sales or player numbers on this page.
 
