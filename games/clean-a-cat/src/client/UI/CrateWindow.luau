@@ -188,8 +188,18 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	pic.AnchorPoint = Vector2.new(0, 0.5)
 	pic.Position = UDim2.fromScale(0, 0.5)
 	pic.Size = UDim2.fromOffset(s.pic, s.pic)
-	Portraits.draw(row.pet, row.rarity, pic, true)
-	if not row.owned then
+	local portrait = Portraits.draw(row.pet, row.rarity, pic, true)
+	local oddsRead = LiveFlags.isOn(CrateViewRules.ODDS_READ_FLAG)
+	local face = portrait:FindFirstChild("Image")
+	if oddsRead and face and face:IsA("ImageLabel") then
+		-- (petOddsRead, issue 1500) inside the circle; a pet not owned yet is a dark shape of itself, so it gives
+		-- less away (Derek 2026-12-02: "a black darker shade of the character")
+		face.Size = UDim2.fromScale(CrateViewRules.ODDS_PIC_FIT, CrateViewRules.ODDS_PIC_FIT)
+		if not row.owned then
+			face.ImageColor3 = CrateViewRules.SHAPE_INK
+		end
+	end
+	if not row.owned and not (oddsRead and face and face:IsA("ImageLabel")) then
 		-- not got yet: a shadow over the face, the same as the Index's unseen cats
 		local shade = frame("Shade", pic)
 		shade.Size = UDim2.fromScale(1, 1)
@@ -237,10 +247,20 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	-- under the pill on a narrow phone the full "+5% boost" ran into the chance (issue 836): it drops the word (the
 	-- rows that fit still say "boost", and a line under the grid would push the window off a large text phone); the
 	-- pill packs tighter if even that is too wide
-	local full = CrateViewRules.effectText(row.share, LiveFlags.isOn) -- "+5% tips or pay" with petLines (issue 927)
+	-- "+5% tips or pay" with petLines (issue 927); with petOddsRead always those words, never "+5% boost"
+	local full = CrateViewRules.effectText(
+		row.share,
+		if oddsRead
+			then function(flag: string): boolean
+				return flag == CrateViewRules.LINES_FLAG or LiveFlags.isOn(flag)
+			end
+			else LiveFlags.isOn
+	)
 	local fits = besideName
 		or Kit.chipWidth(row.rarity) + 6 + measure(full, s.boost) + FIT_SLACK <= whoW
-	local chipRoom = if besideName then nil else whoW - 6 - measure(row.boost, s.boost) - FIT_SLACK
+	-- (petOddsRead) the fallback still says what the boost gives: "+5% tips", never a bare "+5%"
+	local short = if oddsRead then CrateViewRules.effectShort(row.share) else row.boost
+	local chipRoom = if besideName then nil else whoW - 6 - measure(short, s.boost) - FIT_SLACK
 	Kit.rarityChip(
 		if besideName then top else second,
 		row.rarity,
@@ -259,7 +279,10 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 		boost.AutomaticSize = Enum.AutomaticSize.X
 		boost.Size = UDim2.fromOffset(0, s.boost + 4)
 	end
-	boost.Text = if fits then full else row.boost
+	boost.Text = if fits then full else short
+	if oddsRead and not fits then
+		Kit.shrinkToFit(boost, s.boost)
+	end
 end
 
 -- One Robux row: "5 crates" over its price on a button the width of the box.
