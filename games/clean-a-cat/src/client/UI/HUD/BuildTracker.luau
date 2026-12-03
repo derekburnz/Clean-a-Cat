@@ -176,7 +176,7 @@ local function redraw()
 	if holder == nil then
 		return
 	end
-	local pills = if isOn()
+	local pills: { BuildTrackRules.Pill } = if isOn()
 		then BuildTrackRules.pills(builds, now(), LiveFlags.isOn, waiting)
 		else {}
 	local shown = #pills > 0
