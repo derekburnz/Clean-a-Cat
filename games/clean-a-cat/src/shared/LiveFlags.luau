@@ -263,6 +263,7 @@ LiveFlags.KEYS = {
 	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
 	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
 	"walkTurn", -- a customer faces the way they walk: stepping up the line or back they turn to the travel as they set off and to the counter as they arrive, the walk easing in and out over the turns, and a leaving customer turns before walking off; no more sideways or diagonal slides (CustomerWalkController, WalkRules, Effects/CustomerLeave, issue 1507); client only; off by default
+	"legTuck", -- a loafing or sleeping cat keeps its legs straight and drawn up into its lowered body instead of folded flat forward and back, which read as loose pieces beside a cat lying face down (Effects/CatIdle, CatMotion, issue 1595); client only; off by default
 	"catLate", -- a cat part that reaches the device while an idle pose holds the cat lifted or tilted is brought into the cat's moved frame, so no dirt block or piece is left beside the cat (Effects/CatMotion, issue 1595); client only; off by default
 	"buySound", -- spending coins gives one soft low coin pop and a refused ask (the server's "Can't ... yet" toast) one soft low pop, both from files we already have (Audio/BuySounds, issue 1547); client only; off by default
 	"tapSound", -- a tap on any button gives the soft click we already have, unless the tap opens or closes something, which keeps its own sound (Audio/UiSounds, issue 1548); client only; off by default
@@ -344,6 +345,7 @@ LiveFlags.KEYS = {
 	"indexMilestones", -- Cat Index milestones with permanent bonuses (issues 1505 and 1506, Derek 2026-12-02: "give permanent bonuses to things on top of rewards for hitting milestones ... overall index and per section"): each rarity tab pays at half way (coins or a Cute crate) and gives a bonus for good when all are washed, and the whole Index pays at a third, two thirds, five sixths and all; shares of the roster in play, so new cats move them; claimed with a tap (RequestClaimIndex), once per save, kept for good; the bonuses share the pets perk caps (IndexMilestones, IndexService, PetService.perks); replaces the 100 coins for a full Index; needs catIndex; off by default
 	"localCustomers", -- (issue 1579) each device builds its own customers whole from the server's records: no customer parts replicate
 	"flatCustomers", -- (issue 1579, step two) flat customers drawn by Effects/CustomerFigure; nothing reads it yet
+	"figureWatch", -- (issue 1579) each device measures its customers and the server counts the split ones for tools/opencloud/figure-watch.sh
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -574,6 +576,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	sleepSmooth = true,
 	headLook = true,
 	walkTurn = true,
+	legTuck = true,
 	catLate = true,
 	buySound = true,
 	tapSound = true,
@@ -659,6 +662,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	localCustomers = true,
 	flatCustomers = true,
 	onePointer = true,
+	figureWatch = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

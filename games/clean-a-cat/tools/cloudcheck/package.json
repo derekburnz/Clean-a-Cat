@@ -9,7 +9,7 @@
     "test:verbose": "node run-tests.mjs --verbose",
     "analyze": "node analyze.mjs",
     "analyze:tests": "node analyze.mjs --tests",
-    "check": "node analyze.mjs --tests && node run-tests.mjs && node linecheck.mjs && node uigate.mjs && node uigate.mjs --tablets && node uigate.mjs --devstate",
+    "check": "node analyze.mjs --tests && node run-tests.mjs && node linecheck.mjs && node linecheck.mjs --motion && node uigate.mjs && node uigate.mjs --tablets && node uigate.mjs --devstate",
     "linecheck": "node linecheck.mjs",
     "uigate": "node uigate.mjs",
     "uigate:tablets": "node uigate.mjs --tablets",
