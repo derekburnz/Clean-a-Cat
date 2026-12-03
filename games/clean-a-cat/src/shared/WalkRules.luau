@@ -44,4 +44,52 @@ function WalkRules.facesTravel(from: Vector3, to: Vector3, look: Vector3): boole
 	return flat.Magnitude > 0.05 and flat:Dot(look) > 0
 end
 
+-- Switch walkTurn (issue 1507, Derek 2026-12-02: customers "phasing sideways when moving in line and walking away ...
+-- everyone is moving diagonally"). As Cat Cafe's Mover does, a customer faces the way they walk: any walk of SIDESTEP
+-- studs or more is walked facing its travel, whatever way the mat faces (stepping up one counter place is a walk
+-- across the mat's facing, and was a sideways slide). They turn to the travel as they set off and to the mat's facing
+-- as they arrive, each over TURN_SECONDS, and the walk eases in and out over those turns, so nobody slides while
+-- turning. The walk still ends at the same server time.
+WalkRules.TURN_FLAG = "walkTurn"
+WalkRules.SIDESTEP = 1.2 -- studs: a shorter move is a shuffle, taken facing the mat's way
+
+function WalkRules.turnsToWalk(from: Vector3, to: Vector3): boolean
+	return Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude >= WalkRules.SIDESTEP
+end
+
+local function smooth(u: number): number
+	local t = math.clamp(u, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+-- How far round each turn is `elapsed` seconds into a walk of `duration`: (to the travel, to the mat's facing), each
+-- 0 to 1. A walk shorter than two turns splits its time between them.
+function WalkRules.turns(elapsed: number, duration: number): (number, number)
+	local turn = math.min(WalkRules.TURN_SECONDS, duration / 2)
+	if turn <= 0 then
+		return 1, 1
+	end
+	return smooth(elapsed / turn), smooth(1 - (duration - elapsed) / turn)
+end
+
+-- The walk's place (0 to 1 of the way) at `progress` (0 to 1 of its time): speeding up over the first turn, steady,
+-- slowing over the last, and there at the same moment as the plain walk.
+function WalkRules.eased(progress: number, duration: number): number
+	local p = math.clamp(progress, 0, 1)
+	if duration <= 0 then
+		return p
+	end
+	local f = math.min(WalkRules.TURN_SECONDS / duration, 0.5)
+	if f <= 0 then
+		return p
+	end
+	local pace = 1 / (1 - f)
+	if p < f then
+		return p * p / (2 * f) * pace
+	elseif p > 1 - f then
+		return 1 - (1 - p) * (1 - p) / (2 * f) * pace
+	end
+	return (p - f / 2) * pace
+end
+
 return WalkRules

@@ -41,6 +41,12 @@
 -- and an iPad, where it hid a waiting cat and its counter card. A few times a second the ad's box is checked against
 -- every counter card drawn now and its cat (CounterCard.live, StarterViewRules.covers); while one is under it the ad
 -- steps aside, and it comes back a second after the view is clear. Nothing else about it changes.
+--
+-- Switch starterStay (issue 1510, Derek 2026-12-02: "sometimes starter pack on side dissapears"): the ad stays on
+-- screen for as long as the offer is open and no wash or window is up. Two things used to take it away. Over a counter
+-- card or its cat (starterClear) it now turns see-through and takes no taps, so the cat behind it can be seen and
+-- tapped and no tap meant for the cat opens a purchase; it is solid again a second after the view is clear. And where
+-- it does not fit under the quest tracker (a phone held sideways) it sits beside the tracker instead of hiding.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -67,6 +73,7 @@ local StarterAd = {}
 StarterAd.FLAG = "hudTidy"
 StarterAd.CARD_FLAG = "starterCard"
 StarterAd.FLOAT_FLAG = "starterFloat"
+StarterAd.STAY_FLAG = "starterStay" -- never hides over a counter card or for the quest tracker (issue 1510)
 StarterAd.STRIP_FLAG = "starterStrip" -- the card's big picture gets a row of small pictures of the pack's other items under it
 StarterAd.HERO = "Sponge" -- the one big picture: the Golden Sponge, the pack's best item
 local FLAGS = { "gameHud", "hudTidy", StarterRules.FLAG, "passes" }
@@ -178,6 +185,10 @@ local jumpShift = 0 -- real px adJumpClear moved the card left of the jump butto
 local infoBaseY = 0 -- design px: where redraw puts the "i", before adInfoClear moves it
 local infoShift = 0 -- design px adInfoClear moved the "i" down so it never covers the SAVE tag
 local tooSmall = false -- true while the card would not fit even at MIN_FIT
+local beside = false -- starterStay: no room under the quest tracker, so the ad sits to its left
+local pinned: boolean? = nil -- StarterAd.setCover: the UI gate's stand-in for a counter card under the ad
+-- starterStay: what each piece's see-through amounts were before the ad was drawn see-through over a counter card
+local ghosted: { [Instance]: { [string]: number } } = {}
 local buyHandlers: { () -> () } = {}
 local heroDrawn = "" -- the Icons name the big picture shows now
 local shine: RBXScriptConnection? = nil -- starterPet: turns the rays and pulses the glow while the card shows
@@ -225,6 +236,69 @@ end
 -- Whether that card is gone and Midas floats with his price (switch starterFloat, which needs starterCard).
 function StarterAd.floating(): boolean
 	return StarterAd.calm() and LiveFlags.isOn(StarterAd.FLOAT_FLAG)
+end
+
+local function stays(): boolean
+	return LiveFlags.isOn(StarterAd.STAY_FLAG)
+end
+
+-- starterStay: over a counter card the ad is drawn see-through and takes no taps, instead of hiding.
+local function ghost(): boolean
+	return covering and stays()
+end
+
+-- Whether the ad is drawn at all.
+local function showing(): boolean
+	return allOn()
+		and not aside
+		and not (hush and StarterAd.floating())
+		and not tooSmall
+		and not (covering and not stays())
+end
+
+-- starterStay: where the ad stands. Under the quest tracker, or beside it (at the tracker's own height, to its left)
+-- when nothing fits under it; adJumpClear's step left of the jump button still counts where it is the bigger one.
+local function place(p: Parts, scale: number)
+	local y, shift = top(), jumpShift
+	if beside then
+		y = TOP
+		shift = math.max(shift, QuestTracker.span() * scale)
+	end
+	p.holder.Position = UDim2.new(1, -(EDGE * scale + shift), 0, y * scale)
+end
+
+-- starterStay: puts back every see-through amount setGhost changed, so a redraw reads and writes the true ones.
+local function unghost()
+	for item, was in ghosted do
+		for name, value in was do
+			(item :: any)[name] = value
+		end
+	end
+	table.clear(ghosted)
+end
+
+-- starterStay: draws every piece of the ad see-through (StarterViewRules.ghost) and remembers what it was.
+local function setGhost(p: Parts)
+	for _, item in p.holder:GetDescendants() do
+		local was: { [string]: number } = {}
+		if item:IsA("GuiObject") then
+			was.BackgroundTransparency = item.BackgroundTransparency
+			if item:IsA("ImageLabel") or item:IsA("ImageButton") then
+				was.ImageTransparency = item.ImageTransparency
+			elseif item:IsA("TextLabel") or item:IsA("TextButton") then
+				was.TextTransparency = item.TextTransparency
+				was.TextStrokeTransparency = item.TextStrokeTransparency
+			end
+		elseif item:IsA("UIStroke") then
+			was.Transparency = item.Transparency
+		end
+		if next(was) ~= nil then
+			ghosted[item] = was
+			for name, value in was do
+				(item :: any)[name] = StarterViewRules.ghost(value)
+			end
+		end
+	end
 end
 
 function StarterAd.onBuy(fn: () -> ())
@@ -328,27 +402,32 @@ local function fit()
 	if StarterAd.floating() then
 		clear += FLOAT_ROOM
 	end
-	local room = (bottom - root.AbsolutePosition.Y) / scale - top() - clear
-	local k = math.min(1, room / natural)
+	local height = (bottom - root.AbsolutePosition.Y) / scale - clear
+	local startTop = top()
+	local k = math.min(1, (height - startTop) / natural)
+	-- starterStay: nothing fits under the quest tracker, so the ad goes beside it, at the tracker's own height
+	local goBeside = StarterViewRules.beside(k, MIN_FIT, QuestTracker.reserved(), stays())
+	if goBeside then
+		startTop = TOP
+		k = math.min(1, (height - startTop) / natural)
+	end
+	local moved = goBeside ~= beside
+	beside = goBeside
 	local small = k < MIN_FIT
 	if small ~= tooSmall then
 		tooSmall = small
-		p.holder.Visible = allOn()
-			and not aside
-			and not (hush and StarterAd.floating())
-			and not tooSmall
-			and not covering
+		p.holder.Visible = showing()
 	end
 	local want = scale * math.max(k, MIN_FIT)
 	-- adJumpClear: a card that comes down into the jump button's zone moves left of it, never hides (issue 1321)
 	local side = 0
 	if UserInputService.TouchEnabled and LiveFlags.isOn(StarterViewRules.JUMP_FLAG) then
-		local adBottom = root.AbsolutePosition.Y + top() * scale + natural * want
+		local adBottom = root.AbsolutePosition.Y + startTop * scale + natural * want
 		side = StarterViewRules.jumpSide(adBottom, bottom, StarterViewRules.jumpReach(jumpHeight()))
 	end
-	if side ~= jumpShift then
+	if side ~= jumpShift or moved then
 		jumpShift = side
-		p.holder.Position = UDim2.new(1, -(EDGE * scale + jumpShift), 0, top() * scale)
+		place(p, scale)
 	end
 	-- a 1% step is not visible, and a smaller one let the floored text sizes flip it back and forth every frame
 	if math.abs(p.scale.Scale - want) > 0.01 then
@@ -365,14 +444,11 @@ local function redraw()
 	if p == nil then
 		return
 	end
+	unghost() -- starterStay: the true see-through amounts first; the end of this redraw draws the ghost again
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	p.holder.Visible = allOn()
-		and not aside
-		and not (hush and StarterAd.floating())
-		and not tooSmall
-		and not covering
-	p.holder.Position = UDim2.new(1, -(EDGE * scale + jumpShift), 0, top() * scale)
+	p.holder.Visible = showing()
+	place(p, scale)
 	local float = StarterAd.floating()
 	local width = if float then s.floatWidth else s.width
 	p.holder.Size = UDim2.fromOffset(width, 0)
@@ -399,14 +475,15 @@ local function redraw()
 	end
 	local pet = heroName == StarterViewRules.PET_ICON
 	p.rays.Visible = pet
-	local moving = pet and calm and p.holder.Visible and not Comfort.reducedMotion()
+	-- starterStay: see-through over a counter card, the rays and the glow stand still
+	local moving = pet and calm and p.holder.Visible and not ghost() and not Comfort.reducedMotion()
 	local running: RBXScriptConnection? = shine
 	if moving and not running then
 		local started = os.clock()
 		local glow, rays, holder, hero = p.glow, p.rays, p.holder, p.hero
 		shine = RunService.Heartbeat:Connect(function()
 			-- hidden or Reduced Motion turned on since: stop here, still, without waiting for a redraw (Review-QA on 1100)
-			if not holder.Visible or not hero.Visible or Comfort.reducedMotion() then
+			if not holder.Visible or not hero.Visible or ghost() or Comfort.reducedMotion() then
 				local stop = shine
 				shine = nil
 				if stop then
@@ -528,6 +605,14 @@ local function redraw()
 	)
 	p.hit:SetAttribute("Says", p.card:GetAttribute("Says"))
 	fit()
+	-- starterStay: over a counter card every piece is see-through and nothing on the ad takes a tap
+	if ghost() and p.holder.Visible then
+		p.hit.Visible = false
+		p.info.Visible = false
+		p.card.Active = false
+		p.card.Selectable = false
+		setGhost(p)
+	end
 end
 
 function StarterAd.set(newItems: { StarterViewRules.Item }, newPack: number?)
@@ -611,6 +696,9 @@ local function checkClear()
 	else
 		lastCover = nil
 	end
+	if pinned ~= nil then
+		want = pinned and allOn() and not aside and not tooSmall
+	end
 	if want ~= covering then
 		covering = want
 		redraw()
@@ -630,6 +718,13 @@ function StarterAd.setHush(on: boolean)
 		end
 		redraw()
 	end
+end
+
+-- For the UI gate, which has no counter and no camera: true is a counter card under the ad from now on, false is a
+-- clear view, nil hands the answer back to the counter check. The game never calls it.
+function StarterAd.setCover(on: boolean?)
+	pinned = on
+	checkClear()
 end
 
 function StarterAd.button(): TextButton?
@@ -936,6 +1031,9 @@ function StarterAd.build(root: Instance, open: () -> ())
 	info.Parent = holder
 	Motion.press(info)
 	info.Activated:Connect(function()
+		if ghost() then
+			return -- starterStay: see-through over a counter card, the ad takes no taps
+		end
 		open()
 	end)
 
@@ -954,6 +1052,9 @@ function StarterAd.build(root: Instance, open: () -> ())
 	holder.Parent = root
 	Motion.press(card)
 	local function tapped()
+		if ghost() then
+			return -- starterStay: see-through over a counter card, a tap never opens a purchase
+		end
 		if StarterAd.calm() and pack ~= nil and #buyHandlers > 0 then
 			for _, fn in buyHandlers do
 				fn()
@@ -1029,6 +1130,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterAd.STRIP_FLAG, -- starterStrip: a flip redraws the card at once
 			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
 			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once
+			StarterAd.STAY_FLAG, -- starterStay: a flip shows or hides it at once
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
