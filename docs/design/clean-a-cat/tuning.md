@@ -345,3 +345,21 @@ Derek 2026-12-03: "everything should at least be 10% can make it more expensive 
 | `tool.levelSpeed` | unchanged (15% a level) | | Already 10% or more |
 
 Guard rail with `bigSteps` (section 7's sum, re-run 2026-12-03): the player washing Common level 2 cats by hand at 2 stars makes about 0.93 coins a second before any bonus, as before. Three top level workers at the new pet cap take 75 × 0.8 = 60 s a cat, or 48 s with +20% faster helpers, and make 3 × (12.5 × 0.37 × 1.5 / 48 s) ≈ 0.43 coins a second: 47% of the bare player (was 39%), and far less once the player's own tips bonuses count, which only apply to hand washed cats. It stays under half, so washing by hand is still the best pay. Prices that rose (counter, decor, sign, rinser, worker levels) are about twice the old ones, in line with the bigger tips, so the pace table in section 15 holds for its first purchases (none of them changed).
+
+## 18. Day events (issue 1576, switch dayEvents, off by default)
+
+Derek 2026-12-03: "add random day events that show the ongoing one with a timer small ish text in top middle of screen ... and then if they click on it, it has a drop down that explains". Every server works the event out from the time alone, so every player sees the same one. Nothing is sold with an event and no event changes a crate's chances: crates are paid random items, and odds that move on a clock would push a child to buy at a "good" time. Words stay calm: no "hurry" or "last chance".
+
+| key | value | why |
+|---|---|---|
+| `event.schedule` | a 3 h cycle from 00:00 UTC: an event for 2 h, then 1 h with none; 8 events a day | Long enough to notice in one session, gaps so it feels like an event |
+| `event.pick` | the cycle's number (whole 3 h blocks since 2026-01-01 00:00 UTC) seeds a fixed shuffle of the set; never the same event twice in a row | The same on every server with no saved state; Gameplay owns the shuffle in a pure rule with tests |
+| `event.LuckyDay` | "Lucky Day" (Sparkle): the Rare or better customer share ×2, the roll's other weights scaled so the total stays 100%; the Rare or better share never passes 60%. Wherever customer chances show (the Cat Index's rarity lines), they read the event | Derek's example. Customers are earned, never bought |
+| `event.BigTips` | "Big Tips Day" (Coins): +50% tips on cats washed by hand, added after the other tip bonuses and outside their caps | Favours washing by hand, so the guard rail holds |
+| `event.QuickWash` | "Quick Wash Day" (Sponge): hand steps 25% quicker, on top of SPEED_CAP for the event only; a level 4 wash at every cap is still about 12 s | A different feel, still a job |
+| `event.BowDay` | "Bow Day" (Bow): the bow's coins on each cat ×2 | Uses a choice the player already makes |
+| `event.line` | top middle, small: the event's picture, its name and "2h 14m left"; every 6 s it shows "Next: Big Tips Day in 2h 14m" instead; in a gap "Next event in 41m". Under the Roblox top bar, never over the coin pill; it hides while a window is open on a phone held sideways | Derek's "small ish text in top middle", rotating "on and off" |
+| `event.drop` | a tap on the line opens a small card under it: the picture, one plain line ("Rare cats come twice as often"), "Ends at 4:00 PM" in the player's own time, and the next event's name; a tap anywhere closes it. It never opens by itself | Derek's drop down; a picture first for young players |
+| `event.guardRail` | none of the four helps helpers, so section 7's sum is unchanged; Big Tips Day lifts the bare hand washer from 0.93 to about 1.1 coins a second for 2 h | Washing by hand stays the best pay |
+
+Gameplay: the shuffle and schedule (a pure rule), the effects on the server, and a replicated attribute with the current event, its end time and the next one. Design-Agent: the line and the drop down (UI/HUD), behind the same switch.
