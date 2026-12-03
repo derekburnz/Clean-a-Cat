@@ -171,6 +171,9 @@ local function measure(text: string, size: number): number
 end
 
 -- Draws one pet's card.
+local ALSO_ROW = 76 -- design px: a chance row this tall has room for a third line, the pet's other perks
+local perkListeners: { (text: string) -> () } = {}
+
 local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: Sizes, cellW: number)
 	local card = frame(`Pet{order}`, grid)
 	card.LayoutOrder = order
@@ -283,6 +286,44 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	boost.Text = if fits then full else short
 	if oddsRead and not fits then
 		Kit.shrinkToFit(boost, s.boost)
+	end
+	-- (petPerks, issue 1503) what the pet does beyond tips: its own line where the row has room for it (in full, or
+	-- in the fewest words), else "+20% tips, 2 more" on the boost line; a tap on the row shows them all in a notice
+	local also = CrateViewRules.alsoLine(row.pet, 1, LiveFlags.isOn)
+	if also then
+		local few = table.concat(CrateViewRules.alsoShort(row.pet, 1, LiveFlags.isOn), ", ")
+		local roomy = s.rowH >= ALSO_ROW
+		local say = if measure(also, s.boost) + FIT_SLACK <= whoW
+			then also
+			elseif measure(few, s.boost) + FIT_SLACK <= whoW then few
+			else nil
+		if roomy and say then
+			local line = words("Also", who, s.boost)
+			line.LayoutOrder = 3
+			line.FontFace = Kit.BODY_FACE
+			line.TextColor3 = Kit.GAIN_STRONG
+			line.TextXAlignment = Enum.TextXAlignment.Left
+			line.Size = UDim2.new(1, 0, 0, s.boost + 2)
+			line.Text = say
+		else
+			local count = #CrateViewRules.alsoShort(row.pet, 1, LiveFlags.isOn)
+			boost.Text = CrateViewRules.moreText(row.share, count)
+			Kit.shrinkToFit(boost, s.boost)
+		end
+		local pet = row.pet
+		local tap = Instance.new("TextButton")
+		tap.Name = "PerksTap"
+		tap.Text = ""
+		tap.BackgroundTransparency = 1
+		tap.Size = UDim2.fromScale(1, 1)
+		tap.ZIndex = 4
+		tap:SetAttribute("Says", CrateViewRules.perkNotice(pet, 1, LiveFlags.isOn))
+		tap.Activated:Connect(function()
+			for _, listener in perkListeners do
+				task.spawn(listener, CrateViewRules.perkNotice(pet, 1, LiveFlags.isOn))
+			end
+		end)
+		tap.Parent = card
 	end
 end
 
@@ -417,6 +458,11 @@ function CrateWindow.setShop(newRows: { CrateViewRules.ShopRow })
 	if p and p.window.layer.Visible then
 		redraw()
 	end
+end
+
+-- (petPerks) fn(text) when a chance row is tapped: everything that pet does, for a notice.
+function CrateWindow.onPerks(fn: (text: string) -> ())
+	table.insert(perkListeners, fn)
 end
 
 function CrateWindow.onBuy(fn: (key: string) -> ())

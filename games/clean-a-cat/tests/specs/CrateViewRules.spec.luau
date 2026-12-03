@@ -259,4 +259,46 @@ return function()
 			)
 		end)
 	end)
+
+	describe("CrateViewRules perk words (petPerks, issue 1503)", function()
+		local function on(flag: string): boolean
+			return flag == "petPerks"
+		end
+		local function off(_flag: string): boolean
+			return false
+		end
+
+		it("says a pet's other perks in one line, or nothing", function()
+			expect(CrateViewRules.alsoLine("Blaze", 1, on)).to.equal(
+				"+10% rare cats, +10% faster helpers"
+			)
+			expect(CrateViewRules.alsoLine("Clover", 1, on)).to.equal(nil)
+			expect(CrateViewRules.alsoLine("Blaze", 1, off)).to.equal(nil)
+		end)
+
+		it("says them in the fewest words, one a line, for a tile", function()
+			local lines = CrateViewRules.alsoShort("Dragon", 1, on)
+			expect(#lines).to.equal(2)
+			expect(lines[1]).to.equal("+5% rare")
+			expect(lines[2]).to.equal("+5% helpers")
+			expect(#CrateViewRules.alsoShort("Dragon", 1, off)).to.equal(0)
+		end)
+
+		it("counts them on a narrow row and lists them all for the notice", function()
+			expect(CrateViewRules.moreText(0.2, 2)).to.equal("+20% tips, 2 more")
+			expect(CrateViewRules.perkNotice("Blaze", 1, on)).to.equal(
+				"Blaze: +20% tips, +10% rare cats, +10% faster helpers"
+			)
+		end)
+
+		it("adds them to the player's slot row only", function()
+			local pet = { id = 1, kind = "Angler", star = 1, slot = "player" }
+			expect(CrateViewRules.petLine(pet :: any, "player", true, on)).to.equal(
+				"Angler: +12% tip money, +5% rare cats"
+			)
+			expect(CrateViewRules.petLine(pet :: any, "Jo1", true, on)).to.equal(
+				"Angler: +12% coins a wash"
+			)
+		end)
+	end)
 end

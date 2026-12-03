@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
 local IndexViewRules = require(Shared:WaitForChild("IndexViewRules"))
@@ -47,6 +48,17 @@ local SCROLL_SIDE = 4 -- design px the list is wider than the grid on each side,
 local SCROLL_BOTTOM = 4 -- and under the last row
 local SCROLL_TOP = 14 -- over the first row: a New! chip stands half above its card (catIndexTidy keeps it inside)
 local SCROLL_BAR = 6
+
+-- indexMilestones (issue 1505): a strip of milestone pills under the tabs, for the page's group (a rarity tab, or the
+-- whole Index on All). Reached and not claimed: a deep green "Claim" pill the player taps. Not reached: a white pill
+-- with how far along. Claimed steps leave the strip, and the permanent bonuses won so far sit in one line at its end.
+local MILESTONE_MAX = 2 -- pills on the strip at once: the reached ones first, then the next to reach
+local CLAIM_FILL = Kit.TICK_STRONG -- 1E7A45: white words at 5.4 to 1
+local milestoneRows: { IndexMilestones.Row } = {}
+local milestoneBonus: { string } = {}
+local claimListeners: { (key: string) -> () } = {}
+local strip: Frame? = nil
+local STRIP_TOP = 6 -- the strip's air at the top of the scrolling list
 
 local SIZES = {
 	full = {
@@ -328,6 +340,95 @@ local function stampChip(chipFrame: Frame, text: TextLabel, on: boolean, say: st
 	text.Text = if on then `✓ {say}` else say
 end
 
+-- (indexMilestones) Draws the strip for the page's group and returns the height it takes, with the gap under it (0
+-- when hidden). The strip sits in the stack under the tabs, or at the top of the scrolling list while indexScroll is
+-- on, so on a short phone it scrolls away with the cards instead of squeezing them.
+local function drawStrip(s: Sizes, special: boolean): number
+	local holder = strip
+	if holder == nil then
+		return 0
+	end
+	local pillsRow = holder:FindFirstChild("Pills") :: Frame
+	local bonusLine = holder:FindFirstChild("Bonuses") :: TextLabel
+	for _, child in pillsRow:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local on = LiveFlags.isOn(IndexMilestones.FLAG) and not special
+	local group = if filter == "All" then IndexMilestones.WHOLE else filter
+	local shown: { IndexMilestones.Row } = {}
+	if on then
+		for _, row in milestoneRows do
+			if
+				row.group == group
+				and row.reached
+				and not row.claimed
+				and #shown < MILESTONE_MAX
+			then
+				table.insert(shown, row)
+			end
+		end
+		for _, row in milestoneRows do
+			if row.group == group and not row.reached and #shown < MILESTONE_MAX then
+				table.insert(shown, row)
+			end
+		end
+	end
+	local hasBonus = on and #milestoneBonus > 0
+	holder.Visible = #shown > 0 or hasBonus
+	if not holder.Visible then
+		return 0
+	end
+	local scale = Kit.screenScale()
+	local pillH = math.max(s.tab - 8, math.ceil(44 / scale)) -- never under 44 real pixels to tap
+	local lineH = s.cardText + 4
+	pillsRow.Visible = #shown > 0
+	pillsRow.Size = UDim2.new(1, 0, 0, pillH)
+	bonusLine.Visible = hasBonus
+	bonusLine.Size = UDim2.new(1, 0, 0, lineH)
+	bonusLine.TextSize = s.cardText
+	bonusLine.Text = if hasBonus then `Index bonuses: {table.concat(milestoneBonus, ", ")}` else ""
+	Kit.shrinkToFit(bonusLine, s.cardText)
+	for index, row in shown do
+		local ready = row.reached and not row.claimed
+		local pill = Instance.new("TextButton")
+		pill.Name = `Step_{row.key}`
+		pill.LayoutOrder = index
+		pill.AutoButtonColor = ready
+		pill.Active = ready
+		pill.Size = UDim2.new(1 / MILESTONE_MAX, -4, 1, 0)
+		pill.BackgroundColor3 = if ready then CLAIM_FILL else Kit.WHITE
+		pill.Font = Kit.FONT
+		pill.TextSize = s.cardText
+		pill.TextColor3 = if ready then Kit.WHITE else Kit.INK
+		pill.Text = if ready then `Claim: {row.text}` else `{row.have} / {row.need}: {row.text}`
+		Kit.corner(pill, UDim.new(0.5, 0))
+		local edge = Kit.stroke(pill, 3)
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color = Kit.INK
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
+		pad.Parent = pill
+		Kit.shrinkToFit(pill :: any, s.cardText)
+		if ready then
+			local key = row.key
+			pill.Activated:Connect(function()
+				for _, listener in claimListeners do
+					task.spawn(listener, key)
+				end
+			end)
+		end
+		pill.Parent = pillsRow
+	end
+	local h = (if #shown > 0 then pillH else 0) + (if hasBonus then lineH else 0)
+	if #shown > 0 and hasBonus then
+		h += 6
+	end
+	holder.Size = UDim2.new(1, 0, 0, h)
+	return h + STACK_GAP
+end
+
 redraw = function()
 	local p = parts
 	if p == nil then
@@ -360,6 +461,10 @@ redraw = function()
 	p.barFill.Size = UDim2.fromScale(if total > 0 then washed / total else 0, 1)
 	p.barCount.Text = `{washed} / {total}`
 	p.barBonus.Text = if special then "" else `+{IndexRules.BONUS_COINS}`
+	-- (indexMilestones) the full-set coins are replaced by the milestones, so the bar shows no coin reward
+	local milestonesOn = LiveFlags.isOn(IndexMilestones.FLAG)
+	p.barCoin.Visible = not milestonesOn
+	p.barBonus.Visible = not milestonesOn
 
 	local cat = selected
 	local showDetail = cat ~= nil and entries[cat] ~= nil and entries[cat].washed
@@ -373,6 +478,9 @@ redraw = function()
 	p.grid.Visible = not showDetail
 	p.scrollBox.Visible = scrolls and not showDetail
 	p.detail.Visible = showDetail
+	if strip then
+		strip.Visible = false -- drawStrip shows it again on the grid
+	end
 
 	if not showDetail or cat == nil then
 		selected = nil
@@ -390,6 +498,19 @@ redraw = function()
 			tab.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 			tab.TextColor3 = if on then Kit.WHITE else Kit.INK
 		end
+		local stripH = drawStrip(s, special)
+		-- in the list the strip keeps a little air at the top, so its pills' outlines are never clipped
+		local stripTop = if scrolls and stripH > 0 then STRIP_TOP else 0
+		stripH += stripTop
+		if strip then
+			local stripHome: Instance = if scrolls then p.scroll else p.stack
+			if strip.Parent ~= stripHome then
+				strip.Parent = stripHome
+			end
+			strip.Position = UDim2.fromOffset(0, stripTop)
+		end
+		-- inside the scrolling list the grid sits under the strip; in the stack the list layout places it
+		p.grid.Position = UDim2.fromOffset(0, if scrolls then stripH else 0)
 		local tidy = LiveFlags.isOn("catIndexTidy")
 		local tidyPad = p.grid:FindFirstChild("TidyPad") :: UIPadding?
 		if tidyPad then
@@ -409,8 +530,14 @@ redraw = function()
 			local gapY = s.gap + (if tidy then 8 else 4)
 			local padTop = if tidy then 8 else SCROLL_TOP -- catIndexTidy's own air (TidyPad) does for the outlines
 			local columns = IndexScrollRules.columns(width - s.pad * 2, s.cardW, s.gap)
-			local total =
-				IndexScrollRules.total(#cards, columns, cellH, gapY, padTop, SCROLL_BOTTOM)
+			local total = IndexScrollRules.total(
+				#cards,
+				columns,
+				cellH,
+				gapY,
+				padTop,
+				SCROLL_BOTTOM
+			) + stripH
 			local chrome = s.band + (s.pad - 6) + s.tab + STACK_GAP + s.pad
 			local room = IndexScrollRules.room(screenHeight(scale), scale, chrome)
 			local shown, moves = IndexScrollRules.shown(total, room, padTop + cellH + SCROLL_BOTTOM)
@@ -495,6 +622,18 @@ function CatIndex.set(
 	redraw()
 end
 
+-- (indexMilestones) The milestones as IndexMilestones.rows gives them, and the permanent bonuses won (bonusLines).
+function CatIndex.setMilestones(rows: { IndexMilestones.Row }, bonus: { string })
+	milestoneRows = rows
+	milestoneBonus = bonus
+	redraw()
+end
+
+-- (indexMilestones) fn(key) when a reached milestone's Claim pill is tapped.
+function CatIndex.onClaim(fn: (key: string) -> ())
+	table.insert(claimListeners, fn)
+end
+
 function CatIndex.onClosed(fn: () -> ())
 	local p = parts
 	if p == nil then
@@ -574,6 +713,23 @@ function CatIndex.build(root: Instance): Frame
 	barBonus.LayoutOrder = 7
 	barBonus.TextSize = 22
 
+	-- (indexMilestones) the milestone strip, under the tabs
+	local stripFrame = frame("Milestones", stack)
+	stripFrame.LayoutOrder = 3
+	stripFrame.Visible = false
+	local stripList = Instance.new("UIListLayout")
+	stripList.SortOrder = Enum.SortOrder.LayoutOrder
+	stripList.Padding = UDim.new(0, 6)
+	stripList.Parent = stripFrame
+	local pillsRow = frame("Pills", stripFrame)
+	pillsRow.LayoutOrder = 1
+	hlist(pillsRow, 8).VerticalAlignment = Enum.VerticalAlignment.Center
+	local bonusLine = words("Bonuses", stripFrame, Kit.FONT, Kit.INK)
+	bonusLine.LayoutOrder = 2
+	bonusLine.FontFace = Kit.BODY_FACE
+	bonusLine.TextXAlignment = Enum.TextXAlignment.Left
+	strip = stripFrame
+
 	-- Tabs: All and one per rarity.
 	local tabsRow = frame("Tabs", stack)
 	tabsRow.LayoutOrder = 2
@@ -610,7 +766,7 @@ function CatIndex.build(root: Instance): Frame
 	end
 
 	local grid = frame("Grid", stack)
-	grid.LayoutOrder = 3
+	grid.LayoutOrder = 4
 	grid.Size = UDim2.fromScale(1, 0)
 	grid.AutomaticSize = Enum.AutomaticSize.Y
 	local gridLayout = Instance.new("UIGridLayout")
@@ -625,7 +781,7 @@ function CatIndex.build(root: Instance): Frame
 	-- the grid, so the cards keep their place and the list's edge never clips their outlines. Hidden, and so out of
 	-- the stack, while the switch is off.
 	local scrollBox = frame("ScrollBox", stack)
-	scrollBox.LayoutOrder = 3
+	scrollBox.LayoutOrder = 4
 	scrollBox.Size = UDim2.fromScale(1, 0)
 	scrollBox.Visible = false
 	local scroll = Instance.new("ScrollingFrame")
@@ -650,7 +806,7 @@ function CatIndex.build(root: Instance): Frame
 
 	-- The detail: portrait on the left; name, chips, rows and Back on the right.
 	local detail = frame("Detail", stack)
-	detail.LayoutOrder = 4
+	detail.LayoutOrder = 5
 	detail.Size = UDim2.fromScale(1, 0)
 	detail.AutomaticSize = Enum.AutomaticSize.Y
 	detail.Visible = false
@@ -738,6 +894,8 @@ function CatIndex.build(root: Instance): Frame
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexScrollRules.FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.FLAG)
 		:Connect(redraw)
 	redraw()
 	return window.layer
