@@ -620,6 +620,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	petOddsRead = true,
 	oddsCorner = true,
 	toastTop = true,
+	greenWords = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
