@@ -94,6 +94,9 @@ Remotes.ClientToServer = {
 	-- for good and clears it (NotifyAskService, switch notifyAsk)
 	"RequestFavouriteAskSeen", -- ()  1 a second; only while FavouriteAskDue is set: saves the favourite reminder as
 	-- shown for good and clears it (FavouriteAskService, switch favouriteAsk)
+	"RequestStepMet", -- (id: string)  2 a second; switch firstPointer, save loaded: remembers in the save that the
+	-- player started wash step or spa task `id` (letters only, 2 to 24 long, at most 40 a save), for the first meeting
+	-- pointer; pays and unlocks nothing (MetService, MetRules)
 	"RequestFreeReward", -- (key: "like" | "play")  1 a second; switches on, save loaded, that row not paid yet; like:
 	-- asked FreeRewardRules.LIKE_WAIT (10) or more seconds ago, pays 150 coins; play: 1800 s of play in total, gives
 	-- one normal crate. Each once per save
