@@ -344,6 +344,7 @@ LiveFlags.KEYS = {
 	"indexMilestones", -- Cat Index milestones with permanent bonuses (issues 1505 and 1506, Derek 2026-12-02: "give permanent bonuses to things on top of rewards for hitting milestones ... overall index and per section"): each rarity tab pays at half way (coins or a Cute crate) and gives a bonus for good when all are washed, and the whole Index pays at a third, two thirds, five sixths and all; shares of the roster in play, so new cats move them; claimed with a tap (RequestClaimIndex), once per save, kept for good; the bonuses share the pets perk caps (IndexMilestones, IndexService, PetService.perks); replaces the 100 coins for a full Index; needs catIndex; off by default
 	"localCustomers", -- (issue 1579) each device builds its own customers whole from the server's records: no customer parts replicate
 	"flatCustomers", -- (issue 1579, step two) flat customers drawn by Effects/CustomerFigure; nothing reads it yet
+	"figureWatch", -- (issue 1579) each device measures its customers and the server counts the split ones for tools/opencloud/figure-watch.sh
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -659,6 +660,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	chipFit = true,
 	localCustomers = true,
 	flatCustomers = true,
+	figureWatch = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

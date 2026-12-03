@@ -141,6 +141,11 @@ jobs:
       - name: Line check (customers stay in one piece)
         run: node linecheck.mjs
 
+      # The same with the game's own EffectsController running: Motion-FX's poses, the crate's set-down and the cats'
+      # idles on the customers the device built, judged by the dev game's own split counter (switch figureWatch).
+      - name: Line check with the poses on
+        run: node linecheck.mjs --motion
+
       - name: UI gate on desktop, laptop and phone
         run: node uigate.mjs --out "$RUNNER_TEMP/uigate"
 
