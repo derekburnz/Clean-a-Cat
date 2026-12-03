@@ -14,3 +14,12 @@
 *.rbxm binary
 *.rbxl binary
 *.glb binary
+
+# The switch lists. Every feature pull request adds its own line to the same two lists in LiveFlags.luau (and some a
+# line to dev-switch-hold.txt), so two open pull requests conflicted there each time one of them merged, and the second
+# had to merge main by hand, run the pre-push check again and push. "union" keeps both sides' lines instead of
+# stopping: `git merge` does it, so prepush.sh's merge step and newbranch.sh no longer stop on these two files.
+# It only ever adds lines. A line that both sides changed is kept twice, and the checks catch that: Selene refuses a
+# key set twice in a table, and tests/specs/LiveFlags.spec.luau refuses a switch listed twice in KEYS.
+games/clean-a-cat/src/shared/LiveFlags.luau merge=union
+games/clean-a-cat/tools/opencloud/dev-switch-hold.txt merge=union
