@@ -41,6 +41,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import common
+import flat_gate
 import palette
 import rbx_zfight
 
@@ -468,20 +469,58 @@ def model_json(objs, asset, attachments=(), attributes=None, nest=None, part_att
     return root
 
 
+def flatten(tree, asset):
+    """One flat Model from a jointed one, in place (issue 1390: walking figures that must not come apart). Every
+    part of every child Model becomes a direct child of the root, so no child Model and no stored joint pivot is
+    left. Each part gets a string attribute `Piece` (the root's own parts say Body, a child Model's parts say its
+    suffix: Head, ArmL and so on), and the root gets a Vector3 attribute `Joint<Piece>` for each child Model's pivot,
+    in the root pivot's frame, and `PartCount`. Code lays every part out from its rest frame round those hinge points
+    in one move. flat_gate.py holds the rules a flat model must pass."""
+    root_pos = Vector(tree["properties"]["WorldPivotData"]["OptionalCFrame"]["position"])
+    keep = []
+    for node in tree["children"]:
+        if node.get("className") != "Model":
+            if node.get("className") in ("Part", "WedgePart"):
+                node.setdefault("attributes", {})["Piece"] = "Body"
+            keep.append(node)
+            continue
+        if any(c.get("className") == "Model" for c in node["children"]):
+            raise RuntimeError(f"{asset}: {node['name']} holds a Model, flatten takes one level of joints")
+        piece = node["name"][len(asset) + 1:]
+        pivot = Vector(node["properties"]["WorldPivotData"]["OptionalCFrame"]["position"]) - root_pos
+        tree["attributes"]["Joint" + piece] = {"Vector3": [_r(v) for v in pivot]}
+        for part in node["children"]:
+            part.setdefault("attributes", {})["Piece"] = piece
+            part["attributes"].pop("Rojo_Id", None)       # only the root keeps a PrimaryPart
+            part["properties"].pop("PivotOffset", None)
+            keep.append(part)
+    tree["children"] = keep
+    tree["attributes"]["Flat"] = True
+    # how many parts a whole copy has: the client waits for this many before it clones the model
+    tree["attributes"]["PartCount"] = {"Float64": float(count_parts(tree))}
+    return tree
+
+
 def count_parts(tree):
     n = 1 if tree.get("className") in ("Part", "WedgePart") else 0
     return n + sum(count_parts(c) for c in tree.get("children", []))
 
 
 def write_model(objs, asset, out_dir, attachments=(), attributes=None, nest=None, part_attributes=None,
-                model_attributes=None, pivot_turns=None):
-    """Write <out_dir>/<asset>.model.json. Returns (path, part count) or (None, 0)."""
+                model_attributes=None, pivot_turns=None, flat=False):
+    """Write <out_dir>/<asset>.model.json. Returns (path, part count) or (None, 0). `flat`: see flatten."""
     tree = model_json(objs, asset, attachments, attributes, nest, part_attributes, model_attributes, pivot_turns)
     if tree is None:
         return None, 0
+    if flat:
+        flatten(tree, asset)
     rbx_zfight.unfight(tree)              # faces that would flicker in one plane in game (Derek 2026-10-30)
     parts = []
     rbx_zfight._walk(tree, parts)
+    if flat:
+        bad = flat_gate.problems(tree, asset)
+        if bad:
+            raise RuntimeError("flat gate: " + "; ".join(bad))
     clash = rbx_zfight.see_through(parts)  # two see-through layers look darker in game (#176, #235): stop the build
     if clash:
         raise RuntimeError(f"{asset}: see-through parts overlap: " + "; ".join(
