@@ -85,6 +85,7 @@ Adapted from the debugging rules in the same izzyfrm repo. Look before you rebui
 - Order: what works today, structure, fit on every device, look, motion, input, then replay the game around it. Do not decorate a broken layout.
 
 ## 7. Known traps
+- Before signing off, walk the list of problems we keep catching in `playtest-report` section 7 (text sticking out, clutter, untappable buttons, pictures a young child can read). Most of the UI ones are there.
 - **A UIGradient on a TextLabel or TextButton tints its text as well.** Put the letter on a child label.
 - **`Active = true` on a Frame does not stop buttons under it firing.** A popover must be a blank button itself or hold a full-size blank sink button.
 - **`GuiObject.AbsolutePosition` is measured below the top inset** even in a gui that ignores the inset. Anything placed from a world position needs the inset added.

@@ -94,6 +94,18 @@ local BOTTOM_EDGE = 16 -- design px kept clear with a mouse or a controller, whe
 local FLOAT_ROOM = 8 -- starterFloat: design px more above the jump button (they touched on an iPhone 7, Sync on 1119)
 local CHIP_HANG = 13 -- design px: the time chip hangs half its height under the card
 local MIN_FIT = 0.6
+-- Switch hudCompact (issues 1575 and 1578, Derek 2026-12-03: "shrink starter pack a little and make sure its on side
+-- of screen not middle" and "sometimes the starter pack turns grayed out and cant click randomly"): on a short screen
+-- the ad sits in the top row, just left of the coin pill and the (smaller) quest tracker, over the back wall, and is
+-- drawn small enough to end above COMPACT_BOTTOM. It never moves beside the tracker into the middle of the view, where
+-- it sat over the counter and went see-through each time a cat came under it.
+local COMPACT_FLAG = "hudCompact"
+local COMPACT_TOP = 8 -- design px: level with the coin pill
+local COMPACT_BOTTOM = 170 -- design px: the top band, above the counter in the usual camera
+local COMPACT_MIN_FIT = 0.3
+local COMPACT_GAP = 40 -- design px left of the coin pill or the tracker, whichever reaches further
+local COMPACT_TRACKER = 232 -- design px from the right edge to the compact quest tracker's left side (14 + 256 x 0.85)
+local topRow = false -- hudCompact on a short screen: the ad is in the top row
 local RED = Color3.fromHex("E0475B")
 local GREEN = Color3.fromHex("2E9E46")
 local RIBBON_TOP, RIBBON_BOTTOM = Color3.fromHex("FF9CC6"), Color3.fromHex("FF6FA8")
@@ -259,6 +271,23 @@ end
 -- starterStay: where the ad stands. Under the quest tracker, or beside it (at the tracker's own height, to its left)
 -- when nothing fits under it; adJumpClear's step left of the jump button still counts where it is the bigger one.
 local function place(p: Parts, scale: number)
+	if topRow then
+		-- the coin pill's real left edge, measured: its holder sizes to nothing, the pill and its outline hang out of it
+		local root = p.holder.Parent
+		local coins = root and root:FindFirstChild("Coins")
+		local coinReach = EDGE * scale
+		if root and root:IsA("GuiObject") and coins then
+			local right = root.AbsolutePosition.X + root.AbsoluteSize.X
+			for _, item in coins:GetDescendants() do
+				if item:IsA("GuiObject") and item.Visible and item.AbsoluteSize.X > 0 then
+					coinReach = math.max(coinReach, right - item.AbsolutePosition.X)
+				end
+			end
+		end
+		local reach = math.max(coinReach, COMPACT_TRACKER * scale) + COMPACT_GAP * scale
+		p.holder.Position = UDim2.new(1, -reach, 0, COMPACT_TOP * scale)
+		return
+	end
 	local y, shift = top(), jumpShift
 	if beside then
 		y = TOP
@@ -390,7 +419,9 @@ local function fit()
 	if root == nil or not root:IsA("GuiObject") then
 		return
 	end
-	local scale = Kit.screenScale()
+	local scale, short = Kit.screenScale()
+	local compact = short and LiveFlags.isOn(COMPACT_FLAG)
+	local least = if compact then COMPACT_MIN_FIT else MIN_FIT
 	local drawnAt = math.max(p.scale.Scale, 0.01)
 	local hang = if StarterAd.floating() then 0 else CHIP_HANG -- starterFloat: no time chip under it
 	local natural = p.card.AbsoluteSize.Y / drawnAt + hang
@@ -406,22 +437,31 @@ local function fit()
 	local startTop = top()
 	local k = math.min(1, (height - startTop) / natural)
 	-- starterStay: nothing fits under the quest tracker, so the ad goes beside it, at the tracker's own height
-	local goBeside = StarterViewRules.beside(k, MIN_FIT, QuestTracker.reserved(), stays())
-	if goBeside then
+	local goBeside = not compact
+		and StarterViewRules.beside(k, MIN_FIT, QuestTracker.reserved(), stays())
+	if compact then
+		startTop = COMPACT_TOP
+		k = math.min(1, (COMPACT_BOTTOM - COMPACT_TOP) / natural)
+	elseif goBeside then
 		startTop = TOP
 		k = math.min(1, (height - startTop) / natural)
 	end
-	local moved = goBeside ~= beside
+	local moved = goBeside ~= beside or compact ~= topRow
+	topRow = compact
 	beside = goBeside
-	local small = k < MIN_FIT
+	local small = k < least
 	if small ~= tooSmall then
 		tooSmall = small
 		p.holder.Visible = showing()
 	end
-	local want = scale * math.max(k, MIN_FIT)
+	local want = scale * math.max(k, least)
 	-- adJumpClear: a card that comes down into the jump button's zone moves left of it, never hides (issue 1321)
 	local side = 0
-	if UserInputService.TouchEnabled and LiveFlags.isOn(StarterViewRules.JUMP_FLAG) then
+	if
+		not compact
+		and UserInputService.TouchEnabled
+		and LiveFlags.isOn(StarterViewRules.JUMP_FLAG)
+	then
 		local adBottom = root.AbsolutePosition.Y + startTop * scale + natural * want
 		side = StarterViewRules.jumpSide(adBottom, bottom, StarterViewRules.jumpReach(jumpHeight()))
 	end
@@ -1135,6 +1175,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
 			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once
 			StarterAd.STAY_FLAG, -- starterStay: a flip shows or hides it at once
+			COMPACT_FLAG, -- hudCompact: a flip refits the card at once
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)

@@ -27,6 +27,20 @@ with new looks in our colours, cut at the joints so they can walk, and with a ha
   rest * CFrame.Angles(0, 0, math.rad(CarryArmDegrees)), before the walk's swing), `ArmsStraight` = true (the right
   arm is built straight, #874; models built before it had the arm already turned out), `Height`.
 
+  CleanACat_NPC_Townsfolk_<Name>    The same customer as ONE flat Model (Derek, 2026-11-30 and 2026-12-03: customers
+                                    still come apart). Built the way his cafe game built its customers, which never
+                                    came apart: every part is a direct child, anchored, with no child Models, so there
+                                    is no stored joint pivot to fall out of step with its parts. Same pivot, size,
+                                    Attachments and attributes as above, plus:
+      part attribute `Piece`        Body, Head, ArmL, ArmR, LegL or LegR (each part's name ends in it too)
+      root attributes `JointHead`, `JointArmL`, `JointArmR`, `JointLegL`, `JointLegR`
+                                    Vector3, each hinge point in the pivot's frame (the neck top, the shoulders, the
+                                    hips). Code keeps every part's rest frame in the pivot's frame once and lays all
+                                    of them out each step in one Workspace:BulkMoveTo:
+                                    ground * rest for the body, and
+                                    ground * CFrame.new(joint) * turn * CFrame.new(-joint) * rest for a piece.
+      root attribute `Flat` = true
+
 The carrier (spa_props) was resized with them: its Grip is 1.95 up, so with the hand 2.0 or more above the floor it
 swings just over the ground beside the leg.
 
@@ -51,6 +65,7 @@ from common import Builder
 from stations import _tris
 
 PREFIX = "CleanACat_NPC_Customer_"
+FLAT_PREFIX = "CleanACat_NPC_Townsfolk_"
 FACE_INK = "fur_black"
 
 CHEEK_X, CHEEK_Z, CHEEK_R = 0.5, 0.27, 0.1    # a cheek's middle out from the nose line and under the eye line, and its radius
@@ -106,6 +121,7 @@ _X90 = Matrix.Rotation(math.radians(90), 3, "X")       # stands a flat star up t
 
 for _n in ALL_LOOKS:                                    # a walker arrives whole, its arms and legs with it
     rbx_export.MODEL_PROPS["_Customer_" + _n] = {"ModelStreamingMode": "Atomic"}
+    rbx_export.MODEL_PROPS["_Townsfolk_" + _n] = {"ModelStreamingMode": "Atomic"}
 
 
 def _ry(deg):
@@ -618,3 +634,9 @@ def customer_rbx_extras(name):
 
 ASSETS = {PREFIX + n: ((lambda mat, n=n: build_customer(n, mat)), 1600) for n in ALL_LOOKS}
 EXTRAS = {PREFIX + n: (lambda n=n: customer_rbx_extras(n)) for n in ALL_LOOKS}
+
+# The same customers as one flat Model each (FLAT_PREFIX, see the top of this file). The jointed ones above stay
+# until the code that draws the flat ones is proven on dev.
+ASSETS.update({FLAT_PREFIX + n: ((lambda mat, n=n: build_figure(FLAT_PREFIX + n, ALL_LOOKS[n], mat)), 1600)
+               for n in ALL_LOOKS})
+EXTRAS.update({FLAT_PREFIX + n: (lambda n=n: {**customer_rbx_extras(n), "flat": True}) for n in ALL_LOOKS})

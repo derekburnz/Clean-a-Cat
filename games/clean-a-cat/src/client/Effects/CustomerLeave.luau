@@ -15,6 +15,9 @@
 -- API
 --   CustomerLeave.leave(figure, happy?)  walks a copy of `figure` away; `happy` (OwnerPickup, switch ownerPickup)
 --                                        keeps their heart full, so they leave smiling with their clean cat
+--   CustomerLeave.walkOff(figure, state?, happy?)  (switch flatCustomers, issue 1579) the same exit for a figure
+--                                        this device owns (CustomerFigure): no copy, the figure itself walks off
+--                                        and is destroyed at the end, so the caller stops stepping it
 --   CustomerLeave.at(t) -> (turn, walked, seen)   pure: at `t` seconds, how far round (0 to 1 of the quarter
 --                                                 turn), how far walked sideways (studs) and how see-through (0 to 1)
 local CollectionService = game:GetService("CollectionService")
@@ -28,6 +31,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
 local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
+local CustomerFigure = require(script.Parent:WaitForChild("CustomerFigure"))
 local CustomerMotion = require(script.Parent:WaitForChild("CustomerMotion"))
 local Effects = require(script.Parent)
 
@@ -180,6 +184,62 @@ function CustomerLeave.leave(figure: Model, happy: boolean?)
 		local facing = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2 * turn, 0)
 		copy:PivotTo(facing + out.LookVector * walked)
 		fade(parts, seen)
+	end)
+end
+
+-- (switch flatCustomers, issue 1579) A figure this device built needs no copy: nothing else writes to it, so the
+-- figure itself turns and walks off, drawn whole each frame by CustomerFigure, and is destroyed at the end. The
+-- caller hands it over and stops stepping it. `state` is what it was last drawn with (so a carrier stays in hand).
+function CustomerLeave.walkOff(
+	figure: CustomerFigure.Figure,
+	state: CustomerFigure.State?,
+	happy: boolean?
+)
+	if figure.gone then
+		return
+	end
+	local start: CFrame = figure.ground or figure.model:GetPivot()
+	local still = Effects.reducedMotion()
+	local turnFirst = LiveFlags.isOn(WalkRules.TURN_FLAG)
+	local own: CustomerFigure.State = {
+		speed = 0,
+		carrying = if state then state.carrying else nil,
+		armIn = if state then state.armIn else nil,
+		heart = if happy then 1 else 0,
+		leaving = true,
+		reduced = still,
+	}
+	local began = os.clock()
+	local last, lastWalked = began, 0
+	local connection: RBXScriptConnection? = nil
+	connection = RunService.PreRender:Connect(function()
+		local now = os.clock()
+		local t = now - began
+		local finished = if still
+			then t >= CustomerLeave.STILL_FADE
+			else t >= CustomerLeave.LEAVE_SECONDS
+		if finished or figure.gone then
+			if connection then
+				connection:Disconnect()
+			end
+			CustomerFigure.destroy(figure)
+			return
+		end
+		if still then
+			CustomerFigure.step(figure, start, own)
+			fade(figure.parts, t / CustomerLeave.STILL_FADE)
+			return
+		end
+		local turn, walked, seen = CustomerLeave.at(t, turnFirst)
+		local dt = now - last
+		if dt > 0 then
+			own.speed = (walked - lastWalked) / dt
+		end
+		last, lastWalked = now, walked
+		local out = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
+		local facing = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2 * turn, 0)
+		CustomerFigure.step(figure, facing + out.LookVector * walked, own)
+		fade(figure.parts, seen)
 	end)
 end
 

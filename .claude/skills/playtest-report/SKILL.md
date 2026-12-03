@@ -90,3 +90,50 @@ Balance tickets use the same scale by effect on fun: "every tester quit at the s
 - Separate "I did not understand X" (confusion, usually a UI or onboarding fix) from "X is boring" (balance or design).
 - Quote testers, do not paraphrase into agreement with your own hypothesis.
 - If the repo is public, never write a tester's username or user id in it.
+
+## 7. Problems we keep catching (check every one, every pass)
+Derek, 2026-12-03: "update qa skills file to list all the common issues we have been running into so it doesn't keep repeating". Each line below came back more than once (issue numbers in brackets). A review or QA pass is not done until each line that the change touches has been looked at. When a new kind of problem shows up twice, add it here in the same pull request that fixes it.
+
+**Read from pictures (Derek's rule, 2026-12-03: a young child who can't read yet must be able to follow it)**
+- Every step, button, reward, bonus and offer has a picture or icon that says it without the words (1587, 1122, 1024, 1034). There are no blank or missing images, and no two different items share one picture.
+- The next thing to do is pointed at in the world (an arrow, a trail or a moving finger), not only on a button (1231, 1227, 1583, 1521). A pointer goes away once the player starts, and it never comes back after the tutorial (1383).
+
+**Text and fit on phones (iPhone 7, a small phone held sideways, iPad mini)**
+- Words never stick out of a bubble, pill, button or card, and are never cut off (1586, 1182, 1150, 1365, 1172, 1462). Check the longest name and the biggest number.
+- No outline so heavy that letter holes turn into blots (1520), and no edge drawn round the letters instead of the box (1460).
+- Plain short words (1027, 1445). "Take", not "Take cat to the tub".
+
+**Clutter and overlap**
+- On a phone the HUD stays small and grouped, and nothing covers the jump button, the thumb zone, the counter or another panel (1575, 1321, 1166, 1038, 1289, 1464, 1293).
+- Nothing opens by itself over what the player is doing (1210, 1280), and no card sits over a moment the player should watch (1175, 1292).
+- Notices sit top middle, short, one at a time, never over the player's head (1513, 1385).
+
+**Buttons and taps**
+- A button never goes see-through, grey or untappable while its offer is open, and never disappears from its spot (1578, 1510, 1371).
+- Taps are at least 44 real px. A fast second tap never buys twice (1234). A button that opens a window never opens an empty one (1235, 1205).
+- Light on light on light is not allowed: each layer stands apart with a fill step or an ink edge (1502, 1029, 1096, 1461, 1463). Round bars keep round ends (1065).
+
+**Customers, cats and helpers (watch them move, not only the code)**
+- They stay in one piece: no legs, head, arms or eyes drifting off the body (1579, 1390, 1240, 1242, 1062, 1086).
+- They face where they walk, step on their own legs, and never slide, glide, jump or snap in one frame (1507, 1522, 1309, 1343, 1429, 1269).
+- Size and place are right: a carried or tubbed cat stays its size (1266, 1296); nothing sits inside a head or a cat (1322, 1307); nothing hovers or sinks between animations (1516); a cat in a carrier is not doubled (1475).
+- Idle poses move as in Cat Cafe, not held stiff (1528, 1139, 1277). Z's sit above the head (1384). No hitch in the first second on a new server (1526).
+
+**Wash steps**
+- The step's thing is easy to see: nothing hides it (water over claws 1512, bubbles in front of the face 1275, a bow lost in a corner 1521), and foam sits on the cat (1245).
+- No leftover from the last wash for a frame (1229, 1317). The mud side turns only when asked (1265).
+
+**First minute**
+- One thing at a time on screen, a clear pointer to it, no tip card on top (1230, 1226). No prompt for a feature that is switched off (1228). Pictures are loaded before they show (1183).
+
+**Money screens (rules 9 and 10)**
+- Odds are shown before any paid random item. There are no hurry words. The Starter Pack clock is true and per player. A struck price is a real price.
+
+**Saves, servers and speed**
+- An older server never erases save fields it doesn't know (1469). A publish keeps both old and new servers safe (1447).
+- Watch the part count and memory on a full street (1432, 1329, 1490).
+
+**Sound**
+- Every important action has one soft sound and no doubles (1449, 1547, 1548). Window and wash screens play no shop sounds (1268).
+
+**How to check:** the dev-state UI gate (`prepush.sh` runs it; report at `/tmp/uigate-devstate/index.html`) covers fit, contrast and tap size at the phone sizes. Motion, the world and the first minute need eyes on dev or Studio: add them to Sync-Agent's Studio queue (`/mnt/project-files/Sync-Agent/studio-queue.md`) or ask Derek to look on dev.
