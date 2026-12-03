@@ -334,7 +334,8 @@ local function drawTile(
 		if fewWords then
 			mine, theirs = CrateViewRules.tileLinesShort(share)
 		end
-		for index, text in if helperLine then { mine, theirs } else { mine } do
+		local lines: { string } = if helperLine then { mine, theirs } else { mine }
+		for index, text in lines do
 			local gives = words(if index == 1 then "Gives" else "GivesHelper", body, s.effect)
 			gives.LayoutOrder = if index == 1 then 4 else 7 -- (petPerks) the other perks go between, at 5 and 6
 			gives.FontFace = Kit.BODY_FACE
