@@ -13,6 +13,13 @@
 --                   it creeps out at a steady pace over SLOW_PRINT_SECONDS, hangs out of the slot for SLOW_HOLD, then
 --                   drops; the card starts dark and develops to white as it comes out.
 --
+--                   Switch printTick (Derek 2026-12-03, issue 1584: "camera picture sticks out front because it's too big
+--                   and it makes it look all buggy it should just be like a polaroid printer slow image ticking out the
+--                   back and then done doesn't even need to fall out"): a small card, narrower and shorter than the
+--                   camera's body, starts inside the body and ticks out of the back in TICK_STEPS small steps over
+--                   TICK_SECONDS, a soft click each, developing as it comes, then stays there. No drop. The old card
+--                   was 1.5 studs long in a body 0.7 deep, so it stuck out of the lens side from the first frame.
+--
 -- The wash's bubble wipe back to the spa waits for the card to be out (BubbleWipe asks PhotoFx.left), since in the
 -- first build it covered the screen before the flash (Sync's capture, 2026-11-26).
 --
@@ -21,8 +28,9 @@
 -- if the real camera comes back (the server could not pay). AudioController skips the PhotoTaken shutter while a beat
 -- plays (PhotoFx.playing), so the shutter sounds once, at the flash.
 --
---   PhotoFx.at(t, slow?) -> Beat  pure: the beat's state at t seconds (slow: switch slowPrint's timing)
---   PhotoFx.done(slow?) -> number  pure: seconds the whole beat takes
+--   PhotoFx.at(t, slow?, tick?) -> Beat  pure: the beat's state at t seconds (slow: slowPrint; tick: printTick)
+--   PhotoFx.done(slow?, tick?) -> number  pure: seconds the whole beat takes
+--   PhotoFx.tickSlide(s) -> number  pure: how far out the ticking card is, s from 0 to 1 through the print
 --   PhotoFx.playing() -> boolean  a beat is running now
 --   PhotoFx.left() -> number      seconds until the running beat's card is all the way out (0 when none plays)
 --   PhotoFx.slowPlaying() -> boolean   the running beat is a slow print (BubbleWipe then waits longer)
@@ -50,6 +58,14 @@ PhotoFx.SLOW_FLAG = "slowPrint"
 PhotoFx.SLOW_PRINT_SECONDS = 2.2 -- a Polaroid's steady crawl out of the slot
 PhotoFx.SLOW_HOLD = 0.35 -- it hangs there, all the way out, before it drops
 PhotoFx.SLOW_EASE = 0.08 -- share of the crawl spent getting up to speed
+PhotoFx.TICK_FLAG = "printTick"
+PhotoFx.TICK_SECONDS = 1.5 -- the whole tick out
+PhotoFx.TICK_STEPS = 5
+PhotoFx.TICK_MOVE = 0.35 -- share of each step spent moving; the rest it rests
+PhotoFx.TICK_HOLD = 0.7 -- it stays out, done, before the stand-in camera goes
+PhotoFx.TICK_CARD = Vector3.new(0.9, 0.03, 0.6) -- smaller than the camera's body (1.4 wide, 0.7 deep)
+PhotoFx.TICK_OUT = 0.45 -- studs the card ends out of the back; the rest stays in the slot
+PhotoFx.TICK_RAISE = 0.12 -- studs above the body's middle
 PhotoFx.DARK = Color3.fromHex("3A3A44") -- an undeveloped card
 PhotoFx.WHITE = Color3.fromHex("FFFDF7")
 PhotoFx.LED = Color3.fromHex("FF3B4E")
@@ -64,16 +80,28 @@ export type Beat = {
 }
 
 -- Seconds the card takes to come out, and how long it then hangs before dropping.
-local function printTimes(slow: boolean?): (number, number)
+local function printTimes(slow: boolean?, tick: boolean?): (number, number)
+	if tick then
+		return PhotoFx.TICK_SECONDS, PhotoFx.TICK_HOLD
+	end
 	if slow then
 		return PhotoFx.SLOW_PRINT_SECONDS, PhotoFx.SLOW_HOLD
 	end
 	return PhotoFx.PRINT_SECONDS, 0
 end
 
-function PhotoFx.done(slow: boolean?): number
-	local out, hold = printTimes(slow)
-	return PhotoFx.PRINT_AT + out + hold + PhotoFx.DROP_SECONDS
+function PhotoFx.done(slow: boolean?, tick: boolean?): number
+	local out, hold = printTimes(slow, tick)
+	return PhotoFx.PRINT_AT + out + hold + (if tick then 0 else PhotoFx.DROP_SECONDS)
+end
+
+-- (printTick) The card's way out in TICK_STEPS small steps: each one a short move, then a rest (0 to 1).
+function PhotoFx.tickSlide(s: number): number
+	local n = PhotoFx.TICK_STEPS
+	local x = math.clamp(s, 0, 1) * n
+	local step = math.min(math.floor(x), n - 1)
+	local u = math.clamp((x - step) / PhotoFx.TICK_MOVE, 0, 1)
+	return (step + u * u * (3 - 2 * u)) / n
 end
 
 -- A steady crawl: eases up to speed over SLOW_EASE of it, then moves at one pace to the end (0 to 1).
@@ -86,7 +114,7 @@ local function crawl(s: number): number
 	return (s - e / 2) / whole
 end
 
-function PhotoFx.at(t: number, slow: boolean?): Beat
+function PhotoFx.at(t: number, slow: boolean?, tick: boolean?): Beat
 	local led = false
 	for _, start in PhotoFx.BLINKS do
 		if t >= start and t < start + PhotoFx.BLINK_ON then
@@ -95,8 +123,11 @@ function PhotoFx.at(t: number, slow: boolean?): Beat
 	end
 	local f = (t - PhotoFx.FLASH_AT) / PhotoFx.FLASH_SECONDS
 	local flash = if f < 0 or f >= 1 then 0 else (1 - f) * (1 - f) -- sharp on, soft off
-	local out, hold = printTimes(slow)
+	local out, hold = printTimes(slow, tick)
 	local s = math.clamp((t - PhotoFx.PRINT_AT) / out, 0, 1)
+	if tick then
+		return { led = led, flash = flash, slide = PhotoFx.tickSlide(s), drop = 0, develop = s }
+	end
 	local slide = if slow then crawl(s) else 1 - (1 - s) * (1 - s) * (1 - s) -- ease out: it whirs out and slows
 	local d = math.clamp((t - PhotoFx.PRINT_AT - out - hold) / PhotoFx.DROP_SECONDS, 0, 1)
 	return { led = led, flash = flash, slide = slide, drop = d * d, develop = if slow then s else 1 }
@@ -105,6 +136,7 @@ end
 local running = 0
 local latestBegan = -math.huge
 local latestSlow = false
+local latestTick = false
 
 function PhotoFx.playing(): boolean
 	return running > 0
@@ -112,14 +144,14 @@ end
 
 -- A slow print (switch slowPrint) is the running beat now.
 function PhotoFx.slowPlaying(): boolean
-	return running > 0 and latestSlow
+	return running > 0 and (latestSlow or latestTick)
 end
 
 function PhotoFx.left(): number
 	if running <= 0 then
 		return 0
 	end
-	local out = printTimes(latestSlow)
+	local out = printTimes(latestSlow, latestTick)
 	return math.max(0, PhotoFx.PRINT_AT + out - (os.clock() - latestBegan))
 end
 
@@ -138,7 +170,9 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
 	) :: any
 	local slow = LiveFlags.isOn(PhotoFx.SLOW_FLAG) == true
-	local done = PhotoFx.done(slow)
+	local tick = LiveFlags.isOn(PhotoFx.TICK_FLAG) == true
+	local done = PhotoFx.done(slow, tick)
+	local cardSize = if tick then PhotoFx.TICK_CARD else PhotoFx.CARD
 
 	local copy = source:Clone()
 	copy.Name = "CleanACat_Fx_PhotoCamera"
@@ -191,8 +225,8 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 
 	local card = Instance.new("Part")
 	card.Name = "PhotoCard"
-	card.Size = PhotoFx.CARD
-	card.Color = if slow then PhotoFx.DARK else PhotoFx.WHITE
+	card.Size = cardSize
+	card.Color = if slow or tick then PhotoFx.DARK else PhotoFx.WHITE
 	card.Material = Enum.Material.SmoothPlastic
 	card.Transparency = 1
 	quiet(card)
@@ -203,7 +237,19 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	if slotMark and slotMark:IsA("Attachment") then
 		local mark = (slotMark :: Attachment).WorldCFrame
 		outward = Vector3.new(mark.LookVector.X, 0, mark.LookVector.Z).Unit
-		slot = mark.Position - outward * (PhotoFx.CARD.Z / 2)
+		slot = mark.Position - outward * (cardSize.Z / 2)
+	end
+	-- (printTick) the small card starts inside the camera's body, behind its back face, and ends TICK_OUT out of it
+	local travel = PhotoFx.CARD.Z * 0.9
+	if tick then
+		travel = PhotoFx.TICK_OUT
+		local body = copy.PrimaryPart
+		if slotMark and slotMark:IsA("Attachment") then
+			slot = (slotMark :: Attachment).WorldPosition - outward * (cardSize.Z / 2)
+		elseif body then
+			local back = body.Position + outward * (body.Size.Z / 2)
+			slot = back - outward * (cardSize.Z / 2) + Vector3.yAxis * PhotoFx.TICK_RAISE
+		end
 	end
 
 	local gui: ScreenGui? = nil
@@ -232,6 +278,8 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	local began = os.clock()
 	latestBegan = began
 	latestSlow = slow
+	latestTick = tick
+	local steps = 0
 	local ticked = 0
 	local flashed = false
 	local printed = false
@@ -254,7 +302,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 			finish()
 			return
 		end
-		local frame = PhotoFx.at(t, slow)
+		local frame = PhotoFx.at(t, slow, tick)
 		led.Transparency = if frame.led then 0 else 1
 		while ticked < #PhotoFx.BLINKS and t >= PhotoFx.BLINKS[ticked + 1] do
 			ticked += 1
@@ -270,19 +318,35 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		end
 		if not printed and t >= PhotoFx.PRINT_AT then
 			printed = true
-			Audio.play("boxRustle", { pitch = if slow then 1.1 else 1.5, at = card })
+			if not tick then
+				Audio.play("boxRustle", { pitch = if slow then 1.1 else 1.5, at = card })
+			end
 		end
-		if slow and frame.slide > 0.5 and not halfway then
+		if tick and t >= PhotoFx.PRINT_AT then
+			-- a soft click as each step starts
+			local stepAt = math.min(
+				math.floor((t - PhotoFx.PRINT_AT) / PhotoFx.TICK_SECONDS * PhotoFx.TICK_STEPS) + 1,
+				PhotoFx.TICK_STEPS
+			)
+			if still then
+				steps = PhotoFx.TICK_STEPS
+			end
+			while steps < stepAt do
+				steps += 1
+				Audio.play("tapClick", { pitch = 0.9 + 0.04 * steps, at = card })
+			end
+		end
+		if not tick and slow and frame.slide > 0.5 and not halfway then
 			halfway = true
 			Audio.play("boxRustle", { pitch = 1.15, at = card }) -- the motor's second whirr
 		end
 		if t >= PhotoFx.PRINT_AT then
-			local out = PhotoFx.CARD.Z * 0.9 * frame.slide
+			local out = travel * (if tick and still then 1 else frame.slide)
 			local at = slot + outward * out - Vector3.yAxis * (1.6 * frame.drop)
 			card.CFrame = CFrame.lookAt(at, at + outward)
 				* CFrame.Angles(math.rad(-50 * frame.drop), 0, 0)
 			card.Transparency = frame.drop
-			if slow then
+			if slow or tick then
 				card.Color = PhotoFx.DARK:Lerp(PhotoFx.WHITE, frame.develop)
 			end
 		end
