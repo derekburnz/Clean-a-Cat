@@ -221,11 +221,32 @@ function DayBanner.build(root: Frame, hidden: () -> boolean)
 	end
 
 	local has = false
+	-- the top middle pieces, found once and again only after one leaves the HUD (Review-QA on 1634: no deep search
+	-- every frame)
+	local tops: { [string]: GuiObject } = {}
+	local looked: { [string]: number } = {}
+	local function topPiece(top: string): GuiObject?
+		local known = tops[top]
+		if known and known:IsDescendantOf(root) then
+			return known
+		end
+		tops[top] = nil
+		if os.clock() - (looked[top] or -math.huge) < REDRAW_SECONDS then
+			return nil -- not there a moment ago: look again at most once a second
+		end
+		looked[top] = os.clock()
+		local found = root:FindFirstChild(top, true)
+		if found and found:IsA("GuiObject") then
+			tops[top] = found :: GuiObject
+			return found :: GuiObject
+		end
+		return nil
+	end
 	local function place()
 		local busy = false
 		for _, top in TOP_NAMES do
-			local found = root:FindFirstChild(top, true)
-			if found and found:IsA("GuiObject") and (found :: GuiObject).Visible then
+			local piece = topPiece(top)
+			if piece and piece.Visible then
 				busy = true
 			end
 		end
