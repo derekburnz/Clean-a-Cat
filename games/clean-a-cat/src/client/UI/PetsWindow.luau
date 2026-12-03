@@ -27,6 +27,7 @@ local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
+local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -168,6 +169,26 @@ end
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)
 	return math.ceil(TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X)
+end
+
+-- (bonusPics, issue 1587) a centred bonus line on a tile: the picture in front of its words, the label only as wide
+-- as both so the tile's list centres them together. Off, or words that name no bonus, the line is left as it was.
+local function bonusLine(label: TextLabel, text: string, size: number, cellW: number)
+	local room = BonusPic.room(text, size)
+	if room == 0 then
+		return
+	end
+	local floor = math.max(size, TEXT_FLOOR)
+	local want = room + BodyTextRules.width(text, floor) + 6
+	if want > cellW - 8 then
+		-- too narrow for the picture and the words (a small phone): the picture says which bonus, so only the number
+		-- stays, "+20%" after a helper picture, never words cut with "..."
+		local number = string.match(text, "^%S+") or text
+		label.Text = number
+		want = room + BodyTextRules.width(number, floor) + 6
+	end
+	label.Size = UDim2.new(0, math.min(cellW - 8, want), label.Size.Y.Scale, label.Size.Y.Offset)
+	BonusPic.decorate(label, text, size)
 end
 
 local function soft(name: string, parent: Instance, size: number): TextLabel
@@ -344,6 +365,7 @@ local function drawTile(
 			gives.Size = UDim2.new(1, -8, 0, s.effect + 2)
 			gives.Text = text
 			Kit.shrinkToFit(gives, s.effect)
+			bonusLine(gives, text, s.effect, cellW)
 		end
 	elseif LiveFlags.isOn(CrateViewRules.LINES_FLAG) then
 		-- what it gives, true numbers at its stars: beside you your tips, beside a helper their pay (issue 927)
@@ -358,6 +380,7 @@ local function drawTile(
 			effect.TextWrapped = true
 		else
 			Kit.shrinkToFit(effect, s.effect)
+			bonusLine(effect, text, s.effect, cellW)
 		end
 	end
 	-- (petPerks, issue 1503) what it does beside you beyond tips, one perk a line under the tips line: "+10% rare"
@@ -370,6 +393,7 @@ local function drawTile(
 			line.Size = UDim2.new(1, -8, 0, s.effect + 2)
 			line.Text = text
 			Kit.shrinkToFit(line, s.effect)
+			bonusLine(line, text, s.effect, cellW)
 		end
 	end
 	-- the stars sit across the bottom of the picture, so a Legendary chip and three stars never crowd one line
@@ -550,7 +574,7 @@ local function drawSlot(
 	local say = PlainWordsRules.now(row.say)
 	d.Text = say
 	local textW = rowW - 20 - (s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12)
-	local twoRows = measure(say, s.say) > textW
+	local twoRows = measure(say, s.say) + BonusPic.room(say, s.say) > textW -- (bonusPics) the picture's room too
 	-- (chipFit, issue 1586) a helper name too long for the line ("Captain Bubbles" on a small phone) shows its first
 	-- word, never "..."; the Rename card still shows the whole name
 	if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) and measure(t.Text, 22) > textW then
@@ -559,6 +583,7 @@ local function drawSlot(
 	d.Size = UDim2.new(1, 0, 0, if twoRows then 2 * s.say + 6 else s.say + 4)
 	Kit.shrinkToFit(d, s.say)
 	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
+	BonusPic.decorate(d, say, s.say)
 	local mine = if row.helper then `{t.Text}'s` else "your"
 	if not row.locked then
 		-- made before the boxes, so a box's own tap (a later sibling's child) sits over it
