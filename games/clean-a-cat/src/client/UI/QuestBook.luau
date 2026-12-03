@@ -497,7 +497,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	note.FontFace = Kit.BODY_FACE
 	note.TextXAlignment = Enum.TextXAlignment.Left
 	note.Size = if short
-		then UDim2.new(0, colW - 300, 0, s.count + 6)
+		then UDim2.fromOffset(colW - 300, s.count + 6)
 		else UDim2.new(1, 0, 0, s.count + 6)
 	if short then
 		note.TextXAlignment = Enum.TextXAlignment.Right
