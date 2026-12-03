@@ -42,6 +42,14 @@ local CarryController = {}
 local PROMPT_REACH = 10 -- studs; well inside the server's CarryRules reaches
 local PILLS_FLAG = "counterPills" -- issue 1263: each counter cat's pill over that cat, and a tap on the cat takes it
 local PILL_ABOVE = "PillAbove" -- PromptController.ABOVE_ATTRIBUTE
+-- (switch takePill, issue 1574, Derek 2026-12-03: "make the take cat ui smaller and better maybe a more obvious color
+-- and just take") the take prompts read "Take" and PromptController draws their pill green
+local TAKE_FLAG = "takePill"
+local PILL_TAKE = "PillTake" -- PromptController.TAKE_ATTRIBUTE
+
+local function takeWords(): string
+	return if LiveFlags.isOn(TAKE_FLAG) then "Take" else "Take cat"
+end
 local HIT_FOLDER = "CleanACat_CounterHits"
 local CLICK_REACH_COUNTER = 32 -- studs: a tap on a cat this far away walks the player up to take it
 local PROMPT_HEIGHT = 3 -- studs above the front customer's spot, about their chest
@@ -412,7 +420,8 @@ local function syncCounter()
 		end
 		local p = Instance.new("ProximityPrompt")
 		p.Name = "CleanACat_CounterTake"
-		p.ActionText = "Take cat"
+		p.ActionText = takeWords()
+		p:SetAttribute(PILL_TAKE, true)
 		p.HoldDuration = 0
 		p.RequiresLineOfSight = false
 		p.MaxActivationDistance = PROMPT_REACH
@@ -525,7 +534,7 @@ local function offerTake()
 		return
 	end
 	local front = frontSpot()
-	promptAt(front * CFrame.new(0, PROMPT_HEIGHT, 0), Vector3.new(2, 2, 2), "Take cat", function()
+	promptAt(front * CFrame.new(0, PROMPT_HEIGHT, 0), Vector3.new(2, 2, 2), takeWords(), function()
 		if walking or where() ~= CarryRules.DOOR then
 			return
 		end
@@ -537,6 +546,10 @@ local function offerTake()
 			end
 		end)
 	end)
+	local doorTake = if prompt then prompt:FindFirstChildOfClass("ProximityPrompt") else nil
+	if doorTake then
+		doorTake:SetAttribute(PILL_TAKE, true)
+	end
 	-- (switch counterLine) on a join the counter's figures, or their CounterPlace, can reach this device after the
 	-- first try (issue 872, Sync-Agent's dev run): look again while the cat waits at the door, and swap the front
 	-- prompt for the counter's once they are there

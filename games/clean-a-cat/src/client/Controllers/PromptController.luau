@@ -46,6 +46,10 @@ local SIDE = 0.6 -- the pill's own widths right of the thing's edge, so it never
 -- two (Derek 2026-11-30: "the take my cat buttons don't line up properly with cats").
 local ABOVE_ATTRIBUTE = "PillAbove" -- PromptController.ABOVE_ATTRIBUTE
 local ABOVE = 0.7 -- the pill's own heights over the top edge
+-- (switch takePill, issue 1574) A prompt with this attribute true is the take step: a deep green pill with white words,
+-- so the next thing to do stands out from the cream pills. CarryController sets it and shortens the words to "Take".
+local TAKE_ATTRIBUTE = "PillTake" -- PromptController.TAKE_ATTRIBUTE
+local TAKE_FLAG = "takePill"
 local SETTLE_SECONDS = 0.1 -- how often overlapping pills are sorted out
 local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonA] = "A",
@@ -62,6 +66,7 @@ local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 local PromptController = {}
 
 PromptController.ABOVE_ATTRIBUTE = ABOVE_ATTRIBUTE
+PromptController.TAKE_ATTRIBUTE = TAKE_ATTRIBUTE
 
 local player = Players.LocalPlayer
 local drawn: { [ProximityPrompt]: BillboardGui } = {}
@@ -188,6 +193,11 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	label.TextSize = TEXT
 	label.TextColor3 = Kit.INK
 	label.Parent = pill
+	if prompt:GetAttribute(TAKE_ATTRIBUTE) == true and LiveFlags.isOn(TAKE_FLAG) then
+		pill.BackgroundColor3 = Kit.TICK_STRONG -- 1E7A45: white words at 5.4 to 1
+		gradient:Destroy()
+		label.TextColor3 = Kit.WHITE
+	end
 	pill.Parent = gui
 	pill.Activated:Connect(function()
 		if not prompt.Enabled or not ProximityPromptService.Enabled or UI.anyWindowOpen() then
