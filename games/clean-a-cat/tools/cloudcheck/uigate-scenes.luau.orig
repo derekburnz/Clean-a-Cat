@@ -2653,6 +2653,32 @@ for _, name in { "Shop", "Quests", "Crate", "Build" } do
 	end
 end
 
+-- crateMenu (issue 1518): no crate in the spa. The Pets window with its crates row over the pets, and the HUD with
+-- the "!" on Pets (in the More tray with hudTidy, so More shows its dot).
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Pets" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"PetsCrateMenu",
+			function()
+				flag("pets", true)
+				flag("crateMenu", true)
+				UI.setPetCrates("normal", 2)
+				open()
+			end,
+		})
+	end
+end
+table.insert(SCENES, {
+	"HudCrateAlert",
+	function()
+		allButtons(true)
+		flag("pets", true)
+		flag("crateMenu", true)
+		UI.setSideAlert("Pets", true)
+	end,
+})
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -2823,6 +2849,9 @@ function Scenes.close()
 	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
 	flag("indexScroll", false)
 	flag("petsRead", false)
+	flag("crateMenu", false)
+	UI.setPetCrates(nil, 0)
+	UI.setSideAlert("Pets", false)
 	flag("petOddsRead", false)
 	flag("oddsCorner", false)
 	flag("greenWords", false)

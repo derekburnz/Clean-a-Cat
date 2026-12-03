@@ -2679,6 +2679,33 @@ table.insert(SCENES, {
 	end,
 })
 
+-- questTabs (issue 1519): the Quests window as two tabs, Today and This week (with the weekly crate's bar).
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"QuestsTabs",
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("questTabs", true)
+				open()
+				UI.questTab("today")
+			end,
+		})
+		table.insert(SCENES, {
+			"QuestsTabsWeek",
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("questTabs", true)
+				open()
+				UI.questTab("week")
+			end,
+		})
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -2848,6 +2875,8 @@ function Scenes.close()
 	flag("hudRead", false)
 	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
 	flag("indexScroll", false)
+	flag("questTabs", false)
+	UI.questTab("today")
 	flag("petsRead", false)
 	flag("crateMenu", false)
 	UI.setPetCrates(nil, 0)

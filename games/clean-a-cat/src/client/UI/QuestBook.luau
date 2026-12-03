@@ -28,6 +28,13 @@ local QuestBook = {}
 
 local BIG_TOP, BIG_EDGE = Color3.fromHex("FFF6D6"), Color3.fromHex("F0CF6B")
 local DONE_FILL, DONE_EDGE = Color3.fromHex("F1FBF4"), Color3.fromHex("9ED9B2")
+-- (questTabs, issue 1519) each tab's accent: Today sky blue, This week lilac; a soft tint of it behind each picture
+local TODAY_ACCENT, WEEK_ACCENT = Color3.fromHex("3E9BE0"), Color3.fromHex("8E63C9")
+local TABS_WIDTH = { full = 680, short = 580 } -- design px: one column, so the window is narrower
+local TAB_H = 44 -- design px; a tab is at least MIN_TAP real px
+local TOPBAR = 58 -- real px of Roblox's top bar
+local ROOM = 40 -- design px kept clear above and below the window
+local PIC_SHARE = 0.78 -- (questTabs) a quest's picture inside its soft tile
 local BAR_FILL = Color3.fromHex("4FCF93")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window's default is 33)
@@ -99,6 +106,8 @@ local entries: { QuestViewRules.Entry } = {}
 local crateTaken = false
 local canSeeChances = false
 local chanceListeners: { (kind: string) -> () } = {}
+local tab: "today" | "week" = "today" -- (questTabs) the tab shown
+local redrawNow: () -> () = function() end -- set to redraw below (a tab tap redraws)
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -187,18 +196,41 @@ local function head(parent: Frame, title: string, note: string, s: Sizes)
 	end
 end
 
-local function drawQuest(entry: QuestViewRules.Entry, parent: Frame, order: number, s: Sizes)
+local function drawQuest(
+	entry: QuestViewRules.Entry,
+	parent: Frame,
+	order: number,
+	s: Sizes,
+	accent: Color3?
+)
 	local row, edge = card(`Quest{order}`, parent, order, s.rowH)
+	if accent then
+		-- (questTabs) a white card with an ink edge, on the window's panel
+		edge.Color = Kit.INK
+		edge.Thickness = 2
+	end
 	if entry.done then
 		row.BackgroundColor3 = DONE_FILL
-		edge.Color = DONE_EDGE
+		edge.Color = if accent then Kit.INK else DONE_EDGE
 	end
 	local inset = 10
 	local pic = frame("Pic", row)
 	pic.AnchorPoint = Vector2.new(0, 0.5)
 	pic.Position = UDim2.new(0, inset, 0.5, 0)
 	pic.Size = UDim2.fromOffset(s.icon, s.icon)
-	Icons.draw(QuestViewRules.icon(entry.id), pic)
+	if accent then
+		-- (questTabs) a calmer picture: smaller, on a soft round tile of the tab's colour
+		pic.BackgroundTransparency = 0
+		pic.BackgroundColor3 = accent:Lerp(Kit.WHITE, 0.8)
+		Kit.corner(pic, UDim.new(0.5, 0))
+		local inner = frame("Icon", pic)
+		inner.AnchorPoint = Vector2.new(0.5, 0.5)
+		inner.Position = UDim2.fromScale(0.5, 0.5)
+		inner.Size = UDim2.fromScale(PIC_SHARE, PIC_SHARE)
+		Icons.draw(QuestViewRules.icon(entry.id), inner)
+	else
+		Icons.draw(QuestViewRules.icon(entry.id), pic)
+	end
 
 	-- the coins it pays, or the tick once paid
 	local pays = frame("Pays", row)
@@ -252,6 +284,9 @@ local function drawQuest(entry: QuestViewRules.Entry, parent: Frame, order: numb
 	n.Size = UDim2.fromOffset(0, s.count + 2)
 	n.TextColor3 = Kit.INK_SOFT
 	n.Text = QuestViewRules.progressText(entry)
+	if accent then
+		n.TextColor3 = Kit.INK
+	end
 	local track = frame("Bar", prog)
 	track.AnchorPoint = Vector2.new(0, 0.5)
 	track.Position = UDim2.fromScale(0, 0.5)
@@ -262,7 +297,7 @@ local function drawQuest(entry: QuestViewRules.Entry, parent: Frame, order: numb
 	Kit.stroke(track, 2)
 	local fill = frame("Fill", track)
 	fill.BackgroundTransparency = 0
-	fill.BackgroundColor3 = BAR_FILL
+	fill.BackgroundColor3 = accent or BAR_FILL
 	fill.Size = UDim2.fromScale(QuestViewRules.fill(entry), 1)
 	Kit.corner(fill, UDim.new(0.5, 0))
 end
@@ -348,6 +383,30 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		Kit.shrinkToFit(line, s.crateLine)
 		line.Text = QuestViewRules.crateLine(crateTaken)
 	end
+	if LiveFlags.isOn(QuestViewRules.TABS_FLAG) then
+		-- (questTabs) one clear bar with the count in words, in place of the pips
+		local done, total, say = QuestViewRules.crateCount(weekly, crateTaken)
+		local bar = frame("Bar", mid)
+		bar.LayoutOrder = 3
+		bar.Size = UDim2.new(1, 0, 0, s.bar)
+		bar.BackgroundTransparency = 0
+		bar.BackgroundColor3 = Kit.WHITE
+		Kit.corner(bar, UDim.new(0.5, 0))
+		Kit.stroke(bar, 2)
+		local fill = frame("Fill", bar)
+		fill.BackgroundTransparency = 0
+		fill.BackgroundColor3 = WEEK_ACCENT
+		fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+		Kit.corner(fill, UDim.new(0.5, 0))
+		local count = words("Count", mid, s.count)
+		count.LayoutOrder = 4
+		count.FontFace = Kit.BODY_FACE
+		count.TextXAlignment = Enum.TextXAlignment.Left
+		count.Size = UDim2.new(1, 0, 0, s.count + 4)
+		Kit.shrinkToFit(count, s.count)
+		count.Text = say
+		return
+	end
 	-- one pip per weekly quest, green once done
 	local pips = frame("Pips", mid)
 	pips.LayoutOrder = 3
@@ -364,6 +423,150 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 	end
 end
 
+-- (questTabs) one tab pill: filled with its accent when chosen, else white with an ink edge.
+local function tabPill(
+	parent: Frame,
+	key: "today" | "week",
+	label: string,
+	accent: Color3,
+	order: number,
+	scale: number
+)
+	local chosen = tab == key
+	local pill = Instance.new("TextButton")
+	pill.Name = if key == "today" then "TabToday" else "TabWeek"
+	pill.LayoutOrder = order
+	pill.AutoButtonColor = true
+	pill.AutomaticSize = Enum.AutomaticSize.X
+	pill.Size = UDim2.fromOffset(0, math.max(TAB_H, math.ceil(MIN_TAP / scale)))
+	pill.BackgroundColor3 = if chosen then accent else Kit.WHITE
+	pill.Font = Kit.FONT
+	pill.TextSize = 20
+	pill.TextColor3 = if chosen then Kit.WHITE else Kit.INK
+	pill.Text = label
+	Kit.minText(pill)
+	Kit.corner(pill, UDim.new(0.5, 0))
+	local edge = Kit.stroke(pill, 3)
+	edge.Color = Kit.INK
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 18), UDim.new(0, 18)
+	pad.Parent = pill
+	pill.Parent = parent
+	pill.Activated:Connect(function()
+		if tab ~= key then
+			tab = key
+			redrawNow()
+		end
+	end)
+end
+
+-- (questTabs) The window as two tabs in one column: the tab row, the tab's reset line, then its cards.
+local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
+	local width = math.min(
+		if short then TABS_WIDTH.short else TABS_WIDTH.full,
+		screenWidth(scale) - SCREEN_MARGIN
+	)
+	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
+	local pad = UDim.new(0, s.pad)
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		pad, pad, UDim.new(0, s.pad - 4), pad
+	local colW = width - 2 * s.pad
+	local daily, weekly = QuestViewRules.split(entries)
+	if #weekly == 0 then
+		tab = "today"
+	end
+	clear(p.today)
+	clear(p.week)
+	p.week.Visible = false
+	p.today.Size = UDim2.fromOffset(colW, 0)
+	list(p.today, false, s.rowGap).Name = "List"
+
+	local tabs = frame("Tabs", p.today)
+	tabs.LayoutOrder = -2
+	tabs.Size = UDim2.new(1, 0, 0, math.max(TAB_H, math.ceil(MIN_TAP / scale)))
+	list(tabs, true, 10).VerticalAlignment = Enum.VerticalAlignment.Center
+	tabPill(tabs, "today", QuestViewRules.TODAY, TODAY_ACCENT, 1, scale)
+	if #weekly > 0 then
+		tabPill(tabs, "week", QuestViewRules.WEEK, WEEK_ACCENT, 2, scale)
+	end
+
+	-- on a short screen the reset line sits in the tab row, so the cards keep the room
+	local note = words("Resets", if short then tabs else p.today, s.count)
+	note.LayoutOrder = if short then 3 else -1
+	note.FontFace = Kit.BODY_FACE
+	note.TextXAlignment = Enum.TextXAlignment.Left
+	note.Size = if short
+		then UDim2.new(0, colW - 300, 0, s.count + 6)
+		else UDim2.new(1, 0, 0, s.count + 6)
+	if short then
+		note.TextXAlignment = Enum.TextXAlignment.Right
+		Kit.shrinkToFit(note, s.count)
+	end
+	note.Text = if tab == "today"
+		then QuestViewRules.TODAY_NOTE
+		else QuestViewRules.weekLeft(os.time())
+	note.TextColor3 = if tab == "today"
+		then TODAY_ACCENT:Lerp(Kit.INK, 0.5)
+		else WEEK_ACCENT:Lerp(Kit.INK, 0.5)
+
+	-- the cards scroll inside the window when they outgrow a short screen (the tab row and reset line stay put)
+	local camera = Workspace.CurrentCamera
+	local screenH = (if camera then camera.ViewportSize.Y else 720) / scale
+	local tabsH = math.max(TAB_H, math.ceil(MIN_TAP / scale))
+	local room = math.floor(
+		screenH
+			- TOPBAR / scale
+			- ROOM * 2
+			- s.band
+			- s.pad * 2
+			- tabsH
+			- (if short then 0 else s.count + 6)
+			- 2 * s.rowGap
+	)
+	local cards = Instance.new("ScrollingFrame")
+	cards.Name = "Cards"
+	cards.LayoutOrder = 1
+	cards.BackgroundTransparency = 1
+	cards.BorderSizePixel = 0
+	cards.ScrollBarThickness = 8
+	cards.ScrollBarImageColor3 = Kit.INK_SOFT
+	cards.ScrollingDirection = Enum.ScrollingDirection.Y
+	cards.Parent = p.today
+	local cardsPad = Instance.new("UIPadding") -- room for the cards' outlines inside the list's edge
+	cardsPad.PaddingLeft, cardsPad.PaddingRight = UDim.new(0, 3), UDim.new(0, 10)
+	cardsPad.PaddingTop, cardsPad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+	cardsPad.Parent = cards
+	list(cards, false, s.rowGap)
+	local shown = if tab == "today" then #daily else #weekly
+	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
+	local contentH = shown * rowH
+		+ (if tab == "week" then (if short then s.crateH - 6 else s.crateH) + s.rowGap else 0)
+		+ math.max(shown - 1, 0) * s.rowGap
+		+ 6
+	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(contentH, room)))
+	cards.CanvasSize = UDim2.fromOffset(0, contentH)
+	cards.ScrollingEnabled = contentH > room
+	local holder: Frame = cards :: any
+	if tab == "today" then
+		for index, entry in daily do
+			drawQuest(entry, holder, index, s, TODAY_ACCENT)
+		end
+	else
+		-- on a short screen the week's rows are a little lower, so the crate card and every row fit
+		local rows: Sizes = s
+		if short then
+			rows = table.clone(s)
+			rows.rowH = s.rowH - 12
+			rows.crateH = s.crateH - 6
+		end
+		drawCrate(holder, 0, rows, weekly)
+		for index, entry in weekly do
+			drawQuest(entry, holder, index, rows, WEEK_ACCENT)
+		end
+	end
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -371,6 +574,11 @@ local function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
+	if LiveFlags.isOn(QuestViewRules.TABS_FLAG) then
+		redrawTabs(p, s, scale, short)
+		return
+	end
+	p.week.Visible = true
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
@@ -400,12 +608,20 @@ local function redraw()
 	end
 end
 
+redrawNow = redraw
+
 function QuestBook.set(newEntries: { QuestViewRules.Entry }, taken: boolean, chances: boolean)
 	entries, crateTaken, canSeeChances = newEntries, taken, chances
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
 	end
+end
+
+-- (questTabs) Shows tab `key` ("today" or "week"), as a tap on it does.
+function QuestBook.pickTab(key: "today" | "week")
+	tab = key
+	redraw()
 end
 
 function QuestBook.onChances(fn: (kind: string) -> ())
