@@ -5,6 +5,8 @@
 -- star pieces above its star taken off. Cosmetic only; nothing here changes the game. Fires Moments.PetStarUp on the
 -- owner's device when a fuse lands (PetFused).
 -- Behind the LiveFlags switch `pets`.
+-- (switch petWalk, issue 1279) A following pet walks: it turns to face where it goes, its legs step in Effects/PetGait's
+-- gait with a small body bob, and standing it breathes and swishes its tail, its feet staying on the floor.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,6 +20,11 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
+local Effects = require(script.Parent.Parent:WaitForChild("Effects"))
+local PetGait = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PetGait"))
+local TURN_RATE = 10 -- per second: how fast a walking pet turns to face its way
+local SPEED_RATE = 6 -- per second: how fast its measured speed follows the real one
+
 local FOLDER_NAME = "CleanACat_Pets"
 local BESIDE = CFrame.new(2.4, 0, 1.2) -- from the player's feet: a little behind and to the right
 local BESIDE_STATION = CFrame.new(2.4, 0, -1.6) -- from a worker's station spot, in front to the right
@@ -30,7 +37,18 @@ local HIP = 3 -- studs from a character's root down to its feet
 
 local PetController = {}
 
-type Shown = { model: Model, look: string, owner: Player, slot: string }
+type Shown = {
+	model: Model,
+	look: string,
+	owner: Player,
+	slot: string,
+	-- (petWalk) the rig, where it stands and faces without the gait's bob, how fast it goes, and its leg cycles
+	rig: PetGait.Rig?,
+	pos: Vector3?,
+	facing: CFrame?,
+	speed: number,
+	stride: number,
+}
 
 local folder: Folder? = nil
 local shown: { [string]: Shown } = {} -- by "<userId>:<slot>"
@@ -130,7 +148,17 @@ local function refresh(owner: Player)
 			if model then
 				-- kept even with nowhere to stand yet (no character or plot on a join): `step` puts it out once there is
 				-- (issue 634: a pet already in the save never showed until its attribute changed)
-				shown[key] = { model = model, look = look, owner = owner, slot = slot }
+				shown[key] = {
+					model = model,
+					look = look,
+					owner = owner,
+					slot = slot,
+					rig = PetGait.build(model), -- measured as made, before it is ever moved or posed
+					pos = nil,
+					facing = nil,
+					speed = 0,
+					stride = 0,
+				}
 				local at = target(owner, slot)
 				if at then
 					model:PivotTo(at)
@@ -150,6 +178,8 @@ local function step(dt: number)
 	local camera = Workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	local blend = 1 - math.exp(-FOLLOW_RATE * dt)
+	local walking = LiveFlags.isOn(PetGait.FLAG)
+	local still = Effects.reducedMotion()
 	for _, entry in shown do
 		local at = target(entry.owner, entry.slot)
 		if at == nil then
@@ -164,7 +194,39 @@ local function step(dt: number)
 		if (now.Position - eye).Magnitude > FAR then
 			continue
 		end
-		entry.model:PivotTo(now:Lerp(at, blend))
+		local rig = entry.rig
+		if rig and walking and dt > 0 then
+			local from = entry.pos or now.Position
+			local facing = entry.facing or now.Rotation
+			local pos = from:Lerp(at.Position, blend)
+			local moved = Vector3.new(pos.X - from.X, 0, pos.Z - from.Z)
+			local speed = moved.Magnitude / dt
+			entry.speed += (speed - entry.speed) * (1 - math.exp(-SPEED_RATE * dt))
+			-- on the move it faces its way; standing, it turns to the way its spot faces
+			local want = if entry.speed > PetGait.MOVE_FROM and moved.Magnitude > 1e-4
+				then CFrame.lookAt(Vector3.zero, moved.Unit)
+				else at.Rotation
+			facing = facing:Lerp(want, 1 - math.exp(-TURN_RATE * dt))
+			local scale = entry.model:GetScale()
+			entry.stride += entry.speed * dt / (PetGait.strideLength(entry.speed / scale) * scale)
+			entry.pos, entry.facing = pos, facing
+			local pose = PetGait.pose(entry.speed / scale, entry.stride, os.clock(), still)
+			local body = PetGait.bodyFrame(
+				rig,
+				CFrame.new(pos + Vector3.yAxis * pose.bob * scale) * facing,
+				pose
+			)
+			entry.model:PivotTo(body)
+			PetGait.apply(rig, body, pose)
+			continue
+		end
+		local was = entry.pos ~= nil
+		entry.pos, entry.facing = nil, nil
+		local next = now:Lerp(at, blend)
+		entry.model:PivotTo(next)
+		if rig and was then
+			PetGait.rest(rig, next) -- petWalk went off mid-step: the legs, head and tail go back to rest once
+		end
 	end
 end
 

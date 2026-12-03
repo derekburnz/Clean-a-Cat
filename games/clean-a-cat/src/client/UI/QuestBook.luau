@@ -163,7 +163,7 @@ local function card(
 	c.BackgroundColor3 = Kit.WHITE
 	Kit.corner(c, UDim.new(0, 16))
 	local edge = Kit.stroke(c, 3)
-	edge.Color = Kit.LINE
+	edge.Color = Kit.line()
 	return c, edge
 end
 
@@ -310,7 +310,7 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		dice.AnchorPoint = Vector2.new(0.5, 0.5)
 		dice.Position = UDim2.fromScale(0.5, 0.5)
 		dice.Size = UDim2.fromScale(0.7, 0.7)
-		Icons.draw("Dice", dice)
+		Icons.draw(Icons.oddsIcon(), dice)
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do
 				task.spawn(listener, QuestRules.WEEK_CRATE)

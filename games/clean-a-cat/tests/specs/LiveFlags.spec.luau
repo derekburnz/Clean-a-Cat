@@ -45,6 +45,15 @@ return function()
 			end
 		end)
 
+		it(
+			"answers the store's value for every switch when no split override is set (issue 1398)",
+			function()
+				for _, key in LiveFlags.KEYS do
+					expect(LiveFlags.isOn(key)).to.equal(LiveFlags.isOnForAll(key))
+				end
+			end
+		)
+
 		it("lists every off-by-default key in KEYS", function()
 			for key in LiveFlags.OFF_BY_DEFAULT do
 				expect(table.find(LiveFlags.KEYS, key) ~= nil).to.equal(true)

@@ -53,6 +53,15 @@ SpaLayout.BIG_ASSET = "CleanACat_Area_SpaPlotBig"
 SpaLayout.BIG_STREET_ASSET = "CleanACat_Area_StreetBig"
 SpaLayout.BIG_BACKDROP_ASSET = "CleanACat_Area_BackdropBig"
 SpaLayout.BIG_PLOT_SPACING = 56
+-- (switch wideStreet, issue 887) Derek on dev, 2026-11-26: "the spa's much further apart so people can visit eachother
+-- but not feel too cramped". On the big spa's street, plots stand WIDE_PLOT_SPACING apart on Model-Agent's longer
+-- street with scenery between them. PlotService says with WIDE_ATTRIBUTE when it placed that street (only while the
+-- street asset is in the game), and every spot and pivot follows it.
+SpaLayout.WIDE_FLAG = "wideStreet"
+SpaLayout.WIDE_ATTRIBUTE = "SpaWide" -- ReplicatedStorage attribute: true while the wide street is the placed one
+SpaLayout.WIDE_STREET_ASSET = "CleanACat_Area_StreetWide"
+SpaLayout.WIDE_BACKDROP_ASSET = "CleanACat_Area_BackdropWide"
+SpaLayout.WIDE_PLOT_SPACING = 84
 -- The small spa's props the big one does without: its counter mats are part of the plot, so no mats in the street
 SpaLayout.BIG_SKIPS_PROPS =
 	table.freeze({ QueueMat1 = true, QueueMat2 = true, QueueMat3 = true }) :: { [string]: boolean }
@@ -82,13 +91,14 @@ SpaLayout.PLOT_SPOTS = table.freeze({
 	SpotWindow4 = at(5, 3.03, -14.2, 0),
 	SpotTipJar = at(2.4, 3.03, -14.2, 0),
 	SpotSign = at(-13.5, 6.5, -17, 0), -- the spa sign on the front wall, its back on the wall
-	SpotBuilder = at(-13, 0.5, 6, 0),
+	SpotBuilder = at(-16, 0.5, 3.5, -math.pi / 2), -- Model-Agent, issue 878: clear of the bigger stands
 	SpotStation2 = at(-7, 0.5, -1, 0),
 	SpotStation3 = at(-13.5, 0.5, -1, 0),
 	SpotStation4 = at(15.2, 0.5, 1, 0), -- the Bubble Bath, against the wall on the tub's side (#267, #276)
 	SpotStation5 = at(15.2, 0.5, -6.6, 0), -- the Pawdicure, in front of it
 	SpotVipDoor = at(-7, 0.5, 10.5, 0),
 	SpotGardenDoor = at(12, 0.5, 10.5, 0), -- the back door to the Garden (GardenRules, Model-Agent's #579)
+	SpotGardenSide = at(-7, 0.5, 10.5, 0), -- (catHotel) the side yard Garden, on the old VIP door's site (#1050, PR 1103)
 	SpotBoard = at(-13.5, 0.5, -14.6, TURNED),
 	-- The opening (#285, Model-Agent): the player stands mid-entrance facing the street, the box lands in front on the
 	-- near pavement, and the truck hits the bump across the near lane.
@@ -104,15 +114,18 @@ SpaLayout.PLOT_SPOTS = table.freeze({
 	Tools = at(-1, 0.5, -2, 0),
 	-- The workers' wash stands along the back wall, 4 studs apart (WorkerRules, issue 509; Model-Agent's plot
 	-- Attachments SpotWorkerJo, Sam and Lou).
-	SpotWorkerJo = at(-1, 0.5, 6.5, 0),
-	SpotWorkerSam = at(3, 0.5, 6.5, 0),
-	SpotWorkerLou = at(7, 0.5, 6.5, 0),
+	SpotWorkerJo = at(-14.5, 0.5, 6.5, 0), -- issue 878: the 1.35x stands, pads at least 5 apart
+	SpotWorkerSam = at(6.3, 0.5, 6.5, 0), -- issue 1195: 0.5 apart more, Lou's worker stands between the mirrored stands
+	SpotWorkerLou = at(-0.2, 0.5, 6.5, 0),
 	-- The gift stand (GiftService, issue 521): Model-Agent's plot Attachment SpotGift, against the right wall near
 	-- the door, facing into the room.
 	SpotGift = at(-16.4, 0.5, -11.8, -math.pi / 2),
 	-- Not in the model: where a crate the player holds waits, on the floor right of the spawn, well away from the
 	-- Tools board and the door so its prompt never sits on theirs (bug hunt B7, #648).
 	Crate = at(10, 0.5, -8.5, 0),
+	-- (switch crateCorner, issue 1246) Derek: "move the crate spawning area not to be in the middle of cafe". Against the
+	-- side wall on the tub's side, between the Pawdicure stand and the front window, facing into the room.
+	SpotCrateCorner = at(15, 0.5, -11, math.pi / 2),
 	-- Not in the model: the bench's places 4 to 6 once tubs are built (switch benchGrow, issue 515), along the pavement
 	-- beside the line's last mat. Model-Agent may move them when the extra mats are modelled.
 	SpotBench4 = at(-1, 0.5, -21.5, TURNED),
@@ -159,9 +172,16 @@ SpaLayout.VIP_ID = "VipRoom"
 SpaLayout.VIP_SPOT = "SpotVipDoor"
 SpaLayout.VIP_LOCKED_ASSET = "CleanACat_Area_VipLocked"
 SpaLayout.VIP_BUILDING_ASSET = "CleanACat_Area_VipBuilding"
+-- noVipRoom (issue 1063): Model-Agent's wall piece that fills the VIP door's opening, inside and out
+SpaLayout.VIP_FILL_ASSET = "CleanACat_Area_VipDoorFill"
 -- The builder kitten (#20) stands beside the builder board at SpotBuilder, the toolbox beside it.
 SpaLayout.BUILDER_SPOT = "SpotBuilder"
 SpaLayout.KITTEN_OFFSET = Vector3.new(4, 0, 0) -- in the spot's frame
+-- (switch humanBuilder, issue 891) Derek's q2-builder: a human builder in overalls (Model-Agent's CleanACat_NPC_Builder,
+-- about 6.3 studs tall, his hard hat part of his head) stands there instead of the kitten, a little further out.
+SpaLayout.BUILDER_FLAG = "humanBuilder"
+SpaLayout.BUILDER_ASSET = "CleanACat_NPC_Builder"
+SpaLayout.BUILDER_OFFSET = Vector3.new(4.5, 0, 0) -- in the spot's frame
 SpaLayout.TOOLBOX_OFFSET = Vector3.new(5.6, 0, 0.4)
 
 -- The placeholder room before the plot, in world space: the spawn at the origin and everything facing it (+Z).
@@ -187,12 +207,14 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotStray = at(22.4, 0.5, 13.6, math.pi / 2),
 	SpotStation4 = at(21.2, 0.5, 1, 0),
 	SpotStation5 = at(21.2, 0.5, -6.6, 0),
-	SpotBuilder = at(-13, 0.5, 12, 0),
+	SpotCrateCorner = at(21.2, 0.5, -11, math.pi / 2), -- (crateCorner) the big spa's side wall
+	SpotBuilder = at(-22.5, 0.5, 5, -math.pi / 2), -- issue 878
 	SpotVipDoor = at(-7, 0.5, 16.5, 0),
 	SpotGardenDoor = at(12, 0.5, 16.5, 0),
-	SpotWorkerJo = at(-1, 0.5, 12.5, 0),
-	SpotWorkerSam = at(3, 0.5, 12.5, 0),
-	SpotWorkerLou = at(7, 0.5, 12.5, 0),
+	SpotGardenSide = at(-7, 0.5, 16.5, 0),
+	SpotWorkerJo = at(-17.5, 0.5, 12.5, 0), -- issue 878: Jo alone right of the VIP door
+	SpotWorkerSam = at(6.3, 0.5, 12.5, 0),
+	SpotWorkerLou = at(-0.2, 0.5, 12.5, 0),
 	SpotWindow1 = at(-21.7, 3.03, -14.2, 0), -- the residents' seat moved to the window left of the entrance
 	SpotWindow2 = at(-19.1, 3.03, -14.2, 0),
 	SpotWindow3 = at(-16.5, 3.03, -14.2, 0),
@@ -201,6 +223,12 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotSign = at(-17.7, 8.7, -17, 0),
 	SpotGift = at(-22.4, 0.5, -9.5, -math.pi / 2),
 	SpotBoard = at(-23.1, 0.5, -3.5, -math.pi / 2), -- against the side wall, facing across the room
+	-- issue 1527 (Derek, 2026-12-03: the tubs were "a little too close to front counter"): the first three tubs and
+	-- the Tools board between them stand 3 studs further back than on the small plot
+	SpotTub = at(5, 0.5, 1, 0),
+	SpotStation2 = at(-7, 0.5, 2, 0),
+	SpotStation3 = at(-13.5, 0.5, 2, 0),
+	Tools = at(-1, 0.5, 2, 0), -- left of the tub, 17.6 studs from the counter's first cat (issues 908 and 1527)
 	-- the counter window (CounterRules, switch counterLine): customers outside facing in, their cats on the counter
 	SpotCounter1 = at(3.4, 0.5, -19.4, TURNED),
 	SpotCounter2 = at(6.6, 0.5, -19.4, TURNED),
@@ -247,14 +275,22 @@ function SpaLayout.plotSpot(name: string): Spot?
 	return SpaLayout.plotSpotFor(name, SpaLayout.big())
 end
 
--- The pivot-to-pivot step between plots, on the big street when `big`.
-function SpaLayout.spacingFor(big: boolean): number
+-- Is the wide street the placed one (switch wideStreet, as PlotService placed it)? Only ever with the big spa.
+function SpaLayout.wide(): boolean
+	return ReplicatedStorage:GetAttribute(SpaLayout.WIDE_ATTRIBUTE) == true
+end
+
+-- The pivot-to-pivot step between plots, on the big street when `big`, and on the wide one when `wide` too.
+function SpaLayout.spacingFor(big: boolean, wide: boolean?): number
+	if big and wide then
+		return SpaLayout.WIDE_PLOT_SPACING
+	end
 	return if big then SpaLayout.BIG_PLOT_SPACING else SpaLayout.PLOT_SPACING
 end
 
 -- The pivot-to-pivot step between plots on the street placed now.
 function SpaLayout.spacing(): number
-	return SpaLayout.spacingFor(SpaLayout.big())
+	return SpaLayout.spacingFor(SpaLayout.big(), SpaLayout.wide())
 end
 
 -- Where plot `slot`'s pivot goes: slot 1 at PIVOT_POSITION, then one step right, one left, two right...

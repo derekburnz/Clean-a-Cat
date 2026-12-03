@@ -37,6 +37,42 @@ return function()
 		end)
 	end)
 
+	describe("CatRules more cats (moreCats)", function()
+		it("adds 20 cats for 30 in all, 9 / 7 / 6 / 5 / 3 by rarity", function()
+			local full = CatRules.rosterFor(true)
+			local want: { [string]: number } =
+				{ Common = 9, Uncommon = 7, Rare = 6, Epic = 5, Legendary = 3 }
+			local total = 0
+			for rarity, count in want do
+				expect(#full[rarity]).to.equal(count)
+				total += count
+			end
+			expect(total).to.equal(30)
+			expect(CatRules.rosterFor(false)).to.equal(CatRules.ROSTER)
+		end)
+
+		it("keeps every name unique, one word and 11 letters or fewer", function()
+			local seen: { [string]: boolean } = {}
+			for _, names in CatRules.rosterFor(true) do
+				for _, name in names do
+					expect(seen[name]).to.equal(nil)
+					seen[name] = true
+					expect(#name <= 11).to.equal(true)
+					expect(string.find(name, "%s")).to.equal(nil)
+				end
+			end
+		end)
+
+		it("gives a new cat its rarity with the switch off", function()
+			expect(CatRules.rarityOf("Biscuit")).to.equal("Common")
+			expect(CatRules.rarityOf("Cosmo")).to.equal("Legendary")
+		end)
+
+		it("leaves the line on the old roster until the models are in", function()
+			expect(CatRules.roster()).to.equal(CatRules.ROSTER)
+		end)
+	end)
+
 	describe("CatRules.roll", function()
 		it("gives the first customer a common cat whatever the roll", function()
 			for _, r in { 0, 0.5, 0.999 } do
@@ -104,6 +140,23 @@ return function()
 			expect(CatRules.tierFor(0 / 0)).to.equal(1)
 			expect(CatRules.nextTierStars(1)).to.equal(CatRules.TIERS[2].stars)
 			expect(CatRules.nextTierStars(#CatRules.TIERS)).to.equal(nil)
+			-- gradeStars (issue 868): the tiers start three times higher
+			local function graded(flag: string): boolean
+				return flag == CatRules.GRADE_STARS_FLAG
+			end
+			expect(CatRules.tierFor(CatRules.TIERS[2].stars, graded)).to.equal(1)
+			expect(CatRules.tierFor(CatRules.TIERS[2].stars * 3, graded)).to.equal(2)
+			expect(CatRules.nextTierStars(1, graded)).to.equal(CatRules.TIERS[2].stars * 3)
+		end)
+
+		it("gives the wash's grade in stars, plus a rarer cat's extra", function()
+			expect(CatRules.gradeStars(1, 3)).to.equal(3)
+			expect(CatRules.gradeStars(1, 1)).to.equal(1)
+			expect(CatRules.gradeStars(2, 3)).to.equal(4)
+			expect(CatRules.gradeStars(5, 2)).to.equal(6)
+			expect(CatRules.gradeStars(2, nil)).to.equal(2)
+			expect(CatRules.gradeStars(1, 0)).to.equal(1)
+			expect(CatRules.gradeStars(1, 0 / 0)).to.equal(1)
 		end)
 
 		it("sums to 100 at every tier and never lowers a rarer chance", function()

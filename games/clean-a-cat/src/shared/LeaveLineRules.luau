@@ -15,6 +15,8 @@ export type State = {
 	checkin: boolean, -- the check in card is on (switch checkinCard)
 	ready: number?, -- the check in day waiting to be taken now (CheckinReady), nil when none
 	days: number, -- check in days already taken (CheckinDays)
+	plus: boolean?, -- Design's new check in rewards are in play (switch checkinPlus, issue 1286)
+	week: number?, -- their week count (CheckinWeek), 1 when nil
 }
 
 -- The top line, about what happens while the player is away, or nil.
@@ -26,7 +28,7 @@ function LeaveLineRules.top(state: State): string?
 end
 
 -- The bottom line, about the next visit, or nil.
-function LeaveLineRules.bottom(state: State): string?
+function LeaveLineRules.bottom(state: State, isOn: ((flag: string) -> boolean)?): string?
 	if not state.checkin then
 		return nil
 	end
@@ -38,8 +40,14 @@ function LeaveLineRules.bottom(state: State): string?
 		return nil -- nothing taken yet: the first gift comes after a few minutes of play, not tomorrow
 	end
 	local nextDay = CheckinRules.nextDay({ days = days, lastDay = 0 })
-	local reward = CheckinRules.REWARDS[nextDay]
-	return if reward then `Come back tomorrow for day {nextDay}: {reward.text}!` else nil
+	local reward = CheckinRules.rewards(state.plus == true)[nextDay]
+	if reward == nil then
+		return nil
+	end
+	local what = if state.plus
+		then CheckinRules.textFor(reward, state.week or 1, isOn)
+		else CheckinRules.nameOf(reward, isOn)
+	return `Come back tomorrow for day {nextDay}: {what}!`
 end
 
 return LeaveLineRules

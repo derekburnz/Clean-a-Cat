@@ -726,15 +726,46 @@ def head_top(name, spec, body, d):
     return top
 
 
-BOW_TIP = 60.0      # degrees a bow leans out on a cat with a head piece
+# A cat with a head piece wears a smaller bow on the head's top corner, like every other cat (#845, the owner
+# 2026-11-26 5:17 PM ET: "Those bows are wayyyy too big and should be on top right corner not on side"; from #486 to
+# #845 it hung down the side of the head at full size). The model carries the size as the root attribute BowScale,
+# which Spa/BowFit.luau multiplies into the bow's scale.
+BOW_SCALE = 0.6
+# Bathtile's shower cap covers the whole top, so its bow rests on the cap's front corner, a little smaller so it fits
+# there by the block shape too (#948; Review-QA, 2026-11-27, after the owner's "top right corner not on side").
+BOW_SCALE_OWN = {"Bathtile": 0.51}
 
 
-def bow_corner(spec, body):
-    """Where a bow sits on a cat whose crown is taken by a head piece (#486): on the front corner of the head at the
-    cat's left, tipped BOW_TIP degrees out over the edge, beside the ear. Relative to the neck and unscaled, with the
-    turn the Attachment carries. Every special cat's head piece keeps this corner clear."""
-    h = cats.dims(spec, body)["head"]
-    return (round(h["s"][0] / 2 - 0.03, 4), round(h["fy"] + 0.13, 4), round(h["top"] - 0.03, 4)), _ry(BOW_TIP)
+def bow_scale(cat):
+    """The BowScale a cat with a head piece carries."""
+    return BOW_SCALE_OWN.get(cat, BOW_SCALE)
+
+# Cats whose head piece reaches the corner spot, each with its own (in, forward, down, tip) from cats.bow_side's spot:
+# studs towards the head's middle, towards the face, under the top, and the tip in degrees. Found by rbx_bowfit.py
+# on the Roblox parts.
+BOW_OWN = {
+    # #948: every spot clears the head piece by the query shape too (the block a part query sees), not only the drawn one
+    "Bathtile": (-0.15, -0.12, -0.2, 90.0),   # the cap covers the whole top: the bow rests on its front corner
+    "Djinn": (-0.12, 0.08, 0.0, 60.0),        # leaned out past the turban's rim, on the head's corner
+    "Prism": (-0.12, 0.0, 0.0, 75.0),         # leaned out past the horn's lit gem
+    "Rosette": (0.0, 0.16, -0.03, 45.0),      # in front of the crown's corner point
+    "Stardust": (-0.1, 0.18, 0.0, 45.0),      # on the corner in front of the right wand stick (Sync, #948)
+    "Jade": (-0.04, 0.0, 0.0, 60.0),          # leaned out past the lotus horn
+    "Sherbet": (-0.08, 0.0, 0.0, 75.0),       # leaned out past the sundae's rim
+    "WhiteTiger": (-0.08, 0.0, 0.0, 60.0),    # leaned out past the circlet's spike
+    "Phoenix": (-0.04, 0.0, 0.0, 45.0),       # leaned a little out past the crest
+    "Moonstag": (-0.04, 0.0, 0.0, 30.0),
+}
+
+
+def bow_corner(spec, body, cat=None):
+    """Where the bow sits on a cat whose crown is taken by a head piece (#845): the head's top corner at the cat's
+    left, the spot every cat wears it on (cats.bow_side), moved for the cats in BOW_OWN so it clears the piece.
+    Relative to the neck and unscaled, with the turn the Attachment carries. `rbx_bowfit.py` checks every bow on
+    every such cat after a build."""
+    (x, y, z), tip = cats.bow_side(spec, body)
+    din, dfwd, down, tip = BOW_OWN.get(cat, (0.0, 0.0, 0.0, tip))
+    return (round(x - din, 4), round(y - dfwd, 4), round(z - down, 4)), _ry(tip)
 
 
 def slot(name):

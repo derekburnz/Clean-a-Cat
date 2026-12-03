@@ -16,7 +16,8 @@
 -- "Show me" only points the way: the floor trail (switch tutorialTrail) to the tub, the Tools board or the builder
 -- board, and Moments.SudsPoint so Suds can trot there from his bed. It never opens a window, buys, builds or moves
 -- the player; they still walk there and tap the thing themselves. The trail goes once they arrive, start a scrub, or
--- after TRAIL_SECONDS.
+-- after TRAIL_SECONDS. With `menuOnly` on, a card whose thing is done in a window (hire Jo in Helpers, a build or a
+-- tool in Build: MenuRules.windowFor) has no trail, and its "Show me" opens that window instead (issue 1028).
 --
 -- With askQueue on (issue 522), every bubble but the opening's own (BubbleRules.OPENING) is the ask "bubble"
 -- (AskController): between washes it waits its turn in the line and goes by itself after ASK_UP_SECONDS; as a recap
@@ -26,19 +27,27 @@
 -- It tells the server each bubble it shows (ReportBubbleSeen), so a rejoin never shows it again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local CatRules = require(Shared:WaitForChild("CatRules"))
+local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
+local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local Client = script.Parent.Parent
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
@@ -58,12 +67,14 @@ local TOOLS_FLAG = "toolsBoard"
 local BUILDS_FLAG = "builds"
 local MASCOT_FOLDER = "Mascot" -- MascotService's folder in the plot
 local QUESTS_FLAG = "quests"
+local HOTEL_FLAG = "catHotel" -- HotelRules.FLAG
 local HUD_FLAG = "gameHud" -- the Quests button lives on the HUD
 
 local BubbleController = {}
 
 local player = Players.LocalPlayer
-local happened = { firstCustomer = false, wetCat = false, stationReady = false } -- this session's sightings
+local LEAD_FLAG = "doorLead" -- issue 1227: CarryController leads to the cat to take
+local happened = { firstCustomer = false, wetCat = false, stationReady = false, special = false } -- this session's sightings
 local scrub: any = nil
 local ask: any = nil -- AskController
 local told: { [string]: boolean } = {} -- shown here, before the server's list catches up
@@ -72,6 +83,7 @@ local builds: { [string]: BuildRules.Build } = {}
 local built: { [string]: boolean } = {}
 local freeSince = -math.huge
 local chaining = false -- a recap card closed and the next cat waits for the bubbles in a row (afterRecap)
+local hurryRow: (() -> ())? = nil -- (switch tipTake) ends that row now, so the next cat is asked for (hurry)
 local trailUntil: number? = nil -- os.clock() when our trail goes; nil while it is not ours
 local trailTo: Vector3? = nil
 
@@ -97,11 +109,20 @@ local function canBuild(id: string): boolean
 	)
 end
 
+-- (switch doorLead, issue 1227) "First customer!" waits until the cat is at the door to be taken: shown before, it
+-- told the player to bring a cat that was still walking in (Sync's sweep on 04261db).
+local function firstCustomerDue(): boolean
+	if not LiveFlags.isOn(LEAD_FLAG) then
+		return happened.firstCustomer
+	end
+	return happened.firstCustomer and player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR
+end
+
 local function facts(): { [string]: boolean }
 	local soap = ToolRules.TOOLS[SOAP]
 	return {
 		openSpa = SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) >= SudsRules.DONE,
-		firstCustomer = happened.firstCustomer,
+		firstCustomer = firstCustomerDue(),
 		stationReady = happened.stationReady,
 		wetCat = happened.wetCat,
 		newSoap = LiveFlags.isOn(TOOLS_FLAG) and player:GetAttribute(
@@ -113,6 +134,16 @@ local function facts(): { [string]: boolean }
 		),
 		longBuild = not BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("VipRoom"),
 		longBuildTub = BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("ThirdTub"),
+		-- contextAsks (issue 877): a special visitor at the door, and a crate held (the first one only, once a save)
+		special = happened.special,
+		crate = (tonumber(player:GetAttribute(SpecialRules.CRATES_ATTRIBUTE)) or 0) > 0,
+		-- issue 913: Jo is affordable and not hired, with the helpers on
+		hireJo = LiveFlags.isOn(WorkerRules.FLAG)
+			and player:GetAttribute("WorkerLevel_Jo") == nil
+			and coins() >= (WorkerRules.priceOf("Jo", LiveFlags.isOn) or math.huge),
+		-- issue 1051: the Cat Hotel is open (its build done, or the back door unlocked before catHotel)
+		hotel = LiveFlags.isOn(HOTEL_FLAG)
+			and player:GetAttribute(ExpansionRules.ATTRIBUTE) == true,
 		quests = LiveFlags.isOn(QUESTS_FLAG) and LiveFlags.isOn(HUD_FLAG) and player:GetAttribute(
 			QuestViewRules.OPEN_ATTRIBUTE
 		) == true,
@@ -127,6 +158,19 @@ local function target(id: string): Vector3?
 		return SpaLayout.spot(TOOLS_SPOT).Position
 	elseif id == "wetCat" or id == "build" or id == "longBuild" or id == "longBuildTub" then
 		return SpaLayout.spot(SpaLayout.BUILDER_SPOT).Position
+	elseif id == "special" then
+		-- where the customers wait: the counter window's first place (counterLine), else the head of the line
+		return SpaLayout.spot(
+			if LiveFlags.isOn(CounterRules.FLAG)
+				then CounterRules.SPOT_PREFIX .. "1"
+				else "SpotQueue1"
+		).Position
+	elseif id == "crate" then
+		return SpaLayout.spot("Crate").Position -- CrateController's crate
+	elseif id == "hireJo" then
+		return SpaLayout.spot(WorkerRules.WORKERS.Jo.spot).Position
+	elseif id == "hotel" then
+		return SpaLayout.spot(ExpansionRules.SPOT).Position
 	end
 	return nil
 end
@@ -203,13 +247,44 @@ local function due(): BubbleRules.Bubble?
 	for id in told do
 		seen[id] = true
 	end
-	return BubbleRules.pick(facts(), seen)
+	return BubbleRules.pick(facts(), seen, LiveFlags.isOn)
 end
 
 local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ())?)
 	told[bubble.id] = true
 	Remotes.event("ReportBubbleSeen"):FireServer(bubble.id)
+	local window = if bubble.showMe then MenuRules.windowFor(bubble.id, LiveFlags.isOn) else nil
+	if window then
+		UI.showBubble(bubble, function()
+			UI.open(window)
+		end, onGone)
+		return
+	end
+	if bubble.id == "firstCustomer" and LiveFlags.isOn(LEAD_FLAG) then
+		-- (doorLead) CarryController already leads to the cat; "Show me" only has Suds point at it, so no second
+		-- trail of ours replaces that one and hides it as the player arrives
+		UI.showBubble(bubble, function()
+			local at = FloorTrail.target()
+			local suds = sudsOnBed()
+			if at and suds then
+				Moments.SudsPoint:Fire(suds, at)
+			end
+		end, onGone)
+		return
+	end
 	local spot = if bubble.showMe then target(bubble.id) else nil
+	-- contextAsks (issue 877): a guide card shows its trail with it, not only after "Show me"
+	if spot and BubbleRules.contextOn(LiveFlags.isOn) then
+		pointTo(spot)
+		if bubble.id == "hireJo" then
+			-- Motion-FX's walk up (issue 913) on WorkerController's prompt anchor for Jo
+			local prompts = Workspace:FindFirstChild("CleanACat_WorkerPrompts")
+			local pad = if prompts then prompts:FindFirstChild("Jo") else nil
+			if pad and pad:IsA("BasePart") then
+				Moments.JoArrives:Fire(pad :: BasePart)
+			end
+		end
+	end
 	UI.showBubble(
 		bubble,
 		if spot
@@ -231,10 +306,15 @@ function BubbleController.afterRecap(nextCat: () -> ())
 	local function finish()
 		if not finished then
 			finished = true
+			hurryRow = nil
 			chaining = false
 			freeSince = os.clock() -- the once-a-second check waits again before a bubble of its own
 			nextCat()
 		end
+	end
+	hurryRow = function()
+		left = 0 -- no more in this row; the one shown stays until it goes by itself
+		finish()
 	end
 	local step: () -> ()
 	-- Every step runs guarded: an error anywhere in the row still brings the next cat.
@@ -277,6 +357,23 @@ function BubbleController.afterRecap(nextCat: () -> ())
 		end)
 	end
 	guarded()
+end
+
+-- (switch tipTake, issue 1017) Whether the next cat waits on Suds's bubbles after a recap card closed.
+function BubbleController.holdingNextCat(): boolean
+	return hurryRow ~= nil
+end
+
+-- (switch tipTake) The player tapped a cat on the counter while the next cat waits on a bubble: it is asked for now,
+-- and the bubble shown stays until it goes by itself (Sync on 0e6a8f5: for 6 s every cat sat there with no Take).
+-- False when nothing waits.
+function BubbleController.hurry(): boolean
+	local row = hurryRow
+	if row == nil then
+		return false
+	end
+	row()
+	return true
 end
 
 -- The ask's turn came (askQueue): the bubble due now, if one still is, up for at most ASK_UP_SECONDS.
@@ -340,6 +437,11 @@ end
 local function onQueue(kinds: unknown)
 	if type(kinds) == "table" and #(kinds :: { unknown }) > 0 then
 		happened.firstCustomer = true
+		for _, kind in kinds :: { unknown } do
+			if type(kind) == "string" and CatRules.rarityOf(kind) == CatRules.SPECIAL then
+				happened.special = true -- contextAsks: "A special visitor!"
+			end
+		end
 	end
 end
 

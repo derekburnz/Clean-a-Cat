@@ -30,6 +30,12 @@
                               whose face is a `Screen` part (front, -Z in Roblox) for the station's name and price.
                               The size of a station pad (SpotStation2, SpotStation3); remove it when the station
                               is built there.
+  CleanACat_Prop_CrateCorner  where a crate the player holds waits (SpotCrateCorner, switch crateCorner, issue 1246):
+                              an oval bubblegum rug the crate stands on, a gold and butter dashed border, two paw prints
+                              walking up to its front, and two lilac posts behind it with gold stars and pastel bunting between
+                              them, so the corner reads as the place a prize turns up. Put it on SpotCrateCorner
+                              with the crate; the posts stand 2.05 behind the pivot, clear of the crate's lid when
+                              it opens (110 degrees, its edge 1.7 behind). 4.0 wide, 4.4 deep, 3.6 to the stars.
 
 Pivots at the base centre on the floor, front -Y in Blender (-Z in Roblox), unless noted. Nothing here collides
 except the chance board's legs and board.
@@ -283,18 +289,16 @@ BED = "CleanACat_Prop_SudsBed"
 
 def build_suds_bed(mat):
     """The mascot's bed (#297, a basket since #333): a low round basket with a cream base, a plush mint rim and a
-    bubblegum pad, and a gold bell on the front of the rim like the one on his collar. It stands on the floor just
-    inside the entrance, between the door and the chance board (SpotMascot). The first bed stood on a post and read
-    as a cake stand; low on the floor it reads as a cat bed at once."""
+    bubblegum pad. It stands on the floor just inside the entrance, between the door and the chance board
+    (SpotMascot). The first bed stood on a post and read as a cake stand; low on the floor it reads as a cat bed at
+    once. The rim is plain: a gold bell tag hung on its front until #1515, and read as a ball stuck to the side
+    (Derek, 2026-12-03)."""
     rim_t, rim_h = BED_RIM
     rim_z = BED_BASE - 0.01 + rim_h / 2
     b = Builder()
     b.cyl_base((0, 0, 0), BED_R - 0.06, BED_BASE, "spa_cream", segments=14, bevel=False)             # the base
     b.ring((0, 0, rim_z), BED_R, rim_t, rim_h, "spa_mint", segments=14)                              # the rim
     b.cyl_base((0, 0, BED_BASE - 0.02), BED_R - rim_t + 0.03, BED_PAD, "spa_bubblegum", segments=14, bevel=False)   # the pad
-    b.box((0, -BED_R - 0.02, rim_z + 0.06), (0.14, 0.1, 0.14), "spa_cream", bevel=False)             # the bell's loop
-    b.sphere((0, -BED_R - 0.09, rim_z - 0.1), 0.17, "fur_golden", segments=8, rings=5)
-    b.box((0, -BED_R - 0.23, rim_z - 0.16), (0.04, 0.07, 0.1), "fur_brown", bevel=False)             # its slot
     return [_tris(b.finalize(BED, mat))]
 
 
@@ -413,6 +417,54 @@ def build_build_pad(mat):
     return [main, screen]
 
 
+CRATE_CORNER = "CleanACat_Prop_CrateCorner"
+CC_RX, CC_RY = 2.0, 1.9      # the rug's half width and half depth: 2.0 keeps it off the Pawdicure pad next to it
+CC_POST_X, CC_POST_Y, CC_POST_H = 1.6, 2.05, 3.3
+CC_FLAGS = ("spa_bubblegum", "pastel_butter", "spa_mint", "spa_sky", "pastel_lilac")
+
+
+def _cc_paw(b, x, y, z, turn):
+    R = Matrix.Rotation(math.radians(turn), 3, "Z")
+    b.box_base((x, y, z), (0.36, 0.3, 0.03), "offwhite", bevel=False, rot=R)
+    for i, (tx, ty) in enumerate(((-0.17, -0.26), (0.0, -0.32), (0.17, -0.26))):
+        p = R @ Vector((tx, ty, 0))
+        b.box_base((x + p.x, y + p.y, z), (0.11, 0.11, 0.03 + 0.002 * (i + 1)), "offwhite", bevel=False, rot=R)
+
+
+def build_crate_corner(mat):
+    """The crate's corner (issue 1246): a bubblegum rug under the lilac crate with a dashed gold border, two paw
+    prints walking up to its front, and a little arch of two posts with gold stars and bunting at the back."""
+    b = Builder()
+    b.cyl_base((0, 0, 0), CC_RY, 0.04, "spa_bubblegum", segments=20, bevel=False, scale=(CC_RX / CC_RY, 1, 1))
+    n = 18                                                                          # the dashed border
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.5) / n
+        x, y = (CC_RX - 0.2) * math.cos(a), (CC_RY - 0.2) * math.sin(a)
+        t = math.atan2((CC_RY - 0.2) * math.cos(a), -(CC_RX - 0.2) * math.sin(a))
+        b.box_base((x, y, 0.035), (0.36, 0.14, 0.03 + 0.004 * (i % 2)), "gold_mid" if i % 2 else "pastel_butter",
+                   bevel=False, rot=Matrix.Rotation(t, 3, "Z"))
+    for x, y, turn in ((-0.38, -1.36, 188), (0.38, -1.42, 172)):                       # paw prints to the front
+        _cc_paw(b, x, y, 0.038, turn)
+    for sx in (-1, 1):                                                              # the arch's posts
+        x = sx * CC_POST_X
+        b.cyl_base((x, CC_POST_Y, 0), 0.24, 0.12, "gold_mid", segments=10, bevel=False)
+        b.box_base((x, CC_POST_Y, 0.1), (0.16, 0.16, CC_POST_H - 0.1), "pastel_lilac", bevel=False)
+        b.sphere((x, CC_POST_Y, CC_POST_H + 0.04), 0.13, "gold_mid", segments=8, rings=5)
+        b.star((x, CC_POST_Y, CC_POST_H + 0.3), 0.3, 0.14, 0.08, "gold_mid", rot=(math.pi / 2, "X"))
+    top, sag, k = CC_POST_H - 0.12, 0.3, 7                                          # bunting between the posts
+    x0, x1 = -CC_POST_X + 0.08, CC_POST_X - 0.08
+    pts = [(x0 + (x1 - x0) * j / k, top - sag * 4 * (j / k) * (1 - j / k)) for j in range(k + 1)]
+    for j in range(k):
+        (xa, za), (xb, zb) = pts[j], pts[j + 1]
+        ln = math.hypot(xb - xa, zb - za)
+        t = math.atan2(zb - za, xb - xa)
+        b.box(((xa + xb) / 2, CC_POST_Y, (za + zb) / 2), (ln + 0.02, 0.03, 0.03), "offwhite", bevel=False,
+              rot=Matrix.Rotation(-t, 3, "Y"))
+        b.cyl(((xa + xb) / 2, CC_POST_Y, (za + zb) / 2 - 0.17), 0.17, 0.34, CC_FLAGS[j % 5], segments=3,
+              bevel=False, radius2=0.0, rot=Matrix.Rotation(math.pi, 3, "X"))
+    return [_tris(b.finalize(CRATE_CORNER, mat))]
+
+
 CAMERA = "CleanACat_Prop_PhotoCamera"
 CAM_BODY = (1.4, 0.7, 0.9)       # the camera's body: wide, deep, high (the placeholder block was 1.4 x 1 x 1)
 CAM_Z = 2.45                     # the body's middle over the floor: where the placeholder's middle was
@@ -473,6 +525,7 @@ ASSETS = {
     "CleanACat_Prop_QueueMat": (build_queue_mat, 200),
     BED: (build_suds_bed, 800),
     CAMERA: (build_photo_camera, 700),
+    CRATE_CORNER: (build_crate_corner, 900),
 }
 EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_CarrierSky": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierSky"),

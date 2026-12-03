@@ -14,8 +14,11 @@
 --       folds the arms over FOLD_SECONDS and lifts `cat` from where it is onto them, with a purr that loops while
 --       it is held. The cat follows the arms every frame until placeIn.
 --   handle.placeIn(target, onDone?, endScale?)  the arms open and the cat hops off them, landing with its base on
---                                     `target` (a world point, e.g. the tub's seat); onDone once it lands. He eases to
---                                     `endScale` over the hop (the size of the body that takes over; default his own)
+--                                     `target` (a world point, or a CFrame such as the tub's seat, whose turn he
+--                                     lands in); onDone once it lands. He eases to `endScale` over the hop (the size
+--                                     of the body that takes over; default his own). He turns from how he lay in the
+--                                     arms to the landing turn over the hop, never in one frame (Sync-Agent's sweep on
+--                                     56601b4: a 0.65 stud snap as the hop began).
 --   handle.destroy()                  lets go at once: the arms go back to the character's own, the purr stops
 --   onDone fires exactly once, deferred, also when placeIn is called twice or the handle is destroyed first.
 --   Reduced Motion (or Less screen shake): no arc on the lift or the hop, so nothing bounces; the arms still fold.
@@ -87,7 +90,33 @@ Carry.POSE = table.freeze({
 })
 
 Carry.HOLD_FLAG = "carryHold"
+Carry.LOAF_FLAG = "loafCarry" -- CarryRules.LOAF_FLAG
+
+-- (switch loafCarry, issue 1138) An R6 character holding a customer's loaf. The loaves at CarryScale stand about 1.9
+-- high, so on POSE's arms (raised 65) the cat's top came to 5.41 against a head centre of 4.96 and covered the face,
+-- 1.68 studs out (Sync-Agent's run on 0d564b9; R15 passes). With the arms raised 35 the hand ends sit about 0.5
+-- lower and closer in (R6's hand end is 1.5 studs from the shoulder joint: 1.5 cos 65 = 0.63 below it, 1.5 cos 35 =
+-- 1.23), so the top comes to about 4.8, under the eyes, and with no extra push out he sits 0.3 nearer the chest.
+Carry.LOW6 = table.freeze({
+	arms6 = table.freeze(
+		{ shL = 35, shR = 35, spL = -35, spR = -35, neck = -12 } :: { [string]: number }
+	),
+	loafOut6 = 0,
+})
 Carry.SCALE_ATTRIBUTE = "CarryScale"
+Carry.SIZE_FLAG = "carrySize" -- CarryRules.SIZE_FLAG: no CarryScale grow in the arms
+-- (switch tubSplash, issue 1296; Design: "a small water splash plays when it lands, so the size change reads as
+-- settling into the water") the cat's landing on the tub seat splashes; with Reduced Motion he takes the seat's size
+-- at once instead of growing over the hop, with the splash only.
+Carry.SPLASH_FLAG = "tubSplash"
+Carry.SPLASH = "shakeDroplets" -- the Effects burst preset
+
+-- (switch loafClear, issue 1206 item 4) An R15 character holding a loaf. Pressed to the chest with his base at the hand
+-- ends' middle he sat 0.27 to 0.44 inside the lower arms and torso and covered the lower face (Sync-Agent's stills on
+-- 1a1fa766: Suds and Patches). Out from the chest by `out` and down by `gap` (from the hand ends) his front lies on
+-- the forearms in front of the chin, so the face shows over him; Derek's folded arms and hug stay as they are.
+Carry.CLEAR_FLAG = "loafClear"
+Carry.CLEAR15 = table.freeze({ out = 0.4, gap = -0.15 })
 
 -- The first hold (Presets.carryPose from Derek's library): arms crossed over the chest, head tipped down. Live keeps
 -- it until `carryHold` is on.
@@ -148,6 +177,17 @@ function Carry.hopScale(held: number, own: number, along: number): number
 	return held + (own - held) * math.clamp(along, 0, 1)
 end
 
+-- (tubSplash, Design on #1296) his scale `elapsed` seconds into a hop onto the tub seat: from the held size to the
+-- seat's over GROW_SECONDS, easing out (Quad); with Reduced Motion the seat's size at once.
+Carry.GROW_SECONDS = 0.35
+function Carry.growScale(held: number, own: number, elapsed: number, reduced: boolean): number
+	if reduced then
+		return own
+	end
+	local u = math.clamp(elapsed / Carry.GROW_SECONDS, 0, 1)
+	return held + (own - held) * (1 - (1 - u) * (1 - u))
+end
+
 -- Seconds from Carry.hold until the cat is in the arms: the reach (when asked for), then the fold.
 function Carry.settleSeconds(reach: boolean?): number
 	local lead = if reach then Carry.REACH.seconds + Carry.REACH.grab else 0
@@ -164,7 +204,7 @@ local FIELDS = { "shL", "shR", "spL", "spR", "twL", "twR", "elL", "elR", "neck",
 
 export type Pose = { [string]: number }
 export type Handle = {
-	placeIn: (target: Vector3, onDone: (() -> ())?, endScale: number?) -> (),
+	placeIn: (target: Vector3 | CFrame, onDone: (() -> ())?, endScale: number?) -> (),
 	destroy: () -> (),
 }
 
@@ -232,6 +272,8 @@ type Rig = {
 	chest: BasePart,
 	r15: boolean,
 	hold: Hold, -- the pose set this carry uses (POSE or CROSSED)
+	low6: boolean, -- (switch loafCarry) an R6 loaf hold with Carry.LOW6's lower arms
+	clear15: boolean, -- (switch loafClear) an R15 loaf held forward and down, on the forearms (Carry.CLEAR15)
 }
 
 local function jointParts(joint: Instance): (BasePart?, BasePart?, CFrame)
@@ -292,6 +334,8 @@ local function bind(character: Model, hold: Hold): Rig?
 		chest = chest :: BasePart,
 		r15 = r15,
 		hold = hold,
+		low6 = false,
+		clear15 = false,
 	}
 end
 
@@ -356,10 +400,21 @@ local function cradle(rig: Rig, reach: number, loaf: boolean): CFrame?
 	-- never back inside the chest (the spot is the middle of his bounding box's base, not his pivot)
 	local spot = Vector3.new(
 		(a.X + b.X) / 2 + (if loaf then c.loafSide else c.sitSide),
-		math.max(a.Y, b.Y) + (if not loaf then c.gap elseif rig.r15 then c.loafGap else c.loafGap6),
+		math.max(a.Y, b.Y)
+			+ (
+				if not loaf
+					then c.gap
+					elseif rig.clear15 then Carry.CLEAR15.gap
+					elseif rig.r15 then c.loafGap
+					else c.loafGap6
+			),
 		if not useHands
 			then ahead
-			elseif loaf and c.hug then -reach - (if rig.r15 then 0 else c.loafOut6)
+			elseif loaf and c.hug then -reach - (if rig.clear15
+				then Carry.CLEAR15.out
+				elseif rig.r15 then 0
+				elseif rig.low6 then Carry.LOW6.loafOut6
+				else c.loafOut6)
 			else math.min(ahead, -reach)
 	)
 	return torso
@@ -387,17 +442,20 @@ function Carry.chooseHold(switchOn: boolean, studio: boolean): Hold
 	return if switchOn or studio then Carry.POSE else Carry.CROSSED
 end
 
-function Carry.holdPose(): Hold
-	local on = false
+local function flagOn(flag: string): boolean
 	local shared = ReplicatedStorage:FindFirstChild("Shared")
 	local module = shared and shared:FindFirstChild("LiveFlags")
 	if module and module:IsA("ModuleScript") then
 		local ok, result = pcall(function(): boolean
-			return (require(module) :: any).isOn(Carry.HOLD_FLAG) == true
+			return (require(module) :: any).isOn(flag) == true
 		end)
-		on = ok and result == true
+		return ok and result == true
 	end
-	return Carry.chooseHold(on, RunService:IsStudio())
+	return false
+end
+
+function Carry.holdPose(): Hold
+	return Carry.chooseHold(flagOn(Carry.HOLD_FLAG), RunService:IsStudio())
 end
 
 export type Held = "sit" | "loaf"
@@ -413,13 +471,26 @@ function Carry.hold(
 	local reaching = reach == true
 	local reduced = Effects.reducedMotion()
 	local rig = bind(character, Carry.holdPose())
+	if rig and loaf and not rig.r15 and rig.hold == Carry.POSE and flagOn(Carry.LOAF_FLAG) then
+		rig.low6 = true
+	end
+	if rig and loaf and rig.r15 and rig.hold == Carry.POSE and flagOn(Carry.CLEAR_FLAG) then
+		rig.clear15 = true
+	end
 	-- A held model can ask to be drawn bigger in the arms than in the box (Model-Agent's CarryScale root attribute,
 	-- 1.4 on the loaf, so he fills the arms as in Derek's reference); scaled about his pivot before anything is measured.
 	-- He eases back to his own size over the hop off the arms (Carry.hopScale), so he never pops in the tub.
 	local ownScale = cat:GetScale()
 	local heldScale = ownScale
 	local carryScale = cat:GetAttribute(Carry.SCALE_ATTRIBUTE)
-	if type(carryScale) == "number" and carryScale > 0 and carryScale <= 3 and carryScale ~= 1 then
+	-- (switch carrySize, issue 1266) Derek: a cat should not change size when picked up, so the grow is skipped
+	if
+		type(carryScale) == "number"
+		and carryScale > 0
+		and carryScale <= 3
+		and carryScale ~= 1
+		and not flagOn(Carry.SIZE_FLAG)
+	then
 		heldScale = ownScale * carryScale
 		cat:ScaleTo(heldScale)
 	end
@@ -436,7 +507,15 @@ function Carry.hold(
 	local purr: Audio.LoopHandle = if quiet == true
 		then { stop = function() end, setSpeed = function(_speed: number) end }
 		else Audio.loop("carryPurr", ownPart(cat))
-	local hop: { start: number, from: CFrame, to: Vector3, onDone: (() -> ())?, scale: number }? =
+	local hop: {
+		start: number,
+		from: CFrame,
+		to: Vector3,
+		turn: CFrame,
+		onDone: (() -> ())?,
+		scale: number,
+		splash: boolean,
+	}? =
 		nil
 	local connection: RBXScriptConnection? = nil
 
@@ -446,7 +525,10 @@ function Carry.hold(
 			return
 		end
 		local set = rig.hold
-		local frames = armFrames(rig, if rig.r15 then set.arms else set.arms6)
+		local frames = armFrames(
+			rig,
+			if rig.r15 then set.arms elseif rig.low6 then Carry.LOW6.arms6 else set.arms6
+		)
 		local reachFrames = if reaching
 			then armFrames(rig, if rig.r15 then Carry.REACH.arms else Carry.REACH.arms6)
 			else nil
@@ -499,18 +581,23 @@ function Carry.hold(
 		if h then
 			local e = os.clock() - h.start
 			local along, arc = Carry.hop(e, reduced)
-			local flat = (h.to - h.from.Position) * Vector3.new(1, 0, 1)
-			local facing = if flat.Magnitude > 0.01 then flat.Unit else h.from.LookVector
 			local pos = h.from.Position:Lerp(h.to, along) + Vector3.yAxis * arc
-			local scale = Carry.hopScale(heldScale, h.scale, along)
+			-- from the turn he lay in, in the arms, to the landing turn, on the same ease as the move
+			local turned = h.from.Rotation:Lerp(h.turn, along)
+			local scale = if h.splash
+				then Carry.growScale(heldScale, h.scale, e, reduced)
+				else Carry.hopScale(heldScale, h.scale, along)
 			if scale ~= cat:GetScale() then
 				cat:ScaleTo(scale)
 			end
 			-- the pivot's offset from his base shrinks with him
 			local scaled = offset.Rotation + offset.Position * (scale / heldScale)
-			cat:PivotTo(CFrame.lookAt(pos, pos + facing) * scaled)
+			cat:PivotTo(CFrame.new(pos) * turned * scaled)
 			if e >= Carry.HOP_SECONDS and h.onDone then
 				Audio.play("bubblePop", { at = ownPart(cat) })
+				if h.splash then
+					Effects.burst(Carry.SPLASH, h.to)
+				end
 				finishHop()
 			end
 			if weight <= 0 and e >= Carry.HOP_SECONDS and connection then
@@ -532,7 +619,7 @@ function Carry.hold(
 	connection = RunService.PreSimulation:Connect(step)
 
 	return {
-		placeIn = function(target: Vector3, onDone: (() -> ())?, endScale: number?)
+		placeIn = function(target: Vector3 | CFrame, onDone: (() -> ())?, endScale: number?)
 			if destroyed or hop then
 				if onDone then
 					task.defer(onDone)
@@ -541,17 +628,41 @@ function Carry.hold(
 			end
 			holding = false
 			purr.stop()
+			local from = cat:GetPivot() * offset:Inverse()
+			local to: Vector3 = if typeof(target) == "CFrame"
+				then target.Position
+				else target :: Vector3
+			-- the landing turn: the seat's own (the body that takes over sits in it), else facing along the hop
+			local turn: CFrame
+			if typeof(target) == "CFrame" then
+				turn = target.Rotation
+			else
+				local flat = (to - from.Position) * Vector3.new(1, 0, 1)
+				local facing = if flat.Magnitude > 0.01 then flat.Unit else from.LookVector
+				turn = CFrame.lookAlong(Vector3.zero, facing)
+			end
+			-- he lands at the size of what takes him over (the tub's sitting body is drawn at 1.5), so nothing pops
+			local landScale = if type(endScale) == "number"
+					and endScale > 0
+					and endScale <= 3
+				then endScale
+				else ownScale
+			if typeof(target) == "CFrame" then
+				-- his pivot lands over the seat, where the body that takes over has its pivot: his base stays on the
+				-- seat's height, but a loaf's pivot is off its box's centre (Sync's trace on a77e3e6: the swap moved
+				-- 0.37 to 0.69 along the seat's depth)
+				local pivotAt = turn:VectorToWorldSpace(offset.Position * (landScale / heldScale))
+				to -= Vector3.new(pivotAt.X, 0, pivotAt.Z)
+			end
 			hop = {
 				start = os.clock(),
-				from = cat:GetPivot() * offset:Inverse(),
-				to = target,
+				from = from,
+				to = to,
+				turn = turn,
 				onDone = onDone,
-				-- he lands at the size of what takes him over (the tub's sitting body is drawn at 1.5), so nothing pops
-				scale = if type(endScale) == "number"
-						and endScale > 0
-						and endScale <= 3
-					then endScale
-					else ownScale,
+				scale = landScale,
+				-- a landing on a seat (the tub): the hop to a plain spot never splashes
+				splash = typeof(target) == "CFrame" and flagOn(Carry.SPLASH_FLAG),
 			}
 		end,
 		destroy = function()

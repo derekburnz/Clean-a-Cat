@@ -126,6 +126,9 @@ type Parts = {
 }
 
 local parts: Parts? = nil
+-- a very short screen (Kit.screenScale): the special card drops its "Only you can wash" line, which the headline
+-- above the cards already says (issue 988)
+local tiny = false
 local cards: { QueueViewRules.Card } = {}
 local headline = "Pick a cat to wash"
 local pickable: { [number]: boolean } = {}
@@ -261,7 +264,7 @@ local function drawNeeds(
 		dot.BackgroundColor3 = Kit.WHITE
 		Kit.corner(dot, UDim.new(0.5, 0))
 		local edge = Kit.stroke(dot, 2)
-		edge.Color = Kit.LINE
+		edge.Color = Kit.line()
 		local box = frame("IconBox", dot)
 		box.AnchorPoint = Vector2.new(0.5, 0.5)
 		box.Position = UDim2.fromScale(0.5, 0.5)
@@ -415,7 +418,7 @@ local function drawCard(
 		+ s.act
 		+ 2 * s.stackGap
 		+ (if heart then HEART_H + s.stackGap else 0)
-		+ (if card.special then ONLY_H + s.stackGap else 0)
+		+ (if card.special and not tiny then ONLY_H + s.stackGap else 0)
 
 	local box = frame(`Customer{card.place}`, row)
 	box.LayoutOrder = card.place
@@ -425,7 +428,7 @@ local function drawCard(
 	Kit.corner(box, UDim.new(0, 18))
 	local glows = card.vip or card.special
 	local edge = Kit.stroke(box, if glows then 4 else 3)
-	edge.Color = if glows then Kit.RARITY[card.rarity] or Kit.LINE else Kit.LINE
+	edge.Color = if glows then Kit.RARITY[card.rarity] or Kit.line() else Kit.line()
 	-- a special visitor's cat: lilac with the Special gold rim (Kit.RARITY_RIM), so it never reads as an Epic VIP
 	if card.special then
 		Kit.rim(box, CatRules.SPECIAL, edge.Color)
@@ -456,7 +459,7 @@ local function drawCard(
 	local pic = frame("Pic", head)
 	pic.LayoutOrder = 1
 	pic.Size = UDim2.fromOffset(s.tile, s.tile)
-	Portraits.draw(card.cat, card.rarity, pic)
+	Portraits.draw(card.cat, card.rarity, pic, nil, card.dirt) -- the cat as dirty as it comes (#794)
 	if card.isNew then
 		-- on the card's top left corner, clear of the crown
 		local left = if short then 10 else (s.cardW - 2 * s.inner - s.tile) / 2 + 8
@@ -493,7 +496,7 @@ local function drawCard(
 	Kit.shrinkToFit(name, s.nameText)
 
 	-- What the cat needs and what it pays: stacked on a tall screen, one row on a short one.
-	if card.special then
+	if card.special and not tiny then
 		-- one plain line: workers never take a special visitor's cat (SpecialRules)
 		local only = words("Only", box, 19)
 		only.LayoutOrder = 2
@@ -581,7 +584,10 @@ local function drawCard(
 		say.BackgroundColor3 = if card.place == 1 then Color3.fromHex("DFF6E8") else Kit.CREAM
 		Kit.corner(say, UDim.new(0, 14))
 		local line = Kit.stroke(say, 2)
-		line.Color = Kit.LINE
+		-- the chip's edge, not the letters': under a label a stroke outlines the words unless told Border, and with
+		-- menuContrast the edge is ink like the words, which ran together into a blob (issue 1460)
+		line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		line.Color = Kit.line()
 		say.Text = if card.place == 1 then "Up next" else "Waiting"
 		act = say
 	end
@@ -603,7 +609,8 @@ local function redraw()
 	if p == nil then
 		return
 	end
-	local scale, short = Kit.screenScale()
+	local scale, short, isTiny = Kit.screenScale()
+	tiny = isTiny
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	-- the line is 3 long at first and grows to 6 with more tubs (benchGrow): the window widens to fit, and past
 	-- the screen's width the cards scroll sideways
@@ -633,7 +640,8 @@ local function redraw()
 		if (short and stacked) or tall then STACKED_SHIFT else nil
 	)
 	p.pad.PaddingLeft, p.pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
-	p.pad.PaddingTop, p.pad.PaddingBottom = UDim.new(0, s.pad - 8), UDim.new(0, s.pad - 2)
+	p.pad.PaddingTop, p.pad.PaddingBottom =
+		UDim.new(0, s.pad - 8), UDim.new(0, if tiny then 4 else s.pad - 2)
 
 	p.headRow.Size = UDim2.new(1, 0, 0, s.headline)
 	local vip = false
@@ -654,7 +662,7 @@ local function redraw()
 		tallest = math.max(tallest, drawCard(card, p.row, s, short, stacked))
 	end
 	local bar = if scrolls then SCROLL_BAR + 4 else 0
-	p.row.Size = UDim2.new(1, 0, 0, tallest + s.room + 4 + bar)
+	p.row.Size = UDim2.new(1, 0, 0, tallest + s.room + (if tiny and scrolls then 0 else 4) + bar)
 	p.row.CanvasSize = UDim2.fromOffset(if scrolls then content else 0, 0)
 	p.row.ScrollBarThickness = if scrolls then SCROLL_BAR else 0
 	p.rowList.HorizontalAlignment = if scrolls

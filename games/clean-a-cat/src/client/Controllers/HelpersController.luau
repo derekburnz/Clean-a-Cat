@@ -49,7 +49,7 @@ local function refresh()
 	-- Lou's row points to the Shop only while his card shows there: the shop is on and his real price is known
 	local price = ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. "Lou")
 	local shop = LiveFlags.isOn(Passes.FLAG) and type(price) == "number" and price > 0
-	UI.setHelpers(HelperViewRules.rows(attribute, names), renaming, shop)
+	UI.setHelpers(HelperViewRules.rows(attribute, names, LiveFlags.isOn), renaming, shop)
 end
 
 function HelpersController.Init(_controllers: { [string]: any }) end
@@ -60,6 +60,12 @@ function HelpersController.Start()
 			local mode =
 				WorkerRules.nextMode(attribute(HelperViewRules.MODE_PREFIX .. id) :: string?)
 			Remotes.event("RequestWorkerMode"):FireServer(id, mode)
+		end
+	end)
+	UI.onHelperHire(function(id: string)
+		-- the same remote as the hire pad; the server checks the coins and the switch (issue 1033)
+		if on() and not hired(id) then
+			Remotes.event("RequestHireWorker"):FireServer(id)
 		end
 	end)
 	UI.onHelperLevel(function(id: string)
@@ -78,7 +84,16 @@ function HelpersController.Start()
 			player:GetAttributeChangedSignal(prefix .. id):Connect(refresh)
 		end
 	end
-	for _, flag in { HelperViewRules.FLAG, WorkerRules.FLAG, StaffNameRules.FLAG, Passes.FLAG } do
+	-- WorkerRules.PRICE_FLAG: the rows show Jo's price (switch joPrice, issue 841)
+	for _, flag in
+		{
+			HelperViewRules.FLAG,
+			WorkerRules.FLAG,
+			WorkerRules.PRICE_FLAG,
+			StaffNameRules.FLAG,
+			Passes.FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

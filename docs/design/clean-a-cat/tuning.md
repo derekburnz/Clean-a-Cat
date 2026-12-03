@@ -22,6 +22,12 @@ How to read a row: **key** is the config name the engineer uses, **value** is th
 | `dirt.chance.Legendary` | L1 0, L2 15, L3 35, L4 50 | The rarest are a real job | 2026-11-25 |
 | `dirt.chance.Special` | L4 100 | Special visitors are always very dirty | 2026-11-25 |
 | `dirt.tutorial` | Suds L1 (3 steps), first customer L1 Common (3 steps), second customer L2 (4 steps) | The tutorial uses only the simple 3 or 4 | 2026-11-25 |
+| `wash.paceSeconds` | 4 to 5 per hand step (switch `washPace`, issue 865) | Derek's playtest of 2026-11-26: "the brushing fur minigame goes way too fast they should take around 4-5 seconds each minigame". The scrub comes into the range too (Derek's "each minigame"; the coordinator's check) | 2026-11-26 |
+| `wash.scrubRub` | 2 studs of sponge a mud patch (was 3.6, with scrubFeel) | Old about 8 s once learned, new about 4.5 s. The first tutorial scrub still takes longer while the player learns the drag, which is fine | 2026-11-26 |
+| `wash.brushStrokes` | 8 strokes, 0.45 s apart at least (was 3 and 0.2); Pro Brush 6 (was 2) | Old: about 1 s. New: a 3.2 s floor no fast finger beats, about 4.5 s at a normal stroke. The Pro Brush keeps its share, 2 of 3 is 6 of 8 | 2026-11-26 |
+| `wash.latherTravel` | 26 studs of rubbing (was 12) | Old about 2 s, new about 4.5 s | 2026-11-26 |
+| `wash.rinseReach` | 1.0 sponge reach (was 1.6) | The spray pops a narrower ring, so the rinse is a sweep, about 4 s (was about 2) | 2026-11-26 |
+| `wash.clawHold` | 0.8 s a paw (was 0.5) | Four paws with the moves between, about 4.5 s (was about 3) | 2026-11-26 |
 
 Each row of chances adds up to 100.
 
@@ -30,7 +36,9 @@ Each row of chances adds up to 100.
 | key | value | why | changed |
 |---|---|---|---|
 | `rarity.chance` | Common 60, Uncommon 25, Rare 11, Epic 3.5, Legendary 0.5 | Unchanged from the current `CatRules.CHANCES`; the star tiers stay as they are | 2026-11-25 |
-| `bench.size` | 3 at the start, plus one per built tub (`build.tub.effect`), at most 6 | "Three or four cats wait" | 2026-11-25 |
+| `stars.perCustomer` | the wash's grade, 1 to 3, plus the rarity's stars over 1 (Common and Uncommon 1 to 3, Rare 2 to 4, Epic 3 to 5, Legendary and special 5 to 7); switch `gradeStars`, issue 868. Off: the rarity's stars (1, 1, 2, 3, 5, 5) | Derek 2026-11-26: "it should be +3 stars if I got a 3 star". The card said +1 star under a 3 star wash | 2026-11-26 |
+| `stars.tiers` | rarer customers from 45 and 120 spa stars with `gradeStars` (15 and 40 off) | About three times the stars, so the tiers start three times higher and still land near the 15th and 40th customer. The full recap card still covers the first three customers | 2026-11-26 |
+| `bench.size` | 3 at the start, plus one per built tub (`build.tub.effect`), at most 6. With the customer loop switch (issue 1247): 6 as soon as the tutorial ends, and a built tub no longer adds a place (it keeps its faster refill and +2 coins) | "Three or four cats wait"; a full line from the start gives more choice with the shorter bars | 2026-11-29 |
 | `bench.refillSeconds` | 6 | A new customer walks in about 6 s after one is taken | 2026-11-25 |
 | `bench.tutorialSize` | 1, then 2 at 2:00 | Matches the first session timeline | 2026-11-25 |
 
@@ -64,7 +72,7 @@ Worked example (the recap mockup): an Uncommon at level 3, 3 stars, picked early
 | `heart.seconds.first10min` | 240 for every cat | Long early bars so a new player on a phone does not lose cats | 2026-11-25 |
 | `heart.noLeaveBefore` | 10 min of play in the first session | Before then a bar stops at its last sliver and the cat stays grumpy but never leaves (Review-QA, issue 531) | 2026-11-25 |
 | `heart.releaseStagger` | +15 s of grace per place in the line (first in line 0, second +15 s, third +30 s, fourth +45 s) | When the first 10 minutes end, cats held on their last sliver get their grumpy share back; without a stagger they would all leave on the same tick (Review-QA on PR 543). One cat at a time reads kinder | 2026-11-25 |
-| `heart.seconds` | Common 150, Uncommon 140, Rare 120, Epic 100, Legendary 90 | Rarer cats are more tempting and a bit more urgent | 2026-11-25 |
+| `heart.seconds` | Common 150, Uncommon 140, Rare 120, Epic 100, Legendary 90. With the customer loop switch (issue 1247): Common 90, Uncommon 85, Rare 75, Epic 65, Legendary 60, and every waiting bar stops while the player's own tub holds a cat being washed (`washPause`) | Rarer cats are more tempting and a bit more urgent. Derek wants the line to turn over more; the pause keeps a slow washer from losing cats while busy | 2026-11-29 |
 | `heart.seconds.firstSpecial` | 600 | "Long heart bar so nobody rushes" | 2026-11-25 |
 | `heart.seconds.special` | 240 | | 2026-11-25 |
 | `heart.grumpyAt` | 30% left | The cat's face turns grumpy | 2026-11-25 |
@@ -101,7 +109,8 @@ The Bows card in the Tools window sells the next bow tier from section 5 (the mo
 
 | key | value | why | changed |
 |---|---|---|---|
-| `worker.Jo.price` | 150 coins, station included | First worker after about 15 cats | 2026-11-25 |
+| `worker.Jo.price` | 150 coins, station included; 300 with the switch `joPrice` (issue 841) | First worker after about 15 cats. The early gifts (check in 50 at 3:45, like reward 150 from about 4:40, quests from 6:00) put a 150 coin Jo at about cat 6; 300 puts him at cat 10 to 15 | 2026-11-26 |
+| `worker.Jo.openingGift` | with the switch `openingBonus` (issue 913): a brand new spa's first customer adds a one-time "Grand opening gift" line that tops the player up to Jo's price (300 with `joPrice`), about 284 coins | Derek 2026-11-26: "make it so you can afford 300 coins after your first wash". This replaces the about 15 cats target: Jo is the first buy, at about 1:30, with a Suds guide card, the trail to his pad and Jo walking up. Jo then earns about 3 coins a cat for the player, so the Second Tub (60) comes about 4 cats later and Sam (1,200) stays near minute 45 | 2026-11-26 |
 | `worker.Sam.price` | 1,200 coins, station included | | 2026-11-25 |
 | `worker.Lou` | game pass 249 Robux, station included | Works exactly like Jo and Sam | 2026-11-25 |
 | `worker.washSeconds` | L1 50, L2 75, L3 110, L4 150 | About twice the player's time at the 8 s step target | 2026-11-25 |
@@ -126,21 +135,54 @@ Guard rail check (must stay true, with margin): a player washing Common level 2 
 | `build.SecondTub` | 60 coins, 15 s (was 90) | The first short station build, after about 5 cats (about 5:30), so the first session shows a real upgrade inside its first minutes. Sync's fresh save on 6fcbac1 earned about 16 coins a cat, not 23, and reached 90 only at 8:20 (issue 660). Must stay 15 s or less: Finish now hides under 15 s left, so no Robux price shows in the first minutes (Review-QA, issue 531); a longer time goes to Derek first | 2026-11-26 |
 | `build.ThirdTub` | 1,000 coins, 30 min | The first long build, offered about minute 15 | 2026-11-25 |
 | `build.FourthTub` | 5,000 coins, 4 h | "Up to four tubs" | 2026-11-25 |
-| `build.VipRoom` | 15,000 coins, 12 h | | 2026-11-25 |
+| `build.VipRoom` | removed | Derek, 2026-11-27 (issue 1063): "remove the vip room entirely and switch it to just be one door at the back". The back wall keeps one door, the cat hotel's (issue 1049). Special visitors stay and are served in the main spa | 2026-11-27 |
 | `build.Garden` | 25,000 coins, 24 h | Never more than 24 h | 2026-11-25 |
 | `build.slots` | 1 builder; 2 with the Second Builder pass | | 2026-11-25 |
-| `finishNow.price` | ≤5 min 5, ≤30 min 15, ≤2 h 35, ≤8 h 75, more 99 Robux | From the design; waiting is always free | 2026-11-25 |
+| `finishNow.price` | ≤2 min 5, ≤1 h 15, ≤4 h 35, ≤12 h 75, more 99 Robux; hidden under 15 s left | The edges Derek picked on the plan page (q2-skipprice, 2026-11-25); the code had 5 min, 30 min, 2 h and 8 h until issue 881. A fresh Third Tub (30 min) costs 15, a Fourth Tub (4 h) 35, the Garden (24 h) 99. Waiting is always free | 2026-11-26 |
 
 What each build does once finished (answers Gameplay-Engineer on issue 515, 2026-11-26):
 
 | key | value | why | changed |
 |---|---|---|---|
 | `build.tub.effect` | each built tub adds one bench place (3 at the start, then 4, 5, 6), takes 1 s off `bench.refillSeconds` (6, 5, 4, 3) and adds +2 coins to each cat the player washes by hand (after rounding, with the bow and tip; never to worker pay or the tip jar) | More cats to choose from and a busier spa as the player and workers wash more; the bench never goes past 6 | 2026-11-26 |
-| `build.VipRoom.effect` | special visitors come every 5 to 10 min of play instead of 8 to 15, and the room shows the player's washed special cats as residents | The rare visitors are the best part, so the big build brings more of them | 2026-11-26 |
+| `build.VipRoom.effect` | removed with the room | Special visitors keep their normal pace (every 8 to 15 min of play). Their washed cats still fill the special visitors' page in the Cat Index, so nothing a player earns is lost (issue 1063) | 2026-11-27 |
 | `build.Garden.effect` | the tip jar (`jar.cap`, `jar.rate` in section 13) holds 12 hours instead of 8 and fills 25% faster (30 → 37.5 coins an hour per hired worker); the player's and workers' pets play there | The longest build pays off the next morning, the day 2 reason | 2026-11-26 |
 | `build.oldStations` | Brush Table, Dryer, Bubble Bath and Pawdicure leave the Build board while `dirtLevels` is on (every step is in from the start); with it off they stay as they are | No build that is only a hidden pay bonus | 2026-11-26 |
 
 `bench.size` above becomes 3 plus one per built tub. `bench.tutorialSize` wins until the tutorial ends; only then does `bench.size` apply (a first-session change, so behind its own switch, rule 16). The guard rail in section 7 holds: tubs add bench places, not washers.
+
+### The cat hotel behind the back door (issues 1042, 1049 to 1051, switch catHotel, needs expansionDoor)
+
+Derek picked it on the plan page (2026-11-27, q2-expansion2) and took these starting numbers (q2-hotelnums), with his note "Make it take construction time also like other builds". It is tuned after he plays it on dev. The full spec is in the shared files: Design-Agent/cat-hotel/cat-hotel-spec.md.
+
+| key | value | why | changed |
+|---|---|---|---|
+| `hotel.unlock` | 1,500 coins (50 on dev), a timed build of 20 min | The back door's coin unlock. The build card, timer and Finish now are the same as every other build | 2026-11-27 |
+| `hotel.rooms` | 2 at the unlock; room 3 is 3,000 coins and 30 min, room 4 is 8,000 coins and 1 h | More rooms make a long goal | 2026-11-27 |
+| `hotel.stay` | 1 h, 4 h or 8 h, picked at check in | Picking a stay before leaving and coming back to collect is the day 2 reason to return | 2026-11-27 |
+| `hotel.pay` | 60, 200 or 360 coins × rarity (Common 1, Uncommon 1.25, Rare 1.5, Epic 2, Legendary 3) | Pays out at check out, even offline; less an hour than washing by hand, so playing stays best | 2026-11-27 |
+| `hotel.gift` | one gift at check out, chances shown: 1 h bonus coins 90%, bow 8%, crate 2%; 4 h 75/18/7; 8 h 65/23/12 | Free and earned, never bought, so no Robux and nothing paid sits inside the hotel | 2026-11-27 |
+| `hotel.guests` | normal cats only, never special visitors; one wash at check in | Special visitors stay in the main spa | 2026-11-27 |
+| `build.Garden.spot` | the Garden stands on the old VIP site, right of the hotel, and is reached through a side gate in the hotel's right wall (SpotGardenSide) | The back wall keeps one door, as Derek asked (issue 1063); the strips beside the spa are only 3 studs wide, so there is no side yard. Model-Agent's option A, picked by Design-Agent 2026-11-27; Derek can still pick a second back door instead | 2026-11-27 |
+
+### 8b. Build catalogue (switch `buildCatalogue`, Derek 2026-11-30: each entry says what it is, its bonus, cost and time)
+
+Design-Agent's calls on Gameplay-Engineer's draft (shared folder Gameplay-Engineer/build-catalogue-2026-11-30.md), recorded as built on main (BuildRules, CatalogueRules; PRs 1401, 1403 and 1405), 2026-12-01. Each row with its own switch says so.
+
+| Key | Value | Why | Date |
+|---|---|---|---|
+| `catalogue.rinser` | One tier slot (switch `rinser`): Hand Jug 200 coins 10 s, Hose 900 coins 5 min, Rain Shower 3,000 coins 30 min, Spa Jets 9,000 coins 2 h. Rinse 5%, 10%, 20%, 30% faster | Draft row 11 (Rain Shower Head) is folded in as tier 3, so one thing is never sold twice. Hand step speed from builds is 30% at most (SPEED_CAP) | 2026-12-01 |
+| `catalogue.washer` | Not built. Proposed: one tier slot on the Tools board, Sponge (start), Mitt 250 coins 5 min, Bubble Glove 1,200 coins 30 min, Golden Glove 5,000 coins 2 h, scrub faster inside SPEED_CAP | The sponge is the start tier, never a price | 2026-11-30 |
+| `catalogue.counter` | One tier slot: Wood 300 coins 5 min, Painted 1,500 coins 30 min, Marble 6,000 coins 3 h, Gold Marble 20,000 coins 12 h. +2%, +4%, +6%, +8% tips; only the best tier counts | Draft row 13 (Marble Counter) is folded in as a tier | 2026-12-01 |
+| `catalogue.towels` | Warm Towel Rack (switch `towelRack`), 1,800 coins, 45 min: +10% tips on cats that needed drying | Stars are whole numbers, so a star bonus would round to nothing or jump | 2026-12-01 |
+| `catalogue.frontGarden` | 2,500 coins, 1 h: waiting heart bars last 15% longer | As drafted | 2026-11-30 |
+| `catalogue.sign` | One tier slot (switch `doorSign`): Wood 800 coins 10 min, Neon 4,000 coins 2 h, Gold 15,000 coins 8 h. "A few more rare cats", "More rare cats", "Lots more rare cats": the Rare or better share up 5%, 10%, 15% (RARER_CAP 0.15) | Customer rarity is not a paid random item (no Robux) | 2026-12-01 |
+| `catalogue.groomingRoom` | Grooming Room (switch `groomingRoom`), 12,000 coins, 8 h: +15% coins on Rare and rarer cats. No new step for now | A new Style step needs UI and motion work; it can follow as its own feature | 2026-12-01 |
+| `catalogue.cafeCorner` | Cat Cafe Corner (switch `cafeCorner`), 9,000 coins, 6 h: "Customers come sooner and wait 10% longer": the next customer walks in 1 s sooner (never under 2 s) and heart bars are 10% longer | The bench is already at 6 once the tubs are built, so a bench place would do nothing | 2026-12-01 |
+| `catalogue.sunDeck` | Rooftop Sun Deck (switch `sunDeck`), 45,000 coins, 20 h: "Tip jar fills 25% faster", added to the Garden's rate (1.25 + 0.25), not multiplied | Pets do not level over time, so the tip jar is what grows while away. 20 h is the longest build (Growth's cap) | 2026-12-01 |
+| `catalogue.decor` | The Decor tab (switch `buildTabs`). Potted Plants 150 coins 2 min +1% tips; Bubble Wallpaper 600 coins 15 min +2% tips; Rug Set 400 coins 10 min, looks only; Fish Tank 800 coins 8 h, heart bars 10% longer; Chandelier 7,500 coins 4 h +3% tips | As built | 2026-12-01 |
+| `catalogue.caps` | Tips from builds and decor together at most +20% (TIPS_CAP), heart bar length at most +30% (PATIENCE_CAP); pets are separate (PET_CAP) | Growth on #1369: builds stay a nice extra; washing stays the best pay | 2026-12-01 |
+| `catalogue.card` | Each card: name, one "what it is" line, the bonus ("+2% tips", "Rinse 10% faster"), cost and time on the button. A tier slot shows "Tier 2 to 3" as in tierSlots | Derek's ask: what it is, its bonus, cost and time at a glance | 2026-11-30 |
 
 ## 9. Special visitors
 
@@ -188,6 +230,24 @@ Days played, not days in a row. Missing a day loses nothing.
 | `checkin.6` | 300 coins | | 2026-11-25 |
 | `checkin.7` | a normal crate | Then the card starts again | 2026-11-25 |
 
+### With the switch `checkinPlus` (Derek 2026-11-29: "improve the checkin rewards being the same boring items but make them really good and worth coming back for")
+
+Every day gives something the player can feel in the next few minutes, the card climbs to a big day 7, and each new card is richer than the last. Days played, not days in a row: missing a day still loses nothing, and the card just waits. Odds are shown on every crate tile before it is taken.
+
+| key | value | why | changed |
+|---|---|---|---|
+| `checkinPlus.1` | 150 coins × week | Day 1 pays for a real buy (a tool or the Second Tub) right away | 2026-11-30 |
+| `checkinPlus.2` | the Cute crate (`crate.good` chances) | Kept from the old card: a pet on day 2 is the best early hook | 2026-11-30 |
+| `checkinPlus.3` | Lucky Hour: double coins on every cat for 15 minutes of play | Something to use now, not a number. It counts play time only, so it never runs out while away. It stacks with the 2x Coins pass as +100%, never ×4 | 2026-11-30 |
+| `checkinPlus.4` | the next bow tier the player does not own (Silk, then Satin, then Golden); when all are owned, coins equal to the Golden's price × 0.25 (500) | A visible upgrade on every cat they wash. The bow slot (`tierSlots`) steps up with it | 2026-11-30 |
+| `checkinPlus.5` | 2 normal crates | Two pets to open in a row, so a fuse comes sooner | 2026-11-30 |
+| `checkinPlus.6` | 600 coins × week | Pays a good share of the Third Tub (1,000) on the first card | 2026-11-30 |
+| `checkinPlus.7` | the Star crate: Rare 70, Epic 25, Legendary 5 (one pet), plus 1,000 coins × week | The big day. Every pet in it is Rare or better, and its chances show on the tile before it is taken. Earned only, never sold, so there is no Robux price on random items | 2026-11-30 |
+| `checkinPlus.week` | 1 on the first card, then +0.5 a card up to 2.5 (the fourth card on) | Coming back keeps paying more. Coin days only; crates, the bow and the hour stay as they are | 2026-11-30 |
+| `checkinPlus.look` | day 7 is the big tile (with its chance button); days 2 and 7 show their chance buttons; tomorrow's tile glows softly with "Tomorrow" | The player sees what tomorrow brings, which is the reason to return. No timers, no streak to lose | 2026-11-30 |
+
+Server: Gameplay-Engineer (the Star crate kind, the Lucky Hour boost, the week count in the save). Card: Design-Agent.
+
 ## 13. Tip jar, notifications
 
 | key | value | why | changed |
@@ -205,7 +265,7 @@ Days played, not days in a row. Missing a day loses nothing.
 | `pass.GoldenSponge` | 99 | 2026-11-25 |
 | `pass.Lou` | 249 | 2026-11-25 |
 | `pass.SecondPetSlot` | 249 | 2026-11-25 |
-| `starterPack` | 299 for Golden Sponge, Second pet slot and 2x Coins (worth 547, saves 45%), 72 hours from first join on the server clock, then gone | 2026-11-25 |
+| `starterPack` | 199 for Second pet slot, 2x Coins and Second Builder plus Midas (starter-only Epic pet), worth 598 at regular prices, saves 66%; 72 hours from first join on the server clock, no clock shown, then gone. Was 299, then 199 for Golden Sponge, Second pet slot and 2x Coins | 2026-11-27 |
 
 ## 15. The pace number
 
@@ -215,7 +275,7 @@ Cats washed to afford the next purchase. Re-time on the iPhone 12 once dirt leve
 |---|---|---|
 | Sponge level 2 (45) | after 3 cats | The three tutorial cats pay about 16 each, so 48 after cat 3 |
 | Second Tub (60) | after about 5 cats, about 5:30 | Measured on 6fcbac1 (issue 660): early cats pay about 16 each, Bubble Soap (30) is often bought first |
-| Jo (150) | after about 15 cats | At 16 a cat (18 with the Second Tub's +2) Jo lands nearer cat 15 to 16; re-time on the iPhone 12 |
+| Jo (150; 300 with `joPrice`) | after about 15 cats; right after the first customer with `openingBonus` | Modelled 2026-11-26 (issue 841) with the check in, quests and the like reward: at 150 he lands at cat 6 to 10 (4:45 to 7:25); at 300 at cat 10 to 15 (7:25 to 10:45). Re-time on the iPhone 12 |
 | Third Tub (1,000) | offered about minute 15, bought in the second session | |
 
 Average early cat (no friends, plain ribbon): base 14.3 across rarities × dirt 1.18 × stars 1.1 (1 to 1.2) + tip 3 + bow 2 ≈ 23.6 coins on paper. Measured 2026-11-26 (Sync, fresh save): about 16, as early stars sit near 1, the tutorial cats are cheap and early dirt is mostly level 1. Plan on 16 for the first ten cats.

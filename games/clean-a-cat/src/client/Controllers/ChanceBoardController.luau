@@ -4,7 +4,8 @@
 -- second customer: the server sets the Player attribute ChanceBoardLit once a customer has been served, so the
 -- first customer, who is always common, never contradicts it. The chances are those of the player's star tier
 -- (Player attribute CatRules.TIER_ATTRIBUTE, set by the server from the same table its rolls use); the board is
--- drawn again when the tier goes up. Behind the LiveFlags switch `customers`.
+-- drawn again when the tier goes up. Behind the LiveFlags switch `customers`. With `noVisitBoard` on it is not drawn
+-- at all (Derek, 2026-11-27: "it adds clutter"; issue 1021); the same chances stay in the cat index.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -15,6 +16,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local FLAG = "customers"
+local HIDE_FLAG = "noVisitBoard"
 local LIT = "ChanceBoardLit"
 local BOARD_SIZE = Vector3.new(4, 4, 0.3) -- the placeholder, when the board model is missing
 local PROP_ASSET = "CleanACat_Prop_ChanceBoard" -- Model-Agent's board; its text goes on the part named Screen
@@ -23,6 +25,8 @@ local ChanceBoardController = {}
 
 local board: Instance? = nil
 local shownTier = 0 -- the tier the board was drawn for
+local shownRarer = 0 -- (switch doorSign) the Spa Sign share it was drawn for
+local shownRush = 1 -- (switch liveEvents, issue 1399) the live event's rare rush it was drawn for
 
 -- The board standing at SpotBoard, its front facing the way the spot faces, and the part its text goes on:
 -- Model-Agent's board and its Screen, or a placeholder part when the model is missing.
@@ -55,7 +59,7 @@ local function frame(): (Instance, BasePart)
 	return part, part
 end
 
-local function build(tier: number): Instance
+local function build(tier: number, rarer: number, rush: number): Instance
 	local root, screen = frame()
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front -- the front (-Z) faces the way the spot faces
@@ -74,7 +78,7 @@ local function build(tier: number): Instance
 	title.Text = "Who might visit"
 	title.LayoutOrder = 0
 	title.Parent = gui
-	for index, line in CatRules.boardLines(tier) do
+	for index, line in CatRules.boardLines(tier, rarer, rush) do
 		local label = Instance.new("TextLabel")
 		label.Name = line.rarity
 		label.Size = UDim2.fromScale(1, 0.14)
@@ -86,7 +90,7 @@ local function build(tier: number): Instance
 		label.LayoutOrder = index
 		label.Parent = gui
 	end
-	local nextStars = CatRules.nextTierStars(tier)
+	local nextStars = CatRules.nextTierStars(tier, LiveFlags.isOn)
 	local footer = Instance.new("TextLabel")
 	footer.Name = "NextTier"
 	footer.Size = UDim2.fromScale(1, 0.14)
@@ -102,17 +106,25 @@ local function build(tier: number): Instance
 end
 
 local function refresh()
-	local show = LiveFlags.isOn(FLAG) and Players.LocalPlayer:GetAttribute(LIT) == true
+	local show = LiveFlags.isOn(FLAG)
+		and not LiveFlags.isOn(HIDE_FLAG)
+		and Players.LocalPlayer:GetAttribute(LIT) == true
 	local tier = CatRules.cleanTier(Players.LocalPlayer:GetAttribute(CatRules.TIER_ATTRIBUTE))
-	if board and (not show or tier ~= shownTier) then
+	-- (switch doorSign) the built Spa Sign's share, set by the server's CatalogueService: the rolls' own chances
+	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
+	-- (liveEvents) a live event's rare rush, as the server rolls it
+	local rush = CatRules.cleanRush(ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE))
+	if board and (not show or tier ~= shownTier or rarer ~= shownRarer or rush ~= shownRush) then
 		board:Destroy()
 		board = nil
 	end
 	if show and not board then
-		local part = build(tier)
+		local part = build(tier, rarer, rush)
 		part.Parent = Workspace
 		board = part
 		shownTier = tier
+		shownRarer = rarer
+		shownRush = rush
 	end
 end
 
@@ -120,8 +132,12 @@ function ChanceBoardController.Init(_controllers: { [string]: any }) end
 
 function ChanceBoardController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HIDE_FLAG)
+		:Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal(LIT):Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(refresh)
+	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(CatRules.RUSH_ATTRIBUTE):Connect(refresh)
 	-- The plot placed or taken away: the board is drawn again at its spot.
 	SpaLayout.changed(function()
 		local old = board

@@ -54,7 +54,11 @@ return function()
 
 		it("offers the Bubble Bath and Pawdicure only with their switches on (#267)", function()
 			local function on(flag: string): boolean
-				return flag ~= "tubBuilds" -- every switch but the tubs' (those are below)
+				-- every switch but the tubs' (below), noVipRoom, catHotel and buildCatalogue (CatalogueRules.spec)
+				return flag ~= "tubBuilds"
+					and flag ~= "noVipRoom"
+					and flag ~= "catHotel"
+					and flag ~= "buildCatalogue"
 			end
 			local function off(_flag: string): boolean
 				return false
@@ -251,7 +255,7 @@ return function()
 						local at = table.find(flags, flag)
 						return at ~= nil and (mask // 2 ^ (at - 1)) % 2 == 1
 					end
-					expect(#BuildRules.offered(isOn) + 1 <= BuildRules.MAX_ROWS).to.equal(true)
+					expect(#BuildRules.boardOffered(isOn) + 1 <= BuildRules.MAX_ROWS).to.equal(true)
 				end
 			end
 		)
@@ -281,6 +285,101 @@ return function()
 			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 			expect(table.find(LiveFlags.KEYS, BuildRules.WINDOW_FLAG)).to.be.ok()
 			expect(LiveFlags.OFF_BY_DEFAULT[BuildRules.WINDOW_FLAG]).to.equal(true)
+		end)
+	end)
+	describe("BuildRules.oldRefund", function()
+		local function switches(on: { [string]: boolean }): (string) -> boolean
+			return function(flag: string): boolean
+				return on[flag] == true
+			end
+		end
+		local both = switches({ builds = true, tubBuilds = true, dirtLevels = true })
+
+		it(
+			"pays back each old station built, once, only while tubBuilds and dirtLevels are both on",
+			function()
+				local stations =
+					{ BrushTable = true, Dryer = true, SecondTub = true, VipRoom = true }
+				local coins, ids = BuildRules.oldRefund(stations, {}, both)
+				expect(coins).to.equal(
+					BuildRules.ITEMS.BrushTable.price + BuildRules.ITEMS.Dryer.price
+				)
+				expect(#ids).to.equal(2)
+				local refunded = {}
+				for _, id in ids do
+					refunded[id] = true
+				end
+				local again, none = BuildRules.oldRefund(stations, refunded, both)
+				expect(again).to.equal(0)
+				expect(#none).to.equal(0)
+				local onlyTubs = switches({ builds = true, tubBuilds = true })
+				local off, offIds = BuildRules.oldRefund(stations, {}, onlyTubs)
+				expect(off).to.equal(0)
+				expect(#offIds).to.equal(0)
+			end
+		)
+
+		it(
+			"never pays for an item that is out only because its own switch or builds is off",
+			function()
+				local stations = { BrushTable = true, BubbleBath = true, Pawdicure = true }
+				local noTubs = switches({ builds = true, dirtLevels = true })
+				local coins, ids = BuildRules.oldRefund(stations, {}, noTubs)
+				expect(coins).to.equal(0)
+				expect(#ids).to.equal(0)
+				local nothingOn = switches({})
+				local none = BuildRules.oldRefund(stations, {}, nothingOn)
+				expect(none).to.equal(0)
+			end
+		)
+
+		it(
+			"takes the VIP Room out under noVipRoom and pays back what it cost (issue 1063)",
+			function()
+				local noVip = switches({ builds = true, tubBuilds = true, noVipRoom = true })
+				expect(BuildRules.shown("VipRoom", noVip)).to.equal(false)
+				expect(table.find(BuildRules.offered(noVip), "VipRoom")).to.equal(nil)
+				expect(BuildRules.hasVip({ VipRoom = true }, noVip)).to.equal(false)
+				expect(table.find(BuildRules.itemFlags(), "noVipRoom")).to.be.ok()
+				local coins, ids = BuildRules.oldRefund({ VipRoom = true }, {}, noVip)
+				expect(coins).to.equal(15000) -- its tubBuilds price, not the old board's 100
+				expect(ids[1]).to.equal("VipRoom")
+				local tubs = switches({ builds = true, tubBuilds = true })
+				expect(BuildRules.shown("VipRoom", tubs)).to.equal(true)
+				expect(BuildRules.hasVip({ VipRoom = true }, tubs)).to.equal(true)
+				expect(BuildRules.oldRefund({ VipRoom = true }, {}, tubs)).to.equal(0)
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(table.find(LiveFlags.KEYS, "noVipRoom")).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT.noVipRoom).to.equal(true)
+			end
+		)
+
+		it("ends a VIP Room still building under noVipRoom, so the builder is free", function()
+			local noVip = switches({ builds = true, tubBuilds = true, noVipRoom = true })
+			local s: BuildRules.State = {
+				coins = 0,
+				stations = {},
+				builds = { room = { item = "VipRoom", endsAt = 99999 } },
+			}
+			local ended = BuildRules.endTakenOut(s, noVip)
+			expect(ended[1]).to.equal("VipRoom")
+			expect(s.builds.room).to.equal(nil)
+			expect(s.stations.VipRoom).to.equal(true)
+			local keep: BuildRules.State = {
+				coins = 0,
+				stations = {},
+				builds = { room = { item = "VipRoom", endsAt = 99999 } },
+			}
+			local tubs = switches({ builds = true, tubBuilds = true })
+			expect(#BuildRules.endTakenOut(keep, tubs)).to.equal(0)
+			expect(keep.builds.room).to.be.ok()
+		end)
+
+		it("covers the Bubble Bath and Pawdicure at their board prices", function()
+			local coins = BuildRules.oldRefund({ BubbleBath = true, Pawdicure = true }, {}, both)
+			expect(coins).to.equal(
+				BuildRules.ITEMS.BubbleBath.price + BuildRules.ITEMS.Pawdicure.price
+			)
 		end)
 	end)
 end

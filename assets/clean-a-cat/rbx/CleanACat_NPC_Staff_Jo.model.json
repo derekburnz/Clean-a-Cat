@@ -1027,7 +1027,7 @@
       "position": [
        -0.13,
        1.65,
-       0.47
+       0.395
       ],
       "orientation": [
        [
@@ -1125,7 +1125,7 @@
       "position": [
        0.13,
        1.65,
-       0.47
+       0.395
       ],
       "orientation": [
        [
@@ -1795,55 +1795,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.52,
-         3.8815,
-         -0.68
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.24,
-       0.1,
-       0.03
-      ],
-      "Color": [
-       0.9098,
-       0.6275,
-       0.6275
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_NPC_Staff_Jo_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          0.32,
          4.1315,
          -0.68
@@ -1925,55 +1876,6 @@
        1.0,
        1.0,
        1.0
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_NPC_Staff_Jo_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.52,
-         3.8815,
-         -0.68
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.24,
-       0.1,
-       0.03
-      ],
-      "Color": [
-       0.9098,
-       0.6275,
-       0.6275
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,

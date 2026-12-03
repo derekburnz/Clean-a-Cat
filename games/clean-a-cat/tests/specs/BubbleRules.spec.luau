@@ -18,11 +18,41 @@ return function()
 				expect(BubbleRules.get(b.id)).to.equal(b)
 			end
 			expect(#BubbleRules.IDS).to.equal(#BubbleRules.BUBBLES)
+			for id, words in BubbleRules.WORDS do
+				expect(BubbleRules.get(id) ~= nil).to.equal(true)
+				expect(#words[1] > 0 and #words[1] <= 24).to.equal(true)
+				expect(#words[2] > 0 and #words[2] <= 40).to.equal(true)
+			end
 		end)
 
 		it("ships behind its switch, off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[BubbleRules.FLAG]).to.equal(true)
 		end)
+
+		it(
+			"fits a title on one line, steps down a little, then wraps at full size (issue 1182)",
+			function()
+				local function measure(text: string, size: number): number
+					return #text * size * 0.5 -- a fake font: each letter half its size wide
+				end
+				-- 24 letters at 26 px: 312 wide, 330.7 with the slack
+				expect(select(1, BubbleRules.fitTitle(string.rep("a", 24), 26, 400, measure))).to.equal(
+					26
+				)
+				expect(select(2, BubbleRules.fitTitle(string.rep("a", 24), 26, 400, measure))).to.equal(
+					1
+				)
+				-- at 24 px it is 288 wide, 305.3 with the slack: one step down fits a 310 px box
+				local size, lines = BubbleRules.fitTitle(string.rep("a", 24), 26, 310, measure)
+				expect(size).to.equal(24)
+				expect(lines).to.equal(1)
+				-- the iPhone 7's 166 px box: two lines at the full size
+				size, lines = BubbleRules.fitTitle("Bring the cat to the tub", 26, 166, measure)
+				expect(size).to.equal(26)
+				expect(lines).to.equal(2)
+				expect(LiveFlags.OFF_BY_DEFAULT[BubbleRules.TITLE_FLAG]).to.equal(true)
+			end
+		)
 
 		it("gives a new save an empty list", function()
 			expect(next(SaveSchema.template(0).bubbles)).to.equal(nil)
@@ -79,5 +109,27 @@ return function()
 			expect(back and back.firstCustomer).to.equal(true)
 			expect(back and back.nope).to.equal(nil)
 		end)
+
+		it(
+			"with contextAsks: cuts announcements, renames guide cards and adds the new ones",
+			function()
+				local function on(flag: string): boolean
+					return flag == BubbleRules.CONTEXT_FLAG
+				end
+				local none: { [string]: boolean } = {}
+				expect(BubbleRules.pick({ openSpa = true }, none, on)).to.equal(nil)
+				expect(BubbleRules.pick({ stationReady = true }, none, on)).to.equal(nil)
+				expect(BubbleRules.pick({ quests = true }, none, on)).to.equal(nil)
+				expect((BubbleRules.pick({ openSpa = true }, none) :: any).id).to.equal("openSpa")
+				local first = BubbleRules.pick({ firstCustomer = true }, none, on) :: any
+				expect(first.title).to.equal("Bring the cat to the tub")
+				expect(first.showMe).to.equal(true)
+				for _, id in { "special", "crate", "hireJo" } do
+					expect(BubbleRules.pick({ [id] = true }, none)).to.equal(nil)
+					expect((BubbleRules.pick({ [id] = true }, none, on) :: any).id).to.equal(id)
+					expect(BubbleRules.pick({ [id] = true }, { [id] = true }, on)).to.equal(nil)
+				end
+			end
+		)
 	end)
 end

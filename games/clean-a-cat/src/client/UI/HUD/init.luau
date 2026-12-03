@@ -5,6 +5,8 @@
 --
 --   HUD.build(root)      makes the pieces once, inside the starter HUD's root (so the #209 TV inset applies)
 --   HUD.setCoins(n)      the coin counter, top right: the save's coins as the server mirrored them
+--   HUD.setCoinBump(k, n) the coin pill's bump (its own scale times k) and the number it shows while counting up, or
+--                        nil for the coins (Effects/CoinBump, switch coinBump, issue 826); the friend tag stays still
 --   HUD.setStage(stage)  the wash step bar (top centre) and tool tray (bottom centre) for a ScrubController stage;
 --                        nil, "waiting" or "done" hides them
 --   HUD.setPlan(later)   which later steps ("bath", "claws"; #267) this cat's wash takes: only those join the bar;
@@ -33,6 +35,7 @@ local WashDraft = require(Shared:WaitForChild("WashDraft"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script:WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local QuestTracker = require(script:WaitForChild("QuestTracker"))
 local StepList = require(script:WaitForChild("StepList"))
 local TipLine = require(script:WaitForChild("TipLine"))
 local WashMeter = require(script:WaitForChild("WashMeter"))
@@ -59,6 +62,19 @@ local PILL_LIFT = 12 -- design px the pill and the friend tag sit higher than th
 -- One wash step per stage the player acts in, in order (ScrubController and SpaRules). A `later` step (#267) shows
 -- only for a cat whose wash takes it (setPlan).
 type Step = { stage: string, icon: string, say: string, later: boolean? }
+
+-- A step's words now: the Bubble Bath reads "Foam up the cat" with switch foamStep (WashDraft.bathSay, issue 888), and
+-- the bow step "Drag a bow onto the cat" with bowDrag (issue 889).
+local function sayOf(step: Step): string
+	if step.stage == "bath" then
+		return WashDraft.bathSay(LiveFlags.isOn).bath
+	elseif step.stage == "fluffed" and LiveFlags.isOn("bowGuide") then
+		return "Drag the bow to the yellow outline" -- Spa/BowGuide.SAY (issue 1243)
+	elseif step.stage == "fluffed" and LiveFlags.isOn("bowDrag") then
+		return "Drag a bow onto the cat"
+	end
+	return step.say
+end
 HUD.STEPS = {
 	{ stage = "dirty", icon = "Sponge", say = "Scrub the mud" },
 	{ stage = "clean", icon = "Brush", say = "Brush the fur" },
@@ -111,10 +127,18 @@ type Pieces = {
 	iconBoxes: { Frame },
 	faded: { boolean },
 	scales: { UIScale },
+	coinsScale: UIScale,
 }
 
 local pieces: Pieces? = nil
 local coins = 0
+local coinBump = 1 -- the pill's bump (issue 826), 1 when still
+local coinShown: number? = nil -- the number shown while it counts up, nil for `coins`
+local focus = false -- the wash screen (issue 856, switch washScreen): the coin pill and friend tag step away
+-- (switch coinBand, issue 1464) an open window's X needs their spot on a short phone: they step away and the
+-- window's band shows the coins (Window). `home`: which of the two has a place at the top right right now.
+local away = false
+local home = { coins = false, friends = false }
 local friendsHere: unknown = nil -- the Player attribute FriendsHere (switch friendBonus, issue 520)
 local stage: string? = nil
 local plan: { string } = {} -- the later steps this wash takes
@@ -127,6 +151,11 @@ local washWas = false -- a wash under way when last drawn (the side buttons step
 -- Between two steps the stage passes through a moment with no shown step. The wash's look holds through it for up
 -- to GAP_HOLD seconds, so the side buttons never pop in over the step line and the meter never jumps (issue 698).
 local GAP_HOLD = 1.2
+-- (stepPlanWait, #1229) a new wash's first stage reaches the HUD before its plan: the step line waits for the plan,
+-- at most PLAN_WAIT seconds, so it never shows the last wash's count for a frame
+local PLAN_WAIT_FLAG = "stepPlanWait"
+local PLAN_WAIT = 0.5
+local planWait = false
 local heldStep: number? = nil
 local heldUntil = 0
 local holdCheck = false
@@ -235,8 +264,10 @@ local function redraw()
 	for _, uiScale in p.scales do
 		uiScale.Scale = scale
 	end
+	p.coinsScale.Scale = scale * coinBump
 
-	p.coins.Visible = on()
+	home.coins = on() and not focus
+	p.coins.Visible = home.coins and not away
 	local pill = LiveFlags.isOn(TIDY_FLAG)
 	local lift = if pill then PILL_LIFT * scale else 0
 	p.coins.Position = UDim2.new(1, -EDGE, 0, 8 - lift)
@@ -248,10 +279,11 @@ local function redraw()
 	p.coinPad.PaddingBottom = UDim.new(0, if pill then PILL_PAD.Y else 0)
 	p.coinIcon.Size = UDim2.fromOffset(s.coinIcon, s.coinIcon)
 	p.coinText.TextSize = s.coinText
-	p.coinText.Text = Wallet.format(coins)
+	p.coinText.Text = Wallet.format(coinShown or coins)
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
 	local friendText = FriendViewRules.chipText(friendsHere)
-	p.friends.Visible = on() and friendText ~= nil
+	home.friends = on() and friendText ~= nil and not focus
+	p.friends.Visible = home.friends and not away
 	p.friendText.Text = friendText or ""
 	p.friendText.TextSize = FRIEND_TEXT
 	p.friends.Position = UDim2.new(
@@ -262,11 +294,11 @@ local function redraw()
 	)
 
 	local shown = shownSteps()
-	local current = stepIndex(stage, shown)
+	local current = if planWait then nil else stepIndex(stage, shown)
 	local held = heldStep
 	if current ~= nil then
 		heldStep, heldUntil = current, os.clock() + GAP_HOLD
-	elseif held ~= nil and on() and os.clock() < heldUntil then
+	elseif held ~= nil and on() and not planWait and os.clock() < heldUntil then
 		current = held
 		if not holdCheck then
 			holdCheck = true
@@ -285,7 +317,7 @@ local function redraw()
 	local listSteps: { StepList.Step } = {}
 	if washing then
 		for _, index in shown do
-			table.insert(listSteps, { icon = HUD.STEPS[index].icon, say = HUD.STEPS[index].say })
+			table.insert(listSteps, { icon = HUD.STEPS[index].icon, say = sayOf(HUD.STEPS[index]) })
 		end
 	end
 	StepList.set(listSteps, current or 0)
@@ -309,7 +341,7 @@ local function redraw()
 	end
 	local step = HUD.STEPS[shown[current]]
 	p.stepText.TextSize = s.stepText
-	p.stepText.Text = `Step {current} of {#shown} · {step.say}`
+	p.stepText.Text = `Step {current} of {#shown} · {sayOf(step)}`
 	-- each step's place among the shown ones; a later step this wash skips is hidden
 	local placeOf: { [number]: number } = {}
 	for place, index in shown do
@@ -327,6 +359,7 @@ local function redraw()
 			elseif at == current then GOLD_TEXT
 			else WHITE
 		p.ticks[index].Visible = at < current
+		p.ticks[index].TextColor3 = Kit.tick() -- the deeper green with switch hudRead (issue 1462)
 	end
 	for index, slot in p.slots do
 		local at = placeOf[index] or 0
@@ -507,6 +540,7 @@ function HUD.build(rootFrame: Frame)
 	steps:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeMeter)
 	StepList.build(rootFrame)
 	StepList.onFlagsChanged(redraw)
+	QuestTracker.build(rootFrame) -- the quest tracker under the coins (switch questTracker, issue 1250)
 
 	pieces = {
 		coins = coinsFrame,
@@ -528,6 +562,7 @@ function HUD.build(rootFrame: Frame)
 		iconBoxes = iconBoxes,
 		faded = faded,
 		scales = scales,
+		coinsScale = coinsScale,
 	}
 
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.FLAG)
@@ -552,6 +587,37 @@ end
 function HUD.setCoins(value: unknown)
 	coins = if type(value) == "number" then value else 0
 	redraw()
+end
+
+-- Called each frame while the pill bumps: writes only the pill's scale and number, no full redraw.
+function HUD.setCoinBump(k: number, shown: number?)
+	coinBump, coinShown = k, shown
+	local p = pieces
+	if p == nil then
+		return
+	end
+	local scale = screenScale()
+	p.coinsScale.Scale = scale * k
+	p.coinText.Text = Wallet.format(shown or coins)
+end
+
+-- The wash screen (issue 856): true hides the coin pill and the friend tag; the step line, meter and tool tray stay.
+function HUD.setFocus(on: boolean)
+	if focus ~= on then
+		focus = on
+		QuestTracker.setFocus(on)
+		redraw()
+	end
+end
+
+-- A window is open (trackerClear): the quest tracker steps away so a window's X never sits over it.
+function HUD.setWindowOpen(on: boolean)
+	QuestTracker.setCovered(on)
+end
+
+-- The quest tracker's quests (QuestController, switch questTracker).
+function HUD.setQuests(entries: { any })
+	QuestTracker.set(entries)
 end
 
 function HUD.setTip(tip: TipLine.Tip?)
@@ -581,6 +647,44 @@ function HUD.listShown(): boolean
 	return StepList.isShown()
 end
 
+-- The pieces at the top right (the coin pill and the friend tag), so a notice card can sit clear of them
+-- (ToastCard, issue 925). Hidden ones are left out, but not one that only stepped away for an open window
+-- (setCoinsAway): its place is still its own, and the window that asked is placed from it.
+function HUD.topRight(): { GuiObject }
+	local p = pieces
+	local out: { GuiObject } = {}
+	if p == nil then
+		return out
+	end
+	if home.coins then
+		table.insert(out, p.coins)
+	end
+	if home.friends then
+		table.insert(out, p.friends)
+	end
+	return out
+end
+
+-- (switch coinBand, issue 1464) True while an open window's X needs the coin pill's spot: the pill and the friend
+-- tag step away, and come back when the window closes. The window shows the coins itself (Window's band).
+function HUD.setCoinsAway(on: boolean)
+	if away == on then
+		return
+	end
+	away = on
+	local p = pieces
+	if p then
+		p.coins.Visible = home.coins and not away
+		p.friends.Visible = home.friends and not away
+	end
+end
+
+-- The coin pill's number, for a window that shows it while the pill is away (nil before the HUD is built).
+function HUD.coinAmount(): TextLabel?
+	local p = pieces
+	return if p then p.coinText else nil
+end
+
 -- True while a wash is under way and the HUD is on: the step line has the top of the screen.
 function HUD.washing(): boolean
 	return washWas
@@ -592,7 +696,12 @@ function HUD.onListChanged(fn: () -> ())
 end
 
 function HUD.setPlan(later: { string })
+	local waited = planWait
+	planWait = false
 	if table.concat(later, ",") == table.concat(plan, ",") then
+		if waited then
+			redraw()
+		end
 		return
 	end
 	plan = table.clone(later)
@@ -618,6 +727,17 @@ end
 function HUD.setStage(value: string?)
 	if value == stage then
 		return
+	end
+	if value == "dirty" and LiveFlags.isOn(PLAN_WAIT_FLAG) then
+		-- a new wash: its plan follows in the same frame or soon after; never wait past PLAN_WAIT
+		planWait = true
+		heldStep = nil
+		task.delay(PLAN_WAIT, function()
+			if planWait then
+				planWait = false
+				redraw()
+			end
+		end)
 	end
 	stage = value
 	redraw()

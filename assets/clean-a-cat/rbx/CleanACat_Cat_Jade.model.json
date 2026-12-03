@@ -10,6 +10,9 @@
   "Cat": "Jade",
   "Special": true,
   "HeadPiece": true,
+  "BowScale": {
+   "Float64": 0.6
+  },
   "PropSlot": "Head",
   "PropSlot2": "Back"
  },
@@ -1685,9 +1688,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.47,
+           -0.41,
            0.39,
-           -0.27
+           -0.24
           ],
           "orientation": [
            [

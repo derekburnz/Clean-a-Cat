@@ -51,11 +51,12 @@ local COPY_NAME = "CleanACat_OtherCarriedCat"
 type Entry = {
 	name: string,
 	held: Carry.Held,
+	dirt: number?,
 	model: Model,
 	handle: Carry.Handle,
 }
 
-type Want = { character: Model, name: string, held: Carry.Held }
+type Want = { character: Model, name: string, held: Carry.Held, dirt: number? }
 
 local entries: { [Model]: Entry } = {}
 local started = false
@@ -102,6 +103,34 @@ local function copyOf(name: string): Model?
 	return model
 end
 
+-- (switch heldDirt, issue 1153) Gameplay's CarryRules and DirtRules, or nil when the switch is off or a module is
+-- missing.
+type DirtModules = { carry: any, dirt: any }
+local function dirtRules(): DirtModules?
+	local shared: any = ReplicatedStorage:FindFirstChild("Shared")
+	if shared == nil then
+		return nil
+	end
+	local ok, found = pcall(function(): DirtModules?
+		local carry = require(shared.CarryRules) :: any
+		if (require(shared.LiveFlags) :: any).isOn(carry.DIRT_FLAG) ~= true then
+			return nil
+		end
+		return { carry = carry, dirt = require(shared.DirtRules) :: any }
+	end)
+	return if ok then found else nil
+end
+
+-- The dirt level, 1 to 4, of the customer's cat in `character`'s arms; nil shows the coat as built.
+local function dirtOf(character: Model): number?
+	local rules = dirtRules()
+	if rules == nil then
+		return nil
+	end
+	local ok, level = pcall(rules.dirt.levelOf, character:GetAttribute(rules.carry.CHARACTER_DIRT))
+	return if ok and type(level) == "number" then level else nil
+end
+
 local function drop(character: Model)
 	local entry = entries[character]
 	if entry == nil then
@@ -112,15 +141,21 @@ local function drop(character: Model)
 	entry.model:Destroy()
 end
 
-local function show(character: Model, name: string, held: Carry.Held)
+local function show(character: Model, name: string, held: Carry.Held, dirt: number?)
 	local entry = entries[character]
-	if entry and entry.name == name and entry.held == held then
+	if entry and entry.name == name and entry.held == held and entry.dirt == dirt then
 		return
 	end
 	drop(character)
 	local model = copyOf(name)
 	if model == nil then
 		return
+	end
+	if dirt then
+		local rules = dirtRules()
+		if rules then
+			pcall(rules.dirt.trim, model, dirt) -- the mud and tangles above the cat's level come off, as on the tub
+		end
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
@@ -130,6 +165,7 @@ local function show(character: Model, name: string, held: Carry.Held)
 	entries[character] = {
 		name = name,
 		held = held,
+		dirt = dirt,
 		model = model,
 		handle = Carry.hold(character, model, held, false, true),
 	}
@@ -172,8 +208,12 @@ local function check(on: boolean)
 					and root:IsA("BasePart")
 				then ((root :: BasePart).Position - from).Magnitude
 				else math.huge
-			local want: Want =
-				{ character = character, name = name, held = (held :: any) :: Carry.Held }
+			local want: Want = {
+				character = character,
+				name = name,
+				held = (held :: any) :: Carry.Held,
+				dirt = dirtOf(character),
+			}
 			table.insert(wanted, want)
 			table.insert(distances, distance)
 		end
@@ -183,7 +223,7 @@ local function check(on: boolean)
 	for _, i in CarryShared.pick(distances, max, CarryShared.RANGE) do
 		local w = wanted[i]
 		keep[w.character] = true
-		show(w.character, w.name, w.held)
+		show(w.character, w.name, w.held, w.dirt)
 	end
 	for character in entries do
 		if not keep[character] then

@@ -13,6 +13,10 @@
 --
 -- Each experience has its own passes (Derek, 2026-11-26, q2-wheremake), listed per experience as Products' are; IDS is
 -- the set of the experience this runs in, and every id is 0 anywhere else.
+--
+-- The coin ladder (issue 1031, Derek 2026-11-27: "2x/3x coins ... make 3x appear when 2x is purchased"): 3x Coins
+-- (TripleCoins) is offered only once 2x Coins is owned, with the switch coinLadder on (Passes.offered), and takes the
+-- place of 2x on a hand wash (3 times, never 6). It always works once owned, switch or not.
 
 local Products = require(script.Parent:WaitForChild("Products"))
 
@@ -31,14 +35,16 @@ export type Info = {
 -- key -> pass id, per experience; the shop's order is KEYS.
 Passes.IDS_BY_GAME = table.freeze({
 	[Products.DEV_GAME_ID] = table.freeze({
-		DoubleCoins = 0,
-		SecondBuilder = 0,
-		GoldenSponge = 0,
-		Lou = 0,
-		SecondPetSlot = 0,
+		DoubleCoins = 2098734880,
+		TripleCoins = 2101069385, -- 3x Coins, made by store-setup 2026-11-27 (issue 1031)
+		SecondBuilder = 2098968783,
+		GoldenSponge = 2102105899,
+		Lou = 2100252843,
+		SecondPetSlot = 2098518803,
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		DoubleCoins = 0,
+		TripleCoins = 0,
 		SecondBuilder = 0,
 		GoldenSponge = 0,
 		Lou = 0,
@@ -48,18 +54,24 @@ Passes.IDS_BY_GAME = table.freeze({
 
 -- Every key with id 0, with the design's price for each: the set for an experience not listed above.
 Passes.NONE = table.freeze({
-	DoubleCoins = 0, -- 2x Coins (design: 199 Robux)
+	DoubleCoins = 0, -- 2x Coins (SaleRules.REGULAR_PASSES)
+	TripleCoins = 0, -- 3x Coins, offered once 2x is owned
 	SecondBuilder = 0, -- Second Builder (299)
 	GoldenSponge = 0, -- Golden Sponge (99)
-	Lou = 0, -- Lou, the extra helper (249)
+	Lou = 0, -- Extra Worker, Lou the third helper (249)
 	SecondPetSlot = 0, -- Second pet slot (249)
 }) :: { [string]: number }
 
 -- key -> pass id in the experience this runs in.
 Passes.IDS = Products.pick(Passes.IDS_BY_GAME, Products.currentGame(), Passes.NONE)
 
+-- key -> pass id whose price is read, for showing it only (Products.priceSet, issue 1147).
+Passes.PRICE_IDS =
+	Products.priceSet(Passes.IDS_BY_GAME, Products.currentGame(), Products.inStudio(), Passes.NONE)
+
 Passes.KEYS = table.freeze({
 	"DoubleCoins",
+	"TripleCoins",
 	"SecondBuilder",
 	"GoldenSponge",
 	"Lou",
@@ -71,6 +83,10 @@ Passes.INFO = table.freeze({
 		name = "2x Coins",
 		text = "Every cat you wash by hand pays double",
 	}) :: Info,
+	TripleCoins = table.freeze({
+		name = "3x Coins",
+		text = "Every cat you wash by hand pays triple, in place of double",
+	}) :: Info,
 	SecondBuilder = table.freeze({
 		name = "Second Builder",
 		text = "Build a tub or station and a room at the same time",
@@ -79,20 +95,29 @@ Passes.INFO = table.freeze({
 		name = "Golden Sponge",
 		text = "The best sponge with gold bubbles, and +20% on every cat you wash by hand",
 	}) :: Info,
-	Lou = table.freeze({ name = "Lou", text = "A third helper, with his own wash stand" }) :: Info,
+	-- the pass is "Extra Worker", never the helper's own name (Derek, 2026-11-27); the key stays Lou in saves and code
+	Lou = table.freeze({ name = "Extra Worker", text = "A third helper, with his own wash stand" }) :: Info,
 	SecondPetSlot = table.freeze({
-		name = "Second pet slot",
+		name = "2nd pet slot", -- short enough for the small phone Shop card (issue 838)
 		text = "A second pet for you and every helper",
 	}) :: Info,
 }) :: { [string]: Info }
 
 -- Hand wash pay (tuning worker.doubleCoins: hand washes only, never a worker's pay or the tip jar).
 Passes.DOUBLE_TIMES = 2
+Passes.TRIPLE_TIMES = 3 -- 3x Coins, in place of DOUBLE_TIMES (never both)
+Passes.LADDER_FLAG = "coinLadder"
 Passes.SPONGE_TIMES = 1.2
 
 -- The pass id for `key`, or nil while it is not created (0) or unknown.
 function Passes.id(key: string): number?
 	local id = Passes.IDS[key]
+	return if type(id) == "number" and id > 0 then id else nil
+end
+
+-- The pass id whose price shows for `key`, or nil. Never use it to sell or to check ownership: that is Passes.id.
+function Passes.priceId(key: string): number?
+	local id = Passes.PRICE_IDS[key]
 	return if type(id) == "number" and id > 0 then id else nil
 end
 
@@ -109,11 +134,34 @@ function Passes.keyOf(id: number): string?
 	return nil
 end
 
--- The extra coins the pay passes add to a hand wash that paid `coins`: 2x Coins doubles it and the Golden Sponge adds
--- 20%, one on top of the other (199 + 99 Robux gives 2.4 times). 0 with neither.
+-- Whether the shop offers pass `key` now. The coin ladder shows one rung: 2x Coins until 3x is offered; 3x Coins
+-- only while coinLadder is on and 2x is owned (or 3x is owned already, so its card says Owned), and then in 2x's
+-- place, as it pays in its place. Every other pass always.
+function Passes.offered(
+	key: string,
+	owns: (key: string) -> boolean,
+	isOn: (flag: string) -> boolean
+): boolean
+	local triple = owns("TripleCoins") or (isOn(Passes.LADDER_FLAG) and owns("DoubleCoins"))
+	if key == "TripleCoins" then
+		return triple
+	elseif key == "DoubleCoins" then
+		return not triple
+	end
+	return true
+end
+
+-- The most cards the shop shows at once: every pass but one rung of the coin ladder.
+Passes.SHOP_CARDS = 5
+
+-- The extra coins the pay passes add to a hand wash that paid `coins`: 2x Coins doubles it (3x Coins triples it in
+-- its place) and the Golden Sponge adds 20%, one on top of the other (2x and the sponge give 2.4 times, 3x and the
+-- sponge 3.6). 0 with none.
 function Passes.handExtra(coins: number, owns: (key: string) -> boolean): number
 	local times = 1
-	if owns("DoubleCoins") then
+	if owns("TripleCoins") then
+		times *= Passes.TRIPLE_TIMES
+	elseif owns("DoubleCoins") then
 		times *= Passes.DOUBLE_TIMES
 	end
 	if owns("GoldenSponge") then
@@ -123,13 +171,20 @@ function Passes.handExtra(coins: number, owns: (key: string) -> boolean): number
 end
 
 -- Every recap line handLine can give, for the client's check of a recap.
-Passes.LINES =
-	table.freeze({ "2x Coins and Golden Sponge", "2x Coins", "Golden Sponge" }) :: { string }
+Passes.LINES = table.freeze({
+	"3x Coins and Golden Sponge",
+	"3x Coins",
+	"2x Coins and Golden Sponge",
+	"2x Coins",
+	"Golden Sponge",
+}) :: { string }
 
 -- The recap line's words for the pay passes a player owns, or nil with neither.
 function Passes.handLine(owns: (key: string) -> boolean): string?
-	local double, sponge = owns("DoubleCoins"), owns("GoldenSponge")
-	if double and sponge then
+	local triple, double, sponge = owns("TripleCoins"), owns("DoubleCoins"), owns("GoldenSponge")
+	if triple then
+		return if sponge then "3x Coins and Golden Sponge" else "3x Coins"
+	elseif double and sponge then
 		return "2x Coins and Golden Sponge"
 	elseif double then
 		return "2x Coins"

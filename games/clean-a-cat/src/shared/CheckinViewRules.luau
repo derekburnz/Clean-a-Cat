@@ -5,6 +5,11 @@
 -- day, and the words never say "don't lose it". Pure, so tests/specs/CheckinViewRules.spec.luau covers it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 
+-- A reward's words, with the good crate under its current name (switch oddsLook)
+local function textOf(reward: CheckinRules.Reward): string
+	return CheckinRules.nameOf(reward)
+end
+
 local CheckinViewRules = {}
 
 CheckinViewRules.LEAD =
@@ -34,8 +39,22 @@ function CheckinViewRules.read(readyRaw: unknown, daysRaw: unknown): (number?, n
 	return whole(readyRaw, 1, CheckinRules.DAYS), whole(daysRaw, 0, CheckinRules.DAYS) or 0
 end
 
+-- The week count as the card reads CheckinWeek (checkinPlus): a number of 1 or more, else 1.
+function CheckinViewRules.week(raw: unknown): number
+	return if type(raw) == "number" and raw == raw and raw >= 1 then raw else 1
+end
+
+-- A day that pays only coins (no crate, bow, next bow or Lucky Hour)?
+local function coinsOnly(reward: CheckinRules.Reward): boolean
+	return reward.coins ~= nil
+		and not reward.crate
+		and not reward.bow
+		and not reward.nextBow
+		and not reward.lucky
+end
+
 function CheckinViewRules.icon(reward: CheckinRules.Reward): string
-	if reward.bow then
+	if reward.bow or reward.nextBow then
 		return "Bow"
 	end
 	if reward.crate then
@@ -44,23 +63,35 @@ function CheckinViewRules.icon(reward: CheckinRules.Reward): string
 	return "Coins"
 end
 
--- The tile words: a coin day shows just its number beside the coin; other days their own words.
-function CheckinViewRules.what(reward: CheckinRules.Reward): string
-	if reward.coins and not reward.crate and not reward.bow then
-		return tostring(reward.coins)
+-- The tile words: a coin day shows just its number beside the coin (times the week count `week` when the reward is
+-- scaled, checkinPlus); other days their own words.
+function CheckinViewRules.what(reward: CheckinRules.Reward, week: number?): string
+	if coinsOnly(reward) then
+		return tostring(CheckinRules.coinsFor(reward, week or 1))
 	end
-	return reward.text
+	-- (checkinPlus) a crate with coins says both, short, so it fits a tile: "Star crate +1500" (issue 1365)
+	local coins = CheckinRules.coinsFor(reward, week or 1)
+	if reward.crate and coins > 0 then
+		return `{textOf(reward)} +{coins}`
+	end
+	return textOf(reward)
 end
 
--- The seven tiles. A day 1 waiting after day 7 starts a fresh card, so nothing shows ticked then.
-function CheckinViewRules.tiles(ready: number?, days: number): { Tile }
+-- The seven tiles. A day 1 waiting after day 7 starts a fresh card, so nothing shows ticked then. With `plus`
+-- (switch checkinPlus, issue 1286) they are Design's new rewards at week count `week`, the ones the server gives.
+function CheckinViewRules.tiles(
+	ready: number?,
+	days: number,
+	plus: boolean?,
+	week: number?
+): { Tile }
 	local fresh = ready == 1
 	local out: { Tile } = {}
-	for day, reward in CheckinRules.REWARDS do
+	for day, reward in CheckinRules.rewards(plus == true) do
 		table.insert(out, {
 			day = day,
 			icon = CheckinViewRules.icon(reward),
-			what = CheckinViewRules.what(reward),
+			what = CheckinViewRules.what(reward, week),
 			got = not fresh and day <= days,
 			today = day == ready,
 			big = day == CheckinViewRules.BIG_DAY,
@@ -70,22 +101,28 @@ function CheckinViewRules.tiles(ready: number?, days: number): { Tile }
 	return out
 end
 
--- The claim button's words for day `day`, or nil when nothing waits (the button hides).
-function CheckinViewRules.claimText(ready: number?): string?
+-- The claim button's words for day `day`, or nil when nothing waits (the button hides). `plus` and `week` as tiles.
+function CheckinViewRules.claimText(ready: number?, plus: boolean?, week: number?): string?
 	if ready == nil then
 		return nil
 	end
-	local reward = CheckinRules.REWARDS[ready]
+	local reward = CheckinRules.rewards(plus == true)[ready]
 	if reward == nil then
 		return nil
 	end
-	if reward.coins and not reward.crate and not reward.bow then
-		return `Claim {reward.coins} coins`
+	if coinsOnly(reward) then
+		return `Claim {CheckinRules.coinsFor(reward, week or 1)} coins`
+	end
+	if reward.lucky then
+		return `Claim the {reward.text}` -- "Claim the Lucky Hour": its name keeps its capitals
+	end
+	if reward.crate and reward.coins then
+		return `Claim the {string.lower(CheckinRules.textFor(reward, week or 1))}` -- "the star crate + 1000 coins"
 	end
 	if reward.bow then
 		return `Claim the {reward.text}` -- a bow keeps its name's capital: "Claim the Silk bow"
 	end
-	return `Claim the {string.lower(reward.text)}`
+	return `Claim the {string.lower(textOf(reward))}`
 end
 
 -- The line beside the button: when the next gift comes. Never a countdown and never a warning.

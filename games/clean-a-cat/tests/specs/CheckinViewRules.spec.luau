@@ -80,5 +80,41 @@ return function()
 				expect(string.find(line, "streak", 1, true)).to.equal(nil)
 			end
 		end)
+		it("shows Design's rewards at the week count with checkinPlus on (issue 1286)", function()
+			local tiles = CheckinViewRules.tiles(1, 0, true, 1.5)
+			expect(#tiles).to.equal(CheckinRules.DAYS)
+			expect(tiles[1].what).to.equal("225") -- 150 coins times 1.5
+			expect(tiles[2].crate).to.equal("good")
+			expect(tiles[4].icon).to.equal("Bow")
+			expect(tiles[7].crate).to.equal("star")
+			expect(CheckinViewRules.claimText(1, true, 1.5)).to.equal("Claim 225 coins")
+			expect(CheckinViewRules.claimText(3, true, 1)).to.equal("Claim the Lucky Hour")
+			expect(CheckinViewRules.claimText(7, true, 2)).to.equal(
+				"Claim the star crate + 2000 coins"
+			)
+			-- off, the first card's words stay exactly as they were
+			expect(CheckinViewRules.claimText(1, false, 2)).to.equal(CheckinViewRules.claimText(1))
+			expect(CheckinViewRules.tiles(1, 0)[1].what).to.equal(
+				CheckinViewRules.tiles(1, 0, false, 2)[1].what
+			)
+			expect(CheckinViewRules.week(nil)).to.equal(1)
+			expect(CheckinViewRules.week(0 / 0)).to.equal(1)
+			expect(CheckinViewRules.week(2.5)).to.equal(2.5)
+		end)
+
+		it(
+			"shows day 7's crate with its coins on the tile, at each week count (issue 1365)",
+			function()
+				local base = CheckinRules.coinsFor(CheckinRules.rewards(true)[7], 1)
+				expect(base > 0).to.equal(true)
+				expect(CheckinViewRules.tiles(7, 6, true, 1)[7].what).to.equal(`Star crate +{base}`)
+				expect(CheckinViewRules.tiles(7, 6, true, 1.5)[7].what).to.equal(
+					`Star crate +{CheckinRules.coinsFor(CheckinRules.rewards(true)[7], 1.5)}`
+				)
+				expect(CheckinViewRules.tiles(3, 2, true, 1)[3].what).to.equal("Lucky Hour")
+				-- the first card is unchanged
+				expect(CheckinViewRules.tiles(1, 0)[7].what).to.equal(CheckinRules.REWARDS[7].text)
+			end
+		)
 	end)
 end

@@ -15,6 +15,9 @@
   "CarryArmDegrees": {
    "Float64": 21.5
   },
+  "ArmsStraight": {
+   "Bool": true
+  },
   "Height": {
    "Float64": 5.02
   }
@@ -1007,55 +1010,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.52,
-         3.8815,
-         -0.68
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.24,
-       0.1,
-       0.03
-      ],
-      "Color": [
-       0.9098,
-       0.6275,
-       0.6275
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_NPC_Customer_Rae_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -0.33,
          4.4015,
          -0.68
@@ -1186,55 +1140,6 @@
        1.0,
        1.0,
        1.0
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_NPC_Customer_Rae_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.52,
-         3.8815,
-         -0.68
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.24,
-       0.1,
-       0.03
-      ],
-      "Color": [
-       0.9098,
-       0.6275,
-       0.6275
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -1693,58 +1598,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.0,
-         4.45,
-         0.775
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.3,
-       0.26,
-       0.12
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_NPC_Customer_Rae_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          0.0,
          3.975,
-         0.915
+         0.825
         ],
         "orientation": [
          [
@@ -1780,6 +1636,55 @@
       "CanCollide": false,
       "CanTouch": false,
       "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_NPC_Customer_Rae_Head",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         4.45,
+         0.825
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.42,
+       0.2,
+       0.38
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
@@ -1992,19 +1897,19 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.0759,
-         2.7834,
+         0.9,
+         2.75,
          0.0
         ],
         "orientation": [
          [
-          0.9304,
-          -0.3665,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          0.3665,
-          0.9304,
+          0.0,
+          1.0,
           0.0
          ],
          [
@@ -2041,13 +1946,13 @@
         ],
         "orientation": [
          [
-          0.9304,
-          0.3665,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          -0.3665,
-          0.9304,
+          0.0,
+          1.0,
           0.0
          ],
          [
@@ -2076,13 +1981,13 @@
           ],
           "orientation": [
            [
-            0.9304,
-            0.3665,
+            1.0,
+            0.0,
             0.0
            ],
            [
-            -0.3665,
-            0.9304,
+            0.0,
+            1.0,
             0.0
            ],
            [
@@ -2104,19 +2009,19 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.3691,
-         2.0391,
+         0.89,
+         1.95,
          0.0
         ],
         "orientation": [
          [
-          0.9304,
-          -0.3665,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          0.3665,
-          0.9304,
+          0.0,
+          1.0,
           0.0
          ],
          [
@@ -2128,7 +2033,7 @@
        }
       },
       "Size": [
-       0.36,
+       0.38,
        0.34,
        0.42
       ],

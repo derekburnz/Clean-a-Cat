@@ -11,14 +11,17 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local Products = require(Shared:WaitForChild("Products"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
+local PetService = require(script.Parent:WaitForChild("PetService"))
 local PurchaseService = require(script.Parent:WaitForChild("PurchaseService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
@@ -28,18 +31,43 @@ local SHOWN_ASK = "starterShown" -- save.asks key: pack_offer_shown was logged (
 
 local StarterService = {}
 
+-- (switch starterAlways, issue 1258, dev only) Derek, 2026-11-29: "don't put a time limit from player start on dev so
+-- that we can make sure its there so I can see how it looks / test". On the dev experience alone, with the switch on,
+-- the pack shows from the first second of play and never runs out: an ended clock starts a fresh 72 hours for the
+-- server's life. Owning the pack's passes still takes it away. Live never reads it (the game id check).
+local ALWAYS_FLAG = "starterAlways"
+local freshEnds: { [Player]: number } = {}
+
+local function always(): boolean
+	return game.GameId == Products.DEV_GAME_ID and LiveFlags.isOn(ALWAYS_FLAG)
+end
+
+-- The offer's end as used: the save's, or on dev with starterAlways a fresh one when the save's has passed.
+local function endsOf(player: Player, save: SaveSchema.Save): number
+	if not always() or save.starterEndsAt > os.time() then
+		return save.starterEndsAt
+	end
+	local fresh = freshEnds[player]
+	if fresh == nil or fresh <= os.time() then
+		fresh = os.time() + SaveSchema.STARTER_SECONDS
+		freshEnds[player] = fresh
+	end
+	return fresh
+end
+
 local function on(): boolean
 	return LiveFlags.isOn(StarterRules.FLAG) and LiveFlags.isOn(Passes.FLAG)
 end
 
 local function offered(player: Player, save: SaveSchema.Save): boolean
 	return StarterRules.offered(
-		save.starterEndsAt,
+		endsOf(player, save),
 		os.time(),
-		Telemetry.played(player) or save.playSeconds,
+		if always() then math.huge else Telemetry.played(player) or save.playSeconds,
 		function(key: string): boolean
 			return PassService.owns(player, key) or save.passes[key] == true
-		end
+		end,
+		StarterRules.contents(LiveFlags.isOn)
 	)
 end
 
@@ -49,7 +77,7 @@ local function show(player: Player)
 		return
 	end
 	local open = on() and offered(player, save)
-	local ends = if open then save.starterEndsAt else nil
+	local ends = if open then endsOf(player, save) else nil
 	if open and save.asks[SHOWN_ASK] ~= true then
 		save.asks[SHOWN_ASK] = true
 		Telemetry.event(player, "pack_offer_shown", 1) -- the button's first show, once per save (Review-QA on #615)
@@ -72,11 +100,7 @@ local function show(player: Player)
 		and save.asks[EXPIRED_ASK] ~= true
 	then
 		save.asks[EXPIRED_ASK] = true
-		local bought = true
-		for _, key in StarterRules.CONTENTS do
-			bought = bought and save.passes[key] == true
-		end
-		if not bought then
+		if not StarterRules.boughtBefore(save.passes) then
 			Telemetry.event(player, "pack_expired", 1)
 		end
 	end
@@ -114,25 +138,55 @@ local function onOpened(player: Player)
 	show(player)
 end
 
+-- (starterPet) The pack's golden pet into the save, once; true when it was given now. No yield.
+local function givePet(save: SaveSchema.Save): boolean
+	if not LiveFlags.isOn(StarterRules.PET_FLAG) then
+		return false
+	end
+	return StarterRules.givePet(save :: any, CrateRules.PLAYER_SLOT) ~= nil
+end
+
+-- (starterPet) A save that bought the pack before the switch: its pet, once, with a thank you.
+local function catchUp(player: Player, save: SaveSchema.Save)
+	if save.starterPet or not StarterRules.boughtBefore(save.passes) then
+		return
+	end
+	if givePet(save) then
+		PetService.show(player)
+		NetService.notice(
+			player,
+			`Thanks for getting the starter pack: {StarterRules.PET} is yours too!`
+		)
+	end
+end
+
 -- The pack's grant: all three passes into the save (no yield, nothing to check first: a repeat receipt never gets
--- here). The passes count from the next frame, once PassService hears of them.
+-- here). The passes count from the next frame, once PassService hears of them. (starterBuilder) The three are the
+-- pack's contents at the moment of the grant.
 local function grant(player: Player, save: SaveSchema.Save, _receipt: { [string]: any }): boolean
-	for _, key in StarterRules.CONTENTS do
+	local contents = StarterRules.contents(LiveFlags.isOn)
+	local fresh: { [string]: boolean } = {}
+	for _, key in contents do
+		fresh[key] = not PassService.owns(player, key)
 		save.passes[key] = true
 	end
+	local pet = givePet(save)
 	Telemetry.event(
 		player,
 		"pack_bought",
 		StarterRules.hoursIn(save.starterEndsAt, os.time(), SaveSchema.STARTER_SECONDS)
 	)
 	task.defer(function()
-		for _, key in StarterRules.CONTENTS do
-			PassService.grant(player, key)
+		for _, key in contents do
+			PassService.grant(player, key, fresh[key]) -- new ones fire PassService.changed (the pet slot follows)
 		end
 		show(player)
+		if pet then
+			PetService.show(player)
+		end
 		NetService.notice(
 			player,
-			"Starter pack: the Golden Sponge, a second pet slot and 2x Coins are yours!"
+			`Starter pack: {StarterRules.listText(contents, if pet then StarterRules.PET else nil)} are yours!`
 		)
 	end)
 	return true
@@ -145,16 +199,29 @@ end
 function StarterService.Start()
 	NetService.on("RequestStarter", { perSecond = 1, burst = 2 }, onRequest)
 	NetService.on("RequestStarterOpened", { perSecond = 1, burst = 2 }, onOpened)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		freshEnds[player] = nil
+	end)
 	DataService.onLoaded:Connect(function(player: Player, save)
 		save.visits += 1
 		stamp(player, save)
 		show(player)
+		catchUp(player, save)
 	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. StarterRules.PET_FLAG)
+		:Connect(function()
+			for _, player in Players:GetPlayers() do
+				local save = DataService.get(player)
+				if save then
+					catchUp(player, save)
+				end
+			end
+		end)
 	-- a pass bought on its own takes the pack away at once
 	PassService.changed:Connect(function(player: Player)
 		show(player)
 	end)
-	for _, flag in { StarterRules.FLAG, Passes.FLAG } do
+	for _, flag in { StarterRules.FLAG, Passes.FLAG, StarterRules.BUILDER_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do

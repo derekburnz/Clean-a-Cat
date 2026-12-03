@@ -4,6 +4,9 @@
 -- (#33) shows the same tables, so a shown chance is always the real one. Numbers are draft tuning from the
 -- first session plan (gdd-draft.md); Design-Agent owns them.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local WashDraft = require(script.Parent:WaitForChild("WashDraft"))
 
 local CatRules = {}
@@ -39,6 +42,15 @@ CatRules.TIERS = table.freeze({
 	}),
 }) :: { Tier }
 CatRules.TIER_ATTRIBUTE = "ChanceTier" -- Player attribute the server sets, so the board shows the player's tier
+-- (switch doorSign) Player attribute the server sets to the share the built Spa Sign moves one rarity up
+-- (BuildRules.catalogueRarer), so the board, the Index and the line show the chances the rolls use; nil with none.
+CatRules.RARER_ATTRIBUTE = "RarerShare"
+-- The wash's grade is the stars it earns (switch gradeStars, issue 868). The owner on 2026-11-26, of the recap's
+-- "+1 star" over "Quick wash, 3 stars": "it should be +3 stars if I got a 3 star". A customer gives the wash's 1 to 3
+-- stars plus its rarity's extra (gradeStars), so a spa earns about three times the stars; the tiers start three times
+-- higher (STAR_SCALE) and still come at about the 15th and 40th customer.
+CatRules.GRADE_STARS_FLAG = "gradeStars"
+CatRules.STAR_SCALE = 3
 
 -- The cats, by rarity; each name matches Model-Agent's ReplicatedStorage.Assets.CleanACat_Cat_<Name>... models.
 CatRules.ROSTER = table.freeze({
@@ -48,6 +60,69 @@ CatRules.ROSTER = table.freeze({
 	Epic = table.freeze({ "LilacCloud" }),
 	Legendary = table.freeze({ "Starcoat" }),
 }) :: { [string]: { string } }
+
+-- (switch moreCats, issue 1274) Model-Agent's 20 new cats, for 30 in the Index: Common 9, Uncommon 7, Rare 6, Epic 5,
+-- Legendary 3. The odds stay per rarity, so the chance board's percents do not change. They join the line, the board
+-- and the Index only while the switch is on and every one of their dirty models is in ReplicatedStorage.Assets, so a
+-- cat with no model is never rolled or shown.
+CatRules.MORE_FLAG = "moreCats"
+CatRules.MORE_ROSTER = table.freeze({
+	Common = table.freeze({ "Biscuit", "Pepper", "Pumpkin", "Misty", "Acorn" }),
+	Uncommon = table.freeze({ "Domino", "Latte", "Bramble", "Peaches", "Smoky" }),
+	Rare = table.freeze({ "Mossy", "Sprinkles", "Bluebell", "Copper" }),
+	Epic = table.freeze({ "Aurora", "Mocha", "Tigerlily", "Seafoam" }),
+	Legendary = table.freeze({ "Sunbeam", "Cosmo" }),
+}) :: { [string]: { string } }
+
+local function joined(): { [string]: { string } }
+	local all: { [string]: { string } } = {}
+	for rarity, names in CatRules.ROSTER do
+		local list = table.clone(names)
+		local more: { string } = CatRules.MORE_ROSTER[rarity] or {}
+		for _, name in more do
+			table.insert(list, name)
+		end
+		all[rarity] = table.freeze(list)
+	end
+	return table.freeze(all)
+end
+local FULL_ROSTER = joined()
+
+-- The roster with the new cats (`more`) or without. Pure.
+function CatRules.rosterFor(more: boolean): { [string]: { string } }
+	return if more then FULL_ROSTER else CatRules.ROSTER
+end
+
+local moreReady = false
+-- Are all the new cats' dirty models in ReplicatedStorage.Assets? Looked up until true, then kept.
+local function moreModels(): boolean
+	if moreReady then
+		return true
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	if assets == nil then
+		return false
+	end
+	-- (switch catStash, issue 1329) the server holds the new cats' models in ServerStorage and brings each back
+	-- before it is used (AssetStashService), so their being missing from Assets is expected
+	if assets:GetAttribute("AssetStash") == true then
+		return true
+	end
+	for _, names in CatRules.MORE_ROSTER do
+		for _, name in names do
+			if assets:FindFirstChild(`CleanACat_Cat_{name}_Dirty`) == nil then
+				return false
+			end
+		end
+	end
+	moreReady = true
+	return true
+end
+
+-- The roster in play now: with the new cats while moreCats is on and their models are in.
+function CatRules.roster(): { [string]: { string } }
+	return CatRules.rosterFor(LiveFlags.isOn(CatRules.MORE_FLAG) and moreModels())
+end
 
 -- The special visitors' cats (issue 510, switch specialVisitors): never rolled for the line and never in the main Cat
 -- Index; a special visitor brings one now and then, and only the player can wash it. Their rarity is SPECIAL, which is
@@ -109,7 +184,7 @@ end
 -- The rarity of `name`, or nil for a name not on the roster. A special visitor's cat is SPECIAL.
 function CatRules.rarityOf(name: string): Rarity?
 	for _, rarity in CatRules.RARITIES do
-		if table.find(CatRules.ROSTER[rarity], name) then
+		if table.find(FULL_ROSTER[rarity], name) then -- a new cat keeps its rarity with moreCats off
 			return rarity
 		end
 	end
@@ -135,11 +210,26 @@ function CatRules.rank(rarity: string): number?
 	return table.find(CatRules.ALL_RARITIES, rarity)
 end
 
--- The star tier (an index into TIERS) for a spa with `stars` stars.
-function CatRules.tierFor(stars: number): number
+-- How many times the tier thresholds are multiplied: STAR_SCALE with the switch gradeStars on, else 1.
+function CatRules.starScale(isOn: ((flag: string) -> boolean)?): number
+	return if isOn ~= nil and isOn(CatRules.GRADE_STARS_FLAG) then CatRules.STAR_SCALE else 1
+end
+
+-- The stars a customer gives for a wash graded `grade` (1 to 3) when its rarity gives `rarityStars` (CatRules.PAY):
+-- the grade, plus the rarity's stars over a Common's 1. A missing or odd grade gives the rarity's stars.
+function CatRules.gradeStars(rarityStars: number, grade: number?): number
+	if type(grade) ~= "number" or grade ~= grade or grade % 1 ~= 0 or grade < 1 or grade > 3 then
+		return rarityStars
+	end
+	return grade + math.max(rarityStars - 1, 0)
+end
+
+-- The star tier (an index into TIERS) for a spa with `stars` stars; the thresholds times starScale(isOn).
+function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?): number
 	local tier = 1
+	local scale = CatRules.starScale(isOn)
 	for index, entry in CatRules.TIERS do
-		if stars >= entry.stars then
+		if stars >= entry.stars * scale then
 			tier = index
 		end
 	end
@@ -154,22 +244,116 @@ function CatRules.cleanTier(raw: unknown): number
 	return raw
 end
 
--- The chances at a tier (tier 1 when nil).
-function CatRules.chancesAt(tier: number?): { [string]: number }
-	return CatRules.TIERS[CatRules.cleanTier(tier)].chances
+-- A live event's rare rush (EventRules, switch liveEvents, issue 1399) as rolls use it: 1 to 2, or 1 for anything
+-- else (nil, a bad attribute).
+function CatRules.cleanRush(times: unknown): number
+	if type(times) ~= "number" or times ~= times or times <= 1 then
+		return 1
+	end
+	return math.min(times, 2)
 end
 
--- The stars the next tier starts at, or nil at the top tier.
-function CatRules.nextTierStars(tier: number?): number?
+-- The ReplicatedStorage attribute EventService keeps with the running rush (EventRules.ATTRIBUTE_PREFIX .. "rareRush")
+CatRules.RUSH_ATTRIBUTE = "Event_rareRush"
+CatRules.RUSH_FROM = "Rare" -- a rare rush makes this rarity and every rarer one come more often
+
+-- `chances` with Rare and rarer `rush` times as likely (a live event's rareRush), the extra taken from Common, then
+-- Uncommon; rounded to tenths of a percent with the total kept at 100. With no rush it is `chances` itself.
+function CatRules.rushed(chances: { [string]: number }, rush: number?): { [string]: number }
+	local times = CatRules.cleanRush(rush)
+	if times == 1 then
+		return chances
+	end
+	local from = table.find(CatRules.RARITIES, CatRules.RUSH_FROM) or #CatRules.RARITIES
+	local out: { [string]: number } = {}
+	local extra = 0
+	for index, rarity in CatRules.RARITIES do
+		local percent = chances[rarity] or 0
+		if index >= from then
+			local more = math.round(percent * times * 10) / 10
+			extra += more - percent
+			percent = more
+		end
+		out[rarity] = percent
+	end
+	for index = 1, from - 1 do
+		local rarity = CatRules.RARITIES[index]
+		local take = math.min(out[rarity], extra)
+		out[rarity] = math.round((out[rarity] - take) * 10) / 10
+		extra -= take
+	end
+	if extra > 0 then
+		-- not enough below Rare to give (never at Design's caps): no rush rather than a total over 100
+		return chances
+	end
+	return out
+end
+
+-- The chances at a tier (tier 1 when nil), with the Spa Sign's share `rarer` and a live event's rare rush `rush`.
+function CatRules.chancesAt(tier: number?, rarer: number?, rush: number?): { [string]: number }
+	return CatRules.rushed(
+		CatRules.shifted(CatRules.TIERS[CatRules.cleanTier(tier)].chances, rarer),
+		rush
+	)
+end
+
+-- A Spa Sign share as rolls use it: a number in (0, 0.5], or 0 for anything else (nil, a bad attribute).
+function CatRules.cleanRarer(share: unknown): number
+	if type(share) ~= "number" or share ~= share or share <= 0 then
+		return 0
+	end
+	return math.min(share, 0.5)
+end
+
+-- `chances` with `rarer` (the Spa Sign's share, 0.05 is 5%) of each rarity's chance moved one rarity up, rounded to
+-- tenths of a percent so the board prints exactly what is rolled. The total stays 100 and no chance goes below 0;
+-- Legendary keeps all of its own. With no share it is `chances` itself.
+function CatRules.shifted(chances: { [string]: number }, rarer: number?): { [string]: number }
+	local share = CatRules.cleanRarer(rarer)
+	if share == 0 then
+		return chances
+	end
+	local out: { [string]: number } = {}
+	for _, rarity in CatRules.RARITIES do
+		out[rarity] = chances[rarity] or 0
+	end
+	for index = 1, #CatRules.RARITIES - 1 do
+		local from = CatRules.RARITIES[index]
+		local into = CatRules.RARITIES[index + 1]
+		local moved = math.round((chances[from] or 0) * share * 10) / 10
+		out[from] -= moved
+		out[into] += moved
+	end
+	for rarity, percent in out do
+		out[rarity] = math.round(percent * 10) / 10
+	end
+	return out
+end
+
+-- The stars the next tier starts at (times starScale(isOn)), or nil at the top tier.
+function CatRules.nextTierStars(tier: number?, isOn: ((flag: string) -> boolean)?): number?
 	local following = CatRules.TIERS[CatRules.cleanTier(tier) + 1]
-	return if following then following.stars else nil
+	return if following then following.stars * CatRules.starScale(isOn) else nil
+end
+
+-- (switch catStash, issue 1329) set by the server's AssetStashService: told each rolled kind, so the cat's models are
+-- back in ReplicatedStorage.Assets before the cat is used. None on clients and in the specs.
+local usedHook: ((kind: string) -> ())? = nil
+function CatRules.onRolled(hook: (kind: string) -> ())
+	usedHook = hook
 end
 
 -- One customer's cat. `random()` returns a number in [0, 1) (Random.new():NextNumber in the game). `tier` is the
--- spa's star tier (1 when nil). The very first customer of a save (`first`) always brings a common cat, so the
--- board only lights up once its chances are true.
-function CatRules.roll(random: () -> number, first: boolean, tier: number?): string
-	local chances = CatRules.chancesAt(tier)
+-- spa's star tier (1 when nil) and `rarer` the Spa Sign's share (shifted; none when nil). The very first customer of
+-- a save (`first`) always brings a common cat, so the board only lights up once its chances are true.
+function CatRules.roll(
+	random: () -> number,
+	first: boolean,
+	tier: number?,
+	rarer: number?,
+	rush: number?
+): string
+	local chances = CatRules.chancesAt(tier, rarer, rush)
 	local rarity = "Common"
 	if not first then
 		local pick = random() * 100
@@ -182,9 +366,14 @@ function CatRules.roll(random: () -> number, first: boolean, tier: number?): str
 			end
 		end
 	end
-	local cats = CatRules.ROSTER[rarity]
+	local cats = CatRules.roster()[rarity]
 	local index = math.clamp(math.floor(random() * #cats) + 1, 1, #cats)
-	return cats[index]
+	local kind = cats[index]
+	local used = usedHook
+	if used then
+		used(kind)
+	end
+	return kind
 end
 
 -- What a cat needs. Every cat needs the sponge and the brush; any cat rarer than common also has a wet coat
@@ -251,14 +440,14 @@ export type BoardLine = { rarity: Rarity, percent: number, cats: { string } }
 
 -- The chance board's lines at a star tier, read straight from TIERS and ROSTER (the tables roll uses), rarest
 -- last. The board shows these and nothing else, so a shown chance is always the real one.
-function CatRules.boardLines(tier: number?): { BoardLine }
-	local chances = CatRules.chancesAt(tier)
+function CatRules.boardLines(tier: number?, rarer: number?, rush: number?): { BoardLine }
+	local chances = CatRules.chancesAt(tier, rarer, rush)
 	local lines: { BoardLine } = {}
 	for _, rarity in CatRules.RARITIES do
 		table.insert(lines, {
 			rarity = rarity,
 			percent = chances[rarity],
-			cats = table.clone(CatRules.ROSTER[rarity]),
+			cats = table.clone(CatRules.roster()[rarity]),
 		})
 	end
 	return lines

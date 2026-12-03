@@ -4,6 +4,7 @@
 -- reads the owned tools on the client. Prices are draft tuning from the first session plan.
 
 local WashDraft = require(script.Parent:WaitForChild("WashDraft"))
+local WashPace = require(script.Parent:WaitForChild("WashPace"))
 
 local ToolRules = {}
 
@@ -28,6 +29,10 @@ ToolRules.TOOLS = table.freeze({
 ToolRules.IDS = table.freeze({ "BubbleSoap", "ProBrush" }) -- board order; every id is a key of TOOLS
 ToolRules.ATTRIBUTE_PREFIX = "Tool_" -- the server sets Player attribute Tool_<id> = true for each owned tool
 ToolRules.PROMPT_REACH = 10 -- studs; the board's prompt shows within this distance
+-- A buy on the board is a short hold, never a tap (issue 908: in the big spa one E press at the counter took the cat
+-- and bought Bubble Soap off the board 9.6 studs away). A quick E for another prompt starts and ends the hold before it
+-- buys anything; a pill tap holds the full time (PromptController), so phones still buy with one tap.
+ToolRules.BUY_HOLD = 0.4
 ToolRules.SERVER_REACH = 16 -- studs; the server's distance check, with room for lag
 
 export type Wallet = {
@@ -74,7 +79,9 @@ function ToolRules.offered(isOn: (flag: string) -> boolean): { string }
 end
 
 -- The brush strokes for a player who owns the tools for which `owns(id)` is true: the fewest, `base` without one.
--- A tool whose switch is off (`isOn`) does not count, so turning it off puts the hand brush back.
+-- A tool whose switch is off (`isOn`) does not count, so turning it off puts the hand brush back. A tool's strokes
+-- are of the old hand brush's 3; with a longer brushing (`base` more, switch washPace) they keep the same share.
+
 function ToolRules.brushStrokes(
 	base: number,
 	owns: (id: string) -> boolean,
@@ -82,7 +89,9 @@ function ToolRules.brushStrokes(
 ): number
 	local strokes = base
 	for id, tool in ToolRules.TOOLS do
-		local fewer = tool.brushStrokes
+		local fewer = if tool.brushStrokes
+			then WashPace.toolStrokes(tool.brushStrokes, base)
+			else nil
 		local flag = tool.flag
 		if fewer and fewer < strokes and owns(id) and (flag == nil or isOn(flag)) then
 			strokes = fewer

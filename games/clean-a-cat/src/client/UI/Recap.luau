@@ -12,6 +12,10 @@
 --   Recap.sideShown()            true while the full card shows in its side place (switch recapSide)
 --   Recap.onShownChanged(fn)     fn runs each time the card or strip shows, hides or moves
 --
+-- With the switch recapAfterWalk on (off by default, issue 1175), a customer's cat that walks home is not hidden
+-- behind the card: the card is open at once but draws only when the walk-out has played (CatWalkOut.left, at most
+-- WALK_WAIT seconds).
+--
 -- The full card: the cat's portrait, name, rarity chip and a New! chip beside it (never on the star badge), the spa
 -- stars it earned, one row per coin source (rows worth 0 are left out) and the total, then Next cat. The strip is the
 -- same news in one line at the bottom centre. Only Next cat or the X closes it: no countdown, nothing closes by
@@ -32,6 +36,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 
+local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
+local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -39,8 +45,37 @@ local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
 local Recap = {}
 
+-- HUD pieces the card's X must not cover (the coin pill; UI/init sets it to HUD.topRight, as for Window.avoid).
+Recap.avoid = nil :: (() -> { GuiObject })?
+local CLOSE_OUT = UDim2.new(1, 20, 0, -20) -- the X over the card's top right corner
+local CLOSE_IN = UDim2.new(1, -8, 0, 8) -- tucked into the corner, when out it would cover the coins (issue 873)
+
+-- Whether two screen boxes overlap.
+local function overlaps(a: GuiObject, b: GuiObject): boolean
+	local a0, a1 = a.AbsolutePosition, a.AbsolutePosition + a.AbsoluteSize
+	local b0, b1 = b.AbsolutePosition, b.AbsolutePosition + b.AbsoluteSize
+	return a0.X < b1.X and a1.X > b0.X and a0.Y < b1.Y and a1.Y > b0.Y
+end
+
+-- The X sits over the card's corner, unless there it would cover the coin pill on a small phone: then it tucks in.
+local function placeClose(close: GuiObject)
+	close.Position = CLOSE_OUT
+	local avoid = Recap.avoid
+	if not avoid then
+		return
+	end
+	for _, piece in avoid() do
+		if piece.Visible and overlaps(close, piece) then
+			close.Position = CLOSE_IN
+			return
+		end
+	end
+end
+
 Recap.FLAG = "recapCard"
 Recap.SIDE_FLAG = "recapSide"
+Recap.WALK_FLAG = "recapAfterWalk" -- the card waits for the cat's walk-out (issue 1175)
+Recap.WALK_WAIT = 3 -- seconds at most
 -- True once the close-up wash camera slides the cat clear of the side card on a phone (Design-Agent); the UI gate
 -- sets it to check the phone layout.
 Recap.sideOnPhones = false
@@ -171,6 +206,12 @@ local SIZES = {
 }
 type Sizes = typeof(SIZES.full)
 local SIDE_GAP = { side = 8, sideShort = 6 } -- design px between the side card's parts
+-- On a short screen a card with more than PAIR_ABOVE coin rows shows them two to a line on a wider card, so Next cat
+-- stays on screen (issue 991: eight rows put it under the bottom of an iPhone 13).
+local PAIR_ABOVE = 4
+local PAIR_WIDER = 180 -- design px the card widens by for the second row in a line
+local PAIR_GAP = 6 -- design px between the two rows of a line
+local LIFT_EDGE = 4 -- real px kept clear under a card that had to rise
 
 local STRIP =
 	{ tile = 64, star = 30, starText = 22, got = 28, gotIcon = 48, button = 60, buttonText = 24 }
@@ -224,6 +265,7 @@ local parts: Parts? = nil
 local shown: RecapRules.Recap? = nil
 local onClosed: (() -> ())? = nil
 local hidden = false -- a window is open over it (Recap.setHidden)
+local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
 local shownListeners: { () -> () } = {}
 
@@ -355,21 +397,36 @@ local function drawStars(
 	caption.Text = `{if score then "" else "+"}{count} {if count == 1 then "star" else "stars"}`
 end
 
-local function drawRows(holder: Frame, recap: RecapRules.Recap, s: Sizes)
+local function drawRows(holder: Frame, recap: RecapRules.Recap, s: Sizes, paired: boolean)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
+	local pair: Frame? = nil
 	for index, row in RecapRules.rows(recap) do
-		local line = frame(`Row_{row.key}`, holder)
+		local parent: Frame = holder
+		if paired then
+			-- two rows to a line (PAIR_ABOVE): a new line for every odd row
+			if index % 2 == 1 or pair == nil then
+				local newPair = frame(`Pair_{(index + 1) // 2}`, holder)
+				newPair.LayoutOrder = index
+				newPair.Size = UDim2.new(1, 0, 0, s.row)
+				list(newPair, true, PAIR_GAP)
+				pair = newPair
+			end
+			parent = pair :: Frame
+		end
+		local line = frame(`Row_{row.key}`, parent)
 		line.LayoutOrder = index
 		line.BackgroundTransparency = 0
 		line.BackgroundColor3 = Kit.WHITE
-		line.Size = UDim2.new(1, 0, 0, s.row)
+		line.Size = if paired
+			then UDim2.new(0.5, -PAIR_GAP / 2, 0, s.row)
+			else UDim2.new(1, 0, 0, s.row)
 		Kit.corner(line, UDim.new(0, 12))
 		local edge = Kit.stroke(line, 2)
-		edge.Color = Kit.LINE
+		edge.Color = Kit.line()
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
 		pad.Parent = line
@@ -395,7 +452,7 @@ end
 -- What shows now: nil, the full card in the middle ("card"), at the side ("side"), or the strip.
 local function shownAs(): string?
 	local recap = shown
-	if recap == nil or hidden or not LiveFlags.isOn(Recap.FLAG) then
+	if recap == nil or hidden or waiting or not LiveFlags.isOn(Recap.FLAG) then
 		return nil
 	end
 	if not recap.full then
@@ -455,7 +512,11 @@ local function arrange(p: Parts, side: boolean, short: boolean, s: Sizes): numbe
 		then Enum.VerticalAlignment.Center
 		else Enum.VerticalAlignment.Top
 	p.whoList.Padding = UDim.new(0, if side then s.who else 8)
-	p.rowsList.Padding = UDim.new(0, if side and short then 4 else 6)
+	p.rowsList.Padding = UDim.new(0, if short then 4 else 6)
+	local rightList = p.right:FindFirstChild("RightList") :: UIListLayout?
+	if rightList then
+		rightList.Padding = UDim.new(0, if short and s.row < 28 then 4 else 8) -- tighter on a very short screen
+	end
 	p.starsList.Padding = UDim.new(0, if side then 4 else 8) -- five stars and "+5 stars" fit beside the portrait
 	p.name.TextXAlignment = if side then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	p.chipList.HorizontalAlignment = if side
@@ -501,6 +562,47 @@ local function arrange(p: Parts, side: boolean, short: boolean, s: Sizes): numbe
 	return beside
 end
 
+-- The middle card rises when its bottom would pass the screen's (issue 991: a tall card on a short screen or with
+-- many rows), but never above the top of the HUD's root, which already starts under Roblox's top bar.
+local function lift(p: Parts)
+	if shownAs() ~= "card" then
+		return
+	end
+	local scale = p.cardScale.Scale
+	local pop = p.card:FindFirstChildOfClass("UIScale")
+	local popScale = if pop then (pop :: UIScale).Scale else 1
+	if scale <= 0 or popScale < 0.99 then
+		return -- mid pop-in: the settled size calls again
+	end
+	local layerTop, layerH = p.layer.AbsolutePosition.Y, p.layer.AbsoluteSize.Y
+	local cardH = p.card.AbsoluteSize.Y
+	local middle = layerTop + layerH / 2 + TOPBAR_SHIFT * scale
+	local over = middle + cardH / 2 - (layerTop + layerH - LIFT_EDGE)
+	if over > 0 then
+		-- the X stands CLOSE_OUT's 20 design px above the card: it keeps that much room under the top, and the card's
+		-- top stays under the coin pill when the pill is over the card's right end (the X then tucks in, placeClose)
+		local top = layerTop + LIFT_EDGE + 20 * scale
+		local avoid = Recap.avoid
+		if avoid then
+			local right = p.card.AbsolutePosition.X + p.card.AbsoluteSize.X + 20 * scale
+			local left = right - 64 * scale
+			for _, piece in avoid() do
+				local x0 = piece.AbsolutePosition.X
+				if piece.Visible and x0 < right and x0 + piece.AbsoluteSize.X > left then
+					top = math.max(top, piece.AbsolutePosition.Y + piece.AbsoluteSize.Y + LIFT_EDGE)
+				end
+			end
+		end
+		middle = math.max(middle - over, top + cardH / 2)
+	end
+	local shift = (middle - (layerTop + layerH / 2)) / scale
+	local position = UDim2.new(0.5, 0, 0.5, shift)
+	if p.card.Position ~= position then
+		p.card.Position = position
+	end
+	placeClose(p.close) -- the X's room beside the coin pill, from where the card now sits
+end
+
 -- Sizes, scale and contents for the recap on show.
 local function redraw()
 	local p = parts
@@ -514,7 +616,7 @@ local function redraw()
 		tellShown()
 		return
 	end
-	local scale, short = Kit.screenScale()
+	local scale, short, tiny = Kit.screenScale()
 	p.cardScale.Scale = scale
 	p.stripScale.Scale = scale
 	local side = as == "side"
@@ -536,6 +638,25 @@ local function redraw()
 	local s: Sizes = if side
 		then (if short then SIZES.sideShort else SIZES.side)
 		else (if short then SIZES.short else SIZES.full)
+	local paired = not side and #RecapRules.rows(recap) > PAIR_ABOVE
+	if paired or tiny then
+		s = table.clone(s)
+	end
+	if paired then
+		local camera = Workspace.CurrentCamera
+		local room = if camera then camera.ViewportSize.X / scale - 48 else math.huge
+		s.width = math.max(s.width, math.min(s.width + PAIR_WIDER, room))
+	end
+	if (tiny or paired) and short and not side then
+		-- a short screen with many rows, or a very short one (issue 991): a slimmer band, stars and rows, so Next cat
+		-- stays on screen under the coin pill
+		s.band, s.title, s.badge = 46, 28, 68
+		s.star, s.starText = 32, 22
+		s.row = 28
+		if tiny then
+			s.pad, s.row = 8, 26
+		end
+	end
 	local beside = arrange(p, side, short, s)
 	p.card.Size = UDim2.fromOffset(s.width, 0)
 	p.band.Size = UDim2.new(1, 0, 0, s.band)
@@ -575,13 +696,15 @@ local function redraw()
 	p.newChip.Size = UDim2.fromOffset(0, s.chip)
 	p.newText.TextSize = s.chipText
 	drawStars(p.stars, recap.stars, s.star, s.starText, recap.mascot)
-	drawRows(p.rows, recap, s)
+	drawRows(p.rows, recap, s, paired)
 	p.total.Size = UDim2.fromOffset(0, s.button)
 	p.totalIcon.Size = UDim2.fromOffset(s.totalIcon, s.totalIcon)
 	p.totalText.TextSize = s.total
 	p.totalText.Text = total
 	p.total.Visible = not recap.mascot
 	p.next.TextSize = s.buttonText
+	placeClose(p.close)
+	lift(p)
 	tellShown()
 end
 
@@ -624,11 +747,20 @@ function Recap.close()
 		return
 	end
 	shown = nil
+	waiting = false
 	redraw()
 	local closed = onClosed
 	onClosed = nil
 	if closed then
 		closed()
+	end
+end
+
+local function reveal(recap: RecapRules.Recap)
+	redraw()
+	local p = parts
+	if p and shownAs() ~= nil then
+		Motion.popIn(if recap.full then p.card else p.strip) -- trial springs, switch springUi (#183)
 	end
 end
 
@@ -638,11 +770,25 @@ function Recap.show(recap: RecapRules.Recap, onClose: (() -> ())?)
 	end
 	shown = recap
 	onClosed = onClose
-	redraw()
-	local p = parts
-	if p then
-		Motion.popIn(if recap.full then p.card else p.strip) -- trial springs, switch springUi (#183)
+	-- recapAfterWalk (issue 1175, Sync's C4 run): the customer's cat walked home behind the card. The card is open
+	-- from now (the tub stays empty, Next cat waits for it), but it draws only once the walk-out has played, at most
+	-- WALK_WAIT seconds later.
+	local wait = if LiveFlags.isOn(Recap.WALK_FLAG)
+		then math.min(CatWalkOut.left(), Recap.WALK_WAIT)
+		else 0
+	if wait > 0 then
+		waiting = true
+		redraw()
+		task.delay(wait, function()
+			if shown == recap and waiting then
+				waiting = false
+				reveal(recap)
+			end
+		end)
+		return
 	end
+	waiting = false
+	reveal(recap)
 end
 
 function Recap.build(root: Frame)
@@ -742,6 +888,7 @@ function Recap.build(root: Frame)
 	right.AutomaticSize = Enum.AutomaticSize.Y
 	local rightList = list(right, false, 8)
 	rightList.VerticalAlignment = Enum.VerticalAlignment.Top
+	rightList.Name = "RightList"
 	local stars = frame("Stars", right)
 	stars.LayoutOrder = 1
 	stars.Size = UDim2.fromScale(1, 0)
@@ -799,7 +946,7 @@ function Recap.build(root: Frame)
 
 	local close = chunky("Close", "X", card, RED_TOP, RED_BOTTOM)
 	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, 20, 0, -20)
+	close.Position = CLOSE_OUT
 	close.Size = UDim2.fromOffset(64, 64)
 	close.TextSize = 34
 	close.ZIndex = 3
@@ -846,6 +993,9 @@ function Recap.build(root: Frame)
 	stripNextPad.PaddingLeft, stripNextPad.PaddingRight = UDim.new(0, 20), UDim.new(0, 20)
 	stripNextPad.Parent = stripNext
 
+	-- "Next cat" in the windows' thick ink outline, on the card and on the strip (issue 1463, switch inkReach)
+	ButtonInk.watch(card, ButtonInk.REACH_FLAG)
+	ButtonInk.watch(strip, ButtonInk.REACH_FLAG)
 	parts = {
 		layer = layer,
 		backdrop = backdrop,
@@ -890,6 +1040,12 @@ function Recap.build(root: Frame)
 		stripGot = stripGot,
 		stripNext = stripNext,
 	}
+	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local p = parts
+		if p then
+			lift(p)
+		end
+	end)
 
 	nextButton.Activated:Connect(Recap.close)
 	close.Activated:Connect(Recap.close)

@@ -12,18 +12,32 @@
 -- Behind the LiveFlags switch `pets`.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local RollRules = require(Shared:WaitForChild("RollRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local PetRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetRoll"))
+
 local WINDOW_FLAG = "crateWindow"
+local CORNER_FLAG = "crateCorner" -- issue 1246: the held crate waits against the side wall
+-- (switch crateRug, issue 1246) Model-Agent's corner set under a held crate at SpotCrateCorner: a rug with paw prints
+-- and two starred posts with bunting behind it. Its pivot is the crate's, so it takes the crate's own CFrame. It comes
+-- and goes with the crate, and nothing in it collides or catches a ray.
+local RUG_FLAG = "crateRug"
+local RUG_ASSET = "CleanACat_Prop_CrateCorner"
+local TIP_FLAG = "crateTip" -- issue 1246: the first crate ever shows an arrow and a line saying what to do
 local CRATE_ASSET = "CleanACat_Prop_PetCrate"
+local GIFT_ASSET = "CleanACat_Prop_GiftCrate"
 local NAME = "CleanACat_HeldCrate"
 local REVEAL_SECONDS = 3 -- the pet stays on the crate this long before it goes to the player
 local PROMPT_REACH = 10
@@ -34,9 +48,13 @@ local CrateController = {}
 CrateController.lookInside = Signal.new() :: Signal.Signal<string>
 
 local crate: Model? = nil
+local rug: Model? = nil -- (crateRug) the corner set under the crate shown now
 local shownKind: string? = nil
 local lastCount = 0
 local busy = false
+local petCount: number? = nil -- pets the server last said the player owns (the Pets remote); nil before it says
+local joinCount: number? = nil -- the first count this session: the pets owned before any crate opened here
+local rolled = 0 -- (petRoll) rolls played this session
 
 local function held(): (string?, number)
 	local total = 0
@@ -83,7 +101,12 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 6)
 	pad.Parent = frame
-	local lines = { `{if kind == "good" then "Good crate" else "Crate"} x{count}: what's inside` }
+	local lines = {
+		`{if kind == "good"
+			then CrateRules.goodName()
+			elseif kind == "star" then "Star crate"
+			else "Crate"} x{count}: what's inside`,
+	}
 	for _, entry in CrateRules.odds(kind) do
 		table.insert(
 			lines,
@@ -92,7 +115,7 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 			)}%`
 		)
 	end
-	table.insert(lines, CrateRules.ODDS_NOTE)
+	table.insert(lines, PlainWordsRules.now(CrateRules.ODDS_NOTE))
 	for index, line in lines do
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.new(1, -12, 0, if index == #lines then 34 else 20)
@@ -108,6 +131,85 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 	gui.Parent = parent
 end
 
+local WORDS_NEAR = 20 -- (crateTip) studs from the camera within which the tip's words show
+
+-- (crateTip) The first crate's arrow, words and glow; they go with the crate.
+local function firstTip(model: Model, base: BasePart, windowed: boolean)
+	local glow = Instance.new("Highlight")
+	glow.Name = "FirstCrateGlow"
+	glow.FillColor = Color3.fromRGB(255, 214, 51)
+	glow.OutlineColor = Color3.fromRGB(255, 214, 51)
+	glow.FillTransparency = 0.7
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Parent = model
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "FirstCrateTip"
+	gui.Size = UDim2.fromOffset(190, 120) -- narrow, so the HUD's quest tracker never covers its end on a phone (Sync, #1246)
+	-- low over the crate and a little to its left (the crate sits on the right wall, so mostly toward the screen middle)
+	-- so the quest tracker on the right never covers it (Sync on #1246, iPhone 13 from the counter end)
+	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.SizeOffset = Vector2.new(-0.25, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 200
+	local words = Instance.new("TextLabel")
+	words.Name = "Words"
+	words.Size = UDim2.new(1, 0, 0, 64)
+	words.BackgroundColor3 = Color3.fromRGB(255, 246, 236)
+	words.TextColor3 = Color3.fromRGB(69, 34, 107)
+	words.Font = Enum.Font.FredokaOne
+	words.TextScaled = true
+	words.TextWrapped = true
+	words.Text = if windowed
+		then "New crate! Walk up and tap Look inside"
+		else "New crate! Walk up and tap Open crate"
+	words.Parent = gui
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	pad.Parent = words
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = words
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 3
+	edge.Color = Color3.fromRGB(255, 201, 77)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Parent = words
+	local arrow = Instance.new("TextLabel")
+	arrow.Name = "Arrow"
+	arrow.AnchorPoint = Vector2.new(0.5, 0)
+	arrow.Position = UDim2.new(0.5, 0, 0, 66)
+	arrow.Size = UDim2.fromOffset(60, 50)
+	arrow.BackgroundTransparency = 1
+	arrow.TextColor3 = Color3.fromRGB(255, 201, 77)
+	arrow.TextStrokeTransparency = 0
+	arrow.Font = Enum.Font.FredokaOne
+	arrow.TextScaled = true
+	arrow.Text = "▼"
+	arrow.Parent = gui
+	gui.Parent = base
+	-- the arrow bobs, gently (none with Reduced Motion: the arrow just waits)
+	local started = os.clock()
+	local bob: RBXScriptConnection
+	bob = RunService.RenderStepped:Connect(function()
+		if gui.Parent == nil then
+			bob:Disconnect()
+			return
+		end
+		-- from afar only the arrow and the glow show: the words come within WORDS_NEAR studs, where the crate is big
+		-- in the middle of the screen and no HUD piece covers them (Sync on #1246, the counter end on an iPhone 13)
+		local camera = workspace.CurrentCamera
+		if camera then
+			words.Visible = (camera.CFrame.Position - base.Position).Magnitude <= WORDS_NEAR
+		end
+		local still = Comfort.reducedMotion()
+		local lift = if still
+			then 0
+			else math.abs(math.sin((os.clock() - started) * math.pi * 1.4)) * 10
+		arrow.Position = UDim2.new(0.5, 0, 0, 66 - lift)
+	end)
+end
+
 local function clear()
 	local old = crate
 	crate = nil
@@ -115,6 +217,33 @@ local function clear()
 	if old then
 		old:Destroy()
 	end
+	local oldRug = rug
+	rug = nil
+	if oldRug then
+		oldRug:Destroy()
+	end
+end
+
+-- (crateRug) Model-Agent's corner set at `at`, the crate's own spot, or nothing when the model is not in.
+local function placeRug(at: CFrame)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local asset = if assets then assets:FindFirstChild(RUG_ASSET) else nil
+	if not (asset and asset:IsA("Model")) then
+		return
+	end
+	local made = (asset :: Model):Clone() :: Model
+	for _, part in made:GetDescendants() do
+		if part:IsA("BasePart") then
+			local p = part :: BasePart
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+		end
+	end
+	made:PivotTo(at)
+	made.Parent = Workspace
+	rug = made
 end
 
 local function draw()
@@ -135,7 +264,11 @@ local function draw()
 	end
 	clear()
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local asset = if assets then assets:FindFirstChild(CRATE_ASSET) else nil
+	-- (giftCrate, issue 859) the gift crate is Model-Agent's own ribboned crate, the pet crate while it is missing
+	local gift = if assets and kind == CrateRules.GIFT_KIND
+		then assets:FindFirstChild(GIFT_ASSET)
+		else nil
+	local asset = if gift then gift elseif assets then assets:FindFirstChild(CRATE_ASSET) else nil
 	local model: Model
 	if asset and asset:IsA("Model") then
 		model = (asset :: Model):Clone() :: Model
@@ -154,7 +287,13 @@ local function draw()
 			(part :: BasePart).Anchored = true
 		end
 	end
-	model:PivotTo(SpaLayout.spot("Crate") * CFrame.new(0, if asset then 0 else 1, 0))
+	-- (crateCorner, issue 1246) against the side wall, out of the middle of the spa
+	local corner = LiveFlags.isOn(CORNER_FLAG)
+	local spotName = if corner then "SpotCrateCorner" else "Crate"
+	model:PivotTo(SpaLayout.spot(spotName) * CFrame.new(0, if asset then 0 else 1, 0))
+	if corner and LiveFlags.isOn(RUG_FLAG) then
+		placeRug(SpaLayout.spot(spotName))
+	end
 	local base = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
 	if base then
 		if not windowed then
@@ -162,7 +301,10 @@ local function draw()
 		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = if windowed then "Look inside" else "Open crate"
-		prompt.ObjectText = if kind == "good" then "Good crate" else "Crate"
+		prompt.ObjectText = if kind == "good"
+			then CrateRules.goodName()
+			elseif kind == "star" then "Star crate"
+			else "Crate"
 		prompt.HoldDuration = 0
 		-- its own key, so it never takes E from the door's Take cat or the Tools board's prompts (bug hunt B7, #648)
 		prompt.KeyboardKeyCode = Enum.KeyCode.R
@@ -182,6 +324,11 @@ local function draw()
 		prompt.Parent = base
 	end
 	model:SetAttribute("Windowed", windowed)
+	if base and LiveFlags.isOn(TIP_FLAG) and petCount == 0 and rolled == 0 then
+		-- (crateTip, issue 1246) the first crate ever: a gold arrow and words over it, seen from across the spa, and a
+		-- gold glow on the crate, until it is opened
+		firstTip(model, base :: BasePart, windowed)
+	end
 	model.Parent = Workspace
 	crate = model
 	shownKind = kind
@@ -211,7 +358,39 @@ local function petModel(kind: string, star: number): Model?
 	return pet
 end
 
-local function onOpened(_rawKind: unknown, rawPet: unknown)
+local reveal: (rawKind: unknown, rawPet: unknown) -> ()
+
+-- (petRoll, issue 1246) the side scrolling roll plays first, landing on the pet the server picked; then the lid opens
+-- and the pet shows as before. The first opening (no pets owned before it) cannot be skipped.
+local function onOpened(rawKind: unknown, rawPet: unknown)
+	local kind = if type(rawPet) == "table" then (rawPet :: any).kind else nil
+	if
+		LiveFlags.isOn(RollRules.FLAG)
+		and crate ~= nil
+		and type(kind) == "string"
+		and CrateRules.rarityOf(kind) ~= nil
+	then
+		busy = true
+		local strip = RollRules.strip(
+			CrateRules.cleanKind(rawKind) or "normal",
+			kind,
+			function(): number
+				return math.random()
+			end
+		)
+		-- the first crate ever (no pets at join and no roll yet this session) cannot be skipped; the Pets message
+		-- with the new pet can come before or after this one, so the live count is not used here (Sync, #1246)
+		local before = RollRules.before(joinCount, rolled)
+		rolled += 1
+		PetRoll.play(strip, RollRules.canSkip(before), function()
+			reveal(rawKind, rawPet)
+		end)
+		return
+	end
+	reveal(rawKind, rawPet)
+end
+
+function reveal(_rawKind: unknown, rawPet: unknown)
 	local open = crate
 	if type(rawPet) ~= "table" or open == nil then
 		draw()
@@ -248,7 +427,18 @@ local function onOpened(_rawKind: unknown, rawPet: unknown)
 	end)
 end
 
-function CrateController.Init(_controllers: { [string]: any }) end
+function CrateController.Init(_controllers: { [string]: any })
+	-- in Init, before any controller's Start, so the join's own Pets message is never missed
+	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
+		if type(raw) == "table" then
+			-- every update counts, busy or not, so the first crate tip never comes back once a pet is owned
+			petCount = #(raw :: { any })
+			if joinCount == nil then
+				joinCount = petCount
+			end
+		end
+	end)
+end
 
 function CrateController.Start()
 	for _, kind in CrateRules.KINDS do
@@ -260,6 +450,16 @@ function CrateController.Start()
 		:Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WINDOW_FLAG)
 		:Connect(draw)
+	-- (crateRug) the corner set comes or goes with the switch, and with crateCorner: the crate is drawn again
+	for _, flag in { CORNER_FLAG, RUG_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				if not busy then
+					clear()
+					draw()
+				end
+			end)
+	end
 	Remotes.event("CrateOpened").OnClientEvent:Connect(onOpened)
 	SpaLayout.changed(function()
 		clear()

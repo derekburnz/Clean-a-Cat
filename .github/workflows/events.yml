@@ -1,0 +1,90 @@
+# Read or change the live events list (src/shared/EventRules.luau, issue 1399): every server reads it within about a
+# minute and runs each event on the server clock, with no publish and no restart. Effects and caps are in Design's
+# tuning section 17; a record outside them is refused here and dropped by the servers.
+# Start it from the Actions tab (events > Run workflow) or from a thread. Dev by default; live only on the owner's
+# word. The switch liveEvents must be on for events to run.
+# Needs: secret ROBLOX_PUBLISH_KEY with universe-datastores.objects:read, :create and :update (as the flags workflow).
+name: events
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "dev: the dev copy's events. studio: what Studio playtests of the dev copy read. live: the real game's, only on the owner's word"
+        type: choice
+        options: [dev, studio, live]
+        default: dev
+      action:
+        description: "show | add | remove | tidy (drops events that have ended)"
+        type: choice
+        options: [show, add, remove, tidy]
+        default: show
+      id:
+        description: "add and remove: the event's id (letters, digits, _ or -), e.g. weekend-dec6"
+        type: string
+        default: ""
+      start:
+        description: "add only: now, or a UTC time such as 2026-12-05T17:00Z"
+        type: string
+        default: "now"
+      hours:
+        description: "add only: how long it runs, 0.5 to 72"
+        type: string
+        default: "2"
+      effects:
+        description: "add only: e.g. coins=2 or coins=1.5,visitors=2,rareRush=1.5,freeBow (caps: coins 2, visitors 3, rareRush 2)"
+        type: string
+        default: ""
+      owner_go_ahead:
+        description: "Live only: Derek's own words that say this may happen (for example: start the weekend event on live). A live add, remove or tidy with this empty stops before it changes anything; show needs none"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: events
+  cancel-in-progress: false
+
+env:
+  GAME_DIR: games/clean-a-cat
+  UNIVERSE_ID: ${{ inputs.target == 'live' && (vars.ROBLOX_UNIVERSE_ID || '10778773655') || (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') }}
+
+jobs:
+  events:
+    name: Live events
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ROBLOX_PUBLISH_KEY: ${{ inputs.target == 'live' && (secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) || (secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) }}
+      STORE_SUFFIX: ${{ inputs.target == 'studio' && '_dev' || '' }}
+      ACTION: ${{ inputs.action }}
+      ID: ${{ inputs.id }}
+      START: ${{ inputs.start }}
+      HOURS: ${{ inputs.hours }}
+      EFFECTS: ${{ inputs.effects }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # (issues 1438 and 1450) A change to the live game happens only on the owner's word, written on the run.
+      - name: Owner's go-ahead for a live change
+        if: inputs.target == 'live' && inputs.action != 'show'
+        env:
+          GO_AHEAD: ${{ inputs.owner_go_ahead }}
+        run: |
+          if [ -z "$(printf '%s' "$GO_AHEAD" | tr -d '[:space:]')" ]; then
+            echo "::error::Changing the live game's events needs owner_go_ahead: Derek's own words that say so. Nothing was changed."
+            exit 1
+          fi
+          echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Read or change the events
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          echo "Events of the ${{ inputs.target }} experience ($UNIVERSE_ID)"
+          case "$ACTION" in
+          show | tidy) bash tools/opencloud/events.sh "$ACTION" ;;
+          add) bash tools/opencloud/events.sh add "$ID" "$START" "$HOURS" "$EFFECTS" ;;
+          remove) bash tools/opencloud/events.sh remove "$ID" ;;
+          esac

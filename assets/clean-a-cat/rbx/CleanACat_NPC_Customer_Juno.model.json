@@ -15,6 +15,9 @@
   "CarryArmDegrees": {
    "Float64": 21.5
   },
+  "ArmsStraight": {
+   "Bool": true
+  },
   "Height": {
    "Float64": 5.5
   }
@@ -189,8 +192,8 @@
      "CFrame": {
       "position": [
        0.0,
-       3.15,
-       0.52
+       3.34,
+       0.08
       ],
       "orientation": [
        [
@@ -212,9 +215,58 @@
      }
     },
     "Size": [
-     0.95,
-     0.55,
-     0.3
+     1.0,
+     0.22,
+     0.9
+    ],
+    "Color": [
+     0.9294,
+     0.7333,
+     0.6314
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Customer_Juno_Body",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.03,
+       0.45
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.9,
+     0.56,
+     0.22
     ],
     "Color": [
      0.9294,
@@ -615,55 +667,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.52,
-         3.8815,
-         -0.68
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.24,
-       0.1,
-       0.03
-      ],
-      "Color": [
-       0.9098,
-       0.6275,
-       0.6275
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_NPC_Customer_Juno_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          0.32,
          4.1315,
          -0.68
@@ -745,55 +748,6 @@
        1.0,
        1.0,
        1.0
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_NPC_Customer_Juno_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.52,
-         3.8815,
-         -0.68
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.24,
-       0.1,
-       0.03
-      ],
-      "Color": [
-       0.9098,
-       0.6275,
-       0.6275
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -1749,19 +1703,19 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.0759,
-         2.7834,
+         0.9,
+         2.75,
          0.0
         ],
         "orientation": [
          [
-          0.9304,
-          -0.3665,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          0.3665,
-          0.9304,
+          0.0,
+          1.0,
           0.0
          ],
          [
@@ -1798,13 +1752,13 @@
         ],
         "orientation": [
          [
-          0.9304,
-          0.3665,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          -0.3665,
-          0.9304,
+          0.0,
+          1.0,
           0.0
          ],
          [
@@ -1833,13 +1787,13 @@
           ],
           "orientation": [
            [
-            0.9304,
-            0.3665,
+            1.0,
+            0.0,
             0.0
            ],
            [
-            -0.3665,
-            0.9304,
+            0.0,
+            1.0,
             0.0
            ],
            [
@@ -1861,19 +1815,19 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.3691,
-         2.0391,
+         0.89,
+         1.95,
          0.0
         ],
         "orientation": [
          [
-          0.9304,
-          -0.3665,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          0.3665,
-          0.9304,
+          0.0,
+          1.0,
           0.0
          ],
          [
@@ -1885,7 +1839,7 @@
        }
       },
       "Size": [
-       0.36,
+       0.38,
        0.34,
        0.42
       ],

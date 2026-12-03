@@ -216,6 +216,19 @@ local function place()
 			`[PlotService] bigSpa is on but {SpaLayout.BIG_ASSET} or {SpaLayout.BIG_STREET_ASSET} is missing; placing the small spa`
 		)
 	end
+	-- (switch wideStreet, issue 887) the big spa's plots further apart, on the longer street, when it is in the game
+	local wideStreet = if assets and useBig
+		then assets:FindFirstChild(SpaLayout.WIDE_STREET_ASSET)
+		else nil
+	local useWide = useBig
+		and LiveFlags.isOn(SpaLayout.WIDE_FLAG)
+		and wideStreet ~= nil
+		and wideStreet:IsA("Model")
+	if useBig and LiveFlags.isOn(SpaLayout.WIDE_FLAG) and not useWide then
+		warn(
+			`[PlotService] wideStreet is on but {SpaLayout.WIDE_STREET_ASSET} is missing; placing the big street`
+		)
+	end
 	local asset = if assets
 		then assets:FindFirstChild(if useBig then SpaLayout.BIG_ASSET else SpaLayout.ASSET)
 		else nil
@@ -229,10 +242,14 @@ local function place()
 	end
 	-- said before anything is placed, so every spot and pivot below (and on every client) follows the same street
 	ReplicatedStorage:SetAttribute(SpaLayout.BIG_ATTRIBUTE, useBig)
+	ReplicatedStorage:SetAttribute(SpaLayout.WIDE_ATTRIBUTE, useWide)
 	local folder = Instance.new("Folder")
 	folder.Name = SpaLayout.PLOTS_FOLDER
 	local streetAsset = (assets :: Instance):FindFirstChild(
-		if useBig then SpaLayout.BIG_STREET_ASSET else SpaLayout.STREET_ASSET
+		if useWide
+			then SpaLayout.WIDE_STREET_ASSET
+			elseif useBig then SpaLayout.BIG_STREET_ASSET
+			else SpaLayout.STREET_ASSET
 	)
 	if streetAsset and streetAsset:IsA("Model") then
 		local streetModel = (streetAsset :: Model):Clone() :: Model
@@ -261,6 +278,7 @@ end
 local function remove()
 	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, false)
 	ReplicatedStorage:SetAttribute(SpaLayout.BIG_ATTRIBUTE, false)
+	ReplicatedStorage:SetAttribute(SpaLayout.WIDE_ATTRIBUTE, false)
 	local folder = street
 	street = nil
 	if folder then
@@ -282,6 +300,11 @@ local function remove()
 end
 
 local function refresh()
+	-- the first read sets each switch's attribute one by one: placing on the spa switch's own change could read
+	-- bigSpa before it is set and place the small spa for good (#871); Start places once the read is done
+	if not LiveFlags.read() then
+		return
+	end
 	if LiveFlags.isOn(SpaLayout.FLAG) then
 		place()
 	else
@@ -352,7 +375,14 @@ function PlotService.Start()
 		:Connect(placeSpawnLocation)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.SIDE_FLAG)
 		:Connect(placeSpawnLocation)
-	refresh()
+	-- the street's size (bigSpa) is chosen once, when it is placed: wait for the switches' first read, or a server
+	-- that placed before it would keep the small spa all its life while the counter line is on (#871)
+	task.spawn(function()
+		LiveFlags.waitForRead()
+		refresh()
+	end)
+	-- a first read that ends after that wait places it then (place does nothing a second time; Review-QA on #898)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.READ_ATTRIBUTE):Connect(refresh)
 end
 
 return PlotService

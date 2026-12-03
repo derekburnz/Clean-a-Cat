@@ -5,7 +5,7 @@ colours on the chunky 3D look of his asset library's coin. 512 px, see-through.
 
 | File | Button |
 |---|---|
-| `CleanACat_Icon_Hud_Coins.png` | coin counter: Derek's library coin (Cat Cafe `CatCafe_Icon_Coins`) with its outline redrawn in our ink, his calls on 2026-11-24 |
+| `CleanACat_Icon_Hud_Coins.png` | coin counter: Derek's library coin (Cat Cafe `CatCafe_Icon_Coins`) with its outline redrawn in our ink, his calls on 2026-11-24. A star on its face in place of the money sign (`hud_coin_star.py`, Derek 2026-11-27: "star is fine") |
 | `CleanACat_Icon_Hud_Index.png` | Cat Index |
 | `CleanACat_Icon_Hud_Tools.png` | Tools (an open toolbox with its handle up, a brush and a soap bottle, Derek 2026-11-24; shut, it read as a lunchbox at phone size) |
 | `CleanACat_Icon_Hud_Helper.png` | Helpers (a staff head: helpers are human staff; a placeholder until Derek's staff ideas) |
@@ -36,3 +36,49 @@ bell), Crate (the pet crate), Bow (the bow a washed cat wears) and Helpers (Jo o
 bib apron, for the HUD's Helpers button; the older `Helper` picture has neither). `.png`, 512 px, see-through, made
 by `hud_icons.py`. Checked down to 36 px; the sheet is `docs/concepts/clean-a-cat/2026-11-26-menu-icons.png`.
 Uploaded under the group like the rest once Review-QA has passed them.
+
+## Wash step pictures (2026-11-29)
+
+Four more for the wash step list and the queue chips, which still drew emoji: `CleanACat_Icon_Hud_`Sponge (Scrub
+the mud: a yellow bath sponge with pores and a cap of suds), Brush (Brush the fur: a pet grooming brush with a cream
+head of pins and a pink handle, never a paint brush), Smell (the Bubble Bath's need and step: three lilac bubbles
+rising on a slant, never two equal ones on a big one, which reads as a cartoon mouse) and Claws (the Pawdicure's
+need and step: a yellow paw print with a white claw tip on each toe). Sponge and Brush are in the button build like
+Camera; Smell and Claws in the tiny build like Mud, Tangles and Wet, for the 18 to 21 px chips. `.png`, 512 px,
+see-through, made by `hud_icons.py`. They go in `Icons.IMAGES` as Sponge, Brush, Smell and Claws once uploaded under
+the group.
+
+## Odds (2026-11-30)
+
+`CleanACat_Icon_Hud_Odds`: the odds shown before a paid random item, in place of the dice (Derek wanted a better odds
+symbol). A round mint badge with a cream rim and a big lilac percent sign; no dice, cards or coins. Button build,
+512 px. It goes in `Icons.IMAGES` as Odds once uploaded under the group.
+
+## Round cheeks (issue 784)
+
+`Helper` and `Helpers` were rendered again on 2026-11-26: the staff's cheeks are round, as on the models (#776), where
+they were small bars. Nothing else in the two pictures changed. They are uploaded again as new assets; the ids in
+`HUD/Icons.luau` are Design-Agent's to swap.
+
+## Staff apron (issue 929), removed
+
+The Helpers button's apron picture (`Staff`, 2026-11-26) was replaced by HelpersTeam (issue 1110) and its file and builder were removed in the cleanup of 2026-11-28. Its uploaded id 75869829179271 is no longer wired.
+
+## The like how-to pictures (issue 869)
+
+Pictures for Design-Agent's two second loop that shows how to like the game (Growth-Agent's spec, 2026-11-26).
+`CleanACat_Icon_Hud_HeartOutline.png` is a heart in a soft grey with a pale inset, not yet pressed; pressed, the loop
+shows the `Heart` icon. `CleanACat_Icon_Hud_TapDot.png` is a soft round cream dot on a pink rim, where the tap lands.
+`CleanACat_Icon_Hud_RingPuff.png` is a pink ring with eight short butter rays, the burst where it taps. Made by
+`hud_icons.py` (`HeartOutline`, `TapDot`, `RingPuff`) and checked at 48 px.
+
+No picture here is a hand. The first set (2026-11-26) used a thumbs up and a hand pointing up with one finger, and
+Open Cloud answered "User is moderated" minutes after they were uploaded; a fist with one tall raised digit can read
+as a rude gesture to an image check at icon size. Roblox moderation misread the pressed thumbs up and
+suspended Derek's account. All three were removed on 2026-11-27, and their sha256s are on
+`.github/upload-blocked.txt`, so the upload workflow refuses them under any name. Draw no hand, finger or gesture in
+any picture; use hearts, dots and rings instead.
+
+## Helpers button options (issue 1110)
+
+Derek, 2026-11-27: "make a better helper icon". The thin apron (`Staff`) was weak beside Shop and Build. Of three options from `hud_icons.py` he took `CleanACat_Icon_Hud_HelpersTeam.png` (two helpers side by side in the headband and bib, nobody in particular). The other two options, a fat apron and a staff badge, were removed on 2026-11-28; since #1140 the team picture has no cheeks and no bun.

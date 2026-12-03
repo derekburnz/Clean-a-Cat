@@ -20,6 +20,29 @@ return function()
 			expect(items[1].price).to.equal(prices[StarterRules.CONTENTS[1]])
 		end)
 
+		it(
+			"follows the pack's contents: Second Builder in place of the Golden Sponge (issue 1097)",
+			function()
+				local live: { [string]: number } =
+					{ SecondPetSlot = 249, DoubleCoins = 50, SecondBuilder = 299 }
+				local items = StarterViewRules.items(function(key: string): unknown
+					return live[key]
+				end, function(flag: string): boolean
+					return flag == StarterRules.BUILDER_FLAG
+				end)
+				expect(#items).to.equal(3)
+				local names: { string } = {}
+				for _, item in items do
+					table.insert(names, item.key)
+					expect(item.key).never.to.equal("GoldenSponge")
+				end
+				expect(table.find(names, "SecondBuilder")).never.to.equal(nil)
+				local total, percent = StarterViewRules.saving(items, 199)
+				expect(total).to.equal(598)
+				expect(percent).to.equal(66)
+			end
+		)
+
 		it("works the saving out from the live prices", function()
 			local total, percent = StarterViewRules.saving(StarterViewRules.items(price), 299)
 			expect(total).to.equal(547)
@@ -61,6 +84,35 @@ return function()
 			expect(StarterViewRules.left(100, 40)).to.equal(60)
 			expect(StarterViewRules.left(100, 400)).to.equal(0)
 			expect(StarterViewRules.left(nil, 1)).to.equal(0)
+			-- starterNoClock (issue 1069): no time left on screen, the same words on the chip and in the window
+			expect(StarterViewRules.hudNote(5 * 3600, true)).to.equal("New player offer")
+			expect(StarterViewRules.windowNote(5 * 3600, true)).to.equal("New player offer")
+			expect(StarterViewRules.hudNote(5 * 3600 + 12 * 60, false)).to.equal("5h 12m")
+			expect(StarterViewRules.windowNote(12 * 60, false)).to.equal("Ends in 12m")
+		end)
+
+		it("adds Midas as a fourth card with no price, never in the saving (issue 1090)", function()
+			local pet = StarterViewRules.petItem()
+			expect(pet.name).to.equal("Midas")
+			expect(pet.price).to.equal(nil)
+			expect(pet.badge).to.equal("Bonus")
+			expect(pet.note).to.equal("Pack only")
+			expect(StarterViewRules.fine(true)).to.equal(
+				"Nothing random. All four are yours to keep."
+			)
+			expect(StarterViewRules.fine(false)).to.equal(StarterViewRules.FINE)
+			local three = StarterViewRules.items(function()
+				return 100
+			end)
+			local total, percent = StarterViewRules.saving(three, 199)
+			local four = table.clone(three)
+			table.insert(four, pet)
+			local total4, percent4 = StarterViewRules.saving(four, 199)
+			expect(total).to.equal(300)
+			-- a card with no price hides the saving, so the window passes only the three passes to saving
+			expect(total4).to.equal(nil)
+			expect(percent4).to.equal(nil)
+			expect(percent).never.to.equal(nil)
 		end)
 
 		it("bobs 3 times on the first visit, once on the next two, then never", function()
@@ -73,7 +125,14 @@ return function()
 
 		it("never hurries", function()
 			for _, line in
-				{ StarterViewRules.TITLE, StarterViewRules.FINE, StarterViewRules.buyText(1) }
+				{
+					StarterViewRules.TITLE,
+					StarterViewRules.FINE,
+					StarterViewRules.FINE_PET,
+					StarterViewRules.petItem().what,
+					StarterViewRules.petItem().note or "",
+					StarterViewRules.buyText(1),
+				}
 			do
 				local low = string.lower(line)
 				for _, word in { "hurry", "limited", "72", "now!", "last chance" } do
@@ -81,5 +140,95 @@ return function()
 				end
 			end
 		end)
+	end)
+
+	describe("StarterViewRules the ad stays on screen (starterStay, issue 1510)", function()
+		it("draws a solid piece see-through and leaves a hidden piece hidden", function()
+			expect(math.abs(StarterViewRules.ghost(0) - StarterViewRules.GHOST) < 1e-6).to.equal(
+				true
+			)
+			expect(StarterViewRules.ghost(1)).to.equal(1)
+			-- a half see-through piece keeps less than half of what it had
+			local half = StarterViewRules.ghost(0.5)
+			expect(half > 0.5 and half < 1).to.equal(true)
+			-- out of range values are read as solid or gone, never past them
+			expect(StarterViewRules.ghost(2)).to.equal(1)
+			expect(math.abs(StarterViewRules.ghost(-1) - StarterViewRules.GHOST) < 1e-6).to.equal(
+				true
+			)
+		end)
+
+		it("stays readable: the ghost keeps at least a third of each piece", function()
+			expect(StarterViewRules.GHOST <= 2 / 3).to.equal(true)
+			expect(StarterViewRules.GHOST >= 0.3).to.equal(true)
+		end)
+
+		it(
+			"goes beside the quest tracker only when the switch is on, it shows and too little fits",
+			function()
+				expect(StarterViewRules.beside(0.2, 0.6, 180, true)).to.equal(true)
+				expect(StarterViewRules.beside(0.2, 0.6, 180, false)).to.equal(false) -- switch off: as before
+				expect(StarterViewRules.beside(0.2, 0.6, 0, true)).to.equal(false) -- no tracker: issue 857's hide
+				expect(StarterViewRules.beside(0.6, 0.6, 180, true)).to.equal(false) -- it fits under the tracker
+				expect(StarterViewRules.beside(1, 0.6, 180, true)).to.equal(false)
+			end
+		)
+	end)
+
+	describe("StarterViewRules clear of the counter (starterClear, issue 1166)", function()
+		it("boxes a card and its cat", function()
+			local box = StarterViewRules.spotBox(
+				Vector2.new(700, 120),
+				Vector2.new(704, 180),
+				Vector2.new(84, 26)
+			)
+			expect(box.x0).to.equal(658)
+			expect(box.x1).to.equal(746)
+			expect(box.y0).to.equal(107)
+			expect(box.y1).to.equal(193)
+		end)
+
+		it("finds a card under the ad, with the margin, and none beside it", function()
+			-- Sync's iPhone 13 numbers: the ad at 583-733 x 81-226, place 3's card at 686-770 x 170-196
+			local ad = { x0 = 583, y0 = 81, x1 = 733, y1 = 226 }
+			local place3 = { x0 = 686, y0 = 170, x1 = 770, y1 = 220 }
+			local place1 = { x0 = 475, y0 = 156, x1 = 559, y1 = 200 }
+			expect(StarterViewRules.covers(ad, { place1, place3 }, 8)).to.equal(true)
+			expect(StarterViewRules.covers(ad, { place1 }, 8)).to.equal(false)
+			local near = { x0 = 470, y0 = 100, x1 = 578, y1 = 140 } -- 5 px left of the ad
+			expect(StarterViewRules.covers(ad, { near }, 0)).to.equal(false)
+			expect(StarterViewRules.covers(ad, { near }, StarterViewRules.CLEAR_MARGIN)).to.equal(
+				true
+			)
+			expect(StarterViewRules.covers(ad, {}, 8)).to.equal(false)
+		end)
+
+		it("steps aside at once and comes back only after the hold", function()
+			expect(StarterViewRules.aside(true, nil, 10)).to.equal(true)
+			expect(StarterViewRules.aside(false, nil, 10)).to.equal(false)
+			expect(StarterViewRules.aside(false, 10, 10 + StarterViewRules.CLEAR_HOLD / 2)).to.equal(
+				true
+			)
+			expect(StarterViewRules.aside(false, 10, 10 + StarterViewRules.CLEAR_HOLD)).to.equal(
+				false
+			)
+		end)
+	end)
+
+	describe("StarterViewRules.jumpSide", function()
+		it(
+			"moves the ad left of the jump button only while it reaches into its zone (issue 1321)",
+			function()
+				expect(StarterViewRules.jumpReach(nil)).to.equal(150)
+				expect(StarterViewRules.jumpReach(170)).to.equal(182) -- a measured button needs more than the floor
+				expect(StarterViewRules.jumpReach(900)).to.equal(150) -- a reading that cannot be the button is ignored
+				-- a 375 px tall screen: the zone starts at y 225
+				expect(StarterViewRules.jumpSide(300, 375, 150)).to.equal(
+					StarterViewRules.JUMP_SIDE
+				)
+				expect(StarterViewRules.jumpSide(225, 375, 150)).to.equal(0)
+				expect(StarterViewRules.jumpSide(180, 375, 150)).to.equal(0)
+			end
+		)
 	end)
 end

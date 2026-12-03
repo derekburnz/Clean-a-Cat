@@ -7,6 +7,69 @@ local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local CrateViewRules = {}
 
 CrateViewRules.FLAG = "crateWindow"
+-- With the switch petLines (issue 927, the owner on 2026-11-26: "have a little description under the pets what they
+-- give/do"), a pet's boost says what it boosts: the player's tips beside the player, a helper's pay beside a helper.
+CrateViewRules.LINES_FLAG = "petLines"
+-- (switch petBreakdown, issue 1249) Derek, 2026-11-29: "pet menu just shows stats not what that actually does should
+-- be like +10% tip money like break it down". Each tile says both things a pet does in words ("+40% tip money" with
+-- you, "+30% helper coins" with a helper, the helper cap applied), the slot rows say "Clover gives +5% tip money",
+-- and a line along the top adds up what the pets give now.
+CrateViewRules.BREAKDOWN_FLAG = "petBreakdown"
+-- (issue 1461) The Pets and Helpers windows' words that were cut or too pale with dev's switches on: tile lines in
+-- fewer words where the long ones do not fit, the line over the slots in ink, the gain lines in a deeper green and a
+-- deeper green "+" badge. Off by default.
+CrateViewRules.READ_FLAG = "petsRead"
+-- (petOddsRead, issue 1500) The crate's chance list: pictures inside their circle, a pet not owned yet as a dark shape,
+-- and a boost line that always says what it gives. Client only; off by default.
+CrateViewRules.ODDS_READ_FLAG = "petOddsRead"
+CrateViewRules.ODDS_PIC_FIT = 0.78 -- share of the round tile the picture takes, so ears and hair stay inside it
+CrateViewRules.SHAPE_INK = Color3.fromRGB(24, 18, 34) -- the not-owned shape: a near black, a touch of the ink purple
+
+-- Whether a boost is more than a helper's pets may add to their pay (CrateRules.PET_CAP).
+function CrateViewRules.overCap(share: number): boolean
+	return share > CrateRules.PET_CAP + 1e-9
+end
+
+-- A share as shown: 0.05 is "+5%".
+local function plus(share: number): string
+	return `+{math.floor(share * 100 + 0.5)}%`
+end
+
+-- What a pet's boost (a share, 0.05 is +5%) does, for its tile and its crate row: "+5% tips or pay" with petLines,
+-- else "+5% boost". A helper's pets together raise their pay by at most CrateRules.PET_CAP, so a boost over the cap
+-- says both true numbers: "+40% tips, +30% pay" (Review-QA on PR 953).
+function CrateViewRules.effectText(share: number, isOn: ((flag: string) -> boolean)?): string
+	local on = isOn ~= nil and isOn(CrateViewRules.LINES_FLAG)
+	if not on then
+		return `{plus(share)} boost`
+	end
+	if CrateViewRules.overCap(share) then
+		return `{plus(share)} tips, {plus(CrateRules.PET_CAP)} pay`
+	end
+	return `{plus(share)} tips or pay`
+end
+
+-- (petOddsRead, issue 1500) The fewest words that still say what a boost gives: "+5% tips". Never a bare "+5%".
+function CrateViewRules.effectShort(share: number): string
+	return `{plus(share)} tips`
+end
+
+-- (petBreakdown) A tile's two lines: what the pet gives beside you, and beside a helper (at most the helper cap).
+function CrateViewRules.tileLines(share: number): (string, string)
+	return `{plus(share)} tip money`, `{plus(math.min(share, CrateRules.PET_CAP))} helper coins`
+end
+
+-- (petsRead, issue 1461) The same two lines in fewer words, for a tile too narrow for the long ones (a phone: "+30%
+-- helper coins" ended in "..."). The slot rows and the line over them still say "tip money" and "coins" in full.
+function CrateViewRules.tileLinesShort(share: number): (string, string)
+	return `{plus(share)} tips`, `{plus(math.min(share, CrateRules.PET_CAP))} helper`
+end
+
+-- A pet's boost as shown: "+5%" for `kind` at `star`.
+function CrateViewRules.boostText(kind: string, star: number): string
+	return plus(CrateRules.boost(kind, star))
+end
+
 CrateViewRules.SUM_LINE = "The chances add up to 100%. " .. CrateRules.ODDS_NOTE
 
 export type Row = {
@@ -14,6 +77,7 @@ export type Row = {
 	rarity: string,
 	chance: string, -- "25%", or one decimal place when it is not whole ("12.5%")
 	boost: string, -- "+5%"
+	share: number, -- the same boost as a share (0.05), for CrateViewRules.effectText
 	owned: boolean, -- the player has this pet already (an unowned one draws as a shadow)
 }
 
@@ -34,7 +98,8 @@ function CrateViewRules.rows(kind: string, owned: { [string]: boolean }): { Row 
 			pet = entry.pet,
 			rarity = entry.rarity,
 			chance = CrateViewRules.percentText(entry.percent),
-			boost = `+{math.floor(entry.boost * 100 + 0.5)}%`,
+			boost = plus(entry.boost),
+			share = entry.boost,
 			owned = owned[entry.pet] == true,
 		})
 	end
@@ -51,7 +116,13 @@ function CrateViewRules.total(kind: string): number
 end
 
 function CrateViewRules.title(kind: string): string
-	return if kind == "good" then "Good crate" else "Crate"
+	if kind == CrateRules.GIFT_KIND then
+		return "Gift crate" -- the gift stand's crate (switch giftCrate, issue 859)
+	end
+	if kind == "star" then
+		return "Star crate" -- the check in card's day 7 crate (switch checkinPlus, issue 1286)
+	end
+	return if kind == "good" then CrateRules.goodName() else "Crate"
 end
 
 -- The line under the crate: how many of this kind the player holds. The good crate is the day 2 gift.
@@ -60,7 +131,9 @@ function CrateViewRules.haveLine(kind: string, count: number): string
 		return "No crates yet"
 	end
 	if kind == "good" then
-		return if count == 1 then "Your day 2 gift" else `You have {count} good crates`
+		return if count == 1
+			then "Your day 2 gift"
+			else `You have {count} {string.lower(CrateRules.goodName())}s`
 	end
 	return if count == 1 then "You have 1 crate" else `You have {count} crates`
 end
@@ -124,6 +197,7 @@ export type Group = {
 	free: { number }, -- the ids not in any slot
 	slots: { string }, -- the slots holding one of these
 	canFuse: boolean, -- three or more, below the top star
+	own: number?, -- with petSingles: the one pet this tile is (its id), nil for a stacked tile
 }
 
 export type SlotRow = {
@@ -131,7 +205,7 @@ export type SlotRow = {
 	who: string, -- "You" or the helper's name
 	helper: string?, -- the helper's id, nil for the player
 	pet: CrateRules.Pet?,
-	say: string, -- "Cozy: tips +5%", "Koi, 2 stars: pay +18%", "No pet yet", "Comes when Lou is hired"
+	say: string, -- "Clover: tips +5%", "Angler, 2 stars: pay +18%", "No pet yet", "Comes when Lou is hired"
 	locked: boolean,
 	slot2: string?, -- the second slot beside the first, with the Second pet slot pass ("player2", "<id>2")
 	pet2: CrateRules.Pet?,
@@ -154,7 +228,7 @@ function CrateViewRules.groups(pets: { CrateRules.Pet }): { Group }
 			local key = `{pet.kind}:{pet.star}`
 			local group = byKey[key]
 			if group == nil then
-				group = {
+				local made: Group = {
 					key = key,
 					kind = pet.kind,
 					rarity = rarity,
@@ -164,9 +238,11 @@ function CrateViewRules.groups(pets: { CrateRules.Pet }): { Group }
 					free = {},
 					slots = {},
 					canFuse = false,
+					own = nil,
 				}
-				byKey[key] = group
-				table.insert(out, group)
+				group = made
+				byKey[key] = made
+				table.insert(out, made)
 			end
 			group.count += 1
 			if pet.slot then
@@ -194,6 +270,57 @@ function CrateViewRules.groups(pets: { CrateRules.Pet }): { Group }
 	return out
 end
 
+CrateViewRules.SINGLES_FLAG = "petSingles"
+
+-- Whether a tile draws stars for `star` (issue 1035, Derek: "default should just be no star"): with petSingles a one
+-- star pet shows none, so stars mean it has been fused up.
+function CrateViewRules.showStars(star: number, singles: boolean): boolean
+	return star > (if singles then 1 else 0)
+end
+
+-- The Pets window's tiles. Stacked (the old way): one per pet and star with its count. With `singles` (switch
+-- petSingles, issue 1035, Derek: "they shouldnt stack like 2x copies"): one tile per pet, in the same order, each
+-- counting 1. Its ids start with its own, then its twins', so Fuse on it fuses this pet with two of the same; only the
+-- first tile of three or more twins shows Fuse, so a row of three has one Fuse and not three.
+function CrateViewRules.tiles(pets: { CrateRules.Pet }, singles: boolean): { Group }
+	local groups = CrateViewRules.groups(pets)
+	if not singles then
+		return groups
+	end
+	local slotOf: { [number]: string } = {}
+	for _, pet in pets do
+		local slot: string? = pet.slot
+		if slot ~= nil then
+			slotOf[pet.id] = slot
+		end
+	end
+	local out: { Group } = {}
+	for _, group in groups do
+		for index, id in group.ids do
+			local ids = { id }
+			for _, other in group.ids do
+				if other ~= id then
+					table.insert(ids, other)
+				end
+			end
+			local slot: string? = slotOf[id]
+			table.insert(out, {
+				key = group.key,
+				kind = group.kind,
+				rarity = group.rarity,
+				star = group.star,
+				count = 1,
+				ids = ids,
+				free = if slot == nil then { id } else {},
+				slots = if slot ~= nil then { slot } else {},
+				canFuse = group.canFuse and index == 1,
+				own = id,
+			})
+		end
+	end
+	return out
+end
+
 -- The three ids a Fuse on `group` sends, or nil when it cannot fuse.
 function CrateViewRules.fuseIds(group: Group): { number }?
 	if not group.canFuse then
@@ -203,13 +330,21 @@ function CrateViewRules.fuseIds(group: Group): { number }?
 end
 
 -- What a pet in a slot says: its name (and stars past the first) and what it boosts.
-function CrateViewRules.petLine(pet: CrateRules.Pet, slot: string): string
+function CrateViewRules.petLine(pet: CrateRules.Pet, slot: string, breakdown: boolean?): string
 	local name = if pet.star > 1 then `{pet.kind}, {pet.star} stars` else pet.kind
+	if breakdown then
+		-- (petBreakdown) what it does in words: the player's tip money, or the coins a helper's washes bring
+		local share = CrateRules.boost(pet.kind, pet.star)
+		if slot == CrateRules.PLAYER_SLOT then
+			return `{name}: {plus(share)} tip money`
+		end
+		return `{name}: {plus(math.min(share, CrateRules.PET_CAP))} coins a wash`
+	end
 	local what = if slot == CrateRules.PLAYER_SLOT then "tips" else "pay"
 	return `{name}: {what} {boostPercent(pet.kind, pet.star)}`
 end
 
--- A pet's short boost for a row holding two: "Cozy +5%".
+-- A pet's short boost for a row holding two: "Clover +5%".
 local function shortLine(pet: CrateRules.Pet): string
 	return `{pet.kind} {boostPercent(pet.kind, pet.star)}`
 end
@@ -220,7 +355,8 @@ end
 function CrateViewRules.slotRows(
 	pets: { CrateRules.Pet },
 	hired: { [string]: boolean },
-	second: boolean?
+	second: boolean?,
+	breakdown: boolean?
 ): { SlotRow }
 	local inSlot: { [string]: CrateRules.Pet } = {}
 	for _, pet in pets do
@@ -243,7 +379,9 @@ function CrateViewRules.slotRows(
 				say = shortLine((pet or pet2) :: CrateRules.Pet)
 			end
 		elseif pet then
-			say = CrateViewRules.petLine(pet, slot)
+			say = CrateViewRules.petLine(pet, slot, breakdown)
+		elseif breakdown then
+			say = "Empty: tap, then a pet"
 		else
 			say = if second then "No pets yet" else "No pet yet"
 		end
@@ -265,6 +403,35 @@ function CrateViewRules.slotRows(
 	return rows
 end
 
+-- (petBreakdown) The line along the top: what the pets in slots give now, "+5% tip money for you · +18% coins from
+-- Jo", or a hint when no pet is in a slot. `names[id]` is a helper's shown name.
+function CrateViewRules.totals(
+	pets: { CrateRules.Pet },
+	hired: { [string]: boolean },
+	second: boolean?,
+	names: { [string]: string }?
+): string
+	local parts: { string } = {}
+	local mine = CrateRules.boostOf(pets, CrateRules.playerSlots(second))
+	if mine > 0 then
+		table.insert(parts, `{plus(mine)} tip money for you`)
+	end
+	for _, id in CrateViewRules.HELPERS do
+		if hired[id] then
+			local theirs =
+				CrateRules.boostOf(pets, CrateRules.workerSlots(id, second), CrateRules.PET_CAP)
+			if theirs > 0 then
+				local name = if names and names[id] then names[id] else id
+				table.insert(parts, `{plus(theirs)} coins from {name}`)
+			end
+		end
+	end
+	if #parts == 0 then
+		return "Put a pet beside you or a helper to get a boost"
+	end
+	return "Now: " .. table.concat(parts, " · ")
+end
+
 -- The pet id a tap on `group` places in `slot`, and where it goes: the group's pet already in that slot comes off
 -- (to nil, the pen); otherwise a free one goes in, or the group's slotted one moves over. Nil when there is none.
 function CrateViewRules.placeFor(
@@ -272,6 +439,16 @@ function CrateViewRules.placeFor(
 	slot: string,
 	pets: { CrateRules.Pet }
 ): (number?, string?)
+	local own = group.own
+	if own ~= nil then
+		-- one pet's tile: a tap takes that pet off the picked slot, else puts that pet in it
+		for _, pet in pets do
+			if pet.id == own then
+				return own, if pet.slot == slot then nil else slot
+			end
+		end
+		return nil, nil
+	end
 	for _, pet in pets do
 		if pet.slot == slot and `{pet.kind}:{pet.star}` == group.key then
 			return pet.id, nil

@@ -40,7 +40,8 @@ Remotes.ClientToServer = {
 	-- the board (or anywhere with buildWindow), the next tier in order, enough coins
 	-- Workers (WorkerService, behind workers, scrubPrototype and customers). Each needs the save loaded; hiring also
 	-- needs the character within WorkerRules.SERVER_REACH studs of that worker's pad (mode and level come from the HUD).
-	"RequestHireWorker", -- (id: one of WorkerRules.IDS)  1 a second; near the pad, not a pass worker, not hired, coins
+	"RequestHireWorker", -- (id: one of WorkerRules.IDS)  1 a second; near the pad (anywhere with menuOnly and
+	-- helpersWindow: the Helpers window's Hire), not a pass worker, not hired, coins
 	"RequestWorkerMode", -- (id, mode: one of WorkerRules.MODES)  2 a second; the worker is hired
 	"RequestWorkerLevel", -- (id)  1 a second; the worker is hired, below the top level, enough coins
 	-- Crates and pets (PetService, behind pets). Every pet id must be one of the player's own.
@@ -76,9 +77,19 @@ Remotes.ClientToServer = {
 	"RequestGiftCheck", -- ()  1 every 2 s; switches on: asks Roblox whether the player is in the group, shown as GiftGroup
 	"RequestGiftClaim", -- ()  1 every 2 s; switches on, save loaded, the stand lit for this player, the favourite saved
 	-- and the player in the group (asked again on the server): gives Starcoat once and writes the save
+	"VerifyGroup", -- ()  switch groupVerify, one answered tap per 10 s (else GroupVerify "wait"): the server asks Roblox
+	-- whether the player is in the group; on a join, the stand's gift and 150 coins, each once per save (issue 1111)
 	-- Free Rewards rows on the gift card (FreeRewardService, behind freeRewards, giftStand and pets).
+	"ReportAsk", -- (id: string, answer: "yes" | "no" | "closed" | nil)  2 a second; an AskRules id the queue showed
+	-- (answer nil) or that was answered: logged as ask_shown / ask_answered, at most 60 a visit (AskReportService)
 	"RequestLikeAsk", -- ()  1 a second; switches on, save loaded, never asked and not paid: stamps likeAskedAt once
 	-- (server os.time()); FreeLikeReadyAt shows when Claim unlocks. The like itself is never read or needed
+	"RequestLikeAnswer", -- (answer: "yes" | "no" | "closed")  1 a second; likeAsk on and the ask due (LikeAskDue):
+	-- clears it; "no" saves the visit, so it is not asked again for three visits (LikeAskService)
+	"RequestNotifyAskSeen", -- ()  1 a second; only while NotifyAskDue is set: saves Suds's notification ask as shown
+	-- for good and clears it (NotifyAskService, switch notifyAsk)
+	"RequestFavouriteAskSeen", -- ()  1 a second; only while FavouriteAskDue is set: saves the favourite reminder as
+	-- shown for good and clears it (FavouriteAskService, switch favouriteAsk)
 	"RequestFreeReward", -- (key: "like" | "play")  1 a second; switches on, save loaded, that row not paid yet; like:
 	-- asked FreeRewardRules.LIKE_WAIT (10) or more seconds ago, pays 150 coins; play: 1800 s of play in total, gives
 	-- one normal crate. Each once per save
@@ -95,14 +106,34 @@ Remotes.ClientToServer = {
 	-- events only in the save's first session; nothing else changes
 	-- Build notification (NotifyService, behind longBuildOffer).
 	"ReportOptIn", -- (result: one of NotifyRules.RESULTS)  1 a second; logged as notify_opt_in, nothing else changes
+	-- Scene skips (SplitService, behind sceneSkip, issue 1398).
+	"ReportSkip", -- (scene: one of SceneSkips.SCENES, seconds: number, step: number)  1 a second (burst 3); switch on;
+	-- logged as scene_skip with the seconds watched; nothing else changes
 	-- Suds's help bubble (BubbleService, behind sudsBubble).
 	"ReportBubbleSeen", -- (id: one of BubbleRules.IDS)  2 a second; switch on, save loaded; marks that bubble shown in the
 	-- save so it never shows again, nothing else changes
+	-- The back door expansion (ExpansionService, behind expansionDoor, issue 1041).
+	"RequestUnlockExpansion", -- ()  1 a second; switch on, save loaded, still locked, the character within
+	-- ExpansionRules.SERVER_REACH studs of the plot's SpotGardenDoor, ExpansionRules.PRICE coins
+	-- The Cat Hotel (HotelService, behind catHotel with expansionDoor, issue 1049).
+	"BookStay", -- (room: int 1..4, hours: 1 | 4 | 8)  1 a second; save loaded, hotel open, within HotelRules.SERVER_REACH
+	-- of the back door, a guest waiting, the room open and free: the guest sleeps there for `hours` of server time
+	"CollectRoom", -- (room: int 1..4?)  1 a second; the same checks of place; the ended stay in `room` (nil: every one)
+	-- is taken out of the save, then pays HotelRules.pay and its gift
+	-- Send feedback (FeedbackService, behind feedback, issue 1081).
+	"SendFeedback", -- (choice: one of FeedbackRules.CHOICES, note: string?)  once in 30 seconds and 3 a visit; switch on;
+	-- the note, at most FeedbackRules.NOTE_MAX characters, is filtered before it is kept; a bad note is dropped
+	-- Reset my game (ResetService, behind resetSave, issue 1037).
+	"RequestResetSave", -- ()  once in 5 seconds; switch on, save loaded, the dev game, Studio or the group's owner:
+	-- the save goes back to a new one (receipts and passes kept) and the player is kicked to rejoin at the opening
+	-- The wash hold's cap (SpaService, behind washPause, issue 1247).
+	"ReportWashBusy", -- (catId: int)  1 a second; the player touched their wash: the time is kept as their last wash
+	-- input, so the bars' hold ends HeartRules.HOLD_IDLE seconds after the last one; nothing else changes
 }
 
 -- Server -> client.
 Remotes.ServerToClient = {
-	"Notice", -- (kind: "info" | "warning", text: string)  a short line the client shows as a toast
+	"Notice", -- (kind: "info" | "warning", text: string, icon: string?)  a short line the client shows as a toast; icon is a cat name
 	"CatReady", -- (catId: number, kind: string?, needs: { CatRules.Need }?, locked: { CatRules.Need }?, stray: boolean?, brushStrokes: number, dirt: number?)
 	-- a dirty cat is in the tub; kind and needs come with a customer's cat or a stray, locked lists needs whose station
 	-- is not built, stray is true for a stray (switch strays) that moves into the window once clean; kind is SudsRules.NAME
@@ -116,6 +147,10 @@ Remotes.ServerToClient = {
 	"Builds", -- (builds: { [slot]: { item, endsAt } }, built: { string }, serverNow: number, credits: { [tier]: count })  for the
 	-- board and countdowns; credits are the Finish now credits by tier "1" to "5" (empty while finishNow is off)
 	"BuildFinished", -- (id: string)  a build just finished, or finished while the player was away: celebrate (switch builds)
+	"Hotel", -- (state: { open: boolean, rooms: number, stays: { [room string]: HotelRules.Stay }, guest: HotelRules.Guest?, now: number })
+	-- the Cat Hotel as it is now, after every change (catHotel)
+	"HotelPaid", -- (room: number, coins: number, gift: "coins" | "bow" | "crate", giftText: string, kind: string)  a stay
+	-- checked out: its coins (the bonus included) and its thank-you gift, for the reward popup (catHotel)
 	"PhotoPaid", -- (catId: number, coins: number, total: number, recap: RecapRules.Recap?)  the photo paid; total is the save's coins; recap for a customer, or the kitten's score card (mascot), while recapCard is on
 	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean)  the open
 	-- quests, today's daily ones first, and whether this week's crate is taken (switch quests)

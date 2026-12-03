@@ -1,0 +1,277 @@
+--!strict
+-- CatalogueRules: the Build catalogue's new builds (switch buildCatalogue, claim issue 1374; Gameplay-Engineer's draft
+-- build-catalogue-2026-11-30.md with Growth-Agent's review on #1369). BuildRules holds each one as a build item (price,
+-- time, slot); this module holds what each one adds once built and where its model stands in the plot:
+--   perks:  tips (a share added to every customer's tip), patience (a share added to every waiting customer's heart
+--           bar) and rarer (the Spa Sign, switch doorSign: the share of each customer roll moved one rarity up,
+--           CatRules.shifted), speed (the Rinser, switch rinser: how much faster the hand rinse goes), wetTips (the
+--           Warm Towel Rack, switch towelRack: tips on a cat that needed drying, inside the tips cap) and rarePay (the
+--           Grooming Room, switch groomingRoom: a Rare or rarer cat's coins), refill (the Cat Cafe Corner, switch
+--           cafeCorner: seconds sooner the next customer walks in, with its patience) and jar (the Rooftop Sun Deck,
+--           switch sunDeck: how much faster the tip jar fills while the player is away). Tiers of one group (the Counter) count only the best one built. Totals are capped (TIPS_CAP,
+--           PATIENCE_CAP, Growth: stacked tips about 20%), so a build is always a nice extra, never needed.
+--   places: Model-Agent's CleanACat_Build_ models (PRs 1302 and 1325) and the plot spot attachments each one is
+--           pivoted to. A group shows only its best tier built.
+-- No requires, so BuildRules can read it; pure, so tests/specs/CatalogueRules.spec.luau covers it.
+
+local CatalogueRules = {}
+
+CatalogueRules.FLAG = "buildCatalogue"
+CatalogueRules.FOLDER = "CleanACat_Catalogue" -- in each plot model: the placed catalogue models
+CatalogueRules.TIPS_CAP = 0.2
+CatalogueRules.PATIENCE_CAP = 0.3
+CatalogueRules.RARER_CAP = 0.15
+CatalogueRules.SPEED_CAP = 0.3 -- Growth on #1369: hand step speed from builds is 30% at most, all together
+
+export type Perk = {
+	tips: number?, -- share of every tip, 0.02 is +2%
+	patience: number?, -- share of every heart bar's length
+	rarer: number?, -- share of each rarity's chance moved one rarity up (CatRules.shifted)
+	speed: number?, -- share faster the hand rinse goes (ScrubController)
+	wetTips: number?, -- share added to the tip of a cat that needed drying (counts toward TIPS_CAP)
+	rarePay: number?, -- share added to the coins of a Rare or rarer cat (RARE_PAY)
+	refill: number?, -- seconds sooner a new customer walks in after one is taken (BuildRules.refillSeconds)
+	jar: number?, -- share faster the tip jar fills (BuildRules.jar)
+	group: string?, -- tiers of one slot: only the best built counts and shows
+	rank: number?, -- the tier's place in its group, 1 first
+	say: string, -- the Build window's short line ("+2% tips", "Looks nice")
+}
+
+export type Place = {
+	model: string, -- an Assets (or catStash) model name
+	spots: { string }, -- plot spot attachments, one copy at each
+	needs: { [string]: string }?, -- a spot that shows only once this station is built (a tub there)
+	tub: boolean?, -- stands as the tub at its spot does: SpotTub turned with spawnView (SpaLayout.slotTubSpot)
+}
+
+-- The tubs: the first at SpotTub, the bought ones at their station spots (SpaLayout's tub stations).
+local TUB_SPOTS = { "SpotTub", "SpotStation2", "SpotStation3", "SpotStation4" }
+local TUB_NEEDS = table.freeze({
+	SpotStation2 = "SecondTub",
+	SpotStation3 = "ThirdTub",
+	SpotStation4 = "FourthTub",
+})
+local function rinser(tier: number): Place
+	return table.freeze({
+		model = `CleanACat_Build_Rinser{tier}`,
+		spots = TUB_SPOTS,
+		needs = TUB_NEEDS,
+		tub = true,
+	}) :: Place
+end
+
+CatalogueRules.PERKS = table.freeze({
+	FrontGarden = table.freeze({ patience = 0.15, say = "Heart bars last 15% longer" }) :: Perk,
+	Counter1 = table.freeze({ tips = 0.02, group = "Counter", rank = 1, say = "+2% tips" }) :: Perk,
+	Counter2 = table.freeze({ tips = 0.04, group = "Counter", rank = 2, say = "+4% tips" }) :: Perk,
+	Counter3 = table.freeze({ tips = 0.06, group = "Counter", rank = 3, say = "+6% tips" }) :: Perk,
+	Counter4 = table.freeze({ tips = 0.08, group = "Counter", rank = 4, say = "+8% tips" }) :: Perk,
+	PottedPlants = table.freeze({ tips = 0.01, say = "Looks nice, +1% tips" }) :: Perk,
+	BubbleWallpaper = table.freeze({ tips = 0.02, say = "Looks nice, +2% tips" }) :: Perk,
+	FishTank = table.freeze({ patience = 0.1, say = "Heart bars last 10% longer" }) :: Perk,
+	Chandelier = table.freeze({ tips = 0.03, say = "Looks nice, +3% tips" }) :: Perk,
+	RugSet = table.freeze({ say = "Looks nice" }) :: Perk,
+	-- the Spa Sign (switch doorSign): wood, neon, gold
+	SpaSign1 = table.freeze({
+		rarer = 0.05,
+		group = "Sign",
+		rank = 1,
+		say = "A few more rare cats",
+	}) :: Perk,
+	SpaSign2 = table.freeze({ rarer = 0.1, group = "Sign", rank = 2, say = "More rare cats" }) :: Perk,
+	SpaSign3 = table.freeze({ rarer = 0.15, group = "Sign", rank = 3, say = "Lots more rare cats" }) :: Perk,
+	-- the Rinser on each tub (switch rinser): hand jug, hose, rain shower, spa jets
+	Rinser1 = table.freeze({ speed = 0.05, group = "Rinser", rank = 1, say = "Rinse 5% faster" }) :: Perk,
+	Rinser2 = table.freeze({ speed = 0.1, group = "Rinser", rank = 2, say = "Rinse 10% faster" }) :: Perk,
+	Rinser3 = table.freeze({ speed = 0.2, group = "Rinser", rank = 3, say = "Rinse 20% faster" }) :: Perk,
+	Rinser4 = table.freeze({ speed = 0.3, group = "Rinser", rank = 4, say = "Rinse 30% faster" }) :: Perk,
+	TowelRack = table.freeze({ wetTips = 0.1, say = "+10% tips on wet cats" }) :: Perk, -- switch towelRack
+	GroomingRoom = table.freeze({ rarePay = 0.15, say = "+15% coins on rare cats" }) :: Perk, -- switch groomingRoom
+	CafeCorner = table.freeze({ -- switch cafeCorner
+		patience = 0.1,
+		refill = 1,
+		say = "Customers come sooner and wait 10% longer",
+	}) :: Perk,
+	SunDeck = table.freeze({ jar = 0.25, say = "Tip jar fills 25% faster" }) :: Perk, -- switch sunDeck
+}) :: { [string]: Perk }
+
+CatalogueRules.PLACES = table.freeze({
+	FrontGarden = table.freeze({
+		model = "CleanACat_Build_FrontGarden",
+		spots = { "SpotFrontGarden" },
+	}) :: Place,
+	Counter1 = table.freeze({ model = "CleanACat_Build_Counter1", spots = { "SpotCounterTier" } }) :: Place,
+	Counter2 = table.freeze({ model = "CleanACat_Build_Counter2", spots = { "SpotCounterTier" } }) :: Place,
+	Counter3 = table.freeze({ model = "CleanACat_Build_Counter3", spots = { "SpotCounterTier" } }) :: Place,
+	Counter4 = table.freeze({ model = "CleanACat_Build_Counter4", spots = { "SpotCounterTier" } }) :: Place,
+	PottedPlants = table.freeze({
+		model = "CleanACat_Build_PottedPlant",
+		spots = { "SpotPlant1", "SpotPlant2", "SpotPlant3" },
+	}) :: Place,
+	BubbleWallpaper = table.freeze({
+		model = "CleanACat_Build_BubbleWallpaper",
+		spots = { "SpotWallpaper" },
+	}) :: Place,
+	FishTank = table.freeze({ model = "CleanACat_Build_FishTank", spots = { "SpotFishTank" } }) :: Place,
+	Chandelier = table.freeze({
+		model = "CleanACat_Build_Chandelier",
+		spots = { "SpotChandelier" },
+	}) :: Place,
+	RugSet = table.freeze({ model = "CleanACat_Build_Rug", spots = { "SpotTub" } }) :: Place, -- the first tub's mat
+	SpaSign1 = table.freeze({ model = "CleanACat_Build_SpaSign1", spots = { "SpotDoorSign" } }) :: Place,
+	SpaSign2 = table.freeze({ model = "CleanACat_Build_SpaSign2", spots = { "SpotDoorSign" } }) :: Place,
+	SpaSign3 = table.freeze({ model = "CleanACat_Build_SpaSign3", spots = { "SpotDoorSign" } }) :: Place,
+	TowelRack = table.freeze({ model = "CleanACat_Build_TowelRack", spots = { "SpotTowelRack" } }) :: Place,
+	GroomingRoom = table.freeze({
+		model = "CleanACat_Build_GroomingRoom",
+		spots = { "SpotGrooming" },
+	}) :: Place,
+	CafeCorner = table.freeze({ model = "CleanACat_Build_CafeCorner", spots = { "SpotCafe" } }) :: Place,
+	SunDeck = table.freeze({ model = "CleanACat_Build_SunDeck", spots = { "SpotSunDeck" } }) :: Place,
+	Rinser1 = rinser(1),
+	Rinser2 = rinser(2),
+	Rinser3 = rinser(3),
+	Rinser4 = rinser(4),
+}) :: { [string]: Place }
+
+-- The ids that count now: built (`stations`) and in the game (`shown`), with only the best tier of each group.
+function CatalogueRules.counted(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean
+): { string }
+	local best: { [string]: string } = {} -- group -> its best built id
+	local out: { string } = {}
+	for id, perk in CatalogueRules.PERKS do
+		if stations[id] == true and shown(id) then
+			local group = perk.group
+			if group then
+				local now = best[group]
+				local nowRank: number = if now then (CatalogueRules.PERKS[now].rank or 0) else -1
+				if (perk.rank or 0) > nowRank then
+					best[group] = id
+				end
+			else
+				table.insert(out, id)
+			end
+		end
+	end
+	for _, id in best do
+		table.insert(out, id)
+	end
+	table.sort(out)
+	return out
+end
+
+-- The rarities the Grooming Room's rarePay counts for: Rare and rarer, and special visitors' cats.
+CatalogueRules.RARE_PAY = table.freeze({
+	Rare = true,
+	Epic = true,
+	Legendary = true,
+	Special = true,
+}) :: { [string]: boolean }
+
+-- What the builds need to know of one customer's cat: whether it needed drying (the Towel Rack's wetTips).
+export type CatFacts = { wet: boolean }
+
+-- The tip and heart bar shares the builds give, each capped here and nowhere else (Growth: stacked tips at most
+-- +20%, bars at most +30%). With `cat`, the tips include what that cat earns (the Towel Rack on a wet cat).
+function CatalogueRules.perks(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean,
+	cat: CatFacts?
+): (number, number)
+	local tips, patience = 0, 0
+	for _, id in CatalogueRules.counted(stations, shown) do
+		local perk = CatalogueRules.PERKS[id]
+		tips += perk.tips or 0
+		patience += perk.patience or 0
+		if cat and cat.wet then
+			tips += perk.wetTips or 0
+		end
+	end
+	return math.min(tips, CatalogueRules.TIPS_CAP), math.min(patience, CatalogueRules.PATIENCE_CAP)
+end
+
+-- The seconds sooner a new customer walks in (the Cafe Corner) and the share faster the tip jar fills (the Sun Deck)
+-- with the builds.
+function CatalogueRules.extras(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean
+): (number, number)
+	local refill, jar = 0, 0
+	for _, id in CatalogueRules.counted(stations, shown) do
+		local perk = CatalogueRules.PERKS[id]
+		refill += perk.refill or 0
+		jar += perk.jar or 0
+	end
+	return refill, jar
+end
+
+-- The share the builds add to the coins of a cat of `rarity` (the Grooming Room on Rare and rarer); 0 for others.
+function CatalogueRules.pay(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean,
+	rarity: string?
+): number
+	if rarity == nil or not CatalogueRules.RARE_PAY[rarity] then
+		return 0
+	end
+	local share = 0
+	for _, id in CatalogueRules.counted(stations, shown) do
+		share += CatalogueRules.PERKS[id].rarePay or 0
+	end
+	return share
+end
+
+-- The share of each customer roll the builds move one rarity up (the Spa Sign), capped.
+function CatalogueRules.rarer(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean
+): number
+	local rarer = 0
+	for _, id in CatalogueRules.counted(stations, shown) do
+		rarer += CatalogueRules.PERKS[id].rarer or 0
+	end
+	return math.min(rarer, CatalogueRules.RARER_CAP)
+end
+
+-- The share faster the hand rinse goes with the builds (the Rinser), capped.
+function CatalogueRules.speed(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean
+): number
+	local speed = 0
+	for _, id in CatalogueRules.counted(stations, shown) do
+		speed += CatalogueRules.PERKS[id].speed or 0
+	end
+	return math.min(speed, CatalogueRules.SPEED_CAP)
+end
+
+export type Placement = { key: string, model: string, spot: string, tub: boolean? }
+
+-- Every model to stand in the plot now: one per spot of each counted id, keyed "<id>_<spot>" so a tier swap is a
+-- new key (the old tier goes, the new one comes). A spot that needs a station (a tub) counts only once it is built.
+function CatalogueRules.placements(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean
+): { Placement }
+	local out: { Placement } = {}
+	for _, id in CatalogueRules.counted(stations, shown) do
+		local place = CatalogueRules.PLACES[id]
+		if place then
+			local needs = place.needs
+			for _, spot in place.spots do
+				local station: string? = if needs then needs[spot] else nil
+				if station == nil or stations[station] == true then
+					table.insert(
+						out,
+						{ key = `{id}_{spot}`, model = place.model, spot = spot, tub = place.tub }
+					)
+				end
+			end
+		end
+	end
+	return out
+end
+
+return table.freeze(CatalogueRules)

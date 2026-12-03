@@ -31,6 +31,27 @@ return function()
 			expect(WorkerRules.pay(common, 1, 1) < CatRules.pay(common).coins).to.equal(true)
 		end)
 
+		it("prices Jo at 300 only with joPrice on (issue 841)", function()
+			local on = function(flag: string): boolean
+				return flag == WorkerRules.PRICE_FLAG
+			end
+			local off = function(_flag: string): boolean
+				return false
+			end
+			expect(WorkerRules.priceOf("Jo")).to.equal(150)
+			expect(WorkerRules.priceOf("Jo", off)).to.equal(150)
+			expect(WorkerRules.priceOf("Jo", on)).to.equal(300)
+			expect(WorkerRules.priceOf("Sam", on)).to.equal(1200)
+			expect(WorkerRules.priceOf("Lou", on)).to.equal(nil)
+			local save = newSave(200)
+			expect(WorkerRules.canHire(save, "Jo", on)).to.equal(false)
+			expect(WorkerRules.hire(save, "Jo", 5, on)).to.equal(0)
+			expect(save.coins).to.equal(200)
+			save.coins = 300
+			expect(WorkerRules.hire(save, "Jo", 6, on)).to.equal(300)
+			expect(save.coins).to.equal(0)
+		end)
+
 		it("hires a coin worker once and never sells the pass worker", function()
 			local save = newSave(1000)
 			expect(WorkerRules.hire(save, "Jo", 5)).to.equal(150)
@@ -151,6 +172,41 @@ return function()
 				expect(LiveFlags.OFF_BY_DEFAULT[flag]).to.equal(true)
 				expect(LiveFlags.resolve(flag, nil)).to.equal(false)
 			end
+		end)
+
+		it("drops the Give a pet prompt only while the Pets menu is on too (issue 930)", function()
+			local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+			expect(table.find(LiveFlags.KEYS, WorkerRules.PET_MENU_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[WorkerRules.PET_MENU_FLAG]).to.equal(true)
+			local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+			expect(WorkerRules.PETS_WINDOW_FLAG).to.equal(CrateViewRules.PETS_FLAG)
+			local function only(...: string): (string) -> boolean
+				local set: { [string]: boolean } = {}
+				for _, flag in { ... } do
+					set[flag] = true
+				end
+				return function(flag: string): boolean
+					return set[flag] == true
+				end
+			end
+			expect(WorkerRules.givePrompt(only())).to.equal(true)
+			expect(WorkerRules.givePrompt(only(WorkerRules.PET_MENU_FLAG))).to.equal(true)
+			expect(WorkerRules.givePrompt(only(WorkerRules.PETS_WINDOW_FLAG))).to.equal(true)
+			expect(
+				WorkerRules.givePrompt(
+					only(WorkerRules.PET_MENU_FLAG, WorkerRules.PETS_WINDOW_FLAG)
+				)
+			).to.equal(false)
+		end)
+
+		it("tops the first customer's pay up to Jo's price with the Grand opening gift", function()
+			local function on(flag: string): boolean
+				return flag == WorkerRules.PRICE_FLAG
+			end
+			expect(WorkerRules.openingGift(16, on)).to.equal(284)
+			expect(WorkerRules.openingGift(16, nil)).to.equal(134)
+			expect(WorkerRules.openingGift(400, on)).to.equal(0)
+			expect(WorkerRules.openingGift(0 / 0, on)).to.equal(0)
 		end)
 	end)
 end

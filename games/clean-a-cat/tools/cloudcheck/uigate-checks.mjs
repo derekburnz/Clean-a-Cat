@@ -23,6 +23,18 @@ export const DEVICE_PROFILES = [
   { name: 'a06', width: 705, height: 338, touch: true, inset: 58 }, // a Galaxy A06's game view in Studio's Device Simulator (800 x 360 screen)
 ];
 
+// Dev's switch state (issue 1465), run on their own with --devstate. The scenes above build each window with only
+// the switches their own scene names, but dev (and later live) runs with every switch on at once, and that is where
+// the #1446 pass found a grid running off a phone, X buttons over the coin pill and cut words. devState: every
+// switch in LiveFlags.KEYS except the ones dev holds off (tools/opencloud/dev-switch-hold.txt) reads true for every
+// scene; a scene's own flag(name, false) cannot turn one off. The small phone is here at its default switches too,
+// so the size iPhone 7 and SE players see is gated on every pull request.
+export const DEVSTATE_PROFILES = [
+  { name: 'phonedev', width: 844, height: 390, touch: true, inset: 58, devState: true },
+  { name: 'smallphonedev', width: 667, height: 375, touch: true, inset: 58, devState: true },
+  { name: 'smallphone', width: 667, height: 375, touch: true, inset: 58 },
+];
+
 // Tablets (players on tablets can leave sooner than on phones), run on their own with --tablets. The
 // place keeps Roblox's default landscape orientation, so each is held sideways, in points: iPad mini (1133 x 744),
 // a 4:3 iPad (1024 x 768), iPad Pro 12.9 (1366 x 1024), a 16:10 Android tablet (1280 x 800) and a Fire 7 (1024 x 600).
@@ -50,7 +62,7 @@ export const LIMITS = {
 };
 
 // gate: fails the run when new; warn: in the report only
-const GATED = new Set(['tap', 'text', 'offscreen', 'topbar', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut']);
+const GATED = new Set(['corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut']);
 
 // The HUD's buttons (a tile can sit on its neighbours, or a key badge half under one): a Components/Button is a holder with a Depth frame (the outlined shape) and a Face. What a
 // tile draws is every piece under it, each grown by its outline (UIStroke Border draws outside the box): the
@@ -323,6 +335,16 @@ export function checkScene(profile, scene) {
     }
   }
 
+  // a window's X never on the coin pill (issue 873): the X box stays clear of HUD/Root/Coins
+  const coins = shown.find(({ node }) => node.path === 'HUD/Root/Coins');
+  if (coins) {
+    for (const { node, rect } of shown) {
+      if (!/\/Card\/Close$/.test(node.path)) continue;
+      const both = intersect(rect, coins.rect);
+      if (both && area(both) > 0) add('closecoins', node, `the window's X covers the coin pill${label(node)}`);
+    }
+  }
+
   // pressables on top of each other in the same screen (one may steal the other's taps)
   const presses = shown.filter(({ node }) => node.press);
   for (let i = 0; i < presses.length; i++) {
@@ -478,6 +500,25 @@ export function checkScene(profile, scene) {
     add('jitter', owner, `${j.prop} changed ${j.changes} times in 1 s between ${j.distinct} values`, `${j.path}.${j.prop}`);
   }
 
+  // corners (issue 1062, Derek: "ui that is supposed to be circular has problem around the edges ... because its a
+  // rectangle"): Roblox never clips a child to its parent's UICorner, so a filled child that sits in a rounded
+  // parent's corner with a smaller corner of its own pokes square ends out past the round edge (a slider's fill)
+  for (const n of scene.nodes) {
+    if (n.bgT === undefined || n.bgT > 0.9 || n.w < 4 || n.h < 4) continue;
+    const parent = byPath.get(n.path.slice(0, n.path.lastIndexOf('/')));
+    if (!parent || !parent.r || parent.r < 4 || parent.bgT === undefined || parent.bgT > 0.9) continue;
+    const own = n.r || 0;
+    if (own >= parent.r - 2) continue;
+    const near = 1.5;
+    const left = Math.abs(n.x - parent.x) <= near;
+    const right = Math.abs(n.x + n.w - (parent.x + parent.w)) <= near;
+    const top = Math.abs(n.y - parent.y) <= near;
+    const bottom = Math.abs(n.y + n.h - (parent.y + parent.h)) <= near;
+    if ((left || right) && (top || bottom)) {
+      add('corners', n, `square corner ${own.toFixed(0)} px in a parent rounded ${parent.r.toFixed(0)} px: give it its own UICorner`);
+    }
+  }
+
   for (const e of scene.errors) {
     if (e.kind === 'error') add('error', null, e.text.split('\n').slice(0, 6).join(' | '));
     else add('warning', null, e.text.split('\n')[0]);
@@ -573,7 +614,9 @@ function sceneSvg(profile, result) {
     }
     if (n.text !== undefined) {
       const anchor = n.tx === 'Left' ? 'start' : n.tx === 'Right' ? 'end' : 'middle';
-      const tx = n.tx === 'Left' ? n.x : n.tx === 'Right' ? n.x + n.w : n.x + n.w / 2;
+      // the words sit inside the label's UIPadding, as Roblox draws them (wordsRect)
+      const [pl, pr] = n.pad || [0, 0];
+      const tx = n.tx === 'Left' ? n.x + pl : n.tx === 'Right' ? n.x + n.w - pr : n.x + pl + (n.w - pl - pr) / 2;
       const clipped = n.clip !== undefined;
       let open = '';
       if (clipped) {

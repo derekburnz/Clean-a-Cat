@@ -11,8 +11,13 @@
 --   Kit.stroke(parent, thickness)               an ink UIStroke
 --   Kit.outlined(name, parent)                  white words with an ink outline and no box (the screens' .outlined)
 --   Kit.minText(label)                          the 14 real px floor at the smallest scale
+--   Kit.line()                                  the edge of a card or row inside a window: the pale LINE, or with the
+--                                               switch menuContrast a lilac that stands 3 to 1 against the window
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Kit = {}
 
@@ -25,6 +30,24 @@ Kit.INK_SOFT = Color3.fromHex("6C4F86")
 Kit.WHITE = Color3.new(1, 1, 1)
 Kit.CREAM = Color3.fromHex("FFF6EC")
 Kit.LINE = Color3.fromHex("ECDCCA")
+-- The card edge with menuContrast (issue 928, the owner on 2026-11-26: "fix the contrast with the background for a lot
+-- of the menus so its easier to differentiate"): 3.4 to 1 on white, 3.2 to 1 on cream (WCAG's 3 to 1 for a shape's
+-- edge); LINE was 1.3 to 1, so white rows melted into the cream window.
+Kit.LINE_STRONG = Color3.fromHex("9A7FBA")
+Kit.CONTRAST_FLAG = "menuContrast"
+
+function Kit.line(): Color3
+	return if LiveFlags.isOn(Kit.CONTRAST_FLAG) then Kit.LINE_STRONG else Kit.LINE
+end
+-- The green of a "done" tick on the HUD. The light one is 2.5 to 1 on the done pip's pale green and 2.8 on cream,
+-- under the 3 to 1 a mark needs; with the switch hudRead it is the deeper green the windows' ticks already take with
+-- menuContrast3 (4.5 and 5.0 to 1, issue 1462).
+Kit.TICK = Color3.fromHex("3FA868")
+Kit.TICK_STRONG = Color3.fromHex("1E7A45")
+Kit.HUD_READ_FLAG = "hudRead"
+function Kit.tick(): Color3
+	return if LiveFlags.isOn(Kit.HUD_READ_FLAG) then Kit.TICK_STRONG else Kit.TICK
+end
 Kit.GOLD = Color3.fromHex("FFC94D")
 Kit.GOLD_INK = Color3.fromHex("8F5A00")
 Kit.GOLD_TEXT = Color3.fromHex("FFE98F")
@@ -56,13 +79,17 @@ local DESIGN = Vector2.new(1280, 720)
 local SCALE_MIN, SCALE_MAX = 0.75, 1.3
 Kit.SCALE_MIN = SCALE_MIN -- below it the 14 px text floor no longer holds
 local SHORT_BELOW = 560 -- design pixels of height
+-- design pixels of height: below it the screen is very short (a small Android phone such as a Galaxy A06 in
+-- landscape, 338 real px under the top bar at the 0.75 floor), and the tallest windows drop a line (issue 988)
+local TINY_BELOW = 470
 local MIN_TEXT = 19 -- design pixels: 14 real px at the smallest scale (0.75), the screens' floor
 
-function Kit.screenScale(): (number, boolean)
+-- The screen scale, whether the screen is short, and whether it is very short (TINY_BELOW).
+function Kit.screenScale(): (number, boolean, boolean)
 	local camera = Workspace.CurrentCamera
 	local size = if camera then camera.ViewportSize else DESIGN
 	local scale = math.clamp(math.min(size.X / DESIGN.X, size.Y / DESIGN.Y), SCALE_MIN, SCALE_MAX)
-	return scale, size.Y / scale < SHORT_BELOW
+	return scale, size.Y / scale < SHORT_BELOW, size.Y / scale < TINY_BELOW
 end
 
 function Kit.corner(parent: Instance, radius: UDim)
@@ -124,7 +151,7 @@ local CHIP_TEXT = 19 -- design px: the floor, so the words never shrink
 local CHIP_PAD = 9 -- design px each side inside the pill
 local CHIP_PAD_TIGHT = 3 -- when the room is short
 local CHIP_OUTLINE = 3 -- the words' own ink outline (Kit.outlined), each side
-local CHIP_SLACK = 4 -- design px for the font's own side bearings
+local CHIP_SLACK = 6 -- design px for the font's own side bearings (4 left "Uncommon" 1 px past its pill on an iPhone 13)
 
 -- The rarity pill's width in design px: its words as drawn, their outline and the padding. Issue 609: an automatic
 -- width left out the outline, so "Uncommon" ran 7 px past its pill on a phone.
@@ -164,6 +191,44 @@ function Kit.rarityChip(
 	label.Text = rarity
 	c.Parent = parent
 	return c
+end
+
+-- (petsRead, issue 1461) A gain in words ("+40% tip money", "Next: +10% speed") is green. GAIN was picked on white,
+-- where it is 4.3 to 1; GAIN_STRONG is 5.4 to 1 there. Kit.gain() is the one to draw with.
+Kit.GAIN = Color3.fromHex("2E8B3A")
+Kit.GAIN_STRONG = Color3.fromHex("1E7A45")
+Kit.PETS_READ_FLAG = "petsRead" -- CrateViewRules.READ_FLAG
+function Kit.gain(): Color3
+	return if LiveFlags.isOn(Kit.PETS_READ_FLAG) then Kit.GAIN_STRONG else Kit.GAIN
+end
+
+-- An empty pet slot's "+" (issue 1034, Derek saw empty slots as plain grey circles): a small green round badge at the
+-- box's bottom right, so the box reads as "put a pet here". With petsRead the badge is the deeper green: the white
+-- "+" was 2.0 to 1 on the mint and is 5.4 to 1 on this.
+function Kit.plusBadge(box: GuiObject): Frame
+	local badge = Instance.new("Frame")
+	badge.Name = "Plus"
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.fromScale(0.86, 0.86)
+	badge.Size = UDim2.fromScale(0.42, 0.42)
+	badge.BackgroundColor3 = if LiveFlags.isOn(Kit.PETS_READ_FLAG)
+		then Kit.GAIN_STRONG
+		else Color3.fromHex("5BCB8A")
+	badge.ZIndex = box.ZIndex + 2
+	Kit.corner(badge, UDim.new(0.5, 0))
+	Kit.stroke(badge, 2)
+	local plus = Instance.new("TextLabel")
+	plus.Name = "Glyph"
+	plus.BackgroundTransparency = 1
+	plus.Size = UDim2.fromScale(1, 1)
+	plus.Text = "+"
+	plus.TextScaled = true -- one glyph that fills its badge
+	plus.TextColor3 = Kit.WHITE
+	plus.Font = Kit.FONT
+	plus.ZIndex = badge.ZIndex
+	plus.Parent = badge
+	badge.Parent = box
+	return badge
 end
 
 return Kit

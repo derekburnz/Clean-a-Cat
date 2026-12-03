@@ -13,10 +13,14 @@
 -- of play instead of 8 to 15; the Garden makes the tip jar hold 12 h and fill 25% faster. While dirtLevels is on too,
 -- the Brush Table, Dryer, Bubble Bath and Pawdicure leave the board, stop standing in the plot and stop paying.
 -- Every read of an item goes through BuildRules.item(id, isOn), which gives the VIP Room its new price and time.
+-- With the switch noVipRoom on (issue 1063, Derek 2026-11-27: "remove the vip room entirely"), the VIP Room is out of
+-- the game: not on the board or in the Build window, no special visitor boost, and its door is walled in
+-- (StationService). A save that built it keeps it in `stations`, so the switch going off gives it back.
 --
 -- A finished build is saved as save.stations[id] = true. These ids are the only station keys in the save; the
 -- tub and the hand brush are there from the start (CatRules.STARTING_STATIONS) and never saved.
 
+local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local WashDraft = require(script.Parent:WaitForChild("WashDraft"))
 
 local BuildRules = {}
@@ -31,6 +35,7 @@ export type Item = {
 	flag: string?, -- a LiveFlags switch: while it is off the item is not offered (offered)
 	alsoFlag: string?, -- a second switch that must be on as well
 	hiddenWhen: { string }?, -- while every one of these switches is on, the item is gone (shown)
+	windowOnly: boolean?, -- not a row on the builder board: started from the Build window or its own place (boardOffered)
 }
 
 BuildRules.TUBS_FLAG = "tubBuilds"
@@ -66,6 +71,29 @@ local function tub(name: string, price: number, seconds: number, requires: strin
 	}) :: Item
 end
 
+-- A Build catalogue item (CatalogueRules): window only, behind buildCatalogue (and its own switch `also`, if any);
+-- its perks are not coins a cat.
+local function catalogue(
+	name: string,
+	slot: string,
+	price: number,
+	seconds: number,
+	requires: string?,
+	also: string?
+): Item
+	return table.freeze({
+		name = name,
+		slot = slot,
+		price = price,
+		seconds = seconds,
+		requires = requires,
+		payBonus = 0,
+		flag = CatalogueRules.FLAG,
+		alsoFlag = also,
+		windowOnly = true,
+	}) :: Item
+end
+
 BuildRules.ITEMS = table.freeze({
 	BrushTable = table.freeze({
 		name = "Brush Table",
@@ -93,6 +121,7 @@ BuildRules.ITEMS = table.freeze({
 		seconds = 8 * 3600,
 		requires = "Dryer",
 		payBonus = 0,
+		hiddenWhen = table.freeze({ "noVipRoom" }), -- issue 1063: out of the game, paid back once (oldRefund)
 	}) :: Item,
 	SecondTub = tub("Second Tub", 60, 15), -- 60 coins, about cat 5 (Design, #660); must stay 15 s or less: Finish now hides under 15 s left (issue 531)
 	ThirdTub = tub("Third Tub", 1000, 30 * 60, "SecondTub"),
@@ -106,6 +135,73 @@ BuildRules.ITEMS = table.freeze({
 		flag = BuildRules.TUBS_FLAG,
 		alsoFlag = DIRT_FLAG, -- the new board comes whole, so it never has more rows than MAX_ROWS
 	}) :: Item,
+	-- The Cat Hotel (switch catHotel with expansionDoor, issue 1049; HotelRules): opening it at the back door, then
+	-- rooms 3 and 4. Timed builds like the rest (Derek, 2026-11-27: "Make it take construction time also like other
+	-- builds"); started from the back door's prompt, the hotel or the Build window, never a board row.
+	CatHotel = table.freeze({
+		name = "Cat Hotel",
+		slot = "room",
+		price = 1500, -- hotel.unlock
+		seconds = 20 * 60,
+		payBonus = 0,
+		flag = "catHotel",
+		alsoFlag = "expansionDoor",
+		windowOnly = true,
+	}) :: Item,
+	HotelRoom3 = table.freeze({
+		name = "Hotel Room 3",
+		slot = "room",
+		price = 3000,
+		seconds = 30 * 60,
+		requires = "CatHotel",
+		payBonus = 0,
+		flag = "catHotel",
+		alsoFlag = "expansionDoor",
+		windowOnly = true,
+	}) :: Item,
+	HotelRoom4 = table.freeze({
+		name = "Hotel Room 4",
+		slot = "room",
+		price = 8000,
+		seconds = 3600,
+		requires = "HotelRoom3",
+		payBonus = 0,
+		flag = "catHotel",
+		alsoFlag = "expansionDoor",
+		windowOnly = true,
+	}) :: Item,
+	-- The Build catalogue (switch buildCatalogue, claim issue 1374; CatalogueRules holds what each one adds and where
+	-- its model stands): started from the Build window, never a board row. The Front Garden takes the room slot,
+	-- the Counter tiers and the decor the station slot.
+	FrontGarden = catalogue("Front Garden", "room", 2500, 3600),
+	Counter1 = catalogue("Wood Counter", "station", 300, 5 * 60),
+	Counter2 = catalogue("Painted Counter", "station", 1500, 30 * 60, "Counter1"),
+	Counter3 = catalogue("Marble Counter", "station", 6000, 3 * 3600, "Counter2"),
+	Counter4 = catalogue("Gold Marble Counter", "station", 20000, 12 * 3600, "Counter3"),
+	PottedPlants = catalogue("Potted Plants", "station", 150, 2 * 60),
+	BubbleWallpaper = catalogue("Bubble Wallpaper", "station", 600, 15 * 60),
+	-- Growth on #1369 (Derek 2026-11-30: "go with all suggestions"): one 8 h build a new player can buy in their
+	-- first 45 minutes, for a reason to come back tomorrow
+	FishTank = catalogue("Fish Tank", "station", 800, 8 * 3600),
+	Chandelier = catalogue("Chandelier", "station", 7500, 4 * 3600),
+	RugSet = catalogue("Rug Set", "station", 400, 10 * 60),
+	-- the Spa Sign over the door (switch doorSign): rarer customers, CatalogueRules.rarer
+	SpaSign1 = catalogue("Wood Spa Sign", "station", 800, 10 * 60, nil, "doorSign"),
+	SpaSign2 = catalogue("Neon Spa Sign", "station", 4000, 2 * 3600, "SpaSign1", "doorSign"),
+	SpaSign3 = catalogue("Gold Spa Sign", "station", 15000, 8 * 3600, "SpaSign2", "doorSign"),
+	-- the Rinser on each tub (switch rinser): the hand rinse goes faster, CatalogueRules.speed
+	-- the Warm Towel Rack (switch towelRack) and the Grooming Room (switch groomingRoom): a wet cat's tips, a rare
+	-- cat's coins
+	TowelRack = catalogue("Warm Towel Rack", "station", 1800, 45 * 60, nil, "towelRack"),
+	GroomingRoom = catalogue("Grooming Room", "room", 12000, 8 * 3600, nil, "groomingRoom"),
+	-- the Cat Cafe Corner (switch cafeCorner): customers come sooner and wait longer; the Rooftop Sun Deck (switch
+	-- sunDeck, Growth: 45,000 coins and no longer than 20 h): the tip jar fills faster while the player is away
+	CafeCorner = catalogue("Cat Cafe Corner", "room", 9000, 6 * 3600, nil, "cafeCorner"),
+	SunDeck = catalogue("Rooftop Sun Deck", "room", 45000, 20 * 3600, nil, "sunDeck"),
+	Rinser1 = catalogue("Hand Jug", "station", 200, 10, nil, "rinser"),
+	Rinser2 = catalogue("Hose", "station", 900, 5 * 60, "Rinser1", "rinser"),
+	Rinser3 = catalogue("Rain Shower", "station", 3000, 30 * 60, "Rinser2", "rinser"),
+	Rinser4 = catalogue("Spa Jets", "station", 9000, 2 * 3600, "Rinser3", "rinser"),
 }) :: { [string]: Item }
 
 -- The VIP Room while tubBuilds is on (tuning build.VipRoom): its own price and time, and nothing to build first.
@@ -116,6 +212,18 @@ local VIP_TUNED: Item = table.freeze({
 	seconds = 12 * 3600,
 	requires = nil,
 	payBonus = 0,
+}) :: Item
+
+-- The Garden while buildCatalogue is on: 20 h, not 24 (Growth on #1369, Derek 2026-11-30: "go with all
+-- suggestions"), so a player back at the same time tomorrow finds it done rather than a Finish now button.
+local GARDEN_SHORT: Item = table.freeze({
+	name = "Garden",
+	slot = "room",
+	price = 25000,
+	seconds = 20 * 3600,
+	payBonus = 0,
+	flag = BuildRules.TUBS_FLAG,
+	alsoFlag = DIRT_FLAG,
 }) :: Item
 
 -- board order; every id is a key of ITEMS
@@ -129,6 +237,30 @@ BuildRules.IDS = table.freeze({
 	"Pawdicure",
 	"VipRoom",
 	"Garden",
+	"CatHotel",
+	"HotelRoom3",
+	"HotelRoom4",
+	"FrontGarden",
+	"Counter1",
+	"Counter2",
+	"Counter3",
+	"Counter4",
+	"PottedPlants",
+	"BubbleWallpaper",
+	"FishTank",
+	"Chandelier",
+	"RugSet",
+	"SpaSign1",
+	"SpaSign2",
+	"SpaSign3",
+	"Rinser1",
+	"Rinser2",
+	"Rinser3",
+	"Rinser4",
+	"TowelRack",
+	"GroomingRoom",
+	"CafeCorner",
+	"SunDeck",
 })
 BuildRules.TUBS = table.freeze({ "SecondTub", "ThirdTub", "FourthTub" })
 -- Rows the builder board can give their own key (BoardProp.rowKeys, issue 574), the bell's included: the offered
@@ -183,9 +315,31 @@ function BuildRules.cleanBuilds(raw: unknown): { [string]: Build }
 	return out
 end
 
+-- (switch saveKeep, issue 1469) Is `raw`, found in the save's builds under `slot`, a well formed running build that
+-- this server does not know: an item or a slot a newer server has and this one has not? cleanBuilds leaves it out;
+-- BuildService parks it (SaveKeep) instead of losing it. A known item in the wrong slot is broken, not a stranger.
+function BuildRules.isStranger(slot: string, raw: unknown): boolean
+	if type(raw) ~= "table" then
+		return false
+	end
+	local e = raw :: { [string]: unknown }
+	local item = e.item
+	local endsAt = e.endsAt
+	if
+		type(item) ~= "string"
+		or type(endsAt) ~= "number"
+		or endsAt ~= endsAt
+		or endsAt >= math.huge
+	then
+		return false
+	end
+	return BuildRules.ITEMS[item] == nil or table.find(BuildRules.SLOTS, slot) == nil
+end
+
 type IsOn = (flag: string) -> boolean
 
--- Item `id` as the switches `isOn` make it (the VIP Room's price and time under tubBuilds), or nil.
+-- Item `id` as the switches `isOn` make it (the VIP Room's price and time under tubBuilds, the Garden's 20 h under
+-- buildCatalogue), or nil.
 function BuildRules.item(id: string, isOn: IsOn?): Item?
 	local base = BuildRules.ITEMS[id]
 	if base == nil then
@@ -193,6 +347,9 @@ function BuildRules.item(id: string, isOn: IsOn?): Item?
 	end
 	if id == "VipRoom" and isOn and isOn(BuildRules.TUBS_FLAG) then
 		return VIP_TUNED
+	end
+	if id == "Garden" and isOn and isOn(CatalogueRules.FLAG) then
+		return GARDEN_SHORT
 	end
 	return base
 end
@@ -219,6 +376,72 @@ function BuildRules.shown(id: string, isOn: IsOn): boolean
 		return false
 	end
 	return true
+end
+
+-- Whether switches have taken item `id` out of the game: it has hiddenWhen switches and all of them are on.
+local function takenOut(id: string, isOn: IsOn): boolean
+	local hidden = BuildRules.ITEMS[id] and BuildRules.ITEMS[id].hiddenWhen
+	if hidden == nil then
+		return false
+	end
+	for _, flag in hidden do
+		if not isOn(flag) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Running builds of items switches have taken out of the game (the VIP Room's 12 hours under noVipRoom, issue 1063)
+-- end now: each counts as built, so oldRefund pays it back, and the builder is free at once instead of held by a
+-- build nobody can see. Gives the ids it ended.
+function BuildRules.endTakenOut(state: State, isOn: IsOn): { string }
+	local ended: { string } = {}
+	for _, slot in BuildRules.SLOTS do
+		local build = state.builds[slot]
+		if build and takenOut(build.item, isOn) then
+			state.stations[build.item] = true
+			state.builds[slot] = nil
+			table.insert(ended, build.item)
+		end
+	end
+	return ended
+end
+
+-- Coins owed back for builds a save paid for that switches have since taken out of the game (every hiddenWhen switch
+-- on: the Brush
+-- Table, Dryer, Bubble Bath and Pawdicure once tubBuilds and dirtLevels are both on; Review-QA on PR 581; the VIP Room
+-- under noVipRoom, issue 1063): each one
+-- built and not refunded before pays back its board price, once. Gives the coins and the ids to mark refunded. The
+-- station stays in `stations`, so turning a switch back off gives it back as it was. Pure.
+function BuildRules.oldRefund(
+	stations: { [string]: boolean },
+	refunded: { [string]: boolean },
+	isOn: IsOn
+): (number, { string })
+	local coins = 0
+	local ids: { string } = {}
+	for _, id in BuildRules.IDS do
+		local item = BuildRules.ITEMS[id]
+		local hidden = item.hiddenWhen
+		if hidden == nil or stations[id] ~= true or refunded[id] == true then
+			continue
+		end
+		-- only taken out by its hiddenWhen switches, all on: an item whose own switch is off is not refunded
+		local out = true
+		for _, flag in hidden do
+			if not isOn(flag) then
+				out = false
+				break
+			end
+		end
+		if out then
+			-- its price as the switches made it (a VIP Room bought under tubBuilds cost 15000)
+			coins += (BuildRules.item(id, isOn) :: Item).price
+			table.insert(ids, id)
+		end
+	end
+	return coins, ids
 end
 
 -- Can `state` start building `id`? False plus a short reason the player can read. Under tubBuilds (with `isOn`)
@@ -334,6 +557,17 @@ function BuildRules.offered(isOn: IsOn): { string }
 	return out
 end
 
+-- The rows the builder board shows: offered less the items that are never a board row (windowOnly).
+function BuildRules.boardOffered(isOn: IsOn): { string }
+	local out: { string } = {}
+	for _, id in BuildRules.offered(isOn) do
+		if not BuildRules.ITEMS[id].windowOnly then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
 -- Extra coins a customer's cat pays for the stations built. A station whose switch is off pays nothing, so the off
 -- switch takes its bonus away too (Review-QA on #269).
 function BuildRules.payBonus(
@@ -373,22 +607,73 @@ function BuildRules.benchSize(stations: { [string]: boolean }, isOn: IsOn): numb
 	)
 end
 
--- Seconds before a new customer walks in after one is taken: 6 less one per built tub.
+-- Seconds before a new customer walks in after one is taken: 6 less one per built tub, and less the Cafe Corner's
+-- (switch cafeCorner), never under REFILL_MIN.
+BuildRules.REFILL_MIN = 2
 function BuildRules.refillSeconds(stations: { [string]: boolean }, isOn: IsOn): number
-	return BuildRules.REFILL_START - BuildRules.tubsBuilt(stations, isOn)
+	local sooner = CatalogueRules.extras(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
+	return math.max(
+		BuildRules.REFILL_START - BuildRules.tubsBuilt(stations, isOn) - sooner,
+		BuildRules.REFILL_MIN
+	)
 end
 
 -- Whether the tubBuilds VIP Room is built: it brings special visitors more often.
 function BuildRules.hasVip(stations: { [string]: boolean }, isOn: IsOn): boolean
-	return stations.VipRoom == true and isOn(BuildRules.TUBS_FLAG)
+	return stations.VipRoom == true
+		and isOn(BuildRules.TUBS_FLAG)
+		and BuildRules.shown("VipRoom", isOn)
 end
 
 -- The tip jar (issue 517) with the Garden built: hours it holds and how much faster it fills; 8 h and 1 without.
+-- The Rooftop Sun Deck (switch sunDeck) adds its share to how fast it fills.
 function BuildRules.jar(stations: { [string]: boolean }, isOn: IsOn): (number, number)
+	local _, faster = CatalogueRules.extras(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
 	if stations.Garden and BuildRules.shown("Garden", isOn) then
-		return BuildRules.GARDEN_JAR_HOURS, BuildRules.GARDEN_JAR_TIMES
+		return BuildRules.GARDEN_JAR_HOURS, BuildRules.GARDEN_JAR_TIMES + faster
 	end
-	return 8, 1
+	return 8, 1 + faster
+end
+
+-- The Build catalogue's perks for the builds in `stations` that are in the game now (CatalogueRules.perks): the share
+-- added to every tip and to every heart bar's length, each capped. Both 0 while buildCatalogue is off.
+function BuildRules.cataloguePerks(
+	stations: { [string]: boolean },
+	isOn: IsOn,
+	cat: CatalogueRules.CatFacts?
+): (number, number)
+	return CatalogueRules.perks(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end, cat)
+end
+
+-- The share the built Grooming Room adds to the coins of a cat of `rarity` (Rare and rarer); 0 otherwise.
+function BuildRules.cataloguePay(
+	stations: { [string]: boolean },
+	isOn: IsOn,
+	rarity: string?
+): number
+	return CatalogueRules.pay(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end, rarity)
+end
+
+-- The share of each customer roll the built Spa Sign moves one rarity up (CatRules.shifted); 0 with none.
+function BuildRules.catalogueRarer(stations: { [string]: boolean }, isOn: IsOn): number
+	return CatalogueRules.rarer(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
+end
+
+-- The share faster the hand rinse goes with the built Rinser (CatalogueRules.speed); 0 with none.
+function BuildRules.catalogueSpeed(stations: { [string]: boolean }, isOn: IsOn): number
+	return CatalogueRules.speed(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
 end
 
 -- A running build's time left for a sign (issue 679): "2h 15m left" from an hour up, "15m left" from a minute up,

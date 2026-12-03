@@ -28,10 +28,47 @@
 --                                                 CounterSetAt, for a sequence of `total` seconds
 --   CounterCrate.arcAt(share) -> number          pure: the crate's lift (studs) along its arc
 --   CounterCrate.reachAt(t) -> number            pure: the carrying arm's forward turn (radians) at `t` seconds
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local Effects = require(script.Parent)
+
+-- Issue 828 (switch counterSounds): a soft thud as the crate is set down and a small meow as the cat steps out, on the
+-- player's own plot only. Required lazily so the pure specs never load Audio.
+local SOUND_FLAG = "counterSounds"
+local THUD_PITCH = 1.25 -- a small carrier, not a box off a truck
+local soundParts: { LiveFlags: any, SpaLayout: any, Audio: any }? = nil
+local function sounds(): { LiveFlags: any, SpaLayout: any, Audio: any }
+	local loaded = soundParts
+	if loaded == nil then
+		local Shared = ReplicatedStorage:WaitForChild("Shared")
+		loaded = {
+			LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any,
+			SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any,
+			Audio = require(script.Parent.Parent:WaitForChild("Audio")) :: any,
+		}
+		soundParts = loaded
+	end
+	return loaded :: { LiveFlags: any, SpaLayout: any, Audio: any }
+end
+
+-- True when the counter sounds are on and `figure` stands in the local player's own plot.
+local function ownSounds(figure: Model): boolean
+	local s = sounds()
+	if not s.LiveFlags.isOn(SOUND_FLAG) then
+		return false
+	end
+	local ok, slot = pcall(s.SpaLayout.slotOf, Players.LocalPlayer)
+	if not ok or type(slot) ~= "number" then
+		return false
+	end
+	local plots = Workspace:FindFirstChild("SpaPlots")
+	local plot = plots and plots:FindFirstChild("Plot" .. slot)
+	return plot ~= nil and figure:IsDescendantOf(plot)
+end
 
 local CounterCrate = {}
 
@@ -42,6 +79,16 @@ CounterCrate.READY_AT = "CounterReadyAt"
 CounterCrate.PACKED_NAME = "PackedCat"
 CounterCrate.SPOT_ATTRIBUTE = "CounterCrateSpot" -- Gameplay's set-down spot for the crate's pivot
 CounterCrate.REACH_ATTRIBUTE = "CounterReachAt" -- local, on the figure: CustomerMotion reaches the carrying arm
+-- local, on the figure: true while the carrier on their arm is hidden (set down, or none until a leave), so
+-- CustomerMotion lets the empty hand hang straight (Gameplay's CarryArmOut, issues 871 and 874)
+CounterCrate.EMPTY_HAND_ATTRIBUTE = "CarrierHidden"
+-- WalkRules.TO_ATTRIBUTE (copied): the mat the customer's walk ends on. Issue 871: a newcomer's CounterCat rode along
+-- at counter height while they were still walking in (Sync, main 792d2dd: 5 to 6.5 studs off the carrier, over the
+-- street), so the counter cat stays hidden until the customer stands on their mat, and a set-down that came due on the
+-- way plays from the moment they arrive.
+CounterCrate.WALK_TO = "WalkTo"
+CounterCrate.WALK_FILE = "WalkFile" -- WalkRules.FILE_ATTRIBUTE (copied): true on a newcomer walking in, cleared on a step-up
+CounterCrate.ARRIVED = 0.25 -- studs, flat: the customer counts as on their mat
 
 -- The steps as Gameplay's 2.4 s (CounterRules.SETTLE_SECONDS) splits them; a longer or shorter total scales them.
 CounterCrate.TOTAL = 2.4
@@ -71,6 +118,38 @@ function CounterCrate.at(t: number, total: number): (number, number, number, num
 		share(t, CounterCrate.DOOR, scale),
 		share(t, CounterCrate.WALK, scale),
 		share(t, CounterCrate.FADE, scale)
+end
+
+-- Whether a customer at `position` still has to walk to `mat` (where their WalkTo mat is), on the flat.
+function CounterCrate.walking(position: Vector3, mat: Vector3?): boolean
+	if mat == nil then
+		return false
+	end
+	return Vector3.new(position.X - mat.X, 0, position.Z - mat.Z).Magnitude > CounterCrate.ARRIVED
+end
+
+-- The set-down's two times on this device: as the server gave them, or, for a customer seen walking in who arrived
+-- after `setAt`, moved later so the crate goes down from the moment they arrived (`arrivedAt`).
+function CounterCrate.shifted(setAt: number, readyAt: number, arrivedAt: number?): (number, number)
+	if arrivedAt == nil or arrivedAt <= setAt then
+		return setAt, readyAt
+	end
+	return arrivedAt, readyAt + (arrivedAt - setAt)
+end
+
+-- Whether a counter cat still in its "before" phase waits for its customer's walk: a newcomer (WalkFile true, Review-QA
+-- on 993: their times can both be "now" when drawn late) or any customer with a set-down still to come. A customer
+-- moving places with a cat already set down (both times equal, no WalkFile) slides along the counter as before.
+function CounterCrate.waitsForWalk(setAt: number, readyAt: number, file: unknown): boolean
+	return file == true or readyAt > setAt
+end
+
+-- The set-down span to play: the server's, or the whole TOTAL for a newcomer whose two times were equal.
+function CounterCrate.span(setAt: number, readyAt: number, file: unknown): number
+	if readyAt > setAt or file ~= true then
+		return readyAt - setAt
+	end
+	return CounterCrate.TOTAL
 end
 
 function CounterCrate.arcAt(u: number): number
@@ -133,11 +212,20 @@ local function forget()
 	end
 end
 
-local function fade(root: Instance, seen: number)
+-- The parts and decals a fade writes, collected once when the copy is made (issue 821: no per frame model walks).
+local function fadeParts(root: Instance): { Instance }
+	local list: { Instance } = {}
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") or d:IsA("Decal") then
-			(d :: any).LocalTransparencyModifier = seen
+			table.insert(list, d)
 		end
+	end
+	return list
+end
+
+local function fade(list: { Instance }, seen: number)
+	for _, d in list do
+		(d :: any).LocalTransparencyModifier = seen
 	end
 end
 
@@ -168,9 +256,32 @@ type Entry = {
 	doorAngle: number,
 	landed: boolean,
 	handedOver: boolean,
+	crateParts: { Instance }?, -- the copy's parts for its fade, collected once (issue 821)
+	crateSeen: number?, -- the fade last written, so an unchanged frame writes nothing
+	waitHidden: boolean?, -- the waiting cat is hidden once before CounterSetAt, not every frame
+	ownSounds: boolean?, -- issue 828: this crate plays its thud and meow (own plot, counterSounds on)
+	meowed: boolean?,
+	sawWalk: boolean?, -- issue 871: this customer was seen walking in, so their set-down waits for them
+	arrivedAt: number?, -- server time they stood on their mat, after a walk this device saw
+	lateParts: RBXScriptConnection?, -- hides parts that stream in after the waiting cat was hidden
 }
 
 local entries: { [Model]: Entry } = {}
+
+-- The waiting cat, hidden once, and every part that reaches it later (streaming, or a dirt or fluff part added after
+-- it was drawn) while it still waits, so none shows on the counter before the crate lands (issue 871).
+local function hideWaiting(entry: Entry)
+	if entry.waitHidden then
+		return
+	end
+	entry.waitHidden = true
+	hide(entry.cat)
+	entry.lateParts = entry.cat.DescendantAdded:Connect(function(d)
+		if entry.phase == "before" and (d:IsA("BasePart") or d:IsA("Decal")) then
+			hide(d)
+		end
+	end)
+end
 local stepping: RBXScriptConnection? = nil
 
 local function carrierOf(figure: Model): Model?
@@ -218,6 +329,7 @@ local function settle(entry: Entry)
 	local carrier = carrierOf(entry.figure)
 	if carrier and carrier:FindFirstChild(CounterCrate.PACKED_NAME) == nil then
 		hide(carrier)
+		entry.figure:SetAttribute(CounterCrate.EMPTY_HAND_ATTRIBUTE, true)
 	end
 end
 
@@ -275,7 +387,12 @@ end
 local function begin(entry: Entry, carrier: Model)
 	local still = Effects.reducedMotion()
 	hide(entry.cat) -- a customer drawn already at the counter: the cat comes out of the crate all the same
-	local copy = carrier:Clone() :: Model -- before hiding, so the copy keeps each part's own look
+	-- before hiding, so the copy keeps each part's own look; (switch catRest, issue 1516) with the carrier's cat at
+	-- rest, or the copy's cat took the real one's loaf or sleep as its rest and posed on top of it
+	local copy: Model = nil :: any
+	CatMotion.atRest(carrier, function()
+		copy = carrier:Clone() :: Model
+	end)
 	copy.Name = "CleanACat_Fx_CounterCrate"
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -288,7 +405,10 @@ local function begin(entry: Entry, carrier: Model)
 			d:Destroy()
 		end
 	end
-	fade(copy, 0)
+	local parts = fadeParts(copy)
+	fade(parts, 0)
+	entry.crateParts = parts
+	entry.crateSeen = 0
 	local seatFound = copy:FindFirstChild("CatSeat", true)
 	local seat = if seatFound and seatFound:IsA("Attachment") then seatFound :: Attachment else nil
 	entry.crateFrom = carrier:GetPivot()
@@ -296,6 +416,7 @@ local function begin(entry: Entry, carrier: Model)
 	copy:PivotTo(if still then entry.crateTo :: CFrame else entry.crateFrom :: CFrame)
 	copy.Parent = folder()
 	hide(carrier)
+	entry.figure:SetAttribute(CounterCrate.EMPTY_HAND_ATTRIBUTE, true)
 	entry.crate = copy
 	entry.door = doorOf(copy)
 	if entry.door then
@@ -308,6 +429,13 @@ local function begin(entry: Entry, carrier: Model)
 		entry.figure:SetAttribute(CounterCrate.REACH_ATTRIBUTE, os.clock())
 	end
 	entry.phase = "playing"
+	if ownSounds(entry.figure) then
+		entry.ownSounds = true
+		sounds().Audio.play("boxThud", {
+			at = copy.PrimaryPart or copy:FindFirstChildWhichIsA("BasePart", true),
+			pitch = THUD_PITCH,
+		})
+	end
 end
 
 local function step()
@@ -320,16 +448,33 @@ local function step()
 			forget()
 			continue
 		end
-		local setAt = cat:GetAttribute(CounterCrate.SET_AT)
-		local readyAt = cat:GetAttribute(CounterCrate.READY_AT)
-		if type(setAt) ~= "number" or type(readyAt) ~= "number" then
+		local serverSet = cat:GetAttribute(CounterCrate.SET_AT)
+		local serverReady = cat:GetAttribute(CounterCrate.READY_AT)
+		if type(serverSet) ~= "number" or type(serverReady) ~= "number" then
 			continue -- the crate switch is off: Gameplay's counter as it was
 		end
 		if entry.phase == "after" then
 			continue
 		end
+		-- still walking in: the cat is in the crate on their arm, not on the counter beside them (issue 871)
+		local file = entry.figure:GetAttribute(CounterCrate.WALK_FILE)
+		serverReady = serverSet + CounterCrate.span(serverSet, serverReady, file)
+		if entry.phase == "before" and CounterCrate.waitsForWalk(serverSet, serverReady, file) then
+			local walkTo = entry.figure:GetAttribute(CounterCrate.WALK_TO)
+			local mat = if typeof(walkTo) == "CFrame" then (walkTo :: CFrame).Position else nil
+			if CounterCrate.walking(entry.figure:GetPivot().Position, mat) then
+				entry.sawWalk = true
+				entry.arrivedAt = nil
+				hideWaiting(entry)
+				continue
+			end
+			if entry.sawWalk and entry.arrivedAt == nil then
+				entry.arrivedAt = now
+			end
+		end
+		local setAt, readyAt = CounterCrate.shifted(serverSet, serverReady, entry.arrivedAt)
 		if now < setAt then
-			hide(cat)
+			hideWaiting(entry)
 			continue
 		end
 		if now >= readyAt then
@@ -373,6 +518,13 @@ local function step()
 			local open = smooth(door) * (1 - smooth(math.clamp(fadeShare * 2, 0, 1)))
 			hinge:PivotTo(crate:GetPivot() * closed * CFrame.Angles(0, entry.doorAngle * open, 0))
 		end
+		if walk > 0 and entry.ownSounds and not entry.meowed then
+			entry.meowed = true
+			sounds().Audio.play(
+				"meow",
+				{ at = cat.PrimaryPart or cat:FindFirstChildWhichIsA("BasePart", true) }
+			)
+		end
 		if walk > 0 and not entry.handedOver then
 			local walker = entry.walker
 			if walker == nil then
@@ -405,8 +557,10 @@ local function step()
 				show(cat)
 			end
 		end
-		if fadeShare > 0 then
-			fade(crate, fadeShare)
+		local parts = entry.crateParts
+		if fadeShare > 0 and parts and fadeShare ~= entry.crateSeen then
+			entry.crateSeen = fadeShare
+			fade(parts, fadeShare)
 		end
 	end
 	if next(entries) == nil and stepping then
@@ -452,12 +606,21 @@ local function watch(instance: Instance)
 	-- a leave: Gameplay packs the cat back into the carrier, so the crate shows again round it
 	local carrier = carrierOf(figure :: Model)
 	if carrier then
+		-- (issue 1475) a part the server takes out of a hidden carrier (its own cat, once the counter cat is ready) is
+		-- forgotten at once: `saved` holds the part itself, and would keep it in memory until this customer leaves
+		carrier.DescendantRemoving:Connect(function(d)
+			saved[d] = nil
+		end)
 		carrier.ChildAdded:Connect(function(child)
 			if child.Name == CounterCrate.PACKED_NAME then
 				show(carrier :: Model)
+				entry.figure:SetAttribute(CounterCrate.EMPTY_HAND_ATTRIBUTE, nil)
 			end
 		end)
 	end
+	cat.DescendantRemoving:Connect(function(d)
+		saved[d] = nil -- the same for a dirt or fluff part taken off the waiting cat while it is hidden
+	end)
 	cat.AncestryChanged:Connect(function()
 		if cat.Parent ~= entry.figure then
 			clean(entry)

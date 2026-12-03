@@ -5,6 +5,7 @@
 -- default, because they change the first session. Dryer air is behind `dryEffects`. There is no stink smoke
 -- (Derek, 2026-11-25: mud on the coat shows a dirty cat). The opening truck and box scene (Effects/OpeningScene) is
 -- started by Controllers/OpeningController.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -12,6 +13,7 @@ local BrushShine = require(script.Parent.Parent:WaitForChild("Effects"):WaitForC
 local CarryShared =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CarryShared"))
 local CatMotion = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion"))
+local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
 local CounterCrate =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CounterCrate"))
 local Crate = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Crate"))
@@ -33,6 +35,10 @@ local WorkerBar = require(script.Parent.Parent:WaitForChild("Effects"):WaitForCh
 local SCRUB_FLAG = "scrubEffects"
 local REVEAL_FLAG = "revealEffects"
 local FLUFF_FLAG = "fluffEffects"
+local WINDOW_WALK_FLAG = "windowWalk" -- a washed stray walks to its window cushion (issue 1190)
+local WALK_OUT_FLAG = "catWalkOut"
+local CLAIM_FLAG = "claimFx" -- issue 802: claim sound and sparkles
+local CHEER_FLAG = "cheerFx" -- issue 1164: a finished build glows and sparkles, a check in claim sparkles
 local MOTION_FLAG = "catMotion"
 local DRY_FLAG = "dryEffects"
 local SHARED_CARRY_FLAG = "carryShared"
@@ -73,6 +79,18 @@ function EffectsController.Start()
 
 	-- the draft sky and light, while its switch is on (instant rollback when it goes off)
 	Sky.watch(LiveFlags.ATTRIBUTE_PREFIX .. "skyDraft")
+	-- the tub's water, foam and bubbles come alive (Effects/TubLife, switch tubLife, issue 879)
+	local TubLife =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("TubLife")) :: any
+	TubLife.start(function(): boolean
+		return LiveFlags.isOn("tubLife")
+	end)
+	-- Jo walks in to his hire pad when the first helper card starts its trail (Effects/JoArrive, issue 913)
+	local JoArrive =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("JoArrive")) :: any
+	JoArrive.start(function(): boolean
+		return LiveFlags.isOn("joArrive")
+	end)
 
 	CatMotion.start(Effects.tier(), function(): boolean
 		return LiveFlags.isOn(MOTION_FLAG)
@@ -92,6 +110,9 @@ function EffectsController.Start()
 	-- The wash bar (switch washMeter, Derek's salon video 2026-11-25): when a step's bar fills the cat shakes off the
 	-- rest with flecks flying; the rinse sprays water off the fur and ends with the last foam dropping round the feet.
 	-- The Moments arrive with Gameplay's wash bar PR, so each is hooked only when it exists.
+	-- (foamStick, issue 1245) the soap goes on the fur as blobs that move with the cat, not particles in the air
+	local FoamStick =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamStick")) :: any
 	local function meterOn(): boolean
 		return LiveFlags.OFF_BY_DEFAULT[WASH_METER_FLAG] == true and LiveFlags.isOn(WASH_METER_FLAG)
 	end
@@ -101,8 +122,10 @@ function EffectsController.Start()
 				return
 			end
 			CatMotion.shake(cat)
+			FoamStick.clear(cat) -- (foamStick) the shake throws the soap off
 			Effects.stopStream(foamPreset)
 			Effects.stopStream("rinseSpray")
+			Effects.stopStream("showerStream")
 			local preset = if step == "scrub"
 				then "shakeFlecks"
 				elseif step == "rinse" then "shakeDroplets"
@@ -122,6 +145,24 @@ function EffectsController.Start()
 			end
 		end)
 	end
+	-- Gameplay-Engineer's switch showerAim and ToolOnCat.nozzle() (issue 899): the shower held off the fur, aimed in
+	local ShowerStream =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ShowerStream")) :: any
+	local function aimOn(): boolean
+		return LiveFlags.OFF_BY_DEFAULT["showerAim"] == true and LiveFlags.isOn("showerAim")
+	end
+	local function showerNozzle(): CFrame?
+		local ok, at = pcall(function()
+			local ToolOnCat =
+				require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("ToolOnCat")) :: any
+			local nozzle = (ToolOnCat :: any).nozzle :: (() -> any)?
+			if nozzle == nil then
+				return nil
+			end
+			return (nozzle :: () -> any)()
+		end)
+		return if ok and typeof(at) == "CFrame" then at :: CFrame else nil
+	end
 	if Moments.RinseSpray then
 		local sprayAt = 0
 		Moments.RinseSpray:Connect(function(_cat: Model, point: Vector3, normal: Vector3)
@@ -130,12 +171,22 @@ function EffectsController.Start()
 			end
 			-- the emitter sprays along its +Y, so turn the look-along-normal frame to point +Y out of the fur
 			local aim = CFrame.lookAt(point, point + normal) * CFrame.Angles(-math.pi / 2, 0, 0)
-			Effects.streamFrom("rinseSpray", aim, 1)
+			-- (showerAim, issue 899) the water comes from the shower's nozzle into the fur: a thin line and fast drops
+			-- along it, and only a small splash where it lands
+			local nozzle = if aimOn() then showerNozzle() else nil
+			if nozzle then
+				ShowerStream.show(nozzle.Position, point)
+				Effects.streamFrom("showerStream", nozzle, 1)
+				Effects.streamFrom("rinseSpray", aim, 0.4)
+			else
+				Effects.streamFrom("rinseSpray", aim, 1)
+			end
 			local now = os.clock()
 			sprayAt = now
 			task.delay(SPRAY_HOLD, function()
 				if sprayAt == now then
 					Effects.stopStream("rinseSpray")
+					Effects.stopStream("showerStream")
 				end
 			end)
 		end)
@@ -145,19 +196,136 @@ function EffectsController.Start()
 		return LiveFlags.isOn(SCRUB_FLAG)
 	end
 
+	-- The foam stops on its own FOAM_IDLE seconds after the last ScrubMove: Sync's sweep on 56601b4 found it running
+	-- at Rate 3 over the empty tub from the photo to the next scrub (the stop Moments did not always come after the
+	-- last move).
+	local FOAM_IDLE = 0.35
+	local foamAt = 0
+	local foamWatch = false
+	local function watchFoam()
+		local idle = os.clock() - foamAt
+		if idle >= FOAM_IDLE then
+			foamWatch = false
+			Effects.stopStream(foamPreset)
+		else
+			task.delay(FOAM_IDLE - idle, watchFoam)
+		end
+	end
 	Moments.ScrubMove:Connect(
-		function(_cat: Model, hitPoint: Vector3, _normal: Vector3, dragSpeed: number)
-			if scrubOn() then
+		function(cat: Model, hitPoint: Vector3, normal: Vector3, dragSpeed: number)
+			if scrubOn() and FoamStick.on() then
+				FoamStick.add(cat, hitPoint, normal)
+			elseif scrubOn() then
 				Effects.stream(foamPreset, hitPoint, dragSpeed)
+				foamAt = os.clock()
+				if not foamWatch then
+					foamWatch = true
+					task.delay(FOAM_IDLE, watchFoam)
+				end
 			end
 		end
 	)
 	-- A stray going to the window seat (#7): a happy little hop where it sits, with a soft puff as it lands.
+	-- (switch windowWalk, issue 1190) it walks from the tub to its window cushion instead: its window cat stays hidden
+	-- from the photo until it gets there, then hops.
+	local WindowWalk =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WindowWalk")) :: any
+	local function windowWalkOn(): boolean
+		return LiveFlags.OFF_BY_DEFAULT[WINDOW_WALK_FLAG] == true
+			and LiveFlags.isOn(WINDOW_WALK_FLAG)
+	end
+	if Moments.PhotoTaken then
+		Moments.PhotoTaken:Connect(function(cat: any)
+			-- (foamStick) no leftover soap in the photo
+			if typeof(cat) == "Instance" and cat:IsA("Model") then
+				FoamStick.clear(cat, true)
+			end
+		end)
+		Moments.PhotoTaken:Connect(function(cat: any)
+			if windowWalkOn() and typeof(cat) == "Instance" and cat:IsA("Model") then
+				WindowWalk.photo(cat)
+			end
+		end)
+	end
 	if Moments.CatToWindow then
 		Moments.CatToWindow:Connect(function(cat: Model)
+			if windowWalkOn() and WindowWalk.go(cat) then
+				return
+			end
 			if LiveFlags.isOn(FLUFF_FLAG) and cat:IsDescendantOf(workspace) then
 				Hop.hop(cat)
 			end
+		end)
+	end
+	-- A customer's washed cat goes home: it hops out of the tub and trots to the front of the line, fading as it
+	-- goes out (switch catWalkOut; Sync's issue 773 run found nothing carried it out).
+	if Moments.CatReturned then
+		local SpaLayout = require(shared:WaitForChild("SpaLayout")) :: any
+		local OwnerPickup =
+			require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("OwnerPickup")) :: any
+		Moments.CatReturned:Connect(function(cat: Model)
+			-- (switch ownerPickup, issue 1247) the clean cat walks back to its owner waiting by the door
+			local kind: unknown = cat:GetAttribute("Cat")
+			if
+				cat:IsDescendantOf(workspace)
+				and OwnerPickup.meet(cat, if type(kind) == "string" then kind else nil)
+			then
+				return
+			end
+			if
+				LiveFlags.OFF_BY_DEFAULT[WALK_OUT_FLAG] == true
+				and LiveFlags.isOn(WALK_OUT_FLAG)
+				and cat:IsDescendantOf(workspace)
+			then
+				local ok, way = pcall(SpaLayout.spot, "SpotQueue1", Players.LocalPlayer)
+				if ok and typeof(way) == "CFrame" then
+					CatWalkOut.play(cat, way)
+				end
+			end
+		end)
+	end
+	-- A build finished: a soft glow and three sparkle bursts over it; a check in claimed: three sparkles where the
+	-- player tapped (switch cheerFx, issue 1164). AudioController plays their sounds.
+	do
+		local BuildCheer =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuildCheer")) :: any
+		local ClaimFxCheer =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClaimFx")) :: any
+		local Layout = require(shared:WaitForChild("SpaLayout")) :: any
+		if Moments.BuildFinished then
+			Moments.BuildFinished:Connect(function(build: Model)
+				if LiveFlags.isOn(CHEER_FLAG) then
+					BuildCheer.play(build, Layout.STATIONS_FOLDER)
+				end
+			end)
+		end
+		if Moments.CheckInClaimed then
+			Moments.CheckInClaimed:Connect(function()
+				if LiveFlags.isOn(CHEER_FLAG) then
+					ClaimFxCheer.atTap()
+				end
+			end)
+		end
+	end
+	-- (switch rollBurst, issue 1246) the pet roll stops: a gold burst and a soft glow behind the won card
+	if Moments.PetRollLanded then
+		local RollBurst =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("RollBurst")) :: any
+		Moments.PetRollLanded:Connect(function(card: GuiObject, _petName: string)
+			if LiveFlags.isOn(RollBurst.FLAG) then
+				RollBurst.play(card, function(): boolean
+					return LiveFlags.isOn(RollBurst.FLAG)
+				end)
+			end
+		end)
+	end
+	-- A Free Reward or the gift pet claimed: one sound and three sparkles where the player tapped (switch claimFx)
+	do
+		local ClaimFx =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClaimFx")) :: any
+		local UI = require(script.Parent.Parent:WaitForChild("UI")) :: any
+		ClaimFx.start(UI, function(): boolean
+			return LiveFlags.isOn(CLAIM_FLAG)
 		end)
 	end
 	Moments.ScrubStop:Connect(function()

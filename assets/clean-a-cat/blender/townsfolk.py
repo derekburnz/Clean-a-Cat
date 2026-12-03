@@ -11,9 +11,10 @@ with new looks in our colours, cut at the joints so they can walk, and with a ha
       ..._Body                      the main object: torso, hips, skirt, neck, scarf, hood or backpack. Its biggest
                                     part is the PrimaryPart.
       ..._Head                      child Model, pivot at the top of the neck: face, hair, hat, glasses
-      ..._ArmL, ..._ArmR            child Models, pivot at the shoulder. The left arm hangs straight down (with the
-                                    look's tote bag when it has one). The right arm is built already held out to the
-                                    side by `CarryArmDegrees`, so the carrier hangs clear of the leg.
+      ..._ArmL, ..._ArmR            child Models, pivot at the shoulder. Both arms hang straight down (the left one
+                                    with the look's tote bag when it has one). Derek on dev, 2026-11-26 (#874): the
+                                    right arm built held out read as a splayed arm off the body. Code turns it out by
+                                    `CarryArmDegrees` only while a carrier hangs from it.
       ..._LegL, ..._LegR            child Models, pivot at the hip: the leg and its shoe
                                     Each joint turns about its pivot's X axis (the side to side axis) for a step, a
                                     swing or a nod. Left and right are the customer's own.
@@ -21,8 +22,10 @@ with new looks in our colours, cut at the joints so they can walk, and with a ha
   own `Grip` there, the carrier facing the way the customer faces. `Overhead` over the head, clear of any hat, for a
   bubble or a timer.
   Attributes: `Look` (the name), `WalkSpeed` (studs a second for the walk in), `LegLength` (hip to floor: a step of
-  A degrees each way covers 2 * LegLength * sin(A)), `CarryArmDegrees` (how far the right arm is held out; turn the
-  arm back by it about the pivot's Z to hang it straight), `Height`.
+  A degrees each way covers 2 * LegLength * sin(A)), `CarryArmDegrees` (how far to turn the right arm out about the
+  pivot's Z while it holds a carrier, so the carrier clears the leg and the floor; in Roblox that is
+  rest * CFrame.Angles(0, 0, math.rad(CarryArmDegrees)), before the walk's swing), `ArmsStraight` = true (the right
+  arm is built straight, #874; models built before it had the arm already turned out), `Height`.
 
 The carrier (spa_props) was resized with them: its Grip is 1.95 up, so with the hand 2.0 or more above the floor it
 swings just over the ground beside the leg.
@@ -50,6 +53,7 @@ from stations import _tris
 PREFIX = "CleanACat_NPC_Customer_"
 FACE_INK = "fur_black"
 
+CHEEK_X, CHEEK_Z, CHEEK_R = 0.5, 0.27, 0.1    # a cheek's middle out from the nose line and under the eye line, and its radius
 ADULT = dict(leg=1.45, pelvis=0.35, torso=1.5, tw=1.4, td=0.8, arm=1.3, hw=1.5, hd=1.35, hh=1.45, speed=6.5)
 TALL = dict(leg=1.68, pelvis=0.35, torso=1.6, tw=1.42, td=0.8, arm=1.42, hw=1.46, hd=1.32, hh=1.4, speed=7.0)
 SMALL = dict(leg=1.35, pelvis=0.33, torso=1.45, tw=1.36, td=0.8, arm=1.2, hw=1.52, hd=1.36, hh=1.46, speed=6.0)
@@ -279,22 +283,27 @@ def _torso(b, f, look):
             b.box((dx, fy - 0.01, z1 - 0.22 + dz), (0.11, 0.05, 0.11), look["pearls"], bevel=False)
     if look.get("cape"):
         cape, trim = look["cape"]
-        # down the back between the arms, swept back so a leg swinging behind passes under it; below the hands it
-        # widens, so it shows beside the legs from the front
-        top_z, hem_z, sweep = z1 - 0.02, f.hip - 0.85, math.radians(11)
+        # hangs flat on the back between the arms (its front 0.04 into the torso, so it never stands off the back);
+        # below the hands it widens and flares back a little, so it shows beside the legs from the front; it ends at
+        # mid thigh, where a leg swinging 26 degrees behind still passes under its hem
+        top_z, hem_z, flare = z1 - 0.02, f.hip - 0.45, math.radians(14)
         split = f.arm0 - 0.4                              # just under the hanging hands
-        tilt = Matrix.Rotation(sweep, 3, "X")
-        y_at = lambda z: dep / 2 + 0.07 + math.tan(sweep) * (top_z - z)      # noqa: E731
-        # the lower length laps 0.08 over the upper and is thicker, so they join with no two faces in one plane
-        for lo, hi, wd, th in ((split, top_z, w - 0.06, 0.12), (hem_z, split + 0.08, w + 0.34, 0.15)):
-            zc = (lo + hi) / 2
-            b.box((0, y_at(zc), zc), (wd, th, (hi - lo) / math.cos(sweep)), cape, rot=tilt)
+        yc = dep / 2 + 0.02                               # the upper length's middle: 0.12 deep, front 0.04 in
+        b.box((0, yc, (split + top_z) / 2), (w - 0.06, 0.12, top_z - split), cape)
+        # the lower length laps 0.08 over the upper, is thicker and tilted, so they join with no two faces in one plane
+        hi = split + 0.08
+        zc = (hem_z + hi) / 2
+        b.box((0, yc + 0.01 + math.tan(flare) * (hi - zc), zc), (w + 0.34, 0.15, (hi - hem_z) / math.cos(flare)), cape,
+              rot=Matrix.Rotation(flare, 3, "X"))
         b.box_base((0, 0.03, z1 - 0.13), (w + 0.1, dep + 0.16, 0.26), trim)                    # the collar
         for i, dx in enumerate((-0.48, -0.16, 0.16, 0.48)):                                   # its ermine specks
             b.box((dx, fy - 0.065, z1 - 0.01 + 0.03 * (i % 2)), (0.07, 0.03, 0.09), "fur_ink", bevel=False)
         b.box((0, fy - 0.07, z1 - 0.06), (0.16, 0.05, 0.16), "gold_mid", bevel=False, rot=_ry(45))   # the clasp
     if look.get("hood"):
-        b.box((0, dep / 2 + 0.12, z1 - 0.2), (0.95, 0.3, 0.55), look["top"])                 # the hood, down
+        # the hood, down: a roll round the neck on the shoulders and the hood lying on the back under it, its front
+        # 0.06 into the torso (a bevel's width), so from the side it is part of the top and never a block behind it
+        b.box_base((0, 0.08, z1 - 0.12), (1.0, dep + 0.1, 0.22), look["top"])
+        b.box((0, dep / 2 + 0.05, z1 - 0.32), (0.9, 0.22, 0.56), look["top"])
         b.box((0, fy - 0.015, z0 + 0.35), (0.8, 0.03, 0.4), look["pocket"], bevel=False)     # the pocket
         for x in (-0.15, 0.15):
             b.box((x, fy - 0.01, z1 - 0.32), (0.05, 0.04, 0.4), "offwhite", bevel=False)     # the strings
@@ -310,11 +319,19 @@ def _torso(b, f, look):
         b.box_base((0, 0, z1 - 0.1), (0.95, dep - 0.05, 0.28), look["scarf"])
         b.box((0.3, fy - 0.04, z1 - 0.45), (0.28, 0.06, 0.6), look["scarf"], bevel=False, rot=_ry(-8))
     if look.get("backpack"):
-        b.box((0, dep / 2 + 0.22, (z0 + z1) / 2 + 0.05), (w - 0.2, 0.44, z1 - z0 - 0.15), look["backpack"])
-        b.box((0, dep / 2 + 0.45, (z0 + z1) / 2 - 0.05), (w - 0.5, 0.06, 0.4), "offwhite", bevel=False)
+        # its front 0.06 into the back (a bevel's width), so it sits on the back with no gap
+        b.box((0, dep / 2 + 0.16, (z0 + z1) / 2 + 0.05), (w - 0.2, 0.44, z1 - z0 - 0.15), look["backpack"])
+        b.box((0, dep / 2 + 0.39, (z0 + z1) / 2 - 0.05), (w - 0.5, 0.06, 0.4), "offwhite", bevel=False)
         for sx in (1, -1):
             b.box((sx * 0.33, fy - 0.015, (z0 + z1) / 2 + 0.1), (0.14, 0.04, z1 - z0 - 0.3), look["backpack"],
                   bevel=False)
+    if look.get("toolbelt"):                             # the builder (#891): a belt, two pouches, a wrench
+        belt, pouch = look["toolbelt"]
+        b.box_base((0, 0, z0 - 0.12), (w + 0.08, dep + 0.08, 0.2), belt)
+        for sx in (1, -1):                               # the pouches' backs 0.06 into the hips, so none floats
+            b.box((sx * 0.42, fy, z0 - 0.22), (0.36, 0.16, 0.3), pouch)
+        b.box((0.42, fy - 0.06, z0 + 0.0), (0.09, 0.08, 0.42), "fur_smoke_light")              # a wrench in one
+        b.box((0.42, fy - 0.06, z0 + 0.24), (0.22, 0.09, 0.12), "fur_smoke_light")
     if look.get("apron"):
         _apron(b, f, look)
     b.box_base((0, 0, f.top - 0.05), (0.5, 0.5, 0.2), look["skin"], bevel=False)             # the neck
@@ -348,7 +365,7 @@ def _apron(b, f, look):
     b.box((0, by + 0.09, z0 + 0.12), (0.2, 0.14, 0.2), trim, bevel=False)                          # the bow's knot
     for sx in (1, -1):
         b.box((sx * 0.3, by + 0.08, z0 + 0.15), (0.46, 0.1, 0.3), trim, rot=_ry(-14 * sx))         # its loops
-        b.box((sx * 0.13, by + 0.07, z0 - 0.2), (0.14, 0.07, 0.48), trim, bevel=False, rot=_ry(10 * sx))   # its tails
+        b.box((sx * 0.13, by - 0.005, z0 - 0.2), (0.14, 0.07, 0.48), trim, bevel=False, rot=_ry(10 * sx))  # its tails
     b.box_base((0, 0, z1 - 0.08), (1.0, dep - 0.06, 0.2), cloth, bevel=False)                      # the collar
     if look.get("towel"):                                 # tucked in the waistband on the wearer's right
         tw_ = look["towel"]
@@ -397,7 +414,8 @@ def _face(h, f, look):
         # every mark is 0.03 thick and set 0.01 into the face, so it touches the head and stands 0.02 proud
         h.box((sx * 0.32, y - 0.005, ez), (0.17, 0.03, 0.28), FACE_INK, bevel=False)             # eyes
         h.box((sx * 0.32 - 0.03, y - 0.025, ez + 0.06), (0.06, 0.01, 0.07), "milk", bevel=False)
-        h.box((sx * 0.52, y - 0.005, ez - 0.25), (0.24, 0.03, 0.1), "blush", bevel=False)        # cheeks
+        # no cheek blush on people (#1140, the owner 2026-11-27: "remove the cheek blush from helpers/customer
+        # models it looks weird"); the cats keep their round cheeks
         if look.get("brows"):
             h.box((sx * 0.33, y - 0.005, ez + 0.27), (0.24, 0.03, 0.06), look["hair"], bevel=False)
     mz = ez - 0.33
@@ -447,11 +465,14 @@ def _hair(h, f, look):
         for sx in (1, -1):
             h.box((sx * (hw / 2 + 0.05), 0.1, top - 1.0), (0.16, hd - 0.1, 0.12), hc)
     if style == "long":                                    # down the back to the shoulder blades
+        # lying on the back (its front 0.02 into the torso's back), not standing off it behind the deeper head
         lo = h0 - 0.55
-        h.box_base((0, hd / 2 + 0.03, lo), (hw + 0.04, 0.22, top - 0.1 - 1.1 - lo + 0.02), hc)
+        back = d["td"] / 2 - 0.02
+        h.box_base((0, back + 0.13, lo), (hw + 0.04, 0.26, top - 0.1 - 1.1 - lo + 0.02), hc)
     if style == "ponytail":
-        h.box((0, hd / 2 + 0.1, top - 0.45), (0.34, 0.12, 0.26), look["tie"], bevel=False)                # the tie
-        h.box_base((0, hd / 2 + 0.24, h0 + 0.05), (0.36, 0.3, top - 0.45 - h0 - 0.05), hc)                # the tail
+        # the tail's front 0.07 into the back hair, the tie wrapped round its top, so it hangs from the head
+        h.box_base((0, hd / 2 + 0.15, h0 + 0.05), (0.36, 0.3, top - 0.45 - h0 - 0.05), hc)                # the tail
+        h.box((0, hd / 2 + 0.15, top - 0.45), (0.42, 0.38, 0.2), look["tie"], bevel=False)                 # the tie
     if style == "bun":
         h.sphere((0, hd / 2 - 0.05, top - 0.05), 0.4, hc, segments=10, rings=6)
     if style == "curls":
@@ -504,6 +525,12 @@ def _hair(h, f, look):
         h.pyramid((0, -(cd / 2 - 0.13), top + 0.36), 0.3, 0.42, cr)
         for dx, sw in ((-0.36, "spa_sky"), (0.0, "royal_berry"), (0.36, "spa_mint")):
             h.box((dx, -cd / 2 - 0.01, top + 0.23), (0.13, 0.04, 0.13), sw, bevel=False, rot=_ry(45))
+    if look.get("hardhat"):                               # the builder (#891): a hard hat with a peak and a ridge
+        hh = look["hardhat"]
+        h.box_base((0, 0, top - 0.12), (hw + 0.2, hd + 0.2, 0.2), hh)                                    # the rim
+        h.box_base((0, 0, top), (hw + 0.04, hd + 0.04, 0.42), hh)                                         # the dome
+        h.box_base((0, -hd / 2 - 0.12, top - 0.1), (hw - 0.1, 0.36, 0.12), hh)                            # the peak
+        h.box_base((0, 0, top + 0.38), (0.32, hd + 0.1, 0.14), hh)                                        # the ridge
     if look.get("headband"):                              # the staff: a towelling band round the hair, a paw in front
         band, mark = look["headband"]
         h.box_base((0, 0, top - 0.28), (hw + 0.3, hd + 0.3, 0.25), band)       # its top just under the head's
@@ -533,26 +560,29 @@ def top_of(look):
         extra = 0.62
     elif look["style"] in ("puffs", "curls"):
         extra = 0.6
+    elif look.get("hardhat"):
+        extra = 0.52
     elif look.get("phones"):
         extra = 0.24
     return f.head1 + extra
 
 
-def grip_at(look, carry=True):
-    """The middle of the right hand in the customer's space, where the carrier's Grip goes."""
+def grip_at(look, carry=False):
+    """The middle of the right hand in the customer's space, where the carrier's Grip goes (`carry`: with the arm
+    turned out by `carry_degrees`)."""
     f = Frame(look["body"])
     tilt = _ry(carry_degrees(look)) if carry else None
     p = Piece((-f.arm_x, 0, f.shoulder), tilt)
     return p.at((-f.arm_x, 0, f.hand))
 
 
-def build_customer(name, mat, carry=True):
-    """The customer's six objects: Body first (the main object), then Head, ArmL, ArmR, LegL, LegR. `carry` False
-    hangs the right arm straight (pictures only)."""
+def build_customer(name, mat, carry=False):
+    """The customer's six objects: Body first (the main object), then Head, ArmL, ArmR, LegL, LegR. `carry` True
+    builds the right arm turned out as it holds a carrier (pictures only)."""
     return build_figure(PREFIX + name, ALL_LOOKS[name], mat, carry)
 
 
-def build_figure(asset, look, mat, carry=True):
+def build_figure(asset, look, mat, carry=False):
     """Any figure on this body (the customers here, the staff in spa_staff.py): six objects named from `asset`."""
     f = Frame(look["body"])
     body = Piece()
@@ -581,6 +611,7 @@ def customer_rbx_extras(name):
             "attributes": {"Look": {"String": name}, "WalkSpeed": {"Float64": look["body"]["speed"]},
                            "LegLength": {"Float64": round(f.leg_joint, 3)},
                            "CarryArmDegrees": {"Float64": carry_degrees(look)},
+                           "ArmsStraight": {"Bool": True},      # built with the right arm straight (#874)
                            "Height": {"Float64": round(top_of(look), 3)},
                            **({"Special": {"Bool": True}} if name in SPECIAL_LOOKS else {})}}
 

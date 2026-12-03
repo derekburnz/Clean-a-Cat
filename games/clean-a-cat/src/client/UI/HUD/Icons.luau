@@ -4,11 +4,15 @@
 -- Games, 2026-11-24, Model-Agent); one without an upload yet stays "" and draws its stand-in: a glyph on a coloured
 -- tile. A picture still in moderation draws blank until Roblox approves it. Model icons are drawn at 48 real px or
 -- larger and are never scaled by TextSize.
+local ContentProvider = game:GetService("ContentProvider")
+local RunService = game:GetService("RunService")
+
 local Icons = {}
 
 -- name -> "rbxassetid://<id>" once uploaded under the group (rule 18); "" draws the stand-in.
 Icons.IMAGES = {
-	Coins = "rbxassetid://116447888023490",
+	-- the HUD coin with a star on its face (Model-Agent, Derek 2026-11-27 12:50 PM ET: "star is fine"; upload run 46046127946)
+	Coins = "rbxassetid://108922632736355",
 	Index = "rbxassetid://121227338658862",
 	Settings = "rbxassetid://118282050361608",
 	Sponge = "",
@@ -18,6 +22,12 @@ Icons.IMAGES = {
 	Star = "rbxassetid://79608175953496",
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
+	-- the like how-to's loop (issue 869): no hands (Model-Agent's PR 976); the filled heart is the approved Heart, the
+	-- grey heart and the tap dot passed Review-QA's image gate (upload-asset run 45940088945)
+	HeartFilled = "rbxassetid://76458853696811",
+	RingPuff = "rbxassetid://113448726935917",
+	HeartOutline = "rbxassetid://98146759736466", -- the like how-to's empty heart, no hands (issue 869)
+	TapDot = "rbxassetid://112847264343092", -- the like how-to's tap dot (issue 869)
 	Station = "rbxassetid://123888181775346",
 	Gear = "rbxassetid://118282050361608", -- the Settings render
 	Gift = "rbxassetid://111988171087116",
@@ -35,7 +45,8 @@ Icons.IMAGES = {
 	Smell = "", -- the Bubble Bath's need (#267)
 	Claws = "", -- the Pawdicure's need (#267)
 	Pointer = "rbxassetid://86511050552339",
-	Helper = "rbxassetid://112634017426563", -- placeholder staff head
+	-- CleanACat_Icon_Hud_Helper. No cheek blush on people (issue 1140, PR 1157); was 73988627805858 with blush (#784)
+	Helper = "rbxassetid://123201195323322",
 	Tools = "rbxassetid://100929090324662",
 	Build = "rbxassetid://84861881998122",
 	-- the HUD buttons' own pictures (Model-Agent, PR 706, group uploads 2026-11-26)
@@ -43,7 +54,69 @@ Icons.IMAGES = {
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
-	Helpers = "rbxassetid://115493249688079", -- Jo's head with the headband
+	-- two helpers side by side (CleanACat_Icon_Hud_HelpersTeam, Model-Agent, issue 1110, Derek 2026-11-27 on the apron:
+	-- "this icon sucks remake it"; image gate passed). Was the staff apron 75869829179271, before that Jo's head
+	-- Redrawn with no blush and no bun (issue 1140, PR 1157); was 97491083681037.
+	Helpers = "rbxassetid://78834821759974",
+	-- each helper's own smooth bust (issue 1036, Derek: "redo the picture for helpers it looks blocky and mid and it
+	-- shouldn't be the same as the first worker"; Model-Agent's uploads to the group, 2026-11-27)
+	-- No cheek blush (issue 1140, PR 1157); were 85051325996520, 73703341255691 and 114806114354624.
+	StaffJo = "rbxassetid://86292066061547",
+	StaffSam = "rbxassetid://137497050009536",
+	StaffLou = "rbxassetid://100672899850632",
+	-- the shop's big card pictures (issues 1030 and 1031, Model-Agent): their x2, x3 or +1 is drawn in the picture
+	ShopExtraWorker = "rbxassetid://72323313233502", -- no blush (issue 1140); was 95165289753902
+	-- 2x and 3x remade so the two look apart (issue 1122): two coin stacks, and a chest
+	ShopCoins2x = "rbxassetid://71955337810834",
+	ShopCoins3x = "rbxassetid://118344697143431",
+	ShopBuilder2 = "rbxassetid://105410384504894", -- no blush (issue 1140); was 79901743380915
+	ShopGoldenSponge = "rbxassetid://89559848537020",
+	ShopPetSlot2 = "rbxassetid://114149856510592",
+	-- Midas, the starter pack's golden pet, whole with sparkles (issue 1090, Model-Agent's PR 1093, group upload run
+	-- 46012351823 after Review-QA's image gate)
+	ShopStarterPet = "rbxassetid://75389504028903",
+	-- each build, tool and paid bow its own picture (issue 1122, Model-Agent's group uploads 2026-11-27 after the image
+	-- gate; BuildViewRules.buildIcon, toolIcon and bowIcon pick these names)
+	ShopBuildBrushTable = "rbxassetid://134838156181235",
+	ShopBuildDryer = "rbxassetid://113752193949870",
+	ShopBuildBubbleBath = "rbxassetid://119011776128951",
+	ShopBuildPawdicure = "rbxassetid://103012559669119",
+	ShopBuildSecondTub = "rbxassetid://107311962709814",
+	ShopBuildThirdTub = "rbxassetid://70697308780805",
+	ShopBuildFourthTub = "rbxassetid://127426724307729",
+	ShopBuildGarden = "rbxassetid://123151974285073",
+	ShopBuildCatHotel = "rbxassetid://118129881118187",
+	ShopBuildHotelRoom3 = "rbxassetid://91255774144520",
+	ShopBuildHotelRoom4 = "rbxassetid://79200153366694",
+	-- the Build catalogue's rows (switch buildCatalogue, issue 1374; Model-Agent's group uploads, run 46411638118)
+	ShopBuildFrontGarden = "rbxassetid://120397455963285",
+	ShopBuildCounter1 = "rbxassetid://127895734248569",
+	ShopBuildCounter2 = "rbxassetid://99913627851056",
+	ShopBuildCounter3 = "rbxassetid://97635439484189",
+	ShopBuildCounter4 = "rbxassetid://98877085709702",
+	ShopBuildPottedPlants = "rbxassetid://110671557503518",
+	ShopBuildBubbleWallpaper = "rbxassetid://102222727545388",
+	ShopBuildFishTank = "rbxassetid://102206964286819",
+	ShopBuildChandelier = "rbxassetid://88996364713452",
+	ShopBuildRugSet = "rbxassetid://71416731886622",
+	-- the catalogue's later rows (switches doorSign, rinser, towelRack, groomingRoom, cafeCorner, sunDeck; Model-Agent's
+	-- group uploads, run 46450933124)
+	ShopBuildSpaSign1 = "rbxassetid://80287511783388",
+	ShopBuildSpaSign2 = "rbxassetid://81955730751533",
+	ShopBuildSpaSign3 = "rbxassetid://76120021736394",
+	ShopBuildRinser1 = "rbxassetid://72853845462758",
+	ShopBuildRinser2 = "rbxassetid://118580889490527",
+	ShopBuildRinser3 = "rbxassetid://91288173877791",
+	ShopBuildRinser4 = "rbxassetid://86167192586381",
+	ShopBuildTowelRack = "rbxassetid://105197892347977",
+	ShopBuildCafeCorner = "rbxassetid://114146956431280",
+	ShopBuildGroomingRoom = "rbxassetid://122784039223041",
+	ShopBuildSunDeck = "rbxassetid://121230234218412",
+	ShopToolBubbleSoap = "rbxassetid://130017740181643",
+	ShopToolProBrush = "rbxassetid://73568133107511",
+	ShopBowSilk = "rbxassetid://95988167326795",
+	ShopBowSatin = "rbxassetid://128022272665511",
+	ShopBowGolden = "rbxassetid://113725361249226",
 } :: { [string]: string }
 
 local INK = Color3.fromHex("45226B")
@@ -60,6 +133,11 @@ local STAND_INS: { [string]: StandIn } = {
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Heart = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- the like how-to's loop (issue 869) until Model-Agent's icons are uploaded
+	HeartOutline = { glyph = "🤍", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	HeartFilled = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TapDot = { glyph = "", fill = Color3.fromHex("FFF6EC"), round = true },
+	RingPuff = { glyph = "✨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Station = { glyph = "🛁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Index = { glyph = "📖", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Settings = { glyph = "⚙️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -70,6 +148,8 @@ local STAND_INS: { [string]: StandIn } = {
 	Shake = { glyph = "📳", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Sparkle = { glyph = "✨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Dice = { glyph = "🎲", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- the odds sign (switch oddsLook): a percent on a mint tile until Model-Agent's icon is uploaded
+	Odds = { glyph = "%", fill = Color3.fromHex("BFF0DA"), round = true },
 	Check = { glyph = "✅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Crown = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Lock = { glyph = "🔒", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -85,7 +165,307 @@ local STAND_INS: { [string]: StandIn } = {
 	Crate = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Helpers = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pointer = { glyph = "👈", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the tutorial's arrow
+	Helper = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffJo = { glyph = "👩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffSam = { glyph = "👨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffLou = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopExtraWorker = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopCoins2x = { glyph = "🪙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopCoins3x = { glyph = "💰", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopBuilder2 = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopGoldenSponge = {
+		glyph = "🧽",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopPetSlot2 = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopStarterPet = { glyph = "🐱", fill = Color3.fromHex("FFE98F"), round = true, bare = true },
+	Tools = { glyph = "🧴", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopBuildBrushTable = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildDryer = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopBuildBubbleBath = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildPawdicure = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSecondTub = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildThirdTub = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildFourthTub = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildGarden = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopBuildCatHotel = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildHotelRoom3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildHotelRoom4 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildFrontGarden = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildCounter1 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildCounter2 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildCounter3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildCounter4 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildPottedPlants = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildBubbleWallpaper = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildFishTank = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildChandelier = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRugSet = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- the Spa Sign (switch doorSign): the hammer if a picture fails to load
+	ShopBuildSpaSign1 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSpaSign2 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSpaSign3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	-- the Rinser and the last four builds: the hammer if a picture fails to load
+	ShopBuildTowelRack = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildGroomingRoom = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildCafeCorner = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSunDeck = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser1 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser2 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildRinser4 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopToolBubbleSoap = {
+		glyph = "🧴",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopToolProBrush = {
+		glyph = "🖌",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBowSilk = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopBowSatin = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopBowGolden = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Build = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Hotel = { glyph = "🛏️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Cat Hotel's card (1051)
 }
+Icons.STAND_INS = STAND_INS
+
+-- Ids that would not load on this device (issue 1034, Derek: "tons of missing hud and ui images"): a rejected,
+-- deleted or not group-owned picture fails its fetch and drew a blank square. Once one fails it draws its stand-in, here
+-- and on every later draw, so a button is never empty.
+local failed: { [string]: boolean } = {}
+
+local drawStandIn: (name: string, parent: GuiObject, fade: number) -> GuiObject
+
+-- Calls `fallback` once if `image` on `label` fails to load (Roblox reports its fetch as Failure), and remembers the id
+-- as failed. Only in a running game. Portraits uses it too.
+function Icons.onFail(label: ImageLabel, image: string, fallback: () -> ())
+	if not RunService:IsRunning() then
+		return
+	end
+	local done = false
+	local function fail()
+		if done then
+			return
+		end
+		done = true
+		failed[image] = true
+		if label.Parent then
+			fallback()
+		end
+	end
+	task.spawn(function()
+		if Icons.check(label, image, ContentProvider :: any) then
+			fail()
+		end
+	end)
+end
+
+-- The part of the provider Icons.check uses (ContentProvider, or a stand-in in tests).
+export type Provider = {
+	PreloadAsync: (self: any, items: { Instance }) -> (),
+	GetAssetFetchStatus: (self: any, id: string) -> Enum.AssetFetchStatus,
+}
+
+-- Whether `image` on `label` failed to load. Preloads the LABEL, never the bare "rbxassetid://" string: for image ids
+-- the string form always reports Failure, which swapped every picture for its stand-in (Sync on #1054). Then only a
+-- fetch Roblox reports as Failure for this id counts; a slow or timed out fetch, or a hidden label not drawn yet, never
+-- does. Yields while it preloads.
+-- The odds sign: a percent badge with the switch oddsLook (Derek 2026-11-29: "add a better symbol for odds not
+-- dice"), else the old dice. Odds are about chances shown up front, never about rolling.
+function Icons.oddsIcon(): string
+	local LiveFlags = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
+	)
+	return if LiveFlags.isOn("oddsLook") then "Odds" else "Dice"
+end
+
+function Icons.check(label: ImageLabel, image: string, provider: Provider): boolean
+	local ok = pcall(function()
+		provider:PreloadAsync({ label })
+	end)
+	if not ok or label.Parent == nil then
+		return false
+	end
+	local read, status = pcall(function(): Enum.AssetFetchStatus
+		return provider:GetAssetFetchStatus(image)
+	end)
+	return read and status == Enum.AssetFetchStatus.Failure
+end
+
+function Icons.hasFailed(image: string): boolean
+	return failed[image] == true
+end
+
+-- Swaps `label` for its stand-in when its picture fails to load, keeping the ZIndex a caller gave it.
+local function watch(label: ImageLabel, name: string, image: string, fade: number)
+	Icons.onFail(label, image, function()
+		local parent = label.Parent
+		if parent == nil or not parent:IsA("GuiObject") then
+			return
+		end
+		local z = label.ZIndex
+		label:Destroy()
+		local drawn = drawStandIn(name, parent :: GuiObject, fade)
+		drawn.ZIndex = z
+		for _, d in drawn:GetDescendants() do
+			if d:IsA("GuiObject") then
+				(d :: GuiObject).ZIndex = z
+			end
+		end
+	end)
+end
 
 -- Puts icon `name` inside `parent`, filling it, and returns it. `faded` dims it (a step already done).
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
@@ -95,7 +475,7 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	end
 	local fade = if faded then 0.55 else 0
 	local image = Icons.IMAGES[name] or ""
-	if image ~= "" then
+	if image ~= "" and not failed[image] then
 		local label = Instance.new("ImageLabel")
 		label.Name = "Icon"
 		label.BackgroundTransparency = 1
@@ -104,8 +484,13 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 		label.ScaleType = Enum.ScaleType.Fit
 		label.ImageTransparency = fade
 		label.Parent = parent
+		watch(label, name, image, fade)
 		return label
 	end
+	return drawStandIn(name, parent, fade)
+end
+
+function drawStandIn(name: string, parent: GuiObject, fade: number): GuiObject
 	local standIn: StandIn = STAND_INS[name]
 		or { glyph = "?", fill = Color3.new(1, 1, 1), round = true, bare = false }
 	if standIn.bare then

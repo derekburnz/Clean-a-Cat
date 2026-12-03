@@ -17,6 +17,14 @@ local WorkerRules = {}
 WorkerRules.FLAG = "workers"
 WorkerRules.POPUP_FLAG = "helperPopups" -- a helper's pay goes to the HelperPaid remote (a popup over their stand), no toast
 WorkerRules.HUD_TIDY_FLAG = "hudTidy" -- the stand's Level up prompt leaves the world: levels are bought in the Helpers window
+WorkerRules.PET_MENU_FLAG = "petMenuOnly" -- the stand's Give a pet prompt leaves the world: pets are given in the Pets menu
+WorkerRules.PETS_WINDOW_FLAG = "petsWindow" -- CrateViewRules.PETS_FLAG: the Pets menu that takes over
+
+-- Whether a hired helper's stand shows the world "Give a pet" prompt (issue 930, Derek's dev notes 2026-11-26: give
+-- pets from the Pets menu instead). It goes only while the Pets menu is on too, so a pet can always be given.
+function WorkerRules.givePrompt(isOn: (flag: string) -> boolean): boolean
+	return not (isOn(WorkerRules.PET_MENU_FLAG) and isOn(WorkerRules.PETS_WINDOW_FLAG))
+end
 WorkerRules.PROGRESS_ATTRIBUTE = "WorkerProgress" -- 0 to 1 on the cat a worker washes (Motion-FX's WorkerBar)
 WorkerRules.WORKER_ATTRIBUTE = "Worker" -- the worker's id on that cat and on their station
 WorkerRules.WASHING_ATTRIBUTE = "Washing" -- true on the staff model while they wash a cat (Motion-FX's staff motion)
@@ -61,6 +69,34 @@ WorkerRules.WORKERS = table.freeze({
 	Sam = table.freeze(SAM),
 	Lou = table.freeze(LOU),
 }) :: { [string]: Info }
+
+-- Jo's price with the switch joPrice on (issue 841): today's early gifts (the check in's 50 at 3:45, the like
+-- reward's 150 from the first special visitor, quests from 6:00) put a 150 coin Jo at about cat 6; at 300 he lands
+-- at about cat 10 to 15, near the tenth minute (tuning worker.Jo.price).
+WorkerRules.PRICE_FLAG = "joPrice"
+WorkerRules.JO_PRICE = 300
+
+-- The coins worker `id` costs as the switches `isOn` make it; nil for a pass worker or an unknown id.
+-- The Grand opening gift (switch openingBonus, issue 913): what tops `coins` up to Jo's price, 0 when they have it.
+WorkerRules.OPENING_FLAG = "openingBonus"
+function WorkerRules.openingGift(coins: number, isOn: ((flag: string) -> boolean)?): number
+	local price = WorkerRules.priceOf("Jo", isOn) or 0
+	if coins ~= coins then
+		return 0
+	end
+	return math.max(0, math.floor(price - coins))
+end
+
+function WorkerRules.priceOf(id: string, isOn: ((flag: string) -> boolean)?): number?
+	local info = WorkerRules.WORKERS[id]
+	if info == nil or info.price == nil then
+		return nil
+	end
+	if id == "Jo" and isOn ~= nil and isOn(WorkerRules.PRICE_FLAG) then
+		return WorkerRules.JO_PRICE
+	end
+	return info.price
+end
 
 -- The modes, the default first, with the words the station shows.
 WorkerRules.MODES = table.freeze({ "first", "leaving", "rarest", "dirtiest" }) :: { string }
@@ -161,16 +197,21 @@ end
 type Save = { coins: number, workers: { [string]: any } }
 
 -- Whether `save` may hire worker `id` for coins now, and the words to show when not.
-function WorkerRules.canHire(save: Save, id: string): (boolean, string?)
+function WorkerRules.canHire(
+	save: Save,
+	id: string,
+	isOn: ((flag: string) -> boolean)?
+): (boolean, string?)
 	local info = WorkerRules.WORKERS[id]
-	if info == nil or info.pass or info.price == nil then
+	local price = WorkerRules.priceOf(id, isOn)
+	if info == nil or info.pass or price == nil then
 		return false, "That helper can't be hired with coins"
 	end
 	if save.workers[id] ~= nil then
 		return false, `{info.name} already works here`
 	end
-	if save.coins < info.price then
-		return false, `{info.price - save.coins} more coins to hire {info.name}`
+	if save.coins < price then
+		return false, `{price - save.coins} more coins to hire {info.name}`
 	end
 	return true, nil
 end
@@ -181,11 +222,16 @@ function WorkerRules.newWorker(now: number): { mode: string, level: number, hire
 end
 
 -- Hires worker `id` for `save`. Returns the coins spent, 0 when they could not be hired.
-function WorkerRules.hire(save: Save, id: string, now: number): number
-	if not WorkerRules.canHire(save, id) then
+function WorkerRules.hire(
+	save: Save,
+	id: string,
+	now: number,
+	isOn: ((flag: string) -> boolean)?
+): number
+	if not WorkerRules.canHire(save, id, isOn) then
 		return 0
 	end
-	local price = WorkerRules.WORKERS[id].price :: number
+	local price = WorkerRules.priceOf(id, isOn) :: number
 	save.coins -= price
 	save.workers[id] = WorkerRules.newWorker(now)
 	return price

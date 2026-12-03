@@ -45,6 +45,7 @@ from common import Builder, scale_mesh
 # leg above the paw, a snow boot's top); Clean a Cat #474: ears (the ears' own colour), and a mark's third entry is its size.
 # #527: mud_step ({body: n}): where dirt.py's stagger of mud boxes starts on that body, for a cat whose mud would
 # otherwise end in the plane of one of its own bevels.
+# #1274: face_sprinkles (False: no sprinkles on the face), bare_chest (a tiles cat's sitting chest left bare, budget).
 # Themed cats wear a prop, some two (props.py).
 ROSTER = {
     # Clean a Cat's first Cat Index (model list v1, issue #22). Working names, final names from Design-Agent. None of
@@ -70,6 +71,57 @@ ROSTER = {
                        body_scale=(1.08, 1.0, 1.06), eye_k=1.08),
     "Starcoat":   dict(rarity="Legendary", fur="coat_star", second="coat_star_light", eyes="eye_sky", pattern="solid",
                        muzzle="coat_star_light", sparkle=True, tip="coat_star_light", nose="nose_bubblegum", eye_k=1.1),
+    # Twenty more (Derek 2026-11-30: "add more variety of cats ... at least 30+ cats across common/uncommon... to
+    # legendary"). Our own names and colourways on the generator's coat features: plain coats at Common, two tone
+    # coats at Uncommon, one showy feature at Rare, a long or patterned coat at Epic, sparkle at Legendary. Every main
+    # coat colour is new to the roster, the special cats and Suds; no name is a pet's (pets.py) or a themed cat's.
+    "Biscuit":    dict(rarity="Common", fur="fur_oat", second="fur_oat", eyes="eye_gold", pattern="solid",
+                       muzzle="fur_cream", eye_k=1.08),
+    "Pepper":     dict(rarity="Common", fur="fur_pepper", second="fur_soot", eyes="eye_chartreuse", pattern="stripes",
+                       muzzle="fur_ash", eye_k=1.08),
+    "Pumpkin":    dict(rarity="Common", fur="fur_marmalade", second="fur_orange_dark", eyes="eye_green",
+                       pattern="stripes", muzzle="fur_cream", eye_k=1.08),
+    "Misty":      dict(rarity="Common", fur="fur_mist", second="fur_mist", eyes="eye_copper", pattern="solid",
+                       muzzle=None, nose="nose_dark", eye_k=1.08),
+    "Acorn":      dict(rarity="Common", fur="fur_acorn", second="fur_acorn", eyes="eye_mint", pattern="solid",
+                       muzzle="fur_cream", socks="fur_cream", eye_k=1.08),
+    "Domino":     dict(rarity="Uncommon", fur="fur_white", second="fur_black", third="fur_charcoal", eyes="eye_gold",
+                       pattern="patches", muzzle=None, nose="nose_dark", eye_k=1.08),
+    "Latte":      dict(rarity="Uncommon", fur="fur_latte", second="fur_caramel", eyes="eye_blue", pattern="points",
+                       muzzle=None, eye_k=1.08),
+    "Bramble":    dict(rarity="Uncommon", fur="fur_bramble", second="fur_acorn", eyes="eye_amber", pattern="stripes",
+                       muzzle="fur_oat", ear_tufts=True, eye_k=1.08),
+    "Peaches":    dict(rarity="Uncommon", fur="fur_peach", second="fur_apricot", eyes="eye_mint", pattern="solid",
+                       muzzle="fur_cream", socks="fur_cream", tip="fur_cream", nose="nose_bubblegum", eye_k=1.08),
+    "Smoky":      dict(rarity="Uncommon", fur="fur_smoke_light", second="fur_slate", third="fur_pewter",
+                       eyes="eye_copper", pattern="gradient", muzzle=None, nose="nose_dark", eye_k=1.08),
+    "Mossy":      dict(rarity="Rare", fur="fur_moss", second="fur_fern", eyes="eye_gold", pattern="spots", leafy=True,
+                       muzzle="fur_oat", ear_tufts=True, eye_k=1.08),
+    "Sprinkles":  dict(rarity="Rare", fur="fur_strawberry", second="fur_strawberry", eyes="eye_sky", pattern="solid",
+                       muzzle="coat_cotton", nose="nose_bubblegum", tip="coat_cotton",
+                       sprinkles=("spa_mint", "pastel_butter", "spa_sky", "coat_cotton", "velvet_lilac"), eye_k=1.1,
+                       face_sprinkles=False),          # none on the face: the mud coat's brow piece goes there
+    "Bluebell":   dict(rarity="Rare", fur="fur_blue", second="fur_blue", eyes="eye_gold", pattern="solid",
+                       muzzle="fur_mist", fold_ears=True, nose="nose_dark", eye_k=1.1),
+    "Copper":     dict(rarity="Rare", fur="fur_copper", second="fur_russet", third="fur_golden", eyes="eye_green",
+                       pattern="stripes", stripes2=True, muzzle="fur_cream", curl=True, eye_k=1.08),
+    "Aurora":     dict(rarity="Epic", fur="aurora_violet", second="pastel_sky", third="fur_bubblegum", eyes="eye_mint",
+                       pattern="gradient", muzzle="pastel_sky", ruff="pastel_sky", fluffy=True, tail_thick=0.3,
+                       body_scale=(1.06, 1.0, 1.04), nose="nose_bubblegum", eye_k=1.1),
+    "Mocha":      dict(rarity="Epic", fur="fur_seal", second="fur_latte", eyes="eye_copper", pattern="points",
+                       muzzle="fur_latte", ruff="fur_latte", persian=True, tail_thick=0.3, eye_k=1.1),
+    "Tigerlily":  dict(rarity="Epic", fur="fur_apricot", second="fur_rust_red", third="fur_custard", eyes="eye_violet",
+                       pattern="stripes", stripes2=True, muzzle="fur_custard", ear_tufts=True,
+                       mark=("drop", "fur_rust_red"), eye_k=1.1),
+    "Seafoam":    dict(rarity="Epic", fur="fur_teal_grey", second="spa_mint", third="pearl", eyes="eye_sky",
+                       pattern="solid", tiles=True, bare_chest=True, muzzle="pearl", tip="spa_mint",
+                       nose="nose_bubblegum", eye_k=1.1),   # bare_chest: its dirty sitting model was 6 over budget
+    "Sunbeam":    dict(rarity="Legendary", fur="fur_custard", second="pastel_butter", eyes="eye_gold", pattern="solid",
+                       muzzle="pastel_butter", sparkle=True, mane=("fur_golden", "pastel_butter"), tip="fur_golden",
+                       mark=("star", "fur_golden"), nose="nose_bubblegum", eye_k=1.1),
+    "Cosmo":      dict(rarity="Legendary", fur="night_sky", second="aurora_violet", third="galaxy_blue",
+                       eyes="eye_violet", pattern="gradient", muzzle=None, sparkle=True, tip="aurora_violet",
+                       curl=True, mark=("bigstar", "sparkle"), nose="nose_bubblegum", eye_k=1.1),
 }
 
 # Cats outside the Cat Index: the same generator, size and build as the roster, but never a customer's cat and never
@@ -400,8 +452,10 @@ def joints(spec, body="walk"):
 
 
 def loaf_look_matrix(size=3):
-    """The loaf's head's turn about its neck: tipped nose down (LOAF_PITCH), then turned to the right (LOAF_LOOK)."""
-    return Matrix.Rotation(math.radians(-LOAF_LOOK), size, "Z") @ Matrix.Rotation(math.radians(LOAF_PITCH), size, "X")
+    """The loaf's head's turn about its neck: tipped nose down (LOAF_PITCH; SLEEP_PITCH on a sleeping cat, so its
+    shut eyes show from above), then turned to the right (LOAF_LOOK)."""
+    pitch = SLEEP_PITCH if SLEEP else LOAF_PITCH
+    return Matrix.Rotation(math.radians(-LOAF_LOOK), size, "Z") @ Matrix.Rotation(math.radians(pitch), size, "X")
 
 
 def loaf_look(v):
@@ -495,7 +549,11 @@ def _head(spec, c, h):
             b.box((x * w, cy + 0.05, top + 0.01), (0.08, sy * 0.68, 0.06), _stripe(spec, c, i), bevel=False)
     elif pat == "patches" and not spec.get("tuxedo"):
         b.box((-0.22 * w, cy + 0.05, top + 0.01), (0.34 * w, sy * 0.55, 0.06), c["second"], bevel=False)
-        b.box((0.3 * w, fy + 0.01, fz + 0.12), (0.2, 0.06, 0.26), c["third"], bevel=False)
+        # the face patch over the left brow, clear above the eye: it covered the eye's outer top corner, so the eye
+        # stood only 0.025 proud of it and Sync's eye check read the eye as sunk (#1277)
+        lo = fz + EYE_H * k * spec.get("eye_k", 1.0) / 2 + 0.025
+        hi = min(top - 0.12, lo + 0.22)                 # under the mud coat's brow splat (dirt.py, the top eighth)
+        b.box((0.3 * w, fy + 0.01, (lo + hi) / 2), (0.22, 0.06, hi - lo), c["third"], bevel=False)
     elif pat == "gradient":                             # the back of the head fades into the second colour
         lift = 0.06 if h.get("arms") else 0.0           # S: the band's sharp lower corners keep off a waving arm
         b.box((0, cy + sy * 0.3, cz + lift / 2), (sx + 0.03, sy * 0.42, sz + 0.03 - lift), c["second"], bevel=False)
@@ -535,7 +593,7 @@ def _head(spec, c, h):
     if spec.get("sparkle") and spec["rarity"] in STARRY:   # star specks on the face too
         for (x, z) in ((0.36 * w, fz + 0.2), (-0.37 * w, fz - 0.17)):
             b.box((x, fy - 0.015, z), (0.06, 0.04, 0.06), "sparkle", bevel=False)      # proud of the blush
-    if spec.get("sprinkles"):                           # a few sprinkles on the cheeks and brow
+    if spec.get("sprinkles") and spec.get("face_sprinkles", True):   # a few sprinkles on the cheeks and brow
         for i, (x, z, a) in enumerate(((0.37 * w, fz + 0.18, 30), (-0.36 * w, fz - 0.2, -40), (-0.3 * w, fz + 0.27, 70))):
             b.box((x, fy - 0.012, z), (0.1, 0.04, 0.035), spec["sprinkles"][i % len(spec["sprinkles"])], bevel=False,
                   rot=_rot(a, "Y"))
@@ -603,6 +661,14 @@ def _eye(spec, c, h, side):
     eye = c["eyes"] if side > 0 else c["eyes2"]         # an odd-eyed cat's right eye (Eye2, screen left) is eyes2
     # its back 6 mm deeper than its front is proud: a back at the same depth lies in the plane of a face inside
     # the chamfered head (#160)
+    if SLEEP:                                           # shut: the fur over the eye and one curved lash line (#1050)
+        ink = "fur_grey" if palette.lstar(c["fur"]) < 35 else "fur_black"
+        b.box((0, 0.003, 0), (0.2 * k, 0.076, EYE_H * k), c["fur"], bevel=False)
+        b.box((0, -0.03, -EYE_H * 0.2 * k), (0.12 * k, 0.03, 0.035 * k), ink, bevel=False)
+        for sx in (-1, 1):
+            b.box((sx * 0.075 * k, -0.033, -EYE_H * 0.14 * k), (0.07 * k, 0.03, 0.035 * k), ink, bevel=False,
+                  rot=_rot(-sx * 35, "Y"))
+        return b
     b.box((0, 0.003, 0), (0.2 * k, 0.076, EYE_H * k), eye, bevel=False)
     if not spec.get("glow_eyes"):
         b.box((side * 0.01, -0.025, -0.02 * k), (0.12 * k, 0.04, EYE_H * 0.72 * k), "fur_black", bevel=False)
@@ -742,16 +808,19 @@ def _coat_extras(b, spec, c, centre, size, sides=True, front=True, top=True):
         for at, sz_ in spots:
             b.box(at, sz_, c["third"], bevel=False)
     if spec.get("sparkle"):
+        # how far out the specks stand on the sides and the top: a pet with patches or a long coat moves them off
+        # the patch's and the fringe's faces so no two faces share a plane (pets.py, #883)
+        so, to = spec.get("speck_out", (0.03, 0.03))
         specks = []
         if sides:
-            specks += [(-hx - 0.03, y0 + 0.1, z0 + 0.08), (hx + 0.03, y0 - 0.08, z0 - 0.08), (hx + 0.03, y0 + 0.26, z0 + 0.12)]
+            specks += [(-hx - so, y0 + 0.1, z0 + 0.08), (hx + so, y0 - 0.08, z0 - 0.08), (hx + so, y0 + 0.26, z0 + 0.12)]
         if top:
-            specks += [(0.16, y0 + 0.22, tz + 0.03), (-0.18, y0 - 0.16, tz + 0.03)]
+            specks += [(0.16, y0 + 0.22, tz + to), (-0.18, y0 - 0.16, tz + to)]
         if spec["rarity"] in STARRY:                # a denser star field on the heroes
             if sides:
-                specks += [(-hx - 0.03, y0 - 0.2, z0 + 0.13), (hx + 0.03, y0 + 0.1, z0 + 0.17)]
+                specks += [(-hx - so, y0 - 0.2, z0 + 0.13), (hx + so, y0 + 0.1, z0 + 0.17)]
             if top:
-                specks += [(0.0, y0, tz + 0.03)]
+                specks += [(0.0, y0, tz + to)]
         for at in specks:
             b.box(at, (0.08, 0.08, 0.08), "sparkle", bevel=False)
     if spec.get("sprinkles"):                           # sprinkles, each at its own angle, proud of the fur
@@ -1123,7 +1192,8 @@ def _body_b(spec, c, d):
     if spec.get("glyphs") or spec.get("tiles"):         # #2584 on each haunch and each side of the chest
         for side in (-1, 1):
             _flank_art(b, spec, c, side, hsx / 2, hy0 + 0.04, hsy * 0.75, hz0 + 0.01, 0.26)
-            if spec.get("glyphs") != "haunch":          # "haunch": the sitting chest is left bare (the triangle budget)
+            # "haunch" (glyphs) or bare_chest (tiles): the sitting chest is left bare (the triangle budget)
+            if spec.get("glyphs") != "haunch" and not spec.get("bare_chest"):
                 _flank_art(b, spec, c, side, csx / 2, cy0 + 0.02, csy * 0.7, 0.82, 0.22)
         if spec.get("tiles"):
             _top_tiles(b, c, 0.0, hy0 + 0.17, htop, 2, 2, hsx * 0.45, hsy * 0.3)
@@ -1333,6 +1403,11 @@ LITE_MIN_BY_CAT = {"Rosette": {"_Head": 0.11}, "Prism": {"_Head": 0.07}, "Bathti
                    "Moonstag": {"_Prop": 0.06}, "WhiteTiger": {"_Head": 0.06}, "Phoenix": {"_Head": 0.06}}
 LITE = "_Lite"
 LITE_EYES = ("_Eye1", "_Eye2")
+
+
+SLEEP = False               # while True, _eye draws shut eyes (loaf.build_sleep, #1050)
+SLEEP_SUFFIX = "_Loaf" + "_Lite"
+SLEEP_PITCH = 14.0          # a sleeping cat's head is only a little nose down: the face shows to a player standing over the bed
 
 
 def build_cat_lite(name, mat):

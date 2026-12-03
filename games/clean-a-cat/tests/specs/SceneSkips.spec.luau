@@ -1,0 +1,27 @@
+--!strict
+return function()
+	local SceneSkips = require(game:GetService("ReplicatedStorage").Shared.SceneSkips)
+
+	describe("SceneSkips.clean (issue 1398)", function()
+		it("keeps a known scene with whole, clamped numbers", function()
+			local scene, seconds, step = SceneSkips.clean("crate_roll", 2.7, 0)
+			expect(scene).to.equal("crate_roll")
+			expect(seconds).to.equal(2)
+			expect(step).to.equal(0)
+			local _, long, far = SceneSkips.clean("crate_roll", 1e9, 1e9)
+			expect(long).to.equal(SceneSkips.MAX_SECONDS)
+			expect(far).to.equal(SceneSkips.MAX_STEP)
+			local _, early, before = SceneSkips.clean("crate_roll", -5, -1)
+			expect(early).to.equal(0)
+			expect(before).to.equal(0)
+		end)
+
+		it("drops an unknown scene or a bad number", function()
+			expect((SceneSkips.clean("not_a_scene", 1, 0))).to.equal(nil)
+			expect((SceneSkips.clean(42, 1, 0))).to.equal(nil)
+			expect((SceneSkips.clean("crate_roll", "1", 0))).to.equal(nil)
+			expect((SceneSkips.clean("crate_roll", 0 / 0, 0))).to.equal(nil)
+			expect((SceneSkips.clean("crate_roll", 1, 0 / 0))).to.equal(nil)
+		end)
+	end)
+end

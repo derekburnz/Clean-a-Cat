@@ -8,7 +8,9 @@
 --
 -- Shared, so a client can tell which buttons exist; only the server (PurchaseService) grants anything.
 --
--- Each experience has its own products (Derek, 2026-11-26, q2-wheremake): he makes the dev set now and the live set
+-- Each experience has its own products (Derek, 2026-11-26): the dev set was made with the group key by the
+-- store-setup workflow on 2026-11-26 (issue 850) and the live set is made the same way on promotion day.
+-- Was (q2-wheremake): he makes the dev set now and the live set
 -- when he promotes, so the ids are listed per experience (game.GameId) and IDS is the set of the experience this runs
 -- in. Anywhere else (a place file opened on its own in Studio, GameId 0) every id is 0, so nothing sells.
 
@@ -37,17 +39,45 @@ function Products.pick(
 	return set or none
 end
 
+-- Whether this runs in Roblox Studio, false when it cannot be read.
+function Products.inStudio(): boolean
+	local ok, studio = pcall(function()
+		return game:GetService("RunService"):IsStudio()
+	end)
+	return ok and studio == true
+end
+
+-- The ids whose prices are read for the buttons (issue 1147). Inside an experience that is its own set. In a place
+-- file opened on its own in Studio (GameId 0) it is the dev set, so Derek's local test copy shows real prices, while
+-- IDS there stays every id 0 and nothing can be bought. Anywhere else it is `none`.
+function Products.priceSet(
+	byGame: { [number]: { [string]: number } },
+	gameId: number,
+	studio: boolean,
+	none: { [string]: number }
+): { [string]: number }
+	local set: { [string]: number }? = byGame[gameId]
+	if set then
+		return set
+	end
+	local dev: { [string]: number }? = byGame[Products.DEV_GAME_ID]
+	if gameId == 0 and studio and dev then
+		return dev
+	end
+	return none
+end
+
 -- key -> product id, per experience. Finish now tiers (FinishRules.TIERS, issue 515).
 Products.IDS_BY_GAME = table.freeze({
 	[Products.DEV_GAME_ID] = table.freeze({
-		FinishTier1 = 0,
-		FinishTier2 = 0,
-		FinishTier3 = 0,
-		FinishTier4 = 0,
-		FinishTier5 = 0,
-		CrateOne = 0,
-		CrateFive = 0,
-		StarterPack = 0,
+		FinishTier1 = 3736696217,
+		FinishTier2 = 3736696230,
+		FinishTier3 = 3736696237,
+		FinishTier4 = 3736696245,
+		FinishTier5 = 3736696252,
+		CrateOne = 3736696263,
+		CrateFive = 3736696269,
+		StarterPack = 3736696279,
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		FinishTier1 = 0,
@@ -76,9 +106,23 @@ Products.NONE = table.freeze({
 -- key -> product id in the experience this runs in.
 Products.IDS = Products.pick(Products.IDS_BY_GAME, Products.currentGame(), Products.NONE)
 
+-- key -> product id whose price is read (only for showing it; see priceSet).
+Products.PRICE_IDS = Products.priceSet(
+	Products.IDS_BY_GAME,
+	Products.currentGame(),
+	Products.inStudio(),
+	Products.NONE
+)
+
 -- The product id for `key`, or nil while it is not created (0) or unknown.
 function Products.id(key: string): number?
 	local id = Products.IDS[key]
+	return if type(id) == "number" and id > 0 then id else nil
+end
+
+-- The product id whose price shows for `key`, or nil. Never use it to sell: that is Products.id.
+function Products.priceId(key: string): number?
+	local id = Products.PRICE_IDS[key]
 	return if type(id) == "number" and id > 0 then id else nil
 end
 

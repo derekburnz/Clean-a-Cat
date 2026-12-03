@@ -1,0 +1,351 @@
+--!strict
+-- PhotoFx: the photo moment made cinematic (issue 862, switch photoFx, off by default; Derek, 2026-11-26: "have an led
+-- flash red a couple times speeding up then flash go off and print a picture out the back after").
+--
+-- When the player taps Model-Agent's photo camera (switch photoCamera), ScrubController takes the camera away at once
+-- while the server pays. This module keeps a look-alike copy standing in its place for the beat, then lets it go:
+--
+--   0.00 to 0.46 s  a small red light on the camera's top blinks three times, each gap shorter, a soft tick each
+--   0.55 s          the flash: a soft white light at the lens and a mild brighten of the screen (never full white),
+--                   with the camera's shutter sound
+--   0.62 to 1.07 s  a photo card slides out of the back of the camera, then tips and drops, fading by DONE
+--                   Switch slowPrint (Derek 2026-11-29, issue 1252: "should be slow printing out like a polaroid photo"):
+--                   it creeps out at a steady pace over SLOW_PRINT_SECONDS, hangs out of the slot for SLOW_HOLD, then
+--                   drops; the card starts dark and develops to white as it comes out.
+--
+-- The wash's bubble wipe back to the spa waits for the card to be out (BubbleWipe asks PhotoFx.left), since in the
+-- first build it covered the screen before the flash (Sync's capture, 2026-11-26).
+--
+-- Comfort: Reduced Motion or Less sparkle (UI/Comfort) skip the screen brighten; the light at the lens stays soft.
+-- It only listens: the copy is made when the camera model leaves within PRESS_WINDOW of a tap, and is dropped at once
+-- if the real camera comes back (the server could not pay). AudioController skips the PhotoTaken shutter while a beat
+-- plays (PhotoFx.playing), so the shutter sounds once, at the flash.
+--
+--   PhotoFx.at(t, slow?) -> Beat  pure: the beat's state at t seconds (slow: switch slowPrint's timing)
+--   PhotoFx.done(slow?) -> number  pure: seconds the whole beat takes
+--   PhotoFx.playing() -> boolean  a beat is running now
+--   PhotoFx.left() -> number      seconds until the running beat's card is all the way out (0 when none plays)
+--   PhotoFx.slowPlaying() -> boolean   the running beat is a slow print (BubbleWipe then waits longer)
+--   PhotoFx.start(isOn)           binds once; isOn() is read at each tap
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local PhotoFx = {}
+
+PhotoFx.CAMERA_NAME = "PhotoCamera" -- ScrubController's copy of CleanACat_Prop_PhotoCamera
+PhotoFx.PRESS_WINDOW = 0.4 -- seconds: the camera leaving this soon after a tap is the photo being taken
+PhotoFx.BLINKS = { 0, 0.2, 0.34 } :: { number } -- blink starts: each gap shorter (0.2, then 0.14)
+PhotoFx.BLINK_ON = 0.1
+PhotoFx.FLASH_AT = 0.55
+PhotoFx.FLASH_SECONDS = 0.25
+PhotoFx.FLASH_LIGHT = 4 -- PointLight brightness at the peak
+PhotoFx.SCREEN_PEAK = 0.3 -- the screen brighten at its peak: 1 minus this is the white frame's transparency
+PhotoFx.PRINT_AT = 0.62
+PhotoFx.PRINT_SECONDS = 0.45
+PhotoFx.DROP_SECONDS = 0.35
+PhotoFx.DONE = PhotoFx.PRINT_AT + PhotoFx.PRINT_SECONDS + PhotoFx.DROP_SECONDS
+PhotoFx.SLOW_FLAG = "slowPrint"
+PhotoFx.SLOW_PRINT_SECONDS = 2.2 -- a Polaroid's steady crawl out of the slot
+PhotoFx.SLOW_HOLD = 0.35 -- it hangs there, all the way out, before it drops
+PhotoFx.SLOW_EASE = 0.08 -- share of the crawl spent getting up to speed
+PhotoFx.DARK = Color3.fromHex("3A3A44") -- an undeveloped card
+PhotoFx.WHITE = Color3.fromHex("FFFDF7")
+PhotoFx.LED = Color3.fromHex("FF3B4E")
+PhotoFx.CARD = Vector3.new(1.3, 0.04, 1.5) -- the photo card: width, thickness, length (studs)
+
+export type Beat = {
+	led: boolean, -- the red light is lit
+	flash: number, -- 0 to 1, the flash's strength
+	slide: number, -- 0 to 1, how far the card is out of the back
+	drop: number, -- 0 to 1, how far the card has tipped, fallen and faded
+	develop: number, -- 0 to 1, how far the card has gone from dark to white (1 when not slow)
+}
+
+-- Seconds the card takes to come out, and how long it then hangs before dropping.
+local function printTimes(slow: boolean?): (number, number)
+	if slow then
+		return PhotoFx.SLOW_PRINT_SECONDS, PhotoFx.SLOW_HOLD
+	end
+	return PhotoFx.PRINT_SECONDS, 0
+end
+
+function PhotoFx.done(slow: boolean?): number
+	local out, hold = printTimes(slow)
+	return PhotoFx.PRINT_AT + out + hold + PhotoFx.DROP_SECONDS
+end
+
+-- A steady crawl: eases up to speed over SLOW_EASE of it, then moves at one pace to the end (0 to 1).
+local function crawl(s: number): number
+	local e = PhotoFx.SLOW_EASE
+	local whole = 1 - e / 2
+	if s < e then
+		return (s * s / (2 * e)) / whole
+	end
+	return (s - e / 2) / whole
+end
+
+function PhotoFx.at(t: number, slow: boolean?): Beat
+	local led = false
+	for _, start in PhotoFx.BLINKS do
+		if t >= start and t < start + PhotoFx.BLINK_ON then
+			led = true
+		end
+	end
+	local f = (t - PhotoFx.FLASH_AT) / PhotoFx.FLASH_SECONDS
+	local flash = if f < 0 or f >= 1 then 0 else (1 - f) * (1 - f) -- sharp on, soft off
+	local out, hold = printTimes(slow)
+	local s = math.clamp((t - PhotoFx.PRINT_AT) / out, 0, 1)
+	local slide = if slow then crawl(s) else 1 - (1 - s) * (1 - s) * (1 - s) -- ease out: it whirs out and slows
+	local d = math.clamp((t - PhotoFx.PRINT_AT - out - hold) / PhotoFx.DROP_SECONDS, 0, 1)
+	return { led = led, flash = flash, slide = slide, drop = d * d, develop = if slow then s else 1 }
+end
+
+local running = 0
+local latestBegan = -math.huge
+local latestSlow = false
+
+function PhotoFx.playing(): boolean
+	return running > 0
+end
+
+-- A slow print (switch slowPrint) is the running beat now.
+function PhotoFx.slowPlaying(): boolean
+	return running > 0 and latestSlow
+end
+
+function PhotoFx.left(): number
+	if running <= 0 then
+		return 0
+	end
+	local out = printTimes(latestSlow)
+	return math.max(0, PhotoFx.PRINT_AT + out - (os.clock() - latestBegan))
+end
+
+local function quiet(part: BasePart)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+end
+
+local function play(source: Model, still: boolean, sameBack: () -> boolean)
+	local Client = script.Parent.Parent
+	local Audio = require(Client:WaitForChild("Audio")) :: any
+	local LiveFlags = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
+	) :: any
+	local slow = LiveFlags.isOn(PhotoFx.SLOW_FLAG) == true
+	local done = PhotoFx.done(slow)
+
+	local copy = source:Clone()
+	copy.Name = "CleanACat_Fx_PhotoCamera"
+	local pivot = copy:GetPivot()
+	local box, size = copy:GetBoundingBox()
+	for _, d in copy:GetDescendants() do
+		if d:IsA("BasePart") then
+			quiet(d :: BasePart)
+		elseif d:IsA("Script") or d:IsA("LocalScript") then
+			d:Destroy()
+		end
+	end
+	-- the camera's own frame: its front (-Z) is the lens, +Z the back; heights from the bounding box
+	local look = pivot.Rotation
+	local front = look.LookVector -- ScrubController turns the camera's front (-Z) to the tub: the lens side
+	local top = box.Position + Vector3.yAxis * (size.Y / 2)
+	local folder = Instance.new("Folder")
+	folder.Name = "CleanACat_Fx_Photo"
+
+	local led = Instance.new("Part")
+	led.Name = "Led"
+	led.Shape = Enum.PartType.Ball
+	led.Size = Vector3.new(0.28, 0.28, 0.28)
+	led.Material = Enum.Material.Neon
+	led.Color = PhotoFx.LED
+	led.Transparency = 1
+	quiet(led)
+	-- Model-Agent's attachments when the model has them (Led on the top, PrintSlot at the back facing out)
+	local ledMark = copy:FindFirstChild("Led", true)
+	local slotMark = copy:FindFirstChild("PrintSlot", true)
+	led.CFrame = if ledMark and ledMark:IsA("Attachment")
+		then CFrame.new((ledMark :: Attachment).WorldPosition)
+		else CFrame.new(top + front * (size.Z * 0.3) + look.RightVector * (size.X * 0.3))
+	led.Parent = folder
+
+	local lensAt = box.Position + front * (size.Z / 2 + 0.1)
+	local lens = Instance.new("Part")
+	lens.Name = "FlashLight"
+	lens.Size = Vector3.new(0.2, 0.2, 0.2)
+	lens.Transparency = 1
+	quiet(lens)
+	lens.CFrame = CFrame.new(lensAt)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.new(1, 1, 1)
+	light.Range = 14
+	light.Brightness = 0
+	light.Shadows = false
+	light.Parent = lens
+	lens.Parent = folder
+
+	local card = Instance.new("Part")
+	card.Name = "PhotoCard"
+	card.Size = PhotoFx.CARD
+	card.Color = if slow then PhotoFx.DARK else PhotoFx.WHITE
+	card.Material = Enum.Material.SmoothPlastic
+	card.Transparency = 1
+	quiet(card)
+	card.Parent = folder
+	-- the slot: just under the top at the back, the card lying flat along -front (out of the back)
+	local slot = top - Vector3.yAxis * 0.35 - front * (size.Z / 2 - PhotoFx.CARD.Z / 2)
+	local outward = -front
+	if slotMark and slotMark:IsA("Attachment") then
+		local mark = (slotMark :: Attachment).WorldCFrame
+		outward = Vector3.new(mark.LookVector.X, 0, mark.LookVector.Z).Unit
+		slot = mark.Position - outward * (PhotoFx.CARD.Z / 2)
+	end
+
+	local gui: ScreenGui? = nil
+	local white: Frame? = nil
+	if not still then
+		local g = Instance.new("ScreenGui")
+		g.Name = "CleanACat_Fx_PhotoFlash"
+		g.ResetOnSpawn = false
+		g.IgnoreGuiInset = true
+		g.DisplayOrder = 40
+		local w = Instance.new("Frame")
+		w.BorderSizePixel = 0
+		w.BackgroundColor3 = Color3.new(1, 1, 1)
+		w.BackgroundTransparency = 1
+		w.Size = UDim2.fromScale(1, 1)
+		w.Active = false
+		w.Parent = g
+		g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		gui, white = g, w
+	end
+
+	copy.Parent = folder
+	folder.Parent = Workspace
+
+	running += 1
+	local began = os.clock()
+	latestBegan = began
+	latestSlow = slow
+	local ticked = 0
+	local flashed = false
+	local printed = false
+	local halfway = false
+	local connection: RBXScriptConnection? = nil
+	local function finish()
+		if connection then
+			connection:Disconnect()
+			connection = nil
+		end
+		folder:Destroy()
+		if gui then
+			gui:Destroy()
+		end
+		running -= 1
+	end
+	connection = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - began
+		if t >= done or sameBack() then
+			finish()
+			return
+		end
+		local frame = PhotoFx.at(t, slow)
+		led.Transparency = if frame.led then 0 else 1
+		while ticked < #PhotoFx.BLINKS and t >= PhotoFx.BLINKS[ticked + 1] do
+			ticked += 1
+			Audio.play("uiClick", { pitch = 1.25 + 0.1 * ticked, at = led })
+		end
+		if not flashed and t >= PhotoFx.FLASH_AT then
+			flashed = true
+			Audio.play("camera")
+		end
+		light.Brightness = PhotoFx.FLASH_LIGHT * frame.flash
+		if white then
+			white.BackgroundTransparency = 1 - PhotoFx.SCREEN_PEAK * frame.flash
+		end
+		if not printed and t >= PhotoFx.PRINT_AT then
+			printed = true
+			Audio.play("boxRustle", { pitch = if slow then 1.1 else 1.5, at = card })
+		end
+		if slow and frame.slide > 0.5 and not halfway then
+			halfway = true
+			Audio.play("boxRustle", { pitch = 1.15, at = card }) -- the motor's second whirr
+		end
+		if t >= PhotoFx.PRINT_AT then
+			local out = PhotoFx.CARD.Z * 0.9 * frame.slide
+			local at = slot + outward * out - Vector3.yAxis * (1.6 * frame.drop)
+			card.CFrame = CFrame.lookAt(at, at + outward)
+				* CFrame.Angles(math.rad(-50 * frame.drop), 0, 0)
+			card.Transparency = frame.drop
+			if slow then
+				card.Color = PhotoFx.DARK:Lerp(PhotoFx.WHITE, frame.develop)
+			end
+		end
+	end)
+end
+
+local started = false
+
+function PhotoFx.start(isOn: () -> boolean)
+	if started then
+		return
+	end
+	started = true
+	local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")) :: any
+	local pressedAt = -math.huge
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		local kind = input.UserInputType
+		if
+			kind == Enum.UserInputType.MouseButton1
+			or kind == Enum.UserInputType.Touch
+			or input.KeyCode == Enum.KeyCode.ButtonA
+		then
+			pressedAt = os.clock()
+		end
+	end)
+
+	local watched: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- a gone visit's camera drops out
+	local function watch(d: Instance)
+		if d.Name ~= PhotoFx.CAMERA_NAME or not d:IsA("Model") or watched[d :: Model] then
+			return
+		end
+		local model = d :: Model
+		watched[model] = true
+		local lastParent: Instance? = model.Parent
+		local lastPivot = model:GetPivot()
+		model.AncestryChanged:Connect(function()
+			local parent = model.Parent
+			if parent ~= nil then
+				lastParent, lastPivot = parent, model:GetPivot()
+				return
+			end
+			if
+				lastParent == nil
+				or os.clock() - pressedAt > PhotoFx.PRESS_WINDOW
+				or not isOn()
+				or PhotoFx.playing()
+			then
+				return
+			end
+			-- a stand-in where the camera stood; it goes at once if the real one is handed back
+			local stand = model:Clone() :: Model
+			stand:PivotTo(lastPivot)
+			local still = Comfort.reducedMotion() or Comfort.lessSparkle()
+			play(stand, still, function()
+				return model.Parent ~= nil
+			end)
+			stand:Destroy()
+		end)
+	end
+	Workspace.DescendantAdded:Connect(watch)
+	for _, d in Workspace:GetDescendants() do
+		watch(d)
+	end
+end
+
+return PhotoFx

@@ -66,9 +66,14 @@ def _remove(o):
     bpy.data.objects.remove(o, do_unlink=True)
 
 
+TUFTS = False     # no tangle clumps and no fluff puffs in store art. The owner, 2026-11-26, on icon E: "fix the sides
+                  # of E having orange sticking out the side of the model", then on thumbnail 3: "the cats still have
+                  # the random skin sticking out their sides". At picture size both read as flaps, not fur.
+
+
 def cat_state(name, mat, body, state, at=(0, 0, 0), k=1.0, rot_z=0.0):
-    """A roster cat: state 'dirty', 'half' (mud and tangles gone on its left, +X, where the fluff shows), 'clean'
-    (fluffed) or 'plain' (no dirt, no fluff). Claws never show here."""
+    """A roster cat: state 'dirty', 'half' (mud gone on its left, +X), 'clean' or 'plain' (no dirt). With TUFTS on,
+    a dirty side also has its tangles and a clean side its fluff ('plain' never has fluff). Claws never show here."""
     objs, _, _ = dirt.build_dirty(name, mat, body)
     keep = []
     bpy.context.view_layer.update()
@@ -76,6 +81,9 @@ def cat_state(name, mat, body, state, at=(0, 0, 0), k=1.0, rot_z=0.0):
         n = o.name
         cleanside = _centre(o).x > 0.02
         if "_Claw" in n:
+            _remove(o)
+            continue
+        if not TUFTS and ("_Tangle" in n or "_Fluff" in n):
             _remove(o)
             continue
         if "_Mud" in n or "_Tangle" in n:
@@ -204,7 +212,7 @@ def clear(mat):
 # ------------------------------------------------------------------ the shots
 def tub_scene(mat, name="Smudge", state="half", with_sponge=True, foam=True):
     """The wash tub with a 1.5 scale cat in it, a sponge on its clean cheek and foam on the clean side."""
-    tub = _fresh(stations.build_tub(mat))
+    tub = _fresh(stations.build_tub(mat, grow=False))
     cat = cat_state(name, mat, "sit", state, (0, 0, stations.SEAT_Z), TUB_K)
     objs = tub + cat
     lo, hi = common.bounds(cat)
@@ -648,22 +656,49 @@ def thumb_lineup(mat, out, res):
 BUSY = (("Lou", "Cotton", "dirty"), ("Sam", "Muffin", "half"), ("Jo", "Sherbet", "plain"))
 
 
+def _stand_no_pole(ws, who, mat):
+    """A wash stand without a standing shower. Jo's shower pole read as a long rod held up beside a person, and the
+    image gate fails any long rounded shape (Review-QA, 2026-11-27), so the store art leaves it out. The plant and
+    the shelf stay."""
+    look = ws.LOOKS[who]
+    keep = look["tall"]
+    if keep != "shower":
+        return ws.build_stand(who, mat, grow=False)
+    ws.TALLS["_none"] = lambda _b, _top_b, _sw: None
+    look["tall"] = "_none"
+    try:
+        return ws.build_stand(who, mat, grow=False)
+    finally:
+        look["tall"] = keep
+        del ws.TALLS["_none"]
+
+
+def _staff_sleeved(spa_staff, who, mat):
+    """The staff for the store art: arms hanging straight at their sides in long smock sleeves that cover the hands,
+    so no hand and no bare forearm shows (image gate: no hands and no skin tone blobs, Review-QA 2026-11-27). The
+    game's staff keep their short sleeves and hands."""
+    import townsfolk
+    look = dict(spa_staff.LOOKS[who], short_sleeves=None, gloves=spa_staff.SMOCK)
+    return townsfolk.build_figure(spa_staff.PREFIX + who, look, mat, carry=False)
+
+
 def thumb_busy(mat, out, res):
     """Thumbnail: the busy spa. The three wash stands in front, each with a cat a step further along: a muddy one,
-    one half washed and a special visitor's cat clean. The workers stand behind and between the stands, facing the
-    camera, so the cats are the biggest things in the frame (Review-QA on #106: with the staff beside the cats it
-    read as a game about people)."""
+    one half washed and one clean. No bow on the clean cat: the owner, 2026-11-26, on a sky Royal bow tried there,
+    "remove the giant blue bow that appeared on pink cats head". The workers stand behind and between the stands,
+    facing the camera, so the cats are the biggest things in the frame (Review-QA on #106: with the staff beside the
+    cats it read as a game about people)."""
     import spa_staff
     import worker_stations as ws
     objs = []
     for i, (who, cat, state) in enumerate(BUSY):
         x = (i - 1) * 4.7
-        stand = [o for o in ws.build_stand(who, mat) if not o.name.endswith("_Barrier")]
+        stand = [o for o in _stand_no_pole(ws, who, mat) if not o.name.endswith("_Barrier")]
         _move(stand, (x, 0, 0))
         objs += _fresh(stand)
-        objs += cat_state(cat, mat, "sit", state, (x + ws.BX, ws.BY, ws.SEAT), TUB_K)
-        staff = spa_staff.build_staff(who, mat)
-        _move(staff, (x + 2.25, 3.4, 0), 1.0, -6 * (i - 1))
+        objs += cat_state(cat, mat, "sit", state, (x + ws.SX, ws.BY, ws.SEAT), TUB_K)
+        staff = _staff_sleeved(spa_staff, who, mat)
+        _move(staff, (x - 2.25, 3.4, 0), 1.0, -6 * (i - 1))
         objs += _fresh(staff)
     lo, hi = common.bounds(objs)
     drift = floating(mat, [(-6.6, -1.6, 3.4, 0.22), (-2.4, -2.2, 3.9, 0.18), (2.3, -2.2, 4.2, 0.2),
@@ -672,7 +707,82 @@ def thumb_busy(mat, out, res):
     return render(objs + drift, focus, out, res, az=4, el=11, margin=1.0, lens=38)
 
 
+COUNTER_PEOPLE = ("Bea", "Kit", "Juno", "Theo", "Vivi", "Mo")
+COUNTER_CATS = ("Muffin", "Smudge", "Patches", "Toffee", "Cotton", "Marble")
+
+
+def thumb_counter(mat, out, res):
+    """Detail page picture (#1066): the bigger spa's counter window seen from inside, as the player sees it. The
+    muddy cats wait on their mats facing in, their owners stand outside behind them. The roof and the window's
+    barrier are left off so the room is lit, the people's hands are in their sleeves' colour (image gate) and the
+    sky is see-through for the bubble backdrop. No tangles or fluff (owner, 2026-11-26: not in promo art)."""
+    import plot
+    import townsfolk
+    objs = [o for o in plot.build_plot_big(mat) if not o.name.endswith(("_Roof", "_Glass", "_Barrier"))]
+    spots, floor = plot.BIG["SPOTS"], plot.FLOOR
+
+    def place(made, x, y, z, turn, k=1.0):
+        M = Matrix.Translation((x, y, floor + z)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Scale(k, 4)
+        bpy.context.view_layer.update()
+        for ob in made:
+            ob.matrix_world = M @ ob.matrix_world
+        return _fresh(made)
+
+    for i, (who, kind) in enumerate(zip(COUNTER_PEOPLE, COUNTER_CATS), start=1):
+        look = dict(townsfolk.ALL_LOOKS[who])
+        look["gloves"] = look.get("top")
+        x, y, z, _t = spots["SpotCounter%d" % i]
+        objs += place(townsfolk.build_figure(townsfolk.PREFIX + who, look, mat, carry=False), x + 1.6, y + 1.2, z, 180)
+        cat, _, _ = dirt.build_dirty(kind, mat, "sit")
+        cat = [o for o in cat if "_Tangle" not in o.name and "_Fluff" not in o.name]
+        x, y, z, _t = spots["SpotCounterCat%d" % i]
+        objs += place(cat, x, y, z, 180, 1.5)
+    xs = [spots["SpotCounterCat%d" % i][0] for i in range(1, len(COUNTER_CATS) + 1)]
+    cx, cy, cz = sum(xs) / len(xs), spots["SpotCounterCat1"][1], floor + spots["SpotCounterCat1"][2]
+    sc = bpy.context.scene
+    common.render_preview(objs[:1], out, res=(8, 8), samples=1)
+    cam = sc.camera
+    cam.data.lens = 27
+    cam.location = Vector((cx + 1.2, cy + 9.6, cz + 2.5))
+    cam.rotation_euler = (Vector((cx + 0.4, cy, cz + 1.7)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    sc.render.resolution_x, sc.render.resolution_y = res
+    sc.cycles.samples = 32
+    sc.render.film_transparent = True
+    for ob in sc.objects:
+        if ob.type == "MESH":
+            ob.hide_render = ob not in objs
+    sc.render.filepath = out
+    common.render_still()
+    sc.render.film_transparent = False
+    return out
+
+
+def thumb_crate(mat, out, res):
+    """Detail page picture (#1066): a pet crate with its lid open and three crate pets, the best one rising out of
+    it. The rarity stars are left off, as on the portraits."""
+    import crates
+    import pets
+    objs = crates.build_pet_crate(mat)
+    bpy.context.view_layer.update()
+    lid = next(o for o in objs if o.name.endswith("_Lid_Swing"))
+    lid.matrix_world = lid.matrix_world @ Matrix.Rotation(math.radians(-crates.LID_OPEN), 4, "X")
+    objs = _fresh([o for o in objs if not o.name.endswith("_Barrier")])
+    bpy.context.view_layer.update()
+    _lo, top = common.bounds([o for o in objs if not o.name.endswith("_Lid_Swing")])
+    for name, at, k, turn in (("Blaze", (0, 0.1, top.z - 0.55), 1.25, 0), ("Clover", (-3.2, -0.9, 0), 1.45, 16),
+                              ("Nebula", (3.2, -0.9, 0), 1.45, -16)):
+        made = [o for o in pets.build_pet(name, mat) if not o.name.endswith(("_Star2", "_Star3", "_Star3_Glow"))]
+        bpy.context.view_layer.update()
+        _move(made, at, k, turn)
+        objs += _fresh(made)
+    bpy.context.view_layer.update()
+    lo, hi = common.bounds(objs)
+    return render(objs, (Vector((lo.x, -1.5, 0.0)), Vector((hi.x, 1.0, hi.z))), out, res, az=6, el=10, margin=1.04, lens=45)
+
+
 SHOTS.update({
+    "thumb-crate": (thumb_crate, (960, 540), (1920, 1080)),
+    "thumb-counter": (thumb_counter, (960, 540), (1920, 1080)),
     "icon-box": (icon_box, (512, 512), (1024, 1024)),
     "thumb-box": (thumb_box, (1280, 720), (1920, 1080)),
     "thumb-lineup": (thumb_lineup, (1500, 620), (3000, 1240)),

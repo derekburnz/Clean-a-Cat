@@ -10,12 +10,14 @@
 --
 -- API
 --   WashCamera.shot(tub) -> CFrame        the framed shot for a tub spot (in front of it, above, looking down at it)
---   WashCamera.enter(shot, onDone?) -> Handle
---       eases into `shot` (a camera CFrame, usually WashCamera.shot(SpaLayout.tubSpot())); onDone when it is there
+--   WashCamera.enter(shot, onDone?, cut?) -> Handle
+--       eases into `shot` (a camera CFrame, usually WashCamera.shot(SpaLayout.tubSpot())); onDone when it is there;
+--       with `cut` every move of the handle cuts instead (the wash screen, under its wipe)
 --   handle.exit(onDone?)   eases back to where the player's camera was and gives it back; onDone when it is back
---   handle.moveTo(shot)    eases from where the camera is now to another shot (a later step's station), the same
+--   handle.moveTo(shot, glide)    eases from where the camera is now to another shot (a later step's station), the same
 --                          ease as the way in; the exit still goes back to the player's own camera. Nothing while
---                          leaving: the exit always wins
+--                          leaving: the exit always wins. With glide it eases even on a cut handle (Reduced Motion
+--                          still cuts)
 --   WashCamera.retarget(move, from, shot, now) -> Move?   the move moveTo starts, or nil while leaving; pure, for
 --                          the specs
 --   handle.destroy()       gives the camera back at once
@@ -143,7 +145,7 @@ end
 export type Handle = {
 	exit: (onDone: (() -> ())?) -> (),
 	destroy: () -> (),
-	moveTo: (shot: CFrame) -> (),
+	moveTo: (shot: CFrame, glide: boolean?) -> (),
 }
 
 -- One ease: from, to, when it started, and whether it hands the camera back at its end.
@@ -186,9 +188,11 @@ end
 
 local count = 0
 
-function WashCamera.enter(shot: CFrame, onDone: (() -> ())?): Handle
+function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Handle
 	local camera = Workspace.CurrentCamera
-	local reduced = Effects.reducedMotion()
+	-- `cut`: every move of this handle cuts, as under Reduced Motion (the wash screen swaps under the bubble wipe's
+	-- cover, switch washScreen, issue 856: Motion-FX asked for a cut, not an ease the bubbles clear over)
+	local reduced = Effects.reducedMotion() or cut == true
 	local done = false
 	local pending: (() -> ())? = onDone
 	local function answer()
@@ -208,7 +212,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?): Handle
 				end
 			end,
 			destroy = function() end,
-			moveTo = function(_shot: CFrame) end,
+			moveTo = function(_shot: CFrame, _glide: boolean?) end,
 		}
 	end
 	local cam = camera :: Camera
@@ -220,6 +224,9 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?): Handle
 
 	-- the current move: from, to, when it started, and what to do at its end
 	local move: Move = { from = home, to = shot, start = os.clock(), leaving = false }
+	-- does the current move cut: `reduced` for every move, except one asked with glide (moveTo), which cuts only
+	-- under Reduced Motion (the claw step's paw close-up, switch clawSnip, Sync on #1319)
+	local moveCut = reduced
 	local bound = true
 
 	-- the wash scene's field of view and blur, eased with each move (nothing when the switch is off)
@@ -268,7 +275,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?): Handle
 	end
 
 	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, function()
-		local k = WashCamera.progress(os.clock() - move.start, reduced)
+		local k = WashCamera.progress(os.clock() - move.start, moveCut)
 		cam.CFrame = move.from:Lerp(move.to, k)
 		if scene then
 			cam.FieldOfView = fovFrom + (fovTo - fovFrom) * k
@@ -297,6 +304,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?): Handle
 			answer() -- still easing in: the enter's onDone hears back now
 			pending = exitDone
 			move = { from = cam.CFrame, to = home, start = os.clock(), leaving = true }
+			moveCut = reduced
 			aim(homeFov, 0)
 		end,
 		destroy = function()
@@ -307,13 +315,14 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?): Handle
 			giveBack()
 			answer()
 		end,
-		moveTo = function(newShot: CFrame)
+		moveTo = function(newShot: CFrame, glide: boolean?)
 			if done then
 				return
 			end
 			local onward = WashCamera.retarget(move, cam.CFrame, newShot, os.clock())
 			if onward then
 				move = onward
+				moveCut = if glide == true then Effects.reducedMotion() else reduced
 				aim(fovTo, blurTo)
 			end
 		end,

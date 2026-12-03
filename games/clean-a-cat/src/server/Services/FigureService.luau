@@ -21,7 +21,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
+local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
@@ -29,6 +31,8 @@ local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
 local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
 local LineLooks = require(script.Parent.Parent.Util.LineLooks)
+
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 
 local FLAG = "customerFigures"
 local TOWNSFOLK_FLAG = "townsfolk"
@@ -53,17 +57,24 @@ local CARRIER_ASSET = "CleanACat_Prop_Carrier"
 local CARRIER_LOOKS = { CARRIER_ASSET, "CleanACat_Prop_CarrierSky", "CleanACat_Prop_CarrierButter" }
 local MAX_SHOWN = 3 -- one on each queue mat
 
+-- (switch catIdles) Whether waiting cats get the Idle mark (IdleRules, issue 1139).
+local function idlesOn(): boolean
+	return LiveFlags.isOn(IdleRules.FLAG)
+end
+
 -- How many customers are drawn: one on each mat, or with benchGrow every bench place (SpotBench4 to 6).
 local function maxShown(): number
-	return if LiveFlags.isOn(SpaRules.BENCH_FLAG) then SpaRules.MAX_QUEUE else MAX_SHOWN
+	return if SpaRules.benchOn(LiveFlags.isOn) then SpaRules.MAX_QUEUE else MAX_SHOWN
 end
 
 local FigureService = {}
 
 -- (switch counterLine, issue 746) Waiting customers stand at the counter window with their cat on the counter in front
 -- of them, their carrier empty in their hand.
+-- Only on the big plot: the small plot has no counter, so its "counter" spots fall back to just in front of each
+-- customer on the mats, and with the carrier hidden the cats floated beside them (Derek on dev, 2026-11-26, #871).
 local function counterOn(): boolean
-	return LiveFlags.isOn(CounterRules.FLAG) and LiveFlags.isOn(CarryRules.FLAG)
+	return LiveFlags.isOn(CounterRules.FLAG) and LiveFlags.isOn(CarryRules.FLAG) and SpaLayout.big()
 end
 
 -- (switch counterCrate) A new customer brings their cat to the counter in its crate (CounterRules).
@@ -136,6 +147,11 @@ end
 local function asset(name: string): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local found = if assets then assets:FindFirstChild(name) else nil
+	if found == nil and assets then
+		-- (switch catStash, issue 1329) a stashed model comes back into Assets before it is drawn
+		AssetStashService.need(name)
+		found = assets:FindFirstChild(name)
+	end
 	if found and found:IsA("Model") then
 		return found :: Model
 	end
@@ -266,6 +282,7 @@ local function carrierFor(
 		copy:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 0.8)
 		copy:PivotTo((seat :: Attachment).WorldCFrame)
 		setAll(copy, true)
+		IdleRules.mark(copy, "carrier", idlesOn())
 		copy.Parent = carrier
 	end
 	return carrier
@@ -305,7 +322,7 @@ local function queueSpot(index: number, slot: number): CFrame
 		return counter -- (switch counterLine) at the counter window
 	end
 	local bench = `SpotBench{index}`
-	if LiveFlags.isOn(SpaRules.BENCH_FLAG) and SpaLayout.plotSpot(bench) then
+	if SpaRules.benchOn(LiveFlags.isOn) and SpaLayout.plotSpot(bench) then
 		return SpaLayout.slotSpot(bench, slot)
 	end
 	return lineSpotOf(index, slot)
@@ -340,15 +357,73 @@ local function counterCat(kind: string, lookNumber: number, place: number, at: C
 	cat:SetAttribute(CounterRules.PLACE_ATTRIBUTE, place)
 	cat:SetAttribute(CounterRules.LOOK_ATTRIBUTE, lookNumber)
 	cat:SetAttribute(CounterRules.KIND_ATTRIBUTE, kind)
+	IdleRules.mark(cat, "table", idlesOn())
 	return cat
 end
 
+-- (switch counterDirt, issue 1171) Each plot's dirt levels in the line as shown (SpaService's shownDirt), and whose.
+local dirtBySlot: { [number]: { player: Player, dirts: { number } } } = {}
+
+-- Trims a figure's cat on the counter and the one in its carrier to `level`, once each (DirtRules.trim, as the held
+-- copy is), so the cat looks the same before and after a take.
+local function trimCats(figure: Instance, level: number)
+	local cats: { Instance } = {}
+	local onCounter = figure:FindFirstChild(CounterRules.CAT_NAME)
+	if onCounter then
+		table.insert(cats, onCounter)
+	end
+	local carrier = figure:FindFirstChild("Carrier", true)
+	if carrier then
+		for _, child in carrier:GetChildren() do
+			if child:IsA("Model") and CounterRules.isCarrierCat(child.Name) then
+				table.insert(cats, child)
+			end
+		end
+	end
+	for _, cat in cats do
+		if cat:IsA("Model") and cat:GetAttribute(DirtRules.ATTRIBUTE) == nil then
+			DirtRules.trim(cat, level)
+			cat:SetAttribute(DirtRules.ATTRIBUTE, level)
+		end
+	end
+end
+
+local function trimShown(figure: Instance, index: number, slot: number)
+	local entry = dirtBySlot[slot]
+	if entry == nil or not LiveFlags.isOn(CounterRules.DIRT_FLAG) then
+		return
+	end
+	local level = DirtRules.levelOf(entry.dirts[index])
+	if level then
+		trimCats(figure, level)
+	end
+end
+
 -- A figure's place in the line as shown, on it and on its cat on the counter.
-local function setPlace(figure: Model, index: number)
+local function setPlace(figure: Model, index: number, slot: number)
 	figure:SetAttribute(PLACE_ATTRIBUTE, index)
 	local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
 	if cat then
 		cat:SetAttribute(CounterRules.PLACE_ATTRIBUTE, index)
+		-- where it sits on the counter, which each device seats it at once the customer stands there (issue 923)
+		cat:SetAttribute(CounterRules.SPOT_AT_ATTRIBUTE, catSpot(index, slot))
+	end
+	trimShown(figure, index, slot)
+end
+
+local SPARE_SLACK = 0.25 -- a timer that wakes this much early still counts as due
+
+-- (switch carrierOneCat, issue 1475) Takes the carrier's own cat out of `figure`'s carrier: the cat on the counter is
+-- the one players see from the set-down on (CounterRules.ONE_CAT_FLAG).
+local function dropSpare(figure: Instance)
+	local carrier = figure:FindFirstChild("Carrier", true)
+	if carrier == nil then
+		return
+	end
+	for _, child in carrier:GetChildren() do
+		if child:IsA("Model") and CounterRules.isCarrierCat(child.Name) then
+			child:Destroy()
+		end
 	end
 end
 
@@ -364,12 +439,16 @@ local function packCat(figure: Model)
 		cat:Destroy()
 		return
 	end
+	if LiveFlags.isOn(CounterRules.ONE_CAT_FLAG) then
+		dropSpare(figure) -- a customer leaving mid set-down: one cat in the carrier, not two
+	end
 	local scale = carrier:GetAttribute("CatScale")
 	local model = cat :: Model
 	model:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 0.8)
 	model:PivotTo((seat :: Attachment).WorldCFrame)
 	model:SetAttribute(CounterRules.PLACE_ATTRIBUTE, nil)
-	model.Name = "PackedCat"
+	IdleRules.mark(model, nil, false) -- leaving with its customer: busy
+	model.Name = CounterRules.PACKED_NAME
 	model.Parent = carrier
 end
 
@@ -404,13 +483,29 @@ local function townsfolkFor(
 	figure:PivotTo(spot)
 	setAll(figure, true)
 	local grip = figure:FindFirstChild("Grip", true)
+	-- Model-Agent's rebuilt customers (ArmsStraight, #874) hang both arms straight: the carrying arm turns out by the
+	-- figure's CarryArmDegrees about the shoulder before the carrier is hung, so its Grip lands clear of the leg and
+	-- the carrier hangs right on every client; CarryArmOut tells Motion-FX's CustomerMotion how far to turn it back
+	-- in while the carrier is hidden (#871). Today's prebuilt arms are already turned out, so they are left alone.
+	local arm = if grip then grip:FindFirstAncestorWhichIsA("Model") else nil
+	local degrees = figure:GetAttribute("CarryArmDegrees")
+	if
+		arm
+		and arm ~= (figure :: Instance)
+		and figure:GetAttribute("ArmsStraight") == true
+		and type(degrees) == "number"
+		and degrees ~= 0
+	then
+		local armModel = arm :: Model
+		armModel:PivotTo(armModel:GetPivot() * CFrame.Angles(0, 0, math.rad(degrees)))
+		figure:SetAttribute("CarryArmOut", degrees)
+	end
 	local onCounter = counterOn() and place ~= nil and slot ~= nil
 	-- (switch counterCrate) the cat rides in the carrier up to the counter; Motion-FX hides one of the two
 	local carrier =
 		carrierFor(figure, grip, kind, lookNumber, #TOWNSFOLK, onCounter and not crateOn())
 	if carrier then
 		-- under the arm's joint Model, so the carrier sways with the arm Motion-FX turns
-		local arm = if grip then grip:FindFirstAncestorWhichIsA("Model") else nil
 		carrier.Parent = if arm and arm ~= (figure :: Instance) then arm else figure
 	end
 	if onCounter then
@@ -431,36 +526,82 @@ local function townsfolkFor(
 	return figure
 end
 
+-- (switch counterCrate) Where the carrier of the customer at `place` is set down: the plot's SpotCounterCrate<place>,
+-- else halfway from the customer to their cat at the counter top.
+local function crateSpot(place: number, slot: number): CFrame
+	local sits = catSpot(place, slot)
+	local stands = queueSpot(place, slot)
+	local halfway = stands.Position:Lerp(sits.Position, 0.5)
+	return SpaLayout.counterSpot(CounterRules.CRATE_SPOT_PREFIX, place, slot)
+		or CFrame.new(halfway.X, sits.Y, halfway.Z) * sits.Rotation
+end
+
 -- (switch counterCrate) Times the crate of `figure`'s cat on the counter (CounterRules.settleTimes): it goes down when
 -- the figure, setting off from where it stands now at `walkAt`, reaches `mat` (the walk CustomerWalkController plays);
 -- with no `walkAt` the cat already sits there.
-local function settleCat(figure: Model, mat: CFrame, walkAt: number?, slot: number)
+-- Where each customer's current walk starts, once a step-up has given it a walk from part way (the drawn pivot stays
+-- where the figure was first put; CustomerWalkController starts each new walk from where the figure stands).
+-- A strong table, cleared when the figure is destroyed (Instance keys in weak tables are not reliably kept, #679).
+local walkFrom: { [Model]: Vector3 } = {}
+
+-- Where `figure` stands at server time `now`, along the walk its WalkTo and WalkAt describe.
+local function standsAt(figure: Model, now: number): Vector3
+	local from = walkFrom[figure] or figure:GetPivot().Position
+	local to = figure:GetAttribute(WalkRules.TO_ATTRIBUTE)
+	local at = figure:GetAttribute(WalkRules.AT_ATTRIBUTE)
+	if typeof(to) ~= "CFrame" or type(at) ~= "number" then
+		return from
+	end
+	local mat = to :: CFrame
+	local speed = figure:GetAttribute("WalkSpeed")
+	local distance = Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
+	local duration = WalkRules.duration(distance, if type(speed) == "number" then speed else nil)
+	local progress = WalkRules.progress(now - at, duration) or 0
+	return from:Lerp(mat.Position, progress)
+end
+
+local function settleCat(figure: Model, mat: CFrame, walkAt: number?, slot: number, start: Vector3?)
 	local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
 	local place = if cat then cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE) else nil
 	if cat == nil or type(place) ~= "number" or not crateOn() then
 		return
 	end
-	-- where the carrier is set down: the plot's SpotCounterCrate<place>, else halfway from the customer to their cat
-	-- at the counter top
-	local sits = catSpot(place, slot)
-	local stands = queueSpot(place, slot)
-	local halfway = stands.Position:Lerp(sits.Position, 0.5)
-	cat:SetAttribute(
-		CounterRules.CRATE_SPOT_ATTRIBUTE,
-		SpaLayout.counterSpot(CounterRules.CRATE_SPOT_PREFIX, place, slot)
-			or CFrame.new(halfway.X, sits.Y, halfway.Z) * sits.Rotation
-	)
+	cat:SetAttribute(CounterRules.CRATE_SPOT_ATTRIBUTE, crateSpot(place, slot))
 	local arriveAt: number? = nil
 	if walkAt then
-		local from = figure:GetPivot()
+		local from = start or figure:GetPivot().Position
 		local speed = figure:GetAttribute("WalkSpeed")
 		local distance = Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
 		arriveAt = walkAt
 			+ WalkRules.duration(distance, if type(speed) == "number" then speed else nil)
 	end
-	local setAt, readyAt = CounterRules.settleTimes(arriveAt, Workspace:GetServerTimeNow())
+	local now = Workspace:GetServerTimeNow()
+	local setAt, readyAt = CounterRules.settleTimes(arriveAt, now)
 	cat:SetAttribute(CounterRules.SET_ATTRIBUTE, setAt)
 	cat:SetAttribute(CounterRules.READY_ATTRIBUTE, readyAt)
+	if not LiveFlags.isOn(CounterRules.ONE_CAT_FLAG) then
+		return
+	end
+	-- (switch carrierOneCat, issue 1475) the cat in the carrier goes once no device still needs it for the set-down
+	local newcomer = figure:GetAttribute(WalkRules.FILE_ATTRIBUTE) == true
+	local wait = CounterRules.spareWait(setAt, readyAt, now, newcomer)
+	if wait <= 0 then
+		dropSpare(figure) -- drawn at their place: no set-down plays, so it never reaches a device
+		return
+	end
+	task.delay(wait, function()
+		local set = cat:GetAttribute(CounterRules.SET_ATTRIBUTE)
+		local ready = cat:GetAttribute(CounterRules.READY_ATTRIBUTE)
+		if cat.Parent ~= figure or type(set) ~= "number" or type(ready) ~= "number" then
+			return -- packed for a leave or gone with its figure: packCat and Destroy see to it
+		end
+		-- a step-up that moved the set-down later ran this again and has its own, later timer
+		local file = figure:GetAttribute(WalkRules.FILE_ATTRIBUTE) == true
+		local left = CounterRules.spareWait(set, ready, Workspace:GetServerTimeNow(), file)
+		if left <= SPARE_SLACK then
+			dropSpare(figure)
+		end
+	end)
 end
 
 -- The townsfolk for `kinds` in plot `slot`, front first. `from[index]` is where that customer stood as last drawn
@@ -491,7 +632,7 @@ local function buildTownsfolk(
 		end
 		local figure = townsfolkFor(lookNumbers[index] or index, kinds[index], start, index, slot)
 		if figure then
-			setPlace(figure, index)
+			setPlace(figure, index, slot)
 			figure:SetAttribute(LOOK_ATTRIBUTE, lookNumbers[index] or index)
 			if start ~= mat then
 				figure:SetAttribute(WalkRules.TO_ATTRIBUTE, mat)
@@ -560,7 +701,7 @@ local function buildFolder(
 				end
 			end
 			figure:SetAttribute("CatKind", kinds[index])
-			setPlace(figure, index)
+			setPlace(figure, index, slot)
 			figure.Parent = folder
 		end
 	end
@@ -627,7 +768,7 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 			return -- a newer redraw took over while this one loaded a figure
 		end
 		if made then
-			setPlace(made, index)
+			setPlace(made, index, slot)
 			made:SetAttribute(LOOK_ATTRIBUTE, look)
 			made:SetAttribute(WalkRules.TO_ATTRIBUTE, mat)
 			made:SetAttribute(WalkRules.AT_ATTRIBUTE, walkIn + arrivals * WalkRules.FILE_GAP)
@@ -661,7 +802,28 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 		end
 	end
 	for _, step in stepUps do
-		setPlace(step.figure, step.index)
+		-- read before WalkTo and WalkAt change: where the new walk starts
+		local here = standsAt(step.figure, now)
+		local known: Vector3? = walkFrom[step.figure]
+		if known == nil then
+			local figure = step.figure
+			figure.Destroying:Once(function()
+				walkFrom[figure] = nil
+			end)
+		end
+		walkFrom[step.figure] = here
+		setPlace(step.figure, step.index, slot)
+		-- (switch counterCrate) the crate follows the customer to their new place (Sync's QA of PR 762: it stayed at
+		-- the place they came in at). Still walking in with it: it goes down when they reach the new mat instead.
+		local cat = step.figure:FindFirstChild(CounterRules.CAT_NAME)
+		if cat and crateOn() then
+			local setAt = cat:GetAttribute(CounterRules.SET_ATTRIBUTE)
+			if type(setAt) == "number" and now < setAt then
+				settleCat(step.figure, step.mat, now + STEP_UP_DELAY, slot, here)
+			else
+				cat:SetAttribute(CounterRules.CRATE_SPOT_ATTRIBUTE, crateSpot(step.index, slot))
+			end
+		end
 		step.figure:SetAttribute(WalkRules.FILE_ATTRIBUTE, nil)
 		step.figure:SetAttribute(WalkRules.TO_ATTRIBUTE, step.mat)
 		-- set last: a client starts the walk when the start time changes
@@ -712,6 +874,34 @@ end
 
 -- Called by SpaService with the player's queue, front first. Customers already known keep their looks
 -- (LineLooks.show); the line before a serve or a pick was already moved by `served` or `picked`.
+-- (switch counterDirt, issue 1171) The dirt level of each customer's cat in the line about to be shown (the customer
+-- at the door first, as in showQueue's kinds). Call it before showQueue, so figures trim as they take their place,
+-- then trimDrawn after it for figures drawn before the switch went on.
+function FigureService.setDirt(player: Player, dirts: { number })
+	local slot = SpaLayout.slotOf(player)
+	if slot ~= nil then
+		dirtBySlot[slot] = { player = player, dirts = table.clone(dirts) }
+	end
+end
+
+-- (switch counterDirt) Trims every drawn figure's cats to the stored dirts by its place now (after showQueue).
+function FigureService.trimDrawn(player: Player)
+	local slot = SpaLayout.slotOf(player)
+	if slot == nil then
+		return
+	end
+	local _, folder = folderOf(player)
+	if folder == nil or not LiveFlags.isOn(CounterRules.DIRT_FLAG) then
+		return
+	end
+	for _, figure in folder:GetChildren() do
+		local index = figure:GetAttribute(PLACE_ATTRIBUTE)
+		if type(index) == "number" and figure:GetAttribute(LEAVING_ATTRIBUTE) ~= true then
+			trimShown(figure, index, slot)
+		end
+	end
+end
+
 function FigureService.showQueue(player: Player, kinds: { string })
 	local clean: { string } = {}
 	for _, kind in kinds do
@@ -779,6 +969,7 @@ function FigureService.left(player: Player, index: number, linger: boolean?)
 				if figure:IsA("Model") then
 					packCat(figure :: Model) -- (switch counterLine) they take their cat off the counter with them
 				end
+				IdleRules.clearIn(figure) -- (switch catIdles) a leaving customer's cat is busy
 				if linger and not lingering[figure] then
 					lingering[figure] = true
 					figure.Destroying:Once(function()
@@ -852,6 +1043,45 @@ local function drawAll()
 	end
 end
 
+-- (switch helperFetch, issue 884) A helper takes the cat at shown place `index`: its cat on the counter is lifted out of
+-- its customer's figure (so the customer leaves without it, and no take prompt finds it), parented to nothing and
+-- returned with where it sits, for WorkerService to keep there until the helper picks it up. With no cat on the
+-- counter (counterLine off: the cat is in the carrier), only the customer's spot is returned. (nil, nil) with no figure.
+function FigureService.handOver(player: Player, index: number): (Model?, CFrame?)
+	local _, folder = folderOf(player)
+	if folder == nil then
+		return nil, nil
+	end
+	for _, figure in folder:GetChildren() do
+		if
+			figure:IsA("Model")
+			and figure:GetAttribute(PLACE_ATTRIBUTE) == index
+			and figure:GetAttribute(LEAVING_ATTRIBUTE) ~= true
+		then
+			-- where the cat sits on this player's screen: on the server every counter cat and figure keeps its holding
+			-- spot on the pavement, and only clients seat them (Sync on 844315b: every helper walked to the door)
+			local slot = SpaLayout.slotOf(player)
+			local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
+			if cat and cat:IsA("Model") then
+				local model = cat :: Model
+				local seat: unknown = model:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE)
+				local at = if typeof(seat) == "CFrame"
+					then seat :: CFrame
+					elseif slot then catSpot(index, slot)
+					else model:GetPivot()
+				model:SetAttribute(CounterRules.PLACE_ATTRIBUTE, nil)
+				IdleRules.mark(model, nil, false) -- taken: busy from here
+				model.Parent = nil
+				-- seated there for every client, as the helper's cat left on the counter until the pick up
+				model:PivotTo(at)
+				return model, at
+			end
+			return nil, if slot then queueSpot(index, slot) else (figure :: Model):GetPivot()
+		end
+	end
+	return nil, nil
+end
+
 -- (switch counterLine) Where the cat at shown place `index` sits on the counter in plot `slot`, for SpaService's reach
 -- check on a take.
 function FigureService.counterCatSpot(index: number, slot: number): CFrame
@@ -888,6 +1118,11 @@ function FigureService.Start()
 		lines[player] = nil
 		shown[player] = nil
 		redraws[player] = nil
+		for slot, entry in dirtBySlot do
+			if entry.player == player then
+				dirtBySlot[slot] = nil
+			end
+		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(drawAll)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(drawAll)

@@ -11,9 +11,17 @@
 #   UNIVERSE_ID          the experience id (not secret)
 #   STORE_SUFFIX         optional: "_dev" for the switches Studio playtests read
 #
-# Usage:  flags.sh show | set <switch> true|false | clear <switch> | migrate
+#   LIVE_UNIVERSE_ID     optional: the live experience id, which new-show and new-on refuse (built in below)
+#   HOLD_FILE            optional: the list of switches new-on leaves off (dev-switch-hold.txt beside this script)
+#
+# Usage:  flags.sh show [old] | set <switch> true|false | clear <switch> | migrate | new-show | new-on
+#   show reads the one entry (a second or two). "show old" also compares each switch's own older entry (over a minute).
 #   clear takes the switch out, which puts it back at its default.
 #   migrate rebuilds the one entry from the older per-switch entries (set and clear do it when it is missing).
+#   new-on (issue 1436) turns on every new switch in the DEV experience: each off-by-default switch that has no entry
+#   yet and is not named in dev-switch-hold.txt. A switch that was ever set (true or false) is left as it is, so
+#   "set <switch> false" keeps one off, and so does a line in the hold file. new-show lists what new-on would turn
+#   on and changes nothing. Both refuse the live experience: live switches change only on the owner's word.
 set -euo pipefail
 
 : "${ROBLOX_PUBLISH_KEY:?set ROBLOX_PUBLISH_KEY (docs/setup-guide.md step 8)}"
@@ -32,8 +40,12 @@ mapfile -t OFF_KEYS < <(awk '/^LiveFlags.OFF_BY_DEFAULT = \{/{on=1;next} on&&/^\
 [ "${#KEYS[@]}" -gt 0 ] || { echo "no switches read from $LIVEFLAGS" >&2; exit 1; }
 entries=https://apis.roblox.com/cloud/v2/universes/$UNIVERSE_ID/data-stores/$STORE/entries
 
+# The live experience (public, the same id as in .github/workflows/flags.yml). new-show and new-on never run on it.
+LIVE_UNIVERSE_ID=${LIVE_UNIVERSE_ID:-10778773655}
+HOLD_FILE=${HOLD_FILE:-$(dirname "$0")/dev-switch-hold.txt}
+
 usage() {
-	echo "usage: flags.sh show | set <switch> true|false | clear <switch> | migrate" >&2
+	echo "usage: flags.sh show [old] | set <switch> true|false | clear <switch> | migrate | new-show | new-on" >&2
 	echo "switches (src/shared/LiveFlags.luau KEYS): ${KEYS[*]}" >&2
 	exit 2
 }
@@ -102,11 +114,13 @@ build_all() {
 	ALL_VALUE=$value
 }
 # Writes $1 as the one entry. With an etag, Open Cloud refuses the write if the entry changed since it was read.
+# With $2 = "soft", that refusal (another run wrote in between) returns 1 instead of ending the script.
 write_all() {
 	local data
 	data=$(jq -cn --argjson v "$1" --arg e "$ALL_ETAG" 'if $e == "" then {value: $v} else {value: $v, etag: $e} end')
 	call PATCH "$entries/$ALL?allowMissing=true" -H "Content-Type: application/json" --data "$data"
 	if [ "$status" != 200 ]; then
+		case "${2:-}:$status" in soft:409 | soft:412) return 1 ;; esac
 		echo "Could not write $ALL. If Open Cloud says it changed since it was read, run the flags workflow again." >&2
 		fail
 	fi
@@ -117,6 +131,65 @@ write_all() {
 ensure_all() {
 	load_all
 	[ -n "$ALL_VALUE" ] || build_all
+}
+# Changes the one entry with a jq filter and its arguments. When another run wrote the entry in between (a hand flip
+# beside the automatic new-on), it reads the entry again and makes the change on top of that, up to three times.
+change_all() {
+	local try
+	for try in 1 2 3; do
+		ensure_all
+		if write_all "$(jq -c "$@" <<<"$ALL_VALUE")" soft; then return 0; fi
+		echo "$ALL changed while this run was writing it; reading it again (try $try of 3)." >&2
+	done
+	echo "Could not write $ALL: it kept changing. Run the flags workflow again." >&2
+	fail
+}
+
+# dev-switch-hold.txt: the switches new-on leaves off in dev. One name per line, the reason after a "#".
+HELD=()
+load_held() {
+	local name
+	HELD=()
+	[ -f "$HOLD_FILE" ] || return 0
+	while read -r name _; do
+		case "$name" in "" | "#"*) continue ;; esac
+		if is_key "$name"; then
+			HELD+=("$name")
+		else
+			echo "::warning::$(basename "$HOLD_FILE") names \"$name\", which is not a switch in LiveFlags.KEYS. Take the line out."
+		fi
+	done <"$HOLD_FILE"
+}
+is_held() {
+	local k
+	for k in "${HELD[@]}"; do [ "$k" = "$1" ] && return 0; done
+	return 1
+}
+# The new switches, one per line: off by default, no entry in the one entry, not held.
+new_keys() {
+	local key
+	for key in "${KEYS[@]}"; do
+		starts_off "$key" || continue
+		is_held "$key" && continue
+		jq -e --arg k "$key" 'has($k)' <<<"$ALL_VALUE" >/dev/null && continue
+		echo "$key"
+	done
+}
+# The held switches that are still at their default (off), for the report.
+held_off() {
+	local key
+	for key in "${HELD[@]}"; do
+		jq -e --arg k "$key" '.[$k] == true' <<<"$ALL_VALUE" >/dev/null || echo "$key"
+	done
+}
+dev_only() {
+	if [ "$UNIVERSE_ID" = "$LIVE_UNIVERSE_ID" ]; then
+		echo "::error::$1 is for the dev experience only. Live switches change one at a time, on the owner's word (flags.sh set)."
+		exit 2
+	fi
+}
+summary() {
+	[ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "$1" >>"$GITHUB_STEP_SUMMARY"
 }
 
 meaning_of() {
@@ -163,14 +236,15 @@ show)
 	else
 		echo "== $STORE, one entry per switch ($ALL not written yet; the first set or migrate writes it)"
 	fi
-	for key in "${KEYS[@]}"; do show_key "$key" both; done
+	# One read shows every switch. "show old" also reads each switch's own older entry and says where it differs: one
+	# call per switch, over a minute for the whole list (the go-live dry run, issue 1450), so only when asked.
+	for key in "${KEYS[@]}"; do show_key "$key" "${2:+both}"; done
 	;;
 set)
 	key=${2:-} value=${3:-}
 	is_key "$key" || usage
 	case "$value" in true | false) ;; *) usage ;; esac
-	ensure_all
-	write_all "$(jq -c --arg k "$key" --argjson v "$value" '.[$k] = $v' <<<"$ALL_VALUE")"
+	change_all --arg k "$key" --argjson v "$value" '.[$k] = $v'
 	# the older entry too, for servers still on code from before #325
 	call PATCH "$entries/$key?allowMissing=true" -H "Content-Type: application/json" \
 		--data "$(jq -cn --argjson v "$value" '{value: $v}')"
@@ -181,8 +255,7 @@ set)
 clear)
 	key=${2:-}
 	is_key "$key" || usage
-	ensure_all
-	write_all "$(jq -c --arg k "$key" 'del(.[$k])' <<<"$ALL_VALUE")"
+	change_all --arg k "$key" 'del(.[$k])'
 	call DELETE "$entries/$key"
 	case "$status" in 200 | 204 | 404) ;; *) fail ;; esac
 	echo "Cleared $key"
@@ -193,6 +266,54 @@ migrate)
 	build_all
 	write_all "$ALL_VALUE"
 	echo "Wrote $ALL from the per-switch entries"
+	;;
+new-show | new-on)
+	dev_only "$1"
+	load_held
+	ensure_all
+	mapfile -t todo < <(new_keys)
+	if [ "$1" = new-on ] && [ "${#todo[@]}" -gt 0 ]; then
+		# one write for all of them; when another run wrote in between, the list is worked out again from what it left
+		done_write=""
+		for try in 1 2 3; do
+			[ "$try" = 1 ] || { ensure_all && mapfile -t todo < <(new_keys); }
+			[ "${#todo[@]}" -gt 0 ] || break
+			names=$(printf '%s\n' "${todo[@]}" | jq -Rc . | jq -sc .)
+			if write_all "$(jq -c --argjson names "$names" 'reduce $names[] as $k (.; .[$k] = true)' <<<"$ALL_VALUE")" soft; then
+				done_write=1
+				break
+			fi
+			echo "$ALL changed while this run was writing it; reading it again (try $try of 3)." >&2
+		done
+		if [ -z "$done_write" ] && [ "${#todo[@]}" -gt 0 ]; then
+			echo "Could not write $ALL: it kept changing. The next publish tries again." >&2
+			fail
+		fi
+		# the older entries too, for servers still on code from before #325
+		for key in "${todo[@]}"; do
+			call PATCH "$entries/$key?allowMissing=true" -H "Content-Type: application/json" --data '{"value": true}'
+			[ "$status" = 200 ] || fail
+		done
+	fi
+	if [ "${#todo[@]}" = 0 ]; then
+		echo "No new switches: every off-by-default switch has been set before or is held."
+		summary "- New switches in dev: none to turn on"
+	elif [ "$1" = new-on ]; then
+		echo "Turned on ${#todo[@]} new switch(es) in $STORE: ${todo[*]}"
+		summary "- New switches turned **on** in dev (${#todo[@]}):"
+		for key in "${todo[@]}"; do
+			echo "$key = true (ON in every server)"
+			summary "  - \`$key\`"
+		done
+	else
+		echo "new-on would turn on ${#todo[@]} switch(es) in $STORE: ${todo[*]}"
+		summary "- New switches that new-on would turn on (${#todo[@]}): ${todo[*]}"
+	fi
+	mapfile -t off < <(held_off)
+	if [ "${#off[@]}" -gt 0 ]; then
+		echo "Held off by $(basename "$HOLD_FILE") (${#off[@]}): ${off[*]}"
+		summary "- Held off in dev by \`$(basename "$HOLD_FILE")\` (${#off[@]}): ${off[*]}"
+	fi
 	;;
 *) usage ;;
 esac

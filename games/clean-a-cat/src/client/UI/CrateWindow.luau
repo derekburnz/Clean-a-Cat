@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -74,7 +75,7 @@ local SIZES = {
 		badge = 80,
 		pad = 12,
 		gap = 12,
-		boxW = 190,
+		boxW = 170, -- 20 px narrower than before so a Legendary row keeps its boost clear of the chance (issue 836)
 		gift = 72,
 		have = 19,
 		open = 60,
@@ -106,6 +107,7 @@ type Parts = {
 	shop: Frame,
 	shopTitle: TextLabel,
 	right: Frame,
+	rightList: UIListLayout,
 	grid: Frame,
 	gridLayout: UIGridLayout,
 	sum: TextLabel,
@@ -159,11 +161,16 @@ end
 
 -- The rarity tag beside a pet's name.
 -- Width in design px of `text` drawn in Kit.FONT at `size` (never under the text floor, which Kit.minText keeps).
+-- design px spare on a pet's line: measured text is right to about 10%, and the boost is drawn in the body face,
+-- wider than Kit.FONT measures, so a line that only just fits ran into the chance on a small phone (issue 836)
+local FIT_SLACK = 14
+
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)
 	return math.ceil(TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X)
 end
 
+-- Draws one pet's card.
 local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: Sizes, cellW: number)
 	local card = frame(`Pet{order}`, grid)
 	card.LayoutOrder = order
@@ -171,7 +178,7 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	card.BackgroundColor3 = Kit.WHITE
 	Kit.corner(card, UDim.new(0, 16))
 	local edge = Kit.stroke(card, 3)
-	edge.Color = Kit.LINE
+	edge.Color = Kit.line()
 	local inset = math.floor((s.rowH - s.pic) / 2)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, inset), UDim.new(0, 12)
@@ -181,8 +188,19 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	pic.AnchorPoint = Vector2.new(0, 0.5)
 	pic.Position = UDim2.fromScale(0, 0.5)
 	pic.Size = UDim2.fromOffset(s.pic, s.pic)
-	Portraits.draw(row.pet, row.rarity, pic, true)
-	if not row.owned then
+	local portrait = Portraits.draw(row.pet, row.rarity, pic, true)
+	local oddsRead = LiveFlags.isOn(CrateViewRules.ODDS_READ_FLAG)
+	local found = portrait:FindFirstChild("Image")
+	local face: ImageLabel? = if found and found:IsA("ImageLabel") then found :: ImageLabel else nil
+	if oddsRead and face then
+		-- (petOddsRead, issue 1500) inside the circle; a pet not owned yet is a dark shape of itself, so it gives
+		-- less away (Derek 2026-12-02: "a black darker shade of the character")
+		face.Size = UDim2.fromScale(CrateViewRules.ODDS_PIC_FIT, CrateViewRules.ODDS_PIC_FIT)
+		if not row.owned then
+			face.ImageColor3 = CrateViewRules.SHAPE_INK
+		end
+	end
+	if not row.owned and not (oddsRead and face) then
 		-- not got yet: a shadow over the face, the same as the Index's unseen cats
 		local shade = frame("Shade", pic)
 		shade.Size = UDim2.fromScale(1, 1)
@@ -218,7 +236,7 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	name.Size = UDim2.fromOffset(0, s.name + 4)
 	name.Text = row.pet
 	-- the pill goes beside the name when both fit, else under it beside the boost, so it never reaches the chance
-	local besideName = measure(row.pet, s.name) + 8 + Kit.chipWidth(row.rarity) <= whoW
+	local besideName = measure(row.pet, s.name) + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW
 	local second: Frame = who
 	if not besideName then
 		second = frame("Bottom", who)
@@ -227,11 +245,29 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 		list(second, true, 6).VerticalAlignment = Enum.VerticalAlignment.Center
 		top.Size = UDim2.new(1, 0, 0, s.name + 4)
 	end
+	-- under the pill on a narrow phone the full "+5% boost" ran into the chance (issue 836): it drops the word (the
+	-- rows that fit still say "boost", and a line under the grid would push the window off a large text phone); the
+	-- pill packs tighter if even that is too wide
+	-- "+5% tips or pay" with petLines (issue 927); with petOddsRead always those words, never "+5% boost"
+	local full = CrateViewRules.effectText(
+		row.share,
+		if oddsRead
+			then function(flag: string): boolean
+				return flag == CrateViewRules.LINES_FLAG or LiveFlags.isOn(flag)
+			end
+			else LiveFlags.isOn
+	)
+	local fits = besideName
+		or Kit.chipWidth(row.rarity) + 6 + measure(full, s.boost) + FIT_SLACK <= whoW
+	-- (petOddsRead) the fallback still says what the boost gives: "+5% tips", never a bare "+5%"
+	local short = if oddsRead then CrateViewRules.effectShort(row.share) else row.boost
+	local chipRoom = if besideName then nil else whoW - 6 - measure(short, s.boost) - FIT_SLACK
 	Kit.rarityChip(
 		if besideName then top else second,
 		row.rarity,
 		s.chip,
-		if besideName then 2 else 1
+		if besideName then 2 else 1,
+		if fits then nil else chipRoom
 	)
 	local boost = words("Boost", second, s.boost)
 	boost.LayoutOrder = 2
@@ -244,7 +280,10 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 		boost.AutomaticSize = Enum.AutomaticSize.X
 		boost.Size = UDim2.fromOffset(0, s.boost + 4)
 	end
-	boost.Text = `{row.boost} boost`
+	boost.Text = if fits then full else short
+	if oddsRead and not fits then
+		Kit.shrinkToFit(boost, s.boost)
+	end
 end
 
 -- One Robux row: "5 crates" over its price on a button the width of the box.
@@ -293,14 +332,16 @@ local function redraw()
 	if p == nil then
 		return
 	end
-	local scale, short = Kit.screenScale()
+	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	p.window.title.Text = CrateViewRules.title(shownKind)
 	local pad = UDim.new(0, s.pad)
+	-- a very short screen: tighter edges and gaps, so the chances line keeps on screen (issue 988)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
-		pad, pad, UDim.new(0, s.pad - 4), pad
+		pad, pad, UDim.new(0, if tiny then 4 else s.pad - 4), UDim.new(0, if tiny then 4 else s.pad)
+	p.rightList.Padding = UDim.new(0, if tiny then 4 else 8)
 	p.columns.Padding = UDim.new(0, s.gap)
 
 	-- the crate, how many the player holds and Open crate
@@ -309,7 +350,10 @@ local function redraw()
 	p.gift.Size = UDim2.fromOffset(s.gift, s.gift)
 	-- on a short screen the Robux rows take the crate picture's place, so the window stays on screen (bug hunt B8,
 	-- issue 658: with Open crate and both rows it was 360 px tall on a 332 px phone screen)
-	p.gift.Visible = not (short and #shopRows > 0)
+	-- on a very short screen with no Robux rows, the chances note moves under Open crate in the crate picture's place,
+	-- so the window keeps its whole bottom edge and the note shows whole beside the odds (issue 988)
+	local sumInBox = tiny and #shopRows == 0
+	p.gift.Visible = not ((short and #shopRows > 0) or sumInBox)
 	p.have.TextSize = s.have
 	p.have.Size = UDim2.new(1, 0, 0, s.have + 6) -- AutomaticSize grows it when larger text wraps
 	p.have.Text = CrateViewRules.haveLine(shownKind, held)
@@ -336,15 +380,23 @@ local function redraw()
 	p.right.Size = UDim2.fromOffset(rightW, 0)
 	local cellW = math.floor((rightW - s.rowGap) / 2)
 	p.gridLayout.CellSize = UDim2.fromOffset(cellW, s.rowH)
-	p.gridLayout.CellPadding = UDim2.fromOffset(s.rowGap, s.rowGap)
+	local rowGap = if tiny then 2 else s.rowGap
+	p.gridLayout.CellPadding = UDim2.fromOffset(s.rowGap, rowGap)
 	clearGrid(p.grid)
 	for index, row in rows do
 		drawRow(row, p.grid, index, s, cellW)
 	end
 	local lines = math.ceil(#rows / 2)
-	p.grid.Size = UDim2.new(1, 0, 0, lines * s.rowH + math.max(lines - 1, 0) * s.rowGap)
+	p.grid.Size = UDim2.new(1, 0, 0, lines * s.rowH + math.max(lines - 1, 0) * rowGap)
 	p.sum.TextSize = s.sum
-	p.sum.Text = CrateViewRules.SUM_LINE
+	p.sum.Text = PlainWordsRules.now(CrateViewRules.SUM_LINE)
+	p.sum.Parent = if sumInBox then p.box else p.right
+	p.sum.LayoutOrder = if sumInBox then 5 else 2
+	p.sum.TextXAlignment = if sumInBox then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+	local sumPad = p.sum:FindFirstChildOfClass("UIPadding") :: UIPadding?
+	if sumPad then
+		sumPad.PaddingRight = UDim.new(0, if sumInBox then 0 else 10)
+	end
 end
 
 function CrateWindow.set(kind: string, count: number, newRows: { CrateViewRules.Row })
@@ -443,7 +495,7 @@ function CrateWindow.build(root: Instance): Frame
 	local right = frame("Chances", row)
 	right.LayoutOrder = 2
 	right.AutomaticSize = Enum.AutomaticSize.Y
-	list(right, false, 8)
+	local rightList = list(right, false, 8)
 	local grid = frame("Pets", right)
 	grid.LayoutOrder = 1
 	local gridLayout = Instance.new("UIGridLayout")
@@ -474,6 +526,7 @@ function CrateWindow.build(root: Instance): Frame
 		shop = shop,
 		shopTitle = shopTitle,
 		right = right,
+		rightList = rightList,
 		grid = grid,
 		gridLayout = gridLayout,
 		sum = sum,

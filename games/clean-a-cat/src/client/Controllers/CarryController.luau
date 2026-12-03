@@ -18,6 +18,7 @@
 -- so the player is never left with a cat stuck in the tub and no wash. Nothing here decides anything.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -31,12 +32,18 @@ local Client = script.Parent.Parent
 local Carry = require(Client:WaitForChild("Effects"):WaitForChild("Carry"))
 local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold"))
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local HelperTubLabel = require(Client:WaitForChild("Spa"):WaitForChild("HelperTubLabel"))
+local OwnerPickup = require(Client:WaitForChild("Spa"):WaitForChild("OwnerPickup"))
 local PromptFocus = require(Client:WaitForChild("Spa"):WaitForChild("PromptFocus"))
 local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 
 local CarryController = {}
 
 local PROMPT_REACH = 10 -- studs; well inside the server's CarryRules reaches
+local PILLS_FLAG = "counterPills" -- issue 1263: each counter cat's pill over that cat, and a tap on the cat takes it
+local PILL_ABOVE = "PillAbove" -- PromptController.ABOVE_ATTRIBUTE
+local HIT_FOLDER = "CleanACat_CounterHits"
+local CLICK_REACH_COUNTER = 32 -- studs: a tap on a cat this far away walks the player up to take it
 local PROMPT_HEIGHT = 3 -- studs above the front customer's spot, about their chest
 local CAT_HEIGHT = 2 -- studs above the front spot where the cat sits in the carrier, where the lift starts
 local STAND = 2.6 -- studs from the customer where the player stops to take the cat (as the opening's PICK_STAND)
@@ -56,11 +63,22 @@ local CUSTOMERS_FOLDER = "Customers" -- FigureService's figures in the plot
 
 local player = Players.LocalPlayer
 local scrub: any = nil -- ScrubController: where the tub's seat is and the size a cat sits at there
+local bubbles: any = nil -- BubbleController: whether the next cat waits on Suds's tip (switch tipTake)
+local TIP_FLAG = "tipTake"
+local pendingPlace: number? = nil -- (switch tipTake) the counter place tapped while the next cat waited on a tip
+local pendingAt = 0 -- os.clock() of that tap: a tap whose cat never came to the door (a stray's turn) is dropped
+local PENDING_SECONDS = 8
+local HELD_ATTRIBUTE = "CarryHeldAs" -- on the client's own copy: how it is held, from the model it was made from
 
 local prompt: BasePart? = nil -- the anchor of the current prompt ("Take" at the door or "Put in tub")
 local carried: Model? = nil -- the client-only copy of the cat
 local held: Carry.Handle? = nil
 local trailShown = false -- the floor trail is this controller's (the opening uses it too)
+local LEAD_FLAG = "doorLead" -- (issue 1227) the trail leads to the cat waiting to be taken, at the door or counter
+-- (issue 1383, Derek 2026-11-30: the tutorial's trail still showed long after it was done) with this switch on, the
+-- trails to the cat to take and to the tub show only until the first session's tutorial ends; the prompts stay
+local FIRST_ONLY_FLAG = "leadFirstOnly"
+local TUTORIAL_DONE = "TutorialDone" -- OutdoorWalkRules.ATTRIBUTE: set by the server at SpaRules.TUTORIAL_ENDS_AT
 local walking = false
 local placing = false -- the copy is hopping in or in the tub, waiting for the server
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
@@ -234,6 +252,133 @@ local function counterCats(): { [Model]: number }
 	return found
 end
 
+-- (switch tipTake, issue 1017) Whether the next cat waits on Suds's tip after a recap card: the cats on the counter
+-- still look ready to take, so they keep their prompt and a tap brings the next cat now.
+local function holdingForTip(): boolean
+	return where() == nil
+		and LiveFlags.isOn(TIP_FLAG)
+		and LiveFlags.isOn(CounterRules.FLAG)
+		and bubbles ~= nil
+		and bubbles.holdingNextCat() == true
+end
+
+-- (switch tipTake) Takes the cat tapped while the next cat waited on a tip, now that it is at the door. Its place is
+-- the same: the door's customer is the one who stood first.
+local function takePending()
+	local place = pendingPlace
+	pendingPlace = nil
+	if
+		place == nil
+		or walking
+		or where() ~= CarryRules.DOOR
+		or os.clock() - pendingAt > PENDING_SECONDS
+	then
+		return
+	end
+	for cat, at in counterCats() do
+		if at == place then
+			takenFrom = cat:GetPivot()
+		end
+	end
+	OwnerPickup.expect(place) -- (switch ownerPickup) this customer waits by the door for the clean cat
+	ask("RequestTakeCat", CarryRules.DOOR, nil, place)
+end
+
+-- (switch counterLine) A tap on `cat` on the counter, from its prompt or (counterPills) a tap on the cat itself.
+local function takeFromCounter(cat: Model)
+	local now = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+	if not walking and type(now) == "number" and holdingForTip() then
+		-- (tipTake) the tap asks for the next cat now; this cat is taken once it is at the door
+		pendingPlace = now :: number
+		pendingAt = os.clock()
+		bubbles.hurry()
+		walkUpTo(cat:GetPivot().Position, function()
+			if where() == CarryRules.DOOR then
+				takePending()
+			end
+		end)
+		return
+	end
+	if walking or where() ~= CarryRules.DOOR or type(now) ~= "number" then
+		return
+	end
+	local mine = turn
+	local at = cat:GetPivot()
+	walkUpTo(at.Position, function()
+		local still = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+		if turn == mine and where() == CarryRules.DOOR and type(still) == "number" then
+			takenFrom = cat:GetPivot()
+			OwnerPickup.expect(still)
+			ask("RequestTakeCat", CarryRules.DOOR, nil, still)
+		end
+	end)
+end
+
+-- (switch counterPills, issue 1263) A see-through box over `cat`'s whole body: the counter's prompt sits on it, so its
+-- pill stands centred over that cat, and a tap or click on the cat itself takes it (a ClickDetector; the figures
+-- themselves catch no rays). Kept in its own folder, so nothing that measures the cat counts it.
+local function hitboxFor(cat: Model): BasePart
+	local frame, size = cat:GetBoundingBox()
+	local box = Instance.new("Part")
+	box.Name = "CleanACat_CounterHit"
+	box.Anchored = true
+	box.CanCollide = false
+	box.CanTouch = false
+	box.CanQuery = true -- the ClickDetector needs the box to catch the tap
+	box.Transparency = 1
+	box.CastShadow = false
+	box.Size = size + Vector3.new(0.3, 0.3, 0.3)
+	box.CFrame = frame
+	local click = Instance.new("ClickDetector")
+	click.MaxActivationDistance = CLICK_REACH_COUNTER
+	click.MouseClick:Connect(function()
+		takeFromCounter(cat)
+	end)
+	click.Parent = box
+	local folder = Workspace:FindFirstChild(HIT_FOLDER)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = HIT_FOLDER
+		folder.Parent = Workspace
+	end
+	box.Parent = folder
+	return box
+end
+
+-- (switch counterPills) Each frame every hit box sits on its cat: counter cats are seated on the device after the box
+-- is made (CustomerWalkController.seatCounterCat at the mat, the crate's settle), so a box set once stays at the
+-- server's spot (Review-QA on #1297). At most one box per counter cat; the follow stops when none is left.
+local boxFollow: RBXScriptConnection? = nil
+local function followBoxes()
+	if boxFollow ~= nil then
+		return
+	end
+	boxFollow = RunService.PreRender:Connect(function()
+		local any = false
+		for cat, counterPrompt in counterPrompts do
+			local box = counterPrompt.Parent
+			if box and box:IsA("BasePart") and box.Name == "CleanACat_CounterHit" then
+				any = true
+				if cat.Parent ~= nil then
+					local frame = cat:GetBoundingBox()
+					if (box :: BasePart).CFrame ~= frame then
+						(box :: BasePart).CFrame = frame
+					end
+				end
+			end
+		end
+		if not any then
+			local connection = boxFollow
+			boxFollow = nil
+			if connection then
+				connection:Disconnect()
+			end
+		end
+	end)
+end
+
+local boxWarned = false -- (issue 1330) a failed tap box is warned about once a session
+
 -- (switch counterLine) A "Take cat" prompt on each cat on the counter, following the line as it changes.
 local function syncCounter()
 	local served = player:GetAttribute(SERVED_ATTRIBUTE) == true
@@ -250,6 +395,11 @@ local function syncCounter()
 		if place == nil or (place > 1 and not served) or counterPrompt.Parent == nil then
 			counterPrompt:Destroy()
 			counterPrompts[cat] = nil
+		else
+			local box = counterPrompt.Parent
+			if box and box:IsA("BasePart") and box.Name == "CleanACat_CounterHit" then
+				(box :: BasePart).CFrame = cat:GetBoundingBox() -- (counterPills) the line moved: the box follows
+			end
 		end
 	end
 	for cat, place in wanted do
@@ -267,21 +417,48 @@ local function syncCounter()
 		p.RequiresLineOfSight = false
 		p.MaxActivationDistance = PROMPT_REACH
 		p.Triggered:Connect(function(_who: Player)
-			local now = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
-			if walking or where() ~= CarryRules.DOOR or type(now) ~= "number" then
-				return
-			end
-			local mine = turn
-			local at = cat:GetPivot()
-			walkUpTo(at.Position, function()
-				local still = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
-				if turn == mine and where() == CarryRules.DOOR and type(still) == "number" then
-					takenFrom = cat:GetPivot()
-					ask("RequestTakeCat", CarryRules.DOOR, nil, still)
-				end
-			end)
+			takeFromCounter(cat)
 		end)
-		p.Parent = holder
+		if LiveFlags.isOn(PILLS_FLAG) then
+			-- (issue 1330) a box that cannot take its prompt is dropped with it, the reason is warned once, and the next
+			-- scan makes a fresh one, so one bad box never leaves a cat with no Take cat.
+			local box: BasePart? = nil
+			local placed, why = pcall(function()
+				local made = hitboxFor(cat)
+				box = made
+				p:SetAttribute(PILL_ABOVE, true)
+				p.Parent = made
+			end)
+			local madeBox = box
+			if not placed or madeBox == nil then
+				if not boxWarned then
+					boxWarned = true
+					warn(
+						`[CarryController] a counter cat's tap box failed, retrying on the next scan: {why}`
+					)
+				end
+				pcall(function()
+					p:Destroy()
+					if madeBox then
+						madeBox:Destroy()
+					end
+				end)
+				continue
+			end
+			local hit = madeBox :: BasePart
+			-- deferred: when the box itself is being destroyed (its prompt goes with it), destroying it again from
+			-- inside that is the locked-Parent error of issue 1330 (Review-QA on 1332)
+			p.Destroying:Connect(function()
+				task.defer(function()
+					if hit.Parent ~= nil then
+						hit:Destroy()
+					end
+				end)
+			end)
+			followBoxes()
+		else
+			p.Parent = holder
+		end
 		counterPrompts[cat] = p
 	end
 end
@@ -292,8 +469,8 @@ local function offerCounter(): boolean
 	if not LiveFlags.isOn(CounterRules.FLAG) or next(counterCats()) == nil then
 		return false
 	end
-	syncCounter()
 	local mine = turn
+	-- the scan starts first, so one failed sync can never stop the retries (issue 1330)
 	task.spawn(function()
 		while turn == mine and where() == CarryRules.DOOR do
 			task.wait(COUNTER_SCAN_SECONDS)
@@ -302,7 +479,40 @@ local function offerCounter(): boolean
 			end
 		end
 	end)
+	syncCounter()
 	return true
+end
+
+-- (switch doorLead, issue 1227; Derek 2026-11-30: "the go get your first cat should have an arrow to it no need to
+-- click the show me box") Where the cat to take sits: the front cat on the counter (counterLine), else the door's
+-- front spot.
+local function takeSpot(): Vector3
+	for cat, place in counterCats() do
+		if place == 1 then
+			return cat:GetPivot().Position
+		end
+	end
+	return frontSpot().Position
+end
+
+-- Whether the carry's trails still guide this player: always, unless leadFirstOnly is on and the tutorial is done.
+local function guiding(): boolean
+	return not (LiveFlags.isOn(FIRST_ONLY_FLAG) and player:GetAttribute(TUTORIAL_DONE) == true)
+end
+
+-- (switch doorLead) While a cat waits to be taken, the floor trail (and with goalArrow its big arrow) leads to it,
+-- with no tap on Suds's "Show me". It goes when the cat is in the player's arms, and the tub's trail takes over.
+local function leadToTake()
+	if not LiveFlags.isOn(LEAD_FLAG) or where() ~= CarryRules.DOOR or not guiding() then
+		return
+	end
+	local spot = takeSpot()
+	local shown = FloorTrail.target()
+	if trailShown and shown ~= nil and (shown - spot).Magnitude < 0.5 then
+		return -- already leads there
+	end
+	trailShown = true
+	FloorTrail.show(spot)
 end
 
 -- "door": the front customer holds the cat; "Take" walks the player up and asks for it.
@@ -311,6 +521,7 @@ local function offerTake()
 	hideTrail()
 	takenFrom = nil
 	if offerCounter() then
+		leadToTake()
 		return
 	end
 	local front = frontSpot()
@@ -321,10 +532,29 @@ local function offerTake()
 		local mine = turn
 		walkUpTo(front.Position, function()
 			if turn == mine and where() == CarryRules.DOOR then
+				OwnerPickup.expect(1)
 				ask("RequestTakeCat", CarryRules.DOOR, nil)
 			end
 		end)
 	end)
+	-- (switch counterLine) on a join the counter's figures, or their CounterPlace, can reach this device after the
+	-- first try (issue 872, Sync-Agent's dev run): look again while the cat waits at the door, and swap the front
+	-- prompt for the counter's once they are there
+	if LiveFlags.isOn(CounterRules.FLAG) then
+		local mine = turn
+		task.spawn(function()
+			while turn == mine and where() == CarryRules.DOOR do
+				task.wait(COUNTER_SCAN_SECONDS)
+				if turn == mine and where() == CarryRules.DOOR and next(counterCats()) ~= nil then
+					clearPrompt()
+					offerCounter()
+					leadToTake() -- the counter's front cat, now that it is there
+					return
+				end
+			end
+		end)
+	end
+	leadToTake()
 end
 
 -- A client-only copy of the cat of `kind`, posed to sit, that never collides, catches a ray or touches anything.
@@ -332,9 +562,9 @@ local function copyOf(kind: string): Model?
 	local assets = ReplicatedStorage:WaitForChild("Assets", ASSET_WAIT_SECONDS)
 	local found = assets :: Instance
 	local asset = if assets
-		then found:FindFirstChild(CarryRules.modelName(kind, function(name: string): boolean
+		then found:FindFirstChild((CarryRules.modelName(kind, function(name: string): boolean
 			return found:FindFirstChild(name) ~= nil
-		end))
+		end, LiveFlags.isOn(CarryRules.LOAF_FLAG))))
 		else nil
 	if not (asset and asset:IsA("Model")) then
 		warn(`CarryController: ReplicatedStorage.Assets has no dirty model for {kind}`)
@@ -342,6 +572,42 @@ local function copyOf(kind: string): Model?
 	end
 	local model = asset:Clone() :: Model
 	model.Name = "CleanACat_CarriedCat"
+	-- (switch carrySize, issue 1266) the size it had waiting on the counter or in its carrier, not the asset's own
+	if LiveFlags.isOn(CarryRules.SIZE_FLAG) then
+		model:ScaleTo(CounterRules.CAT_SCALE)
+	end
+	-- (switch heldDirt, issue 1153) its own dirt level, which the server puts on this character with the take. The
+	-- attribute can replicate after the take, so the copy also trims (once) when it arrives while the copy is held.
+	local character = player.Character
+	if LiveFlags.isOn(CarryRules.DIRT_FLAG) and character then
+		local DirtRules = require(Shared:WaitForChild("DirtRules"))
+		local function trimNow(): boolean
+			local dirt = DirtRules.levelOf(character:GetAttribute(CarryRules.CHARACTER_DIRT))
+			if dirt then
+				DirtRules.trim(model, dirt)
+			end
+			return dirt ~= nil
+		end
+		if not trimNow() then
+			local changed: RBXScriptConnection? = nil
+			changed = character
+				:GetAttributeChangedSignal(CarryRules.CHARACTER_DIRT)
+				:Connect(function()
+					if trimNow() and changed then
+						changed:Disconnect()
+					end
+				end)
+			model.Destroying:Once(function()
+				if changed then
+					changed:Disconnect()
+				end
+			end)
+		end
+	end
+	model:SetAttribute(
+		HELD_ATTRIBUTE,
+		if CarryRules.isLoaf(asset.Name) then CarryRules.LOAF else CarryRules.SIT
+	)
 	for _, item in model:GetDescendants() do
 		if item:IsA("BasePart") then
 			local part = item :: BasePart
@@ -388,7 +654,11 @@ local function lift(kind: string, from: CFrame?, reach: boolean)
 	if before then
 		before.destroy()
 	end
-	held = Carry.hold(character, model, "sit", reach)
+	-- (switch loafCarry) a held loaf lies across the arms like Suds; any other body sits on them
+	local heldAs: Carry.Held = if model:GetAttribute(HELD_ATTRIBUTE) == CarryRules.LOAF
+		then "loaf"
+		else "sit"
+	held = Carry.hold(character, model, heldAs, reach)
 	placing = false
 	leadToTub()
 end
@@ -408,7 +678,7 @@ local function putIn()
 	end
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
 	local mine = turn
-	handle.placeIn(seat.Position, function()
+	handle.placeIn(seat, function()
 		if turn ~= mine or where() ~= CarryRules.ARMS then
 			return
 		end
@@ -425,7 +695,7 @@ end
 
 function leadToTub()
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
-	if not trailShown then
+	if not trailShown and guiding() then
 		trailShown = true
 		FloorTrail.show(SpaLayout.tubSpot().Position)
 	end
@@ -460,9 +730,17 @@ local function update()
 	local now = where()
 	if now == CarryRules.DOOR then
 		offerTake()
+		-- (tipTake) a cat tapped while the next cat waited on a tip; still walking up, the walk's end takes it
+		if pendingPlace ~= nil and not walking then
+			takePending()
+		end
 	elseif now == CarryRules.ARMS then
+		pendingPlace = nil
 		if held == nil then
 			clearPrompt()
+			if LiveFlags.isOn(LEAD_FLAG) then
+				hideTrail() -- the take's lead goes; the tub's trail shows from the lift (leadToTub)
+			end
 			local kind = player:GetAttribute(CarryRules.KIND_ATTRIBUTE)
 			if type(kind) == "string" then
 				local from = takenFrom or frontSpot() * CFrame.new(0, CAT_HEIGHT, 0)
@@ -477,10 +755,28 @@ end
 
 function CarryController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
+	bubbles = controllers.BubbleController
 end
 
 function CarryController.Start()
 	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(update)
+	-- (leadFirstOnly) the tutorial ending mid carry takes a trail away at once
+	local function unguide()
+		if not guiding() then
+			hideTrail()
+		end
+	end
+	player:GetAttributeChangedSignal(TUTORIAL_DONE):Connect(unguide)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIRST_ONLY_FLAG)
+		:Connect(unguide)
+	-- (switch helperTubLabel, issue 1335) at a helper tub the carry prompt gives way to that tub's label
+	HelperTubLabel.start(function(): ProximityPrompt?
+		local anchor = prompt
+		local found = if anchor then anchor:FindFirstChildWhichIsA("ProximityPrompt") else nil
+		return if found then found :: ProximityPrompt else nil
+	end, function(): boolean
+		return where() == CarryRules.ARMS
+	end)
 	player:GetAttributeChangedSignal(CarryRules.KIND_ATTRIBUTE):Connect(function()
 		-- a new cat while one is carried (it should not happen): start over with the right one
 		if where() == CarryRules.ARMS and carried ~= nil and not placing then
@@ -532,6 +828,20 @@ function CarryController.Start()
 				leadToTub()
 			end
 		end)
+	end)
+	-- (switch tipTake) while the next cat waits on Suds's tip, the counter's cats keep their prompts
+	task.spawn(function()
+		while true do
+			task.wait(COUNTER_SCAN_SECONDS)
+			if not LiveFlags.isOn(TIP_FLAG) then
+				continue -- switch off: nothing new runs
+			end
+			if holdingForTip() then
+				syncCounter()
+			elseif where() == nil and next(counterPrompts) ~= nil then
+				clearCounter()
+			end
+		end
 	end)
 	update()
 end

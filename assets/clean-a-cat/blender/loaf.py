@@ -39,10 +39,12 @@ import bpy
 from mathutils import Matrix, Vector
 
 import cats
+import common
 import dirt
 from common import PRIMS, Builder, scale_mesh
 
-NAMES = ("Suds",)                  # the cats that have a loaf so far
+NAMES = (*cats.EXTRA_CATS, *cats.ROSTER, *cats.SPECIAL_CATS)   # every cat that is carried (#1138: "always has that
+                                   # proper holding cat loafing like it is for suds", helpers too)
 LEG_PIECES = cats.LEGS["walk"]
 HEAD_FAMILY = ("_Head",) + tuple("_" + p for p in cats.HEAD_PIECES)
 PAW = (0.26, 0.46, 0.17)           # one front paw, unscaled: its width, its length and its height. Tucked under
@@ -99,10 +101,10 @@ def _turn(ob, pivot, turn):
     ob.data.update()
 
 
-def build_loaf(name, mat, dirty):
+def build_loaf(name, mat, dirty, suffix="_Loaf"):
     """(objects, nest map for rbx_export, root attributes) of one cat's loaf."""
     spec = cats.spec_of(name)
-    base = f"CleanACat_Cat_{name}{'_Dirty' if dirty else ''}_Loaf"
+    base = f"CleanACat_Cat_{name}{'_Dirty' if dirty else ''}{suffix}"
     if dirty:
         objs, nest, _attrs = dirt.build_dirty(name, mat, "walk", base=base)
     else:
@@ -112,10 +114,17 @@ def build_loaf(name, mat, dirty):
     drop = cats.loaf_drop(spec)
     legs = tuple("_" + p for p in LEG_PIECES)
     out = []
+    for ob in objs:                                    # a special cat's built-in pieces (props.py) say what they ride
+        if ob.get("rides"):
+            nest.setdefault(ob.name[len(base):], "_" + ob["rides"])
+    levels = {}                                        # a customer's cat keeps its dirt level in the arms (#1138)
     for ob in objs:                                    # the legs go, and with them what rode them; no fluff, no claws
         suffix = ob.name[len(base):]
+        if dirty and dirt.level_of(ob.name, "walk"):
+            levels[ob.name] = dirt.level_of(ob.name, "walk")
         gone = legs + ("_Tail", "_Collar")             # A's tail stands up and its bell hangs where the head now lies
         if suffix in gone or nest.get(suffix) in gone or suffix.startswith(("_Fluff", "_Claw")):
+            levels.pop(ob.name, None)
             nest.pop(suffix, None)
             bpy.data.objects.remove(ob, do_unlink=True)
             continue
@@ -174,10 +183,13 @@ def build_loaf(name, mat, dirty):
         _turn(mud, at, up)
         out.append(mud)
         nest["_Mud99"] = "_Tail"
+        levels[mud.name] = 2                           # the tail tip is muddy from level 2 up
     for kind in ("_Mud", "_Tangle"):                   # number what is left 01, 02, ... with no gaps
         left = sorted((ob for ob in out if ob.name[len(base):].startswith(kind)), key=lambda ob: ob.name)
         for i, ob in enumerate(left, start=1):
             old, new = ob.name[len(base):], f"{kind}{i:02d}"
+            if base + old in levels:
+                levels[base + new + "!"] = levels.pop(base + old)
             if old != new:
                 ob.name = base + new
                 if old in nest:
@@ -195,10 +207,44 @@ def build_loaf(name, mat, dirty):
     attributes = {"Loaf": True, "CarryScale": {"Float64": cats.LOAF_CARRY_SCALE}}
     if dirty:
         attributes["Dirty"] = True
+        if name not in cats.EXTRA_CATS:                # Suds is always the muddiest; a customer's cat is trimmed to its
+            attributes["DirtLevels"] = dirt.LEVELS     # level by DirtRules, piece by piece, as on its other bodies
+            dirt.MODEL_ATTRS[base] = {n[len(base):-1]: {"DirtLevel": lv} for n, lv in levels.items() if n.endswith("!")}
     return out, nest, attributes
 
 
+def build_sleep(name, mat):
+    """A customer cat asleep (#1050, the Cat Hotel's guests), `CleanACat_Cat_<Name>_Loaf_Lite`: the loaf (legs tucked
+    under, chin on its paws) with both eyes shut, built light as cats.build_cat_lite builds the VIP residents, since
+    a sleeping guest lies still in a bed and every player on a server draws every plot's guests. Same pivot (under
+    its middle, on what it lies on), pieces and Attachments as a loaf. One for each cat in cats.ROSTER. Root
+    attributes `Loaf`, `Sleeping` and `Lite`."""
+    def small(obj, kind, matrix, swatch, extra):
+        if obj.endswith("_Head") and (swatch == "blush" or swatch.startswith("nose_")):
+            return False
+        if obj.endswith(cats.LITE_EYES):
+            return False
+        a, b, _c = common.prim_size(kind, matrix, extra)
+        return math.sqrt(a * b) < cats.LITE_MIN
+
+    common.LITE, cats.SLEEP = small, True
+    try:
+        objs, nest, attributes = build_loaf(name, mat, False, suffix=cats.SLEEP_SUFFIX)
+    finally:
+        common.LITE, cats.SLEEP = None, False
+    kept = [o for o in objs if len(o.data.polygons)]
+    for o in objs:
+        if o not in kept:
+            bpy.data.objects.remove(o, do_unlink=True)
+    del attributes["CarryScale"]
+    return kept, nest, attributes
+
+
 ASSETS = {}
+for _n in cats.ROSTER:
+    ASSETS[f"CleanACat_Cat_{_n}{cats.SLEEP_SUFFIX}"] = (lambda mat, n=_n: build_sleep(n, mat), 1500)
 for _n in NAMES:
-    ASSETS[f"CleanACat_Cat_{_n}_Loaf"] = (lambda mat, n=_n: build_loaf(n, mat, False), 1500)
-    ASSETS[f"CleanACat_Cat_{_n}_Dirty_Loaf"] = (lambda mat, n=_n: build_loaf(n, mat, True), 2600)
+    ASSETS[f"CleanACat_Cat_{_n}_Loaf"] = (lambda mat, n=_n: build_loaf(n, mat, False),
+                                          1500 + (1100 if _n in cats.SPECIAL_CATS else 0))
+    ASSETS[f"CleanACat_Cat_{_n}_Dirty_Loaf"] = (lambda mat, n=_n: build_loaf(n, mat, True),
+                                                2600 + (1100 if _n in cats.SPECIAL_CATS else 0))

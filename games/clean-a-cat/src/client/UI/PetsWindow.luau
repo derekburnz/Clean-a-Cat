@@ -17,12 +17,15 @@
 -- glows), then a pet to put in it; tap the pet in that slot again to take it off. You are picked when the window
 -- opens. Nothing is timed. UI never fires remotes: PetsWindowController sends the place and the fuse.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -36,6 +39,11 @@ local PICKED = Color3.fromHex("4FCF93")
 local SLOT_FILL = Color3.fromHex("E8F7FF")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 4 -- design px below the middle on a short screen (Window's default is 33)
+local TOPBAR = 58 -- real px of Roblox's top bar
+local ROOM = 40 -- design px kept clear above and below the window, so both lists fit the screen (#834)
+local SLOTS_EDGE = 16 -- design px of the helpers' list taken by its padding (4 each side) and scroll bar (8)
+local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
+local LEFT_NOTE = "Three the same fuse into a star up" -- beside "Your pets"; PlainWordsRules has its easier words
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -58,6 +66,7 @@ local SIZES = {
 		chip = 24,
 		star = 24,
 		fuse = 48,
+		effect = 19,
 		slotH = 84,
 		pencil = 28, -- the pencil on a helper's picture: tap it to rename them
 		slotGap = 10,
@@ -83,6 +92,7 @@ local SIZES = {
 		chip = 22,
 		star = 22,
 		fuse = 46,
+		effect = 19,
 		slotH = 72,
 		pencil = 26,
 		slotGap = 4,
@@ -107,14 +117,16 @@ type Parts = {
 	rightHead: Frame,
 	rightTitle: TextLabel,
 	rightNote: TextLabel,
-	slots: Frame,
+	slots: ScrollingFrame,
 	slotList: UIListLayout,
+	totals: TextLabel,
 }
 
 local parts: Parts? = nil
 local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
 local picked = CrateRules.PLAYER_SLOT
+local pickOnOpen: string? = nil -- the slot the next open starts on (a helper's pet box in Helpers, issue 929)
 local secondSlot = false -- the Second pet slot pass (Pass_SecondPetSlot): two slots a row
 local placeListeners: { (id: number, slot: string?) -> () } = {}
 local names: { [string]: string } = {} -- helper id -> the name the server showed; the default when missing
@@ -143,6 +155,12 @@ local function words(name: string, parent: Instance, size: number): TextLabel
 	return label
 end
 
+-- Width in design px of `text` at `size` (never under the text floor).
+local function measure(text: string, size: number): number
+	local drawn = math.max(size, TEXT_FLOOR)
+	return math.ceil(TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X)
+end
+
 local function soft(name: string, parent: Instance, size: number): TextLabel
 	local label = words(name, parent, size)
 	label.FontFace = Kit.BODY_FACE
@@ -165,6 +183,12 @@ local function screenWidth(scale: number): number
 	local camera = Workspace.CurrentCamera
 	local width = if camera then camera.ViewportSize.X else 1280
 	return width / scale
+end
+
+local function screenHeight(scale: number): number
+	local camera = Workspace.CurrentCamera
+	local height = if camera then camera.ViewportSize.Y else 720
+	return height / scale
 end
 
 -- A transparent button over the whole of `parent`, so the card under it takes the tap.
@@ -200,8 +224,53 @@ local function fuseHeight(s: Sizes): number
 	return math.max(s.fuse, math.ceil(44 / scale))
 end
 
-local function tileHeight(s: Sizes): number
-	return s.tileH - s.fuse + fuseHeight(s)
+-- A pet's "what it gives" line for its tile, and whether it takes two lines: over the helper cap "+40% tips" then
+-- "+30% pay"; on a tile too narrow for "+18% tips or pay" (the smallest phones) "+18%" then "tips or pay".
+local function effectLines(group: CrateViewRules.Group, s: Sizes, cellW: number): (string, boolean)
+	local text = CrateViewRules.effectText(CrateRules.boost(group.kind, group.star), LiveFlags.isOn)
+	if string.find(text, ", ", 1, true) then
+		return (string.gsub(text, ", ", "\n")), true
+	end
+	if measure(text, s.effect) > cellW - 12 then
+		return (string.gsub(text, " ", "\n", 1)), true
+	end
+	return text, false
+end
+
+local function breakdown(): boolean
+	return LiveFlags.isOn(CrateViewRules.BREAKDOWN_FLAG)
+end
+
+local function tileHeight(s: Sizes, twoLines: boolean?): number
+	if breakdown() then
+		-- (petBreakdown, issue 1249) always two lines: with you, then with a helper
+		return s.tileH - s.fuse + fuseHeight(s) + 2 * (s.effect + 2) + 4
+	end
+	-- with petLines, room for the line that says what the pet gives (issue 927), two lines when a pet's boost is over
+	-- the helper cap ("+40% tips" then "+30% pay")
+	local lines = if twoLines then 2 else 1
+	local extra = if LiveFlags.isOn(CrateViewRules.LINES_FLAG)
+		then lines * (s.effect + 2) + 4
+		else 0
+	return s.tileH - s.fuse + fuseHeight(s) + extra
+end
+
+-- (petsRead, issue 1461) True when a tile `cellW` wide cannot hold a pet's two lines in full at the text floor, so
+-- every tile says them in fewer words ("+40% tips", "+30% helper"). All tiles change together, so the grid reads as
+-- one list. BodyTextRules has the body font's own widths: the window's `measure` asks about the heading font.
+local function shortLines(groups: { CrateViewRules.Group }, s: Sizes, cellW: number): boolean
+	if not (breakdown() and LiveFlags.isOn(CrateViewRules.READ_FLAG)) then
+		return false
+	end
+	local size = math.max(s.effect, TEXT_FLOOR)
+	for _, group in groups do
+		for _, text in { CrateViewRules.tileLines(CrateRules.boost(group.kind, group.star)) } do
+			if not BodyTextRules.fits(text, size, cellW - 8) then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 local function drawTile(
@@ -209,7 +278,8 @@ local function drawTile(
 	order: number,
 	s: Sizes,
 	container: Instance,
-	cellW: number
+	cellW: number,
+	fewWords: boolean
 )
 	local tile = frame(`Pet{order}`, container)
 	tile.LayoutOrder = order
@@ -217,7 +287,7 @@ local function drawTile(
 	tile.BackgroundColor3 = Kit.WHITE
 	Kit.corner(tile, UDim.new(0, 18))
 	local edge = Kit.stroke(tile, 3)
-	edge.Color = Kit.LINE
+	edge.Color = Kit.line()
 	-- the tile's words and pictures sit in their own stack, so the tap area over the tile is not laid out with them
 	local body = frame("Stack", tile)
 	body.Size = UDim2.fromScale(1, 1)
@@ -244,6 +314,37 @@ local function drawTile(
 	local lineList = list(line, true, 6)
 	lineList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	Kit.rarityChip(line, group.rarity, s.chip, 1, cellW - 8) -- never past the tile (issue 609)
+	if breakdown() then
+		-- (petBreakdown, issue 1249) both things it does, in words, each line fitted to the tile
+		local share = CrateRules.boost(group.kind, group.star)
+		local mine, theirs = CrateViewRules.tileLines(share)
+		if fewWords then
+			mine, theirs = CrateViewRules.tileLinesShort(share)
+		end
+		for index, text in { mine, theirs } do
+			local gives = words(if index == 1 then "Gives" else "GivesHelper", body, s.effect)
+			gives.LayoutOrder = 3 + index
+			gives.FontFace = Kit.BODY_FACE
+			gives.TextColor3 = if index == 1 then Kit.gain() else Kit.INK_SOFT
+			gives.Size = UDim2.new(1, -8, 0, s.effect + 2)
+			gives.Text = text
+			Kit.shrinkToFit(gives, s.effect)
+		end
+	elseif LiveFlags.isOn(CrateViewRules.LINES_FLAG) then
+		-- what it gives, true numbers at its stars: beside you your tips, beside a helper their pay (issue 927)
+		local effect = words("Gives", body, s.effect)
+		effect.LayoutOrder = 4
+		effect.FontFace = Kit.BODY_FACE
+		effect.TextColor3 = Kit.INK_SOFT
+		local text, two = effectLines(group, s, cellW)
+		effect.Size = UDim2.new(1, -8, 0, (if two then 2 else 1) * (s.effect + 2))
+		effect.Text = text
+		if two then
+			effect.TextWrapped = true
+		else
+			Kit.shrinkToFit(effect, s.effect)
+		end
+	end
 	-- the stars sit across the bottom of the picture, so a Legendary chip and three stars never crowd one line
 	local starRow = frame("StarRow", pic)
 	starRow.AnchorPoint = Vector2.new(0.5, 0.8)
@@ -252,7 +353,9 @@ local function drawTile(
 	starRow.ZIndex = 3
 	local starList = list(starRow, true, 0)
 	starList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	stars(starRow, group.star, s.star, 1)
+	if CrateViewRules.showStars(group.star, LiveFlags.isOn(CrateViewRules.SINGLES_FLAG)) then
+		stars(starRow, group.star, s.star, 1)
+	end
 
 	-- the tap that puts this pet in the picked slot (or takes it off), under Fuse
 	local tap = tapArea(tile, `Put {group.kind} with the picked slot`)
@@ -272,7 +375,7 @@ local function drawTile(
 
 	if group.canFuse then
 		local fuse = Window.button("Fuse", "Fuse", body, SKY_TOP, SKY_BOTTOM)
-		fuse.LayoutOrder = 4
+		fuse.LayoutOrder = 5
 		fuse.Size = UDim2.new(1, -20, 0, fuseHeight(s))
 		fuse.TextSize = 22
 		fuse.ZIndex = 5
@@ -314,7 +417,13 @@ local function drawTile(
 	end
 end
 
-local function drawSlot(row: CrateViewRules.SlotRow, order: number, s: Sizes, container: Frame)
+local function drawSlot(
+	row: CrateViewRules.SlotRow,
+	order: number,
+	s: Sizes,
+	container: GuiObject,
+	rowW: number
+)
 	local card = frame(`Slot{order}`, container)
 	card.LayoutOrder = order
 	card.Size = UDim2.new(1, 0, 0, s.slotH)
@@ -323,7 +432,7 @@ local function drawSlot(row: CrateViewRules.SlotRow, order: number, s: Sizes, co
 	Kit.corner(card, UDim.new(0, 18))
 	local mineNow = row.slot == picked or row.slot2 == picked
 	local edge = Kit.stroke(card, if mineNow then 4 else 3)
-	edge.Color = if mineNow and not row.locked then PICKED else Kit.LINE
+	edge.Color = if mineNow and not row.locked then PICKED else Kit.line()
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	pad.Parent = card
@@ -340,7 +449,7 @@ local function drawSlot(row: CrateViewRules.SlotRow, order: number, s: Sizes, co
 	whoIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	whoIcon.Position = UDim2.fromScale(0.5, 0.5)
 	whoIcon.Size = UDim2.fromScale(0.7, 0.7)
-	Icons.draw(if row.locked then "Lock" elseif row.helper then "Helpers" else "Paw", whoIcon)
+	Icons.draw(if row.locked then "Lock" elseif row.helper then "Helper" else "Paw", whoIcon)
 
 	local text = frame("Text", card)
 	text.Position = UDim2.fromOffset(s.who + 12, 0)
@@ -373,12 +482,6 @@ local function drawSlot(row: CrateViewRules.SlotRow, order: number, s: Sizes, co
 		Kit.stroke(pencil, 2)
 		Icons.draw("Pencil", pencil)
 	end
-	local d = soft("Says", text, s.say)
-	d.LayoutOrder = 2
-	d.TextXAlignment = Enum.TextXAlignment.Left
-	d.Size = UDim2.new(1, 0, 0, s.say + 4)
-	d.Text = row.say
-	Kit.shrinkToFit(d, s.say)
 
 	-- the pet in the slot; with the Second pet slot pass a second box beside it. Each box picks its own slot.
 	local function petBox(name: string, slot: string, pet: CrateRules.Pet?, right: number)
@@ -402,12 +505,26 @@ local function drawSlot(row: CrateViewRules.SlotRow, order: number, s: Sizes, co
 			icon.Position = UDim2.fromScale(0.5, 0.5)
 			icon.Size = UDim2.fromScale(0.6, 0.6)
 			Icons.draw(if row.locked then "Lock" else "Paw", icon, true)
+			if not row.locked then
+				Kit.plusBadge(box)
+			end
 		end
 		return box
 	end
 	local slot2 = if row.locked then nil else row.slot2 -- a locked helper shows one box, so its line has room
 	local boxes = if slot2 then 2 else 1
 	text.Size = UDim2.new(1, -(s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12), 1, 0)
+	-- the helper's line takes a second row when one row is too narrow, before it ever shrinks or ends in "..." (#838)
+	local d = soft("Says", text, s.say)
+	d.LayoutOrder = 2
+	d.TextXAlignment = Enum.TextXAlignment.Left
+	local say = PlainWordsRules.now(row.say)
+	d.Text = say
+	local textW = rowW - 20 - (s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12)
+	local twoRows = measure(say, s.say) > textW
+	d.Size = UDim2.new(1, 0, 0, if twoRows then 2 * s.say + 6 else s.say + 4)
+	Kit.shrinkToFit(d, s.say)
+	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
 	local mine = if row.helper then `{t.Text}'s` else "your"
 	if not row.locked then
 		-- made before the boxes, so a box's own tap (a later sibling's child) sits over it
@@ -479,28 +596,53 @@ function PetsWindow.redraw()
 	end
 	-- on a short screen the notes give way; the titles say enough
 	p.leftNote.Visible = not short
+	p.leftNote.Text = PlainWordsRules.now(LEFT_NOTE)
 	p.rightNote.Visible = not short
 
 	-- the pets
-	local groups = CrateViewRules.groups(pets)
+	local groups = CrateViewRules.tiles(pets, LiveFlags.isOn(CrateViewRules.SINGLES_FLAG))
 	clear(p.scroll)
 	local cellW = math.floor((leftW - 20 - (s.cols - 1) * s.tileGap) / s.cols) -- the bar and the list's padding
-	local tileH = tileHeight(s)
+	local twoLines = false
+	for _, group in groups do
+		local _, two = effectLines(group, s, cellW)
+		twoLines = twoLines or two
+	end
+	local tileH = tileHeight(s, twoLines)
 	p.grid.CellSize = UDim2.fromOffset(cellW, tileH)
 	p.grid.CellPadding = UDim2.fromOffset(s.tileGap, s.tileGap)
-	p.scroll.Size = UDim2.new(1, 0, 0, s.listH)
+	-- both lists stop above the screen's bottom edge and scroll past it (#834): the tallest a list may be is the
+	-- screen under the top bar less the window's band, padding and heading
+	local room = math.floor(
+		screenHeight(scale) - TOPBAR / scale - ROOM * 2 - s.band - s.pad * 2 - s.head - 8
+	)
+	-- (petBreakdown) the line of what the pets give now, over the slots
+	local totalsOn = breakdown()
+	p.totals.Visible = totalsOn
+	p.totals.TextSize = s.say
+	-- (petsRead) in ink: the green was picked on white and is 2.8 to 1 on the lilac panel menuContrast2 gave the window
+	p.totals.TextColor3 = if LiveFlags.isOn(CrateViewRules.READ_FLAG) then Kit.INK else Kit.GAIN
+	p.totals.Text = if totalsOn then CrateViewRules.totals(pets, hired, secondSlot, names) else ""
+	-- one line when it fits the column, else two
+	local totalsLines =
+		math.clamp(math.ceil(measure(p.totals.Text, s.say) * 1.1 / (rightW - 8)), 1, 3)
+	p.totals.TextWrapped = true
+	p.totals.Size = UDim2.new(1, 0, 0, totalsLines * (s.say + 4) + 4)
+	local listH = math.max(tileH, math.min(s.listH, room))
+	p.scroll.Size = UDim2.new(1, 0, 0, listH)
 	local lines = math.ceil(#groups / s.cols)
 	p.scroll.CanvasSize =
 		UDim2.fromOffset(0, lines * tileH + math.max(lines - 1, 0) * s.tileGap + 4)
+	local fewWords = shortLines(groups, s, cellW)
 	for index, group in groups do
-		drawTile(group, index, s, p.scroll, cellW)
+		drawTile(group, index, s, p.scroll, cellW, fewWords)
 	end
 	p.empty.Visible = #groups == 0
 	p.scroll.Visible = #groups > 0
 	p.empty.TextSize = s.say
 
 	-- the slots
-	local rows = CrateViewRules.slotRows(pets, hired, secondSlot)
+	local rows = CrateViewRules.slotRows(pets, hired, secondSlot, breakdown())
 	local pickedOk = false
 	for _, row in rows do
 		pickedOk = pickedOk or ((row.slot == picked or row.slot2 == picked) and not row.locked)
@@ -511,8 +653,14 @@ function PetsWindow.redraw()
 	clear(p.slots)
 	p.slotList.Padding = UDim.new(0, s.slotGap)
 	for index, row in rows do
-		drawSlot(row, index, s, p.slots)
+		drawSlot(row, index, s, p.slots, rightW - SLOTS_EDGE)
 	end
+	local slotsH = #rows * s.slotH + math.max(#rows - 1, 0) * s.slotGap + 8
+	local slotsRoom = if totalsOn then room - (p.totals.Size.Y.Offset + 8) else room
+	local shownH = math.max(s.slotH + 8, math.min(slotsH, slotsRoom))
+	p.slots.Size = UDim2.new(1, 0, 0, shownH)
+	p.slots.CanvasSize = UDim2.fromOffset(0, slotsH)
+	p.slots.ScrollingEnabled = slotsH > shownH
 end
 
 function PetsWindow.set(
@@ -537,6 +685,11 @@ end
 
 function PetsWindow.onRename(fn: (id: string) -> ())
 	table.insert(renameListeners, fn)
+end
+
+-- The next open starts with `slot` picked (it glows), not the player's own: a pet tapped then goes there.
+function PetsWindow.pickOnOpen(slot: string)
+	pickOnOpen = slot
 end
 
 function PetsWindow.onPlace(fn: (id: number, slot: string?) -> ())
@@ -570,7 +723,8 @@ function PetsWindow.build(root: Instance): Frame
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
-			picked = CrateRules.PLAYER_SLOT
+			picked = pickOnOpen or CrateRules.PLAYER_SLOT
+			pickOnOpen = nil
 			PetsWindow.redraw()
 		end
 	end)
@@ -588,8 +742,7 @@ function PetsWindow.build(root: Instance): Frame
 	left.LayoutOrder = 1
 	left.AutomaticSize = Enum.AutomaticSize.Y
 	list(left, false, 8)
-	local leftHead, leftTitle, leftNote =
-		heading(left, "Your pets", "Three the same fuse into a star up")
+	local leftHead, leftTitle, leftNote = heading(left, "Your pets", LEFT_NOTE)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "List"
 	scroll.LayoutOrder = 2
@@ -617,11 +770,29 @@ function PetsWindow.build(root: Instance): Frame
 	list(right, false, 8)
 	local rightHead, rightTitle, rightNote =
 		heading(right, "Who has a pet", "Tap a slot, then a pet")
-	local slots = frame("List", right)
-	slots.LayoutOrder = 2
+	local slots = Instance.new("ScrollingFrame") -- scrolls when the helpers' rows outgrow a phone screen (#834)
+	slots.Name = "List"
+	slots.LayoutOrder = 3
+	slots.BackgroundTransparency = 1
+	slots.BorderSizePixel = 0
+	slots.ScrollBarThickness = 8
+	slots.ScrollBarImageColor3 = Kit.INK_SOFT
+	slots.ScrollingDirection = Enum.ScrollingDirection.Y
 	slots.Size = UDim2.fromScale(1, 0)
-	slots.AutomaticSize = Enum.AutomaticSize.Y
+	slots.Parent = right
+	local slotsPad = Instance.new("UIPadding") -- room for the rows' outlines inside the list's edge
+	slotsPad.PaddingLeft, slotsPad.PaddingTop = UDim.new(0, 4), UDim.new(0, 4)
+	slotsPad.PaddingRight, slotsPad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+	slotsPad.Parent = slots
 	local slotList = list(slots, false, 10)
+	-- (petBreakdown) what the pets give now, between the heading and the slots
+	local totals = words("Totals", right, 18)
+	totals.LayoutOrder = 2
+	totals.FontFace = Kit.BODY_FACE
+	totals.TextColor3 = Kit.GAIN
+	totals.TextXAlignment = Enum.TextXAlignment.Left
+	totals.TextYAlignment = Enum.TextYAlignment.Top
+	totals.Visible = false
 
 	parts = {
 		window = window,
@@ -640,6 +811,7 @@ function PetsWindow.build(root: Instance): Frame
 		rightNote = rightNote,
 		slots = slots,
 		slotList = slotList,
+		totals = totals,
 	}
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateViewRules.PETS_FLAG)

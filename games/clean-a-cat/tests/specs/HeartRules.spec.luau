@@ -164,4 +164,41 @@ return function()
 			})).to.equal(nil)
 		end)
 	end)
+	describe("benchSix and washPause (issue 1247)", function()
+		it(
+			"gives shorter bars after the first minutes with short on, and the same ones before",
+			function()
+				local after = HeartRules.FIRST_MINUTES + 1
+				expect(HeartRules.lasts("Ginger", after, true)).to.equal(
+					HeartRules.SHORT_SECONDS.Common
+				)
+				expect(HeartRules.lasts("Ginger", after, false)).to.equal(HeartRules.SECONDS.Common)
+				expect(HeartRules.lasts("Ginger", 0, true)).to.equal(
+					HeartRules.FIRST_MINUTES_SECONDS
+				)
+			end
+		)
+		it("shows a held bar at its frozen share whatever the time", function()
+			local heart = HeartRules.cleanHeart({ 0, 100, 0, 0, 0.4 }) :: any
+			expect(heart.frozen).to.equal(0.4)
+			expect(HeartRules.fill(heart, 10)).to.equal(0.4)
+			expect(HeartRules.fill(heart, 1000)).to.equal(0.4)
+		end)
+		it("reads a bar with no fifth field as running", function()
+			local heart = HeartRules.cleanHeart({ 0, 100, 0, 0 }) :: any
+			expect(heart.frozen).to.equal(nil)
+			expect(math.abs(HeartRules.fill(heart, 50) - 0.5) < 1e-9).to.equal(true)
+		end)
+		it(
+			"holds the bars only 20 s after the last wash input and 120 s per cat (washPause cap)",
+			function()
+				expect(HeartRules.holds(100, 90, 0, 50)).to.equal(true)
+				expect(HeartRules.holds(100, 79, 0, 50)).to.equal(false)
+				expect(HeartRules.holds(100, nil, 0, 85)).to.equal(true) -- no input yet: the hold's start counts
+				expect(HeartRules.holds(100, nil, 0, 70)).to.equal(false)
+				expect(HeartRules.holds(100, 99, 119, 0)).to.equal(true)
+				expect(HeartRules.holds(100, 99, 120, 0)).to.equal(false)
+			end
+		)
+	end)
 end

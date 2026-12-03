@@ -65,6 +65,8 @@ export type CheckIn = {
 	days: number, -- rewards taken on this card, 0 to 7; the card starts again after 7
 	lastDay: number, -- the day number (SaveSchema.day, the player's own time zone as quests use) of the last reward,
 	-- so one a day
+	weeks: number?, -- (checkinPlus, issue 1286) cards finished, for the week count CheckinRules.weekTimes
+	lucky: number?, -- (checkinPlus) seconds of play left of Lucky Hour (double coins from washes)
 }
 
 -- A cat waiting on the bench, so the bench survives a rejoin (issue 523).
@@ -87,6 +89,9 @@ export type Save = {
 	tools: { [string]: boolean }, -- bought tools, for example BubbleSoap = true
 	stations: { [string]: boolean }, -- finished stations and rooms, for example BrushTable = true
 	builds: { [string]: Build }, -- running builds by slot name ("station", "room")
+	keptBuilds: { { key: string, value: any } }?, -- running builds of items this server does not know, parked until a
+	-- server that knows them loads the save (SaveKeep, issue 1469). Not in a new save.
+	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
 	index: { [string]: IndexEntry }, -- Cat Index stamps by coat name
 	indexBonusPaid: boolean, -- the full set bonus, paid once
 	tutorialStep: number, -- the highest first session step reached (0 before the first scrub)
@@ -101,10 +106,13 @@ export type Save = {
 	crates: { [string]: number }, -- unopened crates by kind ("normal", "good")
 	quests: Quests,
 	checkin: CheckIn,
+	eventWashes: { [string]: number }, -- (switch liveEvents, issue 1399) hand washes during each freeBow live event,
+	-- by event id; at EventRules.FREE_BOW_WASHES its bow was given, and it counts no further
 	receipts: { string }, -- the newest PurchaseIds already granted (at most RECEIPTS_KEPT), so a product is never
 	-- granted twice
 	starterEndsAt: number, -- os.time() the starter pack offer ends: stamped once by SaveSchema.stampStarter as
 	-- createdAt + 72 hours (the owner's call: 72 hours from first join) while it is 0, and never moved after
+	starterPet: boolean, -- the starter pack's golden pet was given (StarterRules.givePet, issue 1090)
 	starterOpened: boolean, -- the player opened the starter pack window once: its button never bobs again (issue 528)
 	visits: number, -- joins of this save, the first included (the starter pack button bobs on visits 2 to 4)
 	asks: { [string]: boolean }, -- first session asks and HUD unlocks already shown, by ask id (issue 522)
@@ -112,7 +120,13 @@ export type Save = {
 	giftFavourite: boolean, -- the player said they favourited, as the client told it (only for that cosmetic)
 	freeRewards: { play: boolean, like: boolean }, -- the gift card's Free Rewards rows already paid (issue 730)
 	likeAskedAt: number, -- os.time() the card's like ask was first opened, 0 before (FreeRewardRules; never a like)
+	likeNoVisit: number, -- the visit the like ask was last answered "Not now", 0 before (LikeAskRules)
+	likeNos: number, -- how many times the like ask was answered "Not now" (LikeAskRules.MAX_NOS)
+	likeYes: boolean, -- the like ask was once answered "yes": it never comes again
 	visiting: boolean, -- others may visit this spa (issue 520)
+	expansionUnlocked: boolean, -- the back door expansion is unlocked with coins (ExpansionRules, issue 1041)
+	hotel: { stays: { [string]: any }, kept: { { key: string, value: any } }? }, -- the Cat Hotel's stays by room "1"
+	-- to "4" (HotelRules.Stay; issue 1049). `kept`: stays this server does not know, parked (SaveKeep, issue 1469)
 	jarCoins: number, -- the tip jar's coins waiting (issue 517)
 	jarAt: number, -- os.time() the jar was last filled or emptied
 	bench: { BenchCat }, -- the cats waiting, front first, as last saved
@@ -122,6 +136,8 @@ export type Save = {
 	passes: { [string]: boolean }, -- game passes this save knows the player owns, by Passes key (issue 518): set when a
 	-- purchase completes or Roblox says so on a join, and never taken back, so a slow ownership check loses nothing
 }
+
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 
 local SaveSchema = {}
 
@@ -140,6 +156,7 @@ function SaveSchema.template(now: number): Save
 		tools = {},
 		stations = {},
 		builds = {},
+		oldRefunds = {},
 		index = {},
 		indexBonusPaid = false,
 		tutorialStep = 0,
@@ -159,17 +176,24 @@ function SaveSchema.template(now: number): Save
 			week = 0,
 			weeklyCrate = false,
 		},
-		checkin = { days = 0, lastDay = 0 },
+		checkin = { days = 0, lastDay = 0, weeks = 0, lucky = 0 },
+		eventWashes = {},
 		receipts = {},
 		starterEndsAt = 0,
 		starterOpened = false,
+		starterPet = false,
 		visits = 0,
 		asks = {},
 		giftClaimed = false,
 		giftFavourite = false,
 		freeRewards = { play = false, like = false },
 		likeAskedAt = 0,
+		likeNoVisit = 0,
+		likeNos = 0,
+		likeYes = false,
 		visiting = true,
+		expansionUnlocked = false,
+		hotel = { stays = {} },
 		jarCoins = 0,
 		jarAt = 0,
 		bench = {},
@@ -210,6 +234,7 @@ function SaveSchema.reopen(save: Save, now: number): Save
 	for _, key in SaveSchema.REOPEN_RESETS do
 		data[key] = fresh[key]
 	end
+	data.keptBuilds = nil -- parked builds go with `builds`
 	for _, pet in save.pets do
 		if pet.slot ~= nil and string.sub(pet.slot, 1, 6) ~= "player" then
 			pet.slot = nil
@@ -290,6 +315,13 @@ function SaveSchema.migrate(raw: unknown, now: number): (Save?, string?)
 		end
 	end
 	fill(data, SaveSchema.template(now) :: any)
+	-- (issue 883) the old eight crate pets' names become the new eight's (CrateRules.RENAMED). No VERSION bump: an
+	-- older server keeps a pet whose name it does not know as it is, so a save loaded there loses nothing either.
+	for _, pet in data.pets do
+		if type(pet) == "table" and type(pet.kind) == "string" then
+			pet.kind = CrateRules.renamed(pet.kind)
+		end
+	end
 	data.version = SaveSchema.VERSION
 	return (data :: any) :: Save, nil
 end

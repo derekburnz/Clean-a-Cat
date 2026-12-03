@@ -142,6 +142,10 @@ SpaRules.QUEUE_SIZE = 3
 -- The longest the line can be (bench.size with every tub built, switch benchGrow): what a client takes from the server.
 SpaRules.MAX_QUEUE = 6
 SpaRules.BENCH_FLAG = "benchGrow"
+-- (issue 1247, Derek 2026-11-30: "only 3 customers really show up max when it should be 6") Once the tutorial is over
+-- the bench holds MAX_QUEUE, built tubs or not (tuning bench.size, Design 2026-11-30). It draws the line the way
+-- benchGrow does, so either one turns the bigger bench on (SpaRules.benchOn).
+SpaRules.SIX_FLAG = "benchSix"
 SpaRules.BENCH_ATTRIBUTE = "BenchSize" -- Player attribute: the player's bench places now (switch benchGrow)
 
 -- bench.tutorialSize (switch tutorialBench, Design-Agent 2026-11-26): until the tutorial ends the line holds 1
@@ -157,6 +161,11 @@ function SpaRules.tutorialBench(played: number): number?
 		return nil
 	end
 	return if played < SpaRules.TUTORIAL_TWO_AT then 1 else 2
+end
+
+-- Whether the bench can hold more than QUEUE_SIZE: benchGrow or benchSix on.
+function SpaRules.benchOn(isOn: (string) -> boolean): boolean
+	return isOn(SpaRules.BENCH_FLAG) or isOn(SpaRules.SIX_FLAG)
 end
 
 -- The bench's places as a client sees them: the server's BenchSize while benchGrow is on, else QUEUE_SIZE.

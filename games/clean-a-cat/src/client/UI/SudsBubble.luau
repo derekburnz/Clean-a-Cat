@@ -18,6 +18,7 @@
 -- is 70 px at x 25 on a phone, 120 px at x 50 on a tablet) and left of the jump button (x W-95 on a phone, W-170 on a
 -- tablet), with the X's overhang counted. At most 560 design px wide.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -25,6 +26,7 @@ local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
+local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -60,6 +62,7 @@ local SIZES = {
 }
 local MAX_WIDTH = 560
 local PAD = 14 -- design px inside the card's edge
+local LINE_SLACK = 1.12 -- the body font draws a little taller than the measuring font
 local GAP = 12 -- design px between the face, the words and the button
 local CLOSE = 60 -- design px: the X's press area (45 real px at the smallest scale, over the 44 px floor)
 local CLOSE_DOT = 40 -- design px: the X's drawn circle inside it
@@ -115,6 +118,14 @@ local function span(screen: Vector2, scale: number): (number, number)
 	return centre, width
 end
 
+-- switch bubbleTitle: the title's width on one line at `size`, in design px (BubbleRules.fitTitle)
+local function titleWidth(text: string, size: number): number
+	return TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X
+end
+local TITLE_LINE_H = 1.05 -- a wrapped title's row height, in text sizes
+local wrapTitle: string? = nil -- a title the measure said fits on one line but Roblox drew cut (TextFits false)
+
+local focus = false -- the wash screen (issue 856): a bubble that is up waits out of sight and comes back after
 local lift = 0 -- real px the card sits higher, over the compact recap strip (issue 626)
 
 local function redraw()
@@ -123,7 +134,7 @@ local function redraw()
 		return
 	end
 	local current = shown
-	local on = current ~= nil and LiveFlags.isOn(SudsBubble.FLAG)
+	local on = current ~= nil and LiveFlags.isOn(SudsBubble.FLAG) and not focus
 	p.card.Visible = on
 	if not on or current == nil then
 		return
@@ -134,28 +145,57 @@ local function redraw()
 	local centre, width = span(screen, scale)
 	local designWidth = width / scale
 	p.scale.Scale = scale
-	p.card.Size = UDim2.fromOffset(designWidth, s.height)
+	local wordsLeft = PAD + s.face + GAP
+	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - s.buttonWidth - PAD)
+	-- the card grows to hold the whole line when it wraps past two rows on a narrow phone (#835)
+	local lineH = TextService:GetTextSize(
+		current.line,
+		s.line,
+		Kit.FONT,
+		Vector2.new(math.max(wordsWidth, 1), 2000)
+	).Y * LINE_SLACK
+	-- switch bubbleTitle (issue 1182): a title too wide for one line wraps to two, and the card grows to hold them
+	local titleSize, titleLines = s.title, 1
+	if LiveFlags.isOn(BubbleRules.TITLE_FLAG) then
+		titleSize, titleLines = BubbleRules.fitTitle(current.title, s.title, wordsWidth, titleWidth)
+		if titleLines == 1 and wrapTitle == current.title then
+			titleLines = 2 -- it fit by the measure but Roblox drew it cut (TextFits)
+		end
+	end
+	local titleH = if titleLines > 1
+		then math.ceil(titleSize * TITLE_LINE_H * titleLines)
+		else s.title
+	local height = math.max(s.height, math.ceil(PAD * 2 + titleH + 4 + lineH))
+	p.card.Size = UDim2.fromOffset(designWidth, height)
 	p.card.Position = UDim2.new(0, centre, 1, -BOTTOM_GAP - lift)
 
 	p.face.Size = UDim2.fromOffset(s.face, s.face)
 	-- The face sits on the card's left with its top s.poke above the card's top edge.
 	p.face.Position = UDim2.fromOffset(PAD, -s.poke)
 
-	local wordsLeft = PAD + s.face + GAP
-	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - s.buttonWidth - PAD)
 	p.title.Position = UDim2.fromOffset(wordsLeft, PAD - 2)
-	p.title.Size = UDim2.fromOffset(wordsWidth, s.title + 6)
+	p.title.Size = UDim2.fromOffset(wordsWidth, titleH + 6)
 	p.title.Text = current.title
-	Kit.shrinkToFit(p.title, s.title)
-	p.line.Position = UDim2.fromOffset(wordsLeft, PAD + s.title + 4)
-	p.line.Size = UDim2.fromOffset(wordsWidth, s.height - PAD * 2 - s.title - 4)
+	if LiveFlags.isOn(BubbleRules.TITLE_FLAG) then
+		local limit = p.title:FindFirstChildOfClass("UITextSizeConstraint")
+		if limit then
+			limit:Destroy()
+		end
+		p.title.TextScaled = false
+		p.title.TextSize = titleSize
+		p.title.TextWrapped = titleLines > 1
+		p.title.TextTruncate = Enum.TextTruncate.AtEnd
+	else
+		Kit.shrinkToFit(p.title, s.title)
+	end
+	p.line.Position = UDim2.fromOffset(wordsLeft, PAD + titleH + 4)
+	p.line.Size = UDim2.fromOffset(wordsWidth, height - PAD * 2 - titleH - 4)
 	p.line.Text = current.line
 	p.line.TextSize = s.line
 
 	p.button.Size = UDim2.fromOffset(s.buttonWidth, s.button)
-	p.button.Position =
-		UDim2.fromOffset(designWidth - PAD - s.buttonWidth, s.height - PAD - s.button)
-	p.button.Text = if current.showMe then BubbleRules.SHOW_ME else BubbleRules.OK
+	p.button.Position = UDim2.fromOffset(designWidth - PAD - s.buttonWidth, height - PAD - s.button)
+	p.button.Text = current.button or if current.showMe then BubbleRules.SHOW_ME else BubbleRules.OK
 	p.button.TextSize = if short then 24 else 26
 end
 
@@ -166,6 +206,15 @@ local function takeAway(closed: boolean)
 	redraw()
 	if after then
 		after(closed)
+	end
+end
+
+-- The wash screen (issue 856): true keeps the card out of sight. Its bubble stays current, so its callbacks still run
+-- once, and it shows again when the screen ends.
+function SudsBubble.setFocus(on: boolean)
+	if focus ~= on then
+		focus = on
+		redraw()
 	end
 end
 
@@ -244,6 +293,19 @@ function SudsBubble.build(root: Frame)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextYAlignment = Enum.TextYAlignment.Center
 	title.Parent = card
+	-- switch bubbleTitle: a one-line title Roblox draws cut, though it fit by the measure, wraps on the next draw
+	title:GetPropertyChangedSignal("TextFits"):Connect(function()
+		if
+			LiveFlags.isOn(BubbleRules.TITLE_FLAG)
+			and not title.TextFits
+			and not title.TextWrapped
+			and title.Text ~= ""
+			and wrapTitle ~= title.Text
+		then
+			wrapTitle = title.Text
+			redraw()
+		end
+	end)
 
 	local line = Instance.new("TextLabel")
 	line.Name = "Line"
@@ -304,6 +366,7 @@ function SudsBubble.build(root: Frame)
 		close = close,
 	}
 	card.Parent = root
+	ButtonInk.watch(card, ButtonInk.REACH_FLAG) -- "Show me" in the windows' thick ink outline (issue 1463)
 
 	local camera = Workspace.CurrentCamera
 	if camera then

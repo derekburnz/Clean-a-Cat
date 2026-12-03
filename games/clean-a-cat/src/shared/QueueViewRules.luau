@@ -160,8 +160,14 @@ function QueueViewRules.cards(
 end
 
 -- The window's line under the title: how often the rarest VIP in the line visits, with the chance board's own
--- numbers at the player's star tier (CatRules.boardLines, the same source as the board), or the plain ask.
-function QueueViewRules.headline(cards: { Card }, tier: number?): string
+-- numbers at the player's star tier and Spa Sign share `rarer` (CatRules.boardLines, the same source as the board),
+-- or the plain ask.
+function QueueViewRules.headline(
+	cards: { Card },
+	tier: number?,
+	rarer: number?,
+	rush: number?
+): string
 	for _, card in cards do
 		if card.special then
 			return "A special visitor is here · only you can wash their cat"
@@ -181,7 +187,7 @@ function QueueViewRules.headline(cards: { Card }, tier: number?): string
 		end
 	end
 	if rarest ~= nil then
-		for _, line in CatRules.boardLines(tier) do
+		for _, line in CatRules.boardLines(tier, rarer, rush) do
 			if line.rarity == rarest then
 				local article = if string.find(rarest, "^[AEIOU]") then "An" else "A"
 				return `{article} {rarest} cat is here · {CatRules.percentText(line.percent)} of customers`

@@ -47,12 +47,35 @@ return function()
 			expect(GiftViewRules.ready(state(true, true, true))).to.equal(false)
 		end)
 
+		it(
+			"with giftGroupOnly needs the group join alone, and asks the favourite with no gift tied",
+			function()
+				local only = state(false, false)
+				only.groupOnly = true
+				expect(GiftViewRules.ready(only)).to.equal(false)
+				expect(GiftViewRules.waitLine(only)).to.equal("One step to go")
+				expect(GiftViewRules.steps(only)[1].line).to.equal(GiftViewRules.FAVOURITE_ASK)
+				only.group = true
+				expect(GiftViewRules.ready(only)).to.equal(true)
+				expect(GiftViewRules.waitLine(only)).to.equal(nil)
+				only.claimed = true
+				expect(GiftViewRules.ready(only)).to.equal(false)
+			end
+		)
+
 		it("says how many steps are left in plain words", function()
 			expect(GiftViewRules.waitLine(state(false, false))).to.equal("Two steps to go")
 			expect(GiftViewRules.waitLine(state(true, false))).to.equal("One step to go")
 			expect(GiftViewRules.waitLine(state(true, true))).to.equal(nil)
 			expect(GiftViewRules.claimText(state(true, true))).to.equal("Get Starcoat")
 			expect(GiftViewRules.claimText(state(true, true, true))).to.equal("Starcoat is yours!")
+			-- with giftCrate (issue 859) the stand gives a crate to open
+			expect(GiftViewRules.claimText(state(true, true), true)).to.equal(
+				"Open your gift crate"
+			)
+			expect(GiftViewRules.claimText(state(true, true, true), true)).to.equal(
+				"Your gift crate is here!"
+			)
 		end)
 	end)
 
@@ -116,6 +139,127 @@ return function()
 		it("keeps Starcoat on favourite and group only", function()
 			local s = free(true, 0, true, 5000, true)
 			expect(GiftViewRules.ready(s)).to.equal(false)
+		end)
+		describe("GiftViewRules with giftFlow", function()
+			local free = {
+				likeAsked = false,
+				likeIn = 10,
+				likeClaimed = false,
+				played = 600,
+				playClaimed = false,
+			}
+			it("shows the welcome gifts as one Claim all", function()
+				local st: GiftViewRules.State = {
+					lit = true,
+					favourite = true,
+					group = true,
+					claimed = false,
+					free = free,
+					stage = 1,
+				}
+				local steps = GiftViewRules.steps(st)
+				expect(#steps).to.equal(3)
+				expect(steps[1].key).to.equal("like")
+				expect(steps[1].action).to.equal("Like")
+				expect(GiftViewRules.claimText(st, true)).to.equal("Claim all")
+				expect(GiftViewRules.hasClaim(st)).to.equal(true)
+				expect(GiftViewRules.title(st)).to.equal("Welcome gifts")
+				expect(GiftViewRules.prize(st, true).line).to.equal(
+					"A free pet inside, plus 150 coins"
+				)
+			end)
+			it("shows the playtime gift alone at stage 2", function()
+				local st: GiftViewRules.State = {
+					lit = true,
+					favourite = true,
+					group = true,
+					claimed = true,
+					free = free,
+					stage = 2,
+				}
+				local steps = GiftViewRules.steps(st)
+				expect(#steps).to.equal(1)
+				expect(steps[1].key).to.equal("play")
+				expect(steps[1].line).to.equal("A good crate · 20 min to go")
+				expect(GiftViewRules.hasClaim(st)).to.equal(false)
+				expect(GiftViewRules.title(st)).to.equal("Playtime gift")
+				expect(GiftViewRules.prize(st, true).name).to.equal("Good crate")
+			end)
+		end)
+	end)
+
+	describe("GiftViewRules, the groupVerify board (issue 1111)", function()
+		local function board(
+			verify: string,
+			group: boolean,
+			claimed: boolean,
+			paid: boolean
+		): GiftViewRules.State
+			return {
+				lit = true,
+				favourite = false,
+				group = group,
+				claimed = claimed,
+				verify = verify,
+				coinsPaid = paid,
+			}
+		end
+		it("says exactly what is checked, and nothing about the like", function()
+			local st = board("", false, false, false)
+			expect(GiftViewRules.isBoard(st)).to.equal(true)
+			local steps = GiftViewRules.steps(st)
+			expect(#steps).to.equal(1)
+			expect(steps[1].key).to.equal("group")
+			expect(steps[1].action).to.equal("Join")
+			expect(steps[1].line).to.equal("For 150 coins and the Starcoat")
+			expect(GiftViewRules.steps(st, true)[1].line).to.equal("For 150 coins and a gift crate")
+			expect(GiftViewRules.title(st)).to.equal("Free gift")
+			expect(GiftViewRules.claimText(st)).to.equal("Verify")
+			expect(GiftViewRules.ready(st)).to.equal(true)
+			expect(GiftViewRules.waitLine(st)).to.equal("Join the group, then tap Verify")
+			local asks = GiftViewRules.asks(st)
+			expect(#asks).to.equal(1)
+			for _, word in { "coin", "gift", "reward", "free", "claim" } do
+				expect(string.find(string.lower(asks[1]), word, 1, true)).to.equal(nil)
+			end
+		end)
+		it("answers each Verify tap, and keeps Verify live inside the server's wait", function()
+			expect(GiftViewRules.waitLine(board("notYet", false, false, false))).to.equal(
+				"Join the group, then tap Verify"
+			)
+			local waiting = board("wait", true, false, false)
+			expect(GiftViewRules.waitLine(waiting)).to.equal("One moment, then tap Verify again")
+			expect(GiftViewRules.ready(waiting)).to.equal(true)
+			expect(GiftViewRules.waitLine(board("joined", true, true, false))).to.equal(
+				"Thank you! Your gifts are in"
+			)
+		end)
+		it("drops the coins once paid, and ends once both gifts are in", function()
+			local paid = board("", false, false, true)
+			expect(GiftViewRules.steps(paid)[1].line).to.equal("For the Starcoat")
+			local done = board("joined", true, true, true)
+			expect(GiftViewRules.ready(done)).to.equal(false)
+			expect(GiftViewRules.claimText(done)).to.equal("Starcoat is yours!")
+			expect(GiftViewRules.waitLine(done)).to.equal(nil)
+		end)
+		it("offers only the coins when the gift is already theirs (PR 1120)", function()
+			local owned = board("", false, true, false)
+			owned.stage = 1
+			expect(GiftViewRules.isBoard(owned)).to.equal(true)
+			expect(GiftViewRules.steps(owned)[1].line).to.equal("For 150 coins")
+			expect(GiftViewRules.prize(owned).line).to.equal("Yours already. Join for 150 coins")
+			expect(GiftViewRules.claimText(owned)).to.equal("Verify")
+			expect(GiftViewRules.ready(owned)).to.equal(true)
+			expect(GiftViewRules.waitLine(owned)).to.equal("Join the group, then tap Verify")
+		end)
+		it("is not the board with the switch off or at the playtime stage", function()
+			local off = board("", false, false, false)
+			off.verify = nil
+			expect(GiftViewRules.isBoard(off)).to.equal(false)
+			expect(#GiftViewRules.asks(off)).to.equal(0)
+			local play = board("", true, true, false)
+			play.stage = 2
+			expect(GiftViewRules.isBoard(play)).to.equal(false)
 		end)
 	end)
 end

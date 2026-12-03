@@ -8,19 +8,21 @@
 --   UI.onOpened(fn)           fn(name) each time UI.open shows a window (the funnel's window_opened, FunnelController)
 --   UI.toast(text, kind)      a short line at the top of the screen for a few seconds
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
+--   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
 --   UI.setWashStage(stage)    the HUD wash step bar and tool tray for a ScrubController stage; nil hides them
 --   UI.setWashMeter(f, step) the bar that fills while the player works an area step (UI/HUD/WashMeter, switch
 --                             washMeter); f from 0 to 1, nil hides it
 --   UI.setWashPlan(later)     the later steps ("bath", "claws") this wash takes, which join the step bar (#267)
 --   UI.onSettingsChanged(fn)  fn(settings) on every change on the Settings card (UI/Settings, switch settingsCard,
 --                             #230); with the switch on, the Menu opens that card
---   UI.setIndex(entries, newCats, tier)  the Cat Index window (UI/CatIndex, switch catIndexWindow, #238)
+--   UI.setIndex(entries, newCats, tier, rarer?)  the Cat Index window (UI/CatIndex, switch catIndexWindow, #238)
 --   UI.setQueue(cards, headline, pickable)  the "Who's next?" window and the HUD's waiting faces (UI/QueueWindow,
 --                             HUD/Waiting, switch queueWindow, #246); UI.onQueuePick(fn) gets fn(place) on Wash next
 --   UI.setTip(tip)            the tutorial's tip line, { step, total, say } or nil (UI/HUD/TipLine, switch
 --                             tutorialTip)
 --   UI.pointAt(window, say, done)  the tutorial's dim step on the HUD button that opens `window` (UI/Spotlight, switch
 --                             tutorialDim); done() once the player presses it. UI.clearPointer() takes it away
+--   UI.showLikeAsk(moment, answer)  (switch likeAsk) Suds's like ask; "Sure!" opens the gift card (LikeAskViewRules)
 --   UI.showBubble(bubble, fn, gone)  Suds's help bubble at the bottom (UI/SudsBubble, switch sudsBubble); fn runs
 --                             when the player presses its button, gone(closed) once the card goes for any reason
 --                             (closed: the player's X). UI.hideBubble() takes it away; UI.busy() is true while a
@@ -48,6 +50,7 @@ local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
+local LikeAskViewRules = require(Shared:WaitForChild("LikeAskViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
@@ -61,24 +64,31 @@ local CatIndex = require(script:WaitForChild("CatIndex"))
 local CheckinCard = require(script:WaitForChild("CheckinCard"))
 local Comfort = require(script:WaitForChild("Comfort"))
 local CrateWindow = require(script:WaitForChild("CrateWindow"))
+local EventBanner = require(script:WaitForChild("EventBanner"))
+local FeedbackCard = require(script:WaitForChild("FeedbackCard"))
 local GiftCard = require(script:WaitForChild("GiftCard"))
 local HUD = require(script:WaitForChild("HUD"))
 local HeldTool = require(script:WaitForChild("HUD"):WaitForChild("HeldTool"))
 local HelpersWindow = require(script:WaitForChild("HelpersWindow"))
+local HotelWindow = require(script:WaitForChild("HotelWindow"))
 local LeaveLines = require(script:WaitForChild("LeaveLines"))
 local Motion = require(script:WaitForChild("Motion"))
 local PetsWindow = require(script:WaitForChild("PetsWindow"))
+local Preload = require(script:WaitForChild("Preload"))
 local QuestBook = require(script:WaitForChild("QuestBook"))
 local QueueWindow = require(script:WaitForChild("QueueWindow"))
 local Recap = require(script:WaitForChild("Recap"))
 local RenameCard = require(script:WaitForChild("RenameCard"))
+local RewardPop = require(script:WaitForChild("RewardPop"))
 local SettingsCard = require(script:WaitForChild("Settings"))
 local ShopWindow = require(script:WaitForChild("ShopWindow"))
+local ShowHow = require(script:WaitForChild("HUD"):WaitForChild("ShowHow"))
 local SideButtons = require(script:WaitForChild("HUD"):WaitForChild("SideButtons"))
 local Spotlight = require(script:WaitForChild("Spotlight"))
 local StarterAd = require(script:WaitForChild("HUD"):WaitForChild("StarterAd"))
 local StarterWindow = require(script:WaitForChild("StarterWindow"))
 local SudsBubble = require(script:WaitForChild("SudsBubble"))
+local ToastCard = require(script:WaitForChild("ToastCard"))
 local Waiting = require(script:WaitForChild("HUD"):WaitForChild("Waiting"))
 local WalkButton = require(script:WaitForChild("HUD"):WaitForChild("WalkButton"))
 
@@ -105,6 +115,9 @@ local toastLabel: TextLabel? = nil
 local revealRecap: RBXScriptConnection? = nil -- shows the recap again when the window over it closes
 local openedListeners: { (name: string) -> () } = {}
 local toastToken = 0
+local washFocus = false -- UI.setWashFocus (issue 856)
+local refitScreen: (() -> ())? = nil -- Init's fitScreen, run again when washFocus changes
+local windowOpen = false -- any window shown (syncControls), for windowClear (issue 1038)
 local controlsHidden = false -- true while this module has Roblox's touch controls hidden
 
 local function corner(parent: Instance, radius: number)
@@ -207,6 +220,16 @@ local function syncControls()
 			break
 		end
 	end
+	-- with windowClear (issue 1038) the HUD's buttons step aside while a window is open, so the window never sits
+	-- over them
+	if anyOpen ~= windowOpen then
+		windowOpen = anyOpen
+		HUD.setWindowOpen(anyOpen) -- switch trackerClear
+		local refit = refitScreen
+		if refit then
+			refit()
+		end
+	end
 	-- The recap card at the side (switch recapSide) hides them too: its Next cat sits low on the left.
 	local hide = (anyOpen and LiveFlags.isOn(CONTROLS_FLAG)) or Recap.sideShown()
 	if hide == controlsHidden then
@@ -217,6 +240,7 @@ local function syncControls()
 end
 
 function UI.init()
+	Preload.start() -- switch firstPreload: the first session's pictures, before a card shows one (issue 1183)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	local hud = Instance.new("ScreenGui")
@@ -264,9 +288,11 @@ function UI.init()
 		-- for the whole wash: with five or more buttons it reached the step line's title (issue 625, Sync's B5), and
 		-- the windows are for between washes.
 		local listShown = HUD.listShown()
-		SideButtons.setAside(listShown or HUD.washing())
-		menu.Visible = not SideButtons.any() and not listShown
+		local clear = windowOpen and LiveFlags.isOn("windowClear") -- Window.CLEAR_FLAG
+		SideButtons.setAside(listShown or HUD.washing() or washFocus or clear)
+		menu.Visible = not SideButtons.any() and not listShown and not washFocus and not clear
 	end
+	refitScreen = fitScreen
 	fitScreen()
 	Comfort.onTenFootChanged(fitScreen)
 	HUD.onActiveChanged(fitScreen)
@@ -314,10 +340,30 @@ function UI.init()
 	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
+	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
 	Spotlight.build(root, HUD.tipShown) -- the tutorial's dim step (switch tutorialDim), over the HUD and under the
 	-- windows; its words keep clear of the step pill
 	HUD.onTipChanged(Spotlight.refit)
 	SudsBubble.build(root) -- Suds's help bubble (switch sudsBubble), at the bottom while the tub is empty
+	do
+		-- on a short screen the starter ad steps aside while the bubble is up, so the bubble's X never sits by the
+		-- ad's price (Sync on 1125, iPhone 7)
+		local Kit = require(script:WaitForChild("Kit"))
+		local found = root:WaitForChild("SudsBubble")
+		local bubble: GuiObject? = if found:IsA("GuiObject") then found :: GuiObject else nil
+		local function hushAd()
+			local _, short = Kit.screenScale()
+			StarterAd.setHush(bubble ~= nil and bubble.Visible and short)
+		end
+		if bubble then
+			bubble:GetPropertyChangedSignal("Visible"):Connect(hushAd)
+		end
+		local camera = Workspace.CurrentCamera
+		if camera then
+			camera:GetPropertyChangedSignal("ViewportSize"):Connect(hushAd)
+		end
+		hushAd()
+	end
 	Recap.build(root) -- the recap card and strip (switch recapCard, off by default), above the HUD and toast
 	windows.CatIndex = CatIndex.build(root) -- the Cat Index window (switch catIndexWindow, #238)
 	windows.Queue = QueueWindow.build(root) -- "Who's next?" (switch queueWindow, #246)
@@ -329,8 +375,32 @@ function UI.init()
 	windows.Starter = StarterWindow.build(root) -- the Spa Starter Pack (switch starterPack with passes, issue 519)
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
+	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
+	SettingsCard.onFeedback(function()
+		FeedbackCard.reset()
+		UI.open(FeedbackCard.WINDOW)
+	end)
+	windows.Hotel = HotelWindow.build(root) -- the Cat Hotel's front desk (switch catHotel, issue 1051)
 	windows.Build = BuildWindow.build(root) -- builds and upgrades from the HUD (switch buildWindow, issue 751)
 	windows.Helpers = HelpersWindow.build(root) -- the helpers' levels, modes and names (switch helpersWindow, 526)
+	-- the live events banner under the coin pill (switch liveEvents, issue 1399), out of the way of an open window
+	EventBanner.build(root, HUD.topRight, UI.anyWindowOpen)
+	-- every window's X stays below the coin pill and the friend tag (issue 873)
+	local WindowKit = require(script:WaitForChild("Window"))
+	WindowKit.avoid = HUD.topRight
+	-- on a short phone a tall window has no room under the pill: the pill steps away and the window's band shows
+	-- the coins (switch coinBand, issue 1464)
+	WindowKit.cover = HUD.setCoinsAway
+	WindowKit.coinText = HUD.coinAmount
+	local coinAmount = HUD.coinAmount()
+	if coinAmount then
+		coinAmount:GetPropertyChangedSignal("Text"):Connect(WindowKit.coinsChanged)
+	end
+	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)
+	HelpersWindow.onPet(function(id: string)
+		PetsWindow.pickOnOpen(`{id}1`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
+		UI.open("Pets")
+	end)
 	HelpersWindow.onPass(function()
 		UI.open("Shop") -- Lou's pass is one of the Shop's cards
 	end)
@@ -387,10 +457,21 @@ end
 -- `centre` and `head` where the cat's middle and head are, so the tool keeps off the face (ScrubController.pointerMoved).
 function UI.setToolPoint(at: Vector2?, centre: Vector2?, head: Vector2?)
 	HeldTool.set(if at then HUD.toolIcon() else nil, at, centre, head)
+	ShowHow.touch(at, centre)
+end
+
+-- (clawSnip, washShowHow) Where the next claw is and how long the claw step has waited (ScrubController.nextClaw),
+-- for the show-how tap on it.
+function UI.setClawSource(source: () -> (Vector3?, number))
+	ShowHow.claws(source)
 end
 
 function UI.setCoins(coins: unknown)
 	HUD.setCoins(coins)
+end
+
+function UI.setCoinBump(k: number, shown: number?)
+	HUD.setCoinBump(k, shown)
 end
 
 -- Friends in the server for the HUD's friend chip (the Player attribute FriendsHere, switch friendBonus).
@@ -404,18 +485,56 @@ function UI.setVisitors(allowed: boolean?)
 end
 
 -- fn(allowed) when the visitors switch is pressed.
+-- Whether Settings shows "Reset my game" (the server's CanResetSave, issue 1037).
+function UI.setCanReset(allowed: boolean)
+	SettingsCard.setCanReset(allowed)
+end
+
+-- The Cat Hotel's state from the server (HotelViewRules.clean) and server time minus os.time() (issue 1051).
+function UI.setHotel(state: any, skew: number)
+	HotelWindow.set(state, skew)
+end
+
+-- fn(room, hours) when a stay is picked on the hotel's card; fn(room) for one ready room, fn(nil) for Collect all.
+function UI.onHotelBook(fn: (room: number, hours: number) -> ())
+	HotelWindow.onBook(fn)
+end
+
+function UI.onHotelCollect(fn: (room: number?) -> ())
+	HotelWindow.onCollect(fn)
+end
+
+-- Settings' "Send feedback": shown while `on`, with the sends this visit and the most a visit allows (issue 1081).
+function UI.setFeedback(on: boolean, sent: number, most: number)
+	SettingsCard.setFeedback(on, sent, most)
+end
+
+-- fn(choice, note) when the Feedback card's Send is pressed; the card closes, the server thanks.
+function UI.onFeedbackSend(fn: (choice: string, note: string) -> ())
+	FeedbackCard.onSend(fn)
+end
+
+-- fn() when "Reset my game" is pressed twice in Settings.
+function UI.onResetSave(fn: () -> ())
+	SettingsCard.onReset(fn)
+end
+
 function UI.onVisitors(fn: (allowed: boolean) -> ())
 	SettingsCard.onVisitors(fn)
 end
 
 function UI.setWashStage(stage: string?)
 	HUD.setStage(stage)
+	ShowHow.setStage(stage, HUD.toolIcon())
 end
 
 -- The bar that fills while the player works an area step: fraction 0 to 1 (nil hides it) and the step ("scrub",
 -- "brush", "lather", "rinse", "claws"), from ScrubController.meterChanged.
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
+	if fraction ~= nil and fraction > 0 then
+		ShowHow.progress()
+	end
 end
 
 -- The later steps ("bath", "claws") this cat's wash takes, for the step bar (#267).
@@ -427,13 +546,14 @@ function UI.setTip(tip: { step: number, total: number, say: string }?)
 	HUD.setTip(tip)
 end
 
--- The Cat Index window's stamps, New! marks and star tier (IndexWindowController).
+-- The Cat Index window's stamps, New! marks, star tier and Spa Sign share (IndexWindowController).
 function UI.setIndex(
 	entries: { [string]: IndexRules.Entry },
 	newCats: { [string]: boolean },
-	tier: number
+	tier: number,
+	rarer: number?
 )
-	CatIndex.set(entries, newCats, tier)
+	CatIndex.set(entries, newCats, tier, rarer)
 end
 
 -- fn() each time the Cat Index window closes.
@@ -496,6 +616,18 @@ function UI.hideBubble()
 	SudsBubble.hide()
 end
 
+-- (switch likeAsk) Suds's like ask for the good `moment` the server named (LikeAskViewRules). "Sure!" opens the gift
+-- card, whose first row is the like; `answer` gets "yes", "no" (the player's X) or "closed" (it went by itself), once.
+function UI.showLikeAsk(moment: string, answer: (LikeAskViewRules.Answer) -> ())
+	local pressed = false
+	SudsBubble.show(LikeAskViewRules.bubble(moment), function()
+		pressed = true
+		UI.open(GiftViewRules.WINDOW)
+	end, function(closed: boolean)
+		answer(LikeAskViewRules.answer(pressed, closed))
+	end)
+end
+
 function UI.bubbleShown(): boolean
 	return SudsBubble.isShown()
 end
@@ -556,6 +688,7 @@ end
 -- The pets window's pets and which helpers are hired (PetsWindowController).
 function UI.setPets(pets: { CrateRules.Pet }, hired: { [string]: boolean }, second: boolean?)
 	PetsWindow.set(pets, hired, second)
+	HelpersWindow.setPets(pets) -- the pet box on each hired helper's row (switch helperPets, issue 929)
 end
 
 function UI.onPetPlace(fn: (id: number, slot: string?) -> ())
@@ -608,6 +741,11 @@ function UI.onHelperMode(fn: (id: string) -> ())
 	HelpersWindow.onMode(fn)
 end
 
+-- fn(helperId) when a helper's Hire is pressed in the Helpers window (menuOnly, issue 1033).
+function UI.onHelperHire(fn: (id: string) -> ())
+	HelpersWindow.onHire(fn)
+end
+
 -- fn(helperId) when a helper's Level up is pressed in the Helpers window.
 function UI.onHelperLevel(fn: (id: string) -> ())
 	HelpersWindow.onLevel(fn)
@@ -648,6 +786,7 @@ end
 -- can open (QuestController).
 function UI.setQuests(entries: { QuestViewRules.Entry }, crateTaken: boolean, chances: boolean)
 	QuestBook.set(entries, crateTaken, chances)
+	HUD.setQuests(entries) -- the tracker under the coins (switch questTracker, issue 1250)
 end
 
 function UI.onQuestChances(fn: (kind: string) -> ())
@@ -657,6 +796,10 @@ end
 -- The shop's pass cards (ShopController, ShopViewRules.cards).
 function UI.setShop(cards: { ShopViewRules.Card })
 	ShopWindow.set(cards)
+end
+
+function UI.showShopInfo(key: string)
+	ShopWindow.showInfo(key)
 end
 
 function UI.onShopBuy(fn: (key: string) -> ())
@@ -684,9 +827,16 @@ function UI.onGiftClaim(fn: () -> ())
 	GiftCard.onClaim(fn)
 end
 
+-- fn(answer) for the like how-to on the gift card (switch likeHowTo, issue 869): nil when it shows, then "yes" or
+-- "closed", for the ask_shown and ask_answered events.
+function UI.onLikeHowTo(fn: (answer: string?) -> ())
+	GiftCard.onHowTo(fn)
+end
+
 -- fn() when Get pack is pressed.
 function UI.onStarterBuy(fn: () -> ())
 	StarterWindow.onBuy(fn)
+	StarterAd.onBuy(fn) -- switch starterCard: a tap on the HUD card asks for the purchase prompt (issue 1080)
 end
 
 -- The HUD side button that opens `window`, or nil while it is not drawn.
@@ -802,10 +952,11 @@ end
 local TOAST_SECONDS = 5
 local TOAST_SHORT = 2.5
 local TOAST_QUEUE = 4
-type Toast = { text: string, kind: ("info" | "warning")? }
+type Toast = { text: string, kind: ("info" | "warning")?, icon: string? }
 local toastQueue: { Toast } = {}
 local toastShownAt = -math.huge
 local toastBusy = false
+local closePop: (() -> ())? = nil -- the big reward popup on screen (switch rewardPop, issue 1024)
 
 local function showNextToast()
 	local label = toastLabel
@@ -820,10 +971,45 @@ local function showNextToast()
 	toastBusy = true
 	toastToken += 1
 	local token = toastToken
+	-- a pet, crate, gift, check-in day or purchase: the big popup in the middle (switch rewardPop, issue 1024)
+	local pop = if LiveFlags.isOn(ToastCard.POP_FLAG)
+		then ToastCard.popOf(nextToast.text, nextToast.kind)
+		else nil
+	local root = label.Parent
+	if pop and root and root:IsA("GuiObject") then
+		label.Visible = false
+		local picture = ToastCard.pictureOf(nextToast.text, nextToast.icon)
+		closePop = RewardPop.show(root :: GuiObject, pop, picture, function()
+			if token == toastToken then
+				closePop = nil
+				showNextToast()
+			end
+		end)
+		toastShownAt = os.clock()
+		task.spawn(function()
+			while token == toastToken do
+				local shownFor = os.clock() - toastShownAt
+				if
+					shownFor >= RewardPop.SECONDS
+					or (#toastQueue > 0 and shownFor >= RewardPop.SHORT)
+				then
+					break
+				end
+				task.wait(0.1)
+			end
+			local close = closePop
+			if token == toastToken and close then
+				close() -- its onClosed shows the next
+			end
+		end)
+		return
+	end
 	label.Text = nextToast.text
-	label.BackgroundColor3 = if nextToast.kind == "warning"
-		then Color3.fromRGB(150, 60, 20)
-		else Color3.fromRGB(30, 30, 30)
+	local around = HUD.topRight() -- the coin pill and friend tag, then the starter ad: the card keeps clear (issue 925)
+	for _, piece in StarterAd.boxes() do
+		table.insert(around, piece)
+	end
+	ToastCard.style(label, nextToast.text, nextToast.kind, nextToast.icon, around) -- our card, else the dark bar
 	label.Visible = true
 	toastShownAt = os.clock()
 	task.spawn(function()
@@ -840,15 +1026,48 @@ local function showNextToast()
 	end)
 end
 
-function UI.toast(text: string, kind: ("info" | "warning")?)
+-- `icon`: the cat a notice is about, whose portrait the card shows (switch toastCards, ToastCard).
+function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
 	if toastLabel == nil then
 		return
 	end
-	table.insert(toastQueue, { text = text, kind = kind })
+	table.insert(toastQueue, { text = text, kind = kind, icon = icon })
 	while #toastQueue > TOAST_QUEUE do
 		table.remove(toastQueue, 1)
 	end
-	if not toastBusy then
+	if not toastBusy and not washFocus then
+		showNextToast()
+	end
+end
+
+-- The wash on its own screen (issue 856, Gameplay-Engineer's WashScreenController, switch washScreen): true hides the
+-- regular HUD (the coin pill and friend tag, the side buttons and starter ad, the waiting faces, Suds's bubble and
+-- toasts, which wait in their queue); the wash's own step line, meter and tool tray stay. False brings them back.
+function UI.setWashFocus(on: boolean)
+	if washFocus == on then
+		return
+	end
+	washFocus = on
+	HUD.setFocus(on)
+	Waiting.setFocus(on)
+	SudsBubble.setFocus(on)
+	local refit = refitScreen -- the side buttons, starter ad and starter Menu step aside (fitScreen reads washFocus)
+	if refit then
+		refit()
+	end
+	local label = toastLabel
+	if on then
+		toastToken += 1 -- the toast on screen stops; the rest wait
+		toastBusy = false
+		if label then
+			label.Visible = false
+		end
+		local close = closePop
+		closePop = nil
+		if close then
+			close() -- the reward popup goes too; its onClosed sees the new token and shows nothing
+		end
+	elseif not toastBusy then
 		showNextToast()
 	end
 end

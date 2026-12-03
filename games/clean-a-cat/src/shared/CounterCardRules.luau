@@ -8,7 +8,8 @@
 -- The owner stands right behind their cat, and the mat under the cat (CounterMat<place>) takes a pale wash of that
 -- same shirt colour, so the cat, its mat, its card and its owner read as one. The bar is drawn from the HeartFill the
 -- server already puts on the owner's figure (HeartRules), so it shows nothing new and costs nothing on the server.
--- The card is not a button: the Take prompt on the cat stays the one tap. It is quiet further than FAR studs off.
+-- Its size is fixed on screen and every second card sits a row up, so neighbours never cover each other. The card
+-- is not a button: the Take prompt on the cat stays the one tap. It is quiet further than FAR studs off.
 -- Pure, so tests/specs/CounterCardRules.spec.luau covers it; CounterCardController and UI/CounterCard use it.
 local HeartRules = require(script.Parent:WaitForChild("HeartRules"))
 
@@ -17,10 +18,25 @@ local CounterCardRules = {}
 CounterCardRules.FLAG = "counterCards"
 CounterCardRules.NEEDS = table.freeze({ "counterLine", "heartBar" })
 CounterCardRules.MAT_PREFIX = "CleanACat_Area_SpaPlotBig_CounterMat" -- Model-Agent's tintable mats, one per place
-CounterCardRules.FAR = 40 -- studs: the cards are not drawn further off
+CounterCardRules.FAR = 32 -- studs: the cards are not drawn further off
 CounterCardRules.UP = 2.3 -- studs over the cat's pivot
-CounterCardRules.WIDTH = 2.7 -- studs: the places are 3.2 apart, so two cards never touch
-CounterCardRules.HEIGHT = 0.8 -- studs
+-- A fixed screen size, so the card reads on a phone from where the player stands (Sync-Agent's Studio run
+-- 2026-11-26: sized in studs it drew at 43 x 13 px there). Neighbours 3.2 studs apart are nearer than a card is wide
+-- from there, so every second place's card sits STAGGER studs higher: two cards in one row are 6.4 studs apart.
+CounterCardRules.SIZE = Vector2.new(84, 26) -- px
+CounterCardRules.STAGGER = 1.9 -- studs: about 30 px from the player's spot on a phone, over the card's 26
+-- Slim (switch counterSlim, Derek 2026-11-27: "make the cat bar above head small and only a heart bar going down they
+-- are colliding with eachother"): only the heart bar, no owner chip (the mat's wash still says whose cat it is), sized
+-- in studs so it shrinks with the cat and is always narrower than the 3.2 stud gap between places, all in one row.
+CounterCardRules.SLIM_FLAG = "counterSlim"
+-- (Sync on iphone_13, 2026-11-27: studs alone made far bars 17 px wide and 3 px tall) studs plus a px floor, so a
+-- bar never reads smaller than SLIM_PX and still shrinks a little with distance
+CounterCardRules.SLIM_SIZE = Vector2.new(1.1, 0.2) -- studs, the heart included
+CounterCardRules.SLIM_PX = Vector2.new(30, 8) -- px added to the studs: the floor
+-- every second place's bar sits this many of its own heights higher on screen, so neighbours never cover each other
+-- even when the counter runs away from the camera
+CounterCardRules.SLIM_LIFT = 1.35
+CounterCardRules.SLIM_UP = 2.1 -- studs over the cat's pivot
 CounterCardRules.MAT_WASH = 0.45 -- the mat is the shirt colour this far towards cream, so the cat stays the hero
 CounterCardRules.LOW_AT = HeartRules.GRUMPY_AT -- the bar turns coral here, as the cat turns grumpy
 CounterCardRules.MID_AT = 0.6
@@ -59,6 +75,21 @@ function CounterCardRules.barColor(fill: number): Color3
 		return CounterCardRules.MID
 	end
 	return CounterCardRules.FULL
+end
+
+-- Studs over the cat's pivot for the card at counter `place`: even places one row up; a slim bar is always one row.
+-- How many of its own heights the slim bar at `place` sits up on screen: SLIM_LIFT for every second place, else 0.
+function CounterCardRules.slimLift(place: unknown): number
+	local even = type(place) == "number" and place % 2 == 0
+	return if even then CounterCardRules.SLIM_LIFT else 0
+end
+
+function CounterCardRules.up(place: unknown, slim: boolean?): number
+	if slim then
+		return CounterCardRules.SLIM_UP
+	end
+	local even = type(place) == "number" and place % 2 == 0
+	return CounterCardRules.UP + if even then CounterCardRules.STAGGER else 0
 end
 
 -- The mat's tint under the cat of an owner in `shirt`.

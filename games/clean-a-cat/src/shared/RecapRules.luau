@@ -17,6 +17,9 @@ local RecapRules = {}
 RecapRules.FULL_BELOW_STARS = 3
 -- The full card always shows for a cat of this rarity or rarer.
 RecapRules.FULL_FROM_RARITY = "Rare"
+-- With this switch on, every customer gets the full card (Derek's plan page answer of 2026-11-25: "a full recap card
+-- after every cat"; issue 890). Off, the two values above choose.
+RecapRules.EVERY_FLAG = "recapEvery"
 
 -- Above any real payment; a bigger number from the network is refused rather than shown.
 local MAX_AMOUNT = 1_000_000
@@ -44,6 +47,9 @@ export type Recap = {
 	pass: number?, -- what 2x Coins and the Golden Sponge added (switch passes, Passes.handExtra); 0 or nil without
 	passLine: string?, -- the line's words, one of Passes.LINES
 	friends: number?, -- what friends in the server added (switch friendBonus, VisitRules.friendExtra); 0 or nil without
+	opening: number?, -- the first customer's one-time gift up to Jo's price (switch openingBonus, issue 913)
+	lucky: number?, -- what Lucky Hour doubled (switch checkinPlus, CheckinRules.LUCKY_TIMES); 0 or nil without
+	event: number?, -- what a live event's coins added (switch liveEvents, EventRules.coinExtra); 0 or nil without
 }
 
 -- The pay formula's lines for make; each 0 when not given.
@@ -57,6 +63,9 @@ export type Extra = {
 	pass: number?,
 	passLine: string?,
 	friends: number?,
+	opening: number?,
+	lucky: number?,
+	event: number?,
 }
 
 export type Row = { key: string, say: string, value: number }
@@ -65,9 +74,10 @@ local function rank(rarity: string): number?
 	return CatRules.rank(rarity) -- a special visitor's cat (SPECIAL) is rarest, so always the full card
 end
 
--- Whether a customer gets the full card: the spa's stars before this customer paid, and the cat's rarity.
-function RecapRules.isFull(starsBefore: number, rarity: string): boolean
-	if starsBefore < RecapRules.FULL_BELOW_STARS then
+-- Whether a customer gets the full card: the spa's stars before this customer paid, and the cat's rarity; `every`
+-- (switch recapEvery) gives it to every customer.
+function RecapRules.isFull(starsBefore: number, rarity: string, every: boolean?): boolean
+	if every == true or starsBefore < RecapRules.FULL_BELOW_STARS then
 		return true
 	end
 	local own, from = rank(rarity), rank(RecapRules.FULL_FROM_RARITY)
@@ -81,7 +91,8 @@ function RecapRules.make(
 	bonus: number,
 	starsBefore: number,
 	isNew: boolean,
-	extra: Extra?
+	extra: Extra?,
+	every: boolean?
 ): Recap
 	local rarity = CatRules.rarityOf(cat) or "Common"
 	local more: Extra = extra or {}
@@ -93,7 +104,7 @@ function RecapRules.make(
 		bonus = bonus,
 		stars = pay.stars,
 		isNew = isNew,
-		full = RecapRules.isFull(starsBefore, rarity),
+		full = RecapRules.isFull(starsBefore, rarity, every),
 		mascot = false,
 		speed = more.speed or 0,
 		early = more.early or 0,
@@ -104,6 +115,9 @@ function RecapRules.make(
 		pass = more.pass or 0,
 		passLine = more.passLine,
 		friends = more.friends or 0,
+		opening = more.opening or 0,
+		lucky = more.lucky or 0,
+		event = more.event or 0,
 	}
 end
 
@@ -137,6 +151,7 @@ function RecapRules.total(recap: Recap): number
 		+ (recap.bow or 0)
 		+ (recap.pass or 0)
 		+ (recap.friends or 0)
+		+ (recap.opening or 0)
 		+ recap.tip
 		+ recap.bonus
 end
@@ -159,6 +174,9 @@ function RecapRules.rows(recap: Recap): { Row }
 	add("bonus", "Spa stations bonus", recap.bonus)
 	add("friends", "Friends here", recap.friends or 0)
 	add("pass", recap.passLine or "Pass bonus", recap.pass or 0)
+	add("opening", "Grand opening gift", recap.opening or 0)
+	add("lucky", "Lucky Hour", recap.lucky or 0)
+	add("event", "Live event", recap.event or 0)
 	return rows
 end
 
@@ -202,6 +220,9 @@ function RecapRules.clean(raw: unknown): Recap?
 	local bow = optional(t.bow, MAX_AMOUNT)
 	local pass = optional(t.pass, MAX_AMOUNT)
 	local friends = optional(t.friends, MAX_AMOUNT)
+	local opening = optional(t.opening, MAX_AMOUNT)
+	local lucky = optional(t.lucky, MAX_AMOUNT)
+	local event = optional(t.event, MAX_AMOUNT)
 	if
 		speed == nil
 		or early == nil
@@ -210,6 +231,9 @@ function RecapRules.clean(raw: unknown): Recap?
 		or bow == nil
 		or pass == nil
 		or friends == nil
+		or opening == nil
+		or lucky == nil
+		or event == nil
 	then
 		return nil
 	end
@@ -243,6 +267,9 @@ function RecapRules.clean(raw: unknown): Recap?
 		pass = pass,
 		passLine = if type(passLine) == "string" then passLine else nil,
 		friends = friends,
+		opening = opening,
+		lucky = lucky,
+		event = event,
 	}
 end
 

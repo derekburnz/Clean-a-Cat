@@ -9,9 +9,13 @@
 --   HelpersWindow.onLevel(fn)          fn(id) when Level up is pressed
 --   HelpersWindow.onRename(fn)         fn(id) when Rename is pressed
 --   HelpersWindow.onPass(fn)           fn() when Lou's See the pass is pressed
+--   HelpersWindow.setPets(pets)        the player's pets (CrateRules.Pet list), for the pet box on each hired row
+--   HelpersWindow.onPet(fn)            fn(id) when a helper's pet box is pressed (UI opens Pets with their slot picked)
 --
 -- One row per helper: their round picture, name and level, then Takes: <which waiting cat first> (tap to change),
--- and Level up with its coins; a pencil on the picture renames them. A helper not hired yet shows their price, paid at their pad by
+-- and Level up with its coins; a pencil on the picture renames them. With the switch helperPets (issue 929) a hired
+-- row starts its buttons with a pet box: their pet's portrait, or a paw when they have none; pets are given there, not
+-- at a prompt in the world. A helper not hired yet shows their price, paid at their pad by
 -- the tubs (hiring stays there, so the player sees where they will work); Lou says he comes with his pass. The
 -- buttons ask; the row changes only when the server's WorkerLevel_<id> and WorkerMode_<id> come back. UI never
 -- fires remotes: HelpersController asks the server.
@@ -20,12 +24,15 @@ local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
+local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local HelpersWindow = {}
@@ -35,9 +42,11 @@ local SOFT_TOP, SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fromHex("ECDCCA")
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE9A8"), Color3.fromHex("FFC94D")
 local WHO_FILL = Color3.fromHex("E8F7FF")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
-local SHORT_SHIFT = 8 -- design px below the middle on a short screen
+local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window keeps the X clear of the coin pill)
 local MIN_TAP = 44 -- real px
 local BUTTON_PAD = 28 -- design px of face beside a button's words
+local BUTTON_GAP = 14 -- design px between a row's buttons, so Takes and Level up never read as one (issue 929)
+local NAME_ROOM = 150 -- design px a name keeps at most before the buttons take two lines each
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -58,11 +67,11 @@ local SIZES = {
 	},
 	short = {
 		width = 860,
-		band = 56,
+		band = 50, -- a little slimmer than the other windows, so three rows fit under the coin pill (issue 873)
 		title = 32,
-		badge = 80,
-		pad = 12,
-		gap = 6,
+		badge = 76,
+		pad = 8,
+		gap = 4,
 		rowH = 80,
 		who = 64, -- 48 real px at the smallest scale: the Rename tap
 		pencil = 24,
@@ -89,6 +98,9 @@ local modeListeners: { (id: string) -> () } = {}
 local levelListeners: { (id: string) -> () } = {}
 local renameListeners: { (id: string) -> () } = {}
 local passListeners: { () -> () } = {}
+local petListeners: { (id: string) -> () } = {}
+local hireListeners: { (id: string) -> () } = {}
+local pets: { CrateRules.Pet } = {}
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -151,7 +163,30 @@ local function levelWidth(s: Sizes): number
 	return math.ceil(widest) + BUTTON_PAD
 end
 
-local function drawRow(row: HelperViewRules.Row, order: number, s: Sizes, parent: Frame)
+-- The Takes and Level up widths on two lines ("Takes:" over the mode, "Level up" over the coins).
+local function narrowModeWidth(s: Sizes): number
+	local widest = measure("Takes:", s.buttonText)
+	for _, mode in WorkerRules.MODES do
+		widest = math.max(widest, measure(WorkerRules.MODE_NAMES[mode], s.buttonText))
+	end
+	return math.ceil(widest) + BUTTON_PAD
+end
+
+local function narrowLevelWidth(s: Sizes): number
+	local widest = measure("Level up", s.buttonText)
+	for _, cost in WorkerRules.LEVEL_COST do
+		widest = math.max(widest, measure(tostring(cost), s.buttonText))
+	end
+	return math.ceil(widest) + BUTTON_PAD
+end
+
+local function drawRow(
+	row: HelperViewRules.Row,
+	order: number,
+	s: Sizes,
+	parent: Frame,
+	rowW: number
+)
 	local scale = Kit.screenScale()
 	local tap = math.ceil(MIN_TAP / scale)
 	local buttonH = math.max(s.button, tap)
@@ -163,7 +198,7 @@ local function drawRow(row: HelperViewRules.Row, order: number, s: Sizes, parent
 	card.BackgroundColor3 = Kit.WHITE
 	Kit.corner(card, UDim.new(0, 18))
 	local edge = Kit.stroke(card, 3)
-	edge.Color = Kit.LINE
+	edge.Color = Kit.line()
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	pad.Parent = card
@@ -180,7 +215,24 @@ local function drawRow(row: HelperViewRules.Row, order: number, s: Sizes, parent
 	whoIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	whoIcon.Position = UDim2.fromScale(0.5, 0.5)
 	whoIcon.Size = UDim2.fromScale(0.7, 0.7)
-	Icons.draw(if row.hired then "Helpers" elseif row.pass then "Star" else "Coins", whoIcon)
+	-- each helper's own picture (issue 1036), faded until hired; Icons.draw falls back if an id has none
+	local own = `Staff{row.id}`
+	if Icons.IMAGES[own] then
+		whoIcon.Size = UDim2.fromScale(0.92, 0.92)
+		Icons.draw(own, whoIcon, not row.hired)
+		if LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
+			-- (helperStats, issue 1248) the square picture's corners poked past the ring: round the picture itself,
+			-- a little inside the ring's stroke
+			whoIcon.Size = UDim2.fromScale(0.86, 0.86)
+			for _, piece in whoIcon:GetDescendants() do
+				if piece:IsA("ImageLabel") and piece:FindFirstChildOfClass("UICorner") == nil then
+					Kit.corner(piece, UDim.new(0.5, 0))
+				end
+			end
+		end
+	else
+		Icons.draw(if row.hired then "Helper" elseif row.pass then "Star" else "Coins", whoIcon)
+	end
 	local id = row.id
 	if row.hired and canRename then
 		-- the round picture is the Rename button, with a pencil on it, as in the Pets window (issue 487)
@@ -218,37 +270,121 @@ local function drawRow(row: HelperViewRules.Row, order: number, s: Sizes, parent
 	rightList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	rightList.VerticalAlignment = Enum.VerticalAlignment.Center
 	rightList.SortOrder = Enum.SortOrder.LayoutOrder
-	rightList.Padding = UDim.new(0, 8)
+	rightList.Padding = UDim.new(0, BUTTON_GAP)
 	rightList.Parent = right
 	local used = 0
+	-- on a narrow window (a phone with bigger text) the pet box, Takes and Level up leave the name too little room, so
+	-- Takes and Level up go on two lines each: the name is never cut with "..." (issue 838)
+	local petShown = row.hired
+		and LiveFlags.isOn(HelperViewRules.PETS_FLAG)
+		and LiveFlags.isOn(CrateRules.FLAG)
+	local wide = (if petShown then buttonH + BUTTON_GAP else 0)
+		+ modeWidth(s)
+		+ levelWidth(s)
+		+ 2 * BUTTON_GAP
+	local nameW = math.min(
+		math.max(measure(row.name, s.name), measure(HelperViewRules.say(row), s.say)),
+		NAME_ROOM
+	)
+	local twoLines = row.hired and rowW - (s.who + 12 + 4) - wide < nameW
+	if petShown then
+		-- the pet box: their pet, or a paw; a tap opens Pets with this helper's slot picked
+		local pet = HelperViewRules.petOf(id, pets)
+		local box = frame("Pet", right)
+		box.LayoutOrder = 0
+		box.Size = UDim2.fromOffset(buttonH, buttonH)
+		box.BackgroundTransparency = 0
+		box.BackgroundColor3 = Kit.WHITE
+		Kit.corner(box, UDim.new(0, 14))
+		local boxEdge = Kit.stroke(box, 3)
+		boxEdge.Color = if pet then Kit.INK else Kit.INK_SOFT
+		if pet then
+			Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
+		else
+			local paw = frame("Icon", box)
+			paw.AnchorPoint = Vector2.new(0.5, 0.5)
+			paw.Position = UDim2.fromScale(0.5, 0.5)
+			paw.Size = UDim2.fromScale(0.6, 0.6)
+			Icons.draw("Paw", paw, true)
+			Kit.plusBadge(box)
+		end
+		local petTap = Instance.new("TextButton")
+		petTap.Name = "Tap"
+		petTap.Text = ""
+		petTap.BackgroundTransparency = 1
+		petTap.Size = UDim2.fromScale(1, 1)
+		petTap.ZIndex = 4
+		petTap:SetAttribute(
+			"Says",
+			if pet then `{row.name}'s pet {pet.kind}. Tap to change` else `Give {row.name} a pet`
+		)
+		petTap.Parent = box
+		petTap.Activated:Connect(function()
+			tell(petListeners, id)
+		end)
+		used += buttonH + BUTTON_GAP
+	end
 	if row.hired then
-		local mode =
-			Window.button("Mode", HelperViewRules.modeText(row), right, SOFT_TOP, SOFT_BOTTOM)
+		local modeText = HelperViewRules.modeText(row)
+		local mode = Window.button(
+			"Mode",
+			if twoLines then (string.gsub(modeText, ": ", ":\n", 1)) else modeText,
+			right,
+			SOFT_TOP,
+			SOFT_BOTTOM
+		)
 		mode.LayoutOrder = 1
 		mode.TextColor3 = Kit.INK
 		mode.TextStrokeTransparency = 1
 		mode.TextSize = s.buttonText
 		mode.TextWrapped = true -- if the font still runs wide, two lines rather than a cut word (issue 698)
-		local modeW = modeWidth(s)
+		local modeW = if twoLines then narrowModeWidth(s) else modeWidth(s)
 		mode.Size = UDim2.fromOffset(modeW, buttonH)
 		mode:SetAttribute("Says", `{row.name} takes {row.modeName}. Tap to change`)
 		mode.Activated:Connect(function()
 			tell(modeListeners, id)
 		end)
-		used += modeW + 8
+		used += modeW + BUTTON_GAP
 		local levelText = HelperViewRules.levelText(row)
 		if levelText then
-			local level = Window.button("Level", levelText, right, GREEN_TOP, GREEN_BOTTOM)
+			local level = Window.button(
+				"Level",
+				if twoLines then (string.gsub(levelText, " · ", "\n", 1)) else levelText,
+				right,
+				GREEN_TOP,
+				GREEN_BOTTOM
+			)
 			level.LayoutOrder = 2
 			level.TextSize = s.buttonText
-			local levelW = levelWidth(s)
+			level.TextWrapped = twoLines
+			local levelW = if twoLines then narrowLevelWidth(s) else levelWidth(s)
 			level.Size = UDim2.fromOffset(levelW, buttonH)
 			level:SetAttribute("Says", `Level up {row.name} for {row.nextCost} coins`)
 			level.Activated:Connect(function()
+				if not BuyGuard.take(`helper:{id}`) then
+					return -- buyGuard: a second tap too soon (issue 1234)
+				end
 				tell(levelListeners, id)
 			end)
-			used += levelW + 8
+			used += levelW + BUTTON_GAP
 		end
+	elseif HelperViewRules.hireText(row) ~= nil then
+		-- menuOnly (issue 1033, Derek: "it should just be hire new worker through menu"): hire right here
+		local hireText = HelperViewRules.hireText(row) :: string
+		local hire = Window.button("Hire", hireText, right, GREEN_TOP, GREEN_BOTTOM)
+		hire.LayoutOrder = 1
+		hire.TextSize = s.buttonText
+		local hireW =
+			math.max(math.ceil(measure(hireText, s.buttonText)) + BUTTON_PAD, levelWidth(s))
+		hire.Size = UDim2.fromOffset(hireW, buttonH)
+		hire:SetAttribute("Says", `Hire {row.name} for {row.price or 0} coins`)
+		hire.Activated:Connect(function()
+			if not BuyGuard.take(`helper:{id}`) then
+				return -- buyGuard: Level up takes Hire's place, so the same spot waits (issue 1234)
+			end
+			tell(hireListeners, id)
+		end)
+		used += hireW + BUTTON_GAP
 	elseif row.pass and canShop then
 		local text = "See the pass"
 		local pass = Window.button("Pass", text, right, GOLD_TOP, GOLD_BOTTOM)
@@ -258,13 +394,13 @@ local function drawRow(row: HelperViewRules.Row, order: number, s: Sizes, parent
 		pass.TextSize = s.buttonText
 		local passW = math.ceil(measure(text, s.buttonText)) + BUTTON_PAD
 		pass.Size = UDim2.fromOffset(passW, buttonH)
-		pass:SetAttribute("Says", "See the Lou pass in the Shop")
+		pass:SetAttribute("Says", "See the Extra Worker pass in the Shop")
 		pass.Activated:Connect(function()
 			for _, listener in passListeners do
 				task.spawn(listener)
 			end
 		end)
-		used += passW + 8
+		used += passW + BUTTON_GAP
 	end
 
 	local text = frame("Text", card)
@@ -286,6 +422,31 @@ local function drawRow(row: HelperViewRules.Row, order: number, s: Sizes, parent
 	say.Size = UDim2.new(1, 0, 0, s.say + 6)
 	Kit.shrinkToFit(say, s.say)
 	say.Text = HelperViewRules.say(row)
+	if LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
+		-- (helperStats, issue 1248) what their level gives, and in green what the next one adds
+		-- the fullest words that fit beside the buttons (a phone with bigger text takes the shorter ones)
+		local textW = rowW - 20 - (s.who + 12 + used + 4)
+		local fit = 1
+		while fit < 3 do
+			local stat = HelperViewRules.statText(row, fit) or ""
+			local gain = HelperViewRules.nextText(row, fit) or ""
+			if math.max(measure(stat, s.say), measure(gain, s.say)) <= textW then
+				break
+			end
+			fit += 1
+		end
+		say.Text = HelperViewRules.statText(row, fit) or say.Text
+		local nextWords = HelperViewRules.nextText(row, fit)
+		if nextWords then
+			local gain = words("Next", text, s.say)
+			gain.LayoutOrder = 3
+			gain.FontFace = Kit.BODY_FACE
+			gain.TextColor3 = Kit.gain() -- (helperStats) the next level's gain, a green that reads on white
+			gain.Size = UDim2.new(1, 0, 0, s.say + 6)
+			Kit.shrinkToFit(gain, s.say)
+			gain.Text = nextWords
+		end
+	end
 end
 
 local function redraw()
@@ -307,7 +468,7 @@ local function redraw()
 		end
 	end
 	for index, row in rows do
-		drawRow(row, index, s, p.rowsFrame)
+		drawRow(row, index, s, p.rowsFrame, width - 2 * s.pad - 20)
 	end
 end
 
@@ -323,6 +484,10 @@ function HelpersWindow.onMode(fn: (id: string) -> ())
 	table.insert(modeListeners, fn)
 end
 
+function HelpersWindow.onHire(fn: (id: string) -> ())
+	table.insert(hireListeners, fn)
+end
+
 function HelpersWindow.onLevel(fn: (id: string) -> ())
 	table.insert(levelListeners, fn)
 end
@@ -333,6 +498,18 @@ end
 
 function HelpersWindow.onPass(fn: () -> ())
 	table.insert(passListeners, fn)
+end
+
+function HelpersWindow.setPets(newPets: { CrateRules.Pet })
+	pets = newPets
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
+function HelpersWindow.onPet(fn: (id: string) -> ())
+	table.insert(petListeners, fn)
 end
 
 function HelpersWindow.build(root: Instance): Frame

@@ -13,13 +13,16 @@
 -- gift and closes the card, so the player sees the server's notice; with nothing waiting the button hides and the
 -- line says when the next gift comes. Only the X or Claim closes it. UI never fires remotes: CheckinController sends
 -- the claim and decides when the card opens by itself (between washes only).
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -153,7 +156,7 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 		then TODAY_EDGE
 		elseif tile.got then GOT_EDGE
 		elseif tile.big then BIG_EDGE
-		else Kit.LINE
+		else Kit.line()
 	if tile.big and not tile.got then
 		local tint = Instance.new("UIGradient")
 		tint.Rotation = 90
@@ -187,7 +190,9 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 	local what = words("What", column, s.what)
 	what.LayoutOrder = 3
 	what.TextWrapped = true
-	what.Size = UDim2.new(1, 0, 0, s.what * 2 + 2) -- room for "Good crate" on two lines
+	-- room for two lines at the font's real line height (about 1.2 times its size): at twice the size the second line
+	-- did not fit, and Roblox leaves out a wrapped line that does not fit, so "Lucky Hour" read "Lucky" (issue 1365)
+	what.Size = UDim2.new(1, 0, 0, math.ceil(s.what * 2.5))
 	what.TextYAlignment = Enum.TextYAlignment.Top
 	what.TextTransparency = if tile.got then 0.45 else 0
 	what.Text = tile.what
@@ -199,6 +204,8 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 		-- one line here, so the words shrink to fit it rather than wrap out of sight ("Good crate", Sync's B5)
 		what.Size = UDim2.new(1, 0, 0, s.what + 4)
 		Kit.shrinkToFit(what, s.what)
+		-- the column's side padding comes off here, so "Good crate" fits at the smallest size on a small phone (issue 838)
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 0), UDim.new(0, 0)
 		local chances = Instance.new("TextButton")
 		chances.Name = "Chances"
 		chances.LayoutOrder = 4
@@ -209,13 +216,13 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 		Kit.corner(chances, UDim.new(0, 12))
 		local ring = Kit.stroke(chances, 3)
 		ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		chances:SetAttribute("Hint", "See the chances in the good crate")
+		chances:SetAttribute("Hint", `See the chances in the {string.lower(CrateRules.goodName())}`)
 		chances.Parent = column
 		local dice = frame("Pic", chances)
 		dice.AnchorPoint = Vector2.new(0.5, 0.5)
 		dice.Position = UDim2.fromScale(0.5, 0.5)
 		dice.Size = UDim2.fromScale(0.7, 0.7)
-		Icons.draw("Dice", dice)
+		Icons.draw(Icons.oddsIcon(), dice)
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do
 				task.spawn(listener, kind)
@@ -259,18 +266,22 @@ local function redraw()
 	p.lead.Visible = s.lead > 0
 	p.lead.TextSize = math.max(s.lead, 14)
 	p.lead.Size = UDim2.new(1, 0, 0, s.lead + 6)
-	p.lead.Text = CheckinViewRules.LEAD
+	p.lead.Text = PlainWordsRules.now(CheckinViewRules.LEAD)
 
 	local inner = width - 2 * s.pad
 	local tileW = math.floor((inner - (CheckinRules.DAYS - 1) * s.gap) / CheckinRules.DAYS)
 	p.daysLayout.Padding = UDim.new(0, s.gap)
 	clearDays(p.days)
-	for _, tile in CheckinViewRules.tiles(ready, taken) do
+	-- (checkinPlus) the rewards the server gives now, at this card's week count
+	local plus = LiveFlags.isOn(CheckinRules.PLUS_FLAG)
+	local week =
+		CheckinViewRules.week(Players.LocalPlayer:GetAttribute(CheckinRules.WEEK_ATTRIBUTE))
+	for _, tile in CheckinViewRules.tiles(ready, taken, plus, week) do
 		drawTile(tile, p.days, s, tileW)
 	end
 	p.days.Size = UDim2.new(1, 0, 0, s.tileH + 6) -- the glow's 5 px outside the tile
 
-	local claimText = CheckinViewRules.claimText(ready)
+	local claimText = CheckinViewRules.claimText(ready, plus, week)
 	local claimH = tapSize(s.foot)
 	p.foot.Size = UDim2.new(1, 0, 0, claimH)
 	p.claim.Visible = claimText ~= nil
@@ -364,6 +375,11 @@ function CheckinCard.build(root: Instance): Frame
 				window.layer.Visible = false
 			end
 		end)
+	-- (checkinPlus) the switch or the week count changing redraws the tiles and the button
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinRules.PLUS_FLAG)
+		:Connect(redraw)
+	Players.LocalPlayer:GetAttributeChangedSignal(CheckinRules.WEEK_ATTRIBUTE):Connect(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

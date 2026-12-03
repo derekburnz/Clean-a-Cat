@@ -15,6 +15,9 @@
   "CarryArmDegrees": {
    "Float64": 35.5
   },
+  "ArmsStraight": {
+   "Bool": true
+  },
   "Height": {
    "Float64": 4.86
   }
@@ -713,55 +716,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.52,
-         3.7162,
-         -0.685
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.24,
-       0.1,
-       0.03
-      ],
-      "Color": [
-       0.9098,
-       0.6275,
-       0.6275
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_NPC_Customer_Bea_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -0.33,
          4.2362,
          -0.685
@@ -892,55 +846,6 @@
        1.0,
        1.0,
        1.0
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_NPC_Customer_Bea_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.52,
-         3.7162,
-         -0.685
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.24,
-       0.1,
-       0.03
-      ],
-      "Color": [
-       0.9098,
-       0.6275,
-       0.6275
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -2091,19 +1996,19 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.1297,
-         2.7099,
+         0.88,
+         2.63,
          0.0
         ],
         "orientation": [
          [
-          0.8141,
-          -0.5807,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          0.5807,
-          0.8141,
+          0.0,
+          1.0,
           0.0
          ],
          [
@@ -2140,13 +2045,13 @@
         ],
         "orientation": [
          [
-          0.8141,
-          0.5807,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          -0.5807,
-          0.8141,
+          0.0,
+          1.0,
           0.0
          ],
          [
@@ -2175,13 +2080,13 @@
           ],
           "orientation": [
            [
-            0.8141,
-            0.5807,
+            1.0,
+            0.0,
             0.0
            ],
            [
-            -0.5807,
-            0.8141,
+            0.0,
+            1.0,
             0.0
            ],
            [
@@ -2203,19 +2108,19 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.5653,
-         2.0993,
+         0.87,
+         1.88,
          0.0
         ],
         "orientation": [
          [
-          0.8141,
-          -0.5807,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          0.5807,
-          0.8141,
+          0.0,
+          1.0,
           0.0
          ],
          [
@@ -2227,7 +2132,7 @@
        }
       },
       "Size": [
-       0.36,
+       0.38,
        0.34,
        0.42
       ],
@@ -2252,19 +2157,19 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.4607,
-         2.2459,
+         0.88,
+         2.06,
          0.0
         ],
         "orientation": [
          [
-          0.8141,
-          -0.5807,
+          1.0,
+          0.0,
           0.0
          ],
          [
-          0.5807,
-          0.8141,
+          0.0,
+          1.0,
           0.0
          ],
          [

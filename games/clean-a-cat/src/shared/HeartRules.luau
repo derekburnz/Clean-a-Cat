@@ -31,6 +31,35 @@ HeartRules.SECONDS = table.freeze({
 	Legendary = 90,
 	Special = 240, -- heart.seconds.special
 }) :: { [string]: number }
+-- (switch benchSix, issue 1247; Derek 2026-11-30: "make cats leave faster so maybe it rotates through customers more
+-- often") Shorter bars once the first minutes are over (tuning heart.seconds, Design 2026-11-30); specials as before.
+HeartRules.SHORT_FLAG = "benchSix"
+HeartRules.SHORT_SECONDS = table.freeze({
+	Common = 90,
+	Uncommon = 85,
+	Rare = 75,
+	Epic = 65,
+	Legendary = 60,
+	Special = 240,
+}) :: { [string]: number }
+-- (switch washPause, issue 1247: "Patience bar should stop when starting wash") While the player's own tub holds a cat
+-- being washed, every waiting bar stands still; the server moves each start on by the time it stood.
+HeartRules.PAUSE_FLAG = "washPause"
+-- The hold's cap (Design on #1247, 2026-11-30): it ends HOLD_IDLE seconds after the player's last wash input, and it
+-- never holds one cat's line more than HOLD_MAX seconds in all, so a cat left in the tub never freezes the line.
+HeartRules.HOLD_IDLE = 20
+HeartRules.HOLD_MAX = 120
+-- Whether the bars may stand still now: the last wash input (server time; nil: none yet, the cat's hold start counts)
+-- within HOLD_IDLE and this cat's hold so far under HOLD_MAX.
+function HeartRules.holds(
+	now: number,
+	lastInput: number?,
+	heldSeconds: number,
+	holdFrom: number
+): boolean
+	local since = now - (lastInput or holdFrom)
+	return since <= HeartRules.HOLD_IDLE and heldSeconds < HeartRules.HOLD_MAX
+end
 HeartRules.FIRST_SPECIAL_SECONDS = 600 -- heart.seconds.firstSpecial: the scripted first visitor, "so nobody rushes"
 HeartRules.FIRST_MINUTES_SECONDS = 240 -- every bar while the save has played less than FIRST_MINUTES
 HeartRules.FIRST_MINUTES = 10 * 60 -- seconds of play
@@ -50,11 +79,13 @@ HeartRules.GRADE_TIMES = table.freeze({ 1, 1.1, 1.2 }) :: { number } -- by grade
 HeartRules.TUTORIAL_STARS_CUSTOMERS = 2
 
 -- How long a customer with a cat of `name` joining the line now waits at most, after `played` seconds of play.
-function HeartRules.lasts(name: string, played: number): number
+-- With `short` (benchSix) the shorter bars after the first minutes.
+function HeartRules.lasts(name: string, played: number, short: boolean?): number
 	if played < HeartRules.FIRST_MINUTES then
 		return HeartRules.FIRST_MINUTES_SECONDS
 	end
-	return HeartRules.SECONDS[CatRules.rarityOf(name) or "Common"] or HeartRules.SECONDS.Common
+	local table_ = if short then HeartRules.SHORT_SECONDS else HeartRules.SECONDS
+	return table_[CatRules.rarityOf(name) or "Common"] or table_.Common
 end
 
 -- How much of the bar is left, 1 (full) to 0 (empty), `now` for a customer who joined at `since`. A bar of no length
@@ -111,9 +142,10 @@ function HeartRules.early(since: number, lasts: number, now: number): boolean
 	return now - since <= lasts * HeartRules.EARLY_SHARE
 end
 
-export type Heart = { since: number, lasts: number, stops: boolean, paused: boolean }
+export type Heart = { since: number, lasts: number, stops: boolean, paused: boolean, frozen: number? }
 
--- A card's heart bar as the server sent it beside the line ({ since, lasts, stops, paused }), or nil.
+-- A card's heart bar as the server sent it beside the line ({ since, lasts, stops, paused, frozen? }), or nil.
+-- `frozen` (washPause): the share left, held still while the player washes.
 function HeartRules.cleanHeart(raw: unknown): Heart?
 	if type(raw) ~= "table" then
 		return nil
@@ -130,7 +162,15 @@ function HeartRules.cleanHeart(raw: unknown): Heart?
 	then
 		return nil
 	end
-	return { since = since, lasts = lasts, stops = stops == 1, paused = paused == 1 }
+	local held = t[5]
+	local frozen = if type(held) == "number" and held == held then math.clamp(held, 0, 1) else nil
+	return {
+		since = since,
+		lasts = lasts,
+		stops = stops == 1,
+		paused = paused == 1,
+		frozen = frozen,
+	}
 end
 
 -- What a card's bar shows `now` (server time): full while paused, never under SLIVER while it stops.
@@ -138,7 +178,8 @@ function HeartRules.fill(heart: Heart, now: number): number
 	if heart.paused then
 		return 1
 	end
-	local left = HeartRules.left(heart.since, heart.lasts, now)
+	local held = heart.frozen
+	local left = if held ~= nil then held else HeartRules.left(heart.since, heart.lasts, now)
 	return if heart.stops then math.max(left, HeartRules.SLIVER) else left
 end
 

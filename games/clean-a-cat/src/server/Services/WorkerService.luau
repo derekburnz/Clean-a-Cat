@@ -11,16 +11,25 @@
 -- Behind the LiveFlags switch `workers` (and `scrubPrototype` and `customers`), off by default.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
+local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
+local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
+local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MenuRules = require(Shared:WaitForChild("MenuRules"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local IndexService = require(script.Parent:WaitForChild("IndexService"))
+local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
@@ -48,6 +57,8 @@ type Job = {
 	seconds: number,
 	cat: Model?,
 	done: boolean,
+	fetching: boolean, -- (helperFetch) the helper is still walking the cat to their stand
+	pickAt: Vector3?, -- (helperFetch) where the cat was picked up, where the helper carries it back to
 }
 
 local jobs: { [Player]: { [string]: Job } } = {}
@@ -77,6 +88,16 @@ local function asset(name: string): Model?
 		warn(`[WorkerService] {name} is missing from ReplicatedStorage.Assets`)
 	end
 	return nil
+end
+
+-- (switch helperFetch) The model a helper carries a cat of `kind` as: its held loaf under loafCarry (issue 1138)
+-- when Assets has one, else its sitting body; dirty on the fetch, clean on the walk back.
+local function carriedName(kind: string, clean: boolean): string
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local name = CarryRules.helperModelName(kind, clean, function(wanted: string): boolean
+		return assets ~= nil and assets:FindFirstChild(wanted) ~= nil
+	end, LiveFlags.isOn(CarryRules.LOAF_FLAG))
+	return name
 end
 
 local function anchorAll(model: Model)
@@ -187,6 +208,8 @@ local function seatCat(player: Player, id: string, job: Job, clean: boolean)
 	cat:SetAttribute(DirtRules.ATTRIBUTE, job.dirt)
 	cat:SetAttribute(WorkerRules.WORKER_ATTRIBUTE, id)
 	cat:SetAttribute(WorkerRules.PROGRESS_ATTRIBUTE, if clean then 1 else 0)
+	-- (switch catIdles) a clean cat waits on the stand to be fetched; a dirty one is being washed (issue 1139)
+	IdleRules.mark(cat, if clean then "stand" else nil, LiveFlags.isOn(IdleRules.FLAG))
 	cat.Parent = station
 	job.cat = cat
 	-- the worker reaches and scrubs while this is true (Motion-FX's staff motion, PR 563)
@@ -215,6 +238,71 @@ local function staffSpot(station: Model, spot: CFrame): CFrame
 	return spot * STAFF_OFFSET
 end
 
+-- (switch helperFetch, issue 884) The aisles of `player`'s big spa for a helper's walk, or nil on the small one (the
+-- walk is then a straight line to the door line).
+local function aisleFor(player: Player): HelperFetchRules.Aisle?
+	local slot = SpaLayout.slotOf(player)
+	if slot == nil or not SpaLayout.big() or not SpaLayout.onPlot(player) then
+		return nil
+	end
+	local counterCat = SpaLayout.counterSpot(CounterRules.CAT_SPOT_PREFIX, 1, slot)
+	if counterCat == nil then
+		return nil
+	end
+	return HelperFetchRules.aisle(
+		SpaLayout.slotSpot(WorkerRules.WORKERS.Jo.spot, slot).Position,
+		SpaLayout.slotSpot("SpotTub", slot).Position,
+		SpaLayout.slotSpot("SpotStation4", slot).Position,
+		counterCat.Position
+	)
+end
+
+-- (switch helperFetch, issue 884) The helper `id` sets off on a walk to `to` and back (HelperFetchRules): marks their
+-- staff model for every client, keeps `held` (the cat left on the counter) there until the pick up, and returns the
+-- seconds until they are back at the stand, or 0 when there is no staff model to walk.
+local function walkHelper(
+	player: Player,
+	id: string,
+	way: string,
+	catName: string,
+	to: Vector3,
+	held: Model?,
+	dirt: number?
+): number
+	local folder = folderOf(player, false)
+	local station = if folder then folder:FindFirstChild(id) else nil
+	local staff = if station then station:FindFirstChild(`CleanACat_NPC_Staff_{id}`) else nil
+	if station == nil or staff == nil or not staff:IsA("Model") then
+		if held then
+			held:Destroy()
+		end
+		return 0
+	end
+	local from = (staff :: Model):GetPivot().Position
+	local via, stop = HelperFetchRules.route(from, to, aisleFor(player))
+	staff:SetAttribute(HelperFetchRules.FROM_ATTRIBUTE, from)
+	staff:SetAttribute(HelperFetchRules.TO_ATTRIBUTE, stop)
+	staff:SetAttribute(HelperFetchRules.PATH_ATTRIBUTE, HelperFetchRules.encode(via))
+	staff:SetAttribute(HelperFetchRules.CAT_ATTRIBUTE, catName)
+	staff:SetAttribute(HelperFetchRules.WAY_ATTRIBUTE, way)
+	-- (switch heldDirt, issue 1153) the fetched cat's own dirt level, so every game trims the held copy to it
+	staff:SetAttribute(
+		HelperFetchRules.DIRT_ATTRIBUTE,
+		if dirt and LiveFlags.isOn(CarryRules.DIRT_FLAG) then DirtRules.levelOf(dirt) else nil
+	)
+	staff:SetAttribute(HelperFetchRules.AT_ATTRIBUTE, Workspace:GetServerTimeNow())
+	if held then
+		held.Name = HelperFetchRules.HELD_NAME
+		held.Parent = station
+		task.delay(HelperFetchRules.pickAt(from, stop, via), function()
+			if held.Parent then
+				held:Destroy()
+			end
+		end)
+	end
+	return HelperFetchRules.totalSeconds(from, stop, via)
+end
+
 -- Draws the player's worker stations and pads. A job in progress keeps going; its cat is seated again.
 function WorkerService.refresh(player: Player)
 	local old = folderOf(player, false)
@@ -235,6 +323,9 @@ function WorkerService.refresh(player: Player)
 		local hired = save.workers[id] ~= nil
 		if not hired and info.pass then
 			continue -- Lou comes with his pass, never as a pad
+		end
+		if not hired and MenuRules.helpers(LiveFlags.isOn) then
+			continue -- menuOnly: hired from the Helpers window, no pad (issue 1033)
 		end
 		local spot = SpaLayout.slotSpot(info.spot, slot)
 		-- a hired worker's own wash stand (Model-Agent's), or the plain tub until it is in the game
@@ -260,13 +351,15 @@ function WorkerService.refresh(player: Player)
 				copy.Parent = station
 			end
 		else
-			label(station, `Hire {info.name}`, `{info.price} coins`)
+			label(station, `Hire {info.name}`, `{WorkerRules.priceOf(id, LiveFlags.isOn)} coins`)
 		end
 		station.Parent = folder
 	end
 	local running: { [string]: Job } = jobs[player] or {}
 	for id, job in running do
-		seatCat(player, id, job, job.done)
+		if not job.fetching then
+			seatCat(player, id, job, job.done)
+		end
 	end
 end
 
@@ -281,7 +374,8 @@ local function stands(player: Player, id: string): boolean
 end
 
 -- The worker id and the save for a request, or nil. Hiring needs the player at the pad; the mode and the level come
--- from the Helpers window on the HUD as well (tuning worker.windowFromHud), so they skip the distance check.
+-- from the Helpers window on the HUD as well (tuning worker.windowFromHud), so they skip the distance check. With
+-- menuOnly there is no pad and the hire comes from the Helpers window too, so it skips the check as well.
 local function forRequest(player: Player, rawId: unknown, atStation: boolean): (string?, any)
 	if not isOn() then
 		return nil, nil
@@ -302,16 +396,16 @@ local function showWorkers(player: Player, save: any)
 end
 
 local function onHire(player: Player, rawId: unknown)
-	local id, save = forRequest(player, rawId, true)
+	local id, save = forRequest(player, rawId, not MenuRules.helpers(LiveFlags.isOn))
 	if id == nil then
 		return
 	end
-	local ok, reason = WorkerRules.canHire(save, id)
+	local ok, reason = WorkerRules.canHire(save, id, LiveFlags.isOn)
 	if not ok then
 		NetService.notice(player, reason or "Can't hire yet", "warning")
 		return
 	end
-	local spent = WorkerRules.hire(save, id, os.time())
+	local spent = WorkerRules.hire(save, id, os.time(), LiveFlags.isOn)
 	if spent <= 0 then
 		return
 	end
@@ -327,6 +421,7 @@ local function onHire(player: Player, rawId: unknown)
 		Telemetry.sessionSeconds(player) // 60,
 		{ string.lower(id) }
 	)
+	LikeAskService.moment(player, "helper")
 end
 
 local function onMode(player: Player, rawId: unknown, rawMode: unknown)
@@ -352,9 +447,14 @@ local function onLevel(player: Player, rawId: unknown)
 	end
 	WalletService.show(player)
 	player:SetAttribute(`WorkerLevel_{id}`, save.workers[id].level)
+	local level = save.workers[id].level
+	local name = StaffNameService.nameOf(player, id)
+	-- (helperStats, issue 1248) the notice says what the level gives
 	NetService.notice(
 		player,
-		`{StaffNameService.nameOf(player, id)} is level {save.workers[id].level}`
+		if LiveFlags.isOn(HelperViewRules.STATS_FLAG)
+			then HelperViewRules.levelNotice(name, level)
+			else `{name} is level {level}`
 	)
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", `WorkerLevel{id}`)
 end
@@ -366,6 +466,11 @@ local function finish(player: Player, id: string, job: Job)
 	end
 	own[id] = nil
 	clearCat(job)
+	-- (helperFetch) the helper carries the clean cat out to where they picked it up, and it goes home from there
+	local pickAt = job.pickAt
+	local back = if pickAt and LiveFlags.isOn(HelperFetchRules.FLAG)
+		then walkHelper(player, id, "return", carriedName(job.kind, true), pickAt, nil)
+		else 0
 	local save = DataService.get(player)
 	if save == nil or player.Parent ~= Players then
 		return
@@ -387,7 +492,24 @@ local function finish(player: Player, id: string, job: Job)
 	end
 	Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", `Worker{id}`)
 	restUntil[player] = restUntil[player] or {}
-	restUntil[player][id] = os.clock() + REST_SECONDS
+	restUntil[player][id] = os.clock() + back + REST_SECONDS
+end
+
+-- menuOnly: the Helpers button opens once the player can pay for a helper (MenuRules.helpersOpen), for the visit.
+local function openHelpers(player: Player, save: any)
+	if player:GetAttribute(MenuRules.OPEN_ATTRIBUTE) == true then
+		return
+	end
+	local cheapest: number? = nil
+	for _, id in WorkerRules.IDS do
+		local price = WorkerRules.priceOf(id, LiveFlags.isOn)
+		if save.workers[id] == nil and not WorkerRules.WORKERS[id].pass and price then
+			cheapest = if cheapest then math.min(cheapest, price) else price
+		end
+	end
+	if MenuRules.helpersOpen(LiveFlags.isOn, save.coins, cheapest) then
+		player:SetAttribute(MenuRules.OPEN_ATTRIBUTE, true)
+	end
 end
 
 local function tickPlayer(player: Player)
@@ -395,6 +517,7 @@ local function tickPlayer(player: Player)
 	if save == nil or player.Parent ~= Players or SpaLayout.slotOf(player) == nil then
 		return
 	end
+	openHelpers(player, save)
 	local own = jobs[player]
 	if own == nil then
 		own = {}
@@ -426,7 +549,9 @@ local function tickPlayer(player: Player)
 			local place = WorkerRules.pick(worker.mode, line)
 			local entry = if place then line[place] else nil
 			if place and entry then
-				local kind, dirt = SpaService.takeForWorker(player, place, entry.kind)
+				local fetch = LiveFlags.isOn(HelperFetchRules.FLAG)
+				local kind, dirt, held, heldAt =
+					SpaService.takeForWorker(player, place, entry.kind, fetch)
 				if kind and dirt then
 					local level = WorkerRules.cleanLevel(worker.level)
 					local fresh: Job = {
@@ -437,9 +562,38 @@ local function tickPlayer(player: Player)
 						seconds = WorkerRules.washSeconds(dirt, level),
 						cat = nil,
 						done = false,
+						fetching = false,
+						pickAt = nil,
 					}
 					mine[id] = fresh
-					seatCat(player, id, fresh, false)
+					-- (helperFetch) the helper walks for the cat first; the wash starts when they are back
+					local travel = if fetch and heldAt
+						then walkHelper(
+							player,
+							id,
+							"fetch",
+							carriedName(kind, false),
+							heldAt.Position,
+							held,
+							dirt
+						)
+						else 0
+					if travel > 0 and heldAt then
+						fresh.fetching = true
+						fresh.pickAt = heldAt.Position
+						fresh.started = now + travel
+						task.delay(travel, function()
+							if jobs[player] == mine and mine[id] == fresh and fresh.fetching then
+								fresh.fetching = false
+								seatCat(player, id, fresh, false)
+							end
+						end)
+					else
+						if held then
+							held:Destroy()
+						end
+						seatCat(player, id, fresh, false)
+					end
 				end
 			end
 			-- one take a tick per spa, so two idle workers never empty the line at once
@@ -483,7 +637,10 @@ local function onPass(player: Player, key: string)
 	WorkerService.refresh(player)
 	PetService.show(player)
 	if isOn() then
-		NetService.notice(player, `{info.name} works here now, with his own wash stand`)
+		NetService.notice(
+			player,
+			PlainWordsRules.wordsNow(`{info.name} works here now, with his own wash stand`)
+		)
 	end
 	Telemetry.event(
 		player,
@@ -532,6 +689,15 @@ function WorkerService.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
 	end
+	-- menuOnly takes the hire pads away (and brings them back when it goes off)
+	for _, flag in MenuRules.FLAGS do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshAll)
+	end
+	-- Jo's pad label shows his price (switch joPrice, issue 841)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WorkerRules.PRICE_FLAG)
+		:Connect(refreshAll)
 	task.spawn(function()
 		while true do
 			task.wait(TICK_SECONDS)

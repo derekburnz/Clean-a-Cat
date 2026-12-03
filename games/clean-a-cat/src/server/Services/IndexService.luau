@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -27,11 +28,16 @@ end
 local function allCats(): { string }
 	local cats = {}
 	for _, rarity in CatRules.RARITIES do
-		for _, name in CatRules.ROSTER[rarity] do
+		for _, name in CatRules.roster()[rarity] do
 			table.insert(cats, name)
 		end
 	end
 	return cats
+end
+
+-- (saveKeep) A stamp entry for a name that is no cat of this server's.
+local function isStranger(name: string, entry: unknown): boolean
+	return IndexRules.isStranger(name, entry, isCat)
 end
 
 -- Sends the whole index: { [cat]: { washed, resident } } for the stamped cats.
@@ -55,6 +61,11 @@ function IndexService.stamp(player: Player, cat: string, stamp: IndexRules.Stamp
 	end
 	-- Rewrite the index from its checked entries, so a broken entry never stays in the save.
 	local index = IndexRules.clean(save.index, isCat)
+	if LiveFlags.isOn(SaveKeep.FLAG) then
+		-- (saveKeep) a stamp for a cat this server does not know (a newer server's) stays in the save as it is.
+		-- Everything here reads the index by the names of cats it knows, so it is never counted, shown or paid.
+		SaveKeep.putBack(index, save.index, isStranger)
+	end
 	save.index = index
 	if not IndexRules.stamp(index, cat, stamp) then
 		return false

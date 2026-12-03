@@ -24,7 +24,9 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local BowDrag = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowDrag"))
 local BowFit = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowFit"))
+local BowGuide = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowGuide"))
 local BrushShine = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BrushShine"))
 local ControlHold = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("ControlHold"))
 local Icons =
@@ -35,6 +37,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local LaterStepRules = require(Shared:WaitForChild("LaterStepRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -50,10 +53,13 @@ local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local Trove = require(Shared:WaitForChild("Vendor"):WaitForChild("Trove"))
 local WashDraft = require(Shared:WaitForChild("WashDraft"))
 local WashMeter = require(Shared:WaitForChild("WashMeter"))
+local WashPace = require(Shared:WaitForChild("WashPace"))
+local WashSidesRules = require(Shared:WaitForChild("WashSidesRules"))
 
 local FLAG = "scrubPrototype"
 local TOOLS_FLAG = "toolsBoard" -- owned tools (Bubble Soap) widen the sponge only while this is on
 local TURN_FLAG = "scrubTurn" -- the cat turns to show its muddy side when too little faces the camera
+local NOW_FLAG = "mudTurnNow" -- issue 1265: he turns mid-scrub, still held, the moment the side in view is clean
 local FEEL_FLAG = "scrubFeel" -- a patch takes a few strokes, and a finger on the cat never walks the player
 local WASH_FLAG = "washView" -- every cat in the tub is washed in the close-up wash view, the avatar hidden
 local SCENE_FLAG = "washScene" -- Motion-FX's tighter close-up (Effects/WashCamera): the bow column moves in to stay in it
@@ -140,6 +146,9 @@ type Paw = {
 	claws: { Piece },
 	sizes: { [BasePart]: Vector3 }, -- each claw part's long size at tub scale, to put it back after a roll back
 	clipped: boolean,
+	snipped: { [number]: boolean }, -- (clawSnip) the claws (by index in `claws`) already tapped short
+	dots: { [number]: BillboardGui }, -- (clawSnip) the pulsing yellow dot on each claw still long
+	glow: { [number]: { Instance } }, -- (clawClear) the glow on each claw still long, by index in `claws`
 }
 
 -- The cat in the tub, cloned fresh for every visit.
@@ -182,6 +191,8 @@ type Visit = {
 	rinsing: boolean, -- (latherFoam) he is covered and the foam is rinsing off
 	rinsed: number, -- (washMeter) puffs the player has sprayed off in the rinse
 	popped: { [Model]: boolean }, -- (washMeter) those puffs
+	sides: { [string]: boolean }, -- (washSides) the steps whose half way turn has run
+	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
 	shaking: string?, -- (washMeter) the step whose full bar the cat is shaking off; input waits until it ends
 	held: string?, -- (washMeter) the full bar still shown after the shake until heldUntil (os.clock), or the next
 	heldUntil: number, -- step's first progress
@@ -189,6 +200,7 @@ type Visit = {
 	hold: Paw?, -- the paw under the press in the Pawdicure, held since holdSince
 	holdSince: number,
 	ring: Highlight?, -- the outline on the paw to press next
+	clawIdleAt: number?, -- (clawSnip) os.clock() at the claw step's start or its last snip
 	mascot: boolean, -- the opening's kitten (SudsRules, #285): no bows, and his collar pops on at the naming
 	steppedOut: boolean, -- the player pressed Walk: the cat waits in the tub, the close-up is let go (washView)
 	marker: BasePart?, -- while stepped out: the paw marker over the cat and the tub's "Wash" prompt
@@ -220,6 +232,11 @@ ScrubController.meterChanged = Signal.new() :: Signal.Signal<number?, string?>
 -- comes by itself as before.
 export type RecapHandler = (recap: RecapRules.Recap, nextCat: () -> ()) -> ()
 local RECAP_FLAG = "recapCard"
+-- (switch leaveOnTake, issue 1185) a washed cat removed from the tub inside LEAVE_SECONDS (clearDoneCat, when the
+-- player's carry attribute changes) still walks home and still shows its recap card; before, the late step returned
+-- early, so the tutorial's first customer got neither
+local LEAVE_ON_TAKE_FLAG = "leaveOnTake"
+local leftEarly: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- its leave moment has played
 local recapHandler: RecapHandler? = nil
 
 function ScrubController.setRecapHandler(handler: RecapHandler?)
@@ -231,6 +248,9 @@ local enabled = false
 local activeInput: InputObject? = nil -- the one press (mouse button, finger or trigger) on the cat
 local stroking = false -- the active press is on the cat right now
 local lastHit: Vector3? = nil
+-- (rinseSlow, issue 1313) where the shower sprays now, while the finger is down on him
+type RinseHold = { v: Visit, cat: Cat, point: Vector3, normal: Vector3 }
+local rinseHold: RinseHold? = nil
 local lastMoveTime = 0
 local savedCameraType: Enum.CameraType? = nil
 local trove = Trove.new() -- everything a visit makes; one Clean ends it
@@ -285,6 +305,8 @@ local function updateWashView(v: {
 		and not v.steppedOut
 		and not v.mascot
 		and not WashView.holds(OPENING_REASON)
+		-- the wash on its own screen has no Walk button (Derek on dev: "dont show walk"; switch washScreen, issue 856)
+		and not LiveFlags.isOn("washScreen")
 	if walk ~= walkShown then
 		walkShown = walk
 		ScrubController.walkChanged:Fire(walk)
@@ -302,6 +324,19 @@ local function workOf(v: Visit): (string?, number)
 		end
 		return "lather", WashMeter.fill(#v.suds, LATHER.count, 1)
 	elseif v.step == "claws" then
+		if LiveFlags.isOn(ClawSnipRules.FLAG) then
+			-- (clawSnip) the bar fills one claw at a time: 1/8 a claw on a cat with eight
+			local snipped, total = 0, 0
+			for _, paw in cat.paws do
+				for index in paw.claws do
+					total += 1
+					if paw.clipped or paw.snipped[index] then
+						snipped += 1
+					end
+				end
+			end
+			return "claws", WashMeter.fill(snipped, total, 1)
+		end
 		local clipped = 0
 		for _, paw in cat.paws do
 			if paw.clipped then
@@ -333,6 +368,7 @@ local function meterOf(v: Visit?): (string?, number)
 	return step, fill
 end
 
+local METER_FRESH_FLAG = "meterFresh" -- issue 1317
 local meterStep: string? = nil
 local meterFill = 0
 
@@ -350,10 +386,103 @@ function ScrubController.meter(): (number?, string?)
 	return if meterStep then meterFill else nil, meterStep
 end
 
+-- Turns the cat in the tub by `yaw` about the up axis through his pivot (the base centre), in TURN_TWEEN. The mud,
+-- tangles and fluff remember their positions, so those move with him; his foam puffs are parts of his model. A turn
+-- asked for while another runs waits for it. `v.sideYaw` keeps the sum, so washSides can turn him back to the front.
+local function turnBy(v: Visit, cat: Cat, yaw: number)
+	local model = cat.model
+	if turningCat == model then
+		task.spawn(function()
+			while turningCat == model do
+				task.wait()
+			end
+			if visit == v and v.cat == cat and model.Parent then
+				turnBy(v, cat, yaw)
+			end
+		end)
+		return
+	end
+	v.sideYaw += yaw
+	local pivot = model:GetPivot()
+	local centre = pivot.Position
+	local turn = CFrame.new(centre) * CFrame.Angles(0, yaw, 0) * CFrame.new(-centre)
+	for _, list in { cat.mud, cat.tangles, cat.fluff } do
+		for _, piece in list do
+			piece.position = turn * piece.position
+		end
+	end
+	local goal = turn * pivot
+	local alpha = Instance.new("NumberValue")
+	alpha.Changed:Connect(function(value: number)
+		if model.Parent then
+			model:PivotTo(pivot:Lerp(goal, value))
+		end
+	end)
+	turningCat = model
+	local tween = TweenService:Create(alpha, TURN_TWEEN, { Value = 1 })
+	tween.Completed:Connect(function()
+		if model.Parent then
+			model:PivotTo(goal)
+		end
+		alpha:Destroy()
+		if turningCat == model then
+			turningCat = nil
+		end
+	end)
+	tween:Play()
+end
+
+-- (washSides, issue 899) Half way through the scrub, the lather and the rinse the cat turns once, so the player
+-- works on another side: the hidden mud or foam comes round, the lather turns a quarter (WashSidesRules).
+local function turnSide()
+	local v = visit
+	local cat = if v then v.cat else nil
+	local camera = Workspace.CurrentCamera
+	if
+		v == nil
+		or cat == nil
+		or camera == nil
+		or v.shaking ~= nil
+		or turningCat ~= nil
+		or not LiveFlags.isOn(WashSidesRules.FLAG)
+		or not LiveFlags.isOn(WashMeter.FLAG)
+	then
+		return
+	end
+	local step, fill = workOf(v)
+	if step == nil or not WashSidesRules.due(step, fill, v.sides) then
+		return
+	end
+	v.sides[step] = true
+	local centre = cat.model:GetPivot().Position
+	local offsets: { Vector3 } = {}
+	if step == "scrub" then
+		for index, piece in cat.mud do
+			if not v.scrub.cleared[index] then
+				table.insert(offsets, piece.position - centre)
+			end
+		end
+	elseif step == "rinse" then
+		for _, puff in v.suds do
+			if not v.popped[puff] and puff.Parent then
+				table.insert(offsets, puff:GetPivot().Position - centre)
+			end
+		end
+	end
+	local yaw = WashSidesRules.yawFor(step, offsets, camera.CFrame.Position - centre)
+	if yaw then
+		turnBy(v, cat, yaw)
+	end
+end
+
 -- (washMeter) The bar of `step` is full: the cat shakes off what is left (Motion-FX's ShakeOff), the bar stays full
 -- for the shake, and `after` runs once it ends while this visit and cat still stand.
 local function shakeOff(v: Visit, cat: Cat, step: string, after: (() -> ())?)
 	v.shaking = step
+	-- (washSides) he turns back to the front as he shakes, so the next step starts facing the camera
+	if LiveFlags.isOn(WashSidesRules.FLAG) and math.abs(v.sideYaw) > 1e-3 then
+		turnBy(v, cat, -v.sideYaw)
+	end
 	v.held = step
 	v.heldUntil = os.clock() + WashMeter.HOLD_SECONDS
 	syncMeter(v)
@@ -378,8 +507,13 @@ local function shakeOff(v: Visit, cat: Cat, step: string, after: (() -> ())?)
 	end)
 end
 
+-- (switch doneBusy, issue 1210) os.clock() when the current visit's cat reached "done", nil at any other stage
+local doneAt: number? = nil
+local DONE_IDLE_SECONDS = 15 -- a washed cat left in the tub this long with nothing else going on counts as idle
+
 local function setStage(v: Visit, stage: Stage)
 	v.stage = stage
+	doneAt = if stage == "done" then os.clock() else nil
 	ToolOnCat.hide() -- the next touch shows the new step's tool (switch toolOnCat)
 	ScrubController.stageChanged:Fire(hudStage(v))
 	if visit == v then
@@ -482,9 +616,66 @@ local function showCamera(v: { camera: BasePart, cameraModel: Model? }, visible:
 	end
 end
 
+-- (clawSnip) The tub's water parts, kept by buildTub, so the claw step's close-up can see through them.
+local tubWater: { BasePart } = {}
+local WATER_SEE_THROUGH = 0.7 -- LocalTransparencyModifier on the water while a paw's close-up is up
+
+-- (clawSnip, Sync and Review-QA on #1319) The claws sit about a quarter stud under the water in the claw step, so no
+-- camera angle showed them: while the close-up is on a paw the water turns see-through on this screen only (nothing
+-- moves, and everyone else sees the tub as it is), and solid again when the close-up lets go.
+--
+-- (switch clawClear, issue 1512; Derek on dev, 2026-12-02: "because of the water makes it hard to see the trimming
+-- claws") 70 percent was not enough, and the white foam, the bubbles and the stream stayed whole over claws that are
+-- near white themselves. With the switch on everything in the tub but the tub goes for the close-up
+-- (ClawSnipRules.hidesForCloseUp), again on this screen only, and comes back when the close-up lets go.
+local clearView: { tub: Model?, hidden: { BasePart } } = { tub = nil, hidden = {} }
+
+local function clearOn(): boolean
+	return LiveFlags.isOn(ClawSnipRules.CLEAR_FLAG)
+end
+
+local function seeThroughWater(on: boolean)
+	for _, part in clearView.hidden do
+		if part.Parent ~= nil then
+			part.LocalTransparencyModifier = 0
+		end
+	end
+	clearView.hidden = {}
+	local tub = clearView.tub
+	if on and clearOn() and tub ~= nil and tub.Parent ~= nil then
+		for _, descendant in tub:GetDescendants() do
+			local holder = descendant.Parent
+			if
+				descendant:IsA("BasePart")
+				and holder ~= nil
+				and ClawSnipRules.hidesForCloseUp(holder.Name, descendant.Name)
+			then
+				local part = descendant :: BasePart
+				part.LocalTransparencyModifier = 1
+				table.insert(clearView.hidden, part)
+			end
+		end
+		return
+	end
+	for _, part in tubWater do
+		if part.Parent ~= nil then
+			part.LocalTransparencyModifier = if on then WATER_SEE_THROUGH else 0
+		end
+	end
+end
+
+-- The close-up on a paw (WashView.closeUp), or back to the whole cat with nil, with the water to match.
+local function closeUp(target: Vector3?)
+	WashView.closeUp(target)
+	seeThroughWater(target ~= nil)
+end
+
 -- The wash tub at SpaLayout.tubSpot, facing the spawn. Returns where the cat sits: the tub's CatSeat attachment.
 local function buildTub(asset: Model, parent: Instance): CFrame
 	local tub = asset:Clone() :: Model
+	tubWater = {}
+	clearView.tub = tub
+	clearView.hidden = {}
 	tub:PivotTo(SpaLayout.tubSpot()) -- the pivot is the base centre on the floor
 	for _, part in partsOf(tub) do
 		part.Anchored = true
@@ -497,8 +688,12 @@ local function buildTub(asset: Model, parent: Instance): CFrame
 				string.match(descendant.Name, "_Water$") or string.match(descendant.Name, "_Foam$")
 			)
 		then
+			local water = string.match(descendant.Name, "_Water$") ~= nil
 			for _, part in partsOf(descendant) do
 				part.CanQuery = false
+				if water then
+					table.insert(tubWater, part)
+				end
 			end
 		end
 	end
@@ -707,6 +902,9 @@ local function buildCat(asset: Model, parent: Instance, seat: CFrame, dirt: numb
 					claws = {},
 					sizes = {},
 					clipped = false,
+					snipped = {},
+					dots = {},
+					glow = {},
 				}
 				pawOf[leg :: Model] = paw
 				table.insert(paws, paw)
@@ -861,10 +1059,12 @@ local function endStroke()
 	end
 	stroking = false
 	lastHit = nil
+	rinseHold = nil
 end
 
 -- The press on the cat is let go as if the finger lifted: the next touch is a new press.
 local function dropPress()
+	BowDrag.cancel() -- (bowDrag) a held bow goes home
 	if activeInput ~= nil then
 		ScrubController.pointerMoved:Fire(nil, nil, nil)
 	end
@@ -925,7 +1125,7 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	end
 	local radius = spongeRadius()
 	local toClear = if LiveFlags.isOn(FEEL_FLAG)
-		then ScrubRules.RUB_TO_CLEAR_PACED
+		then WashPace.pace(LiveFlags.isOn).rubToClear -- 3.6, or 2 with the switch washPace (issue 865)
 		else ScrubRules.RUB_TO_CLEAR
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
@@ -962,6 +1162,11 @@ end
 -- The later step under way, or none; the HUD hears it as a stage of its own.
 local function setStep(v: Visit, step: string?)
 	v.step = step
+	if step ~= "claws" then
+		-- (clawSnip) any other step, or none, is never seen through a paw's close-up, whatever left it held (Sync on
+		-- #1319: the switch turned off mid-step kept the close-up into "Drag the bow", so the wash could not go on)
+		closeUp(nil)
+	end
 	ScrubController.stageChanged:Fire(hudStage(v))
 	syncMeter(v)
 end
@@ -1004,6 +1209,17 @@ end
 local function showClaws(cat: Cat, long: boolean)
 	for _, paw in cat.paws do
 		paw.clipped = not long
+		paw.snipped = {}
+		for _, dot in paw.dots do
+			dot:Destroy()
+		end
+		paw.dots = {}
+		for _, marks in paw.glow do
+			for _, mark in marks do
+				mark:Destroy()
+			end
+		end
+		paw.glow = {}
 		for _, claw in paw.claws do
 			for _, part in claw.parts do
 				part.Size = paw.sizes[part] or part.Size
@@ -1011,6 +1227,197 @@ local function showClaws(cat: Cat, long: boolean)
 				part.Transparency = if long then 0 else 1
 			end
 		end
+	end
+end
+
+-- (switch clawSnip, issue 1262) Design-Agent's claw step: the camera moves in on the paw, each claw still long shows a
+-- pulsing yellow dot, a tap on a claw snips it at once, a miss wobbles the nearest dot, the right trigger snips the
+-- claw nearest the middle of the screen, and the camera eases to the next paw once one is done.
+local DOT_COLOR = Color3.fromHex("FFD84D")
+local DOT_PULSE = TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local DOT_WOBBLE = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 2, true)
+local DOT_PX = 22
+
+local function snipOn(): boolean
+	return LiveFlags.isOn(ClawSnipRules.FLAG)
+end
+
+-- (clawClear) Takes the glow off claw `index` of `paw`, or off every claw of it with no index.
+local function dropGlow(paw: Paw, index: number?)
+	for key, marks in paw.glow do
+		if index == nil or key == index then
+			for _, mark in marks do
+				mark:Destroy()
+			end
+			paw.glow[key] = nil
+		end
+	end
+end
+
+-- (clawSnip) Takes every paw's dot away, and (clawClear) its claws' glow; claws already tapped short stay short.
+local function clearDots(cat: Cat)
+	for _, paw in cat.paws do
+		for _, dot in paw.dots do
+			dot:Destroy()
+		end
+		paw.dots = {}
+		dropGlow(paw, nil)
+	end
+end
+
+-- The tip of a claw in the world: the middle of its parts' box.
+local function clawTip(claw: Piece): Vector3
+	return (claw.model:GetBoundingBox()).Position
+end
+
+local function pawCentre(paw: Paw): Vector3
+	local sum = Vector3.zero
+	for _, claw in paw.claws do
+		sum += clawTip(claw)
+	end
+	return if #paw.claws > 0 then sum / #paw.claws else paw.leg:GetPivot().Position
+end
+
+-- One dot on each paw still to do, over its claw tips and drawn over everything so the tub's rim never hides it. Sync
+-- on #1319: a dot per claw sat 7 to 8 px apart on a phone and read as two blobs, so each tap on a paw's dot snips that
+-- paw's next long claw (PAW_DOT is the dot's key in paw.dots).
+local PAW_DOT = 0
+
+-- (switch clawClear, issue 1512) The claw step's marks with the switch on. The dot sat on the very claws it pointed at
+-- and hid them, so: every claw still long glows (a box of its own shape drawn over everything, so neither water, foam,
+-- the tub's rim nor the clipper hides it), and one ring goes round the claws of the paw the camera is on, sized in
+-- the world (ClawSnipRules.ringAcross) so it holds the same claws on every screen. The ring keeps the dot's key and
+-- its frame's name, so the rest of the step finds it as it finds the dot.
+local GLOW_PULSE = TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local function makeMarks(v: Visit, cat: Cat)
+	local onPaw = nextPaw(cat)
+	for _, paw in cat.paws do
+		local ring = paw.dots[PAW_DOT]
+		if ring and (paw ~= onPaw or ring.Name ~= "PH_ClawRing") then
+			ring:Destroy() -- a dot left from before the switch, or the ring of a paw the camera has left
+			paw.dots[PAW_DOT] = nil
+		end
+		if paw.clipped then
+			dropGlow(paw, nil)
+			continue
+		end
+		local centre = pawCentre(paw)
+		local spread = 0
+		local first: BasePart? = nil
+		for index, claw in paw.claws do
+			spread = math.max(spread, (clawTip(claw) - centre).Magnitude)
+			first = first or claw.parts[1]
+			if paw.snipped[index] or paw.glow[index] then
+				continue
+			end
+			local marks: { Instance } = {}
+			for _, part in claw.parts do
+				local glow = Instance.new("BoxHandleAdornment")
+				glow.Name = "PH_ClawGlow"
+				glow.Adornee = part
+				glow.Size = part.Size + Vector3.one * 0.016
+				glow.Color3 = DOT_COLOR
+				glow.Transparency = 0.1
+				glow.AlwaysOnTop = true
+				glow.ZIndex = 5
+				glow.Parent = v.folder
+				TweenService:Create(glow, GLOW_PULSE, { Transparency = 0.5 }):Play()
+				table.insert(marks, glow)
+			end
+			paw.glow[index] = marks
+		end
+		local has: BillboardGui? = paw.dots[PAW_DOT]
+		if paw == onPaw and has == nil and first ~= nil then
+			local across = ClawSnipRules.ringAcross(spread)
+			local gui = Instance.new("BillboardGui")
+			gui.Name = "PH_ClawRing"
+			gui.Size = UDim2.fromScale(across, across) -- studs
+			gui.AlwaysOnTop = true
+			gui.LightInfluence = 0
+			gui.Adornee = first
+			gui.StudsOffsetWorldSpace = centre - (first :: BasePart).Position
+			local dot = Instance.new("Frame")
+			dot.Name = "Dot"
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(0.5, 0.5)
+			dot.Size = UDim2.fromScale(0.9, 0.9)
+			dot.BackgroundColor3 = DOT_COLOR
+			dot.BackgroundTransparency = 0.88
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.Parent = dot
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = DOT_COLOR
+			stroke.Thickness = 4
+			stroke.Parent = dot
+			dot.Parent = gui
+			gui.Parent = v.folder
+			paw.dots[PAW_DOT] = gui
+			TweenService:Create(dot, DOT_PULSE, { Size = UDim2.fromScale(0.78, 0.78) }):Play()
+		end
+	end
+end
+
+local function makeDots(v: Visit, cat: Cat)
+	if clearOn() then
+		makeMarks(v, cat)
+		return
+	end
+	for _, paw in cat.paws do
+		if paw.clipped or paw.dots[PAW_DOT] then
+			continue
+		end
+		for index, claw in paw.claws do
+			local first: BasePart? = claw.parts[1]
+			if paw.snipped[index] or first == nil then
+				continue
+			end
+			local gui = Instance.new("BillboardGui")
+			gui.Name = "PH_ClawDot"
+			gui.Size = UDim2.fromOffset(DOT_PX * 2, DOT_PX * 2)
+			gui.AlwaysOnTop = true
+			gui.LightInfluence = 0
+			gui.Adornee = first
+			gui.StudsOffsetWorldSpace = pawCentre(paw) - (first :: BasePart).Position
+			local dot = Instance.new("Frame")
+			dot.Name = "Dot"
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(0.5, 0.5)
+			dot.Size = UDim2.fromOffset(DOT_PX, DOT_PX)
+			dot.BackgroundColor3 = DOT_COLOR
+			dot.BackgroundTransparency = 0.1
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.Parent = dot
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = Color3.new(1, 1, 1)
+			stroke.Thickness = 2
+			stroke.Parent = dot
+			dot.Parent = gui
+			gui.Parent = v.folder
+			paw.dots[PAW_DOT] = gui
+			TweenService
+				:Create(dot, DOT_PULSE, { Size = UDim2.fromOffset(DOT_PX * 1.5, DOT_PX * 1.5) })
+				:Play()
+			break -- one dot a paw
+		end
+	end
+end
+
+local function wobble(gui: BillboardGui)
+	local dot = gui:FindFirstChild("Dot")
+	if dot and gui.Name == "PH_ClawRing" then
+		-- (clawClear) a turn does not show on a ring, and its size is the pulse's: the line thickens and thins
+		local line = dot:FindFirstChildOfClass("UIStroke")
+		if line and line:IsA("UIStroke") then
+			local stroke = line :: UIStroke
+			stroke.Thickness = 4
+			TweenService:Create(stroke, DOT_WOBBLE, { Thickness = 9 }):Play()
+		end
+		return
+	end
+	if dot and dot:IsA("Frame") then
+		TweenService:Create(dot, DOT_WOBBLE, { Rotation = 18 }):Play()
 	end
 end
 
@@ -1183,9 +1590,25 @@ local function showBows(v: Visit, cat: Cat)
 			return
 		end
 		local tub = SpaLayout.tubSpot()
+		local guide = BowGuide.on()
 		for index, button in v.bowButtons do
+			-- (bowGuide, #1243) one bow, the player's best, in the middle; the others stay hidden
+			if guide and index ~= BowGuide.ONLY then
+				show(button, false)
+				continue
+			end
+			-- (bowDrag, #889) each button shows the bow itself, in the player's best tier
+			local bowId = button:GetAttribute("BowId")
+			if BowDrag.on() and type(bowId) == "string" then
+				BowDrag.dress(button, bowId)
+			end
 			placeBow(button, tub * bowSpot(index)) -- the switch is read as they show
 			show(button, true)
+			if guide and type(bowId) == "string" then
+				-- the yellow outline where it goes, and a pop when an upgrade brought a new bow
+				BowGuide.show(cat.model, bowId, CAT_SCALE)
+				BowGuide.announce(button)
+			end
 		end
 	end
 end
@@ -1216,7 +1639,18 @@ local function nextLater(v: Visit, cat: Cat)
 		-- the step went by unseen (Sync-Agent on 92f0410); the claws wait for a new press
 		dropPress()
 		setStep(v, "claws")
-		ringPaw(v, nextPaw(cat))
+		if snipOn() then
+			-- (clawSnip) no ring and no hold: a dot on each claw, and the camera moves in on the first paw
+			ringPaw(v, nil)
+			makeDots(v, cat)
+			v.clawIdleAt = os.clock()
+			local first = nextPaw(cat)
+			if first then
+				closeUp(pawCentre(first))
+			end
+		else
+			ringPaw(v, nextPaw(cat))
+		end
 		Moments.ClawsStart:Fire(cat.model)
 	elseif step ~= nil then
 		nextLater(v, cat) -- a cat model with no claws: nothing to clip
@@ -1259,6 +1693,19 @@ local function rinseOff(v: Visit, cat: Cat)
 	end)
 end
 
+-- (switch rinseSlow, issue 1273; Derek 2026-11-29: "for the rinsing minigame make it take longer") a puff in the
+-- spray shrinks as it soaks and pops only after RINSE_SOAK seconds of spray, so the rinse is a slow sweep.
+local RINSE_FLAG = "rinseSlow"
+-- (issue 1313) Sync on dev: a whole rinse took 1.34 s on against 1.87 s off, since one stroke soaked every puff in
+-- reach at once and a still finger soaked nothing. The spray's seconds are now shared by the puffs in its reach, and
+-- a finger held still keeps spraying (the Heartbeat below), so the whole rinse scales with the foam on him.
+local RINSE_SOAK = 0.28 -- seconds of spray a puff takes, when it has the spray to itself
+local RINSE_GAP = 0.12 -- the most seconds counted between two sprays (a pause is not soaking)
+local RINSE_SHRINK = 0.45 -- how much smaller a puff is just before it pops
+local soaked: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local soakScale: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local sprayedAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 -- (washMeter) Spraying the foam off: each puff within the shower's reach of `point` pops. At a full bar the rest
 -- drops off as he shakes, and the bath is done.
 local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
@@ -1266,14 +1713,50 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		return
 	end
 	Moments.RinseSpray:Fire(cat.model, point, normal)
-	local reach = spongeRadius() * WashDraft.RINSE_REACH
+	-- (switch rinser) the built Rinser rinses this much faster (CatalogueService sets RinseSpeed, capped at 0.3): a
+	-- wider spray, or with rinseSlow more water a second
+	local fast = Players.LocalPlayer:GetAttribute("RinseSpeed")
+	local boost = 1 + (if type(fast) == "number" then math.clamp(fast, 0, 0.3) else 0)
+	local slow = LiveFlags.isOn(RINSE_FLAG)
+	local reach = spongeRadius()
+		* WashPace.pace(LiveFlags.isOn).rinseReach
+		* (if slow then 1 else boost)
 	local count = #v.suds
+	local soak = 0
+	if slow then
+		local now = os.clock()
+		local last = sprayedAt[v]
+		soak = if last then math.clamp(now - last, 0, RINSE_GAP) else 0
+		sprayedAt[v] = now
+		rinseHold = { v = v, cat = cat, point = point, normal = normal }
+		local within = 0
+		for _, puff in v.suds do
+			if
+				not v.popped[puff]
+				and puff.Parent
+				and (puff:GetPivot().Position - point).Magnitude <= reach
+			then
+				within += 1
+			end
+		end
+		soak = soak * boost / math.max(within, 1) -- one shower's water, shared
+	end
 	for _, puff in v.suds do
 		if
 			not v.popped[puff]
 			and puff.Parent
 			and (puff:GetPivot().Position - point).Magnitude <= reach
 		then
+			if slow then
+				local wet = (soaked[puff] or 0) + soak
+				soaked[puff] = wet
+				local own = soakScale[puff] or puff:GetScale()
+				soakScale[puff] = own
+				if wet < RINSE_SOAK then
+					puff:ScaleTo(own * (1 - RINSE_SHRINK * wet / RINSE_SOAK))
+					continue
+				end
+			end
 			v.popped[puff] = true
 			v.rinsed += 1
 			local at = puff:GetBoundingBox().Position
@@ -1306,8 +1789,11 @@ local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, tra
 		return
 	end
 	v.swirl += travel
-	local want =
-		math.clamp(math.floor(v.swirl / WashDraft.SWIRL_TRAVEL * LATHER.count), 0, LATHER.count)
+	local want = math.clamp(
+		math.floor(v.swirl / WashPace.pace(LiveFlags.isOn).swirlTravel * LATHER.count),
+		0,
+		LATHER.count
+	)
 	if #v.suds < want then
 		local size = cat.model:GetExtentsSize()
 		local reach = math.max(size.X, size.Z) * LATHER.size
@@ -1345,9 +1831,10 @@ end
 -- Swirl travel on the cat in the Bubble Bath: the puffs pop in order, the last one ends the bath.
 local function swirlAt(v: Visit, cat: Cat, travel: number)
 	local count = #v.suds
-	local before = LaterStepRules.sudsGone(v.swirl, count)
+	local full = WashPace.pace(LiveFlags.isOn).swirlTravel
+	local before = LaterStepRules.sudsGone(v.swirl, count, full)
 	v.swirl += travel
-	local gone = LaterStepRules.sudsGone(v.swirl, count)
+	local gone = LaterStepRules.sudsGone(v.swirl, count, full)
 	for index = before + 1, gone do
 		local puff = v.suds[index]
 		local at = puff:GetBoundingBox().Position
@@ -1380,7 +1867,17 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 			left += 1
 		end
 	end
-	ringPaw(v, nextPaw(cat))
+	if snipOn() then
+		-- (clawSnip) the camera eases to the next paw, or back to the whole cat after the last
+		local after = nextPaw(cat)
+		closeUp(if after then pawCentre(after) else nil)
+		if clearOn() then
+			makeDots(v, cat) -- (clawClear) the ring goes to the paw the camera moves to
+		end
+	else
+		closeUp(nil) -- (clawSnip turned off mid-step) the hold flow works from the whole cat
+		ringPaw(v, nextPaw(cat))
+	end
 	Moments.PawClipped:Fire(cat.model, paw.leg:GetPivot().Position, left)
 	if left == 0 and LiveFlags.isOn(WashMeter.FLAG) then
 		shakeOff(v, cat, "claws")
@@ -1389,6 +1886,9 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 	end
 	task.spawn(function()
 		for index, claw in paw.claws do
+			if paw.snipped[index] then
+				continue -- (clawSnip) tapped short already
+			end
 			if index > 1 then
 				task.wait(WashDraft.SNIP_GAP)
 			end
@@ -1412,13 +1912,203 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 	end)
 	if left == 0 then
 		Moments.ClawsDone:Fire(cat.model)
-		-- the bar moves on once the last paw's snips have played out, not before
-		task.delay((#paw.claws - 1) * WashDraft.SNIP_GAP + SNIP.Time, function()
+		-- the bar moves on once the last paw's snips have played out, not before; (clawSnip) claws tapped short already
+		-- play no more, so a paw finished by taps waits one snip only (Review-QA on #1304)
+		local long = 0
+		for index in paw.claws do
+			if not paw.snipped[index] then
+				long += 1
+			end
+		end
+		task.delay(math.max(long - 1, 0) * WashDraft.SNIP_GAP + SNIP.Time, function()
 			if visit == v and v.cat == cat and v.step == "claws" then
+				if snipOn() then
+					ToolOnCat.hide() -- (clawSnip) the clipper goes with the last claw
+				end
 				nextLater(v, cat)
 			end
 		end)
 	end
+end
+
+-- (clawSnip) Snips claw `index` of `paw`: it shortens and fades, its dot goes, the clipper's jaws close, the bar
+-- moves one claw on, and the snip's sound and sparkle play (Moments.ClawSnipped). The paw's last claw clips the paw.
+local function snipClaw(v: Visit, cat: Cat, paw: Paw, index: number)
+	local claw = paw.claws[index]
+	if claw == nil or paw.snipped[index] or paw.clipped then
+		return
+	end
+	paw.snipped[index] = true
+	v.clawIdleAt = os.clock()
+	local long = false
+	for other in paw.claws do
+		if not paw.snipped[other] then
+			long = true
+		end
+	end
+	local dot = if long then nil else paw.dots[PAW_DOT]
+	if dot then
+		paw.dots[PAW_DOT] = nil -- the paw's last long claw: its dot goes
+		dot:Destroy()
+	end
+	dropGlow(paw, index) -- (clawClear) a snipped claw stops glowing at once
+	local tip = clawTip(claw)
+	for _, part in claw.parts do
+		local size = part.Size
+		local short = if size.X >= size.Y and size.X >= size.Z
+			then Vector3.new(size.X * 0.35, size.Y, size.Z)
+			elseif size.Y >= size.Z then Vector3.new(size.X, size.Y * 0.35, size.Z)
+			else Vector3.new(size.X, size.Y, size.Z * 0.35)
+		TweenService:Create(part, SNIP, { Size = short, Transparency = 1 }):Play()
+	end
+	ToolOnCat.show(ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade), tip, Vector3.yAxis, false)
+	ToolOnCat.snip()
+	Moments.ClawSnipped:Fire(cat.model, tip)
+	for other in paw.claws do
+		if not paw.snipped[other] then
+			syncMeter(v)
+			return
+		end
+	end
+	clipPaw(v, cat, paw)
+end
+
+-- (clawSnip) A tap, click or trigger press in the claw step: the claw still long nearest it on screen within
+-- ClawSnipRules.TAP_RADIUS is snipped; a miss wobbles the nearest claw's dot, so every tap gets an answer. A mouse or
+-- finger counts where it pressed, the trigger the middle of the screen.
+local function snipTap(v: Visit, cat: Cat, input: InputObject)
+	local camera = Workspace.CurrentCamera
+	if camera == nil or v.shaking ~= nil then
+		return
+	end
+	local kind = input.UserInputType
+	local onScreenPress = kind == Enum.UserInputType.Touch
+		or kind == Enum.UserInputType.MouseButton1
+	local at = if onScreenPress
+		then Vector2.new(input.Position.X, input.Position.Y)
+		else camera.ViewportSize / 2
+	type Target = { paw: Paw, index: number }
+	local targets: { Target } = {}
+	local points: { Vector2 } = {}
+	if clearOn() then
+		-- (clawClear, issue 1512) every claw still long is a target of its own, so the claw tapped is the claw
+		-- snipped; a tap lands inside its paw's ring or within TAP_RADIUS of the claw (ClawSnipRules.lands), and the
+		-- trigger always snips the claw nearest the middle of the screen
+		local function project(world: Vector3): (Vector2, boolean)
+			local screen, visible
+			if onScreenPress then
+				screen, visible = camera:WorldToScreenPoint(world)
+			else
+				screen, visible = camera:WorldToViewportPoint(world)
+			end
+			return Vector2.new(screen.X, screen.Y), visible
+		end
+		local toCentre: { number } = {}
+		local rings: { number } = {}
+		for _, paw in cat.paws do
+			if paw.clipped then
+				continue
+			end
+			local centre = pawCentre(paw)
+			local spread = 0
+			for _, claw in paw.claws do
+				spread = math.max(spread, (clawTip(claw) - centre).Magnitude)
+			end
+			local middle = project(centre)
+			local edge =
+				project(centre + camera.CFrame.RightVector * (ClawSnipRules.ringAcross(spread) / 2))
+			for index, claw in paw.claws do
+				if paw.snipped[index] then
+					continue
+				end
+				local point, visible = project(clawTip(claw))
+				if visible then
+					table.insert(targets, { paw = paw, index = index })
+					table.insert(points, point)
+					table.insert(toCentre, (middle - at).Magnitude)
+					table.insert(rings, (edge - middle).Magnitude)
+				end
+			end
+		end
+		local near, distance = ClawSnipRules.nearest(points, at)
+		if near == nil then
+			return
+		end
+		local target = targets[near]
+		if not onScreenPress or ClawSnipRules.lands(distance, toCentre[near], rings[near]) then
+			snipClaw(v, cat, target.paw, target.index)
+			return
+		end
+		for _, paw in cat.paws do
+			local ring = paw.dots[PAW_DOT]
+			if ring then
+				wobble(ring) -- a miss: the ring answers
+			end
+		end
+		return
+	end
+	-- one target a paw, at its dot; a tap on it snips that paw's next long claw (#1319)
+	for _, paw in cat.paws do
+		if paw.clipped then
+			continue
+		end
+		local nextIndex: number? = nil
+		for index in paw.claws do
+			if not paw.snipped[index] then
+				nextIndex = index
+				break
+			end
+		end
+		if nextIndex == nil then
+			continue
+		end
+		local centre = pawCentre(paw)
+		local screen, visible
+		if onScreenPress then
+			screen, visible = camera:WorldToScreenPoint(centre)
+		else
+			screen, visible = camera:WorldToViewportPoint(centre)
+		end
+		if visible then
+			table.insert(targets, { paw = paw, index = nextIndex :: number })
+			table.insert(points, Vector2.new(screen.X, screen.Y))
+		end
+	end
+	local hit = ClawSnipRules.nearest(points, at, ClawSnipRules.TAP_RADIUS)
+	if hit then
+		local target = targets[hit]
+		snipClaw(v, cat, target.paw, target.index)
+		return
+	end
+	local near = ClawSnipRules.nearest(points, at)
+	if near then
+		local target = targets[near]
+		local dot = target.paw.dots[PAW_DOT]
+		if dot then
+			wobble(dot)
+		end
+	end
+end
+
+-- (clawSnip) For Design-Agent's show-how hand (washShowHow): the next claw to snip in the world and the seconds the
+-- claw step has waited since it began or since the last snip; nil when no claw step with clawSnip is under way.
+-- The hand is due when ClawSnipRules.hintDue(idle).
+function ScrubController.nextClaw(): (Vector3?, number)
+	local v = visit
+	local cat = if v then v.cat else nil
+	if v == nil or cat == nil or v.step ~= "claws" or not snipOn() or v.shaking ~= nil then
+		return nil, 0
+	end
+	for _, paw in cat.paws do
+		if not paw.clipped then
+			for index, claw in paw.claws do
+				if not paw.snipped[index] then
+					return clawTip(claw), os.clock() - (v.clawIdleAt or os.clock())
+				end
+			end
+		end
+	end
+	return nil, 0
 end
 
 -- A later step's switch went off mid-visit (the rollback, Review-QA on #267): the step is dropped at once. Its suds or
@@ -1442,6 +2132,7 @@ local function dropLater(need: string)
 	ScrubController.planChanged:Fire(table.clone(v.plan))
 	if need == "claws" then
 		showClaws(cat, false)
+		closeUp(nil) -- (clawSnip) out of the paw's close-up
 	end
 	if v.step ~= need then
 		ScrubController.stageChanged:Fire(hudStage(v))
@@ -1493,7 +2184,10 @@ end
 local function brushAt(v: Visit, cat: Cat, travel: number)
 	v.strokeTravel += travel
 	local now = os.clock()
-	if v.strokeTravel < STROKE_TRAVEL or now - v.lastStrokeAt < SpaRules.MIN_STROKE_GAP then
+	if
+		v.strokeTravel < STROKE_TRAVEL
+		or now - v.lastStrokeAt < WashPace.pace(LiveFlags.isOn).strokeGap
+	then
 		return
 	end
 	v.strokeTravel = 0
@@ -1557,6 +2251,14 @@ local function pointerAt(input: InputObject, cat: Cat)
 end
 
 local function onPointer(input: InputObject)
+	if BowDrag.active() then
+		local ray = pointerRay(input)
+		BowDrag.move(ray) -- (bowDrag) the held bow follows the pointer
+		if ray then
+			BowGuide.follow(ray) -- (bowGuide) the outline glows while the bow is over it
+		end
+		return
+	end
 	local v = visit
 	local cat = if v then v.cat else nil
 	if not v or not cat or (v.stage ~= "dirty" and v.stage ~= "clean" and v.step == nil) then
@@ -1607,6 +2309,15 @@ local function onPointer(input: InputObject)
 		lastMoveTime = os.clock()
 		if v.stage == "dirty" then
 			Moments.ScrubStart:Fire(cat.model, point)
+		elseif
+			v.step == "smell"
+			and v.rinsing
+			and LiveFlags.isOn(WashMeter.FLAG)
+			and LiveFlags.isOn(RINSE_FLAG)
+		then
+			-- (rinseSlow, issue 1313) the press itself sprays, so a finger that never moves still soaks (Sync: 3.3 s
+			-- held still soaked nothing, the hold was only set by a move)
+			rinseAt(v, cat, point, result.Normal)
 		end
 		return
 	end
@@ -1635,6 +2346,46 @@ local function onPointer(input: InputObject)
 	end
 end
 
+-- The bow `bowId` goes on the cat (a tap on its button, or with bowDrag a drop on the cat).
+local function chooseBow(v: Visit, cat: Cat, bowId: string)
+	if v.stage ~= "fluffed" then
+		return
+	end
+	setStage(v, "styled")
+	BowGuide.hide(cat.model) -- (bowGuide) the outline goes as the bow goes on
+	-- the tier in use decides the look (switch bowTiers); the plain bow while that tier's model is not in the place
+	local tier = Players.LocalPlayer:GetAttribute(BowRules.ATTRIBUTE)
+	local look = if LiveFlags.isOn(BowRules.FLAG)
+		then BowRules.lookId(bowId, BowRules.clean(tier))
+		else bowId
+	if
+		not (look ~= bowId and BowFit.wear(cat.model, look, CAT_SCALE))
+		and not BowFit.wear(cat.model, bowId, CAT_SCALE)
+	then
+		cat.bow.Color = BOW_COLORS[bowId] or BUTTON_COLOR
+		show(cat.bow, true)
+		cat.bow.CanQuery = false
+	end
+	for _, button in v.bowButtons do
+		show(button, false)
+	end
+	showCamera(v, true)
+	Moments.BowChosen:Fire(cat.model, bowId)
+	report("RequestPickBow", v, bowId)
+end
+
+-- (bowDrag) Is a bow let go along `ray` over the cat: the ray hits him, or passes within his box's half width.
+local function overCat(v: Visit, cat: Cat, ray: Ray): boolean
+	if cast(ray, v.catParams) then
+		return true
+	end
+	local box, size = cat.model:GetBoundingBox()
+	local toBox = box.Position - ray.Origin
+	local along = math.max(toBox:Dot(ray.Direction.Unit), 0)
+	local miss = (toBox - ray.Direction.Unit * along).Magnitude
+	return miss <= math.max(size.X, size.Y, size.Z) / 2
+end
+
 -- A tap on a bow or the camera. True when the press landed on one, so it does not also start a stroke.
 local function tapButton(v: Visit, input: InputObject): boolean
 	local cat = v.cat
@@ -1645,27 +2396,23 @@ local function tapButton(v: Visit, input: InputObject): boolean
 	end
 	local part = result.Instance
 	local bowId = part:GetAttribute("BowId")
-	if v.stage == "fluffed" and type(bowId) == "string" then
-		setStage(v, "styled")
-		-- the tier in use decides the look (switch bowTiers); the plain bow while that tier's model is not in the place
-		local tier = Players.LocalPlayer:GetAttribute(BowRules.ATTRIBUTE)
-		local look = if LiveFlags.isOn(BowRules.FLAG)
-			then BowRules.lookId(bowId, BowRules.clean(tier))
-			else bowId
-		if
-			not (look ~= bowId and BowFit.wear(cat.model, look, CAT_SCALE))
-			and not BowFit.wear(cat.model, bowId, CAT_SCALE)
-		then
-			cat.bow.Color = BOW_COLORS[bowId] or BUTTON_COLOR
-			show(cat.bow, true)
-			cat.bow.CanQuery = false
-		end
-		for _, button in v.bowButtons do
-			show(button, false)
-		end
-		showCamera(v, true)
-		Moments.BowChosen:Fire(cat.model, bowId)
-		report("RequestPickBow", v, bowId)
+	if
+		v.stage == "fluffed"
+		and type(bowId) == "string"
+		and BowDrag.on()
+		and ray
+		and (
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		)
+	then
+		-- (bowDrag, #889) a finger or the mouse picks the bow up; it is chosen when let go over the cat
+		BowDrag.begin(part, bowId, ray, placeBow)
+		activeInput = input
+		holdCamera(input.UserInputType == Enum.UserInputType.Touch)
+		holdControls(input.UserInputType == Enum.UserInputType.Touch)
+	elseif v.stage == "fluffed" and type(bowId) == "string" then
+		chooseBow(v, cat, bowId)
 	elseif v.stage == "styled" and part == v.camera then
 		-- The camera hides while the photo develops; the server pays once the visit is long enough, or hands the
 		-- camera back (CatStage) when it could not pay.
@@ -1698,9 +2445,7 @@ local function turnToShow(v: Visit, cat: Cat)
 	then
 		return
 	end
-	local model = cat.model
-	local pivot = model:GetPivot()
-	local centre = pivot.Position
+	local centre = cat.model:GetPivot().Position
 	local offsets: { Vector3 } = {}
 	for index, piece in cat.mud do
 		if not v.scrub.cleared[index] then
@@ -1717,32 +2462,41 @@ local function turnToShow(v: Visit, cat: Cat)
 	if yaw == nil then
 		return
 	end
-	-- A turn about the up axis through the pivot (the base centre): the pieces' remembered positions move with it.
-	local turn = CFrame.new(centre) * CFrame.Angles(0, yaw, 0) * CFrame.new(-centre)
-	for _, list in { cat.mud, cat.tangles, cat.fluff } do
-		for _, piece in list do
-			piece.position = turn * piece.position
+	turnBy(v, cat, yaw)
+end
+
+-- (mudTurnNow, issue 1265) Derek: "it shouldn't wait for you to let go of mouse it should just do it when that
+-- side is fully clean". Called as the pointer scrubs: the moment no mud is left on the side the camera sees and
+-- some is left round the back (ScrubRules.sideClean), he turns to bring the middle of it round, still held.
+local function turnWhenClean(v: Visit?)
+	local cat = if v then v.cat else nil
+	local camera = Workspace.CurrentCamera
+	if
+		v == nil
+		or cat == nil
+		or camera == nil
+		or v.stage ~= "dirty"
+		or v.shaking ~= nil
+		or turningCat ~= nil
+		or not LiveFlags.isOn(NOW_FLAG)
+	then
+		return
+	end
+	local centre = cat.model:GetPivot().Position
+	local offsets: { Vector3 } = {}
+	for index, piece in cat.mud do
+		if not v.scrub.cleared[index] then
+			table.insert(offsets, piece.position - centre)
 		end
 	end
-	local goal = turn * pivot
-	local alpha = Instance.new("NumberValue")
-	alpha.Changed:Connect(function(value: number)
-		if model.Parent then
-			model:PivotTo(pivot:Lerp(goal, value))
-		end
-	end)
-	turningCat = model
-	local tween = TweenService:Create(alpha, TURN_TWEEN, { Value = 1 })
-	tween.Completed:Connect(function()
-		if model.Parent then
-			model:PivotTo(goal)
-		end
-		alpha:Destroy()
-		if turningCat == model then
-			turningCat = nil
-		end
-	end)
-	tween:Play()
+	local toCamera = camera.CFrame.Position - centre
+	if not ScrubRules.sideClean(offsets, toCamera) then
+		return
+	end
+	local yaw = ScrubRules.turnToShow(offsets, toCamera, #offsets)
+	if yaw then
+		turnBy(v, cat, yaw)
+	end
 end
 
 -- Studio only, for Sync-Agent's runs: a test sets the Workspace attribute TEST_STEP_ATTRIBUTE (from the server or the
@@ -1764,7 +2518,7 @@ local function testFinishStep()
 			end
 		end
 	elseif v.step == "smell" then
-		swirlAt(v, cat, WashDraft.SWIRL_TRAVEL * 2)
+		swirlAt(v, cat, WashPace.pace(LiveFlags.isOn).swirlTravel * 2)
 	elseif v.stage == "dirty" then
 		turningCat = nil
 		for _ = 1, 100 do
@@ -1805,6 +2559,13 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	end
 	v.catParams.FilterDescendantsInstances = { cat.model }
 	v.catId = catId
+	-- (switch meterFresh, issue 1317) the last cat's finished scrub, held bar and shake are cleared before the stage
+	-- is set, so the meter opens on the new cat's empty first step, not the last cat's "Squeaky clean!"
+	if LiveFlags.isOn(METER_FRESH_FLAG) then
+		v.scrub = ScrubRules.newState(#cat.mud)
+		v.held = nil
+		v.shaking = nil
+	end
 	setStage(v, "dirty")
 	v.scrub = ScrubRules.newState(#cat.mud)
 	v.strokes = 0
@@ -1929,7 +2690,7 @@ local function onCatReady(
 	v.brushStrokes = if type(rawStrokes) == "number"
 			and rawStrokes == math.floor(rawStrokes)
 			and rawStrokes >= 1
-			and rawStrokes <= SpaRules.BRUSH_STROKES
+			and rawStrokes <= WashPace.MAX_STROKES
 		then rawStrokes
 		else SpaRules.BRUSH_STROKES
 	local cat = v.cat
@@ -1970,11 +2731,16 @@ local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: numb
 		armLater(v, cat) -- back before the fluff: the bath and the claws come again after it
 	end
 	BowFit.remove(cat.model)
+	BowGuide.hide(cat.model)
 	show(cat.bow, false)
 	cat.bow.CanQuery = false
 	showCamera(v, false)
 	for _, button in v.bowButtons do
-		show(button, stage == "fluffed")
+		show(button, false)
+	end
+	if stage == "fluffed" then
+		-- the same bows as the first time: with bowGuide on, only the one bow and its yellow outline (#1316)
+		showBows(v, cat)
 	end
 end
 
@@ -2073,7 +2839,17 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 		Moments.SudsNamed:Fire(cat.model)
 	end
 	nextCatThread = task.delay(LEAVE_SECONDS, function()
-		if visit ~= v or v.cat ~= cat then
+		-- leaveOnTake: clearDoneCat already took the cat out and played its leave, so only the recap is left
+		local takenEarly = visit == v and v.cat ~= cat and leftEarly[cat.model] == true
+		if (visit ~= v or v.cat ~= cat) and not takenEarly then
+			if LiveFlags.isOn(LEAVE_ON_TAKE_FLAG) then
+				-- one line for Studio runs (issue 1185): why this cat got no walk-out or recap
+				print(
+					`ScrubController: cat {cat.model.Name} left with no recap ({if visit ~= v
+						then "visit restarted"
+						else "another cat in the tub"})`
+				)
+			end
 			-- gone early: let go of the thread so leaving() reads false (Review-QA's nit on #399)
 			if nextCatThread == coroutine.running() then
 				nextCatThread = nil
@@ -2081,7 +2857,9 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 			return
 		end
 		-- A stray hops into the window; a customer's cat goes home. The prototype's cat just waits.
-		if cat.model:GetAttribute("Stray") == true then
+		if takenEarly then
+			leftEarly[cat.model] = nil
+		elseif cat.model:GetAttribute("Stray") == true then
 			Moments.CatToWindow:Fire(cat.model)
 		elseif cat.model:GetAttribute("Customer") == true then
 			Moments.CatReturned:Fire(cat.model)
@@ -2090,7 +2868,8 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 		nextCatThread = nil
 		local asked = false
 		local function nextCat()
-			if not asked and visit == v then
+			-- taken early: the next cat is already on its way (the carry that cleared the tub)
+			if not asked and visit == v and not takenEarly then
 				asked = true
 				Remotes.event("RequestCat"):FireServer()
 			end
@@ -2127,6 +2906,14 @@ local function clearDoneCat()
 		or Players.LocalPlayer:GetAttribute(CarryRules.ATTRIBUTE) == nil
 	then
 		return
+	end
+	if nextCatThread ~= nil and LiveFlags.isOn(LEAVE_ON_TAKE_FLAG) then
+		-- (switch leaveOnTake, issue 1185) still inside LEAVE_SECONDS: the cat leaves now, before it is removed
+		-- (CatWalkOut walks a copy), and the late step still shows the recap card
+		leftEarly[cat.model] = true
+		if cat.model:GetAttribute("Customer") == true then
+			Moments.CatReturned:Fire(cat.model)
+		end
 	end
 	BrushShine.untrack(cat.model)
 	cat.model:Destroy()
@@ -2250,6 +3037,8 @@ local function buildVisit(folder: Folder): Visit
 		rinsing = false,
 		rinsed = 0,
 		popped = {},
+		sides = {},
+		sideYaw = 0,
 		shaking = nil,
 		held = nil,
 		heldUntil = 0,
@@ -2282,12 +3071,28 @@ local function enable()
 	trove:Connect(Remotes.event("CatReady").OnClientEvent, onCatReady)
 	trove:Connect(Remotes.event("PhotoPaid").OnClientEvent, onPhotoPaid)
 	trove:Connect(Remotes.event("CatStage").OnClientEvent, onCatStage)
+	-- (switch washPause, issue 1247) the server holds the line's bars only while the player keeps washing: a press or a
+	-- drag on the wash tells it, at most once every BUSY_EVERY seconds (Design: the hold ends 20 s after the last)
+	local BUSY_EVERY = 5
+	local busyAt = -math.huge
+	local function busy(v: Visit?)
+		if v == nil or v.catId == nil or not LiveFlags.isOn("washPause") then
+			return
+		end
+		local now = os.clock()
+		if now - busyAt < BUSY_EVERY then
+			return
+		end
+		busyAt = now
+		Remotes.event("ReportWashBusy"):FireServer(v.catId)
+	end
 	trove:Connect(UserInputService.InputBegan, function(input: InputObject, processed: boolean)
 		-- `processed` is true for taps on buttons, the thumbstick and the jump button: those never scrub.
 		local v = visit
 		if processed or activeInput ~= nil or not isPress(input) or not v then
 			return
 		end
+		busy(v)
 		if tapButton(v, input) then
 			return
 		end
@@ -2298,6 +3103,11 @@ local function enable()
 			if ray and cast(ray, v.catParams) then
 				stepIn(v)
 			end
+			return
+		end
+		if v.step == "claws" and snipOn() and v.cat then
+			-- (clawSnip) a tap snips at once: no hold, and anywhere on the screen counts (the nearest claw)
+			snipTap(v, v.cat :: Cat, input)
 			return
 		end
 		if
@@ -2322,16 +3132,35 @@ local function enable()
 			-- walking while a finger scrubs.
 			if input == active then
 				onPointer(input)
+				turnSide() -- (washSides) half way, he turns to show another side
+				turnWhenClean(visit)
+				busy(visit)
 			end
 		elseif
 			active.UserInputType == Enum.UserInputType.MouseButton1
 			and input.UserInputType == Enum.UserInputType.MouseMovement
 		then
 			onPointer(input)
+			turnSide()
+			turnWhenClean(visit)
+			busy(visit)
 		end
 	end)
 	trove:Connect(UserInputService.InputEnded, function(input: InputObject)
 		if input == activeInput then
+			local dropped = visit
+			local droppedCat = if dropped then dropped.cat else nil
+			if BowDrag.active() then
+				-- (bowDrag) let go: on the cat the bow is chosen, anywhere else it flies home
+				local bowId = BowDrag.finish(function(ray: Ray): boolean
+					return dropped ~= nil
+						and droppedCat ~= nil
+						and overCat(dropped, droppedCat, ray)
+				end)
+				if bowId and dropped and droppedCat then
+					chooseBow(dropped, droppedCat, bowId)
+				end
+			end
 			release()
 			local v = visit
 			local cat = if v then v.cat else nil
@@ -2370,9 +3199,27 @@ local function enable()
 		end
 	)
 	trove:Connect(RunService.Heartbeat, function()
+		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
+		local hold = rinseHold
+		if hold then
+			local hv = hold.v
+			if
+				visit ~= hv
+				or hv.cat ~= hold.cat
+				or not hv.rinsing
+				or not stroking
+				or not LiveFlags.isOn(RINSE_FLAG)
+			then
+				rinseHold = nil
+			elseif os.clock() - (sprayedAt[hv] or 0) >= RINSE_GAP / 2 then
+				rinseAt(hv, hold.cat, hold.point, hold.normal)
+			end
+		end
 		local active = activeInput
 		if active and active.KeyCode == GAMEPAD_BUTTON then
 			onPointer(active)
+			turnSide()
+			turnWhenClean(visit)
 		end
 		-- the Pawdicure: a press held on a paw for CLAW_HOLD clips it
 		local v = visit
@@ -2384,7 +3231,7 @@ local function enable()
 			and paw
 			and active
 			and v.step == "claws"
-			and LaterStepRules.held(v.holdSince, os.clock())
+			and LaterStepRules.held(v.holdSince, os.clock(), WashPace.pace(LiveFlags.isOn).clawHold)
 		then
 			clipPaw(v, cat, paw)
 		end
@@ -2411,6 +3258,7 @@ local function disable()
 		BrushShine.untrack(ending.cat.model) -- the folder and the cat go with the trove below
 	end
 	visit = nil
+	closeUp(nil) -- (clawSnip) the next view never opens on this cat's paw
 	WashView.set(WASH_REASON, false)
 	WashView.frame(nil)
 	updateWashView(nil)
@@ -2445,6 +3293,30 @@ function ScrubController.leaving(): boolean
 	return nextCatThread ~= nil
 end
 
+-- (switch doneBusy, issue 1210) True while a washed cat still sits in the tub after its photo and the player has not
+-- been idle with it for DONE_IDLE_SECONDS: the next step (taking it out, the next customer) is still under way, so
+-- the Check-in card and the ask line wait.
+-- (switch doneBusy, issue 1217) True for the first DONE_IDLE_SECONDS after a customer reaches the door with their cat
+-- for the player (CarryCat "door"), counted per customer from their arrival, so a long line never keeps the
+-- Check-in card shut for good (Design-Agent).
+local doorAt: number? = nil
+function ScrubController.doorWaiting(): boolean
+	local at = doorAt
+	return at ~= nil
+		and Players.LocalPlayer:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR
+		and os.clock() - at < DONE_IDLE_SECONDS
+end
+
+function ScrubController.doneWaiting(): boolean
+	local v = visit
+	local at = doneAt
+	return v ~= nil
+		and v.stage == "done"
+		and v.cat ~= nil
+		and at ~= nil
+		and os.clock() - at < DONE_IDLE_SECONDS
+end
+
 -- Where a cat sits in the tub: the tub's CatSeat once a cat has come, else its usual height over the tub's spot
 -- (the opening's carried kitten is set down here, OpeningController).
 function ScrubController.seatSpot(): CFrame
@@ -2462,6 +3334,11 @@ end
 function ScrubController.Init(_controllers: { [string]: any }) end
 
 function ScrubController.Start()
+	Players.LocalPlayer:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(function()
+		doorAt = if Players.LocalPlayer:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR
+			then os.clock()
+			else nil
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
 	-- The plot placed or taken away: the tub moves to its new spot the way a switch flip does, by starting the
 	-- visit again (the server resends a dirty cat as it is).
@@ -2484,6 +3361,45 @@ function ScrubController.Start()
 			updateWashView(visit)
 		end)
 	end)
+	-- (clawSnip) The switch is the rollback, so flipping it mid claw step must never strand the wash (Sync on #1319):
+	-- off, the dots go, the camera leaves the paw and the ring and hold take over the paws still to do; on, the
+	-- dots and the close-up come back for them.
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ClawSnipRules.FLAG)
+		:Connect(function()
+			local v = visit
+			local cat = if v then v.cat else nil
+			if v == nil or cat == nil or v.step ~= "claws" then
+				return
+			end
+			local paw = nextPaw(cat)
+			if snipOn() then
+				dropPress()
+				v.hold = nil
+				ringPaw(v, nil)
+				makeDots(v, cat)
+				v.clawIdleAt = os.clock()
+				closeUp(if paw then pawCentre(paw) else nil)
+			else
+				clearDots(cat)
+				v.clawIdleAt = nil
+				closeUp(nil)
+				ringPaw(v, paw)
+			end
+		end)
+	-- (clawClear) Flipped mid claw step: the marks and the tub's water change at once, either way, and the claws
+	-- already snipped stay snipped.
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ClawSnipRules.CLEAR_FLAG)
+		:Connect(function()
+			local v = visit
+			local cat = if v then v.cat else nil
+			if v == nil or cat == nil or v.step ~= "claws" or not snipOn() then
+				return
+			end
+			clearDots(cat)
+			makeDots(v, cat)
+			seeThroughWater(WashView.closedUp())
+		end)
 	-- spawnView turns the tub (SpaLayout.tubSpot): start the visit again so the tub and buttons turn with it.
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.VIEW_FLAG)
 		:Connect(restart)

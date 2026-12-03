@@ -14,9 +14,14 @@ local Scenes = {}
 
 local UI
 
--- A switch, as the flags workflow would set it.
+-- A switch, as the flags workflow would set it. In dev's switch state (uigate.mjs --devstate, issue 1465) a switch dev
+-- has on is pinned and stays on, as it would on a dev server, whatever the scene asks.
 local function flag(name, on)
-	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_" .. name, on)
+	local storage = game:GetService("ReplicatedStorage")
+	if not on and storage:GetAttribute("UIGatePin_" .. name) then
+		return
+	end
+	storage:SetAttribute("LiveFlag_" .. name, on)
 end
 local function hud(on)
 	flag("gameHud", on)
@@ -70,6 +75,7 @@ local function allButtons(priced: boolean)
 			"queueWindow",
 			"friendBonus",
 			"buildWindow",
+			"builds", -- the Build button needs something to list (issue 1235)
 		}
 	do
 		flag(name, true)
@@ -144,6 +150,34 @@ local SCENES = {
 			recap(false)
 		end,
 	},
+	-- The card at its tallest in play (issue 991, Sync on an iPhone 13): a quick, early, extra dirty wash with a bow, a
+	-- tip, the stations bonus, friends and a pass, so eight coin rows.
+	{
+		"RecapRows",
+		function()
+			flag("recapCard", true)
+			hud(true)
+			UI.setCoins(999999)
+			UI.showRecap({
+				cat = "Marshmallow",
+				rarity = "Legendary",
+				coins = 80,
+				grade = 3,
+				speed = 12,
+				early = 6,
+				dirt = 20,
+				bow = 8,
+				bowTier = "Ribbon",
+				tip = 15,
+				bonus = 12,
+				friends = 10,
+				pass = 80,
+				stars = 5,
+				isNew = true,
+				full = true,
+			})
+		end,
+	},
 	-- The same card at the side with no dim (switch recapSide), so the clean cat stays in view; the touch controls hide.
 	{
 		"RecapSide",
@@ -212,6 +246,102 @@ local SCENES = {
 			UI.open("Settings")
 		end,
 	},
+	-- Settings with "Reset my game" (issue 1037): shown only for the dev game, Studio or the group's owner.
+	{
+		"SettingsReset",
+		function()
+			flag("settingsCard", true)
+			UI.setCanReset(true)
+			UI.open("Settings")
+		end,
+	},
+	-- Settings with "Send feedback" (issue 1081, switch feedback), alone and with Reset my game on a dev server; then
+	-- after one send ("Sent, thank you! Send more"), the longest words it shows.
+	{
+		"SettingsFeedback",
+		function()
+			flag("settingsCard", true)
+			flag("feedback", true)
+			UI.setFeedback(true, 0, 3)
+			UI.open("Settings")
+		end,
+	},
+	{
+		"SettingsFeedbackReset",
+		function()
+			flag("settingsCard", true)
+			flag("feedback", true)
+			UI.setFeedback(true, 1, 3)
+			UI.setCanReset(true)
+			UI.setVisitors(true) -- the tallest Settings: every optional row and both buttons
+			UI.open("Settings")
+		end,
+	},
+	-- switch settingsGrid (issue 1220): two columns on every screen, Send feedback beside Reset my game along the
+	-- bottom; the tallest Settings, then with no buttons.
+	{
+		"SettingsGrid",
+		function()
+			flag("settingsCard", true)
+			flag("feedback", true)
+			flag("menuContrast2", true)
+			flag("menuContrast3", true)
+			flag("settingsGrid", true)
+			UI.setFeedback(true, 1, 3)
+			UI.setCanReset(true)
+			UI.setVisitors(true)
+			UI.open("Settings")
+		end,
+	},
+	{
+		"SettingsGridPlain",
+		function()
+			flag("settingsCard", true)
+			flag("menuContrast2", true)
+			flag("menuContrast3", true)
+			flag("settingsGrid", true)
+			UI.open("Settings")
+		end,
+	},
+	-- The Feedback card (issue 1081): as it opens (Send grey), then with "Something is hard" picked and a long note.
+	{
+		"Feedback",
+		function()
+			flag("feedback", true)
+			UI.open("Feedback")
+		end,
+	},
+	{
+		"FeedbackPicked",
+		function()
+			flag("feedback", true)
+			UI.open("Feedback")
+			local card = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.FeedbackCard")
+			card.pick("hard")
+		end,
+	},
+	-- The Helpers window with menuOnly (issue 1033): Jo and Sam not hired yet, each with a Hire button.
+	{
+		"HelpersHire",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			flag("helpersWindow", true)
+			flag("workers", true)
+			flag("menuOnly", true)
+			local HelperViewRules = UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
+			UI.setHelpers(
+				HelperViewRules.rows(function(_name)
+					return nil
+				end, {}, function(name: string): boolean
+					return name == "menuOnly" or name == "workers" or name == "helpersWindow"
+				end),
+				true,
+				true
+			)
+			UI.open("Helpers")
+		end,
+	},
 	{
 		"HudFriends",
 		function()
@@ -254,6 +384,31 @@ local SCENES = {
 		function()
 			flag("catIndexWindow", true)
 			flag("windowsHideControls", true)
+			UI.setIndex(indexEntries(), { Muffin = true, LilacCloud = true }, 2)
+			UI.open("CatIndex")
+		end,
+	},
+	-- catIndexTidy (#1256): the New! chip and corner ticks sit in a strip above each portrait.
+	{
+		"CatIndexTidy",
+		function()
+			flag("catIndexWindow", true)
+			flag("catIndexTidy", true)
+			UI.setIndex(indexEntries(), { Muffin = true, LilacCloud = true }, 2)
+			UI.open("CatIndex")
+		end,
+	},
+	-- indexScroll (#1459): the 30 cats of moreCats on the tidy cards, with the HUD's coin pill behind. The All page is
+	-- five rows: it scrolls inside the window, the card stays on screen and its X stays off the coin pill.
+	{
+		"CatIndexScroll",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			flag("catIndexWindow", true)
+			flag("catIndexTidy", true)
+			flag("moreCats", true)
+			flag("indexScroll", true)
 			UI.setIndex(indexEntries(), { Muffin = true, LilacCloud = true }, 2)
 			UI.open("CatIndex")
 		end,
@@ -357,7 +512,25 @@ local SCENES = {
 		function()
 			flag("crateWindow", true)
 			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
-			UI.showCrate("normal", 3, CrateViewRules.rows("normal", { Cozy = true, Koi = true }))
+			UI.showCrate(
+				"normal",
+				3,
+				CrateViewRules.rows("normal", { Clover = true, Angler = true })
+			)
+		end,
+	},
+	-- Each pet says what it gives (issue 927, switch petLines): "+5% tips or pay" on its chance row.
+	{
+		"CrateLines",
+		function()
+			flag("crateWindow", true)
+			flag("petLines", true)
+			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
+			UI.showCrate(
+				"normal",
+				3,
+				CrateViewRules.rows("normal", { Clover = true, Angler = true })
+			)
 		end,
 	},
 	-- The Robux crate rows (issue 514, switch crateShop): under Open crate, with the chance list beside them.
@@ -371,7 +544,7 @@ local SCENES = {
 			UI.setCrateShop(CrateViewRules.shopRows("normal", true, function(key: string): unknown
 				return prices[key]
 			end))
-			UI.showCrate("normal", 0, CrateViewRules.rows("normal", { Cozy = true }))
+			UI.showCrate("normal", 0, CrateViewRules.rows("normal", { Clover = true }))
 		end,
 	},
 	-- With a crate held: Open crate and the Robux rows together, the tallest the window gets (bug hunt B8).
@@ -385,7 +558,7 @@ local SCENES = {
 			UI.setCrateShop(CrateViewRules.shopRows("normal", true, function(key: string): unknown
 				return prices[key]
 			end))
-			UI.showCrate("normal", 1, CrateViewRules.rows("normal", { Cozy = true }))
+			UI.showCrate("normal", 1, CrateViewRules.rows("normal", { Clover = true }))
 		end,
 	},
 	{
@@ -419,6 +592,57 @@ local SCENES = {
 			UI.open("Shop")
 		end,
 	},
+	-- The launch sale (issue 1032, switch launchSale): each card's regular price struck through before the sale price,
+	-- and a red "50% off" tag on its picture.
+	{
+		"ShopSale",
+		function()
+			flag("passes", true)
+			flag("launchSale", true)
+			local ShopViewRules = UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
+			local prices: { [string]: number } = {
+				DoubleCoins = 25,
+				SecondBuilder = 149,
+				GoldenSponge = 49,
+				Lou = 124,
+				SecondPetSlot = 124,
+			}
+			UI.setShop(ShopViewRules.cards(function(key: string): unknown
+				return prices[key]
+			end, function(key: string): boolean
+				return key == "GoldenSponge"
+			end, function(name: string): boolean
+				return name == "launchSale" or name == "passes"
+			end))
+			UI.open("Shop")
+		end,
+	},
+	-- The coin ladder (issue 1031, switch coinLadder) once 2x Coins is owned: 3x Coins takes 2x's card, so the shop
+	-- still shows five cards (Passes.offered). Review-QA's check on the shop revamp (PR 1107).
+	{
+		"ShopLadder",
+		function()
+			flag("passes", true)
+			flag("coinLadder", true)
+			local ShopViewRules = UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
+			local prices: { [string]: number } = {
+				DoubleCoins = 50,
+				TripleCoins = 100,
+				SecondBuilder = 299,
+				GoldenSponge = 99,
+				Lou = 249,
+				SecondPetSlot = 249,
+			}
+			UI.setShop(ShopViewRules.cards(function(key: string): unknown
+				return prices[key]
+			end, function(key: string): boolean
+				return key == "DoubleCoins"
+			end, function(name: string): boolean
+				return name == "coinLadder" or name == "passes"
+			end))
+			UI.open("Shop")
+		end,
+	},
 	{
 		"ShopEmpty",
 		function()
@@ -447,6 +671,120 @@ local SCENES = {
 			UI.open("Starter")
 		end,
 	},
+	-- starterPet (issue 1090): a fourth card for Midas, "Bonus" and no price, with the saving from the three passes.
+	{
+		"StarterPet",
+		function()
+			flag("passes", true)
+			flag("starterPack", true)
+			flag("starterPet", true)
+			local StarterViewRules = UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
+			local prices: { [string]: number } =
+				{ GoldenSponge = 99, SecondPetSlot = 249, DoubleCoins = 199 }
+			UI.setStarter(
+				StarterViewRules.items(function(key: string): unknown
+					return prices[key]
+				end),
+				199,
+				os.time() + 44 * 3600
+			)
+			UI.open("Starter")
+		end,
+	},
+	-- starterBuilder (issue 1097): the Second Builder in place of the Golden Sponge, with Midas, at regular prices.
+	{
+		"StarterBuilder",
+		function()
+			flag("passes", true)
+			flag("starterPack", true)
+			flag("starterPet", true)
+			flag("starterBuilder", true)
+			local StarterViewRules = UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
+			local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
+			local prices: { [string]: number } =
+				{ SecondPetSlot = 249, DoubleCoins = 50, SecondBuilder = 299 }
+			UI.setStarter(
+				StarterViewRules.items(function(key: string): unknown
+					return prices[key]
+				end, LiveFlags.isOn),
+				199,
+				os.time() + 44 * 3600
+			)
+			UI.open("Starter")
+		end,
+	},
+	{
+		"HudStarterBuilder",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterBuilder", true)
+		end,
+	},
+	-- The Cat Hotel's desk card (issue 1051, switch catHotel): a Lilac Cloud guest waits; room 1 is ready, room 2
+	-- asleep, room 3 free, room 4 not built. Then every room full with no guest, two ready to collect.
+	{
+		"Hotel",
+		function()
+			flag("catHotel", true)
+			local t = os.time()
+			UI.setHotel({
+				open = true,
+				rooms = 3,
+				stays = {
+					["1"] = { kind = "Marble", rarity = "Rare", hours = 4, endsAt = t - 10 },
+					["2"] = {
+						kind = "Cotton",
+						rarity = "Common",
+						hours = 8,
+						endsAt = t + 3 * 3600 + 12 * 60,
+					},
+				},
+				guest = { kind = "LilacCloud", rarity = "Epic" },
+				now = t,
+			}, 0)
+			UI.open("Hotel")
+		end,
+	},
+	{
+		"HotelFull",
+		function()
+			flag("catHotel", true)
+			local t = os.time()
+			UI.setHotel({
+				open = true,
+				rooms = 4,
+				stays = {
+					["1"] = { kind = "Marble", rarity = "Rare", hours = 4, endsAt = t - 10 },
+					["2"] = { kind = "Starcoat", rarity = "Legendary", hours = 8, endsAt = t - 5 },
+					["3"] = { kind = "Tux", rarity = "Uncommon", hours = 1, endsAt = t + 40 * 60 },
+					["4"] = { kind = "Inky", rarity = "Common", hours = 8, endsAt = t + 7 * 3600 },
+				},
+				now = t,
+			}, 0)
+			UI.open("Hotel")
+		end,
+	},
+	-- starterNoClock (issue 1069): the window's band line says "New player offer", no time left.
+	{
+		"StarterNoClock",
+		function()
+			flag("passes", true)
+			flag("starterPack", true)
+			flag("starterNoClock", true)
+			local StarterViewRules = UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
+			local prices: { [string]: number } =
+				{ GoldenSponge = 99, SecondPetSlot = 249, DoubleCoins = 199 }
+			UI.setStarter(
+				StarterViewRules.items(function(key: string): unknown
+					return prices[key]
+				end),
+				199,
+				os.time() + 44 * 3600
+			)
+			UI.open("Starter")
+		end,
+	},
 	{
 		"StarterNoPrice",
 		function()
@@ -469,10 +807,10 @@ local SCENES = {
 		function()
 			flag("petsWindow", true)
 			UI.setPets({
-				{ id = 1, kind = "Cozy", star = 1, slot = "player" },
-				{ id = 2, kind = "Koi", star = 2, slot = "player2" },
-				{ id = 3, kind = "Nimbus", star = 1, slot = "Jo1" },
-				{ id = 4, kind = "Pebble", star = 1 },
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Angler", star = 2, slot = "player2" },
+				{ id = 3, kind = "Blaze", star = 1, slot = "Jo1" },
+				{ id = 4, kind = "Ooze", star = 1 },
 			}, { Jo = true, Sam = true }, true)
 			UI.open("Pets")
 		end,
@@ -486,8 +824,8 @@ local SCENES = {
 			flag("staffRename", true)
 			UI.setStaffNames({ Jo = "Captain Bubbles" }, true)
 			UI.setPets({
-				{ id = 1, kind = "Cozy", star = 1, slot = "player" },
-				{ id = 4, kind = "Koi", star = 2, slot = "Jo1" },
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
 			}, { Jo = true, Sam = true }, true)
 			UI.open("Pets")
 		end,
@@ -516,6 +854,66 @@ local SCENES = {
 			flag("workers", true)
 			local HelperViewRules = UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
 			local values = { WorkerLevel_Jo = 4, WorkerMode_Jo = "leaving" }
+			UI.setHelpers(
+				HelperViewRules.rows(function(name)
+					return values[name]
+				end, { Jo = "Captain Bubbles" }),
+				true,
+				true
+			)
+			UI.open("Helpers")
+		end,
+	},
+	-- The Helpers window with the HUD behind it (issues 873 and 929, switch helperPets): a pet box starts each hired
+	-- row (Jo's Angler, Sam's paw), the buttons stand 16 px apart, and the X clears the coin pill.
+	{
+		"HelpersPets",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			flag("helpersWindow", true)
+			flag("workers", true)
+			flag("pets", true)
+			flag("helperPets", true)
+			local HelperViewRules = UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
+			local values = { WorkerLevel_Jo = 4, WorkerMode_Jo = "leaving", WorkerLevel_Sam = 1 }
+			UI.setPets({
+				{ id = 1, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 2, kind = "Ooze", star = 1 },
+			}, { Jo = true, Sam = true })
+			UI.setHelpers(
+				HelperViewRules.rows(function(name)
+					return values[name]
+				end, { Jo = "Captain Bubbles" }),
+				true,
+				true
+			)
+			UI.open("Helpers")
+		end,
+	},
+	-- (helperStats, issue 1248) each hired row says what its level gives and, in green, what the next adds; Lou at
+	-- the top says so; the round pictures stay inside their rings.
+	{
+		"HelperStats",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			flag("helpersWindow", true)
+			flag("workers", true)
+			flag("pets", true)
+			flag("helperPets", true)
+			flag("helperStats", true)
+			local HelperViewRules = UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
+			local values = {
+				WorkerLevel_Jo = 2,
+				WorkerMode_Jo = "leaving",
+				WorkerLevel_Sam = 1,
+				WorkerLevel_Lou = 5,
+			}
+			UI.setPets(
+				{ { id = 1, kind = "Angler", star = 2, slot = "Jo1" } },
+				{ Jo = true, Sam = true, Lou = true }
+			)
 			UI.setHelpers(
 				HelperViewRules.rows(function(name)
 					return values[name]
@@ -595,6 +993,295 @@ local SCENES = {
 			UI.open("Gift")
 		end,
 	},
+	-- The free reward board (issue 1111, switch groupVerify): Join, then Verify; the like apart below a divider. Before
+	-- any tap, after a "not yet", inside the server's 10 s, with the crate gift, and with both gifts in.
+	{
+		"GiftVerify",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			UI.setGift({
+				lit = true,
+				favourite = false,
+				group = false,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 1260,
+					playClaimed = false,
+				},
+				verify = "",
+				coinsPaid = false,
+			})
+			UI.open("Gift")
+		end,
+	},
+	-- The gift already theirs from before groupVerify (PR 1120: stage 1, GiftClaimed true, coins unpaid).
+	{
+		"GiftVerifyOwned",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			UI.setGift({
+				lit = true,
+				favourite = false,
+				group = false,
+				claimed = true,
+				stage = 1,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 1260,
+					playClaimed = false,
+				},
+				verify = "",
+				coinsPaid = false,
+			})
+			UI.open("Gift")
+		end,
+	},
+	{
+		"GiftVerifyNotYet",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			UI.setGift({
+				lit = true,
+				favourite = false,
+				group = false,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 1260,
+					playClaimed = false,
+				},
+				verify = "notYet",
+				coinsPaid = false,
+			})
+			UI.open("Gift")
+		end,
+	},
+	{
+		"GiftVerifyWait",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			UI.setGift({
+				lit = true,
+				favourite = false,
+				group = true,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 1260,
+					playClaimed = false,
+				},
+				verify = "wait",
+				coinsPaid = false,
+			})
+			UI.open("Gift")
+		end,
+	},
+	{
+		"GiftVerifyCrate",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			flag("giftCrate", true)
+			UI.setGift({
+				lit = true,
+				favourite = false,
+				group = false,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 1260,
+					playClaimed = false,
+				},
+				verify = "",
+				coinsPaid = false,
+			})
+			UI.open("Gift")
+		end,
+	},
+	{
+		"GiftVerifyDone",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			UI.setGift({
+				lit = true,
+				favourite = false,
+				group = true,
+				claimed = true,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = true,
+					played = 1260,
+					playClaimed = false,
+				},
+				verify = "joined",
+				coinsPaid = true,
+			})
+			UI.open("Gift")
+		end,
+	},
+	-- The gift stand's card giving the gift crate (switch giftCrate, issue 859), with the free rewards rows.
+	{
+		"GiftCrate",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("giftCrate", true)
+			UI.setGift({
+				lit = true,
+				favourite = true,
+				group = true,
+				claimed = false,
+				free = {
+					likeAsked = true,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 4000,
+					playClaimed = false,
+				},
+			})
+			UI.open("Gift")
+		end,
+	},
+	-- giftGroupOnly (issue 1068): the welcome gifts need the group join alone; the favourite row is a plain ask.
+	{
+		"GiftGroupOnly",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("giftCrate", true)
+			flag("giftFlow", true)
+			flag("giftGroupOnly", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("GiftStage", 1)
+			UI.setGift({
+				lit = true,
+				favourite = false,
+				group = false,
+				claimed = false,
+				groupOnly = true,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 500,
+					playClaimed = false,
+				},
+			})
+			UI.open("Gift")
+		end,
+	},
+	-- The gift stand in stages (switch giftFlow, issue 968): the welcome gifts with one Claim all, then the playtime gift.
+	{
+		"GiftWelcome",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("giftCrate", true)
+			flag("giftFlow", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("GiftStage", 1)
+			UI.setGift({
+				lit = true,
+				favourite = true,
+				group = false,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 500,
+					playClaimed = false,
+				},
+			})
+			UI.open("Gift")
+		end,
+	},
+	{
+		"GiftPlaytime",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("giftCrate", true)
+			flag("giftFlow", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("GiftStage", 2)
+			UI.setGift({
+				lit = true,
+				favourite = true,
+				group = true,
+				claimed = true,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 1260,
+					playClaimed = false,
+				},
+			})
+			UI.open("Gift")
+		end,
+	},
+	-- The like how-to (switch likeHowTo, issue 869): Like was just tapped on the open welcome gifts card.
+	{
+		"LikeHowTo",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("giftCrate", true)
+			flag("giftFlow", true)
+			flag("likeHowTo", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("GiftStage", 1)
+			local function gift(asked: boolean)
+				UI.setGift({
+					lit = true,
+					favourite = true,
+					group = false,
+					claimed = false,
+					free = {
+						likeAsked = asked,
+						likeIn = 0,
+						likeClaimed = false,
+						played = 500,
+						playClaimed = false,
+					},
+				})
+			end
+			gift(false)
+			UI.open("Gift")
+			gift(true)
+		end,
+	},
 	-- The leave lines (issue 726, switch leaveLines) at their longest, as Roblox's menu opens over the HUD.
 	{
 		"LeaveLines",
@@ -658,6 +1345,211 @@ local SCENES = {
 			allButtons(false)
 		end,
 	},
+	-- starterCard (issue 1080): the dark card with one big picture, the price and the round "i"; then with the pack's
+	-- own price not known yet ("See the pack", no struck total).
+	{
+		"HudStarterCard",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+		end,
+	},
+	{
+		"HudStarterCardNoPrice",
+		function()
+			allButtons(false)
+			flag("starterCard", true)
+			local StarterViewRules = UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
+			UI.setStarter(
+				StarterViewRules.items(function(): unknown
+					return nil
+				end),
+				nil,
+				os.time() + 44 * 3600
+			)
+		end,
+	},
+	-- starterPet (issue 1090): Midas is the card's big picture, with gold rays behind him.
+	{
+		"HudStarterPet",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+		end,
+	},
+	-- starterFloat (issue 1119): no card, a bigger floating Midas with outlined words; then with no price known yet.
+	{
+		"HudStarterFloat",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+		end,
+	},
+	-- adInfoClear (issue 1293): the round "i" clears the SAVE tag in each look, with the jump clearance on too.
+	{
+		"HudStarterInfoClear",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("adInfoClear", true)
+			flag("adJumpClear", true)
+		end,
+	},
+	{
+		"HudStarterFloatInfoClear",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("adInfoClear", true)
+			flag("adJumpClear", true)
+		end,
+	},
+	-- starterStrip: a small picture of each item under the big one, card and floating, with the clearances on.
+	{
+		"HudStarterStrip",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterStrip", true)
+			flag("adInfoClear", true)
+			flag("adJumpClear", true)
+		end,
+	},
+	{
+		"HudStarterFloatStrip",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("starterStrip", true)
+			flag("adInfoClear", true)
+			flag("adJumpClear", true)
+		end,
+	},
+	{
+		"HudStarterFloatNoPrice",
+		function()
+			allButtons(false)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+		end,
+	},
+	-- The pack's own price not known (a local Studio place): no ad, never Midas over an empty space.
+	{
+		"HudStarterFloatNoPack",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			local StarterViewRules = UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
+			UI.setStarter(
+				StarterViewRules.items(function(): unknown
+					return nil
+				end),
+				nil,
+				os.time() + 44 * 3600
+			)
+		end,
+	},
+	-- A save that owns one of the pack's passes: no ad at all (Derek 2026-11-27: gone for good after purchase).
+	{
+		"HudStarterFloatOwned",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("Pass_DoubleCoins", true)
+		end,
+	},
+	-- With Suds's bubble up: on a short screen the ad steps aside, so the X is never by its price (Sync on 1125).
+	{
+		"HudStarterFloatBubble",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("sudsBubble", true)
+			local BubbleRules = UIShim.require("ReplicatedStorage.Shared.BubbleRules")
+			UI.showBubble(BubbleRules.get("firstCustomer"))
+		end,
+	},
+	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
+	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
+	{
+		"HudStarterStayTracker",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("adJumpClear", true)
+			flag("questTracker", true)
+			flag("starterStay", true)
+			local QuestViewRules = UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
+			UI.setQuests(
+				QuestViewRules.clean({
+					{
+						id = "wash5",
+						text = "Wash 5 customer cats",
+						goal = 5,
+						progress = 5,
+						coins = 50,
+						done = true,
+					},
+					{
+						id = "dirty2",
+						text = "Wash 2 cats at dirt level 3 or 4",
+						goal = 20,
+						progress = 12,
+						coins = 60,
+					},
+					{
+						id = "threeStars",
+						text = "Get 3 stars on 20 customer cats today",
+						goal = 20,
+						progress = 3,
+						coins = 80,
+					},
+				}),
+				false,
+				false
+			)
+		end,
+	},
+	-- starterStay: over a counter card or its cat the ad is see-through and takes no taps, instead of hiding.
+	{
+		"HudStarterStayCover",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("starterClear", true)
+			flag("starterStay", true)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.StarterAd")
+				.setCover(true)
+		end,
+	},
+	-- starterNoClock (issue 1069): the starter ad's chip says "New player offer" instead of the time left.
+	{
+		"HudStarterNoClock",
+		function()
+			allButtons(true)
+			flag("starterNoClock", true)
+			UI.setSideNote("Starter", "New player offer")
+		end,
+	},
 	-- Build and upgrades (issue 751, switch buildWindow): a tub built, one building, the rest waiting, then the
 	-- tools and the next bow; on a phone the list scrolls.
 	{
@@ -683,6 +1575,116 @@ local SCENES = {
 				BuildViewRules.upgrades(isOn, function(id: string): boolean
 					return id == "BubbleSoap"
 				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
+	-- switch tierSlots (issue 1223): the tubs as one "Tub upgrade" slot building its third, the bow as "Bow upgrade"
+	{
+		"BuildTiers",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"tierSlots",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			UI.setBuild(
+				BuildViewRules.builds({}, { SecondTub = true, BrushTable = true }, 1000, isOn),
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Satin")
+			)
+			UI.open("Build")
+		end,
+	},
+	-- buildTabs (issue 1392): the Build tab chosen, with a decor row giving a Decor tab; then the Upgrades tab on a
+	-- short phone, the dot on each tab with a Buy the player can afford.
+	{
+		"BuildTabs",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{ station = { item = "ThirdTub", endsAt = 1000 + 1500 } },
+				{ SecondTub = true },
+				1000,
+				isOn
+			)
+			builds[#builds].group = "decor"
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
+	{
+		"BuildTabsUpgrades",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Upgrades")
+			UI.setBuild(
+				BuildViewRules.markShort(
+					BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn),
+					5000
+				),
+				BuildViewRules.markShort(
+					BuildViewRules.upgrades(isOn, function(id: string): boolean
+						return id == "BubbleSoap"
+					end, "Ribbon"),
+					5000
+				)
 			)
 			UI.open("Build")
 		end,
@@ -791,6 +1793,18 @@ local SCENES = {
 			UI.open("Checkin")
 		end,
 	},
+	-- (checkinPlus, issue 1365) Design's new card at week count 1.5 on day 3: "Lucky Hour" in full, and day 7 with
+	-- its coins.
+	{
+		"CheckinPlus",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CheckinWeek", 1.5)
+			UI.setCheckin(3, 2, true)
+			UI.open("Checkin")
+		end,
+	},
 	{
 		"CheckinDay2",
 		function()
@@ -807,22 +1821,110 @@ local SCENES = {
 			UI.open("Checkin")
 		end,
 	},
-	-- The pets window (issue 526, switch petsWindow): three Cozy ready to fuse, a 2 star Koi with Jo, Sam not hired.
+	-- (liveEvents, issue 1399) the live events banner under the coin pill and friend tag, two effects running
+	{
+		"EventBanner",
+		function()
+			flag("liveEvents", true)
+			hud(true)
+			UI.setCoins(999999)
+			UI.setFriends(2)
+			flag("friendBonus", true)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local ends = workspace:GetServerTimeNow() + 80 * 60
+			ReplicatedStorage:SetAttribute("Event_coins", 2)
+			ReplicatedStorage:SetAttribute("Event_coinsEnds", ends)
+			ReplicatedStorage:SetAttribute("Event_visitors", 1.5)
+			ReplicatedStorage:SetAttribute("Event_visitorsEnds", ends)
+		end,
+	},
+	-- The pets window (issue 526, switch petsWindow): three Clover ready to fuse, a 2 star Angler with Jo, Sam not hired.
 	{
 		"Pets",
 		function()
 			flag("petsWindow", true)
 			UI.setPets({
-				{ id = 1, kind = "Cozy", star = 1, slot = "player" },
-				{ id = 2, kind = "Cozy", star = 1 },
-				{ id = 3, kind = "Cozy", star = 1 },
-				{ id = 4, kind = "Koi", star = 2, slot = "Jo1" },
-				{ id = 5, kind = "Pebble", star = 1 },
-				{ id = 6, kind = "Pebble", star = 1 },
-				{ id = 7, kind = "Nimbus", star = 3 },
-				{ id = 8, kind = "Scrubby", star = 1 },
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 5, kind = "Ooze", star = 1 },
+				{ id = 6, kind = "Ooze", star = 1 },
+				{ id = 7, kind = "Blaze", star = 3 },
+				{ id = 8, kind = "Ghost", star = 1 },
 			}, { Jo = true })
 			UI.open("Pets")
+		end,
+	},
+	-- (petBreakdown, issue 1249) each tile says what the pet does with you and with a helper, the rows say it in words,
+	-- and the line over the slots adds up what the pets give now.
+	{
+		"PetsBreakdown",
+		function()
+			flag("petsWindow", true)
+			flag("petLines", true)
+			flag("petSingles", true)
+			flag("petBreakdown", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 5, kind = "Ooze", star = 1 },
+				{ id = 7, kind = "Blaze", star = 3 },
+				{ id = 8, kind = "Ghost", star = 1 },
+			}, { Jo = true, Sam = true })
+			UI.open("Pets")
+		end,
+	},
+	-- The same pets, each tile with its line of what it gives at its stars (issue 927, switch petLines).
+	{
+		"PetsLines",
+		function()
+			flag("petsWindow", true)
+			flag("petLines", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 5, kind = "Ooze", star = 1 },
+				{ id = 6, kind = "Ooze", star = 1 },
+				{ id = 7, kind = "Blaze", star = 3 },
+				{ id = 8, kind = "Ghost", star = 1 },
+			}, { Jo = true })
+			UI.open("Pets")
+		end,
+	},
+	-- The same pets one per tile (issue 1035, switch petSingles): no "x3", no stars on one star pets, one Fuse on the
+	-- first of the three Clover.
+	{
+		"PetsSingles",
+		function()
+			flag("petsWindow", true)
+			flag("petLines", true)
+			flag("petSingles", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 5, kind = "Ooze", star = 1 },
+				{ id = 6, kind = "Ooze", star = 1 },
+				{ id = 7, kind = "Blaze", star = 3 },
+				{ id = 8, kind = "Ghost", star = 1 },
+			}, { Jo = true })
+			UI.open("Pets")
+		end,
+	},
+	-- The Helpers window with windowClear (issue 1038): the badge inside the title band, the HUD's buttons aside.
+	{
+		"HelpersClear",
+		function()
+			hud(true)
+			flag("helpersWindow", true)
+			flag("windowClear", true)
+			UI.open("Helpers")
 		end,
 	},
 	{
@@ -926,6 +2028,116 @@ local SCENES = {
 			UI.showBubble(BubbleRules.get("longBuild"))
 		end,
 	},
+	-- switch bubbleTitle (issue 1182): the first customer's guide title, "Bring the cat to the tub", wraps to two
+	-- lines on a small phone instead of being cut.
+	{
+		"SudsBubbleTitleWrap",
+		function()
+			hud(true)
+			flag("sudsBubble", true)
+			flag("contextAsks", true)
+			flag("bubbleTitle", true)
+			UI.setWashStage(nil)
+			local BubbleRules = UIShim.require("ReplicatedStorage.Shared.BubbleRules")
+			UI.showBubble(
+				BubbleRules.pick({ firstCustomer = true }, {}, function(name: string): boolean
+					return name == BubbleRules.CONTEXT_FLAG
+				end)
+			)
+		end,
+	},
+	-- A notice at its longest (UI.toast): the old dark bar, then (switch toastCards, issue 877) the small card with
+	-- the visitor's portrait, at the top right clear of the wash's meter.
+	{
+		"Toast",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			UI.toast("859 more coins to hire Sam", "warning")
+		end,
+	},
+	{
+		"ToastCard",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			UI.setCoins(1240)
+			UI.toast("Marshmallow is here! Only you can wash their cat", "info", "Marshmallow")
+		end,
+	},
+	-- (toastMiddle, issue 1385) the notice as a bubble a little above the middle: a short "not yet" and the longest.
+	{
+		"ToastMiddle",
+		function()
+			allButtons(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			UI.toast("859 more coins to hire Sam", "warning")
+		end,
+	},
+	{
+		"ToastMiddleLong",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			UI.setCoins(1240)
+			UI.toast("Marshmallow is here! Only you can wash their cat", "info", "Marshmallow")
+		end,
+	},
+	-- (issue 1024) every notice with its picture: a crate's icon in the card's tab; then the big reward popup for a
+	-- crate pet (its portrait on the sunburst, rarity colour) and for a crate bought (the crate icon).
+	{
+		"ToastCardIcon",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			UI.setCoins(1240)
+			UI.toast("Ginger left you a crate!", "info")
+		end,
+	},
+	{
+		"RewardPopPet",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("rewardPop", true)
+			UI.setCoins(1240)
+			UI.toast("You got Dragon! Epic, +12% when it sits beside you or a helper", "info")
+		end,
+	},
+	{
+		"RewardPopCrate",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("rewardPop", true)
+			UI.setCoins(1240)
+			UI.toast("A crate is yours! Tap it to open", "info")
+		end,
+	},
+	-- The card beside the starter pack ad (issue 925): with the tidy HUD the ad sits at the top right, so the card
+	-- moves left of it and never covers its ribbon.
+	{
+		"ToastCardAd",
+		function()
+			allButtons(true)
+			flag("toastCards", true)
+			UI.setCoins(1240)
+			UI.toast("New in the Cat Index: Marshmallow", "info")
+		end,
+	},
+	-- Suds's like ask after a special visitor (switch likeAsk, q2-likeask): his own "Sure!" button, no reward named.
+	{
+		"LikeAsk",
+		function()
+			hud(true)
+			flag("sudsBubble", true)
+			UI.setCoins(1240)
+			UI.setWashStage(nil)
+			UI.showLikeAsk("special", function() end)
+		end,
+	},
 	-- The gift stand's card (issue 521, switch giftStand): nothing done yet, then the favourite done, then both.
 	{
 		"Gift",
@@ -997,6 +2209,89 @@ local SCENES = {
 			UI.setWashStage("bath")
 		end,
 	},
+	-- hudRead (issue 1462): the tick list on its last step with the bow guide's long words, which wrap in the wider
+	-- rows, and the deeper green ticks on the steps done.
+	{
+		"HudChecklistRead",
+		function()
+			hud(true)
+			flag("washChecklist", true)
+			flag("bowGuide", true)
+			flag("hudRead", true)
+			UI.setCoins(1240)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("fluffed")
+		end,
+	},
+	-- The quest tracker under the coins (switch questTracker, issue 1250): three long daily quests with the friend
+	-- chip and the starter pack's card under it; then the same HUD with everything paid, which reads Come back tomorrow.
+	{
+		"QuestTracker",
+		function()
+			allButtons(true)
+			flag("questTracker", true)
+			local QuestViewRules = UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
+			UI.setQuests(
+				QuestViewRules.clean({
+					{
+						id = "wash5",
+						text = "Wash 5 customer cats",
+						goal = 5,
+						progress = 5,
+						coins = 50,
+						done = true,
+					},
+					{
+						id = "dirty2",
+						text = "Wash 2 cats at dirt level 3 or 4",
+						goal = 20,
+						progress = 12,
+						coins = 60,
+					},
+					{
+						id = "threeStars",
+						text = "Get 3 stars on 20 customer cats today",
+						goal = 20,
+						progress = 3,
+						coins = 80,
+					},
+				}),
+				false,
+				false
+			)
+		end,
+	},
+	{
+		"QuestTrackerRest",
+		function()
+			allButtons(true)
+			flag("questTracker", true)
+			local QuestViewRules = UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
+			UI.setQuests(
+				QuestViewRules.clean({
+					{
+						id = "wash5",
+						text = "Wash 5 customer cats",
+						goal = 5,
+						progress = 5,
+						coins = 50,
+						done = true,
+					},
+					{
+						id = "wStars20",
+						text = "Get 3 stars on 20 cats",
+						goal = 20,
+						progress = 20,
+						coins = 300,
+						weekly = true,
+						done = true,
+					},
+				}),
+				true,
+				false
+			)
+		end,
+	},
 	-- The wash meter (switch washMeter) under the step line, part filled, with the tick list on; and under the
 	-- tutorial's pill on the first cat.
 	{
@@ -1031,6 +2326,354 @@ local SCENES = {
 	},
 }
 
+-- The menus with their stronger card edges (issue 928, switch menuContrast): the same scenes, the switch on.
+-- Queue (#1460): its "Up next" chip took the card edge's ink round its letters.
+for _, name in { "Shop", "Build", "Quests", "Helpers", "Pets", "Crate", "Queue" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Contrast",
+				function()
+					flag("menuContrast", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
+-- Light on light no more (issue 1029, switch menuContrast2): every main window with the deeper panel, white cards, ink
+-- edges and ink body text.
+for _, name in
+	{
+		"Shop",
+		"Build",
+		"Quests",
+		"Helpers",
+		"Pets",
+		"Crate",
+		"Settings",
+		"CatIndex",
+		"Checkin",
+		"Starter",
+	}
+do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Contrast2",
+				function()
+					flag("menuContrast2", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
+-- Readable button words (issue 1096, switch menuContrast3, with menuContrast2 as on dev): the windows with the most
+-- buttons, their white words drawn again with an ink outline, and the deeper tick green and gold.
+for _, name in
+	{
+		"Shop",
+		"Build",
+		"Helpers",
+		"SettingsFeedbackReset",
+		"CatIndex",
+		"Checkin",
+		"FreeGifts",
+		"FreeGiftsReady",
+	}
+do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Contrast3",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
+-- ButtonInk's parked words (Sync on 1124): re-park an outlined button twice, then let the window hide its words with
+-- 1. The outline must go too; a leaked write count used to swallow the hide and leave the outline showing.
+table.insert(SCENES, {
+	"SettingsFeedbackResetInkHide",
+	function()
+		for _, scene in SCENES do
+			if scene[1] == "SettingsFeedbackResetContrast3" then
+				scene[2]()
+			end
+		end
+		local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		local target: TextButton? = nil
+		for _, piece in (gui :: Instance):GetDescendants() do
+			if piece:IsA("TextButton") and piece:FindFirstChild("InkWords") then
+				target = piece :: TextButton
+				break
+			end
+		end
+		assert(target, "no outlined button to test")
+		local button = target :: TextButton
+		local words = button.Text
+		button.Text = words .. " "
+		button.Text = words
+		button.TextTransparency = 1
+		if button:FindFirstChild("InkWords") then
+			error("ButtonInk: the outline stayed after the window hid the words")
+		end
+		button.TextTransparency = 0
+		if not button:FindFirstChild("InkWords") then
+			error("ButtonInk: the outline did not come back when the words showed again")
+		end
+	end,
+})
+
+-- Fewer words (issue 1027, switch shortText): the windows with the most text, with their long lines cut or hidden.
+for _, name in
+	{
+		"Shop",
+		"Helpers",
+		"Pets",
+		"Crate",
+		"Settings",
+		"Checkin",
+		"Gift",
+		"Starter",
+	}
+do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Short",
+				function()
+					flag("shortText", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
+-- The shop revamp (issue 1030, switch shopRevamp): the featured card and the two by two grid, at full price with one
+-- pass owned, in the launch sale, and with 2x Coins owned and the coin ladder on, each also with shortText on.
+for _, name in { "Shop", "ShopSale", "ShopLadder" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Revamp",
+				function()
+					flag("shopRevamp", true)
+					open()
+				end,
+			})
+			-- shopInfo (issue 1255): the round "i" on the cards, then each info card open
+			table.insert(SCENES, {
+				name .. "RevampInfo",
+				function()
+					flag("shopRevamp", true)
+					flag("shopInfo", true)
+					open()
+				end,
+			})
+			for _, key in { "GoldenSponge", "SecondPetSlot" } do
+				table.insert(SCENES, {
+					`{name}RevampInfo{key}`,
+					function()
+						flag("shopRevamp", true)
+						flag("shopInfo", true)
+						open()
+						UI.showShopInfo(key)
+					end,
+				})
+			end
+			table.insert(SCENES, {
+				name .. "RevampShort",
+				function()
+					flag("shopRevamp", true)
+					flag("shortText", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
+-- trackerClear (issue 1289): the quest tracker steps away while the Settings card is open, so its X never sits over
+-- the tracker's first line.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "QuestTracker" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"QuestTrackerSettings",
+			function()
+				open()
+				flag("trackerClear", true)
+				UI.open("Settings")
+			end,
+		})
+	end
+end
+
+-- The ink outline's reach (issue 1463, switch inkReach, with menuContrast2 and 3 as on dev): the buttons that are not
+-- on a window card (the recap's "Next cat" on the card and the strip, Suds's "Show me", the shop info card's "Close")
+-- and the shop's "Owned".
+for _, name in { "RecapFull", "RecapStrip", "SudsBubble", "ShopRevampInfoGoldenSponge", "Shop" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Ink",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("inkReach", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
+-- petsRead (issue 1461): the Pets and Helpers windows as dev shows them (the lilac panel of menuContrast2), with the
+-- switch on. On a phone the pet tiles say "+40% tips" and "+30% helper", the line over the slots is ink, the gain
+-- lines are the deeper green and the "+" on an empty slot sits on the deeper green.
+for _, name in { "PetsBreakdown", "HelperStats" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Read",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("petsRead", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
+-- petOddsRead (issue 1500): the crate's chance list with the switch on, as dev shows it: pictures inside their circle,
+-- pets not owned yet as dark shapes, and every boost line says what it gives.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Crate" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"CrateOddsRead",
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("petLines", true)
+				flag("petOddsRead", true)
+				open()
+			end,
+		})
+	end
+end
+
+-- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
+-- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
+for _, name in
+	{
+		"GiftVerify",
+		"GiftVerifyNotYet",
+		"GiftVerifyWait",
+		"Checkin",
+		"Crate",
+		"PetsBreakdownRead", -- with petsRead, as dev has it
+		"Feedback",
+		"ShopRevampInfoGoldenSponge",
+	}
+do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Plain",
+				function()
+					flag("plainWords", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+-- the Second Builder's info card, which has no scene of its own to clone
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Shop" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"ShopRevampInfoSecondBuilderPlain",
+			function()
+				flag("shopRevamp", true)
+				flag("shopInfo", true)
+				flag("plainWords", true)
+				open()
+				UI.showShopInfo("SecondBuilder")
+			end,
+		})
+	end
+end
+-- the words swapped inside lines: the Build window's "Level 2 to 3" and the gift card's "Favorite"
+for _, name in { "BuildTiers", "FreeGiftsReady" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Plain",
+				function()
+					flag("plainWords", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+-- the favourite ask's bubble with "Favorite" in its line and on its button
+table.insert(SCENES, {
+	"FavouriteAskPlain",
+	function()
+		hud(true)
+		flag("sudsBubble", true)
+		flag("plainWords", true)
+		UI.setCoins(1240)
+		UI.setWashStage(nil)
+		local FavouriteAskRules = UIShim.require("ReplicatedStorage.Shared.FavouriteAskRules")
+		local PlainWordsRules = UIShim.require("ReplicatedStorage.Shared.PlainWordsRules")
+		local bubble = table.clone(FavouriteAskRules.BUBBLE)
+		bubble.line = PlainWordsRules.wordsNow(bubble.line)
+		bubble.button = PlainWordsRules.wordsNow(bubble.button)
+		UI.showBubble(bubble)
+	end,
+})
+-- and the notify ask's bubble with its new title
+table.insert(SCENES, {
+	"NotifyAskPlain",
+	function()
+		hud(true)
+		flag("sudsBubble", true)
+		flag("plainWords", true)
+		UI.setCoins(1240)
+		UI.setWashStage(nil)
+		local NotifyAskRules = UIShim.require("ReplicatedStorage.Shared.NotifyAskRules")
+		local PlainWordsRules = UIShim.require("ReplicatedStorage.Shared.PlainWordsRules")
+		local bubble = table.clone(NotifyAskRules.BUBBLE)
+		bubble.title = PlainWordsRules.now(bubble.title)
+		UI.showBubble(bubble)
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -1048,22 +2691,70 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	flag("buildTabs", false)
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)
 	UI.setWashMeter(nil, nil)
 	UI.setWashPlan({})
 	hud(false)
 	flag("recapCard", false)
 	flag("settingsCard", false)
+	flag("toastMiddle", false)
+	flag("checkinPlus", false) -- (CheckinPlus, issue 1365) back to the first card for the scenes after it
+	game:GetService("Players").LocalPlayer:SetAttribute("CheckinWeek", nil)
 	flag("catIndexWindow", false)
 	flag("queueWindow", false)
 	flag("crateWindow", false)
 	flag("petsWindow", false)
 	flag("helpersWindow", false)
+	flag("helperPets", false)
+	flag("petLines", false)
+	flag("petSingles", false)
+	flag("petBreakdown", false) -- PetsBreakdown left it on for PetsLines, PetsSingles and PetsEmpty after it
+	flag("launchSale", false)
+	flag("menuOnly", false)
+	UI.setCanReset(false)
+	UI.setFeedback(false, 0, 3)
+	flag("feedback", false)
+	flag("windowClear", false)
+	flag("starterCard", false)
+	flag("starterPet", false)
+	flag("starterBuilder", false)
+	flag("catHotel", false)
+	flag("menuContrast2", false)
+	flag("menuContrast3", false)
+	flag("inkReach", false)
+	flag("shortText", false)
+	flag("shopRevamp", false)
+	flag("shopInfo", false)
+	UI.showShopInfo("")
+	flag("coinLadder", false)
+	flag("giftCrate", false)
+	flag("giftFlow", false)
+	flag("likeHowTo", false)
+	game:GetService("Players").LocalPlayer:SetAttribute("GiftStage", nil)
+	flag("giftGroupOnly", false)
+	flag("groupVerify", false)
+	flag("menuContrast", false)
 	UI.showLeaveLines(false)
 	flag("freeRewards", false)
 	flag("workers", false)
 	flag("checkinCard", false)
 	flag("quests", false)
+	flag("questTracker", false)
+	flag("trackerClear", false)
+	flag("adInfoClear", false)
+	flag("starterStrip", false)
+	flag("adJumpClear", false)
+	flag("catIndexTidy", false)
+	flag("hudRead", false)
+	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
+	flag("indexScroll", false)
+	flag("petsRead", false)
+	flag("petOddsRead", false)
+	flag("plainWords", false)
+	flag("moreCats", false)
+	UI.setQuests({}, false, false)
 	flag("passes", false)
 	flag("starterPack", false)
 	flag("hudTidy", false)

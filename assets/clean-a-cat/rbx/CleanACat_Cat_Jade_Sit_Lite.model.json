@@ -11,6 +11,9 @@
   "Special": true,
   "Lite": true,
   "HeadPiece": true,
+  "BowScale": {
+   "Float64": 0.6
+  },
   "PropSlot": "Head",
   "PropSlot2": "Back"
  },
@@ -559,9 +562,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.4085,
+           -0.3614,
            0.3325,
-           -0.228
+           -0.1995
           ],
           "orientation": [
            [

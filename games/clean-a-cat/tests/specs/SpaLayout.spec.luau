@@ -2,6 +2,21 @@
 return function()
 	local SpaLayout = require(game:GetService("ReplicatedStorage").Shared.SpaLayout)
 
+	describe("SpaLayout builder (humanBuilder, issue 891)", function()
+		it(
+			"ships the human builder behind a switch that starts off, a little further from the board",
+			function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(table.find(LiveFlags.KEYS, SpaLayout.BUILDER_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.BUILDER_FLAG]).to.equal(true)
+				expect(SpaLayout.BUILDER_ASSET).to.equal("CleanACat_NPC_Builder")
+				expect(SpaLayout.BUILDER_OFFSET.Magnitude >= SpaLayout.KITTEN_OFFSET.Magnitude).to.equal(
+					true
+				)
+			end
+		)
+	end)
+
 	describe("SpaLayout.place", function()
 		it("keeps the tub where the placeholder room had it", function()
 			local room = SpaLayout.place("SpotTub", false)
@@ -104,13 +119,37 @@ return function()
 			expect(SpaLayout.big()).to.equal(false)
 			expect(SpaLayout.spacing()).to.equal(SpaLayout.PLOT_SPACING)
 			expect(SpaLayout.spacingFor(true)).to.equal(SpaLayout.BIG_PLOT_SPACING)
+			-- (wideStreet, issue 887) much further apart, only on the big street
+			expect(SpaLayout.wide()).to.equal(false)
+			expect(SpaLayout.spacingFor(true, true)).to.equal(SpaLayout.WIDE_PLOT_SPACING)
+			expect(SpaLayout.spacingFor(false, true)).to.equal(SpaLayout.PLOT_SPACING)
+			expect(SpaLayout.WIDE_PLOT_SPACING >= SpaLayout.BIG_PLOT_SPACING * 1.4).to.equal(true)
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(table.find(LiveFlags.KEYS, SpaLayout.WIDE_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.WIDE_FLAG]).to.equal(true)
 			expect(SpaLayout.plotSpot("SpotBoard")).to.equal(SpaLayout.PLOT_SPOTS.SpotBoard)
 			expect(SpaLayout.plotSpot("SpotCounter1")).to.equal(nil)
 		end)
 
 		it("moves only the big plot's own spots and keeps the rest", function()
 			expect(SpaLayout.plotSpotFor("SpotBoard", true)).to.equal(SpaLayout.BIG_SPOTS.SpotBoard)
-			expect(SpaLayout.plotSpotFor("SpotTub", true)).to.equal(SpaLayout.PLOT_SPOTS.SpotTub)
+			expect(SpaLayout.plotSpotFor("SpotSpawn", true)).to.equal(
+				SpaLayout.PLOT_SPOTS.SpotSpawn
+			)
+			-- issue 1527: the big spa's first three tubs and the Tools board stand 3 studs further from the counter
+			-- than the small spa's, each at the same X and turn
+			for _, name in { "SpotTub", "SpotStation2", "SpotStation3" } do
+				local big = SpaLayout.plotSpotFor(name, true) :: SpaLayout.Spot
+				local small = SpaLayout.PLOT_SPOTS[name]
+				expect(big).to.equal(SpaLayout.BIG_SPOTS[name])
+				expect(big.position.X).to.equal(small.position.X)
+				expect(big.position.Z).to.equal(small.position.Z + 3)
+				expect(big.yaw).to.equal(small.yaw)
+				expect(SpaLayout.plotSpotFor(name, false)).to.equal(small)
+			end
+			expect(SpaLayout.BIG_SPOTS.Tools.position.Z).to.equal(
+				SpaLayout.BIG_SPOTS.SpotStation2.position.Z
+			)
 			expect(SpaLayout.plotSpotFor("SpotBench4", true)).to.equal(nil)
 			expect(SpaLayout.plotSpotFor("SpotBench4", false)).to.be.ok()
 			expect(SpaLayout.plotSpotFor("SpotCounter1", true)).to.be.ok()
@@ -139,6 +178,22 @@ return function()
 				end
 			end
 		end)
+
+		it(
+			"keeps the Tools board's buy prompts out of reach of every counter place (issue 908)",
+			function()
+				local ToolRules = require(game:GetService("ReplicatedStorage").Shared.ToolRules)
+				local tools = SpaLayout.plotSpotFor("Tools", true)
+				expect(tools).to.be.ok()
+				for index = 1, 6 do
+					for _, name in { `SpotCounter{index}`, `SpotCounterCat{index}` } do
+						local spot = SpaLayout.BIG_SPOTS[name]
+						local d = (spot.position - (tools :: any).position) * Vector3.new(1, 0, 1)
+						expect(d.Magnitude > ToolRules.PROMPT_REACH + 4).to.equal(true)
+					end
+				end
+			end
+		)
 
 		it("keeps a window cushion for every resident and every prop's spot", function()
 			for index = 1, 4 do

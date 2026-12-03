@@ -1,0 +1,82 @@
+--!strict
+-- Preload (switch firstPreload, issue 1183): fetches the first session's pictures as the HUD starts, so a card never
+-- draws a blank frame while its image comes down. Sync's smoke on e4bc0f9 saw the "Meet Suds!" portrait and its icons,
+-- and the Starter ad's pack picture, blank for about 1 s the first time they showed. First the pictures the opening
+-- shows (Suds, the starter pet, every HUD and card icon), then the cats' clean portraits for the first recaps. It
+-- preloads ImageLabels, never the bare "rbxassetid://" strings (Icons.check says why).
+--
+-- A preload alone only downloads: Sync's check on e265ba4 still saw 0.2 to 0.3 s blank on each picture's first draw,
+-- the time Roblox takes to turn a fetched image into one it can draw. So the pictures the opening shows (WARM) are
+-- also drawn from the start, 1 px and all but see-through in a corner of a HUD layer under everything, which keeps
+-- them ready to draw. They go after WARM_SECONDS, by when the opening's cards have shown.
+local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local PreloadRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PreloadRules"))
+
+local Preload = {}
+
+Preload.FLAG = PreloadRules.FLAG
+Preload.WARM_SECONDS = PreloadRules.WARM_SECONDS
+
+local started = false
+
+-- Draws each of `ids` at 1 px, all but see-through, in a HUD layer under everything, for WARM_SECONDS.
+local function warm(ids: { string })
+	local player = Players.LocalPlayer
+	local playerGui = player and player:FindFirstChildOfClass("PlayerGui")
+	if playerGui == nil or #ids == 0 then
+		return
+	end
+	local layer = Instance.new("ScreenGui")
+	layer.Name = "PreloadWarm"
+	layer.ResetOnSpawn = false
+	layer.IgnoreGuiInset = true
+	layer.DisplayOrder = -1000
+	for _, id in ids do
+		local label = Instance.new("ImageLabel")
+		label.Name = "Warm"
+		label.BackgroundTransparency = 1
+		label.BorderSizePixel = 0
+		label.Size = UDim2.fromOffset(1, 1)
+		label.ImageTransparency = 0.99
+		label.Active = false
+		label.Image = id
+		label.Parent = layer
+	end
+	layer.Parent = playerGui
+	task.delay(Preload.WARM_SECONDS, function()
+		layer:Destroy()
+	end)
+end
+
+-- Starts the preload once, in the background, after the switches are read. Does nothing with the switch off.
+function Preload.start()
+	if started then
+		return
+	end
+	started = true
+	task.spawn(function()
+		LiveFlags.waitForRead()
+		if not LiveFlags.isOn(Preload.FLAG) then
+			return
+		end
+		warm(PreloadRules.warmList(Icons.IMAGES, Portraits.IMAGES))
+		local labels: { Instance } = {}
+		for _, id in PreloadRules.order(Icons.IMAGES, Portraits.IMAGES) do
+			local label = Instance.new("ImageLabel")
+			label.Image = id
+			table.insert(labels, label)
+		end
+		pcall(ContentProvider.PreloadAsync, ContentProvider, labels)
+		for _, label in labels do
+			label:Destroy()
+		end
+	end)
+end
+
+return Preload

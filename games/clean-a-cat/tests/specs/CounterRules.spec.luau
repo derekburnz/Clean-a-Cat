@@ -27,6 +27,51 @@ return function()
 			expect(pastReady).to.equal(100)
 		end)
 
+		it("ships the carrier's one cat behind carrierOneCat, off", function()
+			expect(table.find(LiveFlags.KEYS, CounterRules.ONE_CAT_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.ONE_CAT_FLAG]).to.equal(true)
+		end)
+
+		it("keeps the cat in the carrier until every device has played the set-down", function()
+			local ready = 110 + CounterRules.SETTLE_SECONDS
+			-- walking in: the whole walk, the set-down and the grace
+			local whole = 10 + CounterRules.SETTLE_SECONDS + CounterRules.SPARE_GRACE
+			expect(math.abs(CounterRules.spareWait(110, ready, 100) - whole) < 1e-6).to.equal(true)
+			-- the cat sits: only the grace is left, then nothing
+			expect(CounterRules.spareWait(110, ready, ready)).to.equal(CounterRules.SPARE_GRACE)
+			expect(CounterRules.spareWait(110, ready, ready + CounterRules.SPARE_GRACE)).to.equal(0)
+			expect(CounterRules.spareWait(110, ready, ready + 60)).to.equal(0)
+			expect(CounterRules.SPARE_GRACE >= 1).to.equal(true)
+		end)
+
+		it("lets the cat in the carrier go at once when no set-down plays", function()
+			-- drawn at their place: both times are now
+			expect(CounterRules.spareWait(100, 100, 100)).to.equal(0)
+			expect(CounterRules.spareWait(100, 100, 100, false)).to.equal(0)
+			-- a newcomer with both the same still gets a whole set-down on each device
+			local setDown = CounterRules.SETTLE_SECONDS + CounterRules.SPARE_GRACE
+			expect(math.abs(CounterRules.spareWait(100, 100, 100, true) - setDown) < 1e-6).to.equal(
+				true
+			)
+		end)
+
+		it("tells the carrier's own cat from the packed one", function()
+			expect(CounterRules.isCarrierCat("CleanACat_Cat_Smudge_Dirty")).to.equal(true)
+			expect(CounterRules.isCarrierCat(CounterRules.PACKED_NAME)).to.equal(false)
+			expect(CounterRules.isCarrierCat(CounterRules.CAT_NAME)).to.equal(false)
+			expect(CounterRules.isCarrierCat("CleanACat_Prop_Carrier_Door_Swing")).to.equal(false)
+		end)
+
+		it("ships helpers waiting for a settled cat behind helperSettle, off", function()
+			expect(table.find(LiveFlags.KEYS, CounterRules.HELPER_SETTLE_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.HELPER_SETTLE_FLAG]).to.equal(true)
+		end)
+
+		it("ships the counter cat's own dirt level behind counterDirt, off", function()
+			expect(table.find(LiveFlags.KEYS, CounterRules.DIRT_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.DIRT_FLAG]).to.equal(true)
+		end)
+
 		it("lets a cat be taken only once it sits", function()
 			expect(CounterRules.settled(112.4, 112)).to.equal(false)
 			expect(CounterRules.settled(112.4, 112.4)).to.equal(true)

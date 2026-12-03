@@ -15,6 +15,9 @@
 -- Every effect but Lou reads owns(), so turning the switch passes off takes them away at once (and back on gives them
 -- back): the rollback. Lou is hired into the save the moment his pass counts and stays like any hire, with his level.
 -- Coins are never sold. Behind the LiveFlags switch passes.
+-- Owner test mode (switch ownerTest, issue 1397; OwnerTestRules): for a tester, RequestPass gives the pass for this
+-- session only, without Roblox's prompt or Robux. It is never written to the save, so a rejoin drops it (Lou, hired
+-- when his pass counts, stays hired like any hire).
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,12 +25,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local OwnerTestService = require(script.Parent:WaitForChild("OwnerTestService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local SAVE_WAIT = 15 -- seconds a completed purchase waits for the player's save to load
@@ -73,8 +79,8 @@ end
 
 -- Marks `key` owned for `player` (in the save when it is loaded) and tells every feature when it is new. Also
 -- PassService.grant, for a pass given by another purchase (the starter pack, issue 519).
-local function give(player: Player, key: string)
-	local had = PassService.owns(player, key)
+local function give(player: Player, key: string, isNew: boolean?)
+	local had = isNew ~= true and PassService.owns(player, key)
 	local now = ownedNow[player]
 	if now == nil then
 		now = {}
@@ -91,9 +97,11 @@ local function give(player: Player, key: string)
 	end
 end
 
-function PassService.grant(player: Player, key: string)
+-- `isNew`: the caller wrote the pass into the save itself just before (the starter pack's receipt, so it saves with
+-- the purchase), so it counts as new and every feature hears of it (issue 1141).
+function PassService.grant(player: Player, key: string, isNew: boolean?)
 	assert(Passes.IDS[key] ~= nil, `PassService.grant: {key} is not in shared/Passes`)
-	give(player, key)
+	give(player, key, isNew)
 end
 
 -- Asks Roblox about every created pass the save does not hold yet. Yields.
@@ -124,6 +132,25 @@ local function onRequest(player: Player, rawKey: unknown)
 	if key == nil or save == nil or PassService.owns(player, key) then
 		return
 	end
+	local function owns(other: string): boolean
+		return PassService.owns(player, other)
+	end
+	if not Passes.offered(key, owns, LiveFlags.isOn) then
+		return -- 3x Coins before 2x (coinLadder, issue 1031): its card does not show either
+	end
+	if priceOf(key) ~= nil and OwnerTestService.isTester(player) then
+		-- (ownerTest) this session only: ownedNow, never the save (onLoaded has already run, so it is not copied in)
+		local now = ownedNow[player]
+		if now == nil then
+			now = {}
+			ownedNow[player] = now
+		end
+		now[key] = true
+		show(player)
+		PassService.changed:Fire(player, key)
+		NetService.notice(player, OwnerTestRules.notice(Passes.INFO[key].name))
+		return
+	end
 	local id = Passes.id(key)
 	if id == nil or priceOf(key) == nil then
 		return -- not created or not priced yet: its button should not have shown
@@ -145,6 +172,7 @@ local function onFinished(player: Player, passId: number, bought: boolean)
 	end
 	if not bought then
 		Telemetry.event(player, "purchase_step", 1, { key, "cancelled" })
+		LikeAskService.bad(player)
 		return
 	end
 	-- This signal fires on the server from Roblox itself, so the purchase is real; the save may still be loading.
@@ -157,17 +185,20 @@ local function onFinished(player: Player, passId: number, bought: boolean)
 	end
 	give(player, key)
 	Telemetry.event(player, "purchase_step", 1, { key, "granted" })
+	LikeAskService.moment(player, "purchase")
 	if on() then
 		NetService.notice(player, `{Passes.INFO[key].name} is yours. Thank you!`)
 	end
 end
+
+local priceWarned: { [string]: boolean } = {}
 
 -- Reads every created pass's price into its attribute, trying again later for any Roblox did not give.
 local function readPrices()
 	while true do
 		local missing = false
 		for _, key in Passes.KEYS do
-			local id = Passes.id(key)
+			local id = Passes.priceId(key) -- the dev ids in a local Studio copy, so prices show (issue 1147)
 			if id == nil or priceOf(key) ~= nil then
 				continue
 			end
@@ -179,6 +210,15 @@ local function readPrices()
 				ReplicatedStorage:SetAttribute(Passes.PRICE_PREFIX .. key, price)
 			else
 				missing = true
+				if not priceWarned[key] then
+					-- once per key, so a dev server's console (F9, Server) names why a price is missing (issue 1080)
+					priceWarned[key] = true
+					warn(
+						`[PassService] no price yet for {key} ({id}): {if ok
+							then "no PriceInRobux"
+							else tostring(info)}`
+					)
+				end
 			end
 		end
 		if not missing then

@@ -42,7 +42,7 @@ function IndexViewRules.cards(
 	end
 	for _, rarity in CatRules.RARITIES do
 		if filter == "All" or filter == rarity then
-			for _, cat in CatRules.ROSTER[rarity] do
+			for _, cat in CatRules.roster()[rarity] do
 				local entry = entries[cat]
 				local washed = entry ~= nil and entry.washed
 				table.insert(cards, {
@@ -63,7 +63,7 @@ end
 function IndexViewRules.allCats(): { string }
 	local cats = {}
 	for _, rarity in CatRules.RARITIES do
-		for _, cat in CatRules.ROSTER[rarity] do
+		for _, cat in CatRules.roster()[rarity] do
 			table.insert(cats, cat)
 		end
 	end
@@ -81,12 +81,17 @@ function IndexViewRules.progress(entries: { [string]: IndexRules.Entry }): (numb
 	return IndexRules.washedCount(entries, cats), #cats
 end
 
--- The detail's Chance line at the player's star tier, from the chance board's own numbers.
-function IndexViewRules.chanceLine(rarity: string, tier: number?): string
+-- The detail's Chance line at the player's star tier and Spa Sign share (`rarer`), from the chance board's own numbers.
+function IndexViewRules.chanceLine(
+	rarity: string,
+	tier: number?,
+	rarer: number?,
+	rush: number?
+): string
 	if rarity == CatRules.SPECIAL then
 		return "Only special visitors bring these cats"
 	end
-	for _, line in CatRules.boardLines(tier) do
+	for _, line in CatRules.boardLines(tier, rarer, rush) do
 		if line.rarity == rarity then
 			return `{rarity} cats: {CatRules.percentText(line.percent)} of customers`
 		end

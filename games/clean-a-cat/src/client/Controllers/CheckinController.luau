@@ -25,6 +25,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
+local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local CHECK_SECONDS = 1
@@ -40,6 +41,7 @@ local crates: any = nil
 local ask: any = nil
 local openedFor: number? = nil -- the day the card already opened by itself for, this session
 local freeSince = -math.huge
+local selfOpened = false -- (doneBusy) the card showing now opened by itself, not from the player's button
 
 local function on(): boolean
 	return LiveFlags.isOn(CheckinRules.FLAG)
@@ -65,7 +67,9 @@ end
 local function catInTub(): boolean
 	local stage = if scrub then scrub.stage() else nil
 	if stage == "done" then
-		return scrub ~= nil and scrub.leaving()
+		-- (switch doneBusy, issue 1210) a washed cat still in the tub is busy too, until it has sat a while
+		return scrub ~= nil
+			and (scrub.leaving() or (LiveFlags.isOn("doneBusy") and scrub.doneWaiting()))
 	end
 	return stage ~= nil and stage ~= "waiting"
 end
@@ -76,6 +80,11 @@ local function free(): boolean
 		or UI.bubbleShown()
 		or catInTub()
 		or player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
+		-- (doneBusy, issues 1210 and 1217) a customer just arrived at the door with their cat is a step under way, for
+		-- its first 15 s
+		or (LiveFlags.isOn("doneBusy") and scrub ~= nil and scrub.doorWaiting())
+		-- (guideHold, issue 1280) the gold guide is up: the card must not cover its arrow
+		or (LiveFlags.isOn("guideHold") and FloorTrail.isShown())
 		or player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true
 		or SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) == SudsRules.BOX
 	)
@@ -91,7 +100,9 @@ local function showAsked()
 	openedFor = ready
 	refresh()
 	UI.open(WINDOW)
+	selfOpened = true
 	UI.onceClosed(WINDOW, function()
+		selfOpened = false
 		ask.done(ASK, "closed")
 	end)
 end
@@ -129,6 +140,10 @@ local function tick()
 		openedFor = ready
 		refresh()
 		UI.open(WINDOW)
+		selfOpened = true
+		UI.onceClosed(WINDOW, function()
+			selfOpened = false
+		end)
 	end
 end
 
@@ -158,6 +173,28 @@ function CheckinController.Start()
 			end)
 		end
 	end)
+	-- (doneBusy, issue 1210, Sync on 0997dbd) a card that opened by itself steps aside when the player takes a cat, so
+	-- it never covers the tub prompt with the cat in their arms; it comes back once the screen is free again
+	local function stepAside()
+		if selfOpened and LiveFlags.isOn("doneBusy") and UI.isOpen(WINDOW) then
+			openedFor = nil
+			freeSince = -math.huge
+			UI.close(WINDOW)
+		end
+	end
+	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(function()
+		if player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil then
+			stepAside()
+		end
+	end)
+	-- a cat landing in the tub (catInTub reads true) does the same
+	if scrub then
+		scrub.stageChanged:Connect(function()
+			if catInTub() then
+				stepAside()
+			end
+		end)
+	end
 	player:GetAttributeChangedSignal(CheckinRules.READY_ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(CheckinRules.DAYS_ATTRIBUTE):Connect(refresh)
 	for _, name in { CheckinRules.FLAG, CrateViewRules.FLAG, CrateRules.FLAG } do

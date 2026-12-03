@@ -31,6 +31,9 @@ sys.path.insert(0, HERE)
 import bpy  # noqa: E402,F401  (bpy first: it makes bmesh and mathutils importable)
 from mathutils import Matrix, Vector  # noqa: E402
 
+import backdoor  # noqa: E402
+import builds  # noqa: E402
+import hotel  # noqa: E402
 import backdrop  # noqa: E402
 import boards  # noqa: E402
 import build_props  # noqa: E402
@@ -41,6 +44,7 @@ import coat_table  # noqa: E402
 import common  # noqa: E402
 import contact_sheet  # noqa: E402
 import crates  # noqa: E402
+import wash_room  # noqa: E402
 import pets  # noqa: E402
 import gift  # noqa: E402
 import garden  # noqa: E402
@@ -60,6 +64,7 @@ import plot  # noqa: E402
 import props  # noqa: E402
 import spa_props  # noqa: E402
 import spa_staff  # noqa: E402
+import npc_builder  # noqa: E402
 import rbx_export  # noqa: E402
 import rewards  # noqa: E402
 import street  # noqa: E402
@@ -77,7 +82,7 @@ def all_assets():
         out[name] = (fn, budget, "dirt")
     for module in (stations, tools, props, plot, spa_props, customers, build_props, vip, street, rewards,
                    burrs, busy_spa, opening, loaf, backdrop, boards, foam_puffs, crates, townsfolk, spa_staff,
-                   worker_stations, pets, gift, garden):
+                   worker_stations, pets, gift, garden, npc_builder, wash_room, backdoor, hotel, builds):
         for name, (fn, budget) in module.ASSETS.items():
             out[name] = (fn, budget, module.__name__)
     return out
@@ -105,14 +110,21 @@ def cat_rbx_extras(name):
         attributes["Special"] = True
     if name.endswith(cats.LITE):                      # a light twin (cats.build_cat_lite): for cats seen across a room
         attributes["Lite"] = True
+    if name.endswith(cats.SLEEP_SUFFIX):              # asleep in a hotel bed (cats.build_cat_sleep, #1050)
+        attributes["Sleeping"] = True
     slot = props.slot(cat)
     if slot in ("Head", "Face"):                      # the game leaves a bow's `_Fan` off such a cat (BowFit): the
         attributes["HeadPiece"] = True                # Golden bow's fan would cross the head piece
-    if slot in ("Head", "Face") and body in cats.BUILT_BODIES:   # a head piece takes the crown (#486): Carry goes
-        top = props.head_top(cat, spec, body, cats.dims(spec, body))   # above it, the bow on the head's front corner
-        carry.z = max(carry.z, joints["Head"][2] + (top + 0.03) * k)
-        at, turn = props.bow_corner(spec, body)
-        bow = Matrix.Translation(Vector(joints["Head"]) + Vector(at) * k) @ turn.to_4x4()
+    if slot in ("Head", "Face") and (body in cats.BUILT_BODIES or body == "loaf"):   # a head piece takes the crown
+        shape = "walk" if body == "loaf" else body    # (#486): Carry goes above it, the bow on the head's front
+        top = props.head_top(cat, spec, shape, cats.dims(spec, shape))   # corner. A loaf's head and head piece are
+        carry.z = max(carry.z, joints["Head"][2] + (top + 0.03) * k)    # the walking cat's, tipped (#1138)
+        at, turn = props.bow_corner(spec, shape, cat)
+        attributes["BowScale"] = {"Float64": props.bow_scale(cat)}   # a smaller bow beside the head piece (#845)
+        turn = turn.to_4x4()
+        if body == "loaf":
+            turn = cats.loaf_look_matrix(4) @ turn
+        bow = Matrix.Translation(Vector(joints["Head"]) + look(Vector(at)) * k) @ turn
     extras = {"attachments": [("_Head", "Carry", Matrix.Translation(carry)), ("_Head", "BowSlot", bow)],
               "attributes": attributes}
     if slot:                                          # built-in pieces (props.py): their slots, what each part follows
@@ -161,14 +173,16 @@ def main():
         common.hide_all_meshes()
         built = fn(mat)
         objs, dnest, dattrs = built if isinstance(built, tuple) else (built, {}, {})
+        cats.SLEEP = name.endswith(cats.SLEEP_SUFFIX)  # a sleeping cat's head spots follow its own head tip
         extra = cat_rbx_extras(name) if name.startswith("CleanACat_Cat_") else {}
+        cats.SLEEP = False
         if name in stations.EXTRAS:
             extra = stations.EXTRAS[name]()
         if name in props.EXTRAS:
             extra = props.EXTRAS[name]()
         for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
                       boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift,
-                      garden):
+                      garden, npc_builder, backdoor, hotel, builds):
             if name in maker.EXTRAS:
                 extra = maker.EXTRAS[name]()
         if dnest or dattrs:                           # a dirty cat: blobs and tangles ride their piece (dirt.py)

@@ -65,13 +65,15 @@ local function show()
 	local pickable: { [number]: boolean } = {}
 	local size = SpaRules.benchSize(
 		player:GetAttribute(SpaRules.BENCH_ATTRIBUTE),
-		LiveFlags.isOn(SpaRules.BENCH_FLAG)
+		SpaRules.benchOn(LiveFlags.isOn)
 	)
 	for place = 1, size do
 		pickable[place] = QueueViewRules.canPick(place, pickOn, served, size)
 	end
 	local tier = CatRules.cleanTier(player:GetAttribute(CatRules.TIER_ATTRIBUTE))
-	UI.setQueue(cards, QueueViewRules.headline(cards, tier), pickable)
+	local rarer = CatRules.cleanRarer(player:GetAttribute(CatRules.RARER_ATTRIBUTE)) -- (doorSign) the Spa Sign's share
+	local rush = CatRules.cleanRush(ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE)) -- (liveEvents)
+	UI.setQueue(cards, QueueViewRules.headline(cards, tier, rarer, rush), pickable)
 end
 
 function QueueWindowController.Init(controllers: { [string]: any })
@@ -105,6 +107,8 @@ function QueueWindowController.Start()
 	player:GetAttributeChangedSignal(SERVED):Connect(show)
 	player:GetAttributeChangedSignal(SpaRules.BENCH_ATTRIBUTE):Connect(show)
 	player:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(show)
+	player:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(show)
+	ReplicatedStorage:GetAttributeChangedSignal(CatRules.RUSH_ATTRIBUTE):Connect(show)
 	SpaLayout.changed(show) -- the plot came or went: which stations stand changed
 	show()
 end

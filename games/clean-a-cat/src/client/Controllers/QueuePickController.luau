@@ -7,6 +7,7 @@
 -- Behind the LiveFlags switch `queuePick`, with `scrubPrototype` and `customers`; all off by default.
 -- The prompts appear only once a customer has been served (Player attribute ChanceBoardLit, set by SpaService), so a
 -- new save's first cat stays the guaranteed common one. The server refuses a pick before that too.
+-- With `menuOnly` and `queueWindow` on, there are no prompts: Who's next? picks (MenuRules, issue 1028).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -14,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
@@ -44,6 +46,7 @@ local function refresh()
 	local player = Players.LocalPlayer
 	if
 		not allOn()
+		or MenuRules.queue(LiveFlags.isOn)
 		or player:GetAttribute(SERVED) ~= true
 		or player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
 	then
@@ -53,7 +56,7 @@ local function refresh()
 	folder.Name = "QueuePick"
 	-- The front customer (place 1) is already next, so only places 2 and up get a prompt; with benchGrow, one for each
 	-- bench place, 4 to 6 on SpotBench<index>.
-	local benchOn = LiveFlags.isOn(SpaRules.BENCH_FLAG)
+	local benchOn = SpaRules.benchOn(LiveFlags.isOn)
 	for index = 2, SpaRules.benchSize(player:GetAttribute(SpaRules.BENCH_ATTRIBUTE), benchOn) do
 		local anchor = Instance.new("Part")
 		anchor.Name = `Pick{index}`
@@ -87,10 +90,16 @@ function QueuePickController.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
+	for _, flag in { MenuRules.FLAG, MenuRules.QUEUE_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
+	end
 	Players.LocalPlayer:GetAttributeChangedSignal(SERVED):Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal(SpaRules.BENCH_ATTRIBUTE):Connect(refresh)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaRules.BENCH_FLAG)
-		:Connect(refresh)
+	for _, flag in { SpaRules.BENCH_FLAG, SpaRules.SIX_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
+	end
 	Players.LocalPlayer:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(refresh)
 	-- The plot came or went: the line's spots moved.
 	SpaLayout.changed(function()

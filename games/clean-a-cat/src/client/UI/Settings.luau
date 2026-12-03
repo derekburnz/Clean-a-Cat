@@ -24,6 +24,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SettingsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -66,7 +68,17 @@ local ROWS: { RowSpec } = {
 		detail = "Always shown, for every cat",
 	},
 }
+local ROW_CARDS_FLAG = "menuContrast3" -- each row on a white card (issue 1096, UI/ButtonInk)
 local SHORT_FIRST_COLUMN = 3 -- rows in the left column on a short screen
+-- switch settingsGrid (issue 1220, Derek 2026-11-29: "clean up the menu so you can see more at once maybe some stuff
+-- can go side by side"): two columns on every screen wide enough, the rows split evenly with a small gap between their
+-- cards, and Send feedback beside Reset my game in one row along the bottom, the way simulator settings menus lay out a
+-- grid of switch tiles over a row of actions. The desktop card is wider and about a third less tall.
+local GRID_FLAG = "settingsGrid"
+local GRID_WIDTH = 880 -- design px: the full card's width with the grid
+local GRID_ROW_GAP = 8 -- design px between two row cards
+local GRID_SLIDER_LABEL = 100 -- design px for "Music" or "Sounds" beside its slider
+local GRID_MIN_COLUMN = 330 -- design px: a narrower column goes back to one column
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local OFF_TOP, OFF_BOTTOM = Color3.fromHex("E4DBD2"), Color3.fromHex("CFC2B4")
@@ -120,6 +132,7 @@ type Row = {
 	spec: RowSpec,
 	frame: GuiObject,
 	line: Frame,
+	card: Frame, -- (menuContrast3) the white card behind the row, in place of the dividing line
 	iconBox: Frame,
 	words: Frame,
 	say: TextLabel,
@@ -137,13 +150,43 @@ type Row = {
 	check: Frame?,
 }
 
-type Parts = { window: Window.Window, pad: UIPadding, columns: { Frame }, rows: { Row } }
+type Parts = {
+	window: Window.Window,
+	pad: UIPadding,
+	columns: { Frame },
+	columnLists: { UIListLayout },
+	bodyList: UIListLayout,
+	grid: Frame, -- (settingsGrid) holds the two columns, above the footer
+	footer: Frame, -- (settingsGrid) Send feedback and Reset my game side by side
+	rows: { Row },
+	reset: TextButton,
+	feedback: TextButton,
+}
 
 local parts: Parts? = nil
 local current: Settings = SettingsRules.defaults()
 local changed: ((Settings) -> ())? = nil
 local visitors: boolean? = nil -- the server's VisitorsAllowed; nil hides the row
 local visitorListeners: { (allowed: boolean) -> () } = {}
+-- "Reset my game" (issue 1037, switch resetSave): shown only while the server says CanResetSave; the first tap arms it,
+-- a second tap within ARM_SECONDS asks the server, so one stray tap never wipes a save
+local canReset = false
+local resetListeners: { () -> () } = {}
+local armedAt: number? = nil
+local ARM_SECONDS = 4
+local RESET_TOP, RESET_BOTTOM = Color3.fromHex("FF7062"), Color3.fromHex("E83A3A")
+local RESET_TEXT = "Reset my game"
+local RESET_SURE = "Tap again to wipe it all"
+-- "Send feedback" (issue 1081, switch feedback): opens the Feedback card; after a send it thanks, and after
+-- FeedbackRules.PER_VISIT sends this visit it stops offering
+local feedbackOn = false
+local feedbackSent = 0
+local feedbackMax = 3
+local feedbackListeners: { () -> () } = {}
+local FEEDBACK_TOP, FEEDBACK_BOTTOM = Color3.fromHex("C9A8FF"), Color3.fromHex("9A6BEA")
+local FEEDBACK_TEXT = "Send feedback"
+local FEEDBACK_MORE = "Sent, thank you! Send more"
+local FEEDBACK_DONE = "Sent, thank you!"
 
 -- A switch row's value: the visitors row reads the server's, the others the saved settings.
 local function toggleOn(key: string): boolean
@@ -272,12 +315,23 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 
 	local line = frame("Line", holder)
 	line.BackgroundTransparency = 0
-	line.BackgroundColor3 = Kit.LINE
+	line.BackgroundColor3 = Kit.line()
 	line.Size = UDim2.new(1, 0, 0, 3)
+
+	-- menuContrast3 (issue 1096): each row on its own white card with an ink edge, under the row's pieces
+	local card = frame("RowCard", holder)
+	card.ZIndex = 0
+	card.BackgroundTransparency = 0
+	card.BackgroundColor3 = Kit.WHITE
+	card.Position = UDim2.fromOffset(-8, 3)
+	card.Size = UDim2.new(1, 16, 1, -6)
+	card.Visible = false
+	Kit.corner(card, UDim.new(0, 14))
+	Kit.stroke(card, 3).Color = Kit.INK
 
 	local iconBox = frame("IconBox", holder)
 	iconBox.AnchorPoint = Vector2.new(0, 0.5)
-	Icons.draw(spec.icon, iconBox)
+	Icons.draw(if spec.icon == "Dice" then Icons.oddsIcon() else spec.icon, iconBox) -- the odds sign (oddsLook)
 
 	local block = frame("Words", holder)
 	block.AnchorPoint = Vector2.new(0, 0.5)
@@ -302,6 +356,7 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 		spec = spec,
 		frame = holder,
 		line = line,
+		card = card,
 		iconBox = iconBox,
 		words = block,
 		say = say,
@@ -329,6 +384,7 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = Kit.WHITE
 		gradient(fill, FILL_TOP, FILL_BOTTOM)
+		Kit.corner(fill, UDim.new(0.5, 0)) -- round like its track: a corner never clips a child (issue 1062)
 		local thumb = frame("Thumb", slider)
 		thumb.AnchorPoint = Vector2.new(0.5, 0.5)
 		thumb.Size = UDim2.fromOffset(THUMB, THUMB)
@@ -397,19 +453,42 @@ redraw = function()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
-	Window.fit(p.window, width, s.band, s.title, s.badge)
+	local grid = LiveFlags.isOn(GRID_FLAG)
+	local width = math.min(
+		if grid and not short then GRID_WIDTH else s.width,
+		screenWidth(scale) - SCREEN_MARGIN
+	)
+	-- with the reset button on a short screen the card is taller: it sits a little higher, as the Helpers window does
+	local extra = canReset or feedbackOn
+	Window.fit(p.window, width, s.band, s.title, s.badge, if short and extra then 8 else nil)
 
 	local padding = p.pad
 	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, s.padX), UDim.new(0, s.padX)
 	padding.PaddingTop, padding.PaddingBottom = UDim.new(0, s.padY), UDim.new(0, s.padY + 6)
 	local inner = width - 2 * s.padX
-	local columnWidth = if short then (inner - s.gap) / 2 else inner
-	p.columns[2].Visible = short
+	local two = short or (grid and (inner - s.gap) / 2 >= GRID_MIN_COLUMN)
+	local columnWidth = if two then (inner - s.gap) / 2 else inner
+	p.columns[2].Visible = two
 	for index, column in p.columns do
 		column.Size = UDim2.fromOffset(columnWidth, 0)
 		column.LayoutOrder = index
+		column.Parent = if grid then p.grid else p.window.body
+		p.columnLists[index].Padding = UDim.new(0, if grid then GRID_ROW_GAP else 0)
 	end
+	p.bodyList.FillDirection = if grid
+		then Enum.FillDirection.Vertical
+		else Enum.FillDirection.Horizontal
+	p.bodyList.Padding = UDim.new(0, if grid then GRID_ROW_GAP + 4 else s.gap)
+	p.grid.Visible = grid
+	p.grid.Size = UDim2.fromOffset(inner, 0)
+	p.footer.Size = UDim2.fromOffset(inner, 0)
+	local rowCount = 0
+	for _, row in p.rows do
+		if row.spec.key ~= "visitors" or visitors ~= nil then
+			rowCount += 1
+		end
+	end
+	local firstColumn = if grid and two then math.ceil(rowCount / 2) else SHORT_FIRST_COLUMN
 
 	local inColumn = { 0, 0 }
 	local shown = 0
@@ -420,10 +499,12 @@ redraw = function()
 			continue
 		end
 		shown += 1
-		local columnIndex = if short and shown > SHORT_FIRST_COLUMN then 2 else 1
+		local columnIndex = if two and shown > firstColumn then 2 else 1
 		row.frame.Parent = p.columns[columnIndex]
 		inColumn[columnIndex] += 1
-		row.line.Visible = inColumn[columnIndex] > 1
+		local cards = LiveFlags.isOn(ROW_CARDS_FLAG)
+		row.card.Visible = cards
+		row.line.Visible = not cards and inColumn[columnIndex] > 1
 		row.frame.Size = UDim2.new(1, 0, 0, s.row)
 		row.iconBox.Size = UDim2.fromOffset(s.icon, s.icon)
 		row.iconBox.Position = UDim2.new(0, 2, 0.5, 0)
@@ -440,7 +521,7 @@ redraw = function()
 		row.words.Size = UDim2.fromOffset(0, blockHeight)
 		local slider, fill, thumb = row.slider, row.fill, row.thumb
 		if slider and fill and thumb then
-			local left = s.icon + 14 + s.sliderLabel
+			local left = s.icon + 14 + (if grid then GRID_SLIDER_LABEL else s.sliderLabel)
 			slider.Position = UDim2.new(1, -4, 0.5, 0)
 			slider.Size = UDim2.new(1, -left - 4, 0, SLIDER_TOUCH)
 			local value = level(row.spec.key)
@@ -471,6 +552,63 @@ redraw = function()
 			check.Position = UDim2.new(1, -14, 0.5, 0)
 		end
 	end
+	local buttonH = if short then 60 else 64 -- 44 real px at the smallest scale
+	p.footer.Visible = grid and (canReset or feedbackOn)
+	if grid then
+		-- settingsGrid: one row along the bottom, each button half of it (all of it when it is alone)
+		local both = canReset and feedbackOn
+		local half = if both then (inner - s.gap) / 2 else inner
+		p.feedback.Parent = p.footer
+		p.reset.Parent = p.footer
+		p.feedback.Size = UDim2.fromOffset(half, buttonH)
+		p.reset.Size = UDim2.fromOffset(half, buttonH)
+	else
+		-- the reset button goes under the shorter column, so it never pushes the window off a short screen
+		p.reset.Parent = p.columns[if short then 2 else 1]
+		p.reset.Size = UDim2.new(1, 0, 0, buttonH)
+		-- with both buttons on a short screen, feedback goes under the first column and reset under the second, so
+		-- neither column runs off a small phone (Visitors, Send feedback and Reset all shown on a dev server)
+		p.feedback.Parent = p.columns[if short and not canReset then 2 else 1]
+		p.feedback.Size = UDim2.new(1, 0, 0, buttonH)
+	end
+	p.reset.Visible = canReset
+	p.feedback.Visible = feedbackOn
+	local done = feedbackSent >= feedbackMax
+	p.feedback.Text = if done
+		then FEEDBACK_DONE
+		elseif feedbackSent > 0 then FEEDBACK_MORE
+		else FEEDBACK_TEXT
+	p.feedback.Active = not done
+	p.feedback.AutoButtonColor = not done
+end
+
+-- The server's CanResetSave: whether the "Reset my game" button shows (issue 1037).
+function SettingsCard.setCanReset(allowed: boolean)
+	canReset = allowed
+	redraw()
+	local p = parts
+	if p then
+		if not allowed then
+			armedAt = nil
+			p.reset.Text = RESET_TEXT
+		end
+	end
+end
+
+-- Whether "Send feedback" shows (switch feedback), how many were sent this visit, and the most a visit allows.
+function SettingsCard.setFeedback(on: boolean, sent: number, most: number)
+	feedbackOn, feedbackSent, feedbackMax = on, sent, most
+	redraw()
+end
+
+-- fn() when "Send feedback" is pressed (the UI opens the Feedback card).
+function SettingsCard.onFeedback(fn: () -> ())
+	table.insert(feedbackListeners, fn)
+end
+
+-- fn() when "Reset my game" is pressed twice.
+function SettingsCard.onReset(fn: () -> ())
+	table.insert(resetListeners, fn)
 end
 
 -- The server's VisitorsAllowed (nil hides the row).
@@ -505,7 +643,29 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	columnsList.Padding = UDim.new(0, SIZES.full.gap)
 	columnsList.Parent = window.body
 
+	-- settingsGrid: the columns side by side in the grid, and the footer under it
+	local grid = frame("Grid", window.body)
+	grid.AutomaticSize = Enum.AutomaticSize.Y
+	grid.LayoutOrder = 1
+	grid.Visible = false
+	local gridList = Instance.new("UIListLayout")
+	gridList.FillDirection = Enum.FillDirection.Horizontal
+	gridList.SortOrder = Enum.SortOrder.LayoutOrder
+	gridList.Padding = UDim.new(0, SIZES.full.gap)
+	gridList.Parent = grid
+	local footer = frame("Footer", window.body)
+	footer.AutomaticSize = Enum.AutomaticSize.Y
+	footer.LayoutOrder = 3
+	footer.Visible = false
+	local footerList = Instance.new("UIListLayout")
+	footerList.FillDirection = Enum.FillDirection.Horizontal
+	footerList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	footerList.SortOrder = Enum.SortOrder.LayoutOrder
+	footerList.Padding = UDim.new(0, SIZES.full.gap)
+	footerList.Parent = footer
+
 	local columns: { Frame } = {}
+	local columnLists: { UIListLayout } = {}
 	for index = 1, 2 do
 		local column = frame(`Column{index}`, window.body)
 		column.AutomaticSize = Enum.AutomaticSize.Y
@@ -513,6 +673,7 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		list.SortOrder = Enum.SortOrder.LayoutOrder
 		list.Parent = column
 		columns[index] = column
+		columnLists[index] = list
 	end
 
 	local rows: { Row } = {}
@@ -520,11 +681,73 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		rows[index] = buildRow(spec, columns[1], index)
 	end
 
-	parts = { window = window, pad = pad, columns = columns, rows = rows }
+	local reset = Window.button("Reset", RESET_TEXT, columns[1], RESET_TOP, RESET_BOTTOM)
+	reset.LayoutOrder = 999
+	reset.TextSize = 22
+	reset.Visible = false
+	reset:SetAttribute("Says", "Reset my game: wipes the save and starts again from the beginning")
+	reset.Activated:Connect(function()
+		local at = armedAt
+		if at and os.clock() - at <= ARM_SECONDS then
+			armedAt = nil
+			reset.Text = "Resetting..."
+			for _, listener in resetListeners do
+				task.spawn(listener)
+			end
+			-- the server kicks to rejoin; if it refused, the button reads as before (Review-QA on #1056)
+			task.delay(ARM_SECONDS * 2, function()
+				if reset.Parent and armedAt == nil then
+					reset.Text = RESET_TEXT
+				end
+			end)
+			return
+		end
+		local mine = os.clock()
+		armedAt = mine
+		reset.Text = RESET_SURE
+		task.delay(ARM_SECONDS, function()
+			if armedAt == mine then
+				armedAt = nil
+				reset.Text = RESET_TEXT
+			end
+		end)
+	end)
+
+	local feedback =
+		Window.button("Feedback", FEEDBACK_TEXT, columns[1], FEEDBACK_TOP, FEEDBACK_BOTTOM)
+	feedback.LayoutOrder = 998
+	feedback.TextSize = 22
+	feedback.Visible = false
+	feedback:SetAttribute("Says", "Send feedback: tell us what you think")
+	feedback.Activated:Connect(function()
+		if feedbackSent >= feedbackMax then
+			return
+		end
+		for _, listener in feedbackListeners do
+			task.spawn(listener)
+		end
+	end)
+
+	parts = {
+		window = window,
+		pad = pad,
+		columns = columns,
+		columnLists = columnLists,
+		bodyList = columnsList,
+		grid = grid,
+		footer = footer,
+		rows = rows,
+		reset = reset,
+		feedback = feedback,
+	}
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ROW_CARDS_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GRID_FLAG)
+		:Connect(redraw)
 	redraw()
 	return window.layer
 end

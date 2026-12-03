@@ -13,14 +13,20 @@
 -- like, asked for in words with no button and no tick. Get Starcoat under them is green once both are ticked and a
 -- soft cream with "One step to go" before. Nothing costs Robux and nothing is random. UI never fires remotes:
 -- GiftCardController calls GiftController, which asks the server.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local GiftFlowRules = require(Shared:WaitForChild("GiftFlowRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
+local LikeHowToRules = require(Shared:WaitForChild("LikeHowToRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -35,6 +41,7 @@ local TICK_FILL = Color3.fromHex("3FB071")
 local PET_TOP = Color3.fromHex("E9F9F1")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8
+local FREE_TRIM = 4 -- design px off each free rewards row on a short screen
 local MIN_TAP = 44 -- real px
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -96,17 +103,38 @@ type Parts = {
 	petRarity: TextLabel,
 	petLine: TextLabel,
 	right: Frame,
+	rightList: UIListLayout,
 	rows: Frame,
 	rowList: UIListLayout,
 	claim: TextButton,
 	claimGradient: UIGradient,
 	wait: TextLabel,
+	-- (groupVerify, issue 1111) the friendly asks below a divider, apart from the reward
+	asks: Frame,
+	askLine: Frame,
+	askIcon: Frame,
+	askText: TextLabel,
+	-- the like how-to (switch likeHowTo, issue 869), in the picture side's place while it shows
+	howTo: Frame,
+	howArt: Frame,
+	howThumb: Frame,
+	howOutline: Frame,
+	howFilled: Frame,
+	howHand: Frame,
+	howRing: Frame,
+	howCaption: TextLabel,
+	howNote: TextLabel,
+	howButton: TextButton,
 }
 
 local parts: Parts? = nil
 local state: GiftViewRules.State =
 	{ lit = false, favourite = false, group = false, claimed = false }
 local stepListeners: { (key: string) -> () } = {}
+local howToListeners: { (answer: string?) -> () } = {}
+local howToShowing = false
+local howToDone = false -- once a visit (issue 869)
+local howToLoop: RBXScriptConnection? = nil
 local claimListeners: { () -> () } = {}
 
 local function frame(name: string, parent: Instance): Frame
@@ -161,7 +189,7 @@ local function drawStep(
 	row.BackgroundColor3 = Kit.WHITE
 	Kit.corner(row, UDim.new(0, 16))
 	local edge = Kit.stroke(row, 3)
-	edge.Color = if step.done then TICK_FILL else Kit.LINE
+	edge.Color = if step.done then TICK_FILL else Kit.line()
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	pad.Parent = row
@@ -179,7 +207,7 @@ local function drawStep(
 	title.Size = UDim2.new(1, -(textX + rightRoom), 0, s.rowTitle + 2)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	Kit.shrinkToFit(title, s.rowTitle)
-	title.Text = step.title
+	title.Text = PlainWordsRules.wordsNow(step.title)
 	local line = words("Line", row, s.rowLine)
 	line.FontFace = Kit.BODY_FACE
 	line.TextColor3 = Kit.INK_SOFT
@@ -189,7 +217,7 @@ local function drawStep(
 	Kit.shrinkToFit(line, s.rowLine)
 	line.Text = step.line
 
-	local action = step.action
+	local action = if step.action then PlainWordsRules.wordsNow(step.action) else nil
 	if action then
 		local key = step.key
 		local style = step.style or "ask"
@@ -228,36 +256,90 @@ local function drawStep(
 	end
 end
 
+-- The state as drawn: the controller's state plus the stand's stage (switch giftFlow, issue 968), which the server
+-- keeps on the Player attribute GiftStage (nil with the switch off).
+local function shownState(): GiftViewRules.State
+	local stage = Players.LocalPlayer:GetAttribute(GiftFlowRules.STAGE_ATTRIBUTE)
+	if typeof(stage) ~= "number" then
+		return state
+	end
+	local shown = table.clone(state)
+	shown.stage = stage
+	return shown
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
 		return
 	end
-	local scale, short = Kit.screenScale()
+	local state = shownState()
+	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
+	if tiny then
+		-- a very short screen (a small Android phone): tighter gaps, so the claim button keeps on screen (issue 988)
+		s = table.clone(s)
+		s.rowGap = 4
+	end
+	if short and state.free then
+		-- four free rewards rows put Get Starcoat a few px under a small phone's bottom edge (issue 837): the rows
+		-- sit a little closer, the same rows at the same text sizes
+		s = table.clone(s)
+		s.rowH -= FREE_TRIM
+		s.rowGap -= 2
+	end
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
-	p.window.title.Text = if state.free then GiftViewRules.FREE_TITLE else GiftViewRules.TITLE
+	p.window.title.Text = GiftViewRules.title(state)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
-		pad, pad, UDim.new(0, s.pad + 2), pad
+		pad, pad, UDim.new(0, if tiny then 4 else s.pad + 2), if tiny then UDim.new(0, 4) else pad
+	p.rightList.Padding = UDim.new(0, if tiny then 4 else 10)
 	p.columns.Padding = UDim.new(0, s.gap)
 
 	-- the pet
 	p.pet.Size = UDim2.fromOffset(s.petW, 0)
 	p.pic.Size = UDim2.fromOffset(s.pic, s.pic)
+	-- (giftCrate, issue 859) the stand gives a crate to open, not Starcoat; (giftFlow, issue 968) the welcome gift adds
+	-- the like's coins and the playtime stage shows its good crate
+	local crate = LiveFlags.isOn(CrateRules.GIFT_FLAG)
+	local prize = GiftViewRules.prize(state, crate)
 	local rarity = CrateRules.rarityOf(GiftViewRules.PET) or "Uncommon"
-	Portraits.draw(GiftViewRules.PET, rarity, p.pic)
+	local stale = p.pic:FindFirstChild(if prize.crate then "Portrait" else "Icon") -- the other picture, if it changed
+	if stale then
+		stale:Destroy()
+	end
+	if prize.crate then
+		Icons.draw("Crate", p.pic)
+	else
+		Portraits.draw(GiftViewRules.PET, rarity, p.pic)
+	end
 	p.petName.TextSize = s.petName
 	p.petName.Size = UDim2.new(1, 0, 0, s.petName + 4)
-	p.petName.Text = GiftViewRules.PET
+	p.petName.Text = prize.name
 	p.petRarity.TextSize = s.petLine
 	p.petRarity.Size = UDim2.new(1, 0, 0, s.petLine + 4)
 	p.petRarity.Text = rarity
+	p.petRarity.Visible = not prize.crate
 	p.petRarity.TextColor3 = (Kit.RARITY[rarity] or Kit.INK):Lerp(Kit.INK, 0.45)
 	p.petLine.TextSize = s.petLine
 	p.petLine.Size = UDim2.new(1, 0, 0, s.petLine * 2 + 4)
-	p.petLine.Text = GiftViewRules.PET_LINE
+	p.petLine.Text = prize.line
+
+	-- (likeHowTo, issue 869) the how-to takes the picture side's place while it shows
+	for _, piece in { p.pic, p.petName, p.petLine } :: { GuiObject } do
+		piece.Visible = not howToShowing
+	end
+	if howToShowing then
+		p.petRarity.Visible = false
+	end
+	p.howTo.Visible = howToShowing
+	p.howArt.Size = UDim2.fromOffset(s.pic, s.pic)
+	p.howCaption.TextSize = s.petLine
+	p.howNote.TextSize = s.petLine - 2
+	p.howNote.Text = LikeHowToRules.note(state.stage == 1)
+	p.howButton.TextSize = s.actionText
+	p.howButton.Size = UDim2.new(1, 0, 0, math.max(s.claimH - 12, math.ceil(MIN_TAP / scale)))
 
 	-- the steps, then Get Starcoat
 	p.right.Size = UDim2.fromOffset(width - 2 * s.pad - s.petW - s.gap, 0)
@@ -267,11 +349,12 @@ local function redraw()
 		end
 	end
 	p.rowList.Padding = UDim.new(0, s.rowGap)
-	for index, step in GiftViewRules.steps(state) do
+	for index, step in GiftViewRules.steps(state, crate) do
 		drawStep(step, index, s, scale, p.rows)
 	end
 	local ready = GiftViewRules.ready(state)
-	p.claim.Text = GiftViewRules.claimText(state)
+	p.claim.Visible = GiftViewRules.hasClaim(state) -- the playtime stage's row has its own Claim
+	p.claim.Text = PlainWordsRules.now(GiftViewRules.claimText(state, crate))
 	p.claim.TextSize = s.claimText
 	p.claim.Size = UDim2.new(1, 0, 0, math.max(s.claimH, math.ceil(MIN_TAP / scale)))
 	p.claim.AutoButtonColor = ready
@@ -281,17 +364,104 @@ local function redraw()
 		then ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
 		else ColorSequence.new(WAIT_TOP, WAIT_BOTTOM)
 	local waitLine = GiftViewRules.waitLine(state)
-	p.wait.Visible = waitLine ~= nil
-	-- with the free rewards rows (four of them) the steps left for Starcoat sit under the pet, so the card fits a phone
-	p.wait.Parent = if state.free then p.pet else p.right
-	p.wait.LayoutOrder = if state.free then 5 else 3
+	local board = GiftViewRules.isBoard(state)
+	p.wait.Visible = waitLine ~= nil and not (howToShowing and state.free ~= nil)
+	-- with the free rewards rows (four of them) the steps left for Starcoat sit under the pet, so the card fits a phone;
+	-- on the groupVerify board the line answers Verify, so it stays under the button
+	p.wait.Parent = if state.free and not board then p.pet else p.right
+	p.wait.LayoutOrder = if state.free and not board then 5 else 3
+	-- (groupVerify) the friendly asks, apart from the reward
+	local askWords = GiftViewRules.asks(state)
+	p.asks.Visible = #askWords > 0
+	p.askLine.BackgroundColor3 = Kit.line()
+	p.askIcon.Size = UDim2.fromOffset(s.rowLine + 8, s.rowLine + 8)
+	p.askText.Position = UDim2.fromOffset(s.rowLine + 16, 0)
+	p.askText.Size = UDim2.new(1, -(s.rowLine + 16), 0, s.rowLine + 8)
+	p.askText.TextSize = s.rowLine
+	Kit.shrinkToFit(p.askText, s.rowLine)
+	p.askText.Text = table.concat(askWords, "\n")
 	p.wait.TextSize = s.wait
 	p.wait.Size = UDim2.new(1, 0, 0, s.wait + 4)
-	p.wait.Text = waitLine or ""
+	p.wait.Text = PlainWordsRules.now(waitLine or "")
+end
+
+-- Draws one frame of the how-to's loop (LikeHowToRules.frame).
+local function drawHowTo(t: number)
+	local p = parts
+	if p == nil then
+		return
+	end
+	local f = LikeHowToRules.frame(t, Comfort.reducedMotion())
+	-- both hearts are drawn once (showHowTo) and only swap here, so neither waits on an image load mid-loop (Sync on
+	-- c2eeb78 never caught the grey heart while each swap made a new image)
+	p.howOutline.Visible = not f.filled
+	p.howFilled.Visible = f.filled
+	-- the tap dot comes from the lower right onto the heart, a little smaller while it presses
+	local away = 1 - f.hand
+	local size = if f.press > 0 then 0.42 else 0.48
+	p.howHand.Size = UDim2.fromScale(size, size)
+	p.howHand.Position = UDim2.fromScale(0.62 + 0.3 * away, 0.62 + 0.3 * away)
+	p.howRing.Visible = f.ring > 0
+	p.howRing.Size = UDim2.fromScale(0.4 + 0.6 * f.ring, 0.4 + 0.6 * f.ring)
+	for _, child in p.howRing:GetDescendants() do
+		if child:IsA("ImageLabel") then
+			(child :: ImageLabel).ImageTransparency = f.ring
+		elseif child:IsA("TextLabel") then
+			(child :: TextLabel).TextTransparency = f.ring
+		end
+	end
+end
+
+local function tellHowTo(answer: string?)
+	for _, listener in howToListeners do
+		task.spawn(listener, answer)
+	end
+end
+
+local function hideHowTo(answer: string?)
+	if not howToShowing then
+		return
+	end
+	howToShowing = false
+	if howToLoop then
+		howToLoop:Disconnect()
+		howToLoop = nil
+	end
+	tellHowTo(answer)
+	redraw()
+end
+
+local function showHowTo()
+	local p = parts
+	if p == nil or howToShowing or howToDone then
+		return
+	end
+	howToShowing = true
+	howToDone = true
+	Icons.draw("HeartOutline", p.howOutline)
+	Icons.draw("HeartFilled", p.howFilled)
+	Icons.draw("TapDot", p.howHand)
+	Icons.draw("RingPuff", p.howRing)
+	local started = os.clock()
+	drawHowTo(0)
+	howToLoop = RunService.Heartbeat:Connect(function()
+		drawHowTo(os.clock() - started)
+	end)
+	tellHowTo(nil)
+	redraw()
 end
 
 function GiftCard.set(newState: GiftViewRules.State)
+	-- (likeHowTo, issue 869) Like was just tapped on the open card: show how to like the game, once a visit
+	local before = state.free
+	local now = newState.free
+	local tapped = before ~= nil and now ~= nil and not before.likeAsked and now.likeAsked
 	state = newState
+	local open = parts ~= nil and (parts :: Parts).window.layer.Visible
+	if tapped and open and LiveFlags.isOn(LikeHowToRules.FLAG) then
+		showHowTo()
+		return
+	end
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
@@ -300,6 +470,11 @@ end
 
 function GiftCard.onStep(fn: (key: string) -> ())
 	table.insert(stepListeners, fn)
+end
+
+-- fn(answer) for the like how-to's ask events: nil when it shows, "yes" on Got it, "closed" when the card closes.
+function GiftCard.onHowTo(fn: (answer: string?) -> ())
+	table.insert(howToListeners, fn)
 end
 
 function GiftCard.onClaim(fn: () -> ())
@@ -331,7 +506,7 @@ function GiftCard.build(root: Instance): Frame
 	tint.Parent = pet
 	Kit.corner(pet, UDim.new(0, 18))
 	local petEdge = Kit.stroke(pet, 3)
-	petEdge.Color = Kit.LINE
+	petEdge.Color = Kit.line()
 	local petPad = Instance.new("UIPadding")
 	petPad.PaddingLeft, petPad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	petPad.PaddingTop, petPad.PaddingBottom = UDim.new(0, 12), UDim.new(0, 12)
@@ -350,11 +525,54 @@ function GiftCard.build(root: Instance): Frame
 	petLine.TextColor3 = Kit.INK_SOFT
 	petLine.TextWrapped = true
 	petLine.AutomaticSize = Enum.AutomaticSize.Y
+	-- the like how-to (switch likeHowTo, issue 869): its loop, its two lines and Got it
+	local howTo = frame("HowTo", pet)
+	howTo.LayoutOrder = 6
+	howTo.Size = UDim2.fromScale(1, 0)
+	howTo.AutomaticSize = Enum.AutomaticSize.Y
+	howTo.Visible = false
+	list(howTo, false, 6).HorizontalAlignment = Enum.HorizontalAlignment.Center
+	local howArt = frame("Art", howTo)
+	howArt.LayoutOrder = 1
+	local howThumb = frame("Thumb", howArt)
+	howThumb.AnchorPoint = Vector2.new(0.5, 0.5)
+	howThumb.Position = UDim2.fromScale(0.45, 0.45)
+	howThumb.Size = UDim2.fromScale(0.62, 0.62)
+	local howOutline = frame("Outline", howThumb)
+	howOutline.Size = UDim2.fromScale(1, 1)
+	local howFilled = frame("Filled", howThumb)
+	howFilled.Size = UDim2.fromScale(1, 1)
+	howFilled.Visible = false
+	local howRing = frame("Ring", howArt)
+	howRing.AnchorPoint = Vector2.new(0.5, 0.5)
+	howRing.Position = UDim2.fromScale(0.55, 0.55)
+	howRing.ZIndex = 2
+	local howHand = frame("Tap", howArt) -- the tap dot (no hands)
+	howHand.AnchorPoint = Vector2.new(0.5, 0.5)
+	howHand.ZIndex = 3
+	local howCaption = words("Caption", howTo, 17)
+	howCaption.LayoutOrder = 2
+	howCaption.Text = LikeHowToRules.CAPTION
+	howCaption.TextWrapped = true
+	howCaption.Size = UDim2.fromScale(1, 0)
+	howCaption.AutomaticSize = Enum.AutomaticSize.Y
+	local howNote = words("Note", howTo, 15)
+	howNote.LayoutOrder = 3
+	howNote.FontFace = Kit.BODY_FACE
+	howNote.TextColor3 = Kit.INK_SOFT
+	howNote.TextWrapped = true
+	howNote.Size = UDim2.fromScale(1, 0)
+	howNote.AutomaticSize = Enum.AutomaticSize.Y
+	local howButton = Window.button("GotIt", LikeHowToRules.BUTTON, howTo, GREEN_TOP, GREEN_BOTTOM)
+	howButton.LayoutOrder = 4
+	howButton.Activated:Connect(function()
+		hideHowTo("yes")
+	end)
 
 	local right = frame("Steps", columnsFrame)
 	right.LayoutOrder = 2
 	right.AutomaticSize = Enum.AutomaticSize.Y
-	list(right, false, 10)
+	local rightList = list(right, false, 10)
 	local rows = frame("Rows", right)
 	rows.LayoutOrder = 1
 	rows.Size = UDim2.fromScale(1, 0)
@@ -375,6 +593,31 @@ function GiftCard.build(root: Instance): Frame
 	wait.LayoutOrder = 3
 	wait.FontFace = Kit.BODY_FACE
 	wait.TextColor3 = Kit.INK_SOFT
+	-- (groupVerify) under a divider, in a quieter style: no box, no button, no tick (Growth-Agent on #1111)
+	local asks = frame("Asks", right)
+	asks.LayoutOrder = 4
+	asks.Size = UDim2.fromScale(1, 0)
+	asks.AutomaticSize = Enum.AutomaticSize.Y
+	asks.Visible = false
+	list(asks, false, 6)
+	local askLine = frame("Divider", asks)
+	askLine.LayoutOrder = 1
+	askLine.BackgroundTransparency = 0
+	askLine.BackgroundColor3 = Kit.line()
+	askLine.Size = UDim2.new(1, 0, 0, 2)
+	local askRow = frame("Like", asks)
+	askRow.LayoutOrder = 2
+	askRow.Size = UDim2.fromScale(1, 0)
+	askRow.AutomaticSize = Enum.AutomaticSize.Y
+	local askIcon = frame("Icon", askRow)
+	askIcon.Size = UDim2.fromOffset(24, 24)
+	Icons.draw("Heart", askIcon)
+	local askText = words("Text", askRow, 16)
+	askText.FontFace = Kit.BODY_FACE
+	askText.TextColor3 = Kit.INK_SOFT
+	askText.TextXAlignment = Enum.TextXAlignment.Left
+	askText.TextWrapped = true
+	askText.AutomaticSize = Enum.AutomaticSize.Y
 
 	parts = {
 		window = window,
@@ -386,15 +629,32 @@ function GiftCard.build(root: Instance): Frame
 		petRarity = petRarity,
 		petLine = petLine,
 		right = right,
+		rightList = rightList,
 		rows = rows,
 		rowList = rowList,
 		claim = claim,
+		asks = asks,
+		askLine = askLine,
+		askIcon = askIcon,
+		askText = askText,
 		claimGradient = claimGradient,
 		wait = wait,
+		howTo = howTo,
+		howArt = howArt,
+		howThumb = howThumb,
+		howOutline = howOutline,
+		howFilled = howFilled,
+		howHand = howHand,
+		howRing = howRing,
+		howCaption = howCaption,
+		howNote = howNote,
+		howButton = howButton,
 	}
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			redraw()
+		else
+			hideHowTo("closed") -- the card closed over the how-to (the like gift is unaffected)
 		end
 	end)
 	for _, flag in { GiftViewRules.FLAG, "pets" } do
@@ -409,6 +669,12 @@ function GiftCard.build(root: Instance): Frame
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
+	-- the stand moves to its next stage (giftFlow): the open card follows
+	Players.LocalPlayer:GetAttributeChangedSignal(GiftFlowRules.STAGE_ATTRIBUTE):Connect(function()
+		if window.layer.Visible then
+			redraw()
+		end
+	end)
 	redraw()
 	return window.layer
 end

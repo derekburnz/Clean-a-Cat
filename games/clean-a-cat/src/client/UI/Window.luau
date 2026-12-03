@@ -17,13 +17,35 @@
 -- The screen scale sits on a see-through holder the size of the layer, so Motion.popIn can use its own UIScale on
 -- the layer (one UIScale per object).
 local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
+local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
+local Contrast = require(script.Parent:WaitForChild("Contrast"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
+local ShortText = require(script.Parent:WaitForChild("ShortText"))
 
 local Window = {}
+
+-- issue 1038 (Derek: "some ui is overlapping still like the first helper and the top left image circle"): the round
+-- badge sits inside the title band instead of hanging over its corner, and the HUD's buttons step aside while a window
+-- is open (UI init's fitScreen)
+Window.CLEAR_FLAG = "windowClear"
+local BADGE_INSET = 6 -- design px between the badge and the band's top and bottom
+
+-- issue 1464: on a short phone a tall window has no room under the coin pill, so its X stood on the coins. With this
+-- on, the pill steps away while such a window is open and the window's title band shows the coins, left of the X.
+Window.COIN_FLAG = "coinBand"
+local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
+local COIN_ICON = 26 -- design px
+local COIN_GAP = 8 -- design px between the coin and its number, and between the chip and the X or the title
+local COIN_PAD = 10 -- design px inside the chip, each side
+local COIN_SLACK = 12 -- design px for the number's outline and the font's side bearings
 
 local BACKDROP = Color3.fromRGB(36, 16, 56)
 local RED_TOP, RED_BOTTOM = Color3.fromHex("FF7062"), Color3.fromHex("E83A3A")
@@ -33,9 +55,18 @@ local CLOSE = 64 -- design px
 local OVERHANG = 20 -- design px the X stands above the card
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
 local MIN_FIT = 0.8 -- a tall window shrinks to at most this share of its size
+local TINY_BAND, TINY_TITLE, TINY_BADGE = 46, 28, 68 -- design px: the band on a very short screen (Kit.screenScale)
 
 -- What Window.fit last asked for, per card: the screen scale and the shift below the middle.
-local asked: { [Frame]: { scale: number, shift: number } } = {}
+local asked: { [Frame]: { scale: number, shift: number, width: number } } = {}
+
+-- The HUD pieces a window's X must stay below (the coin pill and the friend tag, set by UI from HUD.topRight): on a
+-- short phone the X stood on the coin number (issue 873). Nil, nothing is avoided.
+Window.avoid = nil :: (() -> { GuiObject })?
+-- (coinBand) Set by UI: tells the HUD that an open window needs the top right pieces' spot (true) or gives it back
+-- (false), and the HUD's coin number to copy into the window's band.
+Window.cover = nil :: ((on: boolean) -> ())?
+Window.coinText = nil :: (() -> TextLabel?)?
 
 export type Window = {
 	layer: Frame,
@@ -46,6 +77,7 @@ export type Window = {
 	badge: Frame,
 	close: TextButton,
 	body: Frame,
+	coins: Frame, -- the coins in the band, shown while the HUD's pill has stepped away for this window (coinBand)
 }
 
 local function frame(name: string, parent: Instance): Frame
@@ -91,6 +123,94 @@ function Window.button(
 	return b
 end
 
+-- Where a card goes, for `want` (what Window.fit asked), in the room from `clearTop` down to `bottom`: its scale, its
+-- shift below the layer's middle (design px), whether the X tucks into the corner, and the X's top edge (screen px).
+-- `top` is the top bar's edge; `clearTop` is lower when the X has a HUD piece to stay under. `band` (switch
+-- coinBand): a card still too tall tucks its X even with no HUD piece above it, and is never made larger than asked.
+local function place(
+	want: { scale: number, shift: number, width: number },
+	designH: number,
+	layerTop: number,
+	layerH: number,
+	top: number,
+	bottom: number,
+	clearTop: number,
+	band: boolean
+): (number, number, boolean, number)
+	local scale, shift = want.scale, want.shift
+	local room = bottom - clearTop
+	local tucked = false
+	if designH * scale > room and designH > 0 and room > 0 then
+		-- never under Kit.SCALE_MIN: the text floor (Kit.minText) holds in real pixels, so a smaller scale shrinks a
+		-- pill around words that stay the same size (Sync on 2a34a8e: "Uncommon" past its pill, prices at 12.7 px)
+		scale = math.max(room / designH, want.scale * MIN_FIT, Kit.SCALE_MIN)
+		local over = OVERHANG
+		if (clearTop > top or band) and designH * scale > room then
+			-- still too tall under the coin pill (a short phone): the X tucks into the card's corner, so the card
+			-- can rise by the X's overhang and its X still clears the coins (issue 873)
+			tucked = true
+			over = 0
+			scale = math.max(room / (designH - OVERHANG), want.scale * MIN_FIT, Kit.SCALE_MIN)
+			if band then
+				-- never larger than asked: a card only a little too tall has room to spare once its X is tucked,
+				-- and growing it into that room changed its height (the text floor), which changed the scale
+				-- again, round and round
+				scale = math.min(scale, want.scale)
+			end
+		end
+		-- the card's middle, so its X sits EDGE under the top bar (or under the coin pill)
+		local middle = clearTop + (over + (designH - OVERHANG) / 2) * scale
+		-- never past the bottom: if even that is too tall, the bottom wins over the coin pill
+		middle = math.min(middle, bottom - (designH - OVERHANG) / 2 * scale)
+		-- and never above the top bar's edge, as before
+		middle = math.max(middle, top + (over + (designH - OVERHANG) / 2) * scale)
+		shift = (middle - (layerTop + layerH / 2)) / scale
+	else
+		-- it fits: moved down only as far as its X needs to clear the coin pill
+		local cardH = (designH - OVERHANG) * scale
+		local middle = layerTop + layerH / 2 + shift * scale
+		local closeTop = middle - cardH / 2 - OVERHANG * scale
+		local spare = bottom - (middle + cardH / 2)
+		local down = math.min(clearTop - closeTop, math.max(spare, 0))
+		if down > 0 then
+			shift += down / scale
+		end
+	end
+	local cardTop = layerTop + layerH / 2 + shift * scale - (designH - OVERHANG) / 2 * scale
+	return scale, shift, tucked, cardTop - (if tucked then 0 else OVERHANG * scale)
+end
+
+-- (switch coinBand, issue 1464) The window whose X needs the coin pill's spot right now: the pill has stepped away
+-- for it and its band shows the coins. One window at most is open, so one at most holds this.
+local covering: Window? = nil
+local coveringTucked = false
+
+-- Shows or hides `w`'s own coin chip: the HUD's number, in the title band left of the X. With no room beside the
+-- title it stays hidden (the pill still steps away).
+local function showChip(w: Window, show: boolean, tucked: boolean, width: number)
+	local chip = w.coins
+	local source = Window.coinText
+	local label = if show and source then source() else nil
+	if label == nil then
+		chip.Visible = false
+		return
+	end
+	local amount = chip:FindFirstChild("Amount") :: TextLabel
+	amount.Text = label.Text
+	local words =
+		TextService:GetTextSize(label.Text, COIN_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X
+	-- the words, their outline and side bearings, the coin and the pads
+	local chipW = math.ceil(words) + COIN_SLACK + COIN_ICON + COIN_GAP + COIN_PAD * 2
+	-- the X's left edge from the card's right edge: tucked in the corner, or standing 20 px out
+	local fromRight = (if tucked then 6 + CLOSE else CLOSE - 20) + COIN_GAP
+	local scale = w.scale.Scale
+	local titleRight = w.title.Position.X.Offset
+		+ (if scale > 0 then w.title.AbsoluteSize.X / scale else 0)
+	chip.Size = UDim2.new(0, chipW, 1, -2 * BADGE_INSET)
+	chip.Position = UDim2.new(1, -fromRight, 0.5, 0)
+	chip.Visible = titleRight + COIN_GAP + chipW + fromRight <= width
+end
+
 -- Shrinks and lifts `w` when its card is taller than the room under the top bar; otherwise as Window.fit asked.
 local function keepOnScreen(w: Window)
 	local want = asked[w.card]
@@ -105,15 +225,43 @@ local function keepOnScreen(w: Window)
 	local top = math.max(inset, layerTop) + EDGE
 	local bottom = math.min(camera.ViewportSize.Y, layerTop + layerH) - EDGE
 	local designH = w.card.AbsoluteSize.Y / w.scale.Scale + OVERHANG
-	local room = bottom - top
-	local scale, shift = want.scale, want.shift
-	if designH * scale > room and designH > 0 and room > 0 then
-		-- never under Kit.SCALE_MIN: the text floor (Kit.minText) holds in real pixels, so a smaller scale shrinks a
-		-- pill around words that stay the same size (Sync on 2a34a8e: "Uncommon" past its pill, prices at 12.7 px)
-		scale = math.max(room / designH, want.scale * MIN_FIT, Kit.SCALE_MIN)
-		-- the card's middle, so its X sits EDGE under the top bar
-		local middle = top + (OVERHANG + (designH - OVERHANG) / 2) * scale
-		shift = (middle - (layerTop + layerH / 2)) / scale
+	-- the lowest edge of an avoided HUD piece (the coin pill) in the X's column: the X stays below it (issue 873)
+	local clearTop = top
+	local avoid = Window.avoid
+	if avoid then
+		local closeRight = w.layer.AbsolutePosition.X
+			+ w.layer.AbsoluteSize.X / 2
+			+ (want.width / 2 + 20) * want.scale
+		local closeLeft = closeRight - CLOSE * want.scale
+		for _, piece in avoid() do
+			local x0 = piece.AbsolutePosition.X
+			local x1 = x0 + piece.AbsoluteSize.X
+			-- avoid() lists what has a place at the top right, shown or stepped away for a window (coinBand)
+			if x0 < closeRight and x1 > closeLeft then
+				clearTop = math.max(
+					clearTop,
+					piece.AbsolutePosition.Y + inset + piece.AbsoluteSize.Y + EDGE
+				)
+			end
+		end
+	end
+	local band = LiveFlags.isOn(Window.COIN_FLAG)
+	local scale, shift, tucked, closeTop =
+		place(want, designH, layerTop, layerH, top, bottom, clearTop, band)
+	-- (coinBand, issue 1464) on a short phone a tall window has no room under the coin pill, and its X stood on
+	-- the coins. Then the pill and the friend tag step away while this window is open, the window is placed as if
+	-- they were not there, and its title band shows the coins instead.
+	local cover = band
+		and clearTop > top
+		and closeTop < clearTop - EDGE - 0.5
+		and w.layer.Visible
+		and Window.cover ~= nil
+	if cover then
+		scale, shift, tucked = place(want, designH, layerTop, layerH, top, bottom, top, true)
+	end
+	local closeAt = if tucked then UDim2.new(1, -6, 0, 0) else UDim2.new(1, 20, 0, -OVERHANG)
+	if w.close.Position ~= closeAt then
+		w.close.Position = closeAt
 	end
 	if math.abs(w.scale.Scale - scale) > 0.001 then
 		w.scale.Scale = scale
@@ -121,6 +269,22 @@ local function keepOnScreen(w: Window)
 	local position = UDim2.new(0.5, 0, 0.5, shift)
 	if w.card.Position ~= position then
 		w.card.Position = position
+	end
+	showChip(w, cover, tucked, want.width)
+	local setCover = Window.cover
+	if cover then
+		coveringTucked = tucked
+	end
+	if cover and covering ~= w then
+		covering = w
+		if setCover then
+			setCover(true)
+		end
+	elseif not cover and covering == w then
+		covering = nil
+		if setCover then
+			setCover(false)
+		end
 	end
 end
 
@@ -174,7 +338,36 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	Kit.corner(band, UDim.new(0, 22))
 	local heading = Kit.outlined("Title", band)
 	heading.AnchorPoint = Vector2.new(0, 0.5)
+	-- room for the words' own outline and the phone font's side bearings: "Check in" drew 84 px wide in a 79 px box
+	-- on an iPhone 13 (Sync, 2026-11-27)
+	local headingPad = Instance.new("UIPadding")
+	headingPad.PaddingLeft, headingPad.PaddingRight = UDim.new(0, 3), UDim.new(0, 3)
+	headingPad.Parent = heading
 	heading.Text = title
+
+	-- the coins, left of the X (switch coinBand): hidden until the HUD's pill has to step away for this window
+	local coinChip = frame("Coins", band)
+	coinChip.AnchorPoint = Vector2.new(1, 0.5)
+	coinChip.BackgroundTransparency = 0
+	coinChip.BackgroundColor3 = Kit.CREAM
+	coinChip.Visible = false
+	Kit.corner(coinChip, UDim.new(0.5, 0))
+	local chipEdge = Kit.stroke(coinChip, 3)
+	chipEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local chipRow = Instance.new("UIListLayout")
+	chipRow.FillDirection = Enum.FillDirection.Horizontal
+	chipRow.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	chipRow.VerticalAlignment = Enum.VerticalAlignment.Center
+	chipRow.SortOrder = Enum.SortOrder.LayoutOrder
+	chipRow.Padding = UDim.new(0, COIN_GAP)
+	chipRow.Parent = coinChip
+	local chipIcon = frame("CoinIcon", coinChip)
+	chipIcon.LayoutOrder = 1
+	chipIcon.Size = UDim2.fromOffset(COIN_ICON, COIN_ICON)
+	Icons.draw("Coins", chipIcon)
+	local chipAmount = Kit.outlined("Amount", coinChip)
+	chipAmount.LayoutOrder = 2
+	chipAmount.TextSize = COIN_TEXT
 
 	local body = frame("Body", stack)
 	body.LayoutOrder = 2
@@ -210,11 +403,34 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		badge = badge,
 		close = close,
 		body = body,
+		coins = coinChip,
 	}
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		keepOnScreen(w)
 	end)
+	-- (coinBand) the pill steps away as this window opens and comes back as it closes; a longer title or a new
+	-- coin count can change whether the band has room for the coins
+	layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		keepOnScreen(w)
+	end)
+	heading:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if covering == w then
+			keepOnScreen(w)
+		end
+	end)
+	Contrast.watch(card) -- switch menuContrast2 (issue 1029)
+	ShortText.watch(card) -- switch shortText (issue 1027)
+	ButtonInk.watch(card) -- switch menuContrast3 (issue 1096)
 	return w
+end
+
+-- (coinBand) The HUD's coin number changed: the open window's band shows the new one.
+function Window.coinsChanged()
+	local w = covering
+	local want = if w then asked[w.card] else nil
+	if w and want then
+		showChip(w, true, coveringTucked, want.width)
+	end
 end
 
 -- Sizes in design pixels for the current screen. `shift` moves the card below the middle (TOPBAR_SHIFT by default);
@@ -227,15 +443,29 @@ function Window.fit(
 	badge: number,
 	shift: number?
 )
-	local scale = Kit.screenScale()
+	local scale, _, tiny = Kit.screenScale()
+	if tiny then
+		-- a very short screen: a slimmer title band, so the tallest windows keep their bottom on screen (issue 988)
+		band, title, badge =
+			math.min(band, TINY_BAND), math.min(title, TINY_TITLE), math.min(badge, TINY_BADGE)
+	end
 	w.scale.Scale = scale
 	w.card.Size = UDim2.fromOffset(width, 0)
 	w.card.Position = UDim2.new(0.5, 0, 0.5, shift or TOPBAR_SHIFT)
-	asked[w.card] = { scale = scale, shift = shift or TOPBAR_SHIFT }
+	asked[w.card] = { scale = scale, shift = shift or TOPBAR_SHIFT, width = width }
 	w.band.Size = UDim2.new(1, 0, 0, band)
 	w.title.TextSize = title
-	w.title.Position = UDim2.new(0, badge + 4, 0.5, 0)
-	w.badge.Size = UDim2.fromOffset(badge, badge)
+	if LiveFlags.isOn(Window.CLEAR_FLAG) then
+		-- the badge inside the band, never over the first row or the HUD
+		local side = math.max(band - 2 * BADGE_INSET, 24)
+		w.badge.Position = UDim2.fromOffset(BADGE_INSET * 2, (band - side) / 2)
+		w.badge.Size = UDim2.fromOffset(side, side)
+		w.title.Position = UDim2.new(0, BADGE_INSET * 2 + side + 10, 0.5, 0)
+	else
+		w.badge.Position = UDim2.fromOffset(-6, -14)
+		w.title.Position = UDim2.new(0, badge + 4, 0.5, 0)
+		w.badge.Size = UDim2.fromOffset(badge, badge)
+	end
 	keepOnScreen(w)
 end
 

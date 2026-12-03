@@ -4,13 +4,20 @@
 -- bobs over it. Behind the live switch tutorialTrail, off by default (rule 16: every first-session change ships
 -- behind its own switch). Client only and cosmetic: the parts never collide, catch a ray or touch anything.
 --
---   FloorTrail.show(spot)   points the way to `spot` (a world position) until hidden
+--   FloorTrail.show(spot, plain?)   points the way to `spot` (a world position) until hidden
 --   FloorTrail.hide()
 --   FloorTrail.isShown()
+--   FloorTrail.target()     the spot it leads to while shown, else nil
 --
 -- With the switch trailLine on, it draws Design-Agent's guide line instead (#451): one see-through green band from
 -- the player's feet to the spot with an arrowhead at the end, drawn by Motion-FX's Effects/TrailLine, hidden while
 -- the player is within TrailRules.LINE_HIDE of the spot; no ring or floating arrow then.
+--
+-- With the switch goalArrow on (issue 1231, Derek: "it should be arrows at the destinations of where you want them to
+-- go/do for each step", for young players who can't read), both looks mark the spot itself: a big gold arrow bobs
+-- just over it and a ring pulses on the floor round it, and both stay while the player stands there, until the step
+-- is done and the trail is hidden. With the guide line that means the ring and arrow come back, and only the line
+-- hides near the spot.
 --
 -- It follows the player as they walk and never moves them. With reduced motion (Roblox's setting or the comfort
 -- toggles) the arrows and the gold arrow hold still. Which step shows it, and when, is the first session's call
@@ -33,6 +40,11 @@ local FloorTrail = {}
 
 FloorTrail.FLAG = "tutorialTrail"
 FloorTrail.LINE_FLAG = "trailLine"
+FloorTrail.GOAL_FLAG = "goalArrow"
+FloorTrail.GOAL_SIZE = 110 -- px: the goal arrow's box (the plain arrow is 72)
+FloorTrail.GOAL_HEIGHT = 5 -- studs over the spot: just over a tub or a cat, not high in the air
+FloorTrail.GOAL_BOB = 1.2 -- studs
+FloorTrail.GOAL_RING = 5.5 -- studs across
 
 local GREEN = Color3.fromHex("63E87F")
 local FLOW = 0.22 * 4 -- spacings a second the arrows flow (the draft's speed, in our spacing)
@@ -54,6 +66,8 @@ local phase = 0
 local clock = 0
 local stepping: RBXScriptConnection? = nil
 local line: TrailLine.Handle? = nil -- the guide line drawn now (trailLine)
+local shownPlain = false -- shown with `plain` (no goal marks), kept for a re-show on a switch change
+local goal = false -- the spot is marked the goalArrow way (big arrow, bigger ring, both looks)
 
 local function part(name: string, parent: Instance): Part
 	local p = Instance.new("Part")
@@ -89,6 +103,10 @@ local function feet(): (Vector3?, number)
 	if f then
 		table.insert(skip, f)
 	end
+	local hits = Workspace:FindFirstChild("CleanACat_CounterHits") -- (counterPills) the counter cats' tap boxes
+	if hits then
+		table.insert(skip, hits)
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = skip
@@ -100,6 +118,24 @@ local function feet(): (Vector3?, number)
 		then humanoid.HipHeight
 		else R6_LEGS
 	return rootPart.Position, rootPart.Position.Y - rootPart.Size.Y / 2 - legs + 0.05
+end
+
+-- The ring on the floor round the spot and the arrow bobbing over it.
+local function drawSpot(target: Vector3, floorY: number, still: boolean)
+	local r = ring
+	if r then
+		r.CFrame = CFrame.new(target.X, floorY + 0.05, target.Z) * CFrame.Angles(0, 0, math.rad(90))
+		r.Transparency = if still
+			then 0.55
+			else 0.55 + 0.2 * (0.5 + 0.5 * math.sin(clock * 2 * math.pi / 2.2))
+	end
+	local m = marker
+	if m then
+		local height = if goal then FloorTrail.GOAL_HEIGHT else ARROW_HEIGHT
+		local reach = if goal then FloorTrail.GOAL_BOB else BOB
+		local bob = if still then 0 else reach * math.abs(math.sin(clock * math.pi / 0.55))
+		m.StudsOffsetWorldSpace = Vector3.new(0, height + bob, 0)
+	end
 end
 
 local function draw(dt: number)
@@ -136,18 +172,7 @@ local function draw(dt: number)
 			arrow.right.CFrame = tip * CFrame.Angles(0, -ARM_ANGLE, 0) * CFrame.new(0, 0, ARM.Z / 2)
 		end
 	end
-	local r = ring
-	if r then
-		r.CFrame = CFrame.new(target.X, floorY + 0.05, target.Z) * CFrame.Angles(0, 0, math.rad(90))
-		r.Transparency = if still
-			then 0.55
-			else 0.55 + 0.2 * (0.5 + 0.5 * math.sin(clock * 2 * math.pi / 2.2))
-	end
-	local m = marker
-	if m then
-		local bob = if still then 0 else BOB * math.abs(math.sin(clock * math.pi / 0.55))
-		m.StudsOffsetWorldSpace = Vector3.new(0, ARROW_HEIGHT + bob, 0)
-	end
+	drawSpot(target, floorY, still)
 end
 
 local function dropLine()
@@ -158,13 +183,21 @@ local function dropLine()
 	end
 end
 
--- The guide line, redrawn from the feet each frame; gone while the player is near the spot.
-local function drawLine(_dt: number)
+-- The guide line, redrawn from the feet each frame; gone while the player is near the spot. With goalArrow the
+-- spot's ring and arrow stay.
+local function drawLine(dt: number)
 	local target = spot
 	local from, floorY = feet()
 	if target == nil or from == nil then
 		dropLine()
 		return
+	end
+	if goal then
+		local still = Comfort.reducedMotion()
+		if not still then
+			clock += dt
+		end
+		drawSpot(target, floorY, still)
 	end
 	local a = Vector3.new(from.X, floorY, from.Z)
 	local b = Vector3.new(target.X, floorY, target.Z)
@@ -178,6 +211,11 @@ local function drawLine(_dt: number)
 	else
 		line = TrailLine.show(a, b)
 	end
+end
+
+-- Where the trail leads now, or nil (Controllers/PillPointerController points at the prompt there, issue 861)
+function FloorTrail.target(): Vector3?
+	return if FloorTrail.isShown() then spot else nil
 end
 
 function FloorTrail.isShown(): boolean
@@ -197,29 +235,15 @@ function FloorTrail.hide()
 		f:Destroy()
 	end
 	folder, ring, marker, arrows = nil, nil, nil, {}
+	goal = false
 end
 
-function FloorTrail.show(target: Vector3)
-	FloorTrail.hide()
-	local wantLine = LiveFlags.isOn(FloorTrail.LINE_FLAG)
-	if not (LiveFlags.isOn(FloorTrail.FLAG) or wantLine) then
-		return
-	end
-	spot = target
-	if wantLine then
-		local f = Instance.new("Folder") -- kept so the feet's ray skips it, as with the chevrons
-		f.Name = "PH_TutorialLine"
-		f.Parent = Workspace
-		folder = f
-		stepping = RunService.RenderStepped:Connect(drawLine)
-		drawLine(0)
-		return
-	end
-	local f = Instance.new("Folder")
-	f.Name = "PH_TutorialTrail"
+-- The ring and the arrow that mark the spot, in folder `f`.
+local function markSpot(f: Folder, target: Vector3)
+	local across = if goal then FloorTrail.GOAL_RING else RING
 	local r = part("Ring", f)
 	r.Shape = Enum.PartType.Cylinder
-	r.Size = Vector3.new(0.1, RING, RING)
+	r.Size = Vector3.new(0.1, across, across)
 	local anchor = part("ArrowAnchor", f)
 	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
 	anchor.Transparency = 1
@@ -228,7 +252,8 @@ function FloorTrail.show(target: Vector3)
 	gui.Name = "Arrow"
 	gui.Adornee = anchor
 	gui.AlwaysOnTop = true
-	gui.Size = UDim2.fromOffset(72, 72)
+	local size = if goal then FloorTrail.GOAL_SIZE else 72
+	gui.Size = UDim2.fromOffset(size, size)
 	gui.LightInfluence = 0
 	gui.Parent = anchor
 	local box = Instance.new("Frame")
@@ -238,9 +263,37 @@ function FloorTrail.show(target: Vector3)
 	box.Rotation = -90 -- the left-pointing arrow turned to point down at the spot
 	box.Parent = gui
 	Icons.draw("Pointer", box)
-	f.Parent = Workspace
-	folder, ring, marker = f, r, gui
+	ring, marker = r, gui
+end
+
+-- `plain`: never the goalArrow marks (the opening's box has Motion-FX's own arrow, switch boxArrow, issue 1226).
+function FloorTrail.show(target: Vector3, plain: boolean?)
+	FloorTrail.hide()
+	local wantLine = LiveFlags.isOn(FloorTrail.LINE_FLAG)
+	if not (LiveFlags.isOn(FloorTrail.FLAG) or wantLine) then
+		return
+	end
+	spot = target
+	goal = LiveFlags.isOn(FloorTrail.GOAL_FLAG) and plain ~= true
+	shownPlain = plain == true
 	phase, clock = 0, 0
+	if wantLine then
+		local f = Instance.new("Folder") -- kept so the feet's ray skips it, as with the chevrons
+		f.Name = "PH_TutorialLine"
+		if goal then
+			markSpot(f, target)
+		end
+		f.Parent = Workspace
+		folder = f
+		stepping = RunService.RenderStepped:Connect(drawLine)
+		drawLine(0)
+		return
+	end
+	local f = Instance.new("Folder")
+	f.Name = "PH_TutorialTrail"
+	markSpot(f, target)
+	f.Parent = Workspace
+	folder = f
 	stepping = RunService.RenderStepped:Connect(draw)
 	draw(0)
 end
@@ -251,7 +304,7 @@ local function onSwitch()
 		return
 	end
 	if LiveFlags.isOn(FloorTrail.FLAG) or LiveFlags.isOn(FloorTrail.LINE_FLAG) then
-		FloorTrail.show(target) -- the other look, the same spot
+		FloorTrail.show(target, shownPlain) -- the other look, the same spot
 	else
 		FloorTrail.hide()
 	end
@@ -260,6 +313,8 @@ end
 ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FloorTrail.FLAG)
 	:Connect(onSwitch)
 ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FloorTrail.LINE_FLAG)
+	:Connect(onSwitch)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FloorTrail.GOAL_FLAG)
 	:Connect(onSwitch)
 
 return FloorTrail

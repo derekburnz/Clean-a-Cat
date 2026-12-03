@@ -26,11 +26,14 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BenchSave = require(Shared:WaitForChild("BenchSave"))
 local BowRules = require(Shared:WaitForChild("BowRules"))
+local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
+local EventRules = require(Shared:WaitForChild("EventRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -44,12 +47,17 @@ local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local VisitRules = require(Shared:WaitForChild("VisitRules"))
 local WashDraft = require(Shared:WaitForChild("WashDraft"))
+local WashPace = require(Shared:WaitForChild("WashPace"))
 local WindowRules = require(Shared:WaitForChild("WindowRules"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
+local OPENING_BONUS_FLAG = "openingBonus" -- WorkerRules.OPENING_FLAG: the first customer tops up to Jo (issue 913)
 
+local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local EventService = require(script.Parent:WaitForChild("EventService"))
 local FigureService = require(script.Parent:WaitForChild("FigureService"))
 local IndexService = require(script.Parent:WaitForChild("IndexService"))
+local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local MascotService = require(script.Parent:WaitForChild("MascotService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
@@ -112,6 +120,11 @@ local random = Random.new()
 -- Where each player's customer cat is while it is carried in (switch customerCarry): "door" with the front customer,
 -- "arms" while carried; nil once it is in the tub, or for a cat that is never carried.
 local carrying: { [Player]: CarryRules.Where } = {}
+local washHeld: { [Player]: number } = {} -- (switch washPause) server time of the last tick that held the bars
+-- (washPause's cap) per player: the cat whose wash holds the bars, when its hold first began, how long it has held them
+-- in all, and the server time of the player's last wash input
+local washHold: { [Player]: { cat: SpaRules.Cat, from: number, held: number } } = {}
+local washInputAt: { [Player]: number } = {}
 -- Special visitors (switch specialVisitors): when the next is due, in seconds of play, and the cat of one who is due
 -- and joins the line at its next free place (the back, as any new customer), so the line never grows past its size.
 local visitorDue: { [Player]: number } = {}
@@ -123,9 +136,18 @@ local function rollCustomer(player: Player): string
 	local queue = queues[player]
 	-- The first customer of a save is common: no stars yet and nobody queued ahead of them.
 	local first = (save == nil or save.stars <= 0) and (queue == nil or #queue == 0)
-	return CatRules.roll(function()
-		return random:NextNumber()
-	end, first, if save then CatRules.tierFor(save.stars) else 1)
+	-- (switch doorSign) the built Spa Sign moves a share of each roll one rarity up, as the board shows
+	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
+	-- (switch liveEvents, issue 1399) a live event's rare rush, as the board shows it
+	return CatRules.roll(
+		function()
+			return random:NextNumber()
+		end,
+		first,
+		if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1,
+		rarer,
+		EventService.value("rareRush")
+	)
 end
 
 local function nextNumber(): number
@@ -168,6 +190,18 @@ local function played(player: Player): number
 	return base.play + math.max(0, os.clock() - base.at)
 end
 
+-- How long a waiting customer's heart bar lasts: HeartRules' length, longer by the Build catalogue's patience
+-- (switch buildCatalogue, issue 1374: the Front Garden and the Fish Tank, capped in CatalogueRules).
+local function lastsFor(player: Player, kind: string): number
+	local lasts = HeartRules.lasts(kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG))
+	local save = DataService.get(player)
+	if save == nil then
+		return lasts
+	end
+	local _, patience = BuildRules.cataloguePerks(save.stations, LiveFlags.isOn)
+	return lasts * (1 + patience)
+end
+
 -- A new customer's order for a cat of `kind`, joining the line now at `place`.
 -- Where the bar of the order last in `orders` ends (server time), or nil for an empty line.
 local function lastEnds(orders: { Order }): number?
@@ -181,7 +215,7 @@ local function newOrder(player: Player, kind: string, place: number, orders: { O
 	local dirt = rollDirt(player, kind, place)
 	local save = DataService.get(player)
 	local fresh = save == nil or save.stars <= 0
-	local lasts = HeartRules.lasts(kind, played(player))
+	local lasts = lastsFor(player, kind)
 	return {
 		needs = rollNeeds(kind, dirt),
 		dirt = dirt,
@@ -202,8 +236,11 @@ local function benchSize(player: Player): number
 	if tutorial then
 		return tutorial -- bench.tutorialSize: 1, then 2 at 2:00, until the tutorial ends at 2:45
 	end
-	if not LiveFlags.isOn(SpaRules.BENCH_FLAG) or save == nil or save.stars <= 0 then
+	if not SpaRules.benchOn(LiveFlags.isOn) or save == nil or save.stars <= 0 then
 		return QUEUE_SIZE
+	end
+	if LiveFlags.isOn(SpaRules.SIX_FLAG) then
+		return SpaRules.MAX_QUEUE -- (benchSix, issue 1247) the full bench once the tutorial is over
 	end
 	return BuildRules.benchSize(save.stations, LiveFlags.isOn)
 end
@@ -221,7 +258,7 @@ end
 -- bench.refillSeconds (6 less one per built tub) after the line came up short.
 local function mayJoin(player: Player, length: number): boolean
 	local save = DataService.get(player)
-	if not LiveFlags.isOn(SpaRules.BENCH_FLAG) or length == 0 or save == nil or save.stars <= 0 then
+	if not SpaRules.benchOn(LiveFlags.isOn) or length == 0 or save == nil or save.stars <= 0 then
 		return true
 	end
 	local at = refillAt[player]
@@ -275,7 +312,17 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 				tutorial = false,
 				special = true,
 			})
-			NetService.notice(player, "A special visitor is here! Only you can wash their cat")
+			if LiveFlags.isOn(BubbleRules.CONTEXT_FLAG) then
+				-- contextAsks (issue 877): our card with the visitor's portrait; Suds's guide card trails the way
+				NetService.notice(
+					player,
+					`A special visitor brought {CatRules.displayName(visitor)}! Only you can wash them`,
+					nil,
+					visitor
+				)
+			else
+				NetService.notice(player, "A special visitor is here! Only you can wash their cat")
+			end
 			continue
 		end
 		local kind = rollCustomer(player)
@@ -363,9 +410,13 @@ local function showHeld(player: Player)
 		return
 	end
 	local model: string?, held: string? = nil, nil
+	local dirt: number? = nil
 	local cat = cats[player]
 	if carrying[player] == "arms" and cat and cat.kind then
-		model, held = CarryRules.modelName(cat.kind :: string, hasAsset), "sit"
+		model, held =
+			CarryRules.modelName(cat.kind :: string, hasAsset, LiveFlags.isOn(CarryRules.LOAF_FLAG))
+		-- (switch heldDirt, issue 1153) so every game trims the held copy to this cat's own dirt level
+		dirt = if LiveFlags.isOn(CarryRules.DIRT_FLAG) then DirtRules.levelOf(cat.dirt) else nil
 	elseif player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == false then
 		local loaf = SudsRules.asset("_Dirty_Loaf", hasAsset)
 		if hasAsset(loaf) then
@@ -376,6 +427,7 @@ local function showHeld(player: Player)
 	end
 	character:SetAttribute(CarryRules.CHARACTER_CAT, model)
 	character:SetAttribute(CarryRules.CHARACTER_HELD, held)
+	character:SetAttribute(CarryRules.CHARACTER_DIRT, dirt)
 end
 
 local function sayCarry(player: Player, kind: string?)
@@ -399,6 +451,7 @@ local function newCat(player: Player): SpaRules.Cat
 	local id = (nextId[player] or 0) + 1
 	nextId[player] = id
 	local cat = SpaRules.newCat(id, os.clock())
+	cat.brushStrokes = WashPace.pace(LiveFlags.isOn).brushStrokes -- the kitten's too (switch washPace)
 	if sudsNext(player) then
 		-- The kitten comes first and is nobody's: he takes no customer from the line and no stray turn.
 		cat.kind = SudsRules.NAME
@@ -413,7 +466,7 @@ local function newCat(player: Player): SpaRules.Cat
 	-- The Pro Brush (switch proBrush, #267) brushes the tangles out in fewer strokes; the save says who owns it.
 	local tools: { [string]: boolean } = if save then save.tools else {}
 	cat.brushStrokes = ToolRules.brushStrokes(
-		SpaRules.BRUSH_STROKES,
+		WashPace.pace(LiveFlags.isOn).brushStrokes, -- 8 with the switch washPace (issue 865), else 3
 		function(toolId: string): boolean
 			return tools[toolId] == true
 		end,
@@ -426,7 +479,7 @@ local function newCat(player: Player): SpaRules.Cat
 			-- A stray waits at the back door; a brand new player's first one is common.
 			cat.kind = CatRules.roll(function()
 				return random:NextNumber()
-			end, brandNew, CatRules.tierFor(save.stars))
+			end, brandNew, CatRules.tierFor(save.stars, LiveFlags.isOn))
 			cat.stray = true
 			cat.dirt = DirtRules.roll(cat.kind :: string, nextNumber, if brandNew then 1 else nil)
 			cat.needs = rollNeeds(cat.kind :: string, cat.dirt :: number)
@@ -531,8 +584,18 @@ local function sendQueue(player: Player)
 		local stops = if played(player) < HeartRules.NO_LEAVE_BEFORE then 1 else 0
 		local save = DataService.get(player)
 		local paused = if save == nil or save.stars <= 0 then 1 else 0
+		local frozen = washHeld[player] ~= nil
+		local now = Workspace:GetServerTimeNow()
 		for place, order in orders do
-			list[place] = { order.since, order.lasts, stops, paused }
+			list[place] = if frozen
+				then {
+					order.since,
+					order.lasts,
+					stops,
+					paused,
+					HeartRules.left(order.since, order.lasts, now),
+				}
+				else { order.since, order.lasts, stops, paused }
 		end
 		if #kinds > #line then
 			table.insert(list, 1, { 0, 0, 1, 1 })
@@ -540,7 +603,14 @@ local function sendQueue(player: Player)
 		shownHearts = list
 	end
 	NetService.fire(player, "CustomerQueue", kinds, shownNeeds, shownDirt, shownHearts)
+	local trimDirt = shownDirt ~= nil and LiveFlags.isOn(CounterRules.DIRT_FLAG) -- (switch counterDirt, issue 1171)
+	if trimDirt and shownDirt then
+		FigureService.setDirt(player, shownDirt) -- before showQueue, so new figures trim to this line's levels
+	end
 	FigureService.showQueue(player, table.clone(kinds))
+	if trimDirt then
+		FigureService.trimDrawn(player)
+	end
 	-- (switch benchSave, issue 523) who waits goes into the save each time the line is sent, for the next join
 	local save = DataService.get(player)
 	if save and LiveFlags.isOn(BenchSave.FLAG) then
@@ -563,7 +633,7 @@ local function restoreBench(player: Player, save: SaveSchema.Save)
 		if #line >= size then
 			break
 		end
-		local lasts = HeartRules.lasts(entry.kind, played(player))
+		local lasts = lastsFor(player, entry.kind)
 		table.insert(line, entry.kind)
 		table.insert(orders, {
 			needs = entry.needs,
@@ -732,7 +802,7 @@ local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number)
 		needs = (cat.needs or CatRules.needs(kind)) :: any,
 		dirt = cat.dirt or 1,
 		since = now, -- their bar was held full at the door
-		lasts = HeartRules.lasts(kind, played(player)),
+		lasts = lastsFor(player, kind),
 		tutorial = cat.tutorial == true,
 		special = cat.special,
 		-- the player put them back: workers leave them for a moment, as for a pick (tuning worker.reserve)
@@ -766,7 +836,8 @@ local function onTakeCat(player: Player, rawPlace: unknown)
 	then
 		return
 	end
-	local counter = LiveFlags.isOn(CounterRules.FLAG)
+	-- the counter is only on the big plot (FigureService's counterOn, #871)
+	local counter = LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big()
 	local place = if rawPlace == nil then 1 else Guard.int(rawPlace, 1, SpaRules.MAX_QUEUE + 1)
 	if place == nil or (place > 1 and not counter) then
 		return
@@ -891,6 +962,7 @@ local function withCat(player: Player, rawId: unknown, rawSeq: unknown, step: (S
 		return
 	end
 	lastSeq[player] = seq
+	washInputAt[player] = Workspace:GetServerTimeNow() -- (washPause) a wash step is a wash input
 	step(cat)
 	sendStage(player, cat, seq)
 end
@@ -973,7 +1045,11 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		})
 		-- a slow wash pays less, but the card never shows a minus line: that part comes off the wash's own line
 		local base = formula.base + math.min(formula.speed, 0)
-		pay = { coins = base, tip = formula.tip, stars = formula.stars }
+		-- with gradeStars (issue 868) the wash's 1 to 3 stars are what the spa earns, plus a rarer cat's extra
+		local stars = if LiveFlags.isOn(CatRules.GRADE_STARS_FLAG)
+			then CatRules.gradeStars(formula.stars, formula.grade)
+			else formula.stars
+		pay = { coins = base, tip = formula.tip, stars = stars }
 		local lines: RecapRules.Extra = {
 			speed = math.max(formula.speed, 0),
 			early = formula.early,
@@ -1000,6 +1076,25 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		lines.bowTier = tier
 		extra = lines
 	end
+	-- (issue 530) the events of a finished wash, and a special visitor's. The wash's seconds are the event's value,
+	-- not a field, so the Creator Hub can average them and the fields stay small fixed sets.
+	local washSeconds = math.floor(cat.washSeconds or (os.clock() - (cat.washFrom or os.clock())))
+	Telemetry.event(player, "wash_done", math.max(washSeconds, 0), {
+		tostring(if dirtOn then cat.dirt or 0 else 0),
+		tostring(#(cat.needs or {})),
+	})
+	if cat.special then
+		Telemetry.event(player, "visitor_result", 1, {
+			"washed",
+			tostring(save.asks[SpecialRules.FIRST_DONE] ~= true),
+		})
+	end
+	-- (likeAsk) a good moment: a special visitor's cat finished, or a three star wash (not the tutorial's own)
+	if cat.special then
+		LikeAskService.moment(player, "special")
+	elseif extra and extra.grade == 3 and not cat.tutorial then
+		LikeAskService.moment(player, "stars")
+	end
 	-- A special visitor's cat may leave a crate (switch specialVisitors): always the first of a save, then rarely.
 	if cat.special and LiveFlags.isOn(SpecialRules.FLAG) then
 		local firstDone = save.asks[SpecialRules.FIRST_DONE] == true
@@ -1008,15 +1103,23 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 			local kind = SpecialRules.CRATE_KIND
 			save.crates[kind] = (save.crates[kind] or 0) + 1
 			player:SetAttribute(SpecialRules.CRATES_ATTRIBUTE, save.crates[kind])
+			Telemetry.event(player, "crate_earned", 1, { "visitor" })
 			PetService.show(player)
 			NetService.notice(player, `{cat.kind} left you a crate!`)
 		end
 	end
 	-- The player's own pet adds to their tips (switch pets, tuning pet.boost)
+	-- and the Build catalogue's counter and decor (switch buildCatalogue, issue 1374; capped in CatalogueRules), with
+	-- the Warm Towel Rack on a cat that needed drying (switch towelRack)
+	local facts = { wet = table.find(cat.needs or {}, "wet") ~= nil }
 	local tipBoost = PetService.playerBoost(player)
-	if tipBoost > 0 then
+		+ (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn, facts))
+	-- (switch groomingRoom) the Grooming Room adds to a Rare or rarer cat's coins
+	local coinBoost =
+		BuildRules.cataloguePay(save.stations, LiveFlags.isOn, CatRules.rarityOf(cat.kind or ""))
+	if tipBoost > 0 or coinBoost > 0 then
 		pay = {
-			coins = pay.coins,
+			coins = math.floor(pay.coins * (1 + coinBoost) + 0.5),
 			tip = math.floor(pay.tip * (1 + tipBoost) + 0.5),
 			stars = pay.stars,
 		}
@@ -1047,6 +1150,40 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		extra = more
 		coins += passExtra
 	end
+	local beforeLucky = coins
+	-- Lucky Hour (switch checkinPlus, issue 1286; the check in card's day 3): this hand wash's whole pay again, its own
+	-- line, while the player's 15 minutes of play run
+	if CheckinService.lucky(player) then
+		local luckyExtra = math.floor(coins * (CheckinRules.LUCKY_TIMES - 1))
+		if luckyExtra > 0 then
+			more.lucky = luckyExtra
+			extra = more
+			coins += luckyExtra
+		end
+	end
+	-- A live event's coins (switch liveEvents, issue 1399): from the pay before Lucky Hour, so the two add (2x and
+	-- Lucky Hour pay 3x, never 4x), its own line
+	local eventExtra = EventRules.coinExtra(beforeLucky, EventService.value("coins"))
+	if eventExtra > 0 then
+		more.event = eventExtra
+		extra = more
+		coins += eventExtra
+	end
+	-- The Grand opening gift (switch openingBonus, issue 913; Derek: "make it so you can afford 300 coins after your
+	-- first wash"): a brand new spa's first customer tops the player up to Jo's price, once a save (save.asks).
+	if
+		LiveFlags.isOn(OPENING_BONUS_FLAG)
+		and save.stars <= 0
+		and save.asks[OPENING_BONUS_FLAG] ~= true
+	then
+		save.asks[OPENING_BONUS_FLAG] = true
+		local gift = WorkerRules.openingGift(save.coins + coins, LiveFlags.isOn)
+		if gift > 0 then
+			more.opening = gift
+			extra = more
+			coins += gift
+		end
+	end
 	save.coins += coins
 	WalletService.show(player)
 	local dirt = if dirtOn then cat.dirt else nil
@@ -1062,10 +1199,19 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	local starsBefore = save.stars
 	save.stars += pay.stars
 	player:SetAttribute(BOARD_LIT, true)
-	player:SetAttribute(CatRules.TIER_ATTRIBUTE, CatRules.tierFor(save.stars))
+	player:SetAttribute(CatRules.TIER_ATTRIBUTE, CatRules.tierFor(save.stars, LiveFlags.isOn))
 	if LiveFlags.isOn(RECAP_FLAG) then
 		-- The recap card shows the payment line by line (#224), so it replaces the toast.
-		local recap = RecapRules.make(kind, pay, bonus, starsBefore, isNew, extra)
+		-- the full card's FULL_BELOW_STARS counts old-size stars, so the first customers keep it with gradeStars
+		local recap = RecapRules.make(
+			kind,
+			pay,
+			bonus,
+			starsBefore // CatRules.starScale(LiveFlags.isOn),
+			isNew,
+			extra,
+			LiveFlags.isOn(RecapRules.EVERY_FLAG) -- the full card after every cat (issue 890)
+		)
 		NetService.fire(player, "PhotoPaid", cat.id, coins, save.coins, recap)
 	else
 		NetService.fire(player, "PhotoPaid", cat.id, coins, save.coins)
@@ -1126,6 +1272,19 @@ local function customerLeaves(player: Player, place: number)
 	if line == nil or kind == nil then
 		return
 	end
+	-- (issue 530) a cat lost to an empty heart bar, and a special visitor missed
+	local lost = ordersFor(player)[place]
+	Telemetry.event(player, "cat_lost", 1, {
+		tostring(if lost then lost.dirt else 0),
+		CatRules.rarityOf(kind) or "Common",
+	})
+	if CatRules.isSpecial(kind) then
+		local save = DataService.get(player)
+		Telemetry.event(player, "visitor_result", 1, {
+			"missed",
+			tostring(save ~= nil and save.asks[SpecialRules.FIRST_DONE] ~= true),
+		})
+	end
 	local shownPlace = place + (if carrying[player] == CarryRules.DOOR then 1 else 0)
 	-- In place (lineReuse), the device hears it after the redraw, so it gets the newcomer and the leave in the same
 	-- frame and the line never counts one short (issue 571); the leaver's figure lingers to be found. Otherwise first.
@@ -1143,6 +1302,14 @@ local function customerLeaves(player: Player, place: number)
 	if not LiveFlags.isOn(QUIET_FLAG) then
 		NetService.notice(player, `{kind} went home`)
 	end
+	LikeAskService.bad(player) -- (likeAsk) never within two minutes of a lost cat
+end
+
+-- (switch washPause, issue 1247) Whether the player's own tub holds a cat they are washing: in the tub (not at the
+-- door or in their arms) and not yet photographed.
+local function washing(player: Player): boolean
+	local cat = cats[player]
+	return cat ~= nil and carrying[player] == nil and cat.stage ~= "done"
 end
 
 -- Once a second (switch heartBar): bars drain, a customer whose bar is empty leaves (one a second at most), and each
@@ -1166,6 +1333,45 @@ local function tickHearts()
 			for place, order in orders do
 				order.since = HeartRules.graceSince(order.since, order.lasts, now, place)
 			end
+			sendQueue(player)
+		end
+		-- (washPause) while the player washes, every bar stands still: each start moves on by the time since the
+		-- last tick. The cards hear once as it starts and once as it ends (sendQueue), and show the share held.
+		local hold = not paused and LiveFlags.isOn(HeartRules.PAUSE_FLAG) and washing(player)
+		if hold then
+			-- the cap: HOLD_IDLE after the last wash input, HOLD_MAX per cat (Design on #1247)
+			local cat = cats[player] :: SpaRules.Cat
+			local record = washHold[player]
+			if record == nil or record.cat ~= cat then
+				record = { cat = cat, from = now, held = 0 }
+				washHold[player] = record
+			end
+			local lastInput: number? = washInputAt[player]
+			if lastInput ~= nil and lastInput < record.from then
+				lastInput = nil -- an input for an earlier cat
+			end
+			hold = HeartRules.holds(now, lastInput, record.held, record.from)
+		end
+		local heldAt = washHeld[player]
+		if hold then
+			if heldAt ~= nil then
+				for _, order in orders do
+					order.since += now - heldAt
+				end
+				local record = washHold[player]
+				if record then
+					record.held += now - heldAt
+				end
+			end
+			washHeld[player] = now
+			if heldAt == nil then
+				sendQueue(player)
+			end
+		elseif heldAt ~= nil then
+			for _, order in orders do
+				order.since += now - heldAt
+			end
+			washHeld[player] = nil
 			sendQueue(player)
 		end
 		local leaving: number? = nil
@@ -1237,7 +1443,8 @@ local function tickVisitors()
 				base.play,
 				not scripted,
 				nextNumber,
-				BuildRules.hasVip(save.stations, LiveFlags.isOn)
+				BuildRules.hasVip(save.stations, LiveFlags.isOn),
+				EventService.value("visitors") -- (liveEvents) a live event's visitors effect
 			)
 			visitorDue[player] = due
 		end
@@ -1261,6 +1468,12 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 	queueFor(player, true) -- keeps the orders in step with the line
 	local now = Workspace:GetServerTimeNow()
 	local out: { WorkerRules.Entry } = {}
+	-- (switch helperSettle) a cat whose customer is still walking in and setting down their crate is not ready for a
+	-- helper yet: taking it made the newcomer vanish 3 s after appearing (Sync on 0d564b9, 2026-11-29)
+	local settle = LiveFlags.isOn(CounterRules.HELPER_SETTLE_FLAG)
+		and LiveFlags.isOn(CounterRules.FLAG)
+		and SpaLayout.big()
+	local door = if carrying[player] == CarryRules.DOOR then 1 else 0
 	for place, order in ordersFor(player) do
 		local kind = line[place]
 		if kind == nil then
@@ -1272,6 +1485,7 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 		-- the player's pick for a while, and a special visitor always, are the player's own
 		local reserved = order.special == true
 			or (order.reservedUntil ~= nil and os.clock() < (order.reservedUntil :: number))
+			or (settle and not FigureService.counterSettled(player, place + door))
 		table.insert(out, { kind = kind, dirt = order.dirt, left = left, reserved = reserved })
 	end
 	return out
@@ -1280,19 +1494,30 @@ end
 -- A worker takes the customer at `place` of the line (as lineForWorkers gave it): they leave the line with their cat,
 -- which goes to the worker's station, and the line refills. Returns the cat's kind and dirt level, or nil when there
 -- is nobody at that place any more.
-function SpaService.takeForWorker(player: Player, place: number, kind: string): (string?, number?)
+-- A helper takes the cat at `place` of the line. With `handOver` (switch helperFetch, issue 884) its cat is left where
+-- it sat for the helper to fetch: also returned are that cat (when it sat on the counter) and where it was.
+function SpaService.takeForWorker(
+	player: Player,
+	place: number,
+	kind: string,
+	handOver: boolean?
+): (string?, number?, Model?, CFrame?)
 	local line = queues[player]
 	if line == nil or line[place] ~= kind then
-		return nil, nil
+		return nil, nil, nil, nil
 	end
 	local order = ordersFor(player)[place]
 	local dirt = if order then order.dirt else 1
 	local shownPlace = place + (if carrying[player] == CarryRules.DOOR then 1 else 0)
+	local cat, at = nil, nil
+	if handOver then
+		cat, at = FigureService.handOver(player, shownPlace)
+	end
 	table.remove(line, place)
 	table.remove(ordersFor(player), place)
 	FigureService.left(player, shownPlace)
 	sendQueue(player)
-	return kind, dirt
+	return kind, dirt, cat, at
 end
 
 function SpaService.Init(_services: { [string]: any }) end
@@ -1320,10 +1545,7 @@ function SpaService.Start()
 				end
 			end
 			if
-				(
-					LiveFlags.isOn(SpaRules.BENCH_FLAG)
-					or LiveFlags.isOn(SpaRules.TUTORIAL_BENCH_FLAG)
-				)
+				(SpaRules.benchOn(LiveFlags.isOn) or LiveFlags.isOn(SpaRules.TUTORIAL_BENCH_FLAG))
 				and LiveFlags.isOn(FLAG)
 				and LiveFlags.isOn(CUSTOMERS_FLAG)
 			then
@@ -1390,7 +1612,7 @@ function SpaService.Start()
 			player:SetAttribute(BOARD_LIT, true)
 		end
 		-- The board shows the chances of the player's star tier, the same table their rolls use.
-		player:SetAttribute(CatRules.TIER_ATTRIBUTE, CatRules.tierFor(save.stars))
+		player:SetAttribute(CatRules.TIER_ATTRIBUTE, CatRules.tierFor(save.stars, LiveFlags.isOn))
 		-- crates held, for the crates' HUD (issue 511); set here as special visitors are the first to give one
 		player:SetAttribute(
 			SpecialRules.CRATES_ATTRIBUTE,
@@ -1449,6 +1671,14 @@ function SpaService.Start()
 	NetService.on("RequestPlaceKitten", { perSecond = 1 }, onPlaceKitten)
 	NetService.on("RequestTakeCat", { perSecond = 1, burst = 2 }, onTakeCat)
 	NetService.on("RequestPlaceCat", { perSecond = 1, burst = 2 }, onPlaceCat)
+	-- (washPause's cap) the player touched their wash: only the time is kept, for their own cat in their own tub
+	NetService.on("ReportWashBusy", { perSecond = 1 }, function(player: Player, rawId: unknown)
+		local id = Guard.int(rawId, 1, MAX_CAT_ID)
+		local cat = cats[player]
+		if id ~= nil and cat ~= nil and cat.id == id and LiveFlags.isOn(HeartRules.PAUSE_FLAG) then
+			washInputAt[player] = Workspace:GetServerTimeNow()
+		end
+	end)
 	-- The opening or the kitten switched off while a kitten waits in a box: the box goes, and the tub gets him (or,
 	-- with sudsWash off, the usual first cat).
 	for _, flag in { SudsRules.BOX_FLAG, SudsRules.FLAG } do
@@ -1528,6 +1758,9 @@ function SpaService.Start()
 		end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		cats[player] = nil
+		washHeld[player] = nil
+		washHold[player] = nil
+		washInputAt[player] = nil
 		nextId[player] = nil
 		lastSeq[player] = nil
 		queues[player] = nil

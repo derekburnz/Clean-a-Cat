@@ -11,7 +11,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ClawSnipRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClawSnipRules"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local SpaLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SpaLayout"))
+local WashScreenRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
 
 local Client = script.Parent.Parent
 local ControlHold = require(script.Parent:WaitForChild("ControlHold"))
@@ -37,6 +42,87 @@ local hiddenParts: { BasePart } = {}
 local hiddenDecals: { Decal } = {}
 local hideConnection: RBXScriptConnection? = nil
 local releaseTurn = 0 -- bumped whenever a waiting release is called off or replaced
+local listeners: { () -> () } = {} -- WashView.onChanged: the view came up, went down or was framed elsewhere
+
+-- WashView.setTransition: while set (the wash screen, switch washScreen), the view comes up and goes down under a
+-- cover that this function plays; it calls swap once, while the screen is covered, and the camera cuts there.
+local transition: ((swap: () -> ()) -> ())? = nil
+local entering = false -- a way in is waiting for its cover
+
+-- The height of `cat`'s eyes: the middle of the parts in his Eye1 and Eye2 Models (Model-Agent's names), or nil.
+local function eyeHeight(cat: Model): number?
+	local sum, count = 0, 0
+	for _, item in cat:GetDescendants() do
+		local name = item.Name
+		if
+			item:IsA("Model") and (string.sub(name, -4) == "Eye1" or string.sub(name, -4) == "Eye2")
+		then
+			for _, part in item:GetDescendants() do
+				if part:IsA("BasePart") then
+					sum += (part :: BasePart).Position.Y
+					count += 1
+				end
+			end
+		end
+	end
+	return if count > 0 then sum / count else nil
+end
+
+-- The way the cat faced when the shot first framed him on `where`. The shot keeps it while he turns in the tub (switch
+-- washSides, issue 899: he turns half way through a step to show another side), so a step that frames him mid-turn
+-- never swings the camera round. A new cat or another spot takes his facing afresh.
+local faced: { cat: Model, at: Vector3, look: Vector3 }? = nil
+local function facingOf(cat: Model, where: CFrame): Vector3
+	local was = faced
+	if was and was.cat == cat and (was.at - where.Position).Magnitude < 0.5 then
+		return was.look
+	end
+	local look = cat:GetPivot().LookVector
+	faced = { cat = cat, at = where.Position, look = look }
+	return look
+end
+
+-- The shot for `where` and its cat: with the wash screen (switch washScreen) a front view at his eye level
+-- (WashScreenRules.frontFrom), else Effects/WashCamera's.
+local function shotFor(where: CFrame, cat: Model?): CFrame
+	if not WashScreenRules.on(LiveFlags.isOn) then
+		return WashCamera.shot(where, cat)
+	end
+	if cat and cat.Parent then
+		local box, size = cat:GetBoundingBox()
+		-- (issue 924) framed smaller and a little lower than the old shot, clear of the step dots and the tool tray
+		local fov = WashCamera.SCENE.fov
+		local distance = WashScreenRules.frontDistance(size.Y, fov)
+		local look = box.Position + Vector3.yAxis * WashScreenRules.frontLookUp(distance, fov)
+		local from = WashScreenRules.frontFrom(look, facingOf(cat, where), distance, eyeHeight(cat))
+		return CFrame.lookAt(from, look)
+	end
+	local look = where.Position + Vector3.yAxis * WashCamera.SCENE.lookUp
+	return CFrame.lookAt(
+		WashScreenRules.frontFrom(look, where.LookVector, WashCamera.sceneDistance(), nil),
+		look
+	)
+end
+
+-- (switch clawSnip, issue 1262) a close-up on one paw (WashView.closeUp), or nil for the shot as framed
+local close: Vector3? = nil
+
+-- The shot now: as framed, or moved in on the paw the claw step works on.
+local function shotNow(): CFrame
+	local shot = shotFor(spot or SpaLayout.tubSpot(), framed)
+	local target = close
+	if target == nil then
+		return shot
+	end
+	local aim = ClawSnipRules.closeAim(target)
+	return CFrame.lookAt(ClawSnipRules.closeEye(aim, shot.Position), aim)
+end
+
+local function changed()
+	for _, listener in listeners do
+		task.spawn(listener)
+	end
+end
 
 -- The player's own avatar is hidden on their screen while the view is up: it stands by the tub, so it would sit
 -- between the camera and the cat. Only on this device; everyone else still sees it. Set every frame after the camera,
@@ -85,6 +171,23 @@ end
 local function release(onDone: (() -> ())?)
 	local view = wash
 	wash = nil
+	close = nil
+	local cover = transition
+	if view and cover then
+		-- the wash screen: everything comes back at once under the cover, the camera cut back with it
+		cover(function()
+			view.destroy()
+			hideCharacter(false)
+			if wash == nil and not entering then
+				ControlHold.set(HOLD_REASON, false)
+			end
+			changed()
+			if onDone then
+				task.defer(onDone)
+			end
+		end)
+		return
+	end
 	if view then
 		view.exit(onDone)
 	elseif onDone then
@@ -92,6 +195,9 @@ local function release(onDone: (() -> ())?)
 	end
 	hideCharacter(false)
 	ControlHold.set(HOLD_REASON, false)
+	if view then
+		changed()
+	end
 end
 
 local function apply()
@@ -101,9 +207,29 @@ local function apply()
 		return
 	end
 	if want then
+		if entering then
+			return -- its cover is already on the way
+		end
 		ControlHold.set(HOLD_REASON, true)
-		wash = WashCamera.enter(WashCamera.shot(spot or SpaLayout.tubSpot(), framed))
-		hideCharacter(true)
+		local cover = transition
+		local function swapIn()
+			entering = false
+			if wash ~= nil or next(held) == nil then
+				if wash == nil then
+					ControlHold.set(HOLD_REASON, false)
+				end
+				return
+			end
+			wash = WashCamera.enter(shotNow(), nil, cover ~= nil)
+			hideCharacter(true)
+			changed()
+		end
+		if cover then
+			entering = true
+			cover(swapIn)
+		else
+			swapIn()
+		end
 	else
 		local turn = releaseTurn
 		task.delay(RELEASE_GRACE, function()
@@ -145,8 +271,48 @@ function WashView.frame(where: CFrame?, cat: Model?)
 	framed = cat
 	local view = wash
 	if view then
-		view.moveTo(WashCamera.shot(where or SpaLayout.tubSpot(), cat))
+		view.moveTo(shotNow())
+		changed()
 	end
+end
+
+-- (switch clawSnip, issue 1262) Eases the open view in on `target` (a paw, in the world), seen from the framed shot's
+-- side and a little above it (ClawSnipRules.closeEye), or back to the framed shot with nil. The spot does not change,
+-- so the wash screen's room stays where it is.
+-- The move eases (moveTo's glide) even when the wash screen's cover made the view's other moves cuts: Sync on #1319
+-- saw the close-up and the move to the next paw jump in one frame. Asking again for the shot it already holds does
+-- nothing, so a step that clears a close-up that is not there never restarts the camera's ease.
+function WashView.closeUp(target: Vector3?)
+	if target == close then
+		return
+	end
+	close = target
+	local view = wash
+	if view then
+		view.moveTo(shotNow(), ClawSnipRules.GLIDE)
+	end
+end
+
+-- Is the view moved in on a paw now (WashView.closeUp)?
+function WashView.closedUp(): boolean
+	return close ~= nil
+end
+
+-- Sets (or clears, with nil) the cover the view comes up and goes down under: cover(swap) plays it and calls swap
+-- exactly once while the screen is covered (WashScreenController, switch washScreen: Motion-FX's bubble wipe).
+function WashView.setTransition(cover: ((swap: () -> ()) -> ())?)
+	transition = cover
+end
+
+-- The spot the shot frames now (a later step's station, else the tub) and the cat it fits, if any.
+function WashView.framing(): (CFrame, Model?)
+	return spot or SpaLayout.tubSpot(), framed
+end
+
+-- fn() runs (spawned) each time the view comes up, goes down, or is framed on another spot while up. Read
+-- WashView.active() and WashView.framing() in it. WashScreenController (switch washScreen) builds its room from it.
+function WashView.onChanged(fn: () -> ())
+	table.insert(listeners, fn)
 end
 
 -- Is the view held for `reason`?
@@ -162,6 +328,7 @@ end
 -- A new character (a reset) starts with no view: the camera goes back at once and nothing holds it.
 player.CharacterAdded:Connect(function()
 	releaseTurn += 1
+	entering = false
 	table.clear(held)
 	local view = wash
 	wash = nil
@@ -170,6 +337,9 @@ player.CharacterAdded:Connect(function()
 	end
 	hideCharacter(false)
 	ControlHold.set(HOLD_REASON, false)
+	if view then
+		changed()
+	end
 end)
 
 return WashView

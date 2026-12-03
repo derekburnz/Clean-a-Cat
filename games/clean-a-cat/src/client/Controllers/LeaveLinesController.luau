@@ -35,6 +35,8 @@ local function refresh()
 		checkin = LiveFlags.isOn(CheckinRules.FLAG),
 		ready = number(player:GetAttribute(CheckinRules.READY_ATTRIBUTE)),
 		days = number(player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE)) or 0,
+		plus = LiveFlags.isOn(CheckinRules.PLUS_FLAG),
+		week = number(player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE)),
 	}
 	UI.setLeaveLines(LeaveLineRules.top(state), LeaveLineRules.bottom(state))
 	UI.showLeaveLines(LiveFlags.isOn(LeaveLineRules.FLAG) and GuiService.MenuIsOpen)
@@ -50,7 +52,16 @@ function LeaveLinesController.Start()
 	end
 	player:GetAttributeChangedSignal(CheckinRules.READY_ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(CheckinRules.DAYS_ATTRIBUTE):Connect(refresh)
-	for _, flag in { LeaveLineRules.FLAG, JarRules.FLAG, WorkerRules.FLAG, CheckinRules.FLAG } do
+	player:GetAttributeChangedSignal(CheckinRules.WEEK_ATTRIBUTE):Connect(refresh)
+	for _, flag in
+		{
+			LeaveLineRules.FLAG,
+			JarRules.FLAG,
+			WorkerRules.FLAG,
+			CheckinRules.FLAG,
+			CheckinRules.PLUS_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

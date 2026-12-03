@@ -13,13 +13,22 @@
 -- LEAVE_SECONDS. With Reduced Motion it fades where it stands.
 --
 -- API
---   CustomerLeave.leave(figure)          walks a copy of `figure` away
+--   CustomerLeave.leave(figure, happy?)  walks a copy of `figure` away; `happy` (OwnerPickup, switch ownerPickup)
+--                                        keeps their heart full, so they leave smiling with their clean cat
 --   CustomerLeave.at(t) -> (turn, walked, seen)   pure: at `t` seconds, how far round (0 to 1 of the quarter
 --                                                 turn), how far walked sideways (studs) and how see-through (0 to 1)
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local WalkRules = require(Shared:WaitForChild("WalkRules"))
+
+local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
+local CustomerMotion = require(script.Parent:WaitForChild("CustomerMotion"))
 local Effects = require(script.Parent)
 
 local CustomerLeave = {}
@@ -33,10 +42,19 @@ CustomerLeave.FADE_SECONDS = 0.7 -- the last part of the walk
 CustomerLeave.STILL_FADE = 0.5 -- Reduced Motion: fades in place over this
 local FOLDER_NAME = "CleanACat_Fx_Leaving"
 
-function CustomerLeave.at(t: number): (number, number, number)
+-- (switch walkTurn, issue 1507) the copy set off along its way out on the first frame while the quarter turn took
+-- TURN_SECONDS, so it began by sliding sideways. With `turnFirst` the walk starts WALK_AFTER later, when most of the
+-- turn is done.
+CustomerLeave.WALK_AFTER = 0.2
+
+function CustomerLeave.at(t: number, turnFirst: boolean?): (number, number, number)
 	local turnFor = CustomerLeave.TURN_SECONDS
 	local u = math.clamp(t / turnFor, 0, 1)
 	local turn = u * u * (3 - 2 * u)
+	local seenAt = t
+	if turnFirst then
+		t -= CustomerLeave.WALK_AFTER
+	end
 	-- they set off as they turn, speeding up over RAMP_SECONDS, so the spot is clear for the next customer at once
 	local ramp = CustomerLeave.RAMP_SECONDS
 	local walked = if t <= 0
@@ -44,7 +62,7 @@ function CustomerLeave.at(t: number): (number, number, number)
 		elseif t < ramp then CustomerLeave.WALK_SPEED * t * t / (2 * ramp)
 		else CustomerLeave.WALK_SPEED * (t - ramp / 2)
 	local fadeFrom = CustomerLeave.LEAVE_SECONDS - CustomerLeave.FADE_SECONDS
-	local seen = math.clamp((t - fadeFrom) / CustomerLeave.FADE_SECONDS, 0, 1)
+	local seen = math.clamp((seenAt - fadeFrom) / CustomerLeave.FADE_SECONDS, 0, 1)
 	return turn, walked, seen
 end
 
@@ -93,14 +111,32 @@ local function fade(parts: { BasePart }, seen: number)
 	end
 end
 
-function CustomerLeave.leave(figure: Model)
+function CustomerLeave.leave(figure: Model, happy: boolean?)
 	if not figure:IsDescendantOf(Workspace) then
 		return
 	end
 	local wasArchivable = figure.Archivable
 	figure.Archivable = true
-	local ok, made = pcall(function(): Model?
-		return figure:Clone() :: Model
+	local ok, made = false, nil :: Model?
+	-- (switch catRest, issue 1516) the packed cat is put at rest before it is seated and copied: the server has just
+	-- cleared its idle mark, so it is half way out of its pose, and the copy kept that for the whole walk off
+	CatMotion.atRest(figure, function()
+		-- the cat packed back into the carrier was placed by the server where it keeps the figure, on the pavement; seat
+		-- it in the carrier as this device draws the figure first, or the copy carries it 16 studs off (issue 871)
+		for _, item in figure:GetDescendants() do
+			if item.Name == "PackedCat" and item:IsA("Model") and item.Parent then
+				local seat = (item.Parent :: Instance):FindFirstChild("CatSeat", true)
+				if seat and seat:IsA("Attachment") then
+					(item :: Model):PivotTo((seat :: Attachment).WorldCFrame)
+				end
+			end
+		end
+		-- cloned at rest, so the copy's own rig starts from the server's pose and turns the arm out round the packed cat
+		CustomerMotion.atRest(figure, function()
+			ok, made = pcall(function(): Model?
+				return figure:Clone() :: Model
+			end)
+		end)
 	end)
 	figure.Archivable = wasArchivable
 	local cloned: Model? = if ok then made else nil
@@ -109,7 +145,7 @@ function CustomerLeave.leave(figure: Model)
 	end
 	local copy = cloned :: Model
 	local parts = quiet(copy)
-	copy:SetAttribute("HeartFill", 0)
+	copy:SetAttribute("HeartFill", if happy then 1 else 0)
 	local start = figure:GetPivot()
 	copy:PivotTo(start)
 	copy.Parent = folder()
@@ -119,6 +155,7 @@ function CustomerLeave.leave(figure: Model)
 	figure.Parent = nil
 
 	local still = Effects.reducedMotion()
+	local turnFirst = LiveFlags.isOn(WalkRules.TURN_FLAG)
 	local began = os.clock()
 	local connection: RBXScriptConnection? = nil
 	connection = RunService.PreRender:Connect(function()
@@ -137,7 +174,7 @@ function CustomerLeave.leave(figure: Model)
 			fade(parts, t / CustomerLeave.STILL_FADE)
 			return
 		end
-		local turn, walked, seen = CustomerLeave.at(t)
+		local turn, walked, seen = CustomerLeave.at(t, turnFirst)
 		-- a quarter turn and straight out sideways, off the line (never back down it: #570)
 		local out = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
 		local facing = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2 * turn, 0)

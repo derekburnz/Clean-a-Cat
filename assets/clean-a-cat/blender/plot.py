@@ -26,8 +26,9 @@ faces there (the Attachment's LookVector), all at floor height:
                        Bath beside the tub and a little behind it, and the Pawdicure in front of the bath
   SpotVipDoor          the middle of the VIP Room door, facing into the room
   SpotGardenDoor       the middle of the back door, facing into the room: the Garden's three looks (garden.py)
-  SpotWorkerJo, Sam, Lou   the three workers' wash stands (worker_stations.py, #527), in a row along the back wall
-                       between the back door and the VIP Room door, 4 apart, facing the entrance side
+  SpotWorkerJo, Sam, Lou   the three workers' wash stands (worker_stations.py, #527): Sam and Lou on the back wall
+                           between the doors, Jo right of the VIP door (#878)
+                           facing the entrance side
   SpotBoard            the chance board (CleanACat_Prop_ChanceBoard stands here), beside the entrance, facing in
   SpotMascot           the mascot's bed (CleanACat_Prop_SudsBed, #297), just inside the entrance between the door
                        and the chance board, turned to look across the room at the tub
@@ -105,22 +106,29 @@ SPOTS = {
     "SpotWindow4": (-5.0, -14.2, WINDOW_SEAT + 0.03, 0.0),
     "SpotTipJar": (-2.4, -14.2, WINDOW_SEAT + 0.03, 0.0),
     "SpotSign": (13.5, ROOM_Y[0] - WALL_T, 6.0, 0.0),
-    "SpotBuilder": (13.0, 6.0, 0.0, 0.0),
+    "SpotBuilder": (16.0, 3.5, 0.0, 270.0),          # on the right wall facing the room; Jo's stand took (13, 6) (#878)
     "SpotStation2": (7.0, -1.0, 0.0, 0.0),
     "SpotStation3": (13.5, -1.0, 0.0, 0.0),
     "SpotStation4": (-15.2, 1.0, 0.0, 90.0),     # a quarter turn: these two stand against the side wall and face
     "SpotStation5": (-15.2, -6.6, 0.0, 90.0),    # the room, so the cat on them faces the player (#298)
     "SpotVipDoor": (7.0, ROOM_Y[1] + WALL_T / 2, 0.0, 0.0),
+    # the Garden once the Cat Hotel has the back door (#1050): the side looks' pivot (garden.SIDE_NAMES), on the wall
+    # where the VIP door was; the way in is the hotel's side doorway
+    "SpotGardenSide": (7.0, ROOM_Y[1] + WALL_T / 2, 0.0, 0.0),
     "SpotMascot": (10.25, -14.3, 0.0, 230.0),
     "SpotOpening": (5.0, -27.0, 0.0, 0.0),
     "SpotBox": (0.0, -30.6, 0.0, 0.0),
     "SpotBump": (7.5, -37.6, -0.28, 90.0),
     "SpotBoard": (13.5, ROOM_Y[0] + 1.4, 0.0, 180.0),
-    # The workers' wash stands (#527): the back wall between the doors is 12 studs (BACK_DOOR's end to VIP_DOOR's
-    # start) and a stand is 4 wide, so three stand side by side on it and neither door is crossed.
-    "SpotWorkerJo": (1.0, 6.5, 0.0, 0.0),
-    "SpotWorkerSam": (-3.0, 6.5, 0.0, 0.0),
-    "SpotWorkerLou": (-7.0, 6.5, 0.0, 0.0),
+    # The workers' wash stands (#527). Grown to 5.4 wide (#878), two fill the 12 studs of back wall between the doors
+    # (BACK_DOOR's end to VIP_DOOR's start) and Jo, the first hire, stands alone right of the VIP door, so each hire
+    # pad reads as its own spot (Design-Agent: pad centres at least 5 studs apart).
+    "SpotWorkerJo": (14.5, 6.5, 0.0, 0.0),
+    # Since the stands were mirrored (#1137) Lou's worker stands between the two basins, so the pair sit 0.5 further
+    # apart than the 6 they had (Sync's Studio check: Lou's spot was 0.32 from Sam's stand), each still inside its
+    # door's edge.
+    "SpotWorkerSam": (-6.3, 6.5, 0.0, 0.0),
+    "SpotWorkerLou": (0.2, 6.5, 0.0, 0.0),
     # The gift stand (#502): against the right wall near the front, between the towel rail and the corner plant, facing
     # across the room. Clear of the door, the queue, station 3 and the walk from the door to the stations.
     "SpotGift": (16.4, -11.8, 0.0, 270.0),
@@ -647,7 +655,8 @@ def plot_rbx_extras():
 #              edge stays 24 in front of the pivot, the back edge is 30 behind it, and the pivot is still the middle
 #              of the front edge's length. Plots stand 56 apart (street.py's StreetBig).
 #   unchanged  the front wall's line, the entrance and everything in front of the building: the queue mats, the
-#              opening scene's spots, the spawn, the first tub and stations 2 and 3 keep their numbers.
+#              opening scene's spots and the spawn keep their numbers. The first tub and stations 2 and 3 keep
+#              their X and stand TUBS_BACK further back (#1527).
 #   moved      what stands on the back wall is 6 further back, what stands on a side wall 6 further out.
 #   the counter  the display window left of the entrance (Roblox: on the tub's side, right behind the spawn) is an
 #              open window with a counter through the wall, PLACES places PLACE_PITCH apart, place 1 nearest the
@@ -665,6 +674,7 @@ BIG_ROOM_X, BIG_ROOM_Y = (-24.0, 24.0), (-16.0, 16.0)
 BIG_WINDOW = (-21.6, -0.8)
 BIG_DISPLAY = (12.4, 23.0)
 BIG_SEAT = 2.8                    # the counter top above the floor
+TUBS_BACK = 3.0                   # how far back the first three tubs stand in the bigger plot (#1527)
 
 
 def _big_spots():
@@ -675,17 +685,58 @@ def _big_spots():
         x, y, z, turn = s[name]
         s[name] = (x + dx, y + dy, z, turn)
 
-    for name in ("SpotVipDoor", "SpotGardenDoor", "SpotWorkerJo", "SpotWorkerSam", "SpotWorkerLou", "SpotBuilder"):
+    for name in ("SpotVipDoor", "SpotGardenSide", "SpotGardenDoor", "SpotWorkerJo", "SpotWorkerSam", "SpotWorkerLou", "SpotBuilder"):
         move(name, dy=grow_y)
     move("SpotStray", -grow_x, grow_y)
     move("SpotStation4", -grow_x)
     move("SpotStation5", -grow_x)
+    # the first three tubs stand TUBS_BACK further from the counter (#1527; Derek, 2026-12-03: "a little too close
+    # to front counter"): 12.3 studs of floor between the counter and the first tub's front, where there were 9.3.
+    # The fourth tub's station on the side wall stays, and is then in line with them. The small plot keeps its
+    # numbers: its back wall is 6 nearer, so the tubs would crowd the workers' stands.
+    for name in ("SpotTub", "SpotStation2", "SpotStation3"):
+        move(name, dy=TUBS_BACK)
     # along the right wall, both facing across the room: the gift stand clear of the display seat, the chance board
     # behind it (it stood by the entrance, where the seat is now)
+    s["SpotWorkerJo"] = (17.5, BIG_ROOM_Y[1] - 3.5, 0.0, 0.0)            # right of the VIP door (#878)
+    s["SpotBuilder"] = (BIG_ROOM_X[1] - 1.5, 5.0, 0.0, 270.0)            # on the right wall, clear of Jo's stand
     s["SpotGift"] = (BIG_ROOM_X[1] - 1.6, -9.5, 0.0, 270.0)
     s["SpotBoard"] = (BIG_ROOM_X[1] - 0.9, -3.5, 0.0, 270.0)
     d0, d1 = BIG_DISPLAY
     s["SpotSign"] = ((d0 + d1) / 2, ROOM_Y[0] - WALL_T, 8.2, 0.0)     # on the wall over the display window
+    # the Build menu's outside builds (builds.py, 2026-11-30): the Front Garden on the ground under the display window,
+    # the Spa Sign over the entrance on the wall's outside face, and the counter tiers over the counter window's
+    # counter (the middle of the window on the wall's inner face, on the floor)
+    s["SpotFrontGarden"] = ((d0 + d1) / 2, ROOM_Y[0] - WALL_T, 0.0, 0.0)
+    s["SpotDoorSign"] = ((ENTRANCE[0] + ENTRANCE[1]) / 2, ROOM_Y[0] - WALL_T, DOOR_H + 0.62, 0.0)   # over the trim
+    s["SpotCounterTier"] = ((BIG_WINDOW[0] + BIG_WINDOW[1]) / 2, ROOM_Y[0], 0.0, 0.0)
+    # the Build menu's Decor tab (builds.py, 2026-11-30): three pots (the front left corner, beside the entrance's
+    # left jamb, left of the back door), the wallpaper in the plot's own frame, the fish tank on the back wall right
+    # of the VIP door (its shelf's top 3.4 up), the chandelier on the ceiling between the tub and the workers
+    s["SpotPlant1"] = (BIG_ROOM_X[0] + 1.2, BIG_ROOM_Y[0] + 1.0, 0.0, 0.0)
+    # plant 2 stands just inside the entrance's left jamb, in front of the counter's end (COUNTER_Y[1]) so no leaf
+    # reaches over it (it stood against the wall there, half inside the counter: issue 1374); its pot is clear of
+    # the doorway
+    s["SpotPlant2"] = (0.1, COUNTER_Y[1] + 1.3, 0.0, 0.0)
+    s["SpotPlant3"] = (-19.0, BIG_ROOM_Y[1] - 1.0, 0.0, 0.0)
+    s["SpotWallpaper"] = (0.0, 0.0, 0.0, 0.0)
+    s["SpotFishTank"] = (20.0, BIG_ROOM_Y[1], 3.4, 0.0)
+    s["SpotChandelier"] = (2.0, 3.5, WALL_H - 0.03, 0.0)
+    # the Warm Towel Rack (row 12): on the right wall under the paw poster, between the chance board and the builder
+    s["SpotTowelRack"] = (BIG_ROOM_X[1], 0.9, 0.0, 270.0)
+    # the Cat Café Corner (row 17): on the pavement past the counter's far end. The table's middle; the seated
+    # customer under the right chair facing the table (as SpotCounter<i>, front the way they face); their cat on the
+    # table facing them
+    cafe = (BIG_WINDOW[0] - 3.0, ROOM_Y[0] - WALL_T - 3.3)
+    s["SpotCafe"] = (cafe[0], cafe[1], 0.0, 0.0)
+    s["SpotCafeSeat"] = (cafe[0] + 1.85, cafe[1], 0.0, 270.0)
+    s["SpotCafeCat"] = (cafe[0] + 0.35, cafe[1], 2.3, 90.0)
+    # the Rooftop Sun Deck (row 18): on the flat roof's top over the entrance, toward the front so its parasol shows
+    # over the parapet from the street
+    # the Grooming Room (row 16): a styling nook on the left wall past station 4, the same pad and turn as stations 4
+    # and 5, clear of the stray's box and under the framed cats
+    s["SpotGrooming"] = (s["SpotStation4"][0], s["SpotStation4"][1] + 5.5, 0.0, 90.0)
+    s["SpotSunDeck"] = ((ENTRANCE[0] + ENTRANCE[1]) / 2, ROOM_Y[0] + 5.0, WALL_H - 0.03 + 0.8, 0.0)
     for i in range(4):                                # the cushions, 1 furthest from the entrance as before
         s["SpotWindow%d" % (i + 1)] = (d1 - 1.3 - 2.6 * i, -14.2, DISPLAY_SEAT + 0.03, 0.0)
     s["SpotTipJar"] = (-1.5, -15.0, BIG_SEAT, 0.0)                    # the counter's entrance end
@@ -701,7 +752,7 @@ BIG = {
     "WINDOW": BIG_WINDOW, "WINDOW_SEAT": BIG_SEAT, "WINDOW_TOP": 9.0, "COUNTER": True, "DISPLAY": BIG_DISPLAY,
     "TOWELS_Y": 8.0, "FRAME_SHIFT": 6.0, "SPOTS": _big_spots(),
     # pendant lamps: the tub, the stations, the counter's far end and two over the deeper back of the room
-    "LAMPS": ((-5.0, -2.0), (10.0, -1.0), (-15.0, -8.0), (-14.0, 9.0), (15.0, 9.0)),
+    "LAMPS": ((-5.0, -2.0 + TUBS_BACK), (10.0, -1.0 + TUBS_BACK), (-15.0, -8.0), (-14.0, 9.0), (15.0, 9.0)),
 }
 
 

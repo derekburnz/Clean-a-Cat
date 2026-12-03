@@ -14,11 +14,15 @@
 -- Behind the LiveFlags switch giftStand, with pets on too.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
+local GiftFlowRules = require(Shared:WaitForChild("GiftFlowRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
@@ -26,17 +30,30 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+local WalletService = require(script.Parent:WaitForChild("WalletService"))
 
 local CHECK_SECONDS = 5 -- how often the stands are looked at again (the 7:00 light, a plot changing hands)
 local SAVE_WAIT = 10 -- seconds a claim waits for the save holding the pet to be written
 local SEAT_PET = "GiftPet" -- Starcoat's copy on the stand's PetSeat
+local TEST_GROUP_ATTRIBUTE = "TestInGroup" -- Studio only: the group check's answer for QA (see inGroup)
 
 local GiftService = {}
 
 local claiming: { [Player]: boolean } = {}
+local verifiedAt: { [Player]: number } = {} -- (groupVerify) os.clock() of the last answered Verify tap
 
 local function on(): boolean
 	return LiveFlags.isOn(GiftRules.FLAG) and LiveFlags.isOn(CrateRules.FLAG)
+end
+
+-- (switch giftFlow, issue 919) The save's gift stage, or nil with the switch off.
+local function stageOf(save: any): number?
+	if save == nil or not LiveFlags.isOn(GiftFlowRules.FLAG) then
+		return nil
+	end
+	-- (groupVerify) the board stays while the verified join's coins are unpaid, so its Verify can still pay them
+	local coinsOwed = LiveFlags.isOn(GiftRules.VERIFY_FLAG) and save.freeRewards.like ~= true
+	return GiftFlowRules.stage(save.giftClaimed == true, save.freeRewards.play == true, coinsOwed)
 end
 
 local function setAttribute(player: Player, name: string, value: boolean)
@@ -166,6 +183,11 @@ local function drawStands()
 			continue
 		end
 		local stand: Model? = if found and found:IsA("Model") then found :: Model else nil
+		local holder = ownerOf(slot)
+		local finished = if holder then stageOf(DataService.get(holder)) else nil
+		if stand == nil and finished and not GiftFlowRules.standStays(finished) then
+			continue
+		end
 		if stand == nil then
 			local base = asset(GiftRules.STAND_ASSET)
 			if base == nil then
@@ -182,8 +204,26 @@ local function drawStands()
 		end
 		local owner = ownerOf(slot)
 		local save = if owner then DataService.get(owner) else nil
+		-- (giftFlow) both gifts claimed: the stand leaves this spa for good, after a moment for the puff
+		local stage = stageOf(save)
+		if stage and not GiftFlowRules.standStays(stage) then
+			local leaving = stand :: Model
+			if leaving:GetAttribute(GiftFlowRules.LEAVING_ATTRIBUTE) ~= true then
+				leaving:SetAttribute(GiftFlowRules.LEAVING_ATTRIBUTE, true)
+				task.delay(GiftFlowRules.LEAVE_SECONDS, function()
+					if leaving.Parent then
+						leaving:Destroy()
+					end
+				end)
+			end
+			continue
+		end
 		light(stand :: Model, owner ~= nil and owner:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true)
-		seatPet(stand :: Model, save == nil or not save.giftClaimed)
+		-- (giftCrate) Starcoat is no longer the gift, only a chance in the crate: he leaves the stand
+		seatPet(
+			stand :: Model,
+			(save == nil or not save.giftClaimed) and not LiveFlags.isOn(CrateRules.GIFT_FLAG)
+		)
 	end
 end
 
@@ -198,13 +238,26 @@ local function show(player: Player)
 		active and save ~= nil and save.giftFavourite
 	)
 	setAttribute(player, GiftRules.CLAIMED_ATTRIBUTE, active and save ~= nil and save.giftClaimed)
+	local stage = if active then stageOf(save) else nil
+	if player:GetAttribute(GiftFlowRules.STAGE_ATTRIBUTE) ~= stage then
+		player:SetAttribute(GiftFlowRules.STAGE_ATTRIBUTE, stage)
+	end
 	if not active then
 		setAttribute(player, GiftRules.GROUP_ATTRIBUTE, false)
 	end
 end
 
 -- Asks Roblox whether `player` is in the game's group; false when the check fails. Yields.
+-- In Studio only, the Player attribute TEST_GROUP_ATTRIBUTE (true or false, set from the server's command bar)
+-- stands in for the answer, so QA can test both sides without joining or leaving the group (Sync-Agent on #1111).
+-- Only the server can set a Player attribute that the server sees, and the check never runs in a live game.
 local function inGroup(player: Player): boolean
+	if RunService:IsStudio() then
+		local forced = player:GetAttribute(TEST_GROUP_ATTRIBUTE)
+		if type(forced) == "boolean" then
+			return forced
+		end
+	end
 	local ok, result = pcall(function()
 		return player:IsInGroupAsync(GiftRules.GROUP_ID)
 	end)
@@ -251,25 +304,47 @@ local function onClaim(player: Player)
 	setAttribute(player, GiftRules.GROUP_ATTRIBUTE, member)
 	local state: GiftRules.State =
 		{ favourite = save.giftFavourite, group = member, claimed = save.giftClaimed }
-	if not GiftRules.canClaim(state) then
+	if not GiftRules.canClaim(state, LiveFlags.isOn) then
 		claiming[player] = nil
 		if not save.giftClaimed then
 			NetService.notice(
 				player,
 				if not member
 					then "Join the group to get Starcoat"
-					else "Favourite the game to get Starcoat",
+					else PlainWordsRules.wordsNow("Favourite the game to get Starcoat"),
 				"warning"
 			)
 		end
 		return
 	end
-	local pet = GiftRules.give(save :: any, CrateRules.PLAYER_SLOT)
-	if pet == nil then
+	-- (switch giftCrate, issue 859) a gift crate to open, with its chances shown, instead of Starcoat straight away
+	local crate = LiveFlags.isOn(CrateRules.GIFT_FLAG)
+	local given = if crate
+		then GiftRules.giveCrate(save :: any, CrateRules.GIFT_KIND)
+		else GiftRules.give(save :: any, CrateRules.PLAYER_SLOT) ~= nil
+	if not given then
 		claiming[player] = nil
 		return
 	end
-	Telemetry.event(player, "gift_claimed", 1)
+	Telemetry.event(player, "gift_claimed", 1, { if crate then "crate" else "pet" })
+	-- (giftFlow) Claim all: the like row's coins come in the same tap, once, if they were not taken before
+	local flow = LiveFlags.isOn(GiftFlowRules.FLAG)
+	local likeCoins = flow and not save.freeRewards.like
+	if likeCoins then
+		save.freeRewards.like = true
+		save.coins += FreeRewardRules.LIKE_COINS
+		WalletService.show(player)
+		Telemetry.economy(
+			player,
+			"coins",
+			"source",
+			FreeRewardRules.LIKE_COINS,
+			save.coins,
+			"Gameplay",
+			"free_like"
+		)
+		player:SetAttribute(FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE, true)
+	end
 	PetService.show(player)
 	-- the pet is the player's from now on; the card hears it once the save holding it is written (or after SAVE_WAIT,
 	-- when the next save carries it)
@@ -282,7 +357,100 @@ local function onClaim(player: Player)
 	end
 	show(player)
 	drawStands()
-	NetService.notice(player, "Starcoat is yours! Thank you for joining us")
+	local gift = if crate then "a gift crate" else "Starcoat"
+	NetService.notice(
+		player,
+		if likeCoins
+			then `+{FreeRewardRules.LIKE_COINS} coins and {gift}! Thank you for joining us`
+			elseif crate then "Your gift crate is here! Thank you for joining us"
+			else "Starcoat is yours! Thank you for joining us"
+	)
+end
+
+-- (groupVerify, issue 1111) The board's Verify: the server asks Roblox about the group on each answered tap and, on a
+-- join, gives what is left of the stand's gift and the 150 coins, each once per save. Nothing else is asked for.
+local function onVerify(player: Player)
+	if not (on() and LiveFlags.isOn(GiftRules.VERIFY_FLAG)) or claiming[player] then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local now = os.clock()
+	if not GiftRules.verifyReady(verifiedAt[player], now) then
+		player:SetAttribute(GiftRules.VERIFY_ATTRIBUTE, "wait")
+		return
+	end
+	verifiedAt[player] = now
+	claiming[player] = true
+	local member = inGroup(player)
+	if player.Parent ~= Players then
+		claiming[player] = nil
+		return
+	end
+	setAttribute(player, GiftRules.GROUP_ATTRIBUTE, member)
+	player:SetAttribute(GiftRules.VERIFY_ATTRIBUTE, if member then "joined" else "notYet")
+	Telemetry.event(
+		player,
+		"gift_step",
+		1,
+		{ if member then "verify_joined" else "verify_not_yet" }
+	)
+	if not member then
+		claiming[player] = nil
+		NetService.notice(player, PlainWordsRules.now(GiftRules.NOT_YET_TEXT), "warning")
+		return
+	end
+	local grant = GiftRules.verifyGrant(member, save.giftClaimed, save.freeRewards.like)
+	local crate = LiveFlags.isOn(CrateRules.GIFT_FLAG)
+	local given = false
+	if grant.pet then
+		given = if crate
+			then GiftRules.giveCrate(save :: any, CrateRules.GIFT_KIND)
+			else GiftRules.give(save :: any, CrateRules.PLAYER_SLOT) ~= nil
+		if given then
+			Telemetry.event(player, "gift_claimed", 1, { if crate then "crate" else "pet" })
+		end
+	end
+	if grant.coins then
+		save.freeRewards.like = true
+		save.coins += FreeRewardRules.LIKE_COINS
+		WalletService.show(player)
+		Telemetry.economy(
+			player,
+			"coins",
+			"source",
+			FreeRewardRules.LIKE_COINS,
+			save.coins,
+			"Gameplay",
+			"group_verify"
+		)
+		player:SetAttribute(FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE, true)
+	end
+	if given then
+		PetService.show(player)
+		DataService.saveAndConfirm(player, function(saved: { [string]: any }): boolean
+			return saved.giftClaimed == true
+		end, SAVE_WAIT)
+	end
+	claiming[player] = nil
+	if player.Parent ~= Players then
+		return
+	end
+	show(player)
+	if given then
+		drawStands()
+	end
+	local gift = if crate then "a gift crate" else GiftRules.PET
+	NetService.notice(
+		player,
+		if given and grant.coins
+			then `+{FreeRewardRules.LIKE_COINS} coins and {gift}! Thank you for joining us`
+			elseif given then `{gift} is yours! Thank you for joining us`
+			elseif grant.coins then `+{FreeRewardRules.LIKE_COINS} coins! Thank you for joining us`
+			else "You're in the group. Thank you for joining us!"
+	)
 end
 
 function GiftService.Init(_services: { [string]: any }) end
@@ -291,6 +459,7 @@ function GiftService.Start()
 	NetService.on("RequestGiftFavourite", { perSecond = 1, burst = 2 }, onFavourite)
 	NetService.on("RequestGiftCheck", { perSecond = 0.5, burst = 2 }, check)
 	NetService.on("RequestGiftClaim", { perSecond = 0.5, burst = 2 }, onClaim)
+	NetService.on(GiftRules.VERIFY_REMOTE, { perSecond = 0.5, burst = 2 }, onVerify)
 	DataService.onLoaded:Connect(function(player: Player, _save: SaveSchema.Save)
 		show(player)
 		task.spawn(check, player)
@@ -298,9 +467,18 @@ function GiftService.Start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		claiming[player] = nil
+		verifiedAt[player] = nil
 		task.defer(drawStands)
 	end)
-	for _, flag in { GiftRules.FLAG, CrateRules.FLAG } do
+	for _, flag in
+		{
+			GiftRules.FLAG,
+			CrateRules.FLAG,
+			CrateRules.GIFT_FLAG,
+			GiftFlowRules.FLAG,
+			GiftRules.VERIFY_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do

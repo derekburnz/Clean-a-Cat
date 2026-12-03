@@ -3,16 +3,23 @@
 -- server's Player attributes WorkerLevel_<id> and WorkerMode_<id> (WorkerService sets them; a missing level means
 -- not hired). One row per helper in WorkerRules.IDS order. A hired helper shows their level, the coins for the next
 -- one (none at the top level) and the line they wash first. Jo and Sam not hired yet show their price, paid at their
--- pad; Lou not hired says he comes with his game pass. Nothing is sold here, and nothing says "hurry". Pure, so
+-- pad; Lou not hired says he comes with his game pass. Nothing is sold here, and nothing says "hurry". With menuOnly
+-- on (MenuRules.helpers, issue 1033) there are no pads: Jo and Sam not hired get a Hire button on their row
+-- (`hire`, its words hireText), which sends RequestHireWorker(id); the server checks the coins as at the pad. Pure, so
 -- tests/specs/HelperViewRules.spec.luau covers it.
+local MenuRules = require(script.Parent:WaitForChild("MenuRules"))
 local WorkerRules = require(script.Parent:WaitForChild("WorkerRules"))
 
 local HelperViewRules = {}
 
 HelperViewRules.WINDOW = "Helpers"
 HelperViewRules.FLAG = "helpersWindow"
+HelperViewRules.PETS_FLAG = "helperPets" -- a pet box on each hired row; pets are given only from the menu (issue 929)
 HelperViewRules.LEVEL_PREFIX = "WorkerLevel_"
 HelperViewRules.MODE_PREFIX = "WorkerMode_"
+-- (switch helperStats, issue 1248) Derek: "show level up what it does / helper stats better": each hired row says
+-- what its level gives in plain words and what the next level adds; the level up notice says the same
+HelperViewRules.STATS_FLAG = "helperStats"
 
 export type Row = {
 	id: string,
@@ -24,12 +31,14 @@ export type Row = {
 	modeName: string?,
 	price: number?, -- coins at their pad, for one not hired; nil for a pass helper
 	pass: boolean, -- comes with a game pass (Lou)
+	hire: boolean, -- menuOnly: not hired and hired for coins, so the row has a Hire button
 }
 
 -- The rows in WorkerRules.IDS order. `attribute(name)` reads a Player attribute; `names[id]` is a shown name.
 function HelperViewRules.rows(
 	attribute: (name: string) -> unknown,
-	names: { [string]: string }
+	names: { [string]: string },
+	isOn: ((flag: string) -> boolean)?
 ): { Row }
 	local out: { Row } = {}
 	for _, id in WorkerRules.IDS do
@@ -52,8 +61,9 @@ function HelperViewRules.rows(
 				else nil,
 			mode = mode,
 			modeName = if mode then WorkerRules.MODE_NAMES[mode] else nil,
-			price = if hired then nil else info.price,
+			price = if hired then nil else WorkerRules.priceOf(id, isOn),
 			pass = info.pass,
+			hire = not hired and not info.pass and isOn ~= nil and MenuRules.helpers(isOn),
 		})
 	end
 	return out
@@ -76,9 +86,17 @@ function HelperViewRules.say(row: Row): string
 			then `Level {row.level}, the top`
 			else `Level {row.level}`
 	elseif row.pass then
-		return "Comes with the Lou pass"
+		return "Comes with the Extra Worker pass"
+	end
+	if row.hire then
+		return "Washes cats for you"
 	end
 	return `Hire at their pad · {row.price} coins`
+end
+
+-- The Hire button's words (menuOnly), or nil when the row has none.
+function HelperViewRules.hireText(row: Row): string?
+	return if row.hire then `Hire · {row.price or 0}` else nil
 end
 
 -- The mode button's words: which waiting cat they take first (the same words as their stand's prompt).
@@ -90,6 +108,69 @@ end
 function HelperViewRules.levelText(row: Row): string?
 	local cost = row.nextCost
 	return if cost then `Level up · {cost}` else nil
+end
+
+-- What a helper at `level` gives: how much faster than level 1 they wash (percent) and their share of a cat's coins
+-- (percent), from WorkerRules.washSeconds and WorkerRules.pay.
+function HelperViewRules.stats(level: number): (number, number)
+	local at = WorkerRules.cleanLevel(level)
+	local faster = math.floor(WorkerRules.LEVEL_SPEED * (at - 1) * 100 + 0.5)
+	local share = math.floor((WorkerRules.SHARE + WorkerRules.SHARE_STEP * (at - 1)) * 100 + 0.5)
+	return faster, share
+end
+
+-- `fit` 1 says both stats, 2 the speed only (the coins when there is no speed yet), 3 the bare number: a narrow row
+-- (a phone with bigger text) takes the first that fits.
+local function statWords(level: number, fit: number?): string
+	local faster, share = HelperViewRules.stats(level)
+	local step = fit or 1
+	if step >= 3 then
+		return if faster > 0 then `+{faster}%` else `{share}%`
+	elseif step == 2 then
+		return if faster > 0 then `+{faster}% speed` else `{share}% coins`
+	end
+	return if faster > 0 then `+{faster}% speed, {share}% coins` else `{share}% coins`
+end
+
+-- (helperStats) The line under a hired helper's name: their level and what it gives.
+function HelperViewRules.statText(row: Row, fit: number?): string?
+	local level = row.level
+	if not row.hired or level == nil then
+		return nil
+	end
+	local top = if level >= WorkerRules.MAX_LEVEL then " (top)" else ""
+	if (fit or 1) >= 3 then
+		return `Lv {level}{top}`
+	end
+	return `Lv {level}{top} · {statWords(level, fit)}`
+end
+
+-- (helperStats) What the next level adds, shown in green under the stats, or nil at the top level.
+function HelperViewRules.nextText(row: Row, fit: number?): string?
+	local level = row.level
+	if not row.hired or level == nil or level >= WorkerRules.MAX_LEVEL then
+		return nil
+	end
+	return `Next: {statWords(level + 1, fit)}`
+end
+
+-- (helperStats) The notice when `name` reaches `level`.
+function HelperViewRules.levelNotice(name: string, level: number): string
+	return `{name} is level {level}! Now {statWords(level)}`
+end
+
+-- The pet beside helper `id` (in their first slot, else their second), or nil: the pet box on their row.
+export type Pet = { id: number, kind: string, star: number, slot: string? } -- the shape of CrateRules.Pet
+function HelperViewRules.petOf(id: string, pets: { Pet }): Pet?
+	local second: Pet? = nil
+	for _, pet in pets do
+		if pet.slot == `{id}1` then
+			return pet
+		elseif pet.slot == `{id}2` then
+			second = pet
+		end
+	end
+	return second
 end
 
 return HelperViewRules

@@ -28,7 +28,7 @@ return function()
 			)
 			expect(rows[3].pass).to.equal(true)
 			expect(rows[3].price).to.equal(nil)
-			expect(HelperViewRules.say(rows[3])).to.equal("Comes with the Lou pass")
+			expect(HelperViewRules.say(rows[3])).to.equal("Comes with the Extra Worker pass")
 			expect(HelperViewRules.anyHired(reader({}))).to.equal(false)
 		end)
 
@@ -67,6 +67,70 @@ return function()
 			expect(rows[2].level).to.equal(1)
 			expect(rows[2].mode).to.equal(WorkerRules.DEFAULT_MODE)
 			expect(rows[2].name).to.equal("Sam")
+		end)
+
+		it("gives Jo and Sam a Hire button with menuOnly and the Helpers window on", function()
+			local function isOn(flag: string): boolean
+				return flag == "menuOnly" or flag == "helpersWindow"
+			end
+			local rows = HelperViewRules.rows(reader({ WorkerLevel_Jo = 1 }), {}, isOn)
+			expect(rows[1].hire).to.equal(false) -- hired
+			expect(HelperViewRules.hireText(rows[1])).to.equal(nil)
+			expect(rows[2].hire).to.equal(true)
+			expect(HelperViewRules.hireText(rows[2])).to.equal(
+				`Hire · {WorkerRules.WORKERS.Sam.price}`
+			)
+			expect(HelperViewRules.say(rows[2])).to.equal("Washes cats for you")
+			expect(rows[3].hire).to.equal(false) -- Lou comes with his pass
+			local off = HelperViewRules.rows(reader({}), {}, function(flag: string): boolean
+				return flag == "menuOnly" -- no Helpers window: the pads stay
+			end)
+			expect(off[1].hire).to.equal(false)
+			expect(HelperViewRules.say(off[1])).to.equal(
+				`Hire at their pad · {WorkerRules.WORKERS.Jo.price} coins`
+			)
+		end)
+
+		it("finds the pet beside a helper, first slot first", function()
+			local pets: { HelperViewRules.Pet } = {
+				{ id = 1, kind = "Ooze", star = 1, slot = "Jo2" },
+				{ id = 2, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 3, kind = "Dragon", star = 1, slot = "Sam2" },
+				{ id = 4, kind = "Blaze", star = 1 },
+			}
+			local jo = HelperViewRules.petOf("Jo", pets)
+			expect(jo and jo.kind).to.equal("Angler")
+			local sam = HelperViewRules.petOf("Sam", pets)
+			expect(sam and sam.kind).to.equal("Dragon")
+			expect(HelperViewRules.petOf("Lou", pets)).to.equal(nil)
+		end)
+
+		it("says what a level gives and what the next adds (helperStats, issue 1248)", function()
+			local faster, share = HelperViewRules.stats(1)
+			expect(faster).to.equal(0)
+			expect(share).to.equal(25)
+			faster, share = HelperViewRules.stats(3)
+			expect(faster).to.equal(10)
+			expect(share).to.equal(31)
+			local row = {
+				id = "Jo",
+				name = "Jo",
+				hired = true,
+				level = 2,
+				pass = false,
+				hire = false,
+			} :: any
+			expect(HelperViewRules.statText(row)).to.equal("Lv 2 · +5% speed, 28% coins")
+			expect(HelperViewRules.statText({ hired = true, level = 1 } :: any)).to.equal(
+				"Lv 1 · 25% coins"
+			)
+			expect(HelperViewRules.nextText(row)).to.equal("Next: +10% speed, 31% coins")
+			row.level = 5
+			expect(HelperViewRules.nextText(row)).to.equal(nil)
+			expect(HelperViewRules.statText(row)).to.equal("Lv 5 (top) · +20% speed, 37% coins")
+			expect(HelperViewRules.levelNotice("Lou", 3)).to.equal(
+				"Lou is level 3! Now +10% speed, 31% coins"
+			)
 		end)
 	end)
 end

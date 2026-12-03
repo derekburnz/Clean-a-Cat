@@ -10,6 +10,9 @@
   "Cat": "Phoenix",
   "Special": true,
   "HeadPiece": true,
+  "BowScale": {
+   "Float64": 0.6
+  },
   "PropSlot": "Head",
   "PropSlot2": "Back"
  },
@@ -460,19 +463,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.47,
+           -0.41,
            0.39,
-           -0.259
+           -0.229
           ],
           "orientation": [
            [
-            0.5,
-            -0.866,
+            0.7071,
+            -0.7071,
             0.0
            ],
            [
-            0.866,
-            0.5,
+            0.7071,
+            0.7071,
             0.0
            ],
            [

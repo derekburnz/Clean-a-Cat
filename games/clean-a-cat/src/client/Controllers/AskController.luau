@@ -22,8 +22,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AskRules = require(Shared:WaitForChild("AskRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
+local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local CHECK_SECONDS = 0.5
@@ -47,7 +49,9 @@ end
 local function catInTub(): boolean
 	local stage = if scrub then scrub.stage() else nil
 	if stage == "done" then
-		return scrub ~= nil and scrub.leaving()
+		-- (switch doneBusy, issue 1210) a washed cat still in the tub is busy too, until it has sat a while
+		return scrub ~= nil
+			and (scrub.leaving() or (LiveFlags.isOn("doneBusy") and scrub.doneWaiting()))
 	end
 	return stage ~= nil and stage ~= "waiting"
 end
@@ -59,6 +63,11 @@ function AskController.free(): boolean
 		or UI.bubbleShown()
 		or catInTub()
 		or player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
+		-- (doneBusy, issues 1210 and 1217) a customer just arrived at the door with their cat is a step under way, for
+		-- its first 15 s
+		or (LiveFlags.isOn("doneBusy") and scrub ~= nil and scrub.doorWaiting())
+		-- (guideHold, issue 1280) the gold guide is up: the card must not cover its arrow
+		or (LiveFlags.isOn("guideHold") and FloorTrail.isShown())
 		or player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true
 		or SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) == SudsRules.BOX
 	)
@@ -75,7 +84,18 @@ function AskController.want(id: string, show: () -> (), hide: (() -> ())?): bool
 	return true
 end
 
+-- For the ask_shown and ask_answered events (issue 530): the server checks the id and logs it.
+local function report(id: string, answer: AskRules.Answer?)
+	if AskRules.QUIET[id] then
+		return
+	end
+	Remotes.event("ReportAsk"):FireServer(id, answer)
+end
+
 function AskController.done(id: string, answer: AskRules.Answer)
+	if queue.shown == id then
+		report(id, answer)
+	end
 	AskRules.done(queue, id, answer, os.clock())
 	if queue.shown ~= id and queue.waiting[id] == nil then
 		entries[id] = nil
@@ -93,7 +113,11 @@ function AskController.takeNow(id: string): boolean
 	if not AskController.on() then
 		return false
 	end
-	return AskRules.takeNow(queue, id, os.clock())
+	local taken = AskRules.takeNow(queue, id, os.clock())
+	if taken then
+		report(id, nil)
+	end
+	return taken
 end
 
 function AskController.skip(id: string)
@@ -153,6 +177,9 @@ local function tick()
 	local entry = entries[id]
 	if AskRules.QUIET[id] then
 		entries[id] = nil
+	end
+	if not AskRules.QUIET[id] then
+		report(id, nil)
 	end
 	if entry then
 		local show = entry.show

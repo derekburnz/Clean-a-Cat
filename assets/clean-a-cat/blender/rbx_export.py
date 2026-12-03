@@ -50,13 +50,14 @@ RZ90 = Matrix(((0, -1, 0), (1, 0, 0), (0, 0, 1)))   # Roblox local X (cylinder a
 
 # Asset families whose big parts block players. Everything else (cats, people, tools, small props) is walk-through.
 # the gift stand is a present as big as a station: nobody walks through it (#502)
-COLLIDE_PREFIXES = ("CleanACat_Station_", "CleanACat_Area_", "CleanACat_Street_", "CleanACat_Prop_GiftStand")
+COLLIDE_PREFIXES = ("CleanACat_Station_", "CleanACat_Area_", "CleanACat_Street_", "CleanACat_Prop_GiftStand",
+                    "CleanACat_Build_")   # the Build menu's builds (builds.py): beds, benches and counters block players
 NO_COLLIDE_OBJECTS = ("_Bulb", "_Bulbs", "_Tube", "_Water", "_Foam", "_Decor", "_Glow", "_Flowers", "_Canopy",
                       "_Bubbles", "_Stream", "_Balloon", "_Balloon_Heart")
 INVISIBLE_OBJECTS = ("_Barrier",)     # volumes never drawn: walls that keep players out of a spot
 BARRIER_OBJECTS = ("_Barrier",)       # invisible and always solid
 NO_QUERY_BARRIERS = ("CleanACat_Station_", "CleanACat_Area_Vip", "CleanACat_Area_Street", "CleanACat_Area_Garden",
-                     "CleanACat_Area_SpaPlotBig")   # barriers the camera and clicks pass through (#18: under a
+                     "CleanACat_Area_BackDoor", "CleanACat_Area_SpaPlotBig")   # barriers the camera and clicks pass through (#18: under a
 #                                                 station top, so taps and rays reach the cat and the station)
 CLIMB_OBJECTS = ("_Climb",)           # invisible TrussParts behind a ladder's rungs, so Roblox characters climb it
 # Outdoor families: their planks, rails and pickets collide too, down to THIN_COLLIDE thick when at least THIN_LONG long.
@@ -78,13 +79,16 @@ ROUND = 4
 # Names the game looks up. An object ending in _SignBoard or _Screen keeps its child Model but its part is named
 # SignBoard or Screen (found with a recursive FindFirstChild), so the UI can hang a SurfaceGui on it.
 RENAME_BIGGEST = {n: "Handle" for n in ("CleanACat_Tool_Sponge", "CleanACat_Tool_SpongeBubble",
-                                          "CleanACat_Tool_SpongeGolden", "CleanACat_Tool_Brush",
+                                          "CleanACat_Tool_SoapBar", "CleanACat_Tool_SpongeGolden", "CleanACat_Tool_Brush",
                                           "CleanACat_Tool_BrushFluffy", "CleanACat_Tool_BrushGolden",
                                           "CleanACat_Tool_ShowerRain", "CleanACat_Tool_ShowerGolden",
                                           "CleanACat_Tool_Shower", "CleanACat_Tool_Comb", "CleanACat_Tool_Tweezers",
                                           "CleanACat_Tool_Towel", "CleanACat_Tool_Clipper", "CleanACat_Tool_Dryer",
                                           "CleanACat_Tool_Shampoo",
                                           "CleanACat_NPC_SunHat", "CleanACat_NPC_Scarf", "CleanACat_NPC_ToteBag")}   # a Roblox Tool's grip part
+# A tool whose working end is not its biggest piece (the pet clipper, 2026-11-30): Handle is the
+# part nearest this Blender point instead, so ToolOnCat puts the jaws, not a grip, on the touch point.
+HANDLE_NEAR = {"CleanACat_Tool_Clipper": (0.0, -0.34, 0.0)}
 PART_NAMES = {"_SignBoard": "SignBoard", "_Screen": "Screen", "_Fill": "Fill", "_Nozzle": "Nozzle", "_Spout": "Spout",
               "_Lamp": "Lamp"}
 # CollectionService tags, keyed by object name, or by name suffix when the key starts with "_".
@@ -418,7 +422,10 @@ def model_json(objs, asset, attachments=(), attributes=None, nest=None, part_att
     if not groups or groups[0][0] is not main:
         return None
     _, main_parts = groups[0]
-    if asset in RENAME_BIGGEST:
+    if asset in HANDLE_NEAR:
+        want = Vector(common.to_roblox(HANDLE_NEAR[asset]))
+        min(main_parts, key=lambda p: (Vector(p["pos"]) - want).length)["name"] = "Handle"
+    elif asset in RENAME_BIGGEST:
         max(main_parts, key=_volume)["name"] = RENAME_BIGGEST[asset]
     root = _group(asset, None, main_parts, Vector((0, 0, 0)), Matrix.Identity(3), f"{asset}/0")
     root["attributes"]["PartBuilt"] = True

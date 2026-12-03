@@ -46,6 +46,16 @@ function WindowRules.validResidents(raw: unknown, isCat: (name: string) -> boole
 	return out
 end
 
+-- (switch saveKeep, issue 1469) Is `entry`, found in the save's residents, a window cat this server does not know
+-- (a newer server moved it in)? validResidents leaves it out; WindowService keeps it in the save as it is.
+function WindowRules.isStranger(entry: unknown, isCat: (name: string) -> boolean): boolean
+	if type(entry) ~= "table" then
+		return false
+	end
+	local cat = (entry :: { [string]: unknown }).cat
+	return type(cat) == "string" and not isCat(cat)
+end
+
 -- Is the next cat a stray? `handedOut` counts cats handed out this session before this one. A brand new save
 -- (no stars, empty window) starts with a stray, so every player owns a cat inside the first minute.
 function WindowRules.isStrayTurn(handedOut: number, residents: number, brandNew: boolean): boolean

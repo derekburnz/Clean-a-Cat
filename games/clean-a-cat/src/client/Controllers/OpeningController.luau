@@ -60,6 +60,23 @@ local POTHOLE_NAME = OpeningScene.BUMP_NAME
 local POTHOLE_FADE = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local TIP_PICK = { step = 1, total = 3, say = "Pick him up" }
 local TIP_WASH = { step = 2, total = 3, say = "Wash him" }
+-- (switch boxTip, issue 1230) Design-Agent: the tip line guides from the moment the box is on the ground, so the
+-- first seconds are never only the box's "Open!" pill, and the count is honest: 1/3 open, 2/3 pick up, 3/3 wash.
+local TIP_FLAG = "boxTip"
+local TIP_OPEN = { step = 1, total = 3, say = "Open the box" }
+local TIP_PICK_THREE = { step = 2, total = 3, say = "Pick him up" }
+local TIP_WASH_THREE = { step = 3, total = 3, say = "Wash him" }
+-- seconds from the scene's start to the frame the box is still on the ground and the camera is the player's again
+-- (TruckDrop.BEATS.settle and .done; with no shot the box has landed by then too)
+local TIP_OPEN_AFTER = 5.1
+
+local function pickTip()
+	return if LiveFlags.isOn(TIP_FLAG) then TIP_PICK_THREE else TIP_PICK
+end
+
+local function washTip()
+	return if LiveFlags.isOn(TIP_FLAG) then TIP_WASH_THREE else TIP_WASH
+end
 local HINT_FOLLOW_SECONDS = 10 -- TelemetryRules.HINT_FOLLOW_SECONDS: hint_followed_10s
 
 local OpeningController = {}
@@ -132,6 +149,15 @@ local function clearPlacer()
 	end
 end
 
+-- (boxTip) Takes "1/3 Open the box" off the tip line if it is the tip showing.
+local openTipShown = false
+local function clearOpenTip()
+	if openTipShown then
+		openTipShown = false
+		UI.setTip(nil)
+	end
+end
+
 local function stopLeading()
 	clearPlacer()
 	if leading then
@@ -160,6 +186,7 @@ local function clearPothole()
 end
 
 local function clearScene()
+	clearOpenTip()
 	clearPothole()
 	local scene = handle
 	handle = nil
@@ -246,7 +273,7 @@ local function setDown()
 	enterWash()
 	-- He lands at the tub kitten's size, so the swap to the tub's sit body is not a jump in size.
 	scene.placeIn(
-		if scrub then scrub.seatSpot().Position else SpaLayout.tubSpot().Position,
+		if scrub then scrub.seatSpot() else SpaLayout.tubSpot(),
 		if afterHop
 			then function()
 				if handle == scene and placing and boxState() == false then
@@ -264,7 +291,7 @@ local function leadToTub()
 	leading = true
 	local tub = SpaLayout.tubSpot()
 	FloorTrail.show(tub.Position)
-	UI.setTip(TIP_WASH)
+	UI.setTip(washTip())
 	hintShown("wash")
 	clearPlacer()
 	local spot = Instance.new("Part")
@@ -380,7 +407,7 @@ function offerPickUp(scene: OpeningScene.Handle)
 	end
 	clearPicker()
 	picker = tapTarget(body :: BasePart, "Pick up", PICK_REACH, CLICK_REACH.pick, pickUp)
-	UI.setTip(TIP_PICK)
+	UI.setTip(pickTip())
 	hintShown("pick")
 end
 
@@ -483,9 +510,17 @@ local function play()
 		end
 		spot = landing(root :: BasePart, character)
 	end
-	handle = OpeningScene.play(spot :: CFrame, { shot = true, onTap = onTap })
+	local scene = OpeningScene.play(spot :: CFrame, { shot = true, onTap = onTap })
+	handle = scene
 	releaseHold = nil -- the scene has the camera now
 	sayStarted()
+	-- (boxTip) "1/3 Open the box" once the box is down and the camera is back, while it is still shut
+	task.delay(TIP_OPEN_AFTER, function()
+		if handle == scene and boxState() == true and LiveFlags.isOn(TIP_FLAG) then
+			UI.setTip(TIP_OPEN)
+			openTipShown = true
+		end
+	end)
 end
 
 -- The server took the tap (SudsBox false): the flaps pop and the kitten peeks out, then the carry. The server
@@ -503,6 +538,7 @@ local function onBoxChanged()
 		return
 	end
 	if state == false then
+		clearOpenTip() -- (boxTip) the box is open: "Pick him up" follows once he peeks out
 		scene.open(function()
 			offerPickUp(scene)
 		end)
