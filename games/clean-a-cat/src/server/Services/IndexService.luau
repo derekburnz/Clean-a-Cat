@@ -170,6 +170,16 @@ local function onClaim(player: Player, rawKey: unknown)
 	end
 	Telemetry.event(player, "index_milestone", 1, { key })
 	local text = IndexMilestones.rewardText(reward, CrateRules.goodName())
+	-- (switch spaSupplies, issue 1615) the Common tab's half milestone gives Silk Ribbons on top; nothing with the
+	-- switch off
+	local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
+	if key == SupplyRules.MILESTONE_KEY then
+		local supply =
+			require(script.Parent:WaitForChild("SupplyService")).reward(player, "milestone")
+		if supply then
+			text = `{text}, {supply}`
+		end
+	end
 	NetService.notice(
 		player,
 		if reward.perk

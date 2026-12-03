@@ -142,6 +142,33 @@ function SupplyService.give(player: Player, item: string, uses: number): (number
 	return added, coins
 end
 
+-- Pays the reward `key` (one of SupplyRules.REWARDS) and returns its words for the caller's notice, or nil with the
+-- switch off, no save or a key that is not a reward: then nothing was given.
+function SupplyService.reward(player: Player, key: string): string?
+	local reward = SupplyRules.REWARDS[key]
+	if reward == nil then
+		return nil
+	end
+	local added, coins = SupplyService.give(player, reward.item, reward.uses)
+	if added <= 0 and coins <= 0 then
+		return nil
+	end
+	Telemetry.event(player, "supply_earned", added, { reward.item, key })
+	if coins > 0 then
+		local save = DataService.get(player)
+		Telemetry.economy(
+			player,
+			"coins",
+			"source",
+			coins,
+			if save then save.coins else coins,
+			"Gameplay",
+			"supply_over"
+		)
+	end
+	return SupplyRules.rewardText(reward.item, added, coins)
+end
+
 function SupplyService.Init(_services: { [string]: any }) end
 
 function SupplyService.Start()

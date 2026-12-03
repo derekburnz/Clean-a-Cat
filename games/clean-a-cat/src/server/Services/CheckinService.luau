@@ -140,9 +140,17 @@ local function onClaim(player: Player)
 	end
 	CheckinService.give(player, save, reward, if plus then times else 1)
 	show(player)
+	-- (switch spaSupplies, issue 1615) day 5 gives a Catnip Bubble Bomb on top; nothing with the switch off
+	local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
+	local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
+	local supply: string? = if day == SupplyRules.CHECKIN_DAY
+		then SupplyService.reward(player, "checkin")
+		else nil
 	NetService.notice(
 		player,
-		`Day {day}: {if plus then CheckinRules.textFor(reward, times) else reward.text}!`
+		`Day {day}: {if plus then CheckinRules.textFor(reward, times) else reward.text}!{if supply
+			then ` {supply}`
+			else ""}`
 	)
 	Telemetry.event(player, "checkin_claimed", day)
 end
