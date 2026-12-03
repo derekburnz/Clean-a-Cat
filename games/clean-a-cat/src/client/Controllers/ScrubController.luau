@@ -148,6 +148,7 @@ type Paw = {
 	clipped: boolean,
 	snipped: { [number]: boolean }, -- (clawSnip) the claws (by index in `claws`) already tapped short
 	dots: { [number]: BillboardGui }, -- (clawSnip) the pulsing yellow dot on each claw still long
+	glow: { [number]: { Instance } }, -- (clawClear) the glow on each claw still long, by index in `claws`
 }
 
 -- The cat in the tub, cloned fresh for every visit.
@@ -622,7 +623,40 @@ local WATER_SEE_THROUGH = 0.7 -- LocalTransparencyModifier on the water while a 
 -- (clawSnip, Sync and Review-QA on #1319) The claws sit about a quarter stud under the water in the claw step, so no
 -- camera angle showed them: while the close-up is on a paw the water turns see-through on this screen only (nothing
 -- moves, and everyone else sees the tub as it is), and solid again when the close-up lets go.
+--
+-- (switch clawClear, issue 1512; Derek on dev, 2026-12-02: "because of the water makes it hard to see the trimming
+-- claws") 70 percent was not enough, and the white foam, the bubbles and the stream stayed whole over claws that are
+-- near white themselves. With the switch on everything in the tub but the tub goes for the close-up
+-- (ClawSnipRules.hidesForCloseUp), again on this screen only, and comes back when the close-up lets go.
+local clearView: { tub: Model?, hidden: { BasePart } } = { tub = nil, hidden = {} }
+
+local function clearOn(): boolean
+	return LiveFlags.isOn(ClawSnipRules.CLEAR_FLAG)
+end
+
 local function seeThroughWater(on: boolean)
+	for _, part in clearView.hidden do
+		if part.Parent ~= nil then
+			part.LocalTransparencyModifier = 0
+		end
+	end
+	clearView.hidden = {}
+	local tub = clearView.tub
+	if on and clearOn() and tub ~= nil and tub.Parent ~= nil then
+		for _, descendant in tub:GetDescendants() do
+			local holder = descendant.Parent
+			if
+				descendant:IsA("BasePart")
+				and holder ~= nil
+				and ClawSnipRules.hidesForCloseUp(holder.Name, descendant.Name)
+			then
+				local part = descendant :: BasePart
+				part.LocalTransparencyModifier = 1
+				table.insert(clearView.hidden, part)
+			end
+		end
+		return
+	end
 	for _, part in tubWater do
 		if part.Parent ~= nil then
 			part.LocalTransparencyModifier = if on then WATER_SEE_THROUGH else 0
@@ -640,6 +674,8 @@ end
 local function buildTub(asset: Model, parent: Instance): CFrame
 	local tub = asset:Clone() :: Model
 	tubWater = {}
+	clearView.tub = tub
+	clearView.hidden = {}
 	tub:PivotTo(SpaLayout.tubSpot()) -- the pivot is the base centre on the floor
 	for _, part in partsOf(tub) do
 		part.Anchored = true
@@ -868,6 +904,7 @@ local function buildCat(asset: Model, parent: Instance, seat: CFrame, dirt: numb
 					clipped = false,
 					snipped = {},
 					dots = {},
+					glow = {},
 				}
 				pawOf[leg :: Model] = paw
 				table.insert(paws, paw)
@@ -1177,6 +1214,12 @@ local function showClaws(cat: Cat, long: boolean)
 			dot:Destroy()
 		end
 		paw.dots = {}
+		for _, marks in paw.glow do
+			for _, mark in marks do
+				mark:Destroy()
+			end
+		end
+		paw.glow = {}
 		for _, claw in paw.claws do
 			for _, part in claw.parts do
 				part.Size = paw.sizes[part] or part.Size
@@ -1199,13 +1242,26 @@ local function snipOn(): boolean
 	return LiveFlags.isOn(ClawSnipRules.FLAG)
 end
 
--- (clawSnip) Takes every paw's dot away; claws already tapped short stay short.
+-- (clawClear) Takes the glow off claw `index` of `paw`, or off every claw of it with no index.
+local function dropGlow(paw: Paw, index: number?)
+	for key, marks in paw.glow do
+		if index == nil or key == index then
+			for _, mark in marks do
+				mark:Destroy()
+			end
+			paw.glow[key] = nil
+		end
+	end
+end
+
+-- (clawSnip) Takes every paw's dot away, and (clawClear) its claws' glow; claws already tapped short stay short.
 local function clearDots(cat: Cat)
 	for _, paw in cat.paws do
 		for _, dot in paw.dots do
 			dot:Destroy()
 		end
 		paw.dots = {}
+		dropGlow(paw, nil)
 	end
 end
 
@@ -1226,7 +1282,87 @@ end
 -- on #1319: a dot per claw sat 7 to 8 px apart on a phone and read as two blobs, so each tap on a paw's dot snips that
 -- paw's next long claw (PAW_DOT is the dot's key in paw.dots).
 local PAW_DOT = 0
+
+-- (switch clawClear, issue 1512) The claw step's marks with the switch on. The dot sat on the very claws it pointed at
+-- and hid them, so: every claw still long glows (a box of its own shape drawn over everything, so neither water, foam,
+-- the tub's rim nor the clipper hides it), and one ring goes round the claws of the paw the camera is on, sized in
+-- the world (ClawSnipRules.ringAcross) so it holds the same claws on every screen. The ring keeps the dot's key and
+-- its frame's name, so the rest of the step finds it as it finds the dot.
+local GLOW_PULSE = TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local function makeMarks(v: Visit, cat: Cat)
+	local onPaw = nextPaw(cat)
+	for _, paw in cat.paws do
+		local ring = paw.dots[PAW_DOT]
+		if ring and (paw ~= onPaw or ring.Name ~= "PH_ClawRing") then
+			ring:Destroy() -- a dot left from before the switch, or the ring of a paw the camera has left
+			paw.dots[PAW_DOT] = nil
+		end
+		if paw.clipped then
+			dropGlow(paw, nil)
+			continue
+		end
+		local centre = pawCentre(paw)
+		local spread = 0
+		local first: BasePart? = nil
+		for index, claw in paw.claws do
+			spread = math.max(spread, (clawTip(claw) - centre).Magnitude)
+			first = first or claw.parts[1]
+			if paw.snipped[index] or paw.glow[index] then
+				continue
+			end
+			local marks: { Instance } = {}
+			for _, part in claw.parts do
+				local glow = Instance.new("BoxHandleAdornment")
+				glow.Name = "PH_ClawGlow"
+				glow.Adornee = part
+				glow.Size = part.Size + Vector3.one * 0.016
+				glow.Color3 = DOT_COLOR
+				glow.Transparency = 0.1
+				glow.AlwaysOnTop = true
+				glow.ZIndex = 5
+				glow.Parent = v.folder
+				TweenService:Create(glow, GLOW_PULSE, { Transparency = 0.5 }):Play()
+				table.insert(marks, glow)
+			end
+			paw.glow[index] = marks
+		end
+		local has: BillboardGui? = paw.dots[PAW_DOT]
+		if paw == onPaw and has == nil and first ~= nil then
+			local across = ClawSnipRules.ringAcross(spread)
+			local gui = Instance.new("BillboardGui")
+			gui.Name = "PH_ClawRing"
+			gui.Size = UDim2.fromScale(across, across) -- studs
+			gui.AlwaysOnTop = true
+			gui.LightInfluence = 0
+			gui.Adornee = first
+			gui.StudsOffsetWorldSpace = centre - (first :: BasePart).Position
+			local dot = Instance.new("Frame")
+			dot.Name = "Dot"
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(0.5, 0.5)
+			dot.Size = UDim2.fromScale(0.9, 0.9)
+			dot.BackgroundColor3 = DOT_COLOR
+			dot.BackgroundTransparency = 0.88
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.Parent = dot
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = DOT_COLOR
+			stroke.Thickness = 4
+			stroke.Parent = dot
+			dot.Parent = gui
+			gui.Parent = v.folder
+			paw.dots[PAW_DOT] = gui
+			TweenService:Create(dot, DOT_PULSE, { Size = UDim2.fromScale(0.78, 0.78) }):Play()
+		end
+	end
+end
+
 local function makeDots(v: Visit, cat: Cat)
+	if clearOn() then
+		makeMarks(v, cat)
+		return
+	end
 	for _, paw in cat.paws do
 		if paw.clipped or paw.dots[PAW_DOT] then
 			continue
@@ -1270,6 +1406,16 @@ end
 
 local function wobble(gui: BillboardGui)
 	local dot = gui:FindFirstChild("Dot")
+	if dot and gui.Name == "PH_ClawRing" then
+		-- (clawClear) a turn does not show on a ring, and its size is the pulse's: the line thickens and thins
+		local line = dot:FindFirstChildOfClass("UIStroke")
+		if line and line:IsA("UIStroke") then
+			local stroke = line :: UIStroke
+			stroke.Thickness = 4
+			TweenService:Create(stroke, DOT_WOBBLE, { Thickness = 9 }):Play()
+		end
+		return
+	end
 	if dot and dot:IsA("Frame") then
 		TweenService:Create(dot, DOT_WOBBLE, { Rotation = 18 }):Play()
 	end
@@ -1725,6 +1871,9 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 		-- (clawSnip) the camera eases to the next paw, or back to the whole cat after the last
 		local after = nextPaw(cat)
 		closeUp(if after then pawCentre(after) else nil)
+		if clearOn() then
+			makeDots(v, cat) -- (clawClear) the ring goes to the paw the camera moves to
+		end
 	else
 		closeUp(nil) -- (clawSnip turned off mid-step) the hold flow works from the whole cat
 		ringPaw(v, nextPaw(cat))
@@ -1802,6 +1951,7 @@ local function snipClaw(v: Visit, cat: Cat, paw: Paw, index: number)
 		paw.dots[PAW_DOT] = nil -- the paw's last long claw: its dot goes
 		dot:Destroy()
 	end
+	dropGlow(paw, index) -- (clawClear) a snipped claw stops glowing at once
 	local tip = clawTip(claw)
 	for _, part in claw.parts do
 		local size = part.Size
@@ -1840,6 +1990,63 @@ local function snipTap(v: Visit, cat: Cat, input: InputObject)
 	type Target = { paw: Paw, index: number }
 	local targets: { Target } = {}
 	local points: { Vector2 } = {}
+	if clearOn() then
+		-- (clawClear, issue 1512) every claw still long is a target of its own, so the claw tapped is the claw
+		-- snipped; a tap lands inside its paw's ring or within TAP_RADIUS of the claw (ClawSnipRules.lands), and the
+		-- trigger always snips the claw nearest the middle of the screen
+		local function project(world: Vector3): (Vector2, boolean)
+			local screen, visible
+			if onScreenPress then
+				screen, visible = camera:WorldToScreenPoint(world)
+			else
+				screen, visible = camera:WorldToViewportPoint(world)
+			end
+			return Vector2.new(screen.X, screen.Y), visible
+		end
+		local toCentre: { number } = {}
+		local rings: { number } = {}
+		for _, paw in cat.paws do
+			if paw.clipped then
+				continue
+			end
+			local centre = pawCentre(paw)
+			local spread = 0
+			for _, claw in paw.claws do
+				spread = math.max(spread, (clawTip(claw) - centre).Magnitude)
+			end
+			local middle = project(centre)
+			local edge =
+				project(centre + camera.CFrame.RightVector * (ClawSnipRules.ringAcross(spread) / 2))
+			for index, claw in paw.claws do
+				if paw.snipped[index] then
+					continue
+				end
+				local point, visible = project(clawTip(claw))
+				if visible then
+					table.insert(targets, { paw = paw, index = index })
+					table.insert(points, point)
+					table.insert(toCentre, (middle - at).Magnitude)
+					table.insert(rings, (edge - middle).Magnitude)
+				end
+			end
+		end
+		local near, distance = ClawSnipRules.nearest(points, at)
+		if near == nil then
+			return
+		end
+		local target = targets[near]
+		if not onScreenPress or ClawSnipRules.lands(distance, toCentre[near], rings[near]) then
+			snipClaw(v, cat, target.paw, target.index)
+			return
+		end
+		for _, paw in cat.paws do
+			local ring = paw.dots[PAW_DOT]
+			if ring then
+				wobble(ring) -- a miss: the ring answers
+			end
+		end
+		return
+	end
 	-- one target a paw, at its dot; a tap on it snips that paw's next long claw (#1319)
 	for _, paw in cat.paws do
 		if paw.clipped then
@@ -3178,6 +3385,20 @@ function ScrubController.Start()
 				closeUp(nil)
 				ringPaw(v, paw)
 			end
+		end)
+	-- (clawClear) Flipped mid claw step: the marks and the tub's water change at once, either way, and the claws
+	-- already snipped stay snipped.
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ClawSnipRules.CLEAR_FLAG)
+		:Connect(function()
+			local v = visit
+			local cat = if v then v.cat else nil
+			if v == nil or cat == nil or v.step ~= "claws" or not snipOn() then
+				return
+			end
+			clearDots(cat)
+			makeDots(v, cat)
+			seeThroughWater(WashView.closedUp())
 		end)
 	-- spawnView turns the tub (SpaLayout.tubSpot): start the visit again so the tub and buttons turn with it.
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.VIEW_FLAG)
