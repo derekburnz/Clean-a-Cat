@@ -1943,6 +1943,49 @@ local SCENES = {
 			ReplicatedStorage:SetAttribute("Event_visitorsEnds", ends)
 		end,
 	},
+	-- (dayEvents, issue 1576) the day event's line at the top middle, its card open, and a gap with the next event
+	{
+		"DayLine",
+		function()
+			flag("dayEvents", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local now = workspace:GetServerTimeNow()
+			ReplicatedStorage:SetAttribute("DayEvent", "BigTips")
+			ReplicatedStorage:SetAttribute("DayEventEnds", now + 80 * 60)
+			ReplicatedStorage:SetAttribute("DayEventNext", "QuickWash")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 140 * 60)
+		end,
+	},
+	{
+		"DayCard",
+		function()
+			flag("dayEvents", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local now = workspace:GetServerTimeNow()
+			ReplicatedStorage:SetAttribute("DayEvent", "BigTips")
+			ReplicatedStorage:SetAttribute("DayEventEnds", now + 80 * 60)
+			ReplicatedStorage:SetAttribute("DayEventNext", "QuickWash")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 140 * 60)
+			UI.setDayCardOpen(true)
+		end,
+	},
+	{
+		"DayGap",
+		function()
+			flag("dayEvents", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			ReplicatedStorage:SetAttribute("DayEvent", nil)
+			ReplicatedStorage:SetAttribute("DayEventEnds", nil)
+			ReplicatedStorage:SetAttribute("DayEventNext", "LuckyDay")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", workspace:GetServerTimeNow() + 41 * 60)
+		end,
+	},
 	-- The pets window (issue 526, switch petsWindow): three Clover ready to fuse, a 2 star Angler with Jo, Sam not hired.
 	{
 		"Pets",
@@ -2930,7 +2973,12 @@ end
 -- equipBest (issue 1585): the Equip Best button under the slots, on the pets screens as dev has them.
 for _, scene in table.clone(SCENES) do
 	local name = scene[1] :: string
-	if name == "PetsPerks" or name == "PetsBreakdown" or name == "Pets" or name == "BonusPicsPetsPerks" then
+	if
+		name == "PetsPerks"
+		or name == "PetsBreakdown"
+		or name == "Pets"
+		or name == "BonusPicsPetsPerks"
+	then
 		local open = scene[2]
 		table.insert(SCENES, {
 			"EquipBest" .. name,
@@ -3118,6 +3166,8 @@ function Scenes.close()
 	flag("buildRead", false)
 	flag("buildTrack", false)
 	UI.setBuildTrack({}, 0)
+	UI.setDayCardOpen(false)
+	flag("dayEvents", false)
 	UI.questTab("today")
 	flag("petsRead", false)
 	flag("crateMenu", false)

@@ -50,8 +50,8 @@ end
 
 DayRules.EVENTS = table.freeze({
 	event("LuckyDay", "Lucky Day", "Rare cats come twice as often"),
-	event("BigTips", "Big Tips Day", "Owners tip half as much again when you wash by hand"),
-	event("QuickWash", "Quick Wash Day", "Your hands wash a quarter quicker"),
+	event("BigTips", "Big Tips Day", "Bigger tips when you wash by hand"),
+	event("QuickWash", "Quick Wash Day", "You wash cats faster"),
 	event("BowDay", "Bow Day", "Bows pay double"),
 }) :: { Event }
 
