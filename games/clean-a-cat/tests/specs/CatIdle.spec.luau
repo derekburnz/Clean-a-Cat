@@ -271,4 +271,104 @@ return function()
 			).to.equal(false)
 		end)
 	end)
+	describe("idleLife (issue 1528)", function()
+		it("makes the stretch one move that ends standing, eyes shut only in the bow", function()
+			local t = CatIdle.parse(RAW)
+			local pose = t.poses.stretch
+			local start = CatIdle.stretchMix(pose, 0.084, 0)
+			local done = CatIdle.stretchMix(pose, 0.084, 1)
+			expect(CatIdle.still(start)).to.equal(true)
+			expect(CatIdle.still(done)).to.equal(true)
+			local bow = CatIdle.stretchMix(pose, 0.084, 0.4)
+			expect(near(bow.pieces.LegF1[1], pose.pieces.LegF1[1])).to.equal(true)
+			expect(near(bow.tilt[1], pose.tilt[1])).to.equal(true)
+			expect(near(bow.lift, 0.084)).to.equal(true)
+			expect(bow.shut).to.equal(1)
+			-- the left back leg stretches out behind first, then the right
+			local left = CatIdle.stretchMix(pose, 0.084, 0.64)
+			expect(left.pieces.LegB1[1] < left.pieces.LegB2[1]).to.equal(true)
+			expect(left.shut).to.equal(0)
+			local right = CatIdle.stretchMix(pose, 0.084, 0.8)
+			expect(right.pieces.LegB2[1] < right.pieces.LegB1[1]).to.equal(true)
+			expect(right.tilt[1] > 0).to.equal(true)
+			-- no jump from one moment to the next
+			local last = start
+			for i = 1, 200 do
+				local m = CatIdle.stretchMix(pose, 0.084, i / 200)
+				for _, piece in CatIdle.PIECES do
+					expect(math.abs(m.pieces[piece][1] - last.pieces[piece][1]) < 0.08).to.equal(
+						true
+					)
+				end
+				last = m
+			end
+		end)
+		it(
+			"takes the stretch for its length, never holds it, and leaves from where the cat is",
+			function()
+				local t = CatIdle.parse(RAW)
+				local s = CatIdle.newState(0, 1)
+				local seed = 0
+				for k = 1, 200 do
+					local probe = CatIdle.newState(0, k)
+					probe.to, probe.at, probe.nextAt = "loaf", -10, 0
+					CatIdle.step(probe, t, "walk", "room", 0, k, false, true, true, "Muffin", true)
+					if probe.to == "stretch" then
+						seed = k
+						s = probe
+						break
+					end
+				end
+				expect(s.to).to.equal("stretch")
+				expect(s.nextAt).to.equal(CatIdle.STRETCH.seconds)
+				expect(CatIdle.blendOf(s)).to.equal(CatIdle.STRETCH.rise)
+				-- still moving after the blend is over
+				expect(
+					CatIdle.step(s, t, "walk", "room", 2, seed, false, true, true, "Muffin", true)
+				).to.equal(true)
+				local before = CatIdle.mix(s, t, "Muffin", CatIdle.STRETCH.seconds)
+				CatIdle.step(
+					s,
+					t,
+					"walk",
+					"room",
+					CatIdle.STRETCH.seconds,
+					seed,
+					false,
+					true,
+					true,
+					"Muffin",
+					true
+				)
+				expect(s.to).to.equal("sleep")
+				local after = CatIdle.mix(s, t, "Muffin", CatIdle.STRETCH.seconds)
+				expect(near(after.tilt[1], before.tilt[1])).to.equal(true)
+				expect(near(after.lift, before.lift)).to.equal(true)
+			end
+		)
+		it("gives the loaf sleepy eyes and a slow look to each side in turn", function()
+			local t = CatIdle.parse(RAW)
+			local l = CatIdle.LOAF
+			local s = CatIdle.newState(0, 1)
+			s.to, s.at, s.nextAt, s.life = "loaf", 0, 1000, true
+			local ahead = CatIdle.mix(s, t, "Muffin", 5)
+			expect(near(ahead.shut, l.sleepy)).to.equal(true)
+			expect(near(ahead.pieces.Head[2], 0)).to.equal(true)
+			expect(near(ahead.pieces.Head[1], -math.rad(l.droop))).to.equal(true)
+			local mid = l.lookEvery - l.lookSeconds / 2
+			expect(CatIdle.loafLook(mid)).to.equal(1)
+			expect(CatIdle.loafLook(mid + l.lookEvery)).to.equal(-1)
+			expect(CatIdle.loafLook(l.lookEvery)).to.equal(0)
+			expect(near(CatIdle.mix(s, t, "Muffin", mid).pieces.Head[2], math.rad(l.look))).to.equal(
+				true
+			)
+			expect(CatIdle.alive(s, mid)).to.equal(true)
+			expect(CatIdle.alive(s, 5)).to.equal(false)
+			-- with the switch off the loaf is the fixed pose
+			s.life = nil
+			local plain = CatIdle.mix(s, t, "Muffin", mid)
+			expect(plain.shut).to.equal(0)
+			expect(plain.pieces.Head).to.equal(nil)
+		end)
+	end)
 end

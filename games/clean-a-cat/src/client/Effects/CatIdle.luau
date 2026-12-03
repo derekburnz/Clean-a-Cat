@@ -27,6 +27,25 @@ CatIdle.TIGHT = table.freeze({ carrier = true, stand = true }) :: { [string]: bo
 CatIdle.SMOOTH_BLEND = 1.1
 CatIdle.SLEEP_BLEND = 1.6
 
+-- Switch idleLife (issue 1528, Derek 2026-12-02: "stretching and loafing animation looks off look into cat cafe
+-- repo/library to fix a bit"). Both were one fixed pose, blended to and held. As in Cat Cafe (the asset library's
+-- Logic.stretch and Presets.motion.loaf):
+--   the stretch is a move of STRETCH.seconds. The cat gets up, bows into Model-Agent's stretch pose with its eyes
+--   shut, comes back up, rocks STRETCH.rock degrees forward and stretches each back leg STRETCH.rear degrees out
+--   behind in turn, then stands. It is never held.
+--   the loaf has its eyes LOAF.sleepy shut, its head LOAF.droop degrees low, and every LOAF.lookEvery seconds it
+--   looks slowly to one side (LOAF.look degrees, LOAF.lookSeconds), the other side the next time.
+CatIdle.LIFE_FLAG = "idleLife"
+CatIdle.STRETCH = table.freeze({ seconds = 3.2, rise = 0.5, rock = 6, rear = 40 })
+CatIdle.LOAF = table.freeze({
+	sleepy = 0.4,
+	droop = 4,
+	look = 16,
+	lookEvery = 11,
+	lookSeconds = 3.5,
+	lookEase = 0.9,
+})
+
 export type Body = "walk" | "sit"
 export type Angles = { number } -- x, y, z in radians, CFrame.Angles order
 export type Pose = {
@@ -60,6 +79,7 @@ export type State = {
 	blend: number?,
 	smooth: boolean?,
 	fromMix: Mix?,
+	life: boolean?, -- (idleLife) this pose moves while it is held
 }
 
 local ZERO: Angles = table.freeze({ 0, 0, 0 })
@@ -244,6 +264,73 @@ function CatIdle.liftOf(t: Table, kind: string?, pose: string?): number
 	return if type(value) == "number" then value else 0
 end
 
+-- 0 before `a`, eased up to 1 at `b`, 1 until `c`, eased down to 0 at `d`.
+local function envelope(x: number, a: number, b: number, c: number, d: number): number
+	local u = if x < b then (x - a) / (b - a) elseif x > c then (d - x) / (d - c) else 1
+	local s = math.clamp(u, 0, 1)
+	return s * s * (3 - 2 * s)
+end
+
+-- (idleLife) The stretch `alpha` (0 to 1) through: how deep the bow is, and how far the left and the right back leg
+-- are stretched out behind, each 0 to 1. Cat Cafe's own timings.
+function CatIdle.stretchAt(alpha: number): (number, number, number)
+	if alpha <= 0 or alpha >= 1 then
+		return 0, 0, 0
+	end
+	return envelope(alpha, 0.08, 0.3, 0.48, 0.62),
+		envelope(alpha, 0.5, 0.6, 0.68, 0.78),
+		envelope(alpha, 0.66, 0.76, 0.84, 0.94)
+end
+
+-- (idleLife) The stretch as a move: what the cat is doing `alpha` through it, from the stretch `pose` (the bow) and
+-- its `lift`.
+function CatIdle.stretchMix(pose: Pose, lift: number, alpha: number): Mix
+	local bow, rearL, rearR = CatIdle.stretchAt(alpha)
+	local rock = math.rad(CatIdle.STRETCH.rock) * math.max(rearL, rearR)
+	local rear = math.rad(CatIdle.STRETCH.rear)
+	local pieces: { [string]: Angles } = {}
+	for _, piece in CatIdle.PIECES do
+		local a = pose.pieces[piece] or ZERO
+		pieces[piece] = { a[1] * bow, a[2] * bow, a[3] * bow }
+	end
+	pieces.LegF1[1] -= rock
+	pieces.LegF2[1] -= rock
+	pieces.LegB1[1] -= rock + rear * rearL
+	pieces.LegB2[1] -= rock + rear * rearR
+	pieces.Head[1] -= rock * 0.6 -- the head stays nearly level as the body rocks
+	local tilt = pose.tilt or ZERO
+	return {
+		pieces = pieces,
+		tilt = { tilt[1] * bow + rock, tilt[2] * bow, tilt[3] * bow },
+		lift = lift * bow,
+		shut = bow,
+	}
+end
+
+-- (idleLife) How far a loafing cat looks aside `elapsed` seconds into its loaf: -1 (one side) to 1 (the other), 0
+-- looking ahead.
+function CatIdle.loafLook(elapsed: number): number
+	local l = CatIdle.LOAF
+	if elapsed < 0 then
+		return 0
+	end
+	local cycle = math.floor(elapsed / l.lookEvery)
+	local into = elapsed - cycle * l.lookEvery - (l.lookEvery - l.lookSeconds)
+	local side = if cycle % 2 == 0 then 1 else -1
+	return side * envelope(into, 0, l.lookEase, l.lookSeconds - l.lookEase, l.lookSeconds)
+end
+
+-- (idleLife) Whether the pose `state` holds is moving at `now` (a stretch under way, a loafing cat looking aside).
+function CatIdle.alive(state: State, now: number): boolean
+	if not state.life then
+		return false
+	end
+	if state.to == "stretch" then
+		return now - state.at < CatIdle.STRETCH.seconds
+	end
+	return state.to == "loaf" and CatIdle.loafLook(now - state.at) ~= 0
+end
+
 function CatIdle.newState(now: number, seed: number): State
 	return {
 		from = nil,
@@ -261,17 +348,24 @@ local function change(
 	nextPose: string?,
 	now: number,
 	smooth: boolean?,
-	kind: string?
+	kind: string?,
+	life: boolean?
 )
+	-- (idleLife) a pose that moves is left from where the cat is right now, never from its fixed pose
+	local snap = if (smooth and now - state.at < CatIdle.blendOf(state)) or state.life
+		then CatIdle.mix(state, t, kind, now)
+		else nil
 	if smooth then
-		state.fromMix = if now - state.at < CatIdle.blendOf(state)
-			then CatIdle.mix(state, t, kind, now)
-			else nil
 		state.blend = CatIdle.blendFor(t, state.to, nextPose)
 		state.smooth = true
 	else
-		state.fromMix, state.blend, state.smooth = nil, nil, nil
+		state.blend, state.smooth = nil, nil
 	end
+	state.fromMix = snap
+	if life and nextPose == "stretch" then
+		state.blend = CatIdle.STRETCH.rise -- the cat gets up as the stretch starts
+	end
+	state.life = life
 	state.from, state.to, state.at = state.to, nextPose, now
 end
 
@@ -288,11 +382,12 @@ function CatIdle.step(
 	reduced: boolean,
 	quick: boolean?,
 	smooth: boolean?,
-	kind: string?
+	kind: string?,
+	life: boolean?
 ): boolean
 	if place == nil then
 		if state.to ~= nil then
-			change(state, t, nil, now, smooth, kind)
+			change(state, t, nil, now, smooth, kind, life)
 		end
 		state.place = nil
 		state.nextAt = math.max(state.nextAt, now + CatIdle.hold(seed, state.n, CatIdle.FIRST))
@@ -310,7 +405,7 @@ function CatIdle.step(
 			nextPose = after -- the stretch always settles into sleep
 		end
 		if nextPose ~= state.to then
-			change(state, t, nextPose, now, smooth, kind)
+			change(state, t, nextPose, now, smooth, kind, life)
 		end
 		local range = if quick
 				and nextPose
@@ -320,9 +415,12 @@ function CatIdle.step(
 		state.nextAt = now
 			+ CatIdle.blendOf(state) * (if range == CatIdle.HOLD then 0 else 1)
 			+ CatIdle.hold(seed, state.n, range)
+		if state.life and nextPose == "stretch" then
+			state.nextAt = now + CatIdle.STRETCH.seconds -- (idleLife) one stretch, then the next pose
+		end
 	end
 	state.place = place
-	return now - state.at < CatIdle.blendOf(state)
+	return now - state.at < CatIdle.blendOf(state) or CatIdle.alive(state, now)
 end
 
 local function lerp3(a: Angles, b: Angles, w: number): Angles
@@ -336,20 +434,38 @@ function CatIdle.mix(state: State, t: Table, kind: string?, now: number): Mix
 	local snap = state.fromMix
 	local from = if state.from then t.poses[state.from] else nil
 	local to = if state.to then t.poses[state.to] else nil
+	local toPieces: { [string]: Angles }? = if to then to.pieces else nil
+	local tiltTo = if to and to.tilt then to.tilt else ZERO
+	local liftTo = CatIdle.liftOf(t, kind, state.to)
+	local shutTo = if to and to.eyesShut then 1 else 0
+	if state.life and to then
+		if state.to == "stretch" then
+			local move = CatIdle.stretchMix(to, liftTo, (now - state.at) / CatIdle.STRETCH.seconds)
+			toPieces, tiltTo, liftTo, shutTo = move.pieces, move.tilt, move.lift, move.shut
+		elseif state.to == "loaf" then
+			local l = CatIdle.LOAF
+			local head = to.pieces.Head or ZERO
+			local alive = table.clone(to.pieces)
+			alive.Head = {
+				head[1] - math.rad(l.droop),
+				head[2] + math.rad(l.look) * CatIdle.loafLook(now - state.at),
+				head[3],
+			}
+			toPieces = alive
+			shutTo = math.max(shutTo, l.sleepy)
+		end
+	end
 	local pieces: { [string]: Angles } = {}
 	for _, piece in CatIdle.PIECES do
 		local a = if snap then snap.pieces[piece] elseif from then from.pieces[piece] else nil
-		local b = if to then to.pieces[piece] else nil
+		local b = if toPieces then toPieces[piece] else nil
 		if a or b then
 			pieces[piece] = lerp3(a or ZERO, b or ZERO, w)
 		end
 	end
 	local tiltFrom = if snap then snap.tilt elseif from and from.tilt then from.tilt else ZERO
-	local tiltTo = if to and to.tilt then to.tilt else ZERO
 	local liftFrom = if snap then snap.lift else CatIdle.liftOf(t, kind, state.from)
-	local liftTo = CatIdle.liftOf(t, kind, state.to)
 	local shutFrom = if snap then snap.shut elseif from and from.eyesShut then 1 else 0
-	local shutTo = if to and to.eyesShut then 1 else 0
 	return {
 		pieces = pieces,
 		tilt = lerp3(tiltFrom, tiltTo, w),

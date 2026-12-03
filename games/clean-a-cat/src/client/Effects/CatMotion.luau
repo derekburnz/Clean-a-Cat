@@ -110,6 +110,7 @@ CatMotion.FLOW_FLAG = "idleFlow"
 local jointOn = false -- the jointWrite switch, read once a second (a rig keeps the way it was built with)
 local flowOn = false -- the idleFlow switch, read once a second
 local smoothOn = false -- the sleepSmooth switch, read once a second
+local lifeOn = false -- the idleLife switch (CatIdle.LIFE_FLAG), read once a second
 local lastStep = os.clock()
 
 -- Roblox's Reduced Motion or the Settings card's Less screen shake or Less sparkle (UI/Comfort).
@@ -793,7 +794,8 @@ local function idleOf(rig: Rig, now: number, reduced: boolean): (CatIdle.Mix?, b
 		reduced,
 		flowOn,
 		smoothOn,
-		rig.kind
+		rig.kind,
+		lifeOn
 	)
 	local m = CatIdle.mix(state, t, rig.kind, now)
 	if CatIdle.still(m) then
@@ -821,8 +823,19 @@ local function easeOut(rig: Rig, now: number): boolean
 		return false
 	end
 	local body: CatIdle.Body = idleBody
-	local blending =
-		CatIdle.step(state, t, body, nil, now, rig.state.seed, false, flowOn, true, rig.kind)
+	local blending = CatIdle.step(
+		state,
+		t,
+		body,
+		nil,
+		now,
+		rig.state.seed,
+		false,
+		flowOn,
+		true,
+		rig.kind,
+		lifeOn
+	)
 	if not blending then
 		return false
 	end
@@ -1040,66 +1053,82 @@ local function loadIdleTable(): CatIdle.Table?
 	return if ok then CatIdle.parse(raw) else nil
 end
 
+CatMotion.START_WAIT = 3
+
 function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 	if started then
 		return
 	end
 	started = true
 	tier = deviceTier
-	enabled = isOn()
-	-- (issue 1277) the switches a rig is built by are read before the first rigs: the cats already here at start were
-	-- built with them all off, so their eyes kept the off-middle blink (Patches' 0.07 stud drift) for the whole visit
-	jointOn = LiveFlags.isOn(CatMotion.JOINT_FLAG)
-	flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
-	for _, instance in Workspace:GetDescendants() do
-		consider(instance)
-	end
-	Workspace.DescendantAdded:Connect(consider)
-	local checkAt = 0
-	RunService.PreSimulation:Connect(function()
-		local now = os.clock()
-		if now >= checkAt then
-			checkAt = now + 1
-			idleOn = LiveFlags.isOn(IdleRules.FLAG)
-			local wasJoint, wasFlow = jointOn, flowOn
-			jointOn = LiveFlags.isOn(CatMotion.JOINT_FLAG)
-			flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
-			-- (issue 1277) idleFlow changes how the eyes are kept too, so its flip rebuilds the rigs as jointWrite's does
-			if jointOn ~= wasJoint or flowOn ~= wasFlow then
-				-- every rig is built again the new way, each from its rest
-				for model, rig in rigs do
-					toRest(rig)
-					rigs[model] = nil
-				end
-				for _, instance in Workspace:GetDescendants() do
-					if isCat(instance) then
-						attach(instance :: Model)
+	-- (issue 1526) the first player of a new server can start before the server has read the switches. Every rig was
+	-- then built with them all off (the old Z's, the old blink) and built again a moment later, a visible hitch on
+	-- start. So the first rigs wait for that read, at most START_WAIT seconds; the cats stand as built until then.
+	local function begin()
+		enabled = isOn()
+		-- (issue 1277) the switches a rig is built by are read before the first rigs: the cats already here at start were
+		-- built with them all off, so their eyes kept the off-middle blink (Patches' 0.07 stud drift) for the whole visit
+		jointOn = LiveFlags.isOn(CatMotion.JOINT_FLAG)
+		flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
+		for _, instance in Workspace:GetDescendants() do
+			consider(instance)
+		end
+		Workspace.DescendantAdded:Connect(consider)
+		local checkAt = 0
+		RunService.PreSimulation:Connect(function()
+			local now = os.clock()
+			if now >= checkAt then
+				checkAt = now + 1
+				idleOn = LiveFlags.isOn(IdleRules.FLAG)
+				local wasJoint, wasFlow = jointOn, flowOn
+				jointOn = LiveFlags.isOn(CatMotion.JOINT_FLAG)
+				flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
+				-- (issue 1277) idleFlow changes how the eyes are kept too, so its flip rebuilds the rigs as jointWrite's does
+				if jointOn ~= wasJoint or flowOn ~= wasFlow then
+					-- every rig is built again the new way, each from its rest
+					for model, rig in rigs do
+						toRest(rig)
+						rigs[model] = nil
+					end
+					for _, instance in Workspace:GetDescendants() do
+						if isCat(instance) then
+							attach(instance :: Model)
+						end
 					end
 				end
-			end
-			local wasSmooth = smoothOn
-			smoothOn = LiveFlags.isOn(SleepZ.FLAG)
-			if smoothOn ~= wasSmooth then
-				for _, rig in rigs do
-					dropZzz(rig) -- each way draws its own Z's
+				lifeOn = LiveFlags.isOn(CatIdle.LIFE_FLAG)
+				local wasSmooth = smoothOn
+				smoothOn = LiveFlags.isOn(SleepZ.FLAG)
+				if smoothOn ~= wasSmooth then
+					for _, rig in rigs do
+						dropZzz(rig) -- each way draws its own Z's
+					end
 				end
-			end
-			if idleOn and idleTable == nil and now >= idleLookAt then
-				idleLookAt = now + 5
-				idleTable = loadIdleTable()
-			end
-			local on = isOn()
-			if enabled and not on then
-				for _, rig in rigs do
-					toRest(rig)
+				if idleOn and idleTable == nil and now >= idleLookAt then
+					idleLookAt = now + 5
+					idleTable = loadIdleTable()
 				end
+				local on = isOn()
+				if enabled and not on then
+					for _, rig in rigs do
+						toRest(rig)
+					end
+				end
+				enabled = on
 			end
-			enabled = on
-		end
-		if enabled then
-			step()
-		end
-	end)
+			if enabled then
+				step()
+			end
+		end)
+	end
+	if LiveFlags.read() then
+		begin()
+	else
+		task.spawn(function()
+			LiveFlags.waitForRead(CatMotion.START_WAIT)
+			begin()
+		end)
+	end
 end
 
 function CatMotion.shake(cat: Model)
