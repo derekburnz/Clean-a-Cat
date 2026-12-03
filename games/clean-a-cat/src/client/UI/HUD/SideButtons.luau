@@ -165,7 +165,9 @@ local MORE_TOP, MORE_BOTTOM = Color3.fromHex("ECE2FB"), Color3.fromHex("D9C7F5")
 -- something waiting (its own red "!" or note).
 local ARROW_FLAG = "moreArrow"
 local ARROW_SCALE = 0.62 -- of a grid button's side: 47 design px on a phone, 33 real px at 0.7, in a 44 px tap
-local ARROW_OUT, ARROW_BACK = "▶", "◀"
+-- plain ">" and "<" in the game's font: every phone draws them, where "▶" can come out as a box or a coloured emoji
+-- (Review-QA on 1630)
+local ARROW_OUT, ARROW_BACK = ">", "<"
 local firstMore = false -- the first-time "!" (SideButtons.setMoreFirst)
 local openedListeners: { () -> () } = {}
 
@@ -524,6 +526,53 @@ end
 
 function SideButtons.isAside(): boolean
 	return aside
+end
+
+-- (buildPin, issue 1591) A small picture badge at the top left of button `window`, or none with nil: `icon` from
+-- HUD/Icons on a white disc, or on a green one with a soft glow when `ready`. Pictures only, so it reads without words.
+function SideButtons.setBadge(window: string, icon: string?, ready: boolean)
+	for _, entry in buttons do
+		if entry.spec.window == window then
+			local old = entry.button:FindFirstChild("Badge")
+			if icon == nil then
+				if old then
+					old:Destroy()
+				end
+				return
+			end
+			if old and old:GetAttribute("Icon") == icon and old:GetAttribute("Ready") == ready then
+				return
+			end
+			if old then
+				old:Destroy()
+			end
+			local badge = Instance.new("Frame")
+			badge.Name = "Badge"
+			badge:SetAttribute("Icon", icon)
+			badge:SetAttribute("Ready", ready)
+			badge.AnchorPoint = Vector2.new(0.5, 0.5)
+			badge.Position = UDim2.fromOffset(6, 6)
+			badge.Size = UDim2.fromOffset(30, 30)
+			badge.BackgroundColor3 = if ready then Kit.TICK_STRONG else Kit.WHITE
+			badge.ZIndex = entry.button.ZIndex + 2
+			Kit.corner(badge, UDim.new(0.5, 0))
+			local rim = Kit.stroke(badge, if ready then 4 else 3)
+			if ready then
+				rim.Color = Color3.fromHex("8CF06B") -- a soft green glow round the tick
+			end
+			local pic = Instance.new("Frame")
+			pic.Name = "Pic"
+			pic.BackgroundTransparency = 1
+			pic.AnchorPoint = Vector2.new(0.5, 0.5)
+			pic.Position = UDim2.fromScale(0.5, 0.5)
+			pic.Size = UDim2.fromScale(0.78, 0.78)
+			pic.ZIndex = badge.ZIndex + 1
+			pic.Parent = badge
+			Icons.draw(icon, pic)
+			badge.Parent = entry.button
+			return
+		end
+	end
 end
 
 -- (moreArrow, issue 1593) Whether the first-time "!" shows on the arrow: true until the player has opened the tray

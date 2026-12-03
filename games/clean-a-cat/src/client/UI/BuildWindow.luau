@@ -90,6 +90,7 @@ type Parts = {
 	scroller: ScrollingFrame,
 	stack: UIListLayout,
 	tabsRow: Frame,
+	pinned: Frame,
 }
 
 local parts: Parts? = nil
@@ -101,6 +102,7 @@ local chosenTab: string = BuildTabRules.BUILD -- buildTabs: the tab last pressed
 -- row rebuilt every second costs a phone a full redraw and can drop a tap whose button is replaced mid press.
 local drawnSays: { [string]: TextLabel } = {}
 local drawnButtons: { [string]: GuiButton } = {}
+local pinFit: ((width: number) -> number)? = nil -- (buildPin) HUD/BuildTracker's strip: its height for a width
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -368,6 +370,18 @@ function redraw()
 	local function add(height: number)
 		total += height + (if order > 1 then s.gap else 0)
 	end
+	-- (buildPin, issue 1591) the running builds pinned in one row at the top, over the tabs
+	local pinHigh = 0
+	local fit = pinFit
+	if fit then
+		local strip = fit(width - s.pad * 2 - EDGE_ROOM * 2)
+		p.pinned.Visible = strip > 0
+		if strip > 0 then
+			pinHigh = strip + EDGE_ROOM * 2 + s.gap
+			p.pinned.Size = UDim2.new(1, 0, 0, strip + EDGE_ROOM * 2)
+		end
+	end
+	p.tabsRow.Position = UDim2.fromOffset(0, pinHigh)
 	local tabsHigh = 0
 	local tabbed = LiveFlags.isOn(BuildTabRules.FLAG)
 	p.tabsRow.Visible = tabbed
@@ -399,9 +413,9 @@ function redraw()
 		end
 	end
 	-- as tall as the rows, but never past the room under Roblox's top bar; past that it scrolls
-	local room = screen.Y - TOPBAR / scale - s.room - s.band - s.pad * 2 - tabsHigh
+	local room = screen.Y - TOPBAR / scale - s.room - s.band - s.pad * 2 - tabsHigh - pinHigh
 	local shown = math.max(s.rowH, math.min(total, room))
-	p.scroller.Position = UDim2.fromOffset(0, tabsHigh)
+	p.scroller.Position = UDim2.fromOffset(0, tabsHigh + pinHigh)
 	p.scroller.Size = UDim2.new(1, 0, 0, shown + EDGE_ROOM * 2)
 	p.scroller.CanvasSize = UDim2.fromOffset(0, total + EDGE_ROOM * 2)
 	p.scroller.ScrollingEnabled = total > shown
@@ -440,6 +454,22 @@ end
 -- buildTabs: shows tab `name` (one of BuildTabRules.ORDER) the next time the window draws, as a press on it does.
 function BuildWindow.choose(name: string)
 	chosenTab = name
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
+-- (buildPin) The strip at the window's top for the running builds, and `fit(width)` giving its height in design px
+-- for a strip that wide (0 hides it). HUD/BuildTracker draws into the strip and calls BuildWindow.refresh when its
+-- count changes.
+function BuildWindow.usePin(fit: (width: number) -> number): Frame?
+	pinFit = fit
+	local p = parts
+	return if p then p.pinned else nil
+end
+
+function BuildWindow.refresh()
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
@@ -496,7 +526,28 @@ function BuildWindow.build(root: Instance): Frame
 	tabsInset.PaddingLeft = UDim.new(0, EDGE_ROOM)
 	tabsInset.Parent = tabsRow
 
-	parts = { window = window, pad = pad, scroller = scroller, stack = stack, tabsRow = tabsRow }
+	-- buildPin: the running builds' strip at the top (issue 1591); HUD/BuildTracker fills it
+	local pinned = frame("Pinned", window.body)
+	pinned.Visible = false
+	pinned.Size = UDim2.fromScale(1, 0)
+	local pinList = Instance.new("UIListLayout")
+	pinList.FillDirection = Enum.FillDirection.Horizontal
+	pinList.SortOrder = Enum.SortOrder.LayoutOrder
+	pinList.VerticalAlignment = Enum.VerticalAlignment.Center
+	pinList.Padding = UDim.new(0, 8)
+	pinList.Parent = pinned
+	local pinInset = Instance.new("UIPadding")
+	pinInset.PaddingLeft = UDim.new(0, EDGE_ROOM)
+	pinInset.Parent = pinned
+
+	parts = {
+		window = window,
+		pad = pad,
+		scroller = scroller,
+		stack = stack,
+		tabsRow = tabsRow,
+		pinned = pinned,
+	}
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuildViewRules.FLAG)
 		:Connect(function()
 			if not LiveFlags.isOn(BuildViewRules.FLAG) then
