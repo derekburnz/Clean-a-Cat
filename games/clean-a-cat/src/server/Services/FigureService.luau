@@ -1177,10 +1177,15 @@ function FigureService.setHearts(player: Player, fills: { number })
 	end
 end
 
+-- StreetLoadService's stand-in lines by slot: a fresh redraw takes every line away, and puts these back (Review-QA
+-- on PR 1620: the stand-ins went and StreetLoadService still counted them as there).
+local standIns: { [number]: { string } } = {}
+
 -- Draws a full door line of `kinds` in plot `slot` whatever the switches say, replacing what is there. Only for
 -- StreetLoadService's frame check on a full street; a player's own line goes through showQueue.
 function FigureService.drawSlot(slot: number, kinds: { string })
 	FigureService.clearSlot(slot)
+	standIns[slot] = kinds
 	local folder = buildFolder(slot, kinds, lookRun(slot, #kinds))
 	-- buildFolder may have yielded: skip if a player took the slot meanwhile, so no stand-in lands in their plot.
 	local taken = false
@@ -1197,12 +1202,16 @@ function FigureService.drawSlot(slot: number, kinds: { string })
 		or plot:FindFirstChild(LineRecord.FOLDER)
 	then
 		folder:Destroy()
+		if taken then
+			standIns[slot] = nil
+		end
 		return
 	end
 	folder.Parent = plot
 end
 
 function FigureService.clearSlot(slot: number)
+	standIns[slot] = nil
 	clearPlot(SpaLayout.plotModel(slot))
 end
 
@@ -1237,6 +1246,9 @@ local function redrawSoon(fresh: boolean)
 			end
 			for _, player in Players:GetPlayers() do
 				shown[player] = nil
+			end
+			for slot, kinds in table.clone(standIns) do
+				task.spawn(FigureService.drawSlot, slot, kinds)
 			end
 		end
 		drawAll()

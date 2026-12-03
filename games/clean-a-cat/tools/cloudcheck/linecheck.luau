@@ -670,6 +670,13 @@ local function serverLine()
 		end
 		return new
 	end
+	-- a stand-in line in an empty plot (StreetLoadService's street check): a fresh redraw must put it back
+	local plot2 = Instance.new("Model")
+	plot2.Name = "Plot2"
+	plot2.Parent = plots
+	local function standIn()
+		return plot2:FindFirstChild(LineRecord.FOLDER) or plot2:FindFirstChild("Customers")
+	end
 	local arriving = {}
 	for _, flag in { LineRecord.FLAG, LineRecord.FLAT_FLAG, CounterRules.FLAG, CounterRules.CRATE_FLAG } do
 		if LiveFlags.isOn(flag) then
@@ -708,6 +715,24 @@ local function serverLine()
 		`switch burst: {made} customers were drawn and {after} stand in a line of {lineCount} after {#arriving} switches changed together`
 	)
 	ok(lines == 2, `switch burst: the line was put in the plot {lines - 1} times when {#arriving} switches changed together`)
+	FigureService.drawSlot(2, kinds)
+	task.wait(0.2)
+	ok(standIn() ~= nil, "stand-in: no line was drawn in the empty plot")
+	local standInWas = standIn()
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.FLAG, false)
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.FLAG, true)
+	task.wait(0.2)
+	ok(
+		standIn() ~= nil and standIn() ~= standInWas,
+		"stand-in: a fresh redraw took the empty plot's line away and did not put it back"
+	)
+	FigureService.clearSlot(2)
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.FLAG, false)
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.FLAG, true)
+	task.wait(0.2)
+	ok(standIn() == nil, "stand-in: a cleared stand-in line came back on a fresh redraw")
+	fresh()
+	lines = 2
 	-- a redraw that changes nothing keeps every customer (the same queue shown again)
 	FigureService.showQueue(player, kinds)
 	task.wait(0.2)
