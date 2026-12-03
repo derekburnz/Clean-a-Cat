@@ -1,0 +1,547 @@
+--!nocheck
+--[[
+	linecheck: the customers each device builds for itself (switch localCustomers, issue 1579), run in the fake game.
+	Called with (UIShim) from linecheck.mjs; returns { run = function, report = function }.
+
+	Derek's customers came apart on dev because a customer reached a device piece by piece and the walk moved only the
+	pieces that were there. This builds every customer look from a record with the game's own code (Spa/LineFigure and
+	Controllers/CustomerLineController), walks them with the game's own CustomerWalkController, and fails if
+	  - a customer is built before all of its model has arrived (the late leg),
+	  - a built customer is short of a single piece, or has a part that is not anchored,
+	  - any part moves against its customer at any moment of a walk in, a step up, a pack for a leave or a hand-over,
+	  - the figure does not follow its record, or stays when the record goes.
+	The fake game has no replication, so a late piece is played by taking it out of ReplicatedStorage.Assets and
+	putting it back.
+]]
+
+local UIShim = ...
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local CounterRules = UIShim.require("ReplicatedStorage.Shared.CounterRules")
+local DirtRules = UIShim.require("ReplicatedStorage.Shared.DirtRules")
+local LineRecord = UIShim.require("ReplicatedStorage.Shared.LineRecord")
+local WalkRules = UIShim.require("ReplicatedStorage.Shared.WalkRules")
+
+local CONTROLLERS = "StarterPlayer.StarterPlayerScripts.Client.Controllers."
+
+local CUSTOMERS = { "Bea", "Juno", "Kit", "Mo", "Pearl", "Pip", "Rae", "Rex", "Sunny", "Theo", "Vivi" }
+local CARRIERS = {
+	"CleanACat_Prop_Carrier",
+	"CleanACat_Prop_CarrierButter",
+	"CleanACat_Prop_CarrierRoyal",
+	"CleanACat_Prop_CarrierSky",
+}
+local CATS = { "Muffin", "Cotton", "Inky", "Tux" }
+
+local SPACING = 3.2 -- studs between places at the counter, as the spa's SpotCounter1 to 6
+local STREET = CFrame.new(0, 0, 24) -- where a new customer is put
+local SLACK = 0.02 -- studs a part may differ from where it was built against its customer (float error)
+
+local failures = {}
+local checks = 0
+
+local function ok(condition, text)
+	checks += 1
+	if not condition then
+		table.insert(failures, text)
+	end
+end
+
+local function matOf(place)
+	return CFrame.new((place - 3) * SPACING, 0, 0)
+end
+local function catSpotOf(place)
+	return matOf(place) * CFrame.new(0, 3, -3.2)
+end
+
+local function pieces(model)
+	return #model:GetDescendants()
+end
+
+-- A customer's record, as FigureService's recordFor writes it.
+local function recordFor(assets, index, place, walkAt)
+	local base = assets:FindFirstChild("CleanACat_NPC_Customer_" .. CUSTOMERS[(index - 1) % #CUSTOMERS + 1])
+	local carrier = assets:FindFirstChild(CARRIERS[(index - 1) % #CARRIERS + 1])
+	local kind = CATS[(index - 1) % #CATS + 1]
+	local cat = assets:FindFirstChild(`CleanACat_Cat_{kind}_Dirty`)
+	assert(base and carrier and cat, "linecheck: a model is missing from Assets")
+	local record = Instance.new("Configuration")
+	record.Name = base.Name
+	record:SetAttribute(LineRecord.ASSET, base.Name)
+	record:SetAttribute(LineRecord.PARTS, pieces(base))
+	record:SetAttribute(LineRecord.SPOT, STREET)
+	record:SetAttribute(LineRecord.CARRIER, carrier.Name)
+	record:SetAttribute(LineRecord.CARRIER_PARTS, pieces(carrier))
+	record:SetAttribute(LineRecord.CARRIER_CAT, cat.Name)
+	record:SetAttribute(LineRecord.CARRIER_CAT_PARTS, pieces(cat))
+	local config = Instance.new("Configuration")
+	config.Name = CounterRules.CAT_NAME
+	config:SetAttribute(LineRecord.CAT_ASSET, cat.Name)
+	config:SetAttribute(LineRecord.CAT_PARTS, pieces(cat))
+	config:SetAttribute(LineRecord.CAT_AT, STREET * matOf(place):ToObjectSpace(catSpotOf(place)))
+	config:SetAttribute(CounterRules.PLACE_ATTRIBUTE, place)
+	config:SetAttribute(CounterRules.SPOT_AT_ATTRIBUTE, catSpotOf(place))
+	config:SetAttribute(CounterRules.LOOK_ATTRIBUTE, index)
+	config:SetAttribute(CounterRules.KIND_ATTRIBUTE, kind)
+	config.Parent = record
+	record:SetAttribute(LineRecord.HAS_CAT, true)
+	record:SetAttribute("CatKind", kind)
+	record:SetAttribute("LinePlace", place)
+	record:SetAttribute("LineLook", index)
+	record:SetAttribute(WalkRules.TO_ATTRIBUTE, matOf(place))
+	record:SetAttribute(WalkRules.AT_ATTRIBUTE, walkAt)
+	record:SetAttribute(WalkRules.FILE_ATTRIBUTE, true)
+	return record, config, pieces(base) + (pieces(carrier) + 1) + 2 * (pieces(cat) + 1)
+end
+
+-- The record reaches this device: in the plot's folder, then tagged, as a replicated one is when its tag signal fires.
+local function arrive(record, folder)
+	record.Parent = folder
+	CollectionService:AddTag(record, LineRecord.TAG)
+end
+
+-- Where every part of `figure` is against the figure's pivot. `body` leaves out the cat on the counter, which is
+-- seated on its own spot each time its customer reaches a place.
+local function offsets(figure, body)
+	local pivot = figure:GetPivot()
+	local cat = if body then figure:FindFirstChild(CounterRules.CAT_NAME) else nil
+	local out = {}
+	for _, part in figure:GetDescendants() do
+		if part:IsA("BasePart") and not (cat and part:IsDescendantOf(cat)) then
+			out[part] = pivot:ToObjectSpace(part.CFrame)
+		end
+	end
+	return out
+end
+
+-- The furthest any part of `figure` now is from where `built` has it, with that part's name.
+local function drift(figure, built)
+	local pivot = figure:GetPivot()
+	local worst, name = 0, ""
+	for part, was in built do
+		if part.Parent ~= nil then
+			local now = pivot:ToObjectSpace(part.CFrame)
+			local moved = (now.Position - was.Position).Magnitude
+			if moved > worst then
+				worst, name = moved, part:GetFullName()
+			end
+		end
+	end
+	return worst, name
+end
+
+local function near(a, b)
+	return (a.Position - b.Position).Magnitude < 0.05
+end
+
+local function run()
+	local Line = UIShim.require(CONTROLLERS .. "CustomerLineController")
+	local Walk = UIShim.require(CONTROLLERS .. "CustomerWalkController")
+	local assets = ReplicatedStorage:WaitForChild("Assets")
+
+	local plot = Instance.new("Model")
+	plot.Name = "Plot1"
+	plot.Parent = Workspace
+	local folder = Instance.new("Folder")
+	folder.Name = LineRecord.FOLDER
+	folder.Parent = plot
+	-- the game's own controllers, started as Main.client does: records and figures reach them by their tags
+	Line.Start()
+	Walk.Start()
+
+	-- 1. Every look, built whole in one go --------------------------------------------------------------------------
+	local now = Workspace:GetServerTimeNow()
+	local line = {}
+	for index = 1, #CUSTOMERS do
+		local place = (index - 1) % 6 + 1
+		local record, config, expected = recordFor(assets, index, place, now + 0.5 + index * WalkRules.FILE_GAP)
+		arrive(record, folder)
+		local figure = Line.figureOf(record)
+		local name = record.Name
+		ok(figure ~= nil, `{name}: not built though all of its models are in Assets`)
+		if figure == nil then
+			continue
+		end
+		ok(pieces(figure) == expected, `{name}: built with {pieces(figure)} pieces, its models have {expected}`)
+		ok(
+			figure.Parent ~= nil and figure.Parent.Name == LineRecord.FIGURES and figure.Parent.Parent == plot,
+			`{name}: not in the plot's {LineRecord.FIGURES} folder`
+		)
+		ok(CollectionService:HasTag(figure, WalkRules.TAG), `{name}: not tagged for the walk`)
+		local loose = 0
+		for _, part in figure:GetDescendants() do
+			if part:IsA("BasePart") and (not part.Anchored or part.CanCollide) then
+				loose += 1
+			end
+		end
+		ok(loose == 0, `{name}: {loose} parts are not anchored or still collide`)
+		ok(figure:GetAttribute("LinePlace") == place, `{name}: LinePlace was not copied`)
+		ok(figure:GetAttribute("CatKind") == record:GetAttribute("CatKind"), `{name}: CatKind was not copied`)
+		ok(figure:GetAttribute(LineRecord.ASSET) == nil, `{name}: a build attribute was copied onto the figure`)
+		ok(near(figure:GetPivot(), STREET), `{name}: not built on its record's spot`)
+		local carrier = figure:FindFirstChild("Carrier", true)
+		ok(carrier ~= nil, `{name}: no carrier`)
+		local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
+		ok(cat ~= nil and cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE) == place, `{name}: no cat for the counter`)
+		ok(cat == nil or cat:GetAttribute(LineRecord.CAT_ASSET) == nil, `{name}: a build attribute is on the cat`)
+		if figure:GetAttribute("ArmsStraight") == true and figure:GetAttribute("CarryArmDegrees") then
+			ok(
+				figure:GetAttribute("CarryArmOut") == figure:GetAttribute("CarryArmDegrees"),
+				`{name}: the carrying arm was not turned out`
+			)
+		end
+		table.insert(line, {
+			name = name,
+			record = record,
+			config = config,
+			figure = figure,
+			place = place,
+			built = offsets(figure),
+		})
+	end
+
+	-- 2. The walk in: no part moves against its customer at any moment ------------------------------------------------
+	local worstWalk, worstName = 0, ""
+	for _ = 1, 160 do
+		task.wait(0.1)
+		for _, entry in line do
+			local moved, name = drift(entry.figure, entry.built)
+			if moved > worstWalk then
+				worstWalk, worstName = moved, name
+			end
+		end
+	end
+	ok(worstWalk <= SLACK, `walk in: {worstName} moved {string.format("%.2f", worstWalk)} studs against its customer`)
+	for _, entry in line do
+		ok(near(entry.figure:GetPivot(), matOf(entry.place)), `{entry.name}: did not reach its place`)
+	end
+
+	-- 3. The figure follows its record ----------------------------------------------------------------------------
+	local first = line[1]
+	first.record:SetAttribute("HeartFill", 0.5)
+	ok(first.figure:GetAttribute("HeartFill") == 0.5, "a change to the record did not reach the figure")
+	first.record:SetAttribute(LineRecord.DIRT, 2)
+	local firstCat = first.figure:FindFirstChild(CounterRules.CAT_NAME)
+	ok(firstCat ~= nil and firstCat:GetAttribute(DirtRules.ATTRIBUTE) == 2, "the cat on the counter was not trimmed to its dirt")
+	ok(first.figure:GetAttribute(LineRecord.DIRT) == nil, "LineDirt was copied onto the figure")
+	first.record:SetAttribute(LineRecord.SPARE_GONE, true)
+	local spare = 0
+	for _, child in first.figure:FindFirstChild("Carrier", true):GetChildren() do
+		if child:IsA("Model") and CounterRules.isCarrierCat(child.Name) then
+			spare += 1
+		end
+	end
+	ok(spare == 0, "the carrier's own cat stayed after LineSpareGone")
+
+	-- a step up to another place: a new walk from where the customer stands
+	local second = line[2]
+	second.built = offsets(second.figure) -- as it stands at its place, cat seated
+	second.config:SetAttribute(CounterRules.PLACE_ATTRIBUTE, 1)
+	second.config:SetAttribute(CounterRules.SPOT_AT_ATTRIBUTE, catSpotOf(1))
+	second.record:SetAttribute("LinePlace", 1)
+	second.record:SetAttribute(WalkRules.FILE_ATTRIBUTE, nil)
+	second.record:SetAttribute(WalkRules.TO_ATTRIBUTE, matOf(1))
+	second.record:SetAttribute(WalkRules.AT_ATTRIBUTE, Workspace:GetServerTimeNow())
+	local worstStep, stepName = 0, ""
+	for _ = 1, 50 do
+		task.wait(0.1)
+		local moved, name = drift(second.figure, second.built)
+		if moved > worstStep then
+			worstStep, stepName = moved, name
+		end
+	end
+	ok(worstStep <= SLACK, `step up: {stepName} moved {string.format("%.2f", worstStep)} studs against its customer`)
+	ok(near(second.figure:GetPivot(), matOf(1)), "step up: the customer did not reach the new place")
+	local secondCat = second.figure:FindFirstChild(CounterRules.CAT_NAME)
+	ok(secondCat ~= nil and secondCat:GetAttribute(CounterRules.PLACE_ATTRIBUTE) == 1, "step up: the cat kept its old place")
+
+	-- a leave: the cat goes back into the carrier, in one piece
+	second.record:SetAttribute("LineLeaving", true)
+	second.config:SetAttribute(CounterRules.PLACE_ATTRIBUTE, nil)
+	second.config.Name = CounterRules.PACKED_NAME
+	second.config:SetAttribute(LineRecord.CAT_PACKED, true)
+	second.record:SetAttribute(LineRecord.CALM, true)
+	local carrier = second.figure:FindFirstChild("Carrier", true)
+	local packed = carrier and carrier:FindFirstChild(CounterRules.PACKED_NAME)
+	local seat = carrier and carrier:FindFirstChild("CatSeat", true)
+	ok(second.figure:FindFirstChild(CounterRules.CAT_NAME) == nil, "leave: a cat stayed on the counter")
+	ok(packed ~= nil, "leave: the cat is not in the carrier")
+	ok(packed == nil or seat == nil or near(packed:GetPivot(), seat.WorldCFrame), "leave: the packed cat is not on the carrier's seat")
+	ok(second.figure:GetAttribute("LineLeaving") == true, "leave: LineLeaving was not copied")
+	second.record:Destroy()
+	ok(second.figure.Parent == nil, "the figure stayed after its record went")
+
+	-- a helper takes the cat: this device's cat is let go
+	local third = line[3]
+	third.config:Destroy()
+	ok(third.figure:FindFirstChild(CounterRules.CAT_NAME) == nil, "hand-over: the cat can still be found on the counter")
+	task.wait(LineRecord.HANDOVER_SECONDS + 0.2)
+	ok(third.figure:FindFirstChild(LineRecord.GONE_NAME) == nil, "hand-over: the cat was never taken away")
+	local moved, name = drift(third.figure, third.built)
+	ok(moved <= SLACK, `hand-over: {name} moved {string.format("%.2f", moved)} studs against its customer`)
+
+	-- The check itself: a customer put together the old way, its leg coming after the walk began, must show as split,
+	-- or the checks above could pass on a broken customer too.
+	do
+		local sunnyAsset = assets:FindFirstChild("CleanACat_NPC_Customer_Sunny")
+		local old = sunnyAsset:Clone()
+		old:PivotTo(STREET)
+		for _, part in old:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+			end
+		end
+		local built = offsets(old)
+		local lateLeg = nil
+		for _, child in old:GetChildren() do
+			if child:IsA("Model") and string.find(child.Name, "Leg") then
+				lateLeg = child
+				break
+			end
+		end
+		lateLeg = lateLeg or old:FindFirstChildWhichIsA("Model")
+		lateLeg.Parent = nil
+		old:SetAttribute(WalkRules.TO_ATTRIBUTE, matOf(6))
+		old:SetAttribute(WalkRules.AT_ATTRIBUTE, Workspace:GetServerTimeNow())
+		old.Parent = plot
+		CollectionService:AddTag(old, WalkRules.TAG)
+		task.wait(1)
+		lateLeg.Parent = old
+		task.wait(0.5)
+		local split = drift(old, built)
+		ok(split > 1, `the check does not see a customer split the old way (its late leg is {string.format("%.2f", split)} studs off)`)
+		old:Destroy()
+	end
+
+	-- 4. The late piece: a customer is not built until all of it is here ------------------------------------------------
+	local sunny = assets:FindFirstChild("CleanACat_NPC_Customer_Sunny")
+	local leg = nil
+	for _, child in sunny:GetChildren() do
+		if child:IsA("Model") and string.find(child.Name, "Leg") then
+			leg = child
+			break
+		end
+	end
+	leg = leg or sunny:FindFirstChildWhichIsA("Model") or sunny:FindFirstChildWhichIsA("BasePart")
+	local late, _, lateExpected = recordFor(assets, 9, 4, Workspace:GetServerTimeNow())
+	leg.Parent = nil -- still on its way to this device
+	arrive(late, folder)
+	ok(Line.figureOf(late) == nil, "late leg: the customer was built without its leg")
+	task.wait(1)
+	ok(Line.figureOf(late) == nil, "late leg: the customer was built without its leg after a second")
+	leg.Parent = sunny -- it arrives
+	task.wait(0.3)
+	local lateFigure = Line.figureOf(late)
+	ok(lateFigure ~= nil, "late leg: the customer was not built once the leg arrived")
+	ok(lateFigure == nil or pieces(lateFigure) == lateExpected, "late leg: the customer is short of pieces")
+	if lateFigure then
+		local built = offsets(lateFigure)
+		local worst, worstPart = 0, ""
+		for _ = 1, 60 do
+			task.wait(0.1)
+			local d, n = drift(lateFigure, built)
+			if d > worst then
+				worst, worstPart = d, n
+			end
+		end
+		ok(worst <= SLACK, `late leg: {worstPart} moved {string.format("%.2f", worst)} studs against its customer`)
+		ok(near(lateFigure:GetPivot(), matOf(4)), "late leg: the customer did not reach its place")
+	end
+
+	-- the record of the cat that comes after its customer's record
+	local waiting, waitingCat = recordFor(assets, 5, 5, Workspace:GetServerTimeNow())
+	waitingCat.Parent = nil
+	arrive(waiting, folder)
+	ok(Line.figureOf(waiting) == nil, "late cat: the customer was built before its cat's record came")
+	waitingCat.Parent = waiting
+	task.wait(0.3)
+	local waitingFigure = Line.figureOf(waiting)
+	ok(
+		waitingFigure ~= nil and waitingFigure:FindFirstChild(CounterRules.CAT_NAME) ~= nil,
+		"late cat: the customer was not built with its cat once the record came"
+	)
+
+	-- a piece that never comes: built with what there is after the wait, never left invisible for good
+	local short = recordFor(assets, 1, 6, Workspace:GetServerTimeNow())
+	short:SetAttribute(LineRecord.PARTS, short:GetAttribute(LineRecord.PARTS) + 3)
+	arrive(short, folder)
+	ok(Line.figureOf(short) == nil, "short model: built at once though the record counts more pieces")
+	task.wait(LineRecord.WAIT_SECONDS + 1)
+	ok(Line.figureOf(short) ~= nil, "short model: never built, the customer would stay invisible")
+
+	-- 5. The line is taken away ------------------------------------------------------------------------------------
+	folder:Destroy()
+	local left = 0
+	for _, entry in line do
+		if entry.figure.Parent ~= nil then
+			left += 1
+		end
+	end
+	ok(left == 0, `{left} figures stayed after the plot's records were taken away`)
+	ok(plot:FindFirstChild(LineRecord.FIGURES) == nil, "the empty figures folder stayed in the plot")
+	ok(#CollectionService:GetTagged(WalkRules.TAG) == 0, "a customer is still tagged after the line went")
+end
+
+-- The same with the server's own code writing the records (FigureService with localCustomers on): a line is shown,
+-- served, left and handed to a helper through the calls SpaService makes, and this device's figures must follow.
+local function serverLine()
+	local Line = UIShim.require(CONTROLLERS .. "CustomerLineController")
+	local FigureService = UIShim.require("ServerScriptService.Server.Services.FigureService")
+	local SpaLayout = UIShim.require("ReplicatedStorage.Shared.SpaLayout")
+	ReplicatedStorage:SetAttribute(SpaLayout.BIG_ATTRIBUTE, true)
+	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, true)
+	local plots = Instance.new("Folder")
+	plots.Name = SpaLayout.PLOTS_FOLDER
+	plots.Parent = Workspace
+	local plot = Instance.new("Model")
+	plot.Name = "Plot1"
+	plot.Parent = plots
+	local player = UIShim.player
+	player:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, 1)
+
+	-- every figure of the plot's line now, by its place
+	local function shown()
+		local out, count = {}, 0
+		local records = plot:FindFirstChild(LineRecord.FOLDER)
+		for _, record in (if records then records:GetChildren() else {}) do
+			local place = record:GetAttribute("LinePlace")
+			if record:GetAttribute("LineLeaving") ~= true and type(place) == "number" then
+				out[place] = { record = record, figure = Line.figureOf(record) }
+				count += 1
+			end
+		end
+		return out, count
+	end
+	-- runs the clock `seconds` and returns the furthest any part of any figure moved against its customer
+	local function watch(seconds, label)
+		local built = {}
+		for _, entry in shown() do
+			if entry.figure then
+				built[entry.figure] = offsets(entry.figure, true)
+			end
+		end
+		local worst, name = 0, ""
+		for _ = 1, math.ceil(seconds / 0.1) do
+			task.wait(0.1)
+			for figure, was in built do
+				if figure.Parent ~= nil then
+					local moved, part = drift(figure, was)
+					if moved > worst then
+						worst, name = moved, part
+					end
+				end
+			end
+		end
+		ok(worst <= SLACK, `{label}: {name} moved {string.format("%.2f", worst)} studs against its customer`)
+	end
+	-- every customer stands where its record says, with its cat on its spot of the counter
+	local function settled(label)
+		for place, entry in shown() do
+			local figure = entry.figure
+			local to = entry.record:GetAttribute(WalkRules.TO_ATTRIBUTE) or entry.record:GetAttribute(LineRecord.SPOT)
+			ok(figure ~= nil and near(figure:GetPivot(), to), `{label}: the customer at place {place} is not at its place`)
+			local cat = figure and figure:FindFirstChild(CounterRules.CAT_NAME)
+			local at = cat and cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE)
+			if cat and at then
+				ok(near(cat:GetPivot(), at), `{label}: the cat at place {place} is not on its spot of the counter`)
+			end
+		end
+	end
+
+	local kinds = { "Muffin", "Cotton", "Inky", "Tux", "Muffin", "Cotton" }
+	FigureService.setDirt(player, { 1, 2, 3, 4, 1, 2 })
+	FigureService.showQueue(player, kinds)
+	task.wait(0.2)
+	FigureService.trimDrawn(player)
+	local records = plot:FindFirstChild(LineRecord.FOLDER)
+	ok(records ~= nil, "server: no records were written with localCustomers on")
+	if records == nil then
+		return
+	end
+	local sent = 0
+	for _, item in records:GetDescendants() do
+		if not item:IsA("Configuration") then
+			sent += 1
+		end
+	end
+	ok(sent == 0, `server: {sent} instances that are not records would reach every device`)
+	local first, count = shown()
+	ok(count >= 3, `server: {count} customers in a line of {#kinds}`)
+	for place, entry in first do
+		ok(entry.figure ~= nil, `server: the customer at place {place} was not built on this device`)
+		local cat = entry.figure and entry.figure:FindFirstChild(CounterRules.CAT_NAME)
+		ok(cat ~= nil, `server: the customer at place {place} has no cat for the counter`)
+	end
+	watch(16, "server, walk in")
+	settled("server, walk in")
+	for place, entry in shown() do
+		local cat = entry.figure and entry.figure:FindFirstChild(CounterRules.CAT_NAME)
+		ok(
+			cat ~= nil and cat:GetAttribute(DirtRules.ATTRIBUTE) == ({ 1, 2, 3, 4, 1, 2 })[place],
+			`server: the cat at place {place} does not show its own dirt`
+		)
+	end
+
+	-- the front customer is served: they go, everyone steps up, a new one walks in
+	local front = first[1]
+	local second = first[2]
+	FigureService.served(player, kinds[1])
+	kinds = { "Cotton", "Inky", "Tux", "Muffin", "Cotton", "Inky" }
+	FigureService.showQueue(player, kinds)
+	task.wait(0.2)
+	ok(front.figure == nil or front.figure.Parent == nil, "serve: the served customer's figure stayed")
+	watch(12, "serve, step up")
+	settled("serve, step up")
+	local after, afterCount = shown()
+	ok(afterCount == count, `serve: the line went from {count} customers to {afterCount}`)
+	ok(second.figure ~= nil and after[1] ~= nil and after[1].figure == second.figure, "serve: the second customer did not step up as the same figure")
+
+	-- the customer at place 2 leaves unserved: their cat goes back in the carrier and they go
+	local leaver = after[2]
+	FigureService.left(player, 2, true)
+	if leaver and leaver.figure then
+		ok(leaver.figure:GetAttribute("LineLeaving") == true, "leave: the figure was not told its customer leaves")
+		ok(leaver.figure:FindFirstChild(CounterRules.CAT_NAME) == nil, "leave: the leaver's cat stayed on the counter")
+		local carrier = leaver.figure:FindFirstChild("Carrier", true)
+		ok(carrier ~= nil and carrier:FindFirstChild(CounterRules.PACKED_NAME) ~= nil, "leave: the leaver's cat is not in their carrier")
+	end
+	kinds = { "Cotton", "Tux", "Muffin", "Cotton", "Inky", "Tux" }
+	FigureService.showQueue(player, kinds)
+	watch(12, "leave, step up")
+	settled("leave, step up")
+	ok(leaver == nil or leaver.figure == nil or leaver.figure.Parent == nil, "leave: the leaver's figure stayed")
+
+	-- a helper takes the front cat: the server's cat is on the spot, this device's is let go
+	local now = shown()
+	local helped = now[1]
+	local cat, at = FigureService.handOver(player, 1)
+	ok(cat ~= nil and at ~= nil and near(cat:GetPivot(), at), "hand-over: the server gave the helper no cat on the counter")
+	task.wait(LineRecord.HANDOVER_SECONDS + 0.2)
+	if helped and helped.figure then
+		ok(helped.figure:FindFirstChild(CounterRules.CAT_NAME) == nil, "hand-over: this device kept its own cat on the counter")
+		ok(helped.figure:FindFirstChild(LineRecord.GONE_NAME) == nil, "hand-over: this device's cat was never taken away")
+	end
+	FigureService.left(player, 1)
+	kinds = { "Tux", "Muffin", "Cotton", "Inky", "Tux", "Muffin" }
+	FigureService.showQueue(player, kinds)
+	watch(12, "hand-over, step up")
+	settled("hand-over, step up")
+
+	-- the line is taken away
+	FigureService.clearSlot(1)
+	ok(plot:FindFirstChild(LineRecord.FOLDER) == nil, "clear: the records stayed")
+	ok(plot:FindFirstChild(LineRecord.FIGURES) == nil, "clear: this device's figures stayed")
+end
+
+return {
+	run = function()
+		run()
+		serverLine()
+	end,
+	report = function()
+		return checks, table.concat(failures, "\n")
+	end,
+}
