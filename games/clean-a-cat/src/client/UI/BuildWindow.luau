@@ -137,8 +137,19 @@ end
 
 -- A row's line as drawn: with the switch plainWords "Tier 2 to 3" reads "Level 2 to 3" (issue 1445).
 local function sayOf(row: BuildViewRules.Row): string
+	if LiveFlags.isOn(BuildViewRules.READ_FLAG) then
+		-- (buildRead) what it does has its own line, so this line keeps the rest: price, time, tier
+		return PlainWordsRules.wordsNow(BuildViewRules.restOf(row, BuildViewRules.doesOf(row)))
+	end
 	return PlainWordsRules.wordsNow(row.say)
 end
+
+-- (buildRead, issue 1508) bigger pictures on a strong tile, and a "what it does" line
+local READ_ICON = { full = 96, short = 72 } -- design px; never under 56 real px
+local READ_ROW = { full = 120, short = 92 }
+local READ_TILE = Color3.fromHex("8CC8F0") -- a mid sky blue: cream and wood models stand out on it
+local DOES_GREEN = Color3.fromHex("1E7A45") -- 5.4 to 1 on white
+local MIN_ART = 56 -- real px
 
 local function heading(text: string, order: number, s: Sizes, parent: Instance): number
 	local label = words(`Head{order}`, parent, s.head)
@@ -148,8 +159,22 @@ local function heading(text: string, order: number, s: Sizes, parent: Instance):
 	return s.head + 8
 end
 
-local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent: Instance): number
-	local scale = Kit.screenScale()
+local function drawRow(
+	row: BuildViewRules.Row,
+	order: number,
+	base: Sizes,
+	parent: Instance
+): number
+	local scale, short = Kit.screenScale()
+	local read = LiveFlags.isOn(BuildViewRules.READ_FLAG)
+	local does = if read then BuildViewRules.doesOf(row) else nil
+	local s: Sizes = base
+	if read then
+		s = table.clone(base)
+		s.icon =
+			math.max(if short then READ_ICON.short else READ_ICON.full, math.ceil(MIN_ART / scale))
+		s.rowH = math.max(if short then READ_ROW.short else READ_ROW.full, s.icon + 16)
+	end
 	local buttonH = math.max(s.button, math.ceil(MIN_TAP / scale))
 	local height = math.max(s.rowH, buttonH + 12)
 	local card = frame(`{row.kind}_{row.id}`, parent)
@@ -159,7 +184,7 @@ local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent:
 	card.BackgroundColor3 = if row.state == "done" then DONE_FILL else Kit.WHITE
 	Kit.corner(card, UDim.new(0, 18))
 	local edge = Kit.stroke(card, 3)
-	edge.Color = Kit.line()
+	edge.Color = if read then Kit.INK else Kit.line()
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	pad.Parent = card
@@ -169,7 +194,7 @@ local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent:
 	icon.Position = UDim2.fromScale(0, 0.5)
 	icon.Size = UDim2.fromOffset(s.icon, s.icon)
 	icon.BackgroundTransparency = 0
-	icon.BackgroundColor3 = ICON_FILL
+	icon.BackgroundColor3 = if read then READ_TILE else ICON_FILL
 	Kit.corner(icon, UDim.new(0, 14))
 	Kit.stroke(icon, 3)
 	local art = frame("Art", icon)
@@ -190,7 +215,12 @@ local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent:
 		button.Position = UDim2.fromScale(1, 0.5)
 		button.Size = UDim2.fromOffset(width, buttonH)
 		button.TextSize = s.buttonText
-		button:SetAttribute("Says", `{action} {row.name}, {sayOf(row)}`)
+		button:SetAttribute(
+			"Says",
+			if does
+				then `{action} {row.name}, {does}, {sayOf(row)}`
+				else `{action} {row.name}, {sayOf(row)}`
+		)
 		drawnButtons[card.Name] = button
 		local kind, id = row.kind, row.id
 		button.Activated:Connect(function()
@@ -235,6 +265,20 @@ local function drawRow(row: BuildViewRules.Row, order: number, s: Sizes, parent:
 	Kit.shrinkToFit(say, s.say)
 	say.Text = sayOf(row)
 	drawnSays[card.Name] = say
+	if does then
+		-- (buildRead) what it does, in its own line between the name and the price
+		local doesLine = words("Does", text, s.say + 2)
+		doesLine.LayoutOrder = 2
+		doesLine.FontFace = Kit.BODY_FACE
+		doesLine.TextColor3 = DOES_GREEN
+		local lines = if short then 1 else 2 -- a short screen's row has room for one line
+		doesLine.TextWrapped = lines > 1
+		doesLine.Size = UDim2.new(1, 0, 0, (s.say + 2) * lines + 6)
+		Kit.shrinkToFit(doesLine, s.say + 2)
+		doesLine.Text = PlainWordsRules.wordsNow(does)
+		doesLine.AutomaticSize = Enum.AutomaticSize.None
+		say.LayoutOrder = 3
+	end
 	return height
 end
 
