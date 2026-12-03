@@ -113,6 +113,8 @@ type Pieces = {
 	coinPad: UIPadding,
 	friends: Frame,
 	friendText: TextLabel,
+	friendChip: Frame,
+	friendEdge: UIStroke,
 	coinIcon: Frame,
 	coinText: TextLabel,
 	steps: Frame,
@@ -140,6 +142,10 @@ local focus = false -- the wash screen (issue 856, switch washScreen): the coin 
 local away = false
 local home = { coins = false, friends = false }
 local friendsHere: unknown = nil -- the Player attribute FriendsHere (switch friendBonus, issue 520)
+-- (switch awayCoins, issue 1568) "+1,240 while away": on join it has the friend tag's place under the coin pill, in
+-- green, until HudController takes it away; `awaySeen` is its fade, 0 shown to 1 gone
+local awayLine: string? = nil
+local awaySeen = 0
 local stage: string? = nil
 local plan: { string } = {} -- the later steps this wash takes
 local listWas = false
@@ -281,11 +287,17 @@ local function redraw()
 	p.coinText.TextSize = s.coinText
 	p.coinText.Text = Wallet.format(coinShown or coins)
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
-	local friendText = FriendViewRules.chipText(friendsHere)
+	-- (awayCoins) for its ten seconds the join's "+N while away" is what the tag says; the friends come back after
+	local friendText = awayLine or FriendViewRules.chipText(friendsHere)
+	local fade = if awayLine then awaySeen else 0
 	home.friends = on() and friendText ~= nil and not focus
 	p.friends.Visible = home.friends and not away
 	p.friendText.Text = friendText or ""
 	p.friendText.TextSize = FRIEND_TEXT
+	p.friendText.TextColor3 = if awayLine then Kit.GAIN_STRONG else Kit.INK
+	p.friendText.TextTransparency = fade
+	p.friendChip.BackgroundTransparency = fade
+	p.friendEdge.Transparency = fade
 	p.friends.Position = UDim2.new(
 		1,
 		-EDGE,
@@ -548,6 +560,8 @@ function HUD.build(rootFrame: Frame)
 		coinPad = coinPad,
 		friends = friendsFrame,
 		friendText = friendText,
+		friendChip = friendChip,
+		friendEdge = friendEdge,
 		coinIcon = coinIcon,
 		coinText = coinText,
 		steps = steps,
@@ -581,6 +595,14 @@ end
 -- Friends in the server (the Player attribute FriendsHere; nil while friendBonus is off).
 function HUD.setFriends(value: unknown)
 	friendsHere = value
+	redraw()
+end
+
+-- (switch awayCoins, issue 1568) The line the tag under the coin pill shows instead of the friends: "+1,240 while
+-- away" (AwayRules.text), or nil to give the tag back. `seen` fades it, 0 shown to 1 gone.
+function HUD.setAwayLine(text: string?, seen: number?)
+	awayLine = text
+	awaySeen = if text and seen then math.clamp(seen, 0, 1) else 0
 	redraw()
 end
 

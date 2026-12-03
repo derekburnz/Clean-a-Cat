@@ -2,11 +2,20 @@
 -- HudController: feeds the game HUD (UI/HUD, switch gameHud, #210) from the state other code owns. The coins come
 -- from the Player attribute the server mirrors (Wallet.ATTRIBUTE, Services/WalletService), and the wash step and its
 -- fill bar from ScrubController.stageChanged and meterChanged. It only shows things; it fires no remotes.
+-- (switch awayCoins, issue 1568) It also shows the join's "+1,240 while away" under the coin pill once, from the
+-- Player attribute the server sets (AwayRules.ATTRIBUTE), for AwayRules.SHOW_SECONDS or until the first tap.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
+local AwayRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AwayRules"))
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local Wallet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Wallet"))
+
+local TAP_GRACE = 0.5 -- seconds the line ignores taps for, so the tap that was already under way does not end it
 
 local HudController = {}
 
@@ -23,6 +32,60 @@ function HudController.Start()
 	end
 	player:GetAttributeChangedSignal(Wallet.ATTRIBUTE):Connect(showCoins)
 	showCoins()
+
+	-- (switch awayCoins, issue 1568) once a visit: the line shows as the server's total arrives, follows it while it
+	-- still grows (the jar's part and the window's come one after the other), and goes after its time or a tap
+	local awayState = "waiting" -- "waiting", "showing", "done"
+	local function showAway()
+		if awayState == "done" or not LiveFlags.isOn(AwayRules.FLAG) then
+			return
+		end
+		local text = AwayRules.text(player:GetAttribute(AwayRules.ATTRIBUTE))
+		if text == nil then
+			return
+		end
+		UI.setAwayLine(text)
+		if awayState == "showing" then
+			return
+		end
+		awayState = "showing"
+		task.spawn(function()
+			if not game:IsLoaded() then
+				game.Loaded:Wait()
+			end
+			local began = os.clock()
+			local tapped = false
+			local taps = UserInputService.InputBegan:Connect(function(input: InputObject)
+				local kind = input.UserInputType
+				if
+					os.clock() - began > TAP_GRACE
+					and (
+						kind == Enum.UserInputType.MouseButton1
+						or kind == Enum.UserInputType.Touch
+						or kind == Enum.UserInputType.Gamepad1
+					)
+				then
+					tapped = true
+				end
+			end)
+			while not tapped and os.clock() - began < AwayRules.SHOW_SECONDS do
+				task.wait(0.1)
+			end
+			taps:Disconnect()
+			awayState = "done"
+			if not Comfort.reducedMotion() then
+				local fadeFrom = os.clock()
+				while os.clock() - fadeFrom < AwayRules.FADE_SECONDS do
+					local now = AwayRules.text(player:GetAttribute(AwayRules.ATTRIBUTE))
+					UI.setAwayLine(now, (os.clock() - fadeFrom) / AwayRules.FADE_SECONDS)
+					RunService.RenderStepped:Wait()
+				end
+			end
+			UI.setAwayLine(nil)
+		end)
+	end
+	player:GetAttributeChangedSignal(AwayRules.ATTRIBUTE):Connect(showAway)
+	showAway()
 
 	if scrub then
 		scrub.stageChanged:Connect(function(stage: string?)

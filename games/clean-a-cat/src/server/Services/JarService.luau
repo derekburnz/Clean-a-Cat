@@ -14,6 +14,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
+local AwayService = require(script.Parent:WaitForChild("AwayService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -44,13 +45,15 @@ local function show(player: Player, save: any)
 	)
 end
 
--- Fills the jar for the time since its stamp and stamps it now.
-local function fill(player: Player, save: any)
+-- Fills the jar for the time since its stamp and stamps it now. Returns the coins that came in.
+local function fill(player: Player, save: any): number
 	local now = os.time()
 	local hours, times = BuildRules.jar(save.stations, LiveFlags.isOn)
+	local before = save.jarCoins
 	save.jarCoins = JarRules.fill(save.jarCoins, save.jarAt, now, workersOf(save), hours, times)
 	save.jarAt = now
 	show(player, save)
+	return if type(before) == "number" then save.jarCoins - before else save.jarCoins
 end
 
 local function nearJar(player: Player): boolean
@@ -89,7 +92,8 @@ function JarService.Start()
 	NetService.on("RequestCollectJar", { perSecond = 1, burst = 2 }, onCollect)
 	DataService.onLoaded:Connect(function(player: Player, save)
 		if LiveFlags.isOn(JarRules.FLAG) then
-			fill(player, save)
+			-- (switch awayCoins, issue 1568) what the helpers put in the jar while away is part of the join's total
+			AwayService.add(player, fill(player, save))
 		end
 	end)
 	-- the last stamp, as the player leaves: from here on they are away
