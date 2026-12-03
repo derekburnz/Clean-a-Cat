@@ -215,7 +215,7 @@ Pet names and looks come from Model-Agent. The rarity split above fixes the chan
 | key | value | why | changed |
 |---|---|---|---|
 | `quest.daily` | 3 a day with switch dailyThree (issue 1580; a day already drawn keeps its two), else 2 a day from the pool, reset at midnight in the player's time zone: the server saves the offset once at first join (from the client clock, clamped to whole hours from −12 to +14) and never takes a new one, so changing a clock cannot reset quests early | "A couple of daily quests" | 2026-11-25 |
-| `quest.dailyPool` | Wash 5 customer cats 50, Put a bow on 3 cats 40, Wash 2 cats at dirt level 3 or 4 60, Get 3 stars 4 times 50, Take 2 cats early 40 | All doable in one 20 min session. Each quest keeps its coins with three a day: the day's quests pay about 145 coins instead of about 95 (the pool's average is 48), about nine more cats' pay at the early 16 coins a cat (issue 660), so no coin ladder price moves; Review-QA's next balance check reads it | 2026-12-03 |
+| `quest.dailyPool` | Wash 5 customer cats 50, Put a bow on 3 cats 40, Wash 2 cats at dirt level 3 or 4 60, Get 3 stars 4 times 50, Take 2 cats early 40 | All doable in one 20 min session. Each quest keeps its coins with three a day: the day's quests pay about 145 coins instead of about 95 (the pool's average is 48), the extra 50 is about three cats' pay at the early 16 coins a cat (issue 660), so no coin ladder price moves; Review-QA's next balance check reads it | 2026-12-03 |
 | `quest.weekly` | Get 3 stars on 20 cats 300, Wash 2 special visitors' cats 300, Wash 10 cats at dirt level 4 300 | Reset Monday 00:00 UTC | 2026-11-25 |
 | `quest.weeklyCrate` | a normal crate when all three weekly quests are done | Earned, never sold for Robux | 2026-11-25 |
 
