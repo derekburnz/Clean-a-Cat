@@ -34,6 +34,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
+local CatWalkOut = require(script.Parent:WaitForChild("CatWalkOut"))
 local Effects = require(script.Parent)
 
 -- Issue 828 (switch counterSounds): a soft thud as the crate is set down and a small meow as the cat steps out, on the
@@ -104,6 +105,35 @@ CounterCrate.REACH = math.rad(50)
 CounterCrate.REACH_SECONDS = 0.7
 CounterCrate.DOOR_DEGREES = 110 -- when the crate has no DoorOpenDegrees
 
+-- Switch crateTrot (issue 1522, Derek 2026-12-02: "cats walking out of cat bins when placed on table animation looks
+-- bad"). The walk out was the crate's own sitting cat sliding to its spot in 0.8 s, turning as it slid and growing,
+-- with no leg moving. With the switch on, the cat trots out on its own legs: it turns to face the way
+-- out, walks facing the way it goes, stops, turns to its sitting cat's facing and only then sits (the real counter cat
+-- takes over). The walk gets WALK_TROT of the sequence, the fade the rest.
+CounterCrate.TROT_FLAG = "crateTrot"
+CounterCrate.WALK_TROT = { 0.75, 1.85 }
+CounterCrate.FADE_TROT = { 1.85, 2.4 }
+CounterCrate.TROT_GO = { 0.12, 0.74 } -- of the walk: the cat moves between these, turning before and after
+CounterCrate.TROT_TURN_IN = 0.15 -- of the walk: facing the way out by here
+CounterCrate.TROT_EDGE = 0.15 -- of the move: the legs' swing grows in and dies out over this at each end
+
+local function ease(u: number): number
+	local s = math.clamp(u, 0, 1)
+	return s * s * (3 - 2 * s)
+end
+
+-- The trot at `walk` (0 to 1 of the walk's time): how far along the way (0 to 1), how far round the turn to the way
+-- out and the turn to the sitting facing (each 0 to 1), and the legs' swing amount (0 to 1).
+function CounterCrate.trotAt(walk: number): (number, number, number, number)
+	local w = math.clamp(walk, 0, 1)
+	local from, to = CounterCrate.TROT_GO[1], CounterCrate.TROT_GO[2]
+	local moved = math.clamp((w - from) / (to - from), 0, 1)
+	local into = ease(w / CounterCrate.TROT_TURN_IN)
+	local out = ease((w - to) / (1 - to))
+	local legs = math.clamp(math.min(moved, 1 - moved) / CounterCrate.TROT_EDGE, 0, 1)
+	return ease(moved), into, out, legs
+end
+
 local function share(t: number, span: { number }, scale: number): number
 	local from, to = span[1] * scale, span[2] * scale
 	if to <= from then
@@ -112,12 +142,12 @@ local function share(t: number, span: { number }, scale: number): number
 	return math.clamp((t - from) / (to - from), 0, 1)
 end
 
-function CounterCrate.at(t: number, total: number): (number, number, number, number)
+function CounterCrate.at(t: number, total: number, trot: boolean?): (number, number, number, number)
 	local scale = if total > 0 then total / CounterCrate.TOTAL else 1
 	return share(t, CounterCrate.SET, scale),
 		share(t, CounterCrate.DOOR, scale),
-		share(t, CounterCrate.WALK, scale),
-		share(t, CounterCrate.FADE, scale)
+		share(t, if trot then CounterCrate.WALK_TROT else CounterCrate.WALK, scale),
+		share(t, if trot then CounterCrate.FADE_TROT else CounterCrate.FADE, scale)
 end
 
 -- Whether a customer at `position` still has to walk to `mat` (where their WalkTo mat is), on the flat.
@@ -249,6 +279,12 @@ type Entry = {
 	walker: Model?,
 	walkFrom: CFrame?,
 	walkScale: number,
+	-- (crateTrot) the standing copy's legs, its pivot's height over its feet at walkScale, and the heights its feet
+	-- leave from and land on
+	legs: { CatWalkOut.Leg }?,
+	standHeight: number?,
+	feetFrom: number?,
+	feetTo: number?,
 	crateFrom: CFrame?,
 	crateTo: CFrame?,
 	door: PVInstance?,
@@ -496,7 +532,8 @@ local function step()
 		end
 		local total = readyAt - setAt
 		local t = now - setAt
-		local set, door, walk, fadeShare = CounterCrate.at(t, total)
+		local trot = sounds().LiveFlags.isOn(CounterCrate.TROT_FLAG)
+		local set, door, walk, fadeShare = CounterCrate.at(t, total, trot)
 		if still then
 			set, door, walk = 1, 1, 1
 		end
@@ -529,7 +566,29 @@ local function step()
 			local walker = entry.walker
 			if walker == nil then
 				local inside = catIn(crate)
-				if inside then
+				if inside and trot then
+					-- the copy's cat idles in the crate (a loaf, a sleep): it gets up, as built, to walk out, and its
+					-- idle motion stays off it from here on
+					CatMotion.hold(inside)
+				end
+				local legs: { CatWalkOut.Leg } = if inside and trot
+					then CatWalkOut.legs(inside)
+					else {}
+				if inside and #legs == 4 then
+					-- (crateTrot) the crate's cat walks out on its own four legs
+					local standBox, standSize = inside:GetBoundingBox()
+					local catBox, catSize = cat:GetBoundingBox()
+					local feetFrom = standBox.Position.Y - standSize.Y / 2
+					entry.feetFrom = feetFrom
+					entry.feetTo = catBox.Position.Y - catSize.Y / 2
+					entry.standHeight = inside:GetPivot().Position.Y - feetFrom
+					entry.walkFrom = inside:GetPivot()
+					entry.walkScale = inside:GetScale()
+					entry.legs = legs
+					inside.Parent = folder()
+					walker = inside
+					entry.walker = inside
+				elseif inside then
 					walker = inside
 					entry.walker = inside
 					entry.walkFrom = inside:GetPivot()
@@ -538,15 +597,39 @@ local function step()
 				end
 			end
 			local spot = cat:GetPivot()
-			if walker and entry.walkFrom then
+			local legs, standHeight = entry.legs, entry.standHeight
+			local feetFrom, feetTo = entry.feetFrom, entry.feetTo
+			local walkFrom: CFrame? = entry.walkFrom
+			if walker and walkFrom and legs and standHeight and feetFrom and feetTo then
+				local from: CFrame = walkFrom
+				local moved, into, out, swing = CounterCrate.trotAt(walk)
+				local size = 1 + (cat:GetScale() / entry.walkScale - 1) * ease(walk)
+				walker:ScaleTo(entry.walkScale * size)
+				local way = Vector3.new(spot.X - from.X, 0, spot.Z - from.Z)
+				local travel = if way.Magnitude > 0.2
+					then CFrame.lookAt(Vector3.zero, way).Rotation
+					else spot.Rotation
+				local span = (CounterCrate.WALK_TROT[2] - CounterCrate.WALK_TROT[1])
+					* (if total > 0 then total / CounterCrate.TOTAL else 1)
+				local bob = CatWalkOut.STAND_BOB
+					* swing
+					* math.abs(math.sin(math.pi * CatWalkOut.STEP_HZ * walk * span))
+				local at = Vector3.new(
+					from.X + (spot.X - from.X) * moved,
+					feetFrom + (feetTo - feetFrom) * moved + standHeight * size + bob,
+					from.Z + (spot.Z - from.Z) * moved
+				)
+				local frame = CFrame.new(at)
+					* from.Rotation:Lerp(travel, into):Lerp(spot.Rotation, out)
+				walker:PivotTo(frame)
+				CatWalkOut.swingLegs(legs, frame, walk * span, size, swing)
+			elseif walker and walkFrom then
 				local target = cat:GetScale()
 				local w = smooth(walk)
 				local bob = CounterCrate.BOB
 					* math.abs(math.sin(math.pi * CounterCrate.STEPS * walk))
 				walker:ScaleTo(entry.walkScale + (target - entry.walkScale) * w)
-				walker:PivotTo(
-					(entry.walkFrom :: CFrame):Lerp(spot, w) + Vector3.new(0, bob * (1 - walk), 0)
-				)
+				walker:PivotTo(walkFrom:Lerp(spot, w) + Vector3.new(0, bob * (1 - walk), 0))
 			end
 			if walk >= 1 then
 				entry.handedOver = true

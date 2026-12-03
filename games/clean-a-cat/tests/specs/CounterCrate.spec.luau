@@ -30,6 +30,48 @@ return function()
 		end)
 	end)
 
+	describe("CounterCrate trot out of the crate (switch crateTrot, issue 1522)", function()
+		it("gives the walk more of the same sequence and ends the fade with it", function()
+			local total = CounterCrate.TOTAL
+			local s, d, w, f = CounterCrate.at(total, total, true)
+			expect(s + d + w + f).to.equal(4)
+			local _, _, plain = CounterCrate.at(1.2, total)
+			local _, _, trot = CounterCrate.at(1.2, total, true)
+			expect(trot < plain).to.equal(true)
+			expect(
+				CounterCrate.WALK_TROT[2] - CounterCrate.WALK_TROT[1]
+					> CounterCrate.WALK[2] - CounterCrate.WALK[1]
+			).to.equal(true)
+			expect(CounterCrate.FADE_TROT[1]).to.equal(CounterCrate.WALK_TROT[2])
+			expect(CounterCrate.FADE_TROT[2]).to.equal(total)
+		end)
+		it("turns, then walks, then turns: the cat never moves while it turns", function()
+			local last = 0
+			for i = 0, 100 do
+				local moved, into, out, legs = CounterCrate.trotAt(i / 100)
+				expect(moved >= last).to.equal(true)
+				last = moved
+				for _, v: number in { moved, into, out, legs } do
+					expect(v >= 0 and v <= 1).to.equal(true)
+				end
+				if moved > 0.02 then
+					expect(into > 0.5).to.equal(true)
+				end
+				if out > 0 then
+					expect(moved).to.equal(1)
+					expect(legs).to.equal(0)
+				end
+			end
+			local moved, into, out, legs = CounterCrate.trotAt(0)
+			expect(moved + into + out + legs).to.equal(0)
+			moved, into, out, legs = CounterCrate.trotAt(1)
+			expect(moved + into + out).to.equal(3)
+			expect(legs).to.equal(0)
+			local _, _, _, mid = CounterCrate.trotAt(0.45)
+			expect(mid).to.equal(1)
+		end)
+	end)
+
 	describe("CounterCrate.arcAt and reachAt", function()
 		it("lifts the crate in an arc that starts and ends on the line", function()
 			expect(CounterCrate.arcAt(0)).to.equal(0)
