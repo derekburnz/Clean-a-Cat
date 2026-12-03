@@ -52,6 +52,78 @@ return function()
 		end)
 	end)
 
+	describe("the claw step made plain (clawClear, issue 1512)", function()
+		it("sizes the ring in the world round the outermost claw, never under the least", function()
+			-- the sit cats: four claws, the outer tips 0.128 studs from the paw's middle at tub scale
+			local across = ClawSnipRules.ringAcross(0.128)
+			expect(across).to.be.near(2 * (0.128 + ClawSnipRules.RING_MARGIN), 1e-6)
+			expect(across / 2 > 0.128).to.equal(true)
+			expect(ClawSnipRules.ringAcross(0)).to.equal(ClawSnipRules.RING_LEAST)
+			expect(ClawSnipRules.ringAcross(-3)).to.equal(ClawSnipRules.RING_LEAST)
+			expect(ClawSnipRules.ringAcross(0 / 0)).to.equal(ClawSnipRules.RING_LEAST)
+		end)
+
+		it(
+			"lands a click on an outer claw on a big screen, which the paw's middle alone missed",
+			function()
+				-- 1440p: the outer claw is 78 px from the paw's middle, past TAP_RADIUS, and the ring is 181 px
+				local outer = Vector2.new(1000 + 78, 600)
+				local middle = Vector2.new(1000, 600)
+				local tap = outer + Vector2.new(6, 3)
+				expect((tap - middle).Magnitude > ClawSnipRules.TAP_RADIUS).to.equal(true)
+				expect(ClawSnipRules.lands((tap - outer).Magnitude, (tap - middle).Magnitude, 181)).to.equal(
+					true
+				)
+			end
+		)
+
+		it("lands anywhere inside the ring, and near a claw outside it on a small phone", function()
+			expect(ClawSnipRules.lands(140, 150, 181)).to.equal(true) -- in the ring, far from every claw
+			expect(ClawSnipRules.lands(ClawSnipRules.TAP_RADIUS, 75, 49)).to.equal(true) -- phone: out of the ring
+		end)
+
+		it("misses outside the ring and far from every claw", function()
+			expect(ClawSnipRules.lands(ClawSnipRules.TAP_RADIUS + 1, 182, 181)).to.equal(false)
+			expect(ClawSnipRules.lands(0 / 0, 10, 181)).to.equal(false)
+			expect(ClawSnipRules.lands(10, 0 / 0, 181)).to.equal(false)
+			expect(ClawSnipRules.lands(10, 10, 0 / 0)).to.equal(false)
+		end)
+
+		it(
+			"hides the tub's water, foam, bubbles and stream for the close-up, and the tub's effects",
+			function()
+				local tub = "CleanACat_Station_Tub"
+				for _, ending in { "_Water", "_Foam", "_Bubbles", "_Stream" } do
+					expect(ClawSnipRules.hidesForCloseUp(tub .. ending, tub .. ending)).to.equal(
+						true
+					)
+				end
+				expect(ClawSnipRules.hidesForCloseUp(tub, "CleanACat_Fx_TubRipple")).to.equal(true)
+			end
+		)
+
+		it("never hides the tub itself or a cat", function()
+			expect(ClawSnipRules.hidesForCloseUp("CleanACat_Station_Tub", "CleanACat_Station_Tub")).to.equal(
+				false
+			)
+			expect(ClawSnipRules.hidesForCloseUp("CleanACat_Station_Tub_Rim", "Part")).to.equal(
+				false
+			)
+			expect(
+				ClawSnipRules.hidesForCloseUp(
+					"CleanACat_Cat_Seafoam_Dirty_Sit_LegF1",
+					"CleanACat_Cat_Seafoam_Dirty_Sit_Claw01"
+				)
+			).to.equal(false)
+			expect(ClawSnipRules.hidesForCloseUp("", "")).to.equal(false)
+		end)
+
+		it("has its own switch", function()
+			expect(ClawSnipRules.CLEAR_FLAG).to.equal("clawClear")
+			expect(ClawSnipRules.CLEAR_FLAG ~= ClawSnipRules.FLAG).to.equal(true)
+		end)
+	end)
+
 	describe("ClawSnipRules.hintDue", function()
 		it("waits HINT_AFTER seconds", function()
 			expect(ClawSnipRules.hintDue(ClawSnipRules.HINT_AFTER - 0.1)).to.equal(false)

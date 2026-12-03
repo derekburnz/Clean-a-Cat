@@ -20,6 +20,47 @@ ClawSnipRules.CLOSE_LIFT = 0.6 -- studs the close-up sits above the paw, so it l
 ClawSnipRules.CLOSE_AIM_UP = 0.4 -- studs above the claw tips the close-up looks at
 ClawSnipRules.GLIDE = true -- the close-up eases in, between paws and out, even when the wash screen cuts its other moves
 
+-- (switch clawClear, issue 1512) Derek on dev, 2026-12-02: "minigame for trimming claws because of the water makes it
+-- hard to see the trimming claws and its not working that well". What was wrong: the water stayed 30 percent solid and
+-- the white foam stayed whole, over claws that are near white and a few pixels wide; the yellow dot sat on top of the
+-- claws it pointed at; and a tap counted only within TAP_RADIUS of the paw's middle, so on a big screen a click on an
+-- outer claw (58 px out at 1080p, 78 at 1440p) was a miss, and a hit snipped the next claw in order, not the one
+-- tapped. With the switch on: the tub's water, foam, bubbles and stream are hidden for the close-up, each long claw
+-- glows through anything in front of it, a ring goes round the paw's claws in place of the dot, and a tap snips the
+-- long claw nearest it when it lands in the ring or within TAP_RADIUS of that claw.
+ClawSnipRules.CLEAR_FLAG = "clawClear"
+ClawSnipRules.RING_MARGIN = 0.17 -- studs from a paw's outermost claw tip to its ring
+ClawSnipRules.RING_LEAST = 0.5 -- studs across, the smallest ring (a paw with one claw)
+
+-- How wide the ring round a paw is, in studs, for claws whose tips reach `spread` studs from the paw's middle. It is
+-- sized in the world, so it covers the same claws on a phone and on a big screen.
+function ClawSnipRules.ringAcross(spread: number): number
+	local reach = if spread == spread then math.max(spread, 0) else 0
+	return math.max(ClawSnipRules.RING_LEAST, 2 * (reach + ClawSnipRules.RING_MARGIN))
+end
+
+-- (clawClear) Does a tap land: it is `toClaw` pixels from the nearest long claw and `toCentre` pixels from the middle
+-- of that claw's paw, whose ring is `ring` pixels in radius on this screen. Inside the ring always lands; outside it,
+-- a tap within TAP_RADIUS of the claw still does, which is what keeps a small phone forgiving.
+function ClawSnipRules.lands(toClaw: number, toCentre: number, ring: number): boolean
+	if toClaw ~= toClaw or toCentre ~= toCentre or ring ~= ring then
+		return false
+	end
+	return toClaw <= ClawSnipRules.TAP_RADIUS or toCentre <= ring
+end
+
+-- (clawClear) Is this tub part hidden for the close-up? `parent` is the name of the Model the part is in, `name` its
+-- own: the tub's water, foam, bubbles and stream (Model-Agent's CleanACat_Station_Tub), and the effects Motion-FX adds
+-- to the tub (TubLife's ripple, named CleanACat_Fx_...). The tub itself and the cat never are.
+function ClawSnipRules.hidesForCloseUp(parent: string, name: string): boolean
+	for _, ending in { "_Water", "_Foam", "_Bubbles", "_Stream" } do
+		if string.sub(parent, -#ending) == ending then
+			return true
+		end
+	end
+	return string.sub(name, 1, 13) == "CleanACat_Fx_"
+end
+
 -- The index in `points` (screen points of the claws still long) nearest `at`, and how far it is; nil for none.
 -- With `radius`, only a point within it counts.
 function ClawSnipRules.nearest(points: { Vector2 }, at: Vector2, radius: number?): (number?, number)
