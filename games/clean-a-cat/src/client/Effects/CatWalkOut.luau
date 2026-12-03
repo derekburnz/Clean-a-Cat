@@ -36,6 +36,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local Effects = require(script.Parent)
 
 local CatWalkOut = {}
@@ -251,7 +252,12 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 		end
 		return
 	end
-	local cloned = (cat :: Instance):Clone() :: any -- nil when the model is not Archivable
+	-- nil when the model is not Archivable; (switch catRest, issue 1516) copied at rest, or a cat copied mid blink
+	-- or mid pose kept squashed eyes or tucked legs as its rest for the whole walk
+	local cloned: any = nil
+	CatMotion.atRest(cat, function()
+		cloned = (cat :: Instance):Clone()
+	end)
 	if cloned == nil then
 		if arrive then
 			arrive()
