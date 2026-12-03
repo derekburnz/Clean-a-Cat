@@ -33,6 +33,14 @@ local GAP = 10 -- design px between this card and the Starter Pack ad under it
 local WIDTH = 256
 local PAD, ROW, TEXT, SMALL = 10, 26, 18, 16
 local MAX_ROWS = 3
+-- Switch hudCompact (issue 1575, Derek 2026-12-03: "mobile ui is too cluttered and pushes stuff on screen maybe shrink
+-- quests ui for mobile and move everything closer to top right"): on a short screen (a phone held sideways) the card
+-- is drawn smaller and sits closer to the top right corner, so the Starter Pack ad fits under it at the side.
+QuestTracker.COMPACT_FLAG = "hudCompact"
+local COMPACT = 0.85 -- the card's size on a short screen, of its usual size
+local COMPACT_ROWS = 2 -- quests listed on a short screen: the open ones first
+local COMPACT_EDGE = 14 -- design px from the right edge on a short screen
+local COMPACT_TOP = 96 -- design px from the top on a short screen: straight under the coin pill
 
 type Row = { frame: Frame, words: TextLabel, count: TextLabel }
 type Parts = {
@@ -107,16 +115,37 @@ local function redraw()
 		announce()
 		return
 	end
-	local scale = Kit.screenScale()
-	p.scale.Scale = scale
-	p.holder.Position = UDim2.new(1, -EDGE * scale, 0, TOP * scale)
+	local scale, short = Kit.screenScale()
+	local compact = short and LiveFlags.isOn(QuestTracker.COMPACT_FLAG)
+	p.scale.Scale = scale * (if compact then COMPACT else 1)
+	p.holder.Position = if compact
+		then UDim2.new(1, -COMPACT_EDGE * scale, 0, COMPACT_TOP * scale)
+		else UDim2.new(1, -EDGE * scale, 0, TOP * scale)
 	local resting = view.mode == "rest"
 	p.title.Visible = not resting
 	p.title.Text = view.title
 	p.rest.Visible = resting
 	p.rest.Text = QuestViewRules.TRACKER_REST
+	local lines = view.lines
+	if compact then
+		-- the open quests first, and only COMPACT_ROWS of them, so the card stays short on a phone
+		local open, done = {}, {}
+		for _, entry in lines do
+			table.insert(if entry.done then done else open, entry)
+		end
+		lines = {}
+		for _, entry in open do
+			table.insert(lines, entry)
+		end
+		for _, entry in done do
+			table.insert(lines, entry)
+		end
+		while #lines > COMPACT_ROWS do
+			table.remove(lines)
+		end
+	end
 	for index, row in p.rows do
-		local entry = view.lines[index]
+		local entry = lines[index]
 		row.frame.Visible = entry ~= nil
 		if entry == nil then
 			continue
@@ -125,6 +154,12 @@ local function redraw()
 		row.words.TextColor3 = if entry.done then Kit.INK_SOFT else Kit.INK
 		row.count.Text = if entry.done then "✓" else QuestViewRules.progressText(entry)
 		row.count.TextColor3 = if entry.done then Kit.tick() else Kit.GOLD_INK -- deeper with hudRead (issue 1462)
+		-- (hudCompact) the count keeps its own room with a large text size, so it never sits on the words
+		local countW = if compact
+			then math.max(58, math.ceil(row.count.TextBounds.X / math.max(p.scale.Scale, 0.01)) + 6)
+			else 58
+		row.count.Size = UDim2.fromOffset(countW, ROW)
+		row.words.Size = UDim2.new(1, -(countW + 4), 0, ROW)
 	end
 	announce()
 end
@@ -229,7 +264,15 @@ function QuestTracker.build(root: Instance)
 	rest.Visible = false
 
 	parts = { holder = holder, card = card, scale = scale, title = title, rows = rows, rest = rest }
-	for _, name in { QuestViewRules.TRACKER_FLAG, QUESTS_FLAG, HUD_FLAG, Kit.HUD_READ_FLAG } do
+	for _, name in
+		{
+			QuestViewRules.TRACKER_FLAG,
+			QUESTS_FLAG,
+			HUD_FLAG,
+			Kit.HUD_READ_FLAG,
+			QuestTracker.COMPACT_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
 			:Connect(redraw)
 	end

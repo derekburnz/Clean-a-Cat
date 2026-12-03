@@ -2824,6 +2824,21 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- hudCompact (issues 1575 and 1578): the phone scenes with the quest tracker and the Starter Pack ad, with the smaller
+-- tracker at the top right and the smaller ad kept under it at the side.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "HudStarterStayTracker" or scene[1] == "QuestTracker" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			if scene[1] == "QuestTracker" then "HudCompactQuestTracker" else "HudCompactStarterStayTracker",
+			function()
+				flag("hudCompact", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- petPerks (issue 1503): the pets' other perks on the crate's chance list, the pet tiles and the player's slot row.
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "Crate" or scene[1] == "PetsBreakdown" then
@@ -3004,6 +3019,7 @@ function Scenes.close()
 	flag("checkinCard", false)
 	flag("quests", false)
 	flag("questTracker", false)
+	flag("hudCompact", false)
 	flag("trackerClear", false)
 	flag("adInfoClear", false)
 	flag("starterStrip", false)
