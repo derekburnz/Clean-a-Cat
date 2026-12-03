@@ -50,6 +50,7 @@ local hidden: { [Instance]: number } = {} -- each part, decal or texture hidden 
 local playerListWas: boolean? = nil
 local unqueried: { [BasePart]: boolean } = {} -- the plots' parts with CanQuery off, which a part query skips
 local plotsWatch: RBXScriptConnection? = nil
+local markedWatch: RBXScriptConnection? = nil -- (washClear) for a marked prop put under Workspace while the screen is up
 local WASH_FOLDER = "PH_SpaPrototype" -- ScrubController's folder: the cat in the tub, the bow buttons
 local FX_PREFIX = "CleanACat_Fx" -- the effects' folders in Workspace
 
@@ -176,11 +177,43 @@ local function trackPlots()
 	end)
 end
 
+-- (washClear) Lists the parts of every marked prop straight under Workspace (Spa/BoardProp's boards: CanQuery off
+-- and not in a plot, so nothing else here sees them), now and for one put there while the wash screen is up.
+local function trackMarked()
+	if not LiveFlags.isOn(WashScreenRules.CLEAR_FLAG) then
+		return
+	end
+	local function look(child: Instance)
+		if child:GetAttribute(WashScreenRules.HIDE_ATTRIBUTE) ~= true then
+			return
+		end
+		track(child)
+		for _, item in child:GetDescendants() do
+			track(item)
+		end
+	end
+	for _, child in Workspace:GetChildren() do
+		look(child)
+	end
+	markedWatch = Workspace.ChildAdded:Connect(function(child: Instance)
+		task.defer(function()
+			if up and child.Parent == Workspace then
+				look(child)
+			end
+		end)
+	end)
+end
+
 local function untrackPlots()
 	local watch = plotsWatch
 	plotsWatch = nil
 	if watch then
 		watch:Disconnect()
+	end
+	local marked = markedWatch
+	markedWatch = nil
+	if marked then
+		marked:Disconnect()
 	end
 	table.clear(unqueried)
 end
@@ -211,6 +244,7 @@ local function hideClutter(spot: Vector3)
 		end
 	end
 	params.FilterDescendantsInstances = skip
+	local clear = LiveFlags.isOn(WashScreenRules.CLEAR_FLAG) -- a long part is never kept as the station's
 	local h = WashScreenRules.HALF
 	local centre = CFrame.new(spot + Vector3.new(0, WashScreenRules.HEIGHT / 2, 0))
 	local size = Vector3.new(h * 2, WashScreenRules.HEIGHT + 2, h * 2)
@@ -218,7 +252,7 @@ local function hideClutter(spot: Vector3)
 		if
 			hidden[part] ~= nil
 			or part:IsA("Terrain")
-			or WashScreenRules.keeps(part.Position, spot)
+			or WashScreenRules.keepsPart(part.Position, part.Size, spot, clear)
 		then
 			continue
 		end
@@ -236,7 +270,7 @@ local function hideClutter(spot: Vector3)
 		elseif
 			hidden[part] == nil
 			and WashScreenRules.reaches(part.Position, part.Size.Magnitude / 2, spot)
-			and not WashScreenRules.keeps(part.Position, spot)
+			and not WashScreenRules.keepsPart(part.Position, part.Size, spot, clear)
 		then
 			hideOne(part)
 			for _, child in part:GetChildren() do
@@ -588,6 +622,7 @@ local function enter(my: number)
 	local spot = WashView.framing()
 	untrackPlots()
 	trackPlots()
+	trackMarked()
 	placeRoom(spot)
 	WashQuiet.start(washOwns, inRoom)
 	soloStart()

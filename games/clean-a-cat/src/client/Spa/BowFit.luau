@@ -4,9 +4,20 @@
 -- bow is scaled like the cat (its Scale attribute times `scale`, times its BowScale attribute when it has one),
 -- and it never catches a ray.
 -- Used by the tub (ScrubController) and the display window (WindowController).
+--
+-- Switch bowAtRest (issue 1605, the QA sweep of 2026-12-03: "once placed, the bow floats beside the head"; cause
+-- found by Model-Agent). The head's BowSlot was read on the cat as it stood, in whatever idle pose it was in (head
+-- turned, cat lifted or tilted), and the bow was then put in the head Model. Effects/CatMotion sees a new part in a
+-- joint, puts the cat's own parts back as built and builds its rig again, so the bow kept that moment's pose as its
+-- place for good: beside the head by however far the head had turned. With the switch on the cat is put back as
+-- built first (CatMotion.atRest, which needs the switch catRest), so the bow is measured and kept on the slot.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
 local BowFit = {}
+
+BowFit.REST_FLAG = "bowAtRest"
 
 local NAME = "WornBow"
 
@@ -45,9 +56,20 @@ function BowFit.remove(cat: Model)
 	end
 end
 
--- Puts bow `bowId` on `cat` (replacing one it wears). Returns the bow model, or nil when the bow asset or a
--- BowSlot is missing.
-function BowFit.wear(cat: Model, bowId: string, scale: number): Model?
+-- (bowAtRest) Runs `fn` with `cat` as built, so a bow measured, copied or put on inside it sits on the head's slot
+-- and not on a pose. With the switch off it only runs fn. Spa/BowGuide wraps its outline's whole swap in it.
+function BowFit.atRest(cat: Model, fn: () -> ())
+	if not LiveFlags.isOn(BowFit.REST_FLAG) then
+		fn()
+		return
+	end
+	-- required here: Effects loads after Spa on some paths, and only this call needs it
+	local CatMotion =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion"))
+	CatMotion.atRest(cat, fn)
+end
+
+local function fit(cat: Model, bowId: string, scale: number): Model?
 	BowFit.remove(cat)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local asset = if assets then assets:FindFirstChild(BowFit.assetName(bowId)) else nil
@@ -95,6 +117,16 @@ function BowFit.wear(cat: Model, bowId: string, scale: number): Model?
 	bow:SetAttribute("BowId", bowId)
 	-- In the head Model, so the bow turns with the head when CatMotion moves it.
 	bow.Parent = head
+	return bow
+end
+
+-- Puts bow `bowId` on `cat` (replacing one it wears). Returns the bow model, or nil when the bow asset or a
+-- BowSlot is missing.
+function BowFit.wear(cat: Model, bowId: string, scale: number): Model?
+	local bow: Model? = nil
+	BowFit.atRest(cat, function()
+		bow = fit(cat, bowId, scale)
+	end)
 	return bow
 end
 

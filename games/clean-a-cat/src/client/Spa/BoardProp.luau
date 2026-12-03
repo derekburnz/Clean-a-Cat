@@ -18,6 +18,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local WashScreenRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
 
 local BoardProp = {}
 
@@ -131,6 +133,8 @@ local function fromModel(spec: Spec, count: number): Board?
 		end
 	end
 	local root: PVInstance = model
+	-- the wash screen hides a marked prop while it is up (switch washClear, issue 1605)
+	root:SetAttribute(WashScreenRules.HIDE_ATTRIBUTE, true)
 	return { root = root, rows = rows, bell = bell, displays = displays }
 end
 
@@ -153,6 +157,7 @@ local function fromSlab(spec: Spec, count: number): Board
 	bell.Position = Vector3.new(0, -spec.size.Y / 2 + 0.5, -spec.size.Z / 2) -- at the foot
 	bell.Parent = part
 	local root: PVInstance = part
+	root:SetAttribute(WashScreenRules.HIDE_ATTRIBUTE, true)
 	return { root = root, rows = rows, bell = bell, displays = {} }
 end
 
