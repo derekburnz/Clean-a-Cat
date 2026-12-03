@@ -11,10 +11,16 @@
 -- purchase. Otherwise Roblox's purchase prompt opens for that tier's developer product, and the build finishes when
 -- PurchaseService grants the receipt. A receipt for a build that already ended becomes a credit for the next one.
 -- Waiting is always free.
+--
+-- Tap to finish (BuildReadyRules, issue 1511, with the switch buildTrack on as well): a build whose time is up no
+-- longer finishes by itself. It leaves its slot, so the builder is free, and waits in save.readyBuilds until the
+-- player taps its pill on the left (RequestCollectBuild); then it is built with the same moment and notice. With the
+-- switch off, waiting builds are built by themselves on the next tick.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildReadyRules = require(Shared:WaitForChild("BuildReadyRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
@@ -95,6 +101,27 @@ local function finishOn(): boolean
 	return LiveFlags.isOn(FLAG) and LiveFlags.isOn(FinishRules.FLAG)
 end
 
+local function trackOn(): boolean
+	return LiveFlags.isOn(FLAG) and LiveFlags.isOn(BuildReadyRules.FLAG)
+end
+
+-- (buildTrack) The save's builds that wait for the player's tap, read through a check. A copy: keepReady writes it
+-- back. (saveKeep) A waiting build of an item this server does not know rides along untouched; nothing here reads,
+-- lists or builds it.
+local function readyOf(save: any): BuildReadyRules.Ready
+	local ready = BuildReadyRules.clean(save.readyBuilds)
+	if LiveFlags.isOn(SaveKeep.FLAG) then
+		SaveKeep.putBack(ready, save.readyBuilds, BuildReadyRules.isStranger)
+	end
+	return ready
+end
+
+-- Writes the waiting builds back. An empty list leaves the save without the field, as a save that never had the
+-- switch on is.
+local function keepReady(save: any, ready: BuildReadyRules.Ready)
+	save.readyBuilds = if next(ready) ~= nil then ready else nil
+end
+
 -- Tells the client the running builds, the finished stations and the server's clock for the countdowns.
 local function send(player: Player)
 	local save = DataService.get(player)
@@ -109,10 +136,12 @@ local function send(player: Player)
 		end
 	end
 	local credits = if finishOn() then creditsOf(save) else {}
-	NetService.fire(player, "Builds", state.builds, built, os.time(), credits)
+	local ready = if trackOn() then BuildReadyRules.list(readyOf(save)) else {}
+	NetService.fire(player, "Builds", state.builds, built, os.time(), credits, ready)
 end
 
--- After a build finished early (paid or with a credit): the same moment and notice as one that ran its time.
+-- After a build finished early (paid or with a credit) or on the player's tap (buildTrack): the same moment and
+-- notice as one that ran its time.
 local function finishedEarly(player: Player, id: string)
 	NetService.fire(player, "BuildFinished", id)
 	NetService.notice(player, `{BuildRules.ITEMS[id].name} is ready!`)
@@ -191,9 +220,34 @@ local function finishFor(player: Player)
 	end
 	local state = stateOf(save)
 	local now = os.time()
-	local done = BuildRules.finish(state, now)
+	local done: { string }
+	local held = 0
+	if trackOn() then
+		-- time up: the build leaves its slot and waits for the player's tap. One whose item has left the game while
+		-- it waited (a switch) is built by itself, so nothing waits that the player cannot see.
+		local ready = readyOf(save)
+		held = #BuildReadyRules.hold(state, ready, now)
+		done = BuildReadyRules.drain(state, ready, function(id: string): boolean
+			return BuildRules.shown(id, LiveFlags.isOn)
+		end)
+		keepReady(save, ready)
+	else
+		done = BuildRules.finish(state, now)
+		if save.readyBuilds ~= nil then
+			-- the switch went off with builds waiting: they are built now, so turning it off strands nothing
+			local ready = readyOf(save)
+			for _, id in BuildReadyRules.drain(state, ready) do
+				table.insert(done, id)
+			end
+			keepReady(save, ready)
+		end
+	end
 	logOffers(player, state, now)
 	if #done == 0 then
+		if held > 0 then
+			StationService.refresh(player) -- the builder puts the hammer down
+			send(player)
+		end
 		return
 	end
 	for _, id in done do
@@ -220,6 +274,13 @@ local function onBuild(player: Player, rawId: unknown)
 		return
 	end
 	local state = stateOf(save)
+	local track = trackOn()
+	-- (buildTrack) a build that waits for its tap is not built yet: say so instead of "Build the Second Tub first"
+	local waits = if track then BuildReadyRules.blocks(readyOf(save), id) else nil
+	if waits then
+		NetService.notice(player, waits, "warning")
+		return
+	end
 	local builders = if PassService.owns(player, "SecondBuilder") then 2 else 1
 	local ok, reason = BuildRules.canStart(state, id, LiveFlags.isOn, builders)
 	if not ok then
@@ -234,7 +295,10 @@ local function onBuild(player: Player, rawId: unknown)
 	local item = BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item
 	StationService.refresh(player)
 	send(player)
-	NetService.notice(player, `Building the {item.name}`)
+	NetService.notice(
+		player,
+		if track then BuildReadyRules.startText(item.name) else `Building the {item.name}`
+	)
 	Telemetry.economy(player, "coins", "sink", spent, state.coins, "Shop", id)
 	-- a station build is an upgrade too: a player who builds before buying a tool reaches first_upgrade here
 	Telemetry.onboarding(player, "first_upgrade")
@@ -282,6 +346,27 @@ local function onFinish(player: Player, rawSlot: unknown)
 	end
 end
 
+-- (buildTrack) The player's tap on a build that waits: `rawWhat` is its item id, or a slot name for the one of that
+-- slot that was ready first. Only a build the server itself put in the waiting list can be named, and it leaves the
+-- list as it is built, so a second tap or a made up name does nothing. No distance check: the pill is on the HUD.
+local function onCollect(player: Player, rawWhat: unknown)
+	if not trackOn() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil or type(rawWhat) ~= "string" or #rawWhat > 40 then
+		return
+	end
+	local state = stateOf(save)
+	local ready = readyOf(save)
+	local id = BuildReadyRules.collect(state, ready, rawWhat)
+	if id == nil then
+		return
+	end
+	keepReady(save, ready)
+	finishedEarly(player, id)
+end
+
 -- The grant for a Finish now of tier `paid`: the build asked for, or any build it covers; nothing to finish keeps
 -- it as a credit. Changes only the save, then tells the player once the receipt is handled.
 local function grantFinish(paid: number): PurchaseService.Grant
@@ -320,6 +405,7 @@ end
 function BuildService.Start()
 	NetService.on("RequestBuild", { perSecond = 1, burst = 2 }, onBuild)
 	NetService.on("RequestFinish", { perSecond = 1, burst = 2 }, onFinish)
+	NetService.on(BuildReadyRules.REMOTE, { perSecond = 2, burst = 3 }, onCollect)
 	PurchaseService.closed:Connect(function(player: Player, _key: string, bought: boolean)
 		if not bought then
 			pending[player] = nil
@@ -349,7 +435,7 @@ function BuildService.Start()
 				end
 			end)
 	end
-	for _, flag in { FLAG, FinishRules.FLAG } do
+	for _, flag in { FLAG, FinishRules.FLAG, BuildReadyRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				if LiveFlags.isOn(FLAG) then

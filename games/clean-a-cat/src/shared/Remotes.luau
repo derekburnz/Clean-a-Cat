@@ -54,6 +54,8 @@ Remotes.ClientToServer = {
 	"RequestFinish", -- (slot: one of BuildRules.SLOTS)  1 a second; switches builds and finishNow on, save loaded, near the
 	-- board, a build running there with FinishRules.HIDE_UNDER seconds or more left: a saved credit that covers its
 	-- tier finishes it at once, else Roblox's purchase prompt opens for that tier (PurchaseService grants it)
+	"RequestCollectBuild", -- (what: an item id that waits, or one of BuildRules.SLOTS)  2 a second; switches builds and
+	-- buildTrack on, save loaded, that build's time ran out on the server's clock and it waits in the save: builds it
 	-- Tip jar (JarService, behind tipJar).
 	"RequestCollectJar", -- ()  1 a second; switch on, save loaded, the character within JarRules.SERVER_REACH studs of the
 	-- player's SpotTipJar, coins in the jar: pays them and empties the jar
@@ -144,8 +146,10 @@ Remotes.ServerToClient = {
 	"Residents", -- (list: { { cat: string, bow: string? } })  the display window's cats, in order (switch strays)
 	"WindowTips", -- (coins: number, total: number)  window cats tipped; total is the save's coins (switch strays)
 	"CatIndex", -- (index: { [cat]: { washed: boolean, resident: boolean } })  the stamped cats (switch catIndex)
-	"Builds", -- (builds: { [slot]: { item, endsAt } }, built: { string }, serverNow: number, credits: { [tier]: count })  for the
-	-- board and countdowns; credits are the Finish now credits by tier "1" to "5" (empty while finishNow is off)
+	"Builds", -- (builds: { [slot]: { item, endsAt } }, built: { string }, serverNow: number, credits: { [tier]: count }, ready: { string })  for the
+	-- board and countdowns; credits are the Finish now credits by tier "1" to "5" (empty while finishNow is off);
+	-- ready are the item ids whose time is up and that wait for the player's tap, first ready first (empty while
+	-- buildTrack is off)
 	"BuildFinished", -- (id: string)  a build just finished, or finished while the player was away: celebrate (switch builds)
 	"Hotel", -- (state: { open: boolean, rooms: number, stays: { [room string]: HotelRules.Stay }, guest: HotelRules.Guest?, now: number })
 	-- the Cat Hotel as it is now, after every change (catHotel)
