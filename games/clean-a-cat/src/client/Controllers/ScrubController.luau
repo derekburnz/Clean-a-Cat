@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local BowDrag = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowDrag"))
 local BowFit = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowFit"))
+local BowFront = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowFront"))
 local BowGuide = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowGuide"))
 local BrushShine = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BrushShine"))
 local ControlHold = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("ControlHold"))
@@ -1591,6 +1592,9 @@ local function showBows(v: Visit, cat: Cat)
 		end
 		local tub = SpaLayout.tubSpot()
 		local guide = BowGuide.on()
+		-- (bowFront, issue 1521) the bows shown are held in the middle of the lower screen, not beside the tub
+		local front = BowFront.on()
+		local shown = if guide then 1 else #v.bowButtons
 		for index, button in v.bowButtons do
 			-- (bowGuide, #1243) one bow, the player's best, in the middle; the others stay hidden
 			if guide and index ~= BowGuide.ONLY then
@@ -1604,6 +1608,9 @@ local function showBows(v: Visit, cat: Cat)
 			end
 			placeBow(button, tub * bowSpot(index)) -- the switch is read as they show
 			show(button, true)
+			if front then
+				BowFront.hold(button, if guide then 1 else index, shown, cat.model, placeBow)
+			end
 			if guide and type(bowId) == "string" then
 				-- the yellow outline where it goes, and a pop when an upgrade brought a new bow
 				BowGuide.show(cat.model, bowId, CAT_SCALE)
