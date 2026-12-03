@@ -16,4 +16,4 @@ Automated playtests in Studio:
 
 Human feedback: summarize with the playtest-report format. Separate bugs, balance, confusion and feature requests. Count how many testers raised each point. Quote one sentence per point.
 
-Output: docs/playtests/<YYYY-MM-DD>.md with tickets ranked by impact on the core loop (blocker, major, minor, cosmetic), each with repro steps, expected vs actual, evidence path and a one-line suggested owner. Never say a test passed until its result is in. Ask the lead to escalate tricky bugs to a stronger model.
+Output: docs/playtests/<YYYY-MM-DD>.md with tickets ranked by impact on the core loop (blocker, major, minor, cosmetic), each with repro steps, expected vs actual, evidence path and a one-line suggested owner. Never say a test passed until its result is in. Ask the coordinator to escalate tricky bugs to a stronger model.
