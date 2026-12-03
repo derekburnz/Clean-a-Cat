@@ -10,11 +10,11 @@ How to read a row: **key** is the config name the engineer uses, **value** is th
 
 | key | value | why | changed |
 |---|---|---|---|
-| `dirt.steps.1` | 3 | Derek's "3-10" steps; level 1 is the tutorial size | 2026-11-25 |
-| `dirt.steps.2` | 4 or 5 (even roll) | | 2026-11-25 |
-| `dirt.steps.3` | 6 or 7 (even roll) | | 2026-11-25 |
-| `dirt.steps.4` | 8, 9 or 10 (even roll) | Top end of his range; about 50 s at 5 s a step | 2026-11-25 |
-| `dirt.stepSeconds` | 8 (target) | Sync-Agent's Studio run (b504978) took about 22 s for the first mud step with real touch drags, a first try that includes learning; 8 s is the target once known. Re-time on the iPhone 12 | 2026-11-25 |
+| `dirt.steps.1` | 3 bar steps: scrub, brush, bow | Level 1 is the tutorial size. About 11 s a cat with starting tools | 2026-12-03 |
+| `dirt.steps.2` | 4: scrub, brush, bath (lather then rinse), bow | Level 2 adds the smell, so the bath. About 18 to 20 s | 2026-12-03 |
+| `dirt.steps.3` | 5: scrub, brush, bath, claws, bow | Level 3 adds claws (`DirtRules.EXTRA_NEEDS`). Each kind of step shows once, never back to back | 2026-12-03 |
+| `dirt.steps.4` | 5, the same as level 3, with the most mud patches (up to 20) | About 25 to 30 s with starting tools, 18 to 21 s with the best tools and builds; well under the 50 s line (issue 1495 check). Was 8 to 10 steps on paper; the bar never built that | 2026-12-03 |
+| `dirt.stepSeconds` | 4 to 5 a hand step (see `wash.paceSeconds`) | Was 8 (target) from the first Studio run; the wash pace work of 2026-11-26 set each minigame to 4 to 5 s. Re-time a level 4 wash on the iPhone 12 when Studio testing is back | 2026-12-03 |
 | `dirt.chance.Common` | L1 55, L2 30, L3 12, L4 3 | Most early cats are quick, so the first minutes keep moving | 2026-11-25 |
 | `dirt.chance.Uncommon` | L1 40, L2 35, L3 18, L4 7 | | 2026-11-25 |
 | `dirt.chance.Rare` | L1 25, L2 35, L3 28, L4 12 | "Rarer cats are more often dirty" | 2026-11-25 |
@@ -126,7 +126,7 @@ The Bows card in the Tools window sells the next bow tier from section 5 (the mo
 | `worker.petCap` | a worker's pet boosts add together and are capped at +30% | Two pets with the second slot pass, star ups included, never pass the cap | 2026-11-25 |
 | `worker.doubleCoins` | 2x Coins, the Golden Sponge and the tub bonus apply only to cats washed by hand, never to worker pay or the tip jar | Keeps the guard rail true for pass owners | 2026-11-25 |
 
-Guard rail check (must stay true, with margin): a player washing Common level 2 cats by hand, with no passes, at the 8 s step target (4.5 steps, about 36 s a cat) at 2 stars makes about 0.49 coins a second ((10 × 1.25 × 1.1 + 4) / 36 s). Three level 5 workers at the pet cap take 75 × 0.8 = 60 s a cat and make 3 × (12.5 × 0.37 × 1.3 / 60 s) ≈ 0.30 coins a second, about 61% of the player. Any change to `worker.*`, `pet.*`, `pay.*` or `dirt.stepSeconds` re-runs this sum.
+Guard rail check (must stay true, with margin): a player washing Common level 2 cats by hand, with no passes, at today's pace (4 bar steps, about 19 s a cat, rechecked 2026-12-03) at 2 stars makes about 0.93 coins a second ((10 × 1.25 × 1.1 + 4) / 19 s). Three level 5 workers at the pet cap take 75 × 0.8 = 60 s a cat and make 3 × (12.5 × 0.37 × 1.3 / 60 s) ≈ 0.30 coins a second, about 32% of the player (was 61% at the old 36 s wash). Pet and Index helper speed (section 10, up to +20% together) makes it about 0.36, 39%. Any change to `worker.*`, `pet.*`, `pay.*` or `dirt.stepSeconds` re-runs this sum.
 
 ## 8. Builds and Finish now
 
@@ -202,6 +202,9 @@ Design-Agent's calls on Gameplay-Engineer's draft (shared folder Gameplay-Engine
 | `crate.chance` | Common 50 (two pets, 25 each), Uncommon 26 (two, 13 each), Rare 16 (two, 8 each), Epic 6 (one), Legendary 2 (one) | Adds to 100; shown as percentages before any buy or open | 2026-11-25 |
 | `crate.good` | the day 2 crate: Common 30, Uncommon 30, Rare 24, Epic 12, Legendary 4 | Earned only, never sold; its own chance list shows | 2026-11-25 |
 | `pet.boost` | Common +5%, Uncommon +8%, Rare +12%, Epic +16%, Legendary +20% | Every pet's boost is its rarity's, so the crate's chance list shows each pet with its chance and its boost. With a worker, on that worker's pay (capped, section 7); with the player, on tips. Boosts add, never multiply | 2026-11-25 |
+| `pet.perks` | Clover +5% tips. Ghost +5% tips, +5% patience. Ooze +8% tips, +5% faster wash. Glitch +8% tips, +3% rare cats. Starcoat (gift) +8% tips, +5% patience. Angler +12% tips, +5% rare cats. Nebula +12% tips, +10% patience. Dragon +16% tips, +5% rare cats, +5% faster helpers. Midas (Starter Pack) +16% tips, +5% rare cats. Blaze +20% tips, +10% rare cats, +10% faster helpers | Derek 2026-12-02 (issue 1503): "make it so pets do more then just + money amount ... can have mixed things". Every pet keeps its tip line from `pet.boost`, so nobody's pet gives less; rarer pets add a second or third perk. Star 2 and 3 multiply every line (×1.5, ×2). Beside a helper only the tip line counts, on that helper's pay as today; the other perks work beside the player. Perks come from kind and star, so no save change | 2026-12-03 |
+| `pet.perkKinds` | tips (coins from each hand washed cat), rare cats (the customer roll leans rarer, as the Spa Sign does), patience (heart bars last longer), faster wash (hand steps quicker), faster helpers (helpers wash quicker) | All five reuse effects the build catalogue has. Words on screen, one a line: "+5% tips", "+3% rare cats", "+5% patience", "+5% faster wash", "+5% faster helpers" | 2026-12-03 |
+| `perk.caps` | pets and the Index together: rare cats +20%, patience +25%, faster wash +20%, faster helpers +20%. Tips follow `pet.boost`'s rules | Their own caps, on top of the builds' caps (`CatalogueRules`), so a player with the top Spa Sign still gains. Faster wash stacks with the builds' 30% hand speed: at both caps a level 4 wash is about 15 s, still a real job | 2026-12-03 |
 | `pet.starUp` | 3 of the same pet fuse into star 2 (boost ×1.5), 3 star 2 into star 3 (boost ×2) | Fusing is free and fixed | 2026-11-25 |
 | `pet.slots` | 1 for the player, 1 per worker; 2 each with the pass | | 2026-11-25 |
 
@@ -279,3 +282,14 @@ Cats washed to afford the next purchase. Re-time on the iPhone 12 once dirt leve
 | Third Tub (1,000) | offered about minute 15, bought in the second session | |
 
 Average early cat (no friends, plain ribbon): base 14.3 across rarities × dirt 1.18 × stars 1.1 (1 to 1.2) + tip 3 + bow 2 ≈ 23.6 coins on paper. Measured 2026-11-26 (Sync, fresh save): about 16, as early stars sit near 1, the tutorial cats are cheap and early dirt is mostly level 1. Plan on 16 for the first ten cats.
+
+## 16. Cat Index milestones
+
+Derek 2026-12-02 (issue 1505): "give permanent bonuses ... and overall index and per section ... obviously change reward milestones when adding more cats". Each milestone is a share of the cats in its group, rounded up, worked out from `CatRules` when the game runs, so adding cats moves them. A milestone pays once per save, and a reward already claimed is kept even if new cats push the count below it. A claim is a tap; nothing opens by itself. Crates here are the earned Cute crate with its chances shown; nothing is bought. Boost kinds and caps are section 10's (`pet.perkKinds`, `perk.caps`).
+
+| key | value | why | changed |
+|---|---|---|---|
+| `index.tab.half` | half the tab's cats, rounded up: Common 5/9 300 coins, Uncommon 4/7 600 coins, Rare 3/6 a Cute crate, Epic 3/5 1,500 coins, Legendary 2/3 a Cute crate | A reward early in each tab, sized to that tab's pay | 2026-12-03 |
+| `index.tab.all` | every cat in the tab, a permanent bonus: Common +5% patience, Uncommon +5% faster wash, Rare +3% rare cats, Epic +5% faster helpers, Legendary +5% tips | Derek's "permanent bonuses to things" | 2026-12-03 |
+| `index.total` | 1/3 of all cats (10/30) 1,000 coins; 2/3 (20/30) a Cute crate and 2,000 coins; 5/6 (25/30) permanent +5% tips; all (30/30) permanent +5% rare cats and 5,000 coins | Derek's "big rewards for getting 25/30 and 30/30". Replaces the old 100 coins for all; saves that were paid it keep it and still get these | 2026-12-03 |
+| `index.fullTotals` | a full Index gives +10% tips, +8% rare cats, +5% patience, +5% faster wash, +5% faster helpers | Inside `perk.caps`, with room left for pets | 2026-12-03 |

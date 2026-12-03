@@ -250,10 +250,14 @@ local function breakdown(): boolean
 	return LiveFlags.isOn(CrateViewRules.BREAKDOWN_FLAG)
 end
 
-local function tileHeight(s: Sizes, twoLines: boolean?): number
+local helperLine = true -- (petPerks) false while the tiles leave out their helper line to fit a small phone
+
+local function tileHeight(s: Sizes, twoLines: boolean?, also: number?): number
+	local alsoH = (also or 0) * (s.effect + 2) -- (petPerks) a line for each of the pet's other perks
 	if breakdown() then
-		-- (petBreakdown, issue 1249) always two lines: with you, then with a helper
-		return s.tileH - s.fuse + fuseHeight(s) + 2 * (s.effect + 2) + 4
+		-- (petBreakdown, issue 1249) two lines: with you, then with a helper
+		local lines = if helperLine then 2 else 1
+		return s.tileH - s.fuse + fuseHeight(s) + lines * (s.effect + 2) + 4 + alsoH
 	end
 	-- with petLines, room for the line that says what the pet gives (issue 927), two lines when a pet's boost is over
 	-- the helper cap ("+40% tips" then "+30% pay")
@@ -261,7 +265,7 @@ local function tileHeight(s: Sizes, twoLines: boolean?): number
 	local extra = if LiveFlags.isOn(CrateViewRules.LINES_FLAG)
 		then lines * (s.effect + 2) + 4
 		else 0
-	return s.tileH - s.fuse + fuseHeight(s) + extra
+	return s.tileH - s.fuse + fuseHeight(s) + extra + alsoH
 end
 
 -- (petsRead, issue 1461) True when a tile `cellW` wide cannot hold a pet's two lines in full at the text floor, so
@@ -330,9 +334,10 @@ local function drawTile(
 		if fewWords then
 			mine, theirs = CrateViewRules.tileLinesShort(share)
 		end
-		for index, text in { mine, theirs } do
+		local lines: { string } = if helperLine then { mine, theirs } else { mine }
+		for index, text in lines do
 			local gives = words(if index == 1 then "Gives" else "GivesHelper", body, s.effect)
-			gives.LayoutOrder = 3 + index
+			gives.LayoutOrder = if index == 1 then 4 else 7 -- (petPerks) the other perks go between, at 5 and 6
 			gives.FontFace = Kit.BODY_FACE
 			gives.TextColor3 = if index == 1 then Kit.gain() else Kit.INK_SOFT
 			gives.Size = UDim2.new(1, -8, 0, s.effect + 2)
@@ -352,6 +357,18 @@ local function drawTile(
 			effect.TextWrapped = true
 		else
 			Kit.shrinkToFit(effect, s.effect)
+		end
+	end
+	-- (petPerks, issue 1503) what it does beside you beyond tips, one perk a line under the tips line: "+10% rare"
+	if breakdown() or LiveFlags.isOn(CrateViewRules.LINES_FLAG) then
+		for index, text in CrateViewRules.alsoShort(group.kind, group.star, LiveFlags.isOn) do
+			local line = words(`Also{index}`, body, s.effect)
+			line.LayoutOrder = 4 + index
+			line.FontFace = Kit.BODY_FACE
+			line.TextColor3 = Kit.gain()
+			line.Size = UDim2.new(1, -8, 0, s.effect + 2)
+			line.Text = text
+			Kit.shrinkToFit(line, s.effect)
 		end
 	end
 	-- the stars sit across the bottom of the picture, so a Legendary chip and three stars never crowd one line
@@ -384,7 +401,7 @@ local function drawTile(
 
 	if group.canFuse then
 		local fuse = Window.button("Fuse", "Fuse", body, SKY_TOP, SKY_BOTTOM)
-		fuse.LayoutOrder = 5
+		fuse.LayoutOrder = 9
 		fuse.Size = UDim2.new(1, -20, 0, fuseHeight(s))
 		fuse.TextSize = 22
 		fuse.ZIndex = 5
@@ -617,7 +634,31 @@ function PetsWindow.redraw()
 		local _, two = effectLines(group, s, cellW)
 		twoLines = twoLines or two
 	end
-	local tileH = tileHeight(s, twoLines)
+	local anyAlso = 0
+	for _, group in groups do
+		anyAlso =
+			math.max(anyAlso, #CrateViewRules.alsoShort(group.kind, group.star, LiveFlags.isOn))
+	end
+	-- (petPerks) the perk lines make a tile taller; where it would no longer fit the screen (a small phone held
+	-- sideways), the picture gives up the difference, down to 44 real px
+	helperLine = true
+	local over = tileHeight(s, twoLines, anyAlso)
+		- math.floor(
+			screenHeight(scale) - TOPBAR / scale - ROOM * 2 - s.band - s.pad * 2 - s.head - 8
+		)
+	if anyAlso > 0 and over > 0 then
+		local cut = math.max(0, math.min(over, s.pic - math.ceil(44 / scale)))
+		if cut > 0 then
+			s = table.clone(s)
+			s.pic -= cut
+			s.tileH -= cut
+		end
+		-- still too tall: the tile leaves out its helper line, which the slot rows on the right still say
+		helperLine = over - cut <= 0 or not breakdown()
+	else
+		helperLine = true
+	end
+	local tileH = tileHeight(s, twoLines, anyAlso)
 	p.grid.CellSize = UDim2.fromOffset(cellW, tileH)
 	p.grid.CellPadding = UDim2.fromOffset(s.tileGap, s.tileGap)
 	-- both lists stop above the screen's bottom edge and scroll past it (#834): the tallest a list may be is the
@@ -668,7 +709,7 @@ function PetsWindow.redraw()
 	p.empty.TextSize = s.say
 
 	-- the slots
-	local rows = CrateViewRules.slotRows(pets, hired, secondSlot, breakdown())
+	local rows = CrateViewRules.slotRows(pets, hired, secondSlot, breakdown(), LiveFlags.isOn)
 	local pickedOk = false
 	for _, row in rows do
 		pickedOk = pickedOk or ((row.slot == picked or row.slot2 == picked) and not row.locked)

@@ -29,4 +29,3 @@ splitTests       # the master switch for split tests and the holdout
 holdout          # the first-week holdout, part of the split tests
 splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
-indexMilestones  # server half only so far (issue 1506): nothing on screen claims a milestone yet. The Cat Index window's pull request (Design-Agent) takes this line out
