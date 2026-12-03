@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Line check: the customers each device builds for itself (switch localCustomers, issue 1579), run in the fake game.
 //
-//   node linecheck.mjs [--verbose]
+//   node linecheck.mjs [--motion] [--verbose]
+//
+// --motion also starts the game's own EffectsController, so Motion-FX's poses, the crate's set-down and the cats'
+// idles play on the customers the device built, and the dev game's own split counter judges them.
 //
 // Boots the same fake Roblox the UI gate uses (world-shim.luau and ui-shim.luau: real instances, working signals, a
 // virtual clock) and runs linecheck.luau in it: every customer look is built from a record with the game's own code
@@ -16,6 +19,7 @@ import { buildTree, jsonToLuau } from './rojo-tree.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameRoot = path.resolve(here, '..', '..');
 const verbose = process.argv.includes('--verbose');
+const motion = process.argv.includes('--motion');
 const VIRTUAL_SECONDS = 160; // longer than everything linecheck.luau waits for, added up
 
 const tree = buildTree(path.join(gameRoot, 'default.project.json'));
@@ -62,7 +66,7 @@ function devSwitches() {
 for (const flag of devSwitches()) {
   lua.load(`game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_${flag}", true)`, { name: 'linecheck-flag', environment: env }).call();
 }
-const check = lua.load(read('linecheck.luau'), { name: 'linecheck', environment: env }).call(ui)[0];
+const check = lua.load(read('linecheck.luau'), { name: 'linecheck', environment: env }).call(ui, motion)[0];
 
 const started = Date.now();
 ui.rawGet('run').call(check.rawGet('run'), VIRTUAL_SECONDS);
@@ -71,11 +75,15 @@ const errors = String(ui.rawGet('takeErrors').call()[0])
   .split('\0\0')
   .filter(Boolean)
   .map((pair) => pair.replace('\0', ': '));
-const failures = String(failed).split('\n').filter(Boolean).concat(errors);
+// the counter names the one customer the check splits the old way on purpose: that one warning is expected
+const named = errors.filter((line) => line.startsWith('warn: [FigureWatch] '));
+const others = errors.filter((line) => !line.startsWith('warn: [FigureWatch] '));
+if (named.length !== 1) others.push(...named, `the dev counter named ${named.length} split customers; exactly one is split on purpose`);
+const failures = String(failed).split('\n').filter(Boolean).concat(others);
 const seconds = ((Date.now() - started) / 1000).toFixed(1);
 if (failures.length > 0 || Number(checks) === 0) {
   for (const line of failures) console.error(`FAIL ${line}`);
-  console.error(`Line check: ${failures.length} of ${checks} checks failed (${seconds} s)`);
+  console.error(`Line check${motion ? ' with the poses on' : ''}: ${failures.length} of ${checks} checks failed (${seconds} s)`);
   process.exit(1);
 }
-console.log(`Line check passed: ${checks} checks, every customer whole at every moment (${seconds} s)`);
+console.log(`Line check${motion ? ' with the poses on' : ''} passed: ${checks} checks, every customer whole at every moment (${seconds} s)`);

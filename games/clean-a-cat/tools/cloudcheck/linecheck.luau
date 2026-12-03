@@ -12,9 +12,16 @@
 	  - the figure does not follow its record, or stays when the record goes.
 	The fake game has no replication, so a late piece is played by taking it out of ReplicatedStorage.Assets and
 	putting it back.
+
+	With `motion` (linecheck.mjs --motion) the game's own EffectsController runs too, so Motion-FX's walk and idle
+	poses, the crate's set-down and the cats' idles play on the customers this device built. Limbs then swing, so a
+	part may move up to MOTION_SLACK against its customer; the split count below is the judge.
+
+	Both ways, the dev game's own counter (Controllers/FigureWatchController, switch figureWatch) looks at every
+	customer at every sample: it must find no customer built here split, and must find the one split the old way.
 ]]
 
-local UIShim = ...
+local UIShim, motion = ...
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,7 +45,8 @@ local CATS = { "Muffin", "Cotton", "Inky", "Tux" }
 
 local SPACING = 3.2 -- studs between places at the counter, as the spa's SpotCounter1 to 6
 local STREET = CFrame.new(0, 0, 24) -- where a new customer is put
-local SLACK = 0.02 -- studs a part may differ from where it was built against its customer (float error)
+local MOTION_SLACK = 2 -- with the poses on: a leg swings about a stud, the carrier sways with the arm
+local SLACK = if motion then MOTION_SLACK else 0.02 -- studs a part may differ from where it was built against its customer
 
 local failures = {}
 local checks = 0
@@ -133,6 +141,16 @@ local function drift(figure, built)
 	return worst, name
 end
 
+-- the dev game's counter, looked at by hand at every sample
+local Watch = nil
+local samples = 0
+local function look()
+	samples += 1
+	if Watch and samples % 5 == 0 then -- every half second of the game's clock; the game itself looks every two
+		Watch.look()
+	end
+end
+
 local function near(a, b)
 	return (a.Position - b.Position).Magnitude < 0.05
 end
@@ -151,6 +169,14 @@ local function run()
 	-- the game's own controllers, started as Main.client does: records and figures reach them by their tags
 	Line.Start()
 	Walk.Start()
+	Watch = UIShim.require(CONTROLLERS .. "FigureWatchController")
+	if motion then
+		local Effects = UIShim.require(CONTROLLERS .. "EffectsController")
+		if Effects.Init then
+			Effects.Init({})
+		end
+		task.spawn(Effects.Start)
+	end
 
 	-- 1. Every look, built whole in one go --------------------------------------------------------------------------
 	local now = Workspace:GetServerTimeNow()
@@ -207,6 +233,7 @@ local function run()
 	local worstWalk, worstName = 0, ""
 	for _ = 1, 160 do
 		task.wait(0.1)
+		look()
 		for _, entry in line do
 			local moved, name = drift(entry.figure, entry.built)
 			if moved > worstWalk then
@@ -248,6 +275,7 @@ local function run()
 	local worstStep, stepName = 0, ""
 	for _ = 1, 50 do
 		task.wait(0.1)
+		look()
 		local moved, name = drift(second.figure, second.built)
 		if moved > worstStep then
 			worstStep, stepName = moved, name
@@ -306,14 +334,26 @@ local function run()
 		lateLeg.Parent = nil
 		old:SetAttribute(WalkRules.TO_ATTRIBUTE, matOf(6))
 		old:SetAttribute(WalkRules.AT_ATTRIBUTE, Workspace:GetServerTimeNow())
-		old.Parent = plot
+		-- in a plot with no records, as a customer the server built: the counter keeps those apart
+		local oldPlot = Instance.new("Model")
+		oldPlot.Name = "PlotOld"
+		oldPlot.Parent = Workspace
+		local oldHome = Instance.new("Folder")
+		oldHome.Name = LineRecord.FIGURES
+		oldHome.Parent = oldPlot
+		old.Parent = oldHome
 		CollectionService:AddTag(old, WalkRules.TAG)
 		task.wait(1)
 		lateLeg.Parent = old
 		task.wait(0.5)
 		local split = drift(old, built)
 		ok(split > 1, `the check does not see a customer split the old way (its late leg is {string.format("%.2f", split)} studs off)`)
-		old:Destroy()
+		Watch.take(false)
+		Watch.look()
+		local looks, splits, worst = Watch.take(false)
+		ok(looks ~= nil and looks >= 1 and splits == 1, `the dev counter found {tostring(splits)} split customers where one was split the old way`)
+		ok(worst ~= nil and worst >= 1, "the dev counter gave no distance for the split customer")
+		oldPlot:Destroy()
 	end
 
 	-- 4. The late piece: a customer is not built until all of it is here ------------------------------------------------
@@ -342,6 +382,7 @@ local function run()
 		local worst, worstPart = 0, ""
 		for _ = 1, 60 do
 			task.wait(0.1)
+			look()
 			local d, n = drift(lateFigure, built)
 			if d > worst then
 				worst, worstPart = d, n
@@ -426,6 +467,7 @@ local function serverLine()
 		local worst, name = 0, ""
 		for _ = 1, math.ceil(seconds / 0.1) do
 			task.wait(0.1)
+			look()
 			for figure, was in built do
 				if figure.Parent ~= nil then
 					local moved, part = drift(figure, was)
@@ -540,6 +582,10 @@ return {
 	run = function()
 		run()
 		serverLine()
+		-- the dev game's own counter over everything above: every customer this device built, at every sample
+		local looks, splits, worst = Watch.take(true)
+		ok(looks ~= nil and looks > 300, `the dev counter measured only {tostring(looks)} customers`)
+		ok(splits == 0, `the dev counter found {tostring(splits)} customers built on this device split (worst part {tostring(worst)} studs out of reach)`)
 	end,
 	report = function()
 		return checks, table.concat(failures, "\n")
