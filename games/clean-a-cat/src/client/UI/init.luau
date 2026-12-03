@@ -504,6 +504,17 @@ function UI.setBowSource(source: () -> (Vector3?, Vector3?))
 	ShowHow.bows(source)
 end
 
+-- (firstPointer, issue 1583) The spa task that waits on the player (a ShowHowRules.TASK_SAY id) and at(), its spot in
+-- the world or nil while the finger should keep away (FirstTaskController); nil ends it.
+function UI.setTask(id: string?, at: (() -> Vector3?)?)
+	ShowHow.task(id, at)
+end
+
+-- (firstPointer) The player did that task: the save remembers it and the finger goes.
+function UI.taskDone(id: string)
+	ShowHow.taskDone(id)
+end
+
 function UI.setCoins(coins: unknown)
 	HUD.setCoins(coins)
 end
