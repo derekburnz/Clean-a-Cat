@@ -360,6 +360,6 @@ Derek 2026-12-03: "add random day events that show the ongoing one with a timer 
 | `event.BowDay` | "Bow Day" (Bow): the bow's coins on each cat ×2 | Uses a choice the player already makes |
 | `event.line` | top middle, small: the event's picture, its name and "2h 14m left"; every 6 s it shows "Next: Big Tips Day in 2h 14m" instead; in a gap "Next event in 41m". Under the Roblox top bar, never over the coin pill; it hides while a window is open on a phone held sideways | Derek's "small ish text in top middle", rotating "on and off" |
 | `event.drop` | a tap on the line opens a small card under it: the picture, one plain line ("Rare cats come twice as often"), "Ends at 4:00 PM" in the player's own time, and the next event's name; a tap anywhere closes it. It never opens by itself | Derek's drop down; a picture first for young players |
-| `event.guardRail` | none of the four helps helpers, so section 7's sum is unchanged; Big Tips Day lifts the bare hand washer from 0.93 to about 1.1 coins a second for 2 h | Washing by hand stays the best pay |
+| `event.guardRail` | none of the four helps helpers, so section 7's sum is unchanged; Big Tips Day lifts the bare hand washer from 0.93 to about 1.0 coins a second for 2 h (the tip is about 3 of the 4 extra coins a cat) | Washing by hand stays the best pay |
 
 Gameplay: the shuffle and schedule (a pure rule), the effects on the server, and a replicated attribute with the current event, its end time and the next one. Design-Agent: the line and the drop down (UI/HUD), behind the same switch.
