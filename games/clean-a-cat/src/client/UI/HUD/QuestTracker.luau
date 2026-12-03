@@ -126,12 +126,17 @@ local function redraw()
 	p.title.Text = view.title
 	p.rest.Visible = resting
 	p.rest.Text = QuestViewRules.TRACKER_REST
-	local lines = view.lines
+	local lines: { QuestViewRules.Entry } = view.lines
 	if compact then
 		-- the open quests first, and only COMPACT_ROWS of them, so the card stays short on a phone
-		local open, done = {}, {}
+		local open: { QuestViewRules.Entry } = {}
+		local done: { QuestViewRules.Entry } = {}
 		for _, entry in lines do
-			table.insert(if entry.done then done else open, entry)
+			if entry.done then
+				table.insert(done, entry)
+			else
+				table.insert(open, entry)
+			end
 		end
 		lines = {}
 		for _, entry in open do
