@@ -133,7 +133,23 @@ return function()
 
 		it("moves only the big plot's own spots and keeps the rest", function()
 			expect(SpaLayout.plotSpotFor("SpotBoard", true)).to.equal(SpaLayout.BIG_SPOTS.SpotBoard)
-			expect(SpaLayout.plotSpotFor("SpotTub", true)).to.equal(SpaLayout.PLOT_SPOTS.SpotTub)
+			expect(SpaLayout.plotSpotFor("SpotSpawn", true)).to.equal(
+				SpaLayout.PLOT_SPOTS.SpotSpawn
+			)
+			-- issue 1527: the big spa's first three tubs and the Tools board stand 3 studs further from the counter
+			-- than the small spa's, each at the same X and turn
+			for _, name in { "SpotTub", "SpotStation2", "SpotStation3" } do
+				local big = SpaLayout.plotSpotFor(name, true) :: SpaLayout.Spot
+				local small = SpaLayout.PLOT_SPOTS[name]
+				expect(big).to.equal(SpaLayout.BIG_SPOTS[name])
+				expect(big.position.X).to.equal(small.position.X)
+				expect(big.position.Z).to.equal(small.position.Z + 3)
+				expect(big.yaw).to.equal(small.yaw)
+				expect(SpaLayout.plotSpotFor(name, false)).to.equal(small)
+			end
+			expect(SpaLayout.BIG_SPOTS.Tools.position.Z).to.equal(
+				SpaLayout.BIG_SPOTS.SpotStation2.position.Z
+			)
 			expect(SpaLayout.plotSpotFor("SpotBench4", true)).to.equal(nil)
 			expect(SpaLayout.plotSpotFor("SpotBench4", false)).to.be.ok()
 			expect(SpaLayout.plotSpotFor("SpotCounter1", true)).to.be.ok()

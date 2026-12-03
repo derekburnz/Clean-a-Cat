@@ -82,11 +82,12 @@ return function()
 				-- the big plot's own spots (SpaLayout.BIG_SPOTS): Jo's stand, the tub, station 4, counter cat 1
 				local aisle = HelperFetchRules.aisle(
 					Vector3.new(-17.5, 0.5, 12.5),
-					Vector3.new(5, 0.5, -2),
+					Vector3.new(5, 0.5, 1),
 					Vector3.new(21.2, 0.5, 1),
 					Vector3.new(3.4, 3.38, -14.9)
 				)
-				expect(math.abs(aisle.front - 5.25) < 1e-6).to.equal(true)
+				-- half way between the stands and the tub, which stands 3 studs further back since issue 1527
+				expect(math.abs(aisle.front - 6.75) < 1e-6).to.equal(true)
 				expect(math.abs(aisle.lane - 13.1) < 1e-6).to.equal(true)
 				expect(math.abs(aisle.counter - (-14.9 + HelperFetchRules.COUNTER_GAP)) < 1e-6).to.equal(
 					true
