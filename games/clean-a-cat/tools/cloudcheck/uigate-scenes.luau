@@ -1589,6 +1589,30 @@ local SCENES = {
 			)
 		end,
 	},
+	-- buildPin (issue 1591): no pills at the side; the Build button's badge (tools while building, a green tick once
+	-- ready), and the Build window with the running builds pinned at its top (one running and one ready).
+	{
+		"HudBuildPin",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			UI.setBuildTrack({ station = { item = "ThirdTub", endsAt = os.time() + 130 } }, 0)
+		end,
+	},
+	{
+		"HudBuildPinReady",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			UI.setBuildTrack(
+				{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+				0,
+				{ "ThirdTub" }
+			)
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
@@ -2949,6 +2973,26 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- buildPin (issue 1591): the Build window with a running and a ready build pinned at its top.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Build" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"BuildPinned",
+			function()
+				flag("buildTrack", true)
+				flag("buildPin", true)
+				UI.setBuildTrack(
+					{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+					0,
+					{ "ThirdTub" }
+				)
+				open()
+			end,
+		})
+	end
+end
+
 -- bonusPics (issue 1587): a picture in front of every bonus line, on the pet tiles, the slot rows and the crate's
 -- chance list, with the perks on (as dev has them) and without.
 for _, scene in table.clone(SCENES) do
@@ -3165,6 +3209,7 @@ function Scenes.close()
 	flag("questTabs", false)
 	flag("buildRead", false)
 	flag("buildTrack", false)
+	flag("buildPin", false)
 	UI.setBuildTrack({}, 0)
 	UI.setDayCardOpen(false)
 	flag("dayEvents", false)
