@@ -197,6 +197,7 @@ LiveFlags.KEYS = {
 	"hudCompact", -- on a short screen (a phone held sideways) the quest tracker is drawn smaller and closer to the top right corner and the Starter Pack ad small in the same top row just left of them, never beside the tracker in the middle where it sat over the counter and went see-through (issues 1575 and 1578, Derek 2026-12-03: "mobile ui is too cluttered ... shrink starter pack a little and make sure its on side of screen not middle"; UI/HUD/QuestTracker, UI/HUD/StarterAd); client only; off by default
 	"chipFit", -- rarity pills fit their words: a thinner outline on the words, a little more room across and a pill tall enough, so no letter reaches the rim; a helper name too long for its slot line shows its first word; the pet boxes in a slot row take their own taps over the row's (issue 1586, Derek 2026-12-03: "text sticks out of bubbles a little bit like U in uncommon"; UI/Kit, UI/PetsWindow); client only; off by default
 	"onePointer", -- one arrow per target in the tutorial: while the pill pointer's hand points at the prompt pill at the floor trail's end, the trail's own arrow over that spot hides (the floor ring stays), so the take step shows a single arrow over the Take pill (issue 1612, Derek 2026-12-03: "multiple arrows pointing for things now during tutorial fix that"; Spa/FloorTrail, PillPointerController); client only; a first-session change; off by default
+	"bonusPics", -- every bonus line on a pet (tiles, slot rows, the crate's chance list) gets a small picture in front of its words: a coin for tips, a sparkle for rare cats, a heart for patience, a sponge for wash, a helper for helpers, so a child who cannot read yet still knows which bonus it is (issue 1587, Derek 2026-12-03: "show bonuses with little images beside them, remember little kids will play everything should be possible to be understood with images"; shared/BonusPicRules, UI/BonusPic, UI/PetsWindow, UI/CrateWindow); client only; off by default
 	"tipTake", -- with counterLine: while the next cat waits on Suds's tip after a recap card, the cats on the counter keep their Take cat prompt, and a tap asks for the next cat at once and takes that cat (BubbleController.hurry, CarryController, issue 1017); off by default
 	"noVisitBoard", -- the "Who might visit" chance board by the door is not drawn (Derek: it adds clutter); the same chances stay in the cat index and the queue window (ChanceBoardController, issue 1021); off by default
 	"petSingles", -- the Pets window draws every pet as its own tile (no "x3" stacks) and a one star pet with no stars; stars show from two up (CrateViewRules.tiles, PetsWindow, issue 1035); off by default
@@ -665,6 +666,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	flatCustomers = true,
 	onePointer = true,
 	figureWatch = true,
+	bonusPics = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

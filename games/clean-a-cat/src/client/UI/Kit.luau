@@ -160,7 +160,7 @@ local CHIP_SLACK = 6 -- design px for the font's own side bearings (4 left "Unco
 -- outline, so no letter's outline reaches the pill's rim.
 Kit.CHIP_FIT_FLAG = "chipFit"
 local CHIP_FIT_OUTLINE = 2 -- the words' outline with chipFit
-local CHIP_FIT_SLACK = 6 -- design px more room across with chipFit
+local CHIP_FIT_SLACK = 8 -- design px more room across with chipFit
 local CHIP_FIT_TALL = 8 -- design px over the words' size: their outline above and below and a little air
 
 function Kit.chipWidth(rarity: string, room: number?): number

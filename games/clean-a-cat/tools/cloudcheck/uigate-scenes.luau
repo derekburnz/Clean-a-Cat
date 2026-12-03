@@ -1582,7 +1582,11 @@ local SCENES = {
 		function()
 			allButtons(true)
 			flag("buildTrack", true)
-			UI.setBuildTrack({ room = { item = "VipRoom", endsAt = os.time() + 5400 } }, 0, { "ThirdTub" })
+			UI.setBuildTrack(
+				{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+				0,
+				{ "ThirdTub" }
+			)
 		end,
 	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
@@ -2830,7 +2834,9 @@ for _, scene in table.clone(SCENES) do
 	if scene[1] == "HudStarterStayTracker" or scene[1] == "QuestTracker" then
 		local open = scene[2]
 		table.insert(SCENES, {
-			if scene[1] == "QuestTracker" then "HudCompactQuestTracker" else "HudCompactStarterStayTracker",
+			if scene[1] == "QuestTracker"
+				then "HudCompactQuestTracker"
+				else "HudCompactStarterStayTracker",
 			function()
 				flag("hudCompact", true)
 				open()
@@ -2866,6 +2872,27 @@ for _, scene in table.clone(SCENES) do
 				flag("petOddsRead", true)
 				flag("petsRead", true)
 				flag("petPerks", true)
+				open()
+			end,
+		})
+	end
+end
+
+-- bonusPics (issue 1587): a picture in front of every bonus line, on the pet tiles, the slot rows and the crate's
+-- chance list, with the perks on (as dev has them) and without.
+for _, scene in table.clone(SCENES) do
+	local name = scene[1] :: string
+	if
+		name == "CratePerks"
+		or name == "PetsPerks"
+		or name == "Crate"
+		or name == "PetsBreakdown"
+	then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"BonusPics" .. name,
+			function()
+				flag("bonusPics", true)
 				open()
 			end,
 		})
@@ -3034,6 +3061,7 @@ function Scenes.close()
 	flag("quests", false)
 	flag("questTracker", false)
 	flag("hudCompact", false)
+	flag("bonusPics", false)
 	flag("trackerClear", false)
 	flag("adInfoClear", false)
 	flag("starterStrip", false)
