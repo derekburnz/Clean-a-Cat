@@ -95,6 +95,73 @@ function ShowHowRules.hintDue(game: string?, met: boolean, idle: number, touchin
 	return idle >= (if met then ShowHowRules.IDLE_WAIT else ShowHowRules.MEET_WAIT)
 end
 
+-- (switch firstPointer, issue 1583) Derek, 2026-12-03: "all first steps of each new task (spa washing minigame)
+-- point/show with a pointer animation what they need to do until they start doing it". With the switch on, "first"
+-- is the first time ever on this save and not only this session: the server keeps the steps a save has started in the
+-- player attribute MET_ATTRIBUTE (ids joined by commas; Gameplay's half) and the client tells it of a new one with
+-- the remote MET_REMOTE. A step the save has never started shows its pointer after MEET_WAIT and keeps it until the
+-- player starts; a step it has started waits IDLE_WAIT, also the first time this session. The same finger taps on
+-- the spa tasks around the wash that are not minigames (TASK_SAY). With no attribute on the player (that half is not
+-- on this server) the per session rule above stays.
+ShowHowRules.FIRST_FLAG = "firstPointer"
+ShowHowRules.MET_ATTRIBUTE = "MetSteps"
+ShowHowRules.MET_REMOTE = "RequestStepMet"
+
+-- The save's id of each minigame, by ShowHowRules.game's key. Letters only, as the server asks.
+ShowHowRules.STEP_ID = table.freeze({
+	dirty = "scrub",
+	clean = "brush",
+	bath = "lather",
+	lather = "lather",
+	rinse = "rinse",
+	claws = "claws",
+	fluffed = "bow",
+	styled = "photo",
+}) :: { [string]: string }
+
+-- The spa tasks that are not minigames, by their save id, and their words.
+ShowHowRules.TASK_SAY = table.freeze({
+	takeCat = "Take the cat",
+	tubCat = "Put the cat in the tub",
+	tip = "Collect the tip",
+	pickUp = "Pick up the clean cat",
+}) :: { [string]: string }
+
+-- The steps a save has started, from the MET_ATTRIBUTE value. nil when the value is no string: the server does not
+-- keep them (yet), so the caller keeps the per session rule.
+function ShowHowRules.metList(value: any): { [string]: boolean }?
+	if type(value) ~= "string" then
+		return nil
+	end
+	local list: { [string]: boolean } = {}
+	for id in string.gmatch(value, "[^,]+") do
+		list[id] = true
+	end
+	return list
+end
+
+-- Has the player met step `id` before: on this save (`saved`, from metList) or this session. With `saved` nil only
+-- the session counts.
+function ShowHowRules.known(id: string?, saved: { [string]: boolean }?, session: boolean): boolean
+	if session then
+		return true
+	end
+	return saved ~= nil and id ~= nil and saved[id] == true
+end
+
+-- Should the client tell the server that step `id` was started: only a step the save does not have yet, once.
+function ShowHowRules.tell(id: string?, saved: { [string]: boolean }?, told: boolean): boolean
+	return id ~= nil and saved ~= nil and saved[id] ~= true and not told
+end
+
+-- Is a task's pointer due: a task with words that the save has never started, `waited` seconds after it came up.
+function ShowHowRules.taskDue(id: string?, saved: { [string]: boolean }?, waited: number): boolean
+	if id == nil or ShowHowRules.TASK_SAY[id] == nil or saved == nil or saved[id] == true then
+		return false
+	end
+	return waited == waited and waited >= ShowHowRules.MEET_WAIT
+end
+
 local DRAG_SECONDS = 1.9 -- one drag: press on the bow, carry it to the cat, let go, lift back
 
 -- (stepHint) Where the finger is `t` seconds into a drag, as a share of the way from the bow (0) to the cat (1), and
