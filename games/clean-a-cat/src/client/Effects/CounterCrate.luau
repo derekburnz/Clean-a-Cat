@@ -347,8 +347,10 @@ local function doorOf(crate: Model): PVInstance?
 end
 
 local function clean(entry: Entry)
-	if entry.walker then
-		entry.walker:Destroy()
+	local walker = entry.walker
+	if walker then
+		walker:Destroy()
+		CatMotion.release(walker) -- (crateTrot) its motion was held for the trot; nothing is kept for a gone cat
 		entry.walker = nil
 	end
 	if entry.crate then
@@ -633,8 +635,10 @@ local function step()
 			end
 			if walk >= 1 then
 				entry.handedOver = true
-				if entry.walker then
-					entry.walker:Destroy()
+				local gone = entry.walker
+				if gone then
+					gone:Destroy()
+					CatMotion.release(gone) -- (crateTrot) held for the trot
 					entry.walker = nil
 				end
 				show(cat)
