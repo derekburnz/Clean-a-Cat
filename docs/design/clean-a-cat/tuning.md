@@ -219,6 +219,34 @@ Pet names and looks come from Model-Agent. The rarity split above fixes the chan
 | `quest.weekly` | Get 3 stars on 20 cats 300, Wash 2 special visitors' cats 300, Wash 10 cats at dirt level 4 300 | Reset Monday 00:00 UTC | 2026-11-25 |
 | `quest.weeklyCrate` | a normal crate when all three weekly quests are done | Earned, never sold for Robux | 2026-11-25 |
 
+### 11b. Guide quest (issue 1581, switch guideQuest, off by default)
+
+Derek 2026-12-03: "a rotating quest which should guide the player is the one shown on the quest menu on side of screen it should be in an order of progression". One step at a time, shown alone in the side panel (the quest tracker) with its picture and progress; the dailies and weeklies stay in the Quests menu. A step done pays its coins at once (as quests do: a notice, no Claim tap) and the next starts. Nothing opens by itself and nothing is pressed for the player; each line says what to do, the picture shows it. A save that has already done a step skips it (Gameplay reads the save: hired workers, built items, tool levels, pets, Index claims); counting steps start from 0 when they become the current step. Steps 1 to 4 overlap the first session, hence the switch (rule 16).
+
+| step | line on screen (picture) | done when | coins | why here |
+|---|---|---|---|---|
+| 1 | Wash 3 cats (Sponge) | 3 cats washed by hand | 20 | Derek's first example; the tutorial's own three cats |
+| 2 | Hire Jo (Helper) | Jo hired | 25 | The opening gift makes him the first buy (`worker.Jo.openingGift`) |
+| 3 | Upgrade your Sponge (Sponge) | Sponge at level 2 | 20 | 45 coins, about 3 cats (pace table) |
+| 4 | Build the Second Tub (Build) | Second Tub built | 30 | 60 coins, about cat 5 |
+| 5 | Wash 10 cats (Sponge) | 10 more cats by hand | 40 | Plays the new tub in |
+| 6 | Put a bow on 3 cats (Bow) | 3 bows put on | 30 | Bows are coins the player can choose to earn |
+| 7 | Wash a dirty cat (Mud) | a dirt level 3 or 4 cat washed | 40 | Shows the bigger pay of dirtier cats |
+| 8 | Open a crate (Crate) | a crate opened | 50 | The first crate arrives in the first session (special visitor or check in) |
+| 9 | Give Jo a pet (Pets) | a pet in a helper's slot | 40 | Teaches the slots and the helper pay boost |
+| 10 | Level up Jo (Helper) | Jo at level 2 | 60 | 200 coins |
+| 11 | Start the Third Tub (Build) | the Third Tub started | 100 | 1,000 coins, offered about minute 15, the first long build |
+| 12 | Wash a special visitor's cat (Star) | 1 special visitor's cat | 100 | Every 8 to 15 min of play |
+| 13 | Hire Sam (Helper) | Sam hired | 150 | 1,200 coins, about minute 45 |
+| 14 | Claim a Cat Index reward (Index) | any Index milestone claimed | 100 | Half the Common tab is 5 cats, so it is usually ready by now |
+| 15 | Fuse three pets (Star) | a fuse done | 150 | Needs three of a pet: day 2 or later |
+| 16 | Wash 50 cats (Sponge) | 50 more cats (by hand or by helpers) | 250 | A longer step for the second day |
+| 17 | Start the Fourth Tub (Build) | the Fourth Tub started | 300 | 5,000 coins |
+| 18 | Start the Garden (Build) | the Garden started | 500 | 25,000 coins, the day 2 reason |
+| after | Wash N cats (Sponge) | N more cats, N = 100, then +50 each time, at most 500 | N × 2 | The chain never runs dry; one line, always something to do |
+
+Steps whose thing is switched off on the server (a build or worker that is not in the game) are skipped, never shown. Rewards add up to about 2,000 coins over the first two days, under the Third Tub's price twice over, so they help without skipping the pace table. Gameplay owns the chain in the save and the counting; Design-Agent the side panel's look (UI/HUD/QuestTracker) and these numbers.
+
 ## 12. Check in card
 
 Days played, not days in a row. Missing a day loses nothing.
