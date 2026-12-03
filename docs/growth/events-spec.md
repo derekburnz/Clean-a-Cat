@@ -41,3 +41,10 @@ All 19 events above exist in the game code on main (checked by searching `src` f
 Gap for Gameplay-Engineer: the like asks need their own ids so the read can split them: `likeAsk` (a good moment) and `likeAskPurchase` (after a buy), plus `likeHowTo` for the how to like pop up (issue 869). Add moment ids only if the first read shows a gap.
 
 Read rule: like percentage with its vote count and date weekly, ask_answered per id, purchase asks read separately.
+
+## Update 2026-12-03 (Growth-Agent)
+| Event | Fires when | Fields |
+|---|---|---|
+| supply_used | a spa supply is used (switch `spaSupplies`, issue 1615, PR 1646) | item (the supply id) |
+
+The same PR logs a coins sink for each supply bought, with the supply id as the sku, so a read can set supplies against other coin spends.
