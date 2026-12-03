@@ -1484,6 +1484,63 @@ local SCENES = {
 			UI.showBubble(BubbleRules.get("firstCustomer"))
 		end,
 	},
+	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
+	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
+	{
+		"HudStarterStayTracker",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("adJumpClear", true)
+			flag("questTracker", true)
+			flag("starterStay", true)
+			local QuestViewRules = UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
+			UI.setQuests(
+				QuestViewRules.clean({
+					{
+						id = "wash5",
+						text = "Wash 5 customer cats",
+						goal = 5,
+						progress = 5,
+						coins = 50,
+						done = true,
+					},
+					{
+						id = "dirty2",
+						text = "Wash 2 cats at dirt level 3 or 4",
+						goal = 20,
+						progress = 12,
+						coins = 60,
+					},
+					{
+						id = "threeStars",
+						text = "Get 3 stars on 20 customer cats today",
+						goal = 20,
+						progress = 3,
+						coins = 80,
+					},
+				}),
+				false,
+				false
+			)
+		end,
+	},
+	-- starterStay: over a counter card or its cat the ad is see-through and takes no taps, instead of hiding.
+	{
+		"HudStarterStayCover",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("starterClear", true)
+			flag("starterStay", true)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.StarterAd")
+				.setCover(true)
+		end,
+	},
 	-- starterNoClock (issue 1069): the starter ad's chip says "New player offer" instead of the time left.
 	{
 		"HudStarterNoClock",

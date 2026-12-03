@@ -12,6 +12,8 @@
 --   QuestTracker.isShown()            true while it shows
 --   QuestTracker.reserved()           design px from the top of the card's place to the first thing under it: the
 --                                     Starter Pack ad starts below this (0 while hidden)
+--   QuestTracker.span()               design px the card and the gap beside it take from the right edge's inset: the
+--                                     Starter Pack ad sits this far left when nothing fits under the card (starterStay)
 --   QuestTracker.onChanged(fn)        fn() when what shows or its height changes
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -73,6 +75,10 @@ function QuestTracker.reserved(): number
 	end
 	local scale = math.max(p.scale.Scale, 0.01)
 	return p.card.AbsoluteSize.Y / scale + GAP
+end
+
+function QuestTracker.span(): number
+	return WIDTH + GAP
 end
 
 function QuestTracker.onChanged(fn: () -> ())
