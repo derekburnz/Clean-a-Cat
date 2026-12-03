@@ -348,6 +348,7 @@ LiveFlags.KEYS = {
 	"localCustomers", -- (issue 1579) each device builds its own customers whole from the server's records: no customer parts replicate
 	"flatCustomers", -- (issue 1579, step two) with localCustomers: the records name the flat townsfolk models and each device draws them with Effects/CustomerFigure, every part from one ground frame in one write (Spa/FlatFigures)
 	"figureWatch", -- (issue 1579) each device measures its customers and the server counts the split ones for tools/opencloud/figure-watch.sh
+	"counterSeat", -- (issue 1595, Sync-Agent on dev 2026-12-03: when the line shifts a counter cat swings about 4 studs out past the counter front) a cat that sits on the counter is put back on it every frame of its customer's walk, on the straight line from where it sat to its new spot, so it slides along the counter and never rides the customer's pivot round in an arc (CustomerWalkController.slideCounterCat); needs counterLine; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -666,6 +667,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	flatCustomers = true,
 	onePointer = true,
 	figureWatch = true,
+	counterSeat = true,
 	bonusPics = true,
 } :: { [string]: boolean }
 

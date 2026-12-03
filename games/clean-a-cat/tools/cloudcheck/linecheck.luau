@@ -121,9 +121,11 @@ end
 
 -- Where every part of `figure` is against the figure's pivot. `body` leaves out the cat on the counter, which is
 -- seated on its own spot each time its customer reaches a place.
+-- With counterSeat on (issue 1595) a settled counter cat slides straight to its spot while its customer walks, so
+-- it is never measured against its customer: `serverLine` measures it against the counter line instead.
 local function offsets(figure, body)
 	local pivot = figure:GetPivot()
-	local cat = if body then figure:FindFirstChild(CounterRules.CAT_NAME) else nil
+	local cat = if body or LiveFlags.isOn("counterSeat") then figure:FindFirstChild(CounterRules.CAT_NAME) else nil
 	local out = {}
 	for _, part in figure:GetDescendants() do
 		if part:IsA("BasePart") and not (cat and part:IsDescendantOf(cat)) then
@@ -582,7 +584,33 @@ local function serverLine()
 				built[entry.figure] = offsets(entry.figure, true)
 			end
 		end
+		-- (counterSeat, issue 1595) a cat that sits on the counter stays on the straight line from where it sat to
+		-- its spot through its customer's walk: it never swings out round the customer's pivot
+		local seatOn = LiveFlags.isOn("counterSeat")
+		local sat = {}
+		local function offLine(figure)
+			local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
+			local at = cat and cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE)
+			local ready = cat and cat:GetAttribute(CounterRules.READY_ATTRIBUTE)
+			if not cat or typeof(at) ~= "CFrame" or not CounterRules.settled(ready, Workspace:GetServerTimeNow()) then
+				sat[figure] = nil
+				return 0
+			end
+			local here = cat:GetPivot().Position
+			local was = sat[figure]
+			if was == nil or was.cat ~= cat or (was.at.Position - at.Position).Magnitude > 1e-3 then
+				sat[figure] = { cat = cat, at = at, from = here }
+				return 0
+			end
+			local line = at.Position - was.from
+			local along = if line.Magnitude < 1e-6 then 0 else math.clamp((here - was.from):Dot(line) / line:Dot(line), 0, 1)
+			return (here - (was.from + line * along)).Magnitude
+		end
+		for figure in built do
+			offLine(figure)
+		end
 		local worst, name = 0, ""
+		local swung = 0
 		for _ = 1, math.ceil(seconds / 0.1) do
 			task.wait(0.1)
 			look()
@@ -592,10 +620,14 @@ local function serverLine()
 					if moved > worst then
 						worst, name = moved, part
 					end
+					swung = math.max(swung, offLine(figure))
 				end
 			end
 		end
 		ok(worst <= SLACK, `{label}: {name} moved {string.format("%.2f", worst)} studs against its customer`)
+		if seatOn then
+			ok(swung <= 0.1, `{label}: a counter cat left the counter line by {string.format("%.2f", swung)} studs as its customer walked`)
+		end
 	end
 	-- every customer stands where its record says, with its cat on its spot of the counter
 	local function settled(label)
@@ -638,6 +670,13 @@ local function serverLine()
 		end
 		return new
 	end
+	-- a stand-in line in an empty plot (StreetLoadService's street check): a fresh redraw must put it back
+	local plot2 = Instance.new("Model")
+	plot2.Name = "Plot2"
+	plot2.Parent = plots
+	local function standIn()
+		return plot2:FindFirstChild(LineRecord.FOLDER) or plot2:FindFirstChild("Customers")
+	end
 	local arriving = {}
 	for _, flag in { LineRecord.FLAG, LineRecord.FLAT_FLAG, CounterRules.FLAG, CounterRules.CRATE_FLAG } do
 		if LiveFlags.isOn(flag) then
@@ -676,6 +715,24 @@ local function serverLine()
 		`switch burst: {made} customers were drawn and {after} stand in a line of {lineCount} after {#arriving} switches changed together`
 	)
 	ok(lines == 2, `switch burst: the line was put in the plot {lines - 1} times when {#arriving} switches changed together`)
+	FigureService.drawSlot(2, kinds)
+	task.wait(0.2)
+	ok(standIn() ~= nil, "stand-in: no line was drawn in the empty plot")
+	local standInWas = standIn()
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.FLAG, false)
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.FLAG, true)
+	task.wait(0.2)
+	ok(
+		standIn() ~= nil and standIn() ~= standInWas,
+		"stand-in: a fresh redraw took the empty plot's line away and did not put it back"
+	)
+	FigureService.clearSlot(2)
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.FLAG, false)
+	ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.FLAG, true)
+	task.wait(0.2)
+	ok(standIn() == nil, "stand-in: a cleared stand-in line came back on a fresh redraw")
+	fresh()
+	lines = 2
 	-- a redraw that changes nothing keeps every customer (the same queue shown again)
 	FigureService.showQueue(player, kinds)
 	task.wait(0.2)
