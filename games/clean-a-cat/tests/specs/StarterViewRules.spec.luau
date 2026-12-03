@@ -142,6 +142,39 @@ return function()
 		end)
 	end)
 
+	describe("StarterViewRules the ad stays on screen (starterStay, issue 1510)", function()
+		it("draws a solid piece see-through and leaves a hidden piece hidden", function()
+			expect(math.abs(StarterViewRules.ghost(0) - StarterViewRules.GHOST) < 1e-6).to.equal(
+				true
+			)
+			expect(StarterViewRules.ghost(1)).to.equal(1)
+			-- a half see-through piece keeps less than half of what it had
+			local half = StarterViewRules.ghost(0.5)
+			expect(half > 0.5 and half < 1).to.equal(true)
+			-- out of range values are read as solid or gone, never past them
+			expect(StarterViewRules.ghost(2)).to.equal(1)
+			expect(math.abs(StarterViewRules.ghost(-1) - StarterViewRules.GHOST) < 1e-6).to.equal(
+				true
+			)
+		end)
+
+		it("stays readable: the ghost keeps at least a third of each piece", function()
+			expect(StarterViewRules.GHOST <= 2 / 3).to.equal(true)
+			expect(StarterViewRules.GHOST >= 0.3).to.equal(true)
+		end)
+
+		it(
+			"goes beside the quest tracker only when the switch is on, it shows and too little fits",
+			function()
+				expect(StarterViewRules.beside(0.2, 0.6, 180, true)).to.equal(true)
+				expect(StarterViewRules.beside(0.2, 0.6, 180, false)).to.equal(false) -- switch off: as before
+				expect(StarterViewRules.beside(0.2, 0.6, 0, true)).to.equal(false) -- no tracker: issue 857's hide
+				expect(StarterViewRules.beside(0.6, 0.6, 180, true)).to.equal(false) -- it fits under the tracker
+				expect(StarterViewRules.beside(1, 0.6, 180, true)).to.equal(false)
+			end
+		)
+	end)
+
 	describe("StarterViewRules clear of the counter (starterClear, issue 1166)", function()
 		it("boxes a card and its cat", function()
 			local box = StarterViewRules.spotBox(

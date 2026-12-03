@@ -317,6 +317,7 @@ LiveFlags.KEYS = {
 	"saveKeep", -- a save entry this server does not know (a newer server's cat, build item or hotel stay) is kept in the save instead of erased (issue 1469)
 	"coinBand", -- on a short phone a tall window's X stood on the coin pill: the pill steps away while that window is open and the window's title band shows the coins (issue 1464)
 	"carrierOneCat", -- with counterCrate: a waiting customer's carrier gives up its own cat once the cat on the counter sits (2 s after CounterReadyAt, or at once for a customer drawn at their place), since each device hides that carrier from the set-down until a leave; a leaving customer's carrier holds only the packed cat; about 111 parts fewer per waiting customer (CounterRules.spareWait, FigureService, issue 1475); off by default
+	"starterStay", -- the Starter Pack ad never hides while the offer is open and no wash or window is up (issue 1510, Derek 2026-12-02: "sometimes starter pack on side dissapears"): over a counter card or cat it turns see-through and takes no taps instead of hiding (with starterClear), and when it does not fit under the quest tracker it sits beside it (HUD/StarterAd, StarterViewRules); off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -605,6 +606,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	saveKeep = true,
 	coinBand = true,
 	carrierOneCat = true,
+	starterStay = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
