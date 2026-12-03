@@ -1,0 +1,395 @@
+--!strict
+-- SupplyWindow: the spa supplies (issue 1616, the UI half of issue 1571; switch spaSupplies, off by default). Opened
+-- from its button in the side menu, never by itself.
+--
+--   SupplyWindow.build(root)                       makes the window once and returns its layer ("Supplies")
+--   SupplyWindow.show(held, ready, odds, coins)    the uses held per item, the ready item (or nil), the Catnip
+--                                                  Bubble Bomb's chances and the player's coins
+--   SupplyWindow.onReady(fn)                       fn(item or nil) when Use or Ready is pressed (nil puts it away)
+--   SupplyWindow.onBuy(fn)                         fn(item) when a pack's Buy is pressed
+--
+-- One row per item: its picture with "x7" on it, its name and what one use does, then Use (Ready, green, once it is
+-- the one readied; a tap puts it away) and Buy with a coin and the pack's price. One item is ready at a time. The
+-- Silk Ribbon comes from rewards only, so its row has no Buy. The bomb's row shows the chances of each rarity it
+-- can bring (pictures of the rarity chips with their percentages) before a pack is bought. UI never fires remotes:
+-- SupplyController asks the server, which checks every ask.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
+local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
+
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local Window = require(script.Parent:WaitForChild("Window"))
+
+local SupplyWindow = {}
+
+SupplyWindow.WINDOW = SupplyViewRules.WINDOW
+
+local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
+local SOFT_TOP, SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fromHex("ECDCCA")
+local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC94D")
+local SCREEN_MARGIN = 64
+local MIN_TAP = 44 -- real px
+local SHORT_SHIFT = 4 -- design px below the middle on a short screen: four rows of full size taps fill it
+
+local SIZES = {
+	full = {
+		width = 760,
+		band = 72,
+		title = 34,
+		badge = 96,
+		pad = 16,
+		row = 96,
+		pic = 72,
+		name = 24,
+		text = 19,
+		gap = 8,
+	},
+	short = {
+		width = 760,
+		band = 56,
+		title = 28,
+		badge = 80,
+		pad = 6,
+		row = 64,
+		pic = 56,
+		name = 22,
+		text = 19,
+		gap = 3,
+	},
+}
+type Sizes = typeof(SIZES.full)
+local USE_W, BUY_W = 118, 128 -- design px
+local ODDS = 28 -- design px: the bomb's chances line
+local COUNT = 24 -- design px: the "x7" chip's height
+
+type Row = {
+	item: string,
+	frame: Frame,
+	edge: UIStroke,
+	pic: Frame,
+	count: TextLabel,
+	name: TextLabel,
+	does: TextLabel,
+	odds: Frame?,
+	use: TextButton,
+	buy: TextButton?,
+}
+
+type Parts = {
+	window: Window.Window,
+	pad: UIPadding,
+	stack: UIListLayout,
+	rows: { Row },
+}
+
+local parts: Parts? = nil
+local shownHeld: { [string]: number } = {}
+local shownReady: string? = nil
+local shownOdds: { SupplyViewRules.Odd } = {}
+local shownCoins = 0
+local readyListeners: { (item: string?) -> () } = {}
+local buyListeners: { (item: string) -> () } = {}
+
+local function words(name: string, parent: Instance, size: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Font = Kit.FONT
+	label.TextColor3 = Kit.INK
+	label.TextSize = size
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	Kit.minText(label)
+	label.Parent = parent
+	return label
+end
+
+local function screenWidth(scale: number): number
+	local camera = Workspace.CurrentCamera
+	local width = if camera then camera.ViewportSize.X else 1280
+	return width / scale
+end
+
+local function paint(button: TextButton, top: Color3, bottom: Color3)
+	local g = button:FindFirstChildOfClass("UIGradient") :: UIGradient?
+	if g then
+		g.Color = ColorSequence.new(top, bottom)
+	end
+end
+
+local function fillOdds(row: Row, height: number)
+	local box = row.odds
+	if box == nil then
+		return
+	end
+	for _, child in box:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	if #shownOdds == 0 then
+		local none = words("None", box, 19)
+		none.LayoutOrder = 1
+		none.AutomaticSize = Enum.AutomaticSize.X
+		none.Size = UDim2.fromOffset(0, height)
+		none.Text = "No rare cats yet: earn a star first"
+		none.FontFace = Kit.BODY_FACE
+		return
+	end
+	for index, odd in shownOdds do
+		Kit.rarityChip(box, odd.rarity, height - 4, index * 2 - 1)
+		local share = words(`Share{index}`, box, 19)
+		share.LayoutOrder = index * 2
+		share.AutomaticSize = Enum.AutomaticSize.X
+		share.Size = UDim2.fromOffset(0, height)
+		share.Text = SupplyViewRules.percent(odd.percent)
+	end
+end
+
+local function redraw()
+	local p = parts
+	if p == nil then
+		return
+	end
+	local scale, short = Kit.screenScale()
+	local s: Sizes = if short then SIZES.short else SIZES.full
+	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
+	local pad = UDim.new(0, s.pad)
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		pad, pad, pad, pad
+	p.stack.Padding = UDim.new(0, s.gap)
+	local tap = math.ceil(MIN_TAP / scale)
+	local edge = if short then 2 else 8 -- a short screen keeps only a thin rim around the full size buttons
+	local rowH = math.max(s.row, tap + edge)
+	local inner = width - 2 * s.pad
+	for _, row in p.rows do
+		local info = SupplyRules.INFO[row.item]
+		local held = shownHeld[row.item] or 0
+		local isReady = shownReady == row.item and held > 0
+		-- on a short screen the bomb's chances take the place of its words, so the window fits a phone held sideways
+		local oddsInline = short and row.odds ~= nil
+		local tall = rowH + (if row.odds and not oddsInline then ODDS + 4 else 0)
+		row.frame.Size = UDim2.fromOffset(inner, tall)
+		row.edge.Color = if isReady then Kit.TICK_STRONG else Kit.INK
+		row.edge.Thickness = if isReady then 5 else 3
+		row.frame.BackgroundColor3 = if isReady then Color3.fromHex("EAFBE4") else Kit.WHITE
+		row.pic.Size = UDim2.fromOffset(s.pic, s.pic)
+		row.pic.Position = UDim2.fromOffset(10, (rowH - s.pic) / 2)
+		row.count.Text = SupplyViewRules.count(held)
+		row.count.Size = UDim2.fromOffset(0, COUNT)
+		local buttons = USE_W + BUY_W + 8 -- the same columns on every row, Buy or not
+		local textX = 10 + s.pic + 12
+		local textW = inner - textX - buttons - 20
+		row.name.Text = info.name
+		row.name.Position = UDim2.fromOffset(textX, 6)
+		row.name.Size = UDim2.fromOffset(textW, s.name + 4)
+		Kit.shrinkToFit(row.name, s.name)
+		row.does.Text = info.does
+		row.does.Position = UDim2.fromOffset(textX, 6 + s.name + 4)
+		row.does.Size = UDim2.fromOffset(textW, rowH - (12 + s.name + 4))
+		row.does.TextSize = s.text
+		local odds = row.odds
+		if odds then
+			if oddsInline then
+				odds.Position = UDim2.fromOffset(textX, 6 + s.name + 6)
+				odds.Size = UDim2.fromOffset(inner - textX - buttons - 14, ODDS)
+			else
+				odds.Position = UDim2.fromOffset(10, rowH)
+				odds.Size = UDim2.fromOffset(inner - 20, ODDS)
+			end
+			row.does.Visible = not oddsInline
+			fillOdds(row, ODDS)
+		end
+		local buttonH = math.min(rowH - math.min(edge, 6), math.max(tap, 52))
+		local buttonY = (rowH - buttonH) / 2
+		row.use.Size = UDim2.fromOffset(USE_W, buttonH)
+		row.use.Position = UDim2.fromOffset(inner - 10 - buttons, buttonY)
+		row.use.TextSize = 22
+		row.use.Visible = held > 0
+		row.use.Text = if isReady then "Ready" else "Use"
+		if isReady then
+			paint(row.use, GREEN_TOP, GREEN_BOTTOM)
+			row.use.TextColor3 = Kit.WHITE
+			row.use.TextStrokeTransparency = 0
+		else
+			paint(row.use, SOFT_TOP, SOFT_BOTTOM)
+			row.use.TextColor3 = Kit.INK
+			row.use.TextStrokeTransparency = 1
+		end
+		local buy = row.buy
+		if buy then
+			buy.Size = UDim2.fromOffset(BUY_W, buttonH)
+			buy.Position = UDim2.fromOffset(inner - 10 - BUY_W, buttonY)
+			buy.TextSize = 22
+			local price = info.price or 0
+			local can = SupplyRules.count(shownHeld, row.item) + (info.pack or 0) <= SupplyRules.MAX
+				and shownCoins >= price
+			if can then
+				paint(buy, GOLD_TOP, GOLD_BOTTOM)
+			else
+				paint(buy, SOFT_TOP, SOFT_BOTTOM)
+			end
+			buy.Text = `    {price}` -- room for the coin in front
+			local plus = buy:FindFirstChild("Plus")
+			if plus and plus:IsA("TextLabel") then
+				(plus :: TextLabel).Text = `+{info.pack or 0}`
+			end
+		end
+	end
+end
+
+function SupplyWindow.show(
+	held: { [string]: number },
+	ready: string?,
+	odds: { SupplyViewRules.Odd },
+	coins: number
+)
+	shownHeld, shownReady, shownOdds, shownCoins = held, ready, odds, coins
+	redraw()
+end
+
+function SupplyWindow.onReady(fn: (item: string?) -> ())
+	table.insert(readyListeners, fn)
+end
+
+function SupplyWindow.onBuy(fn: (item: string) -> ())
+	table.insert(buyListeners, fn)
+end
+
+local function makeRow(item: string, order: number, parent: Instance): Row
+	local frame = Instance.new("Frame")
+	frame.Name = item
+	frame.LayoutOrder = order
+	frame.BackgroundColor3 = Kit.WHITE
+	Kit.corner(frame, UDim.new(0, 16))
+	local edge = Kit.stroke(frame, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	frame.Parent = parent
+
+	local pic = Instance.new("Frame")
+	pic.Name = "Pic"
+	pic.BackgroundTransparency = 1
+	pic.Parent = frame
+	Icons.draw(SupplyViewRules.PICTURES[item], pic)
+	local count = Kit.outlined("Count", pic)
+	count.AnchorPoint = Vector2.new(1, 1)
+	count.Position = UDim2.new(1, 6, 1, 6)
+	count.AutomaticSize = Enum.AutomaticSize.X
+	count.TextSize = 22
+	count.ZIndex = 4
+
+	local name = words("Name", frame, 24)
+	local does = words("Does", frame, 19)
+	does.FontFace = Kit.BODY_FACE
+	does.TextWrapped = true
+	does.TextYAlignment = Enum.TextYAlignment.Top
+
+	local odds: Frame? = nil
+	if item == SupplyRules.BOMB then
+		local line = Instance.new("Frame")
+		line.Name = "Odds"
+		line.BackgroundTransparency = 1
+		line.Parent = frame
+		local list = Instance.new("UIListLayout")
+		list.FillDirection = Enum.FillDirection.Horizontal
+		list.VerticalAlignment = Enum.VerticalAlignment.Center
+		list.SortOrder = Enum.SortOrder.LayoutOrder
+		list.Padding = UDim.new(0, 6)
+		list.Parent = line
+		odds = line
+	end
+
+	local use = Window.button("Use", "Use", frame, SOFT_TOP, SOFT_BOTTOM)
+	use.Activated:Connect(function()
+		local next: string? = if shownReady == item then nil else item
+		for _, listener in readyListeners do
+			task.spawn(listener, next)
+		end
+	end)
+
+	local buy: TextButton? = nil
+	if SupplyRules.INFO[item].pack ~= nil then
+		local b = Window.button("Buy", "", frame, GOLD_TOP, GOLD_BOTTOM)
+		b.TextColor3 = Kit.INK
+		b.TextStrokeTransparency = 1
+		local coin = Instance.new("Frame")
+		coin.Name = "Coin"
+		coin.BackgroundTransparency = 1
+		coin.AnchorPoint = Vector2.new(0, 0.5)
+		coin.Position = UDim2.new(0, 12, 0.5, 0)
+		coin.Size = UDim2.fromOffset(26, 26)
+		coin.Parent = b
+		Icons.draw("Coins", coin)
+		local plus = Kit.outlined("Plus", b)
+		plus.AnchorPoint = Vector2.new(1, 0)
+		plus.Position = UDim2.new(1, 4, 0, -14)
+		plus.AutomaticSize = Enum.AutomaticSize.X
+		plus.TextSize = 19
+		b.Activated:Connect(function()
+			for _, listener in buyListeners do
+				task.spawn(listener, item)
+			end
+		end)
+		buy = b
+	end
+
+	return {
+		item = item,
+		frame = frame,
+		edge = edge,
+		pic = pic,
+		count = count,
+		name = name,
+		does = does,
+		odds = odds,
+		use = use,
+		buy = buy,
+	}
+end
+
+function SupplyWindow.build(root: Instance): Frame
+	local window = Window.new(
+		SupplyWindow.WINDOW,
+		"Spa supplies",
+		SupplyViewRules.PICTURES.BubbleShampoo,
+		root
+	)
+	window.close.Activated:Connect(function()
+		window.layer.Visible = false
+	end)
+	local pad = Instance.new("UIPadding")
+	pad.Name = "Pad"
+	pad.Parent = window.body
+	local stack = Instance.new("UIListLayout")
+	stack.SortOrder = Enum.SortOrder.LayoutOrder
+	stack.Parent = window.body
+	local rows: { Row } = {}
+	for index, item in SupplyRules.ITEMS do
+		table.insert(rows, makeRow(item, index, window.body))
+	end
+	parts = { window = window, pad = pad, stack = stack, rows = rows }
+	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if window.layer.Visible then
+			redraw()
+		end
+	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.FLAG)
+		:Connect(function()
+			if not LiveFlags.isOn(SupplyRules.FLAG) then
+				window.layer.Visible = false
+			end
+		end)
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
+	end
+	redraw()
+	return window.layer
+end
+
+return SupplyWindow

@@ -127,6 +127,17 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("FFC94D"),
 	},
 	{
+		-- (spaSupplies, issue 1616) the spa supplies: the uses held, Use and Buy
+		window = "Supplies",
+		tidy = "more",
+		tidyOrder = 6,
+		flag = "spaSupplies",
+		icon = "SupplyShampoo",
+		caption = "Supplies",
+		top = Color3.fromHex("FFE3EE"),
+		bottom = Color3.fromHex("FFC4D8"),
+	},
+	{
 		window = "Settings",
 		tidy = "more",
 		tidyOrder = 5,

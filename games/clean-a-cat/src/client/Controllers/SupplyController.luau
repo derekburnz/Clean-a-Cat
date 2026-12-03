@@ -1,0 +1,83 @@
+--!strict
+-- Switch spaSupplies (issue 1616, the UI half of spa supplies): feeds the Supplies window and asks the server.
+--   * the uses held and the ready item come from Gameplay's Player attributes (SupplyRules.ATTRIBUTE and
+--     READY_ATTRIBUTE), the coins from the wallet
+--   * the Catnip Bubble Bomb's chances are the customer roll's own (CatRules.chancesAt at the spa's tier, the Spa
+--     Sign's share and any rush), split among Rare and rarer as the server rolls a bomb (SpaService)
+--   * Use and Buy fire RequestReadySupply and RequestBuySupply; the server checks every ask
+-- Nothing opens by itself.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatRules = require(Shared:WaitForChild("CatRules"))
+local DayRules = require(Shared:WaitForChild("DayRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
+local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local Wallet = require(Shared:WaitForChild("Wallet"))
+
+local SupplyController = {}
+
+local player = Players.LocalPlayer
+
+local function on(): boolean
+	return LiveFlags.isOn(SupplyRules.FLAG)
+end
+
+local function refresh()
+	local held = SupplyRules.held(player:GetAttribute(SupplyRules.ATTRIBUTE))
+	local rawReady = player:GetAttribute(SupplyRules.READY_ATTRIBUTE)
+	local ready: string? = if on() and SupplyRules.isItem(rawReady) then rawReady :: string else nil
+	local tier = CatRules.cleanTier(player:GetAttribute(CatRules.TIER_ATTRIBUTE))
+	local rarer = CatRules.cleanRarer(player:GetAttribute(CatRules.RARER_ATTRIBUTE))
+	local rush = DayRules.rush(
+		ReplicatedStorage:GetAttribute(DayRules.ATTRIBUTE),
+		ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE)
+	)
+	local odds = SupplyViewRules.bombOdds(CatRules.chancesAt(tier, rarer, rush))
+	local rawCoins = player:GetAttribute(Wallet.ATTRIBUTE)
+	local coins = if type(rawCoins) == "number" then rawCoins else 0
+	UI.setSupplies(held, ready, odds, coins)
+end
+
+function SupplyController.Init(_controllers: { [string]: any }) end
+
+function SupplyController.Start()
+	UI.onSupplyReady(function(item: string?)
+		if on() then
+			Remotes.event("RequestReadySupply"):FireServer(item)
+		end
+	end)
+	UI.onSupplyBuy(function(item: string)
+		if on() then
+			Remotes.event("RequestBuySupply"):FireServer(item)
+		end
+	end)
+	for _, name in
+		{
+			SupplyRules.ATTRIBUTE,
+			SupplyRules.READY_ATTRIBUTE,
+			CatRules.TIER_ATTRIBUTE,
+			CatRules.RARER_ATTRIBUTE,
+			Wallet.ATTRIBUTE,
+		}
+	do
+		player:GetAttributeChangedSignal(name):Connect(refresh)
+	end
+	for _, name in
+		{
+			DayRules.ATTRIBUTE,
+			CatRules.RUSH_ATTRIBUTE,
+			LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.FLAG,
+		}
+	do
+		ReplicatedStorage:GetAttributeChangedSignal(name):Connect(refresh)
+	end
+	refresh()
+end
+
+return SupplyController

@@ -59,6 +59,7 @@ local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local SettingsRules = require(Shared:WaitForChild("SettingsRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
+local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 
 local BuildTracker = require(script:WaitForChild("HUD"):WaitForChild("BuildTracker"))
 local BuildWindow = require(script:WaitForChild("BuildWindow"))
@@ -90,6 +91,7 @@ local Spotlight = require(script:WaitForChild("Spotlight"))
 local StarterAd = require(script:WaitForChild("HUD"):WaitForChild("StarterAd"))
 local StarterWindow = require(script:WaitForChild("StarterWindow"))
 local SudsBubble = require(script:WaitForChild("SudsBubble"))
+local SupplyWindow = require(script:WaitForChild("SupplyWindow"))
 local ToastCard = require(script:WaitForChild("ToastCard"))
 local Waiting = require(script:WaitForChild("HUD"):WaitForChild("Waiting"))
 local WalkButton = require(script:WaitForChild("HUD"):WaitForChild("WalkButton"))
@@ -414,6 +416,7 @@ function UI.init()
 		BuildTracker.pinTo(pinHost, BuildWindow.refresh)
 	end
 	windows.Helpers = HelpersWindow.build(root) -- the helpers' levels, modes and names (switch helpersWindow, 526)
+	windows.Supplies = SupplyWindow.build(root) -- the spa supplies (switch spaSupplies, issue 1616)
 	-- the live events banner under the coin pill (switch liveEvents, issue 1399), out of the way of an open window
 	EventBanner.build(root, HUD.topRight, UI.anyWindowOpen)
 	-- the day events line at the top middle and its card (switch dayEvents, issue 1576)
@@ -750,6 +753,22 @@ function UI.onPetPlace(fn: (id: number, slot: string?) -> ())
 end
 
 -- (equipBest, issue 1585) fn(moves) on the Pets window's Equip Best: { { id, slot } }, best slot first.
+-- (spaSupplies, issue 1616) the Supplies window: the uses held per item, the ready one, the bomb's chances and the
+-- coins; the Supplies button wears the ready item's picture
+function UI.setSupplies(held: { [string]: number }, ready: string?, odds: { any }, coins: number)
+	SupplyWindow.show(held, ready, odds, coins)
+	local picture = if ready then SupplyViewRules.PICTURES[ready] else nil
+	SideButtons.setBadge(SupplyWindow.WINDOW, picture, true)
+end
+
+function UI.onSupplyReady(fn: (item: string?) -> ())
+	SupplyWindow.onReady(fn)
+end
+
+function UI.onSupplyBuy(fn: (item: string) -> ())
+	SupplyWindow.onBuy(fn)
+end
+
 function UI.onPetEquipBest(fn: (moves: { { id: number, slot: string } }) -> ())
 	PetsWindow.onEquipBest(fn)
 end
