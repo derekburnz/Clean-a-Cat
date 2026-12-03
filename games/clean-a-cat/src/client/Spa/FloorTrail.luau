@@ -68,6 +68,7 @@ local stepping: RBXScriptConnection? = nil
 local line: TrailLine.Handle? = nil -- the guide line drawn now (trailLine)
 local shownPlain = false -- shown with `plain` (no goal marks), kept for a re-show on a switch change
 local goal = false -- the spot is marked the goalArrow way (big arrow, bigger ring, both looks)
+local arrowHidden = false -- (onePointer) the pill pointer points at the pill here, so the arrow over the spot hides
 
 local function part(name: string, parent: Instance): Part
 	local p = Instance.new("Part")
@@ -214,6 +215,17 @@ local function drawLine(dt: number)
 end
 
 -- Where the trail leads now, or nil (Controllers/PillPointerController points at the prompt there, issue 861)
+-- (switch onePointer, issue 1612, Derek 2026-12-03: "multiple arrows pointing for things now during tutorial fix
+-- that") Hides the arrow over the spot while `on` (Controllers/PillPointerController's hand points at the pill there,
+-- so one arrow per target); the floor ring stays.
+function FloorTrail.hideArrow(on: boolean)
+	arrowHidden = on
+	local m = marker
+	if m then
+		m.Enabled = not on
+	end
+end
+
 function FloorTrail.target(): Vector3?
 	return if FloorTrail.isShown() then spot else nil
 end
@@ -263,6 +275,7 @@ local function markSpot(f: Folder, target: Vector3)
 	box.Rotation = -90 -- the left-pointing arrow turned to point down at the spot
 	box.Parent = gui
 	Icons.draw("Pointer", box)
+	gui.Enabled = not arrowHidden
 	ring, marker = r, gui
 end
 

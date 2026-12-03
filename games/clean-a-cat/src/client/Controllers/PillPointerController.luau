@@ -21,6 +21,7 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local PillPointerController = {}
 
 PillPointerController.FLAG = "pillPointer"
+PillPointerController.ONE_FLAG = "onePointer" -- issue 1612: the trail's arrow hides while this hand shows
 PillPointerController.PILL_NAME = "CleanACat_Prompt" -- PromptController's pill
 PillPointerController.NEAR = 8 -- studs, flat: a pill for a thing this close to the trail's spot is the destination
 PillPointerController.ARROW = 40 -- px: the hand's box
@@ -149,6 +150,8 @@ local function check(FloorTrail: any, playerGui: Instance)
 			make(pill, playerGui)
 		end
 	end
+	-- (onePointer, issue 1612) one arrow per target: while this hand points at the pill, the trail's arrow hides
+	FloorTrail.hideArrow(next(pointers) ~= nil and LiveFlags.isOn(PillPointerController.ONE_FLAG))
 end
 
 function PillPointerController.Init(_controllers: { [string]: any }) end
