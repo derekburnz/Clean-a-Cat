@@ -321,3 +321,27 @@ Derek 2026-12-02 (issue 1505): "give permanent bonuses ... and overall index and
 | `index.tab.all` | every cat in the tab, a permanent bonus: Common +5% patience, Uncommon +5% faster wash, Rare +3% rare cats, Epic +5% faster helpers, Legendary +5% tips | Derek's "permanent bonuses to things" | 2026-12-03 |
 | `index.total` | 1/3 of all cats (10/30) 1,000 coins; 2/3 (20/30) a Cute crate and 2,000 coins; 5/6 (25/30) permanent +5% tips; all (30/30) permanent +5% rare cats and 5,000 coins | Derek's "big rewards for getting 25/30 and 30/30". Replaces the old 100 coins for all; saves that were paid it keep it and still get these | 2026-12-03 |
 | `index.fullTotals` | a full Index gives +10% tips, +8% rare cats, +5% patience, +5% faster wash, +5% faster helpers | Inside `perk.caps`, with room left for pets | 2026-12-03 |
+
+## 17. Bigger steps (issue 1594, switch bigSteps, off by default)
+
+Derek 2026-12-03: "everything should at least be 10% can make it more expensive if needed for balancing". With `bigSteps` on, every bonus the game shows is +10% or more and each tier is a clear jump; prices rise to match. With it off every number above holds, so a flip brings the old ones back. Gameplay changes the rule modules (CatalogueRules, CrateRules, PerkRules, IndexMilestones, WorkerRules) to read these under the switch, in one PR with tests. A bonus is shown as its total ("+20% tips"), never as the step from the tier before.
+
+| key | with bigSteps | was | why |
+|---|---|---|---|
+| `catalogue.counter` | Wood +10% tips 600 coins 5 min; Painted +20% 3,000 30 min; Marble +30% 12,000 3 h; Gold Marble +40% 40,000 12 h | +2/4/6/8%, 300/1,500/6,000/20,000 | Each tier a real jump; prices doubled for the bigger tips |
+| `catalogue.decor` | Potted Plants +10% tips 400 coins 2 min; Bubble Wallpaper +10% tips 1,500 15 min; Chandelier +15% tips 15,000 4 h; Fish Tank heart bars +15% 1,600 8 h; Rug Set looks only, 400 10 min | +1%, +2%, +3% tips; Fish Tank +10% | Decor that pays says so in whole tens; the Rug stays a looks-only buy with no number |
+| `catalogue.caps` | tips from builds and decor at most +75% (all of them together, so no buy is swallowed by a cap), heart bars at most +40% | +20%, +30% | A cap under the sum would make a later buy do nothing, which reads as a cheat to a child |
+| `catalogue.rinser` | Hand Jug 10% 300 coins 10 s; Hose 15% 1,200 5 min; Rain Shower 20% 4,000 30 min; Spa Jets 30% 12,000 2 h (SPEED_CAP stays 30%) | 5/10/20/30% | Washing must stay a real job (Growth's cap), so only the first tier grows |
+| `catalogue.sign` | Wood 10% 1,200 coins 10 min; Neon 20% 6,000 2 h; Gold 30% 22,000 8 h (RARER_CAP 0.3) | 5/10/15%, 800/4,000/15,000 | Customer rarity is not a paid random item; the roll reads the same numbers |
+| `catalogue.frontGarden`, `towels`, `groomingRoom`, `cafeCorner`, `sunDeck` | unchanged (15%, 10%, 15%, 10%, 25%) | | Already 10% or more |
+| `pet.boost` | Common +10%, Uncommon +15%, Rare +20%, Epic +30%, Legendary +40% (stars ×1.5, ×2 as now) | 5/8/12/16/20% | The tip line every pet shows |
+| `pet.perks` | every extra perk at least +10%: Ghost +10% patience; Ooze +10% faster wash; Glitch +10% rare cats; Starcoat +10% patience; Angler +10% rare cats; Nebula +15% patience; Dragon +10% rare cats, +10% faster helpers; Midas +10% rare cats; Blaze +15% rare cats, +15% faster helpers | +3% to +10% | Pictures and numbers a child can compare |
+| `perk.caps` | pets and the Index together: rare cats +30%, patience +35%, faster wash +25%, faster helpers +20% | 20/25/20/20% | Room for the bigger perks; helpers stay at 20% for the guard rail |
+| `worker.petCap` | +50% | +30% | Bigger pet tips beside a helper still show |
+| `worker.levelSpeed` | L2 10% faster, L3 15%, L4 20% (top level); a save at L5 keeps 20% and shows the top. Costs L2 300, L3 900, L4 2,500 | 5% a level to L5 (×0.8) | Fewer, bigger steps; the top speed (×0.8) is the same, so the guard rail does not move for levels |
+| `index.tab.all` | Common +10% patience, Uncommon +10% faster wash, Rare +10% rare cats, Epic +10% faster helpers, Legendary +10% tips | +5%, +3% | Every permanent bonus a ten |
+| `index.total` | 25/30 permanent +10% tips; 30/30 permanent +10% rare cats and 5,000 coins | +5% each | |
+| `index.fullTotals` | +20% tips, +20% rare cats, +10% patience, +10% faster wash, +10% faster helpers | 10/8/5/5/5% | Inside `perk.caps` with room left for pets |
+| `tool.levelSpeed` | unchanged (15% a level) | | Already 10% or more |
+
+Guard rail with `bigSteps` (section 7's sum, re-run 2026-12-03): the player washing Common level 2 cats by hand at 2 stars makes about 0.93 coins a second before any bonus, as before. Three top level workers at the new pet cap take 75 × 0.8 = 60 s a cat, or 48 s with +20% faster helpers, and make 3 × (12.5 × 0.37 × 1.5 / 48 s) ≈ 0.43 coins a second: 47% of the bare player (was 39%), and far less once the player's own tips bonuses count, which only apply to hand washed cats. It stays under half, so washing by hand is still the best pay. Prices that rose (counter, decor, sign, rinser, worker levels) are about twice the old ones, in line with the bigger tips, so the pace table in section 15 holds for its first purchases (none of them changed).
