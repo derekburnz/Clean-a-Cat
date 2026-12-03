@@ -97,6 +97,62 @@ function CrateViewRules.perkLines(
 	return lines
 end
 
+-- (petPerks, issue 1503) What pet `kind` at `star` does beyond tips, in one line for the windows: "+5% rare cats,
+-- +5% faster helpers", or nil when it does nothing more (or the switch is off).
+function CrateViewRules.alsoLine(
+	kind: string,
+	star: number,
+	isOn: ((flag: string) -> boolean)?
+): string?
+	local lines = CrateViewRules.perkLines(kind, star, isOn)
+	if isOn == nil or #lines < 2 then
+		return nil
+	end
+	return table.concat(lines, ", ", 2)
+end
+
+-- (petPerks) The other perks in the fewest words, one a line, for a pet tile: { "+10% rare", "+10% helpers" }.
+CrateViewRules.PERK_SHORT = table.freeze({
+	rarer = "rare",
+	patience = "patience",
+	speed = "wash",
+	helperSpeed = "helpers",
+}) :: { [string]: string }
+
+function CrateViewRules.alsoShort(
+	kind: string,
+	star: number,
+	isOn: ((flag: string) -> boolean)?
+): { string }
+	local out: { string } = {}
+	if isOn == nil or not isOn(PerkRules.FLAG) then
+		return out
+	end
+	local perks = PerkRules.ofPet(kind, star) :: any
+	for _, key in PerkRules.EXTRA do
+		local share = perks[key] :: number
+		if share > 0 then
+			table.insert(out, `{plus(share)} {CrateViewRules.PERK_SHORT[key]}`)
+		end
+	end
+	return out
+end
+
+-- (petPerks) A row too narrow for the other perks says how many there are; a tap shows them: "+20% tips, 2 more".
+function CrateViewRules.moreText(share: number, count: number): string
+	return `{plus(share)} tips, {count} more`
+end
+
+-- (petPerks) Everything a pet does, for the notice a tap on its chance row shows:
+-- "Blaze: +20% tips, +10% rare cats, +10% faster helpers".
+function CrateViewRules.perkNotice(
+	kind: string,
+	star: number,
+	isOn: ((flag: string) -> boolean)?
+): string
+	return `{kind}: {table.concat(CrateViewRules.perkLines(kind, star, isOn), ", ")}`
+end
+
 -- A percent as the window writes it: whole numbers plain, anything else to one decimal place.
 function CrateViewRules.percentText(percent: number): string
 	local tenths = math.floor(percent * 10 + 0.5)
@@ -346,13 +402,22 @@ function CrateViewRules.fuseIds(group: Group): { number }?
 end
 
 -- What a pet in a slot says: its name (and stars past the first) and what it boosts.
-function CrateViewRules.petLine(pet: CrateRules.Pet, slot: string, breakdown: boolean?): string
+function CrateViewRules.petLine(
+	pet: CrateRules.Pet,
+	slot: string,
+	breakdown: boolean?,
+	isOn: ((flag: string) -> boolean)?
+): string
 	local name = if pet.star > 1 then `{pet.kind}, {pet.star} stars` else pet.kind
 	if breakdown then
 		-- (petBreakdown) what it does in words: the player's tip money, or the coins a helper's washes bring
 		local share = CrateRules.boost(pet.kind, pet.star)
 		if slot == CrateRules.PLAYER_SLOT then
-			return `{name}: {plus(share)} tip money`
+			-- (petPerks) beside the player its other perks too; beside a helper only the pay counts
+			local also = CrateViewRules.alsoLine(pet.kind, pet.star, isOn)
+			return if also
+				then `{name}: {plus(share)} tip money, {also}`
+				else `{name}: {plus(share)} tip money`
 		end
 		return `{name}: {plus(math.min(share, CrateRules.PET_CAP))} coins a wash`
 	end
@@ -372,7 +437,8 @@ function CrateViewRules.slotRows(
 	pets: { CrateRules.Pet },
 	hired: { [string]: boolean },
 	second: boolean?,
-	breakdown: boolean?
+	breakdown: boolean?,
+	isOn: ((flag: string) -> boolean)?
 ): { SlotRow }
 	local inSlot: { [string]: CrateRules.Pet } = {}
 	for _, pet in pets do
@@ -395,7 +461,7 @@ function CrateViewRules.slotRows(
 				say = shortLine((pet or pet2) :: CrateRules.Pet)
 			end
 		elseif pet then
-			say = CrateViewRules.petLine(pet, slot, breakdown)
+			say = CrateViewRules.petLine(pet, slot, breakdown, isOn)
 		elseif breakdown then
 			say = "Empty: tap, then a pet"
 		else
