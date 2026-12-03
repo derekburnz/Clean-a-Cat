@@ -289,18 +289,16 @@ BED = "CleanACat_Prop_SudsBed"
 
 def build_suds_bed(mat):
     """The mascot's bed (#297, a basket since #333): a low round basket with a cream base, a plush mint rim and a
-    bubblegum pad, and a gold bell on the front of the rim like the one on his collar. It stands on the floor just
-    inside the entrance, between the door and the chance board (SpotMascot). The first bed stood on a post and read
-    as a cake stand; low on the floor it reads as a cat bed at once."""
+    bubblegum pad. It stands on the floor just inside the entrance, between the door and the chance board
+    (SpotMascot). The first bed stood on a post and read as a cake stand; low on the floor it reads as a cat bed at
+    once. The rim is plain: a gold bell tag hung on its front until #1515, and read as a ball stuck to the side
+    (Derek, 2026-12-03)."""
     rim_t, rim_h = BED_RIM
     rim_z = BED_BASE - 0.01 + rim_h / 2
     b = Builder()
     b.cyl_base((0, 0, 0), BED_R - 0.06, BED_BASE, "spa_cream", segments=14, bevel=False)             # the base
     b.ring((0, 0, rim_z), BED_R, rim_t, rim_h, "spa_mint", segments=14)                              # the rim
     b.cyl_base((0, 0, BED_BASE - 0.02), BED_R - rim_t + 0.03, BED_PAD, "spa_bubblegum", segments=14, bevel=False)   # the pad
-    b.box((0, -BED_R - 0.02, rim_z + 0.06), (0.14, 0.1, 0.14), "spa_cream", bevel=False)             # the bell's loop
-    b.sphere((0, -BED_R - 0.09, rim_z - 0.1), 0.17, "fur_golden", segments=8, rings=5)
-    b.box((0, -BED_R - 0.23, rim_z - 0.16), (0.04, 0.07, 0.1), "fur_brown", bevel=False)             # its slot
     return [_tris(b.finalize(BED, mat))]
 
 
