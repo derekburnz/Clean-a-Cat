@@ -259,6 +259,8 @@ LiveFlags.KEYS = {
 	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
 	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
 	"walkTurn", -- a customer faces the way they walk: stepping up the line or back they turn to the travel as they set off and to the counter as they arrive, the walk easing in and out over the turns, and a leaving customer turns before walking off; no more sideways or diagonal slides (CustomerWalkController, WalkRules, Effects/CustomerLeave, issue 1507); client only; off by default
+	"buySound", -- spending coins gives one soft low coin pop and a refused ask (the server's "Can't ... yet" toast) one soft low pop, both from files we already have (Audio/BuySounds, issue 1547); client only; off by default
+	"tapSound", -- a tap on any button gives the soft click we already have, unless the tap opens or closes something, which keeps its own sound (Audio/UiSounds, issue 1548); client only; off by default
 	"catRest", -- a cat is put back as built before it is copied or hopped (the carrier set down on the counter, a customer leaving with their cat, the walk out after a wash, the happy hop), so no copy keeps half a pose as its rest: no eyes left part shut or off the head, no cat left sunk or hovering (Effects/CatMotion.atRest, issue 1516); client only; off by default
 	"crateTrot", -- a cat leaving its crate on the counter trots out on its own legs: it turns to the way out, walks facing the way it goes, stops, turns and then sits, in place of the sitting cat sliding and turning as it grew (Effects/CounterCrate, CatWalkOut, issue 1522); client only; off by default
 	"idleLife", -- the cat stretch is one 3.2 s move (up, bow with eyes shut, rock forward, each back leg out behind, stand) in place of a held pose, and a loafing cat has sleepy eyes, a slightly low head and a slow look to each side in turn, as in Cat Cafe (Effects/CatIdle, issue 1528); client only; off by default
@@ -563,6 +565,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	sleepSmooth = true,
 	headLook = true,
 	walkTurn = true,
+	buySound = true,
+	tapSound = true,
 	catRest = true,
 	crateTrot = true,
 	idleLife = true,
