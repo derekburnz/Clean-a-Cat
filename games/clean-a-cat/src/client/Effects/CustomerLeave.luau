@@ -27,6 +27,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
+local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local CustomerMotion = require(script.Parent:WaitForChild("CustomerMotion"))
 local Effects = require(script.Parent)
 
@@ -114,23 +115,27 @@ function CustomerLeave.leave(figure: Model, happy: boolean?)
 	if not figure:IsDescendantOf(Workspace) then
 		return
 	end
-	-- the cat packed back into the carrier was placed by the server where it keeps the figure, on the pavement; seat
-	-- it in the carrier as this device draws the figure first, or the copy carries it 16 studs off (issue 871)
-	for _, item in figure:GetDescendants() do
-		if item.Name == "PackedCat" and item:IsA("Model") and item.Parent then
-			local seat = (item.Parent :: Instance):FindFirstChild("CatSeat", true)
-			if seat and seat:IsA("Attachment") then
-				(item :: Model):PivotTo((seat :: Attachment).WorldCFrame)
-			end
-		end
-	end
 	local wasArchivable = figure.Archivable
 	figure.Archivable = true
-	-- cloned at rest, so the copy's own rig starts from the server's pose and turns the arm out round the packed cat
 	local ok, made = false, nil :: Model?
-	CustomerMotion.atRest(figure, function()
-		ok, made = pcall(function(): Model?
-			return figure:Clone() :: Model
+	-- (switch catRest, issue 1516) the packed cat is put at rest before it is seated and copied: the server has just
+	-- cleared its idle mark, so it is half way out of its pose, and the copy kept that for the whole walk off
+	CatMotion.atRest(figure, function()
+		-- the cat packed back into the carrier was placed by the server where it keeps the figure, on the pavement; seat
+		-- it in the carrier as this device draws the figure first, or the copy carries it 16 studs off (issue 871)
+		for _, item in figure:GetDescendants() do
+			if item.Name == "PackedCat" and item:IsA("Model") and item.Parent then
+				local seat = (item.Parent :: Instance):FindFirstChild("CatSeat", true)
+				if seat and seat:IsA("Attachment") then
+					(item :: Model):PivotTo((seat :: Attachment).WorldCFrame)
+				end
+			end
+		end
+		-- cloned at rest, so the copy's own rig starts from the server's pose and turns the arm out round the packed cat
+		CustomerMotion.atRest(figure, function()
+			ok, made = pcall(function(): Model?
+				return figure:Clone() :: Model
+			end)
 		end)
 	end)
 	figure.Archivable = wasArchivable

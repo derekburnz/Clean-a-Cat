@@ -38,6 +38,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local CounterCrate = require(script.Parent:WaitForChild("CounterCrate"))
 local CustomerPose = require(script.Parent:WaitForChild("CustomerPose"))
@@ -938,13 +939,13 @@ end
 function CustomerMotion.atRest(model: Model, fn: () -> ())
 	local rig = rigs[model]
 	if rig == nil or rig.body.Parent == nil then
-		fn()
+		CatMotion.atRest(model, fn) -- (switch catRest, issue 1516) the cat in their carrier is copied at rest too
 		return
 	end
 	local armIn = rig.armIn
 	rig.armIn = 0
 	apply(rig, restPose)
-	fn() -- the caller keeps it from erroring (CustomerLeave clones inside its own pcall)
+	CatMotion.atRest(model, fn) -- the caller keeps fn from erroring (CustomerLeave clones inside its own pcall)
 	rig.armIn = armIn
 	apply(rig, rig.pose)
 end
