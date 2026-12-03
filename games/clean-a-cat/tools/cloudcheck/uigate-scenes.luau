@@ -2582,6 +2582,22 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- oddsCorner (issue 1501): the Quests weekly crate and the check in's crate with the small corner odds badge.
+for _, name in { "Quests", "Checkin" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "OddsCorner",
+				function()
+					flag("oddsCorner", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -2752,6 +2768,7 @@ function Scenes.close()
 	flag("indexScroll", false)
 	flag("petsRead", false)
 	flag("petOddsRead", false)
+	flag("oddsCorner", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)

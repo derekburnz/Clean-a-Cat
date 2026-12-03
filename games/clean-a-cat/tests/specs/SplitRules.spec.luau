@@ -86,5 +86,29 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[SplitRules.FLAG]).to.equal(true)
 			expect(LiveFlags.OFF_BY_DEFAULT[SplitRules.HOLDOUT_FLAG]).to.equal(true)
 		end)
+
+		-- Derek, 2026-12-03: "turn off all A/B or split testing not needed for now". tools/opencloud/flags.sh never
+		-- turns a switch named split<Name> (or holdout) on by itself in dev, so every split's switch must carry the
+		-- name, and no other switch may.
+		it(
+			"names every split's own switch split<Name>, so the dev publish leaves it off",
+			function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				local own: { [string]: boolean } =
+					{ [SplitRules.FLAG] = true, [SplitRules.HOLDOUT_FLAG] = true }
+				expect(string.match(SplitRules.FLAG, "^split%u") ~= nil).to.equal(true)
+				expect(SplitRules.HOLDOUT_FLAG).to.equal("holdout")
+				for _, test in SplitRules.TESTS do
+					expect(string.match(test.switch, "^split%u") ~= nil).to.equal(true)
+					expect(string.match(test.flag, "^split%u")).to.equal(nil) -- the feature itself is not a split switch
+					own[test.switch] = true
+				end
+				for _, key in LiveFlags.KEYS do
+					if string.match(key, "^split%u") or key == "holdout" then
+						expect(own[key]).to.equal(true)
+					end
+				end
+			end
+		)
 	end)
 end
