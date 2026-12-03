@@ -51184,36 +51184,34 @@
   "objects": [
    "CleanACat_Prop_SudsBed"
   ],
-  "triangles": 640,
+  "triangles": 552,
   "budget": 800,
-  "parts": 19,
+  "parts": 16,
   "size_studs": {
    "x": 2.14,
-   "y": 2.45,
+   "y": 2.17,
    "z": 0.63
   },
   "size_roblox": [
    2.14,
    0.63,
-   2.45
+   2.17
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
   "gates": {
    "pass": true,
    "failed": [],
-   "warnings": [
-    "centered"
-   ],
+   "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "640/800 tris",
+    "budget": "552/800 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "352 faces on swatch centers",
+    "uv": "300 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.14",
+    "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
