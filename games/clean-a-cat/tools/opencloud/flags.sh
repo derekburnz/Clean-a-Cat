@@ -19,7 +19,8 @@
 #   clear takes the switch out, which puts it back at its default.
 #   migrate rebuilds the one entry from the older per-switch entries (set and clear do it when it is missing).
 #   new-on (issue 1436) turns on every new switch in the DEV experience: each off-by-default switch that has no entry
-#   yet and is not named in dev-switch-hold.txt. A switch that was ever set (true or false) is left as it is, so
+#   yet and is not named in dev-switch-hold.txt. A split test's own switch (split<Name>, or holdout) is never turned
+#   on. A switch that was ever set (true or false) is left as it is, so
 #   "set <switch> false" keeps one off, and so does a line in the hold file. new-show lists what new-on would turn
 #   on and changes nothing. Both refuse the live experience: live switches change only on the owner's word.
 set -euo pipefail
@@ -165,12 +166,21 @@ is_held() {
 	for k in "${HELD[@]}"; do [ "$k" = "$1" ] && return 0; done
 	return 1
 }
+# A split test's own switch, by its name: split<Name>, or the holdout. Derek, 2026-12-03: "turn off all A/B or split
+# testing not needed for now we will only use that to fix / look into issues down the line". new-on never turns one
+# on, listed in the hold file or not, so a split added later stays off in dev until someone sets it by hand. A split
+# that is on shows its feature to half of all accounts only. tests/specs/SplitRules.spec.luau holds the names to this.
+is_split() {
+	case "$1" in split[A-Z]* | holdout) return 0 ;; esac
+	return 1
+}
 # The new switches, one per line: off by default, no entry in the one entry, not held.
 new_keys() {
 	local key
 	for key in "${KEYS[@]}"; do
 		starts_off "$key" || continue
 		is_held "$key" && continue
+		is_split "$key" && continue
 		jq -e --arg k "$key" 'has($k)' <<<"$ALL_VALUE" >/dev/null && continue
 		echo "$key"
 	done

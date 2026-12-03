@@ -21,3 +21,11 @@ liveEvents       # events are parked until the core game is done (Derek, 2026-12
 toolCursor       # set false in dev by hand before issue 1436; listed so the UI gate's dev state (issue 1465) matches dev
 starterNoClock   # the Starter Pack keeps its countdown at launch: it is per player and time limited (Derek, 2026-12-02)
 splitStarterClock # the split test of starterNoClock; not run while the countdown is the decision (Derek, 2026-12-02)
+
+# Split tests (Derek, 2026-12-03: "turn off all A/B or split testing not needed for now we will only use that to fix /
+# look into issues down the line"). All set false in dev by hand that day, so every account sees the same game. The
+# code stays. flags.sh new-on also leaves off any switch named split<Name>, so a new split never turns itself on.
+splitTests       # the master switch for split tests and the holdout
+holdout          # the first-week holdout, part of the split tests
+splitStarterLook # the split test of starterStrip
+splitShowHow     # the split test of washShowHow
