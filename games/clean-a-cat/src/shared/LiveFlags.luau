@@ -266,6 +266,7 @@ LiveFlags.KEYS = {
 	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
 	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
 	"walkTurn", -- a customer faces the way they walk: stepping up the line or back they turn to the travel as they set off and to the counter as they arrive, the walk easing in and out over the turns, and a leaving customer turns before walking off; no more sideways or diagonal slides (CustomerWalkController, WalkRules, Effects/CustomerLeave, issue 1507); client only; off by default
+	"buildMoment", -- a finished build gets a short moment: the camera eases over, a copy of the builder hammers with dust, the build fades in with a sparkle and the camera eases back; a tap skips it; never in the wash, before the tutorial ends or with Reduced Motion; build timers unchanged (Effects/BuildMoment, issue 1570); client only; off by default
 	"introFollow", -- the opening camera rides along with the truck, turns to the box as it tumbles out, swings to an angle with the box and the player both in the picture, holds, and goes back to the player; a tap skips it (Effects/TruckDrop, OpeningScene, issue 1572); first session; client only; off by default
 	"printTick", -- the photo step prints a small card that ticks out of the back of the camera in a few small steps and stays there, instead of a big card that stuck out of the lens side and dropped (Effects/PhotoFx, issue 1584); client only; off by default
 	"legTuck", -- a loafing or sleeping cat keeps its legs straight and drawn up into its lowered body instead of folded flat forward and back, which read as loose pieces beside a cat lying face down (Effects/CatIdle, CatMotion, issue 1595); client only; off by default
@@ -583,6 +584,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	sleepSmooth = true,
 	headLook = true,
 	walkTurn = true,
+	buildMoment = true,
 	introFollow = true,
 	printTick = true,
 	legTuck = true,
