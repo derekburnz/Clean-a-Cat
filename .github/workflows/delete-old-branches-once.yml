@@ -1,0 +1,105 @@
+name: Delete old branches once
+# One-time cleanup, started by hand from the Actions tab. Never on a schedule or push.
+# It deletes only the branches written in the list below (no wildcards) and skips any
+# that is the default branch, has an open pull request, or has moved since it was listed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the listed branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          LIST='
+            claude/hud-captures-2026-11-24 16c0c23554917ddbeea931b1717fe6a07c7cfa2d
+            claude/issue-178-screens 1b2744fe587592fe4edcda7027b32d0771b46018
+            claude/project-thread-3ahgsl 7e3f53a3ad4cfb3b50a36cc83570f7213516389a
+            claude/project-thread-5bk9ob a08b0ece5c27658ef50df35ed244c1b3a7501fc9
+            claude/project-thread-9ln53g a8c194b925b322aedff7c0d2e9c62b33e075e1fc
+            claude/project-thread-94e68o 5885b372fdc5ff7454e5daf5b931200d125798a0
+            claude/project-thread-997ym5 78324ac655ea132c3021440f86089665577c3c4a
+            claude/project-thread-aaioar fbb242961f369087e5169e96d8b055ed2a9f8adf
+            claude/project-thread-ec6081 9c9f07b2e8c13a84901cfc5ecae1b9d7c8c5b1f6
+            claude/project-thread-ft6ylr e0bfa9e7fa64c88ad4d07888d873594b73c8b2f4
+            claude/project-thread-h6lnhn 370814dded87332dfd3702149dee8ab5a231745a
+            claude/project-thread-ipbvev 20ddee6741349391d89b02ad411fb56af3f916e2
+            claude/project-thread-l59l5k 90fe652e556def4e3f63b11b561cd54b9a704df0
+            claude/project-thread-mgz11g d64a579d0e0f1286e0b0f95ae0781f70c439a505
+            claude/project-thread-r0i85j c2b0fb889b16fe01efecc30b4a18b562a73fb2fe
+            claude/project-thread-vamibm 1f36169f0950a721ef1ab7947ac329e79e87f35a
+            claude/special-cats-92f0410 2647596c270f682db6e6deb23744c79df74c077f
+            sync/studio-test-movement 785ba575e39973a2a4858e8dff78dd5f3c135c86
+            claude/auto-tool-cursor-shots 649d5de3879b24f3d52072314300268d24f50ebf
+            claude/box-exit-r6-frames-2026-11-24 a3b9ac0f7f539bd29db026811253188b3f7a9813
+            claude/bug-hunt-ab-b504978 3f009d7b8b8b1acfb0dc1913a966abd9d654f4bf
+            claude/carry-1e0b2e8-shots be5b4b124b05d914c6e01db8fec4d9a98eaea3a3
+            claude/carry-r6-0cd502a-shots 2762e2b809151a0b9aafa44bc3b9dd07eb111af9
+            claude/carry-r6-4ae0e33-shots 4606b5f2b36dffac0645f21f65870e18cb26dd3b
+            claude/carry-scene-tool-542efbc-shots cac040dccb39c4ae79c2deed6444134b5ccccd6b
+            claude/parked-checks-b9c0008 7d631505e31c900fb2ba1ad383f2d951e3ecb4a7
+            claude/pills-captures-61bb857 5440f6996228494e6d1740704623daf4cfef871d
+            claude/qa-b8-coinflow-2a34a8e 85c6dd5afe2b43fb14fbb2aeb8dd70266a6ebbd7
+            claude/qa-b9-camera-garden-7c27813 7ac2f52d5895c66c3bc258381bea235d2b546cf8
+            claude/qa-b10-camera-signs-e40dda2 ef54435c3f0e4187288360161969ae564ddc83d1
+            claude/qa-b11-690-691-693-b91bc6d 535c9592e14b6965f2959584a22062b3b6dc064a
+            claude/qa-b12-670-spawnside-cf511f0 c2f044c0b2b1b2e7b43d8fb1fc996269c4d5bb84
+            claude/qa-b13-670-respawncamera-fe114a4 f88812757b6a0f99920c43caa61a5126ef9fcf3a
+            claude/qa-b14-670-respawncamera-4e061e5 bf26b3bfee3947f16a7e64b46b2ca02c416ef4d8
+            claude/spa-sign-6ebf502-shots 4477a90596a599fdf9144064e2d4f524263ed6e4
+            claude/spa-sign-captures-507cdce 4d2ae7a18bb6ea8c08477546461418eff8c9309b
+            claude/spa-sign-ff0803d-shots 0d7978bf448529c28fbf35e94d0938d8bb59b3be
+            claude/spa-sign-long-name-shots d84deb7019f66f58bd015f7fc561dc6c1d7f6367
+            claude/station-framing-5781142-shots 892b55b1fb30d5cb5482e02038ed2ace106408e5
+            claude/wash-framing-6de38a6-shots 5cb2bcabdb6275065151a5ce4a3b98986ee61589
+            claude/wash-scene-ec29d4f-shots f0e0f35164d5d07a1ac171446e25b92834393bc9
+            qa/b2-rerun-fba23bb ff3df1b5d705acde382e30d205e9a9d03174fa10
+            qa/b3-recheck-cbd3023 4553560b4e95c1da0af42be5f0efc336f69ed182
+            qa/b4-recheck-a5e02a1 0eb3ac04da3eb0e37e80fa26c691ae30dd66672c
+            qa/b5-asks-landscape-4c36fed 60ca945e85c986f299ee8090b82436f4074c156d
+            qa/b7-first-session-6fcbac1 3a5e793acc47a266be4f36fd2fb641a7a69ccf6f
+            qa/camera-doors-pr728 c91cac96d200a81c1ad0c9e49eb5fbdd77d8be06
+            qa/carrier-float-871 33e6e4fed8ead7c6d8f32632494bcf8b46fa5bd1
+            qa/dropoff-2026-11-27 143260643abafd1cf30f65004915fe8294710a18
+            qa/garden-gate-pr734 bdbaf341f1dc16497506f006800703683bf6d7f5
+            qa/issue-773-bows-faces-bigspa 6d92075dd44e2a3dd3cebf0d0b2afa90933276b6
+            qa/issue-782-headpiece-bows 7259e26594b57d4ad61b3064d42831e44ba34e0e
+            qa/motion-fx-pass-dc51ecb a093e2870e072e27284729e97750bf34cc3aa50e
+            qa/motionfx-sheets-2026-11-26 ad2dd002d77813938850ff7050522647d5f56467
+            qa/motionfx-sheets-v2-2026-11-27 46758d94f100c7bfcb7c094451e536c59e3394dc
+            qa/night3-2026-11-27 d9519b7d3b8271257f5461ebb597458e07fc176e
+            qa/pr762-counter-crate f669984e65930b5076ca1a9546279d0dbdc75b3f
+            qa/qawalk-v3 6bf587dc86f14429d6892283f47046a036d6f3bf
+            qa/recheck-job15-2026-11-27 b916ed38e4ab7f51c24d5e3889548d9d02cd6441
+            qa/shop-starter-pets-82d508a 2cadc8e2c9b7005bdd21d6063ed5bff030ea0a5e
+            qa/studio-pass-ff433b1 6a53be532a1a0b9e55223426c1ee2290a700ef75
+            qa/video-takes-2026-11-26 214f76c554ce715035fd39bf1de49e3514061f81
+            qa/walk-in-844315b 6d1d0aca00e07edf769db88e048e278aa7955af2
+            qa/wash-hide-2026-11-27 0045809196a070a2a7c6dcd603fbbbe9be3c1be6
+            qa/washpops-off-2026-11-27 e611f43bf087f2f37d91bdbad21876c39790cc03
+            qa/wide-street-zoom-2026-11-27 36b30805171da2b58defad4e3e3bc34277bce406
+            claude/styletrial-2026-11-24-captures b86d59e2ef5f33645d49f355381e99ffb2fd2f7b
+            claude/suds-carry-shots-2026-11-24 265fd38206a0b1ce996e59658e366976444c9b89
+            claude/suds-opening-captures-2026-11-24 c0fce836a8e3360a101c02813235d8552d836de5
+          '
+          DEFAULT=$(gh api "repos/$REPO" --jq .default_branch)
+          deleted=0; skipped=0
+          while read -r name sha; do
+            [ -z "$name" ] && continue
+            if [ "$name" = "$DEFAULT" ]; then echo "SKIP $name: default branch"; skipped=$((skipped+1)); continue; fi
+            head=$(gh api "repos/$REPO/branches/$name" --jq .commit.sha 2>/dev/null || true)
+            if [ -z "$head" ]; then echo "SKIP $name: already gone"; skipped=$((skipped+1)); continue; fi
+            if [ "$head" != "$sha" ]; then echo "SKIP $name: moved since listed ($head)"; skipped=$((skipped+1)); continue; fi
+            open=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%/*}:$name" --jq length)
+            if [ "$open" != "0" ]; then echo "SKIP $name: has an open pull request"; skipped=$((skipped+1)); continue; fi
+            if gh api -X DELETE "repos/$REPO/git/refs/heads/$name" >/dev/null; then echo "DELETED $name"; deleted=$((deleted+1)); else echo "SKIP $name: delete failed"; skipped=$((skipped+1)); fi
+          done <<< "$LIST"
+          echo "Done: $deleted deleted, $skipped skipped."
