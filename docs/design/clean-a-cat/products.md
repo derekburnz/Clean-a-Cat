@@ -20,7 +20,7 @@ Derek, 2026-12-03: "the idea behind having products that have uses might be a go
 
 ## As rewards
 
-Quests, check in days and Index milestones can give a few uses instead of coins: a daily quest 2 Bubble Shampoo, a weekly quest 3 Speedy Soap, check in day 5 one Catnip Bubble Bomb, the Common tab's half milestone 5 Silk Ribbons. Each reward says the item with its picture ("x2 Bubble Shampoo").
+Quests, check in days and Index milestones give a few uses on top of their coins, never in place of them, so no reward pays less: the day's third daily quest (all three done) 2 Bubble Shampoo, the weekly crate (all weekly quests done) 3 Speedy Soap, check in day 5 one Catnip Bubble Bomb, the Common tab's half milestone 5 Silk Ribbons. Each reward says the item with its picture ("x2 Bubble Shampoo").
 
 ## Caps (tuning.md)
 
