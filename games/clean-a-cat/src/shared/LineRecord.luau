@@ -25,8 +25,10 @@
 local LineRecord = {}
 
 LineRecord.FLAG = "localCustomers"
--- (issue 1579, step two) the device clones Model-Agent's flat CleanACat_NPC_Townsfolk_<Name> and Motion-FX's
--- Effects/CustomerFigure draws it. Registered here so both threads build against one name; nothing reads it yet.
+-- (issue 1579, step two) With this on as well, a record names Model-Agent's flat CleanACat_NPC_Townsfolk_<Name>
+-- (every part a direct child) instead of the jointed model. The device builds it the same way, and then Spa/FlatFigures
+-- draws it with Motion-FX's Effects/CustomerFigure: every part laid out from one ground frame in one write each
+-- frame, so nothing moves the model and nothing turns a joint. Only read while localCustomers is on.
 LineRecord.FLAT_FLAG = "flatCustomers"
 
 LineRecord.FOLDER = "CustomerLine" -- the server's records, under a plot

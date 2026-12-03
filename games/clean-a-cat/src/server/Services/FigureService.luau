@@ -623,11 +623,17 @@ local function townsfolkFor(
 		then SpecialRules.lookFor(kind)
 		else TOWNSFOLK[lookNumber % #TOWNSFOLK + 1]
 	local base = asset(`CleanACat_NPC_Customer_{look}`)
+	if localOn() then
+		-- (switch flatCustomers, step two) the record names Model-Agent's flat model of the same look, which each
+		-- device draws with Motion-FX's CustomerFigure; a look with no flat model keeps the jointed one
+		local flat = if LiveFlags.isOn(LineRecord.FLAT_FLAG)
+			then asset(`CleanACat_NPC_Townsfolk_{look}`)
+			else nil
+		local named = flat or base
+		return if named then recordFor(named, lookNumber, kind, spot, place, slot) else nil
+	end
 	if base == nil then
 		return nil
-	end
-	if localOn() then
-		return recordFor(base, lookNumber, kind, spot, place, slot)
 	end
 	local figure = base:Clone() :: Model
 	figure:PivotTo(spot)
@@ -1001,6 +1007,9 @@ local function draw(player: Player)
 		line == nil
 		or plot == nil
 		or slot == nil
+		-- until the server's first read every switch says "off" or is half way in: a line drawn then was built the
+		-- old way and replaced once for each switch that arrived (issue 1579: the whole line blinked on a new server)
+		or not LiveFlags.read()
 		or not LiveFlags.isOn(FLAG)
 		or not LiveFlags.isOn(CUSTOMERS_FLAG)
 	then
@@ -1203,6 +1212,37 @@ local function drawAll()
 	end
 end
 
+-- Switches change in bursts (the first read of a new server, a publish that turns several on): every change asks
+-- for a redraw here and one runs, at the end of the frame, so no line is taken away and built again once for each
+-- switch. `fresh` takes the lines away first (figures to records or back, or a counter dressed another way);
+-- without it a line is redrawn in place and every customer already there is kept.
+local redrawQueued = false
+local redrawFresh = false
+local function redrawSoon(fresh: boolean)
+	redrawFresh = redrawFresh or fresh
+	if redrawQueued then
+		return
+	end
+	redrawQueued = true
+	task.defer(function()
+		redrawQueued = false
+		local wasFresh = redrawFresh
+		redrawFresh = false
+		if not LiveFlags.read() then
+			return -- nothing is drawn yet; the first read asks again
+		end
+		if wasFresh then
+			for slot = 1, SpaLayout.PLOT_COUNT do
+				clearPlot(SpaLayout.plotModel(slot))
+			end
+			for _, player in Players:GetPlayers() do
+				shown[player] = nil
+			end
+		end
+		drawAll()
+	end)
+end
+
 -- (switch helperFetch, issue 884) A helper takes the cat at shown place `index`: its cat on the counter is lifted out of
 -- its customer's figure (so the customer leaves without it, and no take prompt finds it), parented to nothing and
 -- returned with where it sits, for WorkerService to keep there until the helper picks it up. With no cat on the
@@ -1312,33 +1352,33 @@ function FigureService.Start()
 		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(drawAll)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(drawAll)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CUSTOMERS_FLAG)
-		:Connect(drawAll)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TOWNSFOLK_FLAG)
-		:Connect(drawAll)
-	-- figures to records or back: every line is taken away under both names and drawn again
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LineRecord.FLAG)
-		:Connect(function()
-			for slot = 1, SpaLayout.PLOT_COUNT do
-				clearPlot(SpaLayout.plotModel(slot))
-			end
-			for _, player in Players:GetPlayers() do
-				shown[player] = nil
-			end
-			drawAll()
-		end)
-	-- the counter on or off changes how every figure is dressed: those lines are built again, not redrawn in place
-	for _, flag in { CounterRules.FLAG, CarryRules.FLAG, CounterRules.CRATE_FLAG } do
+	for _, flag in { FLAG, CUSTOMERS_FLAG, TOWNSFOLK_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
-				for _, player in Players:GetPlayers() do
-					clear(player)
-					shown[player] = nil
-				end
-				drawAll()
+				redrawSoon(false)
 			end)
 	end
+	-- figures to records or back, records that name the other model, or the counter on or off (which changes how
+	-- every figure is dressed): every line is taken away under both names and drawn again, once however many of
+	-- these changed together
+	for _, flag in
+		{
+			LineRecord.FLAG,
+			LineRecord.FLAT_FLAG,
+			CounterRules.FLAG,
+			CarryRules.FLAG,
+			CounterRules.CRATE_FLAG,
+		}
+	do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				redrawSoon(true)
+			end)
+	end
+	-- the first read: the lines are drawn for the first time, once, with every switch known
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.READ_ATTRIBUTE):Connect(function()
+		redrawSoon(true)
+	end)
 end
 
 return FigureService

@@ -16,10 +16,16 @@
 -- it (the server then shows the helper's cat on the same spot).
 -- The device never asks for anything here and sends nothing: no remote.
 --
+-- (switch flatCustomers, step two) When the record names a flat customer, Spa/FlatFigures takes the built figure
+-- before it is tagged and is the only thing that draws it from then on. A flat customer handed to its walk off
+-- (FlatFigures.walkOff) destroys itself at the end of it, so it is not destroyed here when its record goes.
+--
 -- API (for the fake game's check; the game itself only needs Start)
 --   CustomerLineController.adopt(record)             starts building `record`'s customer once its models are in
 --   CustomerLineController.drop(record)              takes its customer away
 --   CustomerLineController.figureOf(record) -> Model?  the customer built for `record`, nil until it is shown
+--   CustomerLineController.twinOf(figure) -> Model?    a second, fresh build of the customer `figure` is (not
+--                                                      parented, unposed), nil when `figure` is not from a record
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -30,6 +36,7 @@ local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LineRecord = require(Shared:WaitForChild("LineRecord"))
 local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
+local FlatFigures = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FlatFigures"))
 local LineFigure = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("LineFigure"))
 
 local POLL_SECONDS = 0.1 -- how often a record whose models are still arriving is looked at again
@@ -79,6 +86,7 @@ local function onCatAttribute(entry: Entry, config: Instance, name: string)
 	if name == LineRecord.CAT_PACKED then
 		if value == true then
 			LineFigure.pack(figure) -- its leaving customer has it back in the carrier
+			FlatFigures.refit(figure) -- (flatCustomers) the packed cat rides the arm with the carrier
 		end
 	elseif LineRecord.copied(name) and cat.Parent ~= nil then
 		cat:SetAttribute(name, value)
@@ -126,6 +134,7 @@ local function onAttribute(entry: Entry, name: string)
 	if name == LineRecord.SPARE_GONE then
 		if value == true then
 			LineFigure.dropSpare(figure)
+			FlatFigures.refit(figure)
 		end
 	elseif name == LineRecord.DIRT then
 		LineFigure.trim(figure, value)
@@ -150,15 +159,15 @@ function CustomerLineController.drop(record: Instance)
 	local figure = entry.figure
 	entry.figure = nil
 	if figure then
-		local home: Instance? = figure.Parent
-		figure:Destroy()
+		-- a flat customer that walks off is destroyed by its walk off, and is out of the plot already
+		if not FlatFigures.leaves(figure) and not FlatFigures.destroy(figure) then
+			figure:Destroy()
+		end
 		-- an empty folder goes too: with the switch off again the server's own "Customers" folder is the only one
-		if home and #home:GetChildren() == 0 then
-			for plot, known in homes do
-				if (known :: Instance) == home then
-					homes[plot] = nil
-					known:Destroy()
-				end
+		for plot, known in homes do
+			if #known:GetChildren() == 0 then
+				homes[plot] = nil
+				known:Destroy()
 			end
 		end
 	end
@@ -211,6 +220,9 @@ local function show(entry: Entry, assets: Instance)
 		end)
 	)
 	figure.Parent = homeIn(plot)
+	-- (flatCustomers) drawn once, whole, where it stands; from here on only FlatFigures writes to it
+	local look = record:GetAttribute("LineLook")
+	FlatFigures.adopt(figure, if type(look) == "number" then look else nil)
 	-- last: the walk, the poses, the cards and the prompts start from this tag, on a figure that is all there
 	CollectionService:AddTag(figure, WalkRules.TAG)
 end
@@ -263,6 +275,19 @@ end
 function CustomerLineController.figureOf(record: Instance): Model?
 	local entry = entries[record]
 	return if entry then entry.figure else nil
+end
+
+function CustomerLineController.twinOf(figure: Model): Model?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	if assets == nil then
+		return nil
+	end
+	for record, entry in entries do
+		if entry.figure == figure then
+			return LineFigure.build(record, assets)
+		end
+	end
+	return nil
 end
 
 function CustomerLineController.Init(_controllers: { [string]: any }) end

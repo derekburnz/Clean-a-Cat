@@ -21,7 +21,6 @@ liveEvents       # events are parked until the core game is done (Derek, 2026-12
 toolCursor       # set false in dev by hand before issue 1436; listed so the UI gate's dev state (issue 1465) matches dev
 starterNoClock   # the Starter Pack keeps its countdown at launch: it is per player and time limited (Derek, 2026-12-02)
 splitStarterClock # the split test of starterNoClock; not run while the countdown is the decision (Derek, 2026-12-02)
-flatCustomers    # (issue 1579, step two) nothing reads it yet; the pull request that draws the flat customers takes this line out
 
 # Split tests (Derek, 2026-12-03: "turn off all A/B or split testing not needed for now we will only use that to fix /
 # look into issues down the line"). All set false in dev by hand that day, so every account sees the same game. The
