@@ -169,7 +169,7 @@ local MORE_SPEC: Spec = {
 	bottom = MORE_BOTTOM,
 }
 
-type Button = { spec: Spec, button: TextButton, iconBox: Frame, note: TextLabel }
+type Button = { spec: Spec, button: TextButton, iconBox: Frame, note: TextLabel, alert: TextLabel }
 
 local row: Frame? = nil
 local rowScale: UIScale? = nil
@@ -179,6 +179,7 @@ local tray: Frame? = nil -- the More tray's panel
 local trayScale: UIScale? = nil
 local more: Button? = nil
 local moreDot: Frame? = nil
+local ALERT_RED = Color3.fromHex("E83A3A") -- the "!" badge (crateMenu), the launch sale's red
 local trayOpen = false
 local buttons: { Button } = {}
 local aside = false
@@ -404,10 +405,12 @@ local function redraw()
 	end
 	local noted = false
 	local moreNoted = false
+	local moreAlerted = false -- (crateMenu) a tray button's "!": More's dot says "!" too
 	for _, entry in buttons do
 		local at = place(entry.spec)
 		if at == "more" then
-			moreNoted = moreNoted or (shown(entry.spec) and entry.note.Visible)
+			moreNoted = moreNoted or (shown(entry.spec) and (entry.note.Visible or entry.alert.Visible))
+			moreAlerted = moreAlerted or (shown(entry.spec) and entry.alert.Visible)
 		else
 			noted = noted or (entry.button.Visible and entry.note.Visible)
 		end
@@ -415,6 +418,12 @@ local function redraw()
 	local dot = moreDot
 	if dot then
 		dot.Visible = moreNoted and not trayOpen
+		local found = dot:FindFirstChild("Mark")
+		if found and found:IsA("TextLabel") then
+			local mark = found :: TextLabel
+			mark.Visible = moreAlerted
+			dot.Size = if moreAlerted then UDim2.fromOffset(26, 26) else UDim2.fromOffset(18, 18)
+		end
 	end
 	local room = captionRoom
 	if room then
@@ -444,6 +453,16 @@ function SideButtons.setNote(window: string, text: string?)
 		if entry.spec.window == window then
 			entry.note.Visible = text ~= nil
 			entry.note.Text = text or ""
+		end
+	end
+	redraw()
+end
+
+-- (crateMenu, issue 1518) A red "!" on button `window` while `on`; a button in the More tray lights More's dot too.
+function SideButtons.setAlert(window: string, on: boolean)
+	for _, entry in buttons do
+		if entry.spec.window == window then
+			entry.alert.Visible = on
 		end
 	end
 	redraw()
@@ -538,9 +557,25 @@ local function tile(spec: Spec, parent: Instance, index: number): Button
 	notePad.PaddingLeft, notePad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
 	notePad.Parent = note
 	note.Parent = button
+	-- (crateMenu, issue 1518) a red "!" at the top right corner while something waits behind this button
+	local alert = Instance.new("TextLabel")
+	alert.Name = "Alert"
+	alert.AnchorPoint = Vector2.new(0.5, 0.5)
+	alert.Position = UDim2.new(1, -6, 0, 6)
+	alert.Size = UDim2.fromOffset(26, 26)
+	alert.BackgroundColor3 = ALERT_RED
+	alert.Font = Kit.FONT
+	alert.Text = "!"
+	alert.TextColor3 = Kit.WHITE
+	alert.TextSize = 20
+	alert.ZIndex = button.ZIndex + 2
+	alert.Visible = false
+	Kit.corner(alert, UDim.new(0.5, 0))
+	Kit.stroke(alert, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	alert.Parent = button
 	button.Parent = parent
 	Motion.press(button) -- trial springs, switch springUi (#183)
-	return { spec = spec, button = button, iconBox = iconBox, note = note }
+	return { spec = spec, button = button, iconBox = iconBox, note = note, alert = alert }
 end
 
 -- Three round dots: the More button's picture (a drawn mark, not a model icon).
@@ -665,6 +700,16 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	dot.Visible = false
 	Kit.corner(dot, UDim.new(0.5, 0))
 	Kit.stroke(dot, 3)
+	local mark = Instance.new("TextLabel") -- (crateMenu) "!" when a tray button holds an alert
+	mark.Name = "Mark"
+	mark.BackgroundTransparency = 1
+	mark.Size = UDim2.fromScale(1, 1)
+	mark.Font = Kit.FONT
+	mark.Text = "!"
+	mark.TextColor3 = Kit.WHITE
+	mark.TextSize = 20
+	mark.Visible = false
+	mark.Parent = dot
 	dot.Parent = moreEntry.button
 	more, moreDot = moreEntry, dot
 
