@@ -39,6 +39,32 @@ local function indexEntries()
 	}
 end
 
+-- (indexMilestones) A save with the first `count` cats of the roster washed, and its milestone rows.
+local function indexMilestoneEntries(count)
+	local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
+	local roster = CatRules.roster()
+	local entries = {}
+	local n = 0
+	for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary" } do
+		for _, cat in roster[rarity] or {} do
+			if n < count then
+				entries[cat] = { washed = true, resident = false }
+				n += 1
+			end
+		end
+	end
+	return entries
+end
+local function indexMilestoneRows(entries, claims)
+	local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
+	local CrateRules = UIShim.require("ReplicatedStorage.Shared.CrateRules")
+	local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+	local isOn = function(name)
+		return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+	end
+	return IndexMilestones.rows(entries, claims, CatRules.roster(), CrateRules.goodName(isOn))
+end
+
 -- The recap card (#224, switch recapCard) at its widest: the longest name, every row, five stars and New!.
 local function recap(full)
 	flag("recapCard", true)
@@ -410,6 +436,52 @@ local SCENES = {
 			flag("moreCats", true)
 			flag("indexScroll", true)
 			UI.setIndex(indexEntries(), { Muffin = true, LilacCloud = true }, 2)
+			UI.open("CatIndex")
+		end,
+	},
+	-- indexMilestones (issue 1505): the milestone strip under the tabs on the scrolling All page. First a reached whole
+	-- Index step to claim beside the next one to reach, then a save with permanent bonuses won and every pill claimed
+	-- up to the last, so the bonuses line shares the strip.
+	{
+		"CatIndexMilestones",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			flag("catIndexWindow", true)
+			flag("catIndexTidy", true)
+			flag("moreCats", true)
+			flag("indexScroll", true)
+			flag("indexMilestones", true)
+			local entries = indexMilestoneEntries(12)
+			UI.setIndex(entries, { Muffin = true }, 2)
+			UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+			UI.open("CatIndex")
+		end,
+	},
+	{
+		"CatIndexMilestonesBonus",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			flag("catIndexWindow", true)
+			flag("catIndexTidy", true)
+			flag("moreCats", true)
+			flag("indexScroll", true)
+			flag("indexMilestones", true)
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(26)
+			local claims = {
+				["Index.third"] = true,
+				["Index.twoThirds"] = true,
+				["Common.half"] = true,
+				["Common.all"] = true,
+				["Uncommon.all"] = true,
+			}
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
 			UI.open("CatIndex")
 		end,
 	},
@@ -2824,6 +2896,8 @@ function Scenes.close()
 	flag("indexScroll", false)
 	flag("petsRead", false)
 	flag("petOddsRead", false)
+	flag("indexMilestones", false)
+	UI.setIndexMilestones({}, {})
 	flag("oddsCorner", false)
 	flag("greenWords", false)
 	flag("plainWords", false)
