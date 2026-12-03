@@ -17,6 +17,7 @@
 -- The numbers are Design-Agent's (issue 1505; tuning section 16, rows index.tab.half, index.tab.all, index.total);
 -- change them there and here together. Pure, so tests/specs/IndexMilestones.spec.luau covers it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
 
@@ -32,6 +33,9 @@ export type Reward = {
 	crates: number?, -- Cute crates
 	perk: string?, -- a permanent bonus: one of "tips" or PerkRules.EXTRA
 	share: number?, -- how much of it (0.05 is +5%)
+	-- (switch bigSteps, issue 1594; tuning section 17, rows index.tab.all and index.total) how much with the switch
+	-- on: every permanent bonus is a ten. Read through shareOf, never by itself.
+	bigShare: number?,
 }
 
 export type Step = {
@@ -52,23 +56,23 @@ end
 IndexMilestones.TABS = table.freeze({
 	Common = table.freeze({
 		step("half", 1 / 2, { coins = 300 }),
-		step("all", 1, { perk = "patience", share = 0.05 }),
+		step("all", 1, { perk = "patience", share = 0.05, bigShare = 0.1 }),
 	}),
 	Uncommon = table.freeze({
 		step("half", 1 / 2, { coins = 600 }),
-		step("all", 1, { perk = "speed", share = 0.05 }),
+		step("all", 1, { perk = "speed", share = 0.05, bigShare = 0.1 }),
 	}),
 	Rare = table.freeze({
 		step("half", 1 / 2, { crates = 1 }),
-		step("all", 1, { perk = "rarer", share = 0.03 }),
+		step("all", 1, { perk = "rarer", share = 0.03, bigShare = 0.1 }),
 	}),
 	Epic = table.freeze({
 		step("half", 1 / 2, { coins = 1500 }),
-		step("all", 1, { perk = "helperSpeed", share = 0.05 }),
+		step("all", 1, { perk = "helperSpeed", share = 0.05, bigShare = 0.1 }),
 	}),
 	Legendary = table.freeze({
 		step("half", 1 / 2, { crates = 1 }),
-		step("all", 1, { perk = "tips", share = 0.05 }),
+		step("all", 1, { perk = "tips", share = 0.05, bigShare = 0.1 }),
 	}),
 }) :: { [string]: { Step } }
 
@@ -76,9 +80,20 @@ IndexMilestones.TABS = table.freeze({
 IndexMilestones.TOTAL = table.freeze({
 	step("third", 1 / 3, { coins = 1000 }),
 	step("twoThirds", 2 / 3, { coins = 2000, crates = 1 }),
-	step("most", 5 / 6, { perk = "tips", share = 0.05 }),
-	step("all", 1, { coins = 5000, perk = "rarer", share = 0.05 }),
+	step("most", 5 / 6, { perk = "tips", share = 0.05, bigShare = 0.1 }),
+	step("all", 1, { coins = 5000, perk = "rarer", share = 0.05, bigShare = 0.1 }),
 }) :: { Step }
+
+-- How much of its perk `value` gives, as the switch bigSteps makes it (`big` is for tests); nil with no perk.
+function IndexMilestones.shareOf(value: Reward, big: boolean?): number?
+	if value.perk == nil or value.share == nil then
+		return nil
+	end
+	if CrateRules.bigOn(big) and value.bigShare ~= nil then
+		return value.bigShare
+	end
+	return value.share
+end
 
 export type Roster = { [string]: { string } } -- CatRules.roster(): the cats by rarity
 
@@ -232,13 +247,14 @@ end
 
 -- The permanent bonuses of the claimed milestones, added up (uncapped: PerkRules.total caps them with the pets').
 -- Read from the claims alone, so a bonus stays when new cats arrive.
-function IndexMilestones.bonuses(claims: { [string]: boolean }): PerkRules.Perks
+function IndexMilestones.bonuses(claims: { [string]: boolean }, big: boolean?): PerkRules.Perks
 	local out = PerkRules.none()
 	local into = out :: any
 	for key, got in claims do
 		local value = KEYS[key]
-		if got == true and value and value.perk and value.share then
-			into[value.perk] += value.share
+		local share = if got == true and value then IndexMilestones.shareOf(value, big) else nil
+		if value and value.perk and share then
+			into[value.perk] += share
 		end
 	end
 	return out
@@ -259,10 +275,11 @@ end
 
 -- A reward in words: "300 coins", "a Cute crate", "+5% patience", "a Cute crate and 2,000 coins",
 -- "+5% rare cats and 5,000 coins". `crateName` is the crate's name as the game says it (CrateRules.goodName()).
-function IndexMilestones.rewardText(value: Reward, crateName: string): string
+function IndexMilestones.rewardText(value: Reward, crateName: string, big: boolean?): string
 	local parts: { string } = {}
-	if value.perk and value.share then
-		local percent = math.floor(value.share * 1000 + 0.5) / 10
+	local share = IndexMilestones.shareOf(value, big)
+	if value.perk and share then
+		local percent = math.floor(share * 1000 + 0.5) / 10
 		table.insert(parts, `+{percent}% {PerkRules.SAY[value.perk] or value.perk}`)
 	end
 	if value.crates and value.crates > 0 then
@@ -325,8 +342,8 @@ function IndexMilestones.nextTotal(rows: { Row }): Row?
 end
 
 -- The claimed permanent bonuses, one a line, for the "Index bonuses" line: { "+10% tips", "+8% rare cats" }.
-function IndexMilestones.bonusLines(claims: { [string]: boolean }): { string }
-	local bonuses = IndexMilestones.bonuses(claims) :: any
+function IndexMilestones.bonusLines(claims: { [string]: boolean }, big: boolean?): { string }
+	local bonuses = IndexMilestones.bonuses(claims, big) :: any
 	local out: { string } = {}
 	local kinds: { string } = { "tips" }
 	for _, perk in PerkRules.EXTRA do

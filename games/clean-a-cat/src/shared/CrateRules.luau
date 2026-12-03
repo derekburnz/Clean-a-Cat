@@ -104,6 +104,35 @@ CrateRules.STAR_TIMES = table.freeze({ 1, 1.5, 2 }) :: { number }
 CrateRules.MAX_STAR = 3
 CrateRules.FUSE_COUNT = 3
 CrateRules.PET_CAP = 0.3 -- worker.petCap: a worker's pets together boost their pay at most this much
+-- (switch bigSteps, issue 1594; tuning section 17. Derek, 2026-12-03: "everything should at least be 10% ...
+-- increase pets also if needed") With the switch on a pet's tips are BIG_BOOST and a helper's pets may add
+-- BIG_PET_CAP. The switch is read here, in boostFor and petCap, so every screen and every payment get the same
+-- number with no caller to forget; a flip brings the old numbers back.
+CrateRules.BIG_FLAG = "bigSteps"
+CrateRules.BIG_BOOST =
+	table.freeze({ Common = 0.1, Uncommon = 0.15, Rare = 0.2, Epic = 0.3, Legendary = 0.4 }) :: {
+		[string]: number,
+	}
+CrateRules.BIG_PET_CAP = 0.5
+
+-- Whether the bigger numbers are in play: `big` when given (a test), the switch otherwise.
+function CrateRules.bigOn(big: boolean?): boolean
+	if big ~= nil then
+		return big
+	end
+	return LiveFlags.isOn(CrateRules.BIG_FLAG)
+end
+
+-- A one star pet's tips by rarity, as the switch makes them.
+function CrateRules.boostFor(rarity: string, big: boolean?): number
+	local boosts = if CrateRules.bigOn(big) then CrateRules.BIG_BOOST else CrateRules.BOOST
+	return boosts[rarity] or 0
+end
+
+-- The most a helper's pets together add to their pay, as the switch makes it.
+function CrateRules.petCap(big: boolean?): number
+	return if CrateRules.bigOn(big) then CrateRules.BIG_PET_CAP else CrateRules.PET_CAP
+end
 CrateRules.PLAYER_SLOT = "player"
 
 -- The Robux crate (issue 514, switch crateShop; tuning crate.price): a developer product per row, each giving that many
@@ -168,7 +197,7 @@ function CrateRules.odds(kind: string): { Odds }
 					pet = pet,
 					rarity = rarity,
 					percent = perPet[pet],
-					boost = CrateRules.BOOST[rarity],
+					boost = CrateRules.boostFor(rarity),
 				})
 			end
 		end
@@ -181,7 +210,7 @@ function CrateRules.odds(kind: string): { Odds }
 				pet = pet,
 				rarity = rarity,
 				percent = chances[rarity] / #pets,
-				boost = CrateRules.BOOST[rarity],
+				boost = CrateRules.boostFor(rarity),
 			})
 		end
 	end
@@ -203,10 +232,10 @@ function CrateRules.roll(kind: string, random: () -> number): string
 end
 
 -- How much one pet boosts, as a share (0.05 is +5%).
-function CrateRules.boost(kind: string, star: number): number
+function CrateRules.boost(kind: string, star: number, big: boolean?): number
 	local rarity = CrateRules.rarityOf(kind)
 	local times = CrateRules.STAR_TIMES[math.clamp(math.floor(star), 1, CrateRules.MAX_STAR)] or 1
-	return if rarity then CrateRules.BOOST[rarity] * times else 0
+	return if rarity then CrateRules.boostFor(rarity, big) * times else 0
 end
 
 -- The boosts of every pet in `slots` added together, at most `cap` when given.

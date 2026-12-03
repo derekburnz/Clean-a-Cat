@@ -22,6 +22,14 @@ CatalogueRules.TIPS_CAP = 0.2
 CatalogueRules.PATIENCE_CAP = 0.3
 CatalogueRules.RARER_CAP = 0.15
 CatalogueRules.SPEED_CAP = 0.3 -- Growth on #1369: hand step speed from builds is 30% at most, all together
+-- (switch bigSteps, issue 1594; Design's tuning section 17. Derek, 2026-12-03: "everything should at least be 10%")
+-- With the switch on every build's bonus is 10% or more (BIG_PERKS), with caps that sit above the sum of every
+-- build, so no buy is ever swallowed by a cap. Every function below takes `big` (the switch) last; BuildRules
+-- passes it and holds the prices that rise to match.
+CatalogueRules.BIG_FLAG = "bigSteps"
+CatalogueRules.BIG_TIPS_CAP = 0.75
+CatalogueRules.BIG_PATIENCE_CAP = 0.4
+CatalogueRules.BIG_RARER_CAP = 0.3
 
 export type Perk = {
 	tips: number?, -- share of every tip, 0.02 is +2%
@@ -94,6 +102,34 @@ CatalogueRules.PERKS = table.freeze({
 	}) :: Perk,
 	SunDeck = table.freeze({ jar = 0.25, say = "Tip jar fills 25% faster" }) :: Perk, -- switch sunDeck
 }) :: { [string]: Perk }
+
+-- (switch bigSteps) the builds whose bonus changes, whole; every other build keeps its PERKS entry
+CatalogueRules.BIG_PERKS = table.freeze({
+	Counter1 = table.freeze({ tips = 0.1, group = "Counter", rank = 1, say = "+10% tips" }) :: Perk,
+	Counter2 = table.freeze({ tips = 0.2, group = "Counter", rank = 2, say = "+20% tips" }) :: Perk,
+	Counter3 = table.freeze({ tips = 0.3, group = "Counter", rank = 3, say = "+30% tips" }) :: Perk,
+	Counter4 = table.freeze({ tips = 0.4, group = "Counter", rank = 4, say = "+40% tips" }) :: Perk,
+	PottedPlants = table.freeze({ tips = 0.1, say = "Looks nice, +10% tips" }) :: Perk,
+	BubbleWallpaper = table.freeze({ tips = 0.1, say = "Looks nice, +10% tips" }) :: Perk,
+	FishTank = table.freeze({ patience = 0.15, say = "Heart bars last 15% longer" }) :: Perk,
+	Chandelier = table.freeze({ tips = 0.15, say = "Looks nice, +15% tips" }) :: Perk,
+	SpaSign1 = table.freeze({ rarer = 0.1, group = "Sign", rank = 1, say = "+10% rare cats" }) :: Perk,
+	SpaSign2 = table.freeze({ rarer = 0.2, group = "Sign", rank = 2, say = "+20% rare cats" }) :: Perk,
+	SpaSign3 = table.freeze({ rarer = 0.3, group = "Sign", rank = 3, say = "+30% rare cats" }) :: Perk,
+	Rinser1 = table.freeze({ speed = 0.1, group = "Rinser", rank = 1, say = "Rinse 10% faster" }) :: Perk,
+	Rinser2 = table.freeze({ speed = 0.15, group = "Rinser", rank = 2, say = "Rinse 15% faster" }) :: Perk,
+}) :: { [string]: Perk }
+
+-- What build `id` adds, with the switch bigSteps (`big`) or without; nil for an id that is no catalogue build.
+function CatalogueRules.perk(id: string, big: boolean?): Perk?
+	if big then
+		local bigger = CatalogueRules.BIG_PERKS[id]
+		if bigger then
+			return bigger
+		end
+	end
+	return CatalogueRules.PERKS[id]
+end
 
 CatalogueRules.PLACES = table.freeze({
 	FrontGarden = table.freeze({
@@ -178,17 +214,25 @@ export type CatFacts = { wet: boolean }
 function CatalogueRules.perks(
 	stations: { [string]: boolean },
 	shown: (id: string) -> boolean,
-	cat: CatFacts?
+	cat: CatFacts?,
+	big: boolean?
 ): (number, number)
-	local tips, patience = 0, 0
+	local tips, patience, wet = 0, 0, 0
 	for _, id in CatalogueRules.counted(stations, shown) do
-		local perk = CatalogueRules.PERKS[id]
+		local perk = CatalogueRules.perk(id, big) :: Perk
 		tips += perk.tips or 0
 		patience += perk.patience or 0
 		if cat and cat.wet then
-			tips += perk.wetTips or 0
+			wet += perk.wetTips or 0
 		end
 	end
+	if big then
+		-- BIG_TIPS_CAP is the sum of the Counter and the decor; the Towel Rack's tips on a wet cat come on top, so
+		-- that buy is never swallowed either
+		return math.min(tips, CatalogueRules.BIG_TIPS_CAP) + wet,
+			math.min(patience, CatalogueRules.BIG_PATIENCE_CAP)
+	end
+	tips += wet
 	return math.min(tips, CatalogueRules.TIPS_CAP), math.min(patience, CatalogueRules.PATIENCE_CAP)
 end
 
@@ -226,23 +270,25 @@ end
 -- The share of each customer roll the builds move one rarity up (the Spa Sign), capped.
 function CatalogueRules.rarer(
 	stations: { [string]: boolean },
-	shown: (id: string) -> boolean
+	shown: (id: string) -> boolean,
+	big: boolean?
 ): number
 	local rarer = 0
 	for _, id in CatalogueRules.counted(stations, shown) do
-		rarer += CatalogueRules.PERKS[id].rarer or 0
+		rarer += (CatalogueRules.perk(id, big) :: Perk).rarer or 0
 	end
-	return math.min(rarer, CatalogueRules.RARER_CAP)
+	return math.min(rarer, if big then CatalogueRules.BIG_RARER_CAP else CatalogueRules.RARER_CAP)
 end
 
 -- The share faster the hand rinse goes with the builds (the Rinser), capped.
 function CatalogueRules.speed(
 	stations: { [string]: boolean },
-	shown: (id: string) -> boolean
+	shown: (id: string) -> boolean,
+	big: boolean?
 ): number
 	local speed = 0
 	for _, id in CatalogueRules.counted(stations, shown) do
-		speed += CatalogueRules.PERKS[id].speed or 0
+		speed += (CatalogueRules.perk(id, big) :: Perk).speed or 0
 	end
 	return math.min(speed, CatalogueRules.SPEED_CAP)
 end

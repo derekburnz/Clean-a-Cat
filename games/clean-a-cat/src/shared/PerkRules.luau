@@ -64,6 +64,38 @@ PerkRules.CAPS = table.freeze({
 	helperSpeed = 0.2,
 }) :: { [string]: number }
 
+-- (switch bigSteps, issue 1594; tuning section 17, rows pet.perks and perk.caps) With the switch on every extra
+-- perk is 10% or more and the caps make room for them. The switch is read here (CrateRules.bigOn), in petExtra and
+-- cap, so every line shown and every number used agree; `big` is for tests.
+PerkRules.BIG_PETS = table.freeze({
+	Clover = table.freeze({}),
+	Ghost = table.freeze({ patience = 0.1 }),
+	Ooze = table.freeze({ speed = 0.1 }),
+	Glitch = table.freeze({ rarer = 0.1 }),
+	Starcoat = table.freeze({ patience = 0.1 }),
+	Angler = table.freeze({ rarer = 0.1 }),
+	Nebula = table.freeze({ patience = 0.15 }),
+	Dragon = table.freeze({ rarer = 0.1, helperSpeed = 0.1 }),
+	Midas = table.freeze({ rarer = 0.1 }),
+	Blaze = table.freeze({ rarer = 0.15, helperSpeed = 0.15 }),
+}) :: { [string]: { [string]: number } }
+PerkRules.BIG_CAPS = table.freeze({
+	rarer = 0.3,
+	patience = 0.35,
+	speed = 0.25,
+	helperSpeed = 0.2,
+}) :: { [string]: number }
+
+-- A pet's extra perks at one star, as the switch makes them; nil for a kind with no entry.
+function PerkRules.petExtra(kind: string, big: boolean?): { [string]: number }?
+	return (if CrateRules.bigOn(big) then PerkRules.BIG_PETS else PerkRules.PETS)[kind]
+end
+
+-- The most `perk` gives from pets and the Cat Index together, as the switch makes it.
+function PerkRules.cap(perk: string, big: boolean?): number
+	return (if CrateRules.bigOn(big) then PerkRules.BIG_CAPS else PerkRules.CAPS)[perk] or 0
+end
+
 -- Player attribute: the share faster the player's hand wash steps go (the capped `speed`), nil with none. The
 -- server sets it; ScrubController reads it.
 PerkRules.SPEED_ATTRIBUTE = "HandSpeed"
@@ -73,10 +105,10 @@ function PerkRules.none(): Perks
 end
 
 -- One pet's perks at `star`: its tips (CrateRules.boost) and its extra lines times the star.
-function PerkRules.ofPet(kind: string, star: number): Perks
+function PerkRules.ofPet(kind: string, star: number, big: boolean?): Perks
 	local out = PerkRules.none()
-	out.tips = CrateRules.boost(kind, star)
-	local extra = PerkRules.PETS[kind]
+	out.tips = CrateRules.boost(kind, star, big)
+	local extra = PerkRules.petExtra(kind, big)
 	if extra == nil then
 		return out
 	end
@@ -90,12 +122,17 @@ end
 
 -- The perks of every pet in `slots` (the player's own slots) added together, with `more` on top (the Cat Index's
 -- permanent bonuses), each extra kind at most its cap. Tips are the plain sum: their rules are CrateRules'.
-function PerkRules.total(pets: { CrateRules.Pet }, slots: { string }, more: Perks?): Perks
+function PerkRules.total(
+	pets: { CrateRules.Pet },
+	slots: { string },
+	more: Perks?,
+	big: boolean?
+): Perks
 	local out = PerkRules.none()
 	local into = out :: any
 	for _, pet in pets do
 		if pet.slot ~= nil and table.find(slots, pet.slot) then
-			local one = PerkRules.ofPet(pet.kind, pet.star) :: any
+			local one = PerkRules.ofPet(pet.kind, pet.star, big) :: any
 			out.tips += one.tips
 			for _, perk in PerkRules.EXTRA do
 				into[perk] += one[perk]
@@ -113,7 +150,7 @@ function PerkRules.total(pets: { CrateRules.Pet }, slots: { string }, more: Perk
 		end
 	end
 	for _, perk in PerkRules.EXTRA do
-		into[perk] = math.min(into[perk], PerkRules.CAPS[perk])
+		into[perk] = math.min(into[perk], PerkRules.cap(perk, big))
 	end
 	return out
 end
@@ -128,8 +165,8 @@ local function percentText(share: number): string
 end
 
 -- One pet's perks in words, tips first, one perk a line: { "+16% tips", "+5% rare cats", "+5% faster helpers" }.
-function PerkRules.lines(kind: string, star: number): { string }
-	local perks = PerkRules.ofPet(kind, star) :: any
+function PerkRules.lines(kind: string, star: number, big: boolean?): { string }
+	local perks = PerkRules.ofPet(kind, star, big) :: any
 	local out: { string } = {}
 	if perks.tips > 0 then
 		table.insert(out, `+{percentText(perks.tips)} {PerkRules.SAY.tips}`)
@@ -144,19 +181,19 @@ end
 
 -- How many times as fast the hand goes for the Player attribute SPEED_ATTRIBUTE's value: 1 for nothing or anything
 -- that is not a share, never more than the cap allows (the client trusts no more than this from an attribute).
-function PerkRules.hand(raw: unknown): number
+function PerkRules.hand(raw: unknown, big: boolean?): number
 	if type(raw) ~= "number" or raw ~= raw or raw <= 0 then
 		return 1
 	end
-	return 1 + math.min(raw, PerkRules.CAPS.speed)
+	return 1 + math.min(raw, PerkRules.cap("speed", big))
 end
 
 -- A helper's wash time with the player's `share` of helper speed: 10% faster is the time over 1.1.
-function PerkRules.helperSeconds(seconds: number, share: number): number
+function PerkRules.helperSeconds(seconds: number, share: number, big: boolean?): number
 	if share ~= share or share <= 0 then
 		return seconds
 	end
-	return seconds / (1 + math.min(share, PerkRules.CAPS.helperSpeed))
+	return seconds / (1 + math.min(share, PerkRules.cap("helperSpeed", big)))
 end
 
 return table.freeze(PerkRules)

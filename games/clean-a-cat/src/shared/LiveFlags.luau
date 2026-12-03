@@ -357,6 +357,7 @@ LiveFlags.KEYS = {
 	"counterSeat", -- (issue 1595, Sync-Agent on dev 2026-12-03: when the line shifts a counter cat swings about 4 studs out past the counter front) a cat that sits on the counter is put back on it every frame of its customer's walk, on the straight line from where it sat to its new spot, so it slides along the counter and never rides the customer's pivot round in an arc (CustomerWalkController.slideCounterCat); needs counterLine; off by default
 	"dayEvents", -- (issue 1576, Derek 2026-12-03: "add random day events that show the ongoing one with a timer") a day event runs for 2 h of every 3 h block from 00:00 UTC, the same on every server from the clock alone (DayRules, DayService): Lucky Day (Rare and rarer customers twice as often, never past 60%, and every shown chance reads it), Big Tips Day (+50% tip on a hand wash), Quick Wash Day (hand steps a quarter quicker) and Bow Day (bow coins twice); none touches a crate or a helper; the screen line is Design-Agent's half under the same switch; off by default
 	"firstPointer", -- the save remembers which wash steps and spa tasks the player has started (save.met, RequestStepMet, Player attribute MetSteps), so the show-how pointer can show on the first meeting of each step ever and stay until they start (MetService, MetRules, issue 1583; the pointer itself is Motion-FX's half in UI/HUD/ShowHow); off by default
+	"bigSteps", -- (issue 1594, Derek 2026-12-03: "everything should at least be 10% can make it more expensive if needed for balancing") every bonus the game shows is +10% or more, with prices to match (Design, tuning section 17): the Counter +10/20/30/40% tips, decor in tens, the Spa Sign 10/20/30%, the first two Rinsers 10 and 15% (CatalogueRules.BIG_PERKS, BuildRules prices); pet tips 10/15/20/30/40% and every extra pet perk a ten or more (CrateRules.BIG_BOOST, PerkRules.BIG_PETS, BIG_CAPS); the Cat Index permanent bonuses +10% each (IndexMilestones bigShare); helpers 10/15/20% faster at levels 2 to 4 with level 4 the top and a helper pet cap of +50% (WorkerRules); a flip brings every old number back; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -685,6 +686,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	equipBest = true,
 	moreArrow = true,
 	firstPointer = true,
+	bigSteps = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
