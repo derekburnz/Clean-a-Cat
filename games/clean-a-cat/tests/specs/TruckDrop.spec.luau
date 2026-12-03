@@ -417,4 +417,49 @@ return function()
 			expect(near(TruckDrop.lookX(B.done), 0)).to.equal(true)
 		end)
 	end)
+
+	describe("the following shot (introFollow)", function()
+		it(
+			"rides with the truck, then looks at the box, then ends between the box and the player",
+			function()
+				local _, _, _, lx0, _, lz0 = TruckDrop.follow(0, nil)
+				expect(near(lx0, TruckDrop.FOLLOW.truckFrom)).to.equal(true)
+				expect(near(lz0, TruckDrop.ROAD_Z)).to.equal(true)
+				local cxA = TruckDrop.follow(0, nil)
+				local cxB = TruckDrop.follow(B.frontHit, nil)
+				expect(cxB > cxA).to.equal(true) -- the camera moved along the road with the truck
+				local cx, cy, cz, lx, ly, lz = TruckDrop.follow(TruckDrop.followEnd(), nil, 2, -4)
+				expect(near(cx, TruckDrop.FOLLOW.last.x)).to.equal(true)
+				expect(near(cy, TruckDrop.FOLLOW.last.y)).to.equal(true)
+				expect(near(cz, TruckDrop.FOLLOW.last.z)).to.equal(true)
+				expect(near(lx, 1)).to.equal(true)
+				expect(near(ly, TruckDrop.FOLLOW.lastY)).to.equal(true)
+				expect(near(lz, -2)).to.equal(true)
+			end
+		)
+		it("moves smoothly: no jump in the camera or the look from frame to frame", function()
+			local last = { TruckDrop.follow(0, nil, 2, -4) }
+			local t = 0
+			while t < TruckDrop.followEnd() do
+				t += 1 / 60
+				local now = { TruckDrop.follow(t, nil, 2, -4) }
+				for i = 1, 3 do
+					expect(math.abs(now[i] - last[i]) < 0.4).to.equal(true)
+				end
+				for i = 4, 6 do
+					expect(math.abs(now[i] - last[i]) < 0.8).to.equal(true)
+				end
+				last = now
+			end
+		end)
+		it(
+			"lasts five to seven seconds and never goes further behind the player than the old shot",
+			function()
+				expect(TruckDrop.followEnd() >= 5).to.equal(true)
+				expect(TruckDrop.followEnd() <= 7).to.equal(true)
+				expect(TruckDrop.FOLLOW.from.z >= -11).to.equal(true)
+				expect(TruckDrop.FOLLOW.last.z >= -11).to.equal(true)
+			end
+		)
+	end)
 end
