@@ -96,6 +96,8 @@ export type Save = {
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
 	index: { [string]: IndexEntry }, -- Cat Index stamps by coat name
 	indexBonusPaid: boolean, -- the full set bonus, paid once
+	indexClaims: { [string]: boolean }, -- Cat Index milestones claimed, by key ("Common.half", "Index.all"); a claim
+	-- is kept for good, and its permanent bonus with it (IndexMilestones, switch indexMilestones, issue 1506)
 	tutorialStep: number, -- the highest first session step reached (0 before the first scrub)
 	suds: number, -- how far the opening's kitten got: SudsRules.NONE, BOX (box opened) or DONE (washed and named)
 	bubbles: { [string]: boolean }, -- Suds's help bubbles this save already showed, by BubbleRules id (switch sudsBubble)
@@ -161,6 +163,7 @@ function SaveSchema.template(now: number): Save
 		oldRefunds = {},
 		index = {},
 		indexBonusPaid = false,
+		indexClaims = {},
 		tutorialStep = 0,
 		suds = 0,
 		bubbles = {},

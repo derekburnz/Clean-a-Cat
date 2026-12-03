@@ -45,6 +45,8 @@ Remotes.ClientToServer = {
 	"RequestWorkerMode", -- (id, mode: one of WorkerRules.MODES)  2 a second; the worker is hired
 	"RequestWorkerLevel", -- (id)  1 a second; the worker is hired, below the top level, enough coins
 	-- Crates and pets (PetService, behind pets). Every pet id must be one of the player's own.
+	"RequestClaimIndex", -- (key: a milestone key such as "Common.half" or "Index.all")  2 a second; switches catIndex and
+	-- indexMilestones on, save loaded, the save's own stamps reach it and it is not claimed: pays it once (IndexService)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3
@@ -145,7 +147,8 @@ Remotes.ServerToClient = {
 	"CustomerLeft", -- (place: number, kind: string)  the customer at that place of the line as shown left with their cat, their heart bar empty (switch heartBar); sent before the line is redrawn
 	"Residents", -- (list: { { cat: string, bow: string? } })  the display window's cats, in order (switch strays)
 	"WindowTips", -- (coins: number, total: number)  window cats tipped; total is the save's coins (switch strays)
-	"CatIndex", -- (index: { [cat]: { washed: boolean, resident: boolean } })  the stamped cats (switch catIndex)
+	"CatIndex", -- (index: { [cat]: { washed: boolean, resident: boolean } }, claims: { [key]: true }?)  the stamped cats
+	-- (switch catIndex), and with indexMilestones on the milestone keys this save has claimed
 	"Builds", -- (builds: { [slot]: { item, endsAt } }, built: { string }, serverNow: number, credits: { [tier]: count }, ready: { string })  for the
 	-- board and countdowns; credits are the Finish now credits by tier "1" to "5" (empty while finishNow is off);
 	-- ready are the item ids whose time is up and that wait for the player's tap, first ready first (empty while

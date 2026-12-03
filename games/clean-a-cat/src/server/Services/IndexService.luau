@@ -4,16 +4,26 @@
 -- The client only shows what the server sends (CatIndex). Behind the LiveFlags switch `catIndex`.
 -- A special visitor's cat (CatRules.SPECIAL_CATS) is stamped on its own page: its notice counts the special cats
 -- ("New special cat: Sherbet (2 of 10)") and it never counts toward the main set or its bonus.
+--
+-- Milestones (IndexMilestones, issues 1505 and 1506, with the switch indexMilestones on as well): rewards along each
+-- rarity tab and the whole Index, some of them bonuses for good. The player claims a reached one with a tap
+-- (RequestClaimIndex): the server checks the key, that the stamps reach it and that the save has not claimed it,
+-- marks it in save.indexClaims and pays the coins and Cute crates. A permanent bonus is the claim itself; PetService
+-- reads it with the pets' perks. The claims ride along with CatIndex. The old 100 coins for a full Index is not paid
+-- while the switch is on.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local PetService = require(script.Parent:WaitForChild("PetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
 
@@ -40,13 +50,33 @@ local function isStranger(name: string, entry: unknown): boolean
 	return IndexRules.isStranger(name, entry, isCat)
 end
 
--- Sends the whole index: { [cat]: { washed, resident } } for the stamped cats.
+local function milestonesOn(): boolean
+	return LiveFlags.isOn(FLAG) and LiveFlags.isOn(IndexMilestones.FLAG)
+end
+
+-- (indexMilestones) The save's claimed milestones, read through a check and written back. (saveKeep) A claim of a
+-- milestone this server does not have stays in the save; nothing here reads it.
+local function claimsOf(save: any): { [string]: boolean }
+	local claims = IndexMilestones.clean(save.indexClaims)
+	if LiveFlags.isOn(SaveKeep.FLAG) then
+		SaveKeep.putBack(claims, save.indexClaims, IndexMilestones.isStranger)
+	end
+	save.indexClaims = claims
+	return claims
+end
+
+-- Sends the whole index: { [cat]: { washed, resident } } for the stamped cats, and with indexMilestones on the
+-- claimed milestone keys.
 function IndexService.send(player: Player)
 	local save = DataService.get(player)
 	if save == nil then
 		return
 	end
-	NetService.fire(player, "CatIndex", IndexRules.clean(save.index, isCat))
+	local claims: { [string]: boolean }? = nil
+	if milestonesOn() then
+		claims = IndexMilestones.clean(save.indexClaims)
+	end
+	NetService.fire(player, "CatIndex", IndexRules.clean(save.index, isCat), claims)
 end
 
 -- Stamps `cat` for the player. A new stamp is saved and sent; a full set of Washed stamps pays the bonus once.
@@ -83,7 +113,8 @@ function IndexService.stamp(player: Player, cat: string, stamp: IndexRules.Stamp
 			elseif set ~= cats then `New special cat: {shown} {count}`
 			else `New in the Cat Index: {shown} {count}`
 	)
-	if not save.indexBonusPaid and IndexRules.complete(index, cats) then
+	-- (indexMilestones) the full Index's reward is a milestone the player claims, so the old 100 is not paid
+	if not milestonesOn() and not save.indexBonusPaid and IndexRules.complete(index, cats) then
 		save.indexBonusPaid = true
 		save.coins += IndexRules.BONUS_COINS
 		WalletService.show(player)
@@ -101,22 +132,74 @@ function IndexService.stamp(player: Player, cat: string, stamp: IndexRules.Stamp
 	return true
 end
 
+-- (indexMilestones) The player's tap on a reached milestone. `rawKey` must be a milestone of the roster in play,
+-- reached on the save's own stamps and not claimed before; anything else does nothing, so a reward pays once.
+local function onClaim(player: Player, rawKey: unknown)
+	if not milestonesOn() or not IndexMilestones.isKey(rawKey) then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local index = IndexRules.clean(save.index, isCat)
+	local claims = claimsOf(save)
+	local reward = IndexMilestones.claim(index, claims, CatRules.roster(), rawKey)
+	if reward == nil then
+		return
+	end
+	local key = rawKey :: string
+	local coins = reward.coins or 0
+	if coins > 0 then
+		save.coins += coins
+		WalletService.show(player)
+		Telemetry.economy(
+			player,
+			"coins",
+			"source",
+			coins,
+			save.coins,
+			"Gameplay",
+			"index_milestone"
+		)
+	end
+	local crates = reward.crates or 0
+	if crates > 0 then
+		PetService.give(player, IndexMilestones.CRATE_KIND, crates)
+		Telemetry.event(player, "crate_earned", crates, { "index" })
+	end
+	Telemetry.event(player, "index_milestone", 1, { key })
+	local text = IndexMilestones.rewardText(reward, CrateRules.goodName())
+	NetService.notice(
+		player,
+		if reward.perk
+				and coins == 0
+				and crates == 0
+			then `Cat Index bonus for good: {text}`
+			else `Cat Index reward: {text}`
+	)
+	IndexService.send(player)
+end
+
 function IndexService.Init(_services: { [string]: any }) end
 
 function IndexService.Start()
+	NetService.on(IndexMilestones.REMOTE, { perSecond = 2, burst = 3 }, onClaim)
 	DataService.onLoaded:Connect(function(player: Player)
 		if LiveFlags.isOn(FLAG) then
 			IndexService.send(player)
 		end
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG)
-		:Connect(function()
-			if LiveFlags.isOn(FLAG) then
-				for _, player in game:GetService("Players"):GetPlayers() do
-					IndexService.send(player)
+	for _, flag in { FLAG, IndexMilestones.FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				if LiveFlags.isOn(FLAG) then
+					for _, player in game:GetService("Players"):GetPlayers() do
+						IndexService.send(player)
+					end
 				end
-			end
-		end)
+			end)
+	end
 end
 
 return IndexService

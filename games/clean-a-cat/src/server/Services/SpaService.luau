@@ -1115,7 +1115,9 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	-- and the Build catalogue's counter and decor (switch buildCatalogue, issue 1374; capped in CatalogueRules), with
 	-- the Warm Towel Rack on a cat that needed drying (switch towelRack)
 	local facts = { wet = table.find(cat.needs or {}, "wet") ~= nil }
+	-- and the Cat Index's permanent tip bonus (switch indexMilestones)
 	local tipBoost = PetService.playerBoost(player)
+		+ PetService.perks(player).tips
 		+ (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn, facts))
 	-- (switch groomingRoom) the Grooming Room adds to a Rare or rarer cat's coins
 	local coinBoost =
