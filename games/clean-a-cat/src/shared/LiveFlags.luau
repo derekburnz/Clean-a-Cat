@@ -316,6 +316,7 @@ LiveFlags.KEYS = {
 	"plainWords", -- easier words for a young audience on the 13 lines the reading level audit picked: "Verify" is "Check", "Want a heads up?" is "Want a reminder?", the check in, crate, shop info, pets and reset lines in shorter sentences (PlainWordsRules, asked for where each line is shown, issue 1445); off by default
 	"saveKeep", -- a save entry this server does not know (a newer server's cat, build item or hotel stay) is kept in the save instead of erased (issue 1469)
 	"coinBand", -- on a short phone a tall window's X stood on the coin pill: the pill steps away while that window is open and the window's title band shows the coins (issue 1464)
+	"toastTop", -- with toastMiddle: the notice bubble sits at the top middle of the screen (under the top bar, below the wash meter and the coin pill when they share its column) instead of over the player's head, and shows 3 s (1.5 s when another waits) instead of 5 (2.5); the queue keeps two notices from overlapping (UI/ToastCard, UI/init, issue 1513); client only; off by default
 	"carrierOneCat", -- with counterCrate: a waiting customer's carrier gives up its own cat once the cat on the counter sits (2 s after CounterReadyAt, or at once for a customer drawn at their place), since each device hides that carrier from the set-down until a leave; a leaving customer's carrier holds only the packed cat; about 111 parts fewer per waiting customer (CounterRules.spareWait, FigureService, issue 1475); off by default
 }
 
@@ -605,6 +606,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	saveKeep = true,
 	coinBand = true,
 	carrierOneCat = true,
+	toastTop = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

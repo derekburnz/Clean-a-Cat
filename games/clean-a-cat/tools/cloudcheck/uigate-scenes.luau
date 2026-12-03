@@ -2028,6 +2028,43 @@ local SCENES = {
 			UI.toast("Marshmallow is here! Only you can wash their cat", "info", "Marshmallow")
 		end,
 	},
+	-- (toastTop, issue 1513) the bubble at the top middle: a short one, the longest, and one during a wash, below the
+	-- wash meter.
+	{
+		"ToastTop",
+		function()
+			allButtons(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			flag("toastTop", true)
+			UI.toast("859 more coins to hire Sam", "warning")
+		end,
+	},
+	{
+		"ToastTopLong",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			flag("toastTop", true)
+			UI.setCoins(1240)
+			UI.toast("Marshmallow is here! Only you can wash their cat", "info", "Marshmallow")
+		end,
+	},
+	{
+		"ToastTopWash",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			flag("toastTop", true)
+			flag("washChecklist", true)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("dirty")
+			UI.setWashMeter(0.62, "scrub")
+			UI.toast("+40 coins", "info")
+		end,
+	},
 	-- (issue 1024) every notice with its picture: a crate's icon in the card's tab; then the big reward popup for a
 	-- crate pet (its portrait on the sunburst, rarity colour) and for a crate bought (the crate icon).
 	{
@@ -2625,6 +2662,7 @@ function Scenes.close()
 	flag("recapCard", false)
 	flag("settingsCard", false)
 	flag("toastMiddle", false)
+	flag("toastTop", false)
 	flag("checkinPlus", false) -- (CheckinPlus, issue 1365) back to the first card for the scenes after it
 	game:GetService("Players").LocalPlayer:SetAttribute("CheckinWeek", nil)
 	flag("catIndexWindow", false)
