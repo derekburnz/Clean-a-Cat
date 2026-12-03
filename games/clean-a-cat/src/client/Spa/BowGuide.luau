@@ -80,18 +80,22 @@ end
 
 function BowGuide.show(cat: Model, bowId: string, scale: number)
 	BowGuide.hide(cat)
-	-- BowFit puts the bow where it will sit; the worn bow it would replace is put back after
-	local worn = cat:FindFirstChild("WornBow", true)
-	local keep = if worn then worn:Clone() else nil
-	local keepParent = if worn then worn.Parent else nil
-	local look = BowGuide.look(bowId)
-	local ghost = BowFit.wear(cat, look, scale)
-	if ghost == nil and look ~= bowId then
-		ghost = BowFit.wear(cat, bowId, scale)
-	end
-	if keep and keepParent then
-		keep.Parent = keepParent
-	end
+	-- BowFit puts the bow where it will sit; the worn bow it would replace is put back after. (bowAtRest) The whole
+	-- swap runs with the cat as built, so the copy of the worn bow goes back on the slot too.
+	local ghost: Model? = nil
+	BowFit.atRest(cat, function()
+		local worn = cat:FindFirstChild("WornBow", true)
+		local keep = if worn then worn:Clone() else nil
+		local keepParent = if worn then worn.Parent else nil
+		local look = BowGuide.look(bowId)
+		ghost = BowFit.wear(cat, look, scale)
+		if ghost == nil and look ~= bowId then
+			ghost = BowFit.wear(cat, bowId, scale)
+		end
+		if keep and keepParent then
+			keep.Parent = keepParent
+		end
+	end)
 	if ghost == nil then
 		return
 	end
