@@ -7,6 +7,10 @@
 -- the legs and arms from that movement. A customer waiting to set off behind another is hidden, so a file of new
 -- customers never stands in one spot. Client only: the server never moves a customer, so nothing replicates per
 -- frame, and every player sees the same walk because all go by server time.
+--
+-- (switch flatCustomers, issue 1579 step two) A flat customer is not moved here at all: the walk only tells
+-- Spa/FlatFigures where its ground is, and FlatFigures.draw lays every part out from that each frame in one write
+-- (Motion-FX's CustomerFigure), walking or standing. Nothing else writes to such a figure, so no part can lag.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +21,8 @@ local Players = game:GetService("Players")
 local CounterRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CounterRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local WalkRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WalkRules"))
+
+local FlatFigures = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FlatFigures"))
 
 -- (switch walkFloor, issue 1206 item 8) the straight line from the pavement to the mat cuts under a kerb or the
 -- pavement edge on the wide street, so feet sank up to 0.46 studs. A down ray at the walk's spot, a few times a
@@ -40,10 +46,14 @@ type Walk = {
 	travel: CFrame?, -- (walkTurn) the turn facing the travel; nil on a sidestep, taken turning straight to the mat's way
 	hidden: boolean,
 	file: boolean, -- a new customer in the file from the pavement: hidden until they set off
+	flat: boolean, -- (flatCustomers) drawn by Spa/FlatFigures: the walk gives its ground and never moves a part
 	feet: number, -- (walkFloor) the pivot's height over the figure's lowest point when it set off
 	lift: number, -- (walkFloor) studs the figure is raised over its line now
 	want: number, -- (walkFloor) studs the last ray asked for
 	rayAt: number, -- (walkFloor) os.clock() of the last ray
+	cat: Model?, -- (counterSeat) the customer's cat sitting on the counter, slid to its new spot through the walk
+	catFrom: CFrame?, -- (counterSeat) where that cat sat when the walk found it
+	catWas: CFrame?, -- (counterSeat) where the figure's counter cat sat as the walk began
 }
 
 local walks: { [Model]: Walk } = {}
@@ -54,6 +64,10 @@ local function setHidden(walk: Walk, hidden: boolean)
 		return
 	end
 	walk.hidden = hidden
+	if walk.flat then
+		FlatFigures.setHidden(walk.figure, hidden)
+		return
+	end
 	for _, descendant in walk.figure:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			(descendant :: BasePart).LocalTransparencyModifier = if hidden then 1 else 0
@@ -69,6 +83,44 @@ local function seatCounterCat(figure: Model)
 	local at = if cat then cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE) else nil
 	if cat and cat:IsA("Model") and typeof(at) == "CFrame" then
 		(cat :: Model):PivotTo(at :: CFrame)
+	end
+end
+
+-- (switch counterSeat, issue 1595; Sync-Agent's Studio run, 2026-12-03: when the line shifts, a counter cat swings
+-- about 4 studs out past the counter front, still in its loaf) The cat is a child of its customer's figure, so it
+-- rode the figure's pivot through the whole walk, and since walkTurn the figure turns as it sets off and arrives, which
+-- swung a cat that sits 4 studs from the pivot round in an arc; it was only seated in finish(). With the switch on, a
+-- cat that already sits on the counter (CounterRules.settled) is put back on the counter every frame of the walk,
+-- straight after the figure moves: on the line from where it sat to its new spot (CounterSpotAt), `share` of the way.
+-- A cat still on its way in (in its crate, not set down yet) rides with its customer as before.
+local SEAT_FLAG = "counterSeat"
+
+local function slideCounterCat(walk: Walk, share: number)
+	local found = walk.figure:FindFirstChild(CounterRules.CAT_NAME)
+	if found == nil or not found:IsA("Model") then
+		walk.cat, walk.catFrom = nil, nil
+		return
+	end
+	local cat = found :: Model
+	local at = cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE)
+	if
+		typeof(at) ~= "CFrame"
+		or not CounterRules.settled(
+			cat:GetAttribute(CounterRules.READY_ATTRIBUTE),
+			Workspace:GetServerTimeNow()
+		)
+	then
+		walk.cat, walk.catFrom = nil, nil
+		return
+	end
+	if walk.cat ~= cat then
+		-- first seen this walk: the figure has carried it this frame, so where it sat is one move back
+		walk.cat = cat
+		walk.catFrom = walk.catWas or cat:GetPivot()
+	end
+	local from = walk.catFrom
+	if from then
+		cat:PivotTo(from:Lerp(at :: CFrame, math.clamp(share, 0, 1)))
 	end
 end
 
@@ -93,11 +145,19 @@ local function seatPacked(item: Instance)
 	end)
 end
 
+-- Puts the walk's customer on `ground`. False when a flat customer is no longer drawn at its door (it walks off).
+local function moveTo(walk: Walk, ground: CFrame): boolean
+	if walk.flat then
+		return FlatFigures.place(walk.figure, ground)
+	end
+	walk.figure:PivotTo(ground)
+	return true
+end
+
 local function finish(walk: Walk)
 	walks[walk.figure] = nil
 	setHidden(walk, false)
-	if walk.figure.Parent then
-		walk.figure:PivotTo(walk.to)
+	if walk.figure.Parent and moveTo(walk, walk.to) then
 		seatCounterCat(walk.figure)
 	end
 end
@@ -127,6 +187,10 @@ local function begin(instance: Instance)
 	if walks[figure] then
 		return
 	end
+	local flat = FlatFigures.is(figure)
+	if flat and not FlatFigures.has(figure) then
+		return -- handed to its walk off: no longer a customer at a door
+	end
 	local to = figure:GetAttribute(WalkRules.TO_ATTRIBUTE)
 	local at = figure:GetAttribute(WalkRules.AT_ATTRIBUTE)
 	if typeof(to) ~= "CFrame" or type(at) ~= "number" then
@@ -134,7 +198,7 @@ local function begin(instance: Instance)
 		return
 	end
 	local mat = to :: CFrame
-	local from = figure:GetPivot()
+	local from = FlatFigures.groundOf(figure) or figure:GetPivot()
 	local speed = figure:GetAttribute("WalkSpeed")
 	local distance = Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
 	local facing = mat.Rotation
@@ -164,7 +228,22 @@ local function begin(instance: Instance)
 		facing = facing,
 		hidden = false,
 		file = figure:GetAttribute(WalkRules.FILE_ATTRIBUTE) == true,
+		flat = flat,
 	}
+	if LiveFlags.isOn(SEAT_FLAG) then
+		-- only a cat that sits on the counter now: one set down later in the walk slides from where it is then
+		local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
+		if
+			cat
+			and cat:IsA("Model")
+			and CounterRules.settled(
+				cat:GetAttribute(CounterRules.READY_ATTRIBUTE),
+				Workspace:GetServerTimeNow()
+			)
+		then
+			walk.catWas = (cat :: Model):GetPivot()
+		end
+	end
 	walks[figure] = walk
 end
 
@@ -193,11 +272,12 @@ local function floorLift(walk: Walk, position: Vector3): number
 	return math.clamp(hit.Position.Y - feetY, 0, FLOOR_REACH)
 end
 
-local function step(dt: number)
+local function stepWalks(dt: number)
 	if next(walks) == nil then
 		return
 	end
 	local floorOn = LiveFlags.isOn(FLOOR_FLAG)
+	local seatOn = LiveFlags.isOn(SEAT_FLAG)
 	local clock = os.clock()
 	local now = Workspace:GetServerTimeNow()
 	for _, walk in walks do
@@ -217,10 +297,8 @@ local function step(dt: number)
 			continue
 		end
 		setHidden(walk, false)
-		local position = walk.from.Position:Lerp(
-			walk.to.Position,
-			if walk.turned then WalkRules.eased(progress, walk.duration) else progress
-		)
+		local share = if walk.turned then WalkRules.eased(progress, walk.duration) else progress
+		local position = walk.from.Position:Lerp(walk.to.Position, share)
 		if floorOn then
 			if clock - walk.rayAt >= FLOOR_EVERY then
 				walk.rayAt = clock
@@ -240,12 +318,26 @@ local function step(dt: number)
 					walk.to.Rotation,
 					WalkRules.eased(progress, walk.duration)
 				)
-			walk.figure:PivotTo(CFrame.new(position) * rotation)
+			if not moveTo(walk, CFrame.new(position) * rotation) then
+				walks[walk.figure] = nil
+			elseif seatOn then
+				slideCounterCat(walk, share)
+			end
 			continue
 		end
 		local turn = math.clamp(1 - (walk.duration - elapsed) / WalkRules.TURN_SECONDS, 0, 1)
-		walk.figure:PivotTo(CFrame.new(position) * walk.facing:Lerp(walk.to.Rotation, turn))
+		if not moveTo(walk, CFrame.new(position) * walk.facing:Lerp(walk.to.Rotation, turn)) then
+			walks[walk.figure] = nil
+		elseif seatOn then
+			slideCounterCat(walk, share)
+		end
 	end
+end
+
+local function step(dt: number)
+	stepWalks(dt)
+	-- every flat customer, walking or standing, laid out from its ground in one write
+	FlatFigures.draw()
 end
 
 function CustomerWalkController.Init(_controllers: { [string]: any }) end

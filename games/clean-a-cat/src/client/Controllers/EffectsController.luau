@@ -506,7 +506,14 @@ function EffectsController.Start()
 	if Moments.CatLeft then
 		Moments.CatLeft:Connect(function(figure: any)
 			if typeof(figure) == "Instance" and figure:IsA("Model") then
-				CustomerLeave.leave(figure)
+				-- (switch flatCustomers, issue 1579) a flat customer this device draws walks off itself, whole; any
+				-- other is walked off as a copy
+				local FlatFigures = require(
+					script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FlatFigures")
+				) :: any
+				if not FlatFigures.walkOff(figure) then
+					CustomerLeave.leave(figure)
+				end
 			end
 		end)
 	end

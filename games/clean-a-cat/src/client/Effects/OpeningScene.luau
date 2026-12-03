@@ -410,6 +410,37 @@ local function shotFraming(origin: CFrame, t: number, bumpX: number?): CFrame
 	return CFrame.lookAt(at(SHOT_FROM.X, SHOT_FROM.Y, SHOT_FROM.Z), look)
 end
 
+-- (switch introFollow, issue 1572) The following shot's framing: TruckDrop.follow's path, round where the player
+-- stands. With the switch off, the fixed shot above.
+local function framing(origin: CFrame, t: number, bumpX: number?): CFrame
+	if not LiveFlags.isOn(TruckDrop.FLAG_FOLLOW) then
+		return shotFraming(origin, t, bumpX)
+	end
+	local playerX: number?, playerZ: number? = nil, nil
+	local player = Players.LocalPlayer
+	local character = player and player.Character
+	if character then
+		local stand: Vector3 = origin:PointToObjectSpace(character:GetPivot().Position)
+		-- origin's frame has its look along -Z; the scene's z runs along the look
+		playerX, playerZ = stand.X, -stand.Z
+	end
+	local cx, cy, cz, lx, ly, lz = TruckDrop.follow(t, bumpX, playerX, playerZ)
+	local function at(x: number, y: number, z: number): Vector3
+		return origin.Position
+			+ origin.RightVector * x
+			+ origin.UpVector * y
+			+ origin.LookVector * z
+	end
+	return CFrame.lookAt(at(cx, cy, cz), at(lx, ly, lz))
+end
+
+-- When the shot ends at scene time: later with the following shot, which holds its last angle.
+local function shotEnd(): number
+	return if LiveFlags.isOn(TruckDrop.FLAG_FOLLOW)
+		then TruckDrop.followEnd()
+		else TruckDrop.BEATS.done
+end
+
 -- The early hold (holdCamera): one at a time; play() takes it over.
 local earlyHold: { connection: RBXScriptConnection }? = nil
 
@@ -438,7 +469,7 @@ function OpeningScene.holdCamera(getOrigin: () -> CFrame?): () -> ()
 		end
 		local ok, origin = pcall(getOrigin)
 		if ok and typeof(origin) == "CFrame" then
-			cam.CFrame = shotFraming(origin, 0, TruckDrop.bumpAt(bumpOffset(origin, nil)))
+			cam.CFrame = framing(origin, 0, TruckDrop.bumpAt(bumpOffset(origin, nil)))
 			widen(cam)
 		end
 	end
@@ -547,7 +578,12 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 		shotCamera()
 	end
 	-- `why` names what ended the shot (it went to the output for Sync-Agent's speed runs; taken out before live).
+	local skipTap: RBXScriptConnection? = nil
 	local function giveCameraBack(_why: string)
+		if skipTap then
+			skipTap:Disconnect()
+			skipTap = nil
+		end
 		if not holdingShot then
 			return
 		end
@@ -783,11 +819,12 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 		end
 
 		if holdingShot then
-			local cam = if t >= TruckDrop.BEATS.done then nil else shotCamera()
+			local over = t >= shotEnd()
+			local cam = if over then nil else shotCamera()
 			if cam == nil then
-				giveCameraBack(if t >= TruckDrop.BEATS.done then "shot over" else "no camera")
+				giveCameraBack(if over then "shot over" else "no camera")
 			else
-				cam.CFrame = shotFraming(origin, t, bumpX)
+				cam.CFrame = framing(origin, t, bumpX)
 				widen(cam)
 			end
 		end
@@ -891,6 +928,21 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 		end,
 	}
 
+	if holdingShot and LiveFlags.isOn(TruckDrop.FLAG_FOLLOW) then
+		-- (introFollow) the longer shot can be skipped with a tap or a click: the camera goes back at once and the
+		-- truck and box carry on
+		skipTap = game:GetService("UserInputService").InputBegan
+			:Connect(function(input: InputObject)
+				local kind = input.UserInputType
+				if
+					kind == Enum.UserInputType.Touch
+					or kind == Enum.UserInputType.MouseButton1
+					or input.KeyCode == Enum.KeyCode.ButtonA
+				then
+					giveCameraBack("skipped")
+				end
+			end)
+	end
 	connection = RunService.PreRender:Connect(frame)
 	frame() -- the first framing now, not on the next frame, so no frame shows the camera where it was (#541)
 	if hadEarlyHold and not holdingShot then

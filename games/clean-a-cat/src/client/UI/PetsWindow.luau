@@ -24,9 +24,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
+local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -123,6 +125,9 @@ type Parts = {
 	crates: Frame,
 	cratesLine: TextLabel,
 	cratesButton: TextButton,
+	best: TextButton,
+	bestPic: Frame,
+	bestWords: TextLabel,
 }
 
 local parts: Parts? = nil
@@ -138,6 +143,8 @@ local picked = CrateRules.PLAYER_SLOT
 local pickOnOpen: string? = nil -- the slot the next open starts on (a helper's pet box in Helpers, issue 929)
 local secondSlot = false -- the Second pet slot pass (Pass_SecondPetSlot): two slots a row
 local placeListeners: { (id: number, slot: string?) -> () } = {}
+local bestListeners: { (moves: { EquipBestRules.Move }) -> () } = {} -- (equipBest)
+local bestMoves: { EquipBestRules.Move } = {}
 local names: { [string]: string } = {} -- helper id -> the name the server showed; the default when missing
 local renamable = false
 local renameListeners: { (id: string) -> () } = {}
@@ -168,6 +175,26 @@ end
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)
 	return math.ceil(TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X)
+end
+
+-- (bonusPics, issue 1587) a centred bonus line on a tile: the picture in front of its words, the label only as wide
+-- as both so the tile's list centres them together. Off, or words that name no bonus, the line is left as it was.
+local function bonusLine(label: TextLabel, text: string, size: number, cellW: number)
+	local room = BonusPic.room(text, size)
+	if room == 0 then
+		return
+	end
+	local floor = math.max(size, TEXT_FLOOR)
+	local want = room + BodyTextRules.width(text, floor) + 6
+	if want > cellW - 8 then
+		-- too narrow for the picture and the words (a small phone): the picture says which bonus, so only the number
+		-- stays, "+20%" after a helper picture, never words cut with "..."
+		local number = string.match(text, "^%S+") or text
+		label.Text = number
+		want = room + BodyTextRules.width(number, floor) + 6
+	end
+	label.Size = UDim2.new(0, math.min(cellW - 8, want), label.Size.Y.Scale, label.Size.Y.Offset)
+	BonusPic.decorate(label, text, size)
 end
 
 local function soft(name: string, parent: Instance, size: number): TextLabel
@@ -326,7 +353,8 @@ local function drawTile(
 	line.Size = UDim2.new(1, 0, 0, s.chip)
 	local lineList = list(line, true, 6)
 	lineList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	Kit.rarityChip(line, group.rarity, s.chip, 1, cellW - 8) -- never past the tile (issue 609)
+	local chip = Kit.rarityChip(line, group.rarity, s.chip, 1, cellW - 8) -- never past the tile (issue 609)
+	line.Size = UDim2.new(1, 0, 0, chip.Size.Y.Offset) -- (chipFit) the pill can be a little taller than s.chip
 	if breakdown() then
 		-- (petBreakdown, issue 1249) both things it does, in words, each line fitted to the tile
 		local share = CrateRules.boost(group.kind, group.star)
@@ -343,6 +371,7 @@ local function drawTile(
 			gives.Size = UDim2.new(1, -8, 0, s.effect + 2)
 			gives.Text = text
 			Kit.shrinkToFit(gives, s.effect)
+			bonusLine(gives, text, s.effect, cellW)
 		end
 	elseif LiveFlags.isOn(CrateViewRules.LINES_FLAG) then
 		-- what it gives, true numbers at its stars: beside you your tips, beside a helper their pay (issue 927)
@@ -357,6 +386,7 @@ local function drawTile(
 			effect.TextWrapped = true
 		else
 			Kit.shrinkToFit(effect, s.effect)
+			bonusLine(effect, text, s.effect, cellW)
 		end
 	end
 	-- (petPerks, issue 1503) what it does beside you beyond tips, one perk a line under the tips line: "+10% rare"
@@ -369,6 +399,7 @@ local function drawTile(
 			line.Size = UDim2.new(1, -8, 0, s.effect + 2)
 			line.Text = text
 			Kit.shrinkToFit(line, s.effect)
+			bonusLine(line, text, s.effect, cellW)
 		end
 	end
 	-- the stars sit across the bottom of the picture, so a Legendary chip and three stars never crowd one line
@@ -512,6 +543,8 @@ local function drawSlot(
 	-- the pet in the slot; with the Second pet slot pass a second box beside it. Each box picks its own slot.
 	local function petBox(name: string, slot: string, pet: CrateRules.Pet?, right: number)
 		local box = frame(name, card)
+		-- (chipFit, issue 1586) over the card's own tap (ZIndex 4), so a tap on the pet box reaches the box's own
+		box.ZIndex = if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) then 5 else box.ZIndex
 		box.AnchorPoint = Vector2.new(1, 0.5)
 		box.Position = UDim2.new(1, -right, 0.5, 0)
 		box.Size = UDim2.fromOffset(s.who, s.who)
@@ -547,10 +580,19 @@ local function drawSlot(
 	local say = PlainWordsRules.now(row.say)
 	d.Text = say
 	local textW = rowW - 20 - (s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12)
-	local twoRows = measure(say, s.say) > textW
+	-- (bonusPics) a line with two pets' bonuses ("+20% tips, +10% rare") gets no picture, as in the crate's list,
+	-- since one picture would speak for only the first half
+	local picSay = if string.find(say, ",", 1, true) then "" else say
+	local twoRows = measure(say, s.say) + BonusPic.room(picSay, s.say) > textW -- the picture's room too
+	-- (chipFit, issue 1586) a helper name too long for the line ("Captain Bubbles" on a small phone) shows its first
+	-- word, never "..."; the Rename card still shows the whole name
+	if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) and measure(t.Text, 22) > textW then
+		t.Text = string.match(t.Text, "^%S+") or t.Text
+	end
 	d.Size = UDim2.new(1, 0, 0, if twoRows then 2 * s.say + 6 else s.say + 4)
 	Kit.shrinkToFit(d, s.say)
 	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
+	BonusPic.decorate(d, picSay, s.say)
 	local mine = if row.helper then `{t.Text}'s` else "your"
 	if not row.locked then
 		-- made before the boxes, so a box's own tap (a later sibling's child) sits over it
@@ -567,13 +609,13 @@ local function drawSlot(
 		if second and slot2 then
 			-- the second box takes its own taps, over the card's
 			local tap2 = tapArea(second, `Pick {mine} second pet slot`)
-			tap2.ZIndex = 4
+			tap2.ZIndex = if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) then 6 else 4
 			tap2.Activated:Connect(function()
 				picked = slot2
 				PetsWindow.redraw()
 			end)
 			local tap1 = tapArea(first, `Pick {mine} pet slot`)
-			tap1.ZIndex = 4
+			tap1.ZIndex = if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) then 6 else 4
 			tap1.Activated:Connect(function()
 				picked = row.slot
 				PetsWindow.redraw()
@@ -724,6 +766,33 @@ function PetsWindow.redraw()
 	end
 	local slotsH = #rows * s.slotH + math.max(#rows - 1, 0) * s.slotGap + 8
 	local slotsRoom = if totalsOn then room - (p.totals.Size.Y.Offset + 8) else room
+	-- (equipBest) the button under the slots, a 44 real px tap; the slots give up its height
+	local bestOn = LiveFlags.isOn(EquipBestRules.FLAG) and #pets > 0
+	p.best.Visible = bestOn
+	if bestOn then
+		local open: { string } = {}
+		for _, row in rows do
+			if not row.locked then
+				table.insert(open, row.slot)
+				if row.slot2 then
+					table.insert(open, row.slot2)
+				end
+			end
+		end
+		bestMoves = EquipBestRules.plan(pets, open)
+		local ready = #bestMoves > 0
+		local bestH = math.max(44, math.ceil(44 / scale))
+		p.best.Size = UDim2.new(1, -8, 0, bestH)
+		p.best.AutoButtonColor = ready
+		p.best.BackgroundTransparency = if ready then 0 else 0.45
+		p.bestPic.Size = UDim2.fromOffset(bestH - 12, bestH - 12)
+		Icons.draw(if ready then "Star" else "Check", p.bestPic)
+		p.bestWords.TextSize = s.say
+		p.bestWords.Text = if ready then "Equip Best" else "Best on"
+		slotsRoom -= bestH + 8
+	else
+		bestMoves = {}
+	end
 	local shownH = math.max(s.slotH + 8, math.min(slotsH, slotsRoom))
 	p.slots.Size = UDim2.new(1, 0, 0, shownH)
 	p.slots.CanvasSize = UDim2.fromOffset(0, slotsH)
@@ -772,6 +841,11 @@ end
 
 function PetsWindow.onPlace(fn: (id: number, slot: string?) -> ())
 	table.insert(placeListeners, fn)
+end
+
+-- (equipBest, issue 1585) fn(moves) on Equip Best: each move is a pet and the slot it goes to, best slot first.
+function PetsWindow.onEquipBest(fn: (moves: { EquipBestRules.Move }) -> ())
+	table.insert(bestListeners, fn)
 end
 
 function PetsWindow.onFuse(fn: (ids: { number }) -> ())
@@ -902,6 +976,27 @@ function PetsWindow.build(root: Instance): Frame
 	totals.TextXAlignment = Enum.TextXAlignment.Left
 	totals.TextYAlignment = Enum.TextYAlignment.Top
 	totals.Visible = false
+	-- (equipBest, issue 1585) under the slots: a star and "Equip Best"; greys with a tick when the best are on
+	local best = Window.button("EquipBest", "", right, CRATE_TOP, CRATE_BOTTOM)
+	best.LayoutOrder = 4
+	best.Visible = false
+	local bestList = list(best, true, 8)
+	bestList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	bestList.VerticalAlignment = Enum.VerticalAlignment.Center
+	local bestPic = frame("Pic", best)
+	bestPic.LayoutOrder = 1
+	local bestWords = Kit.outlined("Words", best)
+	bestWords.LayoutOrder = 2
+	bestWords.Text = "Equip Best"
+	best.Activated:Connect(function()
+		if #bestMoves == 0 then
+			return
+		end
+		local moves = table.clone(bestMoves)
+		for _, listener in bestListeners do
+			task.spawn(listener, moves)
+		end
+	end)
 
 	parts = {
 		window = window,
@@ -924,6 +1019,9 @@ function PetsWindow.build(root: Instance): Frame
 		crates = crates,
 		cratesLine = cratesLine,
 		cratesButton = cratesButton,
+		best = best,
+		bestPic = bestPic,
+		bestWords = bestWords,
 	}
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateViewRules.PETS_FLAG)

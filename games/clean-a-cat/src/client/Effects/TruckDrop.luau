@@ -458,4 +458,64 @@ function TruckDrop.lookX(t: number, bumpX: number?): number
 	return math.clamp(TruckDrop.truckX(t, bumpX) - TruckDrop.TAILGATE.back, -12, 0)
 end
 
+-- The following shot (switch introFollow, issue 1572; Derek 2026-12-03: "the camera tracked the first customer
+-- temporarily maybe we should do this with the truck then the box temporarily when it falls infront of you ending with
+-- showing an angle of the box and you standing infront of it then give their camera back"). One smooth path in the
+-- landing spot's frame (x along the road, y up, z across it; the truck's lane is at ROAD_Z, the box stops at 0, 0, 0):
+-- the camera rides along with the truck, turns to the box as it slides out and tumbles, then swings round to an angle
+-- over the player's shoulder with the box and the player both in the picture, holds, and is handed back.
+TruckDrop.FOLLOW = {
+	ride = 0.25, -- the camera rides this share of the truck's way along the road
+	from = { x = 0, y = 5.5, z = -10 }, -- its place while it rides, before the ride's share along the road
+	truckFrom = -34, -- the truck is looked at from here in (further up the road it is looked at as if here)
+	truckY = 2.2,
+	turn = 0.45, -- seconds the look takes to go from the truck to the box as it slides out
+	boxY = 1,
+	last = { x = 6, y = 4.6, z = -8.5 }, -- the last angle, to one side behind the player
+	lastY = 1.6, -- the last look's height, between the box and the player's chest
+	hold = 1.3, -- seconds the last angle is held after the box settles
+}
+TruckDrop.FLAG_FOLLOW = "introFollow"
+
+local function smoothStep(u: number): number
+	local c = math.clamp(u, 0, 1)
+	return c * c * (3 - 2 * c)
+end
+
+-- When the following shot ends and the camera goes back to the player.
+function TruckDrop.followEnd(): number
+	return TruckDrop.BEATS.settle + TruckDrop.FOLLOW.hold
+end
+
+-- The following shot at scene time `t`: where the camera is and what it looks at, each as x, y, z in the landing
+-- spot's frame. `playerX` and `playerZ` are where the player stands in that frame (nil: just behind the box).
+function TruckDrop.follow(
+	t: number,
+	bumpX: number?,
+	playerX: number?,
+	playerZ: number?
+): (number, number, number, number, number, number)
+	local f = TruckDrop.FOLLOW
+	local b = TruckDrop.BEATS
+	local truckX = math.clamp(TruckDrop.truckX(t, bumpX), f.truckFrom, 0)
+	local box = TruckDrop.box(math.max(t, b.slide), true, bumpX)
+	-- the look: the truck, then the box, then a point between the box and the player
+	local toBox = smoothStep((t - b.slide) / f.turn)
+	local toLast = smoothStep((t - b.land) / (b.settle - b.land))
+	local px, pz = playerX or 0, playerZ or -3
+	local lookX = truckX + (box.x - truckX) * toBox
+	local lookY = f.truckY + (f.boxY + box.y * 0.5 - f.truckY) * toBox
+	local lookZ = TruckDrop.ROAD_Z + (box.z - TruckDrop.ROAD_Z) * toBox
+	lookX += (px * 0.5 - lookX) * toLast
+	lookY += (f.lastY - lookY) * toLast
+	lookZ += (pz * 0.5 - lookZ) * toLast
+	-- the camera: riding with the truck, then swinging to the last angle
+	local camX = f.from.x + truckX * f.ride
+	local camY, camZ = f.from.y, f.from.z
+	camX += (f.last.x - camX) * toLast
+	camY += (f.last.y - camY) * toLast
+	camZ += (f.last.z - camZ) * toLast
+	return camX, camY, camZ, lookX, lookY, lookZ
+end
+
 return TruckDrop
