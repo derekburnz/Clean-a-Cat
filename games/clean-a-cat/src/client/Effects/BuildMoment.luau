@@ -10,7 +10,8 @@
 --
 --   camera   Scriptable for the moment only; it always goes back to the type and subject it had, also when
 --            the moment is skipped, the build goes away or the camera is replaced
---   skip     a tap, click or gamepad A after SKIP_AFTER seconds ends it at once
+--   skip     a tap, click or gamepad A after SKIP_AFTER seconds ends it at once; a touch on the thumbstick or a
+--            button does not count
 --   comfort  Reduced Motion or Less shake: no moment at all (BuildCheer's glow still plays under cheerFx)
 --   never    during the wash, before the tutorial has ended, while another moment plays, or further than RANGE studs
 --   builder  a client copy of the plot's "Builder" (CustomerMotion swings his hammer while its Building mark is set);
@@ -233,7 +234,11 @@ function BuildMoment.play(build: Model, folder: string)
 		end
 		playing = false
 	end
-	tap = UserInputService.InputBegan:Connect(function(input: InputObject)
+	tap = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		-- a touch the game already used (the thumbstick, a button) is not a skip: a walking phone player keeps the moment
+		if processed then
+			return
+		end
 		local kind = input.UserInputType
 		if
 			os.clock() - began >= BuildMoment.SKIP_AFTER
