@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
@@ -27,8 +28,12 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local PetRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetRoll"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local WINDOW_FLAG = "crateWindow"
+-- (crateMenu, issue 1518) no crate in the spa: a "!" on Pets and the Pets window's crates row (CrateViewRules)
+local MENU_FLAG = CrateViewRules.MENU_FLAG
+local FIRST_LINE = "You got a crate! Open it in Pets"
 local CORNER_FLAG = "crateCorner" -- issue 1246: the held crate waits against the side wall
 -- (switch crateRug, issue 1246) Model-Agent's corner set under a held crate at SpotCrateCorner: a rug with paw prints
 -- and two starred posts with bunting behind it. Its pivot is the crate's, so it takes the crate's own CFrame. It comes
@@ -251,6 +256,18 @@ local function draw()
 	if busy then
 		return
 	end
+	local menu = LiveFlags.isOn(MENU_FLAG) and LiveFlags.isOn(CrateRules.FLAG)
+	UI.setSideAlert("Pets", menu and kind ~= nil)
+	UI.setPetCrates(if menu then kind else nil, count)
+	if menu then
+		-- (crateMenu) nothing on the plot; the first crate ever gets one line saying where it is (no window opens)
+		if kind ~= nil and count > lastCount and petCount == 0 and rolled == 0 then
+			UI.toast(FIRST_LINE, "info")
+		end
+		clear()
+		lastCount = count
+		return
+	end
 	if not LiveFlags.isOn(CrateRules.FLAG) or kind == nil or SpaLayout.slotOf() == nil then
 		clear()
 		lastCount = count
@@ -364,6 +381,29 @@ local reveal: (rawKind: unknown, rawPet: unknown) -> ()
 -- and the pet shows as before. The first opening (no pets owned before it) cannot be skipped.
 local function onOpened(rawKind: unknown, rawPet: unknown)
 	local kind = if type(rawPet) == "table" then (rawPet :: any).kind else nil
+	if crate == nil and LiveFlags.isOn(MENU_FLAG) then
+		-- (crateMenu) no crate on the plot: the roll plays over the screen, and the server's notice shows the pet
+		if
+			LiveFlags.isOn(RollRules.FLAG)
+			and type(kind) == "string"
+			and CrateRules.rarityOf(kind) ~= nil
+		then
+			local strip = RollRules.strip(
+				CrateRules.cleanKind(rawKind) or "normal",
+				kind,
+				function(): number
+					return math.random()
+				end
+			)
+			local before = RollRules.before(joinCount, rolled)
+			rolled += 1
+			PetRoll.play(strip, RollRules.canSkip(before), function() end)
+		else
+			rolled += 1
+		end
+		draw()
+		return
+	end
 	if
 		LiveFlags.isOn(RollRules.FLAG)
 		and crate ~= nil
@@ -461,6 +501,17 @@ function CrateController.Start()
 			end)
 	end
 	Remotes.event("CrateOpened").OnClientEvent:Connect(onOpened)
+	-- (crateMenu) the Pets window's crates row opens the crate window, as a tap on the crate does
+	UI.onPetCrate(function(kind: string)
+		CrateController.lookInside:Fire(kind)
+	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. MENU_FLAG)
+		:Connect(function()
+			if not busy then
+				clear()
+				draw()
+			end
+		end)
 	SpaLayout.changed(function()
 		clear()
 		draw()

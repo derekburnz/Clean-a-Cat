@@ -322,6 +322,7 @@ LiveFlags.KEYS = {
 	"oddsCorner", -- the odds button on the Quests weekly crate and the check in's crate is a small deep green "%" badge in the top right corner of the crate picture, with a tap area of at least 44 real px (UI/OddsBadge, issue 1501); client only; off by default
 	"toastTop", -- with toastMiddle: the notice bubble sits at the top middle of the screen (under the top bar, below the wash meter and the coin pill when they share its column) instead of over the player's head, and shows 3 s (1.5 s when another waits) instead of 5 (2.5); the queue keeps two notices from overlapping (UI/ToastCard, UI/init, issue 1513); client only; off by default
 	"greenWords", -- the shared green button's white words get a thinner dark green outline (2 px, 1F6B34) in place of the thick ink one, so the hole of an O, a or 0 reads as calm green and not a bright blot (UI/ButtonInk, Window.button, issue 1520); client only; off by default
+	"crateMenu", -- a held crate is not placed in the spa (no prop, rug, pill, arrow or glow): a red "!" sits on the Pets button (More shows its dot when Pets is in the tray), the Pets window has a crates row ("2 crates to open", Look inside) that opens the crate window with every chance shown, and the first crate's line says "You got a crate! Open it in Pets"; nothing opens by itself (CrateController, UI/PetsWindow, HUD/SideButtons, issue 1518); client only; first session, so off by default
 	"carrierOneCat", -- with counterCrate: a waiting customer's carrier gives up its own cat once the cat on the counter sits (2 s after CounterReadyAt, or at once for a customer drawn at their place), since each device hides that carrier from the set-down until a leave; a leaving customer's carrier holds only the packed cat; about 111 parts fewer per waiting customer (CounterRules.spareWait, FigureService, issue 1475); off by default
 	"starterStay", -- the Starter Pack ad never hides while the offer is open and no wash or window is up (issue 1510, Derek 2026-12-02: "sometimes starter pack on side dissapears"): over a counter card or cat it turns see-through and takes no taps instead of hiding (with starterClear), and when it does not fit under the quest tracker it sits beside it (HUD/StarterAd, StarterViewRules); off by default
 	"clawClear", -- the claw step made plain (Derek, 2026-12-02: "because of the water makes it hard to see the trimming claws and its not working that well"): in the paw close-up the tub water, foam, bubbles and stream are hidden on this screen, each long claw glows through whatever is in front of it, a ring round the paw replaces the dot that sat on the claws, and a tap snips the long claw nearest it, anywhere in the ring (ScrubController, ClawSnipRules, issue 1512); needs clawSnip; client only; off by default
@@ -621,6 +622,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	oddsCorner = true,
 	toastTop = true,
 	greenWords = true,
+	crateMenu = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
