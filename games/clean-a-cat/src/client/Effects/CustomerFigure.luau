@@ -169,7 +169,8 @@ function CustomerFigure.build(model: Model, seed: number?): Figure
 	for _, child in model:GetChildren() do
 		if child:IsA("Model") then
 			local index = CustomerFigure.pieceOf(nil, { child.Name })
-			if index ~= CustomerFigure.BODY and hinge[index] == nil then
+			local had: CFrame? = hinge[index]
+			if index ~= CustomerFigure.BODY and had == nil then
 				local found: CFrame = pivot:ToObjectSpace((child :: Model):GetPivot())
 				hinge[index] = found
 			end
