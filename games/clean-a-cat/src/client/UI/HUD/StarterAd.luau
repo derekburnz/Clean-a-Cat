@@ -523,6 +523,7 @@ local function redraw()
 	p.hit.Visible = float
 	p.card.Active = not float
 	p.card.Selectable = not float
+	p.card.Interactable = true
 	p.tint.Enabled = calm and not float
 	p.card.BackgroundColor3 = if calm then Kit.WHITE else Kit.CREAM
 	p.edge.Color = if calm then Kit.GOLD else Kit.line()
@@ -611,6 +612,9 @@ local function redraw()
 		p.info.Visible = false
 		p.card.Active = false
 		p.card.Selectable = false
+		-- Review-QA on PR 1524: a button that is only not Active may still catch the touch before the world does;
+		-- not Interactable is the sure way to let a tap on the cat or the counter card behind the ad through
+		p.card.Interactable = false
 		setGhost(p)
 	end
 end
