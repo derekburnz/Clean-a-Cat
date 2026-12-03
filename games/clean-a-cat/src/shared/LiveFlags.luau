@@ -195,6 +195,7 @@ LiveFlags.KEYS = {
 	"outdoorWalk", -- once the first session's tutorial has ended (2:45 of play), the player walks at 24 studs a second outside every spa building, the default 16 inside one and all through the tutorial (OutdoorWalkRules, OutdoorWalkService, OutdoorWalkController, issue 886); off by default
 	"takePill", -- the take step's pill reads just "Take" and is deep green with white words, so it stands out from the cream pills (issue 1574, Derek 2026-12-03: "make the take cat ui smaller and better maybe a more obvious color and just take"; CarryController, PromptController); client only; off by default
 	"hudCompact", -- on a short screen (a phone held sideways) the quest tracker is drawn smaller and closer to the top right corner and the Starter Pack ad a fifth smaller under it at the side, never beside the tracker in the middle where it sat over the counter and went see-through (issues 1575 and 1578, Derek 2026-12-03: "mobile ui is too cluttered ... shrink starter pack a little and make sure its on side of screen not middle"; UI/HUD/QuestTracker, UI/HUD/StarterAd); client only; off by default
+	"onePointer", -- one arrow per target in the tutorial: while the pill pointer's hand points at the prompt pill at the floor trail's end, the trail's own arrow over that spot hides (the floor ring stays), so the take step shows a single arrow over the Take pill (issue 1612, Derek 2026-12-03: "multiple arrows pointing for things now during tutorial fix that"; Spa/FloorTrail, PillPointerController); client only; a first-session change; off by default
 	"tipTake", -- with counterLine: while the next cat waits on Suds's tip after a recap card, the cats on the counter keep their Take cat prompt, and a tap asks for the next cat at once and takes that cat (BubbleController.hurry, CarryController, issue 1017); off by default
 	"noVisitBoard", -- the "Who might visit" chance board by the door is not drawn (Derek: it adds clutter); the same chances stay in the cat index and the queue window (ChanceBoardController, issue 1021); off by default
 	"petSingles", -- the Pets window draws every pet as its own tile (no "x3" stacks) and a one star pet with no stars; stars show from two up (CrateViewRules.tiles, PetsWindow, issue 1035); off by default
@@ -649,6 +650,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	buildRead = true,
 	takePill = true,
 	hudCompact = true,
+	onePointer = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
