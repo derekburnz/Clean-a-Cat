@@ -466,6 +466,11 @@ function UI.setClawSource(source: () -> (Vector3?, number))
 	ShowHow.claws(source)
 end
 
+-- (stepHint) Where the bow to drag is and where it goes (ScrubController.nextBow), for the hint's drag.
+function UI.setBowSource(source: () -> (Vector3?, Vector3?))
+	ShowHow.bows(source)
+end
+
 function UI.setCoins(coins: unknown)
 	HUD.setCoins(coins)
 end
@@ -532,6 +537,7 @@ end
 -- "brush", "lather", "rinse", "claws"), from ScrubController.meterChanged.
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
+	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
 	if fraction ~= nil and fraction > 0 then
 		ShowHow.progress()
 	end

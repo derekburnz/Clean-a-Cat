@@ -12,6 +12,14 @@
 --                                   finger's target
 --   ShowHow.claws(source)           (clawSnip) source() gives the next claw in the world and the seconds the claw step
 --                                   has waited (ScrubController.nextClaw); while it gives a claw, the finger taps it
+--   ShowHow.bows(source)            (stepHint) source() gives where the bow to drag is and where it goes, in the world
+--                                   (ScrubController.nextBow); while it gives a bow, the finger drags it to the cat
+--   ShowHow.meter(step)             (stepHint) the wash meter's step ("lather", "rinse", ...): the bath is two games
+--
+-- (switch stepHint, issue 1521) With the switch on this is the one hint every wash minigame shares
+-- (ShowHowRules.game): the lather, the rinse and the bow drag get the finger too, a few words sit by it
+-- (ShowHowRules.SAY), and it shows 0.8 s into a minigame not played yet this session and after 3 idle seconds once it
+-- has been.
 --
 -- It only shows; it is not pressable and never takes a touch.
 local GuiService = game:GetService("GuiService")
@@ -41,7 +49,18 @@ local SEE_THROUGH = 0.25 -- the finger is drawn this see-through at its stronges
 local CAT_MIDDLE = Vector3.new(0, 2.4, 0)
 local CAMERA_SPOT = CFrame.new(-4.5, 1.6, -1)
 
-type Parts = { layer: ScreenGui, holder: Frame, dot: Frame, tool: Frame }
+local WORDS = 20 -- design px: the words' text
+local WORDS_DROP = 84 -- design px from a tapped spot to its words
+local WORDS_MARGIN = 10 -- design px kept to the screen's edges
+
+type Parts = {
+	layer: ScreenGui,
+	holder: Frame,
+	dot: Frame,
+	tool: Frame,
+	words: Frame,
+	wordsText: TextLabel,
+}
 
 local parts: Parts? = nil
 local stage: string? = nil
@@ -54,6 +73,9 @@ local catCentre: Vector2? = nil
 local shownFor = 0 -- seconds the finger has been fading in (or out, going down)
 local clawSource: (() -> (Vector3?, number))? = nil
 local windowOpen: (() -> boolean)? = nil
+local bowSource: (() -> (Vector3?, Vector3?))? = nil -- (stepHint) the bow to drag and where it goes
+local meterStep: string? = nil -- (stepHint) the wash meter's step
+local met: { [string]: boolean } = {} -- (stepHint) the minigames played this session (ShowHowRules.game keys)
 
 local function project(world: Vector3): Vector2?
 	local camera = Workspace.CurrentCamera
@@ -84,7 +106,20 @@ end
 
 local function hide(p: Parts)
 	p.holder.Visible = false
+	p.words.Visible = false
 	shownFor = 0
+end
+
+-- (stepHint) The minigame under way, and it marked as played.
+local function gameNow(): string?
+	return ShowHowRules.game(stage, meterStep)
+end
+
+local function markMet()
+	local game = gameNow()
+	if game then
+		met[game] = true
+	end
 end
 
 local function step(dt: number)
@@ -114,7 +149,60 @@ local function step(dt: number)
 	end
 	local motion: string
 	local spot: Vector2?
-	if claw then
+	local goal: Vector2? = nil -- (stepHint) where a drag ends
+	local say: string? = nil -- (stepHint) the words
+	local drop = 0 -- (stepHint) design px from the spot to the words
+	if LiveFlags.isOn(ShowHowRules.HINT_FLAG) then
+		local game = gameNow()
+		local waited = now - since
+		if game == "claws" then
+			if not claw then
+				hide(p)
+				return
+			end
+			waited = math.min(waited, idle) -- a snip starts the wait again, as a touch does
+		end
+		local from: Vector3?, to: Vector3? = nil, nil
+		if game == "fluffed" then
+			local source = bowSource
+			if source then
+				local ok, a, b = pcall(source)
+				if ok and typeof(a) == "Vector3" then
+					from = a
+					to = if typeof(b) == "Vector3" then b else nil
+				end
+			end
+			if from == nil then
+				since = now -- no bow waits (it is in the player's hand, or not out yet): the wait starts over
+				hide(p)
+				return
+			end
+		end
+		if game == nil or not ShowHowRules.hintDue(game, met[game] == true, waited, touching) then
+			hide(p)
+			return
+		end
+		motion = ShowHowRules.HINT_MOTION[game]
+		say = ShowHowRules.SAY[game]
+		if claw then
+			spot = project(claw)
+			drop = WORDS_DROP
+		elseif from then
+			spot = project(from)
+			drop = WORDS_DROP
+			if to then
+				goal = project(to)
+			end
+			if goal == nil then
+				-- bows that are tapped, not dragged (bowDrag off), or a head off the screen: a tap on the bow
+				motion = "tap"
+				say = ShowHowRules.SAY_BOW_TAP
+			end
+		else
+			spot = target(motion)
+			drop = if motion == "tap" then WORDS_DROP else CAT_SIZE * 0.62
+		end
+	elseif claw then
 		if touching or not ClawSnipRules.hintDue(idle) then
 			hide(p)
 			return
@@ -136,13 +224,20 @@ local function step(dt: number)
 	shownFor += dt
 	local scale = Kit.screenScale()
 	local offset, pressed = ShowHowRules.at(motion, shownFor)
+	local carried = Vector2.zero -- (stepHint) how far along a drag the finger is, in pixels
+	if motion == "drag" and goal then
+		local share, press = ShowHowRules.drag(shownFor)
+		offset, pressed = Vector2.zero, press
+		carried = (goal - spot) * share
+	end
 	if Comfort.reducedMotion() then
-		-- Reduced Motion: the finger rests on the spot and presses slowly, with no circles or strokes
+		-- Reduced Motion: the finger rests on the spot and presses slowly, with no circles, strokes or drags
 		offset = Vector2.zero
+		carried = Vector2.zero
 		pressed = 0.5 + 0.5 * math.sin(shownFor * math.pi)
 	end
 	local size = if motion == "tap" then 120 * scale else CAT_SIZE * scale
-	local at = spot + offset * size
+	local at = spot + offset * size + carried
 	local fade = math.clamp(shownFor / ShowHowRules.FADE, 0, 1)
 	local see = 1 - (1 - SEE_THROUGH) * fade
 	p.holder.Position = UDim2.fromOffset(at.X, at.Y)
@@ -155,7 +250,7 @@ local function step(dt: number)
 		stroke.Transparency = see
 	end
 	-- the tool sits up and to the right of the dot, as HeldTool draws it under a real finger
-	local tool = if motion == "tap" then 0 else TOOL * scale
+	local tool = if motion == "tap" or motion == "drag" then 0 else TOOL * scale
 	p.tool.Size = UDim2.fromOffset(tool, tool)
 	p.tool.Position = UDim2.fromOffset(dot * 0.4, -dot * 0.4)
 	p.tool.Visible = tool > 0 and icon ~= nil
@@ -171,10 +266,33 @@ local function step(dt: number)
 			(piece :: ImageLabel).ImageTransparency = see
 		end
 	end
+	-- (stepHint) the words: by the spot, not riding the finger, so they can be read
+	if say == nil then
+		p.words.Visible = false
+		return
+	end
+	p.wordsText.Text = say
+	p.wordsText.TextSize = math.max(14, math.floor(WORDS * scale + 0.5))
+	local where = ShowHowRules.wordsAt(
+		spot,
+		drop * scale,
+		p.words.AbsoluteSize,
+		p.layer.AbsoluteSize,
+		WORDS_MARGIN * scale
+	)
+	p.words.Position = UDim2.fromOffset(where.X, where.Y)
+	p.words.BackgroundTransparency = 1 - 0.92 * fade
+	p.wordsText.TextTransparency = 1 - fade
+	local line = p.words:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if line then
+		line.Transparency = 1 - fade
+	end
+	p.words.Visible = true
 end
 
 function ShowHow.setStage(now: string?, tool: string?)
 	if now ~= stage then
+		markMet() -- (stepHint) the minigame left has been met: next time it waits the idle wait
 		stage = now
 		since = os.clock()
 		begun = false
@@ -189,6 +307,25 @@ end
 function ShowHow.progress()
 	since = os.clock()
 	begun = true
+	markMet() -- (stepHint) the player is playing this one
+end
+
+function ShowHow.bows(source: () -> (Vector3?, Vector3?))
+	bowSource = source
+end
+
+function ShowHow.meter(step: string?)
+	if step ~= meterStep then
+		local was = gameNow()
+		meterStep = step
+		if gameNow() ~= was then
+			-- the bath went from the lather to the rinse: a new minigame, with its own first wait
+			if was then
+				met[was] = true
+			end
+			since = os.clock()
+		end
+	end
 end
 
 function ShowHow.touch(at: Vector2?, centre: Vector2?)
@@ -236,8 +373,44 @@ function ShowHow.build(playerGui: Instance, anyWindowOpen: (() -> boolean)?)
 	tool.AnchorPoint = Vector2.new(0, 1)
 	tool.Active = false
 	tool.Parent = holder
+	-- (stepHint) the words: a cream pill with ink text, the look of the HUD's cards
+	local words = Instance.new("Frame")
+	words.Name = "Words"
+	words.AnchorPoint = Vector2.new(0.5, 0.5)
+	words.AutomaticSize = Enum.AutomaticSize.XY
+	words.Size = UDim2.fromOffset(0, 0)
+	words.BackgroundColor3 = Kit.CREAM
+	words.Visible = false
+	words.Active = false
+	Kit.corner(words, UDim.new(0, 14))
+	Kit.stroke(words, 3)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 14)
+	pad.PaddingRight = UDim.new(0, 14)
+	pad.PaddingTop = UDim.new(0, 7)
+	pad.PaddingBottom = UDim.new(0, 7)
+	pad.Parent = words
+	local wordsText = Instance.new("TextLabel")
+	wordsText.Name = "Say"
+	wordsText.BackgroundTransparency = 1
+	wordsText.AutomaticSize = Enum.AutomaticSize.XY
+	wordsText.Size = UDim2.fromOffset(0, 0)
+	wordsText.Font = Kit.FONT
+	wordsText.TextColor3 = Kit.INK
+	wordsText.TextSize = WORDS
+	wordsText.Text = ""
+	wordsText.Active = false
+	wordsText.Parent = words
+	words.Parent = layer
 	layer.Parent = playerGui
-	parts = { layer = layer, holder = holder, dot = dot, tool = tool }
+	parts = {
+		layer = layer,
+		holder = holder,
+		dot = dot,
+		tool = tool,
+		words = words,
+		wordsText = wordsText,
+	}
 	RunService.Heartbeat:Connect(step)
 end
 

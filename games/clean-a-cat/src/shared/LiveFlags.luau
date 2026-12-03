@@ -326,6 +326,7 @@ LiveFlags.KEYS = {
 	"starterStay", -- the Starter Pack ad never hides while the offer is open and no wash or window is up (issue 1510, Derek 2026-12-02: "sometimes starter pack on side dissapears"): over a counter card or cat it turns see-through and takes no taps instead of hiding (with starterClear), and when it does not fit under the quest tracker it sits beside it (HUD/StarterAd, StarterViewRules); off by default
 	"clawClear", -- the claw step made plain (Derek, 2026-12-02: "because of the water makes it hard to see the trimming claws and its not working that well"): in the paw close-up the tub water, foam, bubbles and stream are hidden on this screen, each long claw glows through whatever is in front of it, a ring round the paw replaces the dot that sat on the claws, and a tap snips the long claw nearest it, anywhere in the ring (ScrubController, ClawSnipRules, issue 1512); needs clawSnip; client only; off by default
 	"bowFront", -- the bow step's bow in plain sight (Derek, 2026-12-03: "bow is hard to find on placing bow step make it not in the corner"): the bow to drag sits in the middle of the lower screen in front of the tub, on every screen size, bobs a little and has a pulsing yellow ring behind it (Spa/BowFront, BowFrontRules, issue 1521); client only; off by default
+	"stepHint", -- one "what to do" hint for every wash minigame (Derek, 2026-12-03: "show what to do for the firs time each minigame or if they don't do anything for a couple seconds incase they stuck/lost"): the show-how finger also covers the lather, the rinse and the bow drag, comes with a few words, shows 0.8 s into a minigame the player meets for the first time this session and after 3 idle seconds from then on, never while a finger is down (UI/HUD/ShowHow, ShowHowRules, issue 1521); needs washShowHow; client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -623,6 +624,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	oddsCorner = true,
 	bowFront = true,
 	toastTop = true,
+	stepHint = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

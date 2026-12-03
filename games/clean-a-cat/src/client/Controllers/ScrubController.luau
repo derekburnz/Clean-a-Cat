@@ -2118,6 +2118,34 @@ function ScrubController.nextClaw(): (Vector3?, number)
 	return nil, 0
 end
 
+-- (stepHint, issue 1521) For the shared hint's bow drag: where the bow to pick up is and where it goes (the top of the
+-- cat's head), in the world; nil when no bow waits to be dragged (another step, a bow in the player's hand, the
+-- kitten). With bows that are tapped (bowDrag off) only the bow is given, and the hint taps it.
+function ScrubController.nextBow(): (Vector3?, Vector3?)
+	local v = visit
+	local cat = if v then v.cat else nil
+	if
+		v == nil
+		or cat == nil
+		or v.stage ~= "fluffed"
+		or v.step ~= nil
+		or v.steppedOut
+		or BowDrag.active()
+	then
+		return nil, nil
+	end
+	local pick: BasePart? = nil
+	for index, button in v.bowButtons do
+		if button.CanQuery and (pick == nil or index == BowGuide.ONLY) then
+			pick = button
+		end
+	end
+	if pick == nil then
+		return nil, nil
+	end
+	return pick.Position, if BowDrag.on() then cat.bow.Position else nil
+end
+
 -- A later step's switch went off mid-visit (the rollback, Review-QA on #267): the step is dropped at once. Its suds or
 -- long claws go, the bar loses it, and a cat at that station moves on to the next step, or back to the tub and the
 -- bows. A step still to come is just taken out.
