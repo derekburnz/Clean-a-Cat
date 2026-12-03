@@ -19,7 +19,7 @@ local BuildViewRules = require(script.Parent:WaitForChild("BuildViewRules"))
 local BuildTrackRules = {}
 
 BuildTrackRules.FLAG = "buildTrack"
-BuildTrackRules.COLLECT_REMOTE = "RequestCollectBuild" -- (slot: string) Gameplay-Engineer's half of issue 1511
+BuildTrackRules.COLLECT_REMOTE = "RequestCollectBuild" -- (itemId: string, the ready build's item) Gameplay-Engineer's half of issue 1511
 BuildTrackRules.NAME_MAX = 14 -- characters of a build's name on a pill before it is shortened
 BuildTrackRules.READY_SAY = "Tap to finish"
 
