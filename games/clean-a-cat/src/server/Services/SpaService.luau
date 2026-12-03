@@ -45,6 +45,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
+local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local VisitRules = require(Shared:WaitForChild("VisitRules"))
 local WashDraft = require(Shared:WaitForChild("WashDraft"))
@@ -66,6 +67,7 @@ local PassService = require(script.Parent:WaitForChild("PassService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local PlotService = require(script.Parent:WaitForChild("PlotService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
+local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local VisitService = require(script.Parent:WaitForChild("VisitService"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
@@ -144,15 +146,26 @@ local function rollCustomer(player: Player): string
 	rarer += PetService.perks(player).rarer
 	-- (switch liveEvents, issue 1399) a live event's rare rush, or (switch dayEvents, issue 1576) Lucky Day's, as
 	-- the board shows it
-	return CatRules.roll(
-		function()
-			return random:NextNumber()
-		end,
-		first,
-		if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1,
-		rarer,
-		DayRules.rush(DayService.current(), EventService.value("rareRush"))
-	)
+	local tier = if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1
+	local rush = DayRules.rush(DayService.current(), EventService.value("rareRush"))
+	-- (switch spaSupplies, issue 1615) a readied Catnip Bubble Bomb: this customer's cat is Rare or better, by the
+	-- same chances among those. It is spent only when such a cat can come at all, and never on a save's first.
+	local atLeast: string? = nil
+	if
+		not first
+		and SupplyService.readied(player) == SupplyRules.BOMB
+		and CatRules.rollsFrom(tier, rarer, rush, SupplyRules.BOMB_FROM)
+		and SupplyService.use(player, SupplyRules.BOMB)
+	then
+		atLeast = SupplyRules.BOMB_FROM
+		NetService.notice(
+			player,
+			`{SupplyRules.INFO[SupplyRules.BOMB].name}! A rare cat is on the way`
+		)
+	end
+	return CatRules.roll(function()
+		return random:NextNumber()
+	end, first, tier, rarer, rush, atLeast)
 end
 
 local function nextNumber(): number
@@ -444,6 +457,10 @@ local function sayCarry(player: Player, kind: string?)
 end
 
 local function newCat(player: Player): SpaRules.Cat
+	-- (switch spaSupplies) a Speedy Soap's quick hands end with the wash they were on
+	if player:GetAttribute(SupplyRules.SPEED_ATTRIBUTE) ~= nil then
+		player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, nil)
+	end
 	local where = carrying[player]
 	if where then
 		-- a customer still holding a cat that is being replaced hands it over and leaves (Review-QA's nit on #408)
@@ -530,6 +547,16 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 	end
 	if cat.washFrom == nil then
 		cat.washFrom = os.clock() -- in the tub: the wash grade's clock starts (HeartRules)
+		-- (switch spaSupplies, issue 1615) a Speedy Soap readied by now is on this wash: its hand steps go quicker
+		-- (ScrubController reads the attribute), and the use is spent when the wash pays
+		if
+			not cat.mascot
+			and not cat.stray
+			and SupplyService.readied(player) == SupplyRules.SOAP
+		then
+			cat.supply = SupplyRules.SOAP
+			player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, SupplyRules.SPEED)
+		end
 	end
 	local save = DataService.get(player)
 	local needs = CatRules.liveNeeds(cat.needs or CatRules.needs(kind), LiveFlags.isOn)
@@ -1151,6 +1178,26 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		+ pay.tip
 		+ bonus
 		+ dayExtra
+	-- A spa supply (switch spaSupplies, issue 1615), one a wash: the Speedy Soap that was on this wash, else the
+	-- ready item. Bubble Shampoo adds a share of the wash's pay so far and a Silk Ribbon pays the bow again, as its
+	-- own line; a use is spent only when the item did its job. A helper's wash never comes here.
+	local supplyItem: string? = cat.supply or SupplyService.readied(player)
+	if supplyItem == SupplyRules.SOAP then
+		-- a soap readied after the cat went in the tub waits for the next wash
+		if cat.supply == SupplyRules.SOAP then
+			SupplyService.use(player, SupplyRules.SOAP)
+			player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, nil)
+		end
+	elseif supplyItem ~= nil then
+		local supplyExtra = SupplyRules.coinsExtra(coins, supplyItem)
+			+ SupplyRules.bowExtra(more.bow or 0, supplyItem)
+		if supplyExtra > 0 and SupplyService.use(player, supplyItem) then
+			more.supply = supplyExtra
+			more.supplyItem = supplyItem
+			extra = more
+			coins += supplyExtra
+		end
+	end
 	-- Friends in the server (switch friendBonus, issue 520; tuning pay.friend): on the hand wash's total, its own line
 	local friendExtra = VisitRules.friendExtra(coins, VisitService.friends(player))
 	if friendExtra > 0 then

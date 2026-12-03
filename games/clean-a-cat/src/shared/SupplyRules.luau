@@ -1,0 +1,260 @@
+--!strict
+-- SupplyRules: spa supplies, items that are used up (switch spaSupplies, issues 1571 and 1615; Derek 2026-12-03: "the
+-- idea behind having products that have uses might be a good idea also can help vary rewards we give for things like
+-- quests throughout the game"). A player holds uses of each item, readies one, and it is spent only when it does its
+-- job:
+--   Bubble Shampoo      +25% coins on the next cat washed by hand
+--   Speedy Soap         the hand steps of the next hand wash go 30% quicker (on top of every cap, that wash only)
+--   Silk Ribbon         the next bow's coins twice (reward only, never sold)
+--   Catnip Bubble Bomb  the next customer brings a Rare cat or better, by the normal chances among those
+-- Bought with coins only, in packs, at fixed prices; nothing here is random or costs Robux. None of them touches
+-- helpers or crates. Pure, so the tests cover it; SupplyService holds the remotes and SpaService spends the uses.
+local SupplyRules = {}
+
+SupplyRules.FLAG = "spaSupplies"
+SupplyRules.MAX = 99 -- uses of one item a save holds at most
+
+SupplyRules.SHAMPOO = "BubbleShampoo"
+SupplyRules.SOAP = "SpeedySoap"
+SupplyRules.RIBBON = "SilkRibbon"
+SupplyRules.BOMB = "CatnipBomb"
+SupplyRules.ITEMS = table.freeze({
+	SupplyRules.SHAMPOO,
+	SupplyRules.SOAP,
+	SupplyRules.RIBBON,
+	SupplyRules.BOMB,
+}) :: { string }
+
+SupplyRules.COINS = 0.25 -- Bubble Shampoo: the share of the wash's coins it adds
+SupplyRules.SPEED = 0.3 -- Speedy Soap: the share quicker the hand steps go
+SupplyRules.BOMB_FROM = "Rare" -- Catnip Bubble Bomb: the least rarity the next customer's cat is
+
+export type Info = {
+	name: string,
+	does: string, -- what one use does, for the Shop and the tray
+	pack: number?, -- uses in a bought pack; nil for an item that is never sold
+	price: number?, -- coins for that pack
+	worth: number, -- coins one use is paid as when a reward would take a save past MAX
+}
+
+-- `worth` is the pack's price per use; the Silk Ribbon has no pack, so its is set here.
+local INFO: { [string]: Info } = {
+	BubbleShampoo = {
+		name = "Bubble Shampoo",
+		does = "+25% coins on the next cat you wash",
+		pack = 10,
+		price = 120,
+		worth = 12,
+	},
+	SpeedySoap = {
+		name = "Speedy Soap",
+		does = "Your next wash goes 30% quicker",
+		pack = 10,
+		price = 100,
+		worth = 10,
+	},
+	SilkRibbon = {
+		name = "Silk Ribbon",
+		does = "Your next bow pays twice",
+		worth = 15,
+	},
+	CatnipBomb = {
+		name = "Catnip Bubble Bomb",
+		does = "The next customer brings a Rare cat or better",
+		pack = 3,
+		price = 600,
+		worth = 200,
+	},
+}
+for _, info in INFO do
+	table.freeze(info)
+end
+SupplyRules.INFO = table.freeze(INFO)
+
+-- Player attributes the tray and the Shop read (the server sets them; nil with the switch off or no save loaded):
+-- ATTRIBUTE is every item held as "BubbleShampoo:7,SpeedySoap:3" (items with no uses are left out; "" for none),
+-- READY_ATTRIBUTE the ready item's id, and SPEED_ATTRIBUTE the share quicker this wash's hand steps go while a
+-- Speedy Soap is on it.
+SupplyRules.ATTRIBUTE = "Supplies"
+SupplyRules.READY_ATTRIBUTE = "SupplyReady"
+SupplyRules.SPEED_ATTRIBUTE = "SupplySpeed"
+
+-- The part of a save this reads and writes. `supplyReady` is "" with nothing ready.
+export type Save = { coins: number, supplies: { [string]: number }, supplyReady: string }
+
+function SupplyRules.isItem(raw: unknown): boolean
+	return type(raw) == "string" and SupplyRules.INFO[raw] ~= nil
+end
+
+-- A stored count as the rules use it: a whole number from 0 to MAX, 0 for anything else.
+function SupplyRules.count(supplies: { [string]: number }, item: string): number
+	local held: unknown = supplies[item]
+	if type(held) ~= "number" or held ~= held or held < 1 then
+		return 0
+	end
+	return math.min(math.floor(held), SupplyRules.MAX)
+end
+
+-- The ready item, or nil: only an item the save still has uses of counts as ready.
+function SupplyRules.readied(save: Save): string?
+	local item = save.supplyReady
+	if SupplyRules.isItem(item) and SupplyRules.count(save.supplies, item) > 0 then
+		return item
+	end
+	return nil
+end
+
+-- Readies `item`, or puts the ready one away for nil. True when the save changed. An item with no uses, or anything
+-- that is not an item, is refused and changes nothing.
+function SupplyRules.ready(save: Save, item: string?): boolean
+	if item == nil then
+		if save.supplyReady == "" then
+			return false
+		end
+		save.supplyReady = ""
+		return true
+	end
+	if
+		not SupplyRules.isItem(item)
+		or SupplyRules.count(save.supplies, item) <= 0
+		or save.supplyReady == item
+	then
+		return false
+	end
+	save.supplyReady = item
+	return true
+end
+
+-- Spends one use of `item`. False (and nothing changes) with none held. The last use puts the item away.
+function SupplyRules.use(save: Save, item: string): boolean
+	if not SupplyRules.isItem(item) then
+		return false
+	end
+	local held = SupplyRules.count(save.supplies, item)
+	if held <= 0 then
+		return false
+	end
+	save.supplies[item] = if held > 1 then held - 1 else nil :: any
+	if held <= 1 and save.supplyReady == item then
+		save.supplyReady = ""
+	end
+	return true
+end
+
+-- Whether `save` can buy a pack of `item`, and the words when it cannot.
+function SupplyRules.canBuy(save: Save, item: string): (boolean, string?)
+	local info = SupplyRules.INFO[item]
+	if info == nil or info.pack == nil or info.price == nil then
+		return false, "That is not for sale"
+	end
+	if SupplyRules.count(save.supplies, item) + info.pack > SupplyRules.MAX then
+		return false, `You have plenty of {info.name}`
+	end
+	if save.coins < info.price then
+		return false, `{info.name} costs {info.price} coins`
+	end
+	return true, nil
+end
+
+-- Buys a pack of `item`. Returns the coins spent, 0 when it could not.
+function SupplyRules.buy(save: Save, item: string): number
+	if not SupplyRules.canBuy(save, item) then
+		return 0
+	end
+	local info = SupplyRules.INFO[item]
+	local price, pack = info.price :: number, info.pack :: number
+	save.coins -= price
+	save.supplies[item] = SupplyRules.count(save.supplies, item) + pack
+	return price
+end
+
+-- A reward of `uses` of `item`: the save takes what fits under MAX and the rest is paid as coins at the item's worth
+-- a use. Returns the uses added and the coins paid for the rest. Nothing for a bad item or count.
+function SupplyRules.give(save: Save, item: string, uses: number): (number, number)
+	if not SupplyRules.isItem(item) or type(uses) ~= "number" or uses ~= uses or uses < 1 then
+		return 0, 0
+	end
+	local asked = math.min(math.floor(uses), SupplyRules.MAX)
+	local held = SupplyRules.count(save.supplies, item)
+	local added = math.min(asked, SupplyRules.MAX - held)
+	local coins = (asked - added) * SupplyRules.INFO[item].worth
+	if added > 0 then
+		save.supplies[item] = held + added
+	end
+	if coins > 0 then
+		save.coins += coins
+	end
+	return added, coins
+end
+
+-- The coins `item` adds to a hand wash that pays `total` before it (Bubble Shampoo), 0 for any other item.
+function SupplyRules.coinsExtra(total: number, item: string?): number
+	if item ~= SupplyRules.SHAMPOO or total ~= total or total <= 0 then
+		return 0
+	end
+	return math.floor(total * SupplyRules.COINS + 0.5)
+end
+
+-- The coins `item` adds to a bow that pays `bow` (Silk Ribbon pays it again), 0 for any other item or no bow.
+function SupplyRules.bowExtra(bow: number, item: string?): number
+	if item ~= SupplyRules.RIBBON or bow ~= bow or bow <= 0 then
+		return 0
+	end
+	return math.floor(bow + 0.5)
+end
+
+-- How many times as quick the hand goes for the Player attribute SPEED_ATTRIBUTE's value: 1 for nothing or anything
+-- that is not a share, never more than SPEED (the client trusts no more than this from an attribute).
+function SupplyRules.hand(raw: unknown): number
+	if type(raw) ~= "number" or raw ~= raw or raw <= 0 then
+		return 1
+	end
+	return 1 + math.min(raw, SupplyRules.SPEED)
+end
+
+-- ATTRIBUTE's text for what a save holds, in ITEMS' order.
+function SupplyRules.text(supplies: { [string]: number }): string
+	local parts: { string } = {}
+	for _, item in SupplyRules.ITEMS do
+		local held = SupplyRules.count(supplies, item)
+		if held > 0 then
+			table.insert(parts, `{item}:{held}`)
+		end
+	end
+	return table.concat(parts, ",")
+end
+
+-- The uses held by item from ATTRIBUTE's value; every item is there, 0 for one not held. Anything that is not such
+-- a text gives all zeros.
+function SupplyRules.held(value: unknown): { [string]: number }
+	local out: { [string]: number } = {}
+	for _, item in SupplyRules.ITEMS do
+		out[item] = 0
+	end
+	if type(value) ~= "string" then
+		return out
+	end
+	for item, uses in string.gmatch(value, "(%a+):(%d+)") do
+		if out[item] ~= nil then
+			out[item] = math.min(tonumber(uses) or 0, SupplyRules.MAX)
+		end
+	end
+	return out
+end
+
+-- What a save's stored supplies are kept as: known items only, whole counts from 1 to MAX.
+function SupplyRules.clean(raw: unknown): { [string]: number }
+	local out: { [string]: number } = {}
+	if type(raw) ~= "table" then
+		return out
+	end
+	for _, item in SupplyRules.ITEMS do
+		local held = SupplyRules.count(raw :: { [string]: number }, item)
+		if held > 0 then
+			out[item] = held
+		end
+	end
+	return out
+end
+
+return SupplyRules

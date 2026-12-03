@@ -1109,9 +1109,13 @@ end
 -- (switch dayEvents, issue 1576) Quick Wash Day: how many times as quick every hand wash step goes today, 1 on any
 -- other day. DayService keeps the running event in ReplicatedStorage's DayRules.ATTRIBUTE. A field, not a local:
 -- this file is near Luau's 200 locals.
+-- (switch spaSupplies, issue 1615) A Speedy Soap on this wash multiplies it: the server sets the Player attribute
+-- SupplyRules.SPEED_ATTRIBUTE from the tub until the wash pays, and SupplyRules.hand trusts no more than its 30%.
 function ScrubController.dayHand(): number
 	local DayRules = require(Shared:WaitForChild("DayRules"))
+	local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 	return DayRules.handTimes(ReplicatedStorage:GetAttribute(DayRules.ATTRIBUTE))
+		* SupplyRules.hand(Players.LocalPlayer:GetAttribute(SupplyRules.SPEED_ATTRIBUTE))
 end
 
 local function spongeRadius(): number
