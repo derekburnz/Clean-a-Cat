@@ -50,6 +50,7 @@ local hidden: { [Instance]: number } = {} -- each part, decal or texture hidden 
 local playerListWas: boolean? = nil
 local unqueried: { [BasePart]: boolean } = {} -- the plots' parts with CanQuery off, which a part query skips
 local plotsWatch: RBXScriptConnection? = nil
+local marked: { [BasePart]: boolean } = {} -- (washClear) every part of a marked prop: never kept as the station's
 local markedWatch: RBXScriptConnection? = nil -- (washClear) for a marked prop put under Workspace while the screen is up
 local WASH_FOLDER = "PH_SpaPrototype" -- ScrubController's folder: the cat in the tub, the bow buttons
 local FX_PREFIX = "CleanACat_Fx" -- the effects' folders in Workspace
@@ -187,9 +188,13 @@ local function trackMarked()
 		if child:GetAttribute(WashScreenRules.HIDE_ATTRIBUTE) ~= true then
 			return
 		end
-		track(child)
+		if child:IsA("BasePart") then
+			marked[child :: BasePart] = true
+		end
 		for _, item in child:GetDescendants() do
-			track(item)
+			if item:IsA("BasePart") then
+				marked[item :: BasePart] = true
+			end
 		end
 	end
 	for _, child in Workspace:GetChildren() do
@@ -210,12 +215,13 @@ local function untrackPlots()
 	if watch then
 		watch:Disconnect()
 	end
-	local marked = markedWatch
+	local markWatch = markedWatch
 	markedWatch = nil
-	if marked then
-		marked:Disconnect()
+	if markWatch then
+		markWatch:Disconnect()
 	end
 	table.clear(unqueried)
+	table.clear(marked)
 end
 
 -- Hides every part in the room around `spot` but the room itself, the player's own character (WashView hides it)
@@ -271,6 +277,23 @@ local function hideClutter(spot: Vector3)
 			hidden[part] == nil
 			and WashScreenRules.reaches(part.Position, part.Size.Magnitude / 2, spot)
 			and not WashScreenRules.keepsPart(part.Position, part.Size, spot, clear)
+		then
+			hideOne(part)
+			for _, child in part:GetChildren() do
+				if child:IsA("Decal") or child:IsA("Texture") then
+					hideOne(child)
+				end
+			end
+		end
+	end
+	-- (washClear) a marked prop is no part of the station, however near the cat a piece of it stands (Sync-Agent's
+	-- dev check of 2026-12-03: one post of the Tools board stayed, kept as the station's): all of it in reach goes
+	for part in marked do
+		if not part:IsDescendantOf(Workspace) then
+			marked[part] = nil
+		elseif
+			hidden[part] == nil
+			and WashScreenRules.reaches(part.Position, part.Size.Magnitude / 2, spot)
 		then
 			hideOne(part)
 			for _, child in part:GetChildren() do
