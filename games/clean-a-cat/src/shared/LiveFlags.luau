@@ -340,6 +340,8 @@ LiveFlags.KEYS = {
 	"buildTrack", -- builds wait for a tap (issue 1511, Derek 2026-12-02: "when its completed just highlight it green to be ready to complete and have the person click it to finish building"): a build whose time is up leaves its slot, so the builder is free, and waits in the save until the player taps its pill on the left (RequestCollectBuild); the start notice reads "Started building: Second Tub"; off, waiting builds are built by themselves (BuildService, BuildReadyRules; the pills are HUD/BuildTracker); needs builds; off by default
 	"petPerks", -- pets do more than tip money (issues 1503 and 1504, Derek 2026-12-02: "make it so pets do more then just + money amount can do + rare customer %"): a pet beside the player adds its own mix of rarer customers, patience (longer heart bars), quick hands (the scrub, lather and rinse go faster) and faster helpers, times its star, each kind capped (PerkRules; SpaService, WorkerService, CatalogueService set the shown chances and HandSpeed, ScrubController); tips stay as they are, so no pet gives less; needs pets; off by default
 	"indexMilestones", -- Cat Index milestones with permanent bonuses (issues 1505 and 1506, Derek 2026-12-02: "give permanent bonuses to things on top of rewards for hitting milestones ... overall index and per section"): each rarity tab pays at half way (coins or a Cute crate) and gives a bonus for good when all are washed, and the whole Index pays at a third, two thirds, five sixths and all; shares of the roster in play, so new cats move them; claimed with a tap (RequestClaimIndex), once per save, kept for good; the bonuses share the pets perk caps (IndexMilestones, IndexService, PetService.perks); replaces the 100 coins for a full Index; needs catIndex; off by default
+	"localCustomers", -- (issue 1579) each device builds its own customers whole from the server's records: no customer parts replicate
+	"flatCustomers", -- (issue 1579, step two) flat customers drawn by Effects/CustomerFigure; nothing reads it yet
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -651,6 +653,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	buildRead = true,
 	takePill = true,
 	hudCompact = true,
+	localCustomers = true,
+	flatCustomers = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

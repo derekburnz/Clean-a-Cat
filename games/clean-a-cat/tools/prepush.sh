@@ -133,6 +133,8 @@ echo "== strict types"
 node analyze.mjs --tests
 echo "== unit tests"
 node run-tests.mjs
+echo "== line check (the customers each device builds)"
+node linecheck.mjs
 if [ "$QUICK" = 0 ]; then
 	echo "== UI gate"
 	node uigate.mjs --out "${TMPDIR:-/tmp}/uigate"
