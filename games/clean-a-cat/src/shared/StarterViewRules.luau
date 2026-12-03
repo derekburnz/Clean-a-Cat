@@ -236,6 +236,28 @@ function StarterViewRules.aside(covering: boolean, lastCover: number?, now: numb
 	return lastCover ~= nil and now - lastCover < StarterViewRules.CLEAR_HOLD
 end
 
+-- Switch starterStay (issue 1510, Derek 2026-12-02: "sometimes starter pack on side dissapears"; HUD/StarterAd.STAY_FLAG):
+-- the ad stays on screen while the offer is open. Over a counter card it is drawn see-through instead of hidden, and
+-- when it would not fit under the quest tracker it sits beside the tracker.
+StarterViewRules.GHOST = 0.6 -- how much of each piece goes: 0 is solid, 1 is gone
+
+-- A piece's see-through amount while the ad is over a counter card, from its usual one (0 solid, 1 not drawn).
+function StarterViewRules.ghost(usual: number): number
+	local clamped = math.clamp(usual, 0, 1)
+	return 1 - (1 - clamped) * (1 - StarterViewRules.GHOST)
+end
+
+-- Whether the ad goes beside the quest tracker: only with the switch on, with the tracker showing (`reserved` > 0
+-- design px), and when less than `least` of the ad would fit under it (`fit`, 1 is all of it).
+function StarterViewRules.beside(
+	fit: number,
+	least: number,
+	reserved: number,
+	stay: boolean
+): boolean
+	return stay and reserved > 0 and fit < least
+end
+
 -- Switch adJumpClear (issue 1321, Sync-Agent's sweep 7: on an iPhone 7 the ad sat over Roblox's jump button, so a tap
 -- meant to jump could open a purchase). On a touch screen, when the ad's bottom edge would come down into the jump
 -- button's zone (the bottom JUMP_REAL real px of the screen, or what the button's own place needs when it can be
