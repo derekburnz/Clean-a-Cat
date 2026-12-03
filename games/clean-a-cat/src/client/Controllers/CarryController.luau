@@ -766,6 +766,29 @@ local function update()
 	end
 end
 
+-- (switch firstPointer, issue 1583) For the first-time pointer (FirstTaskController): where the cat to take is, while
+-- one waits and the player is not already walking up to it; nil otherwise.
+function CarryController.takePoint(): Vector3?
+	if walking or where() ~= CarryRules.DOOR then
+		return nil
+	end
+	local spot = takeSpot()
+	-- with no cat drawn on the counter that is the front customer's spot on the floor: the cat is in the carrier
+	if (spot - frontSpot().Position).Magnitude < 0.01 then
+		return spot + Vector3.new(0, CAT_HEIGHT, 0)
+	end
+	return spot
+end
+
+-- (switch firstPointer) And where the tub's seat is, while the cat is in the player's arms and not yet hopping in.
+function CarryController.tubPoint(): Vector3?
+	if placing or where() ~= CarryRules.ARMS then
+		return nil
+	end
+	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
+	return seat.Position
+end
+
 function CarryController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	bubbles = controllers.BubbleController
