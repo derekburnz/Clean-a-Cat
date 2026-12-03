@@ -329,6 +329,7 @@ LiveFlags.KEYS = {
 	"bowFront", -- the bow step's bow in plain sight (Derek, 2026-12-03: "bow is hard to find on placing bow step make it not in the corner"): the bow to drag sits in the middle of the lower screen in front of the tub, on every screen size, bobs a little and has a pulsing yellow ring behind it (Spa/BowFront, BowFrontRules, issue 1521); client only; off by default
 	"stepHint", -- one "what to do" hint for every wash minigame (Derek, 2026-12-03: "show what to do for the firs time each minigame or if they don't do anything for a couple seconds incase they stuck/lost"): the show-how finger also covers the lather, the rinse and the bow drag, comes with a few words, shows 0.8 s into a minigame the player meets for the first time this session and after 3 idle seconds from then on, never while a finger is down (UI/HUD/ShowHow, ShowHowRules, issue 1521); needs washShowHow; client only; off by default
 	"buildTrack", -- builds wait for a tap (issue 1511, Derek 2026-12-02: "when its completed just highlight it green to be ready to complete and have the person click it to finish building"): a build whose time is up leaves its slot, so the builder is free, and waits in the save until the player taps its pill on the left (RequestCollectBuild); the start notice reads "Started building: Second Tub"; off, waiting builds are built by themselves (BuildService, BuildReadyRules; the pills are HUD/BuildTracker); needs builds; off by default
+	"petPerks", -- pets do more than tip money (issues 1503 and 1504, Derek 2026-12-02: "make it so pets do more then just + money amount can do + rare customer %"): a pet beside the player adds its own mix of rarer customers, patience (longer heart bars), quick hands (the scrub, lather and rinse go faster) and faster helpers, times its star, each kind capped (PerkRules; SpaService, WorkerService, CatalogueService set the shown chances and HandSpeed, ScrubController); tips stay as they are, so no pet gives less; needs pets; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -629,6 +630,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	stepHint = true,
 	buildTrack = true,
 	greenWords = true,
+	petPerks = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

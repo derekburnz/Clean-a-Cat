@@ -43,6 +43,7 @@ local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local LaterStepRules = require(Shared:WaitForChild("LaterStepRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
+local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ScrubRules = require(Shared:WaitForChild("ScrubRules"))
@@ -1125,9 +1126,12 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 		return
 	end
 	local radius = spongeRadius()
-	local toClear = if LiveFlags.isOn(FEEL_FLAG)
-		then WashPace.pace(LiveFlags.isOn).rubToClear -- 3.6, or 2 with the switch washPace (issue 865)
-		else ScrubRules.RUB_TO_CLEAR
+	-- (switch petPerks) a pet's quick hands: less rubbing clears a patch (the server sets HandSpeed, capped)
+	local toClear = (
+		if LiveFlags.isOn(FEEL_FLAG)
+			then WashPace.pace(LiveFlags.isOn).rubToClear -- 3.6, or 2 with the switch washPace (issue 865)
+			else ScrubRules.RUB_TO_CLEAR
+	) / PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
 		if
@@ -1723,7 +1727,9 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	-- (switch rinser) the built Rinser rinses this much faster (CatalogueService sets RinseSpeed, capped at 0.3): a
 	-- wider spray, or with rinseSlow more water a second
 	local fast = Players.LocalPlayer:GetAttribute("RinseSpeed")
-	local boost = 1 + (if type(fast) == "number" then math.clamp(fast, 0, 0.3) else 0)
+	-- (switch petPerks) and a pet's quick hands on top
+	local boost = (1 + (if type(fast) == "number" then math.clamp(fast, 0, 0.3) else 0))
+		* PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
 	local slow = LiveFlags.isOn(RINSE_FLAG)
 	local reach = spongeRadius()
 		* WashPace.pace(LiveFlags.isOn).rinseReach
@@ -2369,12 +2375,15 @@ local function onPointer(input: InputObject)
 		Moments.ScrubMove:Fire(cat.model, point, result.Normal, travel / dt)
 		rubAt(v, cat, point, travel, result.Instance)
 	elseif v.step == "smell" then
+		-- (switch petPerks) a pet's quick hands: the same rubbing lathers and swirls further
+		local quick = travel
+			* PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
 		if v.rinsing and LiveFlags.isOn(WashMeter.FLAG) then
 			rinseAt(v, cat, point, result.Normal)
 		elseif v.lather then
-			latherAt(v, cat, point, result.Normal, travel)
+			latherAt(v, cat, point, result.Normal, quick)
 		else
-			swirlAt(v, cat, travel)
+			swirlAt(v, cat, quick)
 		end
 	elseif v.stage == "clean" then
 		brushAt(v, cat, travel)

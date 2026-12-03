@@ -138,6 +138,8 @@ local function rollCustomer(player: Player): string
 	local first = (save == nil or save.stars <= 0) and (queue == nil or #queue == 0)
 	-- (switch doorSign) the built Spa Sign moves a share of each roll one rarity up, as the board shows
 	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
+	-- (switch petPerks) and so do the pets beside the player, under their own cap
+	rarer += PetService.perks(player).rarer
 	-- (switch liveEvents, issue 1399) a live event's rare rush, as the board shows it
 	return CatRules.roll(
 		function()
@@ -199,7 +201,8 @@ local function lastsFor(player: Player, kind: string): number
 		return lasts
 	end
 	local _, patience = BuildRules.cataloguePerks(save.stations, LiveFlags.isOn)
-	return lasts * (1 + patience)
+	-- (switch petPerks) the pets beside the player add theirs, under their own cap
+	return lasts * (1 + patience + PetService.perks(player).patience)
 end
 
 -- A new customer's order for a cat of `kind`, joining the line now at `place`.
