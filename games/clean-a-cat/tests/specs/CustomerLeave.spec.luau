@@ -5,6 +5,24 @@ return function()
 	local CustomerLeave =
 		require(Client:WaitForChild("Effects"):WaitForChild("CustomerLeave")) :: any
 
+	describe("CustomerLeave.at with walkTurn (issue 1507)", function()
+		it(
+			"turns before it walks, then walks at the same pace and fades at the same time",
+			function()
+				local turn, walked = CustomerLeave.at(CustomerLeave.WALK_AFTER, true)
+				expect(walked).to.equal(0) -- no slide while most of the turn runs
+				expect(turn > 0.7).to.equal(true)
+				local _, a = CustomerLeave.at(1, true)
+				local _, b = CustomerLeave.at(1.5, true)
+				expect(math.abs((b - a) - CustomerLeave.WALK_SPEED * 0.5) < 1e-6).to.equal(true)
+				local _, _, seen = CustomerLeave.at(CustomerLeave.LEAVE_SECONDS, true)
+				expect(seen).to.equal(1)
+				local _, clear = CustomerLeave.at(0.8, true)
+				expect(clear > 1.2).to.equal(true) -- still a body's width clear well inside a second
+			end
+		)
+	end)
+
 	describe("CustomerLeave.at", function()
 		it("turns a quarter, walks off and fades out by the end", function()
 			local turn, walked, seen = CustomerLeave.at(0)

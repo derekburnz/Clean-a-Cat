@@ -258,6 +258,7 @@ LiveFlags.KEYS = {
 	"rollBurst", -- when the pet roll stops, a gold burst of rays and a soft glow show behind the won card, with three small sparkles; Reduced Motion or Less sparkle shows the glow only (Effects/RollBurst, issue 1246); client only; off by default
 	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
 	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
+	"walkTurn", -- a customer faces the way they walk: stepping up the line or back they turn to the travel as they set off and to the counter as they arrive, the walk easing in and out over the turns, and a leaving customer turns before walking off; no more sideways or diagonal slides (CustomerWalkController, WalkRules, Effects/CustomerLeave, issue 1507); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
@@ -546,6 +547,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	rollBurst = true,
 	sleepSmooth = true,
 	headLook = true,
+	walkTurn = true,
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,

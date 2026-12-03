@@ -21,6 +21,12 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local WalkRules = require(Shared:WaitForChild("WalkRules"))
+
 local CustomerMotion = require(script.Parent:WaitForChild("CustomerMotion"))
 local Effects = require(script.Parent)
 
@@ -35,10 +41,19 @@ CustomerLeave.FADE_SECONDS = 0.7 -- the last part of the walk
 CustomerLeave.STILL_FADE = 0.5 -- Reduced Motion: fades in place over this
 local FOLDER_NAME = "CleanACat_Fx_Leaving"
 
-function CustomerLeave.at(t: number): (number, number, number)
+-- (switch walkTurn, issue 1507) the copy set off along its way out on the first frame while the quarter turn took
+-- TURN_SECONDS, so it began by sliding sideways. With `turnFirst` the walk starts WALK_AFTER later, when most of the
+-- turn is done.
+CustomerLeave.WALK_AFTER = 0.2
+
+function CustomerLeave.at(t: number, turnFirst: boolean?): (number, number, number)
 	local turnFor = CustomerLeave.TURN_SECONDS
 	local u = math.clamp(t / turnFor, 0, 1)
 	local turn = u * u * (3 - 2 * u)
+	local seenAt = t
+	if turnFirst then
+		t -= CustomerLeave.WALK_AFTER
+	end
 	-- they set off as they turn, speeding up over RAMP_SECONDS, so the spot is clear for the next customer at once
 	local ramp = CustomerLeave.RAMP_SECONDS
 	local walked = if t <= 0
@@ -46,7 +61,7 @@ function CustomerLeave.at(t: number): (number, number, number)
 		elseif t < ramp then CustomerLeave.WALK_SPEED * t * t / (2 * ramp)
 		else CustomerLeave.WALK_SPEED * (t - ramp / 2)
 	local fadeFrom = CustomerLeave.LEAVE_SECONDS - CustomerLeave.FADE_SECONDS
-	local seen = math.clamp((t - fadeFrom) / CustomerLeave.FADE_SECONDS, 0, 1)
+	local seen = math.clamp((seenAt - fadeFrom) / CustomerLeave.FADE_SECONDS, 0, 1)
 	return turn, walked, seen
 end
 
@@ -135,6 +150,7 @@ function CustomerLeave.leave(figure: Model, happy: boolean?)
 	figure.Parent = nil
 
 	local still = Effects.reducedMotion()
+	local turnFirst = LiveFlags.isOn(WalkRules.TURN_FLAG)
 	local began = os.clock()
 	local connection: RBXScriptConnection? = nil
 	connection = RunService.PreRender:Connect(function()
@@ -153,7 +169,7 @@ function CustomerLeave.leave(figure: Model, happy: boolean?)
 			fade(parts, t / CustomerLeave.STILL_FADE)
 			return
 		end
-		local turn, walked, seen = CustomerLeave.at(t)
+		local turn, walked, seen = CustomerLeave.at(t, turnFirst)
 		-- a quarter turn and straight out sideways, off the line (never back down it: #570)
 		local out = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
 		local facing = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2 * turn, 0)

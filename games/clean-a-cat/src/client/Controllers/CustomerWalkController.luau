@@ -36,6 +36,8 @@ type Walk = {
 	at: number,
 	duration: number,
 	facing: CFrame, -- the turn the customer walks with
+	turned: boolean, -- (walkTurn) faces the way they walk, turning in and out, with the walk eased over the turns
+	travel: CFrame?, -- (walkTurn) the turn facing the travel; nil on a sidestep, taken turning straight to the mat's way
 	hidden: boolean,
 	file: boolean, -- a new customer in the file from the pavement: hidden until they set off
 	feet: number, -- (walkFloor) the pivot's height over the figure's lowest point when it set off
@@ -140,8 +142,16 @@ local function begin(instance: Instance)
 		local ahead = Vector3.new(mat.X, from.Y, mat.Z)
 		facing = CFrame.lookAt(from.Position, ahead).Rotation
 	end
+	-- (walkTurn, issue 1507) every real walk faces its travel, as Cat Cafe's Mover does; read once, as the walk starts
+	local turned = LiveFlags.isOn(WalkRules.TURN_FLAG)
+	local travel: CFrame? = nil
+	if turned and WalkRules.turnsToWalk(from.Position, mat.Position) then
+		travel = CFrame.lookAt(from.Position, Vector3.new(mat.X, from.Y, mat.Z)).Rotation
+	end
 	local box, size = figure:GetBoundingBox()
 	local walk: Walk = {
+		turned = turned,
+		travel = travel,
 		feet = from.Position.Y - (box.Position.Y - size.Y / 2),
 		lift = 0,
 		want = 0,
@@ -207,7 +217,10 @@ local function step(dt: number)
 			continue
 		end
 		setHidden(walk, false)
-		local position = walk.from.Position:Lerp(walk.to.Position, progress)
+		local position = walk.from.Position:Lerp(
+			walk.to.Position,
+			if walk.turned then WalkRules.eased(progress, walk.duration) else progress
+		)
 		if floorOn then
 			if clock - walk.rayAt >= FLOOR_EVERY then
 				walk.rayAt = clock
@@ -217,6 +230,18 @@ local function step(dt: number)
 			-- eased out over the last FLOOR_SETTLE seconds, so the last step lands on the mat with no drop (Sync on a77e3e6)
 			local settle = math.clamp((walk.duration - elapsed) / FLOOR_SETTLE, 0, 1)
 			position += Vector3.new(0, walk.lift * settle, 0)
+		end
+		if walk.turned then
+			local into, out = WalkRules.turns(elapsed, walk.duration)
+			local travel = walk.travel
+			local rotation = if travel
+				then walk.from.Rotation:Lerp(travel, into):Lerp(walk.to.Rotation, out)
+				else walk.from.Rotation:Lerp(
+					walk.to.Rotation,
+					WalkRules.eased(progress, walk.duration)
+				)
+			walk.figure:PivotTo(CFrame.new(position) * rotation)
+			continue
 		end
 		local turn = math.clamp(1 - (walk.duration - elapsed) / WalkRules.TURN_SECONDS, 0, 1)
 		walk.figure:PivotTo(CFrame.new(position) * walk.facing:Lerp(walk.to.Rotation, turn))
