@@ -1,0 +1,344 @@
+--!strict
+-- IndexMilestones: rewards along the Cat Index, with permanent bonuses (switch indexMilestones, issues 1505 and 1506).
+-- Derek, 2026-12-02: "for cat index give permanent bonuses to things on top of rewards for hitting milestones not
+-- just some low amoutn of money when completing all also make it and overall index and per section ... obviously
+-- change reward milestones when adding more cats".
+--
+-- A milestone is a share of the cats in its group, rounded up, worked out from the roster in play (`Roster`, from
+-- CatRules.roster()), never a fixed number, so adding cats moves it:
+--   each rarity tab   half way (coins or a Cute crate) and all washed (a permanent bonus)
+--   the whole Index   a third, two thirds, five sixths and all
+-- The player claims a reached milestone with a tap; nothing pays by itself. A claim is a key in save.indexClaims
+-- ("Common.half", "Index.all") and is kept for good: a milestone pays once per save, and a bonus already claimed
+-- stays even when new cats push the count back under it. The permanent bonuses are the pets' perk kinds
+-- (PerkRules) and share their caps. Special visitors' cats have their own page and never count.
+-- With the switch on, the old 100 coins for a full Index (IndexRules.BONUS_COINS) is no longer paid: the "all"
+-- milestone replaces it. A save that already had the 100 keeps it and still gets every new reward.
+-- The numbers are Design-Agent's (issue 1505; tuning section 16, rows index.tab.half, index.tab.all, index.total);
+-- change them there and here together. Pure, so tests/specs/IndexMilestones.spec.luau covers it.
+local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
+local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
+
+local IndexMilestones = {}
+
+IndexMilestones.FLAG = "indexMilestones"
+IndexMilestones.REMOTE = "RequestClaimIndex"
+IndexMilestones.CRATE_KIND = "good" -- the earned Cute crate, its chances shown as every crate's are
+IndexMilestones.WHOLE = "Index" -- the group name of the whole Index's milestones
+
+export type Reward = {
+	coins: number?,
+	crates: number?, -- Cute crates
+	perk: string?, -- a permanent bonus: one of "tips" or PerkRules.EXTRA
+	share: number?, -- how much of it (0.05 is +5%)
+}
+
+export type Step = {
+	step: string, -- the second half of the key
+	share: number, -- of the group's cats, rounded up
+	reward: Reward,
+}
+
+local function reward(value: Reward): Reward
+	return table.freeze(value) :: Reward
+end
+
+local function step(name: string, share: number, value: Reward): Step
+	return table.freeze({ step = name, share = share, reward = reward(value) }) :: Step
+end
+
+-- Each rarity tab: half way, then all washed.
+IndexMilestones.TABS = table.freeze({
+	Common = table.freeze({
+		step("half", 1 / 2, { coins = 300 }),
+		step("all", 1, { perk = "patience", share = 0.05 }),
+	}),
+	Uncommon = table.freeze({
+		step("half", 1 / 2, { coins = 600 }),
+		step("all", 1, { perk = "speed", share = 0.05 }),
+	}),
+	Rare = table.freeze({
+		step("half", 1 / 2, { crates = 1 }),
+		step("all", 1, { perk = "rarer", share = 0.03 }),
+	}),
+	Epic = table.freeze({
+		step("half", 1 / 2, { coins = 1500 }),
+		step("all", 1, { perk = "helperSpeed", share = 0.05 }),
+	}),
+	Legendary = table.freeze({
+		step("half", 1 / 2, { crates = 1 }),
+		step("all", 1, { perk = "tips", share = 0.05 }),
+	}),
+}) :: { [string]: { Step } }
+
+-- The whole Index.
+IndexMilestones.TOTAL = table.freeze({
+	step("third", 1 / 3, { coins = 1000 }),
+	step("twoThirds", 2 / 3, { coins = 2000, crates = 1 }),
+	step("most", 5 / 6, { perk = "tips", share = 0.05 }),
+	step("all", 1, { coins = 5000, perk = "rarer", share = 0.05 }),
+}) :: { Step }
+
+export type Roster = { [string]: { string } } -- CatRules.roster(): the cats by rarity
+
+export type Milestone = {
+	key: string, -- "<group>.<step>", the save's claim key
+	group: string, -- a rarity, or WHOLE
+	need: number, -- cats of the group to wash
+	of: number, -- cats in the group
+	reward: Reward,
+}
+
+-- Cats to wash for `share` of a group of `count`: rounded up, at least 1, never more than the group.
+function IndexMilestones.need(share: number, count: number): number
+	return math.clamp(math.ceil(share * count - 1e-9), 1, math.max(count, 1))
+end
+
+local function all(roster: Roster): { string }
+	local cats: { string } = {}
+	for _, rarity in CatRules.RARITIES do
+		local names: { string } = roster[rarity] or {}
+		for _, name in names do
+			table.insert(cats, name)
+		end
+	end
+	return cats
+end
+
+-- Every milestone of `roster`, the tabs in rarity order and then the whole Index. A rarity with no cat has none.
+function IndexMilestones.list(roster: Roster): { Milestone }
+	local out: { Milestone } = {}
+	for _, rarity in CatRules.RARITIES do
+		local names: { string } = roster[rarity] or {}
+		local steps: { Step } = IndexMilestones.TABS[rarity] or {}
+		if #names > 0 then
+			for _, one in steps do
+				table.insert(out, {
+					key = `{rarity}.{one.step}`,
+					group = rarity,
+					need = IndexMilestones.need(one.share, #names),
+					of = #names,
+					reward = one.reward,
+				})
+			end
+		end
+	end
+	local total = #all(roster)
+	if total > 0 then
+		for _, one in IndexMilestones.TOTAL do
+			table.insert(out, {
+				key = `{IndexMilestones.WHOLE}.{one.step}`,
+				group = IndexMilestones.WHOLE,
+				need = IndexMilestones.need(one.share, total),
+				of = total,
+				reward = one.reward,
+			})
+		end
+	end
+	return out
+end
+
+-- Every key a claim can have, whatever the roster: the save's claims are checked against these.
+local KEYS: { [string]: Reward } = {}
+for rarity, steps in IndexMilestones.TABS do
+	for _, one in steps do
+		KEYS[`{rarity}.{one.step}`] = one.reward
+	end
+end
+for _, one in IndexMilestones.TOTAL do
+	KEYS[`{IndexMilestones.WHOLE}.{one.step}`] = one.reward
+end
+
+function IndexMilestones.isKey(key: unknown): boolean
+	return type(key) == "string" and KEYS[key] ~= nil
+end
+
+-- The save's claims that are real: a known key set to true. A damaged save can hold anything.
+function IndexMilestones.clean(raw: unknown): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	if type(raw) ~= "table" then
+		return out
+	end
+	for key, value in raw :: { [unknown]: unknown } do
+		if value == true and IndexMilestones.isKey(key) then
+			out[key :: string] = true
+		end
+	end
+	return out
+end
+
+-- (switch saveKeep) Is `value`, found in the save's claims under `key`, a claim of a milestone this server does not
+-- have (a newer server's)? clean leaves it out; IndexService keeps it in the save.
+function IndexMilestones.isStranger(key: string, value: unknown): boolean
+	return value == true and KEYS[key] == nil
+end
+
+-- How many cats of `group` (a rarity, or WHOLE) carry the Washed stamp, and how many the group has.
+function IndexMilestones.have(
+	index: { [string]: IndexRules.Entry },
+	roster: Roster,
+	group: string
+): (number, number)
+	local cats: { string } = if group == IndexMilestones.WHOLE
+		then all(roster)
+		else roster[group] or {}
+	return IndexRules.washedCount(index, cats), #cats
+end
+
+-- Milestone `key` of `roster`, or nil for a key that is none (or a rarity with no cat).
+function IndexMilestones.find(roster: Roster, key: unknown): Milestone?
+	if not IndexMilestones.isKey(key) then
+		return nil
+	end
+	for _, milestone in IndexMilestones.list(roster) do
+		if milestone.key == key then
+			return milestone
+		end
+	end
+	return nil
+end
+
+-- Can `key` be claimed now? Reached on the stamps and not claimed before. Returns the milestone when it can.
+function IndexMilestones.claimable(
+	index: { [string]: IndexRules.Entry },
+	claims: { [string]: boolean },
+	roster: Roster,
+	key: unknown
+): Milestone?
+	local milestone = IndexMilestones.find(roster, key)
+	if milestone == nil or claims[milestone.key] then
+		return nil
+	end
+	local have = IndexMilestones.have(index, roster, milestone.group)
+	return if have >= milestone.need then milestone else nil
+end
+
+-- Claims `key`: marks it in `claims` and returns its reward, or nil (and nothing changes) when it cannot be claimed.
+-- The caller pays the coins and crates; a perk needs nothing more, the claim is its record.
+function IndexMilestones.claim(
+	index: { [string]: IndexRules.Entry },
+	claims: { [string]: boolean },
+	roster: Roster,
+	key: unknown
+): Reward?
+	local milestone = IndexMilestones.claimable(index, claims, roster, key)
+	if milestone == nil then
+		return nil
+	end
+	claims[milestone.key] = true
+	return milestone.reward
+end
+
+-- The permanent bonuses of the claimed milestones, added up (uncapped: PerkRules.total caps them with the pets').
+-- Read from the claims alone, so a bonus stays when new cats arrive.
+function IndexMilestones.bonuses(claims: { [string]: boolean }): PerkRules.Perks
+	local out = PerkRules.none()
+	local into = out :: any
+	for key, got in claims do
+		local value = KEYS[key]
+		if got == true and value and value.perk and value.share then
+			into[value.perk] += value.share
+		end
+	end
+	return out
+end
+
+local function grouped(amount: number): string
+	local text = tostring(math.floor(amount))
+	local out = text
+	while true do
+		local swapped, count = string.gsub(out, "^(%d+)(%d%d%d)", "%1,%2")
+		out = swapped
+		if count == 0 then
+			break
+		end
+	end
+	return out
+end
+
+-- A reward in words: "300 coins", "a Cute crate", "+5% patience", "a Cute crate and 2,000 coins",
+-- "+5% rare cats and 5,000 coins". `crateName` is the crate's name as the game says it (CrateRules.goodName()).
+function IndexMilestones.rewardText(value: Reward, crateName: string): string
+	local parts: { string } = {}
+	if value.perk and value.share then
+		local percent = math.floor(value.share * 1000 + 0.5) / 10
+		table.insert(parts, `+{percent}% {PerkRules.SAY[value.perk] or value.perk}`)
+	end
+	if value.crates and value.crates > 0 then
+		table.insert(
+			parts,
+			if value.crates == 1 then `a {crateName}` else `{value.crates} {crateName}s`
+		)
+	end
+	if value.coins and value.coins > 0 then
+		table.insert(parts, `{grouped(value.coins)} coins`)
+	end
+	return table.concat(parts, " and ")
+end
+
+export type Row = {
+	key: string,
+	group: string,
+	need: number,
+	of: number,
+	have: number,
+	reached: boolean,
+	claimed: boolean,
+	permanent: boolean, -- the reward is a bonus for good
+	text: string, -- the reward in words
+}
+
+-- Every milestone as the window draws it: where the player stands, whether it can be claimed, the reward in words.
+function IndexMilestones.rows(
+	index: { [string]: IndexRules.Entry },
+	claims: { [string]: boolean },
+	roster: Roster,
+	crateName: string
+): { Row }
+	local out: { Row } = {}
+	for _, milestone in IndexMilestones.list(roster) do
+		local have = IndexMilestones.have(index, roster, milestone.group)
+		table.insert(out, {
+			key = milestone.key,
+			group = milestone.group,
+			need = milestone.need,
+			of = milestone.of,
+			have = math.min(have, milestone.of),
+			reached = have >= milestone.need,
+			claimed = claims[milestone.key] == true,
+			permanent = milestone.reward.perk ~= nil,
+			text = IndexMilestones.rewardText(milestone.reward, crateName),
+		})
+	end
+	return out
+end
+
+-- The next whole Index milestone not yet claimed (for the header bar), or nil when all are.
+function IndexMilestones.nextTotal(rows: { Row }): Row?
+	for _, row in rows do
+		if row.group == IndexMilestones.WHOLE and not row.claimed then
+			return row
+		end
+	end
+	return nil
+end
+
+-- The claimed permanent bonuses, one a line, for the "Index bonuses" line: { "+10% tips", "+8% rare cats" }.
+function IndexMilestones.bonusLines(claims: { [string]: boolean }): { string }
+	local bonuses = IndexMilestones.bonuses(claims) :: any
+	local out: { string } = {}
+	local kinds: { string } = { "tips" }
+	for _, perk in PerkRules.EXTRA do
+		table.insert(kinds, perk)
+	end
+	for _, perk in kinds do
+		if bonuses[perk] > 0 then
+			local percent = math.floor(bonuses[perk] * 1000 + 0.5) / 10
+			table.insert(out, `+{percent}% {PerkRules.SAY[perk]}`)
+		end
+	end
+	return out
+end
+
+return table.freeze(IndexMilestones)

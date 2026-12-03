@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
+local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PerkRules = require(Shared:WaitForChild("PerkRules"))
@@ -91,13 +92,29 @@ function PetService.playerBoost(player: Player): number
 end
 
 -- What the pets beside the player add beyond tips (switch petPerks with pets, issue 1504): rarer customers,
--- patience, hand speed and helper speed, each under its cap (PerkRules.total). All 0 with a switch off.
+-- patience, hand speed and helper speed, together with the Cat Index's permanent bonuses (switch indexMilestones
+-- with catIndex, issue 1506), each kind under the cap the two share (PerkRules.total). `tips` is the Index's tip
+-- bonus alone: the pets' own tips are playerBoost, as before. All 0 with the switches off.
 function PetService.perks(player: Player): PerkRules.Perks
 	local save = DataService.get(player)
-	if save == nil or not LiveFlags.isOn(CrateRules.FLAG) or not LiveFlags.isOn(PerkRules.FLAG) then
+	if save == nil then
 		return PerkRules.none()
 	end
-	return PerkRules.total(save.pets, CrateRules.playerSlots(second(player)))
+	local petsOn = LiveFlags.isOn(CrateRules.FLAG) and LiveFlags.isOn(PerkRules.FLAG)
+	local index: PerkRules.Perks? = nil
+	if LiveFlags.isOn("catIndex") and LiveFlags.isOn(IndexMilestones.FLAG) then
+		index = IndexMilestones.bonuses(IndexMilestones.clean(save.indexClaims))
+	end
+	if not petsOn and index == nil then
+		return PerkRules.none()
+	end
+	local total = PerkRules.total(
+		if petsOn then save.pets else {},
+		CrateRules.playerSlots(second(player)),
+		index
+	)
+	total.tips = if index then index.tips else 0
+	return total
 end
 
 -- How much worker `id`'s pets add to their pay (switch pets), capped at CrateRules.PET_CAP.
