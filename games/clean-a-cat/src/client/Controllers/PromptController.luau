@@ -25,6 +25,8 @@ local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Icons =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PillLayout = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PillLayout"))
@@ -50,6 +52,11 @@ local ABOVE = 0.7 -- the pill's own heights over the top edge
 -- so the next thing to do stands out from the cream pills. CarryController sets it and shortens the words to "Take".
 local TAKE_ATTRIBUTE = "PillTake" -- PromptController.TAKE_ATTRIBUTE
 local TAKE_FLAG = "takePill"
+local TAKE_TEXT = 18 -- real px: the take pill's words, a little smaller than the other pills
+local TAKE_PAD = 8 -- real px inside the take pill, each side
+local TAKE_HAND = 24 -- real px: the hand picture in front of "Take"
+local TAKE_GAP = 6 -- real px between the hand and the words
+local TAKE_ICON = "Pointer" -- the pointing hand (UI/HUD/Icons)
 local SETTLE_SECONDS = 0.1 -- how often overlapping pills are sorted out
 local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonA] = "A",
@@ -127,9 +134,17 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		return
 	end
 	local key = keyText(prompt, input)
+	-- (takePill) the take pill is a little smaller (words and sides; the height stays the 44 px tap) with a hand
+	-- picture in front, so it reads as "take" without words (Review-QA on 1582, Derek's images rule)
+	local take = prompt:GetAttribute(TAKE_ATTRIBUTE) == true and LiveFlags.isOn(TAKE_FLAG)
+	local textSize = if take then TAKE_TEXT else TEXT
+	local side = if take then TAKE_PAD else PAD
 	local words =
-		TextService:GetTextSize(prompt.ActionText, TEXT, Kit.FONT, Vector2.new(1000, HEIGHT))
-	local width = PAD * 2 + math.ceil(words.X) + (if key then KEY + GAP else 0)
+		TextService:GetTextSize(prompt.ActionText, textSize, Kit.FONT, Vector2.new(1000, HEIGHT))
+	local width = side * 2
+		+ math.ceil(words.X)
+		+ (if key then KEY + GAP else 0)
+		+ (if take then TAKE_HAND + TAKE_GAP else 0)
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "CleanACat_Prompt"
@@ -161,8 +176,8 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	local edge = Kit.stroke(pill, 2)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, PAD)
-	pad.PaddingRight = UDim.new(0, PAD)
+	pad.PaddingLeft = UDim.new(0, side)
+	pad.PaddingRight = UDim.new(0, side)
 	pad.Parent = pill
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
@@ -190,13 +205,21 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	label.Size = UDim2.new(0, math.ceil(words.X), 1, 0)
 	label.Font = Kit.FONT
 	label.Text = prompt.ActionText
-	label.TextSize = TEXT
+	label.TextSize = textSize
 	label.TextColor3 = Kit.INK
 	label.Parent = pill
-	if prompt:GetAttribute(TAKE_ATTRIBUTE) == true and LiveFlags.isOn(TAKE_FLAG) then
+	if take then
 		pill.BackgroundColor3 = Kit.TICK_STRONG -- 1E7A45: white words at 5.4 to 1
 		gradient:Destroy()
 		label.TextColor3 = Kit.WHITE
+		list.Padding = UDim.new(0, TAKE_GAP)
+		local hand = Instance.new("Frame")
+		hand.Name = "Hand"
+		hand.LayoutOrder = 0
+		hand.BackgroundTransparency = 1
+		hand.Size = UDim2.fromOffset(TAKE_HAND, TAKE_HAND)
+		hand.Parent = pill
+		Icons.draw(TAKE_ICON, hand)
 	end
 	pill.Parent = gui
 	pill.Activated:Connect(function()

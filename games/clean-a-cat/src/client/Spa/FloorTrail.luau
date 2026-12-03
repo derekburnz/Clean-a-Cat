@@ -214,7 +214,6 @@ local function drawLine(dt: number)
 	end
 end
 
--- Where the trail leads now, or nil (Controllers/PillPointerController points at the prompt there, issue 861)
 -- (switch onePointer, issue 1612, Derek 2026-12-03: "multiple arrows pointing for things now during tutorial fix
 -- that") Hides the arrow over the spot while `on` (Controllers/PillPointerController's hand points at the pill there,
 -- so one arrow per target); the floor ring stays.
@@ -226,6 +225,7 @@ function FloorTrail.hideArrow(on: boolean)
 	end
 end
 
+-- Where the trail leads now, or nil (Controllers/PillPointerController points at the prompt there, issue 861)
 function FloorTrail.target(): Vector3?
 	return if FloorTrail.isShown() then spot else nil
 end
