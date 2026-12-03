@@ -35,6 +35,13 @@ ButtonInk.TICK_GREEN = Color3.fromHex("3FA868")
 ButtonInk.TICK_STRONG = Color3.fromHex("1E7A45")
 ButtonInk.GOLD_STRONG = Color3.fromHex("6B4200")
 ButtonInk.SOFT_TOP, ButtonInk.SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fromHex("ECDCCA")
+-- (greenWords, issue 1520; Derek 2026-12-03: "the big green buttons look a little funny and the color of green coming
+-- inbetween letters like O") on the shared green button the words' outline is a thinner dark green, so the hole of an
+-- O, a or 0 is a calm green framed in green, not a bright blot framed in ink. White on the dark green is 6.6 to 1.
+ButtonInk.GREEN_FLAG = "greenWords"
+ButtonInk.GREEN_TOP = Color3.fromHex("7BE85A") -- the shared green button's gradient top
+ButtonInk.GREEN_EDGE = Color3.fromHex("1F6B34")
+ButtonInk.GREEN_OUTLINE = 2 -- design px
 ButtonInk.CLEAN = ColorSequence.new(Color3.fromHex("FFFFFF"), Color3.fromHex("F1E9FB"))
 
 local LABEL = "InkWords" -- the child label that draws a button's words with their outline
@@ -121,6 +128,25 @@ local function ownTransparency(button: TextButton): number
 	return if typeof(kept) == "number" then kept else button.TextTransparency
 end
 
+-- (greenWords) Whether `button` wears the shared green gradient: Window.button marks it (attribute GREEN_MARK).
+ButtonInk.GREEN_MARK = "GreenButton"
+function ButtonInk.isGreen(button: Instance): boolean
+	return button:GetAttribute(ButtonInk.GREEN_MARK) == true
+end
+
+-- (greenWords) Whether a gradient top colour is the shared green's.
+function ButtonInk.isGreenTop(top: Color3): boolean
+	return same(top, ButtonInk.GREEN_TOP)
+end
+
+-- (greenWords) The outline for `button`'s words: colour and thickness.
+function ButtonInk.edgeOf(button: Instance): (Color3, number)
+	if LiveFlags.isOn(ButtonInk.GREEN_FLAG) and ButtonInk.isGreen(button) then
+		return ButtonInk.GREEN_EDGE, ButtonInk.GREEN_OUTLINE
+	end
+	return Kit.INK, ButtonInk.OUTLINE
+end
+
 local function outline(button: TextButton, on: boolean)
 	local found = button:FindFirstChild(LABEL)
 	local label: TextLabel? = if found and found:IsA("TextLabel") then found :: TextLabel else nil
@@ -144,6 +170,11 @@ local function outline(button: TextButton, on: boolean)
 			label = made
 		end
 		local words: TextLabel = label :: TextLabel
+		local found = words:FindFirstChildOfClass("UIStroke")
+		if found then
+			local edge = found :: UIStroke
+			edge.Color, edge.Thickness = ButtonInk.edgeOf(button)
+		end
 		copy(button, words)
 		words.TextTransparency = ownTransparency(button)
 		if typeof(button:GetAttribute(OWN_TEXT)) ~= "number" then
@@ -316,6 +347,7 @@ local function hear(flag: string)
 end
 
 function ButtonInk.watch(card: Frame, also: string?)
+	hear(ButtonInk.GREEN_FLAG)
 	table.insert(cards, { card = card, also = also })
 	if also then
 		hear(also)
