@@ -21,8 +21,16 @@
 -- (ShowHowRules.SAY), and it shows 0.8 s into a minigame not played yet this session and after 3 idle seconds once it
 -- has been.
 --
+-- (switch firstPointer, issue 1583, needs stepHint) "First" becomes the first time ever on this save: the steps a save
+-- has started come from the player attribute MetSteps and a newly started one is sent with the remote RequestStepMet
+-- (ShowHowRules.known, .tell). The same finger taps on a spa task that is not a minigame while no minigame runs:
+--   ShowHow.task(id, at)            the task now waiting on the player (a ShowHowRules.TASK_SAY id) and at() its spot
+--                                   in the world; nil ends it. The finger shows only for a task the save never started
+--   ShowHow.taskDone(id)            the player started that task: remembered, and the finger goes
+--
 -- It only shows; it is not pressable and never takes a touch.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -30,6 +38,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
@@ -76,6 +85,39 @@ local windowOpen: (() -> boolean)? = nil
 local bowSource: (() -> (Vector3?, Vector3?))? = nil -- (stepHint) the bow to drag and where it goes
 local meterStep: string? = nil -- (stepHint) the wash meter's step
 local met: { [string]: boolean } = {} -- (stepHint) the minigames played this session (ShowHowRules.game keys)
+
+local told: { [string]: boolean } = {} -- (firstPointer) the step ids sent to the server this session
+local taskId: string? = nil -- (firstPointer) the spa task waiting on the player
+local taskAt: (() -> Vector3?)? = nil
+local taskSince = 0
+
+-- (firstPointer) The steps this save has started; nil with the switch off or when the server does not keep them.
+local function saved(): { [string]: boolean }?
+	if not LiveFlags.isOn(ShowHowRules.FIRST_FLAG) then
+		return nil
+	end
+	local player = Players.LocalPlayer
+	return if player
+		then ShowHowRules.metList(player:GetAttribute(ShowHowRules.MET_ATTRIBUTE))
+		else nil
+end
+
+-- (firstPointer) Tells the server once that the player started step `id`, so the save remembers it.
+local function tell(id: string?)
+	if id == nil or not ShowHowRules.tell(id, saved(), told[id] == true) then
+		return
+	end
+	told[id] = true
+	task.spawn(function()
+		local ok, folder = pcall(Remotes.folder)
+		local remote = if ok and typeof(folder) == "Instance"
+			then (folder :: Instance):FindFirstChild(ShowHowRules.MET_REMOTE)
+			else nil
+		if remote and remote:IsA("RemoteEvent") then
+			(remote :: RemoteEvent):FireServer(id)
+		end
+	end)
+end
 
 local function project(world: Vector3): Vector2?
 	local camera = Workspace.CurrentCamera
@@ -178,13 +220,29 @@ local function step(dt: number)
 				return
 			end
 		end
-		if game == nil or not ShowHowRules.hintDue(game, met[game] == true, waited, touching) then
+		local known = game ~= nil
+			and ShowHowRules.known(ShowHowRules.STEP_ID[game], saved(), met[game] == true)
+		-- (firstPointer) no minigame: a tap on the spa task the save has never started
+		local taskSpot: Vector3? = nil
+		if game == nil and taskId and taskAt then
+			if ShowHowRules.taskDue(taskId, saved(), now - taskSince) then
+				local ok, at = pcall(taskAt)
+				taskSpot = if ok and typeof(at) == "Vector3" then at else nil
+			end
+		end
+		if
+			taskSpot == nil
+			and (game == nil or not ShowHowRules.hintDue(game, known, waited, touching))
+		then
 			hide(p)
 			return
 		end
-		motion = ShowHowRules.HINT_MOTION[game]
-		say = ShowHowRules.SAY[game]
-		if claw then
+		motion = if game then ShowHowRules.HINT_MOTION[game] else "tap"
+		say = if game then ShowHowRules.SAY[game] else ShowHowRules.TASK_SAY[taskId :: string]
+		if taskSpot then
+			spot = project(taskSpot)
+			drop = WORDS_DROP
+		elseif claw then
 			spot = project(claw)
 			drop = WORDS_DROP
 		elseif from then
@@ -308,6 +366,8 @@ function ShowHow.progress()
 	since = os.clock()
 	begun = true
 	markMet() -- (stepHint) the player is playing this one
+	local game = gameNow()
+	tell(if game then ShowHowRules.STEP_ID[game] else nil) -- (firstPointer) and the save remembers it
 end
 
 function ShowHow.bows(source: () -> (Vector3?, Vector3?))
@@ -322,9 +382,31 @@ function ShowHow.meter(step: string?)
 			-- the bath went from the lather to the rinse: a new minigame, with its own first wait
 			if was then
 				met[was] = true
+				if was ~= "bath" then
+					tell(ShowHowRules.STEP_ID[was]) -- (firstPointer) the lather was done
+				end
 			end
 			since = os.clock()
 		end
+	end
+end
+
+function ShowHow.task(id: string?, at: (() -> Vector3?)?)
+	if id ~= taskId then
+		taskId = id
+		taskSince = os.clock()
+	end
+	taskAt = at
+end
+
+function ShowHow.taskDone(id: string)
+	if ShowHowRules.TASK_SAY[id] == nil then
+		return
+	end
+	tell(id)
+	if taskId == id then
+		taskId = nil
+		taskAt = nil
 	end
 end
 

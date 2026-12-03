@@ -236,8 +236,8 @@ function BuildMoment.play(build: Model, folder: string)
 	end
 	tap = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		-- a touch the game already used (the thumbstick, a button) is not a skip: a walking phone player keeps the moment
-		if processed then
-			return
+		if processed and input.KeyCode ~= Enum.KeyCode.ButtonA then
+			return -- gamepad A is also jump, so it can arrive as used; it still skips
 		end
 		local kind = input.UserInputType
 		if
