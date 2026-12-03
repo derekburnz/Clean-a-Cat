@@ -133,6 +133,14 @@ echo "== strict types"
 node analyze.mjs --tests
 echo "== unit tests"
 node run-tests.mjs
+echo "== line check (the customers each device builds)"
+# the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
+python3 "$ROOT/assets/clean-a-cat/blender/flat_gate.py"
+node linecheck.mjs --jointed
+node linecheck.mjs
+if [ "$QUICK" = 0 ]; then
+	node linecheck.mjs --motion
+fi
 if [ "$QUICK" = 0 ]; then
 	echo "== UI gate"
 	node uigate.mjs --out "${TMPDIR:-/tmp}/uigate"

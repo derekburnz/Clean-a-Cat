@@ -61,4 +61,41 @@ return function()
 			expect(PhotoFx.FLASH_AT < PhotoFx.PRINT_AT).to.equal(true)
 		end)
 	end)
+
+	describe("PhotoFx, the ticking print (printTick)", function()
+		it("ticks out in steps that only ever move outward and end all the way out", function()
+			expect(PhotoFx.tickSlide(0)).to.equal(0)
+			expect(PhotoFx.tickSlide(1)).to.be.near(1, 1e-6)
+			local last = 0
+			for i = 0, 100 do
+				local v = PhotoFx.tickSlide(i / 100)
+				expect(v >= last - 1e-9).to.equal(true)
+				last = v
+			end
+		end)
+		it("rests between steps", function()
+			local n = PhotoFx.TICK_STEPS
+			local a = PhotoFx.tickSlide((0 + 0.6) / n)
+			local b = PhotoFx.tickSlide((0 + 0.9) / n)
+			expect(a).to.be.near(1 / n, 1e-6)
+			expect(b).to.be.near(1 / n, 1e-6)
+		end)
+		it("never drops, develops as it comes, and stays to the end", function()
+			local done = PhotoFx.done(false, true)
+			expect(done).to.be.near(
+				PhotoFx.PRINT_AT + PhotoFx.TICK_SECONDS + PhotoFx.TICK_HOLD,
+				1e-6
+			)
+			local last = PhotoFx.at(done - 0.01, false, true)
+			expect(last.drop).to.equal(0)
+			expect(last.slide).to.be.near(1, 1e-6)
+			expect(last.develop).to.equal(1)
+			expect(PhotoFx.at(PhotoFx.PRINT_AT, false, true).slide).to.equal(0)
+		end)
+		it("is a card smaller than the camera's body that stays partly in the slot", function()
+			expect(PhotoFx.TICK_CARD.X < 1.4).to.equal(true)
+			expect(PhotoFx.TICK_CARD.Z < 0.7).to.equal(true)
+			expect(PhotoFx.TICK_OUT < PhotoFx.TICK_CARD.Z).to.equal(true)
+		end)
+	end)
 end

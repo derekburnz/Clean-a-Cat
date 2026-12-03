@@ -1,0 +1,57 @@
+--!strict
+-- DayService: day events (DayRules, switch dayEvents, issue 1576). Nothing is read or saved: the event comes from
+-- the clock alone (Workspace:GetServerTimeNow(), the same on every server and device), so every server runs the
+-- same event at the same moment with no publish.
+--
+--   DayService.current()   the event applied now (a DayRules.EVENTS id), or nil in a gap or with the switch off.
+--                          SpaService reads it for the roll (Lucky Day), a hand wash's tip (Big Tips Day) and
+--                          bow coins (Bow Day). A helper's wash never reads it.
+--
+-- What runs is mirrored into ReplicatedStorage attributes (DayRules.ATTRIBUTE and the three beside it) for the
+-- screen's line and its drop down, for the shown chances (ChanceBoardController, QueueWindowController) and for
+-- the hand's speed on Quick Wash Day (ScrubController).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DayRules = require(Shared:WaitForChild("DayRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+local CHECK_SECONDS = 1
+
+local DayService = {}
+
+function DayService.current(): string?
+	return DayRules.current(Workspace:GetServerTimeNow(), LiveFlags.isOn(DayRules.FLAG))
+end
+
+local function setIf(name: string, value: any)
+	if ReplicatedStorage:GetAttribute(name) ~= value then
+		ReplicatedStorage:SetAttribute(name, value)
+	end
+end
+
+local function update()
+	local state: DayRules.State? = if LiveFlags.isOn(DayRules.FLAG)
+		then DayRules.at(Workspace:GetServerTimeNow())
+		else nil
+	setIf(DayRules.ATTRIBUTE, if state then state.event else nil)
+	setIf(DayRules.ENDS_ATTRIBUTE, if state then state.ends else nil)
+	setIf(DayRules.NEXT_ATTRIBUTE, if state then state.next else nil)
+	setIf(DayRules.NEXT_AT_ATTRIBUTE, if state then state.nextAt else nil)
+end
+
+function DayService.Init(_services: { [string]: any }) end
+
+function DayService.Start()
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.FLAG)
+		:Connect(update)
+	task.spawn(function()
+		while true do
+			update()
+			task.wait(CHECK_SECONDS)
+		end
+	end)
+end
+
+return DayService

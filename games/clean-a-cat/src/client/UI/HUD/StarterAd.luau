@@ -103,6 +103,7 @@ local COMPACT_FLAG = "hudCompact"
 local COMPACT_TOP = 8 -- design px: level with the coin pill
 local COMPACT_BOTTOM = 170 -- design px: the top band, above the counter in the usual camera
 local COMPACT_MIN_FIT = 0.3
+local COMPACT_MIN_TAP = 48 -- real px: the whole card is the buy tap, so its height never drops under a 44 px tap
 local COMPACT_GAP = 40 -- design px left of the coin pill or the tracker, whichever reaches further
 local COMPACT_TRACKER = 232 -- design px from the right edge to the compact quest tracker's left side (14 + 256 x 0.85)
 local topRow = false -- hudCompact on a short screen: the ad is in the top row
@@ -421,13 +422,15 @@ local function fit()
 	end
 	local scale, short = Kit.screenScale()
 	local compact = short and LiveFlags.isOn(COMPACT_FLAG)
-	local least = if compact then COMPACT_MIN_FIT else MIN_FIT
 	local drawnAt = math.max(p.scale.Scale, 0.01)
 	local hang = if StarterAd.floating() then 0 else CHIP_HANG -- starterFloat: no time chip under it
 	local natural = p.card.AbsoluteSize.Y / drawnAt + hang
 	if natural <= hang then
 		return -- not laid out yet
 	end
+	local least = if compact
+		then math.max(COMPACT_MIN_FIT, COMPACT_MIN_TAP / ((natural - hang) * scale))
+		else MIN_FIT
 	local bottom = root.AbsolutePosition.Y + root.AbsoluteSize.Y
 	local clear = if UserInputService.TouchEnabled then BOTTOM_ROOM else BOTTOM_EDGE
 	if StarterAd.floating() then
@@ -722,6 +725,7 @@ local function checkClear()
 		and allOn()
 		and not aside
 		and not tooSmall
+		and not topRow -- hudCompact: in the top row it is over the back wall, so it never fades and stays tappable
 		and not (hush and StarterAd.floating())
 	then
 		if p.holder.Visible then
@@ -741,7 +745,7 @@ local function checkClear()
 		lastCover = nil
 	end
 	if pinned ~= nil then
-		want = pinned and allOn() and not aside and not tooSmall
+		want = pinned and allOn() and not aside and not tooSmall and not topRow
 	end
 	if want ~= covering then
 		covering = want

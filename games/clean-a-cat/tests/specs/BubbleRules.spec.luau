@@ -17,7 +17,7 @@ return function()
 				expect(#b.line > 0 and #b.line <= 40).to.equal(true)
 				expect(BubbleRules.get(b.id)).to.equal(b)
 			end
-			expect(#BubbleRules.IDS).to.equal(#BubbleRules.BUBBLES)
+			expect(#BubbleRules.IDS).to.equal(#BubbleRules.BUBBLES + #BubbleRules.MARKS)
 			for id, words in BubbleRules.WORDS do
 				expect(BubbleRules.get(id) ~= nil).to.equal(true)
 				expect(#words[1] > 0 and #words[1] <= 24).to.equal(true)
@@ -101,6 +101,11 @@ return function()
 			expect(back and back.openSpa).to.equal(true)
 			expect(back and back.build).to.equal(true)
 			expect(BubbleRules.pack({})).to.equal("")
+			-- (moreArrow) a mark that is not a bubble is kept and read back the same way, and never shows as one
+			local marked = BubbleRules.unpack(BubbleRules.pack({ moreTray = true }))
+			expect(marked ~= nil and marked.moreTray == true).to.equal(true)
+			expect(BubbleRules.get("moreTray")).to.equal(nil)
+			expect(BubbleRules.cleanSeen({ moreTray = true }).moreTray).to.equal(true)
 		end)
 
 		it("reads no list before the save loads, and drops unknown ids", function()

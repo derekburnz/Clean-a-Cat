@@ -371,4 +371,45 @@ return function()
 			expect(plain.pieces.Head).to.equal(nil)
 		end)
 	end)
+
+	describe("CatIdle, tucked legs (legTuck)", function()
+		it("leaves the legs unturned in a loaf and a sleep, and keeps the head and tail", function()
+			local t = CatIdle.parse(RAW)
+			for _, name in { "loaf", "sleep" } do
+				local kept = CatIdle.piecesOf(t.poses[name], true)
+				for _, leg in CatIdle.LEGS do
+					expect(kept[leg]).to.equal(nil)
+				end
+				expect(kept.Tail).to.equal(t.poses[name].pieces.Tail)
+				expect(CatIdle.piecesOf(t.poses[name], false)).to.equal(t.poses[name].pieces)
+			end
+			expect(CatIdle.piecesOf(t.poses.stretch, true)).to.equal(t.poses.stretch.pieces)
+		end)
+		it(
+			"mixes a sleep with no leg turn and draws the legs up as far as the body is lowered",
+			function()
+				local t = CatIdle.parse(RAW)
+				local s = CatIdle.newState(0, 0.3)
+				s.to, s.at, s.nextAt = "sleep", -10, 100
+				s.tuck = true
+				local m = CatIdle.mix(s, t, "Muffin", 5)
+				for _, leg in CatIdle.LEGS do
+					expect(m.pieces[leg]).to.equal(nil)
+				end
+				expect(m.lift < 0).to.equal(true)
+				expect(near(CatIdle.tuckOf(m), -m.lift)).to.equal(true)
+				s.tuck = nil
+				local folded = CatIdle.mix(s, t, "Muffin", 5)
+				expect(folded.pieces.LegB1 ~= nil).to.equal(true)
+			end
+		)
+		it("draws nothing up while the cat stands or stretches", function()
+			expect(CatIdle.tuckOf({ pieces = {}, tilt = { 0, 0, 0 }, lift = 0.216, shut = 0 })).to.equal(
+				0
+			)
+			expect(CatIdle.tuckOf({ pieces = {}, tilt = { 0, 0, 0 }, lift = 0, shut = 0 })).to.equal(
+				0
+			)
+		end)
+	end)
 end

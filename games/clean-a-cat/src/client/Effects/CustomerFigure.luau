@@ -25,7 +25,8 @@
 -- The walk, the idle look round and the impatient foot tap are CustomerPose's numbers, unchanged.
 --
 --   CustomerFigure.pieceOf(attribute, names) -> number   pure: a part's piece (an index into CustomerPose.JOINTS)
---   CustomerFigure.armOutFor(state, degrees) -> number    pure: radians the carrying arm is held out
+--   CustomerFigure.armOutFor(state, degrees, emptyHand?, reaching?) -> number   pure: radians the carrying arm is out
+--   CustomerFigure.reachAt(t) -> number                   pure: the arm's forward reach t seconds into setting down
 --   CustomerFigure.build(model, seed?) -> Figure          from a fresh, unposed clone, before or after it is parented
 --   CustomerFigure.step(figure, ground, state?)           one customer, one frame
 --   CustomerFigure.stepAll(list)                          every customer in one write: { {figure, ground, state?} }
@@ -47,6 +48,13 @@ CustomerFigure.ARM_ATTRIBUTE = "CarryArmDegrees" -- on the model: how far the ca
 -- child Models of the figure that are not its own parts: the carrier rides only once attach is called, and the cat on
 -- the counter (CounterRules.CAT_NAME) is placed by the line controller and never moved or hidden from here
 CustomerFigure.APART = table.freeze({ Carrier = true, CounterCat = true } :: { [string]: boolean })
+-- CounterCrate's two local marks on the figure (its EMPTY_HAND_ATTRIBUTE and REACH_ATTRIBUTE, kept as plain names here
+-- so this module needs nothing but CustomerPose): the carrier in the hand is hidden while its copy sits on the counter,
+-- so the arm hangs straight, and the arm reaches forward as the crate is set down (issue 757; its REACH numbers).
+CustomerFigure.EMPTY_HAND_ATTRIBUTE = "CarrierHidden"
+CustomerFigure.REACH_ATTRIBUTE = "CounterReachAt"
+CustomerFigure.REACH = math.rad(50)
+CustomerFigure.REACH_SECONDS = 0.7
 CustomerFigure.WALK_EASE = 10 -- a second: how fast the walk swings in and out
 CustomerFigure.ARM_EASE = 8 -- a second: how fast the carrying arm turns out and back in
 CustomerFigure.MIN_LEG = 0.5 -- studs: a shorter measured leg uses DEFAULT_LEG
@@ -74,6 +82,7 @@ export type Figure = {
 	hinge: { [number]: CFrame }, -- each joint's pivot in the model's pivot frame, standing
 	at: { CFrame }, -- each piece's frame as last drawn (world)
 	attached: { [Model]: number }, -- attached models and the piece each rides
+	veiled: { [Instance]: boolean }, -- guis and emitters setHidden turned off, to turn back on
 	legLength: number,
 	armDegrees: number,
 	pose: CustomerPose.Pose,
@@ -108,12 +117,29 @@ function CustomerFigure.pieceOf(attribute: unknown, names: { string }): number
 end
 
 -- Radians the carrying (right) arm is held out from the body: the model's CarryArmDegrees while a carrier hangs from
--- the hand, 0 with an empty hand or when the arm is asked in.
-function CustomerFigure.armOutFor(state: State?, degrees: number): number
+-- the hand, 0 with an empty hand or when the arm is asked in. `emptyHand` is CounterCrate's mark that the carrier in
+-- the hand is hidden; the arm stays out through the reach that sets the crate down and hangs straight after it.
+function CustomerFigure.armOutFor(
+	state: State?,
+	degrees: number,
+	emptyHand: boolean?,
+	reaching: boolean?
+): number
 	if state == nil or not state.carrying or state.armIn then
 		return 0
 	end
+	if emptyHand and not reaching then
+		return 0
+	end
 	return math.rad(degrees)
+end
+
+-- The carrying arm's forward turn (radians) `t` seconds after the crate starts down: out and back over REACH_SECONDS.
+function CustomerFigure.reachAt(t: number): number
+	if t <= 0 or t >= CustomerFigure.REACH_SECONDS then
+		return 0
+	end
+	return CustomerFigure.REACH * math.sin(math.pi * t / CustomerFigure.REACH_SECONDS)
 end
 
 -- Whether `d` is one of the figure's own: not inside a child Model the figure does not draw. The carrier comes in
@@ -144,15 +170,24 @@ local function hush(part: BasePart)
 	part.CanTouch = false
 end
 
-local function veil(item: Instance, hidden: boolean)
+-- Hides or shows one thing. A gui or an emitter is turned back on only if this is what turned it off, so one that
+-- was off on purpose stays off (Review-QA on pull request 1600).
+local function veil(figure: Figure, item: Instance, hidden: boolean)
 	if item:IsA("BasePart") then
 		(item :: BasePart).LocalTransparencyModifier = if hidden then 1 else 0
 	elseif item:IsA("Decal") then
 		(item :: Decal).LocalTransparencyModifier = if hidden then 1 else 0
-	elseif item:IsA("BillboardGui") then
-		(item :: BillboardGui).Enabled = not hidden
-	elseif item:IsA("ParticleEmitter") then
-		(item :: ParticleEmitter).Enabled = not hidden
+	elseif item:IsA("BillboardGui") or item:IsA("ParticleEmitter") then
+		local thing = item :: any
+		if hidden then
+			if thing.Enabled then
+				figure.veiled[item] = true
+				thing.Enabled = false
+			end
+		elseif figure.veiled[item] then
+			figure.veiled[item] = nil
+			thing.Enabled = true
+		end
 	end
 end
 
@@ -209,6 +244,7 @@ function CustomerFigure.build(model: Model, seed: number?): Figure
 		hinge = hinge,
 		at = at,
 		attached = {},
+		veiled = {},
 		legLength = CustomerFigure.DEFAULT_LEG,
 		armDegrees = if type(degrees) == "number" then degrees else 0,
 		pose = CustomerPose.newPose(),
@@ -255,6 +291,7 @@ function CustomerFigure.build(model: Model, seed: number?): Figure
 		table.clear(figure.owner)
 		table.clear(figure.frames)
 		table.clear(figure.attached)
+		table.clear(figure.veiled)
 	end)
 	return figure
 end
@@ -285,7 +322,7 @@ local function resync(figure: Figure)
 			add(figure, part, index, place, model)
 		end
 		if figure.hidden then
-			veil(d, true)
+			veil(figure, d, true)
 		end
 	end
 end
@@ -296,6 +333,10 @@ function CustomerFigure.attach(figure: Figure, model: Model, piece: string)
 	end
 	local index = table.find(CustomerPose.JOINTS, piece) or CustomerFigure.BODY
 	figure.attached[model] = index
+	-- a carrier destroyed without a detach would stay in the draw list until the next resync (Review-QA, 1600)
+	model.Destroying:Once(function()
+		CustomerFigure.detach(figure, model)
+	end)
 	local known: { [BasePart]: boolean } = {}
 	for _, part in figure.parts do
 		known[part] = true
@@ -307,7 +348,7 @@ function CustomerFigure.attach(figure: Figure, model: Model, piece: string)
 			add(figure, part, index, place, model)
 		end
 		if figure.hidden then
-			veil(d, true)
+			veil(figure, d, true)
 		end
 	end
 end
@@ -324,7 +365,7 @@ function CustomerFigure.detach(figure: Figure, model: Model)
 	end
 	if figure.hidden then
 		for _, d in model:GetDescendants() do
-			veil(d, false)
+			veil(figure, d, false)
 		end
 	end
 end
@@ -394,7 +435,19 @@ local function advance(figure: Figure, state: State?, now: number)
 	if heart then
 		CustomerPose.mood(figure.pose, heart, now, figure.seed, 1 - figure.amount, reduced, true)
 	end
-	local out = CustomerFigure.armOutFor(state, figure.armDegrees)
+	local model = figure.model
+	local reachAt = model:GetAttribute(CustomerFigure.REACH_ATTRIBUTE)
+	local into = if type(reachAt) == "number" then now - reachAt else -1
+	local reaching = into >= 0 and into < CustomerFigure.REACH_SECONDS
+	if reaching and not reduced then
+		figure.pose.armR += CustomerFigure.reachAt(into)
+	end
+	local out = CustomerFigure.armOutFor(
+		state,
+		figure.armDegrees,
+		model:GetAttribute(CustomerFigure.EMPTY_HAND_ATTRIBUTE) == true,
+		reaching
+	)
 	figure.armOut = CustomerPose.approach(figure.armOut, out, CustomerFigure.ARM_EASE, dt)
 	if math.abs(figure.armOut - out) < 1e-3 then
 		figure.armOut = out
@@ -442,12 +495,12 @@ function CustomerFigure.setHidden(figure: Figure, hidden: boolean)
 	figure.hidden = hidden
 	for _, d in figure.model:GetDescendants() do
 		if own(figure.model, d) then
-			veil(d, hidden)
+			veil(figure, d, hidden)
 		end
 	end
 	for model in figure.attached do
 		for _, d in model:GetDescendants() do
-			veil(d, hidden)
+			veil(figure, d, hidden)
 		end
 	end
 end

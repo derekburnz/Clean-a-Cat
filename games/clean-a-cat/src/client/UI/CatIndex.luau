@@ -647,6 +647,15 @@ function CatIndex.onClosed(fn: () -> ())
 	end)
 end
 
+-- A rarity tab's outline: ink for All, else the rarity's rim or colour (kept out of build, whose size is near the
+-- type checker's limit)
+local function tabEdge(name: string): Color3
+	if name == "All" then
+		return Kit.INK
+	end
+	return Kit.RARITY_RIM[name] or Kit.RARITY[name] or Kit.INK
+end
+
 function CatIndex.build(root: Instance): Frame
 	local window = Window.new("CatIndex", "Cat Index", "Index", root)
 	window.close.Activated:Connect(function()
@@ -748,9 +757,7 @@ function CatIndex.build(root: Instance): Frame
 		Kit.corner(tab, UDim.new(0.5, 0))
 		local edge = Kit.stroke(tab, 3)
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		edge.Color = if name == "All"
-			then Kit.INK
-			else (Kit.RARITY_RIM[name] or Kit.RARITY[name] or Kit.INK)
+		edge.Color = tabEdge(name)
 		local tabMin = Instance.new("UISizeConstraint")
 		tabMin.MinSize = Vector2.new(64, 0) -- "All" stays a full touch target (64 design px is 48 real at the smallest scale)
 		tabMin.Parent = tab

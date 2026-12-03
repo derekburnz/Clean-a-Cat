@@ -1,0 +1,48 @@
+# Read what the dev game counted about its own customers (issue 1579, switch figureWatch): how many customers the
+# players' devices measured and how many they found split, for customers built on the device and customers built
+# by the server. Read only. Dev only: the id below is dev's, and the live experience is never read here.
+# Start it from the Actions tab (watch > Run workflow) or from a thread, then read the job summary.
+# Needs: a dev key with universe-datastores.objects:read (the same secret the flags workflow uses).
+name: watch
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many UTC days back to read, today included"
+        type: string
+        default: "3"
+
+permissions:
+  contents: read
+
+env:
+  GAME_DIR: games/clean-a-cat
+  UNIVERSE_ID: ${{ vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478' }}
+
+jobs:
+  watch:
+    name: Customers measured on dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ROBLOX_PUBLISH_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
+      DAYS: ${{ inputs.days }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the day totals
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          days=$(printf '%s' "$DAYS" | tr -cd '0-9' | cut -c1-2)
+          out=$(mktemp)
+          bash tools/opencloud/figure-watch.sh "${days:-3}" | tee "$out"
+          {
+            echo "### Customers measured on dev"
+            echo '```'
+            grep -v '^WATCH_' "$out"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(grep -o 'WATCH_DEVICE_SPLITS=[0-9]*' "$out" | cut -d= -f2)" != 0 ]; then
+            echo "::warning::A customer built on the device was found split on dev. See issue 1579."
+          fi

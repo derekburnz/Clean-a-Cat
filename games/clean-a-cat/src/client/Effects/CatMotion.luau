@@ -110,6 +110,14 @@ CatMotion.FLOW_FLAG = "idleFlow"
 local jointOn = false -- the jointWrite switch, read once a second (a rig keeps the way it was built with)
 local flowOn = false -- the idleFlow switch, read once a second
 local smoothOn = false -- the sleepSmooth switch, read once a second
+-- Late parts (switch catLate, issue 1595, Derek 2026-12-03: "cat models still bugging out on table"): a cat's parts
+-- do not all reach a device in the same moment. A part that arrives while an idle pose holds the whole cat lifted or
+-- tilted comes in where the SERVER has it, so it stood apart from the cat by the pose's move, and when the pose ended
+-- the move back carried it off the other way for good (loose dirt blocks beside the cat, a cat in pieces). With the
+-- switch on such a part is first brought into the cat's moved frame, so it sits where it belongs from then on.
+CatMotion.LATE_FLAG = "catLate"
+local lateOn = false -- read once a second
+local tuckOn = false -- the legTuck switch (CatIdle.TUCK_FLAG), read once a second
 local lifeOn = false -- the idleLife switch (CatIdle.LIFE_FLAG), read once a second
 local lastStep = os.clock()
 
@@ -540,14 +548,20 @@ local function writeLegs(rig: Rig, bodyCF: CFrame, mix: CatIdle.Mix?, blending: 
 			end
 		end
 	end
+	-- (legTuck) in a loaf or a sleep the legs are not folded flat but drawn up into the lowered body
+	local up = if mix and tuckOn then CatIdle.tuckOf(mix) * rig.model:GetScale() else 0
+	if up > 0 then
+		turned = true
+	end
 	if not turned and not rig.legsTurned then
 		return
 	end
 	if turned and not blending and bodyCF == rig.legsAt then
 		return
 	end
+	local legsCF = if up > 0 then bodyCF * CFrame.new(0, up, 0) else bodyCF
 	for key, leg in rig.legs do
-		place(leg.joint, leg.parts, bodyCF * leg.rest * turnOf(mix, key))
+		place(leg.joint, leg.parts, legsCF * leg.rest * turnOf(mix, key))
 	end
 	rig.legsAt = bodyCF
 	rig.legsTurned = turned
@@ -783,6 +797,7 @@ local function idleOf(rig: Rig, now: number, reduced: boolean): (CatIdle.Mix?, b
 	local body: CatIdle.Body = idleBody
 	local state = rig.idle or CatIdle.newState(now, rig.state.seed)
 	rig.idle = state
+	state.tuck = tuckOn
 	local place = if idleOn then rig.model:GetAttribute(IdleRules.ATTRIBUTE) else nil
 	local blending = CatIdle.step(
 		state,
@@ -995,6 +1010,17 @@ local function consider(instance: Instance)
 	end
 	-- (jointWrite) a part that streams into a joint after the rig was built would be left behind by the part writes,
 	-- so the cat goes back to rest and its rig is built again with it
+	if lateOn and instance:IsA("BasePart") then
+		local cat = catOf(instance)
+		local rig = if cat then rigs[cat] else nil
+		if rig and instance ~= (rig.body :: Instance) then
+			local home: CFrame?, written: CFrame? = rig.home, rig.written
+			if home and written then
+				local part = instance :: BasePart
+				part.CFrame = written * home:ToObjectSpace(part.CFrame)
+			end
+		end
+	end
 	if instance:IsA("BasePart") then
 		local cat = catOf(instance)
 		local rig = if cat then rigs[cat] else nil
@@ -1070,6 +1096,7 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 		-- built with them all off, so their eyes kept the off-middle blink (Patches' 0.07 stud drift) for the whole visit
 		jointOn = LiveFlags.isOn(CatMotion.JOINT_FLAG)
 		flowOn = LiveFlags.isOn(CatMotion.FLOW_FLAG)
+		lateOn = LiveFlags.isOn(CatMotion.LATE_FLAG)
 		for _, instance in Workspace:GetDescendants() do
 			consider(instance)
 		end
@@ -1097,6 +1124,8 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 					end
 				end
 				lifeOn = LiveFlags.isOn(CatIdle.LIFE_FLAG)
+				tuckOn = LiveFlags.isOn(CatIdle.TUCK_FLAG)
+				lateOn = LiveFlags.isOn(CatMotion.LATE_FLAG)
 				local wasSmooth = smoothOn
 				smoothOn = LiveFlags.isOn(SleepZ.FLAG)
 				if smoothOn ~= wasSmooth then

@@ -291,9 +291,15 @@ function EffectsController.Start()
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuildCheer")) :: any
 		local ClaimFxCheer =
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClaimFx")) :: any
+		local BuildMoment =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuildMoment")) :: any
 		local Layout = require(shared:WaitForChild("SpaLayout")) :: any
 		if Moments.BuildFinished then
 			Moments.BuildFinished:Connect(function(build: Model)
+				-- (switch buildMoment, issue 1570) the camera visits the build while a builder hammers
+				if LiveFlags.isOn(BuildMoment.FLAG) then
+					BuildMoment.play(build, Layout.STATIONS_FOLDER)
+				end
 				if LiveFlags.isOn(CHEER_FLAG) then
 					BuildCheer.play(build, Layout.STATIONS_FOLDER)
 				end
@@ -506,7 +512,14 @@ function EffectsController.Start()
 	if Moments.CatLeft then
 		Moments.CatLeft:Connect(function(figure: any)
 			if typeof(figure) == "Instance" and figure:IsA("Model") then
-				CustomerLeave.leave(figure)
+				-- (switch flatCustomers, issue 1579) a flat customer this device draws walks off itself, whole; any
+				-- other is walked off as a copy
+				local FlatFigures = require(
+					script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FlatFigures")
+				) :: any
+				if not FlatFigures.walkOff(figure) then
+					CustomerLeave.leave(figure)
+				end
 			end
 		end)
 	end

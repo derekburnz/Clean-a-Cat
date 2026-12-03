@@ -8,6 +8,7 @@
 -- XP, a 3-star wash grade and a quick-job bonus are not in the game yet, so the card has no rows for them.
 local BowRules = require(script.Parent:WaitForChild("BowRules"))
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local DayRules = require(script.Parent:WaitForChild("DayRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
 
 local RecapRules = {}
@@ -50,6 +51,8 @@ export type Recap = {
 	opening: number?, -- the first customer's one-time gift up to Jo's price (switch openingBonus, issue 913)
 	lucky: number?, -- what Lucky Hour doubled (switch checkinPlus, CheckinRules.LUCKY_TIMES); 0 or nil without
 	event: number?, -- what a live event's coins added (switch liveEvents, EventRules.coinExtra); 0 or nil without
+	day: number?, -- what a day event added (switch dayEvents: Big Tips Day's tip, Bow Day's bow coins); 0 or nil without
+	dayLine: string?, -- the line's words: that event's name, one of DayRules.EVENTS
 }
 
 -- The pay formula's lines for make; each 0 when not given.
@@ -66,6 +69,8 @@ export type Extra = {
 	opening: number?,
 	lucky: number?,
 	event: number?,
+	day: number?,
+	dayLine: string?,
 }
 
 export type Row = { key: string, say: string, value: number }
@@ -118,6 +123,8 @@ function RecapRules.make(
 		opening = more.opening or 0,
 		lucky = more.lucky or 0,
 		event = more.event or 0,
+		day = more.day or 0,
+		dayLine = more.dayLine,
 	}
 end
 
@@ -177,6 +184,7 @@ function RecapRules.rows(recap: Recap): { Row }
 	add("opening", "Grand opening gift", recap.opening or 0)
 	add("lucky", "Lucky Hour", recap.lucky or 0)
 	add("event", "Live event", recap.event or 0)
+	add("day", recap.dayLine or "Day event", recap.day or 0)
 	return rows
 end
 
@@ -223,6 +231,7 @@ function RecapRules.clean(raw: unknown): Recap?
 	local opening = optional(t.opening, MAX_AMOUNT)
 	local lucky = optional(t.lucky, MAX_AMOUNT)
 	local event = optional(t.event, MAX_AMOUNT)
+	local day = optional(t.day, MAX_AMOUNT)
 	if
 		speed == nil
 		or early == nil
@@ -234,7 +243,12 @@ function RecapRules.clean(raw: unknown): Recap?
 		or opening == nil
 		or lucky == nil
 		or event == nil
+		or day == nil
 	then
+		return nil
+	end
+	local dayLine: unknown = t.dayLine
+	if dayLine ~= nil and (type(dayLine) ~= "string" or not DayRules.isName(dayLine)) then
 		return nil
 	end
 	local passLine: unknown = t.passLine
@@ -270,6 +284,8 @@ function RecapRules.clean(raw: unknown): Recap?
 		opening = opening,
 		lucky = lucky,
 		event = event,
+		day = day,
+		dayLine = if type(dayLine) == "string" then dayLine else nil,
 	}
 end
 

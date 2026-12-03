@@ -1106,6 +1106,14 @@ end
 
 -- How far the sponge reaches: wider with Bubble Soap. The server sets the owned-tool attributes. The Golden Sponge
 -- pass (issue 518; the server sets Pass_GoldenSponge only while the switch passes is on) is the best sponge there is.
+-- (switch dayEvents, issue 1576) Quick Wash Day: how many times as quick every hand wash step goes today, 1 on any
+-- other day. DayService keeps the running event in ReplicatedStorage's DayRules.ATTRIBUTE. A field, not a local:
+-- this file is near Luau's 200 locals.
+function ScrubController.dayHand(): number
+	local DayRules = require(Shared:WaitForChild("DayRules"))
+	return DayRules.handTimes(ReplicatedStorage:GetAttribute(DayRules.ATTRIBUTE))
+end
+
 local function spongeRadius(): number
 	local Passes = require(Shared:WaitForChild("Passes")) -- here, not at the top: this file is near Luau's 200 locals
 	if Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge") == true then
@@ -1131,7 +1139,11 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 		if LiveFlags.isOn(FEEL_FLAG)
 			then WashPace.pace(LiveFlags.isOn).rubToClear -- 3.6, or 2 with the switch washPace (issue 865)
 			else ScrubRules.RUB_TO_CLEAR
-	) / PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
+	)
+		/ (
+			PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
+			* ScrubController.dayHand()
+		)
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
 		if
@@ -1730,6 +1742,7 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	-- (switch petPerks) and a pet's quick hands on top
 	local boost = (1 + (if type(fast) == "number" then math.clamp(fast, 0, 0.3) else 0))
 		* PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
+		* ScrubController.dayHand()
 	local slow = LiveFlags.isOn(RINSE_FLAG)
 	local reach = spongeRadius()
 		* WashPace.pace(LiveFlags.isOn).rinseReach
@@ -2378,6 +2391,7 @@ local function onPointer(input: InputObject)
 		-- (switch petPerks) a pet's quick hands: the same rubbing lathers and swirls further
 		local quick = travel
 			* PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
+			* ScrubController.dayHand()
 		if v.rinsing and LiveFlags.isOn(WashMeter.FLAG) then
 			rinseAt(v, cat, point, result.Normal)
 		elseif v.lather then

@@ -70,10 +70,50 @@ end
 function PetsWindowController.Init(_controllers: { [string]: any }) end
 
 function PetsWindowController.Start()
+	-- (equipBest, issue 1585) each move is one RequestPlacePet, which the server checks as ever; spaced inside its
+	-- limit (2 a second, burst 4), so a long list still all lands. A newer tap replaces a list still going. The
+	-- client keeps its own copy of that bucket across taps, so a quick second tap waits for room instead of firing
+	-- into a spent burst and losing a move (Review-QA on 1627); a single place counts too.
+	local bestRun = 0
+	local room, roomAt = 4, 0
+	local function refill()
+		local now = os.clock()
+		room = math.min(4, room + (now - roomAt) * 2)
+		roomAt = now
+	end
+	local function takeRoom()
+		refill()
+		if room < 1 then
+			task.wait((1 - room) / 2 + 0.05)
+			refill()
+		end
+		room -= 1
+	end
 	UI.onPetPlace(function(id: number, slot: string?)
 		if on() then
+			refill()
+			room -= 1
 			Remotes.event("RequestPlacePet"):FireServer(id, slot)
 		end
+	end)
+	UI.onPetEquipBest(function(moves: { { id: number, slot: string } })
+		if not on() then
+			return
+		end
+		bestRun += 1
+		local run = bestRun
+		task.spawn(function()
+			for _, move in moves do
+				if run ~= bestRun then
+					return
+				end
+				takeRoom()
+				if run ~= bestRun then
+					return
+				end
+				Remotes.event("RequestPlacePet"):FireServer(move.id, move.slot)
+			end
+		end)
 	end)
 	UI.onPetFuse(function(ids: { number })
 		if on() and #ids == CrateRules.FUSE_COUNT then

@@ -26,6 +26,7 @@ local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
+local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -260,11 +261,15 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 			end
 			else LiveFlags.isOn
 	)
+	-- (bonusPics, issue 1587) the coin picture in front of the boost's words takes room on the line too
+	local picRoom = BonusPic.room(full, s.boost)
 	local fits = besideName
-		or Kit.chipWidth(row.rarity) + 6 + measure(full, s.boost) + FIT_SLACK <= whoW
+		or Kit.chipWidth(row.rarity) + 6 + picRoom + measure(full, s.boost) + FIT_SLACK <= whoW
 	-- (petOddsRead) the fallback still says what the boost gives: "+5% tips", never a bare "+5%"
 	local short = if oddsRead then CrateViewRules.effectShort(row.share) else row.boost
-	local chipRoom = if besideName then nil else whoW - 6 - measure(short, s.boost) - FIT_SLACK
+	local chipRoom = if besideName
+		then nil
+		else whoW - 6 - picRoom - measure(short, s.boost) - FIT_SLACK
 	Kit.rarityChip(
 		if besideName then top else second,
 		row.rarity,
@@ -287,6 +292,12 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	if oddsRead and not fits then
 		Kit.shrinkToFit(boost, s.boost)
 	end
+	if not besideName and picRoom > 0 then
+		boost.AutomaticSize = Enum.AutomaticSize.None
+		boost.Size =
+			UDim2.fromOffset(picRoom + measure(boost.Text, s.boost) + FIT_SLACK, s.boost + 4)
+	end
+	BonusPic.decorate(boost, boost.Text, s.boost)
 	-- (petPerks, issue 1503) what the pet does beyond tips: its own line where the row has room for it (in full, or
 	-- in the fewest words), else "+20% tips, 2 more" on the boost line; a tap on the row shows them all in a notice
 	local also = CrateViewRules.alsoLine(row.pet, 1, LiveFlags.isOn)
@@ -305,10 +316,34 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 			line.TextXAlignment = Enum.TextXAlignment.Left
 			line.Size = UDim2.new(1, 0, 0, s.boost + 2)
 			line.Text = say
+			if not string.find(say, ",", 1, true) then
+				BonusPic.decorate(line, say, s.boost) -- one perk on the line: its own picture
+			end
 		else
 			local count = #CrateViewRules.alsoShort(row.pet, 1, LiveFlags.isOn)
 			boost.Text = CrateViewRules.moreText(row.share, count)
 			Kit.shrinkToFit(boost, s.boost)
+			-- (bonusPics) the longer words get the picture only where both fit beside the pill; else words alone
+			local room = if besideName then whoW else whoW - 6 - Kit.chipWidth(row.rarity)
+			if picRoom + measure(boost.Text, s.boost) + FIT_SLACK <= room then
+				if not besideName and picRoom > 0 then
+					boost.Size = UDim2.fromOffset(
+						picRoom + measure(boost.Text, s.boost) + FIT_SLACK,
+						s.boost + 4
+					)
+				end
+				BonusPic.decorate(boost, boost.Text, s.boost)
+			else
+				BonusPic.decorate(boost, "", s.boost) -- takes off the picture put on above
+				local pad = boost:FindFirstChildOfClass("UIPadding")
+				if pad then
+					pad:Destroy()
+				end
+				if not besideName then
+					boost.AutomaticSize = Enum.AutomaticSize.X
+					boost.Size = UDim2.fromOffset(0, s.boost + 4)
+				end
+			end
 		end
 		local pet = row.pet
 		local tap = Instance.new("TextButton")

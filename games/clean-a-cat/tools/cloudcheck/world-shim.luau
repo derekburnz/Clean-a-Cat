@@ -269,6 +269,22 @@ local function inverse(m)
 	return cf(-(a * x + d * y + g * z), -(b * x + e * y + h * z), -(c * x + f * y + i * z), a, d, g, b, e, h, c, f, i)
 end
 
+-- The inverse of a frame whose turn may be a hair off a pure turn (rounding): inverse() above takes the transpose,
+-- which is only the inverse of an exact one. A model pivoted every frame through inverse() doubled that hair each
+-- frame and flew apart after about fifty (a walking customer in the line check, issue 1579).
+local function inverseExact(m)
+	local a, b, c, d, e, f, g, h, i = m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12]
+	local det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+	if det == 0 or det ~= det then
+		return inverse(m)
+	end
+	local A, B, C = (e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det
+	local D, E, F = (f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det
+	local G, H, I = (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det
+	local x, y, z = m[1], m[2], m[3]
+	return cf(-(A * x + B * y + C * z), -(D * x + E * y + F * z), -(G * x + H * y + I * z), A, B, C, D, E, F, G, H, I)
+end
+
 CF.__mul = function(m, n)
 	if getmetatable(n) == CF then
 		return mulCF(m, n)
@@ -533,7 +549,14 @@ function cfmethods.Lerp(m, n, t)
 		wa, wb = sin((1 - t) * theta) / s, sin(t * theta) / s
 	end
 	local p = v3(m[1], m[2], m[3]):Lerp(v3(n[1], n[2], n[3]), t)
-	return CFrame.new(p.X, p.Y, p.Z, wa * ax + wb * bx, wa * ay + wb * by, wa * az + wb * bz, wa * aw + wb * bw)
+	-- a unit quaternion, as Roblox gives: the straight blend of two near turns is a little short, and a model pivoted
+	-- by such a frame every frame (a walking customer, the line check) grew without end
+	local qx, qy, qz, qw = wa * ax + wb * bx, wa * ay + wb * by, wa * az + wb * bz, wa * aw + wb * bw
+	local length = sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+	if length > 0 then
+		qx, qy, qz, qw = qx / length, qy / length, qz / length, qw / length
+	end
+	return CFrame.new(p.X, p.Y, p.Z, qx, qy, qz, qw)
 end
 
 ------------------------------------------------------------------------------------------------------------------
@@ -1271,18 +1294,28 @@ end
 function methods.GetPropertyChangedSignal()
 	return signal()
 end
-function methods.AddTag(self, tag)
+-- instance:AddTag(tag), or CollectionService:AddTag(instance, tag): with two arguments the first is the instance
+function methods.AddTag(self, tag, serviceTag)
+	if serviceTag ~= nil then
+		self, tag = tag, serviceTag
+	end
 	state[self].tags[tag] = true
 	tagged[tag] = tagged[tag] or setmetatable({}, { __mode = "k" })
 	tagged[tag][self] = true
 end
-function methods.RemoveTag(self, tag)
+function methods.RemoveTag(self, tag, serviceTag)
+	if serviceTag ~= nil then
+		self, tag = tag, serviceTag
+	end
 	state[self].tags[tag] = nil
 	if tagged[tag] then
 		tagged[tag][self] = nil
 	end
 end
-function methods.HasTag(self, tag)
+function methods.HasTag(self, tag, serviceTag)
+	if serviceTag ~= nil then
+		self, tag = tag, serviceTag
+	end
 	return state[self].tags[tag] == true
 end
 function methods.GetTags(self)
@@ -1328,7 +1361,7 @@ function methods.PivotTo(self, target)
 		return
 	end
 	local current = methods.GetPivot(self)
-	local delta = mulCF(target, inverse(current))
+	local delta = mulCF(target, inverseExact(current))
 	for _, d in descendants(self) do
 		local ds = state[d]
 		if isA(ds.ClassName, "BasePart") then
@@ -1342,7 +1375,7 @@ end
 function methods.SetPrimaryPartCFrame(self, target)
 	local primary = state[self].props.PrimaryPart
 	local current = state[primary].props.CFrame
-	local delta = mulCF(target, inverse(current))
+	local delta = mulCF(target, inverseExact(current))
 	for _, d in descendants(self) do
 		local ds = state[d]
 		if isA(ds.ClassName, "BasePart") then
@@ -1458,6 +1491,7 @@ function methods.Create(self, instance, info, goals)
 	return newInstance("Tween")
 end
 function methods.AddItem() end
+function methods.BindToClose() end -- the server's save code asks for it when a server module is loaded here
 function methods.GenerateGUID()
 	return string.format("%08x-guid", math.random(0, 0x7fffffff))
 end
@@ -1788,6 +1822,7 @@ local ENUM_PROPS = {
 	Face = "NormalId",
 }
 
+local PLAIN_ATTRIBUTES = { Float64 = true, Float32 = true, Int32 = true, Int64 = true, String = true, Bool = true }
 local function fromData(data, name)
 	local inst = newInstance(data.className or "Folder")
 	local s = state[inst]
@@ -1814,6 +1849,15 @@ local function fromData(data, name)
 		end
 	end
 	for key, value in data.attributes or {} do
+		-- Rojo's explicit form, { Float64 = 6.5 } or { Bool = true }: the plain value, as the game reads it
+		if type(value) == "table" then
+			local kind, inner = next(value)
+			if kind == "Vector3" and type(inner) == "table" then
+				value = v3(inner[1], inner[2], inner[3])
+			elseif PLAIN_ATTRIBUTES[kind] and next(value, kind) == nil then
+				value = inner
+			end
+		end
 		s.attrs[key] = value
 	end
 	for _, childData in data.children or {} do
