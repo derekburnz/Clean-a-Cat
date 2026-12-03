@@ -91,6 +91,8 @@ export type Save = {
 	builds: { [string]: Build }, -- running builds by slot name ("station", "room")
 	keptBuilds: { { key: string, value: any } }?, -- running builds of items this server does not know, parked until a
 	-- server that knows them loads the save (SaveKeep, issue 1469). Not in a new save.
+	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
+	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
 	index: { [string]: IndexEntry }, -- Cat Index stamps by coat name
 	indexBonusPaid: boolean, -- the full set bonus, paid once
@@ -235,6 +237,7 @@ function SaveSchema.reopen(save: Save, now: number): Save
 		data[key] = fresh[key]
 	end
 	data.keptBuilds = nil -- parked builds go with `builds`
+	data.readyBuilds = nil -- and so do builds that wait for a tap
 	for _, pet in save.pets do
 		if pet.slot ~= nil and string.sub(pet.slot, 1, 6) ~= "player" then
 			pet.slot = nil
