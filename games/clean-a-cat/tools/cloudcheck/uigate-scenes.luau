@@ -1608,6 +1608,30 @@ local SCENES = {
 			)
 		end,
 	},
+	-- buildPin (issue 1591): no pills at the side; the Build button's badge (tools while building, a green tick once
+	-- ready), and the Build window with the running builds pinned at its top (one running and one ready).
+	{
+		"HudBuildPin",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			UI.setBuildTrack({ station = { item = "ThirdTub", endsAt = os.time() + 130 } }, 0)
+		end,
+	},
+	{
+		"HudBuildPinReady",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			UI.setBuildTrack(
+				{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+				0,
+				{ "ThirdTub" }
+			)
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
@@ -1960,6 +1984,49 @@ local SCENES = {
 			ReplicatedStorage:SetAttribute("Event_coinsEnds", ends)
 			ReplicatedStorage:SetAttribute("Event_visitors", 1.5)
 			ReplicatedStorage:SetAttribute("Event_visitorsEnds", ends)
+		end,
+	},
+	-- (dayEvents, issue 1576) the day event's line at the top middle, its card open, and a gap with the next event
+	{
+		"DayLine",
+		function()
+			flag("dayEvents", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local now = workspace:GetServerTimeNow()
+			ReplicatedStorage:SetAttribute("DayEvent", "BigTips")
+			ReplicatedStorage:SetAttribute("DayEventEnds", now + 80 * 60)
+			ReplicatedStorage:SetAttribute("DayEventNext", "QuickWash")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 140 * 60)
+		end,
+	},
+	{
+		"DayCard",
+		function()
+			flag("dayEvents", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local now = workspace:GetServerTimeNow()
+			ReplicatedStorage:SetAttribute("DayEvent", "BigTips")
+			ReplicatedStorage:SetAttribute("DayEventEnds", now + 80 * 60)
+			ReplicatedStorage:SetAttribute("DayEventNext", "QuickWash")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 140 * 60)
+			UI.setDayCardOpen(true)
+		end,
+	},
+	{
+		"DayGap",
+		function()
+			flag("dayEvents", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			ReplicatedStorage:SetAttribute("DayEvent", nil)
+			ReplicatedStorage:SetAttribute("DayEventEnds", nil)
+			ReplicatedStorage:SetAttribute("DayEventNext", "LuckyDay")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", workspace:GetServerTimeNow() + 41 * 60)
 		end,
 	},
 	-- The pets window (issue 526, switch petsWindow): three Clover ready to fuse, a 2 star Angler with Jo, Sam not hired.
@@ -2803,6 +2870,34 @@ table.insert(SCENES, {
 	end,
 })
 
+-- moreArrow (issue 1593): the side menu's arrow at the grid's top right, closed with the first-time "!", and open
+-- with a Check in "!" on its button inside the tray.
+table.insert(SCENES, {
+	"MoreArrowFirst",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		UI.setMoreFirst(true)
+	end,
+})
+table.insert(SCENES, {
+	"MoreArrowOpenAlert",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		UI.setSideAlert("Checkin", true)
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
+	end,
+})
+table.insert(SCENES, {
+	"MoreArrowClosedAlert",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		UI.setSideAlert("Checkin", true)
+	end,
+})
+
 -- questTabs (issue 1519): the Quests window as two tabs, Today and This week (with the weekly crate's bar).
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "Quests" then
@@ -2864,6 +2959,20 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- chipFit (issue 1586): the Pets window's pills, names and slot taps with the fit switch on.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Pets" or scene[1] == "PetsSecond" or scene[1] == "PetsNames" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"ChipFit" .. (scene[1] :: string),
+			function()
+				flag("chipFit", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- petPerks (issue 1503): the pets' other perks on the crate's chance list, the pet tiles and the player's slot row.
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "Crate" or scene[1] == "PetsBreakdown" then
@@ -2877,6 +2986,67 @@ for _, scene in table.clone(SCENES) do
 				flag("petOddsRead", true)
 				flag("petsRead", true)
 				flag("petPerks", true)
+				open()
+			end,
+		})
+	end
+end
+
+-- buildPin (issue 1591): the Build window with a running and a ready build pinned at its top.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Build" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"BuildPinned",
+			function()
+				flag("buildTrack", true)
+				flag("buildPin", true)
+				UI.setBuildTrack(
+					{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+					0,
+					{ "ThirdTub" }
+				)
+				open()
+			end,
+		})
+	end
+end
+
+-- bonusPics (issue 1587): a picture in front of every bonus line, on the pet tiles, the slot rows and the crate's
+-- chance list, with the perks on (as dev has them) and without.
+for _, scene in table.clone(SCENES) do
+	local name = scene[1] :: string
+	if
+		name == "CratePerks"
+		or name == "PetsPerks"
+		or name == "Crate"
+		or name == "PetsBreakdown"
+	then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"BonusPics" .. name,
+			function()
+				flag("bonusPics", true)
+				open()
+			end,
+		})
+	end
+end
+
+-- equipBest (issue 1585): the Equip Best button under the slots, on the pets screens as dev has them.
+for _, scene in table.clone(SCENES) do
+	local name = scene[1] :: string
+	if
+		name == "PetsPerks"
+		or name == "PetsBreakdown"
+		or name == "Pets"
+		or name == "BonusPicsPetsPerks"
+	then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"EquipBest" .. name,
+			function()
+				flag("equipBest", true)
 				open()
 			end,
 		})
@@ -3046,6 +3216,8 @@ function Scenes.close()
 	flag("quests", false)
 	flag("questTracker", false)
 	flag("hudCompact", false)
+	flag("bonusPics", false)
+	flag("equipBest", false)
 	flag("trackerClear", false)
 	flag("adInfoClear", false)
 	flag("starterStrip", false)
@@ -3057,13 +3229,20 @@ function Scenes.close()
 	flag("questTabs", false)
 	flag("buildRead", false)
 	flag("buildTrack", false)
+	flag("buildPin", false)
 	UI.setBuildTrack({}, 0)
+	UI.setDayCardOpen(false)
+	flag("dayEvents", false)
 	UI.questTab("today")
 	flag("petsRead", false)
 	flag("crateMenu", false)
 	UI.setPetCrates(nil, 0)
 	UI.setSideAlert("Pets", false)
+	UI.setSideAlert("Checkin", false)
+	UI.setMoreFirst(false)
+	flag("moreArrow", false)
 	flag("petOddsRead", false)
+	flag("chipFit", false)
 	flag("petPerks", false)
 	flag("indexMilestones", false)
 	UI.setIndexMilestones({}, {})

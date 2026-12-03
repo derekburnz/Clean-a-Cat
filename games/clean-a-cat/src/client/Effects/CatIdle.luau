@@ -79,6 +79,7 @@ export type State = {
 	blend: number?,
 	smooth: boolean?,
 	fromMix: Mix?,
+	tuck: boolean?, -- (legTuck) set by CatMotion: loaf and sleep leave the legs unturned
 	life: boolean?, -- (idleLife) this pose moves while it is held
 }
 
@@ -423,6 +424,34 @@ function CatIdle.step(
 	return now - state.at < CatIdle.blendOf(state) or CatIdle.alive(state, now)
 end
 
+-- Tucked legs (switch legTuck, issue 1595, Derek 2026-12-03: "cat models still bugging out on table"). The loaf and
+-- the sleep fold each leg 90 degrees flat, forward or back. On these block cats that reads as broken: legs lying
+-- loose beside the body, the cat face down or splayed (Sync's Studio check on the issue). With the switch on those
+-- two poses leave the legs unturned, and CatMotion draws the legs up into the lowered body instead, so a loafing cat
+-- is a tidy block on its paws.
+CatIdle.TUCK_FLAG = "legTuck"
+CatIdle.TUCKED = table.freeze({ loaf = true, sleep = true }) :: { [string]: boolean }
+
+-- A pose's piece turns, without the leg folds when `tuck` and the pose is a tucked one.
+function CatIdle.piecesOf(pose: Pose, tuck: boolean?): { [string]: Angles }
+	if not (tuck and CatIdle.TUCKED[pose.name]) then
+		return pose.pieces
+	end
+	local kept: { [string]: Angles } = {}
+	for piece, a in pose.pieces do
+		if table.find(CatIdle.LEGS, piece) == nil then
+			kept[piece] = a
+		end
+	end
+	return kept
+end
+
+-- (legTuck) How far (studs at the built size) the legs are drawn up into the body for a mix: as far as the body is
+-- lowered, so the paws stay on the ground.
+function CatIdle.tuckOf(mix: Mix): number
+	return math.max(0, -mix.lift)
+end
+
 local function lerp3(a: Angles, b: Angles, w: number): Angles
 	return { a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w, a[3] + (b[3] - a[3]) * w }
 end
@@ -430,11 +459,13 @@ end
 -- What to write at `now`: every piece's turn, the tilt, the lift (built size) and the eyes, blended between the
 -- pose being left (or, sleepSmooth, where the cat was when this blend began) and the one being taken.
 function CatIdle.mix(state: State, t: Table, kind: string?, now: number): Mix
+	local tuck = state.tuck
 	local w = CatIdle.ease(now - state.at, state.blend, state.smooth)
 	local snap = state.fromMix
 	local from = if state.from then t.poses[state.from] else nil
 	local to = if state.to then t.poses[state.to] else nil
-	local toPieces: { [string]: Angles }? = if to then to.pieces else nil
+	local toPieces: { [string]: Angles }? = if to then CatIdle.piecesOf(to, tuck) else nil
+	local fromPieces: { [string]: Angles }? = if from then CatIdle.piecesOf(from, tuck) else nil
 	local tiltTo = if to and to.tilt then to.tilt else ZERO
 	local liftTo = CatIdle.liftOf(t, kind, state.to)
 	local shutTo = if to and to.eyesShut then 1 else 0
@@ -445,7 +476,7 @@ function CatIdle.mix(state: State, t: Table, kind: string?, now: number): Mix
 		elseif state.to == "loaf" then
 			local l = CatIdle.LOAF
 			local head = to.pieces.Head or ZERO
-			local alive = table.clone(to.pieces)
+			local alive = table.clone(CatIdle.piecesOf(to, tuck))
 			alive.Head = {
 				head[1] - math.rad(l.droop),
 				head[2] + math.rad(l.look) * CatIdle.loafLook(now - state.at),
@@ -457,7 +488,7 @@ function CatIdle.mix(state: State, t: Table, kind: string?, now: number): Mix
 	end
 	local pieces: { [string]: Angles } = {}
 	for _, piece in CatIdle.PIECES do
-		local a = if snap then snap.pieces[piece] elseif from then from.pieces[piece] else nil
+		local a = if snap then snap.pieces[piece] elseif fromPieces then fromPieces[piece] else nil
 		local b = if toPieces then toPieces[piece] else nil
 		if a or b then
 			pieces[piece] = lerp3(a or ZERO, b or ZERO, w)

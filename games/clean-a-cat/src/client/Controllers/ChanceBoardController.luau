@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local DayRules = require(Shared:WaitForChild("DayRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
@@ -112,8 +113,11 @@ local function refresh()
 	local tier = CatRules.cleanTier(Players.LocalPlayer:GetAttribute(CatRules.TIER_ATTRIBUTE))
 	-- (switch doorSign) the built Spa Sign's share, set by the server's CatalogueService: the rolls' own chances
 	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
-	-- (liveEvents) a live event's rare rush, as the server rolls it
-	local rush = CatRules.cleanRush(ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE))
+	-- (liveEvents) a live event's rare rush or (dayEvents) Lucky Day's, as the server rolls it
+	local rush = DayRules.rush(
+		ReplicatedStorage:GetAttribute(DayRules.ATTRIBUTE),
+		ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE)
+	)
 	if board and (not show or tier ~= shownTier or rarer ~= shownRarer or rush ~= shownRush) then
 		board:Destroy()
 		board = nil
@@ -138,6 +142,7 @@ function ChanceBoardController.Start()
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(CatRules.RUSH_ATTRIBUTE):Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(DayRules.ATTRIBUTE):Connect(refresh)
 	-- The plot placed or taken away: the board is drawn again at its spot.
 	SpaLayout.changed(function()
 		local old = board

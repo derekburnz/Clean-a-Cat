@@ -59,5 +59,15 @@ return function()
 				expect(table.find(LiveFlags.KEYS, key) ~= nil).to.equal(true)
 			end
 		end)
+
+		-- .gitattributes merges this file with "union" (both sides' lines are kept), so a line two pull requests
+		-- both changed would arrive twice
+		it("lists no switch twice in KEYS", function()
+			local seen: { [string]: boolean } = {}
+			for _, key in LiveFlags.KEYS do
+				expect(seen[key]).never.to.be.ok()
+				seen[key] = true
+			end
+		end)
 	end)
 end

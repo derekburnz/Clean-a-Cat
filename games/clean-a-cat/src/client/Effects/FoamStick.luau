@@ -13,6 +13,13 @@
 --   FoamStick.add(cat, point, normal)     a blob at `point` when the scrub has moved SPACING studs since the last
 --   FoamStick.clear(cat, now?)            every blob on `cat` shrinks away; with `now` they go this frame (the photo)
 --   FoamStick.due(lastAt, point) -> boolean   pure: whether `point` is far enough from the last blob for a new one
+--   FoamStick.snapped(gap) -> boolean         pure: whether a hit `gap` studs off the fur is put onto the fur
+--
+-- On the fur, not in the air (issue 1605, Sync's Studio run 2026-12-03: blobs stacked in a column over the cat's face,
+-- 0.45 to 0.97 studs toward the camera). The scrub's ray can stop short of the fur, on a see-through part in front of
+-- the cat, and every blob of a stroke then hung in the air along the line of sight. A hit further than SNAP from the
+-- nearest body part is now put on that part's surface, facing out from it, and the spacing rule runs on where the blob
+-- lands, so a stroke that stays on one spot leaves one blob there instead of a stack.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -26,6 +33,7 @@ FoamStick.SPACING = 0.35 -- studs between blobs along a stroke
 FoamStick.MAX = 40 -- blobs on one cat at once
 FoamStick.LIFE = 4 -- seconds a blob stays before it shrinks away
 FoamStick.SIZE = table.freeze({ 0.32, 0.5 }) -- studs across, smallest and biggest
+FoamStick.SNAP = 0.08 -- studs: a hit further than this from the nearest body part is put on its surface
 FoamStick.LIFT = 0.04 -- studs out from the fur, so a blob reads as on it, never inside it
 local NAME = "CleanACat_Fx_FoamBlob" -- the CleanACat_Fx prefix: the wash screen counts it as a wash effect
 local WHITE = Color3.fromRGB(255, 255, 255)
@@ -45,6 +53,10 @@ end
 
 function FoamStick.due(lastAt: Vector3?, point: Vector3): boolean
 	return lastAt == nil or (point - lastAt).Magnitude >= FoamStick.SPACING
+end
+
+function FoamStick.snapped(gap: number): boolean
+	return gap > FoamStick.SNAP
 end
 
 local function shrink(blob: BasePart)
@@ -90,9 +102,11 @@ local function inPiece(cat: Model, part: BasePart): boolean
 	return false
 end
 
--- The body part nearest `point`: the blob is welded to it, so it moves with that part.
-local function nearestPart(cat: Model, point: Vector3): BasePart?
+-- The body part nearest `point` (the blob is welded to it, so it moves with that part), the nearest point on it and
+-- how far off `point` is.
+local function nearestPart(cat: Model, point: Vector3): (BasePart?, Vector3, number)
 	local best: BasePart? = nil
+	local bestAt = point
 	local bestGap = math.huge
 	for _, piece in cat:GetDescendants() do
 		if
@@ -111,10 +125,11 @@ local function nearestPart(cat: Model, point: Vector3): BasePart?
 			local gap = (localPoint - clamped).Magnitude
 			if gap < bestGap then
 				best, bestGap = part, gap
+				bestAt = part.CFrame:PointToWorldSpace(clamped)
 			end
 		end
 	end
-	return best
+	return best, bestAt, bestGap
 end
 
 function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
@@ -129,14 +144,19 @@ function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
 		onCat[cat] = fresh
 	end
 	local own = blobs :: Blobs
+	local anchor, onFur, gap = nearestPart(cat, point)
+	if anchor == nil then
+		return
+	end
+	if FoamStick.snapped(gap) then
+		-- the ray stopped in the air in front of the cat: the blob goes on the fur, facing out the way the hit lay
+		normal = point - onFur
+		point = onFur
+	end
 	if not FoamStick.due(own.last, point) then
 		return
 	end
 	own.last = point
-	local anchor = nearestPart(cat, point)
-	if anchor == nil then
-		return
-	end
 	-- the oldest goes when the cat holds MAX
 	while #own.list >= FoamStick.MAX do
 		shrink(table.remove(own.list, 1) :: BasePart)

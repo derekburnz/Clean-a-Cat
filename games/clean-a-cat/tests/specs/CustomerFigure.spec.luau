@@ -64,4 +64,38 @@ return function()
 			expect(CustomerFigure.armOutFor(nil, 20)).to.equal(0)
 		end)
 	end)
+
+	describe("CustomerFigure, setting the crate down", function()
+		it(
+			"keeps the arm out through the reach and lets it hang with the hand empty after",
+			function()
+				local carrying = { carrying = true }
+				expect(CustomerFigure.armOutFor(carrying, 20, true, true)).to.be.near(
+					math.rad(20),
+					1e-6
+				)
+				expect(CustomerFigure.armOutFor(carrying, 20, true, false)).to.equal(0)
+				expect(CustomerFigure.armOutFor(carrying, 20, false, false)).to.be.near(
+					math.rad(20),
+					1e-6
+				)
+			end
+		)
+		it("reaches out and back over REACH_SECONDS", function()
+			expect(CustomerFigure.reachAt(0)).to.equal(0)
+			expect(CustomerFigure.reachAt(CustomerFigure.REACH_SECONDS)).to.equal(0)
+			expect(CustomerFigure.reachAt(CustomerFigure.REACH_SECONDS / 2)).to.be.near(
+				CustomerFigure.REACH,
+				1e-6
+			)
+		end)
+		it("uses CounterCrate's marks and numbers", function()
+			local CounterCrate =
+				require(Client:WaitForChild("Effects"):WaitForChild("CounterCrate")) :: any
+			expect(CustomerFigure.EMPTY_HAND_ATTRIBUTE).to.equal(CounterCrate.EMPTY_HAND_ATTRIBUTE)
+			expect(CustomerFigure.REACH_ATTRIBUTE).to.equal(CounterCrate.REACH_ATTRIBUTE)
+			expect(CustomerFigure.REACH).to.equal(CounterCrate.REACH)
+			expect(CustomerFigure.REACH_SECONDS).to.equal(CounterCrate.REACH_SECONDS)
+		end)
+	end)
 end

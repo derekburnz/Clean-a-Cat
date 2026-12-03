@@ -226,6 +226,34 @@ local GARDEN_SHORT: Item = table.freeze({
 	alsoFlag = DIRT_FLAG,
 }) :: Item
 
+-- (switch bigSteps, issue 1594; tuning section 17) the builds whose bonus grew cost more to match; each is its
+-- ITEMS entry with another price (and the first Rinser's and the Fish Tank's time kept). BuildRules.item gives these
+-- with the switch on, so a flip brings the old prices back.
+local function priced(id: string, price: number): Item
+	local item = table.clone(BuildRules.ITEMS[id])
+	item.price = price
+	return table.freeze(item) :: Item
+end
+local BIG_ITEMS = (
+	table.freeze({
+		Counter1 = priced("Counter1", 600),
+		Counter2 = priced("Counter2", 3000),
+		Counter3 = priced("Counter3", 12000),
+		Counter4 = priced("Counter4", 40000),
+		PottedPlants = priced("PottedPlants", 400),
+		BubbleWallpaper = priced("BubbleWallpaper", 1500),
+		FishTank = priced("FishTank", 1600),
+		Chandelier = priced("Chandelier", 15000),
+		SpaSign1 = priced("SpaSign1", 1200),
+		SpaSign2 = priced("SpaSign2", 6000),
+		SpaSign3 = priced("SpaSign3", 22000),
+		Rinser1 = priced("Rinser1", 300),
+		Rinser2 = priced("Rinser2", 1200),
+		Rinser3 = priced("Rinser3", 4000),
+		Rinser4 = priced("Rinser4", 12000),
+	}) :: any
+) :: { [string]: Item }
+
 -- board order; every id is a key of ITEMS
 BuildRules.IDS = table.freeze({
 	"SecondTub",
@@ -350,6 +378,9 @@ function BuildRules.item(id: string, isOn: IsOn?): Item?
 	end
 	if id == "Garden" and isOn and isOn(CatalogueRules.FLAG) then
 		return GARDEN_SHORT
+	end
+	if isOn and isOn(CatalogueRules.BIG_FLAG) then
+		return BIG_ITEMS[id] or base
 	end
 	return base
 end
@@ -648,7 +679,7 @@ function BuildRules.cataloguePerks(
 ): (number, number)
 	return CatalogueRules.perks(stations, function(id: string): boolean
 		return BuildRules.shown(id, isOn)
-	end, cat)
+	end, cat, isOn(CatalogueRules.BIG_FLAG))
 end
 
 -- The share the built Grooming Room adds to the coins of a cat of `rarity` (Rare and rarer); 0 otherwise.
@@ -666,14 +697,14 @@ end
 function BuildRules.catalogueRarer(stations: { [string]: boolean }, isOn: IsOn): number
 	return CatalogueRules.rarer(stations, function(id: string): boolean
 		return BuildRules.shown(id, isOn)
-	end)
+	end, isOn(CatalogueRules.BIG_FLAG))
 end
 
 -- The share faster the hand rinse goes with the built Rinser (CatalogueRules.speed); 0 with none.
 function BuildRules.catalogueSpeed(stations: { [string]: boolean }, isOn: IsOn): number
 	return CatalogueRules.speed(stations, function(id: string): boolean
 		return BuildRules.shown(id, isOn)
-	end)
+	end, isOn(CatalogueRules.BIG_FLAG))
 end
 
 -- A running build's time left for a sign (issue 679): "2h 15m left" from an hour up, "15m left" from a minute up,

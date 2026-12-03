@@ -120,6 +120,7 @@ export type Save = {
 	starterOpened: boolean, -- the player opened the starter pack window once: its button never bobs again (issue 528)
 	visits: number, -- joins of this save, the first included (the starter pack button bobs on visits 2 to 4)
 	asks: { [string]: boolean }, -- first session asks and HUD unlocks already shown, by ask id (issue 522)
+	met: { [string]: boolean }, -- wash steps and spa tasks the player has started, by step id (MetRules, issue 1583)
 	giftClaimed: boolean, -- the gift stand's pet (issue 521) is granted
 	giftFavourite: boolean, -- the player said they favourited, as the client told it (only for that cosmetic)
 	freeRewards: { play: boolean, like: boolean }, -- the gift card's Free Rewards rows already paid (issue 730)
@@ -189,6 +190,7 @@ function SaveSchema.template(now: number): Save
 		starterPet = false,
 		visits = 0,
 		asks = {},
+		met = {},
 		giftClaimed = false,
 		giftFavourite = false,
 		freeRewards = { play = false, like = false },

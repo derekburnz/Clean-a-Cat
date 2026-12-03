@@ -15,6 +15,11 @@
 -- waits WAIT_SECONDS (a wash given up) walks off happy anyway, and at most MAX_WAITING wait at once; the oldest goes
 -- first. With the switch off nothing is copied and CatWalkOut walks the cat to the line's front as before.
 --
+-- (switch flatCustomers, issue 1579 step two) A flat customer is not cloned as it stands, mid pose: the owner is a
+-- second, fresh build of the same customer (CustomerLineController.twinOf), drawn by Spa/FlatFigures like the ones in
+-- the line. So it is told where its ground is and never moved, it walks on its own legs, and it leaves through
+-- CustomerLeave.walkOff with no further copy.
+--
 -- API
 --   OwnerPickup.FLAG
 --   OwnerPickup.expect(place)            the customer at line place `place` is about to hand over their cat
@@ -39,6 +44,7 @@ local CatWalkOut = require(EffectsFolder:WaitForChild("CatWalkOut")) :: any
 local CustomerLeave = require(EffectsFolder:WaitForChild("CustomerLeave")) :: any
 local CustomerMotion = require(EffectsFolder:WaitForChild("CustomerMotion")) :: any
 local Effects = require(EffectsFolder) :: any
+local FlatFigures = require(script.Parent:WaitForChild("FlatFigures"))
 
 local OwnerPickup = {}
 
@@ -159,20 +165,34 @@ local function strip(copy: Model)
 	copy:SetAttribute(PLACE_ATTRIBUTE, nil)
 end
 
+-- Puts the copy on `ground`: a flat one is told its ground and drawn by FlatFigures, another is moved whole.
+local function put(copy: Model, ground: CFrame)
+	if not FlatFigures.place(copy, ground) then
+		copy:PivotTo(ground)
+	end
+end
+
+-- The copy walks off happy and is gone: a flat one itself, another as a copy of it (CustomerLeave).
+local function walkOff(copy: Model)
+	if not FlatFigures.walkOff(copy, true) then
+		pcall(CustomerLeave.leave, copy, true)
+	end
+end
+
 local function leave(owner: Owner)
 	local at = table.find(waiting, owner)
 	if at then
 		table.remove(waiting, at)
 	end
 	if owner.copy.Parent ~= nil then
-		pcall(CustomerLeave.leave, owner.copy, true)
+		walkOff(owner.copy)
 	end
 end
 
 -- Steps the copy from `from` to `to` over STEP_SECONDS, turning out and back (Reduced Motion: there at once).
 local function stepAside(copy: Model, from: CFrame, to: CFrame)
 	if Effects.reducedMotion() then
-		copy:PivotTo(to)
+		put(copy, to)
 		return
 	end
 	local out = from * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
@@ -185,7 +205,7 @@ local function stepAside(copy: Model, from: CFrame, to: CFrame)
 				connection:Disconnect()
 			end
 			if copy.Parent ~= nil then
-				copy:PivotTo(to)
+				put(copy, to)
 			end
 			return
 		end
@@ -195,13 +215,14 @@ local function stepAside(copy: Model, from: CFrame, to: CFrame)
 		local smooth = walked * walked * (3 - 2 * walked)
 		local spot = from.Position:Lerp(to.Position, smooth)
 		local facing = from.Rotation:Lerp(out.Rotation, turn)
-		copy:PivotTo(CFrame.new(spot) * facing)
+		put(copy, CFrame.new(spot) * facing)
 	end)
 end
 
 local function arrive(owner: Owner, start: CFrame, copy: Model)
 	copy:PivotTo(start)
 	copy.Parent = folder()
+	FlatFigures.adopt(copy) -- (flatCustomers) drawn whole where it stands; from here on it is only told its ground
 	table.insert(waiting, owner)
 	while #waiting > OwnerPickup.MAX_WAITING do
 		leave(waiting[1])
@@ -226,15 +247,23 @@ function OwnerPickup.expect(place: number)
 		return
 	end
 	local real = figure :: Model
-	local wasArchivable = real.Archivable
-	real.Archivable = true
 	local ok, made = false, nil :: Model?
-	CustomerMotion.atRest(real, function()
-		ok, made = pcall(function(): Model?
-			return real:Clone() :: Model
+	if FlatFigures.has(real) then
+		-- a fresh build of the same customer, unposed: a clone of a drawn figure would keep this frame's pose as its rest
+		local Line = require(
+			Client:WaitForChild("Controllers"):WaitForChild("CustomerLineController")
+		) :: any
+		ok, made = pcall(Line.twinOf, real)
+	else
+		local wasArchivable = real.Archivable
+		real.Archivable = true
+		CustomerMotion.atRest(real, function()
+			ok, made = pcall(function(): Model?
+				return real:Clone() :: Model
+			end)
 		end)
-	end)
-	real.Archivable = wasArchivable
+		real.Archivable = wasArchivable
+	end
 	local cloned: Model? = if ok then made else nil
 	if cloned == nil then
 		return
@@ -242,7 +271,7 @@ function OwnerPickup.expect(place: number)
 	local copy = cloned :: Model
 	strip(copy)
 	local owner: Owner = { copy = copy, kind = kindOf(real), since = os.clock(), index = 0 }
-	local last = real:GetPivot()
+	local last = FlatFigures.groundOf(real) or real:GetPivot()
 	local done = false
 	local hook: { connection: RBXScriptConnection? } = {}
 	local function unhook()
@@ -285,7 +314,7 @@ function OwnerPickup.expect(place: number)
 				return
 			end
 			if real.Parent ~= nil then
-				last = real:GetPivot()
+				last = FlatFigures.groundOf(real) or real:GetPivot()
 			end
 		end
 		if not done then
@@ -330,6 +359,7 @@ local function seatCat(copy: Model, kind: string?)
 	end
 	cat.Name = "PackedCat"
 	cat.Parent = carrier
+	FlatFigures.refit(copy) -- (flatCustomers) the cat rides the arm with the carrier
 end
 
 -- Walks the tub cat to the owner waiting for it (the same cat's name, else the one waiting longest). False when no
@@ -375,7 +405,7 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 		local copy = owner.copy
 		task.delay(OwnerPickup.HAND_PAUSE, function()
 			if copy:IsDescendantOf(Workspace) then
-				pcall(CustomerLeave.leave, copy, true)
+				walkOff(copy)
 			end
 		end)
 	end)

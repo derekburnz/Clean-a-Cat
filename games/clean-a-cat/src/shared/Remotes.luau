@@ -94,6 +94,9 @@ Remotes.ClientToServer = {
 	-- for good and clears it (NotifyAskService, switch notifyAsk)
 	"RequestFavouriteAskSeen", -- ()  1 a second; only while FavouriteAskDue is set: saves the favourite reminder as
 	-- shown for good and clears it (FavouriteAskService, switch favouriteAsk)
+	"RequestStepMet", -- (id: string)  2 a second; switch firstPointer, save loaded: remembers in the save that the
+	-- player started wash step or spa task `id` (letters only, 2 to 24 long, at most 40 a save), for the first meeting
+	-- pointer; pays and unlocks nothing (MetService, MetRules)
 	"RequestFreeReward", -- (key: "like" | "play")  1 a second; switches on, save loaded, that row not paid yet; like:
 	-- asked FreeRewardRules.LIKE_WAIT (10) or more seconds ago, pays 150 coins; play: 1800 s of play in total, gives
 	-- one normal crate. Each once per save
@@ -130,6 +133,9 @@ Remotes.ClientToServer = {
 	-- Reset my game (ResetService, behind resetSave, issue 1037).
 	"RequestResetSave", -- ()  once in 5 seconds; switch on, save loaded, the dev game, Studio or the group's owner:
 	-- the save goes back to a new one (receipts and passes kept) and the player is kicked to rejoin at the opening
+	-- The dev game counts its own split customers (FigureWatchService, behind figureWatch, issue 1579).
+	"FigureWatch", -- (looks: int 1..WatchRules.MAX_LOOKS, splits: int 0..looks, worst: int, own: boolean)  2 a minute;
+	-- switch on; checked by WatchRules.clean and added to the day's totals, with nothing about the player kept
 	-- The wash hold's cap (SpaService, behind washPause, issue 1247).
 	"ReportWashBusy", -- (catId: int)  1 a second; the player touched their wash: the time is kept as their last wash
 	-- input, so the bars' hold ends HeartRules.HOLD_IDLE seconds after the last one; nothing else changes

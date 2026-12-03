@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local DayRules = require(Shared:WaitForChild("DayRules"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -72,7 +73,11 @@ local function show()
 	end
 	local tier = CatRules.cleanTier(player:GetAttribute(CatRules.TIER_ATTRIBUTE))
 	local rarer = CatRules.cleanRarer(player:GetAttribute(CatRules.RARER_ATTRIBUTE)) -- (doorSign) the Spa Sign's share
-	local rush = CatRules.cleanRush(ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE)) -- (liveEvents)
+	-- (liveEvents) a live event's rare rush or (dayEvents) Lucky Day's, as the server rolls it
+	local rush = DayRules.rush(
+		ReplicatedStorage:GetAttribute(DayRules.ATTRIBUTE),
+		ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE)
+	)
 	UI.setQueue(cards, QueueViewRules.headline(cards, tier, rarer, rush), pickable)
 end
 
@@ -109,6 +114,7 @@ function QueueWindowController.Start()
 	player:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(show)
 	player:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(show)
 	ReplicatedStorage:GetAttributeChangedSignal(CatRules.RUSH_ATTRIBUTE):Connect(show)
+	ReplicatedStorage:GetAttributeChangedSignal(DayRules.ATTRIBUTE):Connect(show)
 	SpaLayout.changed(show) -- the plot came or went: which stations stand changed
 	show()
 end

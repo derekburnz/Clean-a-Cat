@@ -136,10 +136,28 @@ jobs:
       - name: Unit tests (tests/specs)
         run: node run-tests.mjs
 
-      # Issue 1579: the customers each device builds from the server's records, in the fake game with every switch
-      # dev has on. Fails if a customer is built before all of it arrived or a part moves against its customer.
-      - name: Line check (customers stay in one piece)
+      # Issue 1579, step two: Model-Agent's gate on the flat customer models (every part a direct child with its
+      # piece, every joint named, the part count right). A model that fails would be drawn short of a part.
+      - name: Flat model gate
+        working-directory: ${{ github.workspace }}
+        run: python3 assets/clean-a-cat/blender/flat_gate.py
+
+      # Issue 1579: the customers each device builds from the server's records, in the fake game. --jointed is step
+      # one alone (flatCustomers off, what turning step two off leaves): the jointed models, moved whole by the walk.
+      # Fails if a customer is built before all of it arrived or a part moves against its customer at all.
+      - name: Line check, jointed customers (step one alone)
+        run: node linecheck.mjs --jointed
+
+      # With every switch dev has on: the flat models, drawn by Motion-FX's CustomerFigure. Every part must stay in
+      # its piece, every piece on its joint and the carrier on the hand, to rounding, through a walk in, a step up, a
+      # leave walked off and the owner waiting by the door.
+      - name: Line check, flat customers (as dev has them)
         run: node linecheck.mjs
+
+      # The same with the game's own EffectsController running: the crate's set-down and the cats' idles on those
+      # customers, judged as well by the dev game's own split counter (switch figureWatch).
+      - name: Line check, flat customers, every effect running
+        run: node linecheck.mjs --motion
 
       - name: UI gate on desktop, laptop and phone
         run: node uigate.mjs --out "$RUNNER_TEMP/uigate"

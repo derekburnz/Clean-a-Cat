@@ -195,7 +195,13 @@ LiveFlags.KEYS = {
 	"outdoorWalk", -- once the first session's tutorial has ended (2:45 of play), the player walks at 24 studs a second outside every spa building, the default 16 inside one and all through the tutorial (OutdoorWalkRules, OutdoorWalkService, OutdoorWalkController, issue 886); off by default
 	"takePill", -- the take step's pill reads just "Take" and is deep green with white words, so it stands out from the cream pills (issue 1574, Derek 2026-12-03: "make the take cat ui smaller and better maybe a more obvious color and just take"; CarryController, PromptController); client only; off by default
 	"leaveScreen", -- a clean leave screen behind Roblox's leave prompt in place of the two leave lines: a soft backdrop, "This visit +820" big on the left and "While you're away: Tip jar: up to +240" on the right, each true for this player (coins added this visit, the jar's real cap) and left out when zero; no bait to stay (issue 1569, Derek 2026-12-03: "what they show with a clean background when people go to leave also should do this"; UI/LeaveLines, LeaveLinesController, LeaveLineRules); client only; off by default
-	"hudCompact", -- on a short screen (a phone held sideways) the quest tracker is drawn smaller and closer to the top right corner and the Starter Pack ad a fifth smaller under it at the side, never beside the tracker in the middle where it sat over the counter and went see-through (issues 1575 and 1578, Derek 2026-12-03: "mobile ui is too cluttered ... shrink starter pack a little and make sure its on side of screen not middle"; UI/HUD/QuestTracker, UI/HUD/StarterAd); client only; off by default
+	"buildPin", -- no build pills at the side of the screen: the running builds sit in one row pinned at the top of the Build window instead (a ready one deep green, tapped there to finish, as the pill was), and the HUD's Build button wears a picture badge, tools while something builds and a green tick once one is ready (issue 1591, Derek 2026-12-03: "remove the ongoing timer of builds on the side and just pin that build showing time left to top of build menu and change how the building image looks when something is ongoing"; UI/HUD/BuildTracker, UI/BuildWindow, UI/HUD/SideButtons); client only; off by default
+	"hudCompact", -- on a short screen (a phone held sideways) the quest tracker is drawn smaller and closer to the top right corner and the Starter Pack ad small in the same top row just left of them, never beside the tracker in the middle where it sat over the counter and went see-through (issues 1575 and 1578, Derek 2026-12-03: "mobile ui is too cluttered ... shrink starter pack a little and make sure its on side of screen not middle"; UI/HUD/QuestTracker, UI/HUD/StarterAd); client only; off by default
+	"chipFit", -- rarity pills fit their words: a thinner outline on the words, a little more room across and a pill tall enough, so no letter reaches the rim; a helper name too long for its slot line shows its first word; the pet boxes in a slot row take their own taps over the row's (issue 1586, Derek 2026-12-03: "text sticks out of bubbles a little bit like U in uncommon"; UI/Kit, UI/PetsWindow); client only; off by default
+	"onePointer", -- one arrow per target in the tutorial: while the pill pointer's hand points at the prompt pill at the floor trail's end, the trail's own arrow over that spot hides (the floor ring stays), so the take step shows a single arrow over the Take pill (issue 1612, Derek 2026-12-03: "multiple arrows pointing for things now during tutorial fix that"; Spa/FloorTrail, PillPointerController); client only; a first-session change; off by default
+	"bonusPics", -- every bonus line on a pet (tiles, slot rows, the crate's chance list) gets a small picture in front of its words: a coin for tips, a sparkle for rare cats, a heart for patience, a sponge for wash, a helper for helpers, so a child who cannot read yet still knows which bonus it is (issue 1587, Derek 2026-12-03: "show bonuses with little images beside them, remember little kids will play everything should be possible to be understood with images"; shared/BonusPicRules, UI/BonusPic, UI/PetsWindow, UI/CrateWindow); client only; off by default
+	"equipBest", -- an Equip Best button under the Pets window's slots, a star and the words: one tap puts the best pets in every open slot, the player's first, then each hired helper's (EquipBestRules: tips plus the other perks), each move a RequestPlacePet the server checks as ever; greys with a tick and "Best on" when nothing would change (issue 1585, Derek 2026-12-03: "for pets have an equip best buttons"; shared/EquipBestRules, UI/PetsWindow, PetsWindowController); off by default
+	"moreArrow", -- the side menu's "..." More becomes a smaller round button with a big arrow at the top right of the four button grid, pointing out while the tray is closed and back while open; a red "!" sits on it until the player opens the tray once (saved as BubbleRules' "moreTray" mark), and again whenever a button inside has something waiting (a crate to open, a check in day, an Index milestone to claim), shown on that button too when open; nothing opens by itself (issue 1593, Derek 2026-12-03: "make it an arrow or something obvious to expand menu and add an red exclamation mark until the first time they open it"; UI/HUD/SideButtons, MoreArrowController); client only; off by default
 	"tipTake", -- with counterLine: while the next cat waits on Suds's tip after a recap card, the cats on the counter keep their Take cat prompt, and a tap asks for the next cat at once and takes that cat (BubbleController.hurry, CarryController, issue 1017); off by default
 	"noVisitBoard", -- the "Who might visit" chance board by the door is not drawn (Derek: it adds clutter); the same chances stay in the cat index and the queue window (ChanceBoardController, issue 1021); off by default
 	"petSingles", -- the Pets window draws every pet as its own tile (no "x3" stacks) and a one star pet with no stars; stars show from two up (CrateViewRules.tiles, PetsWindow, issue 1035); off by default
@@ -262,6 +268,10 @@ LiveFlags.KEYS = {
 	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
 	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
 	"walkTurn", -- a customer faces the way they walk: stepping up the line or back they turn to the travel as they set off and to the counter as they arrive, the walk easing in and out over the turns, and a leaving customer turns before walking off; no more sideways or diagonal slides (CustomerWalkController, WalkRules, Effects/CustomerLeave, issue 1507); client only; off by default
+	"buildMoment", -- a finished build gets a short moment: the camera eases over, a copy of the builder hammers with dust, the build fades in with a sparkle and the camera eases back; a tap skips it; never in the wash, before the tutorial ends or with Reduced Motion; build timers unchanged (Effects/BuildMoment, issue 1570); client only; off by default
+	"introFollow", -- the opening camera rides along with the truck, turns to the box as it tumbles out, swings to an angle with the box and the player both in the picture, holds, and goes back to the player; a tap skips it (Effects/TruckDrop, OpeningScene, issue 1572); first session; client only; off by default
+	"printTick", -- the photo step prints a small card that ticks out of the back of the camera in a few small steps and stays there, instead of a big card that stuck out of the lens side and dropped (Effects/PhotoFx, issue 1584); client only; off by default
+	"legTuck", -- a loafing or sleeping cat keeps its legs straight and drawn up into its lowered body instead of folded flat forward and back, which read as loose pieces beside a cat lying face down (Effects/CatIdle, CatMotion, issue 1595); client only; off by default
 	"catLate", -- a cat part that reaches the device while an idle pose holds the cat lifted or tilted is brought into the cat's moved frame, so no dirt block or piece is left beside the cat (Effects/CatMotion, issue 1595); client only; off by default
 	"buySound", -- spending coins gives one soft low coin pop and a refused ask (the server's "Can't ... yet" toast) one soft low pop, both from files we already have (Audio/BuySounds, issue 1547); client only; off by default
 	"tapSound", -- a tap on any button gives the soft click we already have, unless the tap opens or closes something, which keeps its own sound (Audio/UiSounds, issue 1548); client only; off by default
@@ -342,7 +352,12 @@ LiveFlags.KEYS = {
 	"petPerks", -- pets do more than tip money (issues 1503 and 1504, Derek 2026-12-02: "make it so pets do more then just + money amount can do + rare customer %"): a pet beside the player adds its own mix of rarer customers, patience (longer heart bars), quick hands (the scrub, lather and rinse go faster) and faster helpers, times its star, each kind capped (PerkRules; SpaService, WorkerService, CatalogueService set the shown chances and HandSpeed, ScrubController); tips stay as they are, so no pet gives less; needs pets; off by default
 	"indexMilestones", -- Cat Index milestones with permanent bonuses (issues 1505 and 1506, Derek 2026-12-02: "give permanent bonuses to things on top of rewards for hitting milestones ... overall index and per section"): each rarity tab pays at half way (coins or a Cute crate) and gives a bonus for good when all are washed, and the whole Index pays at a third, two thirds, five sixths and all; shares of the roster in play, so new cats move them; claimed with a tap (RequestClaimIndex), once per save, kept for good; the bonuses share the pets perk caps (IndexMilestones, IndexService, PetService.perks); replaces the 100 coins for a full Index; needs catIndex; off by default
 	"localCustomers", -- (issue 1579) each device builds its own customers whole from the server's records: no customer parts replicate
-	"flatCustomers", -- (issue 1579, step two) flat customers drawn by Effects/CustomerFigure; nothing reads it yet
+	"flatCustomers", -- (issue 1579, step two) with localCustomers: the records name the flat townsfolk models and each device draws them with Effects/CustomerFigure, every part from one ground frame in one write (Spa/FlatFigures)
+	"figureWatch", -- (issue 1579) each device measures its customers and the server counts the split ones for tools/opencloud/figure-watch.sh
+	"counterSeat", -- (issue 1595, Sync-Agent on dev 2026-12-03: when the line shifts a counter cat swings about 4 studs out past the counter front) a cat that sits on the counter is put back on it every frame of its customer's walk, on the straight line from where it sat to its new spot, so it slides along the counter and never rides the customer's pivot round in an arc (CustomerWalkController.slideCounterCat); needs counterLine; off by default
+	"dayEvents", -- (issue 1576, Derek 2026-12-03: "add random day events that show the ongoing one with a timer") a day event runs for 2 h of every 3 h block from 00:00 UTC, the same on every server from the clock alone (DayRules, DayService): Lucky Day (Rare and rarer customers twice as often, never past 60%, and every shown chance reads it), Big Tips Day (+50% tip on a hand wash), Quick Wash Day (hand steps a quarter quicker) and Bow Day (bow coins twice); none touches a crate or a helper; the screen line is Design-Agent's half under the same switch; off by default
+	"firstPointer", -- the save remembers which wash steps and spa tasks the player has started (save.met, RequestStepMet, Player attribute MetSteps), so the show-how pointer can show on the first meeting of each step ever and stay until they start (MetService, MetRules, issue 1583; the pointer itself is Motion-FX's half in UI/HUD/ShowHow); off by default
+	"bigSteps", -- (issue 1594, Derek 2026-12-03: "everything should at least be 10% can make it more expensive if needed for balancing") every bonus the game shows is +10% or more, with prices to match (Design, tuning section 17): the Counter +10/20/30/40% tips, decor in tens, the Spa Sign 10/20/30%, the first two Rinsers 10 and 15% (CatalogueRules.BIG_PERKS, BuildRules prices); pet tips 10/15/20/30/40% and every extra pet perk a ten or more (CrateRules.BIG_BOOST, PerkRules.BIG_PETS, BIG_CAPS); the Cat Index permanent bonuses +10% each (IndexMilestones bigShare); helpers 10/15/20% faster at levels 2 to 4 with level 4 the top and a helper pet cap of +50% (WorkerRules); a flip brings every old number back; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -573,6 +588,10 @@ LiveFlags.OFF_BY_DEFAULT = {
 	sleepSmooth = true,
 	headLook = true,
 	walkTurn = true,
+	buildMoment = true,
+	introFollow = true,
+	printTick = true,
+	legTuck = true,
 	catLate = true,
 	buySound = true,
 	tapSound = true,
@@ -655,8 +674,19 @@ LiveFlags.OFF_BY_DEFAULT = {
 	takePill = true,
 	leaveScreen = true,
 	hudCompact = true,
+	buildPin = true,
+	chipFit = true,
 	localCustomers = true,
 	flatCustomers = true,
+	onePointer = true,
+	figureWatch = true,
+	counterSeat = true,
+	bonusPics = true,
+	dayEvents = true,
+	equipBest = true,
+	moreArrow = true,
+	firstPointer = true,
+	bigSteps = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

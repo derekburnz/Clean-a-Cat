@@ -6,6 +6,11 @@
 -- with its cat inside, and the cat on the counter. Every part is anchored and none collides. Nothing here is
 -- parented into the world: Controllers/CustomerLineController parents the finished figure, so a device never sees
 -- half a customer, and no later PivotTo can leave a piece behind.
+--
+-- (switch flatCustomers, step two) A flat customer (CleanACat_NPC_Townsfolk_<Name>, attribute Flat: every part a
+-- direct child) is drawn by Motion-FX's CustomerFigure, which also holds the carrying arm out. So no arm is turned
+-- here: the carrier and the cat on the counter go straight under the figure, and the carrier is laid so that it hangs
+-- upright from the hand once the arm is held out (layForArm). Spa/FlatFigures then attaches it to that arm.
 -- No events and no waits, so the fake game checks it (tools/cloudcheck/linecheck.mjs).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -249,6 +254,26 @@ local function carrierFor(
 	return carrier
 end
 
+-- (flatCustomers) CustomerFigure turns the carrying arm out about its shoulder by the figure's CarryArmDegrees and
+-- takes an attached carrier where it stands against the arm hanging straight. `carrier` hangs upright from the
+-- straight hand now; this lays it so that it is upright at the hand held out instead: moved to where the turn takes
+-- the hand, then turned back by the arm's turn, which the draw undoes.
+local function layForArm(figure: Model, grip: Attachment, carrier: Model)
+	local degrees = figure:GetAttribute("CarryArmDegrees")
+	local joint = figure:GetAttribute("JointArmR")
+	if type(degrees) ~= "number" or degrees == 0 or typeof(joint) ~= "Vector3" then
+		return
+	end
+	local shoulder = joint :: Vector3
+	local pivot = figure:GetPivot()
+	local turn = CFrame.new(shoulder)
+		* CFrame.Angles(0, 0, math.rad(degrees))
+		* CFrame.new(-shoulder)
+	local hand = pivot:PointToObjectSpace(grip.WorldPosition)
+	local hung = pivot:ToObjectSpace(carrier:GetPivot()) + (turn * hand - hand)
+	carrier:PivotTo(pivot * turn:Inverse() * hung)
+end
+
 -- The customer `record` describes, whole, standing on the record's spot. Not parented and not tagged. Nil when its
 -- model or its spot is missing.
 function LineFigure.build(record: Instance, assets: Instance): Model?
@@ -263,8 +288,9 @@ function LineFigure.build(record: Instance, assets: Instance): Model?
 	local grip = figure:FindFirstChild("Grip", true)
 	-- the carrying arm turns out about the shoulder before the carrier is hung, and CarryArmOut tells CustomerMotion
 	-- how far to turn it back in while the carrier is hidden (FigureService's townsfolkFor, #874 and #871)
+	local flat = figure:GetAttribute("Flat") == true
 	local arm = if grip then grip:FindFirstAncestorWhichIsA("Model") else nil
-	local jointed = arm ~= nil and arm ~= (figure :: Instance)
+	local jointed = not flat and arm ~= nil and arm ~= (figure :: Instance)
 	local degrees = figure:GetAttribute("CarryArmDegrees")
 	if
 		arm
@@ -280,7 +306,10 @@ function LineFigure.build(record: Instance, assets: Instance): Model?
 	if grip and grip:IsA("Attachment") then
 		local carrier = carrierFor(figure, grip :: Attachment, record, assets)
 		if carrier then
-			-- under the arm's joint Model, so the carrier sways with the arm Motion-FX turns
+			if flat then
+				layForArm(figure, grip :: Attachment, carrier)
+			end
+			-- under the arm's joint Model, so the carrier sways with the arm Motion-FX turns; a flat figure has none
 			carrier.Parent = if arm and jointed then arm else figure
 		end
 	end

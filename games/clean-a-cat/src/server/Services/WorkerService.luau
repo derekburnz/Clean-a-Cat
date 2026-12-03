@@ -448,7 +448,7 @@ local function onLevel(player: Player, rawId: unknown)
 	end
 	WalletService.show(player)
 	player:SetAttribute(`WorkerLevel_{id}`, save.workers[id].level)
-	local level = save.workers[id].level
+	local level = WorkerRules.levelNow(save.workers[id].level) -- (bigSteps) the level as it is shown
 	local name = StaffNameService.nameOf(player, id)
 	-- (helperStats, issue 1248) the notice says what the level gives
 	NetService.notice(

@@ -158,6 +158,18 @@ local NOTE_ROOM = 46 -- and with a note chip under a caption
 local EDGE = Vector2.new(16, 14) -- real px from the root's top left (the root starts under Roblox's top bar)
 local TRAY_PAD = 10 -- design px inside the More tray's panel
 local MORE_TOP, MORE_BOTTOM = Color3.fromHex("ECE2FB"), Color3.fromHex("D9C7F5")
+-- Switch moreArrow (issue 1593, Derek 2026-12-03: "make it an arrow or something obvious to expand menu and add an red
+-- exclamation mark until the first time they open it"): More becomes a smaller round button with a big arrow at the
+-- top right corner of the grid, pointing out while the tray is closed and back while open. A red "!" sits on it until
+-- the player opens the tray once (saved: BubbleRules' "moreTray" mark), and again whenever a tray button has
+-- something waiting (its own red "!" or note).
+local ARROW_FLAG = "moreArrow"
+local ARROW_SCALE = 0.62 -- of a grid button's side: 47 design px on a phone, 33 real px at 0.7, in a 44 px tap
+-- plain ">" and "<" in the game's font: every phone draws them, where "▶" can come out as a box or a coloured emoji
+-- (Review-QA on 1630)
+local ARROW_OUT, ARROW_BACK = ">", "<"
+local firstMore = false -- the first-time "!" (SideButtons.setMoreFirst)
+local openedListeners: { () -> () } = {}
 
 -- The More button (switch hudTidy): it opens the tray with the "more" buttons.
 local MORE_SPEC: Spec = {
@@ -269,7 +281,7 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
-	local names = { HUD_FLAG, TIDY_FLAG }
+	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG }
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
 		local also = spec.also
@@ -344,10 +356,30 @@ local function redraw()
 		end
 	end
 	local m = more
+	local arrow = isTidy and LiveFlags.isOn(ARROW_FLAG)
+	local small = if arrow
+		then math.max(math.ceil(44 / screenScale), math.floor(size * ARROW_SCALE))
+		else size
 	if m then
 		m.button.Visible = hasMore
-		m.button.Size = UDim2.fromOffset(size, size)
-		m.iconBox.Size = UDim2.fromOffset(math.min(ICON, size - 10), math.min(ICON, size - 10))
+		m.button.Size = UDim2.fromOffset(small, small)
+		m.iconBox.Size = if arrow
+			then UDim2.fromOffset(small - 8, small - 8)
+			else UDim2.fromOffset(math.min(ICON, size - 10), math.min(ICON, size - 10))
+		local dotsMark = m.iconBox:FindFirstChild("Dots")
+		if dotsMark and dotsMark:IsA("GuiObject") then
+			(dotsMark :: GuiObject).Visible = not arrow
+		end
+		local arrowMark = m.iconBox:FindFirstChild("Arrow")
+		if arrowMark and arrowMark:IsA("TextLabel") then
+			local label = arrowMark :: TextLabel
+			label.Visible = arrow
+			label.Text = if trayOpen then ARROW_BACK else ARROW_OUT
+		end
+		local round = m.button:FindFirstChildOfClass("UICorner")
+		if round then
+			(round :: UICorner).CornerRadius = if arrow then UDim.new(0.5, 0) else UDim.new(0, 22)
+		end
 	end
 	if isTidy then
 		table.sort(mains, function(a, b)
@@ -356,7 +388,7 @@ local function redraw()
 		table.sort(extras, function(a, b)
 			return order(a) < order(b)
 		end)
-		if m and hasMore then
+		if m and hasMore and not arrow then
 			table.insert(mains, m)
 		end
 	end
@@ -376,6 +408,14 @@ local function redraw()
 		end
 	end
 	lines[2].Visible = isTidy and count > 2
+	-- (moreArrow) the arrow at the end of the top line: the top right corner of the grid
+	if m and arrow and hasMore then
+		if m.button.Parent ~= lines[1] then
+			m.button.Parent = lines[1]
+		end
+		m.button.LayoutOrder = 100
+		table.insert(visible, m.button)
+	end
 	local t, tScale = tray, trayScale
 	if t and tScale then
 		tScale.Scale = screenScale
@@ -393,8 +433,9 @@ local function redraw()
 		t.Visible = trayOpen and trayCount > 0 and not aside
 		-- beside the grid, level with its top line
 		local across = math.min(count, 2)
+		local arrowRoom = if arrow and hasMore then small + GAP else 0
 		t.Position = UDim2.fromOffset(
-			EDGE.X + (across * (size + GAP) + GAP - TRAY_PAD) * screenScale,
+			EDGE.X + (across * (size + GAP) + arrowRoom + GAP - TRAY_PAD) * screenScale,
 			EDGE.Y - TRAY_PAD * screenScale
 		)
 	end
@@ -418,12 +459,16 @@ local function redraw()
 	end
 	local dot = moreDot
 	if dot then
-		dot.Visible = moreNoted and not trayOpen
+		-- (moreArrow) the first-time "!" too, and always the red "!" badge rather than the pink dot
+		local first = arrow and hasMore and firstMore
+		local loud = moreAlerted or first or (arrow and moreNoted)
+		dot.Visible = (moreNoted or first) and not trayOpen
+		dot.BackgroundColor3 = if arrow then ALERT_RED else Color3.fromHex("FF5A7A")
 		local found = dot:FindFirstChild("Mark")
 		if found and found:IsA("TextLabel") then
 			local mark = found :: TextLabel
-			mark.Visible = moreAlerted
-			dot.Size = if moreAlerted then UDim2.fromOffset(26, 26) else UDim2.fromOffset(18, 18)
+			mark.Visible = loud
+			dot.Size = if loud then UDim2.fromOffset(26, 26) else UDim2.fromOffset(18, 18)
 		end
 	end
 	local room = captionRoom
@@ -481,6 +526,67 @@ end
 
 function SideButtons.isAside(): boolean
 	return aside
+end
+
+-- (buildPin, issue 1591) A small picture badge at the top left of button `window`, or none with nil: `icon` from
+-- HUD/Icons on a white disc, or on a green one with a soft glow when `ready`. Pictures only, so it reads without words.
+function SideButtons.setBadge(window: string, icon: string?, ready: boolean)
+	for _, entry in buttons do
+		if entry.spec.window == window then
+			local old = entry.button:FindFirstChild("Badge")
+			if icon == nil then
+				if old then
+					old:Destroy()
+				end
+				return
+			end
+			if old and old:GetAttribute("Icon") == icon and old:GetAttribute("Ready") == ready then
+				return
+			end
+			if old then
+				old:Destroy()
+			end
+			local badge = Instance.new("Frame")
+			badge.Name = "Badge"
+			badge:SetAttribute("Icon", icon)
+			badge:SetAttribute("Ready", ready)
+			badge.AnchorPoint = Vector2.new(0.5, 0.5)
+			badge.Position = UDim2.fromOffset(6, 6)
+			badge.Size = UDim2.fromOffset(30, 30)
+			badge.BackgroundColor3 = if ready then Kit.TICK_STRONG else Kit.WHITE
+			badge.ZIndex = entry.button.ZIndex + 2
+			Kit.corner(badge, UDim.new(0.5, 0))
+			local rim = Kit.stroke(badge, if ready then 4 else 3)
+			if ready then
+				rim.Color = Color3.fromHex("8CF06B") -- a soft green glow round the tick
+			end
+			local pic = Instance.new("Frame")
+			pic.Name = "Pic"
+			pic.BackgroundTransparency = 1
+			pic.AnchorPoint = Vector2.new(0.5, 0.5)
+			pic.Position = UDim2.fromScale(0.5, 0.5)
+			pic.Size = UDim2.fromScale(0.78, 0.78)
+			pic.ZIndex = badge.ZIndex + 1
+			pic.Parent = badge
+			Icons.draw(icon, pic)
+			badge.Parent = entry.button
+			return
+		end
+	end
+end
+
+-- (moreArrow, issue 1593) Whether the first-time "!" shows on the arrow: true until the player has opened the tray
+-- once (the save's "moreTray" mark; the caller reads it).
+function SideButtons.setMoreFirst(on: boolean)
+	if firstMore ~= on then
+		firstMore = on
+		redraw()
+	end
+end
+
+-- (moreArrow) fn() the first time the tray opens while the first-time "!" shows: the caller saves the mark.
+function SideButtons.onMoreOpened(fn: () -> ())
+	table.insert(openedListeners, fn)
 end
 
 -- True while the More tray is open (switch hudTidy).
@@ -688,8 +794,20 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	dots(moreEntry.iconBox)
 	moreEntry.button.Visible = false
 	moreEntry.button:SetAttribute("Says", "More buttons")
+	local arrowMark = Kit.outlined("Arrow", moreEntry.iconBox) -- (moreArrow) the big arrow
+	arrowMark.AutomaticSize = Enum.AutomaticSize.None
+	arrowMark.Size = UDim2.fromScale(1, 1)
+	arrowMark.TextScaled = true
+	arrowMark.Text = ARROW_OUT
+	arrowMark.Visible = false
 	moreEntry.button.Activated:Connect(function()
 		trayOpen = not trayOpen
+		if trayOpen and firstMore and LiveFlags.isOn(ARROW_FLAG) then
+			firstMore = false
+			for _, listener in openedListeners do
+				task.spawn(listener)
+			end
+		end
 		redraw()
 	end)
 	local dot = Instance.new("Frame")

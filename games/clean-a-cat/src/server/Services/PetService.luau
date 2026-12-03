@@ -126,7 +126,7 @@ function PetService.workerBoost(player: Player, id: string): number
 	return CrateRules.boostOf(
 		save.pets,
 		CrateRules.workerSlots(id, second(player)),
-		CrateRules.PET_CAP
+		CrateRules.petCap()
 	)
 end
 
