@@ -2,7 +2,12 @@
 return function()
 	local QuestRules = require(game:GetService("ReplicatedStorage").Shared.QuestRules)
 
-	local function allOn(_flag: string): boolean
+	-- every quest's own switch on; dailyThree (issue 1580) off, as before it
+	local function allOn(flag: string): boolean
+		return flag ~= QuestRules.THREE_FLAG
+	end
+
+	local function withThree(_flag: string): boolean
 		return true
 	end
 
@@ -30,6 +35,32 @@ return function()
 			local before = b.daily[1]
 			QuestRules.refresh(b, 11, 2, allOn, seq({ 0.99, 0.99 }))
 			expect(b.progress[before]).to.equal(nil)
+		end)
+
+		it("draws three daily quests with dailyThree on, from the next day", function()
+			local b = book()
+			QuestRules.refresh(b, 10, 2, allOn, seq({ 0, 0 }))
+			expect(#b.daily).to.equal(2)
+			-- the switch goes on mid day: the day already drawn is kept
+			expect(QuestRules.refresh(b, 10, 2, withThree, seq({ 0, 0, 0 }))).to.equal(false)
+			expect(#b.daily).to.equal(2)
+			QuestRules.refresh(b, 11, 2, withThree, seq({ 0, 0, 0 }))
+			expect(#b.daily).to.equal(3)
+			local seen: { [string]: boolean } = {}
+			for _, id in b.daily do
+				expect(seen[id]).to.equal(nil)
+				seen[id] = true
+			end
+			expect(QuestRules.dailyCount(withThree)).to.equal(3)
+			expect(QuestRules.dailyCount(allOn)).to.equal(2)
+		end)
+
+		it("draws what there is when fewer than three daily quests are in play", function()
+			local b = book()
+			QuestRules.refresh(b, 1, 1, function(flag: string)
+				return flag == QuestRules.THREE_FLAG -- only wash5 needs no switch
+			end, seq({ 0, 0, 0 }))
+			expect(table.concat(b.daily, ",")).to.equal("wash5")
 		end)
 
 		it("never draws a quest whose switch is off", function()

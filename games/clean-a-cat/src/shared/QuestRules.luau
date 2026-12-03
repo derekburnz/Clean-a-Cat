@@ -1,5 +1,5 @@
 --!strict
--- QuestRules: the quest book (issue 516; tuning section 11). Two daily quests drawn from the pool each day of the
+-- QuestRules: the quest book (issue 516; tuning section 11). Two daily quests (three with dailyThree) drawn from the pool each day of the
 -- player's own calendar (SaveSchema.day) and three weekly quests from Monday 00:00 UTC. Each pays its coins once,
 -- as soon as it is done; finishing all three weekly quests gives one normal crate, earned and never sold. Quests count
 -- what the player already does with a customer's cat washed by hand: each wash brings its facts (Facts) and every
@@ -10,6 +10,12 @@ local QuestRules = {}
 
 QuestRules.FLAG = "quests"
 QuestRules.DAILY_COUNT = 2
+-- (issue 1580, Derek 2026-12-03: "try and have only 3 dailies and 3 weeklys") With this switch on a new day draws
+-- DAILY_COUNT_THREE daily quests. A day already drawn keeps the quests it has, so a player mid day gets the third
+-- from their next day. The weekly quests are three already. The Quests menu's half (the crate at the top) is
+-- Design-Agent's, under the same switch.
+QuestRules.THREE_FLAG = "dailyThree"
+QuestRules.DAILY_COUNT_THREE = 3
 QuestRules.WEEK_CRATE = "normal" -- quest.weeklyCrate
 QuestRules.OPEN_AT = 360 -- seconds of play before the book opens (the Quests button at about 6:00 of the first session)
 QuestRules.OPEN_ATTRIBUTE = "QuestsOpen" -- Player attribute: true once the book is open (QuestViewRules.OPEN_ATTRIBUTE)
@@ -93,6 +99,13 @@ function QuestRules.week(now: number): number
 	return (now // 86400 + 3) // 7 -- 1 January 1970 was a Thursday
 end
 
+-- How many daily quests a new day draws under the switches `isOn`.
+function QuestRules.dailyCount(isOn: IsOn): number
+	return if isOn(QuestRules.THREE_FLAG)
+		then QuestRules.DAILY_COUNT_THREE
+		else QuestRules.DAILY_COUNT
+end
+
 local function available(q: Quest, isOn: IsOn): boolean
 	return q.flag == nil or isOn(q.flag)
 end
@@ -108,7 +121,7 @@ function QuestRules.weekly(isOn: IsOn): { Quest }
 	return out
 end
 
--- Brings `book` to `today` and `week`: a new day draws DAILY_COUNT different daily quests (`random` gives 0 to 1)
+-- Brings `book` to `today` and `week`: a new day draws dailyCount different daily quests (`random` gives 0 to 1)
 -- and clears their progress; a new week clears the weekly quests and the crate. True when anything changed.
 function QuestRules.refresh(
 	book: Book,
@@ -131,7 +144,8 @@ function QuestRules.refresh(
 			end
 		end
 		local daily: { string } = {}
-		while #daily < QuestRules.DAILY_COUNT and #pool > 0 do
+		local count = QuestRules.dailyCount(isOn)
+		while #daily < count and #pool > 0 do
 			local pick = math.clamp(math.floor(random() * #pool) + 1, 1, #pool)
 			table.insert(daily, table.remove(pool, pick) :: string)
 		end

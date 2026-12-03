@@ -2969,6 +2969,58 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- dailyThree (issue 1580): the Today tab with the three daily quests a new day draws, one done, as dev shows it.
+table.insert(SCENES, {
+	"QuestsTabsThree",
+	function()
+		flag("quests", true)
+		flag("crateWindow", true)
+		flag("menuContrast2", true)
+		flag("menuContrast3", true)
+		flag("questTabs", true)
+		flag("dailyThree", true)
+		local QuestViewRules = UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
+		UI.setQuests(
+			QuestViewRules.clean({
+				{
+					id = "wash5",
+					text = "Wash 5 customer cats",
+					goal = 5,
+					progress = 5,
+					coins = 50,
+					done = true,
+				},
+				{
+					id = "dirty2",
+					text = "Wash 2 cats at dirt level 3 or 4",
+					goal = 2,
+					progress = 1,
+					coins = 60,
+				},
+				{
+					id = "stars3x4",
+					text = "Get 3 stars 4 times",
+					goal = 4,
+					progress = 0,
+					coins = 50,
+				},
+				{
+					id = "wStars20",
+					text = "Get 3 stars on 20 cats",
+					goal = 20,
+					progress = 4,
+					coins = 300,
+					weekly = true,
+				},
+			}),
+			false,
+			false
+		)
+		UI.open("Quests")
+		UI.questTab("today")
+	end,
+})
+
 -- buildRead (issue 1508): the Build and Upgrades tabs with big pictures on a sky blue tile and a green "what it does"
 -- line, with the menu contrast switches dev has on.
 for _, scene in table.clone(SCENES) do
