@@ -327,6 +327,8 @@ local function step(dt: number)
 		for _, piece in p.hand:GetDescendants() do
 			if piece:IsA("ImageLabel") then
 				(piece :: ImageLabel).ImageTransparency = see * 0.6
+			elseif piece:IsA("TextLabel") then -- the stand-in hand is a glyph, so it fades too
+				(piece :: TextLabel).TextTransparency = see * 0.6
 			end
 		end
 		dot = side -- the tool sits off the hand's size, clear of it
@@ -346,6 +348,8 @@ local function step(dt: number)
 	for _, piece in p.tool:GetDescendants() do
 		if piece:IsA("ImageLabel") then
 			(piece :: ImageLabel).ImageTransparency = see
+		elseif piece:IsA("TextLabel") then
+			(piece :: TextLabel).TextTransparency = see
 		end
 	end
 	-- (stepHint) the words: by the spot, not riding the finger, so they can be read
