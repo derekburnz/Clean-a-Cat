@@ -32,7 +32,7 @@ CrateViewRules.SHAPE_INK = Color3.fromRGB(24, 18, 34) -- the not-owned shape: a 
 
 -- Whether a boost is more than a helper's pets may add to their pay (CrateRules.PET_CAP).
 function CrateViewRules.overCap(share: number): boolean
-	return share > CrateRules.PET_CAP + 1e-9
+	return share > CrateRules.petCap() + 1e-9
 end
 
 -- A share as shown: 0.05 is "+5%".
@@ -49,7 +49,7 @@ function CrateViewRules.effectText(share: number, isOn: ((flag: string) -> boole
 		return `{plus(share)} boost`
 	end
 	if CrateViewRules.overCap(share) then
-		return `{plus(share)} tips, {plus(CrateRules.PET_CAP)} pay`
+		return `{plus(share)} tips, {plus(CrateRules.petCap())} pay`
 	end
 	return `{plus(share)} tips or pay`
 end
@@ -66,13 +66,13 @@ end
 
 -- (petBreakdown) A tile's two lines: what the pet gives beside you, and beside a helper (at most the helper cap).
 function CrateViewRules.tileLines(share: number): (string, string)
-	return `{plus(share)} tip money`, `{plus(math.min(share, CrateRules.PET_CAP))} helper coins`
+	return `{plus(share)} tip money`, `{plus(math.min(share, CrateRules.petCap()))} helper coins`
 end
 
 -- (petsRead, issue 1461) The same two lines in fewer words, for a tile too narrow for the long ones (a phone: "+30%
 -- helper coins" ended in "..."). The slot rows and the line over them still say "tip money" and "coins" in full.
 function CrateViewRules.tileLinesShort(share: number): (string, string)
-	return `{plus(share)} tips`, `{plus(math.min(share, CrateRules.PET_CAP))} helper`
+	return `{plus(share)} tips`, `{plus(math.min(share, CrateRules.petCap()))} helper`
 end
 
 -- A pet's boost as shown: "+5%" for `kind` at `star`.
@@ -428,7 +428,7 @@ function CrateViewRules.petLine(
 				then `{name}: {plus(share)} tip money, {also}`
 				else `{name}: {plus(share)} tip money`
 		end
-		return `{name}: {plus(math.min(share, CrateRules.PET_CAP))} coins a wash`
+		return `{name}: {plus(math.min(share, CrateRules.petCap()))} coins a wash`
 	end
 	local what = if slot == CrateRules.PLAYER_SLOT then "tips" else "pay"
 	return `{name}: {what} {boostPercent(pet.kind, pet.star)}`
@@ -510,7 +510,7 @@ function CrateViewRules.totals(
 	for _, id in CrateViewRules.HELPERS do
 		if hired[id] then
 			local theirs =
-				CrateRules.boostOf(pets, CrateRules.workerSlots(id, second), CrateRules.PET_CAP)
+				CrateRules.boostOf(pets, CrateRules.workerSlots(id, second), CrateRules.petCap())
 			if theirs > 0 then
 				local name = if names and names[id] then names[id] else id
 				table.insert(parts, `{plus(theirs)} coins from {name}`)
