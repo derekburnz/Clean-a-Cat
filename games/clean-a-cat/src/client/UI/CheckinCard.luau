@@ -201,8 +201,11 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 	local kind = tile.crate
 	if tile.big and kind and canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) then
 		-- (oddsCorner, issue 1501) a small badge in the crate picture's corner, not a big square under the words
-		local chances =
-			OddsBadge.attach(icon, iconSize, `See the chances in the {string.lower(CrateRules.goodName())}`)
+		local chances = OddsBadge.attach(
+			icon,
+			iconSize,
+			`See the chances in the {string.lower(CrateRules.goodName())}`
+		)
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do
 				task.spawn(listener, kind)
