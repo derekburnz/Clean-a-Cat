@@ -26,6 +26,7 @@ local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CheckinCard = {}
@@ -198,7 +199,16 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 	what.Text = tile.what
 
 	local kind = tile.crate
-	if tile.big and kind and canSeeChances then
+	if tile.big and kind and canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) then
+		-- (oddsCorner, issue 1501) a small badge in the crate picture's corner, not a big square under the words
+		local chances =
+			OddsBadge.attach(icon, iconSize, `See the chances in the {string.lower(CrateRules.goodName())}`)
+		chances.Activated:Connect(function()
+			for _, listener in chanceListeners do
+				task.spawn(listener, kind)
+			end
+		end)
+	elseif tile.big and kind and canSeeChances then
 		-- the chance list for the good crate, before it is ever taken
 		local size = tapSize(s.chances)
 		-- one line here, so the words shrink to fit it rather than wrap out of sight ("Good crate", Sync's B5)
