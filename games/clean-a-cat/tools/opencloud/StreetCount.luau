@@ -444,6 +444,58 @@ if streetModel then
 	)
 end
 
+-- The backdrop (switch worldBackdrop) is cloned into the Workspace by each client (BackdropController), so nothing
+-- above has it. It is picked here as the client picks it, counted where it lies in Assets, and shown beside the
+-- server's count: together they are what a phone draws (Model-Agent, issue 1490). The judged parts row stays the
+-- server's count; whether the backdrop belongs in it is the budget page's call.
+local BACKDROP_FLAG = "worldBackdrop"
+local BACKDROP_ASSET = "CleanACat_Area_Backdrop"
+local streetDraw = draws(Workspace)
+local backdropAssets = ReplicatedStorage:FindFirstChild("Assets")
+local backdropModel = nil
+if backdropAssets then
+	if SpaLayout.wide() then
+		backdropModel = backdropAssets:FindFirstChild(SpaLayout.WIDE_BACKDROP_ASSET)
+	end
+	if backdropModel == nil and SpaLayout.big() then
+		backdropModel = backdropAssets:FindFirstChild(SpaLayout.BIG_BACKDROP_ASSET)
+	end
+	if backdropModel == nil then
+		backdropModel = backdropAssets:FindFirstChild(BACKDROP_ASSET)
+	end
+end
+if backdropModel then
+	local b = draws(backdropModel)
+	local function triangles(d)
+		return d.shapes.Block * TRIANGLES.Block
+			+ d.shapes.Wedge * TRIANGLES.Wedge
+			+ d.shapes.CornerWedge * TRIANGLES.CornerWedge
+			+ d.shapes.Cylinder * TRIANGLES.Cylinder
+			+ d.shapes.Ball * TRIANGLES.Ball
+	end
+	table.insert(
+		phoneLines,
+		string.format(
+			"  the backdrop each phone places itself (%s, %s %s here): %d parts drawn, %d cylinders and %d balls, about %d triangles",
+			backdropModel.Name,
+			BACKDROP_FLAG,
+			if LiveFlags.isOnForAll(BACKDROP_FLAG) then "on" else "off",
+			b.drawn,
+			b.shapes.Cylinder,
+			b.shapes.Ball,
+			triangles(b)
+		)
+	)
+	table.insert(
+		phoneLines,
+		string.format(
+			"    with it a phone draws %d parts and about %d triangles at full detail on this street",
+			streetDraw.drawn + b.drawn,
+			triangles(streetDraw) + triangles(b)
+		)
+	)
+end
+
 -- What every phone holds without drawing it: ReplicatedStorage, and in it the Assets by kind (the second word of a
 -- model's name: CleanACat_<Kind>_<Name>). The stash (AssetStashService, switch catStash) is what the server keeps
 -- back in ServerStorage instead.
