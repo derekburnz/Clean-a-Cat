@@ -737,6 +737,11 @@ function UI.onPetPlace(fn: (id: number, slot: string?) -> ())
 	PetsWindow.onPlace(fn)
 end
 
+-- (equipBest, issue 1585) fn(moves) on the Pets window's Equip Best: { { id, slot } }, best slot first.
+function UI.onPetEquipBest(fn: (moves: { { id: number, slot: string } }) -> ())
+	PetsWindow.onEquipBest(fn)
+end
+
 function UI.onPetFuse(fn: (ids: { number }) -> ())
 	PetsWindow.onFuse(fn)
 end

@@ -75,6 +75,27 @@ function PetsWindowController.Start()
 			Remotes.event("RequestPlacePet"):FireServer(id, slot)
 		end
 	end)
+	-- (equipBest, issue 1585) each move is one RequestPlacePet, which the server checks as ever; spaced inside its
+	-- limit (2 a second, burst 4), so a long list still all lands. A newer tap replaces a list still going.
+	local bestRun = 0
+	UI.onPetEquipBest(function(moves: { { id: number, slot: string } })
+		if not on() then
+			return
+		end
+		bestRun += 1
+		local run = bestRun
+		task.spawn(function()
+			for index, move in moves do
+				if run ~= bestRun then
+					return
+				end
+				Remotes.event("RequestPlacePet"):FireServer(move.id, move.slot)
+				if index >= 3 then
+					task.wait(0.55)
+				end
+			end
+		end)
+	end)
 	UI.onPetFuse(function(ids: { number })
 		if on() and #ids == CrateRules.FUSE_COUNT then
 			Remotes.event("RequestFusePets"):FireServer(ids[1], ids[2], ids[3])
