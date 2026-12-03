@@ -2507,6 +2507,24 @@ for _, name in { "PetsBreakdown", "HelperStats" } do
 	end
 end
 
+-- petOddsRead (issue 1500): the crate's chance list with the switch on, as dev shows it: pictures inside their circle,
+-- pets not owned yet as dark shapes, and every boost line says what it gives.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Crate" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"CrateOddsRead",
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("petLines", true)
+				flag("petOddsRead", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -2676,6 +2694,7 @@ function Scenes.close()
 	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
 	flag("indexScroll", false)
 	flag("petsRead", false)
+	flag("petOddsRead", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
