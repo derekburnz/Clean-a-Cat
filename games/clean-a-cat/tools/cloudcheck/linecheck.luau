@@ -17,11 +17,16 @@
 	poses, the crate's set-down and the cats' idles play on the customers this device built. Limbs then swing, so a
 	part may move up to MOTION_SLACK against its customer; the split count below is the judge.
 
+	With `flat` (switch flatCustomers on, as dev has it; linecheck.mjs --jointed turns it off) the records name the flat
+	townsfolk models and Spa/FlatFigures draws them with Motion-FX's CustomerFigure, which swings the limbs itself, so
+	the same slack applies with or without `motion`. Then a leave is also walked off (the figure itself, whole, gone at
+	the end) and the owner who waits by the door for their clean cat is checked as it steps aside.
+
 	Both ways, the dev game's own counter (Controllers/FigureWatchController, switch figureWatch) looks at every
 	customer at every sample: it must find no customer built here split, and must find the one split the old way.
 ]]
 
-local UIShim, motion = ...
+local UIShim, motion, flat = ...
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +38,8 @@ local LineRecord = UIShim.require("ReplicatedStorage.Shared.LineRecord")
 local WalkRules = UIShim.require("ReplicatedStorage.Shared.WalkRules")
 
 local CONTROLLERS = "StarterPlayer.StarterPlayerScripts.Client.Controllers."
+local SPA = "StarterPlayer.StarterPlayerScripts.Client.Spa."
+local MODEL = if flat then "CleanACat_NPC_Townsfolk_" else "CleanACat_NPC_Customer_" -- the model a record names
 
 local CUSTOMERS = { "Bea", "Juno", "Kit", "Mo", "Pearl", "Pip", "Rae", "Rex", "Sunny", "Theo", "Vivi" }
 local CARRIERS = {
@@ -46,7 +53,7 @@ local CATS = { "Muffin", "Cotton", "Inky", "Tux" }
 local SPACING = 3.2 -- studs between places at the counter, as the spa's SpotCounter1 to 6
 local STREET = CFrame.new(0, 0, 24) -- where a new customer is put
 local MOTION_SLACK = 2 -- with the poses on: a leg swings about a stud, the carrier sways with the arm
-local SLACK = if motion then MOTION_SLACK else 0.02 -- studs a part may differ from where it was built against its customer
+local SLACK = if motion or flat then MOTION_SLACK else 0.02 -- studs a part may differ from where it was built against its customer
 
 local failures = {}
 local checks = 0
@@ -71,7 +78,7 @@ end
 
 -- A customer's record, as FigureService's recordFor writes it.
 local function recordFor(assets, index, place, walkAt)
-	local base = assets:FindFirstChild("CleanACat_NPC_Customer_" .. CUSTOMERS[(index - 1) % #CUSTOMERS + 1])
+	local base = assets:FindFirstChild(MODEL .. CUSTOMERS[(index - 1) % #CUSTOMERS + 1])
 	local carrier = assets:FindFirstChild(CARRIERS[(index - 1) % #CARRIERS + 1])
 	local kind = CATS[(index - 1) % #CATS + 1]
 	local cat = assets:FindFirstChild(`CleanACat_Cat_{kind}_Dirty`)
@@ -125,8 +132,71 @@ local function offsets(figure, body)
 	return out
 end
 
+-- A flat customer has one writer, so more can be asked of it than a slack: whatever the pose, every part must stay
+-- exactly where it is in its piece (body, head, an arm, a leg), every piece must stay on its joint, and the carrier
+-- must stay on the hand. TIGHT is rounding only. Measured at every sample `drift` takes.
+local TIGHT = 0.01
+local JOINTED = { "Head", "ArmL", "ArmR", "LegL", "LegR" }
+local rigs = {}
+local worstLoose, looseName = 0, ""
+local function rigOf(figure)
+	local rig = rigs[figure]
+	if rig then
+		return rig
+	end
+	local pivot = figure:GetPivot()
+	rig = { anchors = {}, parts = {}, hinges = {} }
+	for _, part in figure:GetChildren() do
+		if part:IsA("BasePart") then
+			local piece = part:GetAttribute("Piece") or "Body"
+			local anchor = rig.anchors[piece]
+			if anchor == nil then
+				anchor = part
+				rig.anchors[piece] = part
+			end
+			rig.parts[part] = { anchor = anchor, at = anchor.CFrame:ToObjectSpace(part.CFrame).Position }
+		end
+	end
+	for _, piece in JOINTED do
+		local joint = figure:GetAttribute("Joint" .. piece)
+		local anchor = rig.anchors[piece]
+		if joint and anchor then
+			rig.hinges[piece] = { anchor = anchor, at = anchor.CFrame:PointToObjectSpace(pivot * joint), joint = joint }
+		end
+	end
+	rigs[figure] = rig
+	return rig
+end
+local function loose(figure)
+	if figure:GetAttribute("Flat") ~= true or figure.Parent == nil then
+		return
+	end
+	local rig = rigOf(figure)
+	local function note(distance, name)
+		if distance > worstLoose then
+			worstLoose, looseName = distance, name
+		end
+	end
+	for part, was in rig.parts do
+		if part.Parent ~= nil then
+			note((was.anchor.CFrame:ToObjectSpace(part.CFrame).Position - was.at).Magnitude, part:GetFullName())
+		end
+	end
+	local pivot = figure:GetPivot()
+	for piece, hinge in rig.hinges do
+		note((pivot:PointToObjectSpace(hinge.anchor.CFrame * hinge.at) - hinge.joint).Magnitude, `{figure.Name}'s {piece} joint`)
+	end
+	local carrier = figure:FindFirstChild("Carrier")
+	local hand = figure:FindFirstChild("Grip", true)
+	local handle = carrier and carrier:FindFirstChild("Grip", true)
+	if hand and handle and not hand:IsDescendantOf(carrier) then
+		note((hand.WorldPosition - handle.WorldPosition).Magnitude, `{figure.Name}'s carrier on the hand`)
+	end
+end
+
 -- The furthest any part of `figure` now is from where `built` has it, with that part's name.
 local function drift(figure, built)
+	loose(figure)
 	local pivot = figure:GetPivot()
 	local worst, name = 0, ""
 	for part, was in built do
@@ -155,9 +225,25 @@ local function near(a, b)
 	return (a.Position - b.Position).Magnitude < 0.05
 end
 
+-- A leg of customer model `model`: a joint Model of a jointed one, a part of a flat one.
+local function legOf(model)
+	for _, child in model:GetChildren() do
+		if child:IsA("Model") and string.find(child.Name, "Leg") then
+			return child
+		end
+	end
+	for _, child in model:GetChildren() do
+		if child:IsA("BasePart") and child ~= model.PrimaryPart and string.find(tostring(child:GetAttribute("Piece")), "Leg") then
+			return child
+		end
+	end
+	return model:FindFirstChildWhichIsA("Model") or model:FindFirstChildWhichIsA("BasePart")
+end
+
 local function run()
 	local Line = UIShim.require(CONTROLLERS .. "CustomerLineController")
 	local Walk = UIShim.require(CONTROLLERS .. "CustomerWalkController")
+	local Flat = UIShim.require(SPA .. "FlatFigures")
 	local assets = ReplicatedStorage:WaitForChild("Assets")
 
 	local plot = Instance.new("Model")
@@ -213,7 +299,18 @@ local function run()
 		local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
 		ok(cat ~= nil and cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE) == place, `{name}: no cat for the counter`)
 		ok(cat == nil or cat:GetAttribute(LineRecord.CAT_ASSET) == nil, `{name}: a build attribute is on the cat`)
-		if figure:GetAttribute("ArmsStraight") == true and figure:GetAttribute("CarryArmDegrees") then
+		ok(Flat.has(figure) == (flat == true), `{name}: {if flat then "not drawn as a flat customer" else "drawn as a flat customer with the switch off"}`)
+		if flat then
+			ok(carrier == nil or carrier.Parent == figure, `{name}: the carrier is not straight under the flat figure`)
+			local grip = figure:FindFirstChild("Grip", true)
+			local own = carrier and carrier:FindFirstChild("Grip", true)
+			ok(
+				grip ~= nil and own ~= nil and (grip.WorldPosition - own.WorldPosition).Magnitude < 0.05,
+				`{name}: the carrier does not hang from the hand held out`
+			)
+			local up = carrier and figure:GetPivot():VectorToObjectSpace(carrier:GetPivot().UpVector)
+			ok(up ~= nil and up.Y > 0.999, `{name}: the carrier does not hang upright`)
+		elseif figure:GetAttribute("ArmsStraight") == true and figure:GetAttribute("CarryArmDegrees") then
 			ok(
 				figure:GetAttribute("CarryArmOut") == figure:GetAttribute("CarryArmDegrees"),
 				`{name}: the carrying arm was not turned out`
@@ -311,6 +408,40 @@ local function run()
 	local moved, name = drift(third.figure, third.built)
 	ok(moved <= SLACK, `hand-over: {name} moved {string.format("%.2f", moved)} studs against its customer`)
 
+	-- (flatCustomers) a leave: the customer itself turns and walks off, whole, out of the line, and is gone at the end
+	if flat then
+		local fourth = line[4]
+		local stood = fourth.figure:GetPivot()
+		fourth.record:SetAttribute("LineLeaving", true)
+		fourth.config:SetAttribute(CounterRules.PLACE_ATTRIBUTE, nil)
+		fourth.config.Name = CounterRules.PACKED_NAME
+		fourth.config:SetAttribute(LineRecord.CAT_PACKED, true)
+		local built = offsets(fourth.figure)
+		ok(Flat.walkOff(fourth.figure) == true, "walk off: the flat customer was not handed to its walk off")
+		ok(not CollectionService:HasTag(fourth.figure, WalkRules.TAG), "walk off: the leaver is still tagged as a customer at a door")
+		ok(not fourth.figure:IsDescendantOf(plot), "walk off: the leaver is still in the plot")
+		fourth.record:Destroy()
+		ok(fourth.figure.Parent ~= nil, "walk off: the leaver went with its record instead of walking off")
+		local worst, worstPart = 0, ""
+		for _ = 1, 15 do
+			task.wait(0.1)
+			if fourth.figure.Parent == nil then
+				break
+			end
+			local d, n = drift(fourth.figure, built)
+			if d > worst then
+				worst, worstPart = d, n
+			end
+		end
+		ok(worst <= SLACK, `walk off: {worstPart} moved {string.format("%.2f", worst)} studs against its customer`)
+		ok(
+			fourth.figure.Parent ~= nil and (fourth.figure:GetPivot().Position - stood.Position).Magnitude > 1,
+			"walk off: the leaver did not walk away from its place"
+		)
+		task.wait(2)
+		ok(fourth.figure.Parent == nil, "walk off: the leaver was never taken away")
+	end
+
 	-- The check itself: a customer put together the old way, its leg coming after the walk began, must show as split,
 	-- or the checks above could pass on a broken customer too.
 	do
@@ -323,14 +454,7 @@ local function run()
 			end
 		end
 		local built = offsets(old)
-		local lateLeg = nil
-		for _, child in old:GetChildren() do
-			if child:IsA("Model") and string.find(child.Name, "Leg") then
-				lateLeg = child
-				break
-			end
-		end
-		lateLeg = lateLeg or old:FindFirstChildWhichIsA("Model")
+		local lateLeg = legOf(old)
 		lateLeg.Parent = nil
 		old:SetAttribute(WalkRules.TO_ATTRIBUTE, matOf(6))
 		old:SetAttribute(WalkRules.AT_ATTRIBUTE, Workspace:GetServerTimeNow())
@@ -357,15 +481,8 @@ local function run()
 	end
 
 	-- 4. The late piece: a customer is not built until all of it is here ------------------------------------------------
-	local sunny = assets:FindFirstChild("CleanACat_NPC_Customer_Sunny")
-	local leg = nil
-	for _, child in sunny:GetChildren() do
-		if child:IsA("Model") and string.find(child.Name, "Leg") then
-			leg = child
-			break
-		end
-	end
-	leg = leg or sunny:FindFirstChildWhichIsA("Model") or sunny:FindFirstChildWhichIsA("BasePart")
+	local sunny = assets:FindFirstChild(MODEL .. "Sunny")
+	local leg = legOf(sunny)
 	local late, _, lateExpected = recordFor(assets, 9, 4, Workspace:GetServerTimeNow())
 	leg.Parent = nil -- still on its way to this device
 	arrive(late, folder)
@@ -530,11 +647,39 @@ local function serverLine()
 	-- the front customer is served: they go, everyone steps up, a new one walks in
 	local front = first[1]
 	local second = first[2]
+	-- (flatCustomers, switch ownerPickup) the player asked for the front cat: its owner waits by the door as a second,
+	-- fresh figure once the server takes theirs away
+	local OwnerPickup = if flat then UIShim.require(SPA .. "OwnerPickup") else nil
+	local stood = front.figure and front.figure:GetPivot()
+	if OwnerPickup and front.figure then
+		OwnerPickup.expect(1)
+	end
 	FigureService.served(player, kinds[1])
 	kinds = { "Cotton", "Inky", "Tux", "Muffin", "Cotton", "Inky" }
 	FigureService.showQueue(player, kinds)
 	task.wait(0.2)
 	ok(front.figure == nil or front.figure.Parent == nil, "serve: the served customer's figure stayed")
+	if OwnerPickup and stood then
+		local Flat = UIShim.require(SPA .. "FlatFigures")
+		local waits = Workspace:FindFirstChild(OwnerPickup.FOLDER_NAME)
+		local owner = waits and waits:FindFirstChildWhichIsA("Model")
+		ok(owner ~= nil, "owner: no owner waits by the door for the cat that was taken")
+		if owner then
+			ok(Flat.has(owner), "owner: the waiting owner is not drawn as a flat customer")
+			ok(owner:FindFirstChild("Carrier") ~= nil, "owner: the waiting owner has no carrier")
+			local built = offsets(owner)
+			local worst, worstPart = 0, ""
+			for _ = 1, 20 do
+				task.wait(0.1)
+				local d, n = drift(owner, built)
+				if d > worst then
+					worst, worstPart = d, n
+				end
+			end
+			ok(worst <= SLACK, `owner: {worstPart} moved {string.format("%.2f", worst)} studs against the waiting owner`)
+			ok(near(owner:GetPivot(), OwnerPickup.asideAt(stood, 1)), "owner: the waiting owner did not step aside off the line")
+		end
+	end
 	watch(12, "serve, step up")
 	settled("serve, step up")
 	local after, afterCount = shown()
@@ -585,6 +730,12 @@ return {
 		-- the dev game's own counter over everything above: every customer this device built, at every sample
 		local looks, splits, worst = Watch.take(true)
 		ok(looks ~= nil and looks > 300, `the dev counter measured only {tostring(looks)} customers`)
+		if flat then
+			ok(
+				worstLoose <= TIGHT,
+				`flat customers: {looseName} came {string.format("%.3f", worstLoose)} studs loose from its piece, its joint or the hand`
+			)
+		end
 		ok(splits == 0, `the dev counter found {tostring(splits)} customers built on this device split (worst part {tostring(worst)} studs out of reach)`)
 	end,
 	report = function()

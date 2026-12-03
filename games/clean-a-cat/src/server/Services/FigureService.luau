@@ -623,11 +623,17 @@ local function townsfolkFor(
 		then SpecialRules.lookFor(kind)
 		else TOWNSFOLK[lookNumber % #TOWNSFOLK + 1]
 	local base = asset(`CleanACat_NPC_Customer_{look}`)
+	if localOn() then
+		-- (switch flatCustomers, step two) the record names Model-Agent's flat model of the same look, which each
+		-- device draws with Motion-FX's CustomerFigure; a look with no flat model keeps the jointed one
+		local flat = if LiveFlags.isOn(LineRecord.FLAT_FLAG)
+			then asset(`CleanACat_NPC_Townsfolk_{look}`)
+			else nil
+		local named = flat or base
+		return if named then recordFor(named, lookNumber, kind, spot, place, slot) else nil
+	end
 	if base == nil then
 		return nil
-	end
-	if localOn() then
-		return recordFor(base, lookNumber, kind, spot, place, slot)
 	end
 	local figure = base:Clone() :: Model
 	figure:PivotTo(spot)
@@ -1317,17 +1323,20 @@ function FigureService.Start()
 		:Connect(drawAll)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TOWNSFOLK_FLAG)
 		:Connect(drawAll)
-	-- figures to records or back: every line is taken away under both names and drawn again
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LineRecord.FLAG)
-		:Connect(function()
-			for slot = 1, SpaLayout.PLOT_COUNT do
-				clearPlot(SpaLayout.plotModel(slot))
-			end
-			for _, player in Players:GetPlayers() do
-				shown[player] = nil
-			end
-			drawAll()
-		end)
+	-- figures to records or back, or records that name the other model: every line is taken away under both names
+	-- and drawn again
+	for _, flag in { LineRecord.FLAG, LineRecord.FLAT_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for slot = 1, SpaLayout.PLOT_COUNT do
+					clearPlot(SpaLayout.plotModel(slot))
+				end
+				for _, player in Players:GetPlayers() do
+					shown[player] = nil
+				end
+				drawAll()
+			end)
+	end
 	-- the counter on or off changes how every figure is dressed: those lines are built again, not redrawn in place
 	for _, flag in { CounterRules.FLAG, CarryRules.FLAG, CounterRules.CRATE_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
