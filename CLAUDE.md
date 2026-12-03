@@ -1,7 +1,7 @@
 # Clean a Cat studio rules
 
 Game name: **Clean a Cat**. Game slug used in paths: `clean-a-cat`. Code names and asset names start with `CleanACat`.
-Repo: `derekburnz/Clean-a-Cat`. This repo is the source of truth for the game. Work on a branch, open a pull request and let CI run the check gate. Once a pull request is reviewed, GitHub auto-merge is turned on (merge commit) and it merges itself when the required check passes. Merges to main publish to the dev copy of the game from GitHub Actions; live gets a build only on the owner's word (skill `merge-and-publish`).
+Repo: `derekburnz/Clean-a-Cat`. This repo is the source of truth for the game. Work on a branch, open a pull request and let CI run the check gate. Once Review-QA has passed a pull request, any thread may turn on GitHub auto-merge (merge commit; the owner's standing OK, 2026-12-03) and it merges itself when the required check passes. Merges to main publish to the dev copy of the game from GitHub Actions; live gets a build only on the owner's word (skill `merge-and-publish`).
 
 These rules load in every Claude session that opens this repo. Each rule has its reason, so you can use judgment when a case is not covered.
 
@@ -38,14 +38,14 @@ Threads and models are listed in the library repo's `library/Roster.md`. The nin
 2. **Code lives in files.** Scripts are edited under `src/` and synced by Rojo. Never edit a Rojo-managed script inside Studio; Rojo overwrites it. Studio tools are for the world, non-script instances, playtests, console output and screenshots.
 3. **Server authority.** The client asks and the server decides. Validate every remote argument and rate-limit every remote (skill `remote-security-checklist`). Reason: a player can run any code on their own device.
 4. **Pipeline per feature:** design spec, engineer build, reviewer check, QA playtest. No agent signs off its own work. Reason: an author misses their own mistakes.
-5. **Small steps.** One feature per branch and pull request, each with a test plan. Reason: a small change is easy to review and easy to roll back.
+5. **Small steps.** One feature per branch and pull request, each with a test plan. Small fixes in the same area may share one pull request with a list of what changed; a new feature still gets its own pull request and switch. Reason: a small change is easy to review and easy to roll back.
 6. **Done means the gate passes:** `cd games/clean-a-cat` then `./check.ps1` (Windows) or `./check.sh`. It runs `rojo sourcemap`, `luau-lsp analyze`, `selene` and `stylua --check`. Then a playtest with no new console errors.
 7. **Creator Store assets** are inspected for scripts before use (skill `roblox-creator-store-security-audit`). Reason: free models are the usual way a backdoor gets into a game.
 8. **Original IP only.** Mechanics can be inspired by other games; names, characters, art and audio are ours.
 9. **Paid random items** follow `monetization-policy` every time: odds always shown before purchase. It also applies when the random thing is bought with a currency that Robux can buy.
 10. **Young audience by default.** No dark patterns, filter user text and match content to the maturity label the game declares.
 11. **Usage budget.** Fable for design, architecture and hard bugs; Opus for building; Sonnet or Haiku for chores.
-12. **Decisions** go in `docs/decisions.md` with date and reason. Append, never rewrite.
+12. **Decisions** go in `docs/decisions.md` with date and reason. Append, never rewrite. An entry that adds a workflow, script or rule ends with `Template: yes` or `Template: no`.
 13. **Secrets** (Open Cloud keys, tokens) stay in environment variables or GitHub secrets, never in the repo, in chat or in memory. If this repo is public, nothing private goes in it: no player names, user ids or sales numbers.
 14. **Explain Roblox concepts** the first time they come up. The owner may know other fields well and still be new to Luau and Studio.
 15. **Issues and claims.** Every open request is a GitHub issue (the "Task" form) with an area label from `.github/labels.json` (`ui`, `animation`, `gameplay`, `model`, `sound`, `vfx`, `store-art`, `tools`, `qa`, `design`, plus `needs-owner` when it waits on the owner). Pick your next job from those issues. To take one, first search open pull requests for its number (an issue with no claim label can still have a pull request), then add the `claim` label and comment who is on it. Claim with `bash games/clean-a-cat/tools/claim.sh <issue number> <your thread name>`: it checks open pull requests and existing claims first, then adds the claim label and comment. The pull request that finishes it says "Closes" plus the issue number. Open a "Claim work" issue before work that takes more than one pull request or touches shared files (the design document, the save service `Services/DataService.luau` and `src/shared/SaveSchema.luau`, and shared modules in `src/shared/` such as `Remotes.luau` or a later `Config`). Reason: this is how several threads, or two Claude projects sharing this repo, avoid building the same thing twice.

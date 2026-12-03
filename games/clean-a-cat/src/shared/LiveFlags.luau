@@ -260,6 +260,7 @@ LiveFlags.KEYS = {
 	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
 	"walkTurn", -- a customer faces the way they walk: stepping up the line or back they turn to the travel as they set off and to the counter as they arrive, the walk easing in and out over the turns, and a leaving customer turns before walking off; no more sideways or diagonal slides (CustomerWalkController, WalkRules, Effects/CustomerLeave, issue 1507); client only; off by default
 	"catRest", -- a cat is put back as built before it is copied or hopped (the carrier set down on the counter, a customer leaving with their cat, the walk out after a wash, the happy hop), so no copy keeps half a pose as its rest: no eyes left part shut or off the head, no cat left sunk or hovering (Effects/CatMotion.atRest, issue 1516); client only; off by default
+	"crateTrot", -- a cat leaving its crate on the counter trots out on its own legs: it turns to the way out, walks facing the way it goes, stops, turns and then sits, in place of the sitting cat sliding and turning as it grew (Effects/CounterCrate, CatWalkOut, issue 1522); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
@@ -320,6 +321,7 @@ LiveFlags.KEYS = {
 	"coinBand", -- on a short phone a tall window's X stood on the coin pill: the pill steps away while that window is open and the window's title band shows the coins (issue 1464)
 	"petOddsRead", -- the crate's pet chance list: pictures fit inside their circle, a pet not owned yet draws as a near black shape of itself, and a narrow row's boost still says what it gives ("+5% tips", never a bare "+5%") (UI/CrateWindow, CrateViewRules.ODDS_READ_FLAG, issue 1500); client only; off by default
 	"oddsCorner", -- the odds button on the Quests weekly crate and the check in's crate is a small deep green "%" badge in the top right corner of the crate picture, with a tap area of at least 44 real px (UI/OddsBadge, issue 1501); client only; off by default
+	"toastTop", -- with toastMiddle: the notice bubble sits at the top middle of the screen (under the top bar, below the wash meter and the coin pill when they share its column) instead of over the player's head, and shows 3 s (1.5 s when another waits) instead of 5 (2.5); the queue keeps two notices from overlapping (UI/ToastCard, UI/init, issue 1513); client only; off by default
 	"carrierOneCat", -- with counterCrate: a waiting customer's carrier gives up its own cat once the cat on the counter sits (2 s after CounterReadyAt, or at once for a customer drawn at their place), since each device hides that carrier from the set-down until a leave; a leaving customer's carrier holds only the packed cat; about 111 parts fewer per waiting customer (CounterRules.spareWait, FigureService, issue 1475); off by default
 	"starterStay", -- the Starter Pack ad never hides while the offer is open and no wash or window is up (issue 1510, Derek 2026-12-02: "sometimes starter pack on side dissapears"): over a counter card or cat it turns see-through and takes no taps instead of hiding (with starterClear), and when it does not fit under the quest tracker it sits beside it (HUD/StarterAd, StarterViewRules); off by default
 	"clawClear", -- the claw step made plain (Derek, 2026-12-02: "because of the water makes it hard to see the trimming claws and its not working that well"): in the paw close-up the tub water, foam, bubbles and stream are hidden on this screen, each long claw glows through whatever is in front of it, a ring round the paw replaces the dot that sat on the claws, and a tap snips the long claw nearest it, anywhere in the ring (ScrubController, ClawSnipRules, issue 1512); needs clawSnip; client only; off by default
@@ -555,6 +557,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	headLook = true,
 	walkTurn = true,
 	catRest = true,
+	crateTrot = true,
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,
@@ -619,6 +622,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	petOddsRead = true,
 	oddsCorner = true,
 	bowFront = true,
+	toastTop = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

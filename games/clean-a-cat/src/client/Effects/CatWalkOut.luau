@@ -214,7 +214,7 @@ local function standingCopy(sitting: Model): Model?
 	return stand
 end
 
-type Leg = { model: Model, rest: CFrame, hip: Vector3, phase: number }
+export type Leg = { model: Model, rest: CFrame, hip: Vector3, phase: number }
 
 -- The standing copy's four legs: where each rests and its hip (the top middle of the leg), in the copy's own space.
 local function legsOf(copy: Model): { Leg }
@@ -237,6 +237,31 @@ local function legsOf(copy: Model): { Leg }
 		end
 	end
 	return legs
+end
+
+-- For Effects/CounterCrate's walk out of the crate (switch crateTrot, issue 1522): the same legs.
+CatWalkOut.legs = legsOf
+
+-- Writes `legs` under the copy's frame `cf`, `walked` seconds into a trot. `size` is the copy's scale now over its
+-- scale when the legs were measured; `amount` (0 to 1) scales the swing, 0 standing square.
+function CatWalkOut.swingLegs(
+	legs: { Leg },
+	cf: CFrame,
+	walked: number,
+	size: number,
+	amount: number
+)
+	for _, leg in legs do
+		local hip = leg.hip * size
+		local swing = CatWalkOut.legAngle(walked, leg.phase) * amount
+		leg.model:PivotTo(
+			cf
+				* CFrame.new(hip)
+				* CFrame.Angles(swing, 0, 0)
+				* CFrame.new(-hip)
+				* (leg.rest.Rotation + leg.rest.Position * size)
+		)
+	end
 end
 
 local doneAt = 0 -- os.clock() when the last walk-out playing now ends

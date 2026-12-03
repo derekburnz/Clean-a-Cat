@@ -51,6 +51,14 @@ local MIDDLE_W = 380 -- design px: the bubble's widest; clear of the left button
 local BASE_H = 40 -- px: the label's height as UI/init makes it; the bubble's changes are undone from these
 local BASE_RADIUS = 10 -- px: the label's corner as UI/init makes it
 local MIDDLE_H = 48 -- px: the bubble's least height; it grows when its words wrap
+-- (toastTop, issue 1513; Derek 2026-12-02: "move all bubble popups up on middle of screen and make them briefer not
+-- hovering above head") with toastMiddle as well, the bubble sits at the top middle, under Roblox's top bar and below
+-- anything already there in its column (the wash meter, the coin pill on a narrow phone), and shows for less time.
+ToastCard.TOP_FLAG = "toastTop"
+local TOP_SECONDS = 3 -- seconds a notice shows with toastTop
+local TOP_SHORT = 1.5 -- seconds before it gives way to a waiting one
+local TOP_NAMES = { "WashMeter" } -- top middle pieces the bubble drops below, found under the root by name
+local TOP_GAP = 8 -- px from the root's top: the same line as the coin pill
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 -- The card's type for a notice (ToastRules, pure and covered by its spec).
@@ -102,6 +110,55 @@ local function rightGap(
 		end
 	end
 	return gap
+end
+
+-- How long a notice shows, and how long before it gives way to a waiting one: `seconds` and `short` as given, briefer
+-- with toastMiddle and toastTop.
+function ToastCard.times(seconds: number, short: number): (number, number)
+	if LiveFlags.isOn(ToastCard.MIDDLE_FLAG) and LiveFlags.isOn(ToastCard.TOP_FLAG) then
+		return TOP_SECONDS, TOP_SHORT
+	end
+	return seconds, short
+end
+
+-- (toastTop) The bubble's top, in px from the root's top: TOP_GAP, pushed down below every visible piece of `pieces` that
+-- shares its column (x from `left` to `right`, both from the root's left) and would meet it.
+local function topBelow(
+	root: GuiObject?,
+	pieces: { GuiObject },
+	left: number,
+	right: number,
+	height: number
+): number
+	local top = TOP_GAP
+	if root == nil then
+		return top
+	end
+	local rootX, rootY = root.AbsolutePosition.X, root.AbsolutePosition.Y
+	for _ = 1, 3 do -- a piece pushed past can put the bubble against another; three rounds settle it
+		local moved = false
+		for _, piece in pieces do
+			local x0 = piece.AbsolutePosition.X - rootX
+			local x1 = x0 + piece.AbsoluteSize.X
+			local y0 = piece.AbsolutePosition.Y - rootY
+			local y1 = y0 + piece.AbsoluteSize.Y
+			if
+				piece.Visible
+				and piece.AbsoluteSize.X > 0
+				and x0 < right
+				and x1 > left
+				and y0 < top + height
+				and y1 + GAP > top
+			then
+				top = y1 + GAP
+				moved = true
+			end
+		end
+		if not moved then
+			break
+		end
+	end
+	return top
 end
 
 -- Sets `label` (the toast) for one notice of `kind`, about the cat named `icon` when given; `around` are the pieces at
@@ -187,9 +244,31 @@ function ToastCard.style(
 	local bubble = label:FindFirstChildOfClass("UICorner") :: UICorner?
 	if middle then
 		-- (toastMiddle) the bubble: centred, a little above the middle, round ends, and a quick pop in
-		label.AnchorPoint = Vector2.new(0.5, 0.5)
-		label.Position = UDim2.fromScale(0.5, MIDDLE_Y)
-		label.Size = UDim2.fromOffset(width, math.max(MIDDLE_H, math.ceil(words.Y) + 16))
+		local height = math.max(MIDDLE_H, math.ceil(words.Y) + 16)
+		label.Size = UDim2.fromOffset(width, height)
+		if LiveFlags.isOn(ToastCard.TOP_FLAG) then
+			-- (toastTop) the top middle, below the wash meter and anything at the top right that reaches the column
+			local pieces: { GuiObject } = table.clone(around or {})
+			if root then
+				for _, name in TOP_NAMES do
+					local found = root:FindFirstChild(name, true)
+					if found and found:IsA("GuiObject") then
+						table.insert(pieces, found :: GuiObject)
+					end
+				end
+			end
+			local middleX = if root then root.AbsoluteSize.X / 2 else 0
+			label.AnchorPoint = Vector2.new(0.5, 0)
+			label.Position = UDim2.new(
+				0.5,
+				0,
+				0,
+				topBelow(root, pieces, middleX - width / 2, middleX + width / 2, height)
+			)
+		else
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.Position = UDim2.fromScale(0.5, MIDDLE_Y)
+		end
 		if bubble then
 			bubble.CornerRadius = UDim.new(0, 18)
 		end
