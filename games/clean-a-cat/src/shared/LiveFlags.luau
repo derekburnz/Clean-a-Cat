@@ -260,6 +260,7 @@ LiveFlags.KEYS = {
 	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
 	"walkTurn", -- a customer faces the way they walk: stepping up the line or back they turn to the travel as they set off and to the counter as they arrive, the walk easing in and out over the turns, and a leaving customer turns before walking off; no more sideways or diagonal slides (CustomerWalkController, WalkRules, Effects/CustomerLeave, issue 1507); client only; off by default
 	"catRest", -- a cat is put back as built before it is copied or hopped (the carrier set down on the counter, a customer leaving with their cat, the walk out after a wash, the happy hop), so no copy keeps half a pose as its rest: no eyes left part shut or off the head, no cat left sunk or hovering (Effects/CatMotion.atRest, issue 1516); client only; off by default
+	"crateTrot", -- a cat leaving its crate on the counter trots out on its own legs: it turns to the way out, walks facing the way it goes, stops, turns and then sits, in place of the sitting cat sliding and turning as it grew (Effects/CounterCrate, CatWalkOut, issue 1522); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
 	"doorGate", -- the back door's prompt waits until Suds is washed (with sudsWash on), and its "Build the Cat Hotel" shows only while builds is on too, since the server refuses the build without it (ExpansionController, issue 1228); client only; off by default
@@ -554,6 +555,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	headLook = true,
 	walkTurn = true,
 	catRest = true,
+	crateTrot = true,
 	buyGuard = true,
 	starterAlways = true,
 	doorGate = true,
