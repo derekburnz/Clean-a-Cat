@@ -59,6 +59,8 @@ export const LIMITS = {
   overlap: 0.25, // share of the smaller pressable covered by another
   near: 1, // px between what two buttons draw (outlines left out: touching outlines are a look), or text under one
   catcher: 0.2, // a pressable this share of the screen or more is a catcher or a cover (a dim, a reel), not a button
+  pillMargin: 2, // px between an outlined word and the round end of its pill
+  capHeight: 0.72, // a capital's height as a share of the text size (Fredoka One 0.70, Nunito 0.71)
 };
 
 // gate: fails the run when new; warn: in the report only
@@ -516,6 +518,40 @@ export function checkScene(profile, scene) {
     const bottom = Math.abs(n.y + n.h - (parent.y + parent.h)) <= near;
     if ((left || right) && (top || bottom)) {
       add('corners', n, `square corner ${own.toFixed(0)} px in a parent rounded ${parent.r.toFixed(0)} px: give it its own UICorner`);
+    }
+  }
+
+  // pillfit (issue 1599; Derek on dev, issue 1586: "text sticks out of bubbles a little bit like U in uncommon"). The
+  // fit checks measure a label's text box. A round pill (UICorner at half its height) is narrower than its box at
+  // the height of the letters' tops and bottoms, and an outline (UIStroke on the label) draws outside the letters, so
+  // a word can fit its box and still cross the rim. Here the word, grown by its outline, must sit inside the pill's
+  // curve at the height its capitals reach, with LIMITS.pillMargin to spare.
+  for (const { node } of shown) {
+    if (node.text === undefined || !/[\p{L}\p{N}]/u.test(node.text) || node.lines) continue;
+    let pill = null;
+    for (let at = node.path; at.includes('/'); at = at.slice(0, at.lastIndexOf('/'))) {
+      const box = byPath.get(at);
+      if (!box || box.bgT === undefined || box.bgT > 0.9) continue; // not drawn: look further out
+      const round = box.r && box.r >= 4 && box.r >= Math.min(box.w, box.h) / 2 - 1 && box.w >= box.h;
+      if (round) pill = box;
+      break; // the nearest filled box is what the word sits on
+    }
+    if (!pill) continue;
+    const words = wordsRect(node);
+    const stroke = node.ts2 && node.ts2[2] > 0.3 ? node.ts2[1] : 0;
+    const middle = (words.y1 + words.y2) / 2;
+    const half = (node.ts * LIMITS.capHeight) / 2 + stroke;
+    const centre = pill.y + pill.h / 2;
+    const reach = Math.max(Math.abs(middle - half - centre), Math.abs(middle + half - centre));
+    const r = pill.r;
+    // how far in from the pill's end its edge is at the height the letters reach
+    const inset = reach >= r ? r : r - Math.sqrt(r * r - reach * reach);
+    const room = pill.w - 2 * inset - 2 * LIMITS.pillMargin;
+    const need = words.x2 - words.x1 + 2 * stroke;
+    const over = Math.max(pill.x + inset + LIMITS.pillMargin - (words.x1 - stroke), words.x2 + stroke - (pill.x + pill.w - inset - LIMITS.pillMargin));
+    if (over > 0.5) {
+      const why = reach >= r ? `reaches ${px(reach)} px from the pill's middle line, its ends are round from ${px(r)}` : `with its ${px(stroke)} px outline needs ${px(need)} px, the pill is ${px(room)} px wide at that height`;
+      add('pillfit', node, `word ${why} (${px(over)} px over the rim)${label(node)}`);
     }
   }
 
