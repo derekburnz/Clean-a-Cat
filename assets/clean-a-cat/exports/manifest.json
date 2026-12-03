@@ -48046,6 +48046,541 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Customer_Vivi.png"
  },
  {
+  "name": "CleanACat_NPC_Townsfolk_Bea",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Bea_Body",
+   "CleanACat_NPC_Townsfolk_Bea_Head",
+   "CleanACat_NPC_Townsfolk_Bea_ArmL",
+   "CleanACat_NPC_Townsfolk_Bea_ArmR",
+   "CleanACat_NPC_Townsfolk_Bea_LegL",
+   "CleanACat_NPC_Townsfolk_Bea_LegR"
+  ],
+  "triangles": 1100,
+  "budget": 1600,
+  "parts": 45,
+  "size_studs": {
+   "x": 2.21,
+   "y": 1.77,
+   "z": 5.09
+  },
+  "size_roblox": [
+   2.21,
+   5.09,
+   1.77
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1100/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "630 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.14",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Bea.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Juno",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Juno_Body",
+   "CleanACat_NPC_Townsfolk_Juno_Head",
+   "CleanACat_NPC_Townsfolk_Juno_ArmL",
+   "CleanACat_NPC_Townsfolk_Juno_ArmR",
+   "CleanACat_NPC_Townsfolk_Juno_LegL",
+   "CleanACat_NPC_Townsfolk_Juno_LegR"
+  ],
+  "triangles": 1224,
+  "budget": 1600,
+  "parts": 38,
+  "size_studs": {
+   "x": 2.22,
+   "y": 1.53,
+   "z": 5.5
+  },
+  "size_roblox": [
+   2.22,
+   5.5,
+   1.53
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 5
+   },
+   "checks": {
+    "budget": "1224/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "712 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Juno.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Kit",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Kit_Body",
+   "CleanACat_NPC_Townsfolk_Kit_Head",
+   "CleanACat_NPC_Townsfolk_Kit_ArmL",
+   "CleanACat_NPC_Townsfolk_Kit_ArmR",
+   "CleanACat_NPC_Townsfolk_Kit_LegL",
+   "CleanACat_NPC_Townsfolk_Kit_LegR"
+  ],
+  "triangles": 924,
+  "budget": 1600,
+  "parts": 47,
+  "size_studs": {
+   "x": 2.22,
+   "y": 1.6,
+   "z": 5.52
+  },
+  "size_roblox": [
+   2.22,
+   5.52,
+   1.6
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 3
+   },
+   "checks": {
+    "budget": "924/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "530 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Kit.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Mo",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Mo_Body",
+   "CleanACat_NPC_Townsfolk_Mo_Head",
+   "CleanACat_NPC_Townsfolk_Mo_ArmL",
+   "CleanACat_NPC_Townsfolk_Mo_ArmR",
+   "CleanACat_NPC_Townsfolk_Mo_LegL",
+   "CleanACat_NPC_Townsfolk_Mo_LegR"
+  ],
+  "triangles": 912,
+  "budget": 1600,
+  "parts": 36,
+  "size_studs": {
+   "x": 2.27,
+   "y": 1.45,
+   "z": 5.24
+  },
+  "size_roblox": [
+   2.27,
+   5.24,
+   1.45
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 3
+   },
+   "checks": {
+    "budget": "912/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "520 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Mo.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Pearl",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Pearl_Body",
+   "CleanACat_NPC_Townsfolk_Pearl_Head",
+   "CleanACat_NPC_Townsfolk_Pearl_ArmL",
+   "CleanACat_NPC_Townsfolk_Pearl_ArmR",
+   "CleanACat_NPC_Townsfolk_Pearl_LegL",
+   "CleanACat_NPC_Townsfolk_Pearl_LegR"
+  ],
+  "triangles": 1300,
+  "budget": 1600,
+  "parts": 53,
+  "size_studs": {
+   "x": 2.3,
+   "y": 2.2,
+   "z": 6.11
+  },
+  "size_roblox": [
+   2.3,
+   6.11,
+   2.2
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1300/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "758 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Pearl.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Pip",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Pip_Body",
+   "CleanACat_NPC_Townsfolk_Pip_Head",
+   "CleanACat_NPC_Townsfolk_Pip_ArmL",
+   "CleanACat_NPC_Townsfolk_Pip_ArmR",
+   "CleanACat_NPC_Townsfolk_Pip_LegL",
+   "CleanACat_NPC_Townsfolk_Pip_LegR"
+  ],
+  "triangles": 1112,
+  "budget": 1600,
+  "parts": 42,
+  "size_studs": {
+   "x": 2.18,
+   "y": 1.63,
+   "z": 4.86
+  },
+  "size_roblox": [
+   2.18,
+   4.86,
+   1.63
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 6
+   },
+   "checks": {
+    "budget": "1112/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "644 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Pip.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Rae",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Rae_Body",
+   "CleanACat_NPC_Townsfolk_Rae_Head",
+   "CleanACat_NPC_Townsfolk_Rae_ArmL",
+   "CleanACat_NPC_Townsfolk_Rae_ArmR",
+   "CleanACat_NPC_Townsfolk_Rae_LegL",
+   "CleanACat_NPC_Townsfolk_Rae_LegR"
+  ],
+  "triangles": 1000,
+  "budget": 1600,
+  "parts": 42,
+  "size_studs": {
+   "x": 2.22,
+   "y": 1.8,
+   "z": 5.02
+  },
+  "size_roblox": [
+   2.22,
+   5.02,
+   1.8
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 3
+   },
+   "checks": {
+    "budget": "1000/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "568 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.11",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Rae.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Rex",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Rex_Body",
+   "CleanACat_NPC_Townsfolk_Rex_Head",
+   "CleanACat_NPC_Townsfolk_Rex_ArmL",
+   "CleanACat_NPC_Townsfolk_Rex_ArmR",
+   "CleanACat_NPC_Townsfolk_Rex_LegL",
+   "CleanACat_NPC_Townsfolk_Rex_LegR"
+  ],
+  "triangles": 1194,
+  "budget": 1600,
+  "parts": 72,
+  "size_studs": {
+   "x": 2.24,
+   "y": 1.45,
+   "z": 5.96
+  },
+  "size_roblox": [
+   2.24,
+   5.96,
+   1.45
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1194/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "693 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Rex.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Sunny",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Sunny_Body",
+   "CleanACat_NPC_Townsfolk_Sunny_Head",
+   "CleanACat_NPC_Townsfolk_Sunny_ArmL",
+   "CleanACat_NPC_Townsfolk_Sunny_ArmR",
+   "CleanACat_NPC_Townsfolk_Sunny_LegL",
+   "CleanACat_NPC_Townsfolk_Sunny_LegR"
+  ],
+  "triangles": 1052,
+  "budget": 1600,
+  "parts": 39,
+  "size_studs": {
+   "x": 2.3,
+   "y": 2.2,
+   "z": 5.34
+  },
+  "size_roblox": [
+   2.3,
+   5.34,
+   2.2
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1052/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "604 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Sunny.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Theo",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Theo_Body",
+   "CleanACat_NPC_Townsfolk_Theo_Head",
+   "CleanACat_NPC_Townsfolk_Theo_ArmL",
+   "CleanACat_NPC_Townsfolk_Theo_ArmR",
+   "CleanACat_NPC_Townsfolk_Theo_LegL",
+   "CleanACat_NPC_Townsfolk_Theo_LegR"
+  ],
+  "triangles": 1240,
+  "budget": 1600,
+  "parts": 43,
+  "size_studs": {
+   "x": 2.24,
+   "y": 1.5,
+   "z": 5.7
+  },
+  "size_roblox": [
+   2.24,
+   5.7,
+   1.5
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 3
+   },
+   "checks": {
+    "budget": "1240/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "724 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Theo.png"
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_Vivi",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_Vivi_Body",
+   "CleanACat_NPC_Townsfolk_Vivi_Head",
+   "CleanACat_NPC_Townsfolk_Vivi_ArmL",
+   "CleanACat_NPC_Townsfolk_Vivi_ArmR",
+   "CleanACat_NPC_Townsfolk_Vivi_LegL",
+   "CleanACat_NPC_Townsfolk_Vivi_LegR"
+  ],
+  "triangles": 1308,
+  "budget": 1600,
+  "parts": 58,
+  "size_studs": {
+   "x": 2.22,
+   "y": 1.91,
+   "z": 5.6
+  },
+  "size_roblox": [
+   2.22,
+   5.6,
+   1.91
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 3
+   },
+   "checks": {
+    "budget": "1308/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "780 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_Vivi.png"
+ },
+ {
   "name": "CleanACat_NPC_Helper",
   "category": "NPC",
   "module": "busy_spa",
