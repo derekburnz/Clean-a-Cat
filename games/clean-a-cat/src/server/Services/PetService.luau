@@ -191,7 +191,7 @@ local function onFuse(player: Player, rawA: unknown, rawB: unknown, rawC: unknow
 		return
 	end
 	NetService.fire(player, "PetFused", { id = fused.id, kind = fused.kind, star = fused.star })
-	NetService.notice(player, `{fused.kind} is star {fused.star}`)
+	NetService.done(player, `{fused.kind} is star {fused.star}`) -- (quietNotices) the fuse screen shows it
 	PetService.show(player)
 end
 

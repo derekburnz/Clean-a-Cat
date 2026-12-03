@@ -94,7 +94,8 @@ local function grant(key: string, count: number): PurchaseService.Grant
 		Telemetry.event(player, "purchase_step", 1, { key, "granted" })
 		task.defer(function()
 			PetService.show(player)
-			NetService.notice(
+			-- (quietNotices) the Pets window's crate row, where it was bought, shows the crate
+			NetService.done(
 				player,
 				if count == 1
 					then "A crate is yours! Tap it to open"

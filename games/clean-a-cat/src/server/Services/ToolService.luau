@@ -65,7 +65,7 @@ local function onBuy(player: Player, rawId: unknown)
 	end
 	WalletService.show(player)
 	showOwned(player, save.tools)
-	NetService.notice(player, `{ToolRules.TOOLS[id].name} is yours`)
+	NetService.done(player, `{ToolRules.TOOLS[id].name} is yours`) -- (quietNotices) the shop row turns to Owned
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", id)
 	Telemetry.onboarding(player, "first_upgrade")
 end
@@ -95,7 +95,7 @@ local function onBuyBow(player: Player, rawTier: unknown)
 	end
 	WalletService.show(player)
 	showBow(player, save)
-	NetService.notice(player, `The {BowRules.TIER[tier].name} bow is yours`)
+	NetService.done(player, `The {BowRules.TIER[tier].name} bow is yours`)
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", `Bow{tier}`)
 end
 

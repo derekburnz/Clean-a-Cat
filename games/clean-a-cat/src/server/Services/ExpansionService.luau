@@ -63,7 +63,7 @@ local function onUnlock(player: Player)
 	player:SetAttribute(ExpansionRules.ATTRIBUTE, true)
 	WalletService.show(player)
 	StationService.refresh(player)
-	NetService.notice(player, "The back door is open!")
+	NetService.done(player, "The back door is open!") -- (quietNotices) the door opens in view
 	Telemetry.economy(player, "coins", "sink", price, save.coins, "Shop", "Expansion")
 end
 

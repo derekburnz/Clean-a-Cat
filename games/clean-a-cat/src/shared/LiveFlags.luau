@@ -364,6 +364,7 @@ LiveFlags.KEYS = {
 	"spaSupplies", -- spa supplies, items that are used up (issues 1571 and 1615, Derek 2026-12-03: "the idea behind having products that have uses might be a good idea"): a save holds uses of Bubble Shampoo (+25% coins on the next hand wash), Speedy Soap (that wash 30% quicker), Silk Ribbon (the next bow pays twice) and the Catnip Bubble Bomb (the next customer is Rare or better); coin packs only (RequestBuySupply), one readied at a time (RequestReadySupply), a use is spent only when it does its job (SupplyRules, SupplyService)
 	"buildOrder", -- the Build list shows what can be built now first, cheapest first, then what still waits on something, cheapest first, then what is built; sorted when the window opens and kept while it shows (issue 1648, from the dev check of 2026-12-03: the Garden at 25,000 coins stood above the Cat Hotel at 1,500; BuildViewRules.order and arrange)
 	"dailyThree", -- (issue 1580, Derek 2026-12-03: "try and have only 3 dailies and 3 weeklys") a new day draws three daily quests, not two; a day already drawn keeps its quests (QuestRules.dailyCount); the Quests menu with the weekly crate at the top is Design-Agent's half of the same issue; needs quests; off by default
+	"quietNotices", -- (issue 1590, Derek 2026-12-03: "remove the bubble popups for doing a lot of actions like starting building just adds bloat") notices that only confirm what the player just did are not sent: a build started or finished on their tap, a tool or bow bought, a helper hired, a pet fused, a crate bought, a saved Finish now used, the back door opened (NetService.done, NoticeRules); refusals, surprises and rewards with no other sign still show; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -699,6 +700,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	spaSupplies = true,
 	buildOrder = true,
 	dailyThree = true,
+	quietNotices = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -414,7 +414,8 @@ local function onHire(player: Player, rawId: unknown)
 	showWorkers(player, save) -- the stand's prompts and the Helpers button need the new worker at once (issue 696)
 	WorkerService.refresh(player)
 	PetService.show(player) -- the worker brings a pet slot
-	NetService.notice(player, `{StaffNameService.nameOf(player, id)} works here now`)
+	-- (quietNotices) the helper walks in
+	NetService.done(player, `{StaffNameService.nameOf(player, id)} works here now`)
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", `Worker{id}`)
 	Telemetry.event(
 		player,
@@ -642,7 +643,7 @@ local function onPass(player: Player, key: string)
 	WorkerService.refresh(player)
 	PetService.show(player)
 	if isOn() then
-		NetService.notice(
+		NetService.done(
 			player,
 			PlainWordsRules.wordsNow(`{info.name} works here now, with his own wash stand`)
 		)
