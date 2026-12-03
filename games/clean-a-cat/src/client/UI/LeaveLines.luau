@@ -10,7 +10,12 @@
 --   LeaveLines.set(top, bottom)   the two lines (nil leaves one out)
 --   LeaveLines.setShown(on)       shows them while Roblox's menu is open
 --
+--   LeaveLines.setScreen(on, visit, away)  (leaveScreen, issue 1569) the clean screen instead of the two lines: a
+--                                 soft backdrop, this visit's coins big on the left ("+820") and what keeps going
+--                                 while away on the right; each side left out when nil, the whole screen when both are
+--
 -- It only shows; nothing here is pressable, and it never opens anything by itself.
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
 local LeaveLines = {}
@@ -28,12 +33,27 @@ local COLOURS = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromHex("FFD45C")),
 })
 
-type Parts = { gui: ScreenGui, top: TextLabel, bottom: TextLabel, hud: ScreenGui? }
+type Parts = {
+	gui: ScreenGui,
+	top: TextLabel,
+	bottom: TextLabel,
+	hud: ScreenGui?,
+	screen: Frame,
+	visitSide: Frame,
+	visitNumber: TextLabel,
+	awaySide: Frame,
+	awayText: TextLabel,
+}
 
 local parts: Parts? = nil
 local shown = false
 local topText: string? = nil
 local bottomText: string? = nil
+local screenOn = false -- (leaveScreen)
+local visitText: string? = nil
+local awayText: string? = nil
+local BACKDROP_TOP, BACKDROP_BOTTOM = Color3.fromHex("FFE3F1"), Color3.fromHex("DCEBFF") -- soft pink to sky
+local SIDE_W = 0.3 -- of the screen's width for each side; Roblox's leave prompt keeps the middle
 
 local function line(name: string, parent: Instance, anchorY: number): TextLabel
 	local label = Instance.new("TextLabel")
@@ -68,11 +88,17 @@ local function redraw()
 	if p == nil then
 		return
 	end
+	local screen = screenOn and (visitText ~= nil or awayText ~= nil)
+	p.screen.Visible = screen
+	p.visitSide.Visible = visitText ~= nil
+	p.visitNumber.Text = visitText or ""
+	p.awaySide.Visible = awayText ~= nil
+	p.awayText.Text = awayText or ""
 	p.top.Text = topText or ""
-	p.top.Visible = topText ~= nil
+	p.top.Visible = topText ~= nil and not screen
 	p.bottom.Text = bottomText or ""
-	p.bottom.Visible = bottomText ~= nil
-	local on = shown and (topText ~= nil or bottomText ~= nil)
+	p.bottom.Visible = bottomText ~= nil and not screen
+	local on = shown and (screen or topText ~= nil or bottomText ~= nil)
 	p.gui.Enabled = on
 	local hud = p.hud
 	if hud then
@@ -83,6 +109,74 @@ end
 function LeaveLines.set(top: string?, bottom: string?)
 	topText, bottomText = top, bottom
 	redraw()
+end
+
+function LeaveLines.setScreen(on: boolean, visit: string?, away: string?)
+	screenOn, visitText, awayText = on, visit, away
+	redraw()
+end
+
+-- One side of the clean screen: a white card with a picture, a small heading and its words.
+local function side(
+	name: string,
+	parent: Instance,
+	x: number,
+	icon: string,
+	heading: string
+): (Frame, TextLabel)
+	local card = Instance.new("Frame")
+	card.Name = name
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(x, 0.5)
+	card.Size = UDim2.fromScale(SIDE_W - 0.04, 0.5)
+	card.BackgroundColor3 = Kit.WHITE
+	Kit.corner(card, UDim.new(0, 24))
+	Kit.stroke(card, 4)
+	local list = Instance.new("UIListLayout")
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(0.03, 0)
+	list.Parent = card
+	local pic = Instance.new("Frame")
+	pic.Name = "Pic"
+	pic.LayoutOrder = 1
+	pic.BackgroundTransparency = 1
+	pic.Size = UDim2.fromScale(0.3, 0.3)
+	local square = Instance.new("UIAspectRatioConstraint")
+	square.Parent = pic
+	pic.Parent = card
+	Icons.draw(icon, pic)
+	local head = Instance.new("TextLabel")
+	head.Name = "Heading"
+	head.LayoutOrder = 2
+	head.BackgroundTransparency = 1
+	head.Size = UDim2.fromScale(0.9, 0.12)
+	head.Font = Kit.FONT
+	head.TextColor3 = Kit.INK
+	head.TextScaled = true
+	head.Text = heading
+	local headLimit = Instance.new("UITextSizeConstraint")
+	headLimit.MinTextSize = 14
+	headLimit.MaxTextSize = 34
+	headLimit.Parent = head
+	head.Parent = card
+	local body = Instance.new("TextLabel")
+	body.Name = "Words"
+	body.LayoutOrder = 3
+	body.BackgroundTransparency = 1
+	body.Size = UDim2.fromScale(0.9, 0.3)
+	body.Font = Kit.FONT
+	body.TextColor3 = Kit.INK
+	body.TextScaled = true
+	body.TextWrapped = true
+	local bodyLimit = Instance.new("UITextSizeConstraint")
+	bodyLimit.MinTextSize = 14
+	bodyLimit.MaxTextSize = 72
+	bodyLimit.Parent = body
+	body.Parent = card
+	card.Parent = parent
+	return card, body
 end
 
 function LeaveLines.setShown(on: boolean)
@@ -100,8 +194,33 @@ function LeaveLines.build(playerGui: Instance, hud: ScreenGui?)
 	gui.Enabled = false
 	local top = line("Top", gui, 0)
 	local bottom = line("Bottom", gui, 1)
+	-- (leaveScreen) the clean backdrop and its two sides
+	local screen = Instance.new("Frame")
+	screen.Name = "Screen"
+	screen.Size = UDim2.fromScale(1, 1)
+	screen.BackgroundColor3 = Kit.WHITE
+	screen.Visible = false
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = 90
+	wash.Color = ColorSequence.new(BACKDROP_TOP, BACKDROP_BOTTOM)
+	wash.Parent = screen
+	screen.Parent = gui
+	local visitSide, visitNumber = side("Visit", screen, SIDE_W / 2 + 0.02, "Coins", "This visit")
+	local awaySide, away =
+		side("Away", screen, 1 - SIDE_W / 2 - 0.02, "Helper", "While you're away")
+	visitNumber.TextColor3 = Kit.TICK_STRONG
 	gui.Parent = playerGui
-	parts = { gui = gui, top = top, bottom = bottom, hud = hud }
+	parts = {
+		gui = gui,
+		top = top,
+		bottom = bottom,
+		hud = hud,
+		screen = screen,
+		visitSide = visitSide,
+		visitNumber = visitNumber,
+		awaySide = awaySide,
+		awayText = away,
+	}
 	redraw()
 end
 
