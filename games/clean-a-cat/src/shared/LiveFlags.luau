@@ -195,6 +195,7 @@ LiveFlags.KEYS = {
 	"outdoorWalk", -- once the first session's tutorial has ended (2:45 of play), the player walks at 24 studs a second outside every spa building, the default 16 inside one and all through the tutorial (OutdoorWalkRules, OutdoorWalkService, OutdoorWalkController, issue 886); off by default
 	"takePill", -- the take step's pill reads just "Take" and is deep green with white words, so it stands out from the cream pills (issue 1574, Derek 2026-12-03: "make the take cat ui smaller and better maybe a more obvious color and just take"; CarryController, PromptController); client only; off by default
 	"hudCompact", -- on a short screen (a phone held sideways) the quest tracker is drawn smaller and closer to the top right corner and the Starter Pack ad a fifth smaller under it at the side, never beside the tracker in the middle where it sat over the counter and went see-through (issues 1575 and 1578, Derek 2026-12-03: "mobile ui is too cluttered ... shrink starter pack a little and make sure its on side of screen not middle"; UI/HUD/QuestTracker, UI/HUD/StarterAd); client only; off by default
+	"moreArrow", -- the side menu's "..." More becomes a smaller round button with a big arrow at the top right of the four button grid, pointing out while the tray is closed and back while open; a red "!" sits on it until the player opens the tray once (saved as BubbleRules' "moreTray" mark), and again whenever a button inside has something waiting (a crate to open, a check in day, an Index milestone to claim), shown on that button too when open; nothing opens by itself (issue 1593, Derek 2026-12-03: "make it an arrow or something obvious to expand menu and add an red exclamation mark until the first time they open it"; UI/HUD/SideButtons, MoreArrowController); client only; off by default
 	"tipTake", -- with counterLine: while the next cat waits on Suds's tip after a recap card, the cats on the counter keep their Take cat prompt, and a tap asks for the next cat at once and takes that cat (BubbleController.hurry, CarryController, issue 1017); off by default
 	"noVisitBoard", -- the "Who might visit" chance board by the door is not drawn (Derek: it adds clutter); the same chances stay in the cat index and the queue window (ChanceBoardController, issue 1021); off by default
 	"petSingles", -- the Pets window draws every pet as its own tile (no "x3" stacks) and a one star pet with no stars; stars show from two up (CrateViewRules.tiles, PetsWindow, issue 1035); off by default
@@ -649,6 +650,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	buildRead = true,
 	takePill = true,
 	hudCompact = true,
+	moreArrow = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

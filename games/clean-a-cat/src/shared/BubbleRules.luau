@@ -88,6 +88,17 @@ for _, b in BubbleRules.BUBBLES do
 	byId[b.id] = b
 	table.insert(ids, b.id)
 end
+-- Marks kept the same way that are not bubbles: a one-time hint the save remembers. "moreTray" (switch moreArrow,
+-- issue 1593): the player has opened the side menu's tray once, so its first-time "!" never shows again.
+BubbleRules.MARKS = table.freeze({ "moreTray" }) :: { string }
+local known: { [string]: boolean } = {}
+for _, id in ids do
+	known[id] = true
+end
+for _, id in BubbleRules.MARKS do
+	known[id] = true
+	table.insert(ids, id)
+end
 BubbleRules.IDS = table.freeze(ids)
 
 function BubbleRules.get(id: string): Bubble?
@@ -99,7 +110,7 @@ function BubbleRules.cleanSeen(raw: unknown): { [string]: boolean }
 	local out: { [string]: boolean } = {}
 	if type(raw) == "table" then
 		for id, value in raw :: { [unknown]: unknown } do
-			if type(id) == "string" and byId[id] ~= nil and value == true then
+			if type(id) == "string" and known[id] ~= nil and value == true then
 				out[id] = true
 			end
 		end
@@ -125,7 +136,7 @@ function BubbleRules.unpack(raw: unknown): { [string]: boolean }?
 	end
 	local out: { [string]: boolean } = {}
 	for id in string.gmatch(raw, "[^,]+") do
-		if byId[id] ~= nil then
+		if known[id] ~= nil then
 			out[id] = true
 		end
 	end
