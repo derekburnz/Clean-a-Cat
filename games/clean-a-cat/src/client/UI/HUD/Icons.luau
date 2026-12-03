@@ -129,6 +129,11 @@ local STAND_INS: { [string]: StandIn } = {
 	Sponge = { glyph = "🧽", fill = Color3.fromHex("FFE98F"), round = false },
 	Brush = { glyph = "🖌", fill = Color3.fromHex("FFB3C7"), round = false },
 	Bow = { glyph = "🎀", fill = Color3.fromHex("FFD6E7"), round = false },
+	-- (spaSupplies, issue 1616) the four spa supplies until Model-Agent's pictures are uploaded
+	SupplyShampoo = { glyph = "🧴", fill = Color3.fromHex("FFC4D8"), round = false },
+	SupplySoap = { glyph = "🧼", fill = Color3.fromHex("A9DDFF"), round = false },
+	SupplyRibbon = { glyph = "🎀", fill = Color3.fromHex("FFE98F"), round = false },
+	SupplyBomb = { glyph = "🟣", fill = Color3.fromHex("D9C7F5"), round = true },
 	Camera = { glyph = "📷", fill = Color3.fromHex("8FD3FE"), round = false },
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

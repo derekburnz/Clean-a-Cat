@@ -2010,6 +2010,50 @@ local SCENES = {
 			ReplicatedStorage:SetAttribute("DayEventNextAt", workspace:GetServerTimeNow() + 41 * 60)
 		end,
 	},
+	-- (spaSupplies, issue 1616) the Supplies window: some held, Bubble Shampoo ready, the bomb's chances at a mid tier
+	{
+		"Supplies",
+		function()
+			flag("spaSupplies", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 99, SilkRibbon = 5, CatnipBomb = 0 },
+				"BubbleShampoo",
+				{
+					{ rarity = "Rare", percent = 71.4 },
+					{ rarity = "Epic", percent = 21.4 },
+					{ rarity = "Legendary", percent = 7.2 },
+				},
+				999999
+			)
+			UI.open("Supplies")
+		end,
+	},
+	{
+		"SuppliesEmpty",
+		function()
+			flag("spaSupplies", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 0, SpeedySoap = 0, SilkRibbon = 0, CatnipBomb = 0 },
+				nil,
+				{},
+				40
+			)
+			UI.open("Supplies")
+		end,
+	},
+	{
+		"HudSupplies",
+		function()
+			allButtons(true)
+			flag("spaSupplies", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 0, SilkRibbon = 0, CatnipBomb = 0 },
+				"BubbleShampoo",
+				{},
+				500
+			)
+		end,
+	},
 	-- The pets window (issue 526, switch petsWindow): three Clover ready to fuse, a 2 star Angler with Jo, Sam not hired.
 	{
 		"Pets",
@@ -3212,6 +3256,8 @@ function Scenes.close()
 	flag("buildPin", false)
 	UI.setBuildTrack({}, 0)
 	UI.setDayCardOpen(false)
+	UI.setSupplies({}, nil, {}, 0)
+	flag("spaSupplies", false)
 	flag("dayEvents", false)
 	UI.questTab("today")
 	flag("petsRead", false)
