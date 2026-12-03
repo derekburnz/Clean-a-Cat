@@ -3,6 +3,7 @@
 -- pet in the crate with its chance and its boost, read from CrateRules.odds, the very list the server rolls from, so a
 -- shown chance is always the real one. Pure, so tests/specs/CrateViewRules.spec.luau covers it.
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
 
 local CrateViewRules = {}
 
@@ -80,6 +81,21 @@ export type Row = {
 	share: number, -- the same boost as a share (0.05), for CrateViewRules.effectText
 	owned: boolean, -- the player has this pet already (an unowned one draws as a shadow)
 }
+
+-- (switch petPerks, issue 1504) Every perk of pet `kind` at `star` in words, tips first, one perk a line, for the
+-- chance list, the pet tiles and the slot rows: { "+16% tips", "+5% rare cats", "+5% faster helpers" }. With the
+-- switch off it is the tips line alone, which is all the pet does then.
+function CrateViewRules.perkLines(
+	kind: string,
+	star: number,
+	isOn: ((flag: string) -> boolean)?
+): { string }
+	local lines = PerkRules.lines(kind, star)
+	if isOn ~= nil and not isOn(PerkRules.FLAG) then
+		return { lines[1] }
+	end
+	return lines
+end
 
 -- A percent as the window writes it: whole numbers plain, anything else to one decimal place.
 function CrateViewRules.percentText(percent: number): string

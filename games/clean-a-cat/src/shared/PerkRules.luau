@@ -1,0 +1,162 @@
+--!strict
+-- PerkRules: what a pet does beyond tip money (switch petPerks, issues 1503 and 1504). Derek, 2026-12-02: "make it so
+-- pets do more then just + money amount can do + rare customer % ... and can have mixed things like +5% tip money and
+-- +10% rare customer chance etc".
+--
+-- Every pet keeps its tip money (CrateRules.boost, unchanged, so nobody's pet ever gives less than before); the rarer
+-- pets add one or two of four more perks, each an effect the Build catalogue already has:
+--   rarer        a share of each customer roll moved one rarity up (the Spa Sign's effect, CatRules.shifted)
+--   patience     heart bars last this much longer
+--   speed        hand wash steps go this much faster (the scrub, the lather and the rinse)
+--   helperSpeed  the player's helpers wash this much faster
+-- A star multiplies every line as it does the tips (CrateRules.STAR_TIMES). Only pets beside the PLAYER count for
+-- these; beside a helper a pet still raises that helper's pay as before. Perks add, never multiply, and each kind has
+-- a cap that pets and the Cat Index's permanent bonuses (issue 1505) share; the builds' own caps are separate.
+-- No save change: a perk comes from the pet's kind and star.
+-- The numbers are Design-Agent's (issue 1503; tuning section 10, rows pet.perks, pet.perkKinds, perk.caps); change
+-- them there and here together. Pure, so tests/specs/PerkRules.spec.luau covers it.
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+
+local PerkRules = {}
+
+PerkRules.FLAG = "petPerks"
+
+export type Perks = {
+	tips: number,
+	rarer: number,
+	patience: number,
+	speed: number,
+	helperSpeed: number,
+}
+
+-- The perks beyond tips, in the order their lines are written.
+PerkRules.EXTRA = table.freeze({ "rarer", "patience", "speed", "helperSpeed" }) :: { string }
+
+-- The words after the percent, one perk a line: "+5% tips", "+3% rare cats".
+PerkRules.SAY = table.freeze({
+	tips = "tips",
+	rarer = "rare cats",
+	patience = "patience",
+	speed = "faster wash",
+	helperSpeed = "faster helpers",
+}) :: { [string]: string }
+
+-- Each pet's perks beyond its tips, at one star (issue 1503's roster).
+PerkRules.PETS = table.freeze({
+	Clover = table.freeze({}),
+	Ghost = table.freeze({ patience = 0.05 }),
+	Ooze = table.freeze({ speed = 0.05 }),
+	Glitch = table.freeze({ rarer = 0.03 }),
+	Starcoat = table.freeze({ patience = 0.05 }),
+	Angler = table.freeze({ rarer = 0.05 }),
+	Nebula = table.freeze({ patience = 0.1 }),
+	Dragon = table.freeze({ rarer = 0.05, helperSpeed = 0.05 }),
+	Midas = table.freeze({ rarer = 0.05 }),
+	Blaze = table.freeze({ rarer = 0.1, helperSpeed = 0.1 }),
+}) :: { [string]: { [string]: number } }
+
+-- The most each kind gives from pets and Cat Index bonuses together (Design on issue 1503, 2026-12-02). Tips keep
+-- their own rules.
+PerkRules.CAPS = table.freeze({
+	rarer = 0.2,
+	patience = 0.25,
+	speed = 0.2,
+	helperSpeed = 0.2,
+}) :: { [string]: number }
+
+-- Player attribute: the share faster the player's hand wash steps go (the capped `speed`), nil with none. The
+-- server sets it; ScrubController reads it.
+PerkRules.SPEED_ATTRIBUTE = "HandSpeed"
+
+function PerkRules.none(): Perks
+	return { tips = 0, rarer = 0, patience = 0, speed = 0, helperSpeed = 0 }
+end
+
+-- One pet's perks at `star`: its tips (CrateRules.boost) and its extra lines times the star.
+function PerkRules.ofPet(kind: string, star: number): Perks
+	local out = PerkRules.none()
+	out.tips = CrateRules.boost(kind, star)
+	local extra = PerkRules.PETS[kind]
+	if extra == nil then
+		return out
+	end
+	local times = CrateRules.STAR_TIMES[math.clamp(math.floor(star), 1, CrateRules.MAX_STAR)] or 1
+	local into = out :: any
+	for _, perk in PerkRules.EXTRA do
+		into[perk] = (extra[perk] or 0) * times
+	end
+	return out
+end
+
+-- The perks of every pet in `slots` (the player's own slots) added together, with `more` on top (the Cat Index's
+-- permanent bonuses), each extra kind at most its cap. Tips are the plain sum: their rules are CrateRules'.
+function PerkRules.total(pets: { CrateRules.Pet }, slots: { string }, more: Perks?): Perks
+	local out = PerkRules.none()
+	local into = out :: any
+	for _, pet in pets do
+		if pet.slot ~= nil and table.find(slots, pet.slot) then
+			local one = PerkRules.ofPet(pet.kind, pet.star) :: any
+			out.tips += one.tips
+			for _, perk in PerkRules.EXTRA do
+				into[perk] += one[perk]
+			end
+		end
+	end
+	if more then
+		local add = more :: any
+		out.tips += more.tips
+		for _, perk in PerkRules.EXTRA do
+			local share = add[perk]
+			if type(share) == "number" and share == share and share > 0 then
+				into[perk] += share
+			end
+		end
+	end
+	for _, perk in PerkRules.EXTRA do
+		into[perk] = math.min(into[perk], PerkRules.CAPS[perk])
+	end
+	return out
+end
+
+-- A share as its line writes it: whole percents plain ("5%"), anything else to one decimal place ("7.5%").
+local function percentText(share: number): string
+	local tenths = math.floor(share * 1000 + 0.5)
+	if tenths % 10 == 0 then
+		return `{tenths // 10}%`
+	end
+	return `{tenths / 10}%`
+end
+
+-- One pet's perks in words, tips first, one perk a line: { "+16% tips", "+5% rare cats", "+5% faster helpers" }.
+function PerkRules.lines(kind: string, star: number): { string }
+	local perks = PerkRules.ofPet(kind, star) :: any
+	local out: { string } = {}
+	if perks.tips > 0 then
+		table.insert(out, `+{percentText(perks.tips)} {PerkRules.SAY.tips}`)
+	end
+	for _, perk in PerkRules.EXTRA do
+		if perks[perk] > 0 then
+			table.insert(out, `+{percentText(perks[perk])} {PerkRules.SAY[perk]}`)
+		end
+	end
+	return out
+end
+
+-- How many times as fast the hand goes for the Player attribute SPEED_ATTRIBUTE's value: 1 for nothing or anything
+-- that is not a share, never more than the cap allows (the client trusts no more than this from an attribute).
+function PerkRules.hand(raw: unknown): number
+	if type(raw) ~= "number" or raw ~= raw or raw <= 0 then
+		return 1
+	end
+	return 1 + math.min(raw, PerkRules.CAPS.speed)
+end
+
+-- A helper's wash time with the player's `share` of helper speed: 10% faster is the time over 1.1.
+function PerkRules.helperSeconds(seconds: number, share: number): number
+	if share ~= share or share <= 0 then
+		return seconds
+	end
+	return seconds / (1 + math.min(share, PerkRules.CAPS.helperSpeed))
+end
+
+return table.freeze(PerkRules)

@@ -11,6 +11,8 @@
 -- Sign's share (switch doorSign), so the chance board, the Index and the line show the chances SpaService rolls, and
 -- RINSE_ATTRIBUTE at the built Rinser's speed (switch rinser), which the hand rinse reads (ScrubController). A Rinser
 -- stands on each built tub as the tub stands (SpotTub turned with spawnView), and follows it when it turns. No remote.
+-- (switch petPerks, issue 1504) The pets beside the player add their share of rarer rolls to RARER_ATTRIBUTE, so every
+-- shown chance stays the rolled one, and their hand speed goes out as the Player attribute PerkRules.SPEED_ATTRIBUTE.
 --
 -- API: none; it runs on its own.
 
@@ -22,10 +24,12 @@ local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local PetService = require(script.Parent:WaitForChild("PetService"))
 
 local CHECK_SECONDS = 2
 local RINSE_ATTRIBUTE = "RinseSpeed" -- (switch rinser) ScrubController reads the same name
@@ -70,7 +74,9 @@ end
 local function refresh(player: Player)
 	local save = DataService.get(player)
 	-- (switch doorSign) the Spa Sign's share of rarer rolls, for the board, the Index and the line; nil with none
-	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
+	local perks = PetService.perks(player) -- (switch petPerks) all 0 with it off
+	local rarer = (if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0)
+		+ perks.rarer
 	local shown: number? = if rarer > 0 then rarer else nil
 	if player:GetAttribute(CatRules.RARER_ATTRIBUTE) ~= shown then
 		player:SetAttribute(CatRules.RARER_ATTRIBUTE, shown)
@@ -80,6 +86,11 @@ local function refresh(player: Player)
 	local fast: number? = if speed > 0 then speed else nil
 	if player:GetAttribute(RINSE_ATTRIBUTE) ~= fast then
 		player:SetAttribute(RINSE_ATTRIBUTE, fast)
+	end
+	-- (switch petPerks) the pets' hand speed, for every hand wash step; nil with none
+	local hand: number? = if perks.speed > 0 then perks.speed else nil
+	if player:GetAttribute(PerkRules.SPEED_ATTRIBUTE) ~= hand then
+		player:SetAttribute(PerkRules.SPEED_ATTRIBUTE, hand)
 	end
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
