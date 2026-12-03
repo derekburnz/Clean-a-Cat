@@ -308,12 +308,15 @@ function CatRules.chancesAt(tier: number?, rarer: number?, rush: number?): { [st
 	)
 end
 
--- A Spa Sign share as rolls use it: a number in (0, 0.5], or 0 for anything else (nil, a bad attribute).
+-- A Spa Sign share as rolls use it: a number in (0, RARER_MOST], or 0 for anything else (nil, a bad attribute).
+-- RARER_MOST is only the most an attribute is trusted for; the caps that decide a share are CatalogueRules' (the
+-- Sign) and PerkRules' (pets and the Index). With the switch bigSteps those are 0.3 and 0.3, so this is their sum.
+CatRules.RARER_MOST = 0.6
 function CatRules.cleanRarer(share: unknown): number
 	if type(share) ~= "number" or share ~= share or share <= 0 then
 		return 0
 	end
-	return math.min(share, 0.5)
+	return math.min(share, CatRules.RARER_MOST)
 end
 
 -- `chances` with `rarer` (the Spa Sign's share, 0.05 is 5%) of each rarity's chance moved one rarity up, rounded to

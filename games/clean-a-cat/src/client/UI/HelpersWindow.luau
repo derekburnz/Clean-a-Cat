@@ -157,7 +157,7 @@ end
 
 local function levelWidth(s: Sizes): number
 	local widest = 0
-	for _, cost in WorkerRules.LEVEL_COST do
+	for _, cost in WorkerRules.levelCosts() do
 		widest = math.max(widest, measure(`Level up · {cost}`, s.buttonText))
 	end
 	return math.ceil(widest) + BUTTON_PAD
@@ -174,7 +174,7 @@ end
 
 local function narrowLevelWidth(s: Sizes): number
 	local widest = measure("Level up", s.buttonText)
-	for _, cost in WorkerRules.LEVEL_COST do
+	for _, cost in WorkerRules.levelCosts() do
 		widest = math.max(widest, measure(tostring(cost), s.buttonText))
 	end
 	return math.ceil(widest) + BUTTON_PAD

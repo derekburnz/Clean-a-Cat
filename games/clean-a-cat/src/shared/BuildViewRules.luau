@@ -137,6 +137,9 @@ function BuildViewRules.doesOf(row: Row): string?
 		end
 		return if bonus then `+{bonus} coins on every cat you wash` else nil
 	end
+	if row.kind == "build" and row.does ~= nil then
+		return row.does -- the words `builds` wrote into the row's say, so restOf takes exactly them out
+	end
 	local perk = if row.kind == "build" then CatalogueRules.PERKS[row.id] else nil
 	if perk then
 		return perk.say
@@ -185,6 +188,7 @@ export type Row = {
 	price: number?, -- the coin price while state is "buy"
 	short: boolean?, -- true while the player has fewer coins than the price: the button shows grey (markShort, #825)
 	group: string?, -- "decor": the Build window's Decor tab shows the row (BuildTabRules, issue 1392)
+	does: string?, -- a catalogue build's "what it does" words as the switches make them (bigSteps), for doesOf
 }
 
 type IsOn = (flag: string) -> boolean
@@ -291,7 +295,9 @@ function BuildViewRules.builds(
 				row.price = item.price
 			end
 			-- the Build catalogue (issue 1374): what the build adds, "+2% tips" or "Looks nice"
-			local perk = CatalogueRules.PERKS[id]
+			-- (switch bigSteps, issue 1594) with the bigger numbers when the switch is on
+			local perk = CatalogueRules.perk(id, isOn(CatalogueRules.BIG_FLAG))
+			row.does = if perk then perk.say else nil
 			if perk and (row.state == "buy" or row.state == "done") then
 				row.say = `{row.say} · {perk.say}`
 			end
