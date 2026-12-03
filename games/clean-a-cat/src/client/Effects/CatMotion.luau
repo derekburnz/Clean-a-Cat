@@ -110,6 +110,7 @@ CatMotion.FLOW_FLAG = "idleFlow"
 local jointOn = false -- the jointWrite switch, read once a second (a rig keeps the way it was built with)
 local flowOn = false -- the idleFlow switch, read once a second
 local smoothOn = false -- the sleepSmooth switch, read once a second
+local lifeOn = false -- the idleLife switch (CatIdle.LIFE_FLAG), read once a second
 local lastStep = os.clock()
 
 -- Roblox's Reduced Motion or the Settings card's Less screen shake or Less sparkle (UI/Comfort).
@@ -793,7 +794,8 @@ local function idleOf(rig: Rig, now: number, reduced: boolean): (CatIdle.Mix?, b
 		reduced,
 		flowOn,
 		smoothOn,
-		rig.kind
+		rig.kind,
+		lifeOn
 	)
 	local m = CatIdle.mix(state, t, rig.kind, now)
 	if CatIdle.still(m) then
@@ -821,8 +823,19 @@ local function easeOut(rig: Rig, now: number): boolean
 		return false
 	end
 	local body: CatIdle.Body = idleBody
-	local blending =
-		CatIdle.step(state, t, body, nil, now, rig.state.seed, false, flowOn, true, rig.kind)
+	local blending = CatIdle.step(
+		state,
+		t,
+		body,
+		nil,
+		now,
+		rig.state.seed,
+		false,
+		flowOn,
+		true,
+		rig.kind,
+		lifeOn
+	)
 	if not blending then
 		return false
 	end
@@ -1077,6 +1090,7 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 					end
 				end
 			end
+			lifeOn = LiveFlags.isOn(CatIdle.LIFE_FLAG)
 			local wasSmooth = smoothOn
 			smoothOn = LiveFlags.isOn(SleepZ.FLAG)
 			if smoothOn ~= wasSmooth then
