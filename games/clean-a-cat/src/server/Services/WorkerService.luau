@@ -23,6 +23,7 @@ local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
+local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
@@ -559,7 +560,11 @@ local function tickPlayer(player: Player)
 						dirt = dirt,
 						level = level,
 						started = now,
-						seconds = WorkerRules.washSeconds(dirt, level),
+						-- (switch petPerks) the pets beside the player make every helper a little faster
+						seconds = PerkRules.helperSeconds(
+							WorkerRules.washSeconds(dirt, level),
+							PetService.perks(player).helperSpeed
+						),
 						cat = nil,
 						done = false,
 						fetching = false,

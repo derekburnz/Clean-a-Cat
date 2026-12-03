@@ -16,6 +16,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local PerkRules = require(Shared:WaitForChild("PerkRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
@@ -87,6 +88,16 @@ function PetService.playerBoost(player: Player): number
 		return 0
 	end
 	return CrateRules.boostOf(save.pets, CrateRules.playerSlots(second(player)))
+end
+
+-- What the pets beside the player add beyond tips (switch petPerks with pets, issue 1504): rarer customers,
+-- patience, hand speed and helper speed, each under its cap (PerkRules.total). All 0 with a switch off.
+function PetService.perks(player: Player): PerkRules.Perks
+	local save = DataService.get(player)
+	if save == nil or not LiveFlags.isOn(CrateRules.FLAG) or not LiveFlags.isOn(PerkRules.FLAG) then
+		return PerkRules.none()
+	end
+	return PerkRules.total(save.pets, CrateRules.playerSlots(second(player)))
 end
 
 -- How much worker `id`'s pets add to their pay (switch pets), capped at CrateRules.PET_CAP.
