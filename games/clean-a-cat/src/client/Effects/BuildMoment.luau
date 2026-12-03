@@ -173,7 +173,7 @@ function BuildMoment.play(build: Model, folder: string)
 	-- seen from the side the player's camera is on, so the move is short and nothing new is in the way
 	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
 	local toward = if flat.Magnitude > 0.5 then flat.Unit else box.LookVector
-	local side = Vector3.yAxis:Cross(toward)
+	local side = Vector3.new(0, 1, 0):Cross(toward)
 	local builderOut, camOut, camUp = BuildMoment.standOff(size.X, size.Y, size.Z)
 	local floor = box.Position.Y - size.Y / 2
 	local stand = Vector3.new(box.Position.X, floor, box.Position.Z)
