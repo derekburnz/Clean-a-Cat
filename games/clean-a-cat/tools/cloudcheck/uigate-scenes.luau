@@ -1367,6 +1367,25 @@ local SCENES = {
 			UI.showLeaveLines(true)
 		end,
 	},
+	-- leaveScreen (issue 1569): the clean leave screen, both sides at their longest, then the visit side alone.
+	{
+		"LeaveScreen",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			UI.setLeaveScreen(true, "+1,234,567", "Tip jar: up to +1,350")
+			UI.showLeaveLines(true)
+		end,
+	},
+	{
+		"LeaveScreenVisitOnly",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			UI.setLeaveScreen(true, "+820", nil)
+			UI.showLeaveLines(true)
+		end,
+	},
 	-- Every HUD button at once, Helpers among them, at its widest: the row must stay on the screen.
 	{
 		"HudAllButtons",
@@ -1582,7 +1601,11 @@ local SCENES = {
 		function()
 			allButtons(true)
 			flag("buildTrack", true)
-			UI.setBuildTrack({ room = { item = "VipRoom", endsAt = os.time() + 5400 } }, 0, { "ThirdTub" })
+			UI.setBuildTrack(
+				{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+				0,
+				{ "ThirdTub" }
+			)
 		end,
 	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
@@ -2830,7 +2853,9 @@ for _, scene in table.clone(SCENES) do
 	if scene[1] == "HudStarterStayTracker" or scene[1] == "QuestTracker" then
 		local open = scene[2]
 		table.insert(SCENES, {
-			if scene[1] == "QuestTracker" then "HudCompactQuestTracker" else "HudCompactStarterStayTracker",
+			if scene[1] == "QuestTracker"
+				then "HudCompactQuestTracker"
+				else "HudCompactStarterStayTracker",
 			function()
 				flag("hudCompact", true)
 				open()
@@ -3014,6 +3039,7 @@ function Scenes.close()
 	flag("groupVerify", false)
 	flag("menuContrast", false)
 	UI.showLeaveLines(false)
+	UI.setLeaveScreen(false, nil, nil)
 	flag("freeRewards", false)
 	flag("workers", false)
 	flag("checkinCard", false)
