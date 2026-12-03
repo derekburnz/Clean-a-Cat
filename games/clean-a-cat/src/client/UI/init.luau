@@ -907,6 +907,15 @@ function UI.setSideNote(window: string, text: string?)
 	SideButtons.setNote(window, text)
 end
 
+-- (moreArrow, issue 1593) The side menu arrow's first-time "!", and fn() the first time the tray opens with it.
+function UI.setMoreFirst(on: boolean)
+	SideButtons.setMoreFirst(on)
+end
+
+function UI.onMoreOpened(fn: () -> ())
+	SideButtons.onMoreOpened(fn)
+end
+
 -- (crateMenu, issue 1518) A red "!" on a HUD side button while something waits behind it.
 function UI.setSideAlert(window: string, on: boolean)
 	SideButtons.setAlert(window, on)
