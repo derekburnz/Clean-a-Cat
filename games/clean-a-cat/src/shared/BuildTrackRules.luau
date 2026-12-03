@@ -76,7 +76,8 @@ function BuildTrackRules.pills(
 	ready: { string }?
 ): { Pill }
 	local waiting: { Pill } = {}
-	for index, id in ready or {} do
+	local readyIds: { string } = ready or {}
+	for index, id in readyIds do
 		local item = BuildRules.item(id, isOn)
 		if item then
 			table.insert(waiting, {
