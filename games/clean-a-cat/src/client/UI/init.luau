@@ -395,6 +395,11 @@ function UI.init()
 	end)
 	windows.Hotel = HotelWindow.build(root) -- the Cat Hotel's front desk (switch catHotel, issue 1051)
 	windows.Build = BuildWindow.build(root) -- builds and upgrades from the HUD (switch buildWindow, issue 751)
+	-- (buildPin, issue 1591) the running builds pinned at the Build window's top instead of at the side
+	local pinHost = BuildWindow.usePin(BuildTracker.pinFit)
+	if pinHost then
+		BuildTracker.pinTo(pinHost, BuildWindow.refresh)
+	end
 	windows.Helpers = HelpersWindow.build(root) -- the helpers' levels, modes and names (switch helpersWindow, 526)
 	-- the live events banner under the coin pill (switch liveEvents, issue 1399), out of the way of an open window
 	EventBanner.build(root, HUD.topRight, UI.anyWindowOpen)

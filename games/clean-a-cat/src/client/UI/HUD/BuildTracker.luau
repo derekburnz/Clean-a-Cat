@@ -13,6 +13,14 @@
 --   BuildTracker.set(builds, offset, ready)  the running builds (BuildRules.cleanBuilds), server time minus os.time()
 --                                          and the item ids waiting for a tap
 --   BuildTracker.holder()                  the frame (gate scenes and the tutorial pointer)
+--   BuildTracker.pinTo(host, changed)      (buildPin) the Build window's strip the pills go in instead
+--   BuildTracker.pinFit(width)             (buildPin) the strip's width in design px; returns its height (0: none)
+--
+-- Switch buildPin (issue 1591, Derek 2026-12-03: "remove the ongoing timer of builds on the side and just pin that
+-- build showing time left to top of build menu and change how the building image looks when something is ongoing"):
+-- no pills at the side; the same pills sit in one row at the top of the Build window (a ready one is still tapped
+-- there to finish), and the HUD's Build button wears a badge: a tools picture while something builds, a green tick
+-- once one is ready. Pictures only, no words.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -37,8 +45,14 @@ local TILE = Color3.fromHex("8CC8F0") -- the Build window's picture tile (buildR
 local READY_FILL = Kit.TICK_STRONG -- 1E7A45: white words read at 5.4 to 1
 local READY_EDGE = Color3.fromHex("14532D")
 
+local PIN_FLAG = "buildPin"
 local rootFrame: GuiObject? = nil
 local frame: Frame? = nil
+local pinHost: Frame? = nil -- (buildPin) the Build window's strip
+local pinChanged: (() -> ())? = nil
+local pinWidth = 0 -- design px
+local pinDrawn = ""
+local pinCount = -1
 local onTap: ((key: string, ready: boolean) -> ())? = nil
 local builds: { [string]: BuildRules.Build } = {}
 local waiting: { string } = {}
@@ -50,8 +64,12 @@ local function now(): number
 	return os.time() + offset
 end
 
+local function pinned(): boolean
+	return LiveFlags.isOn(PIN_FLAG)
+end
+
 local function isOn(): boolean
-	return LiveFlags.isOn(BuildTrackRules.FLAG)
+	return LiveFlags.isOn(BuildTrackRules.FLAG) or pinned()
 end
 
 local function grid(): GuiObject?
@@ -82,9 +100,10 @@ local function drawPill(
 	order: number,
 	height: number,
 	width: number,
-	scale: number
+	scale: number,
+	into: Frame?
 )
-	local holder = frame
+	local holder = into or frame
 	if holder == nil then
 		return
 	end
@@ -171,6 +190,47 @@ local function drawPill(
 	button.Parent = holder
 end
 
+-- (buildPin) the pills in one row in the Build window's strip, at the window's own design px; the HUD's badge.
+local function redrawPin(pills: { BuildTrackRules.Pill })
+	local any, ready = #pills > 0, false
+	for _, pill in pills do
+		ready = ready or pill.ready
+	end
+	SideButtons.setBadge("Build", if ready then "Check" elseif any then "Tools" else nil, ready)
+	local host = pinHost
+	if host == nil then
+		return
+	end
+	local scale = Kit.screenScale()
+	local height = math.max(PILL_H, math.ceil(MIN_TAP / scale))
+	local width = PILL_W
+	local room = math.max(1, (pinWidth + GAP) // (width + GAP))
+	local shownPills = BuildTrackRules.fold(pills, room)
+	local key = `{height}:{width}:{room}`
+	for _, pill in shownPills do
+		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`
+	end
+	if #shownPills ~= pinCount then
+		pinCount = #shownPills
+		local fn = pinChanged
+		if fn then
+			task.defer(fn)
+		end
+	end
+	if key == pinDrawn then
+		return
+	end
+	pinDrawn = key
+	for _, child in host:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	for index, pill in shownPills do
+		drawPill(pill, index, height, width, 1, host)
+	end
+end
+
 local function redraw()
 	local holder, side = frame, grid()
 	if holder == nil then
@@ -179,6 +239,28 @@ local function redraw()
 	local pills: { BuildTrackRules.Pill } = if isOn()
 		then BuildTrackRules.pills(builds, now(), LiveFlags.isOn, waiting)
 		else {}
+	if pinned() then
+		holder.Visible = false
+		drawn = ""
+		redrawPin(pills)
+		return
+	end
+	if pinDrawn ~= "" or pinCount > 0 then
+		SideButtons.setBadge("Build", nil, false)
+		pinDrawn, pinCount = "", 0
+		local host = pinHost
+		if host then
+			for _, child in host:GetChildren() do
+				if child:IsA("GuiObject") then
+					child:Destroy()
+				end
+			end
+		end
+		local fn = pinChanged
+		if fn then
+			task.defer(fn)
+		end
+	end
 	local shown = #pills > 0
 		and side ~= nil
 		and side.Visible
@@ -258,6 +340,26 @@ function BuildTracker.holder(): Frame?
 	return frame
 end
 
+function BuildTracker.pinTo(host: Frame, changed: () -> ())
+	pinHost, pinChanged = host, changed
+	pinDrawn = ""
+	redraw()
+end
+
+-- The strip's height in design px for a strip `width` design px wide: one row of pills, or 0 with none (or off).
+function BuildTracker.pinFit(width: number): number
+	if pinWidth ~= width then
+		pinWidth = width
+		pinDrawn = ""
+		redraw()
+	end
+	if not pinned() or pinCount <= 0 then
+		return 0
+	end
+	local scale = Kit.screenScale()
+	return math.max(PILL_H, math.ceil(MIN_TAP / scale))
+end
+
 function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolean) -> ())
 	rootFrame = root
 	onTap = tapped
@@ -286,11 +388,13 @@ function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolea
 	if tray and tray:IsA("GuiObject") then
 		tray:GetPropertyChangedSignal("Visible"):Connect(redraw)
 	end
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuildTrackRules.FLAG)
-		:Connect(function()
-			redraw()
-			tick()
-		end)
+	for _, flag in { BuildTrackRules.FLAG, PIN_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				redraw()
+				tick()
+			end)
+	end
 	redraw()
 end
 

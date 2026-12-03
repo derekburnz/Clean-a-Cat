@@ -1582,7 +1582,35 @@ local SCENES = {
 		function()
 			allButtons(true)
 			flag("buildTrack", true)
-			UI.setBuildTrack({ room = { item = "VipRoom", endsAt = os.time() + 5400 } }, 0, { "ThirdTub" })
+			UI.setBuildTrack(
+				{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+				0,
+				{ "ThirdTub" }
+			)
+		end,
+	},
+	-- buildPin (issue 1591): no pills at the side; the Build button's badge (tools while building, a green tick once
+	-- ready), and the Build window with the running builds pinned at its top (one running and one ready).
+	{
+		"HudBuildPin",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			UI.setBuildTrack({ station = { item = "ThirdTub", endsAt = os.time() + 130 } }, 0)
+		end,
+	},
+	{
+		"HudBuildPinReady",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			UI.setBuildTrack(
+				{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+				0,
+				{ "ThirdTub" }
+			)
 		end,
 	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
@@ -2830,7 +2858,9 @@ for _, scene in table.clone(SCENES) do
 	if scene[1] == "HudStarterStayTracker" or scene[1] == "QuestTracker" then
 		local open = scene[2]
 		table.insert(SCENES, {
-			if scene[1] == "QuestTracker" then "HudCompactQuestTracker" else "HudCompactStarterStayTracker",
+			if scene[1] == "QuestTracker"
+				then "HudCompactQuestTracker"
+				else "HudCompactStarterStayTracker",
 			function()
 				flag("hudCompact", true)
 				open()
@@ -2852,6 +2882,26 @@ for _, scene in table.clone(SCENES) do
 				flag("petOddsRead", true)
 				flag("petsRead", true)
 				flag("petPerks", true)
+				open()
+			end,
+		})
+	end
+end
+
+-- buildPin (issue 1591): the Build window with a running and a ready build pinned at its top.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Build" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"BuildPinned",
+			function()
+				flag("buildTrack", true)
+				flag("buildPin", true)
+				UI.setBuildTrack(
+					{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+					0,
+					{ "ThirdTub" }
+				)
 				open()
 			end,
 		})
@@ -3031,6 +3081,7 @@ function Scenes.close()
 	flag("questTabs", false)
 	flag("buildRead", false)
 	flag("buildTrack", false)
+	flag("buildPin", false)
 	UI.setBuildTrack({}, 0)
 	UI.questTab("today")
 	flag("petsRead", false)
