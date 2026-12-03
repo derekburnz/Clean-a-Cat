@@ -1,0 +1,227 @@
+--!strict
+return function()
+	local SupplyRules = require(game:GetService("ReplicatedStorage").Shared.SupplyRules)
+	local CatRules = require(game:GetService("ReplicatedStorage").Shared.CatRules)
+	local RecapRules = require(game:GetService("ReplicatedStorage").Shared.RecapRules)
+
+	type Save = { coins: number, supplies: { [string]: number }, supplyReady: string }
+	local function saveWith(coins: number, supplies: { [string]: number }?, ready: string?): Save
+		local held: { [string]: number } = supplies or {}
+		return { coins = coins, supplies = held, supplyReady = ready or "" }
+	end
+
+	describe("SupplyRules packs", function()
+		it("sells three packs for coins and never the Silk Ribbon", function()
+			local save = saveWith(1000)
+			expect(SupplyRules.buy(save, "BubbleShampoo")).to.equal(120)
+			expect(SupplyRules.buy(save, "SpeedySoap")).to.equal(100)
+			expect(SupplyRules.buy(save, "CatnipBomb")).to.equal(600)
+			expect(save.coins).to.equal(180)
+			expect(save.supplies.BubbleShampoo).to.equal(10)
+			expect(save.supplies.SpeedySoap).to.equal(10)
+			expect(save.supplies.CatnipBomb).to.equal(3)
+			expect(SupplyRules.buy(save, "SilkRibbon")).to.equal(0)
+			expect(SupplyRules.canBuy(save, "SilkRibbon")).to.equal(false)
+		end)
+
+		it("refuses with too few coins, a full shelf or a made up item", function()
+			local poor = saveWith(119)
+			expect(SupplyRules.buy(poor, "BubbleShampoo")).to.equal(0)
+			expect(poor.coins).to.equal(119)
+			local full = saveWith(1000, { BubbleShampoo = 90 })
+			local ok, why = SupplyRules.canBuy(full, "BubbleShampoo")
+			expect(ok).to.equal(false)
+			expect(why).to.equal("You have plenty of Bubble Shampoo")
+			expect(SupplyRules.buy(full, "BubbleShampoo")).to.equal(0)
+			expect(full.coins).to.equal(1000)
+			expect(SupplyRules.buy(saveWith(1000), "Gold")).to.equal(0)
+		end)
+
+		it("prices a use at the pack's price per use", function()
+			for _, item in SupplyRules.ITEMS do
+				local info = SupplyRules.INFO[item]
+				if info.pack and info.price then
+					expect(info.worth).to.equal(info.price / info.pack)
+				end
+				expect(info.worth > 0).to.equal(true)
+			end
+		end)
+	end)
+
+	describe("SupplyRules ready and use", function()
+		it("readies only an item with uses, one at a time", function()
+			local save = saveWith(0, { BubbleShampoo = 2, SpeedySoap = 1 })
+			expect(SupplyRules.ready(save, "CatnipBomb")).to.equal(false)
+			expect(SupplyRules.ready(save, "Gold")).to.equal(false)
+			expect(SupplyRules.readied(save)).to.equal(nil)
+			expect(SupplyRules.ready(save, "BubbleShampoo")).to.equal(true)
+			expect(SupplyRules.ready(save, "BubbleShampoo")).to.equal(false)
+			expect(SupplyRules.ready(save, "SpeedySoap")).to.equal(true)
+			expect(SupplyRules.readied(save)).to.equal("SpeedySoap")
+			expect(SupplyRules.ready(save, nil)).to.equal(true)
+			expect(SupplyRules.readied(save)).to.equal(nil)
+			expect(SupplyRules.ready(save, nil)).to.equal(false)
+		end)
+
+		it("spends one use at a time and puts the item away with the last", function()
+			local save = saveWith(0, { BubbleShampoo = 2 }, "BubbleShampoo")
+			expect(SupplyRules.use(save, "BubbleShampoo")).to.equal(true)
+			expect(save.supplies.BubbleShampoo).to.equal(1)
+			expect(SupplyRules.readied(save)).to.equal("BubbleShampoo")
+			expect(SupplyRules.use(save, "BubbleShampoo")).to.equal(true)
+			expect(save.supplies.BubbleShampoo).to.equal(nil)
+			expect(SupplyRules.readied(save)).to.equal(nil)
+			expect(save.supplyReady).to.equal("")
+			expect(SupplyRules.use(save, "BubbleShampoo")).to.equal(false)
+			expect(SupplyRules.use(save, "Gold")).to.equal(false)
+		end)
+
+		it("never calls an item with no uses left ready", function()
+			expect(SupplyRules.readied(saveWith(0, {}, "SpeedySoap"))).to.equal(nil)
+			expect(SupplyRules.readied(saveWith(0, { SpeedySoap = 0 }, "SpeedySoap"))).to.equal(nil)
+			expect(SupplyRules.readied(saveWith(0, { SpeedySoap = 1 }, "Gold"))).to.equal(nil)
+		end)
+	end)
+
+	describe("SupplyRules.give", function()
+		it("adds a reward's uses", function()
+			local save = saveWith(50)
+			local added, coins = SupplyRules.give(save, "SilkRibbon", 5)
+			expect(added).to.equal(5)
+			expect(coins).to.equal(0)
+			expect(save.supplies.SilkRibbon).to.equal(5)
+			expect(save.coins).to.equal(50)
+		end)
+
+		it("pays what does not fit under 99 as coins at the use's worth", function()
+			local save = saveWith(0, { BubbleShampoo = 98 })
+			local added, coins = SupplyRules.give(save, "BubbleShampoo", 3)
+			expect(added).to.equal(1)
+			expect(coins).to.equal(24)
+			expect(save.supplies.BubbleShampoo).to.equal(99)
+			expect(save.coins).to.equal(24)
+		end)
+
+		it("gives nothing for a bad item or count", function()
+			local save = saveWith(0)
+			expect((SupplyRules.give(save, "Gold", 3))).to.equal(0)
+			expect((SupplyRules.give(save, "SpeedySoap", 0))).to.equal(0)
+			expect((SupplyRules.give(save, "SpeedySoap", 0 / 0))).to.equal(0)
+			expect(next(save.supplies)).to.equal(nil)
+			expect(save.coins).to.equal(0)
+		end)
+	end)
+
+	describe("SupplyRules effects", function()
+		it("adds a quarter of the wash's coins for Bubble Shampoo only", function()
+			expect(SupplyRules.coinsExtra(100, "BubbleShampoo")).to.equal(25)
+			expect(SupplyRules.coinsExtra(30, "BubbleShampoo")).to.equal(8)
+			expect(SupplyRules.coinsExtra(100, "SpeedySoap")).to.equal(0)
+			expect(SupplyRules.coinsExtra(100, nil)).to.equal(0)
+			expect(SupplyRules.coinsExtra(0, "BubbleShampoo")).to.equal(0)
+		end)
+
+		it("pays the bow again for a Silk Ribbon only, and nothing with no bow", function()
+			expect(SupplyRules.bowExtra(12, "SilkRibbon")).to.equal(12)
+			expect(SupplyRules.bowExtra(0, "SilkRibbon")).to.equal(0)
+			expect(SupplyRules.bowExtra(12, "BubbleShampoo")).to.equal(0)
+		end)
+
+		it("trusts no more than 30% from the speed attribute", function()
+			expect(SupplyRules.hand(0.3)).to.equal(1.3)
+			expect(SupplyRules.hand(5)).to.equal(1.3)
+			expect(SupplyRules.hand(nil)).to.equal(1)
+			expect(SupplyRules.hand("0.3")).to.equal(1)
+			expect(SupplyRules.hand(-1)).to.equal(1)
+			expect(SupplyRules.hand(0 / 0)).to.equal(1)
+		end)
+	end)
+
+	describe("SupplyRules attribute text", function()
+		it("writes what is held in a fixed order and reads it back", function()
+			local text = SupplyRules.text({ SpeedySoap = 3, BubbleShampoo = 7, CatnipBomb = 0 })
+			expect(text).to.equal("BubbleShampoo:7,SpeedySoap:3")
+			local held = SupplyRules.held(text)
+			expect(held.BubbleShampoo).to.equal(7)
+			expect(held.SpeedySoap).to.equal(3)
+			expect(held.SilkRibbon).to.equal(0)
+			expect(held.CatnipBomb).to.equal(0)
+			expect(SupplyRules.text({})).to.equal("")
+		end)
+
+		it("reads zeros from anything else and never more than 99", function()
+			expect(SupplyRules.held(nil).BubbleShampoo).to.equal(0)
+			expect(SupplyRules.held(12).SpeedySoap).to.equal(0)
+			expect(SupplyRules.held("Gold:5,SpeedySoap:500").SpeedySoap).to.equal(99)
+			expect(SupplyRules.held("Gold:5").Gold).to.equal(nil)
+		end)
+
+		it("cleans a stored table to known items and whole counts", function()
+			local clean = SupplyRules.clean({
+				BubbleShampoo = 500,
+				SpeedySoap = 2.7,
+				Gold = 4,
+				SilkRibbon = -1,
+			})
+			expect(clean.BubbleShampoo).to.equal(99)
+			expect(clean.SpeedySoap).to.equal(2)
+			expect(clean.Gold).to.equal(nil)
+			expect(clean.SilkRibbon).to.equal(nil)
+			expect(next(SupplyRules.clean("x"))).to.equal(nil)
+		end)
+	end)
+
+	describe("CatRules.roll with atLeast (the Catnip Bubble Bomb)", function()
+		it("only ever brings a Rare cat or better where one can come", function()
+			local tier = #CatRules.TIERS
+			expect(CatRules.rollsFrom(tier, 0, nil, "Rare")).to.equal(true)
+			for step = 0, 99 do
+				local draws = { step / 100, 0.5 }
+				local at = 0
+				local kind = CatRules.roll(function()
+					at += 1
+					return draws[at] or 0
+				end, false, tier, 0, nil, "Rare")
+				local rarity = CatRules.rarityOf(kind) :: string
+				expect(table.find(CatRules.RARITIES, rarity) :: number >= 3).to.equal(true)
+			end
+		end)
+
+		it("is the normal roll without it, and a save's first cat stays common", function()
+			local function fixed(value: number): () -> number
+				return function()
+					return value
+				end
+			end
+			expect(CatRules.roll(fixed(0), false, 1, 0, nil, nil)).to.equal(
+				CatRules.roll(fixed(0), false, 1, 0, nil)
+			)
+			expect(CatRules.rarityOf(CatRules.roll(fixed(0), true, 1, 0, nil, "Rare"))).to.equal(
+				"Common"
+			)
+			expect(CatRules.rollsFrom(1, 0, nil, "Mythic")).to.equal(false)
+		end)
+	end)
+
+	describe("RecapRules with a supply", function()
+		it("shows the supply's coins as a line named after the item", function()
+			local recap = RecapRules.make(
+				CatRules.roster().Common[1],
+				{ coins = 20, tip = 5, stars = 1 },
+				0,
+				50,
+				false,
+				{ supply = 6, supplyItem = "BubbleShampoo" }
+			)
+			local found = false
+			for _, row in RecapRules.rows(recap) do
+				if row.key == "supply" then
+					found = true
+					expect(row.say).to.equal("Bubble Shampoo")
+					expect(row.value).to.equal(6)
+				end
+			end
+			expect(found).to.equal(true)
+		end)
+	end)
+end

@@ -121,6 +121,8 @@ export type Save = {
 	visits: number, -- joins of this save, the first included (the starter pack button bobs on visits 2 to 4)
 	asks: { [string]: boolean }, -- first session asks and HUD unlocks already shown, by ask id (issue 522)
 	met: { [string]: boolean }, -- wash steps and spa tasks the player has started, by step id (MetRules, issue 1583)
+	supplies: { [string]: number }, -- spa supplies: uses held by item id, 1 to 99 (SupplyRules, issue 1615)
+	supplyReady: string, -- the supply item readied for its next job, "" for none (SupplyRules.readied)
 	giftClaimed: boolean, -- the gift stand's pet (issue 521) is granted
 	giftFavourite: boolean, -- the player said they favourited, as the client told it (only for that cosmetic)
 	freeRewards: { play: boolean, like: boolean }, -- the gift card's Free Rewards rows already paid (issue 730)
@@ -191,6 +193,8 @@ function SaveSchema.template(now: number): Save
 		visits = 0,
 		asks = {},
 		met = {},
+		supplies = {},
+		supplyReady = "",
 		giftClaimed = false,
 		giftFavourite = false,
 		freeRewards = { play = false, like = false },

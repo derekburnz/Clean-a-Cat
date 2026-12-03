@@ -357,22 +357,52 @@ function CatRules.onRolled(hook: (kind: string) -> ())
 	usedHook = hook
 end
 
+-- Whether a roll at these chances can bring a cat of rarity `atLeast` or rarer at all (a new spa's first tier may
+-- not): the Catnip Bubble Bomb is only spent when it can.
+function CatRules.rollsFrom(tier: number?, rarer: number?, rush: number?, atLeast: Rarity): boolean
+	local from = table.find(CatRules.RARITIES, atLeast)
+	if from == nil then
+		return false
+	end
+	local chances = CatRules.chancesAt(tier, rarer, rush)
+	for index = from, #CatRules.RARITIES do
+		if (chances[CatRules.RARITIES[index]] or 0) > 0 then
+			return true
+		end
+	end
+	return false
+end
+
 -- One customer's cat. `random()` returns a number in [0, 1) (Random.new():NextNumber in the game). `tier` is the
 -- spa's star tier (1 when nil) and `rarer` the Spa Sign's share (shifted; none when nil). The very first customer of
 -- a save (`first`) always brings a common cat, so the board only lights up once its chances are true.
+-- (switch spaSupplies) `atLeast` keeps the roll to that rarity and rarer ones, by the same chances among those (the
+-- Catnip Bubble Bomb); with no chance of any of them (CatRules.rollsFrom) it is the normal roll.
 function CatRules.roll(
 	random: () -> number,
 	first: boolean,
 	tier: number?,
 	rarer: number?,
-	rush: number?
+	rush: number?,
+	atLeast: Rarity?
 ): string
 	local chances = CatRules.chancesAt(tier, rarer, rush)
 	local rarity = "Common"
 	if not first then
-		local pick = random() * 100
+		local from = 1
+		local whole = 100
+		if atLeast ~= nil and CatRules.rollsFrom(tier, rarer, rush, atLeast) then
+			from = table.find(CatRules.RARITIES, atLeast) or 1
+			whole = 0
+			for index = from, #CatRules.RARITIES do
+				whole += chances[CatRules.RARITIES[index]]
+			end
+			rarity = CatRules.RARITIES[from]
+		end
+		local pick = random() * whole
 		local total = 0
-		for _, candidate in CatRules.RARITIES do
+		for index = from, #CatRules.RARITIES do
+			local candidate = CatRules.RARITIES[index]
 			total += chances[candidate]
 			if pick < total then
 				rarity = candidate

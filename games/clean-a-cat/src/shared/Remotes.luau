@@ -97,6 +97,11 @@ Remotes.ClientToServer = {
 	"RequestStepMet", -- (id: string)  2 a second; switch firstPointer, save loaded: remembers in the save that the
 	-- player started wash step or spa task `id` (letters only, 2 to 24 long, at most 40 a save), for the first meeting
 	-- pointer; pays and unlocks nothing (MetService, MetRules)
+	-- Spa supplies (SupplyService, switch spaSupplies, issue 1615; SupplyRules). Each needs the save loaded.
+	"RequestReadySupply", -- (item: one of SupplyRules.ITEMS, or nil)  3 a second; readies an item the save has uses
+	-- of, or puts the ready one away for nil; spends nothing
+	"RequestBuySupply", -- (item: one of SupplyRules.ITEMS that has a pack)  1 a second (burst 2); enough coins and
+	-- room under SupplyRules.MAX: takes the pack's price and adds its uses
 	"RequestFreeReward", -- (key: "like" | "play")  1 a second; switches on, save loaded, that row not paid yet; like:
 	-- asked FreeRewardRules.LIKE_WAIT (10) or more seconds ago, pays 150 coins; play: 1800 s of play in total, gives
 	-- one normal crate. Each once per save

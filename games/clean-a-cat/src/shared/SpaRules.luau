@@ -39,6 +39,7 @@ export type Cat = {
 	washSeconds: number?, -- the hand work: from the tub to the bow pick, which ends the last hand step
 	tutorial: boolean?, -- one of a new spa's first customers: always 3 stars (HeartRules.TUTORIAL_STARS_CUSTOMERS)
 	special: boolean?, -- a special visitor's cat (SpecialRules): its wash may leave a crate
+	supply: string?, -- the spa supply on this wash from the tub on (SupplyRules.SOAP), spent when the wash pays
 }
 
 function SpaRules.newCat(id: number, now: number): Cat

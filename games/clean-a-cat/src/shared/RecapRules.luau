@@ -10,6 +10,7 @@ local BowRules = require(script.Parent:WaitForChild("BowRules"))
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local DayRules = require(script.Parent:WaitForChild("DayRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
+local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
 local RecapRules = {}
 
@@ -53,6 +54,8 @@ export type Recap = {
 	event: number?, -- what a live event's coins added (switch liveEvents, EventRules.coinExtra); 0 or nil without
 	day: number?, -- what a day event added (switch dayEvents: Big Tips Day's tip, Bow Day's bow coins); 0 or nil without
 	dayLine: string?, -- the line's words: that event's name, one of DayRules.EVENTS
+	supply: number?, -- what a spa supply added (switch spaSupplies: Bubble Shampoo's coins, Silk Ribbon's second bow)
+	supplyItem: string?, -- that item's id, one of SupplyRules.ITEMS: the line's words are its name
 }
 
 -- The pay formula's lines for make; each 0 when not given.
@@ -71,6 +74,8 @@ export type Extra = {
 	event: number?,
 	day: number?,
 	dayLine: string?,
+	supply: number?,
+	supplyItem: string?,
 }
 
 export type Row = { key: string, say: string, value: number }
@@ -125,6 +130,8 @@ function RecapRules.make(
 		event = more.event or 0,
 		day = more.day or 0,
 		dayLine = more.dayLine,
+		supply = more.supply or 0,
+		supplyItem = more.supplyItem,
 	}
 end
 
@@ -159,6 +166,10 @@ function RecapRules.total(recap: Recap): number
 		+ (recap.pass or 0)
 		+ (recap.friends or 0)
 		+ (recap.opening or 0)
+		+ (recap.lucky or 0)
+		+ (recap.event or 0)
+		+ (recap.day or 0)
+		+ (recap.supply or 0)
 		+ recap.tip
 		+ recap.bonus
 end
@@ -185,6 +196,8 @@ function RecapRules.rows(recap: Recap): { Row }
 	add("lucky", "Lucky Hour", recap.lucky or 0)
 	add("event", "Live event", recap.event or 0)
 	add("day", recap.dayLine or "Day event", recap.day or 0)
+	local supply = SupplyRules.INFO[recap.supplyItem or ""]
+	add("supply", if supply then supply.name else "Spa supply", recap.supply or 0)
 	return rows
 end
 
@@ -232,6 +245,7 @@ function RecapRules.clean(raw: unknown): Recap?
 	local lucky = optional(t.lucky, MAX_AMOUNT)
 	local event = optional(t.event, MAX_AMOUNT)
 	local day = optional(t.day, MAX_AMOUNT)
+	local supply = optional(t.supply, MAX_AMOUNT)
 	if
 		speed == nil
 		or early == nil
@@ -244,7 +258,12 @@ function RecapRules.clean(raw: unknown): Recap?
 		or lucky == nil
 		or event == nil
 		or day == nil
+		or supply == nil
 	then
+		return nil
+	end
+	local supplyItem: unknown = t.supplyItem
+	if supplyItem ~= nil and not SupplyRules.isItem(supplyItem) then
 		return nil
 	end
 	local dayLine: unknown = t.dayLine
@@ -286,6 +305,8 @@ function RecapRules.clean(raw: unknown): Recap?
 		event = event,
 		day = day,
 		dayLine = if type(dayLine) == "string" then dayLine else nil,
+		supply = supply,
+		supplyItem = if type(supplyItem) == "string" then supplyItem else nil,
 	}
 end
 

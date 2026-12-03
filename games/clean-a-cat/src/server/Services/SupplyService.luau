@@ -1,0 +1,164 @@
+--!strict
+-- SupplyService: spa supplies, items that are used up (SupplyRules, switch spaSupplies, issues 1571 and 1615). A
+-- player buys a pack with coins (RequestBuySupply) and readies one item (RequestReadySupply); SpaService asks here
+-- which item is ready and spends a use when the item does its job. The server checks the switch, the item, the price
+-- and the room under SupplyRules.MAX; the client only asks. What a save holds and the ready item are mirrored to the
+-- Player attributes SupplyRules.ATTRIBUTE and READY_ATTRIBUTE, which the tray and the Shop read.
+-- Coins only, fixed prices, nothing random: no Robux and no odds here (monetization-policy).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Guard = require(Shared:WaitForChild("Guard"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
+
+local DataService = require(script.Parent:WaitForChild("DataService"))
+local NetService = require(script.Parent:WaitForChild("NetService"))
+local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+local WalletService = require(script.Parent:WaitForChild("WalletService"))
+
+local CHECK_SECONDS = 1
+
+local SupplyService = {}
+
+-- The save's part these rules use, cleaned once: a save from an older build's template has neither field yet, and a
+-- stored count is never trusted past SupplyRules.MAX.
+local cleaned: { [Player]: boolean } = {}
+local function supplySave(player: Player): SupplyRules.Save?
+	local save: any = DataService.get(player)
+	if save == nil then
+		return nil
+	end
+	if not cleaned[player] or type(save.supplies) ~= "table" then
+		save.supplies = SupplyRules.clean(save.supplies)
+		cleaned[player] = true
+	end
+	if type(save.supplyReady) ~= "string" then
+		save.supplyReady = ""
+	end
+	return save
+end
+
+-- The attributes follow the save and the switch: nothing with the switch off or no save loaded.
+local function mirror(player: Player)
+	local save = if LiveFlags.isOn(SupplyRules.FLAG) then supplySave(player) else nil
+	local text: string? = if save then SupplyRules.text(save.supplies) else nil
+	local ready: string? = if save then SupplyRules.readied(save) else nil
+	if player:GetAttribute(SupplyRules.ATTRIBUTE) ~= text then
+		player:SetAttribute(SupplyRules.ATTRIBUTE, text)
+	end
+	if player:GetAttribute(SupplyRules.READY_ATTRIBUTE) ~= ready then
+		player:SetAttribute(SupplyRules.READY_ATTRIBUTE, ready)
+	end
+end
+
+local function onReady(player: Player, rawItem: unknown)
+	if not LiveFlags.isOn(SupplyRules.FLAG) then
+		return
+	end
+	local save = supplySave(player)
+	if save == nil then
+		return
+	end
+	local item: string? = nil
+	if rawItem ~= nil then
+		item = Guard.oneOf(rawItem, SupplyRules.ITEMS)
+		if item == nil then
+			return
+		end
+	end
+	if SupplyRules.ready(save, item) then
+		mirror(player)
+	end
+end
+
+local function onBuy(player: Player, rawItem: unknown)
+	if not LiveFlags.isOn(SupplyRules.FLAG) then
+		return
+	end
+	local item = Guard.oneOf(rawItem, SupplyRules.ITEMS)
+	local save = supplySave(player)
+	if item == nil or save == nil then
+		return
+	end
+	local ok, reason = SupplyRules.canBuy(save, item)
+	if not ok then
+		NetService.notice(player, reason or "Can't buy that yet", "warning")
+		return
+	end
+	local spent = SupplyRules.buy(save, item)
+	if spent <= 0 then
+		return
+	end
+	WalletService.show(player)
+	mirror(player)
+	local info = SupplyRules.INFO[item]
+	NetService.notice(player, `+{info.pack or 0} {info.name}`)
+	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", item)
+end
+
+-- The item `player` has ready, or nil: with the switch off, no save, or nothing ready.
+function SupplyService.readied(player: Player): string?
+	if not LiveFlags.isOn(SupplyRules.FLAG) then
+		return nil
+	end
+	local save = supplySave(player)
+	return if save then SupplyRules.readied(save) else nil
+end
+
+-- Spends one use of `item` because it did its job. False when the player had none (nothing is spent).
+function SupplyService.use(player: Player, item: string): boolean
+	if not LiveFlags.isOn(SupplyRules.FLAG) then
+		return false
+	end
+	local save = supplySave(player)
+	if save == nil or not SupplyRules.use(save, item) then
+		return false
+	end
+	mirror(player)
+	Telemetry.event(player, "supply_used", 1, { item })
+	return true
+end
+
+-- A reward of `uses` of `item` (a quest, a check in day, an Index milestone). Returns the uses added and the coins
+-- paid for what did not fit under SupplyRules.MAX; 0, 0 with the switch off or no save, so the caller pays its
+-- usual reward.
+function SupplyService.give(player: Player, item: string, uses: number): (number, number)
+	if not LiveFlags.isOn(SupplyRules.FLAG) then
+		return 0, 0
+	end
+	local save = supplySave(player)
+	if save == nil then
+		return 0, 0
+	end
+	local added, coins = SupplyRules.give(save, item, uses)
+	if coins > 0 then
+		WalletService.show(player)
+	end
+	if added > 0 or coins > 0 then
+		mirror(player)
+	end
+	return added, coins
+end
+
+function SupplyService.Init(_services: { [string]: any }) end
+
+function SupplyService.Start()
+	NetService.on("RequestReadySupply", { perSecond = 3, burst = 6 }, onReady)
+	NetService.on("RequestBuySupply", { perSecond = 1, burst = 2 }, onBuy)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		cleaned[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			-- the save loads a moment after the player joins, and the switch can change: looked at each second
+			for _, player in Players:GetPlayers() do
+				mirror(player)
+			end
+			task.wait(CHECK_SECONDS)
+		end
+	end)
+end
+
+return SupplyService

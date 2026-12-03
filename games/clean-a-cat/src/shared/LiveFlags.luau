@@ -359,6 +359,7 @@ LiveFlags.KEYS = {
 	"bigSteps", -- (issue 1594, Derek 2026-12-03: "everything should at least be 10% can make it more expensive if needed for balancing") every bonus the game shows is +10% or more, with prices to match (Design, tuning section 17): the Counter +10/20/30/40% tips, decor in tens, the Spa Sign 10/20/30%, the first two Rinsers 10 and 15% (CatalogueRules.BIG_PERKS, BuildRules prices); pet tips 10/15/20/30/40% and every extra pet perk a ten or more (CrateRules.BIG_BOOST, PerkRules.BIG_PETS, BIG_CAPS); the Cat Index permanent bonuses +10% each (IndexMilestones bigShare); helpers 10/15/20% faster at levels 2 to 4 with level 4 the top and a helper pet cap of +50% (WorkerRules); a flip brings every old number back; off by default
 	"bowAtRest", -- a bow, and the bow step's yellow outline, are put on with the cat as built instead of in whatever idle pose it stood in, so the bow sits on the head's slot and no longer beside the head by however far the head had turned (Spa/BowFit.atRest, issue 1605); needs catRest; client only; off by default
 	"washClear", -- the wash screen also hides the Tools board and the Builder's board (their plain back covered the left of the view), and never keeps a part longer than 12 studs as the station's, so a plot wall beside a tub at the edge is hidden too (WashScreenController, WashScreenRules, Spa/BoardProp, issue 1605); client only; off by default
+	"spaSupplies", -- spa supplies, items that are used up (issues 1571 and 1615, Derek 2026-12-03: "the idea behind having products that have uses might be a good idea"): a save holds uses of Bubble Shampoo (+25% coins on the next hand wash), Speedy Soap (that wash 30% quicker), Silk Ribbon (the next bow pays twice) and the Catnip Bubble Bomb (the next customer is Rare or better); coin packs only (RequestBuySupply), one readied at a time (RequestReadySupply), a use is spent only when it does its job (SupplyRules, SupplyService)
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -689,6 +690,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	bigSteps = true,
 	bowAtRest = true,
 	washClear = true,
+	spaSupplies = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
