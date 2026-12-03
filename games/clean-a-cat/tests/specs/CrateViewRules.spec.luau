@@ -235,6 +235,13 @@ return function()
 			expect(theirs).to.equal("+5% helper")
 		end)
 
+		it("never leaves a chance list boost as a bare number (issue 1500)", function()
+			expect(CrateViewRules.effectShort(0.05)).to.equal("+5% tips")
+			expect(CrateViewRules.effectShort(0.2)).to.equal("+20% tips")
+			expect(CrateViewRules.ODDS_READ_FLAG).to.equal("petOddsRead")
+			expect(CrateViewRules.ODDS_PIC_FIT < 0.92).to.equal(true)
+		end)
+
 		it("says each slot's pet in words and adds up what the pets give now", function()
 			local pets: { CrateRules.Pet } = {
 				{ id = 1, kind = "Clover", star = 1, slot = "player" },
