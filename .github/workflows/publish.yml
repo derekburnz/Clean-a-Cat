@@ -57,6 +57,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # whats-new.sh reads the last dev publish's kept commit (a run artifact's name)
 
 # One publish at a time; a waiting run is never cancelled by a newer one.
 concurrency:
@@ -262,6 +263,33 @@ jobs:
       - name: Upload (Saved or Published)
         working-directory: ${{ env.GAME_DIR }}
         run: bash tools/opencloud/publish.sh "${{ github.event_name == 'workflow_dispatch' && inputs.version_type || 'Published' }}" build.rbxl
+
+      # What is new (issue 1537; Derek chose it on 2026-12-03): after a dev publish the run summary lists, by title,
+      # the pull requests that landed since the last dev publish, so the owner knows what to look for on dev. The
+      # commit of each dev publish is kept as a run artifact named dev-publish-<sha>, which the next run reads
+      # (tools/opencloud/whats-new.sh). Report only: it reads GitHub, never Roblox, and never stops a publish.
+      - name: List what is new since the last dev publish (report only)
+        id: whatsnew
+        if: env.TARGET == 'dev' && (github.event_name != 'workflow_dispatch' || inputs.version_type == 'Published')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          if [ -f "$GAME_DIR/tools/opencloud/whats-new.sh" ]; then
+            bash "$GAME_DIR/tools/opencloud/whats-new.sh" "$sha" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          fi
+          mkdir -p "$RUNNER_TEMP/dev-publish"
+          echo "$sha" > "$RUNNER_TEMP/dev-publish/commit.txt"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Remember this commit as the last dev publish
+        if: steps.whatsnew.outputs.sha != ''
+        continue-on-error: true # a note for the next run's list: it must never fail a publish that already landed
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-publish-${{ steps.whatsnew.outputs.sha }}
+          path: ${{ runner.temp }}/dev-publish/commit.txt
+          retention-days: 90
 
       - name: Warn players in game before the restart (10 and 2 minutes, 30 seconds, now)
         if: >-
