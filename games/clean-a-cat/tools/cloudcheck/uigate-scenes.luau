@@ -2582,6 +2582,23 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- buildRead (issue 1508): the Build and Upgrades tabs with big pictures on a sky blue tile and a green "what it does"
+-- line, with the menu contrast switches dev has on.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "BuildTabs" or scene[1] == "BuildTabsUpgrades" or scene[1] == "BuildTiers" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"BuildRead" .. string.sub(scene[1] :: string, 6),
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("buildRead", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -2752,6 +2769,7 @@ function Scenes.close()
 	flag("indexScroll", false)
 	flag("petsRead", false)
 	flag("petOddsRead", false)
+	flag("buildRead", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
