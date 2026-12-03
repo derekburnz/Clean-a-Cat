@@ -1,0 +1,201 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatRules = require(Shared:WaitForChild("CatRules"))
+local DayRules = require(Shared:WaitForChild("DayRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local RecapRules = require(Shared:WaitForChild("RecapRules"))
+
+return function()
+	local HOUR = 3600
+	local DAY = 24 * HOUR
+	-- 2026-12-03 00:00 UTC: 336 days after the epoch
+	local MIDNIGHT = DayRules.EPOCH + 336 * DAY
+
+	describe("DayRules (issue 1576)", function()
+		it("is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[DayRules.FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, DayRules.FLAG) ~= nil).to.equal(true)
+			expect(DayRules.current(MIDNIGHT, false)).to.equal(nil)
+			expect(DayRules.current(MIDNIGHT, true) ~= nil).to.equal(true)
+		end)
+
+		it("runs an event for two hours of every three, from 00:00 UTC", function()
+			expect(DayRules.EPOCH % DAY).to.equal(0)
+			for cycle = 0, 7 do
+				local start = MIDNIGHT + cycle * 3 * HOUR
+				local first = DayRules.at(start)
+				expect(first.event ~= nil).to.equal(true)
+				expect(first.ends).to.equal(start + 2 * HOUR)
+				expect(first.nextAt).to.equal(start + 3 * HOUR)
+				-- the same event to its last second, then none
+				local last = DayRules.at(start + 2 * HOUR - 1)
+				expect(last.event).to.equal(first.event)
+				local gap = DayRules.at(start + 2 * HOUR)
+				expect(gap.event).to.equal(nil)
+				expect(gap.ends).to.equal(nil)
+				expect(gap.nextAt).to.equal(start + 3 * HOUR)
+				expect(DayRules.at(start + 3 * HOUR - 1).event).to.equal(nil)
+				-- what was promised as next is what comes
+				expect(DayRules.at(start + 3 * HOUR).event).to.equal(first.next)
+				expect(gap.next).to.equal(first.next)
+			end
+		end)
+
+		it("gives every event once in each round and never the same twice in a row", function()
+			local before: string? = nil
+			local firsts: { [string]: number } = {}
+			for round = -3, 2000 do
+				local order = DayRules.order(round)
+				expect(#order).to.equal(#DayRules.EVENTS)
+				local seen: { [string]: boolean } = {}
+				for _, id in order do
+					expect(DayRules.clean(id)).to.equal(id)
+					expect(seen[id]).to.equal(nil)
+					seen[id] = true
+					expect(id ~= before).to.equal(true)
+					before = id
+				end
+				firsts[order[1]] = (firsts[order[1]] or 0) + 1
+			end
+			-- a shuffle, not one fixed order: every event opens a fair share of the rounds
+			for _, entry in DayRules.EVENTS do
+				expect((firsts[entry.id] or 0) > 300).to.equal(true)
+			end
+		end)
+
+		it("picks by block the same way the rounds read", function()
+			local block = DayRules.block(MIDNIGHT)
+			expect(DayRules.startOf(block)).to.equal(MIDNIGHT)
+			for offset = 0, 40 do
+				local at = block + offset
+				local round = math.floor(at / DayRules.ROUND)
+				expect(DayRules.pick(at)).to.equal(
+					DayRules.order(round)[at - round * DayRules.ROUND + 1]
+				)
+				expect(DayRules.pick(at) ~= DayRules.pick(at + 1)).to.equal(true)
+			end
+			-- before the epoch too (a wrong clock): still an event, never an error
+			expect(DayRules.clean(DayRules.pick(-7)) ~= nil).to.equal(true)
+		end)
+
+		it("is the same for every server: the answer comes from the time alone", function()
+			local a = DayRules.at(MIDNIGHT + 5000)
+			local b = DayRules.at(MIDNIGHT + 5000.9)
+			expect(a.event).to.equal(b.event)
+			expect(a.ends).to.equal(b.ends)
+			expect(a.next).to.equal(b.next)
+		end)
+
+		it("refuses an id it does not know", function()
+			expect(DayRules.clean("LuckyDay")).to.equal("LuckyDay")
+			expect(DayRules.clean("HelperRush")).to.equal(nil)
+			expect(DayRules.clean(3)).to.equal(nil)
+			expect(DayRules.clean(nil)).to.equal(nil)
+			expect(DayRules.name("BigTips")).to.equal("Big Tips Day")
+			expect(DayRules.name(nil)).to.equal(nil)
+			expect(DayRules.isName("Bow Day")).to.equal(true)
+			expect(DayRules.isName("Free Robux Day")).to.equal(false)
+		end)
+
+		it("Lucky Day doubles Rare and rarer and keeps the total at 100", function()
+			expect(DayRules.rush("LuckyDay", nil)).to.equal(2)
+			expect(DayRules.rush("BigTips", nil)).to.equal(1)
+			expect(DayRules.rush(nil, nil)).to.equal(1)
+			-- with a live event's rush the larger wins; they never multiply
+			expect(DayRules.rush("LuckyDay", 2)).to.equal(2)
+			expect(DayRules.rush(nil, 1.5)).to.equal(1.5)
+			for tier = 1, #CatRules.TIERS do
+				local plain = CatRules.chancesAt(tier, nil, nil)
+				local lucky = CatRules.chancesAt(tier, nil, DayRules.rush("LuckyDay", nil))
+				local total, rare, rareBefore = 0, 0, 0
+				for index, rarity in CatRules.RARITIES do
+					total += lucky[rarity]
+					if index >= 3 then
+						rare += lucky[rarity]
+						rareBefore += plain[rarity]
+					end
+					expect(lucky[rarity] >= 0).to.equal(true)
+				end
+				expect(math.abs(total - 100) < 1e-6).to.equal(true)
+				expect(math.abs(rare - 2 * rareBefore) < 1e-6).to.equal(true)
+			end
+		end)
+
+		it("never lets the Rare and rarer share pass the cap", function()
+			for tier = 1, #CatRules.TIERS do
+				for _, rarer in { 0, 0.1, 0.2, 0.35, 0.5 } do
+					local before = CatRules.chancesAt(tier, rarer, nil)
+					local lucky = CatRules.chancesAt(tier, rarer, 2)
+					local total, rare, rareBefore = 0, 0, 0
+					for index, rarity in CatRules.RARITIES do
+						total += lucky[rarity]
+						if index >= 3 then
+							rare += lucky[rarity]
+							rareBefore += before[rarity]
+						end
+						expect(lucky[rarity] >= 0).to.equal(true)
+					end
+					expect(math.abs(total - 100) < 1e-6).to.equal(true)
+					expect(rare <= CatRules.RUSH_CAP + 0.25).to.equal(true) -- tenths of a percent, rounded per rarity
+					expect(rare >= rareBefore - 1e-6).to.equal(true)
+				end
+			end
+			-- a share already at the cap gets no rush at all
+			local full = { Common = 10, Uncommon = 20, Rare = 40, Epic = 20, Legendary = 10 }
+			expect(CatRules.rushed(full, 2)).to.equal(full)
+		end)
+
+		it("Big Tips Day adds half the tip again, on a hand wash's tip only", function()
+			expect(DayRules.tipExtra(10, "BigTips")).to.equal(5)
+			expect(DayRules.tipExtra(7, "BigTips")).to.equal(4)
+			expect(DayRules.tipExtra(0, "BigTips")).to.equal(0)
+			expect(DayRules.tipExtra(10, "LuckyDay")).to.equal(0)
+			expect(DayRules.tipExtra(10, nil)).to.equal(0)
+			expect(DayRules.tipExtra(0 / 0, "BigTips")).to.equal(0)
+		end)
+
+		it("Bow Day pays the bow's coins again", function()
+			expect(DayRules.bowExtra(6, "BowDay")).to.equal(6)
+			expect(DayRules.bowExtra(0, "BowDay")).to.equal(0)
+			expect(DayRules.bowExtra(6, "BigTips")).to.equal(0)
+			expect(DayRules.bowExtra(6, nil)).to.equal(0)
+		end)
+
+		it("Quick Wash Day makes the hand a quarter quicker", function()
+			expect(DayRules.handTimes("QuickWash")).to.equal(1.25)
+			expect(DayRules.handTimes("BowDay")).to.equal(1)
+			expect(DayRules.handTimes(nil)).to.equal(1)
+			expect(DayRules.handTimes("anything")).to.equal(1)
+		end)
+
+		it("shows on the recap as its own line with the event's name", function()
+			local pay = { coins = 20, tip = 10, stars = 1 }
+			local recap = RecapRules.make("Muffin", pay, 0, 99, false, {
+				day = 5,
+				dayLine = DayRules.name("BigTips"),
+			})
+			local found = false
+			for _, row in RecapRules.rows(recap) do
+				if row.key == "day" then
+					found = true
+					expect(row.say).to.equal("Big Tips Day")
+					expect(row.value).to.equal(5)
+				end
+			end
+			expect(found).to.equal(true)
+			local clean = RecapRules.clean(recap)
+			expect(clean ~= nil).to.equal(true)
+			expect((clean :: RecapRules.Recap).day).to.equal(5)
+			-- words that are not an event's name are refused
+			local bad = table.clone(recap) :: any
+			bad.dayLine = "Free coins, tap here"
+			expect(RecapRules.clean(bad)).to.equal(nil)
+			-- and a recap with no day event has no such line
+			for _, row in RecapRules.rows(RecapRules.make("Muffin", pay, 0, 99, false)) do
+				expect(row.key ~= "day").to.equal(true)
+			end
+		end)
+	end)
+end

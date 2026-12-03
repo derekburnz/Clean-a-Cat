@@ -256,6 +256,9 @@ end
 -- The ReplicatedStorage attribute EventService keeps with the running rush (EventRules.ATTRIBUTE_PREFIX .. "rareRush")
 CatRules.RUSH_ATTRIBUTE = "Event_rareRush"
 CatRules.RUSH_FROM = "Rare" -- a rare rush makes this rarity and every rarer one come more often
+-- (dayEvents, tuning event.LuckyDay) the Rare and rarer share never passes this many percent with a rush: a rush
+-- that would is made as small as it takes, and a share already there gets none
+CatRules.RUSH_CAP = 60
 
 -- `chances` with Rare and rarer `rush` times as likely (a live event's rareRush), the extra taken from Common, then
 -- Uncommon; rounded to tenths of a percent with the total kept at 100. With no rush it is `chances` itself.
@@ -265,6 +268,14 @@ function CatRules.rushed(chances: { [string]: number }, rush: number?): { [strin
 		return chances
 	end
 	local from = table.find(CatRules.RARITIES, CatRules.RUSH_FROM) or #CatRules.RARITIES
+	local share = 0
+	for index = from, #CatRules.RARITIES do
+		share += chances[CatRules.RARITIES[index]] or 0
+	end
+	if share <= 0 or share >= CatRules.RUSH_CAP then
+		return chances
+	end
+	times = math.min(times, CatRules.RUSH_CAP / share)
 	local out: { [string]: number } = {}
 	local extra = 0
 	for index, rarity in CatRules.RARITIES do
