@@ -123,7 +123,13 @@ end
 
 -- (toastTop) The bubble's top, in px from the root's top: TOP_GAP, pushed down below every visible piece of `pieces` that
 -- shares its column (x from `left` to `right`, both from the root's left) and would meet it.
-local function topBelow(root: GuiObject?, pieces: { GuiObject }, left: number, right: number, height: number): number
+local function topBelow(
+	root: GuiObject?,
+	pieces: { GuiObject },
+	left: number,
+	right: number,
+	height: number
+): number
 	local top = TOP_GAP
 	if root == nil then
 		return top
@@ -253,8 +259,12 @@ function ToastCard.style(
 			end
 			local middleX = if root then root.AbsoluteSize.X / 2 else 0
 			label.AnchorPoint = Vector2.new(0.5, 0)
-			label.Position =
-				UDim2.new(0.5, 0, 0, topBelow(root, pieces, middleX - width / 2, middleX + width / 2, height))
+			label.Position = UDim2.new(
+				0.5,
+				0,
+				0,
+				topBelow(root, pieces, middleX - width / 2, middleX + width / 2, height)
+			)
 		else
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.Position = UDim2.fromScale(0.5, MIDDLE_Y)
