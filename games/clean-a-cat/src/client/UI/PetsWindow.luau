@@ -326,7 +326,8 @@ local function drawTile(
 	line.Size = UDim2.new(1, 0, 0, s.chip)
 	local lineList = list(line, true, 6)
 	lineList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	Kit.rarityChip(line, group.rarity, s.chip, 1, cellW - 8) -- never past the tile (issue 609)
+	local chip = Kit.rarityChip(line, group.rarity, s.chip, 1, cellW - 8) -- never past the tile (issue 609)
+	line.Size = UDim2.new(1, 0, 0, chip.Size.Y.Offset) -- (chipFit) the pill can be a little taller than s.chip
 	if breakdown() then
 		-- (petBreakdown, issue 1249) both things it does, in words, each line fitted to the tile
 		local share = CrateRules.boost(group.kind, group.star)
@@ -512,6 +513,8 @@ local function drawSlot(
 	-- the pet in the slot; with the Second pet slot pass a second box beside it. Each box picks its own slot.
 	local function petBox(name: string, slot: string, pet: CrateRules.Pet?, right: number)
 		local box = frame(name, card)
+		-- (chipFit, issue 1586) over the card's own tap (ZIndex 4), so a tap on the pet box reaches the box's own
+		box.ZIndex = if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) then 5 else box.ZIndex
 		box.AnchorPoint = Vector2.new(1, 0.5)
 		box.Position = UDim2.new(1, -right, 0.5, 0)
 		box.Size = UDim2.fromOffset(s.who, s.who)
@@ -548,6 +551,11 @@ local function drawSlot(
 	d.Text = say
 	local textW = rowW - 20 - (s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12)
 	local twoRows = measure(say, s.say) > textW
+	-- (chipFit, issue 1586) a helper name too long for the line ("Captain Bubbles" on a small phone) shows its first
+	-- word, never "..."; the Rename card still shows the whole name
+	if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) and measure(t.Text, 22) > textW then
+		t.Text = string.match(t.Text, "^%S+") or t.Text
+	end
 	d.Size = UDim2.new(1, 0, 0, if twoRows then 2 * s.say + 6 else s.say + 4)
 	Kit.shrinkToFit(d, s.say)
 	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
@@ -567,13 +575,13 @@ local function drawSlot(
 		if second and slot2 then
 			-- the second box takes its own taps, over the card's
 			local tap2 = tapArea(second, `Pick {mine} second pet slot`)
-			tap2.ZIndex = 4
+			tap2.ZIndex = if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) then 6 else 4
 			tap2.Activated:Connect(function()
 				picked = slot2
 				PetsWindow.redraw()
 			end)
 			local tap1 = tapArea(first, `Pick {mine} pet slot`)
-			tap1.ZIndex = 4
+			tap1.ZIndex = if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) then 6 else 4
 			tap1.Activated:Connect(function()
 				picked = row.slot
 				PetsWindow.redraw()

@@ -155,10 +155,22 @@ local CHIP_SLACK = 6 -- design px for the font's own side bearings (4 left "Unco
 
 -- The rarity pill's width in design px: its words as drawn, their outline and the padding. Issue 609: an automatic
 -- width left out the outline, so "Uncommon" ran 7 px past its pill on a phone.
+-- Switch chipFit (issue 1586, Derek 2026-12-03: "text sticks out of bubbles a little bit like U in uncommon"): the
+-- pill's words get a thinner outline, a little more room each side and a pill tall enough for the words and their
+-- outline, so no letter's outline reaches the pill's rim.
+Kit.CHIP_FIT_FLAG = "chipFit"
+local CHIP_FIT_OUTLINE = 2 -- the words' outline with chipFit
+local CHIP_FIT_SLACK = 6 -- design px more room across with chipFit
+local CHIP_FIT_TALL = 8 -- design px over the words' size: their outline above and below and a little air
+
 function Kit.chipWidth(rarity: string, room: number?): number
 	local words =
 		math.ceil(TextService:GetTextSize(rarity, CHIP_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X)
-	local full = words + 2 * (CHIP_PAD + CHIP_OUTLINE) + CHIP_SLACK
+	local fit = LiveFlags.isOn(Kit.CHIP_FIT_FLAG)
+	local full = words
+		+ 2 * (CHIP_PAD + CHIP_OUTLINE)
+		+ CHIP_SLACK
+		+ (if fit then CHIP_FIT_SLACK else 0)
 	if room and full > room then
 		return math.max(room, words + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK)
 	end
@@ -178,7 +190,11 @@ function Kit.rarityChip(
 	c.BorderSizePixel = 0
 	c.LayoutOrder = order
 	c.BackgroundColor3 = Kit.RARITY[rarity] or Kit.RARITY.Common
-	c.Size = UDim2.fromOffset(Kit.chipWidth(rarity, room), height)
+	local fit = LiveFlags.isOn(Kit.CHIP_FIT_FLAG)
+	c.Size = UDim2.fromOffset(
+		Kit.chipWidth(rarity, room),
+		if fit then math.max(height, CHIP_TEXT + CHIP_FIT_TALL) else height
+	)
 	Kit.corner(c, UDim.new(0.5, 0))
 	Kit.stroke(c, 2)
 	Kit.rim(c, rarity, Kit.INK)
@@ -189,6 +205,12 @@ function Kit.rarityChip(
 	label.Size = UDim2.fromScale(1, 1)
 	label.TextSize = CHIP_TEXT
 	label.Text = rarity
+	if fit then
+		local outline = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
+		if outline then
+			outline.Thickness = CHIP_FIT_OUTLINE
+		end
+	end
 	c.Parent = parent
 	return c
 end
