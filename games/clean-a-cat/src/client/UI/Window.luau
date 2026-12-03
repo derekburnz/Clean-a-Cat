@@ -115,6 +115,12 @@ function Window.button(
 	b.TextStrokeTransparency = 0 -- a solid ink edge: white on bright green or red needs it to read on a phone
 	Kit.minText(b)
 	gradient(b, top, bottom)
+	if ButtonInk.isGreenTop(top) then
+		b:SetAttribute(ButtonInk.GREEN_MARK, true)
+	end
+	if ButtonInk.isGreen(b) and LiveFlags.isOn(ButtonInk.GREEN_FLAG) then
+		b.TextStrokeColor3 = ButtonInk.GREEN_EDGE -- (greenWords, issue 1520) calm letter holes on the green
+	end
 	Kit.corner(b, UDim.new(0, 16))
 	local s = Kit.stroke(b, 4)
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
