@@ -16,6 +16,7 @@
 --   UI.onSettingsChanged(fn)  fn(settings) on every change on the Settings card (UI/Settings, switch settingsCard,
 --                             #230); with the switch on, the Menu opens that card
 --   UI.setIndex(entries, newCats, tier, rarer?)  the Cat Index window (UI/CatIndex, switch catIndexWindow, #238)
+--   UI.setIndexMilestones(rows, bonus) / UI.onIndexClaim(fn)  Index milestones (switch indexMilestones, issue 1505)
 --   UI.setQueue(cards, headline, pickable)  the "Who's next?" window and the HUD's waiting faces (UI/QueueWindow,
 --                             HUD/Waiting, switch queueWindow, #246); UI.onQueuePick(fn) gets fn(place) on Wash next
 --   UI.setTip(tip)            the tutorial's tip line, { step, total, say } or nil (UI/HUD/TipLine, switch
@@ -564,6 +565,16 @@ function UI.setIndex(
 	rarer: number?
 )
 	CatIndex.set(entries, newCats, tier, rarer)
+end
+
+-- (indexMilestones, issue 1505) The Index milestones (IndexMilestones.rows) and the permanent bonuses won.
+function UI.setIndexMilestones(rows: { any }, bonus: { string })
+	CatIndex.setMilestones(rows, bonus)
+end
+
+-- fn(key) when a reached Index milestone's Claim pill is tapped.
+function UI.onIndexClaim(fn: (key: string) -> ())
+	CatIndex.onClaim(fn)
 end
 
 -- fn() each time the Cat Index window closes.

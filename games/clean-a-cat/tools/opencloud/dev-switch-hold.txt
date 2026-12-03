@@ -30,4 +30,3 @@ holdout          # the first-week holdout, part of the split tests
 splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 buildTrack       # server half only so far (issue 1511): with it on and no pills, a finished build would wait for a tap nobody can make. The tracker's pull request (Design-Agent) takes this line out
-indexMilestones  # server half only so far (issue 1506): nothing on screen claims a milestone yet. The Cat Index window's pull request (Design-Agent) takes this line out

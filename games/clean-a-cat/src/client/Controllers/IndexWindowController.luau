@@ -1,15 +1,20 @@
 --!strict
 -- IndexWindowController: feeds the Cat Index window (UI/CatIndex, switch catIndexWindow, #238) from IndexController's
 -- stamps and the star tier the server mirrors onto the player. New! marks the cats washed for the first time since
--- the window last closed, for this session only (the first index the server sends at join marks nothing). It only
--- shows things; it fires no remotes.
+-- the window last closed, for this session only (the first index the server sends at join marks nothing).
+-- (switch indexMilestones, issue 1505) It also shows the Index milestones, and a tap on a reached one's Claim pill
+-- asks the server (RequestClaimIndex), which checks the milestone and pays it; this side never decides one.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexViewRules = require(Shared:WaitForChild("IndexViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -28,6 +33,16 @@ local function show()
 	-- (switch doorSign) the built Spa Sign's share, set by the server's CatalogueService
 	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
 	UI.setIndex(entries, newCats, tier(), rarer)
+	if LiveFlags.isOn(IndexMilestones.FLAG) then
+		local claims: { [string]: boolean } = if index then index.claims else {}
+		local crate = CrateRules.goodName(LiveFlags.isOn)
+		UI.setIndexMilestones(
+			IndexMilestones.rows(entries, claims, CatRules.roster(), crate),
+			IndexMilestones.bonusLines(claims)
+		)
+	else
+		UI.setIndexMilestones({}, {})
+	end
 end
 
 function IndexWindowController.Init(controllers: { [string]: any })
@@ -52,6 +67,13 @@ function IndexWindowController.Start()
 		newCats = {}
 		show()
 	end)
+	UI.onIndexClaim(function(key: string)
+		if LiveFlags.isOn(IndexMilestones.FLAG) then
+			Remotes.event(IndexMilestones.REMOTE):FireServer(key)
+		end
+	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.FLAG)
+		:Connect(show)
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(show)
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(show)
 	show()
