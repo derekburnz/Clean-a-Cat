@@ -36,7 +36,7 @@ return function()
 	describe("DayViewRules.line", function()
 		local swap = DayViewRules.SWAP_SECONDS
 		local now = 1000 * swap -- the first half of a swap
-		local state =
+		local state: DayViewRules.State =
 			{ event = "LuckyDay", ends = now + 80 * 60, next = "BowDay", nextAt = now + 140 * 60 }
 
 		it("shows the running event and its time left first", function()
