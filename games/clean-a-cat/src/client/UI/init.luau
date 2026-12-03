@@ -187,6 +187,10 @@ end
 -- iPhone 14 check of the Cat Index). With the switch windowsHideControls on, they hide while any window is open and
 -- come back when the last one closes. Off by default. A window is for tapping, not walking, so nothing is lost.
 local windowListeners: { (open: boolean) -> () } = {}
+-- (issue 1598) true while the big reward popup is up: it fills the middle of the screen and takes a tap to close, so
+-- the thumbstick and jump button hide for it as for a window (windowsHideControls), and a tap there never walks
+local popShown = false
+local recapSideWas = false
 local windowWasOpen = false
 
 -- True while any window is open (not the recap card or strip, which sit beside play).
@@ -234,7 +238,15 @@ local function syncControls()
 		end
 	end
 	-- The recap card at the side (switch recapSide) hides them too: its Next cat sits low on the left.
-	local hide = (anyOpen and LiveFlags.isOn(CONTROLS_FLAG)) or Recap.sideShown()
+	local recapSide = Recap.sideShown()
+	if recapSide ~= recapSideWas then
+		recapSideWas = recapSide
+		local refit = refitScreen
+		if refit then
+			refit() -- the side buttons step aside for the side recap card (issue 1598)
+		end
+	end
+	local hide = ((anyOpen or popShown) and LiveFlags.isOn(CONTROLS_FLAG)) or recapSide
 	if hide == controlsHidden then
 		return
 	end
@@ -292,7 +304,8 @@ function UI.init()
 		-- the windows are for between washes.
 		local listShown = HUD.listShown()
 		local clear = windowOpen and LiveFlags.isOn("windowClear") -- Window.CLEAR_FLAG
-		SideButtons.setAside(listShown or HUD.washing() or washFocus or clear)
+		-- (issue 1598) the side recap card on the left sits where the buttons are: they step aside while it shows
+		SideButtons.setAside(listShown or HUD.washing() or washFocus or clear or Recap.sideShown())
 		menu.Visible = not SideButtons.any() and not listShown and not washFocus and not clear
 	end
 	refitScreen = fitScreen
@@ -1039,7 +1052,11 @@ local function showNextToast()
 	if pop and root and root:IsA("GuiObject") then
 		label.Visible = false
 		local picture = ToastCard.pictureOf(nextToast.text, nextToast.icon)
+		popShown = true
+		syncControls()
 		closePop = RewardPop.show(root :: GuiObject, pop, picture, function()
+			popShown = false
+			syncControls()
 			if token == toastToken then
 				closePop = nil
 				showNextToast()

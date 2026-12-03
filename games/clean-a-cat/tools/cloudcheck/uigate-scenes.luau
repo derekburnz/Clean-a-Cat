@@ -2839,6 +2839,20 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- chipFit (issue 1586): the Pets window's pills, names and slot taps with the fit switch on.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Pets" or scene[1] == "PetsSecond" or scene[1] == "PetsNames" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"ChipFit" .. (scene[1] :: string),
+			function()
+				flag("chipFit", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- petPerks (issue 1503): the pets' other perks on the crate's chance list, the pet tiles and the player's slot row.
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "Crate" or scene[1] == "PetsBreakdown" then
@@ -3038,6 +3052,7 @@ function Scenes.close()
 	UI.setPetCrates(nil, 0)
 	UI.setSideAlert("Pets", false)
 	flag("petOddsRead", false)
+	flag("chipFit", false)
 	flag("petPerks", false)
 	flag("indexMilestones", false)
 	UI.setIndexMilestones({}, {})
