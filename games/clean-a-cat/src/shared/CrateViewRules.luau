@@ -19,6 +19,11 @@ CrateViewRules.BREAKDOWN_FLAG = "petBreakdown"
 -- fewer words where the long ones do not fit, the line over the slots in ink, the gain lines in a deeper green and a
 -- deeper green "+" badge. Off by default.
 CrateViewRules.READ_FLAG = "petsRead"
+-- (petOddsRead, issue 1500) The crate's chance list: pictures inside their circle, a pet not owned yet as a dark shape,
+-- and a boost line that always says what it gives. Client only; off by default.
+CrateViewRules.ODDS_READ_FLAG = "petOddsRead"
+CrateViewRules.ODDS_PIC_FIT = 0.78 -- share of the round tile the picture takes, so ears and hair stay inside it
+CrateViewRules.SHAPE_INK = Color3.fromRGB(24, 18, 34) -- the not-owned shape: a near black, a touch of the ink purple
 
 -- Whether a boost is more than a helper's pets may add to their pay (CrateRules.PET_CAP).
 function CrateViewRules.overCap(share: number): boolean
@@ -42,6 +47,11 @@ function CrateViewRules.effectText(share: number, isOn: ((flag: string) -> boole
 		return `{plus(share)} tips, {plus(CrateRules.PET_CAP)} pay`
 	end
 	return `{plus(share)} tips or pay`
+end
+
+-- (petOddsRead, issue 1500) The fewest words that still say what a boost gives: "+5% tips". Never a bare "+5%".
+function CrateViewRules.effectShort(share: number): string
+	return `{plus(share)} tips`
 end
 
 -- (petBreakdown) A tile's two lines: what the pet gives beside you, and beside a helper (at most the helper cap).
