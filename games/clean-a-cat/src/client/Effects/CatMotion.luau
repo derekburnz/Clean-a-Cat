@@ -1121,6 +1121,46 @@ function CatMotion.hold(cat: Model)
 	end
 end
 
+-- Switch catRest (issue 1516, Derek 2026-12-02: "eyes hovering / models hovering sometimes in between animations";
+-- cause found by Model-Agent). A rig takes its cat as it stands when the rig is built as the cat's rest. So a copy
+-- made of a cat in a pose (lowered in a loaf, legs tucked, eyes squashed shut), or half way out of one, kept that as
+-- its rest: eyes part shut or off their place and the cat sunk or lifted for as long as the copy lived, and posed
+-- twice over when the copy took a pose of its own. atRest runs `fn` with every posed cat at or inside `root` put back
+-- as built (joints, eyes, the lift), so whatever fn copies or measures is the cat at rest; each cat takes its pose
+-- again on its next step. With the switch off it only runs fn.
+CatMotion.REST_FLAG = "catRest"
+
+function CatMotion.atRest(root: Instance, fn: () -> ())
+	if not LiveFlags.isOn(CatMotion.REST_FLAG) then
+		fn()
+		return
+	end
+	local rested: { Rig } = {}
+	for model, rig in rigs do
+		if
+			rig.moved
+			and rig.body.Parent
+			and ((model :: Instance) == root or model:IsDescendantOf(root))
+		then
+			rig.blinkWritten = -1 -- writes the eyes back to full size once
+			apply(rig, restPose, nil, true)
+			table.insert(rested, rig)
+		end
+	end
+	fn() -- the caller keeps it from erroring
+	for _, rig in rested do
+		rig.moved = false
+		rig.restAt = nil
+		rig.nextAt = 0
+	end
+end
+
+-- (catRest) Whether CatMotion.hold and release should wrap a move of the whole cat made by someone else (Effects/Hop):
+-- a pivot read from a posed cat and written back was taken as the cat's new home, so the pose's lift stayed.
+function CatMotion.restOn(): boolean
+	return LiveFlags.isOn(CatMotion.REST_FLAG)
+end
+
 function CatMotion.release(cat: Model)
 	if not held[cat] then
 		return

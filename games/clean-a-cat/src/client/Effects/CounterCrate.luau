@@ -33,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local Effects = require(script.Parent)
 
 -- Issue 828 (switch counterSounds): a soft thud as the crate is set down and a small meow as the cat steps out, on the
@@ -386,7 +387,12 @@ end
 local function begin(entry: Entry, carrier: Model)
 	local still = Effects.reducedMotion()
 	hide(entry.cat) -- a customer drawn already at the counter: the cat comes out of the crate all the same
-	local copy = carrier:Clone() :: Model -- before hiding, so the copy keeps each part's own look
+	-- before hiding, so the copy keeps each part's own look; (switch catRest, issue 1516) with the carrier's cat at
+	-- rest, or the copy's cat took the real one's loaf or sleep as its rest and posed on top of it
+	local copy: Model = nil :: any
+	CatMotion.atRest(carrier, function()
+		copy = carrier:Clone() :: Model
+	end)
 	copy.Name = "CleanACat_Fx_CounterCrate"
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then

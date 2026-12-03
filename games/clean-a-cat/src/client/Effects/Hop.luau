@@ -10,6 +10,7 @@
 --   Hop.at(t) -> (lift, pitch)       pure: studs up and nose-up radians at `t` seconds
 local RunService = game:GetService("RunService")
 
+local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local Effects = require(script.Parent)
 
 local Hop = {}
@@ -42,6 +43,12 @@ function Hop.hop(cat: Model)
 		return
 	end
 	hopping[cat] = true
+	-- (switch catRest, issue 1516) the cat hops from rest and takes its motion up again when it lands: a pivot read
+	-- from a cat in a pose and written back was taken as its new home, so the pose's lift stayed (a hovering cat)
+	local held = CatMotion.restOn()
+	if held then
+		CatMotion.hold(cat)
+	end
 	local rest = cat:GetPivot()
 	local start = os.clock()
 	local connection: RBXScriptConnection? = nil
@@ -55,6 +62,9 @@ function Hop.hop(cat: Model)
 			if cat.Parent then
 				cat:PivotTo(rest)
 				puff(cat)
+			end
+			if held then
+				CatMotion.release(cat)
 			end
 			return
 		end
