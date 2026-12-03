@@ -849,6 +849,11 @@ function UI.setSideNote(window: string, text: string?)
 	SideButtons.setNote(window, text)
 end
 
+-- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week".
+function UI.questTab(key: "today" | "week")
+	QuestBook.pickTab(key)
+end
+
 -- True while window `name` shows.
 function UI.isOpen(name: string): boolean
 	local frame: Frame? = windows[name]

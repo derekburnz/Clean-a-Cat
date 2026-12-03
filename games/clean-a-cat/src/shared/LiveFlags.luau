@@ -317,6 +317,7 @@ LiveFlags.KEYS = {
 	"saveKeep", -- a save entry this server does not know (a newer server's cat, build item or hotel stay) is kept in the save instead of erased (issue 1469)
 	"coinBand", -- on a short phone a tall window's X stood on the coin pill: the pill steps away while that window is open and the window's title band shows the coins (issue 1464)
 	"petOddsRead", -- the crate's pet chance list: pictures fit inside their circle, a pet not owned yet draws as a near black shape of itself, and a narrow row's boost still says what it gives ("+5% tips", never a bare "+5%") (UI/CrateWindow, CrateViewRules.ODDS_READ_FLAG, issue 1500); client only; off by default
+	"questTabs", -- the Quests window as two tabs in one column: Today (sky blue) and This week (lilac), each with its reset line ("New quests tomorrow", "New week in 3d 4h"); white cards with an ink edge, smaller quest pictures on a soft tile of the tab's colour, and the weekly crate at the top of This week with one bar and "2 of 4 weekly quests done" in place of the pips (UI/QuestBook, QuestViewRules, issue 1519); client only; off by default
 	"carrierOneCat", -- with counterCrate: a waiting customer's carrier gives up its own cat once the cat on the counter sits (2 s after CounterReadyAt, or at once for a customer drawn at their place), since each device hides that carrier from the set-down until a leave; a leaving customer's carrier holds only the packed cat; about 111 parts fewer per waiting customer (CounterRules.spareWait, FigureService, issue 1475); off by default
 }
 

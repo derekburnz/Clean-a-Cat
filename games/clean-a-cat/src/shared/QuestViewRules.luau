@@ -16,6 +16,10 @@ QuestViewRules.TODAY = "Today"
 QuestViewRules.TODAY_NOTE = "New quests tomorrow"
 QuestViewRules.WEEK = "This week"
 QuestViewRules.CRATE_TITLE = "Weekly crate"
+-- (questTabs, issue 1519; Derek 2026-12-03: "quests menu looks mid and images too much contraast and hard to read
+-- everything / tell between daily and weekly") Today and This week as two tabs, each with its own colour and when
+-- it resets, and the weekly crate with one clear bar. Client only; off by default.
+QuestViewRules.TABS_FLAG = "questTabs"
 
 export type Entry = {
 	id: string,
@@ -99,6 +103,31 @@ function QuestViewRules.weekNote(weekly: { Entry }): string
 		return "Finish it for a crate"
 	end
 	return `Finish all {#weekly} for a crate`
+end
+
+-- (questTabs) How long until the week's quests reset (Monday 00:00 UTC, QuestRules.week): "New week in 3d 4h",
+-- "New week in 5h 20m" under a day, "New week in 12m" under an hour.
+function QuestViewRules.weekLeft(now: number): string
+	local nextWeek = (QuestRules.week(now) + 1) * 7 - 3 -- the day number of the next Monday
+	local left = math.max(nextWeek * 86400 - now, 0)
+	local days, hours, minutes = left // 86400, (left % 86400) // 3600, (left % 3600) // 60
+	if days > 0 then
+		return `New week in {days}d {hours}h`
+	elseif hours > 0 then
+		return `New week in {hours}h {minutes}m`
+	end
+	return `New week in {math.max(minutes, 1)}m`
+end
+
+-- (questTabs) The weekly crate's count: "2 of 4 weekly quests done", or all of them once the crate is taken.
+function QuestViewRules.crateCount(weekly: { Entry }, taken: boolean): (number, number, string)
+	local done = 0
+	for _, entry in weekly do
+		if entry.done or taken then
+			done += 1
+		end
+	end
+	return done, #weekly, `{done} of {#weekly} weekly quests done`
 end
 
 -- The weekly crate's line under its title.
