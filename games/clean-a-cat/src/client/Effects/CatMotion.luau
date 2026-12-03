@@ -117,6 +117,7 @@ local smoothOn = false -- the sleepSmooth switch, read once a second
 -- switch on such a part is first brought into the cat's moved frame, so it sits where it belongs from then on.
 CatMotion.LATE_FLAG = "catLate"
 local lateOn = false -- read once a second
+local tuckOn = false -- the legTuck switch (CatIdle.TUCK_FLAG), read once a second
 local lifeOn = false -- the idleLife switch (CatIdle.LIFE_FLAG), read once a second
 local lastStep = os.clock()
 
@@ -547,14 +548,20 @@ local function writeLegs(rig: Rig, bodyCF: CFrame, mix: CatIdle.Mix?, blending: 
 			end
 		end
 	end
+	-- (legTuck) in a loaf or a sleep the legs are not folded flat but drawn up into the lowered body
+	local up = if mix and tuckOn then CatIdle.tuckOf(mix) * rig.model:GetScale() else 0
+	if up > 0 then
+		turned = true
+	end
 	if not turned and not rig.legsTurned then
 		return
 	end
 	if turned and not blending and bodyCF == rig.legsAt then
 		return
 	end
+	local legsCF = if up > 0 then bodyCF * CFrame.new(0, up, 0) else bodyCF
 	for key, leg in rig.legs do
-		place(leg.joint, leg.parts, bodyCF * leg.rest * turnOf(mix, key))
+		place(leg.joint, leg.parts, legsCF * leg.rest * turnOf(mix, key))
 	end
 	rig.legsAt = bodyCF
 	rig.legsTurned = turned
@@ -790,6 +797,7 @@ local function idleOf(rig: Rig, now: number, reduced: boolean): (CatIdle.Mix?, b
 	local body: CatIdle.Body = idleBody
 	local state = rig.idle or CatIdle.newState(now, rig.state.seed)
 	rig.idle = state
+	state.tuck = tuckOn
 	local place = if idleOn then rig.model:GetAttribute(IdleRules.ATTRIBUTE) else nil
 	local blending = CatIdle.step(
 		state,
@@ -1116,6 +1124,7 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 					end
 				end
 				lifeOn = LiveFlags.isOn(CatIdle.LIFE_FLAG)
+				tuckOn = LiveFlags.isOn(CatIdle.TUCK_FLAG)
 				lateOn = LiveFlags.isOn(CatMotion.LATE_FLAG)
 				local wasSmooth = smoothOn
 				smoothOn = LiveFlags.isOn(SleepZ.FLAG)
