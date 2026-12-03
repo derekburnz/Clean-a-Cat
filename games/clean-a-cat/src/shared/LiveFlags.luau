@@ -350,6 +350,7 @@ LiveFlags.KEYS = {
 	"flatCustomers", -- (issue 1579, step two) with localCustomers: the records name the flat townsfolk models and each device draws them with Effects/CustomerFigure, every part from one ground frame in one write (Spa/FlatFigures)
 	"figureWatch", -- (issue 1579) each device measures its customers and the server counts the split ones for tools/opencloud/figure-watch.sh
 	"counterSeat", -- (issue 1595, Sync-Agent on dev 2026-12-03: when the line shifts a counter cat swings about 4 studs out past the counter front) a cat that sits on the counter is put back on it every frame of its customer's walk, on the straight line from where it sat to its new spot, so it slides along the counter and never rides the customer's pivot round in an arc (CustomerWalkController.slideCounterCat); needs counterLine; off by default
+	"dayEvents", -- (issue 1576, Derek 2026-12-03: "add random day events that show the ongoing one with a timer") a day event runs for 2 h of every 3 h block from 00:00 UTC, the same on every server from the clock alone (DayRules, DayService): Lucky Day (Rare and rarer customers twice as often, never past 60%, and every shown chance reads it), Big Tips Day (+50% tip on a hand wash), Quick Wash Day (hand steps a quarter quicker) and Bow Day (bow coins twice); none touches a crate or a helper; the screen line is Design-Agent's half under the same switch; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -670,6 +671,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	figureWatch = true,
 	counterSeat = true,
 	bonusPics = true,
+	dayEvents = true,
 	equipBest = true,
 } :: { [string]: boolean }
 

@@ -32,6 +32,7 @@ local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local DayRules = require(Shared:WaitForChild("DayRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local EventRules = require(Shared:WaitForChild("EventRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
@@ -54,6 +55,7 @@ local OPENING_BONUS_FLAG = "openingBonus" -- WorkerRules.OPENING_FLAG: the first
 
 local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local DayService = require(script.Parent:WaitForChild("DayService"))
 local EventService = require(script.Parent:WaitForChild("EventService"))
 local FigureService = require(script.Parent:WaitForChild("FigureService"))
 local IndexService = require(script.Parent:WaitForChild("IndexService"))
@@ -140,7 +142,8 @@ local function rollCustomer(player: Player): string
 	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
 	-- (switch petPerks) and so do the pets beside the player, under their own cap
 	rarer += PetService.perks(player).rarer
-	-- (switch liveEvents, issue 1399) a live event's rare rush, as the board shows it
+	-- (switch liveEvents, issue 1399) a live event's rare rush, or (switch dayEvents, issue 1576) Lucky Day's, as
+	-- the board shows it
 	return CatRules.roll(
 		function()
 			return random:NextNumber()
@@ -148,7 +151,7 @@ local function rollCustomer(player: Player): string
 		first,
 		if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1,
 		rarer,
-		EventService.value("rareRush")
+		DayRules.rush(DayService.current(), EventService.value("rareRush"))
 	)
 end
 
@@ -1130,6 +1133,16 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		}
 	end
 	local more: RecapRules.Extra = extra or {}
+	-- A day event (switch dayEvents, issue 1576): Big Tips Day adds to this hand wash's tip after every other tip
+	-- bonus, Bow Day pays the bow again; its own line. A helper's wash never comes here.
+	local dayEvent = DayService.current()
+	local dayExtra = DayRules.tipExtra(pay.tip, dayEvent)
+		+ DayRules.bowExtra(more.bow or 0, dayEvent)
+	if dayExtra > 0 then
+		more.day = dayExtra
+		more.dayLine = DayRules.name(dayEvent)
+		extra = more
+	end
 	coins = pay.coins
 		+ (more.speed or 0)
 		+ (more.early or 0)
@@ -1137,6 +1150,7 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		+ (more.bow or 0)
 		+ pay.tip
 		+ bonus
+		+ dayExtra
 	-- Friends in the server (switch friendBonus, issue 520; tuning pay.friend): on the hand wash's total, its own line
 	local friendExtra = VisitRules.friendExtra(coins, VisitService.friends(player))
 	if friendExtra > 0 then
