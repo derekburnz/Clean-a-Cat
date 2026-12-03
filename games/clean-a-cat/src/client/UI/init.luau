@@ -411,6 +411,8 @@ function UI.init()
 	windows.Helpers = HelpersWindow.build(root) -- the helpers' levels, modes and names (switch helpersWindow, 526)
 	-- the live events banner under the coin pill (switch liveEvents, issue 1399), out of the way of an open window
 	EventBanner.build(root, HUD.topRight, UI.anyWindowOpen)
+	-- the day events line at the top middle and its card (switch dayEvents, issue 1576)
+	require(script:WaitForChild("DayBanner")).build(root, UI.anyWindowOpen)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
 	local WindowKit = require(script:WaitForChild("Window"))
 	WindowKit.avoid = HUD.topRight
@@ -561,6 +563,11 @@ end
 
 -- The bar that fills while the player works an area step: fraction 0 to 1 (nil hides it) and the step ("scrub",
 -- "brush", "lather", "rinse", "claws"), from ScrubController.meterChanged.
+-- (dayEvents, issue 1576) opens or closes the day event's card under its line; a tap does it in play
+function UI.setDayCardOpen(on: boolean)
+	require(script:WaitForChild("DayBanner")).setOpen(on)
+end
+
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
