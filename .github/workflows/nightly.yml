@@ -5,7 +5,8 @@
 # 2. The server starts: every service is started with dev's own switches and no player, and every error and warning
 #    it prints is listed (tools/opencloud/Boot.luau).
 # 3. The street count: the speed budget's parts row (tools/opencloud/StreetCount.luau). Report only.
-# 4. The switches: new switches that are still off in dev (tools/opencloud/flags.sh new-show). Report only.
+# 4. The switches: new switches that are still off in dev, and any test or split switch that is ON there
+#    (tools/opencloud/flags.sh new-show; issue 1538). Report only.
 #
 # The publish run does 1 to 3 for each new build. This run catches what changes with no publish: a switch flipped
 # during the day, an asset taken down, a Roblox engine update.
@@ -129,7 +130,9 @@ jobs:
             cat "$out"
             line=$(grep -E '^(No new switches|new-on would turn on)' "$out" | tail -1)
             held=$(grep -E '^Held off by' "$out" | tail -1)
-            echo "NOTE|Switches|${line:-read}${held:+. $held}" >> "$RUNNER_TEMP/nightly/results"
+            # (issue 1538) a split or test switch left on in dev is named here, so it is seen the next morning
+            tests=$(grep -E '^(Test or split switches ON in dev|No test or split switch is on)' "$out" | tail -1)
+            echo "NOTE|Switches|${line:-read}${held:+. $held}${tests:+. $tests}" >> "$RUNNER_TEMP/nightly/results"
           else
             cat "$out"
             echo "NOTE|Switches|could not be read; see the log" >> "$RUNNER_TEMP/nightly/results"

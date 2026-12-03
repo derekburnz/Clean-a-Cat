@@ -22,7 +22,8 @@
 #   yet and is not named in dev-switch-hold.txt. A split test's own switch (split<Name>, or holdout) is never turned
 #   on. A switch that was ever set (true or false) is left as it is, so
 #   "set <switch> false" keeps one off, and so does a line in the hold file. new-show lists what new-on would turn
-#   on and changes nothing. Both refuse the live experience: live switches change only on the owner's word.
+#   on and changes nothing. Both also name any test switch that is ON in dev (a split's own switch, or one the hold
+#   file keeps off; issue 1538). Both refuse the live experience: live switches change only on the owner's word.
 set -euo pipefail
 
 : "${ROBLOX_PUBLISH_KEY:?set ROBLOX_PUBLISH_KEY (docs/setup-guide.md step 8)}"
@@ -192,6 +193,17 @@ held_off() {
 		jq -e --arg k "$key" '.[$k] == true' <<<"$ALL_VALUE" >/dev/null || echo "$key"
 	done
 }
+# The test switches that are ON (issue 1538; Derek, 2026-12-03): a split test's own switch, or a switch the hold file
+# keeps off (a tool, parked work). They stay off in dev unless a check needs them, so new-show and new-on name any
+# that are on, and the nightly check carries the line.
+test_on() {
+	local key
+	for key in "${KEYS[@]}"; do
+		is_split "$key" || is_held "$key" || continue
+		jq -e --arg k "$key" '.[$k] == true' <<<"$ALL_VALUE" >/dev/null && echo "$key"
+	done
+	return 0
+}
 dev_only() {
 	if [ "$UNIVERSE_ID" = "$LIVE_UNIVERSE_ID" ]; then
 		echo "::error::$1 is for the dev experience only. Live switches change one at a time, on the owner's word (flags.sh set)."
@@ -323,6 +335,13 @@ new-show | new-on)
 	if [ "${#off[@]}" -gt 0 ]; then
 		echo "Held off by $(basename "$HOLD_FILE") (${#off[@]}): ${off[*]}"
 		summary "- Held off in dev by \`$(basename "$HOLD_FILE")\` (${#off[@]}): ${off[*]}"
+	fi
+	mapfile -t testing < <(test_on)
+	if [ "${#testing[@]}" -gt 0 ]; then
+		echo "Test or split switches ON in dev (${#testing[@]}): ${testing[*]}"
+		summary "- **Test or split switches ON in dev** (${#testing[@]}): ${testing[*]}. They stay off unless a check needs them: \`flags.sh set <switch> false\` when it is done."
+	else
+		echo "No test or split switch is on in dev."
 	fi
 	;;
 *) usage ;;
