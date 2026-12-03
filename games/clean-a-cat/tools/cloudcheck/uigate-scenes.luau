@@ -1367,6 +1367,25 @@ local SCENES = {
 			UI.showLeaveLines(true)
 		end,
 	},
+	-- leaveScreen (issue 1569): the clean leave screen, both sides at their longest, then the visit side alone.
+	{
+		"LeaveScreen",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			UI.setLeaveScreen(true, "+1,234,567", "Tip jar: up to +1,350")
+			UI.showLeaveLines(true)
+		end,
+	},
+	{
+		"LeaveScreenVisitOnly",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			UI.setLeaveScreen(true, "+820", nil)
+			UI.showLeaveLines(true)
+		end,
+	},
 	-- Every HUD button at once, Helpers among them, at its widest: the row must stay on the screen.
 	{
 		"HudAllButtons",
@@ -3190,6 +3209,7 @@ function Scenes.close()
 	flag("groupVerify", false)
 	flag("menuContrast", false)
 	UI.showLeaveLines(false)
+	UI.setLeaveScreen(false, nil, nil)
 	flag("freeRewards", false)
 	flag("workers", false)
 	flag("checkinCard", false)

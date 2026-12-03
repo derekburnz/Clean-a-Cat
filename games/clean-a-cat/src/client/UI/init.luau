@@ -802,6 +802,11 @@ function UI.setLeaveLines(top: string?, bottom: string?)
 end
 
 -- Shows the leave lines while Roblox's menu is open.
+-- (leaveScreen, issue 1569) The clean leave screen in place of the lines: this visit's coins and what fills while away.
+function UI.setLeaveScreen(on: boolean, visit: string?, away: string?)
+	LeaveLines.setScreen(on, visit, away)
+end
+
 function UI.showLeaveLines(on: boolean)
 	LeaveLines.setShown(on)
 end
