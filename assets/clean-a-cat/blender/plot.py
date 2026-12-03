@@ -655,7 +655,8 @@ def plot_rbx_extras():
 #              edge stays 24 in front of the pivot, the back edge is 30 behind it, and the pivot is still the middle
 #              of the front edge's length. Plots stand 56 apart (street.py's StreetBig).
 #   unchanged  the front wall's line, the entrance and everything in front of the building: the queue mats, the
-#              opening scene's spots, the spawn, the first tub and stations 2 and 3 keep their numbers.
+#              opening scene's spots and the spawn keep their numbers. The first tub and stations 2 and 3 keep
+#              their X and stand TUBS_BACK further back (#1527).
 #   moved      what stands on the back wall is 6 further back, what stands on a side wall 6 further out.
 #   the counter  the display window left of the entrance (Roblox: on the tub's side, right behind the spawn) is an
 #              open window with a counter through the wall, PLACES places PLACE_PITCH apart, place 1 nearest the
@@ -673,6 +674,7 @@ BIG_ROOM_X, BIG_ROOM_Y = (-24.0, 24.0), (-16.0, 16.0)
 BIG_WINDOW = (-21.6, -0.8)
 BIG_DISPLAY = (12.4, 23.0)
 BIG_SEAT = 2.8                    # the counter top above the floor
+TUBS_BACK = 3.0                   # how far back the first three tubs stand in the bigger plot (#1527)
 
 
 def _big_spots():
@@ -688,6 +690,12 @@ def _big_spots():
     move("SpotStray", -grow_x, grow_y)
     move("SpotStation4", -grow_x)
     move("SpotStation5", -grow_x)
+    # the first three tubs stand TUBS_BACK further from the counter (#1527; Derek, 2026-12-03: "a little too close
+    # to front counter"): 12.3 studs of floor between the counter and the first tub's front, where there were 9.3.
+    # The fourth tub's station on the side wall stays, and is then in line with them. The small plot keeps its
+    # numbers: its back wall is 6 nearer, so the tubs would crowd the workers' stands.
+    for name in ("SpotTub", "SpotStation2", "SpotStation3"):
+        move(name, dy=TUBS_BACK)
     # along the right wall, both facing across the room: the gift stand clear of the display seat, the chance board
     # behind it (it stood by the entrance, where the seat is now)
     s["SpotWorkerJo"] = (17.5, BIG_ROOM_Y[1] - 3.5, 0.0, 0.0)            # right of the VIP door (#878)
@@ -744,7 +752,7 @@ BIG = {
     "WINDOW": BIG_WINDOW, "WINDOW_SEAT": BIG_SEAT, "WINDOW_TOP": 9.0, "COUNTER": True, "DISPLAY": BIG_DISPLAY,
     "TOWELS_Y": 8.0, "FRAME_SHIFT": 6.0, "SPOTS": _big_spots(),
     # pendant lamps: the tub, the stations, the counter's far end and two over the deeper back of the room
-    "LAMPS": ((-5.0, -2.0), (10.0, -1.0), (-15.0, -8.0), (-14.0, 9.0), (15.0, 9.0)),
+    "LAMPS": ((-5.0, -2.0 + TUBS_BACK), (10.0, -1.0 + TUBS_BACK), (-15.0, -8.0), (-14.0, 9.0), (15.0, 9.0)),
 }
 
 
