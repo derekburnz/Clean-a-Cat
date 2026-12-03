@@ -308,6 +308,10 @@ function UI.init()
 		UI.open(StarterViewRules.WINDOW)
 	end)
 	SideButtons.useAd(StarterAd)
+	-- (petPerks, issue 1503) a tap on a crate's chance row says everything that pet does
+	CrateWindow.onPerks(function(text: string)
+		UI.toast(text)
+	end)
 	Waiting.build(
 		root,
 		function() -- the waiting faces open "Who's next?" (switch queueWindow, #246)

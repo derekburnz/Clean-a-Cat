@@ -2679,6 +2679,25 @@ table.insert(SCENES, {
 	end,
 })
 
+-- petPerks (issue 1503): the pets' other perks on the crate's chance list, the pet tiles and the player's slot row.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Crate" or scene[1] == "PetsBreakdown" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			if scene[1] == "Crate" then "CratePerks" else "PetsPerks",
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("petLines", true)
+				flag("petOddsRead", true)
+				flag("petsRead", true)
+				flag("petPerks", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -2853,6 +2872,7 @@ function Scenes.close()
 	UI.setPetCrates(nil, 0)
 	UI.setSideAlert("Pets", false)
 	flag("petOddsRead", false)
+	flag("petPerks", false)
 	flag("oddsCorner", false)
 	flag("greenWords", false)
 	flag("plainWords", false)
