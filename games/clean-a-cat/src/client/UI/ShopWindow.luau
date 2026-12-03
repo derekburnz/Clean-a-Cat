@@ -657,8 +657,15 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
 		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
 		pad.Parent = c
-		local picSize = cellH - 16
-		picture(card, c, picSize, s.tag)
+		-- (issue 1598) on a narrow card the picture gives up room before the name or the line ever runs past the edge
+		local textNeed = math.max(
+			measure(card.name, r.name),
+			-- the line is drawn in the body face, which runs about a fifth wider than the measured title font
+			math.ceil(measure(ShopViewRules.lineOf(card), r.line) * 1.2)
+		) + 6
+		local picSize =
+			math.floor(math.clamp(cellW - 16 - 8 - textNeed, (cellH - 16) * 0.6, cellH - 16))
+		local pic = picture(card, c, picSize, s.tag)
 		local right = frame("Right", c)
 		right.Position = UDim2.fromOffset(picSize + 8, 0)
 		right.Size = UDim2.new(1, -(picSize + 8), 1, 0)
@@ -668,18 +675,19 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		name.LayoutOrder = 1
 		name.Size = UDim2.new(1, 0, 0, r.name + 4)
 		name.TextXAlignment = Enum.TextXAlignment.Left
-		Kit.shrinkToFit(name, r.name)
 		name.Text = card.name
+		Kit.shrinkToFit(name, r.name) -- (issue 1598) after the words are in, so it measures them
 		local line = words("What", right, r.line)
 		line.LayoutOrder = 2
 		line.FontFace = Kit.BODY_FACE
 		line.TextXAlignment = Enum.TextXAlignment.Left
 		line.Size = UDim2.new(1, 0, 0, r.line + 4)
-		Kit.shrinkToFit(line, r.line)
 		line.Text = ShopViewRules.lineOf(card)
+		Kit.shrinkToFit(line, r.line)
 		local buy = priceButton(card, right, buyH, r.buyText, cellW - 16 - (picSize + 8))
 		buy.LayoutOrder = 3
-		infoDot(card, c)
+		-- (issue 1598) on the picture's corner, as the featured card's: on the card's corner it sat on the name
+		infoDot(card, pic)
 	end
 end
 
