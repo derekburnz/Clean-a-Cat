@@ -271,6 +271,7 @@ jobs:
       - name: List what is new since the last dev publish (report only)
         id: whatsnew
         if: env.TARGET == 'dev' && (github.event_name != 'workflow_dispatch' || inputs.version_type == 'Published')
+        continue-on-error: true # report only: a failure here must never turn a landed publish red or skip the dev switch job
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
