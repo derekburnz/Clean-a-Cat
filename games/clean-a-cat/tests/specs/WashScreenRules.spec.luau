@@ -42,6 +42,31 @@ return function()
 			end
 		)
 
+		it("never keeps a long part as the station's, with washClear (issue 1605)", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(table.find(LiveFlags.KEYS, WashScreenRules.CLEAR_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[WashScreenRules.CLEAR_FLAG]).to.equal(true)
+			local spot = Vector3.new(0, 0, 0)
+			local near = Vector3.new(3, 4, 0) -- a side wall's middle, 3 studs from the fourth tub
+			local wall = Vector3.new(1, 10, 34)
+			local band = Vector3.new(0.3, 0.4, 34)
+			local tub = Vector3.new(5.6, 2, 5.6) -- the 1.3x tub
+			local dryer = Vector3.new(2, 7.2, 2)
+			-- off: as before, the middle alone decides
+			expect(WashScreenRules.keepsPart(near, wall, spot, false)).to.equal(true)
+			-- on: the wall and its band go, the station's own pieces stay
+			expect(WashScreenRules.keepsPart(near, wall, spot, true)).to.equal(false)
+			expect(WashScreenRules.keepsPart(near, band, spot, true)).to.equal(false)
+			expect(WashScreenRules.keepsPart(Vector3.new(0, 1, 0), tub, spot, true)).to.equal(true)
+			expect(WashScreenRules.keepsPart(Vector3.new(1, 3, 1), dryer, spot, true)).to.equal(
+				true
+			)
+			-- far parts are hidden either way
+			expect(WashScreenRules.keepsPart(Vector3.new(6, 1, 0), tub, spot, true)).to.equal(false)
+			expect(WashScreenRules.long(Vector3.new(12, 1, 1))).to.equal(false)
+			expect(WashScreenRules.long(Vector3.new(12.1, 1, 1))).to.equal(true)
+		end)
+
 		it("frames the cat from the front at about eye level", function()
 			local look = Vector3.new(10, 3, 5)
 			local facing = Vector3.new(0, 0, -1) -- a cat facing -Z

@@ -30,6 +30,19 @@ WashScreenRules.FLOOR_LIFT = 0.05 -- the placeholder floor sits this far over th
 WashScreenRules.KEEP = 4.5 -- the 1.3x tub (issue 878) is 3 studs from its middle to its rim
 WashScreenRules.REFRESH = 0.5 -- seconds between looks for new parts in the room (a passer by, a new prop)
 
+-- Switch washClear (issue 1605, the QA sweep of 2026-12-03: "a grey wall panel blocks the left side of the wash
+-- view"; both causes found by Model-Agent).
+--   boards      The Tools board and the Builder's board (Spa/BoardProp) stand straight under Workspace with CanQuery
+--               off, so neither the room's part query nor its list of the plots' parts saw them: from the front
+--               camera the Tools board's plain back covered the left fifth of the screen. BoardProp marks its boards
+--               with HIDE_ATTRIBUTE and the wash screen lists every marked thing under Workspace as well.
+--   long parts  keeps looks at a part's middle only, so at a tub near the plot's edge a 34 stud side wall and its
+--               bands, whose middles are 3 to 4 studs from the station, stayed shown beside the cat. Nothing that
+--               belongs to a station is longer than about 7 studs, so a part longer than KEEP_LONGEST is never kept.
+WashScreenRules.CLEAR_FLAG = "washClear"
+WashScreenRules.HIDE_ATTRIBUTE = "WashHide"
+WashScreenRules.KEEP_LONGEST = 12
+
 -- The placeholder's look: Bubble Pastel teal walls, a lighter floor.
 WashScreenRules.WALL_COLOR = Color3.fromRGB(168, 224, 226)
 WashScreenRules.FLOOR_COLOR = Color3.fromRGB(226, 246, 244)
@@ -56,6 +69,24 @@ end
 function WashScreenRules.keeps(point: Vector3, spot: Vector3): boolean
 	local d = point - spot
 	return Vector2.new(d.X, d.Z).Magnitude <= WashScreenRules.KEEP
+end
+
+-- (washClear) Is a part of this `size` too long to be a piece of the station (a wall, a band, a floor)?
+function WashScreenRules.long(size: Vector3): boolean
+	return math.max(size.X, size.Y, size.Z) > WashScreenRules.KEEP_LONGEST
+end
+
+-- (washClear) keeps for a part of `size`: with `clear` (the switch) a long part is never kept.
+function WashScreenRules.keepsPart(
+	point: Vector3,
+	size: Vector3,
+	spot: Vector3,
+	clear: boolean
+): boolean
+	if clear and WashScreenRules.long(size) then
+		return false
+	end
+	return WashScreenRules.keeps(point, spot)
 end
 
 -- The front view (Derek on dev, 2026-11-26: "try to face the cat from the front for most minigames possible not
