@@ -223,7 +223,12 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotSign = at(-17.7, 8.7, -17, 0),
 	SpotGift = at(-22.4, 0.5, -9.5, -math.pi / 2),
 	SpotBoard = at(-23.1, 0.5, -3.5, -math.pi / 2), -- against the side wall, facing across the room
-	Tools = at(-1, 0.5, -1, 0), -- left of the tub, 14.6 studs from the counter's first cat (Model-Agent, issue 908)
+	-- issue 1527 (Derek, 2026-12-03: the tubs were "a little too close to front counter"): the first three tubs and
+	-- the Tools board between them stand 3 studs further back than on the small plot
+	SpotTub = at(5, 0.5, 1, 0),
+	SpotStation2 = at(-7, 0.5, 2, 0),
+	SpotStation3 = at(-13.5, 0.5, 2, 0),
+	Tools = at(-1, 0.5, 2, 0), -- left of the tub, 17.6 studs from the counter's first cat (issues 908 and 1527)
 	-- the counter window (CounterRules, switch counterLine): customers outside facing in, their cats on the counter
 	SpotCounter1 = at(3.4, 0.5, -19.4, TURNED),
 	SpotCounter2 = at(6.6, 0.5, -19.4, TURNED),
