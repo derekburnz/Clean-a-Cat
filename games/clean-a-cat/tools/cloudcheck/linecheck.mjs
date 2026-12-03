@@ -73,6 +73,8 @@ const flat = switches.includes('flatCustomers') && switches.includes('localCusto
 for (const flag of switches) {
   lua.load(`game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_${flag}", true)`, { name: 'linecheck-flag', environment: env }).call();
 }
+// as LiveFlagService marks its first read done: FigureService draws no line before it
+lua.load('game:GetService("ReplicatedStorage"):SetAttribute("LiveFlagsRead", true)', { name: 'linecheck-read', environment: env }).call();
 const check = lua.load(read('linecheck.luau'), { name: 'linecheck', environment: env }).call(ui, motion, flat)[0];
 
 const label = `${flat ? ', flat customers' : ', jointed customers'}${motion ? ', the poses on' : ''}`;

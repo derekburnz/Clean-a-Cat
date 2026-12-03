@@ -35,6 +35,7 @@ local Workspace = game:GetService("Workspace")
 local CounterRules = UIShim.require("ReplicatedStorage.Shared.CounterRules")
 local DirtRules = UIShim.require("ReplicatedStorage.Shared.DirtRules")
 local LineRecord = UIShim.require("ReplicatedStorage.Shared.LineRecord")
+local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 local WalkRules = UIShim.require("ReplicatedStorage.Shared.WalkRules")
 
 local CONTROLLERS = "StarterPlayer.StarterPlayerScripts.Client.Controllers."
@@ -612,8 +613,74 @@ local function serverLine()
 
 	local kinds = { "Muffin", "Cotton", "Inky", "Tux", "Muffin", "Cotton" }
 	FigureService.setDirt(player, { 1, 2, 3, 4, 1, 2 })
+
+	-- A new server (issue 1579, the whole line blinked): its switches arrive one after another before its first read
+	-- is marked done. Nothing may be drawn until then, the read draws the line once, and switches that change
+	-- together afterwards build it again once, not once each.
+	FigureService.Start()
+	-- how many times the server put a whole line in the plot
+	local lines = 0
+	plot.ChildAdded:Connect(function(child)
+		if child.Name == LineRecord.FOLDER then
+			lines += 1
+		end
+	end)
+	-- how many customers of the plot's line are new since the last count
+	local known = {}
+	local function fresh()
+		local new = 0
+		local folder = plot:FindFirstChild(LineRecord.FOLDER)
+		for _, record in (if folder then folder:GetChildren() else {}) do
+			if not known[record] then
+				known[record] = true
+				new += 1
+			end
+		end
+		return new
+	end
+	local arriving = {}
+	for _, flag in { LineRecord.FLAG, LineRecord.FLAT_FLAG, CounterRules.FLAG, CounterRules.CRATE_FLAG } do
+		if LiveFlags.isOn(flag) then
+			table.insert(arriving, flag)
+			ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. flag, false)
+		end
+	end
+	ReplicatedStorage:SetAttribute(LiveFlags.READ_ATTRIBUTE, nil)
+	FigureService.showQueue(player, kinds)
+	for _, flag in arriving do
+		task.wait(0.1)
+		ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. flag, true)
+	end
+	task.wait(0.2)
+	ok(
+		plot:FindFirstChild(LineRecord.FOLDER) == nil and plot:FindFirstChild("Customers") == nil,
+		"new server: a line was in the plot before the switches were read"
+	)
+	ReplicatedStorage:SetAttribute(LiveFlags.READ_ATTRIBUTE, true)
+	task.wait(0.2)
+	local _, lineCount = shown()
+	local made = fresh()
+	ok(lineCount >= 3 and made == lineCount, `new server: {made} customers were drawn for a line of {lineCount} at the read`)
+	ok(lines == 1, `new server: the line was put in the plot {lines} times by the time the switches were read`)
+	for _, flag in arriving do
+		ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. flag, false)
+	end
+	for _, flag in arriving do
+		ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. flag, true)
+	end
+	task.wait(0.2)
+	made = fresh()
+	local _, after = shown()
+	ok(
+		made == lineCount and after == lineCount,
+		`switch burst: {made} customers were drawn and {after} stand in a line of {lineCount} after {#arriving} switches changed together`
+	)
+	ok(lines == 2, `switch burst: the line was put in the plot {lines - 1} times when {#arriving} switches changed together`)
+	-- a redraw that changes nothing keeps every customer (the same queue shown again)
 	FigureService.showQueue(player, kinds)
 	task.wait(0.2)
+	made = fresh()
+	ok(made == 0 and lines == 2, `same queue: {made} customers were drawn again`)
 	FigureService.trimDrawn(player)
 	local records = plot:FindFirstChild(LineRecord.FOLDER)
 	ok(records ~= nil, "server: no records were written with localCustomers on")
