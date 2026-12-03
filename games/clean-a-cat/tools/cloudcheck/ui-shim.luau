@@ -527,6 +527,79 @@ function methods.GetAttributeChangedSignal(self, name)
 	end
 	return signal
 end
+-- CollectionService's tag signals (the line check, issue 1579: the customers' walk starts from a tag). As in Roblox,
+-- Added fires for a tagged instance once it is in the game (tagged while there, or parented in with its tag, alone or
+-- under something else), and Removed when its tag comes off or it leaves the game.
+local tagAdded, tagRemoved = {}, {}
+local function tagSignal(map, tag)
+	local signal = map[tag]
+	if signal == nil then
+		signal = newSignal()
+		map[tag] = signal
+	end
+	return signal
+end
+local function inGame(instance)
+	local node = instance
+	while node ~= nil do
+		if node == World.game then
+			return true
+		end
+		local s = state[node]
+		node = s and s.Parent
+	end
+	return false
+end
+local function fireTags(instance, map)
+	for tag in state[instance].tags do
+		if map[tag] then
+			fire(map[tag], instance)
+		end
+	end
+	for _, child in state[instance].children do
+		fireTags(child, map)
+	end
+end
+-- `instance` went from parent `old` to `value`: tell the tag signals if that took it into or out of the game
+local function tagsMoved(instance, old, value)
+	if next(tagAdded) == nil and next(tagRemoved) == nil then
+		return
+	end
+	local was = old ~= nil and inGame(old)
+	local is = value ~= nil and inGame(value)
+	if was ~= is then
+		fireTags(instance, if is then tagAdded else tagRemoved)
+	end
+end
+function methods.GetInstanceAddedSignal(_, tag)
+	return tagSignal(tagAdded, tag)
+end
+function methods.GetInstanceRemovedSignal(_, tag)
+	return tagSignal(tagRemoved, tag)
+end
+local plainAddTag, plainRemoveTag = methods.AddTag, methods.RemoveTag
+function methods.AddTag(self, tag, serviceTag)
+	local instance, name = self, tag
+	if serviceTag ~= nil then
+		instance, name = tag, serviceTag
+	end
+	local had = state[instance].tags[name] == true
+	plainAddTag(instance, name)
+	if not had and tagAdded[name] and inGame(instance) then
+		fire(tagAdded[name], instance)
+	end
+end
+function methods.RemoveTag(self, tag, serviceTag)
+	local instance, name = self, tag
+	if serviceTag ~= nil then
+		instance, name = tag, serviceTag
+	end
+	local had = state[instance].tags[name] == true
+	plainRemoveTag(instance, name)
+	if had and tagRemoved[name] and inGame(instance) then
+		fire(tagRemoved[name], instance)
+	end
+end
 function methods.SetAttribute(self, name, value)
 	local attrs = state[self].attrs
 	local old = attrs[name]
@@ -1683,6 +1756,7 @@ InstanceMT.__newindex = function(self, key, value)
 			if events and events.AncestryChanged then
 				fire(events.AncestryChanged, self, value)
 			end
+			tagsMoved(self, old, value)
 		end
 	end
 end

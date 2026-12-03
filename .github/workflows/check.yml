@@ -136,6 +136,11 @@ jobs:
       - name: Unit tests (tests/specs)
         run: node run-tests.mjs
 
+      # Issue 1579: the customers each device builds from the server's records, in the fake game with every switch
+      # dev has on. Fails if a customer is built before all of it arrived or a part moves against its customer.
+      - name: Line check (customers stay in one piece)
+        run: node linecheck.mjs
+
       - name: UI gate on desktop, laptop and phone
         run: node uigate.mjs --out "$RUNNER_TEMP/uigate"
 

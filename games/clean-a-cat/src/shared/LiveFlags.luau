@@ -262,6 +262,7 @@ LiveFlags.KEYS = {
 	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
 	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
 	"walkTurn", -- a customer faces the way they walk: stepping up the line or back they turn to the travel as they set off and to the counter as they arrive, the walk easing in and out over the turns, and a leaving customer turns before walking off; no more sideways or diagonal slides (CustomerWalkController, WalkRules, Effects/CustomerLeave, issue 1507); client only; off by default
+	"catLate", -- a cat part that reaches the device while an idle pose holds the cat lifted or tilted is brought into the cat's moved frame, so no dirt block or piece is left beside the cat (Effects/CatMotion, issue 1595); client only; off by default
 	"buySound", -- spending coins gives one soft low coin pop and a refused ask (the server's "Can't ... yet" toast) one soft low pop, both from files we already have (Audio/BuySounds, issue 1547); client only; off by default
 	"tapSound", -- a tap on any button gives the soft click we already have, unless the tap opens or closes something, which keeps its own sound (Audio/UiSounds, issue 1548); client only; off by default
 	"catRest", -- a cat is put back as built before it is copied or hopped (the carrier set down on the counter, a customer leaving with their cat, the walk out after a wash, the happy hop), so no copy keeps half a pose as its rest: no eyes left part shut or off the head, no cat left sunk or hovering (Effects/CatMotion.atRest, issue 1516); client only; off by default
@@ -340,6 +341,8 @@ LiveFlags.KEYS = {
 	"buildTrack", -- builds wait for a tap (issue 1511, Derek 2026-12-02: "when its completed just highlight it green to be ready to complete and have the person click it to finish building"): a build whose time is up leaves its slot, so the builder is free, and waits in the save until the player taps its pill on the left (RequestCollectBuild); the start notice reads "Started building: Second Tub"; off, waiting builds are built by themselves (BuildService, BuildReadyRules; the pills are HUD/BuildTracker); needs builds; off by default
 	"petPerks", -- pets do more than tip money (issues 1503 and 1504, Derek 2026-12-02: "make it so pets do more then just + money amount can do + rare customer %"): a pet beside the player adds its own mix of rarer customers, patience (longer heart bars), quick hands (the scrub, lather and rinse go faster) and faster helpers, times its star, each kind capped (PerkRules; SpaService, WorkerService, CatalogueService set the shown chances and HandSpeed, ScrubController); tips stay as they are, so no pet gives less; needs pets; off by default
 	"indexMilestones", -- Cat Index milestones with permanent bonuses (issues 1505 and 1506, Derek 2026-12-02: "give permanent bonuses to things on top of rewards for hitting milestones ... overall index and per section"): each rarity tab pays at half way (coins or a Cute crate) and gives a bonus for good when all are washed, and the whole Index pays at a third, two thirds, five sixths and all; shares of the roster in play, so new cats move them; claimed with a tap (RequestClaimIndex), once per save, kept for good; the bonuses share the pets perk caps (IndexMilestones, IndexService, PetService.perks); replaces the 100 coins for a full Index; needs catIndex; off by default
+	"localCustomers", -- (issue 1579) each device builds its own customers whole from the server's records: no customer parts replicate
+	"flatCustomers", -- (issue 1579, step two) flat customers drawn by Effects/CustomerFigure; nothing reads it yet
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -570,6 +573,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	sleepSmooth = true,
 	headLook = true,
 	walkTurn = true,
+	catLate = true,
 	buySound = true,
 	tapSound = true,
 	catRest = true,
@@ -651,6 +655,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	takePill = true,
 	hudCompact = true,
 	chipFit = true,
+	localCustomers = true,
+	flatCustomers = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

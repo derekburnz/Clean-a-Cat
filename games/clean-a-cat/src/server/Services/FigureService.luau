@@ -12,6 +12,13 @@
 -- CustomerMotion finds it), the carrier on the Grip in its right hand. A customer who was not in the line as last
 -- drawn is placed on the pavement and one who moved up is placed on their old mat, each marked with their mat and the
 -- time they set off (WalkRules); every client walks them there (CustomerWalkController).
+--
+-- With the switch `localCustomers` on as well (issue 1579), no customer model is built here at all. Each customer is a
+-- record (LineRecord: a Configuration with the same attributes a figure carries, its cat on the counter a child
+-- Configuration) in the plot's CustomerLine folder, and each device builds the figure from it, whole
+-- (Controllers/CustomerLineController). A server-built figure reached a device piece by piece while that device was
+-- already walking it, which left legs, arms and carriers behind (Derek's screenshot of 2026-12-03). Everything below
+-- that only reads or sets attributes works on a record as it does on a figure; what touched parts has a record branch.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +31,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
+local LineRecord = require(Shared:WaitForChild("LineRecord"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
@@ -68,6 +76,28 @@ local function maxShown(): number
 end
 
 local FigureService = {}
+
+-- (switch localCustomers, issue 1579) Customers are records the devices build from, not models built here.
+local function localOn(): boolean
+	return LiveFlags.isOn(LineRecord.FLAG) and LiveFlags.isOn(TOWNSFOLK_FLAG)
+end
+
+-- The plot's folder the line is kept in: records with localCustomers, figures without.
+local function folderName(): string
+	return if localOn() then LineRecord.FOLDER else FOLDER_NAME
+end
+
+local function isRecord(figure: Instance): boolean
+	return figure:IsA("Configuration")
+end
+
+-- Where a customer was put: a figure's pivot, a record's LineSpot.
+local function pivotOf(figure: Instance): CFrame
+	if figure:IsA("Model") then
+		return (figure :: Model):GetPivot()
+	end
+	return LineRecord.frame(figure:GetAttribute(LineRecord.SPOT)) or CFrame.identity
+end
 
 -- (switch counterLine, issue 746) Waiting customers stand at the counter window with their cat on the counter in front
 -- of them, their carrier empty in their hand.
@@ -238,6 +268,17 @@ local function template(look: Look): Model?
 	return figure
 end
 
+-- Which carrier the customer of `lookNumber` with a cat of `kind` holds. `looks` is how many figure looks there are.
+local function carrierAssetFor(kind: string, lookNumber: number, looks: number): Model?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	-- stepped past the figure looks, so one figure look does not always carry the same carrier
+	local wanted = if CatRules.isSpecial(kind)
+		then SpecialRules.CARRIER -- a special visitor's royal carrier (Model-Agent #476)
+		else CARRIER_LOOKS[(lookNumber + lookNumber // looks) % #CARRIER_LOOKS + 1]
+	local variant = if assets then assets:FindFirstChild(wanted) else nil
+	return if variant and variant:IsA("Model") then variant :: Model else asset(CARRIER_ASSET)
+end
+
 -- The carrier hanging from `hand` (the figure's right hand) by its Grip, door to the front, the cat inside. `looks`
 -- is how many figure looks there are.
 local function carrierFor(
@@ -248,15 +289,7 @@ local function carrierFor(
 	looks: number,
 	empty: boolean?
 ): Model?
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	-- stepped past the figure looks, so one figure look does not always carry the same carrier
-	local wanted = if CatRules.isSpecial(kind)
-		then SpecialRules.CARRIER -- a special visitor's royal carrier (Model-Agent #476)
-		else CARRIER_LOOKS[(lookNumber + lookNumber // looks) % #CARRIER_LOOKS + 1]
-	local variant = if assets then assets:FindFirstChild(wanted) else nil
-	local carrierAsset = if variant and variant:IsA("Model")
-		then variant :: Model
-		else asset(CARRIER_ASSET)
+	local carrierAsset = carrierAssetFor(kind, lookNumber, looks)
 	if carrierAsset == nil or hand == nil or not hand:IsA("Attachment") then
 		return nil
 	end
@@ -291,14 +324,24 @@ end
 local function folderOf(player: Player): (Model?, Instance?)
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
-	return plot, if plot then plot:FindFirstChild(FOLDER_NAME) else nil
+	return plot, if plot then plot:FindFirstChild(folderName()) else nil
+end
+
+-- Takes the line out of `plot`, as figures or as records (the switch may just have changed).
+local function clearPlot(plot: Instance?)
+	if plot == nil then
+		return
+	end
+	for _, name in { FOLDER_NAME, LineRecord.FOLDER } do
+		local old = plot:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
 end
 
 local function clear(player: Player)
-	local _, old = folderOf(player)
-	if old then
-		old:Destroy()
-	end
+	clearPlot((folderOf(player)))
 end
 
 -- The `index`th spot of the line of mats in plot `slot` (SpaLayout.lineSpot for a slot instead of a player); past
@@ -361,12 +404,43 @@ local function counterCat(kind: string, lookNumber: number, place: number, at: C
 	return cat
 end
 
+-- (switch localCustomers) The same cat as a record under its customer's: what to build, where, and the attributes
+-- the model carries. Nil when the game has no such cat.
+local function counterCatRecord(
+	kind: string,
+	lookNumber: number,
+	place: number,
+	at: CFrame
+): Configuration?
+	local base = asset(`CleanACat_Cat_{kind}_Dirty`)
+	if base == nil then
+		return nil
+	end
+	local cat = Instance.new("Configuration")
+	cat.Name = CounterRules.CAT_NAME
+	cat:SetAttribute(LineRecord.CAT_ASSET, base.Name)
+	cat:SetAttribute(LineRecord.CAT_PARTS, #base:GetDescendants())
+	cat:SetAttribute(LineRecord.CAT_AT, at)
+	cat:SetAttribute(CounterRules.PLACE_ATTRIBUTE, place)
+	cat:SetAttribute(CounterRules.LOOK_ATTRIBUTE, lookNumber)
+	cat:SetAttribute(CounterRules.KIND_ATTRIBUTE, kind)
+	IdleRules.mark(cat, "table", idlesOn())
+	return cat
+end
+
 -- (switch counterDirt, issue 1171) Each plot's dirt levels in the line as shown (SpaService's shownDirt), and whose.
 local dirtBySlot: { [number]: { player: Player, dirts: { number } } } = {}
 
 -- Trims a figure's cat on the counter and the one in its carrier to `level`, once each (DirtRules.trim, as the held
 -- copy is), so the cat looks the same before and after a take.
 local function trimCats(figure: Instance, level: number)
+	if isRecord(figure) then
+		-- once, as each cat model is: the device trims the cats it built
+		if figure:GetAttribute(LineRecord.DIRT) == nil then
+			figure:SetAttribute(LineRecord.DIRT, level)
+		end
+		return
+	end
 	local cats: { Instance } = {}
 	local onCounter = figure:FindFirstChild(CounterRules.CAT_NAME)
 	if onCounter then
@@ -400,7 +474,7 @@ local function trimShown(figure: Instance, index: number, slot: number)
 end
 
 -- A figure's place in the line as shown, on it and on its cat on the counter.
-local function setPlace(figure: Model, index: number, slot: number)
+local function setPlace(figure: Instance, index: number, slot: number)
 	figure:SetAttribute(PLACE_ATTRIBUTE, index)
 	local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
 	if cat then
@@ -416,6 +490,12 @@ local SPARE_SLACK = 0.25 -- a timer that wakes this much early still counts as d
 -- (switch carrierOneCat, issue 1475) Takes the carrier's own cat out of `figure`'s carrier: the cat on the counter is
 -- the one players see from the set-down on (CounterRules.ONE_CAT_FLAG).
 local function dropSpare(figure: Instance)
+	if isRecord(figure) then
+		if figure:GetAttribute(LineRecord.SPARE_GONE) ~= true then
+			figure:SetAttribute(LineRecord.SPARE_GONE, true) -- the device takes it out of the carrier it built
+		end
+		return
+	end
 	local carrier = figure:FindFirstChild("Carrier", true)
 	if carrier == nil then
 		return
@@ -428,8 +508,18 @@ local function dropSpare(figure: Instance)
 end
 
 -- A leaving customer picks their cat up off the counter: it goes back in their carrier, so it walks off with them.
-local function packCat(figure: Model)
+local function packCat(figure: Instance)
 	local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
+	if cat and isRecord(figure) then
+		if LiveFlags.isOn(CounterRules.ONE_CAT_FLAG) then
+			dropSpare(figure)
+		end
+		cat:SetAttribute(CounterRules.PLACE_ATTRIBUTE, nil)
+		IdleRules.mark(cat, nil, false)
+		cat.Name = CounterRules.PACKED_NAME -- no take, no hand-over and no settle check finds it from here
+		cat:SetAttribute(LineRecord.CAT_PACKED, true) -- set last: the device packs its cat when it sees this
+		return
+	end
 	if cat == nil or not cat:IsA("Model") then
 		return
 	end
@@ -461,15 +551,72 @@ local function lookRun(first: number, count: number): { number }
 	return run
 end
 
+-- (switch localCustomers) The customer townsfolkFor would build, as a record: which models to clone, where the
+-- customer is put, and the attributes a figure carries. Looking each model up here also brings a stashed one back
+-- into Assets before the record reaches any device (AssetStashService), and its piece count lets a device see that
+-- the model has fully arrived before it clones it.
+local function recordFor(
+	base: Model,
+	lookNumber: number,
+	kind: string,
+	spot: CFrame,
+	place: number?,
+	slot: number?
+): Configuration
+	local record = Instance.new("Configuration")
+	record.Name = base.Name
+	record:SetAttribute(LineRecord.ASSET, base.Name)
+	record:SetAttribute(LineRecord.PARTS, #base:GetDescendants())
+	record:SetAttribute(LineRecord.SPOT, spot)
+	local onCounter = counterOn() and place ~= nil and slot ~= nil
+	local grip = base:FindFirstChild("Grip", true)
+	local carrier = carrierAssetFor(kind, lookNumber, #TOWNSFOLK)
+	local carrierGrip = if carrier then carrier:FindFirstChild("Grip", true) else nil
+	if
+		carrier
+		and grip
+		and grip:IsA("Attachment")
+		and carrierGrip
+		and carrierGrip:IsA("Attachment")
+	then
+		record:SetAttribute(LineRecord.CARRIER, carrier.Name)
+		record:SetAttribute(LineRecord.CARRIER_PARTS, #carrier:GetDescendants())
+		-- (switch counterCrate) the cat rides in the carrier up to the counter; without it the carrier is empty there
+		local empty = onCounter and not crateOn()
+		local seat = carrier:FindFirstChild("CatSeat", true)
+		local cat = if empty then nil else asset(`CleanACat_Cat_{kind}_Dirty`)
+		if cat and seat and seat:IsA("Attachment") then
+			record:SetAttribute(LineRecord.CARRIER_CAT, cat.Name)
+			record:SetAttribute(LineRecord.CARRIER_CAT_PARTS, #cat:GetDescendants())
+		end
+	end
+	if onCounter then
+		-- as townsfolkFor: from where the customer is put as it will be from their place
+		local mat = queueSpot(place :: number, slot :: number)
+		local relative = mat:ToObjectSpace(catSpot(place :: number, slot :: number))
+		local cat = counterCatRecord(kind, lookNumber, place :: number, spot * relative)
+		if cat then
+			cat.Parent = record
+			record:SetAttribute(LineRecord.HAS_CAT, true) -- a device builds once this cat's record is there too
+		end
+	end
+	record:SetAttribute("CatKind", kind)
+	if CatRules.isSpecial(kind) then
+		record:SetAttribute(SpecialRules.FIGURE_ATTRIBUTE, true)
+	end
+	CollectionService:AddTag(record, LineRecord.TAG)
+	return record
+end
+
 -- One of Model-Agent's townsfolk for look number `lookNumber`, holding the carrier with a cat of `kind`, standing on
--- `spot` (its pivot is on the floor between its feet, front -Z, as a spot's).
+-- `spot` (its pivot is on the floor between its feet, front -Z, as a spot's). With localCustomers, its record.
 local function townsfolkFor(
 	lookNumber: number,
 	kind: string,
 	spot: CFrame,
 	place: number?,
 	slot: number?
-): Model?
+): Instance?
 	local special = CatRules.isSpecial(kind)
 	-- a special visitor is one of Model-Agent's three special customers (#476), each always with the same cat
 	local look = if special
@@ -478,6 +625,9 @@ local function townsfolkFor(
 	local base = asset(`CleanACat_NPC_Customer_{look}`)
 	if base == nil then
 		return nil
+	end
+	if localOn() then
+		return recordFor(base, lookNumber, kind, spot, place, slot)
 	end
 	local figure = base:Clone() :: Model
 	figure:PivotTo(spot)
@@ -542,11 +692,11 @@ end
 -- Where each customer's current walk starts, once a step-up has given it a walk from part way (the drawn pivot stays
 -- where the figure was first put; CustomerWalkController starts each new walk from where the figure stands).
 -- A strong table, cleared when the figure is destroyed (Instance keys in weak tables are not reliably kept, #679).
-local walkFrom: { [Model]: Vector3 } = {}
+local walkFrom: { [Instance]: Vector3 } = {}
 
 -- Where `figure` stands at server time `now`, along the walk its WalkTo and WalkAt describe.
-local function standsAt(figure: Model, now: number): Vector3
-	local from = walkFrom[figure] or figure:GetPivot().Position
+local function standsAt(figure: Instance, now: number): Vector3
+	local from = walkFrom[figure] or pivotOf(figure).Position
 	local to = figure:GetAttribute(WalkRules.TO_ATTRIBUTE)
 	local at = figure:GetAttribute(WalkRules.AT_ATTRIBUTE)
 	if typeof(to) ~= "CFrame" or type(at) ~= "number" then
@@ -560,7 +710,13 @@ local function standsAt(figure: Model, now: number): Vector3
 	return from:Lerp(mat.Position, progress)
 end
 
-local function settleCat(figure: Model, mat: CFrame, walkAt: number?, slot: number, start: Vector3?)
+local function settleCat(
+	figure: Instance,
+	mat: CFrame,
+	walkAt: number?,
+	slot: number,
+	start: Vector3?
+)
 	local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
 	local place = if cat then cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE) else nil
 	if cat == nil or type(place) ~= "number" or not crateOn() then
@@ -569,7 +725,7 @@ local function settleCat(figure: Model, mat: CFrame, walkAt: number?, slot: numb
 	cat:SetAttribute(CounterRules.CRATE_SPOT_ATTRIBUTE, crateSpot(place, slot))
 	local arriveAt: number? = nil
 	if walkAt then
-		local from = start or figure:GetPivot().Position
+		local from = start or pivotOf(figure).Position
 		local speed = figure:GetAttribute("WalkSpeed")
 		local distance = Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
 		arriveAt = walkAt
@@ -613,7 +769,7 @@ local function buildTownsfolk(
 	from: { number }?
 ): Folder
 	local folder = Instance.new("Folder")
-	folder.Name = FOLDER_NAME
+	folder.Name = folderName()
 	local now = Workspace:GetServerTimeNow()
 	local arrivals = 0
 	for index = 1, math.min(#kinds, maxShown()) do
@@ -716,15 +872,15 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 	local mine = (redraws[player] or 0) + 1
 	redraws[player] = mine
 	local drawn = table.move(line.looks, 1, math.min(#line.looks, maxShown()), 1, {})
-	local byLook: { [number]: Model } = {}
+	local byLook: { [number]: Instance } = {}
 	for _, child in folder:GetChildren() do
 		local look = child:GetAttribute(LOOK_ATTRIBUTE)
 		if
-			child:IsA("Model")
+			(child:IsA("Model") or isRecord(child))
 			and type(look) == "number"
 			and child:GetAttribute(LEAVING_ATTRIBUTE) ~= true
 		then
-			byLook[look] = child :: Model
+			byLook[look] = child
 		end
 	end
 	local now = Workspace:GetServerTimeNow()
@@ -744,8 +900,8 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 	local walkIn = now + (if stepping then STEP_UP_DELAY else 0)
 	local arrivals = 0
 	local kept: { [Instance]: boolean } = {}
-	local stepUps: { { figure: Model, index: number, mat: CFrame } } = {}
-	local newcomers: { Model } = {}
+	local stepUps: { { figure: Instance, index: number, mat: CFrame } } = {}
+	local newcomers: { Instance } = {}
 	for index, look in drawn do
 		local mat = queueSpot(index, slot)
 		local kind = line.kinds[index]
@@ -966,10 +1122,13 @@ function FigureService.left(player: Player, index: number, linger: boolean?)
 			then
 				-- never taken for a newcomer with the same look; its place stays, for CustomerLeft's copy on the device
 				figure:SetAttribute(LEAVING_ATTRIBUTE, true)
-				if figure:IsA("Model") then
-					packCat(figure :: Model) -- (switch counterLine) they take their cat off the counter with them
+				if figure:IsA("Model") or isRecord(figure) then
+					packCat(figure) -- (switch counterLine) they take their cat off the counter with them
 				end
 				IdleRules.clearIn(figure) -- (switch catIdles) a leaving customer's cat is busy
+				if isRecord(figure) then
+					figure:SetAttribute(LineRecord.CALM, true) -- the device clears the cats it built
+				end
 				if linger and not lingering[figure] then
 					lingering[figure] = true
 					figure.Destroying:Once(function()
@@ -1022,7 +1181,12 @@ function FigureService.drawSlot(slot: number, kinds: { string })
 		end
 	end
 	local plot = SpaLayout.plotModel(slot)
-	if taken or plot == nil or plot:FindFirstChild(FOLDER_NAME) then
+	if
+		taken
+		or plot == nil
+		or plot:FindFirstChild(FOLDER_NAME)
+		or plot:FindFirstChild(LineRecord.FOLDER)
+	then
 		folder:Destroy()
 		return
 	end
@@ -1030,11 +1194,7 @@ function FigureService.drawSlot(slot: number, kinds: { string })
 end
 
 function FigureService.clearSlot(slot: number)
-	local plot = SpaLayout.plotModel(slot)
-	local old = if plot then plot:FindFirstChild(FOLDER_NAME) else nil
-	if old then
-		old:Destroy()
-	end
+	clearPlot(SpaLayout.plotModel(slot))
 end
 
 local function drawAll()
@@ -1054,7 +1214,7 @@ function FigureService.handOver(player: Player, index: number): (Model?, CFrame?
 	end
 	for _, figure in folder:GetChildren() do
 		if
-			figure:IsA("Model")
+			(figure:IsA("Model") or isRecord(figure))
 			and figure:GetAttribute(PLACE_ATTRIBUTE) == index
 			and figure:GetAttribute(LEAVING_ATTRIBUTE) ~= true
 		then
@@ -1062,6 +1222,33 @@ function FigureService.handOver(player: Player, index: number): (Model?, CFrame?
 			-- spot on the pavement, and only clients seat them (Sync on 844315b: every helper walked to the door)
 			local slot = SpaLayout.slotOf(player)
 			local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
+			if isRecord(figure) then
+				-- (switch localCustomers) the cat on the counter is each device's own: the helper's cat is built here, on
+				-- the spot, as that cat looked (its kind and its dirt), and the devices let theirs go
+				if cat == nil then
+					return nil, if slot then queueSpot(index, slot) else pivotOf(figure)
+				end
+				local at = LineRecord.frame(cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE))
+					or (if slot then catSpot(index, slot) else pivotOf(figure))
+				local kind = cat:GetAttribute(CounterRules.KIND_ATTRIBUTE)
+				local look = cat:GetAttribute(CounterRules.LOOK_ATTRIBUTE)
+				figure:SetAttribute(LineRecord.HAS_CAT, nil)
+				cat:Destroy()
+				local made = if type(kind) == "string"
+					then counterCat(kind, if type(look) == "number" then look else 0, index, at)
+					else nil
+				if made == nil then
+					return nil, at
+				end
+				local level = DirtRules.levelOf(figure:GetAttribute(LineRecord.DIRT))
+				if level then
+					DirtRules.trim(made, level)
+					made:SetAttribute(DirtRules.ATTRIBUTE, level)
+				end
+				made:SetAttribute(CounterRules.PLACE_ATTRIBUTE, nil)
+				IdleRules.mark(made, nil, false) -- taken: busy from here
+				return made, at
+			end
 			if cat and cat:IsA("Model") then
 				local model = cat :: Model
 				local seat: unknown = model:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE)
@@ -1076,7 +1263,7 @@ function FigureService.handOver(player: Player, index: number): (Model?, CFrame?
 				model:PivotTo(at)
 				return model, at
 			end
-			return nil, if slot then queueSpot(index, slot) else (figure :: Model):GetPivot()
+			return nil, if slot then queueSpot(index, slot) else pivotOf(figure)
 		end
 	end
 	return nil, nil
@@ -1130,6 +1317,17 @@ function FigureService.Start()
 		:Connect(drawAll)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TOWNSFOLK_FLAG)
 		:Connect(drawAll)
+	-- figures to records or back: every line is taken away under both names and drawn again
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LineRecord.FLAG)
+		:Connect(function()
+			for slot = 1, SpaLayout.PLOT_COUNT do
+				clearPlot(SpaLayout.plotModel(slot))
+			end
+			for _, player in Players:GetPlayers() do
+				shown[player] = nil
+			end
+			drawAll()
+		end)
 	-- the counter on or off changes how every figure is dressed: those lines are built again, not redrawn in place
 	for _, flag in { CounterRules.FLAG, CarryRules.FLAG, CounterRules.CRATE_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
