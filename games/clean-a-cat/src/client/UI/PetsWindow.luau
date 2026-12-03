@@ -120,9 +120,18 @@ type Parts = {
 	slots: ScrollingFrame,
 	slotList: UIListLayout,
 	totals: TextLabel,
+	crates: Frame,
+	cratesLine: TextLabel,
+	cratesButton: TextButton,
 }
 
 local parts: Parts? = nil
+-- (crateMenu, issue 1518) the crates the player holds, shown as a row over their pets, and the row's Look inside tap
+local crateKind: string? = nil
+local crateCount = 0
+local crateListeners: { (kind: string) -> () } = {}
+local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
+local CRATES_H = 56 -- design px: the crates row
 local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
 local picked = CrateRules.PLAYER_SLOT
@@ -628,6 +637,23 @@ function PetsWindow.redraw()
 		math.clamp(math.ceil(measure(p.totals.Text, s.say) * 1.1 / (rightW - 8)), 1, 3)
 	p.totals.TextWrapped = true
 	p.totals.Size = UDim2.new(1, 0, 0, totalsLines * (s.say + 4) + 4)
+	-- (crateMenu) the crates row over the pets, while any crate waits; the list gives up its height
+	local cratesOn = LiveFlags.isOn(CrateViewRules.MENU_FLAG)
+		and crateKind ~= nil
+		and crateCount > 0
+	p.crates.Visible = cratesOn
+	local cratesH = math.max(CRATES_H, math.ceil(44 / scale) + 10) -- Look inside stays a 44 real px tap
+	p.crates.Size = UDim2.new(1, -8, 0, cratesH)
+	p.cratesLine.TextSize = s.say
+	p.cratesLine.Text = CrateViewRules.cratesLine(crateCount)
+	p.cratesButton.TextSize = s.say
+	-- on a short screen the crates row takes the "Your pets" heading's place, so the window still fits
+	p.leftHead.Visible = not (cratesOn and short)
+	if cratesOn and not short then
+		room -= cratesH + 8
+	elseif cratesOn then
+		room -= math.max(cratesH - s.head, 0)
+	end
 	local listH = math.max(tileH, math.min(s.listH, room))
 	p.scroll.Size = UDim2.new(1, 0, 0, listH)
 	local lines = math.ceil(#groups / s.cols)
@@ -661,6 +687,17 @@ function PetsWindow.redraw()
 	p.slots.Size = UDim2.new(1, 0, 0, shownH)
 	p.slots.CanvasSize = UDim2.fromOffset(0, slotsH)
 	p.slots.ScrollingEnabled = slotsH > shownH
+end
+
+-- (crateMenu, issue 1518) The crate kind the player holds and how many crates in all (nil or 0 hides the row).
+function PetsWindow.setCrates(kind: string?, count: number)
+	crateKind, crateCount = kind, count
+	PetsWindow.redraw()
+end
+
+-- (crateMenu) fn(kind) on the crates row's Look inside.
+function PetsWindow.onCrate(fn: (kind: string) -> ())
+	table.insert(crateListeners, fn)
 end
 
 function PetsWindow.set(
@@ -743,6 +780,37 @@ function PetsWindow.build(root: Instance): Frame
 	left.AutomaticSize = Enum.AutomaticSize.Y
 	list(left, false, 8)
 	local leftHead, leftTitle, leftNote = heading(left, "Your pets", LEFT_NOTE)
+	-- (crateMenu, issue 1518) the crates row: crate picture, "2 crates to open" and Look inside
+	local crates = frame("Crates", left)
+	crates.LayoutOrder = 1
+	crates.BackgroundTransparency = 0
+	crates.BackgroundColor3 = Kit.WHITE
+	crates.Visible = false
+	leftHead.LayoutOrder = 0
+	Kit.corner(crates, UDim.new(0, 14))
+	Kit.stroke(crates, 3).Color = Kit.INK
+	local cratePic = frame("Pic", crates)
+	cratePic.AnchorPoint = Vector2.new(0, 0.5)
+	cratePic.Position = UDim2.new(0, 8, 0.5, 0)
+	cratePic.Size = UDim2.fromOffset(CRATES_H - 14, CRATES_H - 14)
+	Icons.draw("Crate", cratePic)
+	local cratesButton = Window.button("LookInside", "Look inside", crates, CRATE_TOP, CRATE_BOTTOM)
+	cratesButton.AnchorPoint = Vector2.new(1, 0.5)
+	cratesButton.Position = UDim2.new(1, -6, 0.5, 0)
+	cratesButton.Size = UDim2.new(0, 132, 1, -10)
+	cratesButton.Activated:Connect(function()
+		local kind = crateKind
+		if kind then
+			for _, listener in crateListeners do
+				task.spawn(listener, kind)
+			end
+		end
+	end)
+	local cratesLine = words("Line", crates, 19)
+	cratesLine.Position = UDim2.fromOffset(CRATES_H, 0)
+	cratesLine.Size = UDim2.new(1, -(CRATES_H + 144), 1, 0)
+	cratesLine.TextXAlignment = Enum.TextXAlignment.Left
+	cratesLine.TextWrapped = true
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "List"
 	scroll.LayoutOrder = 2
@@ -812,6 +880,9 @@ function PetsWindow.build(root: Instance): Frame
 		slots = slots,
 		slotList = slotList,
 		totals = totals,
+		crates = crates,
+		cratesLine = cratesLine,
+		cratesButton = cratesButton,
 	}
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateViewRules.PETS_FLAG)

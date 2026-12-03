@@ -20,6 +20,10 @@ CrateViewRules.BREAKDOWN_FLAG = "petBreakdown"
 -- fewer words where the long ones do not fit, the line over the slots in ink, the gain lines in a deeper green and a
 -- deeper green "+" badge. Off by default.
 CrateViewRules.READ_FLAG = "petsRead"
+-- (crateMenu, issue 1518; Derek 2026-12-03: "crates showing up in shop are kinda buggy / take up too much space maybe
+-- just use exclamation marks and menu") a held crate is not placed in the spa: a red "!" on the Pets button, and the
+-- Pets window's crates row opens the crate window. Client only; off by default.
+CrateViewRules.MENU_FLAG = "crateMenu"
 -- (petOddsRead, issue 1500) The crate's chance list: pictures inside their circle, a pet not owned yet as a dark shape,
 -- and a boost line that always says what it gives. Client only; off by default.
 CrateViewRules.ODDS_READ_FLAG = "petOddsRead"
@@ -53,6 +57,11 @@ end
 -- (petOddsRead, issue 1500) The fewest words that still say what a boost gives: "+5% tips". Never a bare "+5%".
 function CrateViewRules.effectShort(share: number): string
 	return `{plus(share)} tips`
+end
+
+-- (crateMenu) The crates row's words: "1 crate to open", "3 crates to open".
+function CrateViewRules.cratesLine(count: number): string
+	return if count == 1 then "1 crate to open" else `{count} crates to open`
 end
 
 -- (petBreakdown) A tile's two lines: what the pet gives beside you, and beside a helper (at most the helper cap).
