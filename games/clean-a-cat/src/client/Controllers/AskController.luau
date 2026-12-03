@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AskRules = require(Shared:WaitForChild("AskRules"))
+local CalmRules = require(Shared:WaitForChild("CalmRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -56,10 +57,22 @@ local function catInTub(): boolean
 	return stage ~= nil and stage ~= "waiting"
 end
 
+-- (switch calmStart, issue 1604) True while the player's character walks: a card that opens by itself waits until
+-- they stand still.
+local function walking(): boolean
+	if not LiveFlags.isOn(CalmRules.FLAG) then
+		return false
+	end
+	local character = player.Character
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	return CalmRules.walking(if humanoid then humanoid.MoveDirection.Magnitude else nil)
+end
+
 -- The one "screen free" test: no wash, no recap, no window, no dim step or bubble, no cat held, no opening.
 function AskController.free(): boolean
 	return not (
 		UI.busy()
+		or walking()
 		or UI.bubbleShown()
 		or catInTub()
 		or player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
