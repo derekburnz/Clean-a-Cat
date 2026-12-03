@@ -855,6 +855,21 @@ function UI.setSideNote(window: string, text: string?)
 	SideButtons.setNote(window, text)
 end
 
+-- (crateMenu, issue 1518) A red "!" on a HUD side button while something waits behind it.
+function UI.setSideAlert(window: string, on: boolean)
+	SideButtons.setAlert(window, on)
+end
+
+-- (crateMenu) The crates the player holds, for the Pets window's crates row (nil kind or 0 hides it), and the
+-- row's Look inside tap.
+function UI.setPetCrates(kind: string?, count: number)
+	PetsWindow.setCrates(kind, count)
+end
+
+function UI.onPetCrate(fn: (kind: string) -> ())
+	PetsWindow.onCrate(fn)
+end
+
 -- True while window `name` shows.
 function UI.isOpen(name: string): boolean
 	local frame: Frame? = windows[name]
