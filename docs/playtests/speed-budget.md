@@ -52,13 +52,15 @@ Read in a real Roblox server on dev with no renderer: publish run 46732886741, c
 | Effects | server side: 0 particle emitters, 0 highlights, 0 lights. The client adds its own while playing | server side inside; the client count is Motion-FX's handoff number |
 | Frame time, client memory | not readable without a phone | waits on the iPhone 12 run |
 
-**Not in the server count:** the backdrop (`worldBackdrop`, about 690 parts and 143 balls) is placed by each client, so the street count misses it (Model-Agent, issue 1490). Add it by hand when comparing with a Studio read until the count includes it.
+**Not in the server count:** the backdrop (`worldBackdrop`, about 690 parts and 143 balls) is placed by each client, so the street count misses it (Model-Agent, issue 1490). Since PR 1499 the count adds it in its phone lines; the server total still leaves it out.
 
 **Report-only row, parts held in ReplicatedStorage:** 26,500 parts (33,008 instances) that every phone holds without drawing. By kind: cats 16,223 parts in 167 models (61 percent), areas 6,039, pets 1,262, props 1,144, customers 974, stations 531, tools 192, bows 135. No gate. Flag a rise of 15 percent between milestones, and if the phone's memory read comes out high, look at the cat models first.
 
 Other reads from the same run: 0 unanchored parts; 5,489 parts cast a shadow, and `shadowTrim` takes 1,705 of them; `Workspace.StreamingEnabled` is false.
 
-**What "six customers" means (Review-QA, 2026-12-01, issue 1432).** The parts row is a usual busy street, not the stress fill: six plots, each with every station built, and one customer at each door carrying a dirty cat of median weight (about 151 parts; the stress fill uses the three heaviest, up to 250). The publish run's street count (`tools/opencloud/StreetCount.luau`) now reports this six-customer view first and the stress fill after it; compare the six-customer total with the 8,000. The iPhone 12 frame rate run stays the real gate.
+**What "six customers" means (Review-QA, 2026-12-01, issue 1432).** The parts row is a usual busy street, not the stress fill: six plots, each with every station built, and one customer at each door carrying a dirty cat of median weight (the count picks it from every cat in ReplicatedStorage and names it: Starcoat, 111 parts, as of 2026-12-02; the stress fill uses the three heaviest, up to 250). The publish run's street count (`tools/opencloud/StreetCount.luau`) now reports this six-customer view first and the stress fill after it; compare the six-customer total with the 8,000. The iPhone 12 frame rate run stays the real gate.
+
+**Which total the parts row judges (Review-QA ruling, 2026-12-02, PR 1499).** The row judges what the phone holds in its Workspace: the server's street plus anything each client places itself. With `worldBackdrop` on, that is 8,036 (dev run 46997549582): **passes with a note**, 36 over the 8,000 line and well under 9,000. With `worldBackdrop` off, the server's 7,346 stands. Since PR 1499 the street count prints the phone total as report-only lines, with the backdrop picked the way `BackdropController` picks it (wide, then big, then the default).
 
 The floors we hold the iPhone 12 to. These are our own rules of thumb, not Roblox's (Roblox gives only 16.67 ms a frame and the example draw call and triangle sizes in the table above), and the first iPhone 12 run may reset them openly in a PR:
 
