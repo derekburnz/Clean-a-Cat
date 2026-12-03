@@ -319,6 +319,7 @@ LiveFlags.KEYS = {
 	"coinBand", -- on a short phone a tall window's X stood on the coin pill: the pill steps away while that window is open and the window's title band shows the coins (issue 1464)
 	"petOddsRead", -- the crate's pet chance list: pictures fit inside their circle, a pet not owned yet draws as a near black shape of itself, and a narrow row's boost still says what it gives ("+5% tips", never a bare "+5%") (UI/CrateWindow, CrateViewRules.ODDS_READ_FLAG, issue 1500); client only; off by default
 	"buildRead", -- the Build and Upgrades lists read at a glance (issue 1508, Derek 2026-12-02: "hard to see what actual image for thing I am building is and its also hard to tell what they give"): pictures about half again as big on a sky blue tile with an ink edge, an ink card edge and a green line that says what the thing does ("+2 coins on every cat you wash"), with the price and time left on the line below (UI/BuildWindow, BuildViewRules.READ_FLAG, doesOf, restOf); client only; off by default
+	"buildTrack", -- the running builds as pills on the left under the side buttons (issue 1511, Derek 2026-12-02: "show an ongoing time / building on the left side of screen below menu's and when its completed just highlight it green"): the build's picture, name and time left; deep green with "Tap to finish" once done; a tap on a ready pill asks the server to finish it (RequestCollectBuild, Gameplay-Engineer's half) or opens the Build window; beside the grid on a short screen (HUD/BuildTracker, BuildTrackRules); off by default
 	"carrierOneCat", -- with counterCrate: a waiting customer's carrier gives up its own cat once the cat on the counter sits (2 s after CounterReadyAt, or at once for a customer drawn at their place), since each device hides that carrier from the set-down until a leave; a leaving customer's carrier holds only the packed cat; about 111 parts fewer per waiting customer (CounterRules.spareWait, FigureService, issue 1475); off by default
 	"starterStay", -- the Starter Pack ad never hides while the offer is open and no wash or window is up (issue 1510, Derek 2026-12-02: "sometimes starter pack on side dissapears"): over a counter card or cat it turns see-through and takes no taps instead of hiding (with starterClear), and when it does not fit under the quest tracker it sits beside it (HUD/StarterAd, StarterViewRules); off by default
 }
@@ -613,6 +614,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	starterStay = true,
 	petOddsRead = true,
 	buildRead = true,
+	buildTrack = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

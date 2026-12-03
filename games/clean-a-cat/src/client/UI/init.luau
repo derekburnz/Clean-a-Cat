@@ -59,6 +59,7 @@ local SettingsRules = require(Shared:WaitForChild("SettingsRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 
+local BuildTracker = require(script:WaitForChild("HUD"):WaitForChild("BuildTracker"))
 local BuildWindow = require(script:WaitForChild("BuildWindow"))
 local CatIndex = require(script:WaitForChild("CatIndex"))
 local CheckinCard = require(script:WaitForChild("CheckinCard"))
@@ -111,6 +112,7 @@ local BUBBLE_OVER_STRIP = 10 -- real px between the compact recap strip and Suds
 local windows: { [string]: Frame } = {}
 local settingsListeners: { (SettingsRules.Settings) -> () } = {}
 local walkListeners: { () -> () } = {}
+local buildTrackListeners: { (slot: string, ready: boolean) -> () } = {}
 local toastLabel: TextLabel? = nil
 local revealRecap: RBXScriptConnection? = nil -- shows the recap again when the window over it closes
 local openedListeners: { (name: string) -> () } = {}
@@ -308,6 +310,12 @@ function UI.init()
 		UI.open(StarterViewRules.WINDOW)
 	end)
 	SideButtons.useAd(StarterAd)
+	-- the running builds under the side buttons (switch buildTrack, issue 1511)
+	BuildTracker.build(root, function(slot: string, ready: boolean)
+		for _, listener in buildTrackListeners do
+			task.spawn(listener, slot, ready)
+		end
+	end)
 	Waiting.build(
 		root,
 		function() -- the waiting faces open "Who's next?" (switch queueWindow, #246)
@@ -719,6 +727,17 @@ end
 -- The Build window's rows (BuildWindowController, BuildViewRules.builds and .upgrades).
 function UI.setBuild(builds: { BuildViewRules.Row }, upgrades: { BuildViewRules.Row })
 	BuildWindow.set(builds, upgrades)
+end
+
+-- The running builds for the build tracker (switch buildTrack, issue 1511): BuildRules.cleanBuilds and the server's
+-- time minus os.time().
+function UI.setBuildTrack(builds: { [string]: any }, offset: number)
+	BuildTracker.set(builds, offset)
+end
+
+-- fn(slot, ready) when a build tracker pill is tapped.
+function UI.onBuildTrack(fn: (slot: string, ready: boolean) -> ())
+	table.insert(buildTrackListeners, fn)
 end
 
 -- fn(kind, id) when a row's Build or Buy is pressed in the Build window.

@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
@@ -89,12 +90,28 @@ local function onBuilds(rawBuilds: unknown, rawBuilt: unknown, rawNow: unknown)
 	end
 	draw()
 	tick()
+	UI.setBuildTrack(builds, clockOffset) -- the tracker pills (switch buildTrack, issue 1511)
+end
+
+-- A tracker pill tapped (switch buildTrack, issue 1511): a ready build asks the server to finish it, when the server
+-- has that remote (Gameplay-Engineer's half of the issue); anything else opens the Build window.
+local function onTrackTap(slot: string, ready: boolean)
+	if not LiveFlags.isOn(BuildTrackRules.FLAG) then
+		return
+	end
+	local collect = if ready then Remotes.folder():FindFirstChild(BuildTrackRules.COLLECT_REMOTE) else nil
+	if collect and collect:IsA("RemoteEvent") then
+		collect:FireServer(slot)
+	else
+		UI.open(BuildViewRules.WINDOW)
+	end
 end
 
 function BuildWindowController.Init(_controllers: { [string]: any }) end
 
 function BuildWindowController.Start()
 	Remotes.event("Builds").OnClientEvent:Connect(onBuilds)
+	UI.onBuildTrack(onTrackTap)
 	UI.onBuildPress(function(kind: string, id: string)
 		if not LiveFlags.isOn(BuildViewRules.FLAG) then
 			return

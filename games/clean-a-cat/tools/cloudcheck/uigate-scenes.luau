@@ -1484,6 +1484,38 @@ local SCENES = {
 			UI.showBubble(BubbleRules.get("firstCustomer"))
 		end,
 	},
+	-- buildTrack (issue 1511): the running builds as pills under the side buttons (beside them on a short screen): one
+	-- running, two running, and one ready (deep green, "Tap to finish").
+	{
+		"HudBuildTrack",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			UI.setBuildTrack({ station = { item = "ThirdTub", endsAt = os.time() + 130 } }, 0)
+		end,
+	},
+	{
+		"HudBuildTrackTwo",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			UI.setBuildTrack({
+				station = { item = "ThirdTub", endsAt = os.time() + 130 },
+				room = { item = "VipRoom", endsAt = os.time() + 5400 },
+			}, 0)
+		end,
+	},
+	{
+		"HudBuildTrackReady",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			UI.setBuildTrack({
+				station = { item = "ThirdTub", endsAt = os.time() - 5 },
+				room = { item = "VipRoom", endsAt = os.time() + 5400 },
+			}, 0)
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
@@ -2770,6 +2802,8 @@ function Scenes.close()
 	flag("petsRead", false)
 	flag("petOddsRead", false)
 	flag("buildRead", false)
+	flag("buildTrack", false)
+	UI.setBuildTrack({}, 0)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
