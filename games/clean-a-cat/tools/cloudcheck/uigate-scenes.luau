@@ -2899,6 +2899,21 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- equipBest (issue 1585): the Equip Best button under the slots, on the pets screens as dev has them.
+for _, scene in table.clone(SCENES) do
+	local name = scene[1] :: string
+	if name == "PetsPerks" or name == "PetsBreakdown" or name == "Pets" or name == "BonusPicsPetsPerks" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"EquipBest" .. name,
+			function()
+				flag("equipBest", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -3062,6 +3077,7 @@ function Scenes.close()
 	flag("questTracker", false)
 	flag("hudCompact", false)
 	flag("bonusPics", false)
+	flag("equipBest", false)
 	flag("trackerClear", false)
 	flag("adInfoClear", false)
 	flag("starterStrip", false)
