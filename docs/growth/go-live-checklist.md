@@ -1,5 +1,7 @@
 # Go-live checklist (promotion day)
 
+Planned launch: around 2026-12-10 (Derek, 2026-12-02). The Starter Pack countdown shows at launch and is per player, not per server, which the code already does (`StarterEndsAt` is set on each player). It must never restart by itself.
+
 Owner: Review-QA-Agent keeps issue 893; Growth-Agent wrote this page (2026-11-26 night). Nothing here runs before Derek says "send it to live" in his own words. This repo is public: no prices, sales or player numbers on this page.
 
 Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a switch flips on the same hour its publish lands; a publish reaches new servers only; no restart unless he says so (restarts are allowed without asking only until public release, and the owner's preference decides after that); uploads are group owned and must load on dev and then on live.
