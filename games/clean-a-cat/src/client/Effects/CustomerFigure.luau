@@ -19,7 +19,8 @@
 --
 -- What rides along. attach(figure, model, piece) takes a carrier's parts where they stand at that moment and they
 -- ride that piece from then on; detach lets them go where they are. A part parented under the figure later is picked
--- up the same way. Hiding and showing goes through setHidden, and whatever is added while hidden is hidden too.
+-- up the same way, except inside a child Model named Carrier (it rides only once attached) or CounterCat (the line
+-- controller seats the cat on the counter; it is never moved or hidden from here). Hiding and showing goes through setHidden, and whatever is added while hidden is hidden too.
 --
 -- The walk, the idle look round and the impatient foot tap are CustomerPose's numbers, unchanged.
 --
@@ -43,6 +44,9 @@ CustomerFigure.BODY = 1
 CustomerFigure.PIECE_ATTRIBUTE = "Piece" -- on each part of a flat townsfolk model
 CustomerFigure.JOINT_PREFIX = "Joint" -- root Vector3 attributes: JointHead, JointArmL, ...
 CustomerFigure.ARM_ATTRIBUTE = "CarryArmDegrees" -- on the model: how far the carrying arm is held out
+-- child Models of the figure that are not its own parts: the carrier rides only once attach is called, and the cat on
+-- the counter (CounterRules.CAT_NAME) is placed by the line controller and never moved or hidden from here
+CustomerFigure.APART = table.freeze({ Carrier = true, CounterCat = true } :: { [string]: boolean })
 CustomerFigure.WALK_EASE = 10 -- a second: how fast the walk swings in and out
 CustomerFigure.ARM_EASE = 8 -- a second: how fast the carrying arm turns out and back in
 CustomerFigure.MIN_LEG = 0.5 -- studs: a shorter measured leg uses DEFAULT_LEG
@@ -110,6 +114,18 @@ function CustomerFigure.armOutFor(state: State?, degrees: number): number
 		return 0
 	end
 	return math.rad(degrees)
+end
+
+-- Whether `d` is one of the figure's own: not inside a child Model the figure does not draw. The carrier comes in
+-- through attach, and the cat on the counter is seated by the line controller.
+local function own(model: Model, d: Instance): boolean
+	local outer = d
+	local parent = d.Parent
+	while parent and parent ~= (model :: Instance) do
+		outer = parent
+		parent = parent.Parent
+	end
+	return not (outer:IsA("Model") and CustomerFigure.APART[outer.Name] == true)
 end
 
 local function pieceFor(model: Model, part: BasePart): number
@@ -181,10 +197,10 @@ function CustomerFigure.build(model: Model, seed: number?): Figure
 		at[index] = pivot
 	end
 	local degrees = model:GetAttribute(CustomerFigure.ARM_ATTRIBUTE)
-	local own = seed or 0
+	local seeded = seed or 0
 	local figure: Figure = {
 		model = model,
-		seed = own,
+		seed = seeded,
 		parts = {},
 		rest = {},
 		piece = {},
@@ -196,7 +212,7 @@ function CustomerFigure.build(model: Model, seed: number?): Figure
 		legLength = CustomerFigure.DEFAULT_LEG,
 		armDegrees = if type(degrees) == "number" then degrees else 0,
 		pose = CustomerPose.newPose(),
-		phase = own,
+		phase = seeded,
 		amount = 0,
 		armOut = 0,
 		ground = nil,
@@ -209,7 +225,7 @@ function CustomerFigure.build(model: Model, seed: number?): Figure
 	local legL = table.find(CustomerPose.JOINTS, "LegL")
 	local legR = table.find(CustomerPose.JOINTS, "LegR")
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and own(model, d) then
 			local part = d :: BasePart
 			local index = pieceFor(model, part)
 			local place: CFrame = pivot:ToObjectSpace(part.CFrame)
@@ -224,7 +240,7 @@ function CustomerFigure.build(model: Model, seed: number?): Figure
 		figure.legLength = hip.Position.Y - lowest
 	end
 	local function changed(d: Instance)
-		if d:IsA("BasePart") or figure.hidden then
+		if (d:IsA("BasePart") or figure.hidden) and own(model, d) then
 			figure.dirty = true
 		end
 	end
@@ -259,6 +275,9 @@ local function resync(figure: Figure)
 		end
 	end
 	for _, d in model:GetDescendants() do
+		if not own(model, d) then
+			continue
+		end
 		if d:IsA("BasePart") and not known[d :: BasePart] then
 			local part = d :: BasePart
 			local index = pieceFor(model, part)
@@ -422,7 +441,9 @@ function CustomerFigure.setHidden(figure: Figure, hidden: boolean)
 	end
 	figure.hidden = hidden
 	for _, d in figure.model:GetDescendants() do
-		veil(d, hidden)
+		if own(figure.model, d) then
+			veil(d, hidden)
+		end
 	end
 	for model in figure.attached do
 		for _, d in model:GetDescendants() do
