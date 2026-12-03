@@ -47,4 +47,108 @@ return function()
 			expect(ShowHowRules.covered(false, true)).to.equal(false)
 		end)
 	end)
+
+	describe("the shared minigame hint (stepHint, issue 1521)", function()
+		it("has its own switch, off by default", function()
+			expect(table.find(LiveFlags.KEYS, ShowHowRules.HINT_FLAG) ~= nil).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT[ShowHowRules.HINT_FLAG]).to.equal(true)
+		end)
+
+		it("names every wash minigame, the bath as its lather and its rinse", function()
+			expect(ShowHowRules.game("dirty", "scrub")).to.equal("dirty")
+			expect(ShowHowRules.game("clean", "brush")).to.equal("clean")
+			expect(ShowHowRules.game("bath", "lather")).to.equal("lather")
+			expect(ShowHowRules.game("bath", "rinse")).to.equal("rinse")
+			expect(ShowHowRules.game("bath", nil)).to.equal("bath")
+			expect(ShowHowRules.game("claws", "claws")).to.equal("claws")
+			expect(ShowHowRules.game("fluffed", nil)).to.equal("fluffed")
+			expect(ShowHowRules.game("styled", nil)).to.equal("styled")
+			expect(ShowHowRules.game("done", nil)).to.equal(nil)
+			expect(ShowHowRules.game("waiting", nil)).to.equal(nil)
+			expect(ShowHowRules.game(nil, "rinse")).to.equal(nil)
+		end)
+
+		it(
+			"has a motion for every minigame and short words for each one a player is told about",
+			function()
+				for _, game in { "dirty", "clean", "lather", "rinse", "claws", "fluffed", "styled" } do
+					expect(type(ShowHowRules.HINT_MOTION[game])).to.equal("string")
+					local say = ShowHowRules.SAY[game]
+					expect(type(say)).to.equal("string")
+					expect(#say > 0 and #say <= 28).to.equal(true)
+				end
+				expect(ShowHowRules.HINT_MOTION.fluffed).to.equal("drag")
+				expect(#ShowHowRules.SAY_BOW_TAP <= 28).to.equal(true)
+			end
+		)
+
+		it(
+			"shows almost at once the first time, and after a few idle seconds from then on",
+			function()
+				expect(ShowHowRules.hintDue("dirty", false, ShowHowRules.MEET_WAIT - 0.1, false)).to.equal(
+					false
+				)
+				expect(ShowHowRules.hintDue("dirty", false, ShowHowRules.MEET_WAIT, false)).to.equal(
+					true
+				)
+				expect(ShowHowRules.hintDue("dirty", true, ShowHowRules.MEET_WAIT, false)).to.equal(
+					false
+				)
+				expect(ShowHowRules.hintDue("dirty", true, ShowHowRules.IDLE_WAIT, false)).to.equal(
+					true
+				)
+				expect(ShowHowRules.MEET_WAIT <= 1).to.equal(true)
+				expect(ShowHowRules.IDLE_WAIT >= 2 and ShowHowRules.IDLE_WAIT <= 4).to.equal(true)
+			end
+		)
+
+		it("never shows while the player is busy, or where there is no minigame", function()
+			expect(ShowHowRules.hintDue("claws", true, 60, true)).to.equal(false)
+			expect(ShowHowRules.hintDue("fluffed", false, 60, true)).to.equal(false)
+			expect(ShowHowRules.hintDue(nil, false, 60, false)).to.equal(false)
+			expect(ShowHowRules.hintDue("done", false, 60, false)).to.equal(false)
+			expect(ShowHowRules.hintDue("dirty", false, 0 / 0, false)).to.equal(false)
+		end)
+
+		it("drags from the bow to the cat: press, carry, let go, lift", function()
+			local share, pressed = ShowHowRules.drag(0)
+			expect(share).to.equal(0)
+			expect(pressed).to.equal(0)
+			local last = 0
+			for step = 1, 18 do
+				local s = ShowHowRules.drag(step * 0.1)
+				expect(s >= last - 1e-9).to.equal(true) -- never backwards within one drag
+				expect(s >= 0 and s <= 1).to.equal(true)
+				last = s
+			end
+			local mid, held = ShowHowRules.drag(0.8)
+			expect(mid > 0 and mid < 1).to.equal(true)
+			expect(held).to.equal(1) -- the bow is held all the way over
+			local atCat, lifted = ShowHowRules.drag(1.8)
+			expect(atCat).to.equal(1)
+			expect(lifted).to.equal(0)
+			expect(ShowHowRules.drag(0 / 0)).to.equal(0)
+		end)
+
+		it(
+			"puts the words under the spot, over it at the bottom of the screen, and never off a side",
+			function()
+				local view = Vector2.new(844, 390)
+				local size = Vector2.new(220, 36)
+				local under = ShowHowRules.wordsAt(Vector2.new(422, 150), 80, size, view, 10)
+				expect(under.Y).to.equal(230)
+				expect(under.X).to.equal(422)
+				-- the bow sits at 78 percent of the height: under it is off the screen, so the words go over it
+				local over = ShowHowRules.wordsAt(Vector2.new(422, 304), 80, size, view, 10)
+				expect(over.Y).to.equal(224)
+				local left = ShowHowRules.wordsAt(Vector2.new(20, 150), 80, size, view, 10)
+				expect(left.X - size.X / 2 >= 10).to.equal(true)
+				local right = ShowHowRules.wordsAt(Vector2.new(840, 150), 80, size, view, 10)
+				expect(right.X + size.X / 2 <= view.X - 10).to.equal(true)
+				local top =
+					ShowHowRules.wordsAt(Vector2.new(422, 20), 80, size, Vector2.new(844, 90), 10)
+				expect(top.Y - size.Y / 2 >= 10).to.equal(true)
+			end
+		)
+	end)
 end
