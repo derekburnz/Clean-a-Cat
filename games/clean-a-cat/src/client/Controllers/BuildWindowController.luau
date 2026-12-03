@@ -28,6 +28,9 @@ local builds: { [string]: BuildRules.Build } = {}
 local built: { [string]: boolean } = {}
 local clockOffset = 0
 local ticking = false
+-- (switch buildOrder, issue 1648) the build rows' places, taken when the window opens (cheapest first) and kept
+-- while it shows, so no row moves under a finger; nil while it is closed
+local order: { string }? = nil
 
 local function owns(id: string): boolean
 	return player:GetAttribute(ToolRules.ATTRIBUTE_PREFIX .. id) == true
@@ -40,11 +43,18 @@ local function draw()
 	local bowTier = player:GetAttribute(BowRules.ATTRIBUTE)
 	local rawCoins = player:GetAttribute(Wallet.ATTRIBUTE)
 	local coins = if type(rawCoins) == "number" then rawCoins else 0
+	local rows =
+		BuildViewRules.builds(builds, built, os.time() + clockOffset, LiveFlags.isOn, builders)
+	if LiveFlags.isOn(BuildViewRules.ORDER_FLAG) then
+		local kept: { string }? = if UI.isOpen(BuildViewRules.WINDOW) then order else nil
+		local places: { string } = kept or BuildViewRules.order(rows, LiveFlags.isOn)
+		order = places
+		rows = BuildViewRules.arrange(rows, places, LiveFlags.isOn)
+	else
+		order = nil
+	end
 	UI.setBuild(
-		BuildViewRules.markShort(
-			BuildViewRules.builds(builds, built, os.time() + clockOffset, LiveFlags.isOn, builders),
-			coins
-		),
+		BuildViewRules.markShort(rows, coins),
 		BuildViewRules.markShort(
 			BuildViewRules.upgrades(
 				LiveFlags.isOn,
@@ -143,6 +153,7 @@ function BuildWindowController.Start()
 	end)
 	UI.onOpened(function(name: string)
 		if name == BuildViewRules.WINDOW then
+			order = nil -- (buildOrder) sorted again on each open
 			draw()
 			tick()
 		end

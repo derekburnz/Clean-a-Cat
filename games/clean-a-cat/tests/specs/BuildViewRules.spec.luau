@@ -141,6 +141,100 @@ return function()
 		end)
 	end)
 
+	describe("BuildViewRules.order and arrange (switch buildOrder, issue 1648)", function()
+		local function row(id: string, state: string, price: number?): BuildViewRules.Row
+			return {
+				kind = "tool", -- no BuildRules lookup: the price is the row's own
+				id = id,
+				name = id,
+				say = "",
+				state = state,
+				icon = "",
+				price = price,
+			}
+		end
+		local none = flags({})
+
+		it("puts what can be built now first, cheapest first, then locked, then built", function()
+			local rows = {
+				row("Built", "done"),
+				row("Dear", "buy", 25000),
+				row("LockedCheap", "locked", 10),
+				row("Cheap", "buy", 1500),
+				row("Running", "running"),
+				row("Owned", "done"),
+			}
+			local order = BuildViewRules.order(rows, none)
+			expect(table.concat(order, ",")).to.equal("Running,Cheap,Dear,LockedCheap,Built,Owned")
+		end)
+
+		it("keeps the board's order on a tie", function()
+			local rows = { row("B", "buy", 100), row("A", "buy", 100), row("C", "buy", 50) }
+			expect(table.concat(BuildViewRules.order(rows, none), ",")).to.equal("C,B,A")
+		end)
+
+		it("lists the Cat Hotel above the Garden for a new save", function()
+			local on = flags({
+				"builds",
+				"tubBuilds",
+				"dirtLevels",
+				"catHotel",
+				"expansionDoor",
+				"buildWindow",
+			})
+			local rows = BuildViewRules.builds({}, {}, 0, on)
+			local arranged = BuildViewRules.arrange(rows, BuildViewRules.order(rows, on), on)
+			local place: { [string]: number } = {}
+			for index, item in arranged do
+				place[item.id] = index
+			end
+			expect(place.CatHotel ~= nil and place.Garden ~= nil).to.equal(true)
+			expect(place.CatHotel < place.Garden).to.equal(true)
+			expect(#arranged).to.equal(#rows)
+		end)
+
+		it(
+			"keeps every row in its place while the window is open, whatever its state becomes",
+			function()
+				local before =
+					{ row("A", "buy", 300), row("B", "buy", 100), row("C", "locked", 50) }
+				local order = BuildViewRules.order(before, none) -- B, A, C
+				local after = {
+					row("A", "done"),
+					row("B", "running"),
+					row("C", "buy", 50),
+					row("New", "buy", 1),
+				}
+				local arranged = BuildViewRules.arrange(after, order, none)
+				local ids: { string } = {}
+				for index, item in arranged do
+					ids[index] = item.id
+				end
+				expect(table.concat(ids, ",")).to.equal("B,A,C,New")
+				expect(arranged[1]).to.equal(after[2]) -- the same row tables, only their places change
+			end
+		)
+
+		it("keeps a tier slot's place as it steps to its next build", function()
+			local on = flags({ "builds", "tubBuilds", "dirtLevels", "tierSlots" })
+			local first = BuildViewRules.builds({}, {}, 0, on)
+			local order = BuildViewRules.order(first, on)
+			local stepped = BuildViewRules.builds({}, { SecondTub = true }, 0, on)
+			local arranged = BuildViewRules.arrange(stepped, order, on)
+			local function placeOfTubs(list: { BuildViewRules.Row }): number
+				for index, item in list do
+					if BuildViewRules.keyOf(item, true) == "Tub upgrade" then
+						return index
+					end
+				end
+				return 0
+			end
+			local was = table.find(order, "Tub upgrade")
+			expect(was ~= nil).to.equal(true)
+			expect(placeOfTubs(arranged)).to.equal(was)
+		end)
+	end)
+
 	describe("BuildViewRules.markShort", function()
 		local function buy(id: string, price: number): BuildViewRules.Row
 			return {
