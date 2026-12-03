@@ -580,7 +580,10 @@ local function drawSlot(
 	local say = PlainWordsRules.now(row.say)
 	d.Text = say
 	local textW = rowW - 20 - (s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12)
-	local twoRows = measure(say, s.say) + BonusPic.room(say, s.say) > textW -- (bonusPics) the picture's room too
+	-- (bonusPics) a line with two pets' bonuses ("+20% tips, +10% rare") gets no picture, as in the crate's list,
+	-- since one picture would speak for only the first half
+	local picSay = if string.find(say, ",", 1, true) then "" else say
+	local twoRows = measure(say, s.say) + BonusPic.room(picSay, s.say) > textW -- the picture's room too
 	-- (chipFit, issue 1586) a helper name too long for the line ("Captain Bubbles" on a small phone) shows its first
 	-- word, never "..."; the Rename card still shows the whole name
 	if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) and measure(t.Text, 22) > textW then
@@ -589,7 +592,7 @@ local function drawSlot(
 	d.Size = UDim2.new(1, 0, 0, if twoRows then 2 * s.say + 6 else s.say + 4)
 	Kit.shrinkToFit(d, s.say)
 	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
-	BonusPic.decorate(d, say, s.say)
+	BonusPic.decorate(d, picSay, s.say)
 	local mine = if row.helper then `{t.Text}'s` else "your"
 	if not row.locked then
 		-- made before the boxes, so a box's own tap (a later sibling's child) sits over it
