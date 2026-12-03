@@ -89,6 +89,8 @@ local FIRST_ONLY_FLAG = "leadFirstOnly"
 local TUTORIAL_DONE = "TutorialDone" -- OutdoorWalkRules.ATTRIBUTE: set by the server at SpaRules.TUTORIAL_ENDS_AT
 local walking = false
 local placing = false -- the copy is hopping in or in the tub, waiting for the server
+-- (switch firstPointer) the server was asked to put the cat now in the arms into the tub; false again at each lift
+local askedPlace = false
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
 local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) a prompt on each cat on the counter
 local takenFrom: CFrame? = nil -- (switch counterLine) where the cat asked for sat, for the lift
@@ -640,6 +642,7 @@ local leadToTub: () -> ()
 -- Lifts the copy into the player's arms from `from` (the carrier, or the tub after a refused place); `reach` bends
 -- down for it first.
 local function lift(kind: string, from: CFrame?, reach: boolean)
+	askedPlace = false
 	local character = player.Character
 	if character == nil then
 		return
@@ -695,6 +698,7 @@ local function putIn()
 		if turn ~= mine or where() ~= CarryRules.ARMS then
 			return
 		end
+		askedPlace = true
 		ask("RequestPlaceCat", CarryRules.ARMS, function()
 			-- refused or lost: back into the arms, the view back to the player's
 			WashView.set(VIEW_REASON, false)
@@ -787,6 +791,12 @@ function CarryController.tubPoint(): Vector3?
 	end
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
 	return seat.Position
+end
+
+-- (switch firstPointer) Whether the player's own "Put in tub" was asked for the cat last in their arms. The carry
+-- attribute also clears when a cat is replaced or the carry switch goes off; only with this was it the player's doing.
+function CarryController.placeAsked(): boolean
+	return askedPlace
 end
 
 function CarryController.Init(controllers: { [string]: any })

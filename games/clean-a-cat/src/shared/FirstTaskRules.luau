@@ -37,11 +37,13 @@ function FirstTaskRules.waiting(carry: any, jarCoins: any, jarOn: boolean?): str
 end
 
 -- The task the player did when the carry attribute went from `was` to `now`, or nil: the cat came into their arms
--- (taken), or left them for the tub (put in). A cat handed back to its customer is no task done.
-function FirstTaskRules.carried(was: any, now: any): string?
+-- (taken), or left them for the tub (put in). `asked` is whether the player's own "Put in tub" was asked for that
+-- cat: the attribute also clears when the server replaces the cat or the carry switch goes off, and that is no task
+-- done.
+function FirstTaskRules.carried(was: any, now: any, asked: boolean?): string?
 	if now == ARMS and was ~= ARMS then
 		return FirstTaskRules.TAKE
-	elseif was == ARMS and now == nil then
+	elseif was == ARMS and now == nil and asked == true then
 		return FirstTaskRules.TUB
 	end
 	return nil
