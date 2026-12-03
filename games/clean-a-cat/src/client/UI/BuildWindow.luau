@@ -159,14 +159,20 @@ local function heading(text: string, order: number, s: Sizes, parent: Instance):
 	return s.head + 8
 end
 
-local function drawRow(row: BuildViewRules.Row, order: number, base: Sizes, parent: Instance): number
+local function drawRow(
+	row: BuildViewRules.Row,
+	order: number,
+	base: Sizes,
+	parent: Instance
+): number
 	local scale, short = Kit.screenScale()
 	local read = LiveFlags.isOn(BuildViewRules.READ_FLAG)
 	local does = if read then BuildViewRules.doesOf(row) else nil
 	local s: Sizes = base
 	if read then
 		s = table.clone(base)
-		s.icon = math.max(if short then READ_ICON.short else READ_ICON.full, math.ceil(MIN_ART / scale))
+		s.icon =
+			math.max(if short then READ_ICON.short else READ_ICON.full, math.ceil(MIN_ART / scale))
 		s.rowH = math.max(if short then READ_ROW.short else READ_ROW.full, s.icon + 16)
 	end
 	local buttonH = math.max(s.button, math.ceil(MIN_TAP / scale))
@@ -211,7 +217,9 @@ local function drawRow(row: BuildViewRules.Row, order: number, base: Sizes, pare
 		button.TextSize = s.buttonText
 		button:SetAttribute(
 			"Says",
-			if does then `{action} {row.name}, {does}, {sayOf(row)}` else `{action} {row.name}, {sayOf(row)}`
+			if does
+				then `{action} {row.name}, {does}, {sayOf(row)}`
+				else `{action} {row.name}, {sayOf(row)}`
 		)
 		drawnButtons[card.Name] = button
 		local kind, id = row.kind, row.id

@@ -2,7 +2,7 @@
 -- BuildTracker: the running builds on the left of the HUD (issue 1511, switch buildTrack, off by default). One pill per
 -- running build under the side button grid: the build's picture on a sky blue tile, its name and the time left
 -- (BuildTrackRules). When the time is up the pill turns deep green with a tick and "Tap to finish". A tap calls
--- `tapped(slot, ready)`; BuildWindowController decides what that does (collect a ready build, or open the Build window).
+-- `tapped(key, ready)` (key: the slot of a running build, the item id of a ready one); BuildWindowController decides what that does (collect a ready build, or open the Build window).
 -- Nothing finishes or opens by itself.
 --
 -- Where it sits: on a tall screen under the grid; on a short screen (a phone held sideways) beside the grid, since
@@ -10,7 +10,8 @@
 -- the side buttons (a wash, a hidden HUD) and while the More tray is open, which opens in the same place.
 --
 --   BuildTracker.build(root, tapped)       makes it once, hidden
---   BuildTracker.set(builds, offset)       the running builds (BuildRules.cleanBuilds) and server time minus os.time()
+--   BuildTracker.set(builds, offset, ready)  the running builds (BuildRules.cleanBuilds), server time minus os.time()
+--                                          and the item ids waiting for a tap
 --   BuildTracker.holder()                  the frame (gate scenes and the tutorial pointer)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,8 +20,8 @@ local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
-local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
+local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local SideButtons = require(script.Parent:WaitForChild("SideButtons"))
 
 local BuildTracker = {}
@@ -38,8 +39,9 @@ local READY_EDGE = Color3.fromHex("14532D")
 
 local rootFrame: GuiObject? = nil
 local frame: Frame? = nil
-local onTap: ((slot: string, ready: boolean) -> ())? = nil
+local onTap: ((key: string, ready: boolean) -> ())? = nil
 local builds: { [string]: BuildRules.Build } = {}
+local waiting: { string } = {}
 local offset = 0
 local ticking = false
 local drawn = "" -- what the pills last drew, so a tick that changes nothing redraws nothing
@@ -75,7 +77,13 @@ local function words(name: string, parent: Instance, size: number, order: number
 	return label
 end
 
-local function drawPill(pill: BuildTrackRules.Pill, order: number, height: number, width: number, scale: number)
+local function drawPill(
+	pill: BuildTrackRules.Pill,
+	order: number,
+	height: number,
+	width: number,
+	scale: number
+)
 	local holder = frame
 	if holder == nil then
 		return
@@ -153,11 +161,11 @@ local function drawPill(pill: BuildTrackRules.Pill, order: number, height: numbe
 	Kit.shrinkToFit(say, saySize)
 	say.Text = if pill.ready then `✓ {pill.say}` else pill.say
 
-	local slot, ready = pill.slot, pill.ready
+	local key, ready = pill.key, pill.ready
 	button.Activated:Connect(function()
 		local fn = onTap
 		if fn then
-			fn(slot, ready)
+			fn(key, ready)
 		end
 	end)
 	button.Parent = holder
@@ -168,8 +176,14 @@ local function redraw()
 	if holder == nil then
 		return
 	end
-	local pills = if isOn() then BuildTrackRules.pills(builds, now(), LiveFlags.isOn) else {}
-	local shown = #pills > 0 and side ~= nil and side.Visible and not SideButtons.isAside() and not SideButtons.trayOpen()
+	local pills = if isOn()
+		then BuildTrackRules.pills(builds, now(), LiveFlags.isOn, waiting)
+		else {}
+	local shown = #pills > 0
+		and side ~= nil
+		and side.Visible
+		and not SideButtons.isAside()
+		and not SideButtons.trayOpen()
 	holder.Visible = shown
 	if not shown or side == nil then
 		drawn = ""
@@ -189,8 +203,10 @@ local function redraw()
 			side.AbsolutePosition.Y - origin.Y
 		)
 	else
-		holder.Position =
-			UDim2.fromOffset(side.AbsolutePosition.X - origin.X, side.AbsolutePosition.Y + side.AbsoluteSize.Y + GAP - origin.Y)
+		holder.Position = UDim2.fromOffset(
+			side.AbsolutePosition.X - origin.X,
+			side.AbsolutePosition.Y + side.AbsoluteSize.Y + GAP - origin.Y
+		)
 	end
 	local key = `{height}:{width}`
 	for _, pill in pills do
@@ -226,8 +242,13 @@ local function tick()
 	end)
 end
 
-function BuildTracker.set(newBuilds: { [string]: BuildRules.Build }, newOffset: number)
+function BuildTracker.set(
+	newBuilds: { [string]: BuildRules.Build },
+	newOffset: number,
+	newReady: { string }?
+)
 	builds = newBuilds
+	waiting = newReady or {}
 	offset = newOffset
 	redraw()
 	tick()
@@ -237,7 +258,7 @@ function BuildTracker.holder(): Frame?
 	return frame
 end
 
-function BuildTracker.build(root: GuiObject, tapped: (slot: string, ready: boolean) -> ())
+function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolean) -> ())
 	rootFrame = root
 	onTap = tapped
 	local holder = Instance.new("Frame")
@@ -265,10 +286,11 @@ function BuildTracker.build(root: GuiObject, tapped: (slot: string, ready: boole
 	if tray and tray:IsA("GuiObject") then
 		tray:GetPropertyChangedSignal("Visible"):Connect(redraw)
 	end
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuildTrackRules.FLAG):Connect(function()
-		redraw()
-		tick()
-	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuildTrackRules.FLAG)
+		:Connect(function()
+			redraw()
+			tick()
+		end)
 	redraw()
 end
 

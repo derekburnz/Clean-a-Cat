@@ -1510,10 +1510,7 @@ local SCENES = {
 		function()
 			allButtons(true)
 			flag("buildTrack", true)
-			UI.setBuildTrack({
-				station = { item = "ThirdTub", endsAt = os.time() - 5 },
-				room = { item = "VipRoom", endsAt = os.time() + 5400 },
-			}, 0)
+			UI.setBuildTrack({ room = { item = "VipRoom", endsAt = os.time() + 5400 } }, 0, { "ThirdTub" })
 		end,
 	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so

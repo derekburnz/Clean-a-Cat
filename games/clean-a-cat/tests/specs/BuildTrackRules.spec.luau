@@ -20,13 +20,31 @@ return function()
 		end)
 
 		it("turns a build whose time is up ready, saying tap to finish", function()
-			local pills = BuildTrackRules.pills({ station = { item = "ThirdTub", endsAt = 1000 } }, 1000)
+			local pills =
+				BuildTrackRules.pills({ station = { item = "ThirdTub", endsAt = 1000 } }, 1000)
 			expect(pills[1].ready).to.equal(true)
 			expect(pills[1].say).to.equal(BuildTrackRules.READY_SAY)
 		end)
 
+		it("puts the builds waiting for a tap first, named by item id", function()
+			local pills = BuildTrackRules.pills(
+				{ room = { item = "VipRoom", endsAt = 1000 + 3600 } },
+				1000,
+				nil,
+				{ "ThirdTub" }
+			)
+			expect(#pills).to.equal(2)
+			expect(pills[1].ready).to.equal(true)
+			expect(pills[1].key).to.equal("ThirdTub")
+			expect(pills[1].slot).to.equal("station")
+			expect(pills[2].key).to.equal("room")
+			expect(pills[2].ready).to.equal(false)
+		end)
+
 		it("skips an item it does not know", function()
-			expect(#BuildTrackRules.pills({ station = { item = "Nope", endsAt = 5 } }, 1)).to.equal(0)
+			expect(#BuildTrackRules.pills({ station = { item = "Nope", endsAt = 5 } }, 1)).to.equal(
+				0
+			)
 		end)
 	end)
 
@@ -57,10 +75,6 @@ return function()
 			expect(BuildTrackRules.left(120)).to.equal("2m")
 			expect(BuildTrackRules.left(599)).to.equal("9m 59s")
 			expect(BuildTrackRules.left(5400)).to.equal("1h 30m")
-		end)
-
-		it("says a build started", function()
-			expect(BuildTrackRules.startText("Second Tub")).to.equal("Started building: Second Tub")
 		end)
 	end)
 end

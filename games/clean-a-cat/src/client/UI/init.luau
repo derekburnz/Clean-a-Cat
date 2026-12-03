@@ -112,7 +112,7 @@ local BUBBLE_OVER_STRIP = 10 -- real px between the compact recap strip and Suds
 local windows: { [string]: Frame } = {}
 local settingsListeners: { (SettingsRules.Settings) -> () } = {}
 local walkListeners: { () -> () } = {}
-local buildTrackListeners: { (slot: string, ready: boolean) -> () } = {}
+local buildTrackListeners: { (key: string, ready: boolean) -> () } = {}
 local toastLabel: TextLabel? = nil
 local revealRecap: RBXScriptConnection? = nil -- shows the recap again when the window over it closes
 local openedListeners: { (name: string) -> () } = {}
@@ -311,9 +311,9 @@ function UI.init()
 	end)
 	SideButtons.useAd(StarterAd)
 	-- the running builds under the side buttons (switch buildTrack, issue 1511)
-	BuildTracker.build(root, function(slot: string, ready: boolean)
+	BuildTracker.build(root, function(key: string, ready: boolean)
 		for _, listener in buildTrackListeners do
-			task.spawn(listener, slot, ready)
+			task.spawn(listener, key, ready)
 		end
 	end)
 	Waiting.build(
@@ -729,14 +729,14 @@ function UI.setBuild(builds: { BuildViewRules.Row }, upgrades: { BuildViewRules.
 	BuildWindow.set(builds, upgrades)
 end
 
--- The running builds for the build tracker (switch buildTrack, issue 1511): BuildRules.cleanBuilds and the server's
--- time minus os.time().
-function UI.setBuildTrack(builds: { [string]: any }, offset: number)
-	BuildTracker.set(builds, offset)
+-- The builds for the build tracker (switch buildTrack, issue 1511): the running ones (BuildRules.cleanBuilds), the
+-- server's time minus os.time() and the item ids waiting for a tap.
+function UI.setBuildTrack(builds: { [string]: any }, offset: number, ready: { string }?)
+	BuildTracker.set(builds, offset, ready)
 end
 
--- fn(slot, ready) when a build tracker pill is tapped.
-function UI.onBuildTrack(fn: (slot: string, ready: boolean) -> ())
+-- fn(key, ready) when a build tracker pill is tapped: the slot of a running build, the item id of a ready one.
+function UI.onBuildTrack(fn: (key: string, ready: boolean) -> ())
 	table.insert(buildTrackListeners, fn)
 end
 

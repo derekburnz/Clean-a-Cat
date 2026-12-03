@@ -9,8 +9,10 @@
 -- two pills do not fit they fold into one, "2 builds", with the soonest time. Pure, so
 -- tests/specs/BuildTrackRules.spec.luau covers it; UI/HUD/BuildTracker draws it and BuildWindowController feeds it.
 --
--- The server half (Gameplay-Engineer, issue 1511): with the switch on, a build whose time is up waits as "ready" for a
--- validated tap on COLLECT_REMOTE. Until that remote exists, a ready pill's tap opens the Build window instead.
+-- The server half (Gameplay-Engineer, issue 1511): with the switch on, a build whose time is up leaves the running
+-- builds (its slot is free at once) and waits in the Builds remote's fifth value, `ready` (item ids, first ready
+-- first), for a validated tap on COLLECT_REMOTE with that id. Until that remote exists, a ready pill's tap opens the
+-- Build window instead.
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local BuildViewRules = require(script.Parent:WaitForChild("BuildViewRules"))
 
@@ -20,10 +22,10 @@ BuildTrackRules.FLAG = "buildTrack"
 BuildTrackRules.COLLECT_REMOTE = "RequestCollectBuild" -- (slot: string) Gameplay-Engineer's half of issue 1511
 BuildTrackRules.NAME_MAX = 14 -- characters of a build's name on a pill before it is shortened
 BuildTrackRules.READY_SAY = "Tap to finish"
-BuildTrackRules.START_SECONDS = 2 -- how long "Started building" shows
 
 export type Pill = {
-	slot: string, -- the build slot (BuildRules.SLOTS), what a collect names
+	slot: string, -- the build slot (BuildRules.SLOTS)
+	key: string, -- what a tap names: the slot for a running build, the item id for a ready one (COLLECT_REMOTE)
 	item: string, -- the BuildRules id
 	name: string, -- shortened to NAME_MAX
 	icon: string, -- an Icons name
@@ -45,7 +47,9 @@ function BuildTrackRules.shortName(name: string, max: number?): string
 	if string.sub(name, limit + 1, limit + 1) ~= " " then
 		-- the cut lands inside a word: step back to the last word break when it keeps over half the name
 		local space = string.find(cut, " [^ ]*$")
-		cut = if space and space > limit // 2 then string.sub(cut, 1, space - 1) else string.sub(cut, 1, limit - 1)
+		cut = if space and space > limit // 2
+			then string.sub(cut, 1, space - 1)
+			else string.sub(cut, 1, limit - 1)
 	end
 	return cut .. "…"
 end
@@ -62,8 +66,31 @@ function BuildTrackRules.left(seconds: number): string
 	return `{s}s`
 end
 
--- The pills for the running builds `builds` (BuildRules.cleanBuilds) at the server's time `now`, soonest first.
-function BuildTrackRules.pills(builds: { [string]: BuildRules.Build }, now: number, isOn: IsOn?): { Pill }
+-- The pills: first the builds waiting for a tap, `ready` (item ids, first ready first, from the server), then the
+-- running builds `builds` (BuildRules.cleanBuilds) at the server's time `now`, soonest first. A running build whose
+-- time is up but that the server has not moved yet shows as ready too.
+function BuildTrackRules.pills(
+	builds: { [string]: BuildRules.Build },
+	now: number,
+	isOn: IsOn?,
+	ready: { string }?
+): { Pill }
+	local waiting: { Pill } = {}
+	for index, id in ready or {} do
+		local item = BuildRules.item(id, isOn)
+		if item then
+			table.insert(waiting, {
+				slot = item.slot,
+				key = id,
+				item = id,
+				name = BuildTrackRules.shortName(item.name),
+				icon = BuildViewRules.buildIcon(id),
+				endsAt = index - 1e9, -- first ready first, ahead of every running build
+				ready = true,
+				say = BuildTrackRules.READY_SAY,
+			})
+		end
+	end
 	local out: { Pill } = {}
 	for slot, running in builds do
 		local item = BuildRules.item(running.item, isOn)
@@ -71,12 +98,15 @@ function BuildTrackRules.pills(builds: { [string]: BuildRules.Build }, now: numb
 			local ready = running.endsAt <= now
 			table.insert(out, {
 				slot = slot,
+				key = if ready then running.item else slot,
 				item = running.item,
 				name = BuildTrackRules.shortName(item.name),
 				icon = BuildViewRules.buildIcon(running.item),
 				endsAt = running.endsAt,
 				ready = ready,
-				say = if ready then BuildTrackRules.READY_SAY else BuildTrackRules.left(running.endsAt - now),
+				say = if ready
+					then BuildTrackRules.READY_SAY
+					else BuildTrackRules.left(running.endsAt - now),
 			})
 		end
 	end
@@ -86,6 +116,9 @@ function BuildTrackRules.pills(builds: { [string]: BuildRules.Build }, now: numb
 		end
 		return a.slot < b.slot
 	end)
+	for index, pill in waiting do
+		table.insert(out, index, pill)
+	end
 	return out
 end
 
@@ -99,6 +132,7 @@ function BuildTrackRules.fold(pills: { Pill }, room: number): { Pill }
 	return {
 		{
 			slot = first.slot,
+			key = first.key,
 			item = first.item,
 			name = `{#pills} builds`,
 			icon = first.icon,
@@ -108,11 +142,6 @@ function BuildTrackRules.fold(pills: { Pill }, room: number): { Pill }
 			count = #pills,
 		},
 	}
-end
-
--- The quick notice when a build starts: "Started building: Second Tub".
-function BuildTrackRules.startText(name: string): string
-	return `Started building: {name}`
 end
 
 return table.freeze(BuildTrackRules)
