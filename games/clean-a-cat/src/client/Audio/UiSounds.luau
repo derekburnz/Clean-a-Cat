@@ -4,24 +4,28 @@
 -- Visible for the tray. No UI file changes.
 --
 -- Opening a window also closes the tray in the same frame, so requests are gathered for GATHER seconds and only the
--- strongest plays (open beats close). One sound per tap, never two. Button taps get no sound of their own: every HUD
--- tap already opens something, so a click on top would be noise.
+-- strongest plays (open beats close). One sound per tap, never two.
 --
---   UiSounds.pick(a, b) -> kind   pure: which of two requests wins
---   UiSounds.start(UI, isOn)      binds once; isOn() is read at play time, so the off switch is instant
+-- Switch tapSound (issue 1548, off by default): a tap on any button gives the click we already have, quieter (tapClick). It is the
+-- weakest request, so a tap that opens or closes something still gives only that sound; taps inside a window (tabs,
+-- card buttons, Buy) were silent.
+--
+--   UiSounds.pick(a, b) -> kind       pure: which of two requests wins
+--   UiSounds.start(UI, isOn, tapOn?)  binds once; the switches are read at play time, so off is instant
 local Players = game:GetService("Players")
 
 local Audio = require(script.Parent)
 
 local UiSounds = {}
 
-export type Kind = "open" | "close"
+export type Kind = "open" | "close" | "click"
 
 UiSounds.GATHER = 0.03
-UiSounds.CUES = { open = "uiOpen", close = "uiClose" } :: { [string]: string }
+UiSounds.CUES = { open = "uiOpen", close = "uiClose", click = "tapClick" } :: { [string]: string }
+UiSounds.TAP_FLAG = "tapSound"
 UiSounds.TRAY = "MoreTray"
 
-local RANK = { open = 2, close = 1 } :: { [string]: number }
+local RANK = { open = 3, close = 2, click = 1 } :: { [string]: number }
 
 function UiSounds.pick(a: Kind?, b: Kind): Kind
 	if a == nil then
@@ -35,14 +39,18 @@ end
 
 local started = false
 
-function UiSounds.start(ui: any, isOn: () -> boolean)
+function UiSounds.start(ui: any, isOn: () -> boolean, tapOn: (() -> boolean)?)
 	if started then
 		return
 	end
 	started = true
 	local pending: Kind? = nil
 	local function request(kind: Kind)
-		if not isOn() then
+		if kind == "click" then
+			if not (tapOn and tapOn()) then
+				return
+			end
+		elseif not isOn() then
 			return
 		end
 		local first = pending == nil
@@ -68,6 +76,11 @@ function UiSounds.start(ui: any, isOn: () -> boolean)
 	end)
 
 	local function watchTray(frame: Instance)
+		if frame:IsA("GuiButton") then
+			(frame :: GuiButton).Activated:Connect(function()
+				request("click")
+			end)
+		end
 		if frame.Name ~= UiSounds.TRAY or not frame:IsA("GuiObject") then
 			return
 		end

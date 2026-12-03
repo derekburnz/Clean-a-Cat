@@ -160,6 +160,34 @@ local Cues: { [string]: Cue } = {
 		minGap = 0.25,
 		voices = 1,
 	},
+	-- the coin pop again, lower and softer: coins spent on a buy the server accepted (Audio/BuySounds, switch
+	-- buySound, #1547)
+	coinSpend = {
+		ids = { "rbxassetid://78798450390778" },
+		group = "Ui",
+		volume = 0.28,
+		pitch = { 0.7, 0.76 },
+		minGap = 0.25,
+		voices = 1,
+	},
+	-- the click again, quieter: a tap on a button that opens or closes nothing (Audio/UiSounds, switch tapSound, #1548)
+	tapClick = {
+		ids = { "rbxassetid://133323658066149" },
+		group = "Ui",
+		volume = 0.22,
+		pitch = { 0.98, 1.02 },
+		minGap = 0.06,
+		voices = 1,
+	},
+	-- the close pop again, lower: the server refused an ask, with its "Can't ... yet" toast (Audio/BuySounds, #1547)
+	notYet = {
+		ids = { "rbxassetid://113214587461466" },
+		group = "Ui",
+		volume = 0.25,
+		pitch = { 0.66, 0.7 },
+		minGap = 0.4,
+		voices = 1,
+	},
 	-- owner's Cat Cafe CatCafe_Sfx_GiftClaim as CleanACat_Sfx_GiftClaim: a Free Reward or the gift pet is claimed
 	-- (Effects/ClaimFx, #802); a step under the other rewards, the level Derek liked in Cat Cafe
 	giftClaim = {

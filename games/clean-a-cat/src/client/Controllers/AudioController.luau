@@ -261,6 +261,14 @@ function AudioController.Start()
 	local UI = require(script.Parent.Parent:WaitForChild("UI")) :: any
 	UiSounds.start(UI, function(): boolean
 		return LiveFlags.isOn(UI_SOUNDS_FLAG)
+	end, function(): boolean
+		return LiveFlags.isOn(UiSounds.TAP_FLAG)
+	end)
+	-- issue 1547: coins spent and a refused ask each get one soft sound
+	local BuySounds =
+		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("BuySounds")) :: any
+	BuySounds.start(function(): boolean
+		return LiveFlags.isOn(BuySounds.FLAG)
 	end)
 	-- issue 827: one soft meow when Suds's bubble appears
 	local SudsVoice =
