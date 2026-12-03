@@ -1484,6 +1484,35 @@ local SCENES = {
 			UI.showBubble(BubbleRules.get("firstCustomer"))
 		end,
 	},
+	-- buildTrack (issue 1511): the running builds as pills under the side buttons (beside them on a short screen): one
+	-- running, two running, and one ready (deep green, "Tap to finish").
+	{
+		"HudBuildTrack",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			UI.setBuildTrack({ station = { item = "ThirdTub", endsAt = os.time() + 130 } }, 0)
+		end,
+	},
+	{
+		"HudBuildTrackTwo",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			UI.setBuildTrack({
+				station = { item = "ThirdTub", endsAt = os.time() + 130 },
+				room = { item = "VipRoom", endsAt = os.time() + 5400 },
+			}, 0)
+		end,
+	},
+	{
+		"HudBuildTrackReady",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			UI.setBuildTrack({ room = { item = "VipRoom", endsAt = os.time() + 5400 } }, 0, { "ThirdTub" })
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
@@ -2679,6 +2708,50 @@ table.insert(SCENES, {
 	end,
 })
 
+-- questTabs (issue 1519): the Quests window as two tabs, Today and This week (with the weekly crate's bar).
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"QuestsTabs",
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("questTabs", true)
+				open()
+				UI.questTab("today")
+			end,
+		})
+		table.insert(SCENES, {
+			"QuestsTabsWeek",
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("questTabs", true)
+				open()
+				UI.questTab("week")
+			end,
+		})
+	end
+end
+
+-- buildRead (issue 1508): the Build and Upgrades tabs with big pictures on a sky blue tile and a green "what it does"
+-- line, with the menu contrast switches dev has on.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "BuildTabs" or scene[1] == "BuildTabsUpgrades" or scene[1] == "BuildTiers" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"BuildRead" .. string.sub(scene[1] :: string, 6),
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("buildRead", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -2848,6 +2921,11 @@ function Scenes.close()
 	flag("hudRead", false)
 	flag("bowGuide", false) -- HudChecklistRead turns it on for its long step words
 	flag("indexScroll", false)
+	flag("questTabs", false)
+	flag("buildRead", false)
+	flag("buildTrack", false)
+	UI.setBuildTrack({}, 0)
+	UI.questTab("today")
 	flag("petsRead", false)
 	flag("crateMenu", false)
 	UI.setPetCrates(nil, 0)

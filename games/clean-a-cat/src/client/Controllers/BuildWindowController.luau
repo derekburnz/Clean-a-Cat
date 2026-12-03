@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
@@ -74,7 +75,13 @@ local function tick()
 	end)
 end
 
-local function onBuilds(rawBuilds: unknown, rawBuilt: unknown, rawNow: unknown)
+local function onBuilds(
+	rawBuilds: unknown,
+	rawBuilt: unknown,
+	rawNow: unknown,
+	_credits: unknown,
+	rawReady: unknown
+)
 	builds = BuildRules.cleanBuilds(rawBuilds)
 	table.clear(built)
 	if type(rawBuilt) == "table" then
@@ -89,12 +96,39 @@ local function onBuilds(rawBuilds: unknown, rawBuilt: unknown, rawNow: unknown)
 	end
 	draw()
 	tick()
+	-- the tracker pills (switch buildTrack, issue 1511): the item ids waiting for a tap come fifth
+	local ready: { string } = {}
+	if type(rawReady) == "table" then
+		for _, id in rawReady :: { unknown } do
+			if type(id) == "string" and BuildRules.ITEMS[id] and #ready < 8 then
+				table.insert(ready, id)
+			end
+		end
+	end
+	UI.setBuildTrack(builds, clockOffset, ready)
+end
+
+-- A tracker pill tapped (switch buildTrack, issue 1511): a ready build asks the server to finish it (its item id), when
+-- the server has that remote (Gameplay-Engineer's half of the issue); anything else opens the Build window.
+local function onTrackTap(key: string, ready: boolean)
+	if not LiveFlags.isOn(BuildTrackRules.FLAG) then
+		return
+	end
+	local collect = if ready
+		then Remotes.folder():FindFirstChild(BuildTrackRules.COLLECT_REMOTE)
+		else nil
+	if collect and collect:IsA("RemoteEvent") then
+		collect:FireServer(key)
+	else
+		UI.open(BuildViewRules.WINDOW)
+	end
 end
 
 function BuildWindowController.Init(_controllers: { [string]: any }) end
 
 function BuildWindowController.Start()
 	Remotes.event("Builds").OnClientEvent:Connect(onBuilds)
+	UI.onBuildTrack(onTrackTap)
 	UI.onBuildPress(function(kind: string, id: string)
 		if not LiveFlags.isOn(BuildViewRules.FLAG) then
 			return

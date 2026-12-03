@@ -111,6 +111,56 @@ end
 -- is free, keeps the plain bow, and the VIP Room, gone from the game (noVipRoom), the plain build picture.
 local PLAIN: { [string]: string } = { VipRoom = "Build", Ribbon = "Bow" }
 
+-- (buildRead, issue 1508; Derek 2026-12-02: "its also hard to tell what they give as bonuses / do so make that a text
+-- section") What a row's build, tool or bow does, in plain words, for its own line. Client only; off by default.
+BuildViewRules.READ_FLAG = "buildRead"
+local DOES: { [string]: string } = {
+	SecondTub = "One more cat waits, +2 coins a cat",
+	ThirdTub = "One more cat waits, +2 coins a cat",
+	FourthTub = "One more cat waits, +2 coins a cat",
+	VipRoom = "Special visitors come more often",
+	Garden = "Tip jar holds 12 hours and fills faster",
+	CatHotel = "Cats stay and pay while you are away",
+	HotelRoom3 = "One more hotel room",
+	HotelRoom4 = "One more hotel room",
+	BubbleSoap = "A bigger sponge: scrub faster",
+	ProBrush = "Brush tangles out faster",
+}
+
+-- The "what it does" line for `row`, or nil when there is nothing to say: a catalogue build's perk ("+2% tips"), a
+-- build's or tool's own line, or a bow's coins ("+3 coins on every cat you wash").
+function BuildViewRules.doesOf(row: Row): string?
+	if row.kind == "bow" then
+		local bonus: string? = nil
+		for found in string.gmatch(row.say, "%+(%d+) a cat") do
+			bonus = found
+		end
+		return if bonus then `+{bonus} coins on every cat you wash` else nil
+	end
+	local perk = if row.kind == "build" then CatalogueRules.PERKS[row.id] else nil
+	if perk then
+		return perk.say
+	end
+	return DOES[row.id]
+end
+
+-- The row's other words with the "what it does" part taken out, so it is not said twice: "300 coins · 2m".
+function BuildViewRules.restOf(row: Row, does: string?): string
+	local say = row.say
+	if does == nil then
+		return say
+	end
+	local from, to = string.find(say, ` · {does}`, 1, true)
+	if from and to then
+		return string.sub(say, 1, from - 1) .. string.sub(say, to + 1)
+	end
+	from, to = string.find(say, `: {does}`, 1, true)
+	if from and to then
+		return string.sub(say, 1, from - 1) .. string.sub(say, to + 1)
+	end
+	return say
+end
+
 function BuildViewRules.buildIcon(id: string): string
 	return PLAIN[id] or `ShopBuild{id}`
 end

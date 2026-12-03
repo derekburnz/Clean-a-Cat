@@ -1,0 +1,297 @@
+--!strict
+-- BuildTracker: the running builds on the left of the HUD (issue 1511, switch buildTrack, off by default). One pill per
+-- running build under the side button grid: the build's picture on a sky blue tile, its name and the time left
+-- (BuildTrackRules). When the time is up the pill turns deep green with a tick and "Tap to finish". A tap calls
+-- `tapped(key, ready)` (key: the slot of a running build, the item id of a ready one); BuildWindowController decides what that does (collect a ready build, or open the Build window).
+-- Nothing finishes or opens by itself.
+--
+-- Where it sits: on a tall screen under the grid; on a short screen (a phone held sideways) beside the grid, since
+-- under it is the movement stick's corner. On a very short screen the pills fold into one ("2 builds"). It hides with
+-- the side buttons (a wash, a hidden HUD) and while the More tray is open, which opens in the same place.
+--
+--   BuildTracker.build(root, tapped)       makes it once, hidden
+--   BuildTracker.set(builds, offset, ready)  the running builds (BuildRules.cleanBuilds), server time minus os.time()
+--                                          and the item ids waiting for a tap
+--   BuildTracker.holder()                  the frame (gate scenes and the tutorial pointer)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+local Icons = require(script.Parent:WaitForChild("Icons"))
+local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local SideButtons = require(script.Parent:WaitForChild("SideButtons"))
+
+local BuildTracker = {}
+
+local PILL_H = 56 -- design px
+local MIN_TAP = 44 -- real px
+local PILL_W = 240 -- design px
+local MIN_W = 156 -- real px: "✓ Tap to finish" at the 14 px text floor
+local GAP = 8 -- real px between pills and from the grid
+local NAME_TEXT = 20 -- design px
+local SAY_TEXT = 18 -- design px
+local TILE = Color3.fromHex("8CC8F0") -- the Build window's picture tile (buildRead)
+local READY_FILL = Kit.TICK_STRONG -- 1E7A45: white words read at 5.4 to 1
+local READY_EDGE = Color3.fromHex("14532D")
+
+local rootFrame: GuiObject? = nil
+local frame: Frame? = nil
+local onTap: ((key: string, ready: boolean) -> ())? = nil
+local builds: { [string]: BuildRules.Build } = {}
+local waiting: { string } = {}
+local offset = 0
+local ticking = false
+local drawn = "" -- what the pills last drew, so a tick that changes nothing redraws nothing
+
+local function now(): number
+	return os.time() + offset
+end
+
+local function isOn(): boolean
+	return LiveFlags.isOn(BuildTrackRules.FLAG)
+end
+
+local function grid(): GuiObject?
+	local root = rootFrame
+	local found = if root then root:FindFirstChild("SideButtons") else nil
+	if found and found:IsA("GuiObject") then
+		return found :: GuiObject
+	end
+	return nil
+end
+
+local function words(name: string, parent: Instance, size: number, order: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Kit.INK
+	label.TextSize = size
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.LayoutOrder = order
+	label.Size = UDim2.new(1, 0, 0, size + 2)
+	Kit.minText(label)
+	label.Parent = parent
+	return label
+end
+
+local function drawPill(
+	pill: BuildTrackRules.Pill,
+	order: number,
+	height: number,
+	width: number,
+	scale: number
+)
+	local holder = frame
+	if holder == nil then
+		return
+	end
+	local button = Instance.new("TextButton")
+	button.Name = `Pill_{pill.slot}`
+	button.Text = ""
+	button.AutoButtonColor = true
+	button.LayoutOrder = order
+	button.Size = UDim2.fromOffset(width, height)
+	button.BackgroundColor3 = if pill.ready then READY_FILL else Kit.WHITE
+	button:SetAttribute("Says", `{pill.name}, {pill.say}`)
+	Kit.corner(button, UDim.new(0, math.floor(height / 2)))
+	local edge = Kit.stroke(button, 2)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = if pill.ready then READY_EDGE else Kit.INK
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 5)
+	pad.PaddingRight = UDim.new(0, math.floor(12 * scale + 0.5))
+	pad.Parent = button
+
+	local tileSize = height - 10
+	local tile = Instance.new("Frame")
+	tile.Name = "Tile"
+	tile.AnchorPoint = Vector2.new(0, 0.5)
+	tile.Position = UDim2.fromScale(0, 0.5)
+	tile.Size = UDim2.fromOffset(tileSize, tileSize)
+	tile.BackgroundColor3 = if pill.ready then Kit.WHITE else TILE
+	Kit.corner(tile, UDim.new(1, 0))
+	Kit.stroke(tile, 2).Color = if pill.ready then READY_EDGE else Kit.INK
+	tile.Parent = button
+	local art = Instance.new("Frame")
+	art.Name = "Art"
+	art.BackgroundTransparency = 1
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	art.Size = UDim2.fromScale(0.8, 0.8)
+	art.Parent = tile
+	Icons.draw(pill.icon, art)
+	if pill.count then
+		local count = words("Count", tile, math.floor(16 * scale + 0.5), 0)
+		count.AnchorPoint = Vector2.new(1, 1)
+		count.Position = UDim2.new(1, 4, 1, 4)
+		count.Size = UDim2.fromOffset(tileSize // 2, tileSize // 2)
+		count.TextXAlignment = Enum.TextXAlignment.Center
+		count.Font = Kit.FONT
+		count.BackgroundTransparency = 0
+		count.BackgroundColor3 = Kit.INK
+		count.TextColor3 = Kit.WHITE
+		count.Text = tostring(pill.count)
+		Kit.corner(count, UDim.new(1, 0))
+	end
+
+	local text = Instance.new("Frame")
+	text.Name = "Text"
+	text.BackgroundTransparency = 1
+	text.Position = UDim2.fromOffset(tileSize + 8, 0)
+	text.Size = UDim2.new(1, -(tileSize + 8), 1, 0)
+	text.Parent = button
+	local list = Instance.new("UIListLayout")
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Parent = text
+	local nameSize = math.max(14, math.floor(NAME_TEXT * scale + 0.5))
+	local saySize = math.max(14, math.floor(SAY_TEXT * scale + 0.5))
+	local name = words("Name", text, nameSize, 1)
+	name.Font = Kit.FONT
+	name.TextColor3 = if pill.ready then Kit.WHITE else Kit.INK
+	name.TextTruncate = Enum.TextTruncate.AtEnd
+	Kit.shrinkToFit(name, nameSize)
+	name.Text = pill.name
+	local say = words("Say", text, saySize, 2)
+	say.FontFace = Kit.BODY_FACE
+	say.TextColor3 = if pill.ready then Kit.WHITE else Kit.INK_SOFT
+	Kit.shrinkToFit(say, saySize)
+	say.Text = if pill.ready then `✓ {pill.say}` else pill.say
+
+	local key, ready = pill.key, pill.ready
+	button.Activated:Connect(function()
+		local fn = onTap
+		if fn then
+			fn(key, ready)
+		end
+	end)
+	button.Parent = holder
+end
+
+local function redraw()
+	local holder, side = frame, grid()
+	if holder == nil then
+		return
+	end
+	local pills: { BuildTrackRules.Pill } = if isOn()
+		then BuildTrackRules.pills(builds, now(), LiveFlags.isOn, waiting)
+		else {}
+	local shown = #pills > 0
+		and side ~= nil
+		and side.Visible
+		and not SideButtons.isAside()
+		and not SideButtons.trayOpen()
+	holder.Visible = shown
+	if not shown or side == nil then
+		drawn = ""
+		return
+	end
+	local scale, short = Kit.screenScale()
+	local height = math.max(MIN_TAP, math.floor(PILL_H * scale + 0.5))
+	local width = math.max(MIN_W, math.floor(PILL_W * scale + 0.5))
+	-- beside the grid, as many pills as the grid is tall; under it, two
+	local room = if short then math.max(1, (side.AbsoluteSize.Y + GAP) // (height + GAP)) else 2
+	pills = BuildTrackRules.fold(pills, room)
+	local root = rootFrame :: GuiObject
+	local origin = root.AbsolutePosition
+	if short then
+		holder.Position = UDim2.fromOffset(
+			side.AbsolutePosition.X + side.AbsoluteSize.X + GAP - origin.X,
+			side.AbsolutePosition.Y - origin.Y
+		)
+	else
+		holder.Position = UDim2.fromOffset(
+			side.AbsolutePosition.X - origin.X,
+			side.AbsolutePosition.Y + side.AbsoluteSize.Y + GAP - origin.Y
+		)
+	end
+	local key = `{height}:{width}`
+	for _, pill in pills do
+		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`
+	end
+	if key == drawn then
+		return
+	end
+	drawn = key
+	for _, child in holder:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	for index, pill in pills do
+		drawPill(pill, index, height, width, scale)
+	end
+end
+
+-- While a build runs, redraw each second for its countdown and the turn to ready.
+local function tick()
+	if ticking then
+		return
+	end
+	ticking = true
+	task.spawn(function()
+		while next(builds) ~= nil and isOn() do
+			redraw()
+			task.wait(1)
+		end
+		ticking = false
+		redraw()
+	end)
+end
+
+function BuildTracker.set(
+	newBuilds: { [string]: BuildRules.Build },
+	newOffset: number,
+	newReady: { string }?
+)
+	builds = newBuilds
+	waiting = newReady or {}
+	offset = newOffset
+	redraw()
+	tick()
+end
+
+function BuildTracker.holder(): Frame?
+	return frame
+end
+
+function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolean) -> ())
+	rootFrame = root
+	onTap = tapped
+	local holder = Instance.new("Frame")
+	holder.Name = "BuildTracker"
+	holder.BackgroundTransparency = 1
+	holder.AutomaticSize = Enum.AutomaticSize.XY
+	holder.Size = UDim2.fromOffset(0, 0)
+	holder.Visible = false
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Vertical
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, GAP)
+	list.Parent = holder
+	holder.Parent = root
+	frame = holder
+	SideButtons.onChanged(redraw)
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(redraw)
+	local side = grid()
+	if side then
+		side:GetPropertyChangedSignal("Visible"):Connect(redraw)
+		side:GetPropertyChangedSignal("AbsoluteSize"):Connect(redraw)
+	end
+	-- the More tray opens where the pills sit on a short screen
+	local tray = root:FindFirstChild("MoreTray")
+	if tray and tray:IsA("GuiObject") then
+		tray:GetPropertyChangedSignal("Visible"):Connect(redraw)
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuildTrackRules.FLAG)
+		:Connect(function()
+			redraw()
+			tick()
+		end)
+	redraw()
+end
+
+return BuildTracker
