@@ -2635,6 +2635,24 @@ for _, name in { "Quests", "Checkin" } do
 	end
 end
 
+-- greenWords (issue 1520): green buttons with the dark green outline, as dev draws them (menuContrast3 on).
+for _, name in { "Shop", "Quests", "Crate", "Build" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "GreenWords",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("greenWords", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -2807,6 +2825,7 @@ function Scenes.close()
 	flag("petsRead", false)
 	flag("petOddsRead", false)
 	flag("oddsCorner", false)
+	flag("greenWords", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
