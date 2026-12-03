@@ -21,6 +21,10 @@
 -- (ShowHowRules.SAY), and it shows 0.8 s into a minigame not played yet this session and after 3 idle seconds once it
 -- has been.
 --
+-- (switch showHand, issue 1611, Derek 2026-12-03: "for minigame instructions use a hand to show the action not just a
+-- circle") A hand does the motion instead of the dot: the Pointer hand turned to point up, its fingertip where the dot
+-- was, so every path stays; on a press it dips in and shrinks a little, so a tap reads as a push, not a point.
+--
 -- (switch firstPointer, issue 1583, needs stepHint) "First" becomes the first time ever on this save: the steps a save
 -- has started come from the player attribute MetSteps and a newly started one is sent with the remote RequestStepMet
 -- (ShowHowRules.known, .tell). The same finger taps on a spa task that is not a minigame while no minigame runs:
@@ -51,6 +55,9 @@ local ShowHow = {}
 ShowHow.FLAG = ShowHowRules.FLAG
 
 local DOT = 56 -- design px: the tap dot
+local HAND_FLAG = "showHand"
+local HAND = 72 -- design px: the hand's box (showHand)
+local HAND_DIP = 10 -- design px the hand pushes in on a press
 local TOOL = 72 -- design px: the tool beside it
 local CAT_SIZE = 220 -- design px: the cat's size on screen in the wash view, the motion's scale
 local SEE_THROUGH = 0.25 -- the finger is drawn this see-through at its strongest
@@ -66,6 +73,7 @@ type Parts = {
 	layer: ScreenGui,
 	holder: Frame,
 	dot: Frame,
+	hand: Frame,
 	tool: Frame,
 	words: Frame,
 	wordsText: TextLabel,
@@ -307,6 +315,22 @@ local function step(dt: number)
 	if stroke then
 		stroke.Transparency = see
 	end
+	-- (showHand) the hand in the dot's place: turned from pointing left to pointing up, so the left edge's middle (the
+	-- fingertip) is the top middle and sits on the spot; a press pushes it in and shrinks it a touch
+	local handOn = LiveFlags.isOn(HAND_FLAG)
+	p.dot.Visible = not handOn
+	p.hand.Visible = handOn
+	if handOn then
+		local side = HAND * scale * (1 - 0.12 * pressed)
+		p.hand.Size = UDim2.fromOffset(side, side)
+		p.hand.Position = UDim2.fromOffset(0, side / 2 + HAND_DIP * scale * pressed)
+		for _, piece in p.hand:GetDescendants() do
+			if piece:IsA("ImageLabel") then
+				(piece :: ImageLabel).ImageTransparency = see * 0.6
+			end
+		end
+		dot = side -- the tool sits off the hand's size, clear of it
+	end
 	-- the tool sits up and to the right of the dot, as HeldTool draws it under a real finger
 	local tool = if motion == "tap" or motion == "drag" then 0 else TOOL * scale
 	p.tool.Size = UDim2.fromOffset(tool, tool)
@@ -449,6 +473,15 @@ function ShowHow.build(playerGui: Instance, anyWindowOpen: (() -> boolean)?)
 	stroke.Thickness = 3
 	stroke.Parent = dot
 	dot.Parent = holder
+	local hand = Instance.new("Frame") -- (showHand)
+	hand.Name = "Hand"
+	hand.BackgroundTransparency = 1
+	hand.AnchorPoint = Vector2.new(0.5, 0.5)
+	hand.Rotation = 90 -- the left-pointing hand turned to point up
+	hand.Visible = false
+	hand.Active = false
+	hand.Parent = holder
+	Icons.draw("Pointer", hand)
 	local tool = Instance.new("Frame")
 	tool.Name = "Tool"
 	tool.BackgroundTransparency = 1
@@ -489,6 +522,7 @@ function ShowHow.build(playerGui: Instance, anyWindowOpen: (() -> boolean)?)
 		layer = layer,
 		holder = holder,
 		dot = dot,
+		hand = hand,
 		tool = tool,
 		words = words,
 		wordsText = wordsText,
