@@ -142,6 +142,8 @@ export type Save = {
 	-- one it covers is free (FinishRules, issue 515)
 	passes: { [string]: boolean }, -- game passes this save knows the player owns, by Passes key (issue 518): set when a
 	-- purchase completes or Roblox says so on a join, and never taken back, so a slow ownership check loses nothing
+	guide: { at: number, count: number }?, -- where the save is in the guide quest (GuideRules.Guide, switch guideQuest,
+	-- issue 1581). Not in a new save; nil until the switch is first on for it. Read with GuideRules.clean.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))

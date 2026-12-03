@@ -50,6 +50,9 @@ local REST_SECONDS = 3 -- between one cat and the next, so a worker does not sna
 
 local WorkerService = {}
 
+-- Fired with the owner when one of their helpers finishes a cat (the guide quest counts it, GuideService).
+WorkerService.washed = (require(Shared:WaitForChild("Signal")) :: any).new()
+
 type Job = {
 	kind: string,
 	dirt: number,
@@ -493,6 +496,7 @@ local function finish(player: Player, id: string, job: Job)
 		)
 	end
 	Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", `Worker{id}`)
+	WorkerService.washed:Fire(player)
 	restUntil[player] = restUntil[player] or {}
 	restUntil[player][id] = os.clock() + back + REST_SECONDS
 end
