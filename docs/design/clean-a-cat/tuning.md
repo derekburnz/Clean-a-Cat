@@ -245,7 +245,7 @@ Derek 2026-12-03: "a rotating quest which should guide the player is the one sho
 | 18 | Start the Garden (Build) | the Garden started | 500 | 25,000 coins, the day 2 reason |
 | after | Wash N cats (Sponge) | N more cats, N = 100, then +50 each time, at most 500 | N × 2 | The chain never runs dry; one line, always something to do |
 
-Steps whose thing is switched off on the server (a build or worker that is not in the game) are skipped, never shown. Rewards add up to about 2,000 coins over the first two days, under the Third Tub's price twice over, so they help without skipping the pace table. Gameplay owns the chain in the save and the counting; Design-Agent the side panel's look (UI/HUD/QuestTracker) and these numbers.
+Steps whose thing is switched off on the server (a build or worker that is not in the game) are skipped, never shown. Steps 1 to 18 pay 2,005 coins in all over about two days, about twice the Third Tub's price, so they help without skipping the pace table. Gameplay owns the chain in the save and the counting; Design-Agent the side panel's look (UI/HUD/QuestTracker) and these numbers.
 
 ## 12. Check in card
 
