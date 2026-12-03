@@ -132,5 +132,21 @@ return function()
 				"Lou is level 3! Now +10% speed, 31% coins"
 			)
 		end)
+
+		it("takes the top level from the bigSteps value it is given, as the rows do", function()
+			local row = { hired = true, level = 4 } :: any
+			local faster, share = HelperViewRules.stats(4, true)
+			expect(HelperViewRules.statText(row, nil, true)).to.equal(
+				`Lv 4 (top) · +{faster}% speed, {share}% coins`
+			)
+			expect(HelperViewRules.nextText(row, nil, true)).to.equal(nil)
+			expect(HelperViewRules.statText(row, 3, true)).to.equal("Lv 4 (top)")
+			expect(HelperViewRules.statText(row, nil, false)).to.equal(
+				"Lv 4 · +15% speed, 34% coins"
+			)
+			expect(HelperViewRules.nextText(row, nil, false)).to.equal(
+				"Next: +20% speed, 37% coins"
+			)
+		end)
 	end)
 end

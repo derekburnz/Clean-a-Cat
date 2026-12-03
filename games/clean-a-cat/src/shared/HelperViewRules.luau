@@ -122,8 +122,8 @@ end
 
 -- `fit` 1 says both stats, 2 the speed only (the coins when there is no speed yet), 3 the bare number: a narrow row
 -- (a phone with bigger text) takes the first that fits.
-local function statWords(level: number, fit: number?): string
-	local faster, share = HelperViewRules.stats(level)
+local function statWords(level: number, fit: number?, big: boolean?): string
+	local faster, share = HelperViewRules.stats(level, big)
 	local step = fit or 1
 	if step >= 3 then
 		return if faster > 0 then `+{faster}%` else `{share}%`
@@ -133,26 +133,27 @@ local function statWords(level: number, fit: number?): string
 	return if faster > 0 then `+{faster}% speed, {share}% coins` else `{share}% coins`
 end
 
--- (helperStats) The line under a hired helper's name: their level and what it gives.
-function HelperViewRules.statText(row: Row, fit: number?): string?
+-- (helperStats) The line under a hired helper's name: their level and what it gives. `big` is the bigSteps switch as
+-- the rows were made with (HelperViewRules.rows); nil lets WorkerRules read it.
+function HelperViewRules.statText(row: Row, fit: number?, big: boolean?): string?
 	local level = row.level
 	if not row.hired or level == nil then
 		return nil
 	end
-	local top = if level >= WorkerRules.maxLevel() then " (top)" else ""
+	local top = if level >= WorkerRules.maxLevel(big) then " (top)" else ""
 	if (fit or 1) >= 3 then
 		return `Lv {level}{top}`
 	end
-	return `Lv {level}{top} · {statWords(level, fit)}`
+	return `Lv {level}{top} · {statWords(level, fit, big)}`
 end
 
 -- (helperStats) What the next level adds, shown in green under the stats, or nil at the top level.
-function HelperViewRules.nextText(row: Row, fit: number?): string?
+function HelperViewRules.nextText(row: Row, fit: number?, big: boolean?): string?
 	local level = row.level
-	if not row.hired or level == nil or level >= WorkerRules.maxLevel() then
+	if not row.hired or level == nil or level >= WorkerRules.maxLevel(big) then
 		return nil
 	end
-	return `Next: {statWords(level + 1, fit)}`
+	return `Next: {statWords(level + 1, fit, big)}`
 end
 
 -- (helperStats) The notice when `name` reaches `level`.
