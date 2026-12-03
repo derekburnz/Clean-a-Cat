@@ -341,3 +341,19 @@ jobs:
             echo "::warning::New switches could not be turned on in dev. The next publish tries again, or run flags with action new-on."
             echo "- New switches in dev: **could not be turned on** (see the log); the next publish tries again" >> "$GITHUB_STEP_SUMMARY"
           fi
+      # Studio playtests of the dev copy read their own store (its name ends in _dev, LiveFlagService), which nothing
+      # kept in step: on 2026-12-03 it was 154 switches behind dev, so a Studio check ran a different game from the
+      # one dev shows unless each switch was set by hand, and the minute's reread then flipped those back one by one.
+      - name: Turn the same switches on for Studio playtests of the dev copy
+        working-directory: ${{ env.GAME_DIR }}
+        env:
+          UNIVERSE_ID: ${{ env.DEV_UNIVERSE_ID }}
+          STORE_SUFFIX: _dev
+        run: |
+          if [ -z "$UNIVERSE_ID" ] || [ "$UNIVERSE_ID" = "$LIVE_UNIVERSE_ID" ]; then
+            echo "::warning::No dev experience id (or it is the live one); no switches were changed."
+            exit 0
+          fi
+          if ! bash tools/opencloud/flags.sh new-on; then
+            echo "::warning::New switches could not be turned on for Studio playtests. The next publish tries again, or run flags with target studio and action new-on."
+          fi
