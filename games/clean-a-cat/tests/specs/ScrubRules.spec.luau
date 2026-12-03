@@ -167,4 +167,51 @@ return function()
 			expect(turnedZ).to.be.near(1, 1e-6)
 		end)
 	end)
+
+	describe("scrubReach (issue 1606)", function()
+		local base = 10
+
+		it("calls a patch low only under the band over the cat's base", function()
+			expect(ScrubRules.isLow(Vector3.new(0, base + 0.3, 0), base)).to.equal(true)
+			expect(ScrubRules.isLow(Vector3.new(0, base + ScrubRules.LOW_BAND, 0), base)).to.equal(
+				false
+			)
+			expect(ScrubRules.isLow(Vector3.new(0, base + 1.5, 0), base)).to.equal(false)
+		end)
+
+		it(
+			"lifts a low patch's reach point straight up to the band and leaves the others",
+			function()
+				local low = ScrubRules.reachPoint(Vector3.new(0.4, base + 0.3, -0.5), base)
+				expect(low.X).to.equal(0.4)
+				expect(low.Y).to.equal(base + ScrubRules.LOW_BAND)
+				expect(low.Z).to.equal(-0.5)
+				local high = ScrubRules.reachPoint(Vector3.new(0.4, base + 1.5, -0.5), base)
+				expect(high.Y).to.equal(base + 1.5)
+			end
+		)
+
+		it("reaches paw mud from the leg over the water, which the patch alone does not", function()
+			local paw = Vector3.new(0, base + 0.26, -0.5) -- a level 1 paw patch on a cat at tub scale
+			local leg = Vector3.new(0, base + 1.4, -0.5) -- the sponge on the leg, over the water
+			local radius = ScrubRules.SPONGE_RADIUS
+			expect((paw - leg).Magnitude > radius).to.equal(true)
+			expect(ScrubRules.reaches(paw, leg, radius, base)).to.equal(true)
+		end)
+
+		it("still reaches a patch the sponge is on, and never one far along the cat", function()
+			local radius = ScrubRules.SPONGE_RADIUS
+			local paw = Vector3.new(0, base + 0.26, -0.5)
+			expect(ScrubRules.reaches(paw, paw + Vector3.new(0.2, 0, 0), radius, base)).to.equal(
+				true
+			)
+			expect(ScrubRules.reaches(paw, Vector3.new(2, base + 1, -0.5), radius, base)).to.equal(
+				false
+			)
+			local back = Vector3.new(0, base + 2, 0)
+			expect(ScrubRules.reaches(back, Vector3.new(0, base + 0.8, 0), radius, base)).to.equal(
+				false
+			)
+		end)
+	end)
 end

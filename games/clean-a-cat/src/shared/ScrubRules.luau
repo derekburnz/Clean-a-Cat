@@ -15,6 +15,16 @@ ScrubRules.RUB_TO_CLEAR_PACED = 3.6
 ScrubRules.REVEAL_FRACTION = 0.8 -- at this share cleared, the rest pops off
 ScrubRules.MAX_RUB_PER_STEP = 1.5 -- studs counted from one input step at most, so a teleporting pointer is not a free clear
 
+-- (switch scrubReach, issue 1606; Sync-Agent's run on dev, 2026-12-03: "the last 40 percent of the scrub is mud on
+-- the back paws at the water line. It is hard to see and takes many passes") The mud on a sitting cat's paws sits
+-- about a quarter stud from his base, and the tub's water comes that high, so the sponge on the leg just over the
+-- water was out of the patch's reach; a level 1 cat has four of its five patches there. With the switch on a patch
+-- lower than LOW_BAND over the cat's base is also reached from LOW_BAND over it (reachPoint), the water goes
+-- see-through while such a patch is left, the next step's bar opens empty when a held press goes on into it, and in
+-- the close-up a press that starts beside the cat scrubs once it slides onto him.
+ScrubRules.REACH_FLAG = "scrubReach"
+ScrubRules.LOW_BAND = 0.75 -- studs over the cat's base (his pivot); the water stands about 0.27 over it
+
 export type State = {
 	rub: { number },
 	cleared: { boolean },
@@ -75,6 +85,31 @@ function ScrubRules.reveal(state: State): { number }
 	state.clearedCount = state.total
 	state.revealed = true
 	return rest
+end
+
+-- (scrubReach) True for a patch whose middle is lower than LOW_BAND over the cat's base at height `baseY`.
+function ScrubRules.isLow(position: Vector3, baseY: number): boolean
+	return position.Y < baseY + ScrubRules.LOW_BAND
+end
+
+-- (scrubReach) Where the sponge also reaches a patch from: a low patch straight up at LOW_BAND over the base, any
+-- other patch where it is.
+function ScrubRules.reachPoint(position: Vector3, baseY: number): Vector3
+	return if ScrubRules.isLow(position, baseY)
+		then Vector3.new(position.X, baseY + ScrubRules.LOW_BAND, position.Z)
+		else position
+end
+
+-- (scrubReach) Whether the sponge at `point` with reach `radius` gets to a patch at `position`: within reach of the
+-- patch itself, or of its reachPoint.
+function ScrubRules.reaches(
+	position: Vector3,
+	point: Vector3,
+	radius: number,
+	baseY: number
+): boolean
+	return (position - point).Magnitude <= radius
+		or (ScrubRules.reachPoint(position, baseY) - point).Magnitude <= radius
 end
 
 function ScrubRules.patchesLeft(state: State): number

@@ -630,7 +630,8 @@ local WATER_SEE_THROUGH = 0.7 -- LocalTransparencyModifier on the water while a 
 -- claws") 70 percent was not enough, and the white foam, the bubbles and the stream stayed whole over claws that are
 -- near white themselves. With the switch on everything in the tub but the tub goes for the close-up
 -- (ClawSnipRules.hidesForCloseUp), again on this screen only, and comes back when the close-up lets go.
-local clearView: { tub: Model?, hidden: { BasePart } } = { tub = nil, hidden = {} }
+local clearView: { tub: Model?, hidden: { BasePart }, low: boolean } =
+	{ tub = nil, hidden = {}, low = false }
 
 local function clearOn(): boolean
 	return LiveFlags.isOn(ClawSnipRules.CLEAR_FLAG)
@@ -666,10 +667,50 @@ local function seeThroughWater(on: boolean)
 	end
 end
 
+-- (switch scrubReach, issue 1606) While the scrub has mud left on the paws at the water line (ScrubRules.isLow), the
+-- water is see-through on this screen so that mud shows; solid again once it is gone or the scrub is over. A field
+-- of the controller, not a local: this file is near Luau's 200 locals.
+function ScrubController.lowWater()
+	local v = visit
+	local cat = if v then v.cat else nil
+	local want = false
+	if
+		v
+		and cat
+		and v.stage == "dirty"
+		and not v.scrub.revealed
+		and LiveFlags.isOn(ScrubRules.REACH_FLAG)
+		and not WashView.closedUp()
+	then
+		local baseY = cat.model:GetPivot().Position.Y
+		for index, piece in cat.mud do
+			if not v.scrub.cleared[index] and ScrubRules.isLow(piece.position, baseY) then
+				want = true
+				break
+			end
+		end
+	end
+	if want == clearView.low then
+		return
+	end
+	clearView.low = want
+	if want then
+		for _, part in tubWater do
+			if part.Parent ~= nil then
+				part.LocalTransparencyModifier = WATER_SEE_THROUGH
+			end
+		end
+	else
+		seeThroughWater(WashView.closedUp())
+	end
+end
+
 -- The close-up on a paw (WashView.closeUp), or back to the whole cat with nil, with the water to match.
 local function closeUp(target: Vector3?)
 	WashView.closeUp(target)
+	clearView.low = false
 	seeThroughWater(target ~= nil)
+	ScrubController.lowWater()
 end
 
 -- The wash tub at SpaLayout.tubSpot, facing the spawn. Returns where the cat sits: the tub's CatSeat attachment.
@@ -1091,6 +1132,7 @@ local function reveal(v: Visit, cat: Cat)
 		shakeOff(v, cat, "scrub") -- the last of the mud flies off; the brush waits for the shake
 	end
 	setStage(v, "clean")
+	ScrubController.lowWater() -- (scrubReach) the water is solid again
 	Moments.CatClean:Fire(cat.model)
 	report("ReportScrubbed", v)
 end
@@ -1148,10 +1190,21 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 			PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
 			* ScrubController.dayHand()
 		)
+	-- (scrubReach, issue 1606) paw mud at the water line is also reached from the leg just over the water
+	local reach = LiveFlags.isOn(ScrubRules.REACH_FLAG)
+	local baseY = cat.model:GetPivot().Position.Y
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
 		if
-			not v.scrub.cleared[index] and (touched or (piece.position - point).Magnitude <= radius)
+			not v.scrub.cleared[index]
+			and (
+				touched
+				or (
+					if reach
+						then ScrubRules.reaches(piece.position, point, radius, baseY)
+						else (piece.position - point).Magnitude <= radius
+				)
+			)
 		then
 			if not reportedScrub then
 				-- The funnel's first_scrub: only the client sees the first rub. Once a session; the server keeps it
@@ -1177,6 +1230,7 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 		reveal(v, cat)
 	else
 		syncMeter(v)
+		ScrubController.lowWater()
 	end
 end
 
@@ -2385,6 +2439,13 @@ local function onPointer(input: InputObject)
 	if travel <= 0 then
 		return
 	end
+	if v.held ~= nil and v.stage ~= "dirty" and LiveFlags.isOn(ScrubRules.REACH_FLAG) then
+		-- (scrubReach, issue 1606: "the brush step started at 13 percent instead of 0") the last step's full bar was
+		-- held up until this step's first stroke counted, so its bar first showed part full. The first rub of the
+		-- new step lets the held bar go, and the new bar opens empty.
+		v.held = nil
+		syncMeter(v)
+	end
 	if v.stage == "dirty" then
 		local now = os.clock()
 		local dt = math.max(now - lastMoveTime, 1 / 240)
@@ -2643,6 +2704,7 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	if #cat.mud == 0 then
 		reveal(v, cat) -- a cat with no mud goes straight to the brush
 	end
+	ScrubController.lowWater() -- (scrubReach) see-through water over this cat's paw mud
 end
 
 -- The known needs in a list from the server, in order.
@@ -3172,10 +3234,15 @@ local function enable()
 			snipTap(v, v.cat :: Cat, input)
 			return
 		end
+		-- (scrubReach, issue 1606) in the close-up the camera is fixed, so a press beside the cat is no camera drag:
+		-- it scrubs once it slides onto him
 		if
 			(v.stage ~= "dirty" and v.stage ~= "clean" and v.step == nil)
 			or not ray
-			or not cast(ray, v.catParams)
+			or not (
+				cast(ray, v.catParams)
+				or (LiveFlags.isOn(ScrubRules.REACH_FLAG) and WashView.active())
+			)
 		then
 			return
 		end
@@ -3320,6 +3387,7 @@ local function disable()
 		BrushShine.untrack(ending.cat.model) -- the folder and the cat go with the trove below
 	end
 	visit = nil
+	clearView.low = false
 	closeUp(nil) -- (clawSnip) the next view never opens on this cat's paw
 	WashView.set(WASH_REASON, false)
 	WashView.frame(nil)
@@ -3460,6 +3528,7 @@ function ScrubController.Start()
 			end
 			clearDots(cat)
 			makeDots(v, cat)
+			clearView.low = false
 			seeThroughWater(WashView.closedUp())
 		end)
 	-- spawnView turns the tub (SpaLayout.tubSpot): start the visit again so the tub and buttons turn with it.
