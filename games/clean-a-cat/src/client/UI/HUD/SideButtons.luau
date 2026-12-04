@@ -166,6 +166,9 @@ local SIZE_FULL, SIZE_SHORT = 76, 66 -- design px
 local ICON = 52 -- design px: model icons are never drawn under 48
 local GAP = 16
 local CAPTION_ROOM = 22 -- design px under the buttons for their captions
+-- design px between the More tray's short tiles: at 16 "Settings" and "Supplies", each wider than its 66 px tile,
+-- stood 1 px apart with their outlines, and on a phone one caption cut into the other (Sync-Agent, dev 3bdf1688)
+local TRAY_GAP_SHORT = 26
 local NOTE_ROOM = 46 -- and with a note chip under a caption
 local EDGE = Vector2.new(16, 14) -- real px from the root's top left (the root starts under Roblox's top bar)
 local TRAY_PAD = 10 -- design px inside the More tray's panel
@@ -459,16 +462,18 @@ local function redraw()
 		if grid then
 			local camera = Workspace.CurrentCamera
 			local wide = (if camera then camera.ViewportSize.X else 1280) / screenScale
-			local fits = math.floor((wide - left - COIN_ROOM - 2 * TRAY_PAD + GAP) / (size + GAP))
+			local gap = if short then TRAY_GAP_SHORT else GAP
+			local fits = math.floor((wide - left - COIN_ROOM - 2 * TRAY_PAD + gap) / (size + gap))
 			local cols = if trayCount > fits
 				then math.max(3, math.ceil(trayCount / 2))
 				else math.max(1, trayCount)
 			local rows = math.max(1, math.ceil(trayCount / cols))
 			grid.CellSize = UDim2.fromOffset(size, size)
+			grid.CellPadding = UDim2.fromOffset(gap, GAP + CAPTION_ROOM)
 			grid.FillDirectionMaxCells = cols
 			-- sized by hand, not AutomaticSize, so the grid never wraps against its own width
 			t.Size = UDim2.fromOffset(
-				cols * size + (cols - 1) * GAP + 2 * TRAY_PAD,
+				cols * size + (cols - 1) * gap + 2 * TRAY_PAD,
 				rows * size + (rows - 1) * (GAP + CAPTION_ROOM) + 2 * TRAY_PAD + CAPTION_ROOM
 			)
 		end

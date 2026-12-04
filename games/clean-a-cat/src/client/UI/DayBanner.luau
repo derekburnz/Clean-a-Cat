@@ -41,6 +41,11 @@ local CARD_PAD = 12 -- design px
 local SAYS_LINES = 3
 local REDRAW_SECONDS = 1
 local TOP_NAMES = { "WashMeter" } -- top middle pieces that take the spot while they show
+-- Pieces that open over part of the top middle on a small phone: the line steps aside only while one of them shows
+-- and reaches the line's tap area. Sync-Agent's run on dev 3bdf1688 at 667 x 375: the Bow Day pill lay over the top
+-- of the More tray's Quests, Gifts and Pets tiles, so a tap on Pets opened the Bow Day card.
+local OVER_NAMES = { "MoreTray" }
+local OVER_GAP = 4 -- real px kept clear between the line's tap area and such a piece
 
 local setOpenNow: ((boolean) -> ())? = nil
 
@@ -250,6 +255,25 @@ function DayBanner.build(root: Frame, hidden: () -> boolean)
 				busy = true
 			end
 		end
+		-- the line's tap area as it is or would be drawn (worked out, so it is the same while the line is hidden)
+		local scale = Kit.screenScale()
+		local halfWide = line.Size.X.Offset * scale / 2
+		local middle = root.AbsolutePosition.X + root.AbsoluteSize.X / 2
+		local top = root.AbsolutePosition.Y + GAP
+		for _, name in OVER_NAMES do
+			local piece = topPiece(name)
+			if piece and piece.Visible then
+				local at, size = piece.AbsolutePosition, piece.AbsoluteSize
+				if
+					at.X < middle + halfWide + OVER_GAP
+					and at.X + size.X > middle - halfWide - OVER_GAP
+					and at.Y < top + HIT * scale + OVER_GAP
+					and at.Y + size.Y > top - OVER_GAP
+				then
+					busy = true
+				end
+			end
+		end
 		local show = has and LiveFlags.isOn(DayRules.FLAG) and not hidden() and not busy
 		if line.Visible ~= show then
 			line.Visible = show
@@ -264,7 +288,7 @@ function DayBanner.build(root: Frame, hidden: () -> boolean)
 		if not show then
 			return
 		end
-		local s = Kit.screenScale()
+		local s = scale
 		if lineScale.Scale ~= s then
 			lineScale.Scale = s
 			cardScale.Scale = s
