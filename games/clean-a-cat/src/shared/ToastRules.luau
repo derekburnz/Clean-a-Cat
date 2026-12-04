@@ -1,6 +1,9 @@
 --!strict
 -- ToastRules: the short notices as small cards (UI/ToastCard, switch toastCards, issue 877) and which kind of card a
 -- notice gets. Pure, so tests/specs/ToastRules.spec.luau covers it.
+local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
+local SupplyViewRules = require(script.Parent:WaitForChild("SupplyViewRules"))
+
 local ToastRules = {}
 
 ToastRules.FLAG = "toastCards"
@@ -71,6 +74,14 @@ function ToastRules.pictureOf(
 	do
 		if name ~= "" and isPortrait(name) then
 			return { kind = "portrait", name = name }
+		end
+	end
+	-- (spaSupplies, issue 1615) a spa supply named on top of a reward ("+2 Bubble Shampoo") shows that supply's
+	-- picture, so a child who cannot read sees what they got; a crate or a cat or pet above still comes first
+	for _, item in SupplyRules.ITEMS do
+		local info = SupplyRules.INFO[item]
+		if info and has(string.lower(info.name)) then
+			return { kind = "icon", name = SupplyViewRules.PICTURES[item] }
 		end
 	end
 	if string.match(text, "^Day %d+:") or has("gift") then
