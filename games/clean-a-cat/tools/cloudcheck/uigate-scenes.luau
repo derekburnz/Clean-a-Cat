@@ -2944,6 +2944,23 @@ table.insert(SCENES, {
 		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
 	end,
 })
+-- The More tray open while a day event's line shows at the top middle (Sync-Agent's run on dev 3bdf1688, small
+-- phone: the Bow Day pill lay over the tray's Quests, Gifts and Pets tiles, so a tap on Pets opened Bow Day).
+table.insert(SCENES, {
+	"MoreTrayDay",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		flag("dayEvents", true)
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local now = workspace:GetServerTimeNow()
+		ReplicatedStorage:SetAttribute("DayEvent", "BowDay")
+		ReplicatedStorage:SetAttribute("DayEventEnds", now + 80 * 60)
+		ReplicatedStorage:SetAttribute("DayEventNext", "LuckyDay")
+		ReplicatedStorage:SetAttribute("DayEventNextAt", now + 140 * 60)
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
+	end,
+})
 table.insert(SCENES, {
 	"MoreArrowClosedAlert",
 	function()
