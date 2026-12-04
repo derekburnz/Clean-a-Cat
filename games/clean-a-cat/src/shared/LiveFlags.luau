@@ -370,6 +370,7 @@ LiveFlags.KEYS = {
 	"calmStart", -- (issue 1604, Sync-Agent on dev 2026-12-03: "The Starter Pack ad shows from second 1, before step 1 ... cards open by themselves") a calm first minute: the Starter Pack offer and the like ask wait until the tutorial's time is up and the first cat is washed (CalmRules.settled; 10 minutes of play at most), starterAlways on dev no longer skips that wait, and a card from the ask queue (check in, the like ask, the tips) waits until the player stands still (StarterService, LikeAskService, AskController); off by default
 	"guideQuest", -- (issue 1581, Derek 2026-12-03: "a rotating quest which should guide the player ... in an order of progression") the guide quest: one step at a time through the game in Design-Agent's order (GuideRules.STEPS: Wash 3 cats, Hire Jo, the Sponge, the Second Tub ... the Garden, then Wash N cats for ever), kept in the save (save.guide); a step done pays its coins at once with a notice, a state step an old save already did is skipped, and a step whose switch is off is never shown (GuideService; the current step is the Player attributes GuideAt and GuideCount for the side panel, Design-Agent's half); off by default
 	"crateRowFit", -- the crate's chance list fits a small phone: where a rarity pill and the boost cannot share the line under the name, every row shows its rarity as a round gem in the rarity's colour (the picture's frame has it too), and "N more" is left off a boost line it does not fit, so no boost runs over the chance or past the card (issue 1599; shared/CrateViewRules, UI/CrateWindow); client only; off by default
+	"windowRefit", -- a window that is open when the screen changes size (a phone turned, a desktop window resized) takes the new screen's scale and is placed again at once; before, it kept the old screen's scale and could sit mostly off the screen until it was opened again (Sync-Agent's run on dev 3bdf1688; UI/Window); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -711,6 +712,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	calmStart = true,
 	guideQuest = true,
 	crateRowFit = true,
+	windowRefit = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
