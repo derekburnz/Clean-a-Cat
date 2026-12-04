@@ -1260,12 +1260,20 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 					ScrubRules.patchesLeft(v.scrub)
 				)
 			elseif LiveFlags.isOn(ScrubRules.WEAR_FLAG) then
-				-- (scrubWear, issue 1691) a patch part rubbed fades by its share, so every pass shows
+				-- (scrubWear, issue 1691) a patch part rubbed fades and shrinks by its share, so every pass shows
 				local look = ScrubRules.wear(v.scrub, index, toClear)
+				local small = ScrubRules.wearSize(v.scrub, index, toClear)
 				for _, part in piece.parts do
 					if part.Transparency < look then
 						part.Transparency = look
 					end
+					-- its full size is kept on the part, so each pass shrinks from that and never from a shrunk one
+					local kept = part:GetAttribute(ScrubRules.WEAR_SIZE_ATTRIBUTE)
+					local full: Vector3 = if typeof(kept) == "Vector3" then kept else part.Size
+					if kept == nil then
+						part:SetAttribute(ScrubRules.WEAR_SIZE_ATTRIBUTE, full)
+					end
+					part.Size = full * small
 				end
 			end
 		end

@@ -82,20 +82,36 @@ return function()
 
 	describe("ScrubRules.wear", function()
 		it(
-			"is 0 for a patch not rubbed, and grows with the rubbing up to WEAR_SEE_THROUGH",
+			"is 0 for a patch not rubbed, WEAR_FIRST at the first touch and WEAR_SEE_THROUGH at the last",
 			function()
 				local state = ScrubRules.newState(3)
 				expect(ScrubRules.wear(state, 1)).to.equal(0)
+				ScrubRules.rub(state, 1, 1e-6)
+				expect(ScrubRules.wear(state, 1)).to.be.near(ScrubRules.WEAR_FIRST, 1e-3)
 				ScrubRules.rub(state, 1, ScrubRules.RUB_TO_CLEAR / 2)
-				expect(ScrubRules.wear(state, 1)).to.be.near(ScrubRules.WEAR_SEE_THROUGH / 2, 1e-6)
+				expect(ScrubRules.wear(state, 1)).to.be.near(
+					(ScrubRules.WEAR_FIRST + ScrubRules.WEAR_SEE_THROUGH) / 2,
+					1e-3
+				)
 				expect(ScrubRules.wear(state, 2)).to.equal(0)
+				state.rub[3] = ScrubRules.RUB_TO_CLEAR
+				expect(ScrubRules.wear(state, 3)).to.be.near(ScrubRules.WEAR_SEE_THROUGH, 1e-6)
 			end
 		)
+
+		it("shows one short slide clearly (Sync's run on dev 448b0bc read 0.18)", function()
+			local state = ScrubRules.newState(2)
+			ScrubRules.rub(state, 1, 0.6, 2)
+			expect(ScrubRules.wear(state, 1, 2) >= 0.4).to.equal(true)
+		end)
 
 		it("reads the travel a patch needs from toClear", function()
 			local state = ScrubRules.newState(2)
 			ScrubRules.rub(state, 1, 0.9, 3.6)
-			expect(ScrubRules.wear(state, 1, 3.6)).to.be.near(ScrubRules.WEAR_SEE_THROUGH / 4, 1e-6)
+			expect(ScrubRules.wear(state, 1, 3.6)).to.be.near(
+				ScrubRules.WEAR_FIRST + (ScrubRules.WEAR_SEE_THROUGH - ScrubRules.WEAR_FIRST) / 4,
+				1e-6
+			)
 		end)
 
 		it("is 0 for a cleared or unknown patch and for a bad need", function()
@@ -106,6 +122,33 @@ return function()
 			ScrubRules.rub(state, 2, 0.5)
 			expect(ScrubRules.wear(state, 2, 0)).to.equal(0)
 			expect(ScrubRules.wear(state, 2, 0 / 0)).to.equal(0)
+		end)
+	end)
+
+	describe("ScrubRules.wearSize", function()
+		it(
+			"is full size for a patch not rubbed and shrinks to WEAR_SMALL at the last rub",
+			function()
+				local state = ScrubRules.newState(3)
+				expect(ScrubRules.wearSize(state, 1)).to.equal(1)
+				ScrubRules.rub(state, 1, ScrubRules.RUB_TO_CLEAR / 2)
+				expect(ScrubRules.wearSize(state, 1)).to.be.near(
+					(1 + ScrubRules.WEAR_SMALL) / 2,
+					1e-6
+				)
+				state.rub[2] = ScrubRules.RUB_TO_CLEAR
+				expect(ScrubRules.wearSize(state, 2)).to.be.near(ScrubRules.WEAR_SMALL, 1e-6)
+			end
+		)
+
+		it("is full size for a cleared or unknown patch and for a bad need", function()
+			local state = ScrubRules.newState(2)
+			ScrubRules.rub(state, 1, ScrubRules.RUB_TO_CLEAR)
+			expect(ScrubRules.wearSize(state, 1)).to.equal(1)
+			expect(ScrubRules.wearSize(state, 9)).to.equal(1)
+			ScrubRules.rub(state, 2, 0.5)
+			expect(ScrubRules.wearSize(state, 2, 0)).to.equal(1)
+			expect(ScrubRules.wearSize(state, 2, 0 / 0)).to.equal(1)
 		end)
 	end)
 
