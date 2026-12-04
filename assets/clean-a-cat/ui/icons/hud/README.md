@@ -41,12 +41,15 @@ Uploaded under the group like the rest once Review-QA has passed them.
 
 Four more for the wash step list and the queue chips, which still drew emoji: `CleanACat_Icon_Hud_`Sponge (Scrub
 the mud: a yellow bath sponge with pores and a cap of suds), Brush (Brush the fur: a pet grooming brush with a cream
-head of pins and a pink handle, never a paint brush), Smell (the Bubble Bath's need and step: three lilac bubbles
-rising on a slant, never two equal ones on a big one, which reads as a cartoon mouse) and Claws (the Pawdicure's
+head of pins on a sky blue pad and a mint handle, never a paint brush), Smell (the Bubble Bath's need and step:
+three lilac bubbles floating apart, never two equal ones on a big one, which reads as a cartoon mouse) and Claws (the Pawdicure's
 need and step: a yellow paw print with a white claw tip on each toe). Sponge and Brush are in the button build like
 Camera; Smell and Claws in the tiny build like Mud, Tangles and Wet, for the 18 to 21 px chips. `.png`, 512 px,
 see-through, made by `hud_icons.py`. They go in `Icons.IMAGES` as Sponge, Brush, Smell and Claws once uploaded under
-the group.
+the group. Brush and Smell were redrawn on 2026-12-04 (issue 1698) before any upload, for the image gate's
+silhouette rule: the brush had a pink handle and pad (a pink shaft under a wider head), and the bubbles touched in a
+slanted line, big to small (one long rounded body with a knob at its end). Check sheet with the black silhouettes:
+`docs/concepts/clean-a-cat/2026-12-04-wash-tool-pictures.png`.
 
 ## Odds (2026-11-30)
 
