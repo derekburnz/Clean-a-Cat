@@ -1,0 +1,132 @@
+--!strict
+-- GuideService: the guide quest (GuideRules, issue 1581). One step at a time through the game: the save keeps where
+-- the player is (save.guide), each hand wash (SpaService.washed) and helper wash (WorkerService.washed) counts for a
+-- counting step, and a state step ("Hire Jo") is looked at after every wash and every CHECK_SECONDS, read from the
+-- save itself, so no other service has to tell this one. A step done pays its coins at once with a notice, and the
+-- next starts. The current step goes to the client as two Player attributes (GuideRules.AT_ATTRIBUTE and
+-- COUNT_ATTRIBUTE) for Design's side panel; there is no remote, so nothing a client sends can move the guide.
+-- Behind the LiveFlags switch guideQuest.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+
+local DataService = require(script.Parent:WaitForChild("DataService"))
+local NetService = require(script.Parent:WaitForChild("NetService"))
+local SpaService = require(script.Parent:WaitForChild("SpaService"))
+local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+local WalletService = require(script.Parent:WaitForChild("WalletService"))
+local WorkerService = require(script.Parent:WaitForChild("WorkerService"))
+
+local CHECK_SECONDS = 2 -- how often the state steps are looked at (a hire, a build, a pet given)
+
+local GuideService = {}
+
+local function show(player: Player, guide: GuideRules.Guide?)
+	local at = if guide then guide.at else nil
+	local count = if guide then guide.count else nil
+	if player:GetAttribute(GuideRules.AT_ATTRIBUTE) ~= at then
+		player:SetAttribute(GuideRules.AT_ATTRIBUTE, at)
+	end
+	if player:GetAttribute(GuideRules.COUNT_ATTRIBUTE) ~= count then
+		player:SetAttribute(GuideRules.COUNT_ATTRIBUTE, count)
+	end
+end
+
+-- Brings the player's guide up to date, with one wash's `facts` counted first when given, and pays what is done.
+local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.Facts?)
+	if not LiveFlags.isOn(GuideRules.FLAG) then
+		show(player, nil)
+		return
+	end
+	-- Until the switches are read every one shows its default, and a step whose switch looks off would be skipped
+	-- for good: wait for the read (the READ_ATTRIBUTE signal below brings every player up to date).
+	if not LiveFlags.read() then
+		return
+	end
+	local fresh = save.guide == nil
+	local guide = GuideRules.clean(save.guide)
+	save.guide = guide
+	if facts and not fresh then
+		GuideRules.count(guide, facts, LiveFlags.isOn)
+	end
+	local done = GuideRules.settle(guide, GuideRules.state(save :: any), LiveFlags.isOn, fresh)
+	for _, step in done do
+		save.coins += step.coins
+		Telemetry.economy(
+			player,
+			"coins",
+			"source",
+			step.coins,
+			save.coins,
+			"Gameplay",
+			"guide_reward"
+		)
+		Telemetry.event(player, "guide_done", 1, { step.id })
+	end
+	if #done > 0 then
+		WalletService.show(player)
+		local text = GuideRules.noticeText(done)
+		if text then
+			NetService.notice(player, text) -- one toast for everything that finished together
+		end
+	end
+	show(player, guide)
+end
+
+local function updateAll()
+	for _, player in Players:GetPlayers() do
+		local save = DataService.get(player)
+		if save then
+			update(player, save, nil)
+		end
+	end
+end
+
+function GuideService.Init(_services: { [string]: any }) end
+
+function GuideService.Start()
+	SpaService.washed:Connect(function(player: Player, facts: { [string]: number })
+		local save = DataService.get(player)
+		if save then
+			update(player, save, {
+				wash = 1,
+				any = 1,
+				bow = facts.bow or 0,
+				dirty = facts.dirty or 0,
+				special = facts.special or 0,
+			})
+		end
+	end)
+	WorkerService.washed:Connect(function(player: Player)
+		local save = DataService.get(player)
+		if save then
+			update(player, save, { any = 1 })
+		end
+	end)
+	DataService.onLoaded:Connect(function(player: Player, save)
+		update(player, save, nil)
+	end)
+	-- deferred: the switches are set one after another, and the steps' own switches must all be in before any step
+	-- is skipped for being off
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.FLAG)
+		:Connect(function()
+			task.defer(updateAll)
+		end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.READ_ATTRIBUTE):Connect(function()
+		task.defer(updateAll)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(CHECK_SECONDS)
+			if LiveFlags.isOn(GuideRules.FLAG) then
+				updateAll()
+			end
+		end
+	end)
+end
+
+return GuideService
