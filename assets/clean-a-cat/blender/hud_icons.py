@@ -696,26 +696,30 @@ def sponge(mat):
 
 def brush(mat):
     """The wash step Brush the fur: a pet grooming brush, not a paint brush. A wide cream head with rows of pins
-    on its face and a short fat pink handle, leaned like the brush in the player's hand."""
+    on a sky blue pad and a short fat mint handle, leaned like the brush in the player's hand. The handle and pad
+    were pink until 2026-12-04: a pink shaft under a wider head is a shape the image gate does not let through
+    (issue 1698, the rule learned on the shampoo bottle in #1689), so the picture has no pink at all."""
     b, k = Builder(), Builder()
     b.box((0, 0, 0.75), (2.2, 0.5, 1.4), "spa_cream")                                   # the head
-    b.box((0, -0.18, 0.75), (2.0, 0.24, 1.2), "spa_bubblegum")                          # its pad
+    b.box((0, -0.18, 0.75), (2.0, 0.24, 1.2), "spa_sky")                                # its pad
     for i in range(5):
         for j in range(4):
             x, z = -0.76 + 0.38 * i, 0.3 + 0.3 * j
             b.cyl((x, -0.36, z), 0.07, 0.12, "metal", segments=8, bevel=False, rot=X)   # the pins
             k.cyl((x, -0.43, z), 0.04, 0.02, "coat_inky", segments=8, bevel=False, rot=X)
-    b.box((0, 0, -0.08), (0.62, 0.42, 0.4), "nose_bubblegum")                           # the neck
-    b.cyl((0, 0, -0.9), 0.34, 1.4, "nose_bubblegum", segments=16, scale=(1.15, 1, 1))   # the handle
+    b.box((0, 0, -0.08), (0.62, 0.42, 0.4), "bow_mint")                                 # the neck
+    b.cyl((0, 0, -0.9), 0.34, 1.4, "bow_mint", segments=16, scale=(1.15, 1, 1))         # the handle
     b.cyl((0, 0, -1.62), 0.36, 0.14, "spa_cream", segments=16, scale=(1.15, 1, 1))      # its cap
     return _fin(b, "Brush", mat, tilt=24.0, ink=k)
 
 
 def smell(mat):
-    """The Bubble Bath's need (the queue chip and the Smell step): three lilac bubbles rising on a slant, big to
-    small, each with a glint. Never two equal bubbles on top of a big one: that reads as a cartoon mouse."""
+    """The Bubble Bath's need (the queue chip and the Smell step): three lilac bubbles floating apart, big, middle
+    and small, each with a glint. Never two equal bubbles on top of a big one: that reads as a cartoon mouse. And
+    never touching in a line, big to small (as they were until 2026-12-04): as a silhouette that is one long
+    rounded body with a knob at its end, which the image gate does not let through (issue 1698)."""
     b = Builder()
-    for x, z, r in ((-0.48, -0.5, 0.74), (0.5, 0.2, 0.46), (0.98, 0.92, 0.28)):
+    for x, z, r in ((-0.55, -0.3, 0.7), (0.98, -0.78, 0.4), (0.74, 0.76, 0.27)):
         b.cyl((x, 0.06 * r, z), r, 0.5, "pastel_lilac", segments=28, rot=X)
         b.cyl((x - 0.4 * r, -0.26, z + 0.36 * r), 0.24 * r, 0.04, "foam", segments=12, bevel=False, rot=X)
     return _fin(b, "Smell", mat)
