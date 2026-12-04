@@ -71,6 +71,38 @@ for _, info in INFO do
 end
 SupplyRules.INFO = table.freeze(INFO)
 
+-- Rewards that give uses, each on top of what that reward already pays, never in its place (Design's products.md):
+--   dailyAll   the day's last daily quest done, so every daily is
+--   weeklyAll  every weekly quest done (with the weekly crate)
+--   checkin    the check in card's day CHECKIN_DAY
+--   milestone  the Cat Index milestone MILESTONE_KEY
+export type Reward = { item: string, uses: number }
+SupplyRules.REWARDS = table.freeze({
+	dailyAll = table.freeze({ item = SupplyRules.SHAMPOO, uses = 2 }),
+	weeklyAll = table.freeze({ item = SupplyRules.SOAP, uses = 3 }),
+	checkin = table.freeze({ item = SupplyRules.BOMB, uses = 1 }),
+	milestone = table.freeze({ item = SupplyRules.RIBBON, uses = 5 }),
+}) :: { [string]: Reward }
+SupplyRules.CHECKIN_DAY = 5
+SupplyRules.MILESTONE_KEY = "Common.half"
+
+-- The words for a reward as it was paid: `added` uses went into the save and `coins` were paid for the rest
+-- (SupplyRules.give). "+2 Bubble Shampoo", "+1 Bubble Shampoo and 12 coins", "+24 coins"; nil when nothing was.
+function SupplyRules.rewardText(item: string, added: number, coins: number): string?
+	local info = SupplyRules.INFO[item]
+	if info == nil then
+		return nil
+	end
+	if added > 0 and coins > 0 then
+		return `+{added} {info.name} and {coins} coins`
+	elseif added > 0 then
+		return `+{added} {info.name}`
+	elseif coins > 0 then
+		return `+{coins} coins`
+	end
+	return nil
+end
+
 -- Player attributes the tray and the Shop read (the server sets them; nil with the switch off or no save loaded):
 -- ATTRIBUTE is every item held as "BubbleShampoo:7,SpeedySoap:3" (items with no uses are left out; "" for none),
 -- READY_ATTRIBUTE the ready item's id, and SPEED_ATTRIBUTE the share quicker this wash's hand steps go while a

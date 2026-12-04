@@ -79,6 +79,29 @@ return function()
 		end)
 	end)
 
+	describe("QuestRules.dailySweep (switch spaSupplies, issue 1615)", function()
+		local function quest(id: string): QuestRules.Quest
+			return { id = id, text = id, goal = 1, counts = "wash", coins = 10 } :: any
+		end
+
+		it("is true on the wash that finishes the day's last daily, and only then", function()
+			local b = book()
+			b.daily = { "a", "b", "c" }
+			b.claimed = { a = true, b = true }
+			expect(QuestRules.dailySweep(b, { quest("b") })).to.equal(false) -- c is still open
+			b.claimed.c = true
+			expect(QuestRules.dailySweep(b, { quest("c") })).to.equal(true)
+			expect(QuestRules.dailySweep(b, {})).to.equal(false) -- the next wash: nothing new
+			expect(QuestRules.dailySweep(b, { quest("weeklyOne") })).to.equal(false)
+		end)
+
+		it("is never true with no dailies in the book", function()
+			local b = book()
+			b.claimed = { w = true }
+			expect(QuestRules.dailySweep(b, { quest("w") })).to.equal(false)
+		end)
+	end)
+
 	describe("QuestRules.count", function()
 		it("puts one wash's finished quests and the crate in one notice", function()
 			local a: QuestRules.Quest =

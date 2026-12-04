@@ -201,6 +201,28 @@ function QuestRules.noticeText(done: { Quest }, crate: boolean): string?
 	return text
 end
 
+-- (switch spaSupplies, issue 1615) True when `done`, the quests this wash finished (QuestRules.count), holds the
+-- day's last daily: every daily in the book is claimed now and one of them was claimed just now. So it is true once
+-- a day, on the wash that finishes the set.
+function QuestRules.dailySweep(book: Book, done: { Quest }): boolean
+	if #book.daily == 0 then
+		return false
+	end
+	local justNow = false
+	for _, q in done do
+		justNow = justNow or table.find(book.daily, q.id) ~= nil
+	end
+	if not justNow then
+		return false
+	end
+	for _, id in book.daily do
+		if book.claimed[id] ~= true then
+			return false
+		end
+	end
+	return true
+end
+
 function QuestRules.count(book: Book, facts: Facts, isOn: IsOn): ({ Quest }, boolean)
 	local done: { Quest } = {}
 	for _, q in QuestRules.open(book, isOn) do

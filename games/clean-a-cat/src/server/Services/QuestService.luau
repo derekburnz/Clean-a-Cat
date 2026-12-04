@@ -113,6 +113,26 @@ local function onWashed(player: Player, facts: QuestRules.Facts)
 		Telemetry.event(player, "crate_earned", 1, { "quest" })
 	end
 	local text = QuestRules.noticeText(done, crateGiven)
+	-- (switch spaSupplies, issue 1615) spa supplies on top: Bubble Shampoo for the day's last daily quest, Speedy
+	-- Soap when every weekly quest is done. Nothing with the switch off.
+	local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
+	local supplies: { string } = {}
+	local function supply(key: string)
+		local line: string? = SupplyService.reward(player, key)
+		if line then
+			table.insert(supplies, line)
+		end
+	end
+	if QuestRules.dailySweep(save.quests, done) then
+		supply("dailyAll")
+	end
+	if crate then
+		supply("weeklyAll")
+	end
+	if #supplies > 0 then
+		local line = table.concat(supplies, ", ")
+		text = if text then `{text}. {line}` else line
+	end
 	if text then
 		NetService.notice(player, text) -- one toast for everything this wash finished
 	end
