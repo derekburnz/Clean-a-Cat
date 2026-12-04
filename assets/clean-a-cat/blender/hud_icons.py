@@ -40,7 +40,7 @@ about one pixel of ink at 20 px. Check them at 18 px in the chip, not on a big t
 Four for the wash step list joined them (2026-11-29), where the steps drew emoji: Sponge and Brush in the button
 pictures' build, Smell (lilac bubbles) and Claws (a paw with claw tips) in the tiny build, as they are also needs.
 
-Four for the spa supplies followed (#1654, 2026-12-04), which drew emoji: SupplyShampoo (a pink pump bottle with two
+Four for the spa supplies followed (#1654, 2026-12-04), which drew emoji: SupplyShampoo (a squat mint tub with three
 bubbles on its label), SupplySoap (a blue bar with a gold lightning bolt), SupplyRibbon (a spool of gold ribbon with
 a V-cut tail) and SupplyBomb (a lilac bath ball with a cat's head on it, in suds). Button build, each in its own
 colour so a child who cannot read tells them apart. Checked at 28 px.
@@ -750,7 +750,7 @@ def odds(mat):
 
 # --- the four spa supplies (#1654): items that are used up, shown in the Supplies window, the Shop and reward rows ---
 # The owner, 2026-12-03: "little kids will play everything should be possible to be understood with images". So each
-# is one bold object in its own colour (pink, blue, gold, lilac), and no two share an outline.
+# is one bold object in its own colour (mint, blue, gold, lilac), and no two share an outline.
 
 def _bubble(b, x, y, z, r):
     """One soap bubble with its glint, the set's sign for suds."""
@@ -759,22 +759,22 @@ def _bubble(b, x, y, z, r):
 
 
 def supply_shampoo(mat):
-    """Bubble Shampoo (more coins on the next wash): a fat pink pump bottle with a cream label that shows two
-    bubbles, and two more rising from the pump. The stand-in was a pink bottle; this keeps its colour. (The first
-    draft's label was one blue disc in a cream ring with a glint, which read as an eye.)"""
+    """Bubble Shampoo (more coins on the next wash): a squat, wide mint tub with a flat cream lid, a cream label
+    that shows three bubbles, and two more bubbles rising beside it. Not a bottle and not pink (Review-QA on #1689): an
+    upright pink bottle with a narrow pump on top is a knob on a big skin-toned shape as a silhouette, the same risk
+    as the hand pictures of #869. So the shape is low and wide, the top is flat and the colour is mint. (An earlier
+    label was one blue disc in a cream ring with a glint, which read as an eye.)"""
     b = Builder()
-    flat = (1.0, 0.72, 1.0)
-    b.cyl((0, 0, 0), 0.92, 1.9, "spa_bubblegum", segments=24, scale=flat)               # the bottle
-    b.cyl((0, 0, 1.08), 0.92, 0.36, "nose_bubblegum", segments=24, scale=flat, radius2=0.42)   # its shoulder
-    b.cyl((0, 0, 1.42), 0.3, 0.4, "spa_cream", segments=16)                             # the pump's neck,
-    b.box((0.16, 0, 1.72), (1.0, 0.4, 0.26), "spa_cream")                               # its head
-    b.box((0.56, 0, 1.52), (0.22, 0.34, 0.2), "spa_cream")                              # and its spout
-    b.box((0, -0.64, -0.15), (1.25, 0.1, 1.05), "spa_cream")                            # the label
-    for x, z, r in ((-0.16, -0.24, 0.3), (0.3, 0.08, 0.19)):                            # two bubbles on it
-        b.cyl((x, -0.71, z), r, 0.05, "eye_sky", segments=20, bevel=False, rot=X)
-        b.cyl((x - 0.34 * r, -0.74, z + 0.34 * r), 0.26 * r, 0.03, "foam", segments=10, bevel=False, rot=X)
-    _bubble(b, 1.18, -0.1, 1.2, 0.3)
-    _bubble(b, 1.42, -0.1, 0.62, 0.18)
+    flat = (1.0, 0.74, 1.0)
+    b.cyl((0, 0, 0), 1.25, 1.25, "spa_mint", segments=28, scale=flat)                   # the tub
+    b.cyl((0, 0, 0.78), 1.34, 0.34, "spa_cream", segments=28, scale=flat)               # its flat lid
+    b.cyl((0, 0, 0.6), 1.3, 0.08, "bow_mint", segments=28, bevel=False, scale=flat)     # and the lid's seal
+    b.box((0, -0.9, -0.08), (1.45, 0.1, 0.8), "spa_cream")                              # the label
+    for x, z, r in ((-0.24, -0.12, 0.27), (0.24, 0.1, 0.17), (0.42, -0.2, 0.11)):       # three bubbles on it
+        b.cyl((x, -0.97, z), r, 0.05, "eye_sky", segments=20, bevel=False, rot=X)
+        b.cyl((x - 0.34 * r, -1.0, z + 0.34 * r), 0.26 * r, 0.03, "foam", segments=10, bevel=False, rot=X)
+    _bubble(b, 1.35, -0.1, 1.25, 0.3)
+    _bubble(b, 1.62, -0.1, 0.66, 0.18)
     return _fin(b, "SupplyShampoo", mat)
 
 

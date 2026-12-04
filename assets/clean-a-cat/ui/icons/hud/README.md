@@ -62,7 +62,7 @@ colour and no two share an outline:
 
 | File | Item | What it shows |
 |---|---|---|
-| `CleanACat_Icon_Hud_SupplyShampoo.png` | Bubble Shampoo | a pink pump bottle, two bubbles on its cream label, two more rising |
+| `CleanACat_Icon_Hud_SupplyShampoo.png` | Bubble Shampoo | a squat, wide mint tub with a flat cream lid, three bubbles on its cream label, two more rising; not a bottle and not pink (an upright pink bottle with a pump failed the image gate: a knob on a big skin-toned shape) |
 | `CleanACat_Icon_Hud_SupplySoap.png` | Speedy Soap | a blue bar of soap with a gold lightning bolt for speed, suds on a corner |
 | `CleanACat_Icon_Hud_SupplyRibbon.png` | Silk Ribbon | a spool of gold ribbon with one tail cut to a V; never a tied bow, which is the Bow picture or the Golden bow |
 | `CleanACat_Icon_Hud_SupplyBomb.png` | Catnip Bubble Bomb | a lilac bath ball with a cat's head pressed into it, a catnip sprig, suds and bubbles; no fuse or spark |
