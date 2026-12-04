@@ -138,4 +138,20 @@ function CheckinViewRules.note(ready: number?, days: number): string
 	return `Day {days + 1} waits for the next day you play.`
 end
 
+-- (switch checkinTap, issue 1604; Design-Agent, 2026-12-04: "no menu opens by itself is the rule") With the switch on
+-- the card never opens by itself: a red "!" on its button says a day is waiting, and the card opens on a tap.
+CheckinViewRules.TAP_FLAG = "checkinTap"
+
+-- Whether the card may open by itself: never with checkinTap on.
+function CheckinViewRules.opensItself(tapOnly: boolean): boolean
+	return not tapOnly
+end
+
+-- Whether the card's button shows its red "!": a day is waiting (`readyRaw`, the CheckinReady attribute) and either
+-- the side menu's own "!" switch (moreArrow) or checkinTap is on. With checkinTap the "!" is the only sign a day is
+-- waiting, so it does not depend on the other switch.
+function CheckinViewRules.alert(readyRaw: unknown, moreArrow: boolean, tapOnly: boolean): boolean
+	return (moreArrow or tapOnly) and type(readyRaw) == "number" and readyRaw == readyRaw
+end
+
 return table.freeze(CheckinViewRules)
