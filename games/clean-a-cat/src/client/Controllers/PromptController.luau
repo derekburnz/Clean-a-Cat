@@ -57,6 +57,15 @@ local TAKE_PAD = 8 -- real px inside the take pill, each side
 local TAKE_HAND = 24 -- real px: the hand picture in front of "Take"
 local TAKE_GAP = 6 -- real px between the hand and the words
 local TAKE_ICON = "Pointer" -- the pointing hand (UI/HUD/Icons)
+-- (switch takeTheme, issue 1684; Derek 2026-12-04: "i dont like the green pickup cat buttons that much maybe redesign it
+-- to fit the game theme") with takePill on as well, the take pill wears the HUD buttons' look instead of the deep green:
+-- the Shop button's warm gold top to bottom, a thicker ink edge and ink words, led by a white round badge with a paw,
+-- so a child sees "the cat" before reading "Take". It still stands out from the cream pills by its colour.
+local THEME_FLAG = "takeTheme"
+local THEME_TOP = Color3.fromHex("FFE9A8") -- the Shop button's top (HUD/SideButtons)
+local THEME_BOTTOM = Color3.fromHex("FFC94D") -- and its bottom
+local THEME_EDGE = 3 -- px: the HUD buttons' ink edge
+local THEME_ICON = "Paw" -- the cat's paw (UI/HUD/Icons)
 local SETTLE_SECONDS = 0.1 -- how often overlapping pills are sorted out
 local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonA] = "A",
@@ -145,6 +154,7 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		+ math.ceil(words.X)
 		+ (if key then KEY + GAP else 0)
 		+ (if take then TAKE_HAND + TAKE_GAP else 0)
+		+ (if take and LiveFlags.isOn(THEME_FLAG) then 4 else 0) -- (takeTheme) the badge is 4 px wider than the hand
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "CleanACat_Prompt"
@@ -208,7 +218,30 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	label.TextSize = textSize
 	label.TextColor3 = Kit.INK
 	label.Parent = pill
-	if take then
+	if take and LiveFlags.isOn(THEME_FLAG) then
+		-- (takeTheme) the HUD's warm gold with ink words, and a white badge with a paw in front
+		pill.BackgroundColor3 = Kit.WHITE
+		gradient.Color = ColorSequence.new(THEME_TOP, THEME_BOTTOM)
+		edge.Thickness = THEME_EDGE
+		label.TextColor3 = Kit.INK
+		list.Padding = UDim.new(0, TAKE_GAP)
+		local badge = Instance.new("Frame")
+		badge.Name = "Hand" -- the same place as the green pill's hand
+		badge.LayoutOrder = 0
+		badge.BackgroundColor3 = Kit.WHITE
+		badge.Size = UDim2.fromOffset(TAKE_HAND + 4, TAKE_HAND + 4)
+		Kit.corner(badge, UDim.new(0.5, 0))
+		Kit.stroke(badge, 2)
+		badge.Parent = pill
+		local paw = Instance.new("Frame")
+		paw.Name = "Paw"
+		paw.BackgroundTransparency = 1
+		paw.AnchorPoint = Vector2.new(0.5, 0.5)
+		paw.Position = UDim2.fromScale(0.5, 0.5)
+		paw.Size = UDim2.fromOffset(TAKE_HAND - 4, TAKE_HAND - 4)
+		paw.Parent = badge
+		Icons.draw(THEME_ICON, paw)
+	elseif take then
 		pill.BackgroundColor3 = Kit.TICK_STRONG -- 1E7A45: white words at 5.4 to 1
 		gradient:Destroy()
 		label.TextColor3 = Kit.WHITE

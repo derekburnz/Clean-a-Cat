@@ -193,6 +193,7 @@ LiveFlags.KEYS = {
 	"washSides", -- half way through the scrub, the lather and the rinse the cat turns once so the player works on another side, then turns back to the front as he shakes (WashSidesRules, ScrubController, issue 899); off by default
 	"showerAim", -- the rinse's shower head is held off the fur, above and in front of the touch, its nozzle aimed at it (ToolOnCat.nozzle for the spray, issue 899); off by default
 	"outdoorWalk", -- once the first session's tutorial has ended (2:45 of play), the player walks at 24 studs a second outside every spa building, the default 16 inside one and all through the tutorial (OutdoorWalkRules, OutdoorWalkService, OutdoorWalkController, issue 886); off by default
+	"takeTheme", -- with takePill, the take pill wears the HUD buttons' look instead of deep green: the Shop button's warm gold, a thicker ink edge, ink words and a white round badge with a paw in front of "Take" (issue 1684, Derek 2026-12-04: "i dont like the green pickup cat buttons that much maybe redesign it to fit the game theme"; PromptController); client only; off by default
 	"takePill", -- the take step's pill reads just "Take" and is deep green with white words, so it stands out from the cream pills (issue 1574, Derek 2026-12-03: "make the take cat ui smaller and better maybe a more obvious color and just take"; CarryController, PromptController); client only; off by default
 	"leaveScreen", -- a clean leave screen behind Roblox's leave prompt in place of the two leave lines: a soft backdrop, "This visit +820" big on the left and "While you're away: Tip jar: up to +240" on the right, each true for this player (coins added this visit, the jar's real cap) and left out when zero; no bait to stay (issue 1569, Derek 2026-12-03: "what they show with a clean background when people go to leave also should do this"; UI/LeaveLines, LeaveLinesController, LeaveLineRules); client only; off by default
 	"buildPin", -- no build pills at the side of the screen: the running builds sit in one row pinned at the top of the Build window instead (a ready one deep green, tapped there to finish, as the pill was), and the HUD's Build button wears a picture badge, tools while something builds and a green tick once one is ready (issue 1591, Derek 2026-12-03: "remove the ongoing timer of builds on the side and just pin that build showing time left to top of build menu and change how the building image looks when something is ongoing"; UI/HUD/BuildTracker, UI/BuildWindow, UI/HUD/SideButtons); client only; off by default
@@ -684,6 +685,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	questTabs = true,
 	buildRead = true,
 	takePill = true,
+	takeTheme = true,
 	leaveScreen = true,
 	hudCompact = true,
 	buildPin = true,
