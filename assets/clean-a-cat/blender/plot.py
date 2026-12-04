@@ -610,8 +610,10 @@ def _flowers(b):
     for k in range(7):
         x = a + 1.0 + (c - a - 2.0) * k / 6
         sw = ("spa_bubblegum", "pastel_butter", "spa_sky")[k % 3]
-        b.sphere((x, yo, FLOOR + 1.45 + 0.06 * (k % 2)), 0.55, sw, segments=8, rings=5)
-        b.sphere((x + 0.45, yo + 0.2, FLOOR + 1.35), 0.4, "leaf_green", segments=6, rings=4)
+        # a bloom is a block stood on its corner and a leaf a small flat block, not balls (#1490: a ball is about 36
+        # blocks' worth of triangles, and six plots carried 84 of them in the street's worst view)
+        b.box((x, yo, FLOOR + 1.45 + 0.06 * (k % 2)), (0.8, 0.8, 0.8), sw, bevel=False, rot=(math.radians(45), "Y"))
+        b.box((x + 0.45, yo + 0.2, FLOOR + 1.3), (0.6, 0.5, 0.36), "leaf_green", bevel=False)
 
 
 def _pads(b):

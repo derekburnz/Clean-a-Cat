@@ -86,6 +86,7 @@ AWNINGS = ("spa_bubblegum", "spa_mint", "spa_sky", "pastel_butter")
 
 
 BLOOM = 0.56                      # a window box bloom's side
+HEAD = 1.0                        # a garden flower head's side
 
 
 def _window(b, x, fy, z, w=3.6, h=3.2, box=True):
@@ -257,7 +258,10 @@ def _garden(b, x, i, gw, full=True):
         b.box_base((bx, f + 8.0, 0.84), (4.4, 7.4, 0.12), "dark_wood", bevel=False)          # the soil
         for k in range(5):                              # flower heads sitting in the soil, no stems: fewer parts
             fx, fy = bx + (-1.1 if k % 2 else 1.1), f + 5.4 + 1.3 * k
-            b.sphere((fx, fy, 1.2), 0.7, FLOWERS[(i + k + side) % len(FLOWERS)], segments=6, rings=4)
+            # a head is a block stood on its corner, as the far houses' blooms are (#1490: 70 balls here was about
+            # 30,000 triangles at full detail, and a block is 12)
+            b.box((fx, fy, 1.2), (HEAD, HEAD, HEAD), FLOWERS[(i + k + side) % len(FLOWERS)], bevel=False,
+                  rot=(math.radians(45), "Y"))
     # two round trees behind the beds, a lamp at the front corner and a low hedge along the back
     for side, dy in ((-1, 0.0), (1, 4.0)):
         tx, ty = x + side * min(7.5, gw / 2 - 4.5), f + 26.0 + dy

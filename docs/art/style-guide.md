@@ -75,6 +75,8 @@ If phone playtests show the cat too small at the tub, the game scales the Model 
 | One spa plot, full | under 25,000 | about 250 instances |
 | The whole street | under 150,000 | under 1,500 instances |
 
+**Round shapes cost the most (#1490).** In Roblox a Ball part draws about 430 triangles at full detail, a Cylinder about 90 and a Block 12, whatever the generator's own segment count says. The street's worst view must stay under 200,000 triangles on a phone, so a round shape is a Ball only where a player stands near it. Small ones (a flower head, a window box bloom) are a Block stood on a corner. Far ones (trees on the hills and in the fields, `backdrop.tree(far=True)`) get a Block trunk and a crown of three crossed Blocks, which keeps a ball's outline from the street. The trees beside the pavement and behind the houses stay round. Check sheet: `docs/concepts/clean-a-cat/2026-12-04-street-far-trees.png`.
+
 ## 6. Naming
 `CleanACat_<Category>_<Name>`, categories `Cat`, `NPC`, `Station`, `Tool`, `Prop`, `Bow`, `Mud`, `Area`, `Street`, `Decor` (checked by `gates.py`). A sitting cat ends `_Sit`. Object names inside an asset start with the asset name; the piece name follows (`_Head`, `_Tail`, `_Screen`).
 

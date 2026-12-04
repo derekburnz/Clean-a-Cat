@@ -118,9 +118,29 @@ globals().update(_derive())
 
 
 # -- trees, bushes, cottages --------------------------------------------------------------------------------------------
-def tree(b, x, y, s=1.0, leaf="leaf_green", z=GROUND_Z, crowns=2):
-    """A round tree: a trunk and one or two plain balls (a scaled ball is two instances in Roblox)."""
+def _crown(b, x, y, z, r, leaf, turn):
+    """A far tree's crown in place of a ball of radius `r` (#1490): three blocks crossed through one centre, each
+    longest along its own axis, turned `turn` (0 to 1) of a quarter way round. From the street it has a ball's
+    outline with stepped edges, for 36 triangles where a ball draws about 430."""
+    long, short = 1.75 * r, 1.25 * r
+    rot = (math.radians(90 * turn), "Z")
+    # no two blocks share a face plane (each short side is its own length), so nothing flickers where they cross
+    for size in ((long, short, 0.94 * short), (0.97 * short, long, short), (1.03 * short, 0.95 * short, long)):
+        b.box((x, y, z), size, leaf, bevel=False, rot=rot)
+
+
+def tree(b, x, y, s=1.0, leaf="leaf_green", z=GROUND_Z, crowns=2, far=False):
+    """A round tree: a trunk and one or two plain balls (a scaled ball is two instances in Roblox). A `far` tree is
+    one nobody stands near (on the hills, in the fields): its trunk is a block and its crown three crossed blocks,
+    since a ball draws about 36 blocks' worth of triangles and a cylinder about 8 (#1490)."""
     z -= 0.3 * s
+    if far:
+        b.box_base((x, y, z), (0.9 * s, 0.9 * s, 4.4 * s), "wood_light", bevel=False)
+        _crown(b, x, y, z + 6.0 * s, 3.1 * s, leaf, _hash(x, y, 41))
+        if crowns > 1:
+            b.box((x + 1.6 * s, y + 0.6 * s, z + 4.8 * s), (3.7 * s,) * 3, leaf, bevel=False,
+                  rot=(math.radians(90 * _hash(x, y, 42)), "Z"))
+        return
     b.cyl_base((x, y, z), 0.5 * s, 4.4 * s, "wood_light", segments=6, bevel=False)
     b.sphere((x, y, z + 6.0 * s), 3.1 * s, leaf, segments=8, rings=5)
     if crowns > 1:
@@ -128,7 +148,9 @@ def tree(b, x, y, s=1.0, leaf="leaf_green", z=GROUND_Z, crowns=2):
 
 
 def bush(b, x, y, s=1.0, leaf="leaf_dark"):
-    b.sphere((x, y, GROUND_Z + 0.5 * s), 1.6 * s, leaf, segments=8, rings=5, scale=(1.5, 1.0, 0.8))
+    """A low bush out on the open grass: a block, turned its own way (#1490)."""
+    b.box((x, y, GROUND_Z + 0.5 * s), (4.2 * s, 2.8 * s, 2.3 * s), leaf, bevel=False,
+          rot=(math.radians(90 * _hash(x, y, 43)), "Z"))
 
 
 def cottage(b, x, y, w, d, h, wall, roof, face=1, chimney=True):
@@ -228,7 +250,7 @@ def _on_the_hills(b):
                 u, v = math.cos(a) * along * d, math.sin(a) * across * d
                 x, y = hx + u * math.cos(t) - v * math.sin(t), hy + u * math.sin(t) + v * math.cos(t)
                 leaf = "blush" if _hash(i, k, 7) > 0.86 else LEAVES[int(_hash(k, seed, i) * 4) % 4]
-                tree(b, x, y, scale * (0.8 + 0.5 * _hash(i, k, seed)), leaf, z=hill_top(x, y, ring), crowns=1)
+                tree(b, x, y, scale * (0.8 + 0.5 * _hash(i, k, seed)), leaf, z=hill_top(x, y, ring), crowns=1, far=True)
     for i in range(12):
         x = X0 - 150 + (X1 - X0 + 300) * _hash(i, 21)
         y = (Y_BEHIND - 46 - 20 * _hash(i, 22)) if i % 2 else (street.BACK + 50 + 16 * _hash(i, 23))
@@ -305,7 +327,7 @@ def _fields(b):
                 copses += 1
                 for k in range(4 + int(3 * _hash(i, j, 4))):
                     tree(b, x + (_hash(i, j, k, 5) - 0.5) * 30, y + (_hash(i, j, k, 6) - 0.5) * 22,
-                         1.5 + 1.2 * _hash(i, j, k, 7), LEAVES[(i + j + k) % len(LEAVES)], crowns=1 + k % 2)
+                         1.5 + 1.2 * _hash(i, j, k, 7), LEAVES[(i + j + k) % len(LEAVES)], crowns=1 + k % 2, far=True)
                 continue
             if h < 0.4 or not FIELD_SLABS:                                          # plain grass
                 continue
