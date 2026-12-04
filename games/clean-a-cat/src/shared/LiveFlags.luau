@@ -377,6 +377,7 @@ LiveFlags.KEYS = {
 	"turnWait", -- the cat does not turn away on a lift while mud the player can see is part rubbed (ScrubRules.workingOn, issue 1691)
 	"checkinTap", -- the Check in card never opens by itself: a red "!" on its button and a tap (CheckinViewRules, issue 1604; Design-Agent: "no menu opens by itself is the rule"); client only; off by default
 	"boardFade", -- a board between the camera and the player turns see-through (BoardFadeRules, issue 1687); client only; off by default
+	"toastUnderTip", -- with toastTop: a notice bubble drops below the tutorial tip line (the "1/3 Open the box" pill) while the tip shows, instead of sitting under it where the pill covered it (UI/ToastCard); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -725,6 +726,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	turnWait = true,
 	checkinTap = true,
 	boardFade = true,
+	toastUnderTip = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

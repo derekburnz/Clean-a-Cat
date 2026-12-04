@@ -2368,6 +2368,21 @@ local SCENES = {
 			UI.toast("+40 coins", "info")
 		end,
 	},
+	-- (toastUnderTip) a notice while the tutorial's tip line shows: the bubble sits below the tip's pill, not under it.
+	{
+		"ToastTopTip",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			flag("toastTop", true)
+			flag("tutorialTip", true)
+			flag("toastUnderTip", true)
+			UI.setCoins(527)
+			UI.setTip({ step = 1, total = 3, say = "Open the box" })
+			UI.toast("Speedy Soap is ready for your next wash", "info")
+		end,
+	},
 	-- (issue 1024) every notice with its picture: a crate's icon in the card's tab; then the big reward popup for a
 	-- crate pet (its portrait on the sunburst, rarity colour) and for a crate bought (the crate icon).
 	{
