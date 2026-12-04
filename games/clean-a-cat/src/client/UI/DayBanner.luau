@@ -40,7 +40,9 @@ local CARD_PIC = 48 -- design px
 local CARD_PAD = 12 -- design px
 local SAYS_LINES = 3
 local REDRAW_SECONDS = 1
-local TOP_NAMES = { "WashMeter" } -- top middle pieces that take the spot while they show
+-- Top middle pieces that take the spot while they show. "WashSteps" is the wash's step line ("Step 3 of 4 · Dry
+-- the cat"): Sync-Agent's new-save run at desktop size saw the Bow Day pill lie on its middle during every wash.
+local TOP_NAMES = { "WashMeter", "WashSteps" }
 -- Pieces that open over part of the top middle on a small phone: the line steps aside only while one of them shows
 -- and reaches the line's tap area. Sync-Agent's run on dev 3bdf1688 at 667 x 375: the Bow Day pill lay over the top
 -- of the More tray's Quests, Gifts and Pets tiles, so a tap on Pets opened the Bow Day card.

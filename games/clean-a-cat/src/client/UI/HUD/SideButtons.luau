@@ -16,6 +16,7 @@
 -- with Roblox's UI navigation (the Select button); the buttons are linked left and right in order.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -169,6 +170,12 @@ local CAPTION_ROOM = 22 -- design px under the buttons for their captions
 -- design px between the More tray's short tiles: at 16 "Settings" and "Supplies", each wider than its 66 px tile,
 -- stood 1 px apart with their outlines, and on a phone one caption cut into the other (Sync-Agent, dev 3bdf1688)
 local TRAY_GAP_SHORT = 26
+-- The tray's tiles also stand far enough apart for their captions, measured: at 26 "Settings" and "Supplies" were
+-- about 4 px apart on a phone and read as one word (Sync-Agent, dev 1854bf1f at 667 x 375). The widest caption
+-- showing, with the room a phone's font takes over TextService's width, plus CAPTION_CLEAR between two of them.
+local CAPTION_TEXT = 19 -- design px
+local CAPTION_WIDER = 1.2
+local CAPTION_CLEAR = 16 -- design px between two captions side by side
 local NOTE_ROOM = 46 -- and with a note chip under a caption
 local EDGE = Vector2.new(16, 14) -- real px from the root's top left (the root starts under Roblox's top bar)
 local TRAY_PAD = 10 -- design px inside the More tray's panel
@@ -462,7 +469,22 @@ local function redraw()
 		if grid then
 			local camera = Workspace.CurrentCamera
 			local wide = (if camera then camera.ViewportSize.X else 1280) / screenScale
-			local gap = if short then TRAY_GAP_SHORT else GAP
+			local widest = 0
+			for _, entry in extras do
+				if entry.button.Visible then
+					local words = TextService:GetTextSize(
+						entry.spec.caption,
+						CAPTION_TEXT,
+						Kit.FONT,
+						Vector2.new(math.huge, math.huge)
+					)
+					widest = math.max(widest, words.X)
+				end
+			end
+			local gap = math.max(
+				if short then TRAY_GAP_SHORT else GAP,
+				math.ceil(widest * CAPTION_WIDER + CAPTION_CLEAR - size)
+			)
 			local fits = math.floor((wide - left - COIN_ROOM - 2 * TRAY_PAD + gap) / (size + gap))
 			local cols = if trayCount > fits
 				then math.max(3, math.ceil(trayCount / 2))
@@ -681,7 +703,7 @@ local function tile(spec: Spec, parent: Instance, index: number): Button
 	local caption = Kit.outlined("Caption", button)
 	caption.AnchorPoint = Vector2.new(0.5, 0)
 	caption.Position = UDim2.new(0.5, 0, 1, -6)
-	caption.TextSize = 19
+	caption.TextSize = CAPTION_TEXT
 	caption.Text = spec.caption
 	-- a small chip under the caption (SideButtons.setNote): the starter pack's time left
 	local note = Instance.new("TextLabel")
