@@ -7,7 +7,8 @@
 -- It reads what the server already tells this device: the Player attributes CarryRules.ATTRIBUTE (a cat to take, or
 -- in the arms) and JarRules.ATTRIBUTE (tips waiting). FirstTaskRules picks the one task. A task is done when the
 -- server's own answer shows it (the cat is in the arms, the cat is in the tub, the jar is empty), so a refused tap
--- never counts as met. While the floor trail leads somewhere its own arrow does the pointing and the finger stays
+-- never counts as met; and the tub only when the player's own "Put in tub" was asked, so a cat the server moved
+-- itself never counts either. While the floor trail leads somewhere its own arrow does the pointing and the finger stays
 -- away, and so it does while the player is already walking up or the cat is hopping in.
 -- It only shows; it fires no remote and never does the task for the player.
 local Players = game:GetService("Players")
@@ -54,7 +55,8 @@ local function refresh()
 	local carryNow = player:GetAttribute(CarryRules.ATTRIBUTE)
 	local coinsNow = player:GetAttribute(JarRules.ATTRIBUTE)
 	if on then
-		local did = FirstTaskRules.carried(lastCarry, carryNow)
+		local asked: boolean = carry ~= nil and carry.placeAsked() == true
+		local did = FirstTaskRules.carried(lastCarry, carryNow, asked)
 		if did then
 			UI.taskDone(did)
 			shown = nil -- the pointer dropped it: the next task is told afresh

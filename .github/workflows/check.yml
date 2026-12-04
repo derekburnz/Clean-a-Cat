@@ -115,7 +115,9 @@ jobs:
     # Required too (docs/setup-guide.md step 9). Never rename it without changing the ruleset with it.
     name: Unit tests, strict types, UI gate
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # A good run takes about 18 minutes on a slow runner (2026-12-04), so 20 left no room. Each line check has its own
+    # short limit below: one that hangs then fails by name in minutes instead of using up the whole job.
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
@@ -146,17 +148,20 @@ jobs:
       # one alone (flatCustomers off, what turning step two off leaves): the jointed models, moved whole by the walk.
       # Fails if a customer is built before all of it arrived or a part moves against its customer at all.
       - name: Line check, jointed customers (step one alone)
+        timeout-minutes: 6
         run: node linecheck.mjs --jointed
 
       # With every switch dev has on: the flat models, drawn by Motion-FX's CustomerFigure. Every part must stay in
       # its piece, every piece on its joint and the carrier on the hand, to rounding, through a walk in, a step up, a
       # leave walked off and the owner waiting by the door.
       - name: Line check, flat customers (as dev has them)
+        timeout-minutes: 6
         run: node linecheck.mjs
 
       # The same with the game's own EffectsController running: the crate's set-down and the cats' idles on those
       # customers, judged as well by the dev game's own split counter (switch figureWatch).
       - name: Line check, flat customers, every effect running
+        timeout-minutes: 6
         run: node linecheck.mjs --motion
 
       - name: UI gate on desktop, laptop and phone
