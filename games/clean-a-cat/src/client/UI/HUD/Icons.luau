@@ -15,8 +15,9 @@ Icons.IMAGES = {
 	Coins = "rbxassetid://108922632736355",
 	Index = "rbxassetid://121227338658862",
 	Settings = "rbxassetid://118282050361608",
-	Sponge = "",
-	Brush = "",
+	-- the wash tools (issue 1698; Model-Agent's pictures, upload runs 47410238186 and 47418513706)
+	Sponge = "rbxassetid://137838826664888",
+	Brush = "rbxassetid://137755714323755",
 	Bow = "rbxassetid://134446077497785", -- a pink bow (2026-11-26, PR 706)
 	Camera = "rbxassetid://81858835488207",
 	Star = "rbxassetid://79608175953496",
@@ -42,9 +43,11 @@ Icons.IMAGES = {
 	Mud = "rbxassetid://137792046843119",
 	Tangles = "rbxassetid://115237769890322",
 	Wet = "rbxassetid://94261429421876",
-	Smell = "", -- the Bubble Bath's need (#267)
-	Claws = "", -- the Pawdicure's need (#267)
+	Smell = "rbxassetid://90154094606142", -- the Bubble Bath's need (#267)
+	Claws = "rbxassetid://103500513726470", -- the Pawdicure's need (#267)
 	Pointer = "rbxassetid://86511050552339",
+	-- the show-how hand, a paw pointing up (handPicture, issue 1704; Model-Agent's picture, upload run 47425770134)
+	Hand = "rbxassetid://118978981681317",
 	-- CleanACat_Icon_Hud_Helper. No cheek blush on people (issue 1140, PR 1157); was 73988627805858 with blush (#784)
 	Helper = "rbxassetid://123201195323322",
 	Tools = "rbxassetid://100929090324662",
