@@ -118,30 +118,16 @@ globals().update(_derive())
 
 
 # -- trees, bushes, cottages --------------------------------------------------------------------------------------------
-def _crown(b, x, y, z, r, leaf, turn):
-    """A far tree's crown in place of a ball of radius `r` (#1490): three blocks crossed through one centre, each
-    longest along its own axis, turned `turn` (0 to 1) of a quarter way round. From the street it has a ball's
-    outline with stepped edges, for 36 triangles where a ball draws about 430."""
-    long, short = 1.75 * r, 1.25 * r
-    rot = (math.radians(90 * turn), "Z")
-    # no two blocks share a face plane (each short side is its own length), so nothing flickers where they cross
-    for size in ((long, short, 0.94 * short), (0.97 * short, long, short), (1.03 * short, 0.95 * short, long)):
-        b.box((x, y, z), size, leaf, bevel=False, rot=rot)
-
-
 def tree(b, x, y, s=1.0, leaf="leaf_green", z=GROUND_Z, crowns=2, far=False):
     """A round tree: a trunk and one or two plain balls (a scaled ball is two instances in Roblox). A `far` tree is
-    one nobody stands near (on the hills, in the fields): its trunk is a block and its crown three crossed blocks,
-    since a ball draws about 36 blocks' worth of triangles and a cylinder about 8 (#1490)."""
+    one nobody stands near (on the hills, in the fields): its trunk is a block, since a cylinder draws about 8
+    blocks' worth of triangles (#1490). Its crown stays a ball: a crown made of blocks read as blocky beside the
+    round trees along the street (Review-QA and Sync-Agent on dev, 2026-12-04)."""
     z -= 0.3 * s
     if far:
         b.box_base((x, y, z), (0.9 * s, 0.9 * s, 4.4 * s), "wood_light", bevel=False)
-        _crown(b, x, y, z + 6.0 * s, 3.1 * s, leaf, _hash(x, y, 41))
-        if crowns > 1:
-            b.box((x + 1.6 * s, y + 0.6 * s, z + 4.8 * s), (3.7 * s,) * 3, leaf, bevel=False,
-                  rot=(math.radians(90 * _hash(x, y, 42)), "Z"))
-        return
-    b.cyl_base((x, y, z), 0.5 * s, 4.4 * s, "wood_light", segments=6, bevel=False)
+    else:
+        b.cyl_base((x, y, z), 0.5 * s, 4.4 * s, "wood_light", segments=6, bevel=False)
     b.sphere((x, y, z + 6.0 * s), 3.1 * s, leaf, segments=8, rings=5)
     if crowns > 1:
         b.sphere((x + 1.6 * s, y + 0.6 * s, z + 4.8 * s), 2.3 * s, leaf, segments=8, rings=5)

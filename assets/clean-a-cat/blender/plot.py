@@ -558,7 +558,7 @@ def _decor(b):
         b.sphere((x + 0.3 * k, y - 0.2 * k, F + 3.0 * k), 0.7 * k, "leaf_dark", segments=8, rings=5)
     # pendant lamp cords and shades (the bulbs glow, in _glow)
     for x, y in LAMPS:
-        b.cyl((x, y, F + WALL_H - 1.0), 0.05, 2.0, "fur_charcoal", segments=6, bevel=False)
+        b.box((x, y, F + WALL_H - 1.0), (0.1, 0.1, 2.0), "fur_charcoal", bevel=False)     # a block: #1490
         b.cyl_base((x, y, F + WALL_H - 2.6), 0.9, 0.6, "spa_mint", segments=12, bevel=False, radius2=0.35)
     # outside: the flower box under the window, pots by the entrance, lamp posts on the apron
     yo = y0 - WALL_T
@@ -570,7 +570,7 @@ def _decor(b):
         b.cyl_base((x, yo - 1.2, F - 0.01), 0.75, 1.5, "terracotta", segments=10, bevel=False, radius2=0.9)
         b.sphere((x, yo - 1.2, F + 2.3), 1.15, "leaf_green", segments=8, rings=6)
     for x in (PLOT_X[0] + 1.6, PLOT_X[1] - 1.6):
-        b.cyl_base((x, PLOT_Y[0] + 1.6, F - 0.01), 0.22, 7.0, "fur_charcoal", segments=8, bevel=False)
+        b.box_base((x, PLOT_Y[0] + 1.6, F - 0.01), (0.4, 0.4, 7.0), "fur_charcoal", bevel=False)   # a block: #1490
         b.box((x, PLOT_Y[0] + 1.6, F + 7.1), (0.9, 0.9, 0.25), "fur_charcoal", bevel=False)
     # a low white fence round the yard: posts and two rails, inside the plot edge so neighbours never overlap
     fy0, fy1 = y1 + WALL_T + 0.6, PLOT_Y[1] - 0.5
@@ -593,10 +593,11 @@ LAMPS = ((-5.0, -2.0), (10.0, -1.0), (-10.0, 4.0))   # pendant lamps over the tu
 
 
 def _glow(b):
-    """The warm bulbs: under the pendant shades and on the lamp posts (Neon)."""
+    """The warm bulbs: under the pendant shades and on the lamp posts (Neon). Each is a block: a bulb this small
+    under its shade drew a ball's 430 triangles for nothing (#1490)."""
     F = FLOOR
     for x, y in LAMPS:
-        b.sphere((x, y, F + WALL_H - 2.65), 0.32, "lamp_warm", segments=8, rings=5)
+        b.box((x, y, F + WALL_H - 2.65), (0.54, 0.54, 0.54), "lamp_warm", bevel=False)
     for x in (PLOT_X[0] + 1.6, PLOT_X[1] - 1.6):
         b.box((x, PLOT_Y[0] + 1.6, F + 7.6), (0.6, 0.6, 0.75), "lamp_warm", bevel=False)
 
