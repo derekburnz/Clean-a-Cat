@@ -367,6 +367,7 @@ LiveFlags.KEYS = {
 	"quietNotices", -- (issue 1590, Derek 2026-12-03: "remove the bubble popups for doing a lot of actions like starting building just adds bloat") notices that only confirm what the player just did are not sent: a build started or finished on their tap, a tool or bow bought, a helper hired, a pet fused, a crate bought, a saved Finish now used, the back door opened (NetService.done, NoticeRules); refusals, surprises and rewards with no other sign still show; off by default
 	"awayCoins", -- (issue 1568, Derek 2026-12-03: "Also shows the money earned offline (we should do that)") on join the coins the spa earned while the player was away show once under the coin pill, "+1,240 while away": what the helpers put in the tip jar plus what the window cats paid, summed by the server on the Player attribute AwayCoins (AwayRules, AwayService; the HUD tag and HudController); the window cats bubble is left out then; adds no coins; off by default
 	"scrubReach", -- (issue 1606, Sync-Agent on dev 2026-12-03: "the last 40 percent of the scrub is mud on the back paws at the water line ... the brush step started at 13 percent ... strokes stayed at 0 percent") the sponge on the leg just over the water also reaches the paw mud under it (ScrubRules.reaches), the tub water is see-through on this screen while such mud is left, the next step's bar opens empty when a held press rubs on into it, and in the close-up a press beside the cat scrubs once it slides onto him (ScrubController); off by default
+	"calmStart", -- (issue 1604, Sync-Agent on dev 2026-12-03: "The Starter Pack ad shows from second 1, before step 1 ... cards open by themselves") a calm first minute: the Starter Pack offer and the like ask wait until the tutorial's time is up and the first cat is washed (CalmRules.settled; 10 minutes of play at most), starterAlways on dev no longer skips that wait, and a card from the ask queue (check in, the like ask, the tips) waits until the player stands still (StarterService, LikeAskService, AskController); off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -705,6 +706,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	quietNotices = true,
 	awayCoins = true,
 	scrubReach = true,
+	calmStart = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

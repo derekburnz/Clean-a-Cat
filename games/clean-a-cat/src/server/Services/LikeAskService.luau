@@ -13,9 +13,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AskRules = require(Shared:WaitForChild("AskRules"))
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
+local CalmRules = require(Shared:WaitForChild("CalmRules"))
 local LikeAskRules = require(Shared:WaitForChild("LikeAskRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
+local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -60,7 +62,14 @@ local function blocked(player: Player, visit: Visit): boolean
 		noVisit = save.likeNoVisit,
 		nos = save.likeNos,
 		saidYes = save.likeYes,
-		inTutorial = (Telemetry.played(player) or save.playSeconds) < SpaRules.TUTORIAL_ENDS_AT,
+		-- (switch calmStart, issue 1604) by the first wash as well as the clock: a slow first wash ran past 2:45 and
+		-- the ask came straight after it
+		inTutorial = if LiveFlags.isOn(CalmRules.FLAG)
+			then not CalmRules.settled(
+				Telemetry.played(player) or save.playSeconds,
+				SudsRules.cleanStage(save.suds) >= SudsRules.DONE or save.stars > 0
+			)
+			else (Telemetry.played(player) or save.playSeconds) < SpaRules.TUTORIAL_ENDS_AT,
 		likePaid = save.freeRewards.like,
 		askedThisVisit = visit.asked,
 		lastBadAt = visit.lastBadAt,

@@ -11,12 +11,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CalmRules = require(Shared:WaitForChild("CalmRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
+local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -60,6 +62,17 @@ local function on(): boolean
 end
 
 local function offered(player: Player, save: SaveSchema.Save): boolean
+	-- (switch calmStart, issue 1604) no offer until the first session has settled: the tutorial's time is up and the
+	-- first cat is washed. starterAlways (dev) no longer skips it, so a new save on dev waits as one on live does.
+	if
+		LiveFlags.isOn(CalmRules.FLAG)
+		and not CalmRules.settled(
+			Telemetry.played(player) or save.playSeconds,
+			SudsRules.cleanStage(save.suds) >= SudsRules.DONE or save.stars > 0
+		)
+	then
+		return false
+	end
 	return StarterRules.offered(
 		endsOf(player, save),
 		os.time(),
