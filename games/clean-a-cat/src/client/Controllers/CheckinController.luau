@@ -12,6 +12,8 @@
 -- With askQueue on (issue 522), the card's own opening goes through AskController instead: it waits its turn in the
 -- one ask queue (a minute from any other ask) and the queue's screen free test, and with the switch off the old
 -- path above runs as before.
+-- With checkinTap on (issue 1604) the card never opens by itself, by either path: the red "!" on its button
+-- (MoreArrowController) says a day is waiting and a tap opens it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -116,6 +118,14 @@ local function tick()
 		return
 	end
 	local ready = state()
+	-- (switch checkinTap, issue 1604) the card never opens by itself: its button's "!" says a day is waiting
+	if not CheckinViewRules.opensItself(LiveFlags.isOn(CheckinViewRules.TAP_FLAG)) then
+		freeSince = -math.huge
+		if ask and ask.on() then
+			ask.drop(ASK)
+		end
+		return
+	end
 	if ask and ask.on() then
 		freeSince = -math.huge
 		if ready == nil or ready == openedFor then

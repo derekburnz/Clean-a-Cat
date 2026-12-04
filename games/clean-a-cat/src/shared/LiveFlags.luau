@@ -374,6 +374,7 @@ LiveFlags.KEYS = {
 	"windowRefit", -- a window that is open when the screen changes size (a phone turned, a desktop window resized) takes the new screen's scale and is placed again at once; before, it kept the old screen's scale and could sit mostly off the screen until it was opened again (Sync-Agent's run on dev 3bdf1688; UI/Window); client only; off by default
 	"scrubWear", -- a mud patch fades as it is rubbed, so every pass shows (ScrubRules.wear, issue 1691)
 	"turnWait", -- the cat does not turn away on a lift while mud the player can see is part rubbed (ScrubRules.workingOn, issue 1691)
+	"checkinTap", -- the Check in card never opens by itself: a red "!" on its button and a tap (CheckinViewRules, issue 1604; Design-Agent: "no menu opens by itself is the rule"); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -719,6 +720,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	windowRefit = true,
 	scrubWear = true,
 	turnWait = true,
+	checkinTap = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

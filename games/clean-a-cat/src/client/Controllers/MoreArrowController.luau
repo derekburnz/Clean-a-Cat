@@ -4,6 +4,8 @@
 --     first open tells the server (ReportBubbleSeen "moreTray"), which keeps it in the save like a shown bubble
 --   * a red "!" on Check in while a day waits (CheckinReady) and on the Cat Index while a milestone is reached and not
 --     claimed; HUD/SideButtons lights the arrow while any tray button holds one, and shows it on that button inside
+--   * with checkinTap on (issue 1604) the Check in "!" shows whether or not moreArrow is on: the card no longer opens
+--     by itself, so the "!" is the only sign that a day is waiting
 -- Nothing opens by itself. With the switch off every "!" this sets is off.
 
 local Players = game:GetService("Players")
@@ -13,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
+local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
@@ -57,7 +60,9 @@ local function refresh()
 	local isOn = on()
 	UI.setMoreFirst(isOn and first())
 	local day = Players.LocalPlayer:GetAttribute(CheckinRules.READY_ATTRIBUTE)
-	UI.setSideAlert("Checkin", isOn and type(day) == "number")
+	-- (switch checkinTap, issue 1604) the "!" is the card's only sign then, so it shows with this switch off too
+	local tapOnly = LiveFlags.isOn(CheckinViewRules.TAP_FLAG)
+	UI.setSideAlert("Checkin", CheckinViewRules.alert(day, isOn, tapOnly))
 	UI.setSideAlert("CatIndex", isOn and milestoneReady())
 end
 
@@ -76,7 +81,7 @@ function MoreArrowController.Start()
 	local player = Players.LocalPlayer
 	player:GetAttributeChangedSignal(BubbleRules.ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(CheckinRules.READY_ATTRIBUTE):Connect(refresh)
-	for _, flag in { FLAG, IndexMilestones.FLAG } do
+	for _, flag in { FLAG, IndexMilestones.FLAG, CheckinViewRules.TAP_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

@@ -117,4 +117,20 @@ return function()
 			end
 		)
 	end)
+
+	describe("CheckinViewRules with checkinTap", function()
+		it("never opens the card by itself with the switch on", function()
+			expect(CheckinViewRules.opensItself(true)).to.equal(false)
+			expect(CheckinViewRules.opensItself(false)).to.equal(true)
+		end)
+
+		it("shows the button's ! while a day waits, under either switch", function()
+			expect(CheckinViewRules.alert(3, true, false)).to.equal(true)
+			expect(CheckinViewRules.alert(3, false, true)).to.equal(true)
+			expect(CheckinViewRules.alert(3, false, false)).to.equal(false)
+			expect(CheckinViewRules.alert(nil, true, true)).to.equal(false)
+			expect(CheckinViewRules.alert("3", true, true)).to.equal(false)
+			expect(CheckinViewRules.alert(0 / 0, true, true)).to.equal(false)
+		end)
+	end)
 end
