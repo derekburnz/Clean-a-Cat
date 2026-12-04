@@ -2952,6 +2952,7 @@ table.insert(SCENES, {
 		allButtons(true)
 		flag("moreArrow", true)
 		flag("dayEvents", true)
+		flag("spaSupplies", true) -- six tiles as on dev: "Settings" and "Supplies" side by side
 		local ReplicatedStorage = game:GetService("ReplicatedStorage")
 		local now = workspace:GetServerTimeNow()
 		ReplicatedStorage:SetAttribute("DayEvent", "BowDay")
