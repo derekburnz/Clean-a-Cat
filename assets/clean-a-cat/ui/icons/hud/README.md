@@ -54,6 +54,24 @@ the group.
 symbol). A round mint badge with a cream rim and a big lilac percent sign; no dice, cards or coins. Button build,
 512 px. It goes in `Icons.IMAGES` as Odds once uploaded under the group.
 
+## Spa supplies (issue 1654, 2026-12-04)
+
+Four pictures for the items that are used up (switch `spaSupplies`), which drew emoji stand-ins. Derek's rule of
+2026-12-03 is that little kids must understand everything from pictures, so each is one bold object in its own
+colour and no two share an outline:
+
+| File | Item | What it shows |
+|---|---|---|
+| `CleanACat_Icon_Hud_SupplyShampoo.png` | Bubble Shampoo | a squat, wide mint tub with a flat cream lid, three bubbles on its cream label, two more rising; not a bottle and not pink (an upright pink bottle with a pump failed the image gate: a knob on a big skin-toned shape) |
+| `CleanACat_Icon_Hud_SupplySoap.png` | Speedy Soap | a blue bar of soap with a gold lightning bolt for speed, suds on a corner |
+| `CleanACat_Icon_Hud_SupplyRibbon.png` | Silk Ribbon | a spool of gold ribbon with one tail cut to a V; never a tied bow, which is the Bow picture or the Golden bow |
+| `CleanACat_Icon_Hud_SupplyBomb.png` | Catnip Bubble Bomb | a lilac bath ball with a cat's head pressed into it, a catnip sprig, suds and bubbles; no fuse or spark |
+
+Button build, 512 px, see-through, made by `hud_icons.py`. Checked at 64, 48, 36 and 28 px on white, ink and mint;
+the sheet is `docs/concepts/clean-a-cat/2026-12-04-supply-pictures.png`. No hand and no money sign in any of them.
+They go in `Icons.IMAGES` as SupplyShampoo, SupplySoap, SupplyRibbon and SupplyBomb (the names `SupplyViewRules`
+already uses) once Review-QA has listed them in `.github/upload-allow.txt` and they are uploaded under the group.
+
 ## Round cheeks (issue 784)
 
 `Helper` and `Helpers` were rendered again on 2026-11-26: the staff's cheeks are round, as on the models (#776), where
