@@ -1259,6 +1259,14 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 					piece.position,
 					ScrubRules.patchesLeft(v.scrub)
 				)
+			elseif LiveFlags.isOn(ScrubRules.WEAR_FLAG) then
+				-- (scrubWear, issue 1691) a patch part rubbed fades by its share, so every pass shows
+				local look = ScrubRules.wear(v.scrub, index, toClear)
+				for _, part in piece.parts do
+					if part.Transparency < look then
+						part.Transparency = look
+					end
+				end
 			end
 		end
 	end
@@ -2642,10 +2650,20 @@ local function turnToShow(v: Visit, cat: Cat)
 	end
 	local centre = cat.model:GetPivot().Position
 	local offsets: { Vector3 } = {}
+	local started: { boolean } = {}
 	for index, piece in cat.mud do
 		if not v.scrub.cleared[index] then
 			table.insert(offsets, piece.position - centre)
+			table.insert(started, (v.scrub.rub[index] or 0) > 0)
 		end
+	end
+	-- (turnWait, issue 1691) he stays while mud the player can see is part rubbed: a lift between two passes no
+	-- longer swings it round the back
+	if
+		LiveFlags.isOn(ScrubRules.TURN_WAIT_FLAG)
+		and ScrubRules.workingOn(offsets, started, camera.CFrame.Position - centre)
+	then
+		return
 	end
 	local yaw = ScrubRules.turnToShow(
 		offsets,
