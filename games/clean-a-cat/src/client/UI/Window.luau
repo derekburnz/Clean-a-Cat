@@ -41,6 +41,9 @@ local BADGE_INSET = 6 -- design px between the badge and the band's top and bott
 -- issue 1464: on a short phone a tall window has no room under the coin pill, so its X stood on the coins. With this
 -- on, the pill steps away while such a window is open and the window's title band shows the coins, left of the X.
 Window.COIN_FLAG = "coinBand"
+-- A window that is open when the screen changes size is fitted to the new screen at once (see Window.new). Client
+-- only; off by default.
+Window.REFIT_FLAG = "windowRefit"
 local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
 local COIN_ICON = 26 -- design px
 local COIN_GAP = 8 -- design px between the coin and its number, and between the chip and the X or the title
@@ -423,6 +426,20 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		if covering == w then
 			keepOnScreen(w)
 		end
+	end)
+	-- (windowRefit) The screen changed size while this window is open (a phone turned, a desktop window resized): the
+	-- scale it was fitted with belongs to the old screen, so the card could sit mostly off the new one until it was
+	-- opened again (Sync-Agent's run on dev 3bdf1688). It takes the new screen's scale and is placed again.
+	layer:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local want = asked[card]
+		if want == nil or not layer.Visible or not LiveFlags.isOn(Window.REFIT_FLAG) then
+			return
+		end
+		local now = Kit.screenScale()
+		if math.abs(want.scale - now) > 0.001 then
+			asked[card] = { scale = now, shift = want.shift, width = want.width }
+		end
+		keepOnScreen(w)
 	end)
 	Contrast.watch(card) -- switch menuContrast2 (issue 1029)
 	ShortText.watch(card) -- switch shortText (issue 1027)
