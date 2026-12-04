@@ -107,6 +107,7 @@ local crateTaken = false
 local canSeeChances = false
 local chanceListeners: { (kind: string) -> () } = {}
 local tab: "today" | "week" = "today" -- (questTabs) the tab shown
+local CRATE_TOP_FLAG = "dailyThree" -- Gameplay's switch for issue 1580 (QuestRules.THREE_FLAG): one switch, both halves
 local redrawNow: () -> () = function() end -- set to redraw below (a tab tap redraws)
 
 local function frame(name: string, parent: Instance): Frame
@@ -524,6 +525,26 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 			- (if short then 0 else s.count + 6)
 			- 2 * s.rowGap
 	)
+	-- (dailyThree, issue 1580, Derek 2026-12-03: the weekly crate at the top of the menu) the crate card sits over the
+	-- cards on both tabs and never scrolls away, so the week's prize is the first thing in the window
+	local crateTop = #weekly > 0 and LiveFlags.isOn(CRATE_TOP_FLAG)
+	local topCrate: Sizes = s
+	if short then
+		topCrate = table.clone(s)
+		topCrate.crateH = s.crateH - 6
+	end
+	if crateTop then
+		local box = frame("CrateTop", p.today)
+		box.LayoutOrder = 0
+		box.Size = UDim2.new(1, 0, 0, topCrate.crateH + 6)
+		local boxPad = Instance.new("UIPadding")
+		boxPad.PaddingLeft, boxPad.PaddingRight = UDim.new(0, 3), UDim.new(0, 10)
+		boxPad.PaddingTop = UDim.new(0, 3)
+		boxPad.Parent = box
+		list(box, false, 0)
+		drawCrate(box, 0, topCrate, weekly)
+		room -= topCrate.crateH + 6 + s.rowGap
+	end
 	local cards = Instance.new("ScrollingFrame")
 	cards.Name = "Cards"
 	cards.LayoutOrder = 1
@@ -541,7 +562,9 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local shown = if tab == "today" then #daily else #weekly
 	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
 	local contentH = shown * rowH
-		+ (if tab == "week" then (if short then s.crateH - 6 else s.crateH) + s.rowGap else 0)
+		+ (if tab == "week" and not crateTop
+			then (if short then s.crateH - 6 else s.crateH) + s.rowGap
+			else 0)
 		+ math.max(shown - 1, 0) * s.rowGap
 		+ 6
 	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(contentH, room)))
@@ -560,7 +583,9 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 			rows.rowH = s.rowH - 12
 			rows.crateH = s.crateH - 6
 		end
-		drawCrate(holder, 0, rows, weekly)
+		if not crateTop then
+			drawCrate(holder, 0, rows, weekly)
+		end
 		for index, entry in weekly do
 			drawQuest(entry, holder, index, rows, WEEK_ACCENT)
 		end
