@@ -6,6 +6,7 @@ Repo: `derekburnz/Clean-a-Cat`. This repo is the source of truth for the game. W
 These rules load in every Claude session that opens this repo. Each rule has its reason, so you can use judgment when a case is not covered.
 
 ## Read first, in this order
+New Claude project or a thread starting cold: first read `HANDOFF.md` and `README.md` in derekburnz/Clean-a-Cat-Library. They hold the project instructions, the memory copy, every role's file and handoff, and what waits on the owner.
 1. `docs/design/clean-a-cat/gdd.md` (the one-page design; owned by Design-Agent).
 2. `docs/decisions.md` (what has been decided and why). Append, never rewrite.
 3. The skill for your task in `.claude/skills/<name>/SKILL.md`.
