@@ -53,6 +53,20 @@ return function()
 			)
 		end)
 
+		it("shows a spa supply's picture for a supply reward (issue 1615)", function()
+			local function pic(text: string): string
+				local p = ToastRules.pictureOf(text, nil, function()
+					return false
+				end)
+				return if p then `{p.kind}:{p.name}` else "none"
+			end
+			expect(pic("Quests done! +50 coins. +2 Bubble Shampoo")).to.equal("icon:SupplyShampoo")
+			expect(pic("Day 5: 300 coins! +1 Catnip Bubble Bomb")).to.equal("icon:SupplyBomb")
+			expect(pic("Common half: 500 coins, +5 Silk Ribbons")).to.equal("icon:SupplyRibbon")
+			expect(pic("Weekly crate! +3 Speedy Soap")).to.equal("icon:Crate")
+			expect(pic("The Silk bow is yours")).to.equal("icon:Bow")
+		end)
+
 		it("makes the big popup only for rewards worth stopping for", function()
 			local pet = ToastRules.popOf("You got Clover! Common, +5% on your tips", nil)
 			expect(pet and pet.title).to.equal("You got Clover!")
