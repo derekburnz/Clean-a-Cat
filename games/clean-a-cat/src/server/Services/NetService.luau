@@ -13,6 +13,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local NoticeRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("NoticeRules"))
 local RateLimiter = require(script.Parent.Parent.Util.RateLimiter)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
 
@@ -95,6 +97,16 @@ end
 -- `icon`: the cat the notice is about, for its portrait on the card (switch toastCards).
 function NetService.notice(player: Player, text: string, kind: ("info" | "warning")?, icon: string?)
 	NetService.fire(player, "Notice", kind or "info", text, icon)
+end
+
+-- A notice that only confirms what the player just did and can already see: a build started, a tool bought, a helper
+-- hired (issue 1590, Derek 2026-12-03: "remove the bubble popups for doing a lot of actions like starting building
+-- just adds bloat"). With the switch quietNotices on it is not sent. A refusal, something that happened off screen or
+-- a reward with no other sign stays a NetService.notice.
+function NetService.done(player: Player, text: string, kind: ("info" | "warning")?, icon: string?)
+	if NoticeRules.sent(true, LiveFlags.isOn(NoticeRules.FLAG)) then
+		NetService.notice(player, text, kind, icon)
+	end
 end
 
 function NetService.Init(_services: { [string]: any })

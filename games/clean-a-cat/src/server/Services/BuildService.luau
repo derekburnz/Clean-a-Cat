@@ -144,7 +144,8 @@ end
 -- notice as one that ran its time.
 local function finishedEarly(player: Player, id: string)
 	NetService.fire(player, "BuildFinished", id)
-	NetService.notice(player, `{BuildRules.ITEMS[id].name} is ready!`)
+	-- (quietNotices) the player just tapped or paid for it and the build appears in front of them
+	NetService.done(player, `{BuildRules.ITEMS[id].name} is ready!`)
 	StationService.refresh(player)
 	send(player)
 end
@@ -295,7 +296,8 @@ local function onBuild(player: Player, rawId: unknown)
 	local item = BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item
 	StationService.refresh(player)
 	send(player)
-	NetService.notice(
+	-- (quietNotices) the tracker pill shows the build
+	NetService.done(
 		player,
 		if track then BuildReadyRules.startText(item.name) else `Building the {item.name}`
 	)
@@ -335,7 +337,7 @@ local function onFinish(player: Player, rawSlot: unknown)
 	if credit and FinishRules.spendCredit(credits, credit) then
 		local id = FinishRules.finish(state, slot)
 		if id then
-			NetService.notice(player, "Used your saved Finish now")
+			NetService.done(player, "Used your saved Finish now")
 			finishedEarly(player, id)
 			Telemetry.event(player, "skip_credit_used", 1, { tostring(credit) })
 		end
