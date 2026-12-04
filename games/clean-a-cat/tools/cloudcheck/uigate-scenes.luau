@@ -3149,6 +3149,76 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- dailyThree (issue 1580): the weekly crate card at the top of the Quests window on both tabs.
+for _, scene in table.clone(SCENES) do
+	local name = scene[1] :: string
+	if name == "QuestsTabs" or name == "QuestsTabsWeek" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"CrateTop" .. name,
+			function()
+				flag("dailyThree", true)
+				open()
+				-- three dailies, as the switch draws them
+				local QuestViewRules = UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
+				UI.setQuests(
+					QuestViewRules.clean({
+						{
+							id = "wash5",
+							text = "Wash 5 customer cats",
+							goal = 5,
+							progress = 5,
+							coins = 50,
+							done = true,
+						},
+						{
+							id = "dirty2",
+							text = "Wash 2 cats at dirt level 3 or 4",
+							goal = 2,
+							progress = 1,
+							coins = 60,
+						},
+						{
+							id = "bow3",
+							text = "Put a bow on 3 cats",
+							goal = 3,
+							progress = 0,
+							coins = 40,
+						},
+						{
+							id = "wStars20",
+							text = "Get 3 stars on 20 cats",
+							goal = 20,
+							progress = 20,
+							coins = 300,
+							weekly = true,
+							done = true,
+						},
+						{
+							id = "wSpecial2",
+							text = "Wash 2 special visitors' cats",
+							goal = 2,
+							progress = 1,
+							coins = 300,
+							weekly = true,
+						},
+						{
+							id = "wDirt4x10",
+							text = "Wash 10 cats at dirt level 4",
+							goal = 10,
+							progress = 4,
+							coins = 300,
+							weekly = true,
+						},
+					}),
+					false,
+					true
+				)
+			end,
+		})
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -3326,6 +3396,7 @@ function Scenes.close()
 	flag("buildRead", false)
 	flag("buildTrack", false)
 	flag("buildPin", false)
+	flag("dailyThree", false)
 	UI.setBuildTrack({}, 0)
 	UI.setDayCardOpen(false)
 	UI.setSupplies({}, nil, {}, 0)
