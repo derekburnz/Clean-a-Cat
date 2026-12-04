@@ -213,5 +213,22 @@ return function()
 				false
 			)
 		end)
+
+		it(
+			"counts the step that slides the sponge onto the cat, up to the sponge's reach",
+			function()
+				expect(ScrubRules.entryRub(0.4)).to.equal(0.4)
+				expect(ScrubRules.entryRub(25)).to.equal(ScrubRules.ENTRY_RUB)
+				expect(ScrubRules.entryRub(0)).to.equal(0)
+				expect(ScrubRules.entryRub(-1)).to.equal(0)
+				expect(ScrubRules.entryRub(0 / 0)).to.equal(0)
+			end
+		)
+
+		it("never clears a patch by the entry step alone", function()
+			expect(ScrubRules.ENTRY_RUB < ScrubRules.RUB_TO_CLEAR).to.equal(true)
+			local state = ScrubRules.newState(5)
+			expect(ScrubRules.rub(state, 1, ScrubRules.entryRub(100))).to.equal(false)
+		end)
 	end)
 end

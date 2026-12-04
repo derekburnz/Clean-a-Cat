@@ -24,6 +24,9 @@ ScrubRules.MAX_RUB_PER_STEP = 1.5 -- studs counted from one input step at most, 
 -- the close-up a press that starts beside the cat scrubs once it slides onto him.
 ScrubRules.REACH_FLAG = "scrubReach"
 ScrubRules.LOW_BAND = 0.75 -- studs over the cat's base (his pivot); the water stands about 0.27 over it
+-- (scrubReach) The most the step that slides the sponge onto the cat counts, in studs: the sponge's own plain reach,
+-- so a pointer that jumps onto him from far away is not a free clear (a patch takes two or more).
+ScrubRules.ENTRY_RUB = 0.9
 
 export type State = {
 	rub: { number },
@@ -110,6 +113,15 @@ function ScrubRules.reaches(
 ): boolean
 	return (position - point).Magnitude <= radius
 		or (ScrubRules.reachPoint(position, baseY) - point).Magnitude <= radius
+end
+
+-- (scrubReach) The rub counted for the step that brings the sponge onto the cat, having come `distance` studs across
+-- the screen at his depth: that distance, at most ENTRY_RUB, and nothing for a bad number.
+function ScrubRules.entryRub(distance: number): number
+	if distance ~= distance or distance <= 0 then
+		return 0
+	end
+	return math.min(distance, ScrubRules.ENTRY_RUB)
 end
 
 function ScrubRules.patchesLeft(state: State): number
