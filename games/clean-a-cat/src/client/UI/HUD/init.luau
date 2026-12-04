@@ -113,6 +113,7 @@ type Pieces = {
 	coinPad: UIPadding,
 	friends: Frame,
 	friendText: TextLabel,
+	friendJar: Frame,
 	friendChip: Frame,
 	friendEdge: UIStroke,
 	coinIcon: Frame,
@@ -296,6 +297,7 @@ local function redraw()
 	p.friendText.TextSize = FRIEND_TEXT
 	p.friendText.TextColor3 = if awayLine then Kit.GAIN_STRONG else Kit.INK
 	p.friendText.TextTransparency = fade
+	p.friendJar.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
 	p.friendChip.BackgroundTransparency = fade
 	p.friendEdge.Transparency = fade
 	p.friends.Position = UDim2.new(
@@ -446,7 +448,23 @@ function HUD.build(rootFrame: Frame)
 	friendText.TextColor3 = Kit.INK
 	friendText.TextSize = FRIEND_TEXT
 	Kit.minText(friendText)
+	friendText.LayoutOrder = 2
 	friendText.Parent = friendChip
+	-- (awayCoins) the tip jar in front of "+1,240 while away": those coins wait in the jar, not in the wallet
+	local friendRow = Instance.new("UIListLayout")
+	friendRow.FillDirection = Enum.FillDirection.Horizontal
+	friendRow.VerticalAlignment = Enum.VerticalAlignment.Center
+	friendRow.SortOrder = Enum.SortOrder.LayoutOrder
+	friendRow.Padding = UDim.new(0, 6)
+	friendRow.Parent = friendChip
+	local friendJar = Instance.new("Frame")
+	friendJar.Name = "Jar"
+	friendJar.BackgroundTransparency = 1
+	friendJar.Size = UDim2.fromOffset(FRIEND_TEXT + 6, FRIEND_TEXT + 6)
+	friendJar.LayoutOrder = 1
+	friendJar.Visible = false
+	friendJar.Parent = friendChip
+	Icons.draw("TipJar", friendJar)
 	friendChip.Parent = friendsFrame
 
 	-- Step bar, top centre: "Step 1 of 4 · Scrub the mud" over one pip per step.
@@ -560,6 +578,7 @@ function HUD.build(rootFrame: Frame)
 		coinPad = coinPad,
 		friends = friendsFrame,
 		friendText = friendText,
+		friendJar = friendJar,
 		friendChip = friendChip,
 		friendEdge = friendEdge,
 		coinIcon = coinIcon,
