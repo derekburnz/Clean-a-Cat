@@ -643,7 +643,9 @@ local function onPass(player: Player, key: string)
 	WorkerService.refresh(player)
 	PetService.show(player)
 	if isOn() then
-		NetService.done(
+		-- Always sent, also with quietNotices on: the pass can be found on join or when the passes switch goes on,
+		-- with nothing on screen to show for it
+		NetService.notice(
 			player,
 			PlainWordsRules.wordsNow(`{info.name} works here now, with his own wash stand`)
 		)
