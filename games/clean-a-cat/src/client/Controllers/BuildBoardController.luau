@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local BoardProp = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BoardProp"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BoardFadeRules = require(Shared:WaitForChild("BoardFadeRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -97,7 +98,10 @@ local function refreshBell(now: number)
 	end
 	local long = if LiveFlags.isOn(BELL_FLAG) then longRunning(now) else nil
 	prompt.Enabled = long ~= nil and canOptIn == true and not askedFor[long.endsAt]
-	label.Enabled = long ~= nil and canOptIn == false
+	-- (boardFade) off while the board is see-through: a BillboardGui cannot fade, so it would sit solid over the view
+	local made = board
+	local faded = made ~= nil and made.root:GetAttribute(BoardFadeRules.FADED_ATTRIBUTE) == true
+	label.Enabled = long ~= nil and canOptIn == false and not faded
 	if long and canOptIn == false then
 		local text = label:FindFirstChildOfClass("TextLabel")
 		if text then
@@ -287,6 +291,12 @@ local function enable()
 	refreshPrompts()
 	made.root.Parent = Workspace
 	board = made
+	table.insert(
+		connections,
+		made.root:GetAttributeChangedSignal(BoardFadeRules.FADED_ATTRIBUTE):Connect(function()
+			refreshBell(os.time() + clockOffset)
+		end)
+	)
 	table.insert(connections, Remotes.event("Builds").OnClientEvent:Connect(onBuilds))
 	table.insert(
 		connections,
