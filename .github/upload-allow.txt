@@ -183,3 +183,5 @@ ca4f8472e24b5617d6cd4e4aea0b82754672418c20db214f2055aa843a543621  assets/clean-a
 2103c353ca852487cbc5524104b0ba99b901dd8c4e903e7f7f43554fae453313  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_SupplySoap.png
 6dd1ea11bdab56eeccaac0f75b2ef2fd60e11bcd788b929e3d15dc2ad6bddf72  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_SupplyRibbon.png
 839ef269c48024cf7c8f03135e0225d608349a3dee3cc46a1bdaae9e0ec73a2b  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_SupplyBomb.png
+a4508e2ce86533326bd9f36e8b247ddbf2321609ac695dd8c1d08f4fe8521389  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_Sponge.png
+c102dc99638f841755b2f6cfd62ef6a075b519c32e0f197808b3ab8d0c51b16f  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_Claws.png
