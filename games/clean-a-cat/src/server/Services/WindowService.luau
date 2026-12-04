@@ -6,11 +6,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AwayRules = require(Shared:WaitForChild("AwayRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local WindowRules = require(Shared:WaitForChild("WindowRules"))
 
+local AwayService = require(script.Parent:WaitForChild("AwayService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local IndexService = require(script.Parent:WaitForChild("IndexService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -91,7 +93,12 @@ local function onLoaded(player: Player, save: any)
 	save.lastSeen = os.time()
 	if coins > 0 then
 		pay(player, coins)
-		NetService.notice(player, `Your window cats saved {coins} coins in the tip jar`)
+		-- (switch awayCoins, issue 1568) the line by the coin pill says it, with the helpers' part; no bubble as well
+		if LiveFlags.isOn(AwayRules.FLAG) then
+			AwayService.add(player, coins)
+		else
+			NetService.notice(player, `Your window cats saved {coins} coins in the tip jar`)
+		end
 	end
 end
 

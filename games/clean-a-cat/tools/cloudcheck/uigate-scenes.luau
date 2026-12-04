@@ -377,6 +377,17 @@ local SCENES = {
 			UI.setFriends(2)
 		end,
 	},
+	-- (awayCoins, issue 1568) the join's "+N while away" has the friend tag's place under the coin pill, at a long number
+	{
+		"HudAwayLine",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			UI.setWashStage(nil)
+			UI.setFriends(2)
+			UI.setAwayLine("+999,999 while away")
+		end,
+	},
 	{
 		"SettingsChanged",
 		function()
@@ -3428,6 +3439,7 @@ function Scenes.close()
 	end
 	flag("friendBonus", false)
 	UI.setFriends(nil)
+	UI.setAwayLine(nil)
 	UI.setSideNote("Starter", nil)
 	local tester = game:GetService("Players").LocalPlayer
 	for _, name in { "WorkerLevel_Jo", "QuestsOpen", "StarterEndsAt" } do
