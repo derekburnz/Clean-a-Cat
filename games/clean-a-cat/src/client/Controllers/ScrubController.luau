@@ -245,6 +245,41 @@ function ScrubController.setRecapHandler(handler: RecapHandler?)
 	recapHandler = handler
 end
 
+-- Studio only, for Sync-Agent's runs (issue 1606: a press beside the cat that slid over the face patch did not clear
+-- it, and nothing told a press the UI took from a stroke that rubbed too little). What became of each press and each
+-- rub, kept as the Workspace attribute CleanACat_ScrubTrace, for example
+-- "ui 1 button 0 off 0 beside 1 on 2 stroke 3 rub 14 studs 3.2 miss 5 turning 0":
+--   ui       presses Roblox marked as taken by a button, the thumbstick or the jump button (never scrub)
+--   button   presses that landed on a bow or the photo camera
+--   off      presses beside the cat that were left alone (no close-up, or the switch scrubReach is off)
+--   beside   presses taken beside the cat (scrubReach): they scrub once they slide onto him
+--   on       presses taken on the cat
+--   stroke   strokes started (a press on him, or a slide onto him)
+--   rub      pointer steps that rubbed at least one mud patch, and `studs` the travel those steps counted
+--   miss     pointer steps on the cat with no mud patch in the sponge's reach
+--   turning  pointer steps skipped because the cat was turning
+-- RunService:IsStudio() gates it, so a published game never writes it. The counts are fields of the module, not
+-- locals: this file is near Luau's limit of locals.
+ScrubController.traced = {} :: { [string]: number }
+function ScrubController.note(key: string, amount: number?)
+	if not RunService:IsStudio() then
+		return
+	end
+	local counts = ScrubController.traced
+	counts[key] = (counts[key] or 0) + (amount or 1)
+	local parts: { string } = {}
+	for _, name in
+		{ "ui", "button", "off", "beside", "on", "stroke", "rub", "studs", "miss", "turning" }
+	do
+		local count = counts[name] or 0
+		table.insert(
+			parts,
+			if name == "studs" then string.format("studs %.1f", count) else `{name} {count}`
+		)
+	end
+	Workspace:SetAttribute("CleanACat_ScrubTrace", table.concat(parts, " "))
+end
+
 local visit: Visit? = nil
 local enabled = false
 local activeInput: InputObject? = nil -- the one press (mouse button, finger or trigger) on the cat
@@ -1177,9 +1212,11 @@ end
 -- big or deep blob is never out of reach just because its middle is.
 local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: Instance?)
 	if turningCat == cat.model then
+		ScrubController.note("turning")
 		return
 	end
 	local radius = spongeRadius()
+	local reached = false
 	-- (switch petPerks) a pet's quick hands: less rubbing clears a patch (the server sets HandSpeed, capped)
 	local toClear = (
 		if LiveFlags.isOn(FEEL_FLAG)
@@ -1212,6 +1249,7 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 				reportedScrub = true
 				Remotes.event("ReportStep"):FireServer("first_scrub")
 			end
+			reached = true
 			if ScrubRules.rub(v.scrub, index, travel, toClear) then
 				hidePiece(piece)
 				Moments.MudPatchCleared:Fire(
@@ -1221,6 +1259,12 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 				)
 			end
 		end
+	end
+	if reached then
+		ScrubController.note("rub")
+		ScrubController.note("studs", math.min(travel, ScrubRules.MAX_RUB_PER_STEP))
+	else
+		ScrubController.note("miss")
 	end
 	if
 		if LiveFlags.isOn(WashMeter.FLAG)
@@ -2417,6 +2461,7 @@ local function onPointer(input: InputObject)
 	local point = result.Position
 	if not stroking then
 		stroking = true
+		ScrubController.note("stroke")
 		lastHit = point
 		lastMoveTime = os.clock()
 		if v.stage == "dirty" then
@@ -3214,10 +3259,14 @@ local function enable()
 		-- `processed` is true for taps on buttons, the thumbstick and the jump button: those never scrub.
 		local v = visit
 		if processed or activeInput ~= nil or not isPress(input) or not v then
+			if processed and v and activeInput == nil and isPress(input) then
+				ScrubController.note("ui")
+			end
 			return
 		end
 		busy(v)
 		if tapButton(v, input) then
+			ScrubController.note("button")
 			return
 		end
 		-- Only a press that lands on the cat scrubs or brushes; a press anywhere else stays a camera drag.
@@ -3236,16 +3285,16 @@ local function enable()
 		end
 		-- (scrubReach, issue 1606) in the close-up the camera is fixed, so a press beside the cat is no camera drag:
 		-- it scrubs once it slides onto him
+		local onCat = ray ~= nil and cast(ray, v.catParams) ~= nil
 		if
 			(v.stage ~= "dirty" and v.stage ~= "clean" and v.step == nil)
 			or not ray
-			or not (
-				cast(ray, v.catParams)
-				or (LiveFlags.isOn(ScrubRules.REACH_FLAG) and WashView.active())
-			)
+			or not (onCat or (LiveFlags.isOn(ScrubRules.REACH_FLAG) and WashView.active()))
 		then
+			ScrubController.note("off")
 			return
 		end
+		ScrubController.note(if onCat then "on" else "beside")
 		activeInput = input
 		holdCamera(input.UserInputType == Enum.UserInputType.Touch)
 		holdControls(input.UserInputType == Enum.UserInputType.Touch)
