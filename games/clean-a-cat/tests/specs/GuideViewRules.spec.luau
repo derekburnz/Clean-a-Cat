@@ -1,0 +1,52 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
+local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+
+return function()
+	describe("GuideViewRules.line", function()
+		it("shows the first step with its count, picture and coins", function()
+			local line = GuideViewRules.line(1, 0)
+			expect(line and line.text).to.equal("Wash 3 cats")
+			expect(line and line.progress).to.equal("0 / 3")
+			expect(line and line.picture).to.equal(GuideRules.STEPS[1].picture)
+			expect(line and line.reward).to.equal(`+{GuideRules.STEPS[1].coins}`)
+		end)
+
+		it("has no count for a step done in one go", function()
+			local line = GuideViewRules.line(2, 0)
+			expect(line and line.text).to.equal("Hire Jo")
+			expect(line and line.progress).to.equal(nil)
+		end)
+
+		it("keeps the count inside 0 and the goal", function()
+			local line = GuideViewRules.line(1, 99)
+			expect(line and line.progress).to.equal("3 / 3")
+			local low = GuideViewRules.line(1, -4)
+			expect(low and low.progress).to.equal("0 / 3")
+			local junk = GuideViewRules.line(1, "x")
+			expect(junk and junk.progress).to.equal("0 / 3")
+		end)
+
+		it("goes on past the chain with Wash N cats", function()
+			local line = GuideViewRules.line(#GuideRules.STEPS + 1, 12)
+			expect(line and line.text).to.equal(`Wash {GuideRules.MORE_FIRST} cats`)
+			expect(line and line.progress).to.equal(`12 / {GuideRules.MORE_FIRST}`)
+		end)
+
+		it("is nil with no step", function()
+			expect(GuideViewRules.line(nil, 0)).to.equal(nil)
+			expect(GuideViewRules.line(0, 0)).to.equal(nil)
+			expect(GuideViewRules.line("2", 0)).to.equal(nil)
+		end)
+
+		it("gives every step a picture the panel can draw", function()
+			for index = 1, #GuideRules.STEPS do
+				local line = GuideViewRules.line(index, 0)
+				expect(line ~= nil and line.picture ~= "").to.equal(true)
+			end
+		end)
+	end)
+end

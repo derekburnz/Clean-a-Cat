@@ -642,6 +642,11 @@ function HUD.setQuests(entries: { any })
 	QuestTracker.set(entries)
 end
 
+-- (guideQuest, issue 1581) The guide quest's step for the tracker (GuideController, GuideViewRules.line), or nil.
+function HUD.setGuide(line: any)
+	QuestTracker.setGuide(line)
+end
+
 function HUD.setTip(tip: TipLine.Tip?)
 	TipLine.set(tip)
 end

@@ -15,12 +15,18 @@
 --   QuestTracker.span()               design px the card and the gap beside it take from the right edge's inset: the
 --                                     Starter Pack ad sits this far left when nothing fits under the card (starterStay)
 --   QuestTracker.onChanged(fn)        fn() when what shows or its height changes
+--   QuestTracker.setGuide(line)       (guideQuest, issue 1581) the guide quest's step (GuideViewRules.line), or nil:
+--                                     with the switch on it is the one thing the card shows, in place of the dailies,
+--                                     with its picture, its count and the coins it pays
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
+local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 
+local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 
 local QuestTracker = {}
@@ -32,6 +38,7 @@ local TOP = 108 -- design px from the top: under the coin pill and the friend ta
 local GAP = 10 -- design px between this card and the Starter Pack ad under it
 local WIDTH = 256
 local PAD, ROW, TEXT, SMALL = 10, 26, 18, 16
+local PIC = 30 -- design px: the guide step's picture
 local MAX_ROWS = 3
 -- Switch hudCompact (issue 1575, Derek 2026-12-03: "mobile ui is too cluttered and pushes stuff on screen maybe shrink
 -- quests ui for mobile and move everything closer to top right"): on a short screen (a phone held sideways) the card
@@ -42,18 +49,22 @@ local COMPACT_ROWS = 2 -- quests listed on a short screen: the open ones first
 local COMPACT_EDGE = 14 -- design px from the right edge on a short screen
 local COMPACT_TOP = 96 -- design px from the top on a short screen: straight under the coin pill
 
-type Row = { frame: Frame, words: TextLabel, count: TextLabel }
+type Row = { frame: Frame, pic: Frame, words: TextLabel, count: TextLabel }
 type Parts = {
 	holder: Frame,
 	card: Frame,
 	scale: UIScale,
 	title: TextLabel,
+	reward: Frame,
+	rewardText: TextLabel,
 	rows: { Row },
 	rest: TextLabel,
 }
 
 local parts: Parts? = nil
 local entries: { QuestViewRules.Entry } = {}
+local guide: GuideViewRules.Line? = nil
+local drawnPicture: string? = nil
 local focus = false
 local listeners: { () -> () } = {}
 local lastReserved = 0
@@ -69,11 +80,19 @@ local function flagsOn(): boolean
 		and LiveFlags.isOn(HUD_FLAG)
 end
 
+-- (guideQuest) true while the guide's step is what the card shows
+local function guiding(): boolean
+	return guide ~= nil and LiveFlags.isOn(GuideRules.FLAG) and LiveFlags.isOn(HUD_FLAG)
+end
+
 function QuestTracker.isShown(): boolean
 	if covered and LiveFlags.isOn(QuestTracker.CLEAR_FLAG) then
 		return false
 	end
-	return flagsOn() and not focus and QuestViewRules.tracker(entries).mode ~= "none"
+	if focus then
+		return false
+	end
+	return guiding() or (flagsOn() and QuestViewRules.tracker(entries).mode ~= "none")
 end
 
 function QuestTracker.reserved(): number
@@ -121,6 +140,38 @@ local function redraw()
 	p.holder.Position = if compact
 		then UDim2.new(1, -COMPACT_EDGE * scale, 0, COMPACT_TOP * scale)
 		else UDim2.new(1, -EDGE * scale, 0, TOP * scale)
+	local step = if guiding() then guide else nil
+	p.reward.Visible = step ~= nil
+	for _, row in p.rows do
+		row.pic.Visible = false
+	end
+	if step then
+		-- (guideQuest) one step: its picture, its words and count, and the coins it pays in the title line
+		p.title.Visible = true
+		p.title.Text = GuideViewRules.TITLE
+		p.rest.Visible = false
+		p.rewardText.Text = step.reward
+		local row = p.rows[1]
+		row.frame.Visible = true
+		row.pic.Visible = true
+		if drawnPicture ~= step.picture then
+			drawnPicture = step.picture
+			Icons.draw(step.picture, row.pic)
+		end
+		row.words.Text = step.text
+		row.words.TextColor3 = Kit.INK
+		row.words.Position = UDim2.fromOffset(PIC + 6, 0)
+		row.count.Text = step.progress or ""
+		row.count.TextColor3 = Kit.GOLD_INK
+		local countW = if step.progress then 58 else 0
+		row.count.Size = UDim2.fromOffset(countW, ROW)
+		row.words.Size = UDim2.new(1, -(countW + PIC + 10), 0, ROW)
+		for index = 2, #p.rows do
+			p.rows[index].frame.Visible = false
+		end
+		announce()
+		return
+	end
 	local resting = view.mode == "rest"
 	p.title.Visible = not resting
 	p.title.Text = view.title
@@ -156,6 +207,7 @@ local function redraw()
 			continue
 		end
 		row.words.Text = entry.text
+		row.words.Position = UDim2.fromOffset(0, 0)
 		row.words.TextColor3 = if entry.done then Kit.INK_SOFT else Kit.INK
 		row.count.Text = if entry.done then "✓" else QuestViewRules.progressText(entry)
 		row.count.TextColor3 = if entry.done then Kit.tick() else Kit.GOLD_INK -- deeper with hudRead (issue 1462)
@@ -171,6 +223,11 @@ end
 
 function QuestTracker.set(newEntries: { QuestViewRules.Entry })
 	entries = newEntries
+	redraw()
+end
+
+function QuestTracker.setGuide(line: GuideViewRules.Line?)
+	guide = line
 	redraw()
 end
 
@@ -237,6 +294,35 @@ function QuestTracker.build(root: Instance)
 	title.TextColor3 = Kit.INK_SOFT
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Size = UDim2.new(1, 0, 0, SMALL + 4)
+	-- (guideQuest) the coins the step pays, right of the title: a coin and "+20"
+	local reward = Instance.new("Frame")
+	reward.Name = "Reward"
+	reward.AnchorPoint = Vector2.new(1, 0)
+	reward.Position = UDim2.fromScale(1, 0)
+	reward.BackgroundTransparency = 1
+	reward.AutomaticSize = Enum.AutomaticSize.X
+	reward.Size = UDim2.fromOffset(0, SMALL + 4)
+	reward.Visible = false
+	reward.Parent = title
+	local rewardRow = Instance.new("UIListLayout")
+	rewardRow.FillDirection = Enum.FillDirection.Horizontal
+	rewardRow.VerticalAlignment = Enum.VerticalAlignment.Center
+	rewardRow.SortOrder = Enum.SortOrder.LayoutOrder
+	rewardRow.Padding = UDim.new(0, 4)
+	rewardRow.Parent = reward
+	local coin = Instance.new("Frame")
+	coin.Name = "Coin"
+	coin.BackgroundTransparency = 1
+	coin.Size = UDim2.fromOffset(SMALL + 2, SMALL + 2)
+	coin.LayoutOrder = 1
+	coin.Parent = reward
+	Icons.draw("Coins", coin)
+	local rewardText = label("Text", reward, SMALL)
+	rewardText.LayoutOrder = 2
+	rewardText.Font = Kit.FONT
+	rewardText.TextColor3 = Kit.GOLD_INK
+	rewardText.AutomaticSize = Enum.AutomaticSize.X
+	rewardText.Size = UDim2.fromOffset(0, SMALL + 4)
 
 	local rows: { Row } = {}
 	for index = 1, MAX_ROWS do
@@ -258,7 +344,14 @@ function QuestTracker.build(root: Instance)
 		words.TextWrapped = true -- a long quest takes a second line, never a cut-off word
 		words.AutomaticSize = Enum.AutomaticSize.Y
 		words.Size = UDim2.new(1, -62, 0, ROW)
-		table.insert(rows, { frame = frame, words = words, count = count })
+		local pic = Instance.new("Frame") -- (guideQuest) the step's picture, left of its words
+		pic.Name = "Pic"
+		pic.BackgroundTransparency = 1
+		pic.Position = UDim2.fromOffset(0, (ROW - PIC) / 2)
+		pic.Size = UDim2.fromOffset(PIC, PIC)
+		pic.Visible = false
+		pic.Parent = frame
+		table.insert(rows, { frame = frame, pic = pic, words = words, count = count })
 	end
 
 	local rest = label("Rest", card, TEXT)
@@ -268,7 +361,16 @@ function QuestTracker.build(root: Instance)
 	rest.Size = UDim2.new(1, 0, 0, ROW)
 	rest.Visible = false
 
-	parts = { holder = holder, card = card, scale = scale, title = title, rows = rows, rest = rest }
+	parts = {
+		holder = holder,
+		card = card,
+		scale = scale,
+		title = title,
+		reward = reward,
+		rewardText = rewardText,
+		rows = rows,
+		rest = rest,
+	}
 	for _, name in
 		{
 			QuestViewRules.TRACKER_FLAG,
@@ -276,6 +378,7 @@ function QuestTracker.build(root: Instance)
 			HUD_FLAG,
 			Kit.HUD_READ_FLAG,
 			QuestTracker.COMPACT_FLAG,
+			GuideRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
