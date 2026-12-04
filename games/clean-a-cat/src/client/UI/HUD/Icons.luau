@@ -117,6 +117,11 @@ Icons.IMAGES = {
 	ShopBowSilk = "rbxassetid://95988167326795",
 	ShopBowSatin = "rbxassetid://128022272665511",
 	ShopBowGolden = "rbxassetid://113725361249226",
+	-- the four spa supplies (Model-Agent, issue 1654; group upload run 47395263966, 2026-12-04)
+	SupplyShampoo = "rbxassetid://71843308511052",
+	SupplySoap = "rbxassetid://93304195258997",
+	SupplyRibbon = "rbxassetid://132217858312817",
+	SupplyBomb = "rbxassetid://127716124412761",
 } :: { [string]: string }
 
 local INK = Color3.fromHex("45226B")
