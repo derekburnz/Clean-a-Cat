@@ -76,6 +76,11 @@ const GATED = new Set(['corners', 'closecoins', 'tap', 'text', 'offscreen', 'top
 // list that opens over the icon row (Pop) sits over it on purpose and is left out.
 export const HUD_GUI = 'HUD'; // the ScreenGui name of the always-on HUD (src/client/UI)
 const STARTER_PIECES = /^HUD\/(Root\/(Menu|Toast)|Example)(\/|$)/; // the template's live starter UI, still in Gotham
+// Gated only at the sizes that run in dev's switch state (phonedev, smallphonedev): there the pills are what a
+// player on dev sees. At the default switches a pill is still the older one until its switch goes on, so there it
+// stays a warning.
+const GATED_AS_DEV = new Set(['pillfit']);
+const DEV_STATE = /dev$/;
 const GATED_TILES = /^HUD\/Root\/[^/]+$/; // HUD tiles that must keep their outline apart
 const SKIPPED_TILES = /^HUD\/Root\/Pop\//; // pop ups that sit over the HUD on purpose
 
@@ -190,7 +195,7 @@ export function checkScene(profile, scene) {
       profile: profile.name,
       scene: scene.scene,
       check,
-      gated: GATED.has(check),
+      gated: GATED.has(check) || (GATED_AS_DEV.has(check) && DEV_STATE.test(profile.name)),
       path: where ?? (node ? node.path : ''),
       box: node ? [node.x, node.y, node.w, node.h] : null,
       message,
@@ -526,20 +531,30 @@ export function checkScene(profile, scene) {
   // the height of the letters' tops and bottoms, and an outline (UIStroke on the label) draws outside the letters, so
   // a word can fit its box and still cross the rim. Here the word, grown by its outline, must sit inside the pill's
   // curve at the height its capitals reach, with LIMITS.pillMargin to spare.
-  for (const { node } of shown) {
-    if (node.text === undefined || !/[\p{L}\p{N}]/u.test(node.text) || node.lines) continue;
-    let pill = null;
-    for (let at = node.path; at.includes('/'); at = at.slice(0, at.lastIndexOf('/'))) {
-      const box = byPath.get(at);
+  // The dump lists a piece right after its parent, and two pieces can share a path (three "Rarity" pills in one row),
+  // so a word's own ancestors are the last pieces listed before it under each path, not the last in the scene.
+  const before = new Map();
+  const pillOf = new Map();
+  for (const n of scene.nodes) {
+    before.set(n.path, n);
+    if (n.text === undefined) continue;
+    for (let at = n.path; at.includes('/'); at = at.slice(0, at.lastIndexOf('/'))) {
+      const box = before.get(at);
       if (!box || box.bgT === undefined || box.bgT > 0.9) continue; // not drawn: look further out
       const round = box.r && box.r >= 4 && box.r >= Math.min(box.w, box.h) / 2 - 1 && box.w >= box.h;
-      if (round) pill = box;
+      if (round) pillOf.set(n, box);
       break; // the nearest filled box is what the word sits on
     }
+  }
+  for (const { node } of shown) {
+    if (node.text === undefined || !/[\p{L}\p{N}]/u.test(node.text) || node.lines) continue;
+    const pill = pillOf.get(node);
     if (!pill) continue;
     const words = wordsRect(node);
     const stroke = node.ts2 && node.ts2[2] > 0.3 ? node.ts2[1] : 0;
     const middle = (words.y1 + words.y2) / 2;
+    // a caption under a round button is the button's child but does not sit on it
+    if (middle < pill.y || middle > pill.y + pill.h) continue;
     const half = (node.ts * LIMITS.capHeight) / 2 + stroke;
     const centre = pill.y + pill.h / 2;
     const reach = Math.max(Math.abs(middle - half - centre), Math.abs(middle + half - centre));

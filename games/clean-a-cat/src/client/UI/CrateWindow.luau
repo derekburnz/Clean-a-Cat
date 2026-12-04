@@ -171,11 +171,57 @@ local function measure(text: string, size: number): number
 	return math.ceil(TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X)
 end
 
--- Draws one pet's card.
+-- Design px for the name's column in a card `cellW` wide: what the picture and the chance leave.
+local function whoWidth(row: CrateViewRules.Row, s: Sizes, cellW: number): number
+	local inset = math.floor((s.rowH - s.pic) / 2)
+	return cellW - inset - 12 - (s.pic + 10) - measure(row.chance, s.chance) - 10
+end
+
+-- The boost in its fewest words: "+5% tips" with petOddsRead, else the row's own "+5%".
+local function shortBoost(row: CrateViewRules.Row): string
+	return if LiveFlags.isOn(CrateViewRules.ODDS_READ_FLAG)
+		then CrateViewRules.effectShort(row.share)
+		else row.boost
+end
+
+-- (crateRowFit) True when a row's rarity pill, packed as tight as it goes, and its shortest boost cannot share the
+-- line under the name. On a small phone that is most rows ("Uncommon" beside "+15% tips" needs a third more than
+-- the column has), and the boost ran over the chance and past the card.
+local function crowded(row: CrateViewRules.Row, s: Sizes, cellW: number): boolean
+	local whoW = whoWidth(row, s, cellW)
+	if measure(row.pet, s.name) + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
+		return false -- the pill sits beside the name
+	end
+	return Kit.chipWidth(row.rarity, 0) + 6 + measure(shortBoost(row), s.boost) + FIT_SLACK > whoW
+end
+
+-- (crateRowFit) The rarity as a round gem in its colour, for the lists whose pills do not fit: the picture's frame
+-- has the same colour, so the row still shows how rare the pet is.
+local function rarityGem(parent: Instance, rarity: string, size: number, order: number): Frame
+	local gem = frame("Rarity", parent)
+	gem.BackgroundTransparency = 0
+	gem.BackgroundColor3 = Kit.RARITY[rarity] or Kit.RARITY.Common
+	gem.LayoutOrder = order
+	gem.Size = UDim2.fromOffset(size, size)
+	Kit.corner(gem, UDim.new(0.5, 0))
+	Kit.stroke(gem, 2)
+	Kit.rim(gem, rarity, Kit.INK)
+	return gem
+end
+
+-- Draws one pet's card. `gems` (crateRowFit): this list shows each rarity as a gem, not a pill.
 local ALSO_ROW = 76 -- design px: a chance row this tall has room for a third line, the pet's other perks
 local perkListeners: { (text: string) -> () } = {}
 
-local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: Sizes, cellW: number)
+local function drawRow(
+	row: CrateViewRules.Row,
+	grid: Frame,
+	order: number,
+	s: Sizes,
+	cellW: number,
+	gems: boolean
+)
+	local rowFit = LiveFlags.isOn(CrateViewRules.ROW_FIT_FLAG)
 	local card = frame(`Pet{order}`, grid)
 	card.LayoutOrder = order
 	card.BackgroundTransparency = 0
@@ -223,7 +269,7 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	chance.Text = row.chance
 
 	local whoX = s.pic + 10
-	local whoW = cellW - inset - 12 - whoX - measure(row.chance, s.chance) - 10
+	local whoW = whoWidth(row, s, cellW)
 	local who = frame("Who", card)
 	who.Position = UDim2.fromOffset(whoX, 0)
 	who.Size = UDim2.new(0, whoW, 1, 0)
@@ -240,7 +286,9 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	name.Size = UDim2.fromOffset(0, s.name + 4)
 	name.Text = row.pet
 	-- the pill goes beside the name when both fit, else under it beside the boost, so it never reaches the chance
-	local besideName = measure(row.pet, s.name) + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW
+	-- (crateRowFit) a gem always sits under the name, in front of the boost
+	local chipW = if gems then s.chip else Kit.chipWidth(row.rarity)
+	local besideName = not gems and measure(row.pet, s.name) + 8 + chipW + FIT_SLACK <= whoW
 	local second: Frame = who
 	if not besideName then
 		second = frame("Bottom", who)
@@ -263,20 +311,21 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 	)
 	-- (bonusPics, issue 1587) the coin picture in front of the boost's words takes room on the line too
 	local picRoom = BonusPic.room(full, s.boost)
-	local fits = besideName
-		or Kit.chipWidth(row.rarity) + 6 + picRoom + measure(full, s.boost) + FIT_SLACK <= whoW
+	local fits = besideName or chipW + 6 + picRoom + measure(full, s.boost) + FIT_SLACK <= whoW
 	-- (petOddsRead) the fallback still says what the boost gives: "+5% tips", never a bare "+5%"
-	local short = if oddsRead then CrateViewRules.effectShort(row.share) else row.boost
+	local short = shortBoost(row)
 	local chipRoom = if besideName
 		then nil
 		else whoW - 6 - picRoom - measure(short, s.boost) - FIT_SLACK
-	Kit.rarityChip(
-		if besideName then top else second,
-		row.rarity,
-		s.chip,
-		if besideName then 2 else 1,
-		if fits then nil else chipRoom
-	)
+	local rarityChip = if gems
+		then rarityGem(second, row.rarity, s.chip, 1)
+		else Kit.rarityChip(
+			if besideName then top else second,
+			row.rarity,
+			s.chip,
+			if besideName then 2 else 1,
+			if fits then nil else chipRoom
+		)
 	local boost = words("Boost", second, s.boost)
 	boost.LayoutOrder = 2
 	boost.FontFace = Kit.BODY_FACE
@@ -321,10 +370,19 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 			end
 		else
 			local count = #CrateViewRules.alsoShort(row.pet, 1, LiveFlags.isOn)
-			boost.Text = CrateViewRules.moreText(row.share, count)
+			-- (crateRowFit) the room beside the pill as it was drawn (it packs tighter on a narrow phone)
+			local room = if besideName
+				then whoW
+				elseif rowFit then whoW - 6 - rarityChip.Size.X.Offset
+				else whoW - 6 - Kit.chipWidth(row.rarity)
+			local more = CrateViewRules.moreText(row.share, count)
+			-- (crateRowFit) On a small phone "+10% tips, 1 more" under the name ran over the chance and past the
+			-- card: there the line keeps the boost alone, and the tap on the row still shows every perk.
+			if not rowFit or besideName or measure(more, s.boost) + FIT_SLACK <= room then
+				boost.Text = more
+			end
 			Kit.shrinkToFit(boost, s.boost)
 			-- (bonusPics) the longer words get the picture only where both fit beside the pill; else words alone
-			local room = if besideName then whoW else whoW - 6 - Kit.chipWidth(row.rarity)
 			if picRoom + measure(boost.Text, s.boost) + FIT_SLACK <= room then
 				if not besideName and picRoom > 0 then
 					boost.Size = UDim2.fromOffset(
@@ -339,7 +397,14 @@ local function drawRow(row: CrateViewRules.Row, grid: Frame, order: number, s: S
 				if pad then
 					pad:Destroy()
 				end
-				if not besideName then
+				if not besideName and rowFit then
+					-- never wider than the room beside the pill, so it cannot reach the chance
+					boost.AutomaticSize = Enum.AutomaticSize.None
+					boost.Size = UDim2.fromOffset(
+						math.min(measure(boost.Text, s.boost) + FIT_SLACK, math.max(room, 0)),
+						s.boost + 4
+					)
+				elseif not besideName then
 					boost.AutomaticSize = Enum.AutomaticSize.X
 					boost.Size = UDim2.fromOffset(0, s.boost + 4)
 				end
@@ -459,8 +524,15 @@ local function redraw()
 	local rowGap = if tiny then 2 else s.rowGap
 	p.gridLayout.CellPadding = UDim2.fromOffset(s.rowGap, rowGap)
 	clearGrid(p.grid)
+	-- (crateRowFit) one look for the whole list: gems for every row as soon as one row's pill cannot fit
+	local gems = false
+	if LiveFlags.isOn(CrateViewRules.ROW_FIT_FLAG) then
+		for _, row in rows do
+			gems = gems or crowded(row, s, cellW)
+		end
+	end
 	for index, row in rows do
-		drawRow(row, p.grid, index, s, cellW)
+		drawRow(row, p.grid, index, s, cellW, gems)
 	end
 	local lines = math.ceil(#rows / 2)
 	p.grid.Size = UDim2.new(1, 0, 0, lines * s.rowH + math.max(lines - 1, 0) * rowGap)

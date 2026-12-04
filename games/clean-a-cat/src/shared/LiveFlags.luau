@@ -369,6 +369,7 @@ LiveFlags.KEYS = {
 	"scrubReach", -- (issue 1606, Sync-Agent on dev 2026-12-03: "the last 40 percent of the scrub is mud on the back paws at the water line ... the brush step started at 13 percent ... strokes stayed at 0 percent") the sponge on the leg just over the water also reaches the paw mud under it (ScrubRules.reaches), the tub water is see-through on this screen while such mud is left, the next step's bar opens empty when a held press rubs on into it, and in the close-up a press beside the cat scrubs once it slides onto him (ScrubController); off by default
 	"calmStart", -- (issue 1604, Sync-Agent on dev 2026-12-03: "The Starter Pack ad shows from second 1, before step 1 ... cards open by themselves") a calm first minute: the Starter Pack offer and the like ask wait until the tutorial's time is up and the first cat is washed (CalmRules.settled; 10 minutes of play at most), starterAlways on dev no longer skips that wait, and a card from the ask queue (check in, the like ask, the tips) waits until the player stands still (StarterService, LikeAskService, AskController); off by default
 	"guideQuest", -- (issue 1581, Derek 2026-12-03: "a rotating quest which should guide the player ... in an order of progression") the guide quest: one step at a time through the game in Design-Agent's order (GuideRules.STEPS: Wash 3 cats, Hire Jo, the Sponge, the Second Tub ... the Garden, then Wash N cats for ever), kept in the save (save.guide); a step done pays its coins at once with a notice, a state step an old save already did is skipped, and a step whose switch is off is never shown (GuideService; the current step is the Player attributes GuideAt and GuideCount for the side panel, Design-Agent's half); off by default
+	"crateRowFit", -- the crate's chance list fits a small phone: where a rarity pill and the boost cannot share the line under the name, every row shows its rarity as a round gem in the rarity's colour (the picture's frame has it too), and "N more" is left off a boost line it does not fit, so no boost runs over the chance or past the card (issue 1599; shared/CrateViewRules, UI/CrateWindow); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -709,6 +710,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	scrubReach = true,
 	calmStart = true,
 	guideQuest = true,
+	crateRowFit = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

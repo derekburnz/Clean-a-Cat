@@ -1908,7 +1908,9 @@ function methods.Fire(self, ...)
 	end
 end
 function methods.GetTextSize(_, text, size, font, frameSize)
-	local em = 0.5
+	-- The font decides the width, as it does in the game: the game sizes pills and rows from this number, and with one
+	-- width for every font a FredokaOne word measured a quarter narrower here than the label that then drew it.
+	local em = GLYPH[string.match(tostring(font), "Enum%.Font%.(%w+)") or ""] or 0.5
 	size = (size or 14) * TEXT_K
 	local lines, widest = wrapText(text or "", size or 14, em, frameSize and frameSize.X < 1e6 and frameSize.X or nil)
 	return Vector2.new(widest, lines * (size or 14))
