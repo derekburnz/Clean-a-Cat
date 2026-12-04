@@ -100,6 +100,17 @@ suspended Derek's account. All three were removed on 2026-11-27, and their sha25
 `.github/upload-blocked.txt`, so the upload workflow refuses them under any name. Draw no hand, finger or gesture in
 any picture; use hearts, dots and rings instead.
 
+## The show-how hint's paw (issue 1704)
+
+Derek, 2026-12-03: "for minigame instructions use a hand to show the action not just a circle". The rule above
+stands, so the "hand" is a cat's paw: `CleanACat_Icon_Hud_PawHand.png` is a white paw seen from below, toes up, with
+pink beans and one big pink pad, made by `hud_icons.py` (`PawHand`). It slides along the path a wash step wants in
+place of the plain ring. Four equal toes in an arc cannot read as one raised digit, and as a black silhouette it is a
+paw print (check sheet `docs/concepts/clean-a-cat/2026-12-04-hint-paw.png`: on cream, white, sky and dark, the
+silhouette, and at 96, 64, 48 and 28 px). The code key is `Icons.IMAGES.Hand`, Design-Agent's name for the slot. If
+Derek asks in his own words for a real hand, it is an open flat glove with no finger apart from the rest, and it
+still goes through Review-QA's image gate first.
+
 ## Helpers button options (issue 1110)
 
 Derek, 2026-11-27: "make a better helper icon". The thin apron (`Staff`) was weak beside Shop and Build. Of three options from `hud_icons.py` he took `CleanACat_Icon_Hud_HelpersTeam.png` (two helpers side by side in the headband and bib, nobody in particular). The other two options, a fat apron and a staff badge, were removed on 2026-11-28; since #1140 the team picture has no cheeks and no bun.
