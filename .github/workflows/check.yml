@@ -5,6 +5,13 @@
 # Required checks: main's ruleset (docs/setup-guide.md step 9) requires both jobs below by name. Never rename the
 # job and never add `paths` filters to the pull_request trigger: a required check that does not report leaves
 # auto-merge waiting forever. To skip work on some pull requests, skip steps inside the job instead.
+#
+# Arming auto-merge starts a second run (auto_merge_enabled), so the newest main is tested right before the merge.
+# When main has not moved, that run gets the very merge commit the first run tested (github.sha is the same). Each
+# required job therefore keeps a small marker in the Actions cache, named after that merge commit, once all its steps
+# passed, and a later run of the same merge commit skips the steps and reports green in about a minute instead of
+# 17. Any change to the branch or to main gives a new merge commit, no marker, and a full run. If the cache cannot be
+# read or written the job runs in full, as before.
 name: check
 
 on:
@@ -35,9 +42,26 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Has this exact merge already passed this job?
+        id: passed
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .check-passed
+          key: check-passed-gate-${{ github.sha }}
+          lookup-only: true
+
+      - name: Say so when the steps below are skipped
+        if: steps.passed.outputs.cache-hit == 'true'
+        working-directory: ${{ github.workspace }}
+        run: |
+          echo "Skipped: merge commit $GITHUB_SHA already passed this job in an earlier run of this pull request." >> "$GITHUB_STEP_SUMMARY"
+
       # The installer and `rokit install` look releases up through the GitHub API. With the job's own token the
       # rate limit is per repo, far above the unauthenticated limit shared by a runner IP.
       - name: Install Rokit
+        if: steps.passed.outputs.cache-hit != 'true'
         env:
           GITHUB_PAT: ${{ github.token }}
         run: |
@@ -46,9 +70,11 @@ jobs:
           "$HOME/.rokit/bin/rokit" authenticate github --token "$GITHUB_PAT" --skip-verify
 
       - name: Install the pinned toolchain (rokit.toml)
+        if: steps.passed.outputs.cache-hit != 'true'
         run: rokit install --no-trust-check
 
       - name: Run the check gate
+        if: steps.passed.outputs.cache-hit != 'true'
         working-directory: ${{ env.GAME_DIR }}
         run: bash ./check.sh
 
@@ -56,7 +82,7 @@ jobs:
       # does not load for players in the group's game (Derek, 2026-11-27). Only the ids this pull request adds are
       # read (Open Cloud Assets API, the group key's asset:read), so a PR with none needs no key and no calls.
       - name: New asset ids are owned by the group
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
         env:
           ROBLOX_PUBLISH_KEY: ${{ secrets.ROBLOX_GROUP_KEY }}
           BASE_REF: ${{ github.base_ref }}
@@ -80,6 +106,20 @@ jobs:
           path: ${{ env.GAME_DIR }}/roblox.yml
           retention-days: 30
           if-no-files-found: warn
+
+      # Last: only reached when every step above passed.
+      - name: Remember that this merge passed this job
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        working-directory: ${{ github.workspace }}
+        run: mkdir -p .check-passed && echo "$GITHUB_SHA" > .check-passed/gate
+
+      - name: Keep that in the Actions cache
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .check-passed
+          key: check-passed-gate-${{ github.sha }}
 
   # Copies main's roblox.yml to the release selene-std, where tools/prepush.sh downloads it (a cloud thread cannot
   # reach run artifacts' storage, but it can reach release downloads). Not a required check, and it can never turn
@@ -124,23 +164,44 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Has this exact merge already passed this job?
+        id: passed
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .check-passed
+          key: check-passed-tests-${{ github.sha }}
+          lookup-only: true
+
+      - name: Say so when the steps below are skipped
+        if: steps.passed.outputs.cache-hit == 'true'
+        working-directory: ${{ github.workspace }}
+        run: |
+          echo "Skipped: merge commit $GITHUB_SHA already passed this job in an earlier run of this pull request." >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/setup-node@v5
+        if: steps.passed.outputs.cache-hit != 'true'
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: ${{ env.GAME_DIR }}/tools/cloudcheck/package-lock.json
 
       - run: npm ci
+        if: steps.passed.outputs.cache-hit != 'true'
 
       - name: Strict type check of src and tests
+        if: steps.passed.outputs.cache-hit != 'true'
         run: node analyze.mjs --tests
 
       - name: Unit tests (tests/specs)
+        if: steps.passed.outputs.cache-hit != 'true'
         run: node run-tests.mjs
 
       # Issue 1579, step two: Model-Agent's gate on the flat customer models (every part a direct child with its
       # piece, every joint named, the part count right). A model that fails would be drawn short of a part.
       - name: Flat model gate
+        if: steps.passed.outputs.cache-hit != 'true'
         working-directory: ${{ github.workspace }}
         run: python3 assets/clean-a-cat/blender/flat_gate.py
 
@@ -148,6 +209,7 @@ jobs:
       # one alone (flatCustomers off, what turning step two off leaves): the jointed models, moved whole by the walk.
       # Fails if a customer is built before all of it arrived or a part moves against its customer at all.
       - name: Line check, jointed customers (step one alone)
+        if: steps.passed.outputs.cache-hit != 'true'
         timeout-minutes: 6
         run: node linecheck.mjs --jointed
 
@@ -155,28 +217,33 @@ jobs:
       # its piece, every piece on its joint and the carrier on the hand, to rounding, through a walk in, a step up, a
       # leave walked off and the owner waiting by the door.
       - name: Line check, flat customers (as dev has them)
+        if: steps.passed.outputs.cache-hit != 'true'
         timeout-minutes: 6
         run: node linecheck.mjs
 
       # The same with the game's own EffectsController running: the crate's set-down and the cats' idles on those
       # customers, judged as well by the dev game's own split counter (switch figureWatch).
       - name: Line check, flat customers, every effect running
+        if: steps.passed.outputs.cache-hit != 'true'
         timeout-minutes: 6
         run: node linecheck.mjs --motion
 
       - name: UI gate on desktop, laptop and phone
+        if: steps.passed.outputs.cache-hit != 'true'
         run: node uigate.mjs --out "$RUNNER_TEMP/uigate"
 
       - name: UI gate on tablets (iPad mini, iPad, iPad Pro, Android, Fire)
+        if: steps.passed.outputs.cache-hit != 'true'
         run: node uigate.mjs --tablets --out "$RUNNER_TEMP/uigate-tablets"
 
       # Issue 1465: every screen with every switch dev has on at once (all of LiveFlags.KEYS but the dev hold list),
       # on the phone and the small phone, plus the small phone at default switches.
       - name: UI gate in dev's switch state (phone, small phone)
+        if: steps.passed.outputs.cache-hit != 'true'
         run: node uigate.mjs --devstate --out "$RUNNER_TEMP/uigate-devstate"
 
       - name: Keep the UI gate pictures
-        if: always()
+        if: always() && steps.passed.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: uigate-report
@@ -186,3 +253,17 @@ jobs:
             ${{ runner.temp }}/uigate-devstate
           retention-days: 7
           if-no-files-found: ignore
+
+      # Last: only reached when every step above passed.
+      - name: Remember that this merge passed this job
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        working-directory: ${{ github.workspace }}
+        run: mkdir -p .check-passed && echo "$GITHUB_SHA" > .check-passed/tests
+
+      - name: Keep that in the Actions cache
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .check-passed
+          key: check-passed-tests-${{ github.sha }}
