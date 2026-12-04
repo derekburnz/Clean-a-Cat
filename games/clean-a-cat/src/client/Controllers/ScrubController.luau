@@ -204,6 +204,7 @@ type Visit = {
 	ring: Highlight?, -- the outline on the paw to press next
 	clawIdleAt: number?, -- (clawSnip) os.clock() at the claw step's start or its last snip
 	mascot: boolean, -- the opening's kitten (SudsRules, #285): no bows, and his collar pops on at the naming
+	offAt: Vector2?, -- (scrubReach) where the held pointer last was while off the cat, on the screen
 	steppedOut: boolean, -- the player pressed Walk: the cat waits in the tub, the close-up is let go (washView)
 	marker: BasePart?, -- while stepped out: the paw marker over the cat and the tub's "Wash" prompt
 }
@@ -1151,6 +1152,7 @@ local function dropPress()
 	local v = visit
 	if v then
 		v.hold = nil
+		v.offAt = nil
 	end
 	endStroke()
 	holdCamera(false)
@@ -2456,6 +2458,14 @@ local function onPointer(input: InputObject)
 		if stroking then
 			endStroke()
 		end
+		local kind = input.UserInputType
+		if
+			kind == Enum.UserInputType.Touch
+			or kind == Enum.UserInputType.MouseButton1
+			or kind == Enum.UserInputType.MouseMovement
+		then
+			v.offAt = Vector2.new(input.Position.X, input.Position.Y)
+		end
 		return
 	end
 	local point = result.Position
@@ -2466,6 +2476,22 @@ local function onPointer(input: InputObject)
 		lastMoveTime = os.clock()
 		if v.stage == "dirty" then
 			Moments.ScrubStart:Fire(cat.model, point)
+			-- (scrubReach, issue 1606; Sync-Agent's run on dev 3bdf1688: a slide from beside the cat over his face
+			-- patch, four samples long, cleared nothing) The step that brings the pointer onto him only started the
+			-- stroke, so a quick slide, or a slow phone's few samples, lost the rub nearest his edge. It now counts
+			-- as far as the pointer came across the screen at his depth, capped at ScrubRules.ENTRY_RUB.
+			local from = v.offAt
+			local camera = Workspace.CurrentCamera
+			if from and camera and LiveFlags.isOn(ScrubRules.REACH_FLAG) then
+				local before = camera:ScreenPointToRay(from.X, from.Y)
+				local facing = camera.CFrame.LookVector
+				local along = before.Direction:Dot(facing)
+				if along > 1e-3 then
+					local reach = (point - before.Origin):Dot(facing) / along
+					local came = (before.Origin + before.Direction * reach - point).Magnitude
+					rubAt(v, cat, point, ScrubRules.entryRub(came), result.Instance)
+				end
+			end
 		elseif
 			v.step == "smell"
 			and v.rinsing
@@ -2476,6 +2502,7 @@ local function onPointer(input: InputObject)
 			-- held still soaked nothing, the hold was only set by a move)
 			rinseAt(v, cat, point, result.Normal)
 		end
+		v.offAt = nil
 		return
 	end
 	local previous = lastHit or point
