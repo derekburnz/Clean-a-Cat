@@ -2961,6 +2961,22 @@ table.insert(SCENES, {
 		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
 	end,
 })
+-- A wash while a day event's line would show at the top middle (Sync-Agent's new-save run, desktop size: the Bow
+-- Day pill lay on the middle of the step line during every wash). The line steps aside for the wash.
+table.insert(SCENES, {
+	"HudWashDay",
+	function()
+		hud(true)
+		flag("dayEvents", true)
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local now = workspace:GetServerTimeNow()
+		ReplicatedStorage:SetAttribute("DayEvent", "BowDay")
+		ReplicatedStorage:SetAttribute("DayEventEnds", now + 80 * 60)
+		ReplicatedStorage:SetAttribute("DayEventNext", "LuckyDay")
+		ReplicatedStorage:SetAttribute("DayEventNextAt", now + 140 * 60)
+		UI.setWashStage("styled")
+	end,
+})
 table.insert(SCENES, {
 	"MoreArrowClosedAlert",
 	function()
