@@ -86,7 +86,6 @@ AWNINGS = ("spa_bubblegum", "spa_mint", "spa_sky", "pastel_butter")
 
 
 BLOOM = 0.56                      # a window box bloom's side
-HEAD = 1.0                        # a garden flower head's side
 
 
 def _window(b, x, fy, z, w=3.6, h=3.2, box=True):
@@ -188,8 +187,9 @@ def _far_pavement(b):
     yl = Y_ROAD1 - 2.0
     for i in range(n):                                          # a lamp in front of every house's corner
         x = X0 + GRID0 + 4.0 + 30.0 * i
-        b.cyl_base((x, yl, TOP - 0.02), 0.5, 0.5, "fur_slate", segments=8, bevel=False)
-        b.cyl_base((x, yl, TOP + 0.4), 0.2, 9.0, "fur_slate", segments=6, bevel=False)
+        # a lamp post is blocks, not cylinders: a pole this thin looks the same square (#1490)
+        b.box_base((x, yl, TOP - 0.02), (0.9, 0.9, 0.5), "fur_slate", bevel=False)
+        b.box_base((x, yl, TOP + 0.4), (0.36, 0.36, 9.0), "fur_slate", bevel=False)
         b.box_base((x, yl + 0.7, TOP + 9.2), (0.5, 1.9, 0.3), "fur_slate", bevel=False)
         b.box_base((x, yl + 1.3, TOP + 8.55), (0.9, 0.9, 0.66), "lamp_warm", bevel=False)
     for i in range(1, n, 3):                                    # a bench by every third house
@@ -234,6 +234,18 @@ def _gap_xs():
     return mids, ends
 
 
+def _flower(b, x, y, z, sw, turn):
+    """A garden flower made of three blocks (#1490): two flat petals crossed and a centre standing proud of them,
+    its face tipped up toward the pavement. A ball draws about 430 triangles and this draws 36. One block stood on
+    its corner read as a gem in the soil (Sync-Agent on dev, 2026-12-04), so the flower has petals and an eye."""
+    face = Matrix.Rotation(math.radians(32), 4, "X")
+    for quarter in (0, 90):
+        b.box((x, y, z), (1.5, 0.5, 0.24 + 0.02 * (quarter == 90)), sw, bevel=False,
+              rot=face @ Matrix.Rotation(math.radians(turn + quarter), 4, "Z"))
+    b.box((x, y, z), (0.46, 0.46, 0.44), "spa_cream" if sw == "pastel_butter" else "pastel_butter", bevel=False,
+          rot=face @ Matrix.Rotation(math.radians(turn), 4, "Z"))
+
+
 def _garden(b, x, i, gw, full=True):
     """One garden in a gap `gw` wide (#887): a stepping stone path in from the pavement to a bench under two round
     trees, a flower bed by the path, a street lamp at the front and a low hedge at the back. All of it stands at least
@@ -258,10 +270,7 @@ def _garden(b, x, i, gw, full=True):
         b.box_base((bx, f + 8.0, 0.84), (4.4, 7.4, 0.12), "dark_wood", bevel=False)          # the soil
         for k in range(5):                              # flower heads sitting in the soil, no stems: fewer parts
             fx, fy = bx + (-1.1 if k % 2 else 1.1), f + 5.4 + 1.3 * k
-            # a head is a block stood on its corner, as the far houses' blooms are (#1490: 70 balls here was about
-            # 30,000 triangles at full detail, and a block is 12)
-            b.box((fx, fy, 1.2), (HEAD, HEAD, HEAD), FLOWERS[(i + k + side) % len(FLOWERS)], bevel=False,
-                  rot=(math.radians(45), "Y"))
+            _flower(b, fx, fy, 1.24, FLOWERS[(i + k + side) % len(FLOWERS)], 90.0 * ((i + 2 * k + side) % 4) / 4)
     # two round trees behind the beds, a lamp at the front corner and a low hedge along the back
     for side, dy in ((-1, 0.0), (1, 4.0)):
         tx, ty = x + side * min(7.5, gw / 2 - 4.5), f + 26.0 + dy
@@ -269,8 +278,8 @@ def _garden(b, x, i, gw, full=True):
         b.cyl_base((tx, ty, -0.05), 0.8, th, "wood_light", segments=6, bevel=False)
         b.sphere((tx, ty, th + 2.8), 4.0, ("leaf_green", "leaf_dark", "spa_mint")[(i + side) % 3], segments=8, rings=6)
     lx = x + gw / 2 - 3.2
-    b.cyl_base((lx, f + 2.0, -0.05), 0.5, 0.55, "fur_slate", segments=8, bevel=False)
-    b.cyl_base((lx, f + 2.0, 0.45), 0.2, 8.5, "fur_slate", segments=6, bevel=False)
+    b.box_base((lx, f + 2.0, -0.05), (0.9, 0.9, 0.55), "fur_slate", bevel=False)
+    b.box_base((lx, f + 2.0, 0.45), (0.36, 0.36, 8.5), "fur_slate", bevel=False)
     b.box_base((lx, f + 2.7, 8.85), (0.5, 1.9, 0.3), "fur_slate", bevel=False)
     b.box_base((lx, f + 3.3, 8.2), (0.9, 0.9, 0.66), "lamp_warm", bevel=False)
     b.box_base((x, h_ - 4.0, -0.05), (gw - 6.0, 2.0, 2.2), "leaf_dark", bevel=False)

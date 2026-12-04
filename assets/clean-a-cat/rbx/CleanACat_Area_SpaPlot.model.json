@@ -8668,13 +8668,13 @@
         ],
         "orientation": [
          [
+          1.0,
           0.0,
-          -1.0,
           0.0
          ],
          [
-          1.0,
           0.0,
+          1.0,
           0.0
          ],
          [
@@ -8686,8 +8686,8 @@
        }
       },
       "Size": [
-       2.0,
        0.1,
+       2.0,
        0.1
       ],
       "Color": [
@@ -8701,8 +8701,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -8868,13 +8867,13 @@
         ],
         "orientation": [
          [
+          1.0,
           0.0,
-          -1.0,
           0.0
          ],
          [
-          1.0,
           0.0,
+          1.0,
           0.0
          ],
          [
@@ -8886,8 +8885,8 @@
        }
       },
       "Size": [
-       2.0,
        0.1,
+       2.0,
        0.1
       ],
       "Color": [
@@ -8901,8 +8900,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -9068,13 +9066,13 @@
         ],
         "orientation": [
          [
+          1.0,
           0.0,
-          -1.0,
           0.0
          ],
          [
-          1.0,
           0.0,
+          1.0,
           0.0
          ],
          [
@@ -9086,8 +9084,8 @@
        }
       },
       "Size": [
-       2.0,
        0.1,
+       2.0,
        0.1
       ],
       "Color": [
@@ -9101,8 +9099,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -9568,13 +9565,13 @@
         ],
         "orientation": [
          [
+          1.0,
           0.0,
-          -1.0,
           0.0
          ],
          [
-          1.0,
           0.0,
+          1.0,
           0.0
          ],
          [
@@ -9586,9 +9583,9 @@
        }
       },
       "Size": [
+       0.4,
        7.0,
-       0.44,
-       0.44
+       0.4
       ],
       "Color": [
        0.2902,
@@ -9601,8 +9598,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -9667,13 +9663,13 @@
         ],
         "orientation": [
          [
+          1.0,
           0.0,
-          -1.0,
           0.0
          ],
          [
-          1.0,
           0.0,
+          1.0,
           0.0
          ],
          [
@@ -9685,9 +9681,9 @@
        }
       },
       "Size": [
+       0.4,
        7.0,
-       0.44,
-       0.44
+       0.4
       ],
       "Color": [
        0.2902,
@@ -9700,8 +9696,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11879,9 +11874,9 @@
        }
       },
       "Size": [
-       0.64,
-       0.64,
-       0.64
+       0.54,
+       0.54,
+       0.54
       ],
       "Color": [
        1.0,
@@ -11894,8 +11889,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11929,9 +11923,9 @@
        }
       },
       "Size": [
-       0.64,
-       0.64,
-       0.64
+       0.54,
+       0.54,
+       0.54
       ],
       "Color": [
        1.0,
@@ -11944,8 +11938,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -11979,9 +11972,9 @@
        }
       },
       "Size": [
-       0.64,
-       0.64,
-       0.64
+       0.54,
+       0.54,
+       0.54
       ],
       "Color": [
        1.0,
@@ -11994,8 +11987,7 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
+      "BottomSurface": "Smooth"
      }
     },
     {
