@@ -701,6 +701,7 @@ local function putIn()
 		askedPlace = true
 		ask("RequestPlaceCat", CarryRules.ARMS, function()
 			-- refused or lost: back into the arms, the view back to the player's
+			askedPlace = false -- (switch firstPointer) also when no lift follows: the ask did not count
 			WashView.set(VIEW_REASON, false)
 			local kind = player:GetAttribute(CarryRules.KIND_ATTRIBUTE)
 			if type(kind) == "string" then
