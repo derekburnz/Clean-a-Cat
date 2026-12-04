@@ -16,6 +16,7 @@
 -- with Roblox's UI navigation (the Select button); the buttons are linked left and right in order.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
@@ -199,6 +200,8 @@ local rowScale: UIScale? = nil
 local captionRoom: UIPadding? = nil
 local lines: { Frame } = {} -- the row's two lines: with hudTidy the grid's top and bottom, else all in the first
 local tray: Frame? = nil -- the More tray's panel
+local trayGrid: UIGridLayout? = nil -- its grid: as many to a line as fit left of the coins
+local COIN_ROOM = 240 -- design px kept clear at the right for the coin pill and the friends chip
 local trayScale: UIScale? = nil
 local more: Button? = nil
 local moreDot: Frame? = nil
@@ -442,13 +445,33 @@ local function redraw()
 			end
 		end
 		t.Visible = trayOpen and trayCount > 0 and not aside
+		-- the open tray reaches the starter pack's side ad on a phone (six tray buttons with spaSupplies), so the ad
+		-- steps aside while the tray is open and comes back when it closes (issue 1598, dev-state gate HudTidyMore)
+		if starterAd then
+			starterAd.setAside(aside or t.Visible)
+		end
 		-- beside the grid, level with its top line
 		local across = math.min(count, 2)
 		local arrowRoom = if arrow and hasMore then small + GAP else 0
-		t.Position = UDim2.fromOffset(
-			EDGE.X + (across * (size + GAP) + arrowRoom + GAP - TRAY_PAD) * screenScale,
-			EDGE.Y - TRAY_PAD * screenScale
-		)
+		local left = EDGE.X / screenScale + across * (size + GAP) + arrowRoom + GAP - TRAY_PAD
+		t.Position = UDim2.fromOffset(left * screenScale, EDGE.Y - TRAY_PAD * screenScale)
+		local grid = trayGrid
+		if grid then
+			local camera = Workspace.CurrentCamera
+			local wide = (if camera then camera.ViewportSize.X else 1280) / screenScale
+			local fits = math.floor((wide - left - COIN_ROOM - 2 * TRAY_PAD + GAP) / (size + GAP))
+			local cols = if trayCount > fits
+				then math.max(3, math.ceil(trayCount / 2))
+				else math.max(1, trayCount)
+			local rows = math.max(1, math.ceil(trayCount / cols))
+			grid.CellSize = UDim2.fromOffset(size, size)
+			grid.FillDirectionMaxCells = cols
+			-- sized by hand, not AutomaticSize, so the grid never wraps against its own width
+			t.Size = UDim2.fromOffset(
+				cols * size + (cols - 1) * GAP + 2 * TRAY_PAD,
+				rows * size + (rows - 1) * (GAP + CAPTION_ROOM) + 2 * TRAY_PAD + CAPTION_ROOM
+			)
+		end
 	end
 	settled = settled or #visible > 0
 	for index, button in visible do
@@ -768,8 +791,7 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	local panel = Instance.new("Frame")
 	panel.Name = "MoreTray"
 	panel.BackgroundColor3 = Kit.CREAM
-	panel.AutomaticSize = Enum.AutomaticSize.XY
-	panel.Size = UDim2.fromOffset(0, 0)
+	panel.Size = UDim2.fromOffset(0, 0) -- set in redraw from the buttons it holds
 	panel.Visible = false
 	Kit.corner(panel, UDim.new(0, 24))
 	local panelEdge = Kit.stroke(panel, 4)
@@ -777,11 +799,14 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	local panelScale = Instance.new("UIScale")
 	panelScale.Name = "HudScale"
 	panelScale.Parent = panel
-	local panelList = Instance.new("UIListLayout")
-	panelList.FillDirection = Enum.FillDirection.Horizontal
-	panelList.SortOrder = Enum.SortOrder.LayoutOrder
-	panelList.Padding = UDim.new(0, GAP)
-	panelList.Parent = panel
+	-- a grid, so on a narrow phone the tray takes a second line instead of running under the coins (issue 1598)
+	local panelGrid = Instance.new("UIGridLayout")
+	panelGrid.FillDirection = Enum.FillDirection.Horizontal
+	panelGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	panelGrid.CellSize = UDim2.fromOffset(SIZE_FULL, SIZE_FULL)
+	panelGrid.CellPadding = UDim2.fromOffset(GAP, GAP + CAPTION_ROOM)
+	panelGrid.Parent = panel
+	trayGrid = panelGrid
 	local panelPad = Instance.new("UIPadding")
 	panelPad.PaddingLeft, panelPad.PaddingRight = UDim.new(0, TRAY_PAD), UDim.new(0, TRAY_PAD)
 	panelPad.PaddingTop, panelPad.PaddingBottom =
