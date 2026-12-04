@@ -214,10 +214,38 @@ Pet names and looks come from Model-Agent. The rarity split above fixes the chan
 
 | key | value | why | changed |
 |---|---|---|---|
-| `quest.daily` | 2 a day from the pool, reset at midnight in the player's time zone: the server saves the offset once at first join (from the client clock, clamped to whole hours from −12 to +14) and never takes a new one, so changing a clock cannot reset quests early | "A couple of daily quests" | 2026-11-25 |
-| `quest.dailyPool` | Wash 5 customer cats 50, Put a bow on 3 cats 40, Wash 2 cats at dirt level 3 or 4 60, Get 3 stars 4 times 50, Take 2 cats early 40 | All doable in one 20 min session | 2026-11-25 |
+| `quest.daily` | 3 a day with switch dailyThree (issue 1580; a day already drawn keeps its two), else 2 a day from the pool, reset at midnight in the player's time zone: the server saves the offset once at first join (from the client clock, clamped to whole hours from −12 to +14) and never takes a new one, so changing a clock cannot reset quests early | "A couple of daily quests" | 2026-11-25 |
+| `quest.dailyPool` | Wash 5 customer cats 50, Put a bow on 3 cats 40, Wash 2 cats at dirt level 3 or 4 60, Get 3 stars 4 times 50, Take 2 cats early 40 | All doable in one 20 min session. Each quest keeps its coins with three a day: the day's quests pay about 145 coins instead of about 95 (the pool's average is 48), the extra 50 is about three cats' pay at the early 16 coins a cat (issue 660), so no coin ladder price moves; Review-QA's next balance check reads it | 2026-12-03 |
 | `quest.weekly` | Get 3 stars on 20 cats 300, Wash 2 special visitors' cats 300, Wash 10 cats at dirt level 4 300 | Reset Monday 00:00 UTC | 2026-11-25 |
 | `quest.weeklyCrate` | a normal crate when all three weekly quests are done | Earned, never sold for Robux | 2026-11-25 |
+
+### 11b. Guide quest (issue 1581, switch guideQuest, off by default)
+
+Derek 2026-12-03: "a rotating quest which should guide the player is the one shown on the quest menu on side of screen it should be in an order of progression". One step at a time, shown alone in the side panel (the quest tracker) with its picture and progress; the dailies and weeklies stay in the Quests menu. A step done pays its coins at once (as quests do: a notice, no Claim tap) and the next starts. Nothing opens by itself and nothing is pressed for the player; each line says what to do, the picture shows it. A save that has already done a step skips it (Gameplay reads the save: hired workers, built items, tool levels, pets, Index claims); counting steps start from 0 when they become the current step. Steps 1 to 4 overlap the first session, hence the switch (rule 16).
+
+| step | line on screen (picture) | done when | coins | why here |
+|---|---|---|---|---|
+| 1 | Wash 3 cats (Sponge) | 3 cats washed by hand | 20 | Derek's first example; the tutorial's own three cats |
+| 2 | Hire Jo (Helper) | Jo hired | 25 | The opening gift makes him the first buy (`worker.Jo.openingGift`) |
+| 3 | Upgrade your Sponge (Sponge) | Sponge at level 2 | 20 | 45 coins, about 3 cats (pace table) |
+| 4 | Build the Second Tub (Build) | Second Tub built | 30 | 60 coins, about cat 5 |
+| 5 | Wash 10 cats (Sponge) | 10 more cats by hand | 40 | Plays the new tub in |
+| 6 | Put a bow on 3 cats (Bow) | 3 bows put on | 30 | Bows are coins the player can choose to earn |
+| 7 | Wash a dirty cat (Mud) | a dirt level 3 or 4 cat washed | 40 | Shows the bigger pay of dirtier cats |
+| 8 | Open a crate (Crate) | a crate opened | 50 | The first crate arrives in the first session (special visitor or check in) |
+| 9 | Give Jo a pet (Pets) | a pet in a helper's slot | 40 | Teaches the slots and the helper pay boost |
+| 10 | Level up Jo (Helper) | Jo at level 2 | 60 | 200 coins |
+| 11 | Start the Third Tub (Build) | the Third Tub started | 100 | 1,000 coins, offered about minute 15, the first long build |
+| 12 | Wash a special visitor's cat (Star) | 1 special visitor's cat | 100 | Every 8 to 15 min of play |
+| 13 | Hire Sam (Helper) | Sam hired | 150 | 1,200 coins, about minute 45 |
+| 14 | Claim a Cat Index reward (Index) | any Index milestone claimed | 100 | Half the Common tab is 5 cats, so it is usually ready by now |
+| 15 | Fuse three pets (Star) | a fuse done | 150 | Needs three of a pet: day 2 or later |
+| 16 | Wash 50 cats (Sponge) | 50 more cats (by hand or by helpers) | 250 | A longer step for the second day |
+| 17 | Start the Fourth Tub (Build) | the Fourth Tub started | 300 | 5,000 coins |
+| 18 | Start the Garden (Build) | the Garden started | 500 | 25,000 coins, the day 2 reason |
+| after | Wash N cats (Sponge) | N more cats, N = 100, then +50 each time, at most 500 | N × 2 | The chain never runs dry; one line, always something to do |
+
+Steps whose thing is switched off on the server (a build or worker that is not in the game) are skipped, never shown. Steps 1 to 18 pay 2,005 coins in all over about two days, about twice the Third Tub's price, so they help without skipping the pace table. Gameplay owns the chain in the save and the counting; Design-Agent the side panel's look (UI/HUD/QuestTracker) and these numbers.
 
 ## 12. Check in card
 
@@ -293,3 +321,45 @@ Derek 2026-12-02 (issue 1505): "give permanent bonuses ... and overall index and
 | `index.tab.all` | every cat in the tab, a permanent bonus: Common +5% patience, Uncommon +5% faster wash, Rare +3% rare cats, Epic +5% faster helpers, Legendary +5% tips | Derek's "permanent bonuses to things" | 2026-12-03 |
 | `index.total` | 1/3 of all cats (10/30) 1,000 coins; 2/3 (20/30) a Cute crate and 2,000 coins; 5/6 (25/30) permanent +5% tips; all (30/30) permanent +5% rare cats and 5,000 coins | Derek's "big rewards for getting 25/30 and 30/30". Replaces the old 100 coins for all; saves that were paid it keep it and still get these | 2026-12-03 |
 | `index.fullTotals` | a full Index gives +10% tips, +8% rare cats, +5% patience, +5% faster wash, +5% faster helpers | Inside `perk.caps`, with room left for pets | 2026-12-03 |
+
+## 17. Bigger steps (issue 1594, switch bigSteps, off by default)
+
+Derek 2026-12-03: "everything should at least be 10% can make it more expensive if needed for balancing". With `bigSteps` on, every bonus the game shows is +10% or more and each tier is a clear jump; prices rise to match. With it off every number above holds, so a flip brings the old ones back. Gameplay changes the rule modules (CatalogueRules, CrateRules, PerkRules, IndexMilestones, WorkerRules) to read these under the switch, in one PR with tests. A bonus is shown as its total ("+20% tips"), never as the step from the tier before.
+
+| key | with bigSteps | was | why |
+|---|---|---|---|
+| `catalogue.counter` | Wood +10% tips 600 coins 5 min; Painted +20% 3,000 30 min; Marble +30% 12,000 3 h; Gold Marble +40% 40,000 12 h | +2/4/6/8%, 300/1,500/6,000/20,000 | Each tier a real jump; prices doubled for the bigger tips |
+| `catalogue.decor` | Potted Plants +10% tips 400 coins 2 min; Bubble Wallpaper +10% tips 1,500 15 min; Chandelier +15% tips 15,000 4 h; Fish Tank heart bars +15% 1,600 8 h; Rug Set looks only, 400 10 min | +1%, +2%, +3% tips; Fish Tank +10% | Decor that pays says so in whole tens; the Rug stays a looks-only buy with no number |
+| `catalogue.caps` | tips from builds and decor at most +75% (all of them together, so no buy is swallowed by a cap), heart bars at most +40% | +20%, +30% | A cap under the sum would make a later buy do nothing, which reads as a cheat to a child |
+| `catalogue.rinser` | Hand Jug 10% 300 coins 10 s; Hose 15% 1,200 5 min; Rain Shower 20% 4,000 30 min; Spa Jets 30% 12,000 2 h (SPEED_CAP stays 30%) | 5/10/20/30% | Washing must stay a real job (Growth's cap), so only the first tier grows |
+| `catalogue.sign` | Wood 10% 1,200 coins 10 min; Neon 20% 6,000 2 h; Gold 30% 22,000 8 h (RARER_CAP 0.3) | 5/10/15%, 800/4,000/15,000 | Customer rarity is not a paid random item; the roll reads the same numbers |
+| `catalogue.frontGarden`, `towels`, `groomingRoom`, `cafeCorner`, `sunDeck` | unchanged (15%, 10%, 15%, 10%, 25%) | | Already 10% or more |
+| `pet.boost` | Common +10%, Uncommon +15%, Rare +20%, Epic +30%, Legendary +40% (stars ×1.5, ×2 as now) | 5/8/12/16/20% | The tip line every pet shows |
+| `pet.perks` | every extra perk at least +10%: Ghost +10% patience; Ooze +10% faster wash; Glitch +10% rare cats; Starcoat +10% patience; Angler +10% rare cats; Nebula +15% patience; Dragon +10% rare cats, +10% faster helpers; Midas +10% rare cats; Blaze +15% rare cats, +15% faster helpers | +3% to +10% | Pictures and numbers a child can compare |
+| `perk.caps` | pets and the Index together: rare cats +30%, patience +35%, faster wash +25%, faster helpers +20% | 20/25/20/20% | Room for the bigger perks; helpers stay at 20% for the guard rail |
+| `worker.petCap` | +50% | +30% | Bigger pet tips beside a helper still show |
+| `worker.levelSpeed` | L2 10% faster, L3 15%, L4 20% (top level); a save at L5 keeps 20% and shows the top. Costs L2 300, L3 900, L4 2,500 | 5% a level to L5 (×0.8) | Fewer, bigger steps; the top speed (×0.8) is the same, so the guard rail does not move for levels |
+| `index.tab.all` | Common +10% patience, Uncommon +10% faster wash, Rare +10% rare cats, Epic +10% faster helpers, Legendary +10% tips | +5%, +3% | Every permanent bonus a ten |
+| `index.total` | 25/30 permanent +10% tips; 30/30 permanent +10% rare cats and 5,000 coins | +5% each | |
+| `index.fullTotals` | +20% tips, +20% rare cats, +10% patience, +10% faster wash, +10% faster helpers | 10/8/5/5/5% | Inside `perk.caps` with room left for pets |
+| `tool.levelSpeed` | unchanged (15% a level) | | Already 10% or more |
+
+Guard rail with `bigSteps` (section 7's sum, re-run 2026-12-03): the player washing Common level 2 cats by hand at 2 stars makes about 0.93 coins a second before any bonus, as before. Three top level workers at the new pet cap take 75 × 0.8 = 60 s a cat, or 48 s with +20% faster helpers, and make 3 × (12.5 × 0.37 × 1.5 / 48 s) ≈ 0.43 coins a second: 47% of the bare player (was 39%), and far less once the player's own tips bonuses count, which only apply to hand washed cats. It stays under half, so washing by hand is still the best pay. Prices that rose (counter, decor, sign, rinser, worker levels) are about twice the old ones, in line with the bigger tips, so the pace table in section 15 holds for its first purchases (none of them changed).
+
+## 18. Day events (issue 1576, switch dayEvents, off by default)
+
+Derek 2026-12-03: "add random day events that show the ongoing one with a timer small ish text in top middle of screen ... and then if they click on it, it has a drop down that explains". Every server works the event out from the time alone, so every player sees the same one. Nothing is sold with an event and no event changes a crate's chances: crates are paid random items, and odds that move on a clock would push a child to buy at a "good" time. Words stay calm: no "hurry" or "last chance".
+
+| key | value | why |
+|---|---|---|
+| `event.schedule` | a 3 h cycle from 00:00 UTC: an event for 2 h, then 1 h with none; 8 events a day | Long enough to notice in one session, gaps so it feels like an event |
+| `event.pick` | the cycle's number (whole 3 h blocks since 2026-01-01 00:00 UTC) seeds a fixed shuffle of the set; never the same event twice in a row | The same on every server with no saved state; Gameplay owns the shuffle in a pure rule with tests |
+| `event.LuckyDay` | "Lucky Day" (Sparkle): the Rare or better customer share ×2, the roll's other weights scaled so the total stays 100%; the Rare or better share never passes 60%. Wherever customer chances show (the Cat Index's rarity lines), they read the event | Derek's example. Customers are earned, never bought |
+| `event.BigTips` | "Big Tips Day" (Coins): +50% tips on cats washed by hand, added after the other tip bonuses and outside their caps | Favours washing by hand, so the guard rail holds |
+| `event.QuickWash` | "Quick Wash Day" (Sponge): hand steps 25% quicker, on top of SPEED_CAP for the event only; a level 4 wash at every cap is still about 12 s | A different feel, still a job |
+| `event.BowDay` | "Bow Day" (Bow): the bow's coins on each cat ×2 | Uses a choice the player already makes |
+| `event.line` | top middle, small: the event's picture, its name and "2h 14m left"; every 6 s it shows "Next: Big Tips Day in 2h 14m" instead; in a gap "Next event in 41m". Under the Roblox top bar, never over the coin pill; it hides while a window is open on a phone held sideways | Derek's "small ish text in top middle", rotating "on and off" |
+| `event.drop` | a tap on the line opens a small card under it: the picture, one plain line ("Rare cats come twice as often"), "Ends at 4:00 PM" in the player's own time, and the next event's name; a tap anywhere closes it. It never opens by itself | Derek's drop down; a picture first for young players |
+| `event.guardRail` | none of the four helps helpers, so section 7's sum is unchanged; Big Tips Day lifts the bare hand washer from 0.93 to about 1.0 coins a second for 2 h (the tip is about 3 of the 4 extra coins a cat) | Washing by hand stays the best pay |
+
+Gameplay: the shuffle and schedule (a pure rule), the effects on the server, and a replicated attribute with the current event, its end time and the next one. Design-Agent: the line and the drop down (UI/HUD), behind the same switch.
