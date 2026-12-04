@@ -679,6 +679,20 @@ def ring_puff(mat):
     return _fin(b, "RingPuff", mat)
 
 
+def paw_hand(mat):
+    """The show-how hint's "hand" (#1704): a cat's white paw seen from below, toes up, with its pink beans. It slides
+    along the path a wash step wants (scrub, brush, rinse). A paw and not a hand: no hand, finger or gesture is drawn
+    in this set (see the README), and four equal toes in an arc cannot read as one raised digit."""
+    b = Builder()
+    b.cyl((0, 0, -0.42), 1.0, 0.5, "foam", segments=28, rot=X, scale=(1.22, 1, 0.98))                 # the paw
+    for dx, dz in ((-0.98, 0.3), (-0.36, 0.86), (0.36, 0.86), (0.98, 0.3)):
+        b.cyl((dx, 0, dz), 0.42, 0.5, "foam", segments=22, rot=X, scale=(0.95, 1, 1.1))               # a toe
+        b.cyl((dx, -0.28, dz + 0.04), 0.22, 0.1, "nose_bubblegum", segments=18, rot=X, scale=(0.95, 1, 1.15))
+    b.cyl((0, 0, 0.6), 0.24, 0.5, "foam", segments=14, rot=X)       # fills the nick between the two middle toes
+    b.cyl((0, -0.28, -0.5), 0.5, 0.1, "nose_bubblegum", segments=24, rot=X, scale=(1.35, 1, 0.85))    # the big pad
+    return _fin(b, "PawHand", mat)
+
+
 def sponge(mat):
     """The wash step Scrub the mud (#wash steps, 2026-11-29): a fat yellow bath sponge with darker pores on its
     face and a cap of white suds with one blue bubble, so it is a sponge and not a block of cheese."""
@@ -875,6 +889,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "HeartOutline": (heart_outline, (-14.0, 8.0)),   # the like how-to's pictures (#869), no hands
     "TapDot": (tap_dot, (-10.0, 6.0)),
     "RingPuff": (ring_puff, (0.0, 0.0)),             # the hand pictures were removed 2026-11-27
+    "PawHand": (paw_hand, (-10.0, 6.0)),             # the show-how hint's paw (#1704), in place of a hand
     "Crown": (crown, TINY_VIEW, TINY_OUTLINE),       # the tiny pictures (#255)
     "Lock": (lock, TINY_VIEW, TINY_OUTLINE),
     "Mud": (mud, TINY_VIEW, TINY_OUTLINE),
