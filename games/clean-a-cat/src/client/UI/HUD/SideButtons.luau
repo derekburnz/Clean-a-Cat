@@ -25,6 +25,7 @@ local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitF
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
+local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
 local SideButtons = {}
 
@@ -460,6 +461,7 @@ local function redraw()
 		if starterAd then
 			starterAd.setAside(aside or t.Visible)
 		end
+		TipLine.setAside(t.Visible) -- (tipTray) the tutorial's tip pill sat over the tray's top row
 		-- beside the grid, level with its top line
 		local across = math.min(count, 2)
 		local arrowRoom = if arrow and hasMore then small + GAP else 0

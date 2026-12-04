@@ -1441,6 +1441,18 @@ local SCENES = {
 				.openTray()
 		end,
 	},
+	-- (tipTray) the More tray opened while the opening's tip line shows: the tip steps away, so the tray's top row is clear
+	{
+		"HudTidyMoreTip",
+		function()
+			allButtons(true)
+			flag("tutorialTip", true)
+			flag("tipTray", true)
+			UI.setTip({ step = 1, total = 3, say = "Open the box" })
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+				.openTray()
+		end,
+	},
 	{
 		"HudTidyNoPrice",
 		function()

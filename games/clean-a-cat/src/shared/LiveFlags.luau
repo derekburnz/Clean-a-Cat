@@ -379,6 +379,7 @@ LiveFlags.KEYS = {
 	"boardFade", -- a board between the camera and the player turns see-through (BoardFadeRules, issue 1687); client only; off by default
 	"toastUnderTip", -- with toastTop: a notice bubble drops below the tutorial tip line (the "1/3 Open the box" pill) while the tip shows, instead of sitting under it where the pill covered it (UI/ToastCard); client only; off by default
 	"pickTipClear", -- the opening: "Pick him up" leaves the tip line when the scene ends any way other than the pick up (the kitten going to the tub by himself after two minutes left it over the wash step line; OpeningController); client only; first session, so off by default
+	"tipTray", -- the tutorial tip pill steps away while the More tray is open, so it does not cover the tray (TipLine.setAside, issue 1598); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -729,6 +730,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	boardFade = true,
 	toastUnderTip = true,
 	pickTipClear = true,
+	tipTray = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
