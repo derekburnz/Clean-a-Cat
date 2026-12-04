@@ -153,9 +153,9 @@
    "CleanACat_Area_Backdrop_HillsFar",
    "CleanACat_Area_Backdrop_Peaks"
   ],
-  "triangles": 20424,
+  "triangles": 17376,
   "budget": 40000,
-  "parts": 669,
+  "parts": 795,
   "size_studs": {
    "x": 1492.56,
    "y": 1006.38,
@@ -181,10 +181,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "20424/40000 tris",
+    "budget": "17376/40000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "14898 faces on swatch centers",
+    "uv": "12498 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-677.95 (want 0)",
     "centered": "footprint center x=-22.09 y=-15.46",
@@ -206,9 +206,9 @@
    "CleanACat_Area_BackdropBig_HillsFar",
    "CleanACat_Area_BackdropBig_Peaks"
   ],
-  "triangles": 20424,
+  "triangles": 17376,
   "budget": 40000,
-  "parts": 669,
+  "parts": 795,
   "size_studs": {
    "x": 1571.54,
    "y": 1006.38,
@@ -234,10 +234,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "20424/40000 tris",
+    "budget": "17376/40000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "14898 faces on swatch centers",
+    "uv": "12498 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-677.95 (want 0)",
     "centered": "footprint center x=-26.75 y=-15.46",
@@ -259,9 +259,9 @@
    "CleanACat_Area_BackdropWide_HillsFar",
    "CleanACat_Area_BackdropWide_Peaks"
   ],
-  "triangles": 21320,
+  "triangles": 17900,
   "budget": 40000,
-  "parts": 690,
+  "parts": 828,
   "size_studs": {
    "x": 1757.4,
    "y": 1006.39,
@@ -287,10 +287,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "21320/40000 tris",
+    "budget": "17900/40000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "15478 faces on swatch centers",
+    "uv": "12796 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-677.95 (want 0)",
     "centered": "footprint center x=-36.82 y=-15.46",
@@ -693,7 +693,7 @@
    "CleanACat_Area_SpaPlot_Glow",
    "CleanACat_Area_SpaPlot_Flowers"
   ],
-  "triangles": 4488,
+  "triangles": 3956,
   "budget": 25000,
   "parts": 223,
   "size_studs": {
@@ -717,10 +717,10 @@
     "back to back": 5
    },
    "checks": {
-    "budget": "4488/25000 tris",
+    "budget": "3956/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2646 faces on swatch centers",
+    "uv": "2282 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -758,7 +758,7 @@
    "CleanACat_Area_SpaPlotBig_CounterMat5",
    "CleanACat_Area_SpaPlotBig_CounterMat6"
   ],
-  "triangles": 5192,
+  "triangles": 4660,
   "budget": 25000,
   "parts": 270,
   "size_studs": {
@@ -784,10 +784,10 @@
     "back to back": 5
    },
    "checks": {
-    "budget": "5192/25000 tris",
+    "budget": "4660/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3044 faces on swatch centers",
+    "uv": "2680 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=3.00",
@@ -837,10 +837,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "7844/20000 tris",
+    "budget": "6764/20000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "4677 faces on swatch centers",
+    "uv": "3867 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-1.03 (want 0)",
     "centered": "footprint center x=-22.00 y=-20.00",
@@ -890,10 +890,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "9548/24000 tris",
+    "budget": "8276/24000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "5691 faces on swatch centers",
+    "uv": "4737 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-1.03 (want 0)",
     "centered": "footprint center x=-28.00 y=-20.00",
@@ -916,7 +916,7 @@
    "CleanACat_Area_StreetWide_Gardens",
    "CleanACat_Area_StreetWide_Barrier"
   ],
-  "triangles": 18044,
+  "triangles": 16364,
   "budget": 40000,
   "parts": 915,
   "size_studs": {
@@ -944,10 +944,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "20036/40000 tris",
+    "budget": "16364/40000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "12083 faces on swatch centers",
+    "uv": "9329 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-1.03 (want 0)",
     "centered": "footprint center x=-42.00 y=-20.00",
