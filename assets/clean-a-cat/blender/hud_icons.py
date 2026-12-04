@@ -40,6 +40,11 @@ about one pixel of ink at 20 px. Check them at 18 px in the chip, not on a big t
 Four for the wash step list joined them (2026-11-29), where the steps drew emoji: Sponge and Brush in the button
 pictures' build, Smell (lilac bubbles) and Claws (a paw with claw tips) in the tiny build, as they are also needs.
 
+Four for the spa supplies followed (#1654, 2026-12-04), which drew emoji: SupplyShampoo (a pink pump bottle with two
+bubbles on its label), SupplySoap (a blue bar with a gold lightning bolt), SupplyRibbon (a spool of gold ribbon with
+a V-cut tail) and SupplyBomb (a lilac bath ball with a cat's head on it, in suds). Button build, each in its own
+colour so a child who cannot read tells them apart. Checked at 28 px.
+
 There is no coin here on purpose. The owner picked his library's own coin picture for the HUD (2026-11-24: "use
 library coin ... the other new coin doesn't look as good", the paw on it was done badly), then asked for it to be
 re-outlined to match. hud_coin.py does that from the library's CatCafe_Icon_Coins.png; a rebuild here must not bring a
@@ -743,6 +748,100 @@ def odds(mat):
     return _fin(b, "Odds", mat)
 
 
+# --- the four spa supplies (#1654): items that are used up, shown in the Supplies window, the Shop and reward rows ---
+# The owner, 2026-12-03: "little kids will play everything should be possible to be understood with images". So each
+# is one bold object in its own colour (pink, blue, gold, lilac), and no two share an outline.
+
+def _bubble(b, x, y, z, r):
+    """One soap bubble with its glint, the set's sign for suds."""
+    b.sphere((x, y, z), r, "bubble", segments=16, rings=10)
+    b.cyl((x - 0.36 * r, y - 0.9 * r, z + 0.36 * r), 0.24 * r, 0.03, "foam", segments=10, bevel=False, rot=X)
+
+
+def supply_shampoo(mat):
+    """Bubble Shampoo (more coins on the next wash): a fat pink pump bottle with a cream label that shows two
+    bubbles, and two more rising from the pump. The stand-in was a pink bottle; this keeps its colour. (The first
+    draft's label was one blue disc in a cream ring with a glint, which read as an eye.)"""
+    b = Builder()
+    flat = (1.0, 0.72, 1.0)
+    b.cyl((0, 0, 0), 0.92, 1.9, "spa_bubblegum", segments=24, scale=flat)               # the bottle
+    b.cyl((0, 0, 1.08), 0.92, 0.36, "nose_bubblegum", segments=24, scale=flat, radius2=0.42)   # its shoulder
+    b.cyl((0, 0, 1.42), 0.3, 0.4, "spa_cream", segments=16)                             # the pump's neck,
+    b.box((0.16, 0, 1.72), (1.0, 0.4, 0.26), "spa_cream")                               # its head
+    b.box((0.56, 0, 1.52), (0.22, 0.34, 0.2), "spa_cream")                              # and its spout
+    b.box((0, -0.64, -0.15), (1.25, 0.1, 1.05), "spa_cream")                            # the label
+    for x, z, r in ((-0.16, -0.24, 0.3), (0.3, 0.08, 0.19)):                            # two bubbles on it
+        b.cyl((x, -0.71, z), r, 0.05, "eye_sky", segments=20, bevel=False, rot=X)
+        b.cyl((x - 0.34 * r, -0.74, z + 0.34 * r), 0.26 * r, 0.03, "foam", segments=10, bevel=False, rot=X)
+    _bubble(b, 1.18, -0.1, 1.2, 0.3)
+    _bubble(b, 1.42, -0.1, 0.62, 0.18)
+    return _fin(b, "SupplyShampoo", mat)
+
+
+def supply_soap(mat):
+    """Speedy Soap (a quicker wash): a blue bar of soap with a gold lightning bolt pressed into its face, and suds
+    with one bubble on a corner. The bolt is the speed; without it the bar is the Sponge's cousin."""
+    b = Builder()
+    b.box((0, 0, 0), (2.5, 1.0, 1.5), "spa_sky")                                        # the bar
+    b.box((0, -0.5, 0), (2.0, 0.08, 1.1), "tile_sky")                                   # its pressed face
+    bolt = [(0.1, 0.62), (-0.42, -0.1), (-0.1, -0.1), (-0.22, -0.62), (0.42, 0.1), (0.1, 0.1), (0.34, 0.62)]
+    b.prism((0, -0.58, 0), [(x * 0.98, z * 0.98) for x, z in bolt], 0.12, "coat_star", bevel=False, rot=X)
+    for x, z, r in ((0.55, 0.82, 0.3), (1.0, 0.78, 0.36), (1.3, 0.45, 0.26)):
+        b.sphere((x, -0.05, z), r, "foam", segments=16, rings=10)                       # the suds on a corner
+    _bubble(b, 1.5, -0.2, 1.3, 0.2)
+    return _fin(b, "SupplySoap", mat)
+
+
+def supply_ribbon(mat):
+    """Silk Ribbon (the next bow pays twice): a spool of gold ribbon standing up, cream ends and a wide gold middle,
+    with one tail hanging off it, cut to a V at its end, and the set's twinkle for the silk's shine. A spool and a
+    tail, never a tied bow: the Bow picture is the bow a cat wears, and a gold bow is the Golden bow. (The first draft
+    showed the roll's round side, which read as a prize medal.)"""
+    b = Builder()
+    b.cyl((0, 0, -0.78), 1.0, 0.24, "spa_cream", segments=28)                           # the spool's foot,
+    b.cyl((0, 0, 0), 0.76, 1.34, "coat_star", segments=28)                              # the wound ribbon
+    for z in (-0.24, 0.24):
+        b.cyl((0, 0, z), 0.78, 0.05, "eye_gold", segments=28, bevel=False)              # (its turns)
+    b.cyl((0, 0, 0.78), 1.0, 0.24, "spa_cream", segments=28)                            # and the spool's top
+    b.cyl((0, 0, 0.91), 0.3, 0.04, "eye_gold", segments=16, bevel=False)                # with its hole
+    lean = Matrix.Rotation(math.radians(-9), 3, "Y")                                     # the tail, hanging down
+    top = Vector((0.5, -0.74, 0.3))
+
+    def tail(c, pts):
+        b.prism(tuple(top + lean @ Vector(c)), pts, 0.2, "coat_star", bevel=False, rot=lean @ Matrix.Rotation(
+            math.radians(90), 3, "X"))
+
+    w = 0.3
+    tail((0, 0, -0.6), [(-w, -0.75), (w, -0.75), (w, 0.75), (-w, 0.75)])
+    tail((0, 0, -1.5), [(-w, 0.16), (-w, -0.42), (0.0, 0.0), (0.0, 0.16)])               # the V cut: two points
+    tail((0, 0, -1.5), [(0.0, 0.16), (0.0, 0.0), (w, -0.42), (w, 0.16)])
+    _twinkle(b, -0.36, -0.8, 0.3, 0.24)
+    return _fin(b, "SupplyRibbon", mat)
+
+
+def supply_bomb(mat):
+    """Catnip Bubble Bomb (the next customer brings a rare cat): a lilac bath ball fizzing in a puddle of suds, with
+    a cat's head pressed into it, a seam round its middle, a sprig of two catnip leaves on its shoulder and bubbles
+    coming off it. A ball of soap, so no fuse and no spark. (The first draft's leaves stood on top with a stalk,
+    which made a plum of it.)"""
+    b = Builder()
+    b.sphere((0, 0, 0), 1.12, "pastel_lilac", segments=32, rings=20)                    # the ball
+    b.cyl((0, 0, 0), 1.14, 0.08, "coat_lilac", segments=32, bevel=False, rot=(math.radians(14), "Y"))   # its seam
+    b.cyl((0, -1.1, -0.08), 0.42, 0.2, "velvet_lilac", segments=20, bevel=False, rot=X, scale=(1.12, 1, 0.9))
+    for sx in (-1, 1):                                                                   # the cat's head: its ears
+        b.prism((sx * 0.31, -1.08, 0.3), [(-0.19, -0.16), (0.19, -0.16), (sx * 0.1, 0.2)], 0.2, "velvet_lilac",
+                bevel=False, rot=X)
+    for dx, deg in ((-0.2, 62), (0.14, 18)):                                            # the catnip sprig
+        b.sphere((-0.78 + dx, -0.5, 0.92 + abs(dx) * 0.4), 0.47, "leaf_green", segments=14, rings=8,
+                 scale=(0.6, 0.3, 1.0), rot=(math.radians(deg), "Y"))
+    for x, y, r in ((-0.95, -0.5, 0.42), (-0.3, -0.75, 0.46), (0.45, -0.7, 0.44), (1.05, -0.4, 0.38)):
+        b.sphere((x, y, -1.0), r, "foam", segments=16, rings=10, scale=(1, 1, 0.8))     # the suds it sits in
+    _bubble(b, 1.3, -0.2, 0.7, 0.3)
+    _bubble(b, 1.52, -0.2, 0.12, 0.17)
+    _bubble(b, 0.96, -0.2, 1.18, 0.16)
+    return _fin(b, "SupplyBomb", mat)
+
+
 BUILDERS = {                                       # name -> (builder, (yaw, pitch)[, outline px])
     "Index": (index, (22.0, 12.0)),
     "Settings": (settings, (-16.0, 8.0)),
@@ -782,6 +881,10 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Sponge": (sponge, (-20.0, 14.0)),               # the wash steps' pictures (2026-11-29)
     "Brush": (brush, (-18.0, 10.0)),
     "Odds": (odds, (-14.0, 8.0)),                    # odds before purchase (2026-11-30), in place of the dice
+    "SupplyShampoo": (supply_shampoo, (-18.0, 10.0)),   # the four spa supplies (#1654)
+    "SupplySoap": (supply_soap, (-20.0, 14.0)),
+    "SupplyRibbon": (supply_ribbon, (-14.0, 8.0)),
+    "SupplyBomb": (supply_bomb, (-14.0, 8.0)),
 }
 
 
