@@ -27,6 +27,10 @@ CrateViewRules.MENU_FLAG = "crateMenu"
 -- (petOddsRead, issue 1500) The crate's chance list: pictures inside their circle, a pet not owned yet as a dark shape,
 -- and a boost line that always says what it gives. Client only; off by default.
 CrateViewRules.ODDS_READ_FLAG = "petOddsRead"
+-- (crateRowFit, issue 1599) The crate's chance list on a small phone: where a rarity pill and the boost cannot share
+-- the line under the name, every row shows its rarity as a round gem in the rarity's colour, and "N more" is left
+-- off a boost line it does not fit. Client only; off by default.
+CrateViewRules.ROW_FIT_FLAG = "crateRowFit"
 CrateViewRules.ODDS_PIC_FIT = 0.78 -- share of the round tile the picture takes, so ears and hair stay inside it
 CrateViewRules.SHAPE_INK = Color3.fromRGB(24, 18, 34) -- the not-owned shape: a near black, a touch of the ink purple
 

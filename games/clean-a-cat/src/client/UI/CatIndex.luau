@@ -319,6 +319,13 @@ local function drawCard(card: IndexViewRules.Card, grid: Frame, order: number, s
 	end
 	if card.isNew then
 		local newChip, newText = chip("New", holder, NEW_PINK, 0)
+		if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) then
+			-- (chipFit) "New!" and its outline came 1 px short of clearing the pill's round ends
+			local pad = newChip:FindFirstChildOfClass("UIPadding") :: UIPadding?
+			if pad then
+				pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+			end
+		end
 		if tidy then
 			newChip.AnchorPoint = Vector2.new(0.5, 0)
 			newChip.Position = UDim2.new(0.5, 0, 0, 3)

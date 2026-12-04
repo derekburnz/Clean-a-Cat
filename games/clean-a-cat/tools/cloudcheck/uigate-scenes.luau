@@ -3093,6 +3093,9 @@ for _, scene in table.clone(SCENES) do
 				flag("petOddsRead", true)
 				flag("petsRead", true)
 				flag("petPerks", true)
+				-- "+20% tips, 2 more" under a pill ran past the card on a small phone: crateRowFit is the fix,
+				-- and goes on wherever petPerks does (issue 1599)
+				flag("crateRowFit", true)
 				open()
 			end,
 		})
