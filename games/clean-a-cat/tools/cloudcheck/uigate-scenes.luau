@@ -3250,6 +3250,25 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- guideQuest (issue 1581): the side panel shows the guide quest's one step, with its picture, count and coins, in
+-- place of the dailies; a counting step, a step done in one go and a long "Wash N cats" past the chain.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "QuestTracker" or scene[1] == "HudCompactQuestTracker" then
+		local open = scene[2]
+		local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
+		for _, case in { { "Count", 1, 2 }, { "Once", 3, 0 }, { "More", 40, 123 } } do
+			table.insert(SCENES, {
+				`Guide{case[1]}{scene[1]}`,
+				function()
+					open()
+					flag("guideQuest", true)
+					UI.setGuide(GuideViewRules.line(case[2], case[3]))
+				end,
+			})
+		end
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -3428,6 +3447,8 @@ function Scenes.close()
 	flag("buildTrack", false)
 	flag("buildPin", false)
 	flag("dailyThree", false)
+	flag("guideQuest", false)
+	UI.setGuide(nil)
 	UI.setBuildTrack({}, 0)
 	UI.setDayCardOpen(false)
 	UI.setSupplies({}, nil, {}, 0)

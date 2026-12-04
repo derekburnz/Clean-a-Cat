@@ -900,6 +900,11 @@ function UI.setQuests(entries: { QuestViewRules.Entry }, crateTaken: boolean, ch
 	HUD.setQuests(entries) -- the tracker under the coins (switch questTracker, issue 1250)
 end
 
+-- (guideQuest, issue 1581) The guide quest's step in the side panel (GuideController), or nil for none.
+function UI.setGuide(line: any)
+	HUD.setGuide(line)
+end
+
 function UI.onQuestChances(fn: (kind: string) -> ())
 	QuestBook.onChances(fn)
 end
