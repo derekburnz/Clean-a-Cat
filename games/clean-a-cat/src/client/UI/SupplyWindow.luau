@@ -211,7 +211,7 @@ local function redraw()
 		row.use.Position = UDim2.fromOffset(inner - 10 - buttons, buttonY)
 		row.use.TextSize = 22
 		row.use.Visible = held > 0
-		row.use.Text = if isReady then "Ready" else "Use"
+		row.use.Text = if isReady then "✓ Ready" else "Use" -- a tick, so a child who cannot read sees it is on
 		if isReady then
 			paint(row.use, GREEN_TOP, GREEN_BOTTOM)
 			row.use.TextColor3 = Kit.WHITE
