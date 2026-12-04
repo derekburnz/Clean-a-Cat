@@ -15,7 +15,7 @@ Derek, 2026-12-03: "the idea behind having products that have uses might be a go
 
 - A small **Supplies** button by the tool tray shows the items held, each a picture with its uses ("x7"). Tap one to have it ready: it glows, and the next wash (or bow, or customer) uses it. Tap again to put it away. Only one item is ready at a time, so the effects never stack.
 - Nothing is used up until it does its job, and a ready item stays ready through a rejoin.
-- Packs are bought in the Shop's new Supplies tab for coins. No Robux, and no random contents. If a Robux pack ever comes, it is a fixed pack with its contents shown, and it follows `monetization-policy`.
+- Packs are bought in the Supplies window (its own side button) for coins. No Robux, and no random contents. If a Robux pack ever comes, it is a fixed pack with its contents shown, and it follows `monetization-policy`.
 - The server keeps the uses in the save, checks every use (Rule 3: the client asks, the server decides) and rate limits the ready tap.
 
 ## As rewards
@@ -33,4 +33,4 @@ Quests, check in days and Index milestones give a few uses on top of their coins
 ## Build issues
 
 - Gameplay: the save (uses per item, the ready item), `RequestReadySupply(item?)` and `RequestBuySupply(item)`, the effects at wash, bow and customer time, rewards that give uses.
-- Design-Agent (UI): the Supplies button and its tray, the Shop's Supplies tab, the reward lines with pictures.
+- Design-Agent (UI): the Supplies side button and window (built, PR 1653), the reward lines with pictures.
