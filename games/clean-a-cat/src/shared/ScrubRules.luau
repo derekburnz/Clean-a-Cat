@@ -196,21 +196,48 @@ end
 -- (switch scrubWear, issue 1691; Sync-Agent's run on dev 577d805b: "a patch never shrinks part way. It stays full
 -- until enough rubbing builds up, then clears all at once. To a player, the first two slides look like failures")
 -- A patch takes about two passes of the sponge. With the switch on it fades as it is rubbed, so every pass shows.
+-- (Sync-Agent's run on dev 448b0bc: after one slide a patch stood at 0.18 see-through, and "on dark fur the patch is
+-- only a little lighter, so a player may not notice it") The first touch now takes a patch to WEAR_FIRST at once, it
+-- fades on to WEAR_SEE_THROUGH, and it shrinks to WEAR_SMALL of its size on the way, which shows on any fur.
 ScrubRules.WEAR_FLAG = "scrubWear"
-ScrubRules.WEAR_SEE_THROUGH = 0.6 -- a patch one rub from clear is this see-through; cleared, it fades out fully
+ScrubRules.WEAR_FIRST = 0.3 -- a patch the sponge has only just touched is this see-through
+ScrubRules.WEAR_SEE_THROUGH = 0.8 -- a patch one rub from clear is this see-through; cleared, it fades out fully
+ScrubRules.WEAR_SMALL = 0.7 -- and this share of its full size
+ScrubRules.WEAR_SIZE_ATTRIBUTE = "ScrubWearSize" -- a rubbed mud part keeps its full Size here (a Vector3)
 
--- How see-through patch `index` looks for the rubbing it has had: 0 untouched, up to WEAR_SEE_THROUGH just before it
--- clears. `toClear` is the travel a patch needs (RUB_TO_CLEAR when nil). 0 for an unknown or cleared patch.
-function ScrubRules.wear(state: State, index: number, toClear: number?): number
+-- The share of its rubbing patch `index` has had, over 0 up to 1, or nil for a patch that is untouched, cleared or
+-- unknown, or when the travel it needs is not a good number.
+local function wearShare(state: State, index: number, toClear: number?): number?
 	local rubbed = state.rub[index]
 	if rubbed == nil or state.cleared[index] or rubbed ~= rubbed or rubbed <= 0 then
-		return 0
+		return nil
 	end
 	local need = toClear or ScrubRules.RUB_TO_CLEAR
 	if need ~= need or need <= 0 then
+		return nil
+	end
+	return math.clamp(rubbed / need, 0, 1)
+end
+
+-- How see-through patch `index` looks for the rubbing it has had: 0 untouched, WEAR_FIRST at the first touch, up to
+-- WEAR_SEE_THROUGH just before it clears. `toClear` is the travel a patch needs (RUB_TO_CLEAR when nil). 0 for an
+-- unknown or cleared patch.
+function ScrubRules.wear(state: State, index: number, toClear: number?): number
+	local share = wearShare(state, index, toClear)
+	if share == nil then
 		return 0
 	end
-	return math.clamp(rubbed / need, 0, 1) * ScrubRules.WEAR_SEE_THROUGH
+	return ScrubRules.WEAR_FIRST + share * (ScrubRules.WEAR_SEE_THROUGH - ScrubRules.WEAR_FIRST)
+end
+
+-- How big patch `index` looks for the rubbing it has had, as a share of its full size: 1 untouched, down to
+-- WEAR_SMALL just before it clears. 1 for an unknown or cleared patch.
+function ScrubRules.wearSize(state: State, index: number, toClear: number?): number
+	local share = wearShare(state, index, toClear)
+	if share == nil then
+		return 1
+	end
+	return 1 - share * (1 - ScrubRules.WEAR_SMALL)
 end
 
 -- (switch turnWait, issue 1691; the same run: "the cat swung round 180 degrees after slides 1 and 2", taking the
