@@ -80,6 +80,76 @@ return function()
 		end)
 	end)
 
+	describe("ScrubRules.wear", function()
+		it(
+			"is 0 for a patch not rubbed, and grows with the rubbing up to WEAR_SEE_THROUGH",
+			function()
+				local state = ScrubRules.newState(3)
+				expect(ScrubRules.wear(state, 1)).to.equal(0)
+				ScrubRules.rub(state, 1, ScrubRules.RUB_TO_CLEAR / 2)
+				expect(ScrubRules.wear(state, 1)).to.be.near(ScrubRules.WEAR_SEE_THROUGH / 2, 1e-6)
+				expect(ScrubRules.wear(state, 2)).to.equal(0)
+			end
+		)
+
+		it("reads the travel a patch needs from toClear", function()
+			local state = ScrubRules.newState(2)
+			ScrubRules.rub(state, 1, 0.9, 3.6)
+			expect(ScrubRules.wear(state, 1, 3.6)).to.be.near(ScrubRules.WEAR_SEE_THROUGH / 4, 1e-6)
+		end)
+
+		it("is 0 for a cleared or unknown patch and for a bad need", function()
+			local state = ScrubRules.newState(2)
+			ScrubRules.rub(state, 1, ScrubRules.RUB_TO_CLEAR)
+			expect(ScrubRules.wear(state, 1)).to.equal(0)
+			expect(ScrubRules.wear(state, 9)).to.equal(0)
+			ScrubRules.rub(state, 2, 0.5)
+			expect(ScrubRules.wear(state, 2, 0)).to.equal(0)
+			expect(ScrubRules.wear(state, 2, 0 / 0)).to.equal(0)
+		end)
+	end)
+
+	describe("ScrubRules.workingOn", function()
+		local toCamera = Vector3.new(0, 4, -10)
+
+		it("is true when a patch facing the camera has been rubbed", function()
+			expect(
+				ScrubRules.workingOn(
+					{ Vector3.new(0, 0, -1), Vector3.new(0, 0, 1) },
+					{ true, false },
+					toCamera
+				)
+			).to.equal(true)
+		end)
+
+		it("is false when only mud round the back has been rubbed, or none has", function()
+			expect(
+				ScrubRules.workingOn(
+					{ Vector3.new(0, 0, -1), Vector3.new(0, 0, 1) },
+					{ false, true },
+					toCamera
+				)
+			).to.equal(false)
+			expect(
+				ScrubRules.workingOn(
+					{ Vector3.new(0, 0, -1), Vector3.new(0, 0, 1) },
+					{ false, false },
+					toCamera
+				)
+			).to.equal(false)
+			expect(ScrubRules.workingOn({}, {}, toCamera)).to.equal(false)
+		end)
+
+		it("counts a rubbed patch on top of the cat, and is false with no camera side", function()
+			expect(ScrubRules.workingOn({ Vector3.new(0.1, 2, 0.1) }, { true }, toCamera)).to.equal(
+				true
+			)
+			expect(ScrubRules.workingOn({ Vector3.new(0, 0, -1) }, { true }, Vector3.new(0, 5, 0))).to.equal(
+				false
+			)
+		end)
+	end)
+
 	describe("ScrubRules.sideClean", function()
 		local toCamera = Vector3.new(0, 2, 10)
 
