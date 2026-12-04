@@ -193,4 +193,55 @@ function ScrubRules.sideClean(offsets: { Vector3 }, toCamera: Vector3): boolean
 	return true
 end
 
+-- (switch scrubWear, issue 1691; Sync-Agent's run on dev 577d805b: "a patch never shrinks part way. It stays full
+-- until enough rubbing builds up, then clears all at once. To a player, the first two slides look like failures")
+-- A patch takes about two passes of the sponge. With the switch on it fades as it is rubbed, so every pass shows.
+ScrubRules.WEAR_FLAG = "scrubWear"
+ScrubRules.WEAR_SEE_THROUGH = 0.6 -- a patch one rub from clear is this see-through; cleared, it fades out fully
+
+-- How see-through patch `index` looks for the rubbing it has had: 0 untouched, up to WEAR_SEE_THROUGH just before it
+-- clears. `toClear` is the travel a patch needs (RUB_TO_CLEAR when nil). 0 for an unknown or cleared patch.
+function ScrubRules.wear(state: State, index: number, toClear: number?): number
+	local rubbed = state.rub[index]
+	if rubbed == nil or state.cleared[index] or rubbed ~= rubbed or rubbed <= 0 then
+		return 0
+	end
+	local need = toClear or ScrubRules.RUB_TO_CLEAR
+	if need ~= need or need <= 0 then
+		return 0
+	end
+	return math.clamp(rubbed / need, 0, 1) * ScrubRules.WEAR_SEE_THROUGH
+end
+
+-- (switch turnWait, issue 1691; the same run: "the cat swung round 180 degrees after slides 1 and 2", taking the
+-- patches being rubbed round the back) Whether the player is part way through mud they can see: some patch that
+-- faces the camera (turnToShow's own test) has been rubbed and is not clear. `offsets` are the remaining patches'
+-- positions from the cat's centre and `started[i]` says whether patch i has been rubbed at all. While this is true
+-- the cat does not turn when the finger lifts. He still turns the moment the side in view is clean (mudTurnNow), and
+-- on a lift when nothing in view has been started, so mud that cannot be reached from here never holds him.
+ScrubRules.TURN_WAIT_FLAG = "turnWait"
+
+function ScrubRules.workingOn(
+	offsets: { Vector3 },
+	started: { boolean },
+	toCamera: Vector3
+): boolean
+	local camera = Vector3.new(toCamera.X, 0, toCamera.Z)
+	if camera.Magnitude < 1e-6 then
+		return false
+	end
+	local look = camera.Unit
+	local cone = math.cos(ScrubRules.FACING_ANGLE)
+	for index, offset in offsets do
+		if started[index] == true then
+			local flat = Vector3.new(offset.X, 0, offset.Z)
+			local size = flat.Magnitude
+			if size <= ScrubRules.ON_TOP or flat:Dot(look) >= cone * size then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 return table.freeze(ScrubRules)

@@ -372,6 +372,8 @@ LiveFlags.KEYS = {
 	"guideQuest", -- (issue 1581, Derek 2026-12-03: "a rotating quest which should guide the player ... in an order of progression") the guide quest: one step at a time through the game in Design-Agent's order (GuideRules.STEPS: Wash 3 cats, Hire Jo, the Sponge, the Second Tub ... the Garden, then Wash N cats for ever), kept in the save (save.guide); a step done pays its coins at once with a notice, a state step an old save already did is skipped, and a step whose switch is off is never shown (GuideService; the current step is the Player attributes GuideAt and GuideCount for the side panel, Design-Agent's half); off by default
 	"crateRowFit", -- the crate's chance list fits a small phone: where a rarity pill and the boost cannot share the line under the name, every row shows its rarity as a round gem in the rarity's colour (the picture's frame has it too), and "N more" is left off a boost line it does not fit, so no boost runs over the chance or past the card (issue 1599; shared/CrateViewRules, UI/CrateWindow); client only; off by default
 	"windowRefit", -- a window that is open when the screen changes size (a phone turned, a desktop window resized) takes the new screen's scale and is placed again at once; before, it kept the old screen's scale and could sit mostly off the screen until it was opened again (Sync-Agent's run on dev 3bdf1688; UI/Window); client only; off by default
+	"scrubWear", -- a mud patch fades as it is rubbed, so every pass shows (ScrubRules.wear, issue 1691)
+	"turnWait", -- the cat does not turn away on a lift while mud the player can see is part rubbed (ScrubRules.workingOn, issue 1691)
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -715,6 +717,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	guideQuest = true,
 	crateRowFit = true,
 	windowRefit = true,
+	scrubWear = true,
+	turnWait = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
