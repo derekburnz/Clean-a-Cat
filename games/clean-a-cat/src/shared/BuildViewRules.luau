@@ -420,6 +420,86 @@ function BuildViewRules.upgrades(
 	return out
 end
 
+-- Cheapest first (switch buildOrder, issue 1648; Sync-Agent's dev check of 2026-12-03: the Garden at 25,000 coins
+-- stood above the Cat Hotel at 1,500, in the board's fixed order). BuildViewRules.order gives the rows' places when
+-- the window opens and BuildViewRules.arrange puts later redraws in those places, so nothing moves under a finger
+-- while the window is open; the next open sorts again.
+BuildViewRules.ORDER_FLAG = "buildOrder"
+
+-- What keeps a row's place across redraws: its tier slot's name with tierSlots on (the slot steps through its ids),
+-- else its id.
+function BuildViewRules.keyOf(row: Row, tiers: boolean?): string
+	local chain: Chain? = if tiers and row.kind == "build" then chainOf[row.id] else nil
+	return if chain then chain.name else row.id
+end
+
+local ORDER_GROUP: { [string]: number } = { running = 1, buy = 2, locked = 3, done = 4 }
+type Sorted = { key: string, group: number, price: number, at: number }
+type Placed = { row: Row, place: number, at: number }
+
+-- The rows' keys in the order the list shows them: a running build first, then what can be built now, cheapest
+-- first, then what still waits on something, cheapest first, then what is built or owned. Ties, and the first and
+-- last groups, keep the order the rows came in (the board's).
+function BuildViewRules.order(rows: { Row }, isOn: IsOn): { string }
+	local tiers = isOn(BuildViewRules.TIER_FLAG)
+	local list: { Sorted } = {}
+	for index, row in rows do
+		local group = ORDER_GROUP[row.state] or 4
+		local price = 0
+		if group == 2 or group == 3 then
+			local item = if row.kind == "build" then BuildRules.item(row.id, isOn) else nil
+			price = row.price or (if item then item.price else 0)
+		end
+		list[index] =
+			{ key = BuildViewRules.keyOf(row, tiers), group = group, price = price, at = index }
+	end
+	table.sort(list, function(a: Sorted, b: Sorted): boolean
+		if a.group ~= b.group then
+			return a.group < b.group
+		elseif a.price ~= b.price then
+			return a.price < b.price
+		end
+		return a.at < b.at
+	end)
+	local keys: { string } = {}
+	for index, entry in list do
+		keys[index] = entry.key
+	end
+	return keys
+end
+
+-- `rows` in the places `order` gave their keys (BuildViewRules.order, taken when the window opened). A row whose
+-- key is not in it (a build that came on sale since) goes after the others, in the order it came. A new list; the
+-- rows themselves are the same tables.
+function BuildViewRules.arrange(rows: { Row }, order: { string }, isOn: IsOn): { Row }
+	local tiers = isOn(BuildViewRules.TIER_FLAG)
+	local place: { [string]: number } = {}
+	for index, key in order do
+		if place[key] == nil then
+			place[key] = index
+		end
+	end
+	local list: { Placed } = {}
+	for index, row in rows do
+		list[index] = {
+			row = row,
+			place = place[BuildViewRules.keyOf(row, tiers)] or (#order + index),
+			at = index,
+		}
+	end
+	table.sort(list, function(a: Placed, b: Placed): boolean
+		if a.place ~= b.place then
+			return a.place < b.place
+		end
+		return a.at < b.at
+	end)
+	local out: { Row } = {}
+	for index, entry in list do
+		out[index] = entry.row
+	end
+	return out
+end
+
 -- Marks each "buy" row the player cannot afford with `coins` (short = true, shown grey; the server still says why on
 -- a press) and returns the same list. Issue 825: anything the player cannot afford is grey (ui-review).
 function BuildViewRules.markShort(rows: { Row }, coins: number): { Row }
