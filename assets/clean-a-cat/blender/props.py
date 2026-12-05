@@ -726,14 +726,17 @@ def head_top(name, spec, body, d):
     return top
 
 
-# A cat with a head piece wears a smaller bow on the head's top corner, like every other cat (#845, the owner
-# 2026-11-26 5:17 PM ET: "Those bows are wayyyy too big and should be on top right corner not on side"; from #486 to
-# #845 it hung down the side of the head at full size). The model carries the size as the root attribute BowScale,
-# which Spa/BowFit.luau multiplies into the bow's scale.
-BOW_SCALE = 0.6
-# Bathtile's shower cap covers the whole top, so its bow rests on the cap's front corner, a little smaller so it fits
-# there by the block shape too (#948; Review-QA, 2026-11-27, after the owner's "top right corner not on side").
-BOW_SCALE_OWN = {"Bathtile": 0.51}
+# A cat with a head piece wears its bow on the head's top corner, like every other cat (#845, the owner 2026-11-26
+# 5:17 PM ET: "Those bows are wayyyy too big and should be on top right corner not on side"; from #486 to #845 it hung
+# down the side of the head at full size). From #845 to #1749 it was also shrunk to 0.6, and the owner then saw the bow
+# change size from cat to cat (2026-12-04: "bow looks different size on them ... try to keep it more consistent"), so
+# since #1749 it is the same full size as on every other cat, moved (BOW_OWN) until it clears the piece. The model
+# carries the size as the root attribute BowScale, which Spa/BowFit.luau multiplies into the bow's scale.
+BOW_SCALE = 1.0
+# Bathtile's shower cap covers the whole top, so its bow rests on the cap's front corner, as big as fits there by the
+# block shape too (#948; Review-QA, 2026-11-27, after the owner's "top right corner not on side"). rbx_bowfit.py fails a
+# cat whose bow is under BOW_MIN there.
+BOW_SCALE_OWN = {"Bathtile": 0.65}
 
 
 def bow_scale(cat):
@@ -742,19 +745,19 @@ def bow_scale(cat):
 
 # Cats whose head piece reaches the corner spot, each with its own (in, forward, down, tip) from cats.bow_side's spot:
 # studs towards the head's middle, towards the face, under the top, and the tip in degrees. Found by rbx_bowfit.py
-# on the Roblox parts.
+# on the Roblox parts; since #1749 for the full size bow, on every model that wears one (sitting and standing).
 BOW_OWN = {
     # #948: every spot clears the head piece by the query shape too (the block a part query sees), not only the drawn one
-    "Bathtile": (-0.15, -0.12, -0.2, 90.0),   # the cap covers the whole top: the bow rests on its front corner
-    "Djinn": (-0.12, 0.08, 0.0, 60.0),        # leaned out past the turban's rim, on the head's corner
-    "Prism": (-0.12, 0.0, 0.0, 75.0),         # leaned out past the horn's lit gem
-    "Rosette": (0.0, 0.16, -0.03, 45.0),      # in front of the crown's corner point
-    "Stardust": (-0.1, 0.18, 0.0, 45.0),      # on the corner in front of the right wand stick (Sync, #948)
-    "Jade": (-0.04, 0.0, 0.0, 60.0),          # leaned out past the lotus horn
-    "Sherbet": (-0.08, 0.0, 0.0, 75.0),       # leaned out past the sundae's rim
-    "WhiteTiger": (-0.08, 0.0, 0.0, 60.0),    # leaned out past the circlet's spike
-    "Phoenix": (-0.04, 0.0, 0.0, 45.0),       # leaned a little out past the crest
-    "Moonstag": (-0.04, 0.0, 0.0, 30.0),
+    "Bathtile": (-0.2, -0.2, 0.04, 75.0),     # the cap covers the whole top: the bow rests on its front corner
+    "Djinn": (-0.15, 0.1, -0.1, 90.0),        # on its side against the turban, at the head's corner
+    "Prism": (-0.15, 0.0, 0.0, 90.0),         # leaned out past the horn's lit gem
+    "Rosette": (-0.1, 0.1, 0.0, 75.0),        # leaned out in front of the crown's corner point
+    "Stardust": (-0.1, 0.2, 0.0, 45.0),       # on the corner in front of the right wand stick (Sync, #948)
+    "Jade": (-0.1, 0.0, 0.0, 60.0),           # leaned out past the lotus horn
+    "Sherbet": (-0.15, 0.0, 0.0, 90.0),       # leaned out past the sundae's rim
+    "WhiteTiger": (-0.15, 0.0, 0.05, 60.0),   # leaned out past the circlet's spike
+    "Phoenix": (-0.15, 0.0, 0.0, 45.0),       # leaned out past the crest
+    "Moonstag": (-0.15, 0.0, 0.05, 30.0),     # leaned out past the antler's base
 }
 
 
