@@ -158,6 +158,20 @@ local function clearOpenTip()
 	end
 end
 
+-- (switch pickTipClear; Sync-Agent's run on dev cbd4d45: the kitten went to the tub by himself, the server's own
+-- CARRY_SECONDS, and "2 / 3 Pick him up" stayed up over the wash's step line) Takes "Pick him up" off the tip line if
+-- it is the tip showing. Only the pick up itself took it off before, so a scene that ended any other way left it.
+local PICK_CLEAR_FLAG = "pickTipClear"
+local pickTipShown = false
+local function clearPickTip()
+	if pickTipShown then
+		pickTipShown = false
+		if LiveFlags.isOn(PICK_CLEAR_FLAG) then
+			UI.setTip(nil)
+		end
+	end
+end
+
 local function stopLeading()
 	clearPlacer()
 	if leading then
@@ -187,6 +201,7 @@ end
 
 local function clearScene()
 	clearOpenTip()
+	clearPickTip()
 	clearPothole()
 	local scene = handle
 	handle = nil
@@ -386,6 +401,7 @@ function offerPickUp(scene: OpeningScene.Handle)
 		local kitten = scene.kitten
 		local at = if kitten then kitten:GetPivot().Position else nil
 		clearPicker()
+		pickTipShown = false
 		UI.setTip(nil)
 		hintFollowed("pick")
 		if at == nil then
@@ -408,6 +424,7 @@ function offerPickUp(scene: OpeningScene.Handle)
 	clearPicker()
 	picker = tapTarget(body :: BasePart, "Pick up", PICK_REACH, CLICK_REACH.pick, pickUp)
 	UI.setTip(pickTip())
+	pickTipShown = true
 	hintShown("pick")
 end
 
