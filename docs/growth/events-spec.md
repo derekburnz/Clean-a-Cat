@@ -49,3 +49,25 @@ Read rule: like percentage with its vote count and date weekly, ask_answered per
 | supply_earned | a reward adds uses of a supply (`spaSupplies`, PR 1664); the event value is the uses added | item (the supply id), reward (dailyAll, weeklyAll, checkin, milestone) |
 
 The same PR logs a coins sink for each supply bought, with the supply id as the sku, so a read can set supplies against other coin spends. PR 1664 also logs a coins source `supply_over` for coins paid when a reward would take a supply past 99 uses. Read note: `supply_earned` can carry a value of 0 when the whole reward went to coins because the player was already at 99, so count uses by summing values, not by counting events.
+
+## Update 2026-12-05: friend invites (issue 1776, Growth-Agent)
+
+For the invite button and friend bonus in #1776. Events are planned before the build, so the first read has a baseline. Server side, at most 3 custom fields, and never a user id in a field: the inviter's id is used to grant a gift, never logged.
+
+| Event | Fires when | Fields |
+|---|---|---|
+| invite_shown | the invite button is first shown to a player this session (`CanSendGameInviteAsync` returned true) | none |
+| invite_opened | the player taps the button and Roblox's invite window opens | from (hud, or a later spot) |
+| invite_sent | Roblox's invite window closes (`SocialService.GameInvitePromptClosed`); the event value is how many friends were picked, 0 when none | none |
+| invite_join | a player joins with `GetJoinData().ReferredByPlayerId` set | inviter_here (true or false), new_save (true or false) |
+| invite_gift | a thank-you gift is granted (only if step 4 ships) | who (inviter or invitee) |
+
+Reads: the share of players shown the button who open it, the share who send at least one, and joins with `inviter_here` true per 100 players. Compare D1 of invited new saves against other new saves; give the player count and say when it is too few. `invite_sent` counts by summing values, not events.
+
+Policy check for step 4 (official pages read 2026-12-05: [invite prompts](https://create.roblox.com/docs/production/promotion/invite-prompts), [Friend Invite Reward System](https://create.roblox.com/docs/production/promotion/referral-system)):
+- Roblox has its own referral system and allows rewards for inviters and invitees. A one-time gift is fine for our young audience if it pays only for a friend who joined, never for sending invites.
+- Pay once per invitee, keyed on the invitee's save, as Roblox's own sample does, and cap what one inviter can earn (Roblox's banner shows "up to 3 rewards per inviter" as an example; we suggest 3 a week).
+- The invitee plays a few minutes before either gift, which stops quick alt-account joins.
+- Roblox's referral banner (Creator Hub, Engagement, Referral Rewards) must describe exactly what the game grants. It needs the game to be live for at least a day, and Derek sets it up because it is account work.
+- The gift is coins or a cosmetic. It must never be anything Robux can buy and never random, and inviting never unlocks progress.
+- If the inviter is on another server, the gift waits for their next join. Writing straight into another player's save would break its session lock.

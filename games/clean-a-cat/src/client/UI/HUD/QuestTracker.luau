@@ -19,6 +19,7 @@
 --                                     with the switch on it is the one thing the card shows, in place of the dailies,
 --                                     with its picture, its count and the coins it pays
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
@@ -68,6 +69,22 @@ local drawnPicture: string? = nil
 local focus = false
 local listeners: { () -> () } = {}
 local lastReserved = 0
+
+-- Switch hudRoom (issue 1598, Review-QA's UI gate run on dev): the count box grows to fit its words, so a big count
+-- ("123 / 500") is never cut. It measures the words at the card's own text size and keeps the old 58 px as the least.
+QuestTracker.ROOM_FLAG = "hudRoom"
+local COUNT_MIN = 58 -- design px
+
+-- Design px the count box takes for `text`: the old fixed width, or wider with hudRoom when the words need it.
+local function countWidth(count: TextLabel, text: string, scale: number): number
+	if not LiveFlags.isOn(QuestTracker.ROOM_FLAG) or text == "" then
+		return COUNT_MIN
+	end
+	local measured = TextService:GetTextSize(text, TEXT, Kit.FONT, Vector2.new(10000, 1000)).X
+	-- the drawn width too: Roblox's larger text sizes draw the words bigger than the measure says
+	local drawn = count.TextBounds.X / math.max(scale, 0.01)
+	return math.max(COUNT_MIN, math.ceil(math.max(measured, drawn)) + 6)
+end
 
 -- Switch trackerClear (issue 1289): while any window is open the tracker steps away, so a window's close X never sits
 -- over its first line (Sync on 1250: the Settings card's X on desktop). UI.syncControls calls setCovered.
@@ -163,7 +180,9 @@ local function redraw()
 		row.words.Position = UDim2.fromOffset(PIC + 6, 0)
 		row.count.Text = step.progress or ""
 		row.count.TextColor3 = Kit.GOLD_INK
-		local countW = if step.progress then 58 else 0
+		local countW = if step.progress
+			then countWidth(row.count, step.progress, p.scale.Scale)
+			else 0
 		row.count.Size = UDim2.fromOffset(countW, ROW)
 		row.words.Size = UDim2.new(1, -(countW + PIC + 10), 0, ROW)
 		for index = 2, #p.rows do
@@ -212,8 +231,12 @@ local function redraw()
 		row.count.Text = if entry.done then "✓" else QuestViewRules.progressText(entry)
 		row.count.TextColor3 = if entry.done then Kit.tick() else Kit.GOLD_INK -- deeper with hudRead (issue 1462)
 		-- (hudCompact) the count keeps its own room with a large text size, so it never sits on the words
-		local countW = if compact
-			then math.max(58, math.ceil(row.count.TextBounds.X / math.max(p.scale.Scale, 0.01)) + 6)
+		local countW = if LiveFlags.isOn(QuestTracker.ROOM_FLAG)
+			then countWidth(row.count, row.count.Text, p.scale.Scale)
+			elseif compact then math.max(
+				58,
+				math.ceil(row.count.TextBounds.X / math.max(p.scale.Scale, 0.01)) + 6
+			)
 			else 58
 		row.count.Size = UDim2.fromOffset(countW, ROW)
 		row.words.Size = UDim2.new(1, -(countW + 4), 0, ROW)
@@ -379,6 +402,7 @@ function QuestTracker.build(root: Instance)
 			Kit.HUD_READ_FLAG,
 			QuestTracker.COMPACT_FLAG,
 			GuideRules.FLAG,
+			QuestTracker.ROOM_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)

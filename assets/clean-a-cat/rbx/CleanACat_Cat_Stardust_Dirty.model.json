@@ -11,7 +11,7 @@
   "Special": true,
   "HeadPiece": true,
   "BowScale": {
-   "Float64": 0.6
+   "Float64": 1.0
   },
   "PropSlot": "Head",
   "PropSlot2": "Back",
@@ -727,7 +727,7 @@
           "position": [
            -0.47,
            0.39,
-           -0.409
+           -0.429
           ],
           "orientation": [
            [

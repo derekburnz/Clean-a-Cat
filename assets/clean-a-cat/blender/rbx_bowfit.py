@@ -20,6 +20,13 @@ both shapes, at most PIN_GAP off it by the drawn one, and it need not touch the 
 Since #948 the query gap counts too: no bow part may overlap the head piece by either shape, because Studio's part
 check (what Sync-Agent runs) sees the block, not the drawn ball.
 
+Since #1749 it also checks sizes on every cat model, head piece or not, so a cat or its bow cannot drift from the
+rest again (the owner, 2026-12-04: "for some cats they look different sizes / bow looks different size on them"):
+every cat's `Scale` attribute is 1, every bow is worn at full size (`BowScale` 1, or at least BOW_MIN; only the cats in
+BOW_SMALL wear a smaller one, at no less than the size written there), and the head's main block is within HEAD_SPREAD
+of the plain cat's for the same body (a long coat or a flat face may widen it a little, as on Mocha). The loafs carry no
+bow in the game (a carried cat never wears one), so their bow spots are not measured.
+
   python3 rbx_bowfit.py [--only Stardust,Bathtile] [--all]
 
 Prints one row per cat model and bow tier (the worst of the three colours, which share their shapes) and ends with
@@ -44,6 +51,10 @@ BURIED = -0.09                                        # a bow sunk further than 
 EAR_OK = -0.09         # every cat's corner bow stands in front of its left ear's base, about 0.08 into it (#845)
 PINNED = {"Bathtile"}  # the cap covers the whole top: the bow rests on its front corner (#845, #948)
 PIN_GAP = 0.05         # at most this far off the cap, as drawn
+BOW_MIN = 0.95         # every cat wears its bow at full size (#1749)
+BOW_SMALL = {"Bathtile": 0.65}   # the cap leaves room only for a smaller bow: no smaller than this (props.BOW_SCALE_OWN)
+HEAD_SPREAD = 0.1      # a head's main block may be this much wider or narrower than the plain cat's (Mocha: +8%)
+PLAIN = "Suds"         # the cat every other is measured against
 
 
 def _cframe(props):
@@ -140,6 +151,45 @@ def _load(name):
         return json.load(f)
 
 
+def _attr(attrs, key, default):
+    v = attrs.get(key, default)
+    return v.get("Float64", default) if isinstance(v, dict) else float(v)
+
+
+def sizes(only=()):
+    """The #1749 size check on every cat model: lines for the ones that drift, empty when all match."""
+    plain, out = {}, []
+    paths = sorted(glob.glob(os.path.join(RBX, "CleanACat_Cat_*.model.json")))
+    for path in paths:
+        name = os.path.basename(path)[:-len(".model.json")]
+        if name.startswith(f"CleanACat_Cat_{PLAIN}"):
+            head = next((p for p in parts(_load(name)) if "BowSlot" in p["atts"]), None)
+            if head is not None:
+                plain[name[len(f"CleanACat_Cat_{PLAIN}"):]] = head["size"]
+    for path in paths:
+        name = os.path.basename(path)[:-len(".model.json")]
+        tree = _load(name)
+        attrs = tree.get("attributes") or {}
+        cat = attrs.get("Cat")
+        if only and cat not in only:
+            continue
+        short = name[len("CleanACat_Cat_"):]
+        if abs(_attr(attrs, "Scale", 1.0) - 1.0) > 1e-6:
+            out.append(f"{short}: Scale {_attr(attrs, 'Scale', 1.0)}, every cat is 1")
+        bow = _attr(attrs, "BowScale", 1.0)
+        least = BOW_SMALL.get(cat, BOW_MIN)
+        if bow < least - 1e-6 or (cat not in BOW_SMALL and bow > 1.0 + 1e-6):
+            out.append(f"{short}: BowScale {bow}, the bow must be full size ({least} at least)")
+        head = next((p for p in parts(tree) if "BowSlot" in p["atts"]), None)
+        body = short[len(cat):] if cat and short.startswith(cat) else ""
+        ref = plain.get(body.replace("_Lite", "") if body not in plain else body)
+        if head is None:
+            out.append(f"{short}: no BowSlot in the head")
+        elif ref is not None and abs(head["size"][0] / ref[0] - 1) > HEAD_SPREAD:
+            out.append(f"{short}: head {head['size'][0]:.2f} wide against {PLAIN}'s {ref[0]:.2f}")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--only", default="", help="cat names, separated by commas")
@@ -156,8 +206,8 @@ def main():
         name = os.path.basename(path)[:-len(".model.json")]
         tree = _load(name)
         attrs = tree.get("attributes") or {}
-        if not attrs.get("HeadPiece") or (only and attrs.get("Cat") not in only):
-            continue
+        if not attrs.get("HeadPiece") or (only and attrs.get("Cat") not in only) or attrs.get("Loaf") or "_Loaf" in name:
+            continue                                   # a loaf is carried and never wears a bow
         scale = attrs.get("Scale", 1.0)
         scale = scale.get("Float64", 1.0) if isinstance(scale, dict) else float(scale)
         own = attrs.get("BowScale", 1.0)               # a head piece cat wears a smaller bow (#845, BowFit.luau)
@@ -195,7 +245,13 @@ def main():
         print(f"{name[len('CleanACat_Cat_'):]:<22} " + " | ".join(cells))
     print(f"{rows} cat models with a head piece, {len(TIERS)} tiers in {len(COLOURS)} colours: "
           + ("every bow clears the head piece by both shapes and touches the head (Bathtile: rests on the cap)" if not bad else f"{bad} to fix"))
-    return 1 if bad else 0
+    drift = sizes(only)
+    for line in drift:
+        print("SIZE " + line)
+    n = len(glob.glob(os.path.join(RBX, "CleanACat_Cat_*.model.json")))
+    print(f"{n} cat models: " + ("every cat at scale 1, every bow at full size, every head the plain size" if not drift
+                                 else f"{len(drift)} sizes drift"))
+    return 1 if bad or drift else 0
 
 
 if __name__ == "__main__":
