@@ -21,8 +21,13 @@ local CHECK_SECONDS = 1
 
 local DayService = {}
 
+-- True while the short cycle runs (switch dayCycle, issue 1736): a 15 minute event, then 5 minutes with none.
+local function short(): boolean
+	return LiveFlags.isOn(DayRules.CYCLE_FLAG)
+end
+
 function DayService.current(): string?
-	return DayRules.current(Workspace:GetServerTimeNow(), LiveFlags.isOn(DayRules.FLAG))
+	return DayRules.current(Workspace:GetServerTimeNow(), LiveFlags.isOn(DayRules.FLAG), short())
 end
 
 local function setIf(name: string, value: any)
@@ -33,7 +38,7 @@ end
 
 local function update()
 	local state: DayRules.State? = if LiveFlags.isOn(DayRules.FLAG)
-		then DayRules.at(Workspace:GetServerTimeNow())
+		then DayRules.at(Workspace:GetServerTimeNow(), short())
 		else nil
 	setIf(DayRules.ATTRIBUTE, if state then state.event else nil)
 	setIf(DayRules.ENDS_ATTRIBUTE, if state then state.ends else nil)
@@ -45,6 +50,8 @@ function DayService.Init(_services: { [string]: any }) end
 
 function DayService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.FLAG)
+		:Connect(update)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.CYCLE_FLAG)
 		:Connect(update)
 	task.spawn(function()
 		while true do
