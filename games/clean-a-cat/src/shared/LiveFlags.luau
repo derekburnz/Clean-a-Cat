@@ -391,6 +391,7 @@ LiveFlags.KEYS = {
 	"starSplit", -- the recap card's stars are the wash's own and a rarer cat's extra stars show as their own +N pill in its rarity colour (UI/Recap, RecapRules.starSplit, issue 1750); client only; off by default
 	"liftNear", -- a taken cat's lift starts from the nearest counter cat or in front of the player when the take did not record where it sat, never from the old line's front spot across the room (CarryController.liftStart, issue 1734); client only; off by default
 	"washSeal", -- the wash room keeps what it hid hidden every frame, looks for new parts every 0.1 s and hides a part added inside it at once, so carried cats never flash into the wash (WashScreenController, WashScreenRules, issue 1729); client only; off by default
+	"helperMud", -- a helper's cat loses its mud in steps as the helper's bar fills (HelperMudController, DirtRules.helperLevel, issue 1763); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -753,6 +754,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	starSplit = true,
 	liftNear = true,
 	washSeal = true,
+	helperMud = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
