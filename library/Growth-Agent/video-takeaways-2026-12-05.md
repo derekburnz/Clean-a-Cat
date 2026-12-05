@@ -27,11 +27,14 @@ Each claim is marked **Roblox** (checked against Roblox's own Discovery FAQ, htt
 - Pressure tricks seen in the videos (paid "skip the line", pulsing sun-ray offers, streak resets, "gone in 48 hours"): kept out by monetization-policy.
 
 ## New work filed (game repo)
-See the issue numbers in the coordinator note and on each issue: the fresh-save phone run, the store page video and the launch ad and thumbnail test plan.
+- #1797 a timed 10 minute fresh-save run on a phone before launch (qa).
+- #1798 store page video, muddy to sparkling in the first 3 seconds (store-art, needs-owner).
+- #1799 launch ad and thumbnail test plan (Growth-Agent writes it; budget is Derek's).
+- Launch thresholds are now in `benchmark-sheet.md`, written before any data.
 
 ## Decisions sent to Design-Agent for Derek's decisions page
-1. Launch ad budget (recommend about $100 total: 3 thumbnails at $10 a day for 3 days each, then the winner at $10 to $15 a day for 7 days, goal Plays, all devices).
-2. A page video before launch (recommend yes: 15 to 30 seconds, a muddy cat to sparkling in the first 3 seconds, made by Motion-FX from a dev recording).
+1. Launch ad budget, #1799 (recommend about $100 total: 3 thumbnails at $10 a day for 3 days each, then the winner at $10 to $15 a day for 7 days, goal Plays, all devices).
+2. A page video before launch, #1798 (recommend yes: 15 to 30 seconds, a muddy cat to sparkling in the first 3 seconds, made by Motion-FX from a dev recording).
 3. Update rhythm after launch (recommend a small update every 2 weeks, first one about 10 days after launch, with a sneak peek on the street board).
 
 ## Seven videos still to read (Sync-Agent, PC)
