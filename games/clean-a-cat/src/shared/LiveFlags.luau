@@ -385,6 +385,7 @@ LiveFlags.KEYS = {
 	"tipTray", -- the tutorial tip pill steps away while the More tray is open, so it does not cover the tray (TipLine.setAside, issue 1598); client only; off by default
 	"foamBuild", -- the soap builds up on the cat as lather: a scrub near a foam blob grows it into a clump instead of adding a ball beside it, blobs stay until the shake or the photo, and each sits mostly in the fur so only a low dome shows, not a ball in front of the cat (Effects/FoamBuild, FoamStick, needs foamStick, issue 1726); client only; off by default
 	"hudRoom", -- the HUD makes room for the recap card in the middle (the side buttons and the events banner step aside while it shows) and the quest tracker's count box grows to fit its words (UI/init, HUD/QuestTracker, issue 1598); client only; off by default
+	"catPoof", -- a washed cat vanishes from the tub in a small sparkle (0.35 s) instead of hopping out and walking back; an owner or window waiting for it still gets it once it has gone (Effects/CatWalkOut, issue 1733); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -741,6 +742,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	tipTray = true,
 	foamBuild = true,
 	hudRoom = true,
+	catPoof = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

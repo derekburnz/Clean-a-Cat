@@ -56,6 +56,9 @@ CatWalkOut.FADE = 0.7
 CatWalkOut.BOB = 0.12
 CatWalkOut.STEP_HZ = 3.2
 CatWalkOut.STAND_FLAG = "catWalkStand"
+CatWalkOut.POOF_FLAG = "catPoof"
+CatWalkOut.POOF_FADE = 0.35 -- (catPoof) seconds the cat takes to vanish from the tub
+CatWalkOut.POOF = "revealSparkle"
 CatWalkOut.LEG_SWING = math.rad(26)
 CatWalkOut.STAND_BOB = 0.06 -- a trot on legs bobs less than the old sitting glide
 CatWalkOut.BOW_NAME = "WornBow" -- Spa/BowFit's worn bow
@@ -142,6 +145,18 @@ local function folder(): Folder
 end
 
 local playing: { [Model]: boolean } = {}
+
+-- (switch catPoof, Derek 2026-12-04, issue 1733: "maybe make it so it just disspears after finishing for now") the
+-- done cat vanishes from the tub in a sparkle instead of hopping out and walking; an owner or window waiting for it
+-- still gets it (arrive runs once it has gone).
+local function poofOn(): boolean
+	local ok, on = pcall(function()
+		local LiveFlags =
+			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
+		return LiveFlags.isOn(CatWalkOut.POOF_FLAG)
+	end)
+	return ok and on == true
+end
 
 local function standOn(): boolean
 	local ok, on = pcall(function()
@@ -291,7 +306,7 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 	end
 	local copy: Model = cloned
 	local legs: { Leg } = {}
-	if standOn() then
+	if standOn() and not poofOn() then
 		local stand = standingCopy(copy)
 		if stand then
 			copy:Destroy()
@@ -305,7 +320,10 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 		playing[cat] = nil
 		forget()
 	end)
-	local still = Effects.reducedMotion()
+	local calm = Effects.reducedMotion()
+	local poof = poofOn()
+	local still = calm or poof
+	local fadeFor = if poof then CatWalkOut.POOF_FADE else CatWalkOut.FADE
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
 			local p = d :: BasePart
@@ -373,8 +391,11 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 	local landed = false
 	doneAt = math.max(
 		doneAt,
-		began + (if still then CatWalkOut.FADE else CatWalkOut.HOP_SECONDS + walkSeconds)
+		began + (if still then fadeFor else CatWalkOut.HOP_SECONDS + walkSeconds)
 	)
+	if poof and not calm then
+		Effects.burst(CatWalkOut.POOF, box.Position)
+	end
 
 	local connection: RBXScriptConnection? = nil
 	local function finish()
@@ -391,7 +412,7 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 	connection = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - began
 		if still then
-			local u = math.clamp(t / CatWalkOut.FADE, 0, 1)
+			local u = math.clamp(t / fadeFor, 0, 1)
 			if u ~= lastSeen then
 				lastSeen = u
 				fade(parts, u)
