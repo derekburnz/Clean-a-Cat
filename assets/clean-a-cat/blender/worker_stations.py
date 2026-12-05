@@ -21,9 +21,10 @@ bubble bath, and its colour is one neither bath has.
 
 Since #1137 (five Studio rounds of the helper's wash failed on the old layout: the worker stood 2.7 studs from the
 cat with the rim between, and the sitting cat's tail, which curls out on its left, was the nearest part) the stand is
-mirrored: the worker stands at the cat's right flank, 1.7 studs from the CatSeat with their front at the rim, the
-seat sits off the basin's middle toward them, the three rim blocks on their side stop just over the water, and the
-tail curls away on the far side. The store art (`grow` False) is drawn from the same layout.
+mirrored: the worker stands at the cat's right flank with their front at the rim, the three rim blocks on their side
+stop just over the water, and the tail curls away on the far side. The seat sat off the basin's middle toward the
+worker until #1774, when Derek saw the cat off centre; it is on the middle now, 2.4 grown studs from the worker. The
+store art (`grow` False) is drawn from the same layout.
   Attributes: `Worker` (the staff model's `Look`: Jo, Sam or Lou), `SeatHeight`, `CatScale`.
 
 The three differ by shape as well as colour, so a player can tell whose stand is whose from across the spa:
@@ -59,8 +60,9 @@ R = 1.5                           # the basin's outer radius at the rim
 WALL = 0.3
 N = 12                            # blocks in the rim, and the bowl's sides
 WX, WY = -1.3, BY                 # where the worker stands: at the cat's right flank, front to the rim (#1137)
-SX = BX - 0.54                    # the CatSeat, off the basin's middle toward the worker: 1.7 grown studs from the
-                                  # worker, the cat's flank near the wall on that side (seat())
+SX = BX                           # the CatSeat, on the basin's middle (#1774, Derek 2026-12-04: "the cat is
+                                  # offcentred in the tubs so fix that"); from #1137 to #1774 it sat 0.54 toward the
+                                  # worker, for hands that reached the cat. The helpers wash with the sprayer now.
 LOW = (150.0, 180.0, 210.0)       # rim blocks on the worker's side, cut down to just over the water (#1137)
 TALL = (1.7, 1.75)                # where the tall piece stands: the back corner away from the worker
 HEAD_TIP = 32.0                   # how far Jo's shower head tips towards the cat, degrees
@@ -273,7 +275,7 @@ def build_stand(who, mat, grow=True):
 
 
 def seat():
-    """The grown stand's CatSeat (x, y, z): toward the worker's side of the basin (#1137), 0.27 under the grown water."""
+    """The grown stand's CatSeat (x, y, z): on the basin's middle (#1774), 0.27 under the grown water."""
     return (round(K * SX, 4), round(K * BY, 4), round(K * WATER - 0.27, 4))
 
 
