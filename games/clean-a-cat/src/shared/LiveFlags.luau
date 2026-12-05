@@ -377,6 +377,7 @@ LiveFlags.KEYS = {
 	"turnWait", -- the cat does not turn away on a lift while mud the player can see is part rubbed (ScrubRules.workingOn, issue 1691)
 	"checkinTap", -- the Check in card never opens by itself: a red "!" on its button and a tap (CheckinViewRules, issue 1604; Design-Agent: "no menu opens by itself is the rule"); client only; off by default
 	"boardFade", -- a board between the camera and the player turns see-through (BoardFadeRules, issue 1687); client only; off by default
+	"petsTidy", -- the Pets window's tiles keep room for Fuse only while some pet can fuse, so the empty strip under each tile's lines is gone, and Equip Best sits at the top right in the "Who has a pet" heading row instead of under the slots (issues 1761 and 1762, Derek 2026-12-04: "the pets cards in the pet menu are just a little too big make it so they are slightly less long" and "move equip best for pet menu closer to the top maybe top right"; UI/PetsWindow); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -725,6 +726,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	turnWait = true,
 	checkinTap = true,
 	boardFade = true,
+	petsTidy = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

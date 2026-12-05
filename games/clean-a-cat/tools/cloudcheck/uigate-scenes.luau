@@ -2102,6 +2102,42 @@ local SCENES = {
 			UI.open("Pets")
 		end,
 	},
+	-- (petsTidy, issues 1761 and 1762) shorter tiles while none can fuse, and Equip Best at the top right
+	{
+		"PetsTidy",
+		function()
+			flag("petsWindow", true)
+			flag("petLines", true)
+			flag("equipBest", true)
+			flag("petsTidy", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 5, kind = "Ooze", star = 1 },
+				{ id = 6, kind = "Ooze", star = 1 },
+				{ id = 7, kind = "Blaze", star = 3 },
+				{ id = 8, kind = "Ghost", star = 1 },
+			}, { Jo = true })
+			UI.open("Pets")
+		end,
+	},
+	{
+		"PetsTidyFuse",
+		function()
+			flag("petsWindow", true)
+			flag("petLines", true)
+			flag("equipBest", true)
+			flag("petsTidy", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 7, kind = "Blaze", star = 3 },
+			}, { Jo = true })
+			UI.open("Pets")
+		end,
+	},
 	-- (petBreakdown, issue 1249) each tile says what the pet does with you and with a helper, the rows say it in words,
 	-- and the line over the slots adds up what the pets give now.
 	{
