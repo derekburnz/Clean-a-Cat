@@ -89,7 +89,8 @@ return function()
 		end)
 
 		it("keeps the next event a surprise in a gap", function()
-			local text, picture = DayViewRules.steady({ next = "BowDay", nextAt = now + 4 * 60 }, now)
+			local text, picture =
+				DayViewRules.steady({ next = "BowDay", nextAt = now + 4 * 60 }, now)
 			expect(text).to.equal("Next event in 4m")
 			expect(picture).to.equal(DayViewRules.SURPRISE_PICTURE)
 			expect(string.find(text :: string, "Bow", 1, true)).to.equal(nil)

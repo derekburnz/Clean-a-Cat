@@ -84,7 +84,8 @@ function DayViewRules.steady(state: State, now: number): (string?, string?)
 		return `{running.name} {DayViewRules.soon(state.ends - now)} left`, PICTURES[running.id]
 	end
 	if state.nextAt then
-		return `Next event in {DayViewRules.soon(state.nextAt - now)}`, DayViewRules.SURPRISE_PICTURE
+		return `Next event in {DayViewRules.soon(state.nextAt - now)}`,
+			DayViewRules.SURPRISE_PICTURE
 	end
 	return nil, nil
 end

@@ -273,7 +273,8 @@ function DayBanner.build(root: Frame, hidden: () -> boolean)
 	tPic.Name = "Pic"
 	tPic.BackgroundTransparency = 1
 	tPic.Size = UDim2.fromOffset(T_CARD_PIC, T_CARD_PIC)
-	tPic.Position = UDim2.fromOffset((T_CARD_BADGE - T_CARD_PIC) / 2, (T_CARD_BADGE - T_CARD_PIC) / 2)
+	tPic.Position =
+		UDim2.fromOffset((T_CARD_BADGE - T_CARD_PIC) / 2, (T_CARD_BADGE - T_CARD_PIC) / 2)
 	tPic.ZIndex = 11
 	tPic.Parent = tBadge
 	local tTextX = CARD_PAD + T_CARD_BADGE + 10
@@ -414,7 +415,12 @@ function DayBanner.build(root: Frame, hidden: () -> boolean)
 			end
 		end
 		local lineH = TEXT + 4
-		local high = TextService:GetTextSize(says, TEXT, Enum.Font.Nunito, Vector2.new(tSaysW / ROOM, 1000)).Y
+		local high = TextService:GetTextSize(
+			says,
+			TEXT,
+			Enum.Font.Nunito,
+			Vector2.new(tSaysW / ROOM, 1000)
+		).Y
 		local lines = math.max(1, math.ceil(high / TEXT - 0.01))
 		local saysH = lines * lineH
 		tSays.Size = UDim2.fromOffset(tSaysW, saysH)
@@ -489,7 +495,8 @@ function DayBanner.build(root: Frame, hidden: () -> boolean)
 			pill.Position = UDim2.fromOffset(0, pillTop)
 			pill.Size = UDim2.new(1, 0, 0, T_HEIGHT)
 			badge.Position = UDim2.fromOffset(T_LEFT, pillTop + (T_HEIGHT - T_BADGE) / 2)
-			pic.Position = UDim2.fromOffset(T_LEFT + (T_BADGE - T_PIC) / 2, pillTop + (T_HEIGHT - T_PIC) / 2)
+			pic.Position =
+				UDim2.fromOffset(T_LEFT + (T_BADGE - T_PIC) / 2, pillTop + (T_HEIGHT - T_PIC) / 2)
 			words.Position = UDim2.fromOffset(T_LEFT + T_BADGE + 6, pillTop)
 			words.Size = UDim2.fromOffset(wide + 4, T_HEIGHT)
 			size = UDim2.fromOffset(T_LEFT + T_BADGE + 6 + wide + 4 + T_RIGHT, lineHigh)
