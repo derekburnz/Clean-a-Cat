@@ -389,10 +389,8 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 	local walkSeconds = CatWalkOut.walkSeconds((endAt - landAt).Magnitude)
 	local began = os.clock()
 	local landed = false
-	doneAt = math.max(
-		doneAt,
-		began + (if still then fadeFor else CatWalkOut.HOP_SECONDS + walkSeconds)
-	)
+	doneAt =
+		math.max(doneAt, began + (if still then fadeFor else CatWalkOut.HOP_SECONDS + walkSeconds))
 	if poof and not calm then
 		Effects.burst(CatWalkOut.POOF, box.Position)
 	end
