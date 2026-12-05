@@ -3,13 +3,13 @@
 No run in flight. Last run: issue 782 recheck on main 86b06fc, in draft PR 788. One Studio window open in Edit: scratchpad\CleanACat_q789.rbxl (PID 24616), unsaved, safe to close.
 
 ## PC layout
-- Clone: C:\Users\Derek\Downloads\games\Clean-a-Cat (moved there from Downloads\Clean-a-Cat on 2026-11-26). Detached HEAD: `git fetch origin` then `git checkout --detach origin/main`. Untracked Clean-a-Cat-captures/ inside: never commit it. Older captures (24 to 26 Nov) in games\Clean-a-Cat\Clean-a-Cat-captures\ with a subfolder per job.
+- Clone: C:\Users\Derek\Downloads\roblox\Clean-a-Cat (moved there from Downloads\Clean-a-Cat on 2026-11-26). Detached HEAD: `git fetch origin` then `git checkout --detach origin/main`. Untracked Clean-a-Cat-captures/ inside: never commit it. Older captures (24 to 26 Nov) in games\Clean-a-Cat\Clean-a-Cat-captures\ with a subfolder per job.
 - Scratchpad: C:\Users\Derek\AppData\Local\Temp\claude\e6d7182404a49cfc\899b4302-f50a-4b83-bee3-805d4bb224f7\scratchpad (tied to the session; a new session gets its own). Scratch places scratchpad\CleanACat_q<sha>.rbxl; picture-PR worktrees scratchpad\wt\<name>; picture staging scratchpad\pics-*; walk helper scratchpad\stuck\qaWalk.luau and studio-movement-rules.md (both stored in the library under Sync-Agent/studio-tools/).
 - Tools: Rojo 7.7.1 in %USERPROFILE%\.rokit\bin (run from games\clean-a-cat, needs the repo's rokit.toml). Studio: %LOCALAPPDATA%\Roblox\Versions\version-8d7a1009c17e4ff8\RobloxStudioBeta.exe. gh CLI signed in as derekburnz (push and `gh pr create` work without prompts). Python 3.14 (use PYTHONIOENCODING=utf-8).
 - PC auto-memory: C:\Users\Derek\.claude\projects\C--Users-Derek-Downloads\memory\ (clean-a-cat-studio-testing.md, clean-a-cat-github-rules.md).
 
 ## Build and open a test place
-1. `cd C:/Users/Derek/Downloads/games/Clean-a-Cat && git fetch -q origin && git checkout -q --detach origin/main && git log --oneline -1` (report the sha). Then `cd games/clean-a-cat && rojo build default.project.json -o "<scratchpad>/CleanACat_q<sha>.rbxl"`.
+1. `cd C:/Users/Derek/Downloads/roblox/Clean-a-Cat && git fetch -q origin && git checkout -q --detach origin/main && git log --oneline -1` (report the sha). Then `cd games/clean-a-cat && rojo build default.project.json -o "<scratchpad>/CleanACat_q<sha>.rbxl"`.
 2. From PowerShell: `Start-Process -FilePath "$env:LOCALAPPDATA\Roblox\Versions\version-8d7a1009c17e4ff8\RobloxStudioBeta.exe" -ArgumentList '"<full path>.rbxl"'`; wait about 50 s; list_roblox_studios for the new studio id.
 3. Close the previous scratch window by PID, only after the title matches `*\scratchpad\CleanACat_q*.rbxl - Roblox Studio` (an unfiltered kill was refused by the permission classifier; closing normally leaves an unclickable "Save changes?" dialog, so stop the process).
 4. Inject test patches in Edit with execute_luau, before Play (local copy only, never save):
