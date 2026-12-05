@@ -11,15 +11,13 @@ Why: a Claude project can be lost or remade. These copies let a new project star
 
 ## Topic files
 
-Since 2026-12-05 the new project's MEMORY.md is a short index, so `project-memory.md` is that index and the key facts live in the two key-facts files.
+Since 2026-12-05 13:37 UTC the project memory is `project-memory.md` (the index) plus `derek-calls.md` and `how-we-work.md`. Those three are the current rules; every other file here is history, and the newest date wins. Superseded 2026-12-05 copies are in `archive/`.
 
 
 The live memory page (`project-memory.md`) holds only current key facts, so this list indexes every topic file kept here (generated 2026-12-04 from each file's description). Older files hold history and can be out of date; the newest date wins.
 
-- [key-facts-derek-calls](key-facts-derek-calls.md): Current stage, launch date and Derek's standing calls (project memory part 1, 2026-12-05)
-- [key-facts-process](key-facts-process.md): Studio machine, publishing, switches, review rules and tooling facts (project memory part 2, 2026-12-05)
-- [new-project-setup-2026-12-05](new-project-setup-2026-12-05.md): Progress of the move to the new project and what waits on Derek
-- [project-memory-2026-12-04](project-memory-2026-12-04.md): The old project's full key facts page, kept as history; project-memory.md is now the new project's index
+- [derek-calls](derek-calls.md): Derek's standing decisions (current)
+- [how-we-work](how-we-work.md): process rules and known traps (current)
 - [art-and-models](art-and-models.md): Clean a Cat art style, Derek's feedback on mud, baths, store art and the spa staff (Jo, Sam, Lou) and the review rules
 - [back-wall-hotel-2026-11-27](back-wall-hotel-2026-11-27.md): Derek's 2026-11-27 calls on the back wall (VIP Room removed, one back door, tape with no pink), the Cat Hotel models and the customers' arm bug
 - [before-live-checks](before-live-checks.md): What must happen before tubBuilds, crateShop, the gift stand and onboardingFunnel go on LIVE (Review-QA and Growth notes, 2026-11-25 ET)
