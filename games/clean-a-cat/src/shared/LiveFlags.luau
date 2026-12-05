@@ -382,6 +382,7 @@ LiveFlags.KEYS = {
 	"toastUnderTip", -- with toastTop: a notice bubble drops below the tutorial tip line (the "1/3 Open the box" pill) while the tip shows, instead of sitting under it where the pill covered it (UI/ToastCard); client only; off by default
 	"pickTipClear", -- the opening: "Pick him up" leaves the tip line when the scene ends any way other than the pick up (the kitten going to the tub by himself after two minutes left it over the wash step line; OpeningController); client only; first session, so off by default
 	"tipTray", -- the tutorial tip pill steps away while the More tray is open, so it does not cover the tray (TipLine.setAside, issue 1598); client only; off by default
+	"foamBuild", -- the soap builds up on the cat as lather: a scrub near a foam blob grows it into a clump instead of adding a ball beside it, blobs stay until the shake or the photo, and each sits mostly in the fur so only a low dome shows, not a ball in front of the cat (Effects/FoamBuild, FoamStick, needs foamStick, issue 1726); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -735,6 +736,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	toastUnderTip = true,
 	pickTipClear = true,
 	tipTray = true,
+	foamBuild = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

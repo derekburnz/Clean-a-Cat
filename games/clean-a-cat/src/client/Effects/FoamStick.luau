@@ -20,11 +20,18 @@
 -- the cat, and every blob of a stroke then hung in the air along the line of sight. A hit further than SNAP from the
 -- nearest body part is now put on that part's surface, facing out from it, and the spacing rule runs on where the blob
 -- lands, so a stroke that stays on one spot leaves one blob there instead of a stack.
+--
+-- Lather that builds up (switch foamBuild, issue 1726; the rules are in FoamBuild): a hit near a blob grows that blob
+-- into a clump instead of adding a ball beside it, blobs stay until the shake or the photo, and each sits mostly in
+-- the fur so only a low dome shows. The cat's body parts are listed once a second, not on every hit (Review-QA's note
+-- on 1625: nearestPart walked the whole cat on every scrub move before the spacing check).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+local FoamBuild = require(script.Parent:WaitForChild("FoamBuild"))
 
 local FoamStick = {}
 
@@ -44,7 +51,15 @@ local SHRINK = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In
 local FOLDER = "CleanACat_Fx_Foam"
 local KINDS = table.freeze({ "Mud", "Tangle", "Fluff" }) -- the wash pieces (ScrubRules.pieceNumber names)
 
-type Blobs = { list: { BasePart }, last: Vector3?, gone: RBXScriptConnection? }
+local PARTS_EVERY = 1 -- seconds a cat's body part list is kept before it is listed again
+
+type Blobs = {
+	list: { BasePart },
+	last: Vector3?,
+	gone: RBXScriptConnection?,
+	parts: { BasePart },
+	partsAt: number,
+}
 local onCat: { [Model]: Blobs } = setmetatable({}, { __mode = "k" }) :: any
 
 function FoamStick.on(): boolean
@@ -104,17 +119,29 @@ end
 
 -- The body part nearest `point` (the blob is welded to it, so it moves with that part), the nearest point on it and
 -- how far off `point` is.
-local function nearestPart(cat: Model, point: Vector3): (BasePart?, Vector3, number)
+-- The cat's body parts a blob may weld to: listed again once PARTS_EVERY has passed.
+local function bodyParts(cat: Model, own: Blobs): { BasePart }
+	local now = os.clock()
+	if now - own.partsAt < PARTS_EVERY and #own.parts > 0 then
+		return own.parts
+	end
+	local list: { BasePart } = {}
+	for _, piece in cat:GetDescendants() do
+		if piece:IsA("BasePart") and not inPiece(cat, piece :: BasePart) then
+			table.insert(list, piece :: BasePart)
+		end
+	end
+	own.parts = list
+	own.partsAt = now
+	return list
+end
+
+local function nearestPart(parts: { BasePart }, point: Vector3): (BasePart?, Vector3, number)
 	local best: BasePart? = nil
 	local bestAt = point
 	local bestGap = math.huge
-	for _, piece in cat:GetDescendants() do
-		if
-			piece:IsA("BasePart")
-			and piece.Transparency < 1
-			and not inPiece(cat, piece :: BasePart)
-		then
-			local part = piece :: BasePart
+	for _, part in parts do
+		if part.Parent ~= nil and part.Transparency < 1 then
 			local localPoint = part.CFrame:PointToObjectSpace(point)
 			local half = part.Size / 2
 			local clamped = Vector3.new(
@@ -135,7 +162,7 @@ end
 function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
 	local blobs = onCat[cat]
 	if blobs == nil then
-		local fresh: Blobs = { list = {}, last = nil, gone = nil }
+		local fresh: Blobs = { list = {}, last = nil, gone = nil, parts = {}, partsAt = -math.huge }
 		-- the cat goes home or is replaced: its foam goes with it
 		fresh.gone = cat.Destroying:Connect(function()
 			FoamStick.clear(cat, true)
@@ -144,7 +171,7 @@ function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
 		onCat[cat] = fresh
 	end
 	local own = blobs :: Blobs
-	local anchor, onFur, gap = nearestPart(cat, point)
+	local anchor, onFur, gap = nearestPart(bodyParts(cat, own), point)
 	if anchor == nil then
 		return
 	end
@@ -152,6 +179,29 @@ function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
 		-- the ray stopped in the air in front of the cat: the blob goes on the fur, facing out the way the hit lay
 		normal = point - onFur
 		point = onFur
+	end
+	local build = LiveFlags.isOn(FoamBuild.FLAG)
+	if build then
+		-- (foamBuild) a hit on or near a clump feeds it; at MAX blobs any hit feeds the nearest clump
+		local points: { Vector3 } = {}
+		for _, b in own.list do
+			table.insert(points, b.Position)
+		end
+		local feed = FoamBuild.mergeIndex(points, point)
+		if feed == nil and #own.list >= FoamBuild.MAX then
+			feed = FoamBuild.nearestIndex(points, point)
+		end
+		if feed then
+			if FoamStick.due(own.last, point) then
+				own.last = point
+				local clump = own.list[feed]
+				local had: number? = clump:GetAttribute("FoamSize") :: any
+				local size = FoamBuild.grown(had or clump.Size.X)
+				clump:SetAttribute("FoamSize", size)
+				TweenService:Create(clump, GROW, { Size = Vector3.new(size, size, size) }):Play()
+			end
+			return
+		end
 	end
 	if not FoamStick.due(own.last, point) then
 		return
@@ -176,16 +226,21 @@ function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
 	blob.Anchored = false
 	blob.Size = Vector3.new(0.05, 0.05, 0.05)
 	local unit = if normal.Magnitude > 1e-6 then normal.Unit else Vector3.yAxis
-	-- half sunk into the fur, so it reads as lather on the coat
-	blob.CFrame = CFrame.new(point + unit * (FoamStick.LIFT + size * 0.15))
+	-- half sunk into the fur, so it reads as lather on the coat; (foamBuild) its middle under the fur, a low dome
+	local out = if build then FoamBuild.offset(size) else FoamStick.LIFT + size * 0.15
+	blob.CFrame = CFrame.new(point + unit * out)
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = anchor
 	weld.Part1 = blob
 	weld.Parent = blob
 	blob:SetAttribute("Cat", cat.Name)
+	blob:SetAttribute("FoamSize", size)
 	blob.Parent = folder()
 	table.insert(own.list, blob)
 	TweenService:Create(blob, GROW, { Size = Vector3.new(size, size, size) }):Play()
+	if build then
+		return -- (foamBuild) it stays until the shake or the photo clears the cat
+	end
 	task.delay(FoamStick.LIFE, function()
 		local at = table.find(own.list, blob)
 		if at then
