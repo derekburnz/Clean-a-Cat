@@ -43,6 +43,35 @@ return function()
 			end
 		end)
 
+		it("runs a 15 minute event in every 20 minutes on the short cycle (dayCycle)", function()
+			local cycle, on = DayRules.lengths(true)
+			expect(cycle).to.equal(20 * 60)
+			expect(on).to.equal(15 * 60)
+			expect(select(1, DayRules.lengths(false))).to.equal(DayRules.CYCLE_SECONDS)
+			expect(DAY % cycle).to.equal(0)
+			for block = 0, 9 do
+				local start = MIDNIGHT + block * cycle
+				local first = DayRules.at(start, true)
+				expect(first.event ~= nil).to.equal(true)
+				expect(first.ends).to.equal(start + on)
+				expect(first.nextAt).to.equal(start + cycle)
+				expect(DayRules.at(start + on - 1, true).event).to.equal(first.event)
+				local gap = DayRules.at(start + on, true)
+				expect(gap.event).to.equal(nil)
+				expect(gap.next).to.equal(first.next)
+				expect(DayRules.at(start + cycle, true).event).to.equal(first.next)
+				expect(DayRules.current(start, true, true)).to.equal(first.event)
+				expect(DayRules.current(start + on, true, true)).to.equal(nil)
+			end
+			-- never the same event twice in a row on the short cycle either
+			local before: string? = nil
+			for block = 0, 500 do
+				local event = DayRules.at(MIDNIGHT + block * cycle, true).event
+				expect(event ~= before).to.equal(true)
+				before = event
+			end
+		end)
+
 		it("gives every event once in each round and never the same twice in a row", function()
 			local before: string? = nil
 			local firsts: { [string]: number } = {}
