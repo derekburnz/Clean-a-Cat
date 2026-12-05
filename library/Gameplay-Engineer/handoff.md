@@ -117,7 +117,7 @@ These add to section 5 of `Gameplay Engineer.md`.
 
 ## 5. Files in this folder
 - `Gameplay Engineer.md`: the role file. Start there.
-- `handoff.md`: this page. It replaces `handoff-2026-11-28.md`, which can move to `archive/`.
+- `handoff.md`: this page. It replaces `archive/handoff-2026-11-28.md`.
 - `wip-2026-12-04/`: the parked changes above.
 - `tools/`: helper scripts this thread uses every day. Set `THREAD_BRANCH` to the thread's branch and `S` to a scratch folder first; they assume the game repo is at `/home/claude/Clean-a-Cat`.
   - `nextpr.sh WORKTREE`: moves the thread branch to the newest main, cherry-picks the worktree's commits (keeps both sides of a `LiveFlags.luau` conflict), runs `prepush.sh`. Only when no pull request of the thread is open.

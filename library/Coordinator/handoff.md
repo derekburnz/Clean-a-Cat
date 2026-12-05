@@ -8,7 +8,7 @@ Note: Coordinator.md is partly out of date. There is no Planning-Agent and no li
 Derek, 2026-12-04: "After done with everything do a sync to the game repo and library repo with a handoff file in the library repo so that I can just say go through the read me of that repo and attach the 2 to a new project so I can delete this project". The new project will have only Clean-a-Cat and Clean-a-Cat-Library attached.
 
 ## Setting up the new project
-- Project instructions: the text in Coordinator/project-instructions-2026-12-01.md is the current text, checked word for word on 2026-12-04. Derek pastes it in Project settings.
+- Project instructions: the text in Coordinator/archive/project-instructions-2026-12-01.md was the text; memory/project-instructions.md is now current, checked word for word on 2026-12-04. Derek pastes it in Project settings.
 - Memory: copy the library memory copy into project memory.
 - Threads: the 7 roles are Gameplay-Engineer, Design-Agent, Review-QA-Agent, Motion-FX-Agent, Model-Agent, Growth-Agent, Sync-Agent. Start one only when Derek says so in his own words. In a new project that means asking him once for the go-ahead to start the 7.
 - Roblox-Asset-Library and Roblox-Game-Template will not be attached unless Derek adds them. Both are public, so they can still be read.
