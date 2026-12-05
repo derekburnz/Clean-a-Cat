@@ -377,6 +377,8 @@ LiveFlags.KEYS = {
 	"turnWait", -- the cat does not turn away on a lift while mud the player can see is part rubbed (ScrubRules.workingOn, issue 1691)
 	"checkinTap", -- the Check in card never opens by itself: a red "!" on its button and a tap (CheckinViewRules, issue 1604; Design-Agent: "no menu opens by itself is the rule"); client only; off by default
 	"boardFade", -- a board between the camera and the player turns see-through (BoardFadeRules, issue 1687); client only; off by default
+	"quickPrint", -- the photo card ticks out of the back of the camera a little faster, 1.05 s instead of 1.5 s, with the same steps (Effects/PhotoFx, needs printTick, issue 1722); client only; off by default
+	"buildShow", -- the build finish moment is seen: a window open when it starts (the Build window, where the ready build was tapped) closes so the camera visit is not hidden behind it, and it plays from up to 300 studs away instead of 150 (Effects/BuildMoment, EffectsController, needs buildMoment, issue 1745); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -725,6 +727,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	turnWait = true,
 	checkinTap = true,
 	boardFade = true,
+	quickPrint = true,
+	buildShow = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

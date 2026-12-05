@@ -24,7 +24,11 @@
 --   BuildMoment.total() -> number                      pure: seconds the whole moment takes
 --   BuildMoment.standOff(x, y, z) -> (number, number, number)   pure: for a build's box size, how far out the builder
 --                                                      stands, how far out the camera sits and how high
---   BuildMoment.play(build, folder)                    plays it on a built Model inside the plot's stations folder
+--   BuildMoment.play(build, folder, show?) -> boolean   plays it on a built Model inside the plot's stations folder;
+--                                                      true when it started. show (switch buildShow, issue 1745):
+--                                                      range = studs it may play from (RANGE when nil), onStart =
+--                                                      called once as it starts (EffectsController closes an open
+--                                                      window there, since the Build window hid the whole moment)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -43,10 +47,17 @@ BuildMoment.OUT = 0.5 -- seconds the camera takes to go back
 BuildMoment.SKIP_AFTER = 0.3
 BuildMoment.DUST_EVERY = 0.55 -- seconds between puffs while hammering
 BuildMoment.RANGE = 150 -- studs from the camera
+BuildMoment.SHOW_RANGE = 300 -- (buildShow) the Build window opens from anywhere on the plot or the street
+BuildMoment.SHOW_FLAG = "buildShow"
 BuildMoment.TUTORIAL_DONE = "TutorialDone" -- OutdoorWalkRules.ATTRIBUTE on the player
 BuildMoment.BUILDER_NAME = "Builder" -- StationService's builder on the plot
 BuildMoment.DUST = "roadDust"
 BuildMoment.SPARKLE = "revealSparkle"
+
+export type Show = {
+	range: number?,
+	onStart: (() -> ())?,
+}
 
 export type Beat = {
 	camIn: number, -- 0 to 1: how far the camera has gone over to the build
@@ -148,28 +159,29 @@ local function builderCopy(plot: Instance?, at: CFrame): Model?
 	return copy
 end
 
-function BuildMoment.play(build: Model, folder: string)
+function BuildMoment.play(build: Model, folder: string, show: Show?): boolean
 	local parent = build.Parent
 	if playing or parent == nil or parent.Name ~= folder or not build:IsDescendantOf(Workspace) then
-		return
+		return false
 	end
 	local player = Players.LocalPlayer
 	if player == nil or player:GetAttribute(BuildMoment.TUTORIAL_DONE) ~= true then
-		return
+		return false
 	end
 	if Effects.reducedMotion() or inWash() then
-		return
+		return false
 	end
 	local camera = Workspace.CurrentCamera
 	if camera == nil or camera.CameraType == Enum.CameraType.Scriptable then
-		return -- no camera, or another shot has it
+		return false -- no camera, or another shot has it
 	end
 	local box, size = build:GetBoundingBox()
 	local from = camera.CFrame
 	local typeWas = camera.CameraType
 	local subjectWas = camera.CameraSubject
-	if (from.Position - box.Position).Magnitude > BuildMoment.RANGE then
-		return
+	local range = if show and show.range then show.range else BuildMoment.RANGE
+	if (from.Position - box.Position).Magnitude > range then
+		return false
 	end
 	-- seen from the side the player's camera is on, so the move is short and nothing new is in the way
 	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
@@ -187,6 +199,10 @@ function BuildMoment.play(build: Model, folder: string)
 	)
 
 	playing = true
+	local onStart = if show then show.onStart else nil
+	if onStart then
+		pcall(onStart) -- a window that will not close must not stop the moment
+	end
 	local parts = partsOf(build)
 	local function show(seen: number)
 		for _, p in parts do
@@ -280,6 +296,7 @@ function BuildMoment.play(build: Model, folder: string)
 			Effects.glow(build, 1.2)
 		end
 	end)
+	return true
 end
 
 return BuildMoment
