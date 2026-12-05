@@ -379,6 +379,9 @@ LiveFlags.KEYS = {
 	"boardFade", -- a board between the camera and the player turns see-through (BoardFadeRules, issue 1687); client only; off by default
 	"quickPrint", -- the photo card ticks out of the back of the camera a little faster, 1.05 s instead of 1.5 s, with the same steps (Effects/PhotoFx, needs printTick, issue 1722); client only; off by default
 	"buildShow", -- the build finish moment is seen: a window open when it starts (the Build window, where the ready build was tapped) closes so the camera visit is not hidden behind it, and it plays from up to 300 studs away instead of 150 (Effects/BuildMoment, EffectsController, needs buildMoment, issue 1745); client only; off by default
+	"toastUnderTip", -- with toastTop: a notice bubble drops below the tutorial tip line (the "1/3 Open the box" pill) while the tip shows, instead of sitting under it where the pill covered it (UI/ToastCard); client only; off by default
+	"pickTipClear", -- the opening: "Pick him up" leaves the tip line when the scene ends any way other than the pick up (the kitten going to the tub by himself after two minutes left it over the wash step line; OpeningController); client only; first session, so off by default
+	"tipTray", -- the tutorial tip pill steps away while the More tray is open, so it does not cover the tray (TipLine.setAside, issue 1598); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -729,6 +732,9 @@ LiveFlags.OFF_BY_DEFAULT = {
 	boardFade = true,
 	quickPrint = true,
 	buildShow = true,
+	toastUnderTip = true,
+	pickTipClear = true,
+	tipTray = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
