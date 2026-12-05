@@ -52717,6 +52717,53 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Clipper.png"
  },
  {
+  "name": "CleanACat_Tool_ClipperSoft",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_ClipperSoft",
+   "CleanACat_Tool_ClipperSoft_JawTop",
+   "CleanACat_Tool_ClipperSoft_JawBottom"
+  ],
+  "triangles": 520,
+  "budget": 650,
+  "parts": 20,
+  "size_studs": {
+   "x": 0.35,
+   "y": 0.71,
+   "z": 0.16
+  },
+  "size_roblox": [
+   0.35,
+   0.16,
+   0.71
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "back to back": 3,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "520/650 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "302 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.08 (want 0)",
+    "centered": "footprint center x=0.00 y=0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Tool_Comb",
   "category": "Tool",
   "module": "tools",
