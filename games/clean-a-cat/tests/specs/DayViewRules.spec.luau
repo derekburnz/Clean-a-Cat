@@ -64,6 +64,61 @@ return function()
 		end)
 	end)
 
+	describe("DayViewRules.soon", function()
+		it("reads seconds in the last minute only", function()
+			expect(DayViewRules.soon(42)).to.equal("42s")
+			expect(DayViewRules.soon(0.2)).to.equal("1s")
+			expect(DayViewRules.soon(-3)).to.equal("1s")
+			expect(DayViewRules.soon(60)).to.equal("1m")
+			expect(DayViewRules.soon(4 * 60 + 10)).to.equal("5m")
+		end)
+	end)
+
+	describe("DayViewRules.steady", function()
+		local swap = DayViewRules.SWAP_SECONDS
+		local now = 1000 * swap
+		local state: DayViewRules.State =
+			{ event = "LuckyDay", ends = now + 12 * 60, next = "BowDay", nextAt = now + 17 * 60 }
+
+		it("shows the running event the whole time, never the next one", function()
+			for step = 0, 3 do
+				local text, picture = DayViewRules.steady(state, now + step * swap)
+				expect(text).to.equal("Lucky Day 12m left")
+				expect(picture).to.equal("Sparkle")
+			end
+		end)
+
+		it("keeps the next event a surprise in a gap", function()
+			local text, picture =
+				DayViewRules.steady({ next = "BowDay", nextAt = now + 4 * 60 }, now)
+			expect(text).to.equal("Next event in 4m")
+			expect(picture).to.equal(DayViewRules.SURPRISE_PICTURE)
+			expect(string.find(text :: string, "Bow", 1, true)).to.equal(nil)
+		end)
+
+		it("counts seconds in the last minute", function()
+			local text = DayViewRules.steady({ next = "BowDay", nextAt = now + 30 }, now)
+			expect(text).to.equal("Next event in 30s")
+		end)
+
+		it("shows nothing with the switch off", function()
+			expect(DayViewRules.steady({}, now)).to.equal(nil)
+		end)
+	end)
+
+	describe("DayViewRules.started", function()
+		it("names an event that has just started", function()
+			expect(DayViewRules.started(nil, "BowDay")).to.equal("BowDay")
+			expect(DayViewRules.started("LuckyDay", "BowDay")).to.equal("BowDay")
+		end)
+
+		it("starts nothing for the same event, a gap or an unknown id", function()
+			expect(DayViewRules.started("BowDay", "BowDay")).to.equal(nil)
+			expect(DayViewRules.started("BowDay", nil)).to.equal(nil)
+			expect(DayViewRules.started(nil, "Nope")).to.equal(nil)
+		end)
+	end)
+
 	describe("DayViewRules.clock", function()
 		it("reads a 12 hour time", function()
 			expect(DayViewRules.clock(16, 0)).to.equal("4:00 PM")

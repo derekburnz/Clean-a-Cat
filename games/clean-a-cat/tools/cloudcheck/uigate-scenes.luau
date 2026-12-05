@@ -2052,6 +2052,72 @@ local SCENES = {
 			ReplicatedStorage:SetAttribute("DayEventNextAt", workspace:GetServerTimeNow() + 41 * 60)
 		end,
 	},
+	-- (dayTheme, issue 1736) the gold line up in the top bar row, its card, the surprise gap and the "started" note
+	{
+		"DayLineTheme",
+		function()
+			flag("dayEvents", true)
+			flag("dayTheme", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local now = workspace:GetServerTimeNow()
+			ReplicatedStorage:SetAttribute("DayEvent", "QuickWash")
+			ReplicatedStorage:SetAttribute("DayEventEnds", now + 12 * 60)
+			ReplicatedStorage:SetAttribute("DayEventNext", "BowDay")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 17 * 60)
+		end,
+	},
+	{
+		"DayCardTheme",
+		function()
+			flag("dayEvents", true)
+			flag("dayTheme", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local now = workspace:GetServerTimeNow()
+			ReplicatedStorage:SetAttribute("DayEvent", "QuickWash")
+			ReplicatedStorage:SetAttribute("DayEventEnds", now + 12 * 60)
+			ReplicatedStorage:SetAttribute("DayEventNext", "BowDay")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 17 * 60)
+			UI.setDayCardOpen(true)
+		end,
+	},
+	{
+		"DayGapTheme",
+		function()
+			flag("dayEvents", true)
+			flag("dayTheme", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			ReplicatedStorage:SetAttribute("DayEvent", nil)
+			ReplicatedStorage:SetAttribute("DayEventEnds", nil)
+			ReplicatedStorage:SetAttribute("DayEventNext", "LuckyDay")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", workspace:GetServerTimeNow() + 4 * 60)
+			UI.setDayCardOpen(true)
+		end,
+	},
+	{
+		"DayStartTheme",
+		function()
+			flag("dayEvents", true)
+			flag("dayTheme", true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local now = workspace:GetServerTimeNow()
+			ReplicatedStorage:SetAttribute("DayEvent", nil)
+			ReplicatedStorage:SetAttribute("DayEventEnds", nil)
+			ReplicatedStorage:SetAttribute("DayEventNext", "BowDay")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now)
+			ReplicatedStorage:SetAttribute("DayEvent", "BowDay")
+			ReplicatedStorage:SetAttribute("DayEventEnds", now + 15 * 60)
+			ReplicatedStorage:SetAttribute("DayEventNext", "LuckyDay")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 20 * 60)
+		end,
+	},
 	-- (spaSupplies, issue 1616) the Supplies window: some held, Bubble Shampoo ready, the bomb's chances at a mid tier
 	{
 		"Supplies",

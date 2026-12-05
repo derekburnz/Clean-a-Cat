@@ -19,6 +19,8 @@
 --                   camera's body, starts inside the body and ticks out of the back in TICK_STEPS small steps over
 --                   TICK_SECONDS, a soft click each, developing as it comes, then stays there. No drop. The old card
 --                   was 1.5 studs long in a body 0.7 deep, so it stuck out of the lens side from the first frame.
+--                   Switch quickPrint (Derek 2026-12-04, issue 1722: "the picture coming out back should be just a
+--                   little faster"): the same ticks over QUICK_SHARE of TICK_SECONDS (1.05 s instead of 1.5 s).
 --
 -- The wash's bubble wipe back to the spa waits for the card to be out (BubbleWipe asks PhotoFx.left), since in the
 -- first build it covered the screen before the flash (Sync's capture, 2026-11-26).
@@ -28,8 +30,10 @@
 -- if the real camera comes back (the server could not pay). AudioController skips the PhotoTaken shutter while a beat
 -- plays (PhotoFx.playing), so the shutter sounds once, at the flash.
 --
---   PhotoFx.at(t, slow?, tick?) -> Beat  pure: the beat's state at t seconds (slow: slowPrint; tick: printTick)
---   PhotoFx.done(slow?, tick?) -> number  pure: seconds the whole beat takes
+--   PhotoFx.at(t, slow?, tick?, quick?) -> Beat  pure: the beat's state at t seconds (slow: slowPrint; tick:
+--                                 printTick; quick: quickPrint)
+--   PhotoFx.done(slow?, tick?, quick?) -> number  pure: seconds the whole beat takes
+--   PhotoFx.tickSeconds(quick?) -> number  pure: seconds the ticking card takes to come out
 --   PhotoFx.tickSlide(s) -> number  pure: how far out the ticking card is, s from 0 to 1 through the print
 --   PhotoFx.playing() -> boolean  a beat is running now
 --   PhotoFx.left() -> number      seconds until the running beat's card is all the way out (0 when none plays)
@@ -60,6 +64,8 @@ PhotoFx.SLOW_HOLD = 0.35 -- it hangs there, all the way out, before it drops
 PhotoFx.SLOW_EASE = 0.08 -- share of the crawl spent getting up to speed
 PhotoFx.TICK_FLAG = "printTick"
 PhotoFx.TICK_SECONDS = 1.5 -- the whole tick out
+PhotoFx.QUICK_FLAG = "quickPrint"
+PhotoFx.QUICK_SHARE = 0.7 -- (quickPrint, Derek 2026-12-04, issue 1722: "a little faster") 1.5 s becomes 1.05 s
 PhotoFx.TICK_STEPS = 5
 PhotoFx.TICK_MOVE = 0.35 -- share of each step spent moving; the rest it rests
 PhotoFx.TICK_HOLD = 0.7 -- it stays out, done, before the stand-in camera goes
@@ -80,9 +86,13 @@ export type Beat = {
 }
 
 -- Seconds the card takes to come out, and how long it then hangs before dropping.
-local function printTimes(slow: boolean?, tick: boolean?): (number, number)
+function PhotoFx.tickSeconds(quick: boolean?): number
+	return if quick then PhotoFx.TICK_SECONDS * PhotoFx.QUICK_SHARE else PhotoFx.TICK_SECONDS
+end
+
+local function printTimes(slow: boolean?, tick: boolean?, quick: boolean?): (number, number)
 	if tick then
-		return PhotoFx.TICK_SECONDS, PhotoFx.TICK_HOLD
+		return PhotoFx.tickSeconds(quick), PhotoFx.TICK_HOLD
 	end
 	if slow then
 		return PhotoFx.SLOW_PRINT_SECONDS, PhotoFx.SLOW_HOLD
@@ -90,8 +100,8 @@ local function printTimes(slow: boolean?, tick: boolean?): (number, number)
 	return PhotoFx.PRINT_SECONDS, 0
 end
 
-function PhotoFx.done(slow: boolean?, tick: boolean?): number
-	local out, hold = printTimes(slow, tick)
+function PhotoFx.done(slow: boolean?, tick: boolean?, quick: boolean?): number
+	local out, hold = printTimes(slow, tick, quick)
 	return PhotoFx.PRINT_AT + out + hold + (if tick then 0 else PhotoFx.DROP_SECONDS)
 end
 
@@ -114,7 +124,7 @@ local function crawl(s: number): number
 	return (s - e / 2) / whole
 end
 
-function PhotoFx.at(t: number, slow: boolean?, tick: boolean?): Beat
+function PhotoFx.at(t: number, slow: boolean?, tick: boolean?, quick: boolean?): Beat
 	local led = false
 	for _, start in PhotoFx.BLINKS do
 		if t >= start and t < start + PhotoFx.BLINK_ON then
@@ -123,7 +133,7 @@ function PhotoFx.at(t: number, slow: boolean?, tick: boolean?): Beat
 	end
 	local f = (t - PhotoFx.FLASH_AT) / PhotoFx.FLASH_SECONDS
 	local flash = if f < 0 or f >= 1 then 0 else (1 - f) * (1 - f) -- sharp on, soft off
-	local out, hold = printTimes(slow, tick)
+	local out, hold = printTimes(slow, tick, quick)
 	local s = math.clamp((t - PhotoFx.PRINT_AT) / out, 0, 1)
 	if tick then
 		return { led = led, flash = flash, slide = PhotoFx.tickSlide(s), drop = 0, develop = s }
@@ -137,6 +147,7 @@ local running = 0
 local latestBegan = -math.huge
 local latestSlow = false
 local latestTick = false
+local latestQuick = false
 
 function PhotoFx.playing(): boolean
 	return running > 0
@@ -151,7 +162,7 @@ function PhotoFx.left(): number
 	if running <= 0 then
 		return 0
 	end
-	local out = printTimes(latestSlow, latestTick)
+	local out = printTimes(latestSlow, latestTick, latestQuick)
 	return math.max(0, PhotoFx.PRINT_AT + out - (os.clock() - latestBegan))
 end
 
@@ -171,7 +182,9 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	) :: any
 	local slow = LiveFlags.isOn(PhotoFx.SLOW_FLAG) == true
 	local tick = LiveFlags.isOn(PhotoFx.TICK_FLAG) == true
-	local done = PhotoFx.done(slow, tick)
+	local quick = LiveFlags.isOn(PhotoFx.QUICK_FLAG) == true
+	local done = PhotoFx.done(slow, tick, quick)
+	local tickOut = PhotoFx.tickSeconds(quick)
 	local cardSize = if tick then PhotoFx.TICK_CARD else PhotoFx.CARD
 
 	local copy = source:Clone()
@@ -279,6 +292,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	latestBegan = began
 	latestSlow = slow
 	latestTick = tick
+	latestQuick = quick
 	local steps = 0
 	local ticked = 0
 	local flashed = false
@@ -302,7 +316,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 			finish()
 			return
 		end
-		local frame = PhotoFx.at(t, slow, tick)
+		local frame = PhotoFx.at(t, slow, tick, quick)
 		led.Transparency = if frame.led then 0 else 1
 		while ticked < #PhotoFx.BLINKS and t >= PhotoFx.BLINKS[ticked + 1] do
 			ticked += 1
@@ -325,7 +339,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		if tick and t >= PhotoFx.PRINT_AT then
 			-- a soft click as each step starts
 			local stepAt = math.min(
-				math.floor((t - PhotoFx.PRINT_AT) / PhotoFx.TICK_SECONDS * PhotoFx.TICK_STEPS) + 1,
+				math.floor((t - PhotoFx.PRINT_AT) / tickOut * PhotoFx.TICK_STEPS) + 1,
 				PhotoFx.TICK_STEPS
 			)
 			if still then

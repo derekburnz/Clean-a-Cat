@@ -9,6 +9,13 @@
 --   DayViewRules.line(state, now)     the line's words and picture now: the running event and its time left, and
 --                                     every SWAP_SECONDS the next one instead; in a gap "Next event in 41m"
 --   DayViewRules.clock(hour, minute)  "4:00 PM" from a 24 hour time (the player's own, from os.date)
+--
+-- With the switch dayTheme as well (THEME_FLAG, issue 1736; Derek 2026-12-04: "don't have it flash between days ...
+-- then switch to 5 minutes until next event (don't show what it is so it makes people stay to see)"):
+--   DayViewRules.steady(state, now)   the line's words and picture with no swap: the running event and its time
+--                                     left, or in a gap "Next event in 4m" with the surprise picture and no name
+--   DayViewRules.soon(seconds)        like left, but "42s" in the last minute
+--   DayViewRules.started(was, now)    the id of an event that has just started (was another or none), else nil
 
 local DayRules = require(script.Parent:WaitForChild("DayRules"))
 
@@ -16,6 +23,8 @@ local DayViewRules = {}
 
 DayViewRules.SWAP_SECONDS = 6 -- the line shows the running event, then the next, each for this long
 DayViewRules.GAP_PICTURE = "Star" -- the line's picture in a gap, when no event runs
+DayViewRules.THEME_FLAG = "dayTheme"
+DayViewRules.SURPRISE_PICTURE = "Gift" -- (dayTheme) the gap's picture: a wrapped present, the next event unsaid
 
 local PICTURES: { [string]: string } = {
 	LuckyDay = "Sparkle",
@@ -58,6 +67,37 @@ function DayViewRules.line(state: State, now: number): (string?, string?)
 		return `Next event in {DayViewRules.left(nextAt - now)}`, DayViewRules.GAP_PICTURE
 	end
 	return nil, nil
+end
+
+function DayViewRules.soon(seconds: number): string
+	if seconds < 60 then
+		return `{math.max(1, math.ceil(seconds))}s`
+	end
+	return DayViewRules.left(seconds)
+end
+
+-- (dayTheme) The line's words and picture at `now`, the same every second: no swap to the next event, and in a gap
+-- the next event's name is not said (a gentle surprise; nothing is sold with it).
+function DayViewRules.steady(state: State, now: number): (string?, string?)
+	local running = DayRules.get(state.event)
+	if running and state.ends then
+		return `{running.name} {DayViewRules.soon(state.ends - now)} left`, PICTURES[running.id]
+	end
+	if state.nextAt then
+		return `Next event in {DayViewRules.soon(state.nextAt - now)}`,
+			DayViewRules.SURPRISE_PICTURE
+	end
+	return nil, nil
+end
+
+-- (dayTheme) The event that has just started when the running event changed from `was` to `now`, or nil: a gap,
+-- the same event, or an unknown id starts nothing.
+function DayViewRules.started(was: unknown, now: unknown): string?
+	local known = DayRules.clean(now)
+	if known and known ~= DayRules.clean(was) then
+		return known
+	end
+	return nil
 end
 
 function DayViewRules.clock(hour: number, minute: number): string

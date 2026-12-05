@@ -298,7 +298,22 @@ function EffectsController.Start()
 			Moments.BuildFinished:Connect(function(build: Model)
 				-- (switch buildMoment, issue 1570) the camera visits the build while a builder hammers
 				if LiveFlags.isOn(BuildMoment.FLAG) then
-					BuildMoment.play(build, Layout.STATIONS_FOLDER)
+					-- (switch buildShow, issue 1745) the ready build is tapped in the Build window, which then hid
+					-- the whole moment: an open window closes as the moment starts
+					local show = if LiveFlags.isOn(BuildMoment.SHOW_FLAG)
+						then {
+							range = BuildMoment.SHOW_RANGE,
+							onStart = function()
+								local UI = require(script.Parent.Parent:WaitForChild("UI")) :: any
+								for _, name in UI.windowNames() do
+									if UI.isOpen(name) then
+										UI.close(name)
+									end
+								end
+							end,
+						}
+						else nil
+					BuildMoment.play(build, Layout.STATIONS_FOLDER, show)
 				end
 				if LiveFlags.isOn(CHEER_FLAG) then
 					BuildCheer.play(build, Layout.STATIONS_FOLDER)
