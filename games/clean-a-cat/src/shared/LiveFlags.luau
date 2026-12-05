@@ -392,6 +392,7 @@ LiveFlags.KEYS = {
 	"liftNear", -- a taken cat's lift starts from the nearest counter cat or in front of the player when the take did not record where it sat, never from the old line's front spot across the room (CarryController.liftStart, issue 1734); client only; off by default
 	"washSeal", -- the wash room keeps what it hid hidden every frame, looks for new parts every 0.1 s and hides a part added inside it at once, so carried cats never flash into the wash (WashScreenController, WashScreenRules, issue 1729); client only; off by default
 	"helperMud", -- a helper's cat loses its mud in steps as the helper's bar fills (HelperMudController, DirtRules.helperLevel, issue 1763); client only; off by default
+	"petCard", -- a crate pet's notice shows as the pet reveal card after the roll: the rarity big in its colour, the picture, the name, what it gives and a green Nice! button, on a dark card rimmed in the rarity's colour; it waits for the roll and stays until tapped (RevealRules, UI/RewardPop, issue 1748); client only; first session, so off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -755,6 +756,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	liftNear = true,
 	washSeal = true,
 	helperMud = true,
+	petCard = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

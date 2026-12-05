@@ -2492,6 +2492,30 @@ local SCENES = {
 			UI.toast("A crate is yours! Tap it to open", "info")
 		end,
 	},
+	-- (petCard, issue 1748) the pet reveal card: the rarity big in its colour, the picture, the name, what it gives
+	-- and "Nice!", on a dark card rimmed in the rarity's colour; the longest line and the gold one.
+	{
+		"RewardPopPetCard",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("rewardPop", true)
+			flag("petCard", true)
+			UI.setCoins(1240)
+			UI.toast("You got Dragon! Epic, +12% when it sits beside you or a helper", "info")
+		end,
+	},
+	{
+		"RewardPopPetCardGold",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("rewardPop", true)
+			flag("petCard", true)
+			UI.setCoins(1240)
+			UI.toast("You got Blaze! Legendary, +20% on your tips", "info")
+		end,
+	},
 	-- The card beside the starter pack ad (issue 925): with the tidy HUD the ad sits at the top right, so the card
 	-- moves left of it and never covers its ribbon.
 	{
@@ -3549,6 +3573,9 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petCard") then
+		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
+	end
 	flag("buildTabs", false)
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)
@@ -3620,6 +3647,7 @@ function Scenes.close()
 	flag("dailyThree", false)
 	flag("guideQuest", false)
 	flag("hudRoom", false)
+	flag("petCard", false)
 	-- the live events a scene started end with it, so the banner does not follow into the next scene
 	for _, name in { "Event_coins", "Event_coinsEnds", "Event_visitors", "Event_visitorsEnds" } do
 		game:GetService("ReplicatedStorage"):SetAttribute(name, nil)

@@ -57,6 +57,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
+local RevealRules = require(Shared:WaitForChild("RevealRules"))
 local SettingsRules = require(Shared:WaitForChild("SettingsRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
@@ -77,6 +78,7 @@ local HelpersWindow = require(script:WaitForChild("HelpersWindow"))
 local HotelWindow = require(script:WaitForChild("HotelWindow"))
 local LeaveLines = require(script:WaitForChild("LeaveLines"))
 local Motion = require(script:WaitForChild("Motion"))
+local PetRoll = require(script:WaitForChild("PetRoll"))
 local PetsWindow = require(script:WaitForChild("PetsWindow"))
 local Preload = require(script:WaitForChild("Preload"))
 local QuestBook = require(script:WaitForChild("QuestBook"))
@@ -1135,33 +1137,57 @@ local function showNextToast()
 	if pop and root and root:IsA("GuiObject") then
 		label.Visible = false
 		local picture = ToastCard.pictureOf(nextToast.text, nextToast.icon)
-		popShown = true
-		syncControls()
-		closePop = RewardPop.show(root :: GuiObject, pop, picture, function()
-			popShown = false
+		-- (petCard, issue 1748) a crate pet's notice is the pet reveal card: it waits for the roll to finish, so it is
+		-- never hidden under the roll, and it stays until tapped
+		local card = if LiveFlags.isOn(RevealRules.FLAG)
+			then RevealRules.cardOf(nextToast.text, CrateRules.rarityOf)
+			else nil
+		local function popUp()
+			if token ~= toastToken then
+				return
+			end
+			popShown = true
 			syncControls()
-			if token == toastToken then
-				closePop = nil
-				showNextToast()
-			end
-		end)
-		toastShownAt = os.clock()
-		task.spawn(function()
-			while token == toastToken do
-				local shownFor = os.clock() - toastShownAt
-				if
-					shownFor >= RewardPop.SECONDS
-					or (#toastQueue > 0 and shownFor >= RewardPop.SHORT)
-				then
-					break
+			closePop = RewardPop.show(root :: GuiObject, pop, picture, function()
+				popShown = false
+				syncControls()
+				if token == toastToken then
+					closePop = nil
+					showNextToast()
 				end
-				task.wait(0.1)
+			end, card)
+			toastShownAt = os.clock()
+			if card then
+				return -- the card stays until "Nice!" or a tap; notices behind it wait
 			end
-			local close = closePop
-			if token == toastToken and close then
-				close() -- its onClosed shows the next
-			end
-		end)
+			task.spawn(function()
+				while token == toastToken do
+					local shownFor = os.clock() - toastShownAt
+					if
+						shownFor >= RewardPop.SECONDS
+						or (#toastQueue > 0 and shownFor >= RewardPop.SHORT)
+					then
+						break
+					end
+					task.wait(0.1)
+				end
+				local close = closePop
+				if token == toastToken and close then
+					close() -- its onClosed shows the next
+				end
+			end)
+		end
+		if card and PetRoll.isPlaying() then
+			task.spawn(function()
+				local waited = 0
+				while PetRoll.isPlaying() and waited < RevealRules.WAIT_MAX do
+					waited += task.wait(0.1)
+				end
+				popUp()
+			end)
+		else
+			popUp()
+		end
 		return
 	end
 	label.Text = nextToast.text
@@ -1198,6 +1224,14 @@ function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
 	end
 	if not toastBusy and not washFocus then
 		showNextToast()
+	end
+end
+
+-- Closes the big reward popup or the pet card (switch petCard, issue 1748) if one shows; the next notice follows.
+function UI.closePop()
+	local close = closePop
+	if close then
+		close()
 	end
 end
 
