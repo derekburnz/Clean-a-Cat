@@ -180,7 +180,9 @@ local function redraw()
 		row.words.Position = UDim2.fromOffset(PIC + 6, 0)
 		row.count.Text = step.progress or ""
 		row.count.TextColor3 = Kit.GOLD_INK
-		local countW = if step.progress then countWidth(row.count, step.progress, p.scale.Scale) else 0
+		local countW = if step.progress
+			then countWidth(row.count, step.progress, p.scale.Scale)
+			else 0
 		row.count.Size = UDim2.fromOffset(countW, ROW)
 		row.words.Size = UDim2.new(1, -(countW + PIC + 10), 0, ROW)
 		for index = 2, #p.rows do
@@ -231,7 +233,10 @@ local function redraw()
 		-- (hudCompact) the count keeps its own room with a large text size, so it never sits on the words
 		local countW = if LiveFlags.isOn(QuestTracker.ROOM_FLAG)
 			then countWidth(row.count, row.count.Text, p.scale.Scale)
-			elseif compact then math.max(58, math.ceil(row.count.TextBounds.X / math.max(p.scale.Scale, 0.01)) + 6)
+			elseif compact then math.max(
+				58,
+				math.ceil(row.count.TextBounds.X / math.max(p.scale.Scale, 0.01)) + 6
+			)
 			else 58
 		row.count.Size = UDim2.fromOffset(countW, ROW)
 		row.words.Size = UDim2.new(1, -(countW + 4), 0, ROW)

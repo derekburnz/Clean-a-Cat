@@ -314,7 +314,9 @@ function UI.init()
 		-- (issue 1598) the side recap card on the left sits where the buttons are: they step aside while it shows
 		-- (hudRoom) so does the full card in the middle: on a small phone its "Great job!" ran under Build and More
 		local recapCard = LiveFlags.isOn("hudRoom") and Recap.cardShown()
-		SideButtons.setAside(listShown or HUD.washing() or washFocus or clear or Recap.sideShown() or recapCard)
+		SideButtons.setAside(
+			listShown or HUD.washing() or washFocus or clear or Recap.sideShown() or recapCard
+		)
 		menu.Visible = not SideButtons.any() and not listShown and not washFocus and not clear
 	end
 	refitScreen = fitScreen
