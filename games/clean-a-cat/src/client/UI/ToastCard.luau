@@ -58,6 +58,10 @@ ToastCard.TOP_FLAG = "toastTop"
 local TOP_SECONDS = 3 -- seconds a notice shows with toastTop
 local TOP_SHORT = 1.5 -- seconds before it gives way to a waiting one
 local TOP_NAMES = { "WashMeter" } -- top middle pieces the bubble drops below, found under the root by name
+-- (switch toastUnderTip; Sync-Agent's run on dev cbd4d45: "while the 1/3 Open the box pill is up, it covers the supply
+-- toast completely") The tutorial's tip line (UI/HUD/TipLine) has the same spot at the top middle and draws over the
+-- bubble. With the switch on the bubble drops below the tip's pill while the tip shows.
+ToastCard.TIP_FLAG = "toastUnderTip"
 local TOP_GAP = 8 -- px from the root's top: the same line as the coin pill
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
@@ -254,6 +258,19 @@ function ToastCard.style(
 					local found = root:FindFirstChild(name, true)
 					if found and found:IsA("GuiObject") then
 						table.insert(pieces, found :: GuiObject)
+					end
+				end
+				if LiveFlags.isOn(ToastCard.TIP_FLAG) then
+					-- the tip's holder has no size of its own and hides as a whole, so its pill and the lip under the
+					-- pill are the pieces
+					local tip = root:FindFirstChild("TipLine", true)
+					if tip and tip:IsA("GuiObject") and (tip :: GuiObject).Visible then
+						for _, name in { "Pill", "Lip" } do
+							local part = tip:FindFirstChild(name)
+							if part and part:IsA("GuiObject") then
+								table.insert(pieces, part :: GuiObject)
+							end
+						end
 					end
 				end
 			end

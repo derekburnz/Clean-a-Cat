@@ -11,6 +11,7 @@
 --   TipLine.isShown()      true while a tip shows (the HUD hides its step bar then)
 --   TipLine.onChanged(fn)  fn() when it shows, hides or changes size
 --   TipLine.shown()        the pill while it shows, else nil (the tutorial's dim keeps its words clear of it)
+--   TipLine.setAside(on)   (switch tipTray) the pill steps away while the More tray is open, and comes back after
 --
 -- It only shows words; which step comes when, and so the count, is the caller's (the opening's own step list).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +24,11 @@ local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local TipLine = {}
 
 TipLine.FLAG = "tutorialTip"
+-- (switch tipTray, issue 1598) The pill sat over the More tray's top row when More was opened during the opening:
+-- "1 / 3 Open the box" covered Pets, Index and Settings on a phone and a desktop (Sync-Agent's Studio run on dev,
+-- 2026-12-04). The player has just asked for the tray, so the pill steps away while it is open and comes back when it
+-- closes. It still holds the top line (isShown stays true), so the wash step bar does not pop in under the tray.
+TipLine.TRAY_FLAG = "tipTray"
 local HUD_FLAG = "gameHud"
 
 export type Tip = { step: number, total: number, say: string }
@@ -54,6 +60,7 @@ type Parts = {
 local parts: Parts? = nil
 local baseScale = 1 -- the pill's scale before any narrowing (redraw)
 local tip: Tip? = nil
+local aside = false -- (tipTray) the More tray is open
 local listeners: { () -> () } = {}
 
 function TipLine.isShown(): boolean
@@ -94,7 +101,7 @@ local function redraw()
 		return
 	end
 	local shown = TipLine.isShown()
-	p.holder.Visible = shown
+	p.holder.Visible = shown and not (aside and LiveFlags.isOn(TipLine.TRAY_FLAG))
 	local current = tip
 	if not shown or current == nil then
 		return
@@ -122,6 +129,14 @@ end
 function TipLine.set(newTip: Tip?)
 	tip = newTip
 	changed()
+end
+
+-- (tipTray) The More tray opened or closed (HUD/SideButtons says so on every redraw).
+function TipLine.setAside(on: boolean)
+	if aside ~= on then
+		aside = on
+		changed()
+	end
 end
 
 function TipLine.onChanged(fn: () -> ())
@@ -218,7 +233,7 @@ function TipLine.build(root: Instance)
 		end
 	end)
 	holder.Parent = root
-	for _, name in { TipLine.FLAG, HUD_FLAG } do
+	for _, name in { TipLine.FLAG, HUD_FLAG, TipLine.TRAY_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
 			:Connect(changed)
 	end

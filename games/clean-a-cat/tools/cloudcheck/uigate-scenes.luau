@@ -1441,6 +1441,18 @@ local SCENES = {
 				.openTray()
 		end,
 	},
+	-- (tipTray) the More tray opened while the opening's tip line shows: the tip steps away, so the tray's top row is clear
+	{
+		"HudTidyMoreTip",
+		function()
+			allButtons(true)
+			flag("tutorialTip", true)
+			flag("tipTray", true)
+			UI.setTip({ step = 1, total = 3, say = "Open the box" })
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+				.openTray()
+		end,
+	},
 	{
 		"HudTidyNoPrice",
 		function()
@@ -2432,6 +2444,21 @@ local SCENES = {
 			UI.setWashStage("dirty")
 			UI.setWashMeter(0.62, "scrub")
 			UI.toast("+40 coins", "info")
+		end,
+	},
+	-- (toastUnderTip) a notice while the tutorial's tip line shows: the bubble sits below the tip's pill, not under it.
+	{
+		"ToastTopTip",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			flag("toastTop", true)
+			flag("tutorialTip", true)
+			flag("toastUnderTip", true)
+			UI.setCoins(527)
+			UI.setTip({ step = 1, total = 3, say = "Open the box" })
+			UI.toast("Speedy Soap is ready for your next wash", "info")
 		end,
 	},
 	-- (issue 1024) every notice with its picture: a crate's icon in the card's tab; then the big reward popup for a
