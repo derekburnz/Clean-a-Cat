@@ -1,0 +1,29 @@
+Where StaffCarry.clear puts a settled loaf, and its true-shape clearance from the head (negative = inside):
+ -- head 8 deg UP (what Angles(-headPitch) does with headPitch = -CARRY_LOOK)
+   Jo  x0.9 Muffin_Dirty_Loaf     : out along the arms to z -1.38; clearance +0.15; front edge 0.78 past the hands
+   Jo  x0.9 LilacCloud_Dirty_Loaf : at the CLEAR_PAST limit, box test never clear; clearance +0.15; front edge 0.82 past the hands
+   Jo  x0.8 Muffin_Dirty_Loaf     : out along the arms to z -1.33; clearance +0.15; front edge 0.68 past the hands
+   Jo  x0.8 LilacCloud_Dirty_Loaf : out along the arms to z -1.38; clearance +0.20; front edge 0.76 past the hands
+   Sam x0.9 Muffin_Dirty_Loaf     : out along the arms to z -1.39; clearance +0.15; front edge 0.68 past the hands
+   Sam x0.9 LilacCloud_Dirty_Loaf : out along the arms to z -1.44; clearance +0.20; front edge 0.77 past the hands
+   Sam x0.8 Muffin_Dirty_Loaf     : out along the arms to z -1.33; clearance +0.15; front edge 0.56 past the hands
+   Sam x0.8 LilacCloud_Dirty_Loaf : out along the arms to z -1.34; clearance +0.20; front edge 0.61 past the hands
+   Lou x0.9 Muffin_Dirty_Loaf     : at the CLEAR_PAST limit, box test never clear; clearance +0.08; front edge 0.78 past the hands
+   Lou x0.9 LilacCloud_Dirty_Loaf : at the CLEAR_PAST limit, box test never clear; clearance +0.08; front edge 0.82 past the hands
+   Lou x0.8 Muffin_Dirty_Loaf     : at the CLEAR_PAST limit, box test never clear; clearance +0.10; front edge 0.73 past the hands
+   Lou x0.8 LilacCloud_Dirty_Loaf : at the CLEAR_PAST limit, box test never clear; clearance +0.10; front edge 0.76 past the hands
+ -- head 8 deg DOWN (what the pose means to do)
+   Jo  x0.9 Muffin_Dirty_Loaf     : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.10; front edge 0.78 past the hands
+   Jo  x0.9 LilacCloud_Dirty_Loaf : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.10; front edge 0.82 past the hands
+   Jo  x0.8 Muffin_Dirty_Loaf     : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.15; front edge 0.73 past the hands
+   Jo  x0.8 LilacCloud_Dirty_Loaf : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.15; front edge 0.76 past the hands
+   Sam x0.9 Muffin_Dirty_Loaf     : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.20; front edge 0.78 past the hands
+   Sam x0.9 LilacCloud_Dirty_Loaf : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.20; front edge 0.82 past the hands
+   Sam x0.8 Muffin_Dirty_Loaf     : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.20; front edge 0.73 past the hands
+   Sam x0.8 LilacCloud_Dirty_Loaf : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.20; front edge 0.76 past the hands
+   Lou x0.9 Muffin_Dirty_Loaf     : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.02; front edge 0.78 past the hands
+   Lou x0.9 LilacCloud_Dirty_Loaf : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.02; front edge 0.82 past the hands
+   Lou x0.8 Muffin_Dirty_Loaf     : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.08; front edge 0.73 past the hands
+   Lou x0.8 LilacCloud_Dirty_Loaf : at the CLEAR_PAST limit, box test never clear (box says touching); clearance +0.08; front edge 0.76 past the hands
+
+[exited with code 0]

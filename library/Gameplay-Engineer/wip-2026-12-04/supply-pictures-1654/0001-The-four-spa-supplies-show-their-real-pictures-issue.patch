@@ -1,0 +1,33 @@
+From 0c3bdadbf0680cd56a8b282206b79c9fdec5f54c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 18:14:17 +0000
+Subject: [PATCH] The four spa supplies show their real pictures (issue 1654)
+
+Model-Agent's pictures (PR 1689) were approved for upload in PR 1694 and uploaded under the group in run
+47395263966. Icons.IMAGES gets the four ids, so the Supplies window, the shop rows and the toasts draw the
+pictures in place of the emoji stand-ins.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ games/clean-a-cat/src/client/UI/HUD/Icons.luau | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/games/clean-a-cat/src/client/UI/HUD/Icons.luau b/games/clean-a-cat/src/client/UI/HUD/Icons.luau
+index 414e6067..0dd07d08 100644
+--- a/games/clean-a-cat/src/client/UI/HUD/Icons.luau
++++ b/games/clean-a-cat/src/client/UI/HUD/Icons.luau
+@@ -117,6 +117,11 @@ Icons.IMAGES = {
+ 	ShopBowSilk = "rbxassetid://95988167326795",
+ 	ShopBowSatin = "rbxassetid://128022272665511",
+ 	ShopBowGolden = "rbxassetid://113725361249226",
++	-- the four spa supplies (Model-Agent, issue 1654; group upload run 47395263966, 2026-12-04)
++	SupplyShampoo = "rbxassetid://71843308511052",
++	SupplySoap = "rbxassetid://93304195258997",
++	SupplyRibbon = "rbxassetid://132217858312817",
++	SupplyBomb = "rbxassetid://127716124412761",
+ } :: { [string]: string }
+ 
+ local INK = Color3.fromHex("45226B")
+-- 
+2.43.0
+

@@ -1,0 +1,15 @@
+  smallphone SettingsReset closecoins: the window's X covers the coin pill
+  smallphone CatIndex closecoins: the window's X covers the coin pill
+  smallphone Queue darkstroke: dark text #45226B inside a dark #45226B outline "Up next"
+  smallphone QueueHearts closecoins: the window's X covers the coin pill
+  smallphone QueueVip darkstroke: dark text #45226B inside a dark #45226B outline "Waiting"
+  smallphone QueueVip darkstroke: dark text #45226B inside a dark #45226B outline "Waiting"
+  smallphone Crate closecoins: the window's X covers the coin pill
+  smallphone PetsSecond cut: text about 123.2 px wide is cut off with "..." in a 97.9 px box "+20% helper coins"
+  smallphone PetsSecond cut: text about 123.2 px wide is cut off with "..." in a 97.9 px box "+18% helper coins"
+  smallphone PetsSecond cut: text about 114.6 px wide is cut off with "..." in a 97.9 px box "+8% helper coins"
+  smallphone PetsNames cut: text about 123.2 px wide is cut off with "..." in a 97.9 px box "+18% helper coins"
+  smallphone PetsNames cut: text about 114.6 px wide is cut off with "..." in a 97.9 px box "+5% helper coins"
+  smallphone FreeGifts closecoins: the window's X covers the coin pill
+  smallphone Build closecoins: the window's X covers the coin pill
+  smallphone Pets cut: text about 123.2 px wide is cut off with "..." in a 97.9 px box "+30% helper coins"

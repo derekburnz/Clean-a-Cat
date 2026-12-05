@@ -1,0 +1,19 @@
+  a06 SettingsReset closecoins: the window's X covers the coin pill
+  a06 CatIndex closecoins: the window's X covers the coin pill
+  a06 Queue darkstroke: dark text #45226B inside a dark #45226B outline "Up next"
+  a06 QueueHearts closecoins: the window's X covers the coin pill
+  a06 QueueVip darkstroke: dark text #45226B inside a dark #45226B outline "Waiting"
+  a06 QueueVip darkstroke: dark text #45226B inside a dark #45226B outline "Waiting"
+  a06 Crate closecoins: the window's X covers the coin pill
+  a06 Shop closecoins: the window's X covers the coin pill
+  a06 Starter closecoins: the window's X covers the coin pill
+  a06 Hotel closecoins: the window's X covers the coin pill
+  a06 PetsSecond cut: text about 123.2 px wide is cut off with "..." in a 102 px box "+20% helper coins"
+  a06 PetsSecond cut: text about 123.2 px wide is cut off with "..." in a 102 px box "+18% helper coins"
+  a06 PetsSecond closecoins: the window's X covers the coin pill
+  a06 PetsNames cut: text about 123.2 px wide is cut off with "..." in a 102 px box "+18% helper coins"
+  a06 FreeGifts closecoins: the window's X covers the coin pill
+  a06 Build closecoins: the window's X covers the coin pill
+  a06 Quests closecoins: the window's X covers the coin pill
+  a06 Checkin closecoins: the window's X covers the coin pill
+  a06 Pets cut: text about 123.2 px wide is cut off with "..." in a 102 px box "+30% helper coins"

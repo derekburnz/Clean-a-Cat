@@ -1,0 +1,64 @@
+From 319bfb8217edcc9df5a8bae02511ec5119116e2a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 16:58:20 +0000
+Subject: [PATCH 1/2] The day event's line steps aside for the wash step line
+ (part of issue 1598)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Sync-Agent's new-save run at desktop size: during every wash the Bow Day pill lay on the middle of the step line
+("Step 3 of 4 · Dr... yellow outline"). The line already stepped aside for the wash meter; the step line holder
+(WashSteps) is now in the same list. New gate scene HudWashDay.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ games/clean-a-cat/src/client/UI/DayBanner.luau   |  4 +++-
+ .../tools/cloudcheck/uigate-scenes.luau          | 16 ++++++++++++++++
+ 2 files changed, 19 insertions(+), 1 deletion(-)
+
+diff --git a/games/clean-a-cat/src/client/UI/DayBanner.luau b/games/clean-a-cat/src/client/UI/DayBanner.luau
+index aa605206..648811cb 100644
+--- a/games/clean-a-cat/src/client/UI/DayBanner.luau
++++ b/games/clean-a-cat/src/client/UI/DayBanner.luau
+@@ -40,7 +40,9 @@ local CARD_PIC = 48 -- design px
+ local CARD_PAD = 12 -- design px
+ local SAYS_LINES = 3
+ local REDRAW_SECONDS = 1
+-local TOP_NAMES = { "WashMeter" } -- top middle pieces that take the spot while they show
++-- Top middle pieces that take the spot while they show. "WashSteps" is the wash's step line ("Step 3 of 4 · Dry
++-- the cat"): Sync-Agent's new-save run at desktop size saw the Bow Day pill lie on its middle during every wash.
++local TOP_NAMES = { "WashMeter", "WashSteps" }
+ -- Pieces that open over part of the top middle on a small phone: the line steps aside only while one of them shows
+ -- and reaches the line's tap area. Sync-Agent's run on dev 3bdf1688 at 667 x 375: the Bow Day pill lay over the top
+ -- of the More tray's Quests, Gifts and Pets tiles, so a tap on Pets opened the Bow Day card.
+diff --git a/games/clean-a-cat/tools/cloudcheck/uigate-scenes.luau b/games/clean-a-cat/tools/cloudcheck/uigate-scenes.luau
+index c1c94e7a..883b1985 100644
+--- a/games/clean-a-cat/tools/cloudcheck/uigate-scenes.luau
++++ b/games/clean-a-cat/tools/cloudcheck/uigate-scenes.luau
+@@ -2961,6 +2961,22 @@ table.insert(SCENES, {
+ 		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
+ 	end,
+ })
++-- A wash while a day event's line would show at the top middle (Sync-Agent's new-save run, desktop size: the Bow
++-- Day pill lay on the middle of the step line during every wash). The line steps aside for the wash.
++table.insert(SCENES, {
++	"HudWashDay",
++	function()
++		hud(true)
++		flag("dayEvents", true)
++		local ReplicatedStorage = game:GetService("ReplicatedStorage")
++		local now = workspace:GetServerTimeNow()
++		ReplicatedStorage:SetAttribute("DayEvent", "BowDay")
++		ReplicatedStorage:SetAttribute("DayEventEnds", now + 80 * 60)
++		ReplicatedStorage:SetAttribute("DayEventNext", "LuckyDay")
++		ReplicatedStorage:SetAttribute("DayEventNextAt", now + 140 * 60)
++		UI.setWashStage("styled")
++	end,
++})
+ table.insert(SCENES, {
+ 	"MoreArrowClosedAlert",
+ 	function()
+-- 
+2.43.0
+

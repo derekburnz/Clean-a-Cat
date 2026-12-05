@@ -1,0 +1,74 @@
+From b4da4a2fa2943f54c7c62b336baf77ea971e4358 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 16:15:30 +0000
+Subject: [PATCH] A window open when the screen changes size is fitted to the
+ new screen at once (switch windowRefit)
+
+Sync-Agent's run on dev 3bdf1688: after the screen size changed, the open crate card sat mostly above the top
+of the screen until it was opened again. Window.fit takes the screen's scale when a window opens; with the
+switch on, a change of the window layer's size while it shows takes the new scale and places the card again.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ games/clean-a-cat/src/client/UI/Window.luau | 17 +++++++++++++++++
+ games/clean-a-cat/src/shared/LiveFlags.luau |  2 ++
+ 2 files changed, 19 insertions(+)
+
+diff --git a/games/clean-a-cat/src/client/UI/Window.luau b/games/clean-a-cat/src/client/UI/Window.luau
+index 7de5e759..68f47563 100644
+--- a/games/clean-a-cat/src/client/UI/Window.luau
++++ b/games/clean-a-cat/src/client/UI/Window.luau
+@@ -41,6 +41,9 @@ local BADGE_INSET = 6 -- design px between the badge and the band's top and bott
+ -- issue 1464: on a short phone a tall window has no room under the coin pill, so its X stood on the coins. With this
+ -- on, the pill steps away while such a window is open and the window's title band shows the coins, left of the X.
+ Window.COIN_FLAG = "coinBand"
++-- A window that is open when the screen changes size is fitted to the new screen at once (see Window.new). Client
++-- only; off by default.
++Window.REFIT_FLAG = "windowRefit"
+ local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
+ local COIN_ICON = 26 -- design px
+ local COIN_GAP = 8 -- design px between the coin and its number, and between the chip and the X or the title
+@@ -424,6 +427,20 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
+ 			keepOnScreen(w)
+ 		end
+ 	end)
++	-- (windowRefit) The screen changed size while this window is open (a phone turned, a desktop window resized): the
++	-- scale it was fitted with belongs to the old screen, so the card could sit mostly off the new one until it was
++	-- opened again (Sync-Agent's run on dev 3bdf1688). It takes the new screen's scale and is placed again.
++	layer:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
++		local want = asked[card]
++		if want == nil or not layer.Visible or not LiveFlags.isOn(Window.REFIT_FLAG) then
++			return
++		end
++		local now = Kit.screenScale()
++		if math.abs(want.scale - now) > 0.001 then
++			asked[card] = { scale = now, shift = want.shift, width = want.width }
++		end
++		keepOnScreen(w)
++	end)
+ 	Contrast.watch(card) -- switch menuContrast2 (issue 1029)
+ 	ShortText.watch(card) -- switch shortText (issue 1027)
+ 	ButtonInk.watch(card) -- switch menuContrast3 (issue 1096)
+diff --git a/games/clean-a-cat/src/shared/LiveFlags.luau b/games/clean-a-cat/src/shared/LiveFlags.luau
+index 34be2664..a98cc8e1 100644
+--- a/games/clean-a-cat/src/shared/LiveFlags.luau
++++ b/games/clean-a-cat/src/shared/LiveFlags.luau
+@@ -370,6 +370,7 @@ LiveFlags.KEYS = {
+ 	"calmStart", -- (issue 1604, Sync-Agent on dev 2026-12-03: "The Starter Pack ad shows from second 1, before step 1 ... cards open by themselves") a calm first minute: the Starter Pack offer and the like ask wait until the tutorial's time is up and the first cat is washed (CalmRules.settled; 10 minutes of play at most), starterAlways on dev no longer skips that wait, and a card from the ask queue (check in, the like ask, the tips) waits until the player stands still (StarterService, LikeAskService, AskController); off by default
+ 	"guideQuest", -- (issue 1581, Derek 2026-12-03: "a rotating quest which should guide the player ... in an order of progression") the guide quest: one step at a time through the game in Design-Agent's order (GuideRules.STEPS: Wash 3 cats, Hire Jo, the Sponge, the Second Tub ... the Garden, then Wash N cats for ever), kept in the save (save.guide); a step done pays its coins at once with a notice, a state step an old save already did is skipped, and a step whose switch is off is never shown (GuideService; the current step is the Player attributes GuideAt and GuideCount for the side panel, Design-Agent's half); off by default
+ 	"crateRowFit", -- the crate's chance list fits a small phone: where a rarity pill and the boost cannot share the line under the name, every row shows its rarity as a round gem in the rarity's colour (the picture's frame has it too), and "N more" is left off a boost line it does not fit, so no boost runs over the chance or past the card (issue 1599; shared/CrateViewRules, UI/CrateWindow); client only; off by default
++	"windowRefit", -- a window that is open when the screen changes size (a phone turned, a desktop window resized) takes the new screen's scale and is placed again at once; before, it kept the old screen's scale and could sit mostly off the screen until it was opened again (Sync-Agent's run on dev 3bdf1688; UI/Window); client only; off by default
+ }
+ 
+ LiveFlags.OFF_BY_DEFAULT = {
+@@ -711,6 +712,7 @@ LiveFlags.OFF_BY_DEFAULT = {
+ 	calmStart = true,
+ 	guideQuest = true,
+ 	crateRowFit = true,
++	windowRefit = true,
+ } :: { [string]: boolean }
+ 
+ -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
+-- 
+2.43.0
+

@@ -1,0 +1,88 @@
+A customer is on the way.	long words: customer	shared/BubbleRules.luau:33	1
+First customer!	long words: customer	shared/BubbleRules.luau:34	1
+Coins every day, a crate each week.	long words: every	shared/BubbleRules.luau:44	1
+A special visitor!	long words: visitor	shared/BubbleRules.luau:49	1
+{item.name} is already built	long words: already	shared/BuildRules.luau:440	1
+Customers come sooner and wait 10% longer	grade 6.4	shared/CatalogueRules.luau:93	1
+A gift for each day you play. Come back any day, nothing is lost if you miss one.	81 letters	shared/CheckinViewRules.luau:16	1
+Pets you already own are kept. Three of the same can be fused into a star up.	77 letters | long words: already	shared/CrateRules.luau:32	1
+{times(value)} special visitors for {left}	long words: visitors	shared/EventRules.luau:229	1
+Wash {EventRules.FREE_BOW_WASHES} cats for a free bow ({left} left)	brackets or ;	shared/EventRules.luau:233	1
+Thanks! We read every one.	long words: every	shared/FeedbackRules.luau:18	1
+A free pet inside, Uncommon or better	grade 5.7	shared/GiftViewRules.luau:30	1
+One moment, then tap Verify again	grade 6.4	shared/GiftViewRules.luau:178	1
+Yours already. Join for {FreeRewardRules.LIKE_COINS} coins	long words: already	shared/GiftViewRules.luau:338	1
+Only special visitors bring these cats	long words: visitors | grade 6.4	shared/IndexViewRules.luau:92	1
+{rarity} cats: {CatRules.percentText(line.percent)} of customers	long words: customers	shared/IndexViewRules.luau:96	1
+Come back tomorrow for day {nextDay}: {what}!	long words: tomorrow	shared/LeaveLineRules.luau:50	1
+What a special visitor!	long words: visitor	shared/LikeAskViewRules.luau:22	1
+Every cat you wash by hand pays triple, in place of double	grade 4.8	shared/Passes.luau:88	1
+The best sponge with gold bubbles, and +20% on every cat you wash by hand	14 words a sentence | 73 letters | long words: every	shared/Passes.luau:96	1
+A second pet for you and every helper	long words: every | grade 5.2	shared/Passes.luau:102	1
+Wash 5 customer cats	long words: customer	shared/QuestRules.luau:49	1
+Wash 2 special visitors' cats	long words: visitors'	shared/QuestRules.luau:59	1
+New quests tomorrow	long words: tomorrow	shared/QuestViewRules.luau:16	1
+A crate for finishing every weekly quest	long words: every, finishing | grade 7.4	shared/QuestViewRules.luau:109	1
+Come back tomorrow	long words: tomorrow	shared/QuestViewRules.luau:128	1
+A special visitor is here · only you can wash their cat	long words: visitor | grade 4.8	shared/QueueViewRules.luau:173	1
+{article} {rarest} cat is here · {CatRules.percentText(line.percent)} of customers	long words: customers	shared/QueueViewRules.luau:193	1
+Grand opening gift	long words: opening	shared/RecapRules.luau:177	1
+Your game was reset. Rejoin to start again from the beginning.	long words: beginning	shared/ResetRules.luau:21	1
+Updating now. Join again in a moment for the newest version. Your progress is saved.	84 letters	shared/RestartNotice.luau:56	1
+Gold bubbles every time you scrub.	long words: every	shared/ShopViewRules.luau:66	1
++20% coins on every cat you wash by hand.	long words: every	shared/ShopViewRules.luau:67	1
+Every helper you hire gets a second pet too.	grade 5.0	shared/ShopViewRules.luau:74	1
+Two builds run at once instead of one after another.	long words: another | grade 4.8	shared/ShopViewRules.luau:81	1
+Always shown, for every cat	long words: every | grade 5.2	shared/ShortTextRules.luau:17	2
+^The best sponge with gold bubbles, and %+20%% on every cat you wash by hand$	14 words a sentence | 77 letters | long words: every	shared/ShortTextRules.luau:41	1
+^Hire at their pad · (.+ coins)$	brackets or ;	shared/ShortTextRules.luau:44	1
+^Comes when (%S+) is hired$	brackets or ;	shared/ShortTextRules.luau:46	1
+Next gift tomorrow	long words: tomorrow	shared/ShortTextRules.luau:47	1
+^Day (%d+) waits for the next day you play%.$	brackets or ;	shared/ShortTextRules.luau:48	1
+Day %1 tomorrow	long words: tomorrow	shared/ShortTextRules.luau:48	1
+^(%+%d+%%) tips or pay$	brackets or ;	shared/ShortTextRules.luau:49	1
+{#values} custom fields; Roblox keeps only {TelemetryRules.MAX_FIELDS}	grade 5.2 | brackets or ;	shared/TelemetryRules.luau:37	1
+^You got (%w+)!	brackets or ;	shared/ToastRules.luau:57	1
+washed (%w+)	brackets or ;	shared/ToastRules.luau:66	1
+(%w+) is yours	brackets or ;	shared/ToastRules.luau:67	1
+get (%w+)$	brackets or ;	shared/ToastRules.luau:68	1
+Index: (%w+)	brackets or ;	shared/ToastRules.luau:69	1
+special visitor	long words: visitor	shared/ToastRules.luau:88	1
+^(Day %d+:)%s*(.+)$	brackets or ;	shared/ToastRules.luau:125	1
+{info.name} already works here	long words: already	shared/WorkerRules.luau:211	1
+Your save was opened on another server. Please rejoin.	long words: another | grade 4.5	server/Services/DataService.luau:141	1
+Event gift: {EventRules.FREE_BOW_WORTH} coins (you have every bow)!	long words: every | brackets or ;	server/Services/EventBowService.luau:51	1
+{name} is missing from ReplicatedStorage.Assets	grade 14.7	server/Services/FigureService.luau:158	1
+could not make a customer figure: {result}	long words: customer	server/Services/FigureService.luau:222	1
+NetService.on: {name} is not in Remotes.ClientToServer	grade 9.1	server/Services/NetService.luau:55	1
+NetService.fire: {name} is not in Remotes.ServerToClient	grade 9.1	server/Services/NetService.luau:79	1
+NetService.fireAll: {name} is not in Remotes.ServerToClient	grade 10.7	server/Services/NetService.luau:88	1
+no hotel_ready message id in NotifyRules.HOTEL_MESSAGE_IDS	grade 10.7	server/Services/NotifyService.luau:127	1
+no message id: set the ServerStorage attribute {MESSAGE_ATTRIBUTE} to the notification's id	73 letters | long words: attribute, notification's | grade 11.2	server/Services/NotifyService.luau:128	1
+no Open Cloud key: add the experience secret {SECRET_NAME}	long words: experience | grade 5.2	server/Services/NotifyService.luau:136	1
+[PlotService] bigSpa is on but {SpaLayout.BIG_ASSET} or {SpaLayout.BIG_STREET_ASSET} is missing; placing the small spa	71 letters | grade 5.8 | brackets or ;	server/Services/PlotService.luau:216	1
+[PlotService] wideStreet is on but {SpaLayout.WIDE_STREET_ASSET} is missing; placing the big street	71 letters | long words: widestreet | grade 6.9 | brackets or ;	server/Services/PlotService.luau:229	1
+[PlotService] {SpaLayout.ASSET} is missing from ReplicatedStorage.Assets; staying in the room	77 letters | grade 11.9 | brackets or ;	server/Services/PlotService.luau:238	1
+PurchaseService: {key} is not in shared/Products	grade 8.4	server/Services/PurchaseService.luau:55	1
+PurchaseService: {key} is registered twice	long words: registered	server/Services/PurchaseService.luau:56	1
+[ShadowTrimService] shadowTrim on: {count} dirt pieces and small parts cast no shadow	79 letters | long words: shadowtrim | grade 8.0	server/Services/ShadowTrimService.luau:98	1
+A special visitor brought {CatRules.displayName(visitor)}! Only you can wash them	long words: visitor | grade 5.0	server/Services/SpaService.luau:319	1
+A special visitor is here! Only you can wash their cat	long words: visitor | grade 4.8	server/Services/SpaService.luau:324	1
+That name can't be used. Try another one	long words: another	server/Services/StaffNameService.luau:92	1
+[StationService] {SpaLayout.VIP_FILL_ASSET} is missing from ReplicatedStorage.Assets	grade 18.2	server/Services/StationService.luau:352	1
+{owner.DisplayName}'s spa is closed to visitors right now	long words: visitors	server/Services/VisitService.luau:146	1
+[CarryController] a counter cat's tap box failed, retrying on the next scan: {why}	78 letters | grade 6.8	client/Controllers/CarryController.luau:437	1
+[Opening] truck moving {sinceJoin} s after the join, {sinceScripts} s after the scripts started	72 letters | grade 5.8	client/Controllers/OpeningController.luau:455	1
+RecapController: the recap card failed to show after the print, next cat now: {failure}	13 words a sentence | 79 letters | grade 6.7	client/Controllers/RecapController.luau:83	1
+visit restarted	long words: restarted	client/Controllers/ScrubController.luau:2642	1
+another cat in the tub	long words: another	client/Controllers/ScrubController.luau:2643	1
+{tab.name}, something to buy	long words: something	client/UI/BuildWindow.luau:260	1
+{rarity} customers at your door	long words: customers	client/UI/CatIndex.luau:445	1
+Tell us more (optional)	long words: optional | brackets or ;	client/UI/FeedbackCard.luau:27	1
+Up to {StaffNameRules.MAX_LENGTH} letters, numbers and spaces. Names are checked before anyone sees them.	79 letters	client/UI/RenameCard.luau:216	1
+Reset my game: wipes the save and starts again from the beginning	long words: beginning | grade 4.8	client/UI/Settings.luau:688	1
+Replace this window with the game's own. The UI gate checks every window at phone, tablet and desktop sizes.	108 letters | long words: every	client/UI/init.luau:417	1
+Starter Pack: {pack} Robux instead of {total}, save {percent} percent	grade 5.7	client/UI/HUD/StarterAd.luau:526	1
+{id}: minGap must not be negative	long words: negative | grade 5.2	client/Audio/CueRules.luau:57	1
+{preloads} cues preload; keep it to {CueRules.MAX_PRELOAD} or fewer	brackets or ;	client/Audio/CueRules.luau:66	1
+no camera	long words: camera	client/Effects/OpeningScene.luau:788	1

@@ -1,0 +1,1062 @@
+shared/BowRules.luau	28	word	Ribbon
+shared/BowRules.luau	29	word	Silk
+shared/BowRules.luau	29	word	Double
+shared/BowRules.luau	30	word	Satin
+shared/BowRules.luau	30	word	Royal
+shared/BowRules.luau	32	word	Golden
+shared/BowRules.luau	32	word	Golden
+shared/BowRules.luau	72	sentence	You have that bow
+shared/BowRules.luau	75	sentence	Buy the bows in order
+shared/BowRules.luau	78	sentence	{info.price - save.coins} more coins for the {info.name} bow
+shared/BubbleRules.luau	17	sentence	Show me
+shared/BubbleRules.luau	33	sentence	Let's open the spa!
+shared/BubbleRules.luau	33	sentence	A customer is on the way.
+shared/BubbleRules.luau	34	sentence	First customer!
+shared/BubbleRules.luau	34	sentence	Wash their cat to earn coins.
+shared/BubbleRules.luau	35	sentence	It's ready!
+shared/BubbleRules.luau	35	sentence	Try it on the next cat.
+shared/BubbleRules.luau	36	sentence	Wet cat!
+shared/BubbleRules.luau	36	sentence	Build a dryer to dry them.
+shared/BubbleRules.luau	37	sentence	New soap!
+shared/BubbleRules.luau	37	sentence	Bigger bubbles, faster scrubs.
+shared/BubbleRules.luau	38	sentence	Let's build!
+shared/BubbleRules.luau	38	sentence	Upgrades make your spa better.
+shared/BubbleRules.luau	39	sentence	Before you go
+shared/BubbleRules.luau	39	sentence	The VIP Room builds while you're away.
+shared/BubbleRules.luau	42	sentence	Before you go
+shared/BubbleRules.luau	42	sentence	The Third Tub builds while you're away.
+shared/BubbleRules.luau	44	sentence	Coins every day, a crate each week.
+shared/BubbleRules.luau	47	sentence	A gift for you!
+shared/BubbleRules.luau	47	sentence	Your stand has a free pet. Take a look!
+shared/BubbleRules.luau	49	sentence	A special visitor!
+shared/BubbleRules.luau	49	sentence	Wash their cat for a big tip.
+shared/BubbleRules.luau	50	sentence	You got a crate!
+shared/BubbleRules.luau	50	sentence	Open it for a pet that helps.
+shared/BubbleRules.luau	52	sentence	Hire your first helper
+shared/BubbleRules.luau	52	sentence	Jo washes cats for you.
+shared/BubbleRules.luau	55	sentence	Book a hotel stay
+shared/BubbleRules.luau	55	sentence	Guests pay you while you're away.
+shared/BubbleRules.luau	70	sentence	Bring the cat to the tub
+shared/BubbleRules.luau	71	sentence	Pick it up and carry it there.
+shared/BubbleRules.luau	73	sentence	Build a dryer
+shared/BubbleRules.luau	73	sentence	Wet cats need one to dry.
+shared/BubbleRules.luau	74	sentence	Buy the Bubble Soap
+shared/BubbleRules.luau	74	sentence	It makes scrubs faster.
+shared/BubbleRules.luau	75	sentence	Build an upgrade
+shared/BubbleRules.luau	75	sentence	Head to the Build board.
+shared/BubbleRules.luau	76	sentence	Start the VIP Room
+shared/BubbleRules.luau	76	sentence	It builds while you're away.
+shared/BubbleRules.luau	77	sentence	Start the Third Tub
+shared/BubbleRules.luau	77	sentence	It builds while you're away.
+shared/BuildRules.luau	99	sentence	Brush Table
+shared/BuildRules.luau	107	sentence	Blow Dryer
+shared/BuildRules.luau	118	sentence	VIP Room
+shared/BuildRules.luau	126	sentence	Second Tub
+shared/BuildRules.luau	127	sentence	Third Tub
+shared/BuildRules.luau	128	sentence	Fourth Tub
+shared/BuildRules.luau	130	word	Garden
+shared/BuildRules.luau	142	sentence	Cat Hotel
+shared/BuildRules.luau	152	sentence	Hotel Room 3
+shared/BuildRules.luau	163	sentence	Hotel Room 4
+shared/BuildRules.luau	176	sentence	Front Garden
+shared/BuildRules.luau	177	sentence	Wood Counter
+shared/BuildRules.luau	178	sentence	Painted Counter
+shared/BuildRules.luau	179	sentence	Marble Counter
+shared/BuildRules.luau	180	sentence	Gold Marble Counter
+shared/BuildRules.luau	181	sentence	Potted Plants
+shared/BuildRules.luau	182	sentence	Bubble Wallpaper
+shared/BuildRules.luau	185	sentence	Fish Tank
+shared/BuildRules.luau	187	sentence	Rug Set
+shared/BuildRules.luau	189	sentence	Wood Spa Sign
+shared/BuildRules.luau	190	sentence	Neon Spa Sign
+shared/BuildRules.luau	191	sentence	Gold Spa Sign
+shared/BuildRules.luau	195	sentence	Warm Towel Rack
+shared/BuildRules.luau	196	sentence	Grooming Room
+shared/BuildRules.luau	199	sentence	Cat Cafe Corner
+shared/BuildRules.luau	200	sentence	Rooftop Sun Deck
+shared/BuildRules.luau	201	sentence	Hand Jug
+shared/BuildRules.luau	203	sentence	Rain Shower
+shared/BuildRules.luau	204	sentence	Spa Jets
+shared/BuildRules.luau	209	sentence	VIP Room
+shared/BuildRules.luau	220	word	Garden
+shared/BuildRules.luau	437	sentence	Unknown build
+shared/BuildRules.luau	440	sentence	{item.name} is already built
+shared/BuildRules.luau	450	sentence	Wait for the {if busy then busy.name else "build"} to finish
+shared/BuildRules.luau	455	sentence	Build the {if first then first.name else before} first
+shared/BuildRules.luau	458	sentence	Needs {item.price} coins
+shared/BuildRules.luau	663	word	Done
+shared/BuildRules.luau	666	sentence	{left}s left
+shared/BuildRules.luau	670	sentence	{minutes}m left
+shared/BuildRules.luau	672	sentence	{minutes // 60}h {minutes % 60}m left
+shared/BuildViewRules.luau	17	sentence	Build and upgrades
+shared/BuildViewRules.luau	35	sentence	Tub upgrade
+shared/BuildViewRules.luau	41	sentence	Hotel rooms
+shared/BuildViewRules.luau	48	sentence	Counter upgrade
+shared/BuildViewRules.luau	56	sentence	Spa Sign upgrade
+shared/BuildViewRules.luau	64	sentence	Rinser upgrade
+shared/BuildViewRules.luau	119	word	ShopTool{id}
+shared/BuildViewRules.luau	172	sentence	{days}d {hours}h
+shared/BuildViewRules.luau	174	sentence	{hours}h {minutes}m
+shared/BuildViewRules.luau	226	word	Built
+shared/BuildViewRules.luau	229	sentence	Ready in {BuildViewRules.time(running.endsAt - now)}
+shared/BuildViewRules.luau	233	sentence	Build the {if first then first.name else before} first
+shared/BuildViewRules.luau	237	sentence	Wait for the {if busy then busy.name else "build"} to finish
+shared/BuildViewRules.luau	254	sentence	Tier {have}, the best · {if perk then perk.say else "Built"}
+shared/BuildViewRules.luau	256	sentence	Tier {have} to {have + 1} · {row.say}
+shared/BuildViewRules.luau	258	word	Tier {have + 1}: {row.say}
+shared/BuildViewRules.luau	265	sentence	{have} {chain.unit}, the most
+shared/BuildViewRules.luau	295	word	Yours
+shared/BuildViewRules.luau	297	word	Buy
+shared/BuildViewRules.luau	321	sentence	Bow upgrade
+shared/BuildViewRules.luau	322	sentence	Tier {at} to {at + 1} · {info.price} coins · +{now.bonus} to +{info.bonus} a cat
+shared/BuildViewRules.luau	333	sentence	Bow upgrade
+shared/BuildViewRules.luau	334	sentence	Tier {#BowRules.TIERS}, the best: +{best.bonus} a cat
+shared/BuildViewRules.luau	345	sentence	{info.price} coins · +{info.bonus} a cat
+shared/BuildViewRules.luau	357	sentence	The best bow, yours
+shared/CarryRules.luau	79	word	CleanACat_Cat_{kind}_Dirty
+shared/CarryRules.luau	90	word	CleanACat_Cat_{kind}
+shared/CarryRules.luau	90	word	CleanACat_Cat_{kind}_Dirty
+shared/CatalogueRules.luau	64	sentence	Heart bars last 15% longer
+shared/CatalogueRules.luau	69	sentence	Looks nice, +1% tips
+shared/CatalogueRules.luau	70	sentence	Looks nice, +2% tips
+shared/CatalogueRules.luau	71	sentence	Heart bars last 10% longer
+shared/CatalogueRules.luau	72	sentence	Looks nice, +3% tips
+shared/CatalogueRules.luau	73	sentence	Looks nice
+shared/CatalogueRules.luau	79	sentence	A few more rare cats
+shared/CatalogueRules.luau	81	sentence	More rare cats
+shared/CatalogueRules.luau	82	sentence	Lots more rare cats
+shared/CatalogueRules.luau	84	sentence	Rinse 5% faster
+shared/CatalogueRules.luau	85	sentence	Rinse 10% faster
+shared/CatalogueRules.luau	86	sentence	Rinse 20% faster
+shared/CatalogueRules.luau	87	sentence	Rinse 30% faster
+shared/CatalogueRules.luau	88	sentence	+10% tips on wet cats
+shared/CatalogueRules.luau	89	sentence	+15% coins on rare cats
+shared/CatalogueRules.luau	93	sentence	Customers come sooner and wait 10% longer
+shared/CatalogueRules.luau	95	sentence	Tip jar fills 25% faster
+shared/CheckinRules.luau	33	sentence	Good crate
+shared/CheckinRules.luau	35	sentence	Silk bow
+shared/CheckinRules.luau	38	word	Crate
+shared/CheckinRules.luau	57	sentence	Good crate
+shared/CheckinRules.luau	58	sentence	Lucky Hour
+shared/CheckinRules.luau	59	sentence	Next bow
+shared/CheckinRules.luau	62	sentence	Star crate
+shared/CheckinViewRules.luau	16	sentence	A gift for each day you play. Come back any day, nothing is lost if you miss one.
+shared/CheckinViewRules.luau	58	word	Bow
+shared/CheckinViewRules.luau	61	word	Gift
+shared/CheckinViewRules.luau	63	word	Coins
+shared/CheckinViewRules.luau	114	sentence	Claim {CheckinRules.coinsFor(reward, week or 1)} coins
+shared/CheckinViewRules.luau	117	sentence	Claim the {reward.text}
+shared/CheckinViewRules.luau	120	sentence	Claim the {string.lower(CheckinRules.textFor(reward, week or 1))}
+shared/CheckinViewRules.luau	123	sentence	Claim the {reward.text}
+shared/CheckinViewRules.luau	125	sentence	Claim the {string.lower(textOf(reward))}
+shared/CheckinViewRules.luau	132	sentence	Day 7 is the last on this card. A new card starts after it.
+shared/CheckinViewRules.luau	133	sentence	Your next gift waits for the next day you play.
+shared/CheckinViewRules.luau	136	sentence	All seven taken! A new card starts the next day you play.
+shared/CheckinViewRules.luau	138	sentence	Day {days + 1} waits for the next day you play.
+shared/CrateRules.luau	27	sentence	Cute crate
+shared/CrateRules.luau	27	sentence	Good crate
+shared/CrateRules.luau	32	sentence	Pets you already own are kept. Three of the same can be fused into a star up.
+shared/CrateViewRules.luau	42	sentence	{plus(share)} tips, {plus(CrateRules.PET_CAP)} pay
+shared/CrateViewRules.luau	44	sentence	{plus(share)} tips or pay
+shared/CrateViewRules.luau	49	sentence	{plus(share)} tip money
+shared/CrateViewRules.luau	49	sentence	{plus(math.min(share, CrateRules.PET_CAP))} helper coins
+shared/CrateViewRules.luau	63	sentence	The chances add up to 100%. 
+shared/CrateViewRules.luau	110	sentence	Gift crate
+shared/CrateViewRules.luau	113	sentence	Star crate
+shared/CrateViewRules.luau	115	word	Crate
+shared/CrateViewRules.luau	121	sentence	No crates yet
+shared/CrateViewRules.luau	125	sentence	Your day 2 gift
+shared/CrateViewRules.luau	126	sentence	You have {count} {string.lower(CrateRules.goodName())}s
+shared/CrateViewRules.luau	128	sentence	You have 1 crate
+shared/CrateViewRules.luau	128	sentence	You have {count} crates
+shared/CrateViewRules.luau	135	sentence	More crates
+shared/CrateViewRules.luau	329	sentence	{name}: {plus(share)} tip money
+shared/CrateViewRules.luau	331	sentence	{name}: {plus(math.min(share, CrateRules.PET_CAP))} coins a wash
+shared/CrateViewRules.luau	363	sentence	Comes when {who} is hired
+shared/CrateViewRules.luau	374	sentence	Empty: tap, then a pet
+shared/CrateViewRules.luau	376	sentence	No pets yet
+shared/CrateViewRules.luau	376	sentence	No pet yet
+shared/CrateViewRules.luau	407	sentence	{plus(mine)} tip money for you
+shared/CrateViewRules.luau	415	sentence	{plus(theirs)} coins from {name}
+shared/CrateViewRules.luau	420	sentence	Put a pet beside you or a helper to get a boost
+shared/CrateViewRules.luau	422	word	Now: 
+shared/EventRules.luau	78	sentence	not a table
+shared/EventRules.luau	83	sentence	bad id
+shared/EventRules.luau	87	sentence	{id}: bad start or end
+shared/EventRules.luau	93	sentence	{id}: lasts {length} s, outside {EventRules.MIN_SECONDS} to {EventRules.MAX_SECONDS}
+shared/EventRules.luau	97	sentence	{id}: no effects
+shared/EventRules.luau	104	sentence	{id}: unknown effect {tostring(key)}
+shared/EventRules.luau	108	sentence	{id}: {cap.name} must be true
+shared/EventRules.luau	114	sentence	{id}: {cap.name} = {tostring(value)}, outside {min} to {max}
+shared/EventRules.luau	121	sentence	{id}: no effects
+shared/EventRules.luau	211	sentence	{hours}h {rest}m
+shared/EventRules.luau	227	sentence	{times(value)} coins for {left}
+shared/EventRules.luau	229	sentence	{times(value)} special visitors for {left}
+shared/EventRules.luau	231	sentence	{times(value)} rare cats for {left}
+shared/EventRules.luau	233	sentence	Wash {EventRules.FREE_BOW_WASHES} cats for a free bow ({left} left)
+shared/ExpansionRules.luau	49	sentence	Already open
+shared/ExpansionRules.luau	52	sentence	{price - coins} more coins to unlock
+shared/ExpansionRules.luau	59	sentence	Unlock · {price} coins
+shared/FavouriteAskRules.luau	21	sentence	Find us again!
+shared/FavouriteAskRules.luau	22	sentence	Favourite the spa to find it fast next time.
+shared/FeedbackRules.luau	18	sentence	Thanks! We read every one.
+shared/GiftRules.luau	42	sentence	Join the group, then tap Verify
+shared/GiftViewRules.luau	14	sentence	If you enjoy the spa
+shared/GiftViewRules.luau	17	sentence	A free crate
+shared/GiftViewRules.luau	23	sentence	A gift for you!
+shared/GiftViewRules.luau	24	sentence	Free gifts
+shared/GiftViewRules.luau	25	sentence	A free pet, yours to keep
+shared/GiftViewRules.luau	26	sentence	Creampuff Games
+shared/GiftViewRules.luau	29	sentence	Gift crate
+shared/GiftViewRules.luau	30	sentence	A free pet inside, Uncommon or better
+shared/GiftViewRules.luau	31	sentence	Welcome gifts
+shared/GiftViewRules.luau	32	sentence	Playtime gift
+shared/GiftViewRules.luau	33	sentence	Good crate
+shared/GiftViewRules.luau	79	sentence	Like the game
+shared/GiftViewRules.luau	80	sentence	Thank you!
+shared/GiftViewRules.luau	88	sentence	Like the game
+shared/GiftViewRules.luau	89	sentence	A gift either way, {reward}
+shared/GiftViewRules.luau	99	sentence	Like the game
+shared/GiftViewRules.luau	100	sentence	Your gift comes either way
+shared/GiftViewRules.luau	110	sentence	Like the game
+shared/GiftViewRules.luau	111	sentence	Your gift is ready · {reward}
+shared/GiftViewRules.luau	120	word	A {string.lower(CrateRules.goodName())}
+shared/GiftViewRules.luau	126	sentence	Play {goalMinutes} minutes
+shared/GiftViewRules.luau	127	sentence	Done, enjoy!
+shared/GiftViewRules.luau	139	sentence	Play {goalMinutes} minutes
+shared/GiftViewRules.luau	140	sentence	{reward} · {math.ceil(left / 60)} min to go
+shared/GiftViewRules.luau	148	sentence	Play {goalMinutes} minutes
+shared/GiftViewRules.luau	149	sentence	Your gift is ready · {reward}
+shared/GiftViewRules.luau	163	sentence	Like the game
+shared/GiftViewRules.luau	165	sentence	Thank you!
+shared/GiftViewRules.luau	166	sentence	If you enjoy it, gifts come either way
+shared/GiftViewRules.luau	167	sentence	On its page, if you enjoy it
+shared/GiftViewRules.luau	169	word	Like
+shared/GiftViewRules.luau	176	sentence	Free gift
+shared/GiftViewRules.luau	177	sentence	Enjoying it? A like helps other players find us.
+shared/GiftViewRules.luau	178	sentence	One moment, then tap Verify again
+shared/GiftViewRules.luau	179	sentence	Thank you! Your gifts are in
+shared/GiftViewRules.luau	190	sentence	a gift crate
+shared/GiftViewRules.luau	196	sentence	{FreeRewardRules.LIKE_COINS} coins and {gift}
+shared/GiftViewRules.luau	213	word	Join {GiftViewRules.GROUP_NAME}
+shared/GiftViewRules.luau	216	sentence	Done, welcome!
+shared/GiftViewRules.luau	217	word	For {GiftViewRules.boardReward(state, crate)}
+shared/GiftViewRules.luau	219	word	Join
+shared/GiftViewRules.luau	255	sentence	Favourite the game
+shared/GiftViewRules.luau	257	sentence	Done, thank you!
+shared/GiftViewRules.luau	259	sentence	So you can find the spa again
+shared/GiftViewRules.luau	261	word	Favourite
+shared/GiftViewRules.luau	266	word	Join {GiftViewRules.GROUP_NAME}
+shared/GiftViewRules.luau	267	sentence	Done, welcome!
+shared/GiftViewRules.luau	267	sentence	Our group, for news and events
+shared/GiftViewRules.luau	269	word	Join
+shared/GiftViewRules.luau	274	sentence	Like the game
+shared/GiftViewRules.luau	275	sentence	On its page, if you enjoy it
+shared/GiftViewRules.luau	327	sentence	Yours at {minutes} minutes of play
+shared/GiftViewRules.luau	338	sentence	Yours already. Join for {FreeRewardRules.LIKE_COINS} coins
+shared/GiftViewRules.luau	339	sentence	Plus {FreeRewardRules.LIKE_COINS} coins, for joining the group
+shared/GiftViewRules.luau	348	sentence	A free pet inside, plus {FreeRewardRules.LIKE_COINS} coins
+shared/GiftViewRules.luau	356	sentence	A free pet, plus {FreeRewardRules.LIKE_COINS} coins
+shared/GiftViewRules.luau	365	sentence	Your gifts are in!
+shared/GiftViewRules.luau	365	sentence	{GiftViewRules.PET} is yours!
+shared/GiftViewRules.luau	367	word	Verify
+shared/GiftViewRules.luau	370	sentence	Claim all
+shared/GiftViewRules.luau	373	sentence	Your gift crate is here!
+shared/GiftViewRules.luau	373	sentence	Open your gift crate
+shared/GiftViewRules.luau	376	sentence	{GiftViewRules.PET} is yours!
+shared/GiftViewRules.luau	378	word	Get {GiftViewRules.PET}
+shared/GiftViewRules.luau	396	sentence	One step to go
+shared/GiftViewRules.luau	396	sentence	Two steps to go
+shared/HelperViewRules.luau	86	sentence	Level {row.level}, the top
+shared/HelperViewRules.luau	87	word	Level {row.level}
+shared/HelperViewRules.luau	89	sentence	Comes with the Extra Worker pass
+shared/HelperViewRules.luau	92	sentence	Washes cats for you
+shared/HelperViewRules.luau	94	sentence	Hire at their pad · {row.price} coins
+shared/HelperViewRules.luau	99	word	Hire · {row.price or 0}
+shared/HelperViewRules.luau	104	word	Takes: {row.modeName or WorkerRules.MODE_NAMES[WorkerRules.DEFAULT_MODE]}
+shared/HelperViewRules.luau	110	sentence	Level up · {cost}
+shared/HelperViewRules.luau	132	sentence	+{faster}% speed, {share}% coins
+shared/HelperViewRules.luau	143	word	Lv {level}{top}
+shared/HelperViewRules.luau	145	word	Lv {level}{top} · {statWords(level, fit)}
+shared/HelperViewRules.luau	154	word	Next: {statWords(level + 1, fit)}
+shared/HelperViewRules.luau	159	sentence	{name} is level {level}! Now {statWords(level)}
+shared/HotelRules.luau	201	sentence	No guest is waiting
+shared/HotelRules.luau	204	sentence	That room isn't open yet
+shared/HotelRules.luau	207	sentence	That room has a guest
+shared/HotelRules.luau	210	sentence	Pick 1, 4 or 8 hours
+shared/HotelViewRules.luau	17	sentence	Cat Hotel
+shared/HotelViewRules.luau	18	sentence	Front desk
+shared/HotelViewRules.luau	19	sentence	Stays count while you're away. Every guest leaves a thank-you gift.
+shared/HotelViewRules.luau	21	sentence	The Cat Hotel is open!
+shared/HotelViewRules.luau	22	sentence	Book a stay before you go. Guests pay you while you're away.
+shared/HotelViewRules.luau	25	sentence	Bonus coins
+shared/HotelViewRules.luau	78	word	Common
+shared/HotelViewRules.luau	99	sentence	under 1m
+shared/HotelViewRules.luau	105	sentence	{hours}h {minutes}m
+shared/HotelViewRules.luau	124	word	Common
+shared/HotelViewRules.luau	149	sentence	{CatRules.displayName(guest.kind)} would like a room
+shared/HotelViewRules.luau	152	sentence	Every room has a guest
+shared/HotelViewRules.luau	154	sentence	A guest will be here soon
+shared/HotelViewRules.luau	168	word	Ready · +{coins}
+shared/HotelViewRules.luau	179	word	Asleep · {left}
+shared/HotelViewRules.luau	189	sentence	Build it on the Build board
+shared/HotelViewRules.luau	192	word	Free
+shared/HotelViewRules.luau	216	sentence	Collect all · {coins} coins
+shared/IndexViewRules.luau	92	sentence	Only special visitors bring these cats
+shared/IndexViewRules.luau	96	sentence	{rarity} cats: {CatRules.percentText(line.percent)} of customers
+shared/LeaveLineRules.luau	25	sentence	Your helpers fill the tip jar while you're away!
+shared/LeaveLineRules.luau	36	sentence	Your check in gift is waiting in Gifts!
+shared/LeaveLineRules.luau	50	sentence	Come back tomorrow for day {nextDay}: {what}!
+shared/LikeAskViewRules.luau	18	sentence	If you enjoy the spa, a like helps other players find it!
+shared/LikeAskViewRules.luau	22	sentence	What a special visitor!
+shared/LikeAskViewRules.luau	23	sentence	A new pet, how cute!
+shared/LikeAskViewRules.luau	24	sentence	Three stars, wow!
+shared/LikeAskViewRules.luau	25	sentence	A new helper, hooray!
+shared/LikeAskViewRules.luau	26	sentence	Hope you love it!
+shared/LikeAskViewRules.luau	28	sentence	Having fun?
+shared/LikeHowToRules.luau	12	sentence	Tap Like on the game's page
+shared/LikeHowToRules.luau	13	sentence	Got it
+shared/LikeHowToRules.luau	17	sentence	Your gifts come either way
+shared/LikeHowToRules.luau	17	sentence	Your gift comes either way
+shared/NotifyAskRules.luau	21	sentence	Want a heads up?
+shared/NotifyAskRules.luau	22	sentence	We'll tell you when a build is done. Once a day at most.
+shared/NotifyRules.luau	112	sentence	Ready in {hours} h. Come back to see it!
+shared/OwnerTestRules.luau	56	sentence	TEST: {name} given. No Robux spent.
+shared/Passes.luau	83	sentence	2x Coins
+shared/Passes.luau	84	sentence	Every cat you wash by hand pays double
+shared/Passes.luau	87	sentence	3x Coins
+shared/Passes.luau	88	sentence	Every cat you wash by hand pays triple, in place of double
+shared/Passes.luau	91	sentence	Second Builder
+shared/Passes.luau	92	sentence	Build a tub or station and a room at the same time
+shared/Passes.luau	95	sentence	Golden Sponge
+shared/Passes.luau	96	sentence	The best sponge with gold bubbles, and +20% on every cat you wash by hand
+shared/Passes.luau	99	sentence	Extra Worker
+shared/Passes.luau	99	sentence	A third helper, with his own wash stand
+shared/Passes.luau	101	sentence	2nd pet slot
+shared/Passes.luau	102	sentence	A second pet for you and every helper
+shared/Passes.luau	175	sentence	3x Coins and Golden Sponge
+shared/Passes.luau	176	sentence	3x Coins
+shared/Passes.luau	177	sentence	2x Coins and Golden Sponge
+shared/Passes.luau	178	sentence	2x Coins
+shared/Passes.luau	179	sentence	Golden Sponge
+shared/Passes.luau	186	sentence	3x Coins and Golden Sponge
+shared/Passes.luau	186	sentence	3x Coins
+shared/Passes.luau	188	sentence	2x Coins and Golden Sponge
+shared/Passes.luau	190	sentence	2x Coins
+shared/Passes.luau	192	sentence	Golden Sponge
+shared/QuestRules.luau	49	sentence	Wash 5 customer cats
+shared/QuestRules.luau	50	sentence	Put a bow on 3 cats
+shared/QuestRules.luau	51	sentence	Wash 2 cats at dirt level 3 or 4
+shared/QuestRules.luau	52	sentence	Get 3 stars 4 times
+shared/QuestRules.luau	53	sentence	Take 2 cats early
+shared/QuestRules.luau	58	sentence	Get 3 stars on 20 cats
+shared/QuestRules.luau	59	sentence	Wash 2 special visitors' cats
+shared/QuestRules.luau	60	sentence	Wash 10 cats at dirt level 4
+shared/QuestRules.luau	175	sentence	Quest done: {done[1].text}! +{done[1].coins} coins
+shared/QuestRules.luau	181	sentence	{#done} quests done! +{coins} coins
+shared/QuestRules.luau	184	sentence	Every weekly quest done! A crate is yours
+shared/QuestViewRules.luau	16	sentence	New quests tomorrow
+shared/QuestViewRules.luau	17	sentence	This week
+shared/QuestViewRules.luau	18	sentence	Weekly crate
+shared/QuestViewRules.luau	85	word	Star
+shared/QuestViewRules.luau	85	word	Star
+shared/QuestViewRules.luau	99	sentence	Finish it for a crate
+shared/QuestViewRules.luau	101	sentence	Finish all {#weekly} for a crate
+shared/QuestViewRules.luau	107	sentence	Yours this week! A new one next week.
+shared/QuestViewRules.luau	109	sentence	A crate for finishing every weekly quest
+shared/QuestViewRules.luau	126	sentence	Today's quests
+shared/QuestViewRules.luau	127	sentence	This week
+shared/QuestViewRules.luau	128	sentence	Come back tomorrow
+shared/QueueViewRules.luau	173	sentence	A special visitor is here · only you can wash their cat
+shared/QueueViewRules.luau	192	word	An
+shared/QueueViewRules.luau	193	sentence	{article} {rarest} cat is here · {CatRules.percentText(line.percent)} of customers
+shared/QueueViewRules.luau	197	sentence	Pick a cat to wash
+shared/RecapRules.luau	167	sentence	Washed and dried
+shared/RecapRules.luau	169	sentence	Quick wash, {grade} {if grade == 1 then "star" else "stars"}
+shared/RecapRules.luau	170	sentence	Picked early
+shared/RecapRules.luau	171	sentence	Extra dirty
+shared/RecapRules.luau	173	sentence	Happy owner tip
+shared/RecapRules.luau	174	sentence	Spa stations bonus
+shared/RecapRules.luau	175	sentence	Friends here
+shared/RecapRules.luau	176	sentence	Pass bonus
+shared/RecapRules.luau	177	sentence	Grand opening gift
+shared/RecapRules.luau	178	sentence	Lucky Hour
+shared/RecapRules.luau	179	sentence	Live event
+shared/ResetRules.luau	21	sentence	Your game was reset. Rejoin to start again from the beginning.
+shared/RestartNotice.luau	56	sentence	Updating now. Join again in a moment for the newest version. Your progress is saved.
+shared/RestartNotice.luau	61	sentence	Quick update in %d second%s. Your progress is saved.
+shared/RestartNotice.luau	68	sentence	This server updates in %d minute%s. Your progress is saved.
+shared/SaleRules.luau	16	sentence	Launch sale: 50% off
+shared/SaveSchema.luau	287	sentence	save version {version} is newer than this server's {SaveSchema.VERSION}
+shared/ShopViewRules.luau	15	sentence	Nothing here yet. Come back soon!
+shared/ShopViewRules.luau	33	sentence	Double coins on cats you wash by hand
+shared/ShopViewRules.luau	34	sentence	Triple coins on hand washes, in place of 2x
+shared/ShopViewRules.luau	35	sentence	Build a tub and a room at once
+shared/ShopViewRules.luau	36	sentence	Gold sponge, +20% on hand washes
+shared/ShopViewRules.luau	37	sentence	A third helper with his own stand
+shared/ShopViewRules.luau	38	sentence	A second pet for you and helpers
+shared/ShopViewRules.luau	49	sentence	2x coins
+shared/ShopViewRules.luau	50	sentence	3x coins
+shared/ShopViewRules.luau	51	sentence	2 builds at once
+shared/ShopViewRules.luau	52	sentence	+20% wash coins
+shared/ShopViewRules.luau	53	sentence	A third helper
+shared/ShopViewRules.luau	54	sentence	You and helpers
+shared/ShopViewRules.luau	66	sentence	Gold bubbles every time you scrub.
+shared/ShopViewRules.luau	67	sentence	+20% coins on every cat you wash by hand.
+shared/ShopViewRules.luau	68	sentence	Stacks with 2x and 3x coins. Helpers' pay is not changed.
+shared/ShopViewRules.luau	73	sentence	Have a second pet beside you.
+shared/ShopViewRules.luau	74	sentence	Every helper you hire gets a second pet too.
+shared/ShopViewRules.luau	75	sentence	More pets means more boosts.
+shared/ShopViewRules.luau	80	sentence	Build a tub or station and a room at the same time.
+shared/ShopViewRules.luau	81	sentence	Two builds run at once instead of one after another.
+shared/ShopViewRules.luau	86	sentence	A third helper with a wash stand of their own.
+shared/ShopViewRules.luau	87	sentence	They wash cats for you and pay you coins.
+shared/ShortTextRules.luau	14	sentence	So you can find the spa again
+shared/ShortTextRules.luau	15	sentence	Our group, for news and events
+shared/ShortTextRules.luau	16	sentence	On its page, if you enjoy it
+shared/ShortTextRules.luau	17	sentence	Always shown, for every cat
+shared/ShortTextRules.luau	19	sentence	Double coins on cats you wash by hand
+shared/ShortTextRules.luau	20	sentence	Triple coins on hand washes, in place of 2x
+shared/ShortTextRules.luau	21	sentence	Build a tub and a room at once
+shared/ShortTextRules.luau	22	sentence	A third helper with his own stand
+shared/ShortTextRules.luau	23	sentence	A second pet for you and helpers
+shared/ShortTextRules.luau	24	sentence	One more pet for you and each helper
+shared/ShortTextRules.luau	25	sentence	A golden pet that shines
+shared/ShortTextRules.luau	38	sentence	^Gold sponge, %+20%% on hand washes$
+shared/ShortTextRules.luau	38	sentence	+20%% on hand washes
+shared/ShortTextRules.luau	39	sentence	^Gold bubbles, %+20%% on hand washes$
+shared/ShortTextRules.luau	39	sentence	+20%% on hand washes
+shared/ShortTextRules.luau	41	sentence	^The best sponge with gold bubbles, and %+20%% on every cat you wash by hand$
+shared/ShortTextRules.luau	42	sentence	+20%% on hand washes
+shared/ShortTextRules.luau	44	sentence	^Hire at their pad · (.+ coins)$
+shared/ShortTextRules.luau	45	sentence	^Comes with the Extra Worker pass$
+shared/ShortTextRules.luau	45	sentence	Extra Worker pass
+shared/ShortTextRules.luau	46	sentence	^Comes when (%S+) is hired$
+shared/ShortTextRules.luau	46	sentence	Hire %1 first
+shared/ShortTextRules.luau	47	sentence	^Your next gift waits for the next day you play%.$
+shared/ShortTextRules.luau	47	sentence	Next gift tomorrow
+shared/ShortTextRules.luau	48	sentence	^Day (%d+) waits for the next day you play%.$
+shared/ShortTextRules.luau	48	sentence	Day %1 tomorrow
+shared/ShortTextRules.luau	49	sentence	^(%+%d+%%) tips or pay$
+shared/SpaLayout.luau	141	word	QueueMat1
+shared/SpaLayout.luau	141	word	CleanACat_Prop_QueueMat
+shared/SpaLayout.luau	141	word	SpotQueue1
+shared/SpaLayout.luau	142	word	QueueMat2
+shared/SpaLayout.luau	142	word	CleanACat_Prop_QueueMat
+shared/SpaLayout.luau	142	word	SpotQueue2
+shared/SpaLayout.luau	143	word	QueueMat3
+shared/SpaLayout.luau	143	word	CleanACat_Prop_QueueMat
+shared/SpaLayout.luau	143	word	SpotQueue3
+shared/SpaLayout.luau	144	word	StrayBox
+shared/SpaLayout.luau	144	word	CleanACat_Prop_StrayBox
+shared/SpaLayout.luau	144	word	SpotStray
+shared/SpaLayout.luau	145	word	Cushion1
+shared/SpaLayout.luau	145	word	CleanACat_Prop_Cushion
+shared/SpaLayout.luau	145	word	SpotWindow1
+shared/SpaLayout.luau	146	word	Cushion2
+shared/SpaLayout.luau	146	word	CleanACat_Prop_Cushion
+shared/SpaLayout.luau	146	word	SpotWindow2
+shared/SpaLayout.luau	147	word	Cushion3
+shared/SpaLayout.luau	147	word	CleanACat_Prop_Cushion
+shared/SpaLayout.luau	147	word	SpotWindow3
+shared/SpaLayout.luau	148	word	Cushion4
+shared/SpaLayout.luau	148	word	CleanACat_Prop_Cushion
+shared/SpaLayout.luau	148	word	SpotWindow4
+shared/SpaLayout.luau	149	word	TipJar
+shared/SpaLayout.luau	149	word	CleanACat_Prop_TipJar
+shared/SpaLayout.luau	149	word	SpotTipJar
+shared/SpaLayout.luau	150	word	WindowSign
+shared/SpaLayout.luau	150	word	CleanACat_Prop_WindowSign
+shared/SpaLayout.luau	150	word	SpotSign
+shared/SpaLayout.luau	460	word	SpotBench{index}
+shared/StarterRules.luau	35	sentence	the Golden Sponge
+shared/StarterRules.luau	36	sentence	a second pet slot
+shared/StarterRules.luau	37	sentence	2x Coins
+shared/StarterRules.luau	38	sentence	a second builder
+shared/StarterViewRules.luau	13	sentence	Spa Starter Pack
+shared/StarterViewRules.luau	14	sentence	Nothing random. All three are yours to keep.
+shared/StarterViewRules.luau	18	sentence	New player offer
+shared/StarterViewRules.luau	24	sentence	Nothing random. All four are yours to keep.
+shared/StarterViewRules.luau	39	sentence	Golden Sponge
+shared/StarterViewRules.luau	40	sentence	Gold bubbles, +20% on hand washes
+shared/StarterViewRules.luau	44	sentence	2nd pet slot
+shared/StarterViewRules.luau	45	sentence	One more pet for you and each helper
+shared/StarterViewRules.luau	52	sentence	Second Builder
+shared/StarterViewRules.luau	53	sentence	Two builds at the same time
+shared/StarterViewRules.luau	57	sentence	2x Coins
+shared/StarterViewRules.luau	58	sentence	Double coins on cats you wash by hand
+shared/StarterViewRules.luau	98	word	Midas
+shared/StarterViewRules.luau	99	sentence	A golden pet that shines
+shared/StarterViewRules.luau	103	sentence	Pack only
+shared/StarterViewRules.luau	137	sentence	Bundle · save {percent}%
+shared/StarterViewRules.luau	141	sentence	{pack} Robux · Get pack
+shared/StarterViewRules.luau	158	sentence	{days}d {hours}h
+shared/StarterViewRules.luau	160	sentence	{hours}h {minutes}m
+shared/StarterViewRules.luau	168	sentence	Ends in {StarterViewRules.hudText(seconds)}
+shared/SudsRules.luau	87	word	CleanACat_Cat_{SudsRules.STAND_IN}{suffix}
+shared/TelemetryRules.luau	37	sentence	{#values} custom fields; Roblox keeps only {TelemetryRules.MAX_FIELDS}
+shared/ToastRules.luau	21	sentence	is yours
+shared/ToastRules.luau	22	sentence	is ready
+shared/ToastRules.luau	23	sentence	coins back
+shared/ToastRules.luau	29	sentence	more coins to
+shared/ToastRules.luau	55	word	Crate
+shared/ToastRules.luau	57	sentence	^You got (%w+)!
+shared/ToastRules.luau	66	sentence	washed (%w+)
+shared/ToastRules.luau	67	sentence	(%w+) is yours
+shared/ToastRules.luau	68	sentence	get (%w+)$
+shared/ToastRules.luau	69	sentence	Index: (%w+)
+shared/ToastRules.luau	76	sentence	^Day %d+:
+shared/ToastRules.luau	77	word	Gift
+shared/ToastRules.luau	80	word	Bow
+shared/ToastRules.luau	82	sentence	cat index
+shared/ToastRules.luau	83	word	Index
+shared/ToastRules.luau	85	sentence	works here
+shared/ToastRules.luau	86	word	Helper
+shared/ToastRules.luau	88	sentence	special visitor
+shared/ToastRules.luau	89	word	Star
+shared/ToastRules.luau	91	sentence	is ready
+shared/ToastRules.luau	91	sentence	building the
+shared/ToastRules.luau	92	word	Build
+shared/ToastRules.luau	95	word	Coins
+shared/ToastRules.luau	97	sentence	is yours
+shared/ToastRules.luau	98	word	Gift
+shared/ToastRules.luau	113	sentence	^You got %w+!
+shared/ToastRules.luau	115	sentence	is yours
+shared/ToastRules.luau	116	sentence	are yours
+shared/ToastRules.luau	117	sentence	^Day %d+:
+shared/ToastRules.luau	118	sentence	^%w+ is star %d+$
+shared/ToastRules.luau	119	sentence	cat index complete
+shared/ToastRules.luau	120	sentence	no crate
+shared/ToastRules.luau	125	sentence	^(Day %d+:)%s*(.+)$
+shared/ToastRules.luau	131	sentence	It's waiting on your spa floor
+shared/ToolRules.luau	20	sentence	Bubble Soap
+shared/ToolRules.luau	47	sentence	Unknown tool
+shared/ToolRules.luau	50	sentence	Already yours
+shared/ToolRules.luau	53	sentence	Needs {tool.price} coins
+shared/VipRules.luau	44	word	CleanACat_Cat_{kind}{suffix}
+shared/WashDraft.luau	20	sentence	Bubble Bath
+shared/WashDraft.luau	29	word	Pawdicure
+shared/WashDraft.luau	39	sentence	Pro Brush
+shared/WashDraft.luau	64	sentence	Swirl the suds
+shared/WashDraft.luau	65	sentence	Swirl to scrub
+shared/WashDraft.luau	66	sentence	Trim the claws
+shared/WashDraft.luau	67	sentence	Hold on each paw
+shared/WashDraft.luau	74	sentence	Foam up the cat
+shared/WashDraft.luau	75	sentence	Rub the soap on
+shared/WorkerRules.luau	47	word	Jo
+shared/WorkerRules.luau	54	word	Sam
+shared/WorkerRules.luau	61	word	Lou
+shared/WorkerRules.luau	104	sentence	First in line
+shared/WorkerRules.luau	105	sentence	About to leave
+shared/WorkerRules.luau	106	sentence	Rarest first
+shared/WorkerRules.luau	107	sentence	Dirtiest first
+shared/WorkerRules.luau	208	sentence	That helper can't be hired with coins
+shared/WorkerRules.luau	211	sentence	{info.name} already works here
+shared/WorkerRules.luau	214	sentence	{price - save.coins} more coins to hire {info.name}
+shared/WorkerRules.luau	260	sentence	Hire them first
+shared/WorkerRules.luau	264	sentence	{WorkerRules.WORKERS[id].name} is at the top level
+shared/WorkerRules.luau	267	sentence	{cost - save.coins} more coins
+shared/WorkerRules.luau	284	word	WorkerMode_{id}
+shared/WorkerRules.luau	288	word	WorkerLevel_{id}
+server/Services/BuildService.luau	98	sentence	{BuildRules.ITEMS[id].name} is ready!
+server/Services/BuildService.luau	152	word	VipRoom
+server/Services/BuildService.luau	153	sentence	The VIP Room has closed: {coins} coins back
+server/Services/BuildService.luau	154	sentence	Your old stations made room for tubs: {coins} coins back
+server/Services/BuildService.luau	181	sentence	{BuildRules.ITEMS[id].name} is ready!
+server/Services/BuildService.luau	206	sentence	Can't build that yet
+server/Services/BuildService.luau	217	sentence	Building the {item.name}
+server/Services/BuildService.luau	254	sentence	Used your saved Finish now
+server/Services/BuildService.luau	275	sentence	Your Finish now is saved for a later build
+server/Services/CrateShopService.luau	100	sentence	A crate is yours! Tap it to open
+server/Services/CrateShopService.luau	101	sentence	{count} crates are yours! Tap one to open
+server/Services/DataService.luau	120	sentence	Your save could not be loaded. Please rejoin in a minute.
+server/Services/DataService.luau	127	sentence	This server is out of date. Please rejoin to get the newest version.
+server/Services/DataService.luau	141	sentence	Your save was opened on another server. Please rejoin.
+server/Services/EventBowService.luau	34	sentence	Event: {count} of {EventRules.FREE_BOW_WASHES} cats washed for a free bow
+server/Services/EventBowService.luau	43	sentence	Free bow
+server/Services/EventBowService.luau	50	sentence	Event gift: the {BowRules.TIER[tier].name} bow!
+server/Services/EventBowService.luau	51	sentence	Event gift: {EventRules.FREE_BOW_WORTH} coins (you have every bow)!
+server/Services/ExpansionService.luau	58	sentence	Can't unlock yet
+server/Services/ExpansionService.luau	66	sentence	The back door is open!
+server/Services/FigureService.luau	96	word	Sunny
+server/Services/FigureService.luau	103	word	Mo
+server/Services/FigureService.luau	110	word	Pip
+server/Services/FigureService.luau	117	word	Rae
+server/Services/FigureService.luau	158	sentence	{name} is missing from ReplicatedStorage.Assets
+server/Services/FigureService.luau	222	sentence	could not make a customer figure: {result}
+server/Services/FreeRewardService.luau	144	sentence	+{FreeRewardRules.LIKE_COINS} coins. Thank you for playing!
+server/Services/FreeRewardService.luau	153	sentence	A free crate is by your tub. Thanks for spending time at the spa!
+server/Services/GiftService.luau	312	sentence	Join the group to get Starcoat
+server/Services/GiftService.luau	313	sentence	Favourite the game to get Starcoat
+server/Services/GiftService.luau	359	sentence	a gift crate
+server/Services/GiftService.luau	359	word	Starcoat
+server/Services/GiftService.luau	363	sentence	+{FreeRewardRules.LIKE_COINS} coins and {gift}! Thank you for joining us
+server/Services/GiftService.luau	364	sentence	Your gift crate is here! Thank you for joining us
+server/Services/GiftService.luau	365	sentence	Starcoat is yours! Thank you for joining us
+server/Services/GiftService.luau	444	sentence	a gift crate
+server/Services/GiftService.luau	448	sentence	+{FreeRewardRules.LIKE_COINS} coins and {gift}! Thank you for joining us
+server/Services/GiftService.luau	449	sentence	{gift} is yours! Thank you for joining us
+server/Services/GiftService.luau	450	sentence	+{FreeRewardRules.LIKE_COINS} coins! Thank you for joining us
+server/Services/GiftService.luau	451	sentence	You're in the group. Thank you for joining us!
+server/Services/HotelService.luau	257	sentence	Can't book that room
+server/Services/HotelService.luau	264	sentence	{CatRules.displayName(guest.kind)} is asleep in room {room}
+server/Services/HotelService.luau	282	sentence	a {BowRules.TIER[tier].name} bow
+server/Services/HotelService.luau	286	sentence	a crate
+server/Services/HotelService.luau	290	sentence	{bonus} bonus coins
+server/Services/HotelService.luau	315	sentence	{CatRules.displayName(stay.kind)} checked out: {coins} coins and {giftText}
+server/Services/IndexService.luau	71	sentence	{shown} got a Resident stamp
+server/Services/IndexService.luau	72	sentence	New special cat: {shown} {count}
+server/Services/IndexService.luau	73	sentence	New in the Cat Index: {shown} {count}
+server/Services/IndexService.luau	79	sentence	Cat Index complete! +{IndexRules.BONUS_COINS} coins
+server/Services/JarService.luau	82	sentence	Your helpers left {coins} coins in the tip jar
+server/Services/NetService.luau	55	sentence	NetService.on: {name} is not in Remotes.ClientToServer
+server/Services/NetService.luau	79	sentence	NetService.fire: {name} is not in Remotes.ServerToClient
+server/Services/NetService.luau	88	sentence	NetService.fireAll: {name} is not in Remotes.ServerToClient
+server/Services/NotifyService.luau	127	sentence	no hotel_ready message id in NotifyRules.HOTEL_MESSAGE_IDS
+server/Services/NotifyService.luau	128	sentence	no message id: set the ServerStorage attribute {MESSAGE_ATTRIBUTE} to the notification's id
+server/Services/NotifyService.luau	136	sentence	no Open Cloud key: add the experience secret {SECRET_NAME}
+server/Services/PassService.luau	103	sentence	PassService.grant: {key} is not in shared/Passes
+server/Services/PassService.luau	190	sentence	{Passes.INFO[key].name} is yours. Thank you!
+server/Services/PassService.luau	218	sentence	no PriceInRobux
+server/Services/PetService.luau	113	sentence	No crate to open
+server/Services/PetService.luau	120	sentence	on your tips
+server/Services/PetService.luau	121	sentence	when it sits beside you or a helper
+server/Services/PetService.luau	162	sentence	Fuse three of the same pet at the same star
+server/Services/PetService.luau	166	sentence	{fused.kind} is star {fused.star}
+server/Services/PlotService.luau	216	sentence	[PlotService] bigSpa is on but {SpaLayout.BIG_ASSET} or {SpaLayout.BIG_STREET_ASSET} is missing; placing the small spa
+server/Services/PlotService.luau	229	sentence	[PlotService] wideStreet is on but {SpaLayout.WIDE_STREET_ASSET} is missing; placing the big street
+server/Services/PlotService.luau	238	sentence	[PlotService] {SpaLayout.ASSET} is missing from ReplicatedStorage.Assets; staying in the room
+server/Services/PurchaseService.luau	55	sentence	PurchaseService: {key} is not in shared/Products
+server/Services/PurchaseService.luau	56	sentence	PurchaseService: {key} is registered twice
+server/Services/PurchaseService.luau	88	sentence	TEST: {key} could not be given now.
+server/Services/PurchaseService.luau	194	sentence	no PriceInRobux
+server/Services/ResetService.luau	51	sentence	Can't reset right now. Try again in a minute.
+server/Services/ShadowTrimService.luau	98	sentence	[ShadowTrimService] shadowTrim on: {count} dirt pieces and small parts cast no shadow
+server/Services/SpaService.luau	319	sentence	A special visitor brought {CatRules.displayName(visitor)}! Only you can wash them
+server/Services/SpaService.luau	324	sentence	A special visitor is here! Only you can wash their cat
+server/Services/SpaService.luau	995	sentence	You washed {SudsRules.NAME}!
+server/Services/SpaService.luau	1016	sentence	+{coins} coins. {kind} moved into your window
+server/Services/SpaService.luau	1019	sentence	{kind} moved into your window
+server/Services/SpaService.luau	1108	sentence	{cat.kind} left you a crate!
+server/Services/SpaService.luau	1303	sentence	{kind} went home
+server/Services/StaffNameService.luau	92	sentence	That name can't be used. Try another one
+server/Services/StarterService.luau	158	sentence	Thanks for getting the starter pack: {StarterRules.PET} is yours too!
+server/Services/StarterService.luau	189	sentence	Starter pack: {StarterRules.listText(contents, if pet then StarterRules.PET else nil)} are yours!
+server/Services/StationService.luau	95	word	Builder
+server/Services/StationService.luau	95	word	BuilderKitten
+server/Services/StationService.luau	352	sentence	[StationService] {SpaLayout.VIP_FILL_ASSET} is missing from ReplicatedStorage.Assets
+server/Services/ToolService.luau	59	sentence	Can't buy that yet
+server/Services/ToolService.luau	68	sentence	{ToolRules.TOOLS[id].name} is yours
+server/Services/ToolService.luau	89	sentence	Can't buy that yet
+server/Services/ToolService.luau	98	sentence	The {BowRules.TIER[tier].name} bow is yours
+server/Services/VisitService.luau	146	sentence	{owner.DisplayName}'s spa is closed to visitors right now
+server/Services/WindowService.luau	82	sentence	Your window cats saved {coins} coins in the tip jar
+server/Services/WorkerService.luau	179	word	CleanACat_Cat_{job.kind}_Sit
+server/Services/WorkerService.luau	180	word	CleanACat_Cat_{job.kind}_Dirty_Sit
+server/Services/WorkerService.luau	404	sentence	Can't hire yet
+server/Services/WorkerService.luau	415	sentence	{StaffNameService.nameOf(player, id)} works here now
+server/Services/WorkerService.luau	444	sentence	Can't level up yet
+server/Services/WorkerService.luau	456	sentence	{name} is level {level}
+server/Services/WorkerService.luau	489	sentence	+{coins} coins: {StaffNameService.nameOf(player, id)} washed {job.kind}
+server/Services/WorkerService.luau	639	sentence	{info.name} works here now, with his own wash stand
+client/Spa/BowDrag.luau	35	sentence	Drag a bow onto the cat
+client/Spa/BowFit.luau	15	word	CleanACat_Bow_
+client/Spa/BowGuide.luau	36	sentence	Drag the bow to the yellow outline
+client/Spa/BowGuide.luau	166	sentence	New bow!
+client/Spa/HelperTubLabel.luau	26	sentence	Helper tub
+client/Spa/HelperTubLabel.luau	27	sentence	Hire a helper to wash here
+client/Spa/HelperTubLabel.luau	93	word	Text
+client/Spa/ToolOnCat.luau	62	word	CleanACat_Tool_Clipper
+client/Spa/ToolOnCat.luau	64	word	CleanACat_Tool_Shower
+client/Spa/ToolOnCat.luau	71	word	CleanACat_Tool_SpongeBubble
+client/Spa/ToolOnCat.luau	73	word	BubbleSoap
+client/Spa/ToolOnCat.luau	73	word	CleanACat_Tool_SpongeBubble
+client/Spa/ToolOnCat.luau	73	word	CleanACat_Tool_Sponge
+client/Spa/ToolOnCat.luau	75	word	ProBrush
+client/Spa/ToolOnCat.luau	75	word	CleanACat_Tool_BrushFluffy
+client/Spa/ToolOnCat.luau	75	word	CleanACat_Tool_Brush
+client/Controllers/AudioController.luau	49	word	Instance
+client/Controllers/BubbleController.luau	133	word	SecondTub
+client/Controllers/BubbleController.luau	133	word	BrushTable
+client/Controllers/BubbleController.luau	166	word	SpotQueue1
+client/Controllers/BuildBoardController.luau	41	word	Builds
+client/Controllers/BuildBoardController.luau	101	word	TextLabel
+client/Controllers/BuildBoardController.luau	122	sentence	Finish now with your saved finish
+client/Controllers/BuildBoardController.luau	129	sentence	Finish now for {price} Robux
+client/Controllers/BuildBoardController.luau	172	word	Building {item.name}
+client/Controllers/BuildBoardController.luau	177	word	Build {item.name}
+client/Controllers/BuildBoardController.luau	231	sentence	Tell me when it's done
+client/Controllers/CarryController.luau	415	sentence	Take cat
+client/Controllers/CarryController.luau	437	sentence	[CarryController] a counter cat's tap box failed, retrying on the next scan: {why}
+client/Controllers/CarryController.luau	528	sentence	Take cat
+client/Controllers/CarryController.luau	702	sentence	Put in tub
+client/Controllers/ChanceBoardController.luau	78	sentence	Who might visit
+client/Controllers/ChanceBoardController.luau	101	sentence	Rarer cats at {nextStars} stars
+client/Controllers/ChanceBoardController.luau	102	sentence	Your spa gets the rarest cats
+client/Controllers/CrateController.luau	106	sentence	Star crate
+client/Controllers/CrateController.luau	107	word	Crate
+client/Controllers/CrateController.luau	162	sentence	New crate! Walk up and tap Look inside
+client/Controllers/CrateController.luau	163	sentence	New crate! Walk up and tap Open crate
+client/Controllers/CrateController.luau	291	word	SpotCrateCorner
+client/Controllers/CrateController.luau	291	word	Crate
+client/Controllers/CrateController.luau	302	sentence	Look inside
+client/Controllers/CrateController.luau	302	sentence	Open crate
+client/Controllers/CrateController.luau	305	sentence	Star crate
+client/Controllers/CrateController.luau	306	word	Crate
+client/Controllers/EffectsController.luau	164	word	CFrame
+client/Controllers/ExpansionController.luau	90	sentence	Build the Cat Hotel · {hotel.price} coins
+client/Controllers/ExpansionController.luau	91	sentence	Finish now
+client/Controllers/ExpansionController.luau	93	sentence	Back door
+client/Controllers/GiftController.luau	129	sentence	Free gifts
+client/Controllers/GiftController.luau	130	sentence	Free gift
+client/Controllers/GiftController.luau	131	sentence	Free pet
+client/Controllers/GiftController.luau	149	sentence	Gift stand
+client/Controllers/HotelController.luau	113	sentence	Collect all
+client/Controllers/HotelController.luau	114	sentence	Book a stay
+client/Controllers/HotelController.luau	130	sentence	Check out
+client/Controllers/JarController.luau	36	sentence	Collect tips
+client/Controllers/OpeningController.luau	61	sentence	Pick him up
+client/Controllers/OpeningController.luau	62	sentence	Wash him
+client/Controllers/OpeningController.luau	66	sentence	Open the box
+client/Controllers/OpeningController.luau	67	sentence	Pick him up
+client/Controllers/OpeningController.luau	68	sentence	Wash him
+client/Controllers/OpeningController.luau	305	sentence	Wash him
+client/Controllers/OpeningController.luau	409	sentence	Pick up
+client/Controllers/OpeningController.luau	455	sentence	[Opening] truck moving {sinceJoin} s after the join, {sinceScripts} s after the scripts started
+client/Controllers/PlotController.luau	55	word	Front
+client/Controllers/PlotController.luau	60	word	Back
+client/Controllers/PlotController.luau	65	word	Left
+client/Controllers/PlotController.luau	70	word	Right
+client/Controllers/QueuePickController.luau	74	sentence	Wash next
+client/Controllers/RecapController.luau	83	sentence	RecapController: the recap card failed to show after the print, next cat now: {failure}
+client/Controllers/ScrubController.luau	127	word	Look
+client/Controllers/ScrubController.luau	2469	word	CleanACat_Cat_{kind}_Dirty_Sit
+client/Controllers/ScrubController.luau	2642	sentence	visit restarted
+client/Controllers/ScrubController.luau	2643	sentence	another cat in the tub
+client/Controllers/ScrubController.luau	2764	word	Wash
+client/Controllers/SpaSignController.luau	21	sentence	Clean a Cat
+client/Controllers/SpaSignController.luau	234	word	Name
+client/Controllers/ToolsBoardController.luau	27	word	Tools
+client/Controllers/ToolsBoardController.luau	66	word	Buy {tool.name}
+client/Controllers/ToolsBoardController.luau	112	sentence	Buy {info.name} bow
+client/Controllers/ToolsBoardController.luau	113	sentence	{info.price} coins, +{info.bonus} a cat
+client/Controllers/WashPopsController.luau	24	sentence	So bubbly!
+client/Controllers/WorkerController.luau	95	sentence	Give a pet
+client/Controllers/WorkerController.luau	100	word	Hire {info.name}
+client/Controllers/WorkerController.luau	107	word	Takes: {WorkerRules.MODE_NAMES[mode]}
+client/Controllers/WorkerController.luau	108	sentence	{nameOf(id)}, tap to change
+client/Controllers/WorkerController.luau	113	sentence	Level up
+client/UI/BuildWindow.luau	138	word	Head{order}
+client/UI/BuildWindow.luau	181	word	Action
+client/UI/BuildWindow.luau	182	word	Action
+client/UI/BuildWindow.luau	212	word	Text
+client/UI/BuildWindow.luau	219	word	Name
+client/UI/BuildWindow.luau	224	word	Says
+client/UI/BuildWindow.luau	260	sentence	{tab.name}, something to buy
+client/UI/BuildWindow.luau	404	word	Build
+client/UI/CatIndex.luau	179	word	Text
+client/UI/CatIndex.luau	309	word	New
+client/UI/CatIndex.luau	320	word	New!
+client/UI/CatIndex.luau	359	sentence	Special cats
+client/UI/CatIndex.luau	359	sentence	Wash all {total}
+client/UI/CatIndex.luau	445	sentence	{rarity} customers at your door
+client/UI/CatIndex.luau	472	word	Say
+client/UI/CatIndex.luau	512	word	CatIndex
+client/UI/CatIndex.luau	512	sentence	Cat Index
+client/UI/CatIndex.luau	512	word	Index
+client/UI/CatIndex.luau	548	word	Say
+client/UI/CatIndex.luau	595	word	All
+client/UI/CatIndex.luau	682	word	Rarity
+client/UI/CatIndex.luau	683	word	New
+client/UI/CatIndex.luau	684	word	New!
+client/UI/CatIndex.luau	689	word	Washed
+client/UI/CatIndex.luau	690	word	Resident
+client/UI/CatIndex.luau	692	sentence	Comes from
+client/UI/CatIndex.luau	693	word	Back
+client/UI/CatIndex.luau	693	word	Back
+client/UI/CheckinCard.luau	181	word	Day {tile.day}
+client/UI/CheckinCard.luau	218	sentence	See the chances in the {string.lower(CrateRules.goodName())}
+client/UI/CheckinCard.luau	312	word	Checkin
+client/UI/CheckinCard.luau	312	sentence	Check in
+client/UI/CheckinCard.luau	312	word	Gift
+client/UI/CheckinCard.luau	342	word	Note
+client/UI/CheckinCard.luau	347	word	Claim
+client/UI/CheckinCard.luau	347	word	Claim
+client/UI/CrateWindow.luau	221	word	Name
+client/UI/CrateWindow.luau	279	word	Label
+client/UI/CrateWindow.luau	284	word	Buy
+client/UI/CrateWindow.luau	402	word	Crate
+client/UI/CrateWindow.luau	402	word	Crate
+client/UI/CrateWindow.luau	402	word	Crate
+client/UI/CrateWindow.luau	448	word	Open
+client/UI/CrateWindow.luau	448	sentence	Open crate
+client/UI/FeedbackCard.luau	26	sentence	Send feedback
+client/UI/FeedbackCard.luau	27	sentence	Tell us more (optional)
+client/UI/FeedbackCard.luau	30	sentence	I love it
+client/UI/FeedbackCard.luau	31	sentence	Something is hard
+client/UI/FeedbackCard.luau	32	sentence	I found a bug
+client/UI/FeedbackCard.luau	33	sentence	I have an idea
+client/UI/FeedbackCard.luau	189	word	Heart
+client/UI/FeedbackCard.luau	254	word	Send
+client/UI/FeedbackCard.luau	254	word	Send
+client/UI/GiftCard.luau	204	word	Title
+client/UI/GiftCard.luau	210	word	Line
+client/UI/GiftCard.luau	229	word	Action
+client/UI/GiftCard.luau	307	word	Portrait
+client/UI/GiftCard.luau	307	word	Icon
+client/UI/GiftCard.luau	484	word	Gift
+client/UI/GiftCard.luau	540	word	Outline
+client/UI/GiftCard.luau	565	word	GotIt
+client/UI/GiftCard.luau	580	word	Claim
+client/UI/GiftCard.luau	614	word	Text
+client/UI/HelpersWindow.luau	161	sentence	Level up · {cost}
+client/UI/HelpersWindow.luau	176	sentence	Level up
+client/UI/HelpersWindow.luau	234	word	Helper
+client/UI/HelpersWindow.luau	234	word	Star
+client/UI/HelpersWindow.luau	234	word	Coins
+client/UI/HelpersWindow.luau	245	word	Rename {row.name}
+client/UI/HelpersWindow.luau	319	sentence	{row.name}'s pet {pet.kind}. Tap to change
+client/UI/HelpersWindow.luau	319	sentence	Give {row.name} a pet
+client/UI/HelpersWindow.luau	343	sentence	{row.name} takes {row.modeName}. Tap to change
+client/UI/HelpersWindow.luau	362	sentence	Level up {row.name} for {row.nextCost} coins
+client/UI/HelpersWindow.luau	374	word	Hire
+client/UI/HelpersWindow.luau	380	sentence	Hire {row.name} for {row.price or 0} coins
+client/UI/HelpersWindow.luau	389	sentence	See the pass
+client/UI/HelpersWindow.luau	390	word	Pass
+client/UI/HelpersWindow.luau	397	sentence	See the Extra Worker pass in the Shop
+client/UI/HelpersWindow.luau	406	word	Text
+client/UI/HelpersWindow.luau	413	word	Name
+client/UI/HelpersWindow.luau	418	word	Says
+client/UI/HelpersWindow.luau	516	word	Helpers
+client/UI/HelpersWindow.luau	516	word	Helpers
+client/UI/HotelWindow.luau	240	word	Room {room.room}
+client/UI/HotelWindow.luau	285	word	Hotel
+client/UI/HotelWindow.luau	326	word	Hours
+client/UI/HotelWindow.luau	362	word	Name
+client/UI/HotelWindow.luau	365	word	Line
+client/UI/HotelWindow.luau	378	word	Collect
+client/UI/Kit.luau	185	word	Text
+client/UI/PetRoll.luau	142	sentence	Opening your crate...
+client/UI/PetRoll.luau	165	sentence	Tap to skip
+client/UI/PetRoll.luau	196	sentence	You got {strip[to]}!
+client/UI/PetsWindow.luau	303	word	Name
+client/UI/PetsWindow.luau	309	word	Line
+client/UI/PetsWindow.luau	323	word	Gives
+client/UI/PetsWindow.luau	323	word	GivesHelper
+client/UI/PetsWindow.luau	359	sentence	Put {group.kind} with the picked slot
+client/UI/PetsWindow.luau	375	word	Fuse
+client/UI/PetsWindow.luau	375	word	Fuse
+client/UI/PetsWindow.luau	382	sentence	Fuse three {group.kind} into a star {group.star + 1} {group.kind}
+client/UI/PetsWindow.luau	450	word	Lock
+client/UI/PetsWindow.luau	450	word	Helper
+client/UI/PetsWindow.luau	450	word	Paw
+client/UI/PetsWindow.luau	452	word	Text
+client/UI/PetsWindow.luau	505	word	Lock
+client/UI/PetsWindow.luau	505	word	Paw
+client/UI/PetsWindow.luau	528	sentence	Pick {mine} pet slot
+client/UI/PetsWindow.luau	540	sentence	Pick {mine} second pet slot
+client/UI/PetsWindow.luau	546	sentence	Pick {mine} pet slot
+client/UI/PetsWindow.luau	716	word	Pets
+client/UI/PetsWindow.luau	716	word	Pets
+client/UI/PetsWindow.luau	716	word	Pets
+client/UI/PetsWindow.luau	742	sentence	Your pets
+client/UI/PetsWindow.luau	742	sentence	Three the same fuse into a star up
+client/UI/PetsWindow.luau	762	sentence	No pets yet. Each crate holds one.
+client/UI/PetsWindow.luau	769	sentence	Who has a pet
+client/UI/PetsWindow.luau	769	sentence	Tap a slot, then a pet
+client/UI/QuestBook.luau	234	word	Say
+client/UI/QuestBook.luau	307	sentence	See the chances in the crate
+client/UI/QuestBook.luau	327	word	Title
+client/UI/QuestBook.luau	333	word	Line
+client/UI/QuestBook.luau	407	word	Quests
+client/UI/QuestBook.luau	407	word	Quests
+client/UI/QueueWindow.luau	133	sentence	Pick a cat to wash
+client/UI/QueueWindow.luau	208	word	Text
+client/UI/QueueWindow.luau	384	word	Say
+client/UI/QueueWindow.luau	388	word	Quick!
+client/UI/QueueWindow.luau	388	sentence	Quick bonus
+client/UI/QueueWindow.luau	491	word	Name
+client/UI/QueueWindow.luau	506	sentence	Only you can wash
+client/UI/QueueWindow.luau	543	word	Say
+client/UI/QueueWindow.luau	549	word	Pays
+client/UI/QueueWindow.luau	573	word	Wash
+client/UI/QueueWindow.luau	573	sentence	Wash next
+client/UI/QueueWindow.luau	582	word	Waiting
+client/UI/QueueWindow.luau	591	sentence	Up next
+client/UI/QueueWindow.luau	591	word	Waiting
+client/UI/QueueWindow.luau	655	sentence	No one is waiting yet
+client/UI/QueueWindow.luau	691	word	Queue
+client/UI/QueueWindow.luau	691	sentence	Who's next?
+client/UI/QueueWindow.luau	691	word	Paw
+client/UI/QueueWindow.luau	717	word	Say
+client/UI/Recap.luau	87	word	Heart
+client/UI/Recap.luau	105	sentence	Great job!
+client/UI/Recap.luau	106	sentence	Next cat
+client/UI/Recap.luau	107	sentence	He's your spa cat now!
+client/UI/Recap.luau	108	sentence	Open the spa!
+client/UI/Recap.luau	368	word	Text
+client/UI/Recap.luau	420	word	Row_{row.key}
+client/UI/Recap.luau	438	word	Say
+client/UI/Recap.luau	665	word	Meet {recap.cat}!
+client/UI/Recap.luau	845	word	Title
+client/UI/Recap.luau	874	word	Name
+client/UI/Recap.luau	882	word	Rarity
+client/UI/Recap.luau	883	word	New
+client/UI/Recap.luau	884	word	New!
+client/UI/Recap.luau	925	word	Amount
+client/UI/Recap.luau	987	sentence	Next cat
+client/UI/RenameCard.luau	107	word	Name {defaultName}
+client/UI/RenameCard.luau	107	sentence	Name your helper
+client/UI/RenameCard.luau	115	word	Use {defaultName}
+client/UI/RenameCard.luau	154	sentence	Name your helper
+client/UI/RenameCard.luau	154	word	Helpers
+client/UI/RenameCard.luau	194	word	Reset
+client/UI/RenameCard.luau	201	word	Save
+client/UI/RenameCard.luau	201	word	Save
+client/UI/RenameCard.luau	209	word	Note
+client/UI/RenameCard.luau	216	sentence	Up to {StaffNameRules.MAX_LENGTH} letters, numbers and spaces. Names are checked before anyone sees them.
+client/UI/RewardPop.luau	81	word	Gift
+client/UI/RewardPop.luau	220	word	Title
+client/UI/RewardPop.luau	226	word	Hint
+client/UI/RewardPop.luau	226	sentence	Tap to close
+client/UI/Settings.luau	40	word	Music
+client/UI/Settings.luau	41	word	Sounds
+client/UI/Settings.luau	46	sentence	Less screen shake
+client/UI/Settings.luau	47	sentence	Softer bumps
+client/UI/Settings.luau	53	sentence	Less sparkle
+client/UI/Settings.luau	54	sentence	Fewer flashes
+client/UI/Settings.luau	60	sentence	Visitors can come in
+client/UI/Settings.luau	61	sentence	Others may visit your spa
+client/UI/Settings.luau	67	sentence	Odds on boards
+client/UI/Settings.luau	68	sentence	Always shown, for every cat
+client/UI/Settings.luau	178	sentence	Reset my game
+client/UI/Settings.luau	179	sentence	Tap again to wipe it all
+client/UI/Settings.luau	187	sentence	Send feedback
+client/UI/Settings.luau	188	sentence	Sent, thank you! Send more
+client/UI/Settings.luau	189	sentence	Sent, thank you!
+client/UI/Settings.luau	316	word	Line
+client/UI/Settings.luau	343	word	Say
+client/UI/Settings.luau	541	word	On
+client/UI/Settings.luau	541	word	Off
+client/UI/Settings.luau	632	word	Settings
+client/UI/Settings.luau	632	word	Settings
+client/UI/Settings.luau	632	word	Gear
+client/UI/Settings.luau	684	word	Reset
+client/UI/Settings.luau	688	sentence	Reset my game: wipes the save and starts again from the beginning
+client/UI/Settings.luau	693	word	Resetting...
+client/UI/Settings.luau	717	word	Feedback
+client/UI/Settings.luau	721	sentence	Send feedback: tell us what you think
+client/UI/ShopWindow.luau	231	word	Text
+client/UI/ShopWindow.luau	239	word	Name
+client/UI/ShopWindow.luau	267	word	Label
+client/UI/ShopWindow.luau	272	word	Owned
+client/UI/ShopWindow.luau	275	word	Buy
+client/UI/ShopWindow.luau	279	sentence	Buy {card.name} for {card.price} Robux
+client/UI/ShopWindow.luau	286	sentence	<font color="{STRUCK}"><s>{was}</s></font> {ShopViewRules.priceText(card.price)}
+client/UI/ShopWindow.luau	287	sentence	Buy {card.name} for {card.price} Robux, was {was}
+client/UI/ShopWindow.luau	302	word	Text
+client/UI/ShopWindow.luau	341	word	Label
+client/UI/ShopWindow.luau	346	word	Owned
+client/UI/ShopWindow.luau	349	word	Buy
+client/UI/ShopWindow.luau	351	sentence	Buy {card.name} for {card.price} Robux
+client/UI/ShopWindow.luau	368	sentence	Buy {card.name} for {card.price} Robux, was {was}
+client/UI/ShopWindow.luau	457	word	Text
+client/UI/ShopWindow.luau	501	sentence	{card.name}: what it does
+client/UI/ShopWindow.luau	570	word	Title
+client/UI/ShopWindow.luau	586	word	Close
+client/UI/ShopWindow.luau	586	word	Close
+client/UI/ShopWindow.luau	620	word	Name
+client/UI/ShopWindow.luau	625	word	What
+client/UI/ShopWindow.luau	665	word	Name
+client/UI/ShopWindow.luau	671	word	What
+client/UI/ShopWindow.luau	746	word	Shop
+client/UI/ShopWindow.luau	746	word	Shop
+client/UI/Spotlight.luau	273	word	Say
+client/UI/StarterWindow.luau	227	word	Text
+client/UI/StarterWindow.luau	235	word	Name
+client/UI/StarterWindow.luau	336	sentence	<s><font color="{STRIKE}">{total} Robux</font></s>
+client/UI/StarterWindow.luau	372	word	Gift
+client/UI/StarterWindow.luau	413	word	Buy
+client/UI/Window.luau	265	word	Close
+client/UI/init.luau	268	word	Settings
+client/UI/init.luau	268	word	Example
+client/UI/init.luau	319	word	Toast
+client/UI/init.luau	404	sentence	Example window
+client/UI/init.luau	417	sentence	Replace this window with the game's own. The UI gate checks every window at phone, tablet and desktop sizes.
+client/UI/init.luau	885	sentence	UI.open: no window {name}
+client/UI/HUD/Icons.luau	431	word	Odds
+client/UI/HUD/Icons.luau	431	word	Dice
+client/UI/HUD/QuestTracker.luau	189	word	Title
+client/UI/HUD/QuestTracker.luau	210	word	Words
+client/UI/HUD/SideButtons.luau	654	sentence	More buttons
+client/UI/HUD/StarterAd.luau	191	word	ShopBuilder2
+client/UI/HUD/StarterAd.luau	509	sentence	See the pack
+client/UI/HUD/StarterAd.luau	516	word	SAVE {percent}%
+client/UI/HUD/StarterAd.luau	526	sentence	Starter Pack: {pack} Robux instead of {total}, save {percent} percent
+client/UI/HUD/StarterAd.luau	527	sentence	Starter Pack
+client/UI/HUD/StarterAd.luau	702	sentence	STARTER PACK
+client/UI/HUD/StarterAd.luau	919	sentence	Starter Pack: what's inside
+client/UI/HUD/TipLine.luau	210	word	Say
+client/UI/HUD/Waiting.luau	159	word	Waiting
+client/UI/HUD/WashMeter.luau	31	sentence	Squeaky clean!
+client/UI/HUD/WashMeter.luau	32	sentence	So fluffy!
+client/UI/HUD/WashMeter.luau	33	sentence	So foamy!
+client/UI/HUD/WashMeter.luau	34	sentence	All rinsed!
+client/UI/HUD/WashMeter.luau	35	sentence	Nice paws!
+client/UI/HUD/WashMeter.luau	41	sentence	Keep going!
+client/UI/HUD/WashMeter.luau	42	word	Almost!
+client/UI/HUD/init.luau	72	sentence	Drag the bow to the yellow outline
+client/UI/HUD/init.luau	74	sentence	Drag a bow onto the cat
+client/UI/HUD/init.luau	79	sentence	Scrub the mud
+client/UI/HUD/init.luau	80	sentence	Brush the fur
+client/UI/HUD/init.luau	83	sentence	Pick a bow
+client/UI/HUD/init.luau	84	sentence	Take the photo
+client/UI/HUD/init.luau	338	sentence	Step {current} of {#shown} · {sayOf(step)}
+client/UI/HUD/init.luau	404	word	Amount
+client/UI/HUD/init.luau	439	word	Step
+client/Audio/CueRules.luau	39	sentence	{id}: unknown group {tostring(cue.group)}
+client/Audio/CueRules.luau	42	sentence	{id}: volume must be 0 to 1
+client/Audio/CueRules.luau	46	sentence	{id}: bad asset id {assetId}
+client/Audio/CueRules.luau	51	sentence	{id}: pitch must be {"{"} min, max {"}"} with 0 < min <= max
+client/Audio/CueRules.luau	54	sentence	{id}: voices must be a whole number from 1 to 4
+client/Audio/CueRules.luau	57	sentence	{id}: minGap must not be negative
+client/Audio/CueRules.luau	66	sentence	{preloads} cues preload; keep it to {CueRules.MAX_PRELOAD} or fewer
+client/Audio/init.luau	121	sentence	cue table: {problem}
+client/Audio/init.luau	136	sentence	preload failed: {err}
+client/Audio/init.luau	239	sentence	no cue named {cueId}
+client/Audio/init.luau	262	sentence	could not play {cueId}: {err}
+client/Audio/init.luau	277	sentence	no cue named {cueId}
+client/Effects/Carry.luau	261	sentence	Left Arm
+client/Effects/Carry.luau	262	sentence	Right Arm
+client/Effects/Carry.luau	321	word	UpperTorso
+client/Effects/Carry.luau	321	word	Torso
+client/Effects/CarryShared.luau	43	word	CarryCat
+client/Effects/CustomerMotion.luau	437	sentence	no body
+client/Effects/CustomerMotion.luau	451	sentence	no joints
+client/Effects/CustomerMotion.luau	618	word	ArmL
+client/Effects/CustomerMotion.luau	618	word	ArmR
+client/Effects/CustomerMotion.luau	623	word	GripL
+client/Effects/CustomerMotion.luau	623	word	Grip
+client/Effects/CustomerMotion.luau	645	word	ArmL
+client/Effects/CustomerMotion.luau	645	word	ArmR
+client/Effects/CustomerMotion.luau	925	word	ArmL
+client/Effects/CustomerMotion.luau	925	word	ArmR
+client/Effects/OpeningScene.luau	208	word	FL
+client/Effects/OpeningScene.luau	209	word	FR
+client/Effects/OpeningScene.luau	210	word	BL
+client/Effects/OpeningScene.luau	211	word	BR
+client/Effects/OpeningScene.luau	230	word	CatSeat
+client/Effects/OpeningScene.luau	230	word	Peek
+client/Effects/OpeningScene.luau	239	word	FlapL
+client/Effects/OpeningScene.luau	239	word	FlapR
+client/Effects/OpeningScene.luau	755	word	Open!
+client/Effects/OpeningScene.luau	788	sentence	shot over
+client/Effects/OpeningScene.luau	788	sentence	no camera
+client/Effects/OpeningScene.luau	889	sentence	scene ended early
+client/Effects/OpeningScene.luau	899	sentence	no shot
+client/Effects/WashPops.luau	33	sentence	Nearly there!
+client/Effects/WashPops.luau	35	sentence	Squeaky clean!
+client/Effects/WashPops.luau	36	sentence	So fresh!
+client/Effects/WashPops.luau	37	sentence	Neat paws!
+client/Effects/WashPops.luau	38	sentence	So fluffy!
+client/Effects/WashPops.luau	39	sentence	Too cute!

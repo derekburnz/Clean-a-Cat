@@ -1,0 +1,137 @@
+From 7dfe0159eed5b098d3008d1742be75ae82bf23b5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 21:30:10 +0000
+Subject: [PATCH] A faded board takes its "come back" line off, and parts added
+ later fade too (boardFade, issue 1687)
+
+Two gaps left by PR 1711, both under the same switch boardFade:
+
+- The Builder board's "come back" line is a BillboardGui on the bell. It
+  cannot fade, so it would sit solid over a see-through board (Sync-Agent's
+  note on issue 1687). BoardFadeController now marks a faded board's root with
+  BoardFadeRules.FADED_ATTRIBUTE, and BuildBoardController, which owns the
+  line, keeps it off for that long.
+- A board's parts and titles were gathered once. Anything added under a board
+  later now joins it as it arrives (Review-QA's nit on PR 1711).
+
+With boardFade off the mark is never set, so nothing changes.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../Controllers/BoardFadeController.luau      | 19 ++++++++++++++++---
+ .../Controllers/BuildBoardController.luau     | 12 +++++++++++-
+ .../src/shared/BoardFadeRules.luau            |  3 +++
+ 3 files changed, 30 insertions(+), 4 deletions(-)
+
+diff --git a/games/clean-a-cat/src/client/Controllers/BoardFadeController.luau b/games/clean-a-cat/src/client/Controllers/BoardFadeController.luau
+index 1296e8c1..db51b74e 100644
+--- a/games/clean-a-cat/src/client/Controllers/BoardFadeController.luau
++++ b/games/clean-a-cat/src/client/Controllers/BoardFadeController.luau
+@@ -5,6 +5,10 @@
+ --
+ -- It only ever writes a part or decal that is not fully hidden: a shelf item BoardProp.showDisplay hid, and a board
+ -- the wash screen has hidden, read 1 and are left alone. Nothing is fired and nothing is saved.
++--
++-- A part, decal or title added under a board later (a shelf item made after the board) joins it as it arrives. A
++-- faded board's root carries BoardFadeRules.FADED_ATTRIBUTE, which BuildBoardController reads to take its "come
++-- back" line off: that line is a BillboardGui on the bell, which cannot fade and whose Enabled is that controller's.
+ local Players = game:GetService("Players")
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local Workspace = game:GetService("Workspace")
+@@ -46,7 +50,15 @@ local function track(child: Instance)
+ 	for _, item in child:GetDescendants() do
+ 		take(item)
+ 	end
+-	props[child :: PVInstance] = { level = 0, looks = looks, titles = titles, titlesOff = false }
++	local prop: Prop = { level = 0, looks = looks, titles = titles, titlesOff = false }
++	props[child :: PVInstance] = prop
++	-- what arrives later: a part is written at the next look; a title that arrives on a faded board goes off now
++	child.DescendantAdded:Connect(function(item: Instance)
++		take(item)
++		if prop.titlesOff and item:IsA("SurfaceGui") then
++			(item :: SurfaceGui).Enabled = false
++		end
++	end)
+ end
+ 
+ -- The prop's box: its middle and half its size, with PAD round it.
+@@ -60,7 +72,7 @@ local function boxOf(root: PVInstance): (CFrame, Vector3)
+ 	return part.CFrame, part.Size / 2 + pad
+ end
+ 
+-local function write(prop: Prop, level: number)
++local function write(root: PVInstance, prop: Prop, level: number)
+ 	for _, item in prop.looks do
+ 		local look = item :: any
+ 		local now: number = look.LocalTransparencyModifier
+@@ -74,6 +86,7 @@ local function write(prop: Prop, level: number)
+ 		for _, title in prop.titles do
+ 			title.Enabled = not off
+ 		end
++		root:SetAttribute(BoardFadeRules.FADED_ATTRIBUTE, if off then true else nil)
+ 	end
+ 	prop.level = level
+ end
+@@ -98,7 +111,7 @@ local function look()
+ 		end
+ 		-- written at every look, changed or not: the wash screen puts a part back as it found it, and a shelf item
+ 		-- shown while the board is faded starts solid. A look reads each part once, so it stays cheap.
+-		write(prop, BoardFadeRules.next(prop.level, inTheWay))
++		write(root, prop, BoardFadeRules.next(prop.level, inTheWay))
+ 	end
+ end
+ 
+diff --git a/games/clean-a-cat/src/client/Controllers/BuildBoardController.luau b/games/clean-a-cat/src/client/Controllers/BuildBoardController.luau
+index 8a051714..bd2307c4 100644
+--- a/games/clean-a-cat/src/client/Controllers/BuildBoardController.luau
++++ b/games/clean-a-cat/src/client/Controllers/BuildBoardController.luau
+@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
+ local BoardProp = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BoardProp"))
+ 
+ local Shared = ReplicatedStorage:WaitForChild("Shared")
++local BoardFadeRules = require(Shared:WaitForChild("BoardFadeRules"))
+ local BuildRules = require(Shared:WaitForChild("BuildRules"))
+ local FinishRules = require(Shared:WaitForChild("FinishRules"))
+ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+@@ -97,7 +98,10 @@ local function refreshBell(now: number)
+ 	end
+ 	local long = if LiveFlags.isOn(BELL_FLAG) then longRunning(now) else nil
+ 	prompt.Enabled = long ~= nil and canOptIn == true and not askedFor[long.endsAt]
+-	label.Enabled = long ~= nil and canOptIn == false
++	-- (boardFade) off while the board is see-through: a BillboardGui cannot fade, so it would sit solid over the view
++	local made = board
++	local faded = made ~= nil and made.root:GetAttribute(BoardFadeRules.FADED_ATTRIBUTE) == true
++	label.Enabled = long ~= nil and canOptIn == false and not faded
+ 	if long and canOptIn == false then
+ 		local text = label:FindFirstChildOfClass("TextLabel")
+ 		if text then
+@@ -287,6 +291,12 @@ local function enable()
+ 	refreshPrompts()
+ 	made.root.Parent = Workspace
+ 	board = made
++	table.insert(
++		connections,
++		made.root:GetAttributeChangedSignal(BoardFadeRules.FADED_ATTRIBUTE):Connect(function()
++			refreshBell(os.time() + clockOffset)
++		end)
++	)
+ 	table.insert(connections, Remotes.event("Builds").OnClientEvent:Connect(onBuilds))
+ 	table.insert(
+ 		connections,
+diff --git a/games/clean-a-cat/src/shared/BoardFadeRules.luau b/games/clean-a-cat/src/shared/BoardFadeRules.luau
+index 8eb1d3eb..e2b3b9cf 100644
+--- a/games/clean-a-cat/src/shared/BoardFadeRules.luau
++++ b/games/clean-a-cat/src/shared/BoardFadeRules.luau
+@@ -11,6 +11,9 @@ BoardFadeRules.SEE_THROUGH = 0.75 -- LocalTransparencyModifier on a board in the
+ BoardFadeRules.STEP = 0.25 -- a look's change in see-through: three looks from solid to SEE_THROUGH
+ BoardFadeRules.LOOK_SECONDS = 0.1 -- between looks
+ BoardFadeRules.PAD = 1 -- studs added round a board's box, so a board over half the view counts too
++-- true on a board's root while it is see-through, so a controller that owns something drawn over the board (the
++-- Builder board's "come back" line, a BillboardGui that cannot fade) can take it off for that long
++BoardFadeRules.FADED_ATTRIBUTE = "BoardFaded"
+ 
+ -- Whether the straight line between two points crosses a box. The points are in the box's own space (its middle at
+ -- 0, 0, 0) and `half` is half its size on each axis. A point inside the box counts.
+-- 
+2.43.0
+
