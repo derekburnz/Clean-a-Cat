@@ -3107,6 +3107,27 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- crateBanner (issue 1738): the weekly crate as a banner in the tab row, on both tabs.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" or scene[1] == "QuestsTaken" then
+		local open = scene[2]
+		for _, which in { "today", "week" } do
+			table.insert(SCENES, {
+				`{scene[1]}Banner{if which == "today" then "" else "Week"}`,
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("questTabs", true)
+					flag("dailyThree", true)
+					flag("crateBanner", true)
+					open()
+					UI.questTab(which)
+				end,
+			})
+		end
+	end
+end
+
 -- dailyThree (issue 1580): the Today tab with the three daily quests a new day draws, one done, as dev shows it.
 table.insert(SCENES, {
 	"QuestsTabsThree",

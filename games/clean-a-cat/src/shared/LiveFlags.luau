@@ -377,6 +377,7 @@ LiveFlags.KEYS = {
 	"turnWait", -- the cat does not turn away on a lift while mud the player can see is part rubbed (ScrubRules.workingOn, issue 1691)
 	"checkinTap", -- the Check in card never opens by itself: a red "!" on its button and a tap (CheckinViewRules, issue 1604; Design-Agent: "no menu opens by itself is the rule"); client only; off by default
 	"boardFade", -- a board between the camera and the player turns see-through (BoardFadeRules, issue 1687); client only; off by default
+	"crateBanner", -- (with questTabs) the Quests window's weekly crate is a small banner in the tab row, right of "This week": its picture with the chances badge, a bar and "2/5" ("Got it!" once taken); the crate card over the list (dailyThree) and in the week tab goes, so both lists start at the top (issue 1738, Derek 2026-12-04: "move weekly crate progress to banner to the right of this week not directly at top its too annoying"; UI/QuestBook); client only; off by default
 	"dayTheme", -- (with dayEvents) the day event's line in the game's gold and ink, up in Roblox's top bar row in the middle, never swapping to the next event, and in a gap "Next event in 4m" with a present and no name; a calmer card with no empty gap; a small "Bow Day started!" note for a few seconds when an event starts; still hidden during a wash (issue 1736, Derek 2026-12-04: "the drop down sucks and the banner doesn't relaly fit the theme also move it a little bit more upward and don't have it flash between days"; DayViewRules, UI/DayBanner); client only; off by default
 	"quickPrint", -- the photo card ticks out of the back of the camera a little faster, 1.05 s instead of 1.5 s, with the same steps (Effects/PhotoFx, needs printTick, issue 1722); client only; off by default
 	"buildShow", -- the build finish moment is seen: a window open when it starts (the Build window, where the ready build was tapped) closes so the camera visit is not hidden behind it, and it plays from up to 300 studs away instead of 150 (Effects/BuildMoment, EffectsController, needs buildMoment, issue 1745); client only; off by default
@@ -733,6 +734,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	turnWait = true,
 	checkinTap = true,
 	boardFade = true,
+	crateBanner = true,
 	dayTheme = true,
 	quickPrint = true,
 	buildShow = true,
