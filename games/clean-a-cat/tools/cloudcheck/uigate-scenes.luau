@@ -3506,6 +3506,32 @@ for _, room in { false, true } do
 	})
 end
 
+-- starSplit (issue 1750): a Legendary cat washed to 3 stars gives 7: three stars drawn, a gold "+4" pill beside them
+-- and "+7 stars", on the full card, the side card and the strip.
+for _, case in { { "", true, false }, { "Side", true, true }, { "Strip", false, false } } do
+	table.insert(SCENES, {
+		`RecapStarSplit{case[1]}`,
+		function()
+			flag("starSplit", true)
+			flag("recapCard", true)
+			flag("recapSide", case[3])
+			hud(true)
+			UI.setCoins(999999)
+			UI.showRecap({
+				cat = "Marshmallow",
+				rarity = "Legendary",
+				coins = 80,
+				tip = 15,
+				bonus = 12,
+				grade = 3,
+				stars = 7,
+				isNew = true,
+				full = case[2],
+			})
+		end,
+	})
+end
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -3598,6 +3624,7 @@ function Scenes.close()
 	for _, name in { "Event_coins", "Event_coinsEnds", "Event_visitors", "Event_visitorsEnds" } do
 		game:GetService("ReplicatedStorage"):SetAttribute(name, nil)
 	end
+	flag("starSplit", false)
 	UI.setGuide(nil)
 	UI.setBuildTrack({}, 0)
 	UI.setDayCardOpen(false)
