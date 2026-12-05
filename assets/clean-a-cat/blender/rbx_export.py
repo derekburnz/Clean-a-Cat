@@ -84,12 +84,14 @@ RENAME_BIGGEST = {n: "Handle" for n in ("CleanACat_Tool_Sponge", "CleanACat_Tool
                                           "CleanACat_Tool_BrushFluffy", "CleanACat_Tool_BrushGolden",
                                           "CleanACat_Tool_ShowerRain", "CleanACat_Tool_ShowerGolden",
                                           "CleanACat_Tool_Shower", "CleanACat_Tool_Comb", "CleanACat_Tool_Tweezers",
-                                          "CleanACat_Tool_Towel", "CleanACat_Tool_Clipper", "CleanACat_Tool_Dryer",
+                                          "CleanACat_Tool_Towel", "CleanACat_Tool_Clipper", "CleanACat_Tool_ClipperSoft",
+                                          "CleanACat_Tool_Dryer",
                                           "CleanACat_Tool_Shampoo",
                                           "CleanACat_NPC_SunHat", "CleanACat_NPC_Scarf", "CleanACat_NPC_ToteBag")}   # a Roblox Tool's grip part
 # A tool whose working end is not its biggest piece (the pet clipper, 2026-11-30): Handle is the
 # part nearest this Blender point instead, so ToolOnCat puts the jaws, not a grip, on the touch point.
-HANDLE_NEAR = {"CleanACat_Tool_Clipper": (0.0, -0.34, 0.0)}
+HANDLE_NEAR = {"CleanACat_Tool_Clipper": (0.0, -0.34, 0.0),
+               "CleanACat_Tool_ClipperSoft": (0.0, -0.204, 0.0)}   # the friendly trimmer's hole (#1732, tools.SOFT_K)
 PART_NAMES = {"_SignBoard": "SignBoard", "_Screen": "Screen", "_Fill": "Fill", "_Nozzle": "Nozzle", "_Spout": "Spout",
               "_Lamp": "Lamp"}
 # CollectionService tags, keyed by object name, or by name suffix when the key starts with "_".

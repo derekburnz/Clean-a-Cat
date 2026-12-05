@@ -767,7 +767,8 @@ def build_dirty(name, mat, body, base=None):
         for j, (p, tilt) in enumerate(_claw_spots(paw, k)):
             part = f"Claw{len([o for o in objs if '_Claw' in o.name]) + 1:02d}"
             b = Builder()
-            b.box((0, -0.05 * k, -0.01 * k), (0.045 * k, 0.12 * k, 0.04 * k), "pearl", bevel=False)
+            b.box((0, -(CLAW_OUT + 0.02) / 2 * k, -0.01 * k), (0.04 * k, (CLAW_OUT + 0.02) * k, 0.038 * k), "pearl",
+                  bevel=False)
             ob = b.finalize(f"{base}_{part}", mat, location=tuple(p))
             ob.matrix_world = Matrix.Translation(ob.location) @ Matrix.Rotation(math.radians(tilt), 4, "X")
             _apply_rotation(ob)
@@ -787,6 +788,10 @@ def build_dirty(name, mat, body, base=None):
 
 
 CLAWS_PER_PAW = 4
+# How far a claw reaches past the paw's front, before the cat's scale. Derek, 2026-12-04 (#1732): "dont show the claws
+# so long it should be just little clips". They reached 0.09 (0.12 long, which read as four fingers); now a short tip
+# that the snip (ScrubController: 35% of its length, faded out) takes back to the paw.
+CLAW_OUT = 0.045
 
 
 def _claw_spots(paw_ob, k):

@@ -21,6 +21,10 @@ Drafts for the other wash steps (#123): rinse, pick out burrs, towel dry, trim n
                            grips with cream ends, a cream leaf spring, a metal rivet, and two metal jaws that close
                            round a round cutting hole. Attachments `Tip` (the hole's middle) and `Grip`; two
                            halves as child Models `_JawTop`, `_JawBottom` pivoted on the rivet for a snip
+  CleanACat_Tool_ClipperSoft  the friendly trimmer (#1732, Derek 2026-12-04: "make the trimmer smaller it looks
+                           scary"): the clipper's shape at a little over half its size with nothing sharp or grey: two
+                           short chunky sky handles with round cream ends, cream jaws round the hole, a pink button on
+                           the rivet. Same contract as the clipper (`Tip`, `Grip`, `_JawTop`, `_JawBottom`)
   CleanACat_Tool_Dryer     a hand dryer: a bubblegum barrel, a cream nozzle, a darker pink grip. Attachment `Air`
                            at the nozzle's mouth, its +Y (Roblox) along the air
   CleanACat_Tool_Shampoo   a pump bottle: lilac, a cream label with a pink paw, a white pump
@@ -280,6 +284,57 @@ def clipper_rbx_extras():
     return {"attachments": [("CleanACat_Tool_Clipper", "Tip", tip), ("CleanACat_Tool_Clipper", "Grip", grip)]}
 
 
+SOFT_K = 0.6                      # the friendly trimmer is drawn at the clipper's sizes, then shrunk this much
+SOFT_TOP, SOFT_BOTTOM = "CleanACat_Tool_ClipperSoft_JawTop", "CleanACat_Tool_ClipperSoft_JawBottom"
+
+
+def build_clipper_soft(mat):
+    """The friendly trimmer (#1732): the clipper's two halves crossing at a rivet round the same cutting hole, so the
+    game's snip (ToolOnCat.snip turns `_JawTop` and `_JawBottom` about their pivots) works the same, but short and soft:
+    no metal, no spring, no ridges or lock tab, jaws as a thick cream ring with blunt ends, handles half as long in
+    sky with round cream ends, and a pink button over the rivet. Built at the clipper's sizes and shrunk SOFT_K times
+    about its pivot, so in a hand it is a little over half the old clipper."""
+    base = Builder()
+    halves = {1: Builder(), -1: Builder()}
+    hx, hy = CLIP_HOLE
+    px, py = CLIP_PIN
+    r = 0.085                                          # the hole: a claw tip fits, nothing reads as a blade
+    for sx in (1, -1):
+        b = halves[sx]
+        z = 0.03 * sx
+        n = 5                                          # a thick, round ring: five chunky blocks a side
+        for k in range(n):
+            a0 = math.radians(-90 + 180 * k / n)
+            a1 = math.radians(-90 + 180 * (k + 1) / n)
+            am = (a0 + a1) / 2
+            rm = (r + 0.2) / 2
+            seg = 2 * 0.2 * math.sin((a1 - a0) / 2) + 0.02
+            c = (hx + sx * rm * math.cos(am), hy + rm * math.sin(am), z)
+            b.box(c, (0.2 - r - 0.004 * (k % 2), seg, 0.07 + 0.006 * (k % 2)), "spa_cream",
+                  rot=_rz(sx * math.degrees(am)), bevel=False)
+        b.box((sx * 0.1, (hy + 0.2 + py) / 2 - 0.01, z), (0.16, py - hy - 0.16, 0.064), "spa_cream", bevel=False)
+        b.box((0, py, z), (0.28, 0.2, 0.06), "spa_cream", bevel=False)              # the plate at the rivet
+        hs = -sx
+        R = _rz(-hs * 12)                               # the handles spread a little wider than the clipper's
+        neck = Vector((hs * 0.08, py + 0.14, z * 0.4))
+        along = R @ Vector((0, 1, 0))
+        b.box(neck + along * 0.18, (0.2, 0.5, 0.15), "spa_sky", rot=R)               # a short chunky grip
+        b.sphere(neck + along * 0.45, 0.12, "spa_cream", segments=8, rings=5)       # its round end
+    base.cyl((px, py, 0), 0.07, 0.13, "spa_cream", segments=10, bevel=False)          # the rivet, not metal
+    base.sphere((px, py, 0.085), 0.075, "bow_pink", segments=10, rings=6, scale=(1, 1, 0.6))   # a soft button on it
+    objs = [base.finalize("CleanACat_Tool_ClipperSoft", mat),
+            _rebase(halves[1].finalize(SOFT_TOP, mat), (px, py, 0)),
+            _rebase(halves[-1].finalize(SOFT_BOTTOM, mat), (px, py, 0))]
+    return [common.scale_object(ob, SOFT_K) for ob in objs]
+
+
+def clipper_soft_rbx_extras():
+    """`Tip` and `Grip` as on the clipper, at the shrunk sizes."""
+    tip = Matrix.Translation((CLIP_HOLE[0] * SOFT_K, CLIP_HOLE[1] * SOFT_K, 0))
+    grip = Matrix.Translation((0, (CLIP_PIN[1] + 0.45) * SOFT_K, 0))
+    return {"attachments": [("CleanACat_Tool_ClipperSoft", "Tip", tip), ("CleanACat_Tool_ClipperSoft", "Grip", grip)]}
+
+
 def build_dryer(mat):
     """The blow dry step. Held by the grip, pivot at its middle; the barrel points forward."""
     b = Builder()
@@ -363,10 +418,11 @@ for _n in SHOWERS:
     ASSETS[_n] = (lambda mat, n=_n: build_shower(mat, n), 400)
 ASSETS.update({"CleanACat_Tool_Comb": (build_comb, 300),
                "CleanACat_Tool_Tweezers": (build_tweezers, 400), "CleanACat_Tool_Towel": (build_towel, 200),
-               "CleanACat_Tool_Clipper": (build_clipper, 650), "CleanACat_Tool_Dryer": (build_dryer, 400),
+               "CleanACat_Tool_Clipper": (build_clipper, 650), "CleanACat_Tool_ClipperSoft": (build_clipper_soft, 650),
+               "CleanACat_Tool_Dryer": (build_dryer, 400),
                "CleanACat_Tool_Shampoo": (build_shampoo, 400), "CleanACat_Tool_SoapBar": (build_soap_bar, 500),
                "CleanACat_Tool_Sprayer": (build_sprayer, 500)})
 EXTRAS = {"CleanACat_Tool_Dryer": dryer_rbx_extras, "CleanACat_Tool_Sprayer": sprayer_rbx_extras,
-          "CleanACat_Tool_Clipper": clipper_rbx_extras}
+          "CleanACat_Tool_Clipper": clipper_rbx_extras, "CleanACat_Tool_ClipperSoft": clipper_soft_rbx_extras}
 for _n in SHOWERS:
     EXTRAS[_n] = (lambda n=_n: shower_rbx_extras(n))
