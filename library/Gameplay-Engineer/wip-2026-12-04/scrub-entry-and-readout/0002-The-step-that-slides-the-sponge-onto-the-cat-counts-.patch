@@ -1,0 +1,144 @@
+From 6f83dd1cfe78823da1198b32c1e5cbccf35f3b70 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 16:35:04 +0000
+Subject: [PATCH 2/2] The step that slides the sponge onto the cat counts as a
+ rub (switch scrubReach, issue 1606)
+
+Sync-Agent's slide in the run on dev 3bdf1688 was four mouse samples 40 px apart: the sample that came onto the
+cat only started the stroke, so a quick slide, or a slow phone's few samples, lost the rub nearest his edge. With
+scrubReach on, that step counts as far as the pointer came across the screen at his depth, capped at
+ScrubRules.ENTRY_RUB (the sponge's plain reach, less than a patch needs).
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../client/Controllers/ScrubController.luau   | 27 +++++++++++++++++++
+ games/clean-a-cat/src/shared/ScrubRules.luau  | 12 +++++++++
+ .../tests/specs/ScrubRules.spec.luau          | 17 ++++++++++++
+ 3 files changed, 56 insertions(+)
+
+diff --git a/games/clean-a-cat/src/client/Controllers/ScrubController.luau b/games/clean-a-cat/src/client/Controllers/ScrubController.luau
+index 7a0f1049..772f8561 100644
+--- a/games/clean-a-cat/src/client/Controllers/ScrubController.luau
++++ b/games/clean-a-cat/src/client/Controllers/ScrubController.luau
+@@ -204,6 +204,7 @@ type Visit = {
+ 	ring: Highlight?, -- the outline on the paw to press next
+ 	clawIdleAt: number?, -- (clawSnip) os.clock() at the claw step's start or its last snip
+ 	mascot: boolean, -- the opening's kitten (SudsRules, #285): no bows, and his collar pops on at the naming
++	offAt: Vector2?, -- (scrubReach) where the held pointer last was while off the cat, on the screen
+ 	steppedOut: boolean, -- the player pressed Walk: the cat waits in the tub, the close-up is let go (washView)
+ 	marker: BasePart?, -- while stepped out: the paw marker over the cat and the tub's "Wash" prompt
+ }
+@@ -1151,6 +1152,7 @@ local function dropPress()
+ 	local v = visit
+ 	if v then
+ 		v.hold = nil
++		v.offAt = nil
+ 	end
+ 	endStroke()
+ 	holdCamera(false)
+@@ -2456,6 +2458,14 @@ local function onPointer(input: InputObject)
+ 		if stroking then
+ 			endStroke()
+ 		end
++		local kind = input.UserInputType
++		if
++			kind == Enum.UserInputType.Touch
++			or kind == Enum.UserInputType.MouseButton1
++			or kind == Enum.UserInputType.MouseMovement
++		then
++			v.offAt = Vector2.new(input.Position.X, input.Position.Y)
++		end
+ 		return
+ 	end
+ 	local point = result.Position
+@@ -2466,6 +2476,22 @@ local function onPointer(input: InputObject)
+ 		lastMoveTime = os.clock()
+ 		if v.stage == "dirty" then
+ 			Moments.ScrubStart:Fire(cat.model, point)
++			-- (scrubReach, issue 1606; Sync-Agent's run on dev 3bdf1688: a slide from beside the cat over his face
++			-- patch, four samples long, cleared nothing) The step that brings the pointer onto him only started the
++			-- stroke, so a quick slide, or a slow phone's few samples, lost the rub nearest his edge. It now counts
++			-- as far as the pointer came across the screen at his depth, capped at ScrubRules.ENTRY_RUB.
++			local from = v.offAt
++			local camera = Workspace.CurrentCamera
++			if from and camera and LiveFlags.isOn(ScrubRules.REACH_FLAG) then
++				local before = camera:ScreenPointToRay(from.X, from.Y)
++				local facing = camera.CFrame.LookVector
++				local along = before.Direction:Dot(facing)
++				if along > 1e-3 then
++					local reach = (point - before.Origin):Dot(facing) / along
++					local came = (before.Origin + before.Direction * reach - point).Magnitude
++					rubAt(v, cat, point, ScrubRules.entryRub(came), result.Instance)
++				end
++			end
+ 		elseif
+ 			v.step == "smell"
+ 			and v.rinsing
+@@ -2476,6 +2502,7 @@ local function onPointer(input: InputObject)
+ 			-- held still soaked nothing, the hold was only set by a move)
+ 			rinseAt(v, cat, point, result.Normal)
+ 		end
++		v.offAt = nil
+ 		return
+ 	end
+ 	local previous = lastHit or point
+diff --git a/games/clean-a-cat/src/shared/ScrubRules.luau b/games/clean-a-cat/src/shared/ScrubRules.luau
+index 7eaa32f7..2edfd0c9 100644
+--- a/games/clean-a-cat/src/shared/ScrubRules.luau
++++ b/games/clean-a-cat/src/shared/ScrubRules.luau
+@@ -24,6 +24,9 @@ ScrubRules.MAX_RUB_PER_STEP = 1.5 -- studs counted from one input step at most,
+ -- the close-up a press that starts beside the cat scrubs once it slides onto him.
+ ScrubRules.REACH_FLAG = "scrubReach"
+ ScrubRules.LOW_BAND = 0.75 -- studs over the cat's base (his pivot); the water stands about 0.27 over it
++-- (scrubReach) The most the step that slides the sponge onto the cat counts, in studs: the sponge's own plain reach,
++-- so a pointer that jumps onto him from far away is not a free clear (a patch takes two or more).
++ScrubRules.ENTRY_RUB = 0.9
+ 
+ export type State = {
+ 	rub: { number },
+@@ -112,6 +115,15 @@ function ScrubRules.reaches(
+ 		or (ScrubRules.reachPoint(position, baseY) - point).Magnitude <= radius
+ end
+ 
++-- (scrubReach) The rub counted for the step that brings the sponge onto the cat, having come `distance` studs across
++-- the screen at his depth: that distance, at most ENTRY_RUB, and nothing for a bad number.
++function ScrubRules.entryRub(distance: number): number
++	if distance ~= distance or distance <= 0 then
++		return 0
++	end
++	return math.min(distance, ScrubRules.ENTRY_RUB)
++end
++
+ function ScrubRules.patchesLeft(state: State): number
+ 	return state.total - state.clearedCount
+ end
+diff --git a/games/clean-a-cat/tests/specs/ScrubRules.spec.luau b/games/clean-a-cat/tests/specs/ScrubRules.spec.luau
+index f2c7ef96..ca7e8dc9 100644
+--- a/games/clean-a-cat/tests/specs/ScrubRules.spec.luau
++++ b/games/clean-a-cat/tests/specs/ScrubRules.spec.luau
+@@ -213,5 +213,22 @@ return function()
+ 				false
+ 			)
+ 		end)
++
++		it(
++			"counts the step that slides the sponge onto the cat, up to the sponge's reach",
++			function()
++				expect(ScrubRules.entryRub(0.4)).to.equal(0.4)
++				expect(ScrubRules.entryRub(25)).to.equal(ScrubRules.ENTRY_RUB)
++				expect(ScrubRules.entryRub(0)).to.equal(0)
++				expect(ScrubRules.entryRub(-1)).to.equal(0)
++				expect(ScrubRules.entryRub(0 / 0)).to.equal(0)
++			end
++		)
++
++		it("never clears a patch by the entry step alone", function()
++			expect(ScrubRules.ENTRY_RUB < ScrubRules.RUB_TO_CLEAR).to.equal(true)
++			local state = ScrubRules.newState(5)
++			expect(ScrubRules.rub(state, 1, ScrubRules.entryRub(100))).to.equal(false)
++		end)
+ 	end)
+ end
+-- 
+2.43.0
+

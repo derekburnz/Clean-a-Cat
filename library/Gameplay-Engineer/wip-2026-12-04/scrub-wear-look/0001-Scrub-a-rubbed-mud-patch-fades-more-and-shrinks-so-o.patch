@@ -1,0 +1,183 @@
+From b452a8dc2ccfc1da61e68e096d32e679c093be95 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 18:49:18 +0000
+Subject: [PATCH] Scrub: a rubbed mud patch fades more and shrinks, so one pass
+ shows on dark fur
+
+Sync-Agent's run on dev 448b0bc (issue 1691): after one slide a patch stood at 0.18
+see-through and was hard to see on dark fur. Under the same switch scrubWear the first
+touch now takes it to 0.3, it fades on to 0.8 and shrinks to 0.7 of its size on the way.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../client/Controllers/ScrubController.luau   | 10 +++-
+ games/clean-a-cat/src/shared/ScrubRules.luau  | 39 ++++++++++++---
+ .../tests/specs/ScrubRules.spec.luau          | 49 +++++++++++++++++--
+ 3 files changed, 88 insertions(+), 10 deletions(-)
+
+diff --git a/games/clean-a-cat/src/client/Controllers/ScrubController.luau b/games/clean-a-cat/src/client/Controllers/ScrubController.luau
+index 1b9f9f8c..0c97c228 100644
+--- a/games/clean-a-cat/src/client/Controllers/ScrubController.luau
++++ b/games/clean-a-cat/src/client/Controllers/ScrubController.luau
+@@ -1260,12 +1260,20 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
+ 					ScrubRules.patchesLeft(v.scrub)
+ 				)
+ 			elseif LiveFlags.isOn(ScrubRules.WEAR_FLAG) then
+-				-- (scrubWear, issue 1691) a patch part rubbed fades by its share, so every pass shows
++				-- (scrubWear, issue 1691) a patch part rubbed fades and shrinks by its share, so every pass shows
+ 				local look = ScrubRules.wear(v.scrub, index, toClear)
++				local small = ScrubRules.wearSize(v.scrub, index, toClear)
+ 				for _, part in piece.parts do
+ 					if part.Transparency < look then
+ 						part.Transparency = look
+ 					end
++					-- its full size is kept on the part, so each pass shrinks from that and never from a shrunk one
++					local kept = part:GetAttribute(ScrubRules.WEAR_SIZE_ATTRIBUTE)
++					local full: Vector3 = if typeof(kept) == "Vector3" then kept else part.Size
++					if kept == nil then
++						part:SetAttribute(ScrubRules.WEAR_SIZE_ATTRIBUTE, full)
++					end
++					part.Size = full * small
+ 				end
+ 			end
+ 		end
+diff --git a/games/clean-a-cat/src/shared/ScrubRules.luau b/games/clean-a-cat/src/shared/ScrubRules.luau
+index d834ca4b..54504912 100644
+--- a/games/clean-a-cat/src/shared/ScrubRules.luau
++++ b/games/clean-a-cat/src/shared/ScrubRules.luau
+@@ -196,21 +196,48 @@ end
+ -- (switch scrubWear, issue 1691; Sync-Agent's run on dev 577d805b: "a patch never shrinks part way. It stays full
+ -- until enough rubbing builds up, then clears all at once. To a player, the first two slides look like failures")
+ -- A patch takes about two passes of the sponge. With the switch on it fades as it is rubbed, so every pass shows.
++-- (Sync-Agent's run on dev 448b0bc: after one slide a patch stood at 0.18 see-through, and "on dark fur the patch is
++-- only a little lighter, so a player may not notice it") The first touch now takes a patch to WEAR_FIRST at once, it
++-- fades on to WEAR_SEE_THROUGH, and it shrinks to WEAR_SMALL of its size on the way, which shows on any fur.
+ ScrubRules.WEAR_FLAG = "scrubWear"
+-ScrubRules.WEAR_SEE_THROUGH = 0.6 -- a patch one rub from clear is this see-through; cleared, it fades out fully
++ScrubRules.WEAR_FIRST = 0.3 -- a patch the sponge has only just touched is this see-through
++ScrubRules.WEAR_SEE_THROUGH = 0.8 -- a patch one rub from clear is this see-through; cleared, it fades out fully
++ScrubRules.WEAR_SMALL = 0.7 -- and this share of its full size
++ScrubRules.WEAR_SIZE_ATTRIBUTE = "ScrubWearSize" -- a rubbed mud part keeps its full Size here (a Vector3)
+ 
+--- How see-through patch `index` looks for the rubbing it has had: 0 untouched, up to WEAR_SEE_THROUGH just before it
+--- clears. `toClear` is the travel a patch needs (RUB_TO_CLEAR when nil). 0 for an unknown or cleared patch.
+-function ScrubRules.wear(state: State, index: number, toClear: number?): number
++-- The share of its rubbing patch `index` has had, over 0 up to 1, or nil for a patch that is untouched, cleared or
++-- unknown, or when the travel it needs is not a good number.
++local function wearShare(state: State, index: number, toClear: number?): number?
+ 	local rubbed = state.rub[index]
+ 	if rubbed == nil or state.cleared[index] or rubbed ~= rubbed or rubbed <= 0 then
+-		return 0
++		return nil
+ 	end
+ 	local need = toClear or ScrubRules.RUB_TO_CLEAR
+ 	if need ~= need or need <= 0 then
++		return nil
++	end
++	return math.clamp(rubbed / need, 0, 1)
++end
++
++-- How see-through patch `index` looks for the rubbing it has had: 0 untouched, WEAR_FIRST at the first touch, up to
++-- WEAR_SEE_THROUGH just before it clears. `toClear` is the travel a patch needs (RUB_TO_CLEAR when nil). 0 for an
++-- unknown or cleared patch.
++function ScrubRules.wear(state: State, index: number, toClear: number?): number
++	local share = wearShare(state, index, toClear)
++	if share == nil then
+ 		return 0
+ 	end
+-	return math.clamp(rubbed / need, 0, 1) * ScrubRules.WEAR_SEE_THROUGH
++	return ScrubRules.WEAR_FIRST + share * (ScrubRules.WEAR_SEE_THROUGH - ScrubRules.WEAR_FIRST)
++end
++
++-- How big patch `index` looks for the rubbing it has had, as a share of its full size: 1 untouched, down to
++-- WEAR_SMALL just before it clears. 1 for an unknown or cleared patch.
++function ScrubRules.wearSize(state: State, index: number, toClear: number?): number
++	local share = wearShare(state, index, toClear)
++	if share == nil then
++		return 1
++	end
++	return 1 - share * (1 - ScrubRules.WEAR_SMALL)
+ end
+ 
+ -- (switch turnWait, issue 1691; the same run: "the cat swung round 180 degrees after slides 1 and 2", taking the
+diff --git a/games/clean-a-cat/tests/specs/ScrubRules.spec.luau b/games/clean-a-cat/tests/specs/ScrubRules.spec.luau
+index efa397d3..303a0d7f 100644
+--- a/games/clean-a-cat/tests/specs/ScrubRules.spec.luau
++++ b/games/clean-a-cat/tests/specs/ScrubRules.spec.luau
+@@ -82,20 +82,36 @@ return function()
+ 
+ 	describe("ScrubRules.wear", function()
+ 		it(
+-			"is 0 for a patch not rubbed, and grows with the rubbing up to WEAR_SEE_THROUGH",
++			"is 0 for a patch not rubbed, WEAR_FIRST at the first touch and WEAR_SEE_THROUGH at the last",
+ 			function()
+ 				local state = ScrubRules.newState(3)
+ 				expect(ScrubRules.wear(state, 1)).to.equal(0)
++				ScrubRules.rub(state, 1, 1e-6)
++				expect(ScrubRules.wear(state, 1)).to.be.near(ScrubRules.WEAR_FIRST, 1e-3)
+ 				ScrubRules.rub(state, 1, ScrubRules.RUB_TO_CLEAR / 2)
+-				expect(ScrubRules.wear(state, 1)).to.be.near(ScrubRules.WEAR_SEE_THROUGH / 2, 1e-6)
++				expect(ScrubRules.wear(state, 1)).to.be.near(
++					(ScrubRules.WEAR_FIRST + ScrubRules.WEAR_SEE_THROUGH) / 2,
++					1e-3
++				)
+ 				expect(ScrubRules.wear(state, 2)).to.equal(0)
++				state.rub[3] = ScrubRules.RUB_TO_CLEAR
++				expect(ScrubRules.wear(state, 3)).to.be.near(ScrubRules.WEAR_SEE_THROUGH, 1e-6)
+ 			end
+ 		)
+ 
++		it("shows one short slide clearly (Sync's run on dev 448b0bc read 0.18)", function()
++			local state = ScrubRules.newState(2)
++			ScrubRules.rub(state, 1, 0.6, 2)
++			expect(ScrubRules.wear(state, 1, 2) >= 0.4).to.equal(true)
++		end)
++
+ 		it("reads the travel a patch needs from toClear", function()
+ 			local state = ScrubRules.newState(2)
+ 			ScrubRules.rub(state, 1, 0.9, 3.6)
+-			expect(ScrubRules.wear(state, 1, 3.6)).to.be.near(ScrubRules.WEAR_SEE_THROUGH / 4, 1e-6)
++			expect(ScrubRules.wear(state, 1, 3.6)).to.be.near(
++				ScrubRules.WEAR_FIRST + (ScrubRules.WEAR_SEE_THROUGH - ScrubRules.WEAR_FIRST) / 4,
++				1e-6
++			)
+ 		end)
+ 
+ 		it("is 0 for a cleared or unknown patch and for a bad need", function()
+@@ -109,6 +125,33 @@ return function()
+ 		end)
+ 	end)
+ 
++	describe("ScrubRules.wearSize", function()
++		it(
++			"is full size for a patch not rubbed and shrinks to WEAR_SMALL at the last rub",
++			function()
++				local state = ScrubRules.newState(3)
++				expect(ScrubRules.wearSize(state, 1)).to.equal(1)
++				ScrubRules.rub(state, 1, ScrubRules.RUB_TO_CLEAR / 2)
++				expect(ScrubRules.wearSize(state, 1)).to.be.near(
++					(1 + ScrubRules.WEAR_SMALL) / 2,
++					1e-6
++				)
++				state.rub[2] = ScrubRules.RUB_TO_CLEAR
++				expect(ScrubRules.wearSize(state, 2)).to.be.near(ScrubRules.WEAR_SMALL, 1e-6)
++			end
++		)
++
++		it("is full size for a cleared or unknown patch and for a bad need", function()
++			local state = ScrubRules.newState(2)
++			ScrubRules.rub(state, 1, ScrubRules.RUB_TO_CLEAR)
++			expect(ScrubRules.wearSize(state, 1)).to.equal(1)
++			expect(ScrubRules.wearSize(state, 9)).to.equal(1)
++			ScrubRules.rub(state, 2, 0.5)
++			expect(ScrubRules.wearSize(state, 2, 0)).to.equal(1)
++			expect(ScrubRules.wearSize(state, 2, 0 / 0)).to.equal(1)
++		end)
++	end)
++
+ 	describe("ScrubRules.workingOn", function()
+ 		local toCamera = Vector3.new(0, 4, -10)
+ 
+-- 
+2.43.0
+

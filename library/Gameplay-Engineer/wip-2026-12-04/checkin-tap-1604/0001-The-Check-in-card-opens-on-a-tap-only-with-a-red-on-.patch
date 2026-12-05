@@ -1,0 +1,163 @@
+From d922107a4b8ba2f6025fceca6830d5f54f32a025 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 17:23:15 +0000
+Subject: [PATCH] The Check in card opens on a tap only, with a red ! on its
+ button (switch checkinTap, part of issue 1604)
+
+Sync-Agent saw the Check in card showing in a Studio run without being opened, and Design-Agent's call on
+2026-12-04 is "no menu opens by itself is the rule". With checkinTap on, CheckinController never opens the card
+by itself, by the old path or through the ask queue. The button's red ! (MoreArrowController) shows while a day
+waits whether or not moreArrow is on, since it is then the only sign. CheckinViewRules.opensItself and .alert
+are pure, with tests.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../client/Controllers/CheckinController.luau    | 10 ++++++++++
+ .../client/Controllers/MoreArrowController.luau  |  9 +++++++--
+ .../clean-a-cat/src/shared/CheckinViewRules.luau | 16 ++++++++++++++++
+ games/clean-a-cat/src/shared/LiveFlags.luau      |  2 ++
+ .../tests/specs/CheckinViewRules.spec.luau       | 16 ++++++++++++++++
+ 5 files changed, 51 insertions(+), 2 deletions(-)
+
+diff --git a/games/clean-a-cat/src/client/Controllers/CheckinController.luau b/games/clean-a-cat/src/client/Controllers/CheckinController.luau
+index c51900a5..a4888b4f 100644
+--- a/games/clean-a-cat/src/client/Controllers/CheckinController.luau
++++ b/games/clean-a-cat/src/client/Controllers/CheckinController.luau
+@@ -12,6 +12,8 @@
+ -- With askQueue on (issue 522), the card's own opening goes through AskController instead: it waits its turn in the
+ -- one ask queue (a minute from any other ask) and the queue's screen free test, and with the switch off the old
+ -- path above runs as before.
++-- With checkinTap on (issue 1604) the card never opens by itself, by either path: the red "!" on its button
++-- (MoreArrowController) says a day is waiting and a tap opens it.
+ local Players = game:GetService("Players")
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ 
+@@ -116,6 +118,14 @@ local function tick()
+ 		return
+ 	end
+ 	local ready = state()
++	-- (switch checkinTap, issue 1604) the card never opens by itself: its button's "!" says a day is waiting
++	if not CheckinViewRules.opensItself(LiveFlags.isOn(CheckinViewRules.TAP_FLAG)) then
++		freeSince = -math.huge
++		if ask and ask.on() then
++			ask.drop(ASK)
++		end
++		return
++	end
+ 	if ask and ask.on() then
+ 		freeSince = -math.huge
+ 		if ready == nil or ready == openedFor then
+diff --git a/games/clean-a-cat/src/client/Controllers/MoreArrowController.luau b/games/clean-a-cat/src/client/Controllers/MoreArrowController.luau
+index feda16d0..cdb98d0b 100644
+--- a/games/clean-a-cat/src/client/Controllers/MoreArrowController.luau
++++ b/games/clean-a-cat/src/client/Controllers/MoreArrowController.luau
+@@ -4,6 +4,8 @@
+ --     first open tells the server (ReportBubbleSeen "moreTray"), which keeps it in the save like a shown bubble
+ --   * a red "!" on Check in while a day waits (CheckinReady) and on the Cat Index while a milestone is reached and not
+ --     claimed; HUD/SideButtons lights the arrow while any tray button holds one, and shows it on that button inside
++--   * with checkinTap on (issue 1604) the Check in "!" shows whether or not moreArrow is on: the card no longer opens
++--     by itself, so the "!" is the only sign that a day is waiting
+ -- Nothing opens by itself. With the switch off every "!" this sets is off.
+ 
+ local Players = game:GetService("Players")
+@@ -13,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
+ local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
+ local CatRules = require(Shared:WaitForChild("CatRules"))
+ local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
++local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
+ local CrateRules = require(Shared:WaitForChild("CrateRules"))
+ local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
+ local IndexRules = require(Shared:WaitForChild("IndexRules"))
+@@ -57,7 +60,9 @@ local function refresh()
+ 	local isOn = on()
+ 	UI.setMoreFirst(isOn and first())
+ 	local day = Players.LocalPlayer:GetAttribute(CheckinRules.READY_ATTRIBUTE)
+-	UI.setSideAlert("Checkin", isOn and type(day) == "number")
++	-- (switch checkinTap, issue 1604) the "!" is the card's only sign then, so it shows with this switch off too
++	local tapOnly = LiveFlags.isOn(CheckinViewRules.TAP_FLAG)
++	UI.setSideAlert("Checkin", CheckinViewRules.alert(day, isOn, tapOnly))
+ 	UI.setSideAlert("CatIndex", isOn and milestoneReady())
+ end
+ 
+@@ -76,7 +81,7 @@ function MoreArrowController.Start()
+ 	local player = Players.LocalPlayer
+ 	player:GetAttributeChangedSignal(BubbleRules.ATTRIBUTE):Connect(refresh)
+ 	player:GetAttributeChangedSignal(CheckinRules.READY_ATTRIBUTE):Connect(refresh)
+-	for _, flag in { FLAG, IndexMilestones.FLAG } do
++	for _, flag in { FLAG, IndexMilestones.FLAG, CheckinViewRules.TAP_FLAG } do
+ 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+ 			:Connect(refresh)
+ 	end
+diff --git a/games/clean-a-cat/src/shared/CheckinViewRules.luau b/games/clean-a-cat/src/shared/CheckinViewRules.luau
+index fdcd5368..e9f2316f 100644
+--- a/games/clean-a-cat/src/shared/CheckinViewRules.luau
++++ b/games/clean-a-cat/src/shared/CheckinViewRules.luau
+@@ -138,4 +138,20 @@ function CheckinViewRules.note(ready: number?, days: number): string
+ 	return `Day {days + 1} waits for the next day you play.`
+ end
+ 
++-- (switch checkinTap, issue 1604; Design-Agent, 2026-12-04: "no menu opens by itself is the rule") With the switch on
++-- the card never opens by itself: a red "!" on its button says a day is waiting, and the card opens on a tap.
++CheckinViewRules.TAP_FLAG = "checkinTap"
++
++-- Whether the card may open by itself: never with checkinTap on.
++function CheckinViewRules.opensItself(tapOnly: boolean): boolean
++	return not tapOnly
++end
++
++-- Whether the card's button shows its red "!": a day is waiting (`readyRaw`, the CheckinReady attribute) and either
++-- the side menu's own "!" switch (moreArrow) or checkinTap is on. With checkinTap the "!" is the only sign a day is
++-- waiting, so it does not depend on the other switch.
++function CheckinViewRules.alert(readyRaw: unknown, moreArrow: boolean, tapOnly: boolean): boolean
++	return (moreArrow or tapOnly) and type(readyRaw) == "number" and readyRaw == readyRaw
++end
++
+ return table.freeze(CheckinViewRules)
+diff --git a/games/clean-a-cat/src/shared/LiveFlags.luau b/games/clean-a-cat/src/shared/LiveFlags.luau
+index 34be2664..0833d55d 100644
+--- a/games/clean-a-cat/src/shared/LiveFlags.luau
++++ b/games/clean-a-cat/src/shared/LiveFlags.luau
+@@ -370,6 +370,7 @@ LiveFlags.KEYS = {
+ 	"calmStart", -- (issue 1604, Sync-Agent on dev 2026-12-03: "The Starter Pack ad shows from second 1, before step 1 ... cards open by themselves") a calm first minute: the Starter Pack offer and the like ask wait until the tutorial's time is up and the first cat is washed (CalmRules.settled; 10 minutes of play at most), starterAlways on dev no longer skips that wait, and a card from the ask queue (check in, the like ask, the tips) waits until the player stands still (StarterService, LikeAskService, AskController); off by default
+ 	"guideQuest", -- (issue 1581, Derek 2026-12-03: "a rotating quest which should guide the player ... in an order of progression") the guide quest: one step at a time through the game in Design-Agent's order (GuideRules.STEPS: Wash 3 cats, Hire Jo, the Sponge, the Second Tub ... the Garden, then Wash N cats for ever), kept in the save (save.guide); a step done pays its coins at once with a notice, a state step an old save already did is skipped, and a step whose switch is off is never shown (GuideService; the current step is the Player attributes GuideAt and GuideCount for the side panel, Design-Agent's half); off by default
+ 	"crateRowFit", -- the crate's chance list fits a small phone: where a rarity pill and the boost cannot share the line under the name, every row shows its rarity as a round gem in the rarity's colour (the picture's frame has it too), and "N more" is left off a boost line it does not fit, so no boost runs over the chance or past the card (issue 1599; shared/CrateViewRules, UI/CrateWindow); client only; off by default
++	"checkinTap", -- the Check in card never opens by itself: a red "!" on its button and a tap (CheckinViewRules, issue 1604; Design-Agent: "no menu opens by itself is the rule"); client only; off by default
+ }
+ 
+ LiveFlags.OFF_BY_DEFAULT = {
+@@ -711,6 +712,7 @@ LiveFlags.OFF_BY_DEFAULT = {
+ 	calmStart = true,
+ 	guideQuest = true,
+ 	crateRowFit = true,
++	checkinTap = true,
+ } :: { [string]: boolean }
+ 
+ -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
+diff --git a/games/clean-a-cat/tests/specs/CheckinViewRules.spec.luau b/games/clean-a-cat/tests/specs/CheckinViewRules.spec.luau
+index ac7bfa3f..60b3589c 100644
+--- a/games/clean-a-cat/tests/specs/CheckinViewRules.spec.luau
++++ b/games/clean-a-cat/tests/specs/CheckinViewRules.spec.luau
+@@ -117,4 +117,20 @@ return function()
+ 			end
+ 		)
+ 	end)
++
++	describe("CheckinViewRules with checkinTap", function()
++		it("never opens the card by itself with the switch on", function()
++			expect(CheckinViewRules.opensItself(true)).to.equal(false)
++			expect(CheckinViewRules.opensItself(false)).to.equal(true)
++		end)
++
++		it("shows the button's ! while a day waits, under either switch", function()
++			expect(CheckinViewRules.alert(3, true, false)).to.equal(true)
++			expect(CheckinViewRules.alert(3, false, true)).to.equal(true)
++			expect(CheckinViewRules.alert(3, false, false)).to.equal(false)
++			expect(CheckinViewRules.alert(nil, true, true)).to.equal(false)
++			expect(CheckinViewRules.alert("3", true, true)).to.equal(false)
++			expect(CheckinViewRules.alert(0 / 0, true, true)).to.equal(false)
++		end)
++	end)
+ end
+-- 
+2.43.0
+
