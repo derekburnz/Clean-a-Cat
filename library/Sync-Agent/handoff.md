@@ -7,7 +7,7 @@ Written for a brand new project with no memory. Read `HANDOFF.md` at the library
 2. **Library keeper.** Copy each thread's shared folder into `library/<Thread>/`, and project memory plus the project instructions word for word into `memory/`.
 
 ## 2. Driving Studio (current way, 2026-12-04)
-- **PC:** DESKTOP-DFOGFG7, always the PC, not the laptop (Derek, 2026-12-03). The Remote Control folder is `C:\Users\Derek\Downloads`, with the game clone at `C:\Users\Derek\Downloads\games\Clean-a-Cat`. Captures go to `C:\Users\Derek\Downloads\games\Clean-a-Cat\Clean-a-Cat-captures\<name>-<commit>-<date>`.
+- **PC:** DESKTOP-DFOGFG7, always the PC, not the laptop (Derek, 2026-12-03). The Remote Control folder is `C:\Users\Derek\Downloads`, with the game clone at `C:\Users\Derek\Downloads\roblox\Clean-a-Cat`. Captures go to `C:\Users\Derek\Downloads\roblox\Clean-a-Cat\Clean-a-Cat-captures\<name>-<commit>-<date>`.
 - **How:** call `start_remote_control` with `instructions`, naming the Downloads folder or its environment id from `list_devices`. Use one session only; sending new instructions to it also wakes it when it is parked. In a new project, Derek has to approve Remote Control once.
 - **Two kinds of run.**
   - *Dev place in Play* (Clean-a-Cat-Dev, universe 10778775478, place 111265803618777), on Derek's existing save. Studio API access is on for dev, so this reads the real switches. Studio's own switch store `CleanACat_Flags_dev` follows dev after every publish (Gameplay's tools PR), so set nothing by hand. Still, compare it with dev before trusting a result.
