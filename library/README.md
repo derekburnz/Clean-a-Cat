@@ -24,3 +24,4 @@ Each `library/<Thread>/` folder holds the role file, `handoff.md` and the work t
 
 ## Where general files go
 General files that belong to no single role (research, references, project-wide notes) go under `library/Coordinator/` (Derek, 2026-12-05). Old dated handoffs and setup copies are not kept; git history has them.
+The shared project folder has its own short guide, `CLAUDE.md` at its top level; the library copy is `library/Coordinator/shared-folder-CLAUDE.md`.
