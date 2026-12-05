@@ -1,6 +1,6 @@
 # Motion-FX-Agent handoff, 2026-12-04
 
-Replaces handoff-2026-11-28.md. A new session picks the role up from this file and `Motion FX Agent.md`. No secrets, thread ids or player names here.
+Replaces the old dated handoffs (removed 2026-12-05, kept in git history). A new session picks the role up from this file and `Motion FX Agent.md`. No secrets, thread ids or player names here.
 
 ## Right now
 - **Open pull requests of mine: none.** My branch sits on main with nothing unpushed.

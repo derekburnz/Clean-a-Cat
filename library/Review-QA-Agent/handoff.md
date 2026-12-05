@@ -1,6 +1,6 @@
 # Review-QA handoff (2026-12-04, 4:35 PM ET, final for this project)
 
-Read this file and `Review QA Agent.md` beside it, and you can take over the role cold. The game repo's `CLAUDE.md` and `library/Working-Rules.md` come first, as always. The day-by-day log up to now is in `archive/handoff-2026-12-01.md`.
+Read this file and `Review QA Agent.md` beside it, and you can take over the role cold. The game repo's `CLAUDE.md` and `library/Working-Rules.md` come first, as always. The old day-by-day logs were removed 2026-12-05 and stay in git history.
 
 ## 1. What I am doing right now
 - **Final state (12-04, 6:20 PM ET):** no open PRs. 1713 and 1730 merged. Gameplay's remaining saved fixes (tip line fixes, the boardFade follow-up, switch notes) were not opened; see step 2 below.
@@ -131,7 +131,7 @@ All of these are filed on GitHub, quoting Derek's words, and none has started. E
 ## 6. Shared-folder files to keep (copy into `library/Review-QA-Agent/`)
 - `handoff.md`: this file.
 - `Review QA Agent.md`: the role file. The library copy is the current one.
-- `archive/handoff-2026-12-01.md`: the full log from 12-01 to 12-04.
+- Old dated handoffs: removed 2026-12-05, in git history.
 - `reports/policy-review-1448.md`: still needed for 1448.
 - `cat-cafe-ideas-2026-11-30.md`: ideas mined from Cat Cafe. Several are already filed or done, and the advent item is parked by Derek.
-- Already in the library: `image-gate.md`, `unpublished-queue.md`, `archive/handoff-2026-11-27.md` and `archive/handoff-2026-11-28.md`.
+- Already in the library: `image-gate.md` and `unpublished-queue.md`.

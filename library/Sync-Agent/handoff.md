@@ -1,6 +1,6 @@
 # Sync-Agent handoff (cold start), 2026-12-04
 
-Written for a brand new project with no memory. Read `HANDOFF.md` at the library root first, then this, then `Sync Agent.md`. The old handoff is in `archive/handoff-2026-11-26.md`. It is useful for the walker, the spot table and Studio quirks, but its open-check list is out of date.
+Written for a brand new project with no memory. Read `HANDOFF.md` at the library root first, then this, then `Sync Agent.md`. The walker, spot table and Studio quirks are in `studio-session-handoff.md`.
 
 ## 1. The two jobs
 1. **Studio driver.** Sync-Agent is the only thread that drives Roblox Studio, on Derek's PC. Other threads send their Studio checks here. Sync-Agent posts the results on the GitHub issue and tells the asking thread.

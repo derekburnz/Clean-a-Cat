@@ -21,3 +21,6 @@ Working files for the Clean a Cat Roblox game. The game code is in derekburnz/Cl
 
 ## Folder layout
 Each `library/<Thread>/` folder holds the role file, `handoff.md` and the work that is still current. Older screenshots, renders, captures and notes that no live doc points to are in that thread's `archive/` folder (tidied 2026-12-04).
+
+## Where general files go
+General files that belong to no single role (research, references, project-wide notes) go under `library/Coordinator/` (Derek, 2026-12-05). Old dated handoffs and setup copies are not kept; git history has them.

@@ -11,7 +11,7 @@ Why: a Claude project can be lost or remade. These copies let a new project star
 
 ## Topic files
 
-Since 2026-12-05 13:37 UTC the project memory is `project-memory.md` (the index) plus `derek-calls.md` and `how-we-work.md`. Those three are the current rules; every other file here is history, and the newest date wins. Superseded 2026-12-05 copies are in `archive/`.
+Since 2026-12-05 13:37 UTC the project memory is `project-memory.md` (the index) plus `derek-calls.md` and `how-we-work.md`. Those three are the current rules; every other file here is history, and the newest date wins. Old setup and handoff copies were removed 2026-12-05 (git history keeps them).
 
 
 The live memory page (`project-memory.md`) holds only current key facts, so this list indexes every topic file kept here (generated 2026-12-04 from each file's description). Older files hold history and can be out of date; the newest date wins.
@@ -58,7 +58,6 @@ The live memory page (`project-memory.md`) holds only current key facts, so this
 - [planning-status](planning-status.md): Where planning stands - CLOSED 2026-11-25, game in BUILD; plan page v56 (new link 2026-11-26), all 78 questions answered, the four setup steps still Derek's and where every answer is saved
 - [prepush-chain](prepush-chain.md): Never pipe prepush.sh into tail inside a && push chain: the pipe hides its failure and the push still runs.
 - [process-choices-2026-12-03](process-choices-2026-12-03.md): Derek's option B on the twelve process ideas (2026-12-03): shared small PRs, Template line on decisions, idea sessions after launch
-- [project-setup](project-setup.md): State of the Roblox game template setup (README "setup" flow), Derek's setup answers and what still waits on him
 - [promo-no-fur-clumps](promo-no-fur-clumps.md): Derek's rule that the dirty cats' fur clumps and puffs stay out of ads, thumbnails, icons, videos and social images
 - [reel-soysaucedev-polish](reel-soysaucedev-polish.md): Notes on the soysaucedev Instagram reel Derek sent 2026-11-26 (a polish checklist), what could and could not be read
 - [reference-cat-cafe-repo](reference-cat-cafe-repo.md): Pointer to Derek's earlier cat cafe game repo, the reference he means when he says cat cafe
