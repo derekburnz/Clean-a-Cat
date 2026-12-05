@@ -380,6 +380,7 @@ LiveFlags.KEYS = {
 	"toastUnderTip", -- with toastTop: a notice bubble drops below the tutorial tip line (the "1/3 Open the box" pill) while the tip shows, instead of sitting under it where the pill covered it (UI/ToastCard); client only; off by default
 	"pickTipClear", -- the opening: "Pick him up" leaves the tip line when the scene ends any way other than the pick up (the kitten going to the tub by himself after two minutes left it over the wash step line; OpeningController); client only; first session, so off by default
 	"tipTray", -- the tutorial tip pill steps away while the More tray is open, so it does not cover the tray (TipLine.setAside, issue 1598); client only; off by default
+	"hudRoom", -- the HUD makes room for the recap card in the middle (the side buttons and the events banner step aside while it shows) and the quest tracker's count box grows to fit its words (UI/init, HUD/QuestTracker, issue 1598); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -731,6 +732,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	toastUnderTip = true,
 	pickTipClear = true,
 	tipTray = true,
+	hudRoom = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

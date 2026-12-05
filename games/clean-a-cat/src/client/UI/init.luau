@@ -194,6 +194,7 @@ local windowListeners: { (open: boolean) -> () } = {}
 -- the thumbstick and jump button hide for it as for a window (windowsHideControls), and a tap there never walks
 local popShown = false
 local recapSideWas = false
+local recapCardWas = false
 local windowWasOpen = false
 
 -- True while any window is open (not the recap card or strip, which sit beside play).
@@ -242,8 +243,11 @@ local function syncControls()
 	end
 	-- The recap card at the side (switch recapSide) hides them too: its Next cat sits low on the left.
 	local recapSide = Recap.sideShown()
-	if recapSide ~= recapSideWas then
+	-- (hudRoom) the side buttons also step aside for the full card in the middle, so refit when that changes
+	local recapCard = LiveFlags.isOn("hudRoom") and Recap.cardShown()
+	if recapSide ~= recapSideWas or recapCard ~= recapCardWas then
 		recapSideWas = recapSide
+		recapCardWas = recapCard
 		local refit = refitScreen
 		if refit then
 			refit() -- the side buttons step aside for the side recap card (issue 1598)
@@ -308,7 +312,9 @@ function UI.init()
 		local listShown = HUD.listShown()
 		local clear = windowOpen and LiveFlags.isOn("windowClear") -- Window.CLEAR_FLAG
 		-- (issue 1598) the side recap card on the left sits where the buttons are: they step aside while it shows
-		SideButtons.setAside(listShown or HUD.washing() or washFocus or clear or Recap.sideShown())
+		-- (hudRoom) so does the full card in the middle: on a small phone its "Great job!" ran under Build and More
+		local recapCard = LiveFlags.isOn("hudRoom") and Recap.cardShown()
+		SideButtons.setAside(listShown or HUD.washing() or washFocus or clear or Recap.sideShown() or recapCard)
 		menu.Visible = not SideButtons.any() and not listShown and not washFocus and not clear
 	end
 	refitScreen = fitScreen
@@ -419,7 +425,10 @@ function UI.init()
 	windows.Helpers = HelpersWindow.build(root) -- the helpers' levels, modes and names (switch helpersWindow, 526)
 	windows.Supplies = SupplyWindow.build(root) -- the spa supplies (switch spaSupplies, issue 1616)
 	-- the live events banner under the coin pill (switch liveEvents, issue 1399), out of the way of an open window
-	EventBanner.build(root, HUD.topRight, UI.anyWindowOpen)
+	-- (hudRoom, issue 1598) and out of the way of the recap card in the middle, whose X sits where its lines are
+	EventBanner.build(root, HUD.topRight, function(): boolean
+		return UI.anyWindowOpen() or (LiveFlags.isOn("hudRoom") and Recap.cardShown())
+	end)
 	-- the day events line at the top middle and its card (switch dayEvents, issue 1576)
 	require(script:WaitForChild("DayBanner")).build(root, UI.anyWindowOpen)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)

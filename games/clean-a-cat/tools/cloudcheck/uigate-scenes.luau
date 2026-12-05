@@ -3405,6 +3405,41 @@ table.insert(SCENES, {
 	end,
 })
 
+-- hudRoom (issue 1598, Review-QA's UI gate run on dev): the side buttons step aside for the full recap card in the
+-- middle (on a small phone its "Great job!" ran under Build and More), the events banner steps aside for it (its lines
+-- ran under the card's X), and the quest tracker's count box grows to fit "123 / 500".
+for _, name in { "RecapRows", "GuideMoreQuestTracker", "GuideMoreHudCompactQuestTracker" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Room",
+				function()
+					flag("hudRoom", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+for _, room in { false, true } do
+	table.insert(SCENES, {
+		if room then "RecapEventsRoom" else "RecapEvents",
+		function()
+			flag("hudRoom", room)
+			flag("liveEvents", true)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local ends = workspace:GetServerTimeNow() + 76 * 60
+			ReplicatedStorage:SetAttribute("Event_coins", 2)
+			ReplicatedStorage:SetAttribute("Event_coinsEnds", ends)
+			ReplicatedStorage:SetAttribute("Event_visitors", 1.5)
+			ReplicatedStorage:SetAttribute("Event_visitorsEnds", ends)
+			allButtons(true)
+			recap(true)
+		end,
+	})
+end
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -3492,6 +3527,11 @@ function Scenes.close()
 	flag("buildPin", false)
 	flag("dailyThree", false)
 	flag("guideQuest", false)
+	flag("hudRoom", false)
+	-- the live events a scene started end with it, so the banner does not follow into the next scene
+	for _, name in { "Event_coins", "Event_coinsEnds", "Event_visitors", "Event_visitorsEnds" } do
+		game:GetService("ReplicatedStorage"):SetAttribute(name, nil)
+	end
 	UI.setGuide(nil)
 	UI.setBuildTrack({}, 0)
 	UI.setDayCardOpen(false)

@@ -723,6 +723,11 @@ function Recap.sideShown(): boolean
 	return shownAs() == "side"
 end
 
+-- True while the full card shows in the middle of the screen (not at the side, not the strip).
+function Recap.cardShown(): boolean
+	return shownAs() == "card"
+end
+
 -- True while the compact strip is what shows (not the full card).
 function Recap.stripShown(): boolean
 	return shownAs() == "strip"
