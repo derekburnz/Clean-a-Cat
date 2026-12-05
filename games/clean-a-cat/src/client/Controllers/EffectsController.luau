@@ -338,6 +338,13 @@ function EffectsController.Start()
 					return LiveFlags.isOn(RollBurst.FLAG)
 				end)
 			end
+			-- (switch revealFx, issue 1748) the world behind blurs and confetti falls
+			local RevealFx = require(
+				script.Parent.Parent:WaitForChild("Effects"):WaitForChild("RevealFx")
+			) :: any
+			if LiveFlags.isOn(RevealFx.FLAG) then
+				RevealFx.play(card)
+			end
 		end)
 	end
 	-- A Free Reward or the gift pet claimed: one sound and three sparkles where the player tapped (switch claimFx)
