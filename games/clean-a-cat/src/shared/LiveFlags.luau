@@ -386,6 +386,7 @@ LiveFlags.KEYS = {
 	"foamBuild", -- the soap builds up on the cat as lather: a scrub near a foam blob grows it into a clump instead of adding a ball beside it, blobs stay until the shake or the photo, and each sits mostly in the fur so only a low dome shows, not a ball in front of the cat (Effects/FoamBuild, FoamStick, needs foamStick, issue 1726); client only; off by default
 	"hudRoom", -- the HUD makes room for the recap card in the middle (the side buttons and the events banner step aside while it shows) and the quest tracker's count box grows to fit its words (UI/init, HUD/QuestTracker, issue 1598); client only; off by default
 	"petsTidy", -- the Pets window's tiles keep room for Fuse only while some pet can fuse, so the empty strip under each tile's lines is gone, and Equip Best sits at the top right in the "Who has a pet" heading row instead of under the slots (issues 1761 and 1762, Derek 2026-12-04: "the pets cards in the pet menu are just a little too big make it so they are slightly less long" and "move equip best for pet menu closer to the top maybe top right"; UI/PetsWindow); client only; off by default
+	"catPoof", -- a washed cat vanishes from the tub in a small sparkle (0.35 s) instead of hopping out and walking back; an owner or window waiting for it still gets it once it has gone (Effects/CatWalkOut, issue 1733); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -743,6 +744,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	foamBuild = true,
 	hudRoom = true,
 	petsTidy = true,
+	catPoof = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
