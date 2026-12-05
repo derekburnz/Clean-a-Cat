@@ -389,6 +389,7 @@ LiveFlags.KEYS = {
 	"catPoof", -- a washed cat vanishes from the tub in a small sparkle (0.35 s) instead of hopping out and walking back; an owner or window waiting for it still gets it once it has gone (Effects/CatWalkOut, issue 1733); client only; off by default
 	"revealFx", -- when the pet roll stops, the world behind the window blurs for about 1.7 s and confetti in the game's colours falls over the screen; with petCard the blur holds while the reveal card shows; Reduced Motion or Less sparkle: the blur only; opens and offers nothing (Effects/RevealFx, issue 1748, the Effects half; the centred card is the crate window's); client only; off by default
 	"starSplit", -- the recap card's stars are the wash's own and a rarer cat's extra stars show as their own +N pill in its rarity colour (UI/Recap, RecapRules.starSplit, issue 1750); client only; off by default
+	"liftNear", -- a taken cat's lift starts from the nearest counter cat or in front of the player when the take did not record where it sat, never from the old line's front spot across the room (CarryController.liftStart, issue 1734); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -749,6 +750,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	catPoof = true,
 	revealFx = true,
 	starSplit = true,
+	liftNear = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
