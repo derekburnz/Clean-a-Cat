@@ -39,6 +39,18 @@ If time: Capybara Cleaning Tycoon, Winter Wonderland Pet Salon Tycoon, Adopt Me!
 - Typical game column: fill from our own Creator Hub on the start day, with genre and date.
 - Funnel events planned (gdd-draft): joined, loaded, first scrub, first reveal, first photo, first customer, first upgrade, first build started, first long build started, returned next day. Max 3 custom fields per event. If steps change, rename the funnel (onboarding_v2).
 
+### Launch thresholds (written 2026-12-05, before any data; from Roblox's Discovery FAQ and the growth videos)
+Judge on Home players, not ad players (Roblox excludes ad players from Home ranking). Read by device. Give the player count with every number; under 100 players per group, say it is too few.
+| Signal | Red flag | Fine | Good |
+|---|---|---|---|
+| Average session (Home players) | under 2 min | 5 to 10 min | over 15 min |
+| First-play bounce | over 30% | 15 to 30% | under 15% |
+| Thumbnail click rate (ads or Home) | under 2% (new thumbnail) | 3 to 4% | 5% or more |
+| D1 return | under 8% | 8 to 15% | 15% or more (target) |
+| D7 return | under 2% | 2 to 5% | over 5% |
+| Ad cost per play | over 3 cents | 1 to 2 cents | about 1 cent |
+Stop line: if after 7 days of ads Home players still show a red flag on session or bounce, stop ads and fix the first minute before spending more.
+
 ### Standing goals
 | Goal | Set on | Now | Target |
 |---|---|---|---|
