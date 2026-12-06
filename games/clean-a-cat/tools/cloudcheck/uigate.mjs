@@ -3,8 +3,13 @@
 // small text and off-screen windows.
 //
 //   node uigate.mjs [--out dir] [--devices] [--tablets] [--devstate] [--profile phone] [--scene Example] [--update-baseline] [--verbose]
-//   node uigate.mjs --shard 2/4 --save dir     (CI: build one quarter of the scenes, write them to dir, check nothing)
-//   node uigate.mjs --merge dir                (CI: read every shard back in order and check them as one full run)
+//   node uigate.mjs --shard 2/4 --save dir     (build one quarter of the scenes, write them to dir, check nothing)
+//   node uigate.mjs --merge dir                (read every shard back in order and check them together)
+//       Not used by CI, and not the same as a full run: a shard starts its slice of the scene list in a fresh
+//       state, and some scenes come out differently without the scenes before them. Measured 2026-12-06 with two
+//       shards: 681 of 3,348 scene files differed from the full run's. CI splits by set of sizes instead (check.yml),
+//       where every size still runs the whole list in its own process and comes out byte for byte the same.
+//   node uigate.mjs --gated [--jobs 4]         (prepush.sh: the three sets a pull request is gated on, in one run)
 //
 // Builds the real UI (src/client/UI) in the cloud at three screen sizes, the ones the ui-review skill names:
 // desktop 1280 x 720, laptop 1366 x 768 and a phone at 844 x 390 with touch; --devices runs a tablet, a small phone
@@ -53,15 +58,28 @@ const scenesSource = fs.readFileSync(path.join(here, 'uigate-scenes.luau'), 'utf
 // garbage stayed until the end; by (2026-11-06) the desktop run's one state passed the wasm's memory ceiling
 // ("not enough memory" in watch(), about 24 minutes in). A full collection between scenes, when no Luau code is
 // running, frees it; --mem prints the heap after each scene.
+//
+// A full collection walks the whole heap (150 MB at the first scene, near 500 MB at the last), so one after every
+// scene was 45% of the gate's time (2026-12-06: 82 of 180 s for the phone alone). It now runs only once the heap has
+// grown GC_ROOM_MB past what the last collection left, about one scene in forty; the heap peaks under 800 MB (the
+// run with no collection at all died past 24 minutes of scenes) and the scenes come out byte for byte the same. UIGATE_GC_ROOM_MB=0 collects after every scene again.
+const GC_ROOM_MB = Number(process.env.UIGATE_GC_ROOM_MB ?? 256);
+let heapAfterCollect = 0;
 function collect(lua, name) {
+  if (heapAfterCollect > 0 && lua.usedMemory < heapAfterCollect + GC_ROOM_MB * 1048576) {
+    if (args.mem) console.error(`uigate mem ${name}: ${(lua.usedMemory / 1048576).toFixed(1)} MB (not collected)`);
+    return;
+  }
   lua.gcRestart();
   lua.gcCollect();
   lua.gcStop();
+  heapAfterCollect = lua.usedMemory;
   if (args.mem) console.error(`uigate mem ${name}: ${(lua.usedMemory / 1048576).toFixed(1)} MB`);
 }
 
 // One fresh Luau state per screen size, so nothing one size left behind leaks into the next.
 async function runProfile(profile) {
+  heapAfterCollect = 0;
   const lua = await Lua.create({ sandbox: false, libraries: 'all' });
   lua.gcStop(); // run-tests.mjs: the wasm collector can fault on big states
   lua.globals.set(
@@ -171,7 +189,11 @@ const all = [];
 // --devices runs the three device sizes on their own. Each size also runs in its own node process (--emit), so
 // every size gets a fresh wasm heap: three Luau states in one process sat at the wasm's memory ceiling, and on
 // 2026-11-03 CI's phone run died with "not enough memory" after desktop and laptop.
-const profiles = args.tablets
+// --gated is the three sets a pull request is gated on (the usual sizes, --tablets and --devstate) as one run:
+// CI runs each set on a machine of its own, prepush.sh has one machine and fills its cores with this instead.
+const profiles = args.gated
+  ? [...PROFILES, ...TABLET_PROFILES, ...DEVSTATE_PROFILES]
+  : args.tablets
   ? TABLET_PROFILES
   : args.devices
     ? DEVICE_PROFILES
@@ -214,8 +236,18 @@ if (args.merge) {
     childScenes.set(profile.name, parts.flatMap((p) => JSON.parse(fs.readFileSync(path.join(args.merge, p.file), 'utf8'))));
   }
 } else if (!args.emit && wanted.length > 1) {
-  await Promise.all(wanted.map(async (profile) => childScenes.set(profile.name, await runChild(profile))));
-  console.log(`${wanted.length} sizes ran side by side in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  // every size at once, or --jobs N at a time (--gated: one per core, twelve at once would only fight for them)
+  const jobs = Math.max(1, Number(args.jobs) || (args.gated ? os.availableParallelism() : wanted.length));
+  // the sizes in dev's switch state take about twice as long as the others, so they start first
+  const queue = [...wanted].sort((a, b) => Number(Boolean(b.devState)) - Number(Boolean(a.devState)));
+  await Promise.all(
+    Array.from({ length: Math.min(jobs, queue.length) }, async () => {
+      for (let profile = queue.shift(); profile; profile = queue.shift()) {
+        childScenes.set(profile.name, await runChild(profile));
+      }
+    }),
+  );
+  console.log(`${wanted.length} sizes ran ${Math.min(jobs, wanted.length)} at a time in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
 for (const profile of wanted) {
   const t0 = Date.now();
@@ -343,6 +375,8 @@ function parseArgs(argv) {
     else if (arg === '--emit') out.emit = argv[++i]; // internal: run one --profile and write its scenes as JSON
     else if (arg === '--shard') out.shard = argv[++i]; // k/n: only the k-th of n slices of the scenes
     else if (arg === '--save') out.save = argv[++i]; // with --shard: write each size's scenes to this folder
+    else if (arg === '--gated') out.gated = true; // the usual sizes, the tablets and dev's switch state in one run
+    else if (arg === '--jobs') out.jobs = argv[++i]; // how many sizes run at once
     else if (arg === '--merge') out.merge = argv[++i]; // check the scenes every --save shard wrote to this folder
     else if (arg === '--help' || arg === '-h') {
       console.log('usage: node uigate.mjs [--out dir] [--devices] [--tablets] [--devstate] [--profile desktop|laptop|phone|phonecomfort|tablet|smallphone|console|a06|ipadmini|ipad43|ipadpro|tab1610|fire7|phonedev|smallphonedev] [--scene Name] [--flag menuFamily] [--update-baseline] [--verbose]');
