@@ -20,6 +20,13 @@
 --                                        and is destroyed at the end, so the caller stops stepping it
 --   CustomerLeave.at(t) -> (turn, walked, seen)   pure: at `t` seconds, how far round (0 to 1 of the quarter
 --                                                 turn), how far walked sideways (studs) and how see-through (0 to 1)
+--   CustomerLeave.yaw(back) -> number             pure: the turn in radians: the quarter turn, or (walkAround) half
+--                                                 round to walk straight away from the counter
+--
+-- (switch walkAround, issue 1723, the leaving half; Derek 2026-12-04: "also make it the same with leaving") The
+-- quarter turn sent a customer at the counter line sideways through the neighbours on that side. With the switch on
+-- (WalkRules.AROUND_FLAG, the same one that walks joiners round the line) the way out is WalkRules.wayOut: sideways
+-- when nobody stands within CLEAR of the first OUT_REACH studs that way, else straight back from the counter.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -45,6 +52,7 @@ CustomerLeave.LEAVE_SECONDS = 2.6
 CustomerLeave.FADE_SECONDS = 0.7 -- the last part of the walk
 CustomerLeave.STILL_FADE = 0.5 -- Reduced Motion: fades in place over this
 local FOLDER_NAME = "CleanACat_Fx_Leaving"
+CustomerLeave.NEAR = 30 -- studs: the customers this near the leaver are the ones the way out looks at
 
 -- (switch walkTurn, issue 1507) the copy set off along its way out on the first frame while the quarter turn took
 -- TURN_SECONDS, so it began by sliding sideways. With `turnFirst` the walk starts WALK_AFTER later, when most of the
@@ -68,6 +76,38 @@ function CustomerLeave.at(t: number, turnFirst: boolean?): (number, number, numb
 	local fadeFrom = CustomerLeave.LEAVE_SECONDS - CustomerLeave.FADE_SECONDS
 	local seen = math.clamp((seenAt - fadeFrom) / CustomerLeave.FADE_SECONDS, 0, 1)
 	return turn, walked, seen
+end
+
+function CustomerLeave.yaw(back: boolean): number
+	return CustomerLeave.SIDE * (if back then math.pi else math.pi / 2)
+end
+
+-- (walkAround) The turn for a customer leaving from `start`: the quarter turn, or half round when someone stands in
+-- the way out to that side. `leaver` is left out of the customers looked at.
+local function wayYaw(start: CFrame, leaver: Instance?): number
+	if not LiveFlags.isOn(WalkRules.AROUND_FLAG) then
+		return CustomerLeave.yaw(false)
+	end
+	local at = start.Position
+	local others: { Vector3 } = {}
+	for _, item in CollectionService:GetTagged(WalkRules.TAG) do
+		if item ~= leaver and item:IsA("Model") and item:IsDescendantOf(Workspace) then
+			local where = (item :: Model):GetPivot().Position
+			if (where - at).Magnitude <= CustomerLeave.NEAR then
+				table.insert(others, where)
+			end
+		end
+	end
+	local side = (start * CFrame.Angles(0, CustomerLeave.yaw(false), 0)).LookVector
+	local flatSide = Vector3.new(side.X, 0, side.Z)
+	local look = start.LookVector
+	local back = Vector3.new(-look.X, 0, -look.Z)
+	if flatSide.Magnitude < 1e-3 or back.Magnitude < 1e-3 then
+		return CustomerLeave.yaw(false)
+	end
+	local sideways = flatSide.Unit
+	local way = WalkRules.wayOut(at, sideways, back.Unit, others)
+	return CustomerLeave.yaw(way ~= sideways)
 end
 
 local function folder(): Folder
@@ -151,6 +191,7 @@ function CustomerLeave.leave(figure: Model, happy: boolean?)
 	local parts = quiet(copy)
 	copy:SetAttribute("HeartFill", if happy then 1 else 0)
 	local start = figure:GetPivot()
+	local yaw = wayYaw(start, figure)
 	copy:PivotTo(start)
 	copy.Parent = folder()
 	-- the real figure stays until the server's Destroy reaches this client; take it out of this client's world in the
@@ -179,9 +220,10 @@ function CustomerLeave.leave(figure: Model, happy: boolean?)
 			return
 		end
 		local turn, walked, seen = CustomerLeave.at(t, turnFirst)
-		-- a quarter turn and straight out sideways, off the line (never back down it: #570)
-		local out = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
-		local facing = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2 * turn, 0)
+		-- a quarter turn and straight out sideways, off the line (never back down it: #570); (walkAround) or half
+		-- round and straight back when someone stands that side
+		local out = start * CFrame.Angles(0, yaw, 0)
+		local facing = start * CFrame.Angles(0, yaw * turn, 0)
 		copy:PivotTo(facing + out.LookVector * walked)
 		fade(parts, seen)
 	end)
@@ -199,6 +241,7 @@ function CustomerLeave.walkOff(
 		return
 	end
 	local start: CFrame = figure.ground or figure.model:GetPivot()
+	local yaw = wayYaw(start, figure.model)
 	local still = Effects.reducedMotion()
 	local turnFirst = LiveFlags.isOn(WalkRules.TURN_FLAG)
 	local own: CustomerFigure.State = {
@@ -236,8 +279,8 @@ function CustomerLeave.walkOff(
 			own.speed = (walked - lastWalked) / dt
 		end
 		last, lastWalked = now, walked
-		local out = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
-		local facing = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2 * turn, 0)
+		local out = start * CFrame.Angles(0, yaw, 0)
+		local facing = start * CFrame.Angles(0, yaw * turn, 0)
 		CustomerFigure.step(figure, facing + out.LookVector * walked, own)
 		fade(figure.parts, seen)
 	end)
