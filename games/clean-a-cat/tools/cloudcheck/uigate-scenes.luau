@@ -3978,6 +3978,21 @@ for _, name in { "CrateShop", "CrateShopHeld" } do
 		end
 	end
 end
+-- crateBuyTidy (issue 1859): each Robux row as one button with the picture inside and plain ink words
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "CrateShopHeld" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"CrateShopTidy",
+			function()
+				flag("crateBuyRow", true)
+				flag("crateBuyTidy", true)
+				flag("menuContrast3", true)
+				open()
+			end,
+		})
+	end
+end
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "Pets" then
 		local open = scene[2]
