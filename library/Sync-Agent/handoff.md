@@ -1,6 +1,9 @@
-# Sync-Agent handoff (cold start), 2026-12-04
+# Sync-Agent handoff (cold start), updated 2026-12-06
 
 Written for a brand new project with no memory. Read `HANDOFF.md` at the library root first, then this, then `Sync Agent.md`. The walker, spot table and Studio quirks are in `studio-session-handoff.md`.
+
+## 0. Note (2026-12-06)
+Derek ran the 7 roles in a local Claude Code session for part of 2026-12-06 and then ended it. Its setup copy is in `library/Coordinator/claude-code-workspace/`. Studio work is back with the cloud project: Remote Control on the PC, folder `C:\Users\Derek\Downloads`, game clone `C:\Users\Derek\Downloads\roblox\Clean-a-Cat` (the old `games` folder was renamed `roblox` on 2026-12-05).
 
 ## 1. The two jobs
 1. **Studio driver.** Sync-Agent is the only thread that drives Roblox Studio, on Derek's PC. Other threads send their Studio checks here. Sync-Agent posts the results on the GitHub issue and tells the asking thread.
