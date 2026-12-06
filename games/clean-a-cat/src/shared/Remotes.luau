@@ -153,6 +153,11 @@ Remotes.ClientToServer = {
 	-- The wash hold's cap (SpaService, behind washPause, issue 1247).
 	"ReportWashBusy", -- (catId: int)  1 a second; the player touched their wash: the time is kept as their last wash
 	-- input, so the bars' hold ends HeartRules.HOLD_IDLE seconds after the last one; nothing else changes
+	-- The wash tools' pick (SpaService, behind pickTool, issue 1752).
+	"ReportToolPick", -- (catId: int, picked: boolean)  2 a second, bursts of 4; false: a step's tool started to wait on
+	-- the table, true: it was picked up. catId must be the player's cat in the tub with its hand work still on the
+	-- clock. The server measures the wait itself and takes it off the wash's seconds, at most
+	-- PickToolRules.CREDIT_MAX a pick and MAX_PICKS picks a wash; a wait with work reported inside it earns nothing
 }
 
 -- Server -> client.

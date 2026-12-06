@@ -28,7 +28,9 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FriendViewRules = require(Shared:WaitForChild("FriendViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local StepWords = require(Shared:WaitForChild("StepWords"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
+local ToolRow = require(script:WaitForChild("ToolRow"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 local WashDraft = require(Shared:WaitForChild("WashDraft"))
 
@@ -374,7 +376,8 @@ local function redraw()
 			task.spawn(fn)
 		end
 	end
-	p.tray.Visible = washing and not noTray
+	-- (pickTool, issue 1752) while the wash tools show as a row at the bottom, the row has the tray's place
+	p.tray.Visible = washing and not noTray and not ToolRow.shown()
 	WashMeter.set(if on() then meterFraction else nil, meterStep)
 	placeMeter()
 	if current == nil then
@@ -382,7 +385,9 @@ local function redraw()
 	end
 	local step = HUD.STEPS[shown[current]]
 	p.stepText.TextSize = s.stepText
-	p.stepText.Text = `Step {current} of {#shown} · {sayOf(step)}`
+	-- (stepWords, issue 1880) the bath's line reads the rinse's words while the bar is the rinse's
+	local say = StepWords.say(step.stage, meterStep, sayOf(step), LiveFlags.isOn)
+	p.stepText.Text = `Step {current} of {#shown} · {say}`
 	-- each step's place among the shown ones; a later step this wash skips is hidden
 	local placeOf: { [number]: number } = {}
 	for place, index in shown do
@@ -566,6 +571,9 @@ function HUD.build(rootFrame: Frame)
 		pips[index] = pip
 	end
 
+	-- (pickTool, issue 1752) the wash tools as a row in the tray's place, when the side table cannot be tapped
+	table.insert(scales, ToolRow.build(rootFrame, redraw))
+
 	-- Tool tray, bottom centre: one slot per step's tool, the current one raised. Not pressable yet.
 	local tray, trayScale =
 		holder("ToolTray", rootFrame, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -EDGE))
@@ -694,6 +702,20 @@ function HUD.setInvite(on: boolean)
 	redraw()
 end
 
+-- (pickTool, issue 1752) The wash tools' row at the bottom (PickToolRules.Row), nil for none; a wrong tile's wiggle;
+-- and fn(index) when a tile is tapped.
+function HUD.setToolRow(row: any)
+	ToolRow.set(if on() then row else nil)
+end
+
+function HUD.wiggleToolRow(index: number)
+	ToolRow.wiggle(index)
+end
+
+function HUD.onToolRow(fn: (index: number) -> ())
+	ToolRow.onPress(fn)
+end
+
 -- (inviteChip) fn() when the invite chip is tapped. The UI opens nothing itself.
 function HUD.onInvite(fn: () -> ())
 	invite.fn = fn
@@ -766,8 +788,11 @@ function HUD.onTipChanged(fn: () -> ())
 end
 
 function HUD.setMeter(fraction: number?, step: string?)
+	local reword = StepWords.changed(meterStep, step)
 	meterFraction, meterStep = fraction, step
-	if on() then
+	if reword and LiveFlags.isOn(StepWords.FLAG) then
+		redraw() -- (stepWords) the line's words follow the bar's step; it also sets the bar
+	elseif on() then
 		WashMeter.set(fraction, step)
 		placeMeter()
 	else

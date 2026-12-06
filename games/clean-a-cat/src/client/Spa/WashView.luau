@@ -309,6 +309,16 @@ function WashView.framing(): (CFrame, Model?)
 	return spot or SpaLayout.tubSpot(), framed
 end
 
+-- (bowTableSeen, issue 1868) The camera's place for the framed shot while the view is up, or nil: where it rests,
+-- not where it is this frame, so a caller can stand something in front of it while it still eases in or is moved in
+-- on a paw.
+function WashView.shot(): CFrame?
+	if wash == nil then
+		return nil
+	end
+	return shotFor(spot or SpaLayout.tubSpot(), framed)
+end
+
 -- fn() runs (spawned) each time the view comes up, goes down, or is framed on another spot while up. Read
 -- WashView.active() and WashView.framing() in it. WashScreenController (switch washScreen) builds its room from it.
 function WashView.onChanged(fn: () -> ())

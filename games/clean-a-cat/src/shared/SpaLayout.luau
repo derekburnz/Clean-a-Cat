@@ -447,11 +447,34 @@ end
 -- shows the cat's face with the window and the door line beyond (#169).
 SpaLayout.VIEW_FLAG = "spawnView"
 
+-- (switch tubTapFar, issue 1877) Derek on dev, 2026-12-06: "the main tub feels like its facing the wrong way it
+-- should be [faucet] for water on the far side of spa not closer side to customers just rotate the tub around". The
+-- tub's model has its tap on the back rim and the cat faces its front. spawnView's half turn put the tap on the
+-- street side, by the customers. With this switch on the tub is not turned: the tap is on the far side and the cat
+-- faces the street. Everything placed from the tub's frame (the seat, the wash camera, the bows, the photo camera)
+-- turns with it. The spawn spot does not move: it is worked out from the frame spawnView made (spawnFrame).
+SpaLayout.TAP_FLAG = "tubTapFar"
+
+-- How far the wash tub is turned from SpotTub, in radians, for the switch reader `isOn`.
+function SpaLayout.tubTurn(isOn: (string) -> boolean): number
+	if isOn(SpaLayout.VIEW_FLAG) and not isOn(SpaLayout.TAP_FLAG) then
+		return math.pi
+	end
+	return 0
+end
+
 local function turnedTub(spot: CFrame): CFrame
-	if LiveFlags.isOn(SpaLayout.VIEW_FLAG) then
-		return spot * CFrame.Angles(0, math.pi, 0)
+	local turn = SpaLayout.tubTurn(LiveFlags.isOn)
+	if turn ~= 0 then
+		return spot * CFrame.Angles(0, turn, 0)
 	end
 	return spot
+end
+
+-- The frame spawnView's spawn spot is measured from: SpotTub turned half round, whatever way the tub itself stands
+-- now (tubTapFar), so the spawn stays behind the tub on the spa's side.
+local function spawnFrame(slot: number): CFrame
+	return spotIn("SpotTub", slot) * CFrame.Angles(0, math.pi, 0)
 end
 
 -- Where the wash tub stands in plot `slot`: SpotTub, facing the street, or with `spawnView` on facing into the spa.
@@ -486,7 +509,7 @@ function SpaLayout.spawnSpot(slot: number): CFrame
 		-- line's side of the plot), turned back to face the street.
 		-- (switch spawnSide, #670) on the same spot, a quarter turn to face the door line's side of the room instead
 		local turn = if LiveFlags.isOn(SpaLayout.SIDE_FLAG) then -math.pi / 2 else math.pi
-		return SpaLayout.slotTubSpot(slot)
+		return spawnFrame(slot)
 			* CFrame.new(SpaLayout.SPAWN_SIDE, 0, -SpaLayout.SPAWN_FROM_TUB)
 			* CFrame.Angles(0, turn, 0)
 	end

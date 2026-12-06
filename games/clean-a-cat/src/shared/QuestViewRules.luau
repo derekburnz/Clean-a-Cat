@@ -42,6 +42,23 @@ local ICONS: { [string]: string } = {
 	special = "Sparkle",
 }
 
+-- (questPictures, issue 1718; Derek 2026-12-04: "add better images for quests and remember this game should be
+-- completely easy to follow without almost any reading so its easy for kids") Each quest row shows what the quest
+-- asks: Model-Agent's six pictures (docs/art/style-guide.md, the quest rows entry) in place of the paw, bow, mud blob,
+-- star, heart and sparkles above. A picture that has no upload or will not load keeps the icon above, so a row is
+-- never an emoji stand-in. Client only; off by default.
+QuestViewRules.PICTURES_FLAG = "questPictures"
+local PICTURES: { [string]: string } = {
+	wash = "QuestWash", -- a cat in a bath
+	bow = "QuestBow", -- a cat with a bow
+	dirty = "QuestMuddy", -- a smudged cat and a sponge
+	dirt4 = "QuestMuddy",
+	threeStars = "QuestStars", -- three stars
+	early = "QuestEarly", -- a cat and a clock with time left
+	special = "QuestSpecial", -- a cat in a crown
+}
+QuestViewRules.PICTURES = table.freeze(table.clone(PICTURES))
+
 local function count(raw: unknown): number?
 	if type(raw) ~= "number" or raw ~= raw or raw == math.huge or raw == -math.huge then
 		return nil
@@ -87,6 +104,17 @@ end
 function QuestViewRules.icon(id: string): string
 	local q = QuestRules.get(id)
 	return if q then ICONS[q.counts] or "Star" else "Star"
+end
+
+-- (questPictures) The Icons name a quest's row draws: the quest's own picture when the switch is `on` and
+-- `ready(name)` says that picture can be drawn (it has an upload and has not failed to load), else icon(id).
+function QuestViewRules.picture(id: string, on: boolean, ready: (name: string) -> boolean): string
+	local q = QuestRules.get(id)
+	local own: string? = if on and q then PICTURES[q.counts] else nil
+	if own ~= nil and ready(own) then
+		return own
+	end
+	return QuestViewRules.icon(id)
 end
 
 function QuestViewRules.progressText(entry: Entry): string
