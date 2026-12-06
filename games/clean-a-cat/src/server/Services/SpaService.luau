@@ -1718,6 +1718,22 @@ function SpaService.Start()
 	for _, player in Players:GetPlayers() do
 		stampJoin(player)
 	end
+	-- (rareMore) a switch that changes the chances changes them for the very next roll, so everyone's shown tier
+	-- moves in the same moment: the board, the Index and the line never print the table the rolls just left.
+	for _, flag in { CatRules.MORE_FLAG, CatRules.GRADE_STARS_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for _, player in Players:GetPlayers() do
+					local save = DataService.get(player)
+					if save then
+						player:SetAttribute(
+							CatRules.TIER_ATTRIBUTE,
+							CatRules.tierFor(save.stars, LiveFlags.isOn)
+						)
+					end
+				end
+			end)
+	end
 	-- The chance board lights up from the second customer: once a save has stars, a customer was served.
 	DataService.onLoaded:Connect(function(player: Player, save)
 		playBase[player] = { play = save.playSeconds, at = os.clock() }

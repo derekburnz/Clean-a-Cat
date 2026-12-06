@@ -1,6 +1,7 @@
 --!strict
 return function()
 	local CatRules = require(game:GetService("ReplicatedStorage").Shared.CatRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 
 	-- A fake random that returns the given values in order.
 	local function sequence(values: { number }): () -> number
@@ -177,6 +178,80 @@ return function()
 				end
 			end
 		end)
+
+		it(
+			"(rareMore) has its own tiers: Design's first tier, the same stars, and no rarer chance lowered",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[CatRules.MORE_FLAG]).to.equal(true)
+				expect(#CatRules.MORE_TIERS).to.equal(#CatRules.TIERS)
+				local first = CatRules.MORE_TIERS[1].chances
+				expect(first.Common).to.equal(50)
+				expect(first.Uncommon).to.equal(28)
+				expect(first.Rare).to.equal(15)
+				expect(first.Epic).to.equal(5.5)
+				expect(first.Legendary).to.equal(1.5)
+				for index, tier in CatRules.MORE_TIERS do
+					local sum = 0
+					for _, rarity in CatRules.RARITIES do
+						sum += tier.chances[rarity]
+						if rarity ~= "Common" then
+							-- more of every rarer cat than the same step today, and never less than the step before
+							expect(tier.chances[rarity] > CatRules.TIERS[index].chances[rarity]).to.equal(
+								true
+							)
+							local before = CatRules.MORE_TIERS[index - 1]
+							if before then
+								expect(tier.chances[rarity] >= before.chances[rarity]).to.equal(
+									true
+								)
+							end
+						end
+					end
+					expect(sum).to.be.near(100, 1e-9)
+					expect(tier.stars).to.equal(CatRules.TIERS[index].stars)
+				end
+			end
+		)
+
+		it(
+			"(rareMore) one tier number carries the table, so the board and the roll cannot differ",
+			function()
+				local function more(flag: string): boolean
+					return flag == CatRules.MORE_FLAG
+				end
+				local steps = #CatRules.TIERS
+				expect(CatRules.tierFor(0, more)).to.equal(steps + 1)
+				expect(CatRules.tierFor(CatRules.TIERS[2].stars, more)).to.equal(steps + 2)
+				expect(CatRules.tierFor(10 ^ 6, more)).to.equal(steps * 2)
+				expect(CatRules.tierFor(0, function()
+					return false
+				end)).to.equal(1)
+				expect(CatRules.cleanTier(steps * 2)).to.equal(steps * 2)
+				expect(CatRules.cleanTier(steps * 2 + 1)).to.equal(1)
+				for step = 1, steps do
+					expect(CatRules.tierStep(step)).to.equal(step)
+					expect(CatRules.tierStep(steps + step)).to.equal(step)
+					expect(CatRules.chancesAt(step)).to.equal(CatRules.TIERS[step].chances)
+					expect(CatRules.chancesAt(steps + step)).to.equal(
+						CatRules.MORE_TIERS[step].chances
+					)
+					expect(CatRules.nextTierStars(steps + step)).to.equal(
+						CatRules.nextTierStars(step)
+					)
+					-- the board's lines and a roll just inside each line agree at the new tiers too
+					local edge = 0
+					for i, line in CatRules.boardLines(steps + step) do
+						expect(line.percent).to.equal(
+							CatRules.MORE_TIERS[step].chances[CatRules.RARITIES[i]]
+						)
+						local pick = (edge + line.percent / 2) / 100
+						local name = CatRules.roll(sequence({ pick, 0 }), false, steps + step)
+						expect(CatRules.rarityOf(name)).to.equal(line.rarity)
+						edge += line.percent
+					end
+				end
+			end
+		)
 
 		it("shows on the board exactly the table the roll uses, at every tier", function()
 			for tier in CatRules.TIERS do

@@ -432,6 +432,7 @@ LiveFlags.KEYS = {
 	"walkAround", -- (issue 1723, Derek 2026-12-04: "customer when coming into line should walk around other customers to their spot not through the other customer models" and "make it the same with leaving") a customer whose straight walk to their spot would pass through a standing customer bows out behind the line and back in, facing the way they go and arriving at the same moment (WalkRules.bow, CustomerWalkController); a leaving customer picks a way out that is clear (WalkRules.wayOut, for Effects/CustomerLeave); client only; off by default
 	"coinOffer", -- (with passes; issue 1807, Derek 2026-12-05: "make something like the 2x money really cheap like 10 robux and show it on screen until purchased, then have it change to be 3x money") one small card in the side ad spot shows the next coin pass the player does not own, 2x Coins then 3x Coins (coinLadder), with its picture and the price Roblox charges (the regular price struck only when the sale is on and the price really is lower); a tap asks for Roblox's purchase prompt (RequestPass), the i opens the Shop on that pass; never before the first session has settled (SettledService marks the player); while on, the Starter Pack ad is in the Shop only; no timer, nothing opens by itself; prices are set on Roblox, not in code (CoinOfferRules, HUD/StarterAd, CoinOfferController); held off in dev until the price is set; off by default
 	"inviteChip", -- (with friendBonus; issue 1776, Derek 2026-12-04: "make the inviting friends button and bonus's good and obvious so more people join friends") the friend chip under the coins is a button with a friends picture: with no friend here it reads "Invite a friend" with the bonus one friend gives, with friends it shows them and their bonus as before, and a tap opens Roblox's own invite window (SocialService:PromptGameInvite); only for a player Roblox says can send invites, never before the first session has settled, and it pops once when a friend joins; nothing opens by itself and nothing is locked behind inviting (FriendViewRules, HUD, InviteController; ReportInvite logs invite_shown and invite_opened); off by default
+	"rareMore", -- Rarer cats come more often: 50, 28, 15, 5.5 and 1.5 for a new spa, with the same lift at each star tier (issue 1721 part C)
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -835,6 +836,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	walkAround = true,
 	coinOffer = true,
 	inviteChip = true,
+	rareMore = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
