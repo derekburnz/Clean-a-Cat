@@ -983,6 +983,21 @@ function UI.setGuide(line: any)
 	HUD.setGuide(line)
 end
 
+-- (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the guide step's Claim or Go.
+function UI.onGuidePress(fn: (kind: string, id: string?) -> ())
+	HUD.onGuidePress(fn)
+end
+
+-- (guideGo) Opens `window` when its HUD button is on screen for the player to find again; false when it is not.
+function UI.openIfShown(window: string): boolean
+	local button = SideButtons.find(window)
+	if button == nil or not button.Visible or SideButtons.isAside() or windows[window] == nil then
+		return false
+	end
+	UI.open(window)
+	return true
+end
+
 function UI.onQuestChances(fn: (kind: string) -> ())
 	QuestBook.onChances(fn)
 end

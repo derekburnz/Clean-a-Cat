@@ -451,6 +451,8 @@ LiveFlags.KEYS = {
 	"crateWeek", -- (with crateBanner; issue 1891, Derek 2026-12-06) the weekly crate banner in the Quests window's tab row says "Week 1/3" instead of "1/3", so it reads as the weekly crate on both tabs (UI/QuestBook); client only; off by default
 	"supplyShop", -- (with spaSupplies; issue 1884, Derek 2026-12-06) supply packs cost three times as much (Bubble Shampoo 10 for 360, Speedy Soap 10 for 300, Catnip Bubble Bomb 3 for 1800), the Silk Ribbon is sold 5 for 300, and Use always shows, saying "Out of stock" with none left (SupplyRules.info, SupplyService, UI/SupplyWindow); server and client; off by default
 	"crateBuyTidy", -- (with crateShop; issue 1859, Derek 2026-12-06) each Robux row of the crate window is one button with the crate picture inside its left end and "5 crates: 99 Robux" in plain ink words with no outline, so rows no longer sit off centre or touch and no button colour shows through letters (UI/CrateWindow); client only; off by default
+	"guideGo", -- (issue 1894, Derek 2026-12-06: "if any person is lost on a next goal should be able to click go") the Next goal card gets a gold Go button: it opens the window where the step is done (Build, Helpers, Pets, Crate, Cat Index) when that HUD button is on screen, else the floor arrow points at the place (the next cat in line for a wash step) for 12 s; it buys nothing and moves nobody (GuideViewRules.go, QuestTracker, GuideController); needs guideQuest; off by default
+	"guideClaim", -- (issue 1895, Derek 2026-12-06: "goals to be changed to claim for rewards by player ... so they can spam click through ones they might have done") a guide step done waits for the player to tap a green Claim on the Next goal card in place of paying by itself with a toast, and a step the save has already done shows Claim at once and pays (RequestGuideClaim, no arguments, 4 a second; GuideRules.ready and claim, GuideService; the server checks the save and pays once); needs guideQuest; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -873,6 +875,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	crateWeek = true,
 	supplyShop = true,
 	crateBuyTidy = true,
+	guideGo = true,
+	guideClaim = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

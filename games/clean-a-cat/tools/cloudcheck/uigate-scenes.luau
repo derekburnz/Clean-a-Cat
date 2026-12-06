@@ -4534,6 +4534,27 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- guideGo and guideClaim (issues 1894 and 1895): the guide step's one button, gold Go while the step is open and
+-- green Claim once it is done.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "QuestTracker" or scene[1] == "HudCompactQuestTracker" then
+		local open = scene[2]
+		local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
+		for _, case in { { "Go", 1, 2, false }, { "Claim", 11, 0, true } } do
+			table.insert(SCENES, {
+				`Guide{case[1]}{scene[1]}`,
+				function()
+					open()
+					flag("guideQuest", true)
+					flag("guideGo", true)
+					flag("guideClaim", true)
+					UI.setGuide(GuideViewRules.line(case[2], case[3], false, case[4]))
+				end,
+			})
+		end
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -4858,6 +4879,8 @@ function Scenes.close()
 	end, function() end)
 	flag("dailyThree", false)
 	flag("guideQuest", false)
+	flag("guideGo", false)
+	flag("guideClaim", false)
 	flag("hudRoom", false)
 	flag("petCard", false)
 	-- the live events a scene started end with it, so the banner does not follow into the next scene
