@@ -329,6 +329,14 @@ function EffectsController.Start()
 			end)
 		end
 	end
+	-- (switch tipToss, issue 1714) a tip is seen tossed from the front of the line into the tip jar
+	do
+		local TipToss =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("TipToss")) :: any
+		TipToss.start(function(): boolean
+			return LiveFlags.isOn(TipToss.FLAG)
+		end)
+	end
 	-- (switch builderRounds, issue 1739) the owner's builder works round the build that runs, not only by the board
 	do
 		local BuilderRounds = require(
@@ -336,6 +344,14 @@ function EffectsController.Start()
 		) :: any
 		BuilderRounds.start(function(): boolean
 			return LiveFlags.isOn(BuilderRounds.FLAG)
+		end)
+	end
+	-- (switch badgeHammer, issue 1757) a little hammer taps the Build button's badge now and then while a build runs
+	do
+		local BadgeHammer =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BadgeHammer")) :: any
+		BadgeHammer.start(function(): boolean
+			return LiveFlags.isOn(BadgeHammer.FLAG)
 		end)
 	end
 	-- (switch rollBurst, issue 1246) the pet roll stops: a gold burst and a soft glow behind the won card

@@ -61,6 +61,11 @@ local HAND_DIP = 10 -- design px the hand pushes in on a press
 local PICTURE_FLAG = "handPicture"
 local PICTURE_HAND = 96 -- design px: the hand's box with handPicture, the biggest thing in the hint
 local PICTURE_TOOL = 56 -- design px: the tool beside it with handPicture, smaller than the hand
+-- (switch pawCarry, issue 1719, Derek 2026-12-04: "put the sponge with the hand not a image of the sponge and floating
+-- seperately") the hand carries the tool: the tool sits on the spot and the hand's toes hold its lower part, so the
+-- two move, press and fade as one thing. Only while a tool shows; a tap or a drag keeps the bare hand.
+local CARRY_FLAG = "pawCarry"
+local CARRY_GRIP = 0.3 -- of the tool's size: how far up the tool the toes reach
 local TOOL = 72 -- design px: the tool beside it
 local CAT_SIZE = 220 -- design px: the cat's size on screen in the wash view, the motion's scale
 local SEE_THROUGH = 0.25 -- the finger is drawn this see-through at its strongest
@@ -332,10 +337,18 @@ local function step(dt: number)
 		p.hand.Rotation = if pictureOn then 0 else 90 -- the Hand picture already points up
 		p.hand.ZIndex = if pictureOn then 2 else 1 -- in front of the tool
 	end
+	-- the tool's size: none for a tap or a drag, smaller than the hand with handPicture
+	local tool = if motion == "tap" or motion == "drag"
+		then 0
+		else (if pictureOn then PICTURE_TOOL else TOOL) * scale
+	-- (pawCarry) the hand holds the tool rather than the tool floating beside it
+	local carry = handOn and tool > 0 and icon ~= nil and LiveFlags.isOn(CARRY_FLAG)
+	local dip = HAND_DIP * scale * pressed
 	if handOn then
 		local side = (if pictureOn then PICTURE_HAND else HAND) * scale * (1 - 0.12 * pressed)
 		p.hand.Size = UDim2.fromOffset(side, side)
-		p.hand.Position = UDim2.fromOffset(0, side / 2 + HAND_DIP * scale * pressed)
+		local grip = if carry then tool * (0.5 - CARRY_GRIP) else 0
+		p.hand.Position = UDim2.fromOffset(0, side / 2 + dip + grip)
 		for _, piece in p.hand:GetDescendants() do
 			if piece:IsA("ImageLabel") then
 				(piece :: ImageLabel).ImageTransparency = see * 0.6
@@ -345,12 +358,20 @@ local function step(dt: number)
 		end
 		dot = side -- the tool sits off the hand's size, clear of it
 	end
-	-- the tool sits up and to the right of the dot, as HeldTool draws it under a real finger
-	local tool = if motion == "tap" or motion == "drag"
-		then 0
-		else (if pictureOn then PICTURE_TOOL else TOOL) * scale
 	p.tool.Size = UDim2.fromOffset(tool, tool)
-	p.tool.Position = UDim2.fromOffset(dot * 0.4, -dot * 0.4)
+	if carry then
+		-- (pawCarry) on the spot, pressed in with the hand, in front of its toes
+		p.tool.AnchorPoint = Vector2.new(0.5, 0.5)
+		p.tool.Position = UDim2.fromOffset(0, dip)
+		p.tool.ZIndex = 3
+	else
+		-- the tool sits up and to the right of the dot, as HeldTool draws it under a real finger
+		p.tool.AnchorPoint = Vector2.new(0, 1)
+		p.tool.Position = UDim2.fromOffset(dot * 0.4, -dot * 0.4)
+		p.tool.ZIndex = 1
+	end
+	-- (pawCarry) the tool fades with the hand, so the two read as one thing
+	local toolSee = if carry then see * 0.6 else see
 	p.tool.Visible = tool > 0 and icon ~= nil
 	if icon ~= drawnIcon and icon ~= nil then
 		drawnIcon = icon
@@ -361,13 +382,13 @@ local function step(dt: number)
 	end
 	for _, piece in p.tool:GetDescendants() do
 		if piece:IsA("ImageLabel") then
-			(piece :: ImageLabel).ImageTransparency = see
+			(piece :: ImageLabel).ImageTransparency = toolSee
 		elseif piece:IsA("TextLabel") then
-			(piece :: TextLabel).TextTransparency = see
+			(piece :: TextLabel).TextTransparency = toolSee
 		elseif pictureOn and piece:IsA("Frame") then -- (handPicture) a stand-in tile fades in too
-			(piece :: Frame).BackgroundTransparency = see
+			(piece :: Frame).BackgroundTransparency = toolSee
 		elseif pictureOn and piece:IsA("UIStroke") then
-			(piece :: UIStroke).Transparency = see
+			(piece :: UIStroke).Transparency = toolSee
 		end
 	end
 	-- (stepHint) the words: by the spot, not riding the finger, so they can be read

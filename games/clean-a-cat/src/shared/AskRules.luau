@@ -15,6 +15,16 @@ local AskRules = {}
 
 AskRules.FLAG = "askQueue"
 AskRules.GAP = 60 -- seconds from the end of one ask to the start of the next
+-- Switch askCalm (issue 1814, Sync's fresh-save run of 2026-12-06: six hint bubbles in the first 7 minutes, 60 to 90 s
+-- apart): the asks stand at least two minutes apart. They still wait for a free screen, so none shows mid-wash.
+AskRules.CALM_FLAG = "askCalm"
+AskRules.CALM_GAP = 120
+
+-- The gap in force: CALM_GAP with askCalm on (`calm`), else GAP.
+function AskRules.gap(calm: boolean?): number
+	return if calm then AskRules.CALM_GAP else AskRules.GAP
+end
+
 AskRules.MAX_SHOWN = 180 -- seconds an ask may stay up without done(); after that the queue moves on
 
 -- Every ask, first served first when two wait.
@@ -72,11 +82,11 @@ end
 
 -- The ask to show now, or nil, given whether the screen is free. The pick is taken out of the line; a non quiet pick
 -- becomes queue.shown until done().
-function AskRules.pick(queue: Queue, now: number, free: boolean): string?
+function AskRules.pick(queue: Queue, now: number, free: boolean, calm: boolean?): string?
 	if queue.shown ~= nil or not free then
 		return nil
 	end
-	local gapOver = now - queue.lastEnd >= AskRules.GAP
+	local gapOver = now - queue.lastEnd >= AskRules.gap(calm)
 	for _, id in AskRules.IDS do
 		if queue.waiting[id] == nil then
 			continue
@@ -110,12 +120,12 @@ end
 
 -- Shows `id` at once if nothing is up and the gap is over (a moment that cannot wait, like a recap card closing with
 -- the next cat on hold): true and `id` is up until done(). False when it is unknown, refused or must wait.
-function AskRules.takeNow(queue: Queue, id: string, now: number): boolean
+function AskRules.takeNow(queue: Queue, id: string, now: number, calm: boolean?): boolean
 	if not AskRules.known(id) or queue.refused[id] or queue.shown ~= nil then
 		return false
 	end
 	local quiet = AskRules.QUIET[id] == true
-	if not quiet and now - queue.lastEnd < AskRules.GAP then
+	if not quiet and now - queue.lastEnd < AskRules.gap(calm) then
 		return false
 	end
 	queue.waiting[id] = nil
