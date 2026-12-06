@@ -582,6 +582,67 @@ local SCENES = {
 			UI.open("CatIndex")
 		end,
 	},
+	-- indexSpecial (issue 1743): the Special page with steps of its own. Half the special cats washed, so the first
+	-- step is ready to claim: as one banner (indexNext), then as the older pills.
+	{
+		"CatIndexSpecialNext",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"specialVisitors",
+					"indexSpecial",
+				}
+			do
+				flag(name, true)
+			end
+			local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
+			local entries = indexMilestoneEntries(12)
+			for at = 1, math.ceil(#CatRules.SPECIAL_CATS / 2) do
+				entries[CatRules.SPECIAL_CATS[at]] = { washed = true, resident = false }
+			end
+			UI.setIndex(entries, {}, 2)
+			UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+			UI.open("CatIndex")
+			UI.showIndexPage("Special")
+		end,
+	},
+	{
+		"CatIndexSpecialPills",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"specialVisitors",
+					"indexSpecial",
+				}
+			do
+				flag(name, true)
+			end
+			local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
+			local entries = indexMilestoneEntries(12)
+			for at = 1, math.ceil(#CatRules.SPECIAL_CATS / 2) do
+				entries[CatRules.SPECIAL_CATS[at]] = { washed = true, resident = false }
+			end
+			UI.setIndex(entries, {}, 2)
+			UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+			UI.open("CatIndex")
+			UI.showIndexPage("Special")
+		end,
+	},
 	-- indexBonus (issue 1753): the Details button on the bonuses line, closed and then open with its five chips
 	{
 		"CatIndexBonus",

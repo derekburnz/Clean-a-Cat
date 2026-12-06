@@ -450,7 +450,8 @@ local function drawStripBase(s: Sizes, special: boolean): number
 			child:Destroy()
 		end
 	end
-	local on = LiveFlags.isOn(IndexMilestones.FLAG) and not special
+	-- (indexSpecial, issue 1743) the Special page has steps of its own then, so its strip shows too
+	local on = LiveFlags.isOn(IndexMilestones.FLAG) and (not special or IndexMilestones.specialOn())
 	local group = if filter == "All" then IndexMilestones.WHOLE else filter
 	local shown: { IndexMilestones.Row } = {}
 	if on then
@@ -1152,6 +1153,9 @@ function CatIndex.build(root: Instance): Frame
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.FLAG)
 		:Connect(redraw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.SPECIAL_FLAG)
+		:Connect(redraw)
 	redraw()
 	return window.layer
 end
@@ -1165,6 +1169,13 @@ end
 
 function CatIndex.showDetail(cat: string?)
 	selected = cat
+	redraw()
+end
+
+-- For the UI gate: the page `name` ("All", a rarity or "Special") as a tap on its tab shows it.
+function CatIndex.showPage(name: string)
+	filter = name
+	selected = nil
 	redraw()
 end
 

@@ -665,6 +665,11 @@ function UI.showIndexDetail(cat: string?)
 	CatIndex.showDetail(cat)
 end
 
+-- For the UI gate: the Cat Index page `name` ("All", a rarity or "Special").
+function UI.showIndexPage(name: string)
+	CatIndex.showPage(name)
+end
+
 -- The customers at the door for "Who's next?" and the waiting faces (QueueWindowController).
 function UI.setQueue(
 	cards: { QueueViewRules.Card },
