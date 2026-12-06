@@ -454,6 +454,7 @@ LiveFlags.KEYS = {
 	"guideGo", -- (issue 1894, Derek 2026-12-06: "if any person is lost on a next goal should be able to click go") the Next goal card gets a gold Go button: it opens the window where the step is done (Build, Helpers, Pets, Crate, Cat Index) when that HUD button is on screen, else the floor arrow points at the place (the next cat in line for a wash step) for 12 s; it buys nothing and moves nobody (GuideViewRules.go, QuestTracker, GuideController); needs guideQuest; off by default
 	"guideClaim", -- (issue 1895, Derek 2026-12-06: "goals to be changed to claim for rewards by player ... so they can spam click through ones they might have done") a guide step done waits for the player to tap a green Claim on the Next goal card in place of paying by itself with a toast, and a step the save has already done shows Claim at once and pays (RequestGuideClaim, no arguments, 4 a second; GuideRules.ready and claim, GuideService; the server checks the save and pays once); needs guideQuest; off by default
 	"pawSmall", -- (issue 1878, Derek 2026-12-06: "the paws showing tutorials are not even doing it in the right areas and are too big") the wash hint hand and the tool it holds are drawn at two thirds of their size, and the rub and brush motion stays on the cat: its circles and strokes are 130 px wide in place of 220, which carried the paw onto the tub wall on a phone; the tap and bow drag hints use the same smaller hand (HUD/ShowHow); client only; off by default
+	"calmWords", -- (issue 1859, Derek 2026-12-06 on the decisions page: "Its the background coming through gaps in letters for example O has a gap in middle ... its not just store its everywhere") the white words on every coloured button get a thinner outline (2 px) in a dark shade of the button's own colour in place of the thick ink one, so the hole of an O, b or 4 is calm; white and grey buttons keep the ink; what greenWords did for green, for every colour (UI/ButtonInk.edgeOf); needs menuContrast3; client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -879,6 +880,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	guideGo = true,
 	guideClaim = true,
 	pawSmall = true,
+	calmWords = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -3946,6 +3946,26 @@ for _, name in { "Shop", "Quests", "Crate", "Build" } do
 	end
 end
 
+-- calmWords (issue 1859): every coloured button's words with a thin dark shade of the button's own colour round
+-- them, as dev draws them (menuContrast3 on).
+for _, name in { "Shop", "Quests", "Crate", "Build", "Pets", "Supplies" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "CalmWords",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("greenWords", true)
+					flag("calmWords", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
 -- crateMenu (issue 1518): no crate in the spa. The Pets window with its crates row over the pets, and the HUD with
 -- the "!" on Pets (in the More tray with hudTidy, so More shows its dot).
 for _, scene in table.clone(SCENES) do
@@ -4910,6 +4930,7 @@ function Scenes.close()
 	UI.setIndexMilestones({}, {})
 	flag("oddsCorner", false)
 	flag("greenWords", false)
+	flag("calmWords", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
