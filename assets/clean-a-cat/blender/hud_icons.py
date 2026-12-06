@@ -32,7 +32,7 @@ Three for the build menu's tabs (#1716): TabBuildings (a little house with a poi
 pink flower) and TabUpgrades (a fat green up arrow with a gold star). Each was checked at 32 px.
 
 Six for the quest rows (#1718), each showing what the quest asks: QuestWash (a cat in a bath), QuestBow (a cat with
-a bow), QuestMuddy (a cat with mud splats), QuestStars (three stars), QuestEarly (a cat and a clock with time left) and
+a bow), QuestMuddy (a cat with grey blue smudges and a sponge), QuestStars (three stars), QuestEarly (a cat and a clock with time left) and
 QuestSpecial (a cat in a crown). Each was checked at 24 px.
 
 HelpersTeam (#1110) is the Helpers button: two staff heads side by side, so it is never one helper. The apron (#929)
@@ -843,17 +843,18 @@ def quest_bow(mat):
 
 
 def quest_muddy(mat):
-    """Quest: wash very dirty cats. The cat's head with three brown mud splats on it."""
+    """Quest: wash very dirty cats. The cat's head with three soft grey blue smudges on its face and a small yellow
+    sponge at its cheek. The first draw had brown star-shaped splats, one past the head's edge; Review-QA's image
+    gate fails floating brown blobs (the upload filter's risk), so the dirt is round, grey blue and inside the outline."""
     b, k = Builder(), Builder()
     _quest_cat(b, k, coat="fur_white")
-    for x, z, r, ph in ((-0.62, 1.42, 0.4, 0.5), (0.66, 0.62, 0.46, 2.0), (0.34, 1.86, 0.26, 4.0)):
-        pts = []
-        for i in range(24):
-            t = 2 * math.pi * i / 24
-            rr = r * (1.0 + 0.24 * math.cos(5 * t + ph))
-            pts.append((rr * math.cos(t), rr * math.sin(t)))
-        y = -0.72 if z < 1.6 else -0.3
-        b.prism((x, y, z), pts, 0.24, "mud", bevel=True, rot=X)
+    for x, z, r, sc in ((-0.5, 1.42, 0.3, (1.3, 1, 0.8)), (0.3, 0.42, 0.24, (1.4, 1, 0.8)), (0.2, 1.5, 0.2, (1.2, 1, 0.9))):
+        b.cyl((x, -0.76, z), r, 0.06, "fur_blue", segments=14, bevel=False, rot=X, scale=sc)
+    b.box((0.98, -0.62, 0.42), (0.9, 0.5, 0.6), "coat_star", rot=(math.radians(-14), "Y"))   # the sponge
+    for dx, dz in ((-0.2, 0.12), (0.16, -0.08), (0.2, 0.16)):                                    # its holes
+        b.cyl((0.98 + dx, -0.88, 0.42 + dz), 0.07, 0.04, "eye_gold", segments=10, bevel=False, rot=X)
+    for x, z, r in ((0.62, 0.92, 0.24), (1.0, 0.94, 0.3), (1.38, 0.8, 0.24)):                    # suds on top: a sponge,
+        b.sphere((x, -0.74, z), r, "foam", segments=10, rings=6)                                 # not cheese
     return _fin(b, "QuestMuddy", mat, ink=k)
 
 
