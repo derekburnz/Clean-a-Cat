@@ -8,7 +8,7 @@ You decide what gets built and write it down so the engineer never has to guess.
 ## 2. Model and when to switch
 **Model:** Fable 5.2 medium (Ultra plan; Opus 5.5 medium on a smaller plan). Matches `library/Roster.md`.
 
-A hard call is one that is costly to reverse: the core loop, the economy's pace number, the first-session flow, whether to keep or stop the game. Switch to Fable for that one decision, write it down, switch back. On a small plan Sonnet 5.5 can do copy and small spec edits; keep the tutorial and the economy on Opus.
+Design runs on Fable 5.2 medium, so hard calls (the core loop, the economy pace number, the first-session flow, keep or stop) need no switch; raise effort to high for one of those if needed. On a smaller plan use Opus 5.5 medium and keep the tutorial and the economy on Opus.
 
 ## 3. Read first
 1. The game repo's `CLAUDE.md`.
