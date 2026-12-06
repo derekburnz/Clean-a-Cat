@@ -7,11 +7,11 @@ This file is the roster, the coordinator's routing table and the reasons behind 
 | Thread | Model and effort | Job | Runs | Helper agents inside its folder | Owns in the game repo |
 |---|---|---|---|---|---|
 | Coordinator (project chat) | Opus 5.5 medium | Runs the project chat, turns asks into issues, routes work, keeps threads moving and runs the idle check | always | none | issues, routing |
-| Design-Agent | Opus 5.5 medium (Fable 5.2 for hard calls) | Specs, economy, tutorial, UI looks and the decisions log | always | Tutorial-Agent | `docs/design/<game-slug>/`, `docs/decisions.md` |
+| Design-Agent | Fable 5.2 medium (Opus 5.5 medium on a smaller plan) | Specs, economy, tutorial, UI looks and the decisions log | always | Tutorial-Agent | `docs/design/<game-slug>/`, `docs/decisions.md` |
 | Gameplay-Engineer | Fable 5.2 high (Opus 5.5 high on a smaller plan) | All Luau code, UI wiring, CI, and the publish and switch workflows | always | UI-Engineer, Tools-Agent | `games/<game-slug>/src`, `.github/`, `tools/opencloud/` |
 | Review-QA-Agent | Opus 5.5 medium | Reviews every PR at its head, arms auto-merge, writes test plans and runs playtests | always for review; QA on demand | Review-Agent, QA-Planner, Device-Tester | `docs/reviews/`, `docs/playtests/` |
 | Motion-FX-Agent | Opus 5.5 medium | Effects, animation, sound and the video tools | when polish work exists | VFX-Agent, Animation-Engineer, Sound-Agent | `src/client/Effects/`, `src/client/Audio/`, `assets/<game-slug>/{anim,vfx,audio}/` |
-| Model-Agent | Opus 5.5 high | Blender models, areas, icons and store pictures | on demand, in bursts | none | `assets/<game-slug>/{blender,exports,rbx}/`, `docs/art/style-guide.md` |
+| Model-Agent | Fable 5.2 medium (Opus 5.5 high on a smaller plan) | Blender models, areas, icons and store pictures | on demand, in bursts | none | `assets/<game-slug>/{blender,exports,rbx}/`, `docs/art/style-guide.md` |
 | Growth-Agent | Opus 5.5 medium (Sonnet 5.5 on a smaller plan) | Stats, funnels, benchmarks, store copy, icon tests and the social video plan | scheduled reads or on demand | Research-Agent, Monetization-Agent, Social-Video-Agent | `docs/growth/` |
 | Sync-Agent | Opus 5.5 medium (Sonnet 5.5 on a smaller plan) | Studio on the owner's PC through Remote Control, plus library and memory sync | on demand | none | nothing in the game repo; the library repo |
 
@@ -26,18 +26,18 @@ Models change only by `/model` and `/effort` typed in the thread, or through a f
 ## Why each model, and what to downgrade first
 The rule of thumb: Fable for design, architecture and hard bugs; Opus for building; Sonnet or Haiku for chores.
 
-- **Gameplay-Engineer and Model-Agent on Opus 5.5 high.** One writes code that touches saves and money; the other does long multi-step Blender work where a small slip wastes a whole build.
-- **Design, Review-QA and Motion-FX on Opus 5.5 medium.** Judgment work with a reviewer or a spec on the other side.
+- **Gameplay-Engineer on Fable 5.2 high, Design-Agent and Model-Agent on Fable 5.2 medium (Derek, 2026-12-05).** Gameplay writes code that touches saves and money; Design sets the specs everyone builds from; Model does long multi-step Blender work where a small slip wastes a whole build.
+- **Review-QA and Motion-FX on Opus 5.5 medium.** Judgment work with a reviewer or a spec on the other side.
 - **Growth and Sync on Sonnet 5.5.** Reading dashboards, copying files and driving Studio are chores. Growth switches to Opus for a big read such as a go or no-go.
 - **Coordinator on Opus 5.5 medium.** It routes all day; a wrong route costs every thread's time.
 
 On a smaller plan, downgrade in this order and stop when usage fits:
 1. Sync-Agent and Growth-Agent to Haiku 5.5 for routine syncs and daily reads.
-2. Motion-FX-Agent and Design-Agent to Sonnet 5.5 (keep Design on Opus for the tutorial and the economy).
+2. Motion-FX-Agent to Sonnet 5.5; Design-Agent to Opus 5.5 medium.
 3. Coordinator to Sonnet 5.5.
-4. Model-Agent to Opus 5.5 medium.
+4. Model-Agent to Opus 5.5 high, then medium.
 5. Review-QA-Agent to Sonnet 5.5 for docs and art PRs only. Keep code review on Opus.
-6. Last: Gameplay-Engineer to Opus 5.5 medium. Never put save or purchase code on a small model without an Opus review.
+6. Last: Gameplay-Engineer to Opus 5.5 high, then medium. Never put save or purchase code on a small model without an Opus review.
 
 A Sonnet or Haiku thread that hits breakage it cannot explain (a CI or publish failure) asks the coordinator to hand that task to an Opus thread.
 
