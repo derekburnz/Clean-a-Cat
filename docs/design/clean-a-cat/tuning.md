@@ -420,3 +420,17 @@ All of it is 22,500 more coins and 3 more free crates, once per save. No save sh
 ### 19d. Client-only looks built by Design-Agent
 
 crateBanner (1738), settingsMain (1754), indexNext (1742), supplyRow (1759), checkinShow (1737) and fuseShow (1760) change no number: the amounts, prices and chances they show are read from the same rules as before.
+
+## 20. Morning of 2026-12-06 specs (each behind its own switch, off by default)
+
+Picks made on the recommended option while the owner was away. The full tables are on the issues.
+
+| key | value | why |
+|---|---|---|
+| `guide.small` (issue 1746, switch `guideSmall`; Gameplay builds) | wash3 to 2 cats (15 coins), wash10 to 5 (20), bows3 to 2 (20), wash50 to 20 (100); the endless round 25, then +25, most 100, 2 coins a cat | Derek 2026-12-04: smaller numbers "so people feel the progress". No step is added, so a save's place holds |
+| `wash.order` (issue 1721, switch `stepOrder`; Gameplay builds) | scrub, soap, rinse, claws, brush, bow, picture | Derek's order; a wet cat is brushed after the rinse |
+| `wash.starter` (issue 1721 part B, switch `starterSlow`) | no tool: scrub 2.6 studs a patch, lather 34, brush 10 strokes, two turns a step (33% and 66%); with Bubble Soap or Pro Brush: today's numbers | the first tool is felt. Suds and the first customer keep today's numbers |
+| `rarity.chance` with `rareMore` (issue 1721 part C) | Common 50, Uncommon 28, Rare 15, Epic 5.5, Legendary 1.5 | "rarer cats should be more common". Not a bought chance, so no shown odds move |
+| `rarity.steps` with `rareSteps` (issue 1721 part D) | Epic never dirt level 1 (L2 30, L3 40, L4 30); Legendary L3 40, L4 60; a perfume spritz step (about 2 s hold) for Epic, Legendary and special cats | rarer cats "take longer/have more steps" |
+| `build.RugSet` with `bigSteps` (issue 1715) | heart bars last 10% longer; `BIG_PATIENCE_CAP` 0.4 to 0.5 so the buy is not swallowed | no build only looks nice; the decor lines drop "Looks nice," with bigSteps on |
+| `friend.invite` (issue 1776, switch `inviteChip`) | the friend chip reads "Invite · +10%" with no friend here; a tap opens Roblox's invite window | the bonus itself is unchanged (10% a friend, most 30%) |
