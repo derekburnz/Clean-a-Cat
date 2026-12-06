@@ -7,7 +7,7 @@
 --
 -- With the switch on, on the big spa's plot:
 --   * an owner whose cat was taken walks to the waiting area left of the entrance (SpotWait1 to SPOTS, in front of
---     the residents' window), clear of the line: a step back from the counter, along the front, then in to the spot;
+--     the Front Garden), clear of the line: a step back from the counter, along the front, then on to the spot;
 --   * when the cat's wash is done the owner walks to the entrance (SpotPickup) and the cat walks out to them there,
 --     through the door as it always did;
 --   * the tip jar stands on the counter's far end from the entrance (JAR_SHIFT, SpaLayout).
@@ -23,10 +23,11 @@ WaitAreaRules.PICKUP_SPOT = "SpotPickup" -- outside the entrance, facing in: whe
 WaitAreaRules.BACK = 2.6 -- studs an owner steps back from the counter before walking along the front
 WaitAreaRules.SPEED = 6.5 -- studs a second (WalkRules.DEFAULT_SPEED)
 WaitAreaRules.LEAST_SECONDS = 0.4 -- a walk never snaps, however short
--- How far the tip jar moves along the counter, in the plot's frame: from the entrance end (x 1.5) to the far end
--- (x 21.6), past the sixth counter cat at 19.4.
+-- How far the tip jar moves along the counter, in the plot's frame: from the entrance end (1.5, 3.3, -15.0) to
+-- (20.9, 3.3, -16.6) on the far end. Model-Agent's spot, measured on the built plot: the counter top runs x 0.79 to
+-- 21.61, and there the jar (1.04 wide) clears place 6's crate by 0.26 and the desk bell by 0.9.
 WaitAreaRules.JAR_SPOT = "SpotTipJar"
-WaitAreaRules.JAR_SHIFT = Vector3.new(20.1, 0, 0)
+WaitAreaRules.JAR_SHIFT = Vector3.new(19.4, 0, -1.6)
 
 -- The name of waiting spot `index` (1 first); past the last it is the last.
 function WaitAreaRules.spotName(index: number): string

@@ -9,7 +9,7 @@ return function()
 		-- an owner at the counter's third place, facing the spa (+Z), and the first waiting spot
 		local counter = Vector3.new(9.8, 0.5, -19.4)
 		local inward = Vector3.new(0, 0, 1)
-		local wait1 = Vector3.new(-10, 0.5, -20.5)
+		local wait1 = Vector3.new(-13.5, 0.5, -22.3)
 
 		it("is behind its own switch, off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[WaitAreaRules.FLAG]).to.equal(true)
@@ -34,8 +34,9 @@ return function()
 				local last: Vector3? = nil
 				for index = 1, WaitAreaRules.SPOTS do
 					local spot = (SpaLayout.plotSpotFor(WaitAreaRules.spotName(index), true) :: any).position
-					-- left of the entrance (the door line is at x -5), so well left of the counter's first place
-					expect(spot.X < -8).to.equal(true)
+					-- left of the entrance (x -9 to -1) and of the pot beside it, and in front of the Front Garden (z -21)
+					expect(spot.X < -11.55).to.equal(true)
+					expect(spot.Z < -21).to.equal(true)
 					expect(first.position.X - spot.X > 10).to.equal(true)
 					if last then
 						expect((spot - last).Magnitude >= 2.4).to.equal(true)
@@ -63,7 +64,12 @@ return function()
 			-- the far end: past the sixth counter cat
 			local jar = (SpaLayout.plotSpotFor("SpotTipJar", true) :: any).position
 			local sixth = (SpaLayout.plotSpotFor("SpotCounterCat6", true) :: any).position
-			expect((jar + WaitAreaRules.JAR_SHIFT).X > sixth.X + 1.5).to.equal(true)
+			local moved = jar + WaitAreaRules.JAR_SHIFT
+			expect(moved.X > sixth.X + 1).to.equal(true)
+			-- and still on the counter top (x 0.79 to 21.61, z -17.7 to -13.6), the jar being 1.04 wide
+			expect(moved.X + 0.52 <= 21.61).to.equal(true)
+			expect(moved.Z - 0.52 >= -17.7 and moved.Z + 0.52 <= -13.6).to.equal(true)
+			expect(moved.Y).to.be.near(jar.Y, 1e-9)
 		end)
 
 		it("walks back from the counter, along the front, then in", function()
@@ -75,14 +81,14 @@ return function()
 			-- along: on the same lane, level with the spot
 			expect(points[2].X).to.be.near(wait1.X, 1e-6)
 			expect(points[2].Z).to.be.near(points[1].Z, 1e-6)
-			-- in: the spot itself
+			-- then on to the spot itself
 			expect((points[3] - wait1).Magnitude).to.be.near(0, 1e-6)
 			-- the lane is behind every customer standing at the counter
 			expect(points[1].Z < -19.4 - 2).to.equal(true)
 		end)
 
 		it("drops a leg with no length", function()
-			local onLane = Vector3.new(-10, 0.5, -19.4 - WaitAreaRules.BACK)
+			local onLane = Vector3.new(-13.5, 0.5, -19.4 - WaitAreaRules.BACK)
 			expect(#WaitAreaRules.path(counter, inward, onLane)).to.equal(2)
 			local behind = Vector3.new(9.8, 0.5, -19.4 - WaitAreaRules.BACK)
 			expect(#WaitAreaRules.path(counter, inward, behind)).to.equal(1)
@@ -92,7 +98,7 @@ return function()
 			local start = counter
 			local points = WaitAreaRules.path(counter, inward, wait1)
 			local length = WaitAreaRules.length(start, points)
-			expect(length).to.be.near(WaitAreaRules.BACK + 19.8 + (WaitAreaRules.BACK - 1.1), 1e-6)
+			expect(length).to.be.near(WaitAreaRules.BACK + 23.3 + 0.3, 1e-6)
 			local seconds = WaitAreaRules.seconds(start, points)
 			expect(seconds).to.be.near(length / WaitAreaRules.SPEED, 1e-9)
 			local at0 = WaitAreaRules.at(start, points, 0)
@@ -102,7 +108,7 @@ return function()
 			expect((facing :: Vector3).X).to.be.near(-1, 1e-6) -- walking left
 			local last, lastFacing = WaitAreaRules.at(start, points, seconds + 5)
 			expect((last - wait1).Magnitude).to.be.near(0, 1e-6)
-			expect((lastFacing :: Vector3).Z).to.be.near(1, 1e-6) -- the last leg is in, towards the spa
+			expect(math.abs((lastFacing :: Vector3).Z)).to.be.near(1, 1e-6) -- the last leg is straight on to the spot
 			local odd = WaitAreaRules.at(start, points, 0 / 0)
 			expect((odd - wait1).Magnitude).to.be.near(0, 1e-6)
 		end)

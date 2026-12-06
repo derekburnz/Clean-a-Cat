@@ -7,7 +7,9 @@
 --   JarBar.set(share)      how full, 0 to 1; eases there (jumps with Reduced Motion)
 --   JarBar.clear()         takes the bar away
 --   JarBar.fillJar(share)  the jar model's Fill part (Model-Agent's): its bottom stays at the jar's FillBottom and it
---                          grows to FillHeight. Only on the plot. Also used by the window's cats with the switch off
+--                          grows to FillHeight. Only on the plot. Also used by the window's cats with the switch off.
+--                          The coin jar (CleanACat_Prop_TipJarCoins, issue 1867) has layers of coins instead: child
+--                          models Coins1 to Coins<CoinLevels>; the first ceil(CoinLevels * share) of them show
 --   JarBar.top()           the world point just over the jar, from its model or its spot
 --
 -- Client only. Phone budget: one BillboardGui of four Frames and a coin picture; no loop.
@@ -149,6 +151,21 @@ end
 
 function JarBar.fillJar(share: number)
 	local jar = SpaLayout.prop("TipJar")
+	local levels = if jar then jar:GetAttribute("CoinLevels") else nil
+	if jar and type(levels) == "number" and levels >= 1 then
+		local seen = math.ceil(levels * (if share == share then math.clamp(share, 0, 1) else 0))
+		for level = 1, math.floor(levels) do
+			local layer = jar:FindFirstChild(`Coins{level}`)
+			if layer then
+				for _, d in layer:GetDescendants() do
+					if d:IsA("BasePart") then
+						(d :: BasePart).Transparency = if level <= seen then 0 else 1
+					end
+				end
+			end
+		end
+		return
+	end
 	local inside = if jar then jar:FindFirstChild("Fill", true) else nil
 	if jar == nil or inside == nil or not inside:IsA("BasePart") then
 		return

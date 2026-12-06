@@ -35,4 +35,4 @@ holdout          # the first-week holdout, part of the split tests
 splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
-waitLeft         # not seen in Studio yet (issue 1867): the waiting spots, the meeting spot and the jar's new place are worked out from the plot's other spots; Gameplay turns it on in dev after Model-Agent's numbers and Sync-Agent's capture
+waitLeft         # not seen in Studio yet (issue 1867): the waiting row and the jar's new place are Model-Agent's measured spots, but the owners' walk there and to the door is not seen; Gameplay turns it on in dev after Sync-Agent's capture of one take and one pickup

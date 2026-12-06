@@ -221,12 +221,14 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotWindow3 = at(-16.5, 3.03, -14.2, 0),
 	SpotWindow4 = at(-13.9, 3.03, -14.2, 0),
 	SpotTipJar = at(1.5, 3.3, -15.0, 0), -- the counter's entrance end
-	-- (switch waitLeft, issue 1867) the waiting area outside, left of the entrance in front of the residents' window,
-	-- and the spot outside the entrance where an owner meets their clean cat; all face the spa. Worked out from the
-	-- spots around them (the door line at x -5, the counter's customers at z -19.4), to be checked in Studio.
-	SpotWait1 = at(-10, 0.5, -20.5, TURNED),
-	SpotWait2 = at(-12.5, 0.5, -20.5, TURNED),
-	SpotWait3 = at(-15, 0.5, -20.5, TURNED),
+	-- (switch waitLeft, issue 1867) the waiting area outside, left of the entrance, and the spot outside the entrance
+	-- where an owner meets their clean cat; all face the spa. Model-Agent's numbers from the built plot, 2026-12-06:
+	-- the entrance is x -9 to -1, the Front Garden build stands at x -23 to -12.4, z -21 to -17 and a pot at x -11.55
+	-- to -9.25, z -19.35 to -17.05, so the row is at z -22.3, clear of both, where the WaitSeats builds will stand
+	-- (pivot -16.5, 0.5, -22.3).
+	SpotWait1 = at(-13.5, 0.5, -22.3, TURNED),
+	SpotWait2 = at(-16.5, 0.5, -22.3, TURNED),
+	SpotWait3 = at(-19.5, 0.5, -22.3, TURNED),
 	SpotPickup = at(-5, 0.5, -19.4, TURNED),
 	SpotSign = at(-17.7, 8.7, -17, 0),
 	SpotGift = at(-22.4, 0.5, -9.5, -math.pi / 2),
