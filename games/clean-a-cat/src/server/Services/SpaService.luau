@@ -35,6 +35,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DayRules = require(Shared:WaitForChild("DayRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local EventRules = require(Shared:WaitForChild("EventRules"))
+local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -103,6 +104,7 @@ type Order = {
 	since: number, -- server time the customer's heart bar started full (HeartRules, switch heartBar)
 	lasts: number, -- seconds from full to empty, fixed when they join
 	early: boolean?, -- picked to go next while their bar was still nearly full (switch queuePick)
+	heartLeft: number?, -- (fiveStars) the share of their bar left when they were picked to go next
 	reservedUntil: number?, -- os.clock() until which the player's pick is kept from the workers (worker.reserve)
 	special: boolean?, -- a special visitor (SpecialRules, switch specialVisitors): only the player washes their cat
 	tutorial: boolean, -- one of a new spa's first customers (HeartRules.TUTORIAL_STARS_CUSTOMERS)
@@ -523,6 +525,9 @@ local function newCat(player: Player): SpaRules.Cat
 			-- picked or taken while the heart bar was still nearly full: the early bonus (switch heartBar)
 			cat.early = order.early == true
 				or HeartRules.early(order.since, order.lasts, Workspace:GetServerTimeNow())
+			-- (fiveStars) how full the bar was at the pick-up, for the heart star
+			cat.heartLeft = order.heartLeft
+				or HeartRules.left(order.since, order.lasts, Workspace:GetServerTimeNow())
 		end
 		if CarryRules.carried(cat.kind, cat.stray, cat.mascot, LiveFlags.isOn) then
 			-- (switch customerCarry) the customer stays at the front holding their cat until the player takes it
@@ -851,6 +856,7 @@ local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number)
 	cat.tutorial = order.tutorial
 	cat.special = order.special
 	cat.early = order.early == true or HeartRules.early(order.since, order.lasts, now)
+	cat.heartLeft = order.heartLeft or HeartRules.left(order.since, order.lasts, now) -- (fiveStars)
 	-- the figures follow: the one taken goes first (with their look), so served takes them and not the one put back
 	FigureService.picked(player, place)
 	return true
@@ -960,6 +966,10 @@ local function onPickCustomer(player: Player, rawIndex: unknown)
 	if picked and HeartRules.early(picked.since, picked.lasts, Workspace:GetServerTimeNow()) then
 		picked.early = true -- the pick is what counts, not when the wash before it ends
 	end
+	if picked and picked.heartLeft == nil then
+		-- (fiveStars) the same for the heart star: how full their bar was when the player picked them
+		picked.heartLeft = HeartRules.left(picked.since, picked.lasts, Workspace:GetServerTimeNow())
+	end
 	if picked then
 		-- the player's pick is theirs: workers leave it for WorkerRules.RESERVE_SECONDS (tuning worker.reserve)
 		picked.reservedUntil = os.clock() + WorkerRules.RESERVE_SECONDS
@@ -1021,7 +1031,12 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		save.suds = SudsRules.DONE
 		player:SetAttribute(SudsRules.ATTRIBUTE, save.suds)
 		if LiveFlags.isOn(RECAP_FLAG) then
-			local recap = RecapRules.mascot(SudsRules.NAME, SudsRules.STARS)
+			-- (fiveStars) Suds always gets 5 of 5
+			local recap = RecapRules.mascot(
+				SudsRules.NAME,
+				SudsRules.STARS,
+				if LiveFlags.isOn(FiveStarRules.FLAG) then FiveStarRules.all() else nil
+			)
 			NetService.fire(player, "PhotoPaid", cat.id, 0, save.coins, recap)
 		else
 			NetService.fire(player, "PhotoPaid", cat.id, 0, save.coins)
@@ -1071,24 +1086,49 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		local needs = CatRules.liveNeeds(cat.needs or CatRules.needs(kind), LiveFlags.isOn)
 		local seconds = cat.washSeconds or (os.clock() - (cat.washFrom or os.clock()))
 		local handSteps = DirtRules.steps(needs) - 1 -- the bow is not timed
+		-- (fiveStars, issue 1751) the score out of 5, from what the server measured itself: the hand work's
+		-- seconds on its own clock and the heart bar's share at the pick-up; the tutorial's washes get every star
+		local earned: { boolean }? = nil
+		if LiveFlags.isOn(FiveStarRules.FLAG) then
+			earned = if cat.tutorial
+				then FiveStarRules.all()
+				else FiveStarRules.earned(seconds, handSteps, cat.heartLeft)
+		end
+		local score = if earned then FiveStarRules.score(earned) else nil
 		local formula = HeartRules.pay(kind, {
-			grade = if cat.tutorial then 3 else HeartRules.grade(seconds, handSteps),
+			grade = if score
+				then score
+				elseif cat.tutorial then 3
+				else HeartRules.grade(seconds, handSteps),
+			times = if score then FiveStarRules.payTimes(score) else nil,
 			early = cat.early == true,
 			dirt = if dirtOn then cat.dirt else nil,
 		})
 		-- a slow wash pays less, but the card never shows a minus line: that part comes off the wash's own line
 		local base = formula.base + math.min(formula.speed, 0)
 		-- with gradeStars (issue 868) the wash's 1 to 3 stars are what the spa earns, plus a rarer cat's extra
-		local stars = if LiveFlags.isOn(CatRules.GRADE_STARS_FLAG)
-			then CatRules.gradeStars(formula.stars, formula.grade)
-			else formula.stars
-		pay = { coins = base, tip = formula.tip, stars = stars }
+		-- (fiveStars) the customer gives the score, plus a rarer cat's extra; a 5 star wash doubles the tip
+		local stars = if not LiveFlags.isOn(CatRules.GRADE_STARS_FLAG)
+			then formula.stars
+			elseif score then FiveStarRules.spaStars(formula.stars, score)
+			else CatRules.gradeStars(formula.stars, formula.grade)
+		pay = {
+			coins = base,
+			tip = if score then FiveStarRules.tip(formula.tip, score) else formula.tip,
+			stars = stars,
+		}
 		local lines: RecapRules.Extra = {
 			speed = math.max(formula.speed, 0),
 			early = formula.early,
 			dirt = formula.dirt,
-			grade = formula.grade,
+			grade = math.min(formula.grade, 3), -- an older client's card knows 1 to 3
+			score = score,
+			earned = if earned then FiveStarRules.pack(earned) else nil,
 		}
+		if score and not cat.tutorial then
+			-- the share of washes at each score is what the 8 s is tuned by (Design, issue 1751)
+			Telemetry.event(player, "wash_stars", score, { tostring(#needs) })
+		end
 		extra = lines
 	elseif dirtOn then
 		pay = DirtRules.pay(pay, cat.dirt) -- a dirtier cat pays more
@@ -1125,7 +1165,11 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	-- (likeAsk) a good moment: a special visitor's cat finished, or a three star wash (not the tutorial's own)
 	if cat.special then
 		LikeAskService.moment(player, "special")
-	elseif extra and extra.grade == 3 and not cat.tutorial then
+	elseif
+		extra
+		and not cat.tutorial
+		and (if extra.score then extra.score >= FiveStarRules.LIKE_SCORE else extra.grade == 3)
+	then
 		LikeAskService.moment(player, "stars")
 	end
 	-- A special visitor's cat may leave a crate (switch specialVisitors): always the first of a save, then rarely.
@@ -1258,7 +1302,11 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		bow = if LiveFlags.isOn(BowRules.FLAG) and cat.bow ~= nil then 1 else 0,
 		dirty = if dirt and dirt >= 3 then 1 else 0,
 		dirt4 = if dirt == 4 then 1 else 0,
-		threeStars = if more.grade == 3 then 1 else 0,
+		threeStars = if (
+				if more.score then more.score >= FiveStarRules.QUEST_SCORE else more.grade == 3
+			)
+			then 1
+			else 0,
 		early = if cat.early == true then 1 else 0,
 		special = if cat.special then 1 else 0,
 	})

@@ -719,13 +719,19 @@ local function checkClear()
 	end
 	local want = false
 	local camera = Workspace.CurrentCamera
+	-- hudCompact: in the top row it is over the back wall, so it never fades and stays tappable. starterSolid: it
+	-- never fades anywhere (issue 1578)
+	local yields = StarterViewRules.yields(
+		LiveFlags.isOn(StarterViewRules.CLEAR_FLAG),
+		LiveFlags.isOn(StarterViewRules.SOLID_FLAG),
+		topRow
+	)
 	if
-		LiveFlags.isOn(StarterViewRules.CLEAR_FLAG)
+		yields
 		and camera
 		and allOn()
 		and not aside
 		and not tooSmall
-		and not topRow -- hudCompact: in the top row it is over the back wall, so it never fades and stays tappable
 		and not (hush and StarterAd.floating())
 	then
 		if p.holder.Visible then
@@ -745,7 +751,12 @@ local function checkClear()
 		lastCover = nil
 	end
 	if pinned ~= nil then
-		want = pinned and allOn() and not aside and not tooSmall and not topRow
+		want = pinned
+			and not LiveFlags.isOn(StarterViewRules.SOLID_FLAG)
+			and allOn()
+			and not aside
+			and not tooSmall
+			and not topRow
 	end
 	if want ~= covering then
 		covering = want
@@ -1185,6 +1196,10 @@ function StarterAd.build(root: Instance, open: () -> ())
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
 			:Connect(redraw)
 	end
+	-- starterSolid: a flip makes a faded ad solid at once, without waiting for the next counter check
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. StarterViewRules.SOLID_FLAG)
+		:Connect(checkClear)
 	Players.LocalPlayer:GetAttributeChangedSignal(StarterRules.ENDS_ATTRIBUTE):Connect(redraw)
 	QuestTracker.onChanged(redraw)
 	Players.LocalPlayer.AttributeChanged:Connect(function(name: string)

@@ -5,6 +5,10 @@
 --
 -- It only ever writes a part or decal that is not fully hidden: a shelf item BoardProp.showDisplay hid, and a board
 -- the wash screen has hidden, read 1 and are left alone. Nothing is fired and nothing is saved.
+--
+-- A part, decal or title added under a board later (a shelf item made after the board) joins it as it arrives. A
+-- faded board's root carries BoardFadeRules.FADED_ATTRIBUTE, which BuildBoardController reads to take its "come
+-- back" line off: that line is a BillboardGui on the bell, which cannot fade and whose Enabled is that controller's.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -46,7 +50,15 @@ local function track(child: Instance)
 	for _, item in child:GetDescendants() do
 		take(item)
 	end
-	props[child :: PVInstance] = { level = 0, looks = looks, titles = titles, titlesOff = false }
+	local prop: Prop = { level = 0, looks = looks, titles = titles, titlesOff = false }
+	props[child :: PVInstance] = prop
+	-- what arrives later: a part is written at the next look; a title that arrives on a faded board goes off now
+	child.DescendantAdded:Connect(function(item: Instance)
+		take(item)
+		if prop.titlesOff and item:IsA("SurfaceGui") then
+			(item :: SurfaceGui).Enabled = false
+		end
+	end)
 end
 
 -- The prop's box: its middle and half its size, with PAD round it.
@@ -60,7 +72,7 @@ local function boxOf(root: PVInstance): (CFrame, Vector3)
 	return part.CFrame, part.Size / 2 + pad
 end
 
-local function write(prop: Prop, level: number)
+local function write(root: PVInstance, prop: Prop, level: number)
 	for _, item in prop.looks do
 		local look = item :: any
 		local now: number = look.LocalTransparencyModifier
@@ -74,6 +86,7 @@ local function write(prop: Prop, level: number)
 		for _, title in prop.titles do
 			title.Enabled = not off
 		end
+		root:SetAttribute(BoardFadeRules.FADED_ATTRIBUTE, if off then true else nil)
 	end
 	prop.level = level
 end
@@ -98,7 +111,7 @@ local function look()
 		end
 		-- written at every look, changed or not: the wash screen puts a part back as it found it, and a shelf item
 		-- shown while the board is faded starts solid. A look reads each part once, so it stays cheap.
-		write(prop, BoardFadeRules.next(prop.level, inTheWay))
+		write(root, prop, BoardFadeRules.next(prop.level, inTheWay))
 	end
 end
 

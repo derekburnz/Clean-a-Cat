@@ -236,6 +236,18 @@ function StarterViewRules.aside(covering: boolean, lastCover: number?, now: numb
 	return lastCover ~= nil and now - lastCover < StarterViewRules.CLEAR_HOLD
 end
 
+-- Switch starterSolid (issue 1578, Derek 2026-12-03: "sometimes the starter pack turns grayed out and cant click
+-- randomly", and 2026-12-04: "the starter pack still randomly grays out not sure why"): the only thing that ever
+-- greyed the ad was the counter check above, each time a waiting cat's card came under it as the camera moved. With
+-- the switch on the ad never fades and never steps aside for a counter card: it is solid and takes its tap all the
+-- time it shows, on every screen, as it already is in a phone's top row (hudCompact).
+StarterViewRules.SOLID_FLAG = "starterSolid"
+
+-- Whether the ad gives way (steps aside, or goes see-through with starterStay) to a counter card under it.
+function StarterViewRules.yields(clearOn: boolean, solidOn: boolean, topRow: boolean): boolean
+	return clearOn and not solidOn and not topRow
+end
+
 -- Switch starterStay (issue 1510, Derek 2026-12-02: "sometimes starter pack on side dissapears"; HUD/StarterAd.STAY_FLAG):
 -- the ad stays on screen while the offer is open. Over a counter card it is drawn see-through instead of hidden, and
 -- when it would not fit under the quest tracker it sits beside the tracker.

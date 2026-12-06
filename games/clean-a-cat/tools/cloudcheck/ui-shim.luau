@@ -2488,6 +2488,10 @@ function UIShim.snapshot()
 					and rawProp(child, "Interactable") ~= false
 				if pressable then
 					table.insert(fields, '"press":true')
+				elseif className ~= "ScrollingFrame" and rawProp(child, "Active") == true then
+					-- a frame with Active on takes the presses that land on it (a window's dim backdrop), so what
+					-- lies whole under it cannot be pressed
+					table.insert(fields, '"sink":true')
 				end
 				local image = rawProp(child, "Image")
 				if (className == "ImageLabel" or className == "ImageButton") and image ~= "" then

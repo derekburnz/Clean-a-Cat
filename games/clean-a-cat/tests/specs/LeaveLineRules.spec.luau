@@ -80,9 +80,7 @@ return function()
 			expect(LeaveLineRules.visitText(0)).to.equal(nil)
 		end)
 		it("says the jar's true cap, and nothing without helpers or a jar", function()
-			expect(LeaveLineRules.awayText(1, 8, 1, true)).to.equal(
-				"Tip jar: up to +240"
-			)
+			expect(LeaveLineRules.awayText(1, 8, 1, true)).to.equal("Tip jar: up to +240")
 			expect(LeaveLineRules.awayText(0, 8, 1, true)).to.equal(nil)
 			expect(LeaveLineRules.awayText(2, 8, 1, false)).to.equal(nil)
 		end)

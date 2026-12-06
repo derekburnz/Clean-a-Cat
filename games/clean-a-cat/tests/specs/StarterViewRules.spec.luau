@@ -215,6 +215,19 @@ return function()
 		end)
 	end)
 
+	describe("StarterViewRules.yields", function()
+		it(
+			"gives way to a counter card only with starterClear on, starterSolid off and not in the top row (issue 1578)",
+			function()
+				expect(StarterViewRules.yields(true, false, false)).to.equal(true)
+				expect(StarterViewRules.yields(false, false, false)).to.equal(false)
+				expect(StarterViewRules.yields(true, true, false)).to.equal(false) -- starterSolid: never grey
+				expect(StarterViewRules.yields(true, false, true)).to.equal(false) -- hudCompact's top row
+				expect(StarterViewRules.yields(false, true, true)).to.equal(false)
+			end
+		)
+	end)
+
 	describe("StarterViewRules.jumpSide", function()
 		it(
 			"moves the ad left of the jump button only while it reaches into its zone (issue 1321)",

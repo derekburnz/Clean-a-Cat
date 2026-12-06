@@ -107,6 +107,12 @@ local offerShown = false -- (busyOffer, issue 1741) the "Your builder is busy" l
 local offerListeners: { () -> () } = {}
 local OFFER_FILL = Color3.fromHex("F3E8FF") -- pale lilac: a note, not a build row
 local LILAC_TOP, LILAC_BOTTOM = Color3.fromHex("B48CFF"), Color3.fromHex("8B5CF6")
+-- (hotelMenu, issue 1717) the row lit in gold, "<kind>_<id>", after the player asked where something is built
+-- from (the Cat Hotel's door); nil once the window closes
+local lit: string? = nil
+local litAt: number? = nil -- design px down the list where the lit row starts
+local LIT_GOLD = Color3.fromHex("FFD84D") -- the tutorial ring's gold (Spotlight)
+local LIT_FILL = Color3.fromHex("FFF6CC")
 local pinFit: ((width: number) -> number)? = nil -- (buildPin) HUD/BuildTracker's strip: its height for a width
 
 local function frame(name: string, parent: Instance): Frame
@@ -192,6 +198,14 @@ local function drawRow(
 	Kit.corner(card, UDim.new(0, 18))
 	local edge = Kit.stroke(card, 3)
 	edge.Color = if read then Kit.INK else Kit.line()
+	if card.Name == lit then
+		edge.Color = LIT_GOLD
+		edge.Thickness = 4
+		if row.state ~= "done" then
+			card.BackgroundColor3 = LIT_FILL
+		end
+		card.BackgroundTransparency = 0
+	end
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	pad.Parent = card
@@ -341,7 +355,7 @@ local function drawOffer(holder: Frame, s: Sizes): number
 end
 
 -- (busyOffer) The small pill at the end of the tabs row: the two builders' picture and "2 builders".
-local function drawOfferPill(row: Frame, s: Sizes, height: number)
+local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 	local button = Instance.new("TextButton")
 	button.Name = "BusyOffer"
 	button.LayoutOrder = 99
@@ -350,7 +364,9 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number)
 	button.Size = UDim2.fromOffset(0, height)
 	button.Font = Kit.FONT
 	button.TextSize = s.tabText
-	button.Text = BuildViewRules.BUSY_SHORT
+	-- the short words when the tabs leave no room for "2 builders" (three tabs on a small phone)
+	local long = math.ceil(measure(BuildViewRules.BUSY_SHORT, s.tabText)) + height - 10 + 12 + 18
+	button.Text = if long <= room then BuildViewRules.BUSY_SHORT else BuildViewRules.BUSY_TINY
 	button.BackgroundColor3 = OFFER_FILL
 	button.TextColor3 = Kit.INK
 	button:SetAttribute("Says", `{BuildViewRules.BUSY_NAME}. {BuildViewRules.BUSY_SAY}`)
@@ -380,7 +396,12 @@ local redraw: () -> ()
 
 -- buildTabs: the pill tabs, the chosen one filled; a dot on a tab with a Buy the player can afford. Returns the row's
 -- height in design px.
-local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, row: Frame): number
+local function drawTabs(
+	tabs: { BuildTabRules.Tab },
+	chosen: string,
+	s: Sizes,
+	row: Frame
+): (number, number)
 	for _, child in row:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -388,8 +409,17 @@ local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, r
 	end
 	local scale = Kit.screenScale()
 	local height = math.max(s.tab, math.ceil(MIN_TAP / scale))
+	local pics = LiveFlags.isOn(BuildTabRules.PICS_FLAG)
+	local picSize = height - 12
+	local used = EDGE_ROOM -- design px across the tabs take, for the busy pill's room (busyOffer)
 	for index, tab in tabs do
 		local on = tab.name == chosen
+		used += math.max(
+			height + 24,
+			math.ceil(measure(BuildTabRules.label(tab.name, pics), s.tabText))
+				+ (if pics then picSize + 14 else 22)
+				+ (if tab.dot then 32 else 22)
+		) + 12
 		local button = Instance.new("TextButton")
 		button.Name = `Tab{tab.name}`
 		button.LayoutOrder = index
@@ -398,10 +428,11 @@ local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, r
 		button.Size = UDim2.fromOffset(0, height)
 		button.Font = Kit.FONT
 		button.TextSize = s.tabText
-		button.Text = tab.name
+		button.Text = BuildTabRules.label(tab.name, pics)
 		button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 		button.TextColor3 = if on then Kit.WHITE else Kit.INK
-		button:SetAttribute("Says", if tab.dot then `{tab.name}, something to buy` else tab.name)
+		local label = BuildTabRules.label(tab.name, pics)
+		button:SetAttribute("Says", if tab.dot then `{label}, something to buy` else label)
 		Kit.minText(button)
 		Kit.corner(button, UDim.new(0.5, 0))
 		local edge = Kit.stroke(button, 3)
@@ -412,8 +443,24 @@ local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, r
 		least.Parent = button
 		local side = Instance.new("UIPadding")
 		side.PaddingLeft, side.PaddingRight =
-			UDim.new(0, 22), UDim.new(0, if tab.dot then 32 else 22)
+			UDim.new(0, if pics then picSize + 14 else 22), UDim.new(0, if tab.dot then 32 else 22)
 		side.Parent = button
+		local picture = BuildTabRules.PICTURES[tab.name]
+		if pics and picture then
+			-- (buildTabPics) the tab's picture on a white round, so it reads on the chosen tab's dark fill too
+			local pic = frame("Picture", button)
+			pic.AnchorPoint = Vector2.new(0, 0.5)
+			pic.Position = UDim2.new(0, -(picSize + 8), 0.5, 0)
+			pic.Size = UDim2.fromOffset(picSize, picSize)
+			pic.BackgroundTransparency = 0
+			pic.BackgroundColor3 = Kit.WHITE
+			Kit.corner(pic, UDim.new(0.5, 0))
+			local art = frame("Art", pic)
+			art.AnchorPoint = Vector2.new(0.5, 0.5)
+			art.Position = UDim2.fromScale(0.5, 0.5)
+			art.Size = UDim2.fromScale(0.86, 0.86)
+			Icons.draw(picture, art)
+		end
 		if tab.dot then
 			local dot = frame("Dot", button)
 			dot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -433,7 +480,7 @@ local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, r
 		button.Parent = row
 	end
 	row.Size = UDim2.new(1, 0, 0, height + EDGE_ROOM * 2)
-	return height + EDGE_ROOM * 2
+	return height + EDGE_ROOM * 2, used
 end
 
 function redraw()
@@ -459,8 +506,17 @@ function redraw()
 	table.clear(drawnButtons)
 	local total = 0
 	local order = 0
+	litAt = nil
 	local function add(height: number)
 		total += height + (if order > 1 then s.gap else 0)
+	end
+	local function addRow(row: BuildViewRules.Row)
+		order += 1
+		local high = drawRow(row, order, s, p.scroller)
+		add(high)
+		if `{row.kind}_{row.id}` == lit then
+			litAt = total - high
+		end
 	end
 	-- (buildPin, issue 1591) the running builds pinned in one row at the top, over the tabs
 	local pinHigh = 0
@@ -496,30 +552,28 @@ function redraw()
 		local tabs = BuildTabRules.tabs(buildRows, upgradeRows)
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
-		tabsHigh = drawTabs(tabs, chosen, s, p.tabsRow) + s.gap
+		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow)
+		tabsHigh = tabsTall + s.gap
 		if offered then
-			drawOfferPill(p.tabsRow, s, tabsHigh - s.gap - EDGE_ROOM * 2)
+			drawOfferPill(p.tabsRow, s, tabsTall - EDGE_ROOM * 2, width - s.pad * 2 - tabsWide)
 		end
 		if shownTab then
 			for _, row in shownTab.rows do
-				order += 1
-				add(drawRow(row, order, s, p.scroller))
+				addRow(row)
 			end
 		end
 	elseif #buildRows > 0 then
 		order += 1
 		add(heading("Builds", order, s, p.scroller))
 		for _, row in buildRows do
-			order += 1
-			add(drawRow(row, order, s, p.scroller))
+			addRow(row)
 		end
 	end
 	if not tabbed and #upgradeRows > 0 then
 		order += 1
 		add(heading("Upgrades", order, s, p.scroller))
 		for _, row in upgradeRows do
-			order += 1
-			add(drawRow(row, order, s, p.scroller))
+			addRow(row)
 		end
 	end
 	-- as tall as the rows, but never past the room under Roblox's top bar; past that it scrolls
@@ -538,6 +592,11 @@ function redraw()
 	p.scroller.Size = UDim2.new(1, 0, 0, shown + EDGE_ROOM * 2)
 	p.scroller.CanvasSize = UDim2.fromOffset(0, total + EDGE_ROOM * 2)
 	p.scroller.ScrollingEnabled = total > shown
+	local at = litAt
+	if at ~= nil then
+		-- the lit row in view: at the top of the list, or as far down as the list scrolls
+		p.scroller.CanvasPosition = Vector2.new(0, math.max(0, math.min(at, total - shown)))
+	end
 end
 
 -- Changes only the words of rows already drawn; false when one is missing and the window must draw again.
@@ -607,6 +666,22 @@ function BuildWindow.onOffer(fn: () -> ())
 	table.insert(offerListeners, fn)
 end
 
+-- (hotelMenu, issue 1717) Lights one row in gold, on its tab and scrolled into view, until the window closes. It
+-- presses nothing: the player still taps Build.
+function BuildWindow.light(kind: string, id: string)
+	lit = `{kind}_{id}`
+	if LiveFlags.isOn(BuildTabRules.FLAG) then
+		for _, tab in BuildTabRules.tabs(buildRows, upgradeRows) do
+			for _, row in tab.rows do
+				if row.kind == kind and row.id == id then
+					chosenTab = tab.name
+				end
+			end
+		end
+	end
+	BuildWindow.refresh()
+end
+
 function BuildWindow.onPress(fn: (kind: string, id: string) -> ())
 	table.insert(pressListeners, fn)
 end
@@ -619,6 +694,8 @@ function BuildWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			redraw()
+		else
+			lit = nil
 		end
 	end)
 	local pad = Instance.new("UIPadding")

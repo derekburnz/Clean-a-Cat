@@ -23,7 +23,9 @@ local Workspace = game:GetService("Workspace")
 local BoardProp = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BoardProp"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BoardFadeRules = require(Shared:WaitForChild("BoardFadeRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
@@ -97,7 +99,10 @@ local function refreshBell(now: number)
 	end
 	local long = if LiveFlags.isOn(BELL_FLAG) then longRunning(now) else nil
 	prompt.Enabled = long ~= nil and canOptIn == true and not askedFor[long.endsAt]
-	label.Enabled = long ~= nil and canOptIn == false
+	-- (boardFade) off while the board is see-through: a BillboardGui cannot fade, so it would sit solid over the view
+	local made = board
+	local faded = made ~= nil and made.root:GetAttribute(BoardFadeRules.FADED_ATTRIBUTE) == true
+	label.Enabled = long ~= nil and canOptIn == false and not faded
 	if long and canOptIn == false then
 		local text = label:FindFirstChildOfClass("TextLabel")
 		if text then
@@ -112,7 +117,8 @@ end
 
 -- The Finish now line for a build with `left` seconds to go, or nil when there is none to show.
 local function finishText(left: number): string?
-	if not LiveFlags.isOn(FinishRules.FLAG) then
+	-- (finishPill, issue 1755) the offer is on the build's pill in the Build window then, not on a world prompt
+	if not LiveFlags.isOn(FinishRules.FLAG) or FinishPillRules.active(LiveFlags.isOn) then
 		return nil
 	end
 	local tier = FinishRules.tier(left)
@@ -154,12 +160,15 @@ local function refreshPrompts()
 	refreshBell(now)
 	table.clear(finishing)
 	local inMenu = MenuRules.build(LiveFlags.isOn)
+	-- (finishPill, issue 1755; Derek: "don't use bubbles like this aroudn the shop it adds bloat") with builds started
+	-- in the window, a running build has no prompt at all: its countdown and Finish now are on its pill there
+	local quiet = inMenu and FinishPillRules.active(LiveFlags.isOn)
 	for id, prompt in prompts do
 		local item = BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item
 		local running: BuildRules.Build? = builds[item.slot]
 		local mine = running ~= nil and running.item == id
 		-- built, or (issue 574) its slot busy or its first build missing: one pill fewer
-		if built[id] or not (mine or (startable(item) and not inMenu)) then
+		if built[id] or not (mine or (startable(item) and not inMenu)) or (mine and quiet) then
 			prompt.Enabled = false
 		elseif running and mine then
 			prompt.Enabled = true
@@ -287,6 +296,12 @@ local function enable()
 	refreshPrompts()
 	made.root.Parent = Workspace
 	board = made
+	table.insert(
+		connections,
+		made.root:GetAttributeChangedSignal(BoardFadeRules.FADED_ATTRIBUTE):Connect(function()
+			refreshBell(os.time() + clockOffset)
+		end)
+	)
 	table.insert(connections, Remotes.event("Builds").OnClientEvent:Connect(onBuilds))
 	table.insert(
 		connections,
@@ -338,7 +353,9 @@ function BuildBoardController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
 	-- An item's own switch (the Bubble Bath's, the Pawdicure's) changed: the board is drawn again with or without it.
 	-- menuOnly or the Build window came or went: the Build prompts come or go
-	for _, flag in { MenuRules.FLAG, MenuRules.BUILD_FLAG } do
+	for _, flag in
+		{ MenuRules.FLAG, MenuRules.BUILD_FLAG, FinishPillRules.FLAG, FinishPillRules.PIN_FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshPrompts)
 	end

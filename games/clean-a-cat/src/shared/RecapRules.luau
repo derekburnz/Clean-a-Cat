@@ -9,6 +9,7 @@
 local BowRules = require(script.Parent:WaitForChild("BowRules"))
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local DayRules = require(script.Parent:WaitForChild("DayRules"))
+local FiveStarRules = require(script.Parent:WaitForChild("FiveStarRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
@@ -44,6 +45,10 @@ export type Recap = {
 	early: number?, -- for picking the cat early in its heart bar
 	dirt: number?, -- for a dirtier cat
 	grade: number?, -- the wash's stars, 1 to 3; 0 when there is no grade
+	-- (switch fiveStars, issue 1751) the wash's score out of 5 and which stars it earned (FiveStarRules.pack); 0 or
+	-- nil when off
+	score: number?,
+	earned: number?,
 	bow: number?, -- the bow tier's coins (switch bowTiers, BowRules); 0 or nil when off
 	bowTier: string?, -- the tier that earned them, one of BowRules.TIERS, for the line's words
 	pass: number?, -- what 2x Coins and the Golden Sponge added (switch passes, Passes.handExtra); 0 or nil without
@@ -64,6 +69,8 @@ export type Extra = {
 	early: number?,
 	dirt: number?,
 	grade: number?,
+	score: number?,
+	earned: number?,
 	bow: number?,
 	bowTier: string?,
 	pass: number?,
@@ -120,6 +127,8 @@ function RecapRules.make(
 		early = more.early or 0,
 		dirt = more.dirt or 0,
 		grade = more.grade or 0,
+		score = more.score or 0,
+		earned = more.earned or 0,
 		bow = more.bow or 0,
 		bowTier = more.bowTier,
 		pass = more.pass or 0,
@@ -136,15 +145,16 @@ function RecapRules.make(
 end
 
 -- The card for the opening's kitten at his naming: the full card with his name and his score (always the same
--- stars), nothing paid and no Cat Index stamp.
-function RecapRules.mascot(name: string, stars: number): Recap
+-- stars), nothing paid and no Cat Index stamp. (fiveStars) `earned`: his stars out of 5, which are then his score.
+function RecapRules.mascot(name: string, stars: number, earned: { boolean }?): Recap
+	local score = if earned then FiveStarRules.score(earned) else 0
 	return {
 		cat = name,
 		rarity = "Common",
 		coins = 0,
 		tip = 0,
 		bonus = 0,
-		stars = stars,
+		stars = if earned then score else stars,
 		isNew = false,
 		full = true,
 		mascot = true,
@@ -152,6 +162,8 @@ function RecapRules.mascot(name: string, stars: number): Recap
 		early = 0,
 		dirt = 0,
 		grade = 0,
+		score = score,
+		earned = if earned then FiveStarRules.pack(earned) else 0,
 		bow = 0,
 	}
 end
@@ -168,6 +180,11 @@ function RecapRules.starSplit(recap: Recap): (number, number)
 	local stars = recap.stars
 	local grade = recap.grade
 	local pay = CatRules.PAY[recap.rarity]
+	-- (fiveStars) the score is the wash's own stars; whatever the customer gave on top is the rarer cat's extra
+	local score = recap.score or 0
+	if score >= 1 then
+		return score, math.max(stars - score, 0)
+	end
 	if
 		recap.mascot
 		or pay == nil
@@ -212,11 +229,24 @@ function RecapRules.rows(recap: Recap): { Row }
 	end
 	add("wash", "Washed and dried", recap.coins)
 	local grade = recap.grade or 0
-	add("speed", `Quick wash, {grade} {if grade == 1 then "star" else "stars"}`, recap.speed or 0)
+	local score = recap.score or 0
+	add(
+		"speed",
+		if score >= 1
+			then `{FiveStarRules.outOf(score)} star wash`
+			else `Quick wash, {grade} {if grade == 1 then "star" else "stars"}`,
+		recap.speed or 0
+	)
 	add("early", "Picked early", recap.early or 0)
 	add("dirt", "Extra dirty", recap.dirt or 0)
 	add("bow", `{BowRules.TIER[recap.bowTier or BowRules.FIRST].name} bow`, recap.bow or 0)
-	add("tip", "Happy owner tip", recap.tip)
+	add(
+		"tip",
+		if score >= FiveStarRules.MAX and not recap.mascot
+			then "Happy owner tip, doubled"
+			else "Happy owner tip",
+		recap.tip
+	)
 	add("bonus", "Spa stations bonus", recap.bonus)
 	add("friends", "Friends here", recap.friends or 0)
 	add("pass", recap.passLine or "Pass bonus", recap.pass or 0)
@@ -266,6 +296,15 @@ function RecapRules.clean(raw: unknown): Recap?
 	local speed, early, dirt =
 		optional(t.speed, MAX_AMOUNT), optional(t.early, MAX_AMOUNT), optional(t.dirt, MAX_AMOUNT)
 	local grade = optional(t.grade, 3)
+	-- (fiveStars) the score and its stars come together and agree, or the recap is refused
+	local score = optional(t.score, FiveStarRules.MAX)
+	local earned = optional(t.earned, 31)
+	if score ~= nil and earned ~= nil and (score > 0 or earned > 0) then
+		local set = FiveStarRules.unpack(earned)
+		if set == nil or FiveStarRules.score(set) ~= score then
+			return nil
+		end
+	end
 	local bow = optional(t.bow, MAX_AMOUNT)
 	local pass = optional(t.pass, MAX_AMOUNT)
 	local friends = optional(t.friends, MAX_AMOUNT)
@@ -279,6 +318,8 @@ function RecapRules.clean(raw: unknown): Recap?
 		or early == nil
 		or dirt == nil
 		or grade == nil
+		or score == nil
+		or earned == nil
 		or bow == nil
 		or pass == nil
 		or friends == nil
@@ -323,6 +364,8 @@ function RecapRules.clean(raw: unknown): Recap?
 		early = early,
 		dirt = dirt,
 		grade = grade,
+		score = score,
+		earned = earned,
 		bow = bow,
 		bowTier = BowRules.clean(bowTier),
 		pass = pass,

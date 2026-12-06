@@ -256,7 +256,13 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 	local window = if bubble.showMe then MenuRules.windowFor(bubble.id, LiveFlags.isOn) else nil
 	if window then
 		UI.showBubble(bubble, function()
-			UI.open(window)
+			-- (showLit, issue 1811) the Build window opens on the row the card is about, lit in gold
+			local kind, row = MenuRules.rowFor(bubble.id, LiveFlags.isOn)
+			if kind and row then
+				UI.lightBuild(kind, row)
+			else
+				UI.open(window)
+			end
 		end, onGone)
 		return
 	end

@@ -24,6 +24,7 @@ local BuildReadyRules = require(Shared:WaitForChild("BuildReadyRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
+local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
@@ -162,19 +163,41 @@ local function noLongBuilt(state: BuildRules.State): boolean
 end
 
 -- skip_offer_seen, once per build, the first second a priced Finish now stands on the board within reach.
+local function logOffer(player: Player, build: BuildRules.Build, now: number)
+	local tier = FinishRules.tier(build.endsAt - now)
+	local seen = offerSeen[player] or {}
+	offerSeen[player] = seen
+	local key = `{build.item}:{build.endsAt}`
+	if tier and not seen[key] and PurchaseService.priced(FinishRules.TIERS[tier].key) then
+		seen[key] = true
+		Telemetry.event(player, "skip_offer_seen", 1, { tostring(tier) })
+	end
+end
+
 local function logOffers(player: Player, state: BuildRules.State, now: number)
-	if not finishOn() or not nearBoard(player) then
+	-- (finishPill) the board carries no offer then; the pill's is reported as the player sees it (onFinishSeen)
+	if not finishOn() or FinishPillRules.active(LiveFlags.isOn) or not nearBoard(player) then
 		return
 	end
 	for _, build in state.builds do
-		local tier = FinishRules.tier(build.endsAt - now)
-		local seen = offerSeen[player] or {}
-		offerSeen[player] = seen
-		local key = `{build.item}:{build.endsAt}`
-		if tier and not seen[key] and PurchaseService.priced(FinishRules.TIERS[tier].key) then
-			seen[key] = true
-			Telemetry.event(player, "skip_offer_seen", 1, { tostring(tier) })
-		end
+		logOffer(player, build, now)
+	end
+end
+
+-- (finishPill, issue 1755) The client says the Build window showed a priced Finish now on the pill of the build in
+-- `rawSlot`. Only logged, once a build, and only for a build that runs with a price on the server's own clock.
+local function onFinishSeen(player: Player, rawSlot: unknown)
+	if not finishOn() or not FinishPillRules.active(LiveFlags.isOn) then
+		return
+	end
+	local slot = Guard.oneOf(rawSlot, BuildRules.SLOTS)
+	local save = DataService.get(player)
+	if slot == nil or save == nil then
+		return
+	end
+	local build = stateOf(save).builds[slot]
+	if build then
+		logOffer(player, build, os.time())
 	end
 end
 
@@ -322,9 +345,14 @@ local function onFinish(player: Player, rawSlot: unknown)
 	end
 	local state = stateOf(save)
 	local build = state.builds[slot]
-	-- at the board, or for one of the hotel's builds at the hotel (its door's prompt)
+	-- at the board, or for one of the hotel's builds at the hotel (its door's prompt); (finishPill, issue 1755) from
+	-- anywhere once the button is on the Build window's pill, as a build is started from there
 	if
-		not (nearBoard(player) or (build and HotelRules.isBuild(build.item) and nearHotel(player)))
+		not (
+			FinishPillRules.active(LiveFlags.isOn)
+			or nearBoard(player)
+			or (build and HotelRules.isBuild(build.item) and nearHotel(player))
+		)
 	then
 		return
 	end
@@ -407,6 +435,7 @@ end
 function BuildService.Start()
 	NetService.on("RequestBuild", { perSecond = 1, burst = 2 }, onBuild)
 	NetService.on("RequestFinish", { perSecond = 1, burst = 2 }, onFinish)
+	NetService.on(FinishPillRules.SEEN_REMOTE, { perSecond = 1, burst = 2 }, onFinishSeen)
 	NetService.on(BuildReadyRules.REMOTE, { perSecond = 2, burst = 3 }, onCollect)
 	PurchaseService.closed:Connect(function(player: Player, _key: string, bought: boolean)
 		if not bought then
