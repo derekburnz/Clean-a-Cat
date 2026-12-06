@@ -108,6 +108,11 @@ local canSeeChances = false
 local chanceListeners: { (kind: string) -> () } = {}
 local tab: "today" | "week" = "today" -- (questTabs) the tab shown
 local CRATE_TOP_FLAG = "dailyThree" -- Gameplay's switch for issue 1580 (QuestRules.THREE_FLAG): one switch, both halves
+-- (issue 1738, Derek 2026-12-04: "move weekly crate progress to banner to the right of this week not directly at top
+-- its too annoying") with questTabs, the weekly crate is a small banner in the tab row, right of "This week": its
+-- picture with the chances badge, a bar and "2/5". The quest list starts at the top on both tabs.
+local CRATE_BANNER_FLAG = "crateBanner"
+local BANNER_BAR = 110 -- design px, the banner's bar
 local redrawNow: () -> () = function() end -- set to redraw below (a tab tap redraws)
 
 local function frame(name: string, parent: Instance): Frame
@@ -424,6 +429,78 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 	end
 end
 
+-- (crateBanner) a tab pill's words' width at its text size (the pill sizes itself to them)
+local function measureTab(text: string): number
+	return math.ceil(
+		game:GetService("TextService"):GetTextSize(text, 20, Kit.FONT, Vector2.new(1000, 100)).X
+	)
+end
+
+-- (crateBanner) the weekly crate as a small banner at the right end of the tab row.
+local function drawCrateBanner(
+	tabs: Frame,
+	s: Sizes,
+	high: number,
+	weekly: { QuestViewRules.Entry }
+)
+	local done, total = QuestViewRules.crateCount(weekly, crateTaken)
+	local push = frame("BannerPush", tabs) -- sized by the caller, so the banner sits at the row's right end
+	push.LayoutOrder = 4
+	push.Size = UDim2.fromOffset(0, 1)
+	local banner = frame("CrateBanner", tabs)
+	banner.LayoutOrder = 5
+	banner.BackgroundTransparency = 0
+	banner.BackgroundColor3 = Kit.WHITE
+	Kit.corner(banner, UDim.new(0, 14))
+	local edge = Kit.stroke(banner, 2)
+	edge.Color = BIG_EDGE
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	banner:SetAttribute("Says", `Weekly crate: {done} of {total} weekly quests done`)
+	local pic = high - 8
+	local gift = frame("Pic", banner)
+	gift.AnchorPoint = Vector2.new(0, 0.5)
+	gift.Position = UDim2.new(0, 6, 0.5, 0)
+	gift.Size = UDim2.fromOffset(pic, pic)
+	Icons.draw("Gift", gift, crateTaken)
+	if not crateTaken and canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) then
+		-- the chances stay one tap away, before anything is won (rule 9)
+		local chances = OddsBadge.attach(gift, pic, "See the chances in the crate")
+		chances.Activated:Connect(function()
+			for _, listener in chanceListeners do
+				task.spawn(listener, QuestRules.WEEK_CRATE)
+			end
+		end)
+	end
+	local left = 6 + pic + 10
+	local mid = frame("Middle", banner)
+	mid.Position = UDim2.fromOffset(left, 0)
+	mid.Size = UDim2.new(0, BANNER_BAR, 1, 0)
+	local midList = list(mid, false, 3)
+	midList.VerticalAlignment = Enum.VerticalAlignment.Center
+	local bar = frame("Bar", mid)
+	bar.LayoutOrder = 1
+	bar.Size = UDim2.new(1, 0, 0, s.bar)
+	bar.BackgroundTransparency = 0
+	bar.BackgroundColor3 = Kit.WHITE
+	Kit.corner(bar, UDim.new(0.5, 0))
+	Kit.stroke(bar, 2)
+	local fill = frame("Fill", bar)
+	fill.BackgroundTransparency = 0
+	fill.BackgroundColor3 = if crateTaken then BAR_FILL else WEEK_ACCENT
+	fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+	Kit.corner(fill, UDim.new(0.5, 0))
+	local count = words("Count", mid, s.count)
+	count.LayoutOrder = 2
+	count.FontFace = Kit.BODY_FACE
+	count.TextXAlignment = Enum.TextXAlignment.Left
+	count.Size = UDim2.new(1, 0, 0, s.count + 4)
+	count.Text = if crateTaken then "Got it!" else `{done}/{total}`
+	Kit.shrinkToFit(count, s.count)
+	local wide = left + BANNER_BAR + 10
+	banner.Size = UDim2.fromOffset(wide, high)
+	return push, wide
+end
+
 -- (questTabs) one tab pill: filled with its accent when chosen, else white with an ink edge.
 local function tabPill(
 	parent: Frame,
@@ -491,16 +568,30 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	if #weekly > 0 then
 		tabPill(tabs, "week", QuestViewRules.WEEK, WEEK_ACCENT, 2, scale)
 	end
+	-- (crateBanner) the weekly crate in the tab row's right end; the reset line then has a line of its own
+	local banner = #weekly > 0 and LiveFlags.isOn(CRATE_BANNER_FLAG)
+	if banner then
+		local push, wide =
+			drawCrateBanner(tabs, s, math.max(TAB_H, math.ceil(MIN_TAP / scale)), weekly)
+		local used = wide + 3 * 10 + 6 -- the gaps and the banner's edge
+		for _, child in tabs:GetChildren() do
+			if child:IsA("TextButton") then
+				used += measureTab(child.Text) + 36
+			end
+		end
+		push.Size = UDim2.fromOffset(math.max(0, colW - 10 - used), 1)
+	end
+	local noteInRow = short and not banner
 
 	-- on a short screen the reset line sits in the tab row, so the cards keep the room
-	local note = words("Resets", if short then tabs else p.today, s.count)
-	note.LayoutOrder = if short then 3 else -1
+	local note = words("Resets", if noteInRow then tabs else p.today, s.count)
+	note.LayoutOrder = if noteInRow then 3 else -1
 	note.FontFace = Kit.BODY_FACE
 	note.TextXAlignment = Enum.TextXAlignment.Left
-	note.Size = if short
+	note.Size = if noteInRow
 		then UDim2.fromOffset(colW - 300, s.count + 6)
 		else UDim2.new(1, 0, 0, s.count + 6)
-	if short then
+	if noteInRow then
 		note.TextXAlignment = Enum.TextXAlignment.Right
 		Kit.shrinkToFit(note, s.count)
 	end
@@ -522,12 +613,12 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 			- s.band
 			- s.pad * 2
 			- tabsH
-			- (if short then 0 else s.count + 6)
+			- (if noteInRow then 0 else s.count + 6)
 			- 2 * s.rowGap
 	)
 	-- (dailyThree, issue 1580, Derek 2026-12-03: the weekly crate at the top of the menu) the crate card sits over the
 	-- cards on both tabs and never scrolls away, so the week's prize is the first thing in the window
-	local crateTop = #weekly > 0 and LiveFlags.isOn(CRATE_TOP_FLAG)
+	local crateTop = #weekly > 0 and LiveFlags.isOn(CRATE_TOP_FLAG) and not banner
 	local topCrate: Sizes = s
 	if short then
 		topCrate = table.clone(s)
@@ -562,7 +653,9 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local shown = if tab == "today" then #daily else #weekly
 	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
 	local contentH = shown * rowH
-		+ (if tab == "week" and not crateTop
+		+ (if tab == "week"
+				and not crateTop
+				and not banner
 			then (if short then s.crateH - 6 else s.crateH) + s.rowGap
 			else 0)
 		+ math.max(shown - 1, 0) * s.rowGap
@@ -583,7 +676,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 			rows.rowH = s.rowH - 12
 			rows.crateH = s.crateH - 6
 		end
-		if not crateTop then
+		if not crateTop and not banner then
 			drawCrate(holder, 0, rows, weekly)
 		end
 		for index, entry in weekly do
