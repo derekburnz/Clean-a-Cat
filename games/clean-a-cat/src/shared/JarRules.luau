@@ -45,14 +45,15 @@ end
 --
 -- With the switch on, each customer's cat the player washes by hand drops a tip in the jar (TIP_SHARE of that wash's
 -- tip, on top of the wash's own pay), and the jar is full after FILL_CATS of them. A full jar takes no more. Only a
--- full jar can be collected: it pays its tips and FULL_BONUS of them again, never under FULL_FLOOR. What the helpers left while the player
--- was away (save.jarCoins) also makes the jar full, and is paid with it, with no bonus on that part. The tips wait in
--- save.jarTips ({ count, coins }; not in a new save). TIP_SHARE, FILL_CATS and FULL_BONUS are Design's to tune.
+-- full jar can be collected: it pays its tips and FULL_BONUS of them again, never under FULL_FLOOR. What the helpers
+-- left while the player was away (save.jarCoins) also makes the jar full, and is paid with it, with no bonus on that
+-- part. The tips wait in save.jarTips ({ count, coins }; not in a new save). TIP_SHARE, FILL_CATS, FULL_BONUS and
+-- FULL_FLOOR are Design's to tune.
 JarRules.FILL_FLAG = "jarFill"
 JarRules.FILL_CATS = 5
 JarRules.TIP_SHARE = 0.5
 JarRules.FULL_BONUS = 2 -- a full jar pays its tips three times (Design-Agent, 2026-12-06: the full jar must read big)
-JarRules.FULL_FLOOR = 30 -- coins: the least a jar filled by FILL_CATS washes pays, so five common cats never pay under it
+JarRules.FULL_FLOOR = 30 -- coins: the least a jar filled by FILL_CATS washes pays (five common cats)
 JarRules.FILL_ATTRIBUTE = "JarFill" -- Player attribute: how full the jar is, 0 to 1; nil with the switch off
 JarRules.TIP_MOST = 100000 -- coins one tip can be: a guard, far over any wash's tip
 
