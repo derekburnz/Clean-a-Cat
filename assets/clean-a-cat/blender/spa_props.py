@@ -37,6 +37,8 @@
                               with the crate; the posts stand 2.05 behind the pivot, clear of the crate's lid when
                               it opens (110 degrees, its edge 1.7 behind). 4.0 wide, 4.4 deep, 3.6 to the stars.
 
+  CleanACat_Prop_IdeasBoard   the street's ideas board (issue 1767): a wide notice board under a little roof, a heart and
+                              a light bulb for a header, the face a `Screen` for what is new and shipped ideas.
   CleanACat_Prop_FeedbackStand  the feedback station (issue 1766): a letter box, a small `Screen` board and a round
                               step-on pad with an envelope on it (Attachment `Pad`).
   CleanACat_Prop_WaitingSign  the empty spa's sign (issue 1773): a board hung from a post with a gold key and an open
@@ -688,6 +690,45 @@ def feedback_stand_rbx_extras():
     return {"attachments": [(FEEDBACK, "Pad", Matrix.Translation((PAD_AT[0], PAD_AT[1], 0.1)))]}
 
 
+IDEAS = "CleanACat_Prop_IdeasBoard"
+IDEAS_W, IDEAS_H, IDEAS_Z = 6.0, 3.6, 1.5      # the board: how wide, how tall, its bottom over the pavement
+
+
+def build_ideas_board(mat):
+    """The street's ideas board (issue 1767, the owner on 2026-12-04: "add a thank you for ideas/update board outside
+    the spa's in the streets"). A wide notice board on two light wood posts with mint feet, under a little bubblegum
+    roof with a cream scalloped edge; a gold heart on one top corner says "thank you" with no word, and a butter
+    light bulb on the other says "ideas". The big face is the part `Screen` (front, -Z in Roblox) for a SurfaceGui with
+    what is new and the ideas that shipped. Pivot on the pavement under the board's middle. The posts collide.
+    7.2 wide, 5.9 tall, the face from 1.5 up, so it reads over a customer from across the street."""
+    stand = Matrix.Rotation(math.radians(90), 3, "X")
+    top = IDEAS_Z + IDEAS_H
+    b = Builder()
+    for sx in (1, -1):
+        x = sx * (IDEAS_W / 2 + 0.2)
+        b.cyl_base((x, 0, 0), 0.42, 0.16, "spa_mint", segments=10, bevel=False)
+        b.box_base((x, 0, 0.14), (0.3, 0.3, top + 0.2), "wood_light", bevel=False)
+    b.box_base((0, 0, IDEAS_Z), (IDEAS_W + 0.12, 0.24, IDEAS_H), "pastel_lilac")               # the frame
+    b.box_base((0, -0.03, IDEAS_Z + 0.2), (IDEAS_W - 0.3, 0.22, IDEAS_H - 0.4), "spa_cream", bevel=False)
+    # the roof: a slab tipped forward, and seven scallops along its front edge
+    b.box((0, -0.1, top + 0.55), (IDEAS_W + 1.0, 1.3, 0.2), "spa_bubblegum", rot=(math.radians(-12), "X"))
+    for i in range(7):
+        b.cyl(((i - 3) * 0.98, -0.72, top + 0.44), 0.26, 0.1, "spa_cream", segments=10, bevel=False, rot=stand)
+    # two pictures on the frame's top corners
+    hz, hx = top - 0.12, IDEAS_W / 2 - 0.45
+    for sx in (1, -1):                                                                         # a gold heart
+        b.cyl((-hx + sx * 0.17, -0.16, hz + 0.06), 0.2, 0.08 + 0.01 * sx, "gold_mid", segments=10, bevel=False,
+              rot=stand)
+    b.box((-hx, -0.16, hz - 0.1), (0.34, 0.1, 0.34), "gold_mid", bevel=False, rot=(math.radians(45), "Y"))
+    b.sphere((hx, -0.2, hz + 0.08), 0.26, "pastel_butter", segments=10, rings=6)              # a light bulb
+    b.box((hx, -0.2, hz - 0.2), (0.22, 0.2, 0.18), "fur_grey", bevel=False)                   # its cap
+    main = _tris(b.finalize(IDEAS, mat))
+    s = Builder()
+    s.box_base((0, -0.155, IDEAS_Z + 0.34), (IDEAS_W - 0.6, 0.04, IDEAS_H - 0.68), "offwhite", bevel=False)
+    screen = s.finalize(IDEAS + "_Screen", mat, bevel=0)
+    return [main, screen]
+
+
 ASSETS = {
     "CleanACat_Prop_BuildPad": (build_build_pad, 600),
     "CleanACat_Prop_Cushion": (build_cushion, 300),
@@ -706,6 +747,7 @@ ASSETS = {
     BOW_TABLE: (build_bow_table, 700),
     RENT: (build_waiting_sign, 700),
     FEEDBACK: (build_feedback_stand, 800),
+    IDEAS: (build_ideas_board, 800),
 }
 EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_CarrierSky": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierSky"),
