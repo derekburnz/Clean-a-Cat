@@ -496,6 +496,92 @@ local SCENES = {
 			UI.open("CatIndex")
 		end,
 	},
+	-- indexNext (issue 1742): the strip as one banner. A step to claim (numbers, pictures, Claim), the next step not
+	-- reached yet on a rarity page, and a finished section that stays as "N / N".
+	{
+		"CatIndexNextReady",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+				}
+			do
+				flag(name, true)
+			end
+			local entries = indexMilestoneEntries(12)
+			UI.setIndex(entries, { Muffin = true }, 2)
+			UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+			UI.open("CatIndex")
+		end,
+	},
+	{
+		"CatIndexNextClaimed",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(12)
+			local claims = { ["Index.third"] = true }
+			UI.setIndex(entries, {}, 2)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+		end,
+	},
+	{
+		"CatIndexNextComplete",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(999)
+			local claims = {}
+			for _, row in indexMilestoneRows(entries, {}) do
+				if row.group == IndexMilestones.WHOLE then
+					claims[row.key] = true
+				end
+			end
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+		end,
+	},
 	{
 		"CatIndexDetail",
 		function()
