@@ -195,4 +195,18 @@ function BubbleRules.fitTitle(
 	return size, 2
 end
 
+-- Switch showLit (MenuRules.LIT_FLAG, issue 1811; Sync-Agent's fresh save run of 2026-12-05): a "Show me" card that came
+-- as a recap card closed was up for only the 6 s the next cat waits, and a tap as it went showed nothing. With the
+-- switch on such a card stays SHOW_ME_SECONDS (as long as a card shown between washes); the next cat still comes
+-- after the 6 s, the card just no longer goes with it. `base` is those 6 s. Never shorter than `base`.
+BubbleRules.STAY_FLAG = "showLit"
+BubbleRules.SHOW_ME_SECONDS = 20
+
+function BubbleRules.stay(showMe: boolean, base: number, isOn: ((flag: string) -> boolean)?): number
+	if showMe and isOn ~= nil and isOn(BubbleRules.STAY_FLAG) then
+		return math.max(base, BubbleRules.SHOW_ME_SECONDS)
+	end
+	return base
+end
+
 return table.freeze(BubbleRules)

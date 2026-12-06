@@ -582,6 +582,67 @@ local SCENES = {
 			UI.open("CatIndex")
 		end,
 	},
+	-- indexSpecial (issue 1743): the Special page with steps of its own. Half the special cats washed, so the first
+	-- step is ready to claim: as one banner (indexNext), then as the older pills.
+	{
+		"CatIndexSpecialNext",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"specialVisitors",
+					"indexSpecial",
+				}
+			do
+				flag(name, true)
+			end
+			local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
+			local entries = indexMilestoneEntries(12)
+			for at = 1, math.ceil(#CatRules.SPECIAL_CATS / 2) do
+				entries[CatRules.SPECIAL_CATS[at]] = { washed = true, resident = false }
+			end
+			UI.setIndex(entries, {}, 2)
+			UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+			UI.open("CatIndex")
+			UI.showIndexPage("Special")
+		end,
+	},
+	{
+		"CatIndexSpecialPills",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"specialVisitors",
+					"indexSpecial",
+				}
+			do
+				flag(name, true)
+			end
+			local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
+			local entries = indexMilestoneEntries(12)
+			for at = 1, math.ceil(#CatRules.SPECIAL_CATS / 2) do
+				entries[CatRules.SPECIAL_CATS[at]] = { washed = true, resident = false }
+			end
+			UI.setIndex(entries, {}, 2)
+			UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+			UI.open("CatIndex")
+			UI.showIndexPage("Special")
+		end,
+	},
 	-- indexBonus (issue 1753): the Details button on the bonuses line, closed and then open with its five chips
 	{
 		"CatIndexBonus",
@@ -3884,6 +3945,56 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- pillBell (issue 1837): the long build bell beside its pill in the Build window. A long build by itself, then two
+-- running builds with Finish now buttons, the bell on the one that finishes last.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Build" then
+		local open = scene[2]
+		local function bell(slot: string, withFinish: boolean)
+			for _, name in { "buildTrack", "buildPin", "buildWindow", "longBuildOffer", "pillBell" } do
+				flag(name, true)
+			end
+			UI.useBuildBell(function()
+				return slot
+			end, function() end)
+			if withFinish then
+				flag("finishNow", true)
+				flag("finishPill", true)
+				local FinishPillRules = UIShim.require("ReplicatedStorage.Shared.FinishPillRules")
+				local prices = { FinishTier1 = 5, FinishTier2 = 15, FinishTier3 = 35 }
+				UI.useBuildFinish(function(at: string, left: number)
+					return FinishPillRules.offer(at, left, {}, function(key: string): number?
+						return prices[key]
+					end)
+				end, function() end)
+			end
+		end
+		table.insert(SCENES, {
+			"BuildPinnedBell",
+			function()
+				bell("room", false)
+				UI.setBuildTrack(
+					{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+					0,
+					{ "ThirdTub" }
+				)
+				open()
+			end,
+		})
+		table.insert(SCENES, {
+			"BuildPinnedBellFinish",
+			function()
+				bell("room", true)
+				UI.setBuildTrack({
+					room = { item = "VipRoom", endsAt = os.time() + 5400 },
+					station = { item = "ThirdTub", endsAt = os.time() + 1500 },
+				}, 0, {})
+				open()
+			end,
+		})
+	end
+end
+
 -- bonusPics (issue 1587): a picture in front of every bonus line, on the pet tiles, the slot rows and the crate's
 -- chance list, with the perks on (as dev has them) and without.
 for _, scene in table.clone(SCENES) do
@@ -4298,6 +4409,11 @@ function Scenes.close()
 	flag("finishPill", false)
 	flag("finishNow", false)
 	UI.useBuildFinish(function()
+		return nil
+	end, function() end)
+	flag("pillBell", false)
+	flag("longBuildOffer", false)
+	UI.useBuildBell(function()
 		return nil
 	end, function() end)
 	flag("dailyThree", false)

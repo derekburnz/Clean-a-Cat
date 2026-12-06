@@ -483,6 +483,11 @@ local function drawInto(
 		if not BuildRules.shown(entry.id, isOn) then
 			continue
 		end
+		-- (switch spaTidy, issue 1756) an extra tub draws nothing by itself: the helper's own stand is the
+		-- helper-size tub, and it comes with the helper (WorkerService)
+		if SpaLayout.tidyHides(entry.id, isOn(SpaLayout.TIDY_FLAG)) then
+			continue
+		end
 		local built = save.stations[entry.id] == true
 		-- (switch noBuildPads, Derek 2026-11-30: "dont show these juts in the build menu only") an unbuilt station
 		-- leaves its spot empty: no pad, sign, cones or planks; the Build window offers it
@@ -695,6 +700,9 @@ function StationService.Start()
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.BUILDER_FLAG)
 		:Connect(refreshAll)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. NO_PADS_FLAG)
+		:Connect(refreshAll)
+	-- spaTidy (issue 1756): the extra tubs go or come back
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
 		:Connect(refreshAll)
 	-- a station's own switches (#267, tubBuilds) show or hide it and its pad
 	for _, flag in BuildRules.itemFlags() do

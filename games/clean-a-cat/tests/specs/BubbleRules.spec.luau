@@ -137,4 +137,22 @@ return function()
 			end
 		)
 	end)
+
+	describe("BubbleRules.stay (showLit, issue 1811)", function()
+		it("keeps a Show me card up 20 s with the switch on, and never shortens a stay", function()
+			local function on(flag: string): boolean
+				return flag == BubbleRules.STAY_FLAG
+			end
+			local function off(_flag: string): boolean
+				return false
+			end
+			expect(BubbleRules.STAY_FLAG).to.equal("showLit")
+			expect(table.find(LiveFlags.KEYS, BubbleRules.STAY_FLAG)).to.be.ok()
+			expect(BubbleRules.stay(true, 6, on)).to.equal(20)
+			expect(BubbleRules.stay(true, 6, off)).to.equal(6)
+			expect(BubbleRules.stay(true, 6)).to.equal(6)
+			expect(BubbleRules.stay(false, 6, on)).to.equal(6) -- an "OK!" card goes with the next cat as before
+			expect(BubbleRules.stay(true, 30, on)).to.equal(30)
+		end)
+	end)
 end

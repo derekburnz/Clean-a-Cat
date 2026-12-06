@@ -665,6 +665,11 @@ function UI.showIndexDetail(cat: string?)
 	CatIndex.showDetail(cat)
 end
 
+-- For the UI gate: the Cat Index page `name` ("All", a rarity or "Special").
+function UI.showIndexPage(name: string)
+	CatIndex.showPage(name)
+end
+
 -- The customers at the door for "Who's next?" and the waiting faces (QueueWindowController).
 function UI.setQueue(
 	cards: { QueueViewRules.Card },
@@ -855,6 +860,12 @@ function UI.useBuildFinish(
 	pressed: (slot: string) -> ()
 )
 	BuildTracker.useFinish(offer, pressed)
+end
+
+-- (pillBell, issue 1837) The long build bell beside a pill: `slotOf()` is the slot whose pill wears it or nil, and
+-- `pressed(slot)` runs when it is pressed. The UI opens no prompt.
+function UI.useBuildBell(slotOf: () -> string?, pressed: (slot: string) -> ())
+	BuildTracker.useBell(slotOf, pressed)
 end
 
 -- (finishPill) Draws the pills' Finish now buttons again, after a price or the saved finishes changed.
