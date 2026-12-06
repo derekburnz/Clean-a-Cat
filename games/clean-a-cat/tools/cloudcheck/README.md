@@ -1,7 +1,7 @@
 # tools/cloudcheck: tests and screen checks without Roblox Studio
 
 Node 20 or newer only, no Rokit tools and no Studio. It runs on any PC and in the cloud, and CI runs it on every
-pull request (the `tests` job in `.github/workflows/check.yml`).
+pull request (the jobs `quick` and `ui` in `.github/workflows/check.yml`, added up by the required job `tests`).
 
 ```
 cd games/clean-a-cat/tools/cloudcheck
@@ -9,10 +9,12 @@ npm ci                       # once
 npm test                     # tests/specs/*.spec.luau, one fresh Luau state per spec file
 npm run analyze:tests        # strict type check and lint of src/ and tests/, Roblox API types included
 npm run linecheck            # the customers each device builds: whole when built, no part left behind on any walk
+npm run linechecks           # its three runs (--jointed, dev's switches, --motion) side by side, as CI and prepush.sh run them
 npm run uigate               # the UI gate at desktop, laptop and phone sizes, plus the phone at the largest text size
 npm run uigate:tablets       # the same on iPad mini, a 4:3 iPad, iPad Pro, a 16:10 Android tablet and a Fire 7
 npm run uigate:devices       # a 10th-gen iPad, the smallest iPhone, a small Android phone and a console
 npm run uigate:devstate      # the phone and the small phone with every switch dev has on (all but dev-switch-hold.txt), plus the small phone as is
+npm run uigate:gated         # the three sets a pull request is gated on (uigate, tablets, devstate) as one run, one size per core
 npm run check                # everything CI runs
 node run-tests.mjs --filter Guard        # one spec
 node uigate.mjs --profile phone --scene Example --out /tmp/look   # one scene at one size, pictures in /tmp/look
@@ -32,7 +34,8 @@ node uigate.mjs --profile phone --scene Example --out /tmp/look   # one scene at
 | `enum-keep.txt` | Enums kept in the type definitions (the full list is too big for the WebAssembly checker). Add a name here if you see `Unknown type 'Enum.X'`. |
 
 The gate writes a report, a picture of each scene (SVG) and an `index.html` to the `--out` folder (default: the
-system temp folder), never into the repo. In CI they are kept as the `uigate-report` artifact for a week.
+system temp folder), never into the repo. In CI they are kept for a week as the artifacts `uigate-report-main`,
+`uigate-report-tablets` and `uigate-report-devstate` (one per set of sizes, each built on a machine of its own).
 
 ## Comfort settings run
 `phonecomfort` is the phone again with Roblox's largest text size and fully solid backgrounds

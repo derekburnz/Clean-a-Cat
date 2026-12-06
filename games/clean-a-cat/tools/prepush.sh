@@ -3,7 +3,7 @@
 # pull request, against the branch merged with the newest main, so a push that passes here passes there:
 #   1. merges origin/main into the branch (GitHub tests the PR merged with main; stops on a conflict)
 #   2. the gate job: check.sh with the exact tool versions pinned in rokit.toml (rojo, luau-lsp, selene, stylua)
-#   3. the tests job: tools/cloudcheck strict types, unit tests and the UI gate (phones and tablets)
+#   3. the tests: tools/cloudcheck strict types, unit tests, the line checks and the UI gate (every gated size)
 #
 # Works on a cloud thread with no Rokit: missing tools are fetched once from their GitHub release pages at the
 # rokit.toml versions into ~/.cache/cleanacat-tools/<tool>-<version>. On a PC with Rokit, Rokit's own tools are used.
@@ -129,22 +129,33 @@ cd "$GAME/tools/cloudcheck"
 if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
 	npm ci --silent
 fi
+bash "$GAME/tools/check-parts-test.sh"
 echo "== strict types"
 node analyze.mjs --tests
 echo "== unit tests"
 node run-tests.mjs
-echo "== line check (the customers each device builds)"
 # the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
 python3 "$ROOT/assets/clean-a-cat/blender/flat_gate.py"
-node linecheck.mjs --jointed
-node linecheck.mjs
-if [ "$QUICK" = 0 ]; then
-	node linecheck.mjs --motion
-fi
-if [ "$QUICK" = 0 ]; then
-	echo "== UI gate"
-	node uigate.mjs --out "${TMPDIR:-/tmp}/uigate"
-	node uigate.mjs --tablets --out "${TMPDIR:-/tmp}/uigate-tablets"
-	node uigate.mjs --devstate --out "${TMPDIR:-/tmp}/uigate-devstate"
+if [ "$QUICK" = 1 ]; then
+	node linechecks.mjs --quick
+else
+	# GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
+	# machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
+	# printed when it ends), and the gate runs all twelve sizes of the three sets as one run, one size per core.
+	# Same scenes, same sizes, same checks and baseline as GitHub's; about 7 minutes where it took 15 (2026-12-06).
+	LINES_LOG=$(mktemp)
+	node linechecks.mjs >"$LINES_LOG" 2>&1 &
+	LINES_PID=$!
+	echo "== UI gate (the line checks run behind it)"
+	UI_STATUS=0
+	node uigate.mjs --gated --out "${TMPDIR:-/tmp}/uigate" || UI_STATUS=$?
+	LINES_STATUS=0
+	wait "$LINES_PID" || LINES_STATUS=$?
+	cat "$LINES_LOG"
+	rm -f "$LINES_LOG"
+	if [ "$UI_STATUS" != 0 ] || [ "$LINES_STATUS" != 0 ]; then
+		echo "Pre-push check FAILED: UI gate exit $UI_STATUS, line checks exit $LINES_STATUS." >&2
+		exit 1
+	fi
 fi
 echo "Pre-push check passed. Push now, before main moves again."

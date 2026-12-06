@@ -2,16 +2,24 @@
 # On a pull request GitHub checks out the PR merged with the newest main, so the gate tests what main would
 # become, not the branch alone.
 #
-# Required checks: main's ruleset (docs/setup-guide.md step 9) requires both jobs below by name. Never rename the
-# job and never add `paths` filters to the pull_request trigger: a required check that does not report leaves
-# auto-merge waiting forever. To skip work on some pull requests, skip steps inside the job instead.
+# Required checks: main's ruleset (docs/setup-guide.md step 9) requires the jobs `gate` and `tests` below by name.
+# Never rename them and never add `paths` filters to the pull_request trigger: a required check that does not report
+# leaves auto-merge waiting forever. To skip work on some pull requests, skip steps inside the job instead.
 #
-# Arming auto-merge starts a second run (auto_merge_enabled), so the newest main is tested right before the merge.
-# When main has not moved, that run gets the very merge commit the first run tested (github.sha is the same). Each
-# required job therefore keeps a small marker in the Actions cache, named after that merge commit, once all its steps
-# passed, and a later run of the same merge commit skips the steps and reports green in about a minute instead of
-# 17. Any change to the branch or to main gives a new merge commit, no marker, and a full run. If the cache cannot be
-# read or written the job runs in full, as before.
+# Speed (2026-12-06, the owner: the tests took up to 20 minutes). The tests ran in one job, one step after another.
+# They now run side by side on machines of their own (`quick`: types, unit tests and the line checks; `ui`: one
+# machine per set of screen sizes), and the required job `tests` only adds them up: green when every part passed,
+# red when any part failed, was cancelled or did not run. Nothing was taken out: every step that ran before runs now.
+# The UI gate is split by set of sizes and never by scene: every size still runs the whole scene list in one go,
+# because a scene can read what the scenes before it left behind (uigate.mjs, --shard).
+#
+# Work that already passed is not done twice. Each required job keeps a small marker in the Actions cache once
+# everything passed, named after a hash of the files the checks read (everything in the repo but docs/, .claude/, the
+# root *.md files and LICENSE: see tools/check-inputs.sh). A later run over the very same files skips the work and
+# reports green in under a minute: arming auto-merge (auto_merge_enabled starts a second run), a re-run, and a pull
+# request or a merge that only changes documents. Any change to a file the checks read gives a new hash, no marker,
+# and a full run. A marker kept by a run on main is seen by every pull request; one kept by a pull request only by
+# that pull request (GitHub's cache rule). If the cache cannot be read or written the jobs run in full.
 name: check
 
 on:
@@ -42,21 +50,29 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Has this exact merge already passed this job?
+      - name: Hash the files the checks read
+        id: inputs
+        run: |
+          hash=$(bash "$GAME_DIR/tools/check-inputs.sh")
+          [ -n "$hash" ]
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
+      # Never skipped on a push to main: that run also keeps Selene's Roblox list for cloud threads (below).
+      - name: Have these exact files already passed this job?
         id: passed
         if: github.event_name == 'pull_request'
         continue-on-error: true
         uses: actions/cache/restore@v4
         with:
           path: .check-passed
-          key: check-passed-gate-${{ github.sha }}
+          key: check-passed-gate-v2-${{ steps.inputs.outputs.hash }}
           lookup-only: true
 
       - name: Say so when the steps below are skipped
         if: steps.passed.outputs.cache-hit == 'true'
         working-directory: ${{ github.workspace }}
         run: |
-          echo "Skipped: merge commit $GITHUB_SHA already passed this job in an earlier run of this pull request." >> "$GITHUB_STEP_SUMMARY"
+          echo "Skipped: the files this job reads (hash ${{ steps.inputs.outputs.hash }}) already passed it in an earlier run." >> "$GITHUB_STEP_SUMMARY"
 
       # The installer and `rokit install` look releases up through the GitHub API. With the job's own token the
       # rate limit is per repo, far above the unauthenticated limit shared by a runner IP.
@@ -107,19 +123,20 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-      # Last: only reached when every step above passed.
-      - name: Remember that this merge passed this job
-        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+      # Last: only reached when every step above passed. Kept on main's runs too (a push, or the run automerge.sh
+      # starts by hand after its merge), so a pull request that changes no file the checks read finds main's marker.
+      - name: Remember that these files passed this job
+        if: steps.passed.outputs.cache-hit != 'true'
         working-directory: ${{ github.workspace }}
-        run: mkdir -p .check-passed && echo "$GITHUB_SHA" > .check-passed/gate
+        run: mkdir -p .check-passed && echo "${{ steps.inputs.outputs.hash }}" > .check-passed/gate
 
       - name: Keep that in the Actions cache
-        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        if: steps.passed.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: .check-passed
-          key: check-passed-gate-${{ github.sha }}
+          key: check-passed-gate-v2-${{ steps.inputs.outputs.hash }}
 
   # Copies main's roblox.yml to the release selene-std, where tools/prepush.sh downloads it (a cloud thread cannot
   # reach run artifacts' storage, but it can reach release downloads). Not a required check, and it can never turn
@@ -151,119 +168,187 @@ jobs:
             --notes "Selene's roblox.yml from main's last check run, for tools/prepush.sh on cloud threads. Replaced on every push to main."
           gh release upload selene-std roblox.yml --clobber
 
-  tests:
-    # Required too (docs/setup-guide.md step 9). Never rename it without changing the ruleset with it.
-    name: Unit tests, strict types, UI gate
+  # Reads the cache once for the tests: when these exact files already passed them, every job below it is skipped and
+  # `tests` reports green. The checkout fetches no file contents (the hash only needs the list of files).
+  plan:
+    name: Have these exact files already passed the tests?
     runs-on: ubuntu-latest
-    # A good run takes about 18 minutes on a slow runner (2026-12-04), so 20 left no room. Each line check has its own
-    # short limit below: one that hangs then fails by name in minutes instead of using up the whole job.
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      hash: ${{ steps.inputs.outputs.hash }}
+      skip: ${{ steps.passed.outputs.cache-hit == 'true' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            games/clean-a-cat/tools/check-inputs.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Hash the files the checks read
+        id: inputs
+        run: |
+          hash=$(bash "$GAME_DIR/tools/check-inputs.sh")
+          [ -n "$hash" ]
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
+      # A run started by hand (workflow_dispatch) never skips: it is how to ask for a full run. It still keeps its
+      # marker at the end.
+      - name: Have these exact files already passed the tests?
+        id: passed
+        if: github.event_name != 'workflow_dispatch'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .check-passed
+          key: check-passed-tests-v2-${{ steps.inputs.outputs.hash }}
+          lookup-only: true
+
+      - name: Say so when the tests are skipped
+        if: steps.passed.outputs.cache-hit == 'true'
+        run: |
+          echo "Skipped: the files the tests read (hash ${{ steps.inputs.outputs.hash }}) already passed them in an earlier run." >> "$GITHUB_STEP_SUMMARY"
+
+  quick:
+    name: Strict types, unit tests, line checks
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
     steps:
       - uses: actions/checkout@v5
 
-      - name: Has this exact merge already passed this job?
-        id: passed
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
-        uses: actions/cache/restore@v4
-        with:
-          path: .check-passed
-          key: check-passed-tests-${{ github.sha }}
-          lookup-only: true
-
-      - name: Say so when the steps below are skipped
-        if: steps.passed.outputs.cache-hit == 'true'
-        working-directory: ${{ github.workspace }}
-        run: |
-          echo "Skipped: merge commit $GITHUB_SHA already passed this job in an earlier run of this pull request." >> "$GITHUB_STEP_SUMMARY"
-
       - uses: actions/setup-node@v5
-        if: steps.passed.outputs.cache-hit != 'true'
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: ${{ env.GAME_DIR }}/tools/cloudcheck/package-lock.json
 
       - run: npm ci
-        if: steps.passed.outputs.cache-hit != 'true'
 
       - name: Strict type check of src and tests
-        if: steps.passed.outputs.cache-hit != 'true'
         run: node analyze.mjs --tests
 
       - name: Unit tests (tests/specs)
-        if: steps.passed.outputs.cache-hit != 'true'
         run: node run-tests.mjs
+
+      # The rule the required job `tests` adds the parts up with, run against every mix of results: green only when
+      # every part passed, or when `plan` found these exact files passed before and nothing ran.
+      - name: The adding-up rule is red unless every part passed
+        working-directory: ${{ github.workspace }}
+        run: bash "$GAME_DIR/tools/check-parts-test.sh"
 
       # Issue 1579, step two: Model-Agent's gate on the flat customer models (every part a direct child with its
       # piece, every joint named, the part count right). A model that fails would be drawn short of a part.
       - name: Flat model gate
-        if: steps.passed.outputs.cache-hit != 'true'
         working-directory: ${{ github.workspace }}
         run: python3 assets/clean-a-cat/blender/flat_gate.py
 
-      # Issue 1579: the customers each device builds from the server's records, in the fake game. --jointed is step
-      # one alone (flatCustomers off, what turning step two off leaves): the jointed models, moved whole by the walk.
-      # Fails if a customer is built before all of it arrived or a part moves against its customer at all.
-      - name: Line check, jointed customers (step one alone)
-        if: steps.passed.outputs.cache-hit != 'true'
-        timeout-minutes: 6
-        run: node linecheck.mjs --jointed
+      # Issue 1579: the customers each device builds from the server's records, in the fake game. Three runs, side by
+      # side (linechecks.mjs), each printed whole under its own heading and each stopped by name after 6 minutes:
+      # - jointed (step one alone: flatCustomers off, what turning step two off leaves): the jointed models, moved
+      #   whole by the walk. Fails if a customer is built before all of it arrived or a part moves against it at all.
+      # - flat, with every switch dev has on: the flat models, drawn by Motion-FX's CustomerFigure. Every part must
+      #   stay in its piece, every piece on its joint and the carrier on the hand, to rounding, through a walk in, a
+      #   step up, a leave walked off and the owner waiting by the door.
+      # - the same with the game's own EffectsController running: the crate's set-down and the cats' idles on those
+      #   customers, judged as well by the dev game's own split counter (switch figureWatch).
+      - name: Line checks (jointed, flat as dev has them, flat with every effect running)
+        timeout-minutes: 8
+        run: node linechecks.mjs
 
-      # With every switch dev has on: the flat models, drawn by Motion-FX's CustomerFigure. Every part must stay in
-      # its piece, every piece on its joint and the carrier on the hand, to rounding, through a walk in, a step up, a
-      # leave walked off and the owner waiting by the door.
-      - name: Line check, flat customers (as dev has them)
-        if: steps.passed.outputs.cache-hit != 'true'
-        timeout-minutes: 6
-        run: node linecheck.mjs
+  # The UI gate, one machine per set of screen sizes. Each set builds every scene at each of its sizes (the sizes of
+  # one set side by side on the machine's cores) and checks them against the baseline, exactly as before.
+  ui:
+    name: UI gate, ${{ matrix.set.name }}
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # a finding on phones should not hide one on tablets
+      matrix:
+        set:
+          - { id: main, name: 'desktop, laptop and phone', flag: '' }
+          - { id: tablets, name: 'tablets (iPad mini, iPad, iPad Pro, Android, Fire)', flag: '--tablets' }
+          # Issue 1465: every screen with every switch dev has on at once (all of LiveFlags.KEYS but the dev hold
+          # list), on the phone and the small phone, plus the small phone at default switches.
+          - { id: devstate, name: "dev's switch state (phone, small phone)", flag: '--devstate' }
+    defaults:
+      run:
+        working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
+    steps:
+      - uses: actions/checkout@v5
 
-      # The same with the game's own EffectsController running: the crate's set-down and the cats' idles on those
-      # customers, judged as well by the dev game's own split counter (switch figureWatch).
-      - name: Line check, flat customers, every effect running
-        if: steps.passed.outputs.cache-hit != 'true'
-        timeout-minutes: 6
-        run: node linecheck.mjs --motion
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ env.GAME_DIR }}/tools/cloudcheck/package-lock.json
 
-      - name: UI gate on desktop, laptop and phone
-        if: steps.passed.outputs.cache-hit != 'true'
-        run: node uigate.mjs --out "$RUNNER_TEMP/uigate"
+      - run: npm ci
 
-      - name: UI gate on tablets (iPad mini, iPad, iPad Pro, Android, Fire)
-        if: steps.passed.outputs.cache-hit != 'true'
-        run: node uigate.mjs --tablets --out "$RUNNER_TEMP/uigate-tablets"
-
-      # Issue 1465: every screen with every switch dev has on at once (all of LiveFlags.KEYS but the dev hold list),
-      # on the phone and the small phone, plus the small phone at default switches.
-      - name: UI gate in dev's switch state (phone, small phone)
-        if: steps.passed.outputs.cache-hit != 'true'
-        run: node uigate.mjs --devstate --out "$RUNNER_TEMP/uigate-devstate"
+      - name: UI gate
+        run: node uigate.mjs ${{ matrix.set.flag }} --out "$RUNNER_TEMP/uigate-${{ matrix.set.id }}"
 
       - name: Keep the UI gate pictures
-        if: always() && steps.passed.outputs.cache-hit != 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: uigate-report
-          path: |
-            ${{ runner.temp }}/uigate
-            ${{ runner.temp }}/uigate-tablets
-            ${{ runner.temp }}/uigate-devstate
+          name: uigate-report-${{ matrix.set.id }}
+          path: ${{ runner.temp }}/uigate-${{ matrix.set.id }}
           retention-days: 7
           if-no-files-found: ignore
+          overwrite: true # a re-run of this job uploads under the same name
 
-      # Last: only reached when every step above passed.
-      - name: Remember that this merge passed this job
-        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
-        working-directory: ${{ github.workspace }}
-        run: mkdir -p .check-passed && echo "$GITHUB_SHA" > .check-passed/tests
+  tests:
+    # Required too (docs/setup-guide.md step 9). Never rename it without changing the ruleset with it.
+    #
+    # It adds up the jobs above. `if: always()` is what makes it safe: without it GitHub would mark this job skipped
+    # when a job it needs failed or was cancelled, and a skipped required check counts as passed. So it always runs,
+    # and it fails unless every part passed (or `plan` found that these exact files passed before).
+    name: Unit tests, strict types, UI gate
+    needs: [plan, quick, ui]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        id: parts
+        env:
+          PLAN: ${{ needs.plan.result }}
+          SKIP: ${{ needs.plan.outputs.skip }}
+          HASH: ${{ needs.plan.outputs.hash }}
+          QUICK: ${{ needs.quick.result }}
+          UI: ${{ needs.ui.result }}
+        run: |
+          # parts-begin (tools/check-parts-test.sh runs these lines with every mix of results)
+          echo "plan: $PLAN (already passed: ${SKIP:-no answer}), types, unit tests and line checks: $QUICK, UI gate: $UI"
+          if [ "$PLAN" = success ] && [ "$SKIP" = true ] && [ "$QUICK" = skipped ] && [ "$UI" = skipped ]; then
+            echo "Green: the files the tests read (hash $HASH) already passed every test in an earlier run."
+            exit 0
+          fi
+          if [ "$PLAN" = success ] && [ "$SKIP" = false ] && [ -n "$HASH" ] && [ "$QUICK" = success ] && [ "$UI" = success ]; then
+            echo "Green: every part ran and passed."
+            echo "ran=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::error::Not every part of the tests passed (plan $PLAN, types, unit tests and line checks $QUICK, UI gate $UI). Open the job that failed above."
+          exit 1
+          # parts-end
+
+      # Last: only reached when every part passed in this run.
+      - name: Remember that these files passed the tests
+        if: steps.parts.outputs.ran == 'true'
+        run: mkdir -p .check-passed && echo "${{ needs.plan.outputs.hash }}" > .check-passed/tests
 
       - name: Keep that in the Actions cache
-        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        if: steps.parts.outputs.ran == 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: .check-passed
-          key: check-passed-tests-${{ github.sha }}
+          key: check-passed-tests-v2-${{ needs.plan.outputs.hash }}
