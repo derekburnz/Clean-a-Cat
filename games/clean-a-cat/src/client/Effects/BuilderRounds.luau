@@ -29,6 +29,18 @@
 -- the build, the builders and every character) is dropped, and the round goes on with the spots left: the near side
 -- and the flank that is clear, or the near side alone.
 --   BuilderRounds.start(isOn)                                binds once
+--
+-- Build site (switch buildSite, issue 1865; Derek 2026-12-06: "have some sort of constructions animation/area while
+-- hes working on it and give him tools / different positions / animations he switches between"). With it on too, a
+-- round also puts out a small site at the build (two cones at the near corners, a stack of planks to one side, and,
+-- where nothing is built yet, a frame of posts and beams over the spot, so his tools meet wood and not the air), and he
+-- changes tool at each spot round the build: the hammer, a saw (short push and pull strokes, low), then a paint brush
+-- (long up and down strokes). The copy's BuildTool attribute names the tool and CustomerMotion picks the pose
+-- (StaffPose.saw, StaffPose.paint). The props and tools are Model-Agent's CleanACat_Prop_Cone, _Planks, _Saw and
+-- _PaintBrush when they are in Assets, else plain PH_ parts. All of it goes with the copy.
+--   BuilderRounds.task(index) -> string                      pure: the tool at the `index`th spot of a round
+--   BuilderRounds.corners(center, size, from) -> { Vector3 } pure: the two corners of the box on the side nearest
+--                                                            `from`, on the floor, a little out (where the cones go)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -47,7 +59,16 @@ BuilderRounds.STAND = 0.5 -- seconds he stands before he starts hammering
 BuilderRounds.HAMMER = 3.2 -- seconds of hammering at each spot
 BuilderRounds.RANGE = 160 -- studs from the camera; further away nothing is done
 BuilderRounds.WAIST = 1.5 -- studs over the floor the wall check's ray runs at
+BuilderRounds.SITE_FLAG = "buildSite"
+BuilderRounds.TOOL_ATTRIBUTE = "BuildTool" -- on the copy: "hammer", "saw" or "paint"
+BuilderRounds.TASKS = table.freeze({ "hammer", "saw", "paint" }) :: { string }
+BuilderRounds.CONE_OUT = 0.8 -- studs out from the box's near corners
+BuilderRounds.FRAME = 0.3 -- the cover frame's post and beam thickness
 local FOLDER = "CleanACat_Fx_BuilderRounds"
+local WOOD = Color3.fromRGB(196, 150, 98)
+local siteOn: () -> boolean = function()
+	return false
+end
 
 function BuilderRounds.spots(center: Vector3, size: Vector3, from: Vector3): { Vector3 }
 	local flat = Vector3.new(from.X - center.X, 0, from.Z - center.Z)
@@ -93,6 +114,25 @@ function BuilderRounds.leg(t: number, walkSeconds: number): (number, boolean)
 	return 1, t >= walkSeconds + BuilderRounds.STAND
 end
 
+function BuilderRounds.task(index: number): string
+	local n = #BuilderRounds.TASKS
+	return BuilderRounds.TASKS[((math.max(math.floor(index), 1) - 1) % n) + 1]
+end
+
+function BuilderRounds.corners(center: Vector3, size: Vector3, from: Vector3): { Vector3 }
+	local floor = center.Y - size.Y / 2
+	local d = Vector3.new(from.X - center.X, 0, from.Z - center.Z)
+	local out = BuilderRounds.CONE_OUT
+	local hx, hz = size.X / 2 + out, size.Z / 2 + out
+	if math.abs(d.X) * size.Z >= math.abs(d.Z) * size.X then
+		-- the near side is an X face
+		local x = center.X + (if d.X >= 0 then hx else -hx)
+		return { Vector3.new(x, floor, center.Z - hz), Vector3.new(x, floor, center.Z + hz) }
+	end
+	local z = center.Z + (if d.Z >= 0 then hz else -hz)
+	return { Vector3.new(center.X - hx, floor, z), Vector3.new(center.X + hx, floor, z) }
+end
+
 local function legSeconds(walkSeconds: number): number
 	return walkSeconds + BuilderRounds.STAND + BuilderRounds.HAMMER
 end
@@ -108,6 +148,9 @@ type Round = {
 	legAt: number,
 	walk: number,
 	lift: number, -- the copy's pivot height over its feet
+	-- (buildSite) the site's props, and each tool's parts with their own Transparency
+	site: Folder?,
+	tools: { [string]: { [BasePart]: number } }?,
 }
 
 local round: Round? = nil
@@ -131,6 +174,9 @@ local function stop()
 		return
 	end
 	r.copy:Destroy()
+	if r.site then
+		r.site:Destroy()
+	end
 	for part, was in r.saved do
 		if part.Parent then
 			part.Transparency = was
@@ -254,6 +300,199 @@ local function walled(spots: { Vector3 }, ignore: { Instance? }): { Vector3 }
 	return BuilderRounds.clear(spots, blocked)
 end
 
+-- (buildSite) An anchored, non-colliding prop part.
+local function prop(name: string, size: Vector3, color: Color3, at: CFrame, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Color = color
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.CFrame = at
+	part.Parent = parent
+	return part
+end
+
+-- (buildSite) Model-Agent's asset `name` put with its bottom at `at`, or nil when it is not in Assets.
+local function assetAt(name: string, at: CFrame, parent: Instance): Model?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local found = if assets then assets:FindFirstChild(name) else nil
+	if not (found and found:IsA("Model")) then
+		return nil
+	end
+	local model: Model = (found :: Model):Clone() :: Model
+	for _, part in partsOf(model) do
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+	end
+	local box, size = model:GetBoundingBox()
+	local pivot = model:GetPivot()
+	local below = pivot.Position.Y - (box.Position.Y - size.Y / 2)
+	model:PivotTo(at * CFrame.new(0, below, 0))
+	model.Parent = parent
+	return model
+end
+
+-- (buildSite) The site round the build: cones, planks and, over an empty spot, a frame of posts and beams.
+local function makeSite(center: Vector3, size: Vector3, from: Vector3, empty: boolean): Folder
+	local site = Instance.new("Folder")
+	site.Name = "Site"
+	local corners = BuilderRounds.corners(center, size, from)
+	local face = Vector3.new(from.X - center.X, 0, from.Z - center.Z)
+	local facing = if face.Magnitude > 0.05
+		then CFrame.lookAt(Vector3.zero, face.Unit)
+		else CFrame.identity
+	for _, at in corners do
+		local spot = CFrame.new(at) * facing
+		if assetAt("CleanACat_Prop_Cone", spot, site) == nil then
+			prop(
+				"PH_Cone",
+				Vector3.new(0.7, 0.2, 0.7),
+				Color3.fromRGB(255, 140, 60),
+				spot * CFrame.new(0, 0.1, 0),
+				site
+			)
+			local body = prop(
+				"PH_Cone",
+				Vector3.new(1.1, 0.45, 0.45),
+				Color3.fromRGB(255, 140, 60),
+				spot * CFrame.new(0, 0.75, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				site
+			)
+			body.Shape = Enum.PartType.Cylinder
+			local band = prop(
+				"PH_Cone",
+				Vector3.new(0.25, 0.48, 0.48),
+				Color3.fromRGB(250, 250, 245),
+				spot * CFrame.new(0, 0.8, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				site
+			)
+			band.Shape = Enum.PartType.Cylinder
+		end
+	end
+	-- the planks lie a little past the first cone, along the near side
+	local a, b = corners[1], corners[2]
+	local along = if (b - a).Magnitude > 0.05 then (a - b).Unit else Vector3.xAxis
+	local outward = facing.LookVector
+	local pile = CFrame.lookAt(a + along * 1.6, a + along * 1.6 + outward:Cross(Vector3.yAxis))
+	if assetAt("CleanACat_Prop_Planks", pile, site) == nil then
+		for i = 0, 2 do
+			prop(
+				"PH_Planks",
+				Vector3.new(0.6, 0.15, 2.4),
+				WOOD,
+				pile * CFrame.new(0, 0.08 + i * 0.16, 0) * CFrame.Angles(0, (i - 1) * 0.08, 0),
+				site
+			)
+		end
+	end
+	if empty then
+		-- posts at the four corners and beams across the top, a little in from the box's edges
+		local floor = center.Y - size.Y / 2
+		local hx, hz = size.X / 2 - 0.2, size.Z / 2 - 0.2
+		local high = math.min(size.Y, 3.4)
+		local f = BuilderRounds.FRAME
+		for _, c in
+			{ Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1) }
+		do
+			prop(
+				"PH_Frame",
+				Vector3.new(f, high, f),
+				WOOD,
+				CFrame.new(center.X + c.X * hx, floor + high / 2, center.Z + c.Y * hz),
+				site
+			)
+		end
+		for _, side in { -1, 1 } do
+			prop(
+				"PH_Frame",
+				Vector3.new(hx * 2 + f, f, f),
+				WOOD,
+				CFrame.new(center.X, floor + high, center.Z + side * hz),
+				site
+			)
+			prop(
+				"PH_Frame",
+				Vector3.new(f, f, hz * 2 + f),
+				WOOD,
+				CFrame.new(center.X + side * hx, floor + high, center.Z),
+				site
+			)
+			prop(
+				"PH_Frame",
+				Vector3.new(hx * 2 + f, f, f),
+				WOOD,
+				CFrame.new(center.X, floor + high * 0.45, center.Z + side * hz),
+				site
+			)
+		end
+	end
+	return site
+end
+
+-- (buildSite) A saw and a paint brush in the copy's Hammer, at its Grip, hidden: each tool's parts with their own
+-- Transparency. The Hammer is CustomerMotion's joint, so what is in it swings with the hand.
+local function makeTools(copy: Model): { [string]: { [BasePart]: number } }?
+	local hammer = copy:FindFirstChild("Hammer")
+	if hammer == nil or not hammer:IsA("Model") then
+		return nil
+	end
+	local tools: { [string]: { [BasePart]: number } } = { hammer = {}, saw = {}, paint = {} }
+	for _, part in partsOf(hammer :: Model) do
+		tools.hammer[part] = part.Transparency
+	end
+	local grip = hammer:FindFirstChild("Grip", true)
+	local at = if grip and grip:IsA("Attachment")
+		then (grip :: Attachment).WorldCFrame
+		else (hammer :: Model):GetPivot()
+	local function add(kind: string, asset: string, parts: { { any } })
+		local made = assetAt(asset, at, hammer)
+		if made then
+			made:PivotTo(at) -- held by its own pivot at the grip
+			for _, part in partsOf(made) do
+				tools[kind][part] = part.Transparency
+				part.Transparency = 1
+			end
+			return
+		end
+		for _, spec in parts do
+			local part = prop(`PH_{kind}`, spec[1], spec[2], at * spec[3], hammer)
+			tools[kind][part] = 0
+			part.Transparency = 1
+		end
+	end
+	add("saw", "CleanACat_Prop_Saw", {
+		{ Vector3.new(0.14, 0.3, 0.3), Color3.fromRGB(200, 70, 60), CFrame.new(0, 0, -0.1) },
+		{ Vector3.new(0.04, 0.34, 1.1), Color3.fromRGB(205, 210, 215), CFrame.new(0, -0.08, -0.8) },
+	})
+	add("paint", "CleanACat_Prop_PaintBrush", {
+		{ Vector3.new(0.09, 0.09, 0.6), WOOD, CFrame.new(0, 0, -0.3) },
+		{ Vector3.new(0.2, 0.08, 0.12), Color3.fromRGB(190, 190, 195), CFrame.new(0, 0, -0.64) },
+		{ Vector3.new(0.2, 0.09, 0.22), Color3.fromRGB(120, 200, 230), CFrame.new(0, 0, -0.8) },
+	})
+	return tools
+end
+
+-- (buildSite) Shows the tool for `kind` and hides the rest.
+local function holdTool(r: Round, kind: string)
+	local tools = r.tools
+	if tools == nil then
+		return
+	end
+	for name, parts in tools do
+		for part, own in parts do
+			part.Transparency = if name == kind then own else 1
+		end
+	end
+	r.copy:SetAttribute(BuilderRounds.TOOL_ATTRIBUTE, kind)
+end
+
 local function begin(real: Model)
 	local folder = real.Parent
 	if folder == nil then
@@ -294,6 +533,13 @@ local function begin(real: Model)
 	}
 	local r = round :: Round
 	r.walk = BuilderRounds.walkSeconds((r.spots[1] - (r.from - Vector3.new(0, lift, 0))).Magnitude)
+	if siteOn() then
+		local props = makeSite(center, size, pivot.Position, site == nil)
+		props.Parent = copy.Parent
+		r.site = props
+		r.tools = makeTools(copy)
+		holdTool(r, BuilderRounds.task(1))
+	end
 end
 
 local function step()
@@ -315,6 +561,7 @@ local function step()
 		r.legAt = now
 		r.walk = BuilderRounds.walkSeconds((r.spots[r.index] - here).Magnitude)
 		t = 0
+		holdTool(r, BuilderRounds.task(r.index))
 	end
 	local along, building = BuilderRounds.leg(t, r.walk)
 	local goal = r.spots[r.index] + Vector3.new(0, r.lift, 0)
@@ -336,6 +583,10 @@ function BuilderRounds.start(isOn: () -> boolean)
 	local Remotes = require(Shared:WaitForChild("Remotes")) :: any
 	local SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any
 	local Effects = require(script.Parent) :: any
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
+	siteOn = function()
+		return LiveFlags.isOn(BuilderRounds.SITE_FLAG) == true
+	end
 
 	local function check()
 		local r = round

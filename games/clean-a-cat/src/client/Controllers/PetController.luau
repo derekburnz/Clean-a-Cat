@@ -7,6 +7,7 @@
 -- Behind the LiveFlags switch `pets`.
 -- (switch petWalk, issue 1279) A following pet walks: it turns to face where it goes, its legs step in Effects/PetGait's
 -- gait with a small body bob, and standing it breathes and swishes its tail, its feet staying on the floor.
+-- (switch helperPetFollow, issue 1861) a helper's pet follows the helper off their stand (Effects/PetFollow).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -21,6 +22,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local Effects = require(script.Parent.Parent:WaitForChild("Effects"))
+local PetFollow = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PetFollow"))
 local PetGait = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PetGait"))
 local TURN_RATE = 10 -- per second: how fast a walking pet turns to face its way
 local SPEED_RATE = 6 -- per second: how fast its measured speed follows the real one
@@ -108,8 +110,16 @@ local function target(owner: Player, slot: string): CFrame?
 	if info == nil or plot == nil then
 		return nil
 	end
-	return SpaLayout.slotSpot(info.spot, plot)
+	local home = SpaLayout.slotSpot(info.spot, plot)
 		* (if number == "2" then BESIDE_STATION_SECOND else BESIDE_STATION)
+	-- (switch helperPetFollow, issue 1861) while the helper walks off their stand, the pet trails behind them
+	if id and LiveFlags.isOn(PetFollow.FLAG) then
+		local follow = PetFollow.target(owner, id, number == "2", home)
+		if follow then
+			return follow
+		end
+	end
+	return home
 end
 
 local function drop(key: string)

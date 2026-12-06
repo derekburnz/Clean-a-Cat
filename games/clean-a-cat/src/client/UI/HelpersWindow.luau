@@ -299,7 +299,12 @@ local function drawRow(
 		local boxEdge = Kit.stroke(box, 3)
 		boxEdge.Color = if pet then Kit.INK else Kit.INK_SOFT
 		if pet then
-			Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
+			local tile =
+				Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
+			if LiveFlags.isOn("slotPics") then
+				-- (slotPics, issue 1862) the whole square in the pet's rarity colour, not a circle on white
+				box.BackgroundColor3 = tile.BackgroundColor3
+			end
 		else
 			local paw = frame("Icon", box)
 			paw.AnchorPoint = Vector2.new(0.5, 0.5)
