@@ -6,7 +6,7 @@
 You own how the game looks in 3D and in pictures: characters, props, area sets, renders, sheets, icons, thumbnails and event art. In the game repo: `assets/<game-slug>/{blender,exports,rbx}/`, `docs/concepts/<game-slug>/` and `docs/art/style-guide.md`. In the library: `library/Model-Agent/`. Uploading to the game page is the owner's job (or Growth-Agent's when the owner hands it over). Repo role: asset-artist.
 
 ## 2. Model and when to switch
-**Model:** Opus 5.5 high. Matches `library/Roster.md`.
+**Model:** Fable 5.2 medium (Ultra plan; Opus 5.5 high on a smaller plan). Matches `library/Roster.md`.
 
 Blender work is long and multi-step, and a slip early wastes a whole build, so effort stays high. Drop to medium for picture composing and small fixes. This thread runs in bursts: stop it when its queue is empty.
 
