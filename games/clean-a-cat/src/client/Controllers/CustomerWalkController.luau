@@ -121,8 +121,9 @@ local function slideCounterCat(walk: Walk, share: number)
 	end
 	local from = walk.catFrom
 	if from then
-		-- (switch counterHop, issue 1725) Motion-FX's eased hop; the plain line with the switch off
-		cat:PivotTo(CounterHop.place(from, at :: CFrame, share))
+		-- (switch counterHop, issue 1725) Motion-FX's eased hop, the plain line with the switch off; (issue 1840)
+		-- with the cat's idle pose kept on, so it does not flicker in every 4th frame
+		CounterHop.move(cat, from, at :: CFrame, share)
 	end
 end
 

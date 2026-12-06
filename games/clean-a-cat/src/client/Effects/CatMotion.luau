@@ -1168,6 +1168,51 @@ function CatMotion.shake(cat: Model)
 	end
 end
 
+-- (issue 1840, Sync's run of PR 1830: a counter cat dipped 0.23 studs every 4th frame while the line stepped down)
+-- A walk slid the counter cat to its new spot with PivotTo from where it sat, so between this module's steps it
+-- showed at the rest height and on each step (every 4th frame) its idle pose's lift was put back from there: a
+-- flicker. These two let a mover work in the cat's rest frame and keep the pose on:
+--   CatMotion.rest(cat, pivot) -> CFrame    the cat's pivot with its whole-cat pose taken off (`pivot` as it is now)
+--   CatMotion.carry(cat, restPivot)         puts the cat at `restPivot` with its pose kept, and moves the pose's
+--                                           home with it, so the next step neither undoes nor repeats the move
+local function poseOf(rig: Rig): CFrame?
+	local written, home, target = rig.written, rig.home, rig.target
+	if written == nil or home == nil or target == nil or rig.body.CFrame ~= written then
+		return nil
+	end
+	local pose: CFrame = home:ToObjectSpace(target)
+	return pose
+end
+
+function CatMotion.rest(cat: Model, pivot: CFrame): CFrame
+	local rig = rigs[cat]
+	local pose = if rig then poseOf(rig) else nil
+	if rig == nil or pose == nil then
+		return pivot
+	end
+	local k = rig.body.CFrame:ToObjectSpace(cat:GetPivot())
+	-- pivot = home * pose * k, so home * k = pivot * k^-1 * pose^-1 * k
+	return pivot * k:Inverse() * pose:Inverse() * k
+end
+
+function CatMotion.carry(cat: Model, restPivot: CFrame)
+	local rig = rigs[cat]
+	local pose = if rig then poseOf(rig) else nil
+	if rig == nil or pose == nil then
+		cat:PivotTo(restPivot)
+		return
+	end
+	local k = rig.body.CFrame:ToObjectSpace(cat:GetPivot())
+	local home = restPivot * k:Inverse()
+	local target = home * pose
+	cat:PivotTo(target * k)
+	rig.home = home
+	rig.target = target
+	rig.written = rig.body.CFrame
+	local anchor = rig.anchor
+	rig.anchorAt = if anchor and anchor.Parent then anchor:GetPivot() else nil
+end
+
 function CatMotion.hold(cat: Model)
 	held[cat] = true
 	local rig = rigs[cat]
