@@ -994,6 +994,17 @@ function UI.setStarter(items: { StarterViewRules.Item }, pack: number?, endsAt: 
 	StarterAd.set(items, pack)
 end
 
+-- (coinOffer, issue 1807) The launch coin offer in the side ad spot: `on` gives it the spot (the Starter Pack's ad
+-- then stays in the Shop), `offer` is what it shows or nil (CoinOfferRules.offer).
+function UI.setCoinOffer(on: boolean, offer: any)
+	StarterAd.setOffer(on, offer)
+end
+
+-- (coinOffer) buy(key) when the offer's card is tapped, info(key) when its "i" is. The UI fires no remote.
+function UI.onCoinOffer(buy: (key: string) -> (), info: (key: string) -> ())
+	StarterAd.onOffer(buy, info)
+end
+
 -- The gift stand's card (GiftCardController): GiftController.state().
 function UI.setGift(state: GiftViewRules.State)
 	GiftCard.set(state)

@@ -2157,6 +2157,66 @@ local SCENES = {
 				.setCover(true)
 		end,
 	},
+	-- coinOffer (issue 1807): the launch coin offer in the side ad spot. 2x Coins as a card with its struck regular
+	-- price, 2x Coins floating with no sale, then 3x Coins once 2x is owned.
+	{
+		"HudCoinOffer",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("coinOffer", true)
+			UI.setCoinOffer(true, {
+				key = "DoubleCoins",
+				icon = "ShopCoins2x",
+				title = "2x Coins",
+				price = 10,
+				was = 50,
+			})
+		end,
+	},
+	{
+		"HudCoinOfferFloat",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterFloat", true)
+			flag("starterStay", true)
+			flag("coinOffer", true)
+			UI.setCoinOffer(true, {
+				key = "DoubleCoins",
+				icon = "ShopCoins2x",
+				title = "2x Coins",
+				price = 10,
+			})
+		end,
+	},
+	{
+		"HudCoinOfferTriple",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterFloat", true)
+			flag("starterStay", true)
+			flag("coinOffer", true)
+			UI.setCoinOffer(true, {
+				key = "TripleCoins",
+				icon = "ShopCoins3x",
+				title = "3x Coins",
+				price = 50,
+				was = 100,
+			})
+		end,
+	},
+	-- coinOffer with nothing left to offer: the side spot is empty, the Starter Pack's ad does not come back.
+	{
+		"HudCoinOfferNone",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("coinOffer", true)
+			UI.setCoinOffer(true, nil)
+		end,
+	},
 	-- starterNoClock (issue 1069): the starter ad's chip says "New player offer" instead of the time left.
 	{
 		"HudStarterNoClock",
@@ -4413,6 +4473,8 @@ function Scenes.close()
 	end, function() end)
 	flag("pillBell", false)
 	flag("longBuildOffer", false)
+	flag("coinOffer", false)
+	UI.setCoinOffer(false, nil)
 	UI.useBuildBell(function()
 		return nil
 	end, function() end)
