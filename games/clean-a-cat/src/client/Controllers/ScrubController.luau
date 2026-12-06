@@ -649,10 +649,26 @@ end
 local doneAt: number? = nil
 local DONE_IDLE_SECONDS = 15 -- a washed cat left in the tub this long with nothing else going on counts as idle
 
+-- (switch brushParts, issue 1731) The parts of the coat still to brush glimmer through the brush step, and only
+-- then (Spa/BrushParts, Shared.BrushPartsRules). A field with its require inside: this file is near Luau's 200 locals.
+function ScrubController.brushCue(v: Visit)
+	local BrushParts = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BrushParts"))
+	local cat = v.cat
+	if visit ~= v then
+		return -- an older visit winding down: the cat in the tub now is not its to cue or clear
+	end
+	if cat ~= nil and v.stage == "clean" and v.step == nil then
+		BrushParts.begin(cat.model, cat.coat, v.strokes, v.brushStrokes)
+	else
+		BrushParts.stop()
+	end
+end
+
 local function setStage(v: Visit, stage: Stage)
 	v.stage = stage
 	doneAt = if stage == "done" then os.clock() else nil
 	ToolOnCat.hide() -- the next touch shows the new step's tool (switch toolOnCat)
+	ScrubController.brushCue(v)
 	ScrubController.stageChanged:Fire(hudStage(v))
 	if visit == v then
 		updateWashView(v)
@@ -2626,19 +2642,38 @@ end
 
 -- Brush travel on the clean cat; every STROKE_TRAVEL studs is one stroke, which brushes out a share of the
 -- tangles, and the last stroke fluffs the cat dry.
-local function brushAt(v: Visit, cat: Cat, travel: number)
-	v.strokeTravel += travel
+-- (switch brushParts, issue 1731) `hit` is what the brush is on. With the switch on only brushing on a part of the
+-- coat still to do adds up to a stroke, Spa/BrushParts keeps each part's travel, and a part that has had its strokes
+-- shines and is done. The strokes the step takes, and the report to the server for each, stay as they are.
+local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
+	local BrushParts = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BrushParts"))
+	local ready: boolean? = nil
+	if hit ~= nil then
+		ready = BrushParts.brush(
+			cat.model,
+			cat.coat,
+			hit,
+			travel,
+			v.strokes,
+			v.brushStrokes,
+			STROKE_TRAVEL
+		)
+	end
+	if ready == nil then
+		v.strokeTravel += travel
+		ready = v.strokeTravel >= STROKE_TRAVEL
+	end
 	local now = os.clock()
-	if
-		v.strokeTravel < STROKE_TRAVEL
-		or now - v.lastStrokeAt < WashPace.pace(LiveFlags.isOn).strokeGap
-	then
+	if not ready or now - v.lastStrokeAt < WashPace.pace(LiveFlags.isOn).strokeGap then
 		return
 	end
 	v.strokeTravel = 0
 	v.lastStrokeAt = now
 	local before = SpaRules.tanglesGone(v.strokes, #cat.tangles, v.brushStrokes)
 	v.strokes += 1
+	if hit ~= nil then
+		BrushParts.stroke(cat.model) -- (brushParts) the part that earned this stroke; nothing with the switch off
+	end
 	for index = before + 1, SpaRules.tanglesGone(v.strokes, #cat.tangles, v.brushStrokes) do
 		hidePiece(cat.tangles[index])
 	end
@@ -2841,7 +2876,7 @@ local function onPointer(input: InputObject)
 			swirlAt(v, cat, quick)
 		end
 	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
-		brushAt(v, cat, travel)
+		brushAt(v, cat, travel, result.Instance)
 	end
 end
 
