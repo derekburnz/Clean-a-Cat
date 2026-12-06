@@ -2091,41 +2091,6 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
-	-- showMeRow (issue 1811): "Show me" on the Bubble Soap card. The window was last on the Build tab; it opens on
-	-- Upgrades with the soap's row first, ringed in gold, the hand on its Buy button.
-	{
-		"BuildShowMe",
-		function()
-			for _, name in
-				{
-					"buildWindow",
-					"buildTabs",
-					"builds",
-					"toolsBoard",
-					"bowTiers",
-					"tubBuilds",
-					"dirtLevels",
-					"showMeRow",
-				}
-			do
-				flag(name, true)
-			end
-			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
-			local function isOn(name: string): boolean
-				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
-					== true
-			end
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
-				.choose("Build")
-			UI.setBuild(
-				BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn),
-				BuildViewRules.upgrades(isOn, function(_id: string): boolean
-					return false
-				end, "Ribbon")
-			)
-			UI.showBuildRow("tool", "BubbleSoap", 15)
-		end,
-	},
 	{
 		"BuildTabsUpgrades",
 		function()
@@ -4148,7 +4113,6 @@ function Scenes.close()
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
 	end
 	flag("buildTabs", false)
-	flag("showMeRow", false)
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)
 	UI.setWashMeter(nil, nil)

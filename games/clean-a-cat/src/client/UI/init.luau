@@ -836,13 +836,6 @@ function UI.setBuild(builds: { BuildViewRules.Row }, upgrades: { BuildViewRules.
 	BuildWindow.set(builds, upgrades)
 end
 
--- (showMeRow, issue 1811) Opens the Build window on row `kind`, `id`: its tab, the row first, ringed with the show-how
--- hand, for `seconds`. Only ever called from the player's own tap on a guide card's "Show me".
-function UI.showBuildRow(kind: string, id: string, seconds: number)
-	BuildWindow.mark(kind, id, seconds)
-	UI.open(BuildViewRules.WINDOW)
-end
-
 -- The builds for the build tracker (switch buildTrack, issue 1511): the running ones (BuildRules.cleanBuilds), the
 -- server's time minus os.time() and the item ids waiting for a tap.
 function UI.setBuildTrack(builds: { [string]: any }, offset: number, ready: { string }?)

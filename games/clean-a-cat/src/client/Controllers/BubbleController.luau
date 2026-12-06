@@ -42,7 +42,6 @@ local Moments = require(Shared:WaitForChild("Moments"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
-local ShowMeRules = require(Shared:WaitForChild("ShowMeRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
@@ -257,15 +256,7 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 	local window = if bubble.showMe then MenuRules.windowFor(bubble.id, LiveFlags.isOn) else nil
 	if window then
 		UI.showBubble(bubble, function()
-			-- (showMeRow, issue 1811) the Build window opens on the row the card is about, marked with a hand
-			local row = if window == "Build"
-				then ShowMeRules.row(bubble.id, LiveFlags.isOn)
-				else nil
-			if row then
-				UI.showBuildRow(row.kind, row.id, ShowMeRules.MARK_SECONDS)
-			else
-				UI.open(window)
-			end
+			UI.open(window)
 		end, onGone)
 		return
 	end
@@ -359,22 +350,10 @@ function BubbleController.afterRecap(nextCat: () -> ())
 			guarded()
 		end)
 		task.delay(WAIT_SECONDS, function()
-			if UI.shownBubble() ~= bubble then
-				return
-			end
-			left = 0 -- no more in this row: the next cat comes as this one goes
-			local stay = ShowMeRules.stay(LiveFlags.isOn, bubble.showMe, WAIT_SECONDS)
-			if stay <= WAIT_SECONDS then
+			if UI.shownBubble() == bubble then
+				left = 0 -- no more in this row: the next cat comes as this one goes
 				UI.hideBubble()
-				return
 			end
-			-- (showMeRow, issue 1811) the next cat comes now, and the "Show me" card stays for the player's tap
-			finish()
-			task.delay(stay - WAIT_SECONDS, function()
-				if UI.shownBubble() == bubble then
-					UI.hideBubble()
-				end
-			end)
 		end)
 	end
 	guarded()
