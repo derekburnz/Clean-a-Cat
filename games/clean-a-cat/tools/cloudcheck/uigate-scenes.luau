@@ -1201,6 +1201,39 @@ local SCENES = {
 			UI.open("Helpers")
 		end,
 	},
+	-- (helperTen, issue 1886) The Helpers window with ten levels: the widest Level up price (150,000), a top level
+	-- helper and one mid way, with the stats lines and the pet boxes on, as dev has them.
+	{
+		"HelpersTen",
+		function()
+			hud(true)
+			UI.setCoins(1240000)
+			flag("helpersWindow", true)
+			flag("workers", true)
+			flag("pets", true)
+			flag("helperPets", true)
+			flag("helperStats", true)
+			flag("helperTen", true)
+			local HelperViewRules = UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
+			local values = {
+				WorkerLevel_Jo = 9,
+				WorkerMode_Jo = "leaving",
+				WorkerLevel_Sam = 10,
+				WorkerLevel_Lou = 5,
+			}
+			UI.setPets({
+				{ id = 1, kind = "Angler", star = 2, slot = "Jo1" },
+			}, { Jo = true, Sam = true, Lou = true })
+			UI.setHelpers(
+				HelperViewRules.rows(function(name)
+					return values[name]
+				end, { Jo = "Captain Bubbles" }),
+				true,
+				true
+			)
+			UI.open("Helpers")
+		end,
+	},
 	-- The Helpers window with the HUD behind it (issues 873 and 929, switch helperPets): a pet box starts each hired
 	-- row (Jo's Angler, Sam's paw), the buttons stand 16 px apart, and the X clears the coin pill.
 	{

@@ -467,6 +467,7 @@ LiveFlags.KEYS = {
 	"crateBuyTidy", -- (with crateShop; issue 1859, Derek 2026-12-06) each Robux row of the crate window is one button with the crate picture inside its left end and "5 crates: 99 Robux" in plain ink words with no outline, so rows no longer sit off centre or touch and no button colour shows through letters (UI/CrateWindow); client only; off by default
 	"waitLeft", -- Owners of cats being washed wait left of the entrance and meet their cat at the door; the tip jar moves to the counter's far end (issue 1867)
 	"coinJar", -- The tip jar is the jar of coins: its coins rise in layers as it fills (issue 1867)
+	"helperTen", -- Helpers level up to 10: levels 1 to 4 as bigSteps, then to 40% faster and a 55% share, costing 6,000 to 150,000 coins a level (issue 1886)
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -905,6 +906,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	crateBuyTidy = true,
 	waitLeft = true,
 	coinJar = true,
+	helperTen = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

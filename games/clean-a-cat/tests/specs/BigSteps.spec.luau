@@ -344,7 +344,11 @@ return function()
 				end
 			end
 			local attributes = reader({ WorkerLevel_Jo = 5, WorkerLevel_Sam = 2 })
-			local rows = HelperViewRules.rows(attributes, {}, allOn)
+			-- helperTen off: with it on bigSteps is not used for helpers (WorkerRules.spec has that)
+			local function bigNotTen(flag: string): boolean
+				return flag ~= WorkerRules.TEN_FLAG
+			end
+			local rows = HelperViewRules.rows(attributes, {}, bigNotTen)
 			expect(rows[1].level).to.equal(4)
 			expect(rows[1].nextCost).to.equal(nil)
 			expect(HelperViewRules.say(rows[1], true)).to.equal("Level 4, the top")
@@ -356,7 +360,9 @@ return function()
 			local second = select(1, HelperViewRules.stats(2, true))
 			expect(second).to.equal(10)
 			-- and with the switch off, as before
-			rows = HelperViewRules.rows(attributes, {}, allButBig)
+			rows = HelperViewRules.rows(attributes, {}, function(flag: string): boolean
+				return allButBig(flag) and bigNotTen(flag)
+			end)
 			expect(rows[1].level).to.equal(5)
 			expect(HelperViewRules.say(rows[1], false)).to.equal("Level 5, the top")
 			expect(rows[2].nextCost).to.equal(WorkerRules.LEVEL_COST[3])
