@@ -29,8 +29,15 @@ PickToolRules.ICON = table.freeze({
 }) :: { [string]: string }
 
 -- The hand step under way: `stage` is the visit's stage, `later` its later step ("smell" or "claws") and `rinsing`
--- whether the bath is at its rinse (the player's own, with the wash meter). Nil when no hand step runs.
-function PickToolRules.step(stage: string?, later: string?, rinsing: boolean): string?
+-- whether the bath is at its rinse (the player's own, with the wash meter). `brushWaits` is true while the brush
+-- stands behind later steps still to come (switch stepOrder: the cat is clean and its bath or claws come first).
+-- Nil when no hand step runs.
+function PickToolRules.step(
+	stage: string?,
+	later: string?,
+	rinsing: boolean,
+	brushWaits: boolean?
+): string?
 	if later == "claws" then
 		return "claws"
 	elseif later == "smell" then
@@ -39,20 +46,28 @@ function PickToolRules.step(stage: string?, later: string?, rinsing: boolean): s
 		return nil
 	elseif stage == "dirty" then
 		return "scrub"
-	elseif stage == "clean" then
+	elseif stage == "clean" and brushWaits ~= true then
 		return "brush"
 	end
 	return nil
 end
 
+-- The plan's mark that the brush comes after the later steps (switch stepOrder; LaterStepRules.BRUSH_LAST, spelled
+-- out here so this module needs no other).
+PickToolRules.BRUSH_LAST = "brushLast"
+
 -- This wash's hand steps in order. `mud` is whether the cat has any mud to scrub, `plan` its later steps by their HUD
--- names ("bath", "claws"; anything else is skipped) and `rinse` whether the bath ends in a rinse of the player's own.
+-- names ("bath", "claws"; anything else is skipped, but BRUSH_LAST puts the brush after them) and `rinse` whether the
+-- bath ends in a rinse of the player's own.
 function PickToolRules.steps(mud: boolean, plan: { string }, rinse: boolean): { string }
 	local out: { string } = {}
 	if mud then
 		table.insert(out, "scrub")
 	end
-	table.insert(out, "brush")
+	local brushLast = table.find(plan, PickToolRules.BRUSH_LAST) ~= nil
+	if not brushLast then
+		table.insert(out, "brush")
+	end
 	for _, name in plan do
 		if name == "bath" then
 			table.insert(out, "lather")
@@ -62,6 +77,9 @@ function PickToolRules.steps(mud: boolean, plan: { string }, rinse: boolean): { 
 		elseif name == "claws" then
 			table.insert(out, "claws")
 		end
+	end
+	if brushLast then
+		table.insert(out, "brush")
 	end
 	return out
 end

@@ -332,7 +332,9 @@ function ScrubController.handStep(v: Visit): string?
 	return ScrubController.pickRules.step(
 		v.stage,
 		v.step,
-		v.rinsing and LiveFlags.isOn(WashMeter.FLAG)
+		v.rinsing and LiveFlags.isOn(WashMeter.FLAG),
+		-- (stepOrder) a clean cat whose bath or claws come first: the brush is not the step yet
+		not LaterStepRules.canBrush("clean", nil, #v.later, v.brushLast)
 	)
 end
 
@@ -3920,7 +3922,7 @@ function ScrubController.pickState(): typeof(ScrubController.pick.state)?
 	end
 	local step = ScrubController.handStep(v)
 	-- hand steps under way or still to come (he dries before a later step); or the bows, which use the same table
-	local hand = step ~= nil or (v.stage == "fluffed" and #v.later > 0)
+	local hand = step ~= nil or (v.stage == LaterStepRules.at(v.brushLast) and #v.later > 0)
 	if not hand and (v.stage ~= "fluffed" or v.mascot) then
 		return nil
 	end

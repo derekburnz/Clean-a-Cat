@@ -1387,14 +1387,17 @@ local function onToolPick(player: Player, rawId: unknown, rawPicked: unknown)
 		return
 	end
 	local picking = pickClocks[player]
-	if picking == nil or picking.cat ~= cat then
-		picking = { cat = cat, clock = PickToolRules.newClock() }
-		pickClocks[player] = picking
+	local clock: PickToolRules.Clock
+	if picking ~= nil and picking.cat == cat then
+		clock = picking.clock
+	else
+		clock = PickToolRules.newClock()
+		pickClocks[player] = { cat = cat, clock = clock }
 	end
 	if picked then
-		PickToolRules.pick(picking.clock, os.clock())
+		PickToolRules.pick(clock, os.clock())
 	else
-		PickToolRules.wait(picking.clock, os.clock())
+		PickToolRules.wait(clock, os.clock())
 	end
 end
 

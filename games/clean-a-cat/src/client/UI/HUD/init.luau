@@ -29,6 +29,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FriendViewRules = require(Shared:WaitForChild("FriendViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
+local ToolRow = require(script:WaitForChild("ToolRow"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 local WashDraft = require(Shared:WaitForChild("WashDraft"))
 
@@ -374,7 +375,8 @@ local function redraw()
 			task.spawn(fn)
 		end
 	end
-	p.tray.Visible = washing and not noTray
+	-- (pickTool, issue 1752) while the wash tools show as a row at the bottom, the row has the tray's place
+	p.tray.Visible = washing and not noTray and not ToolRow.shown()
 	WashMeter.set(if on() then meterFraction else nil, meterStep)
 	placeMeter()
 	if current == nil then
@@ -566,6 +568,9 @@ function HUD.build(rootFrame: Frame)
 		pips[index] = pip
 	end
 
+	-- (pickTool, issue 1752) the wash tools as a row in the tray's place, when the side table cannot be tapped
+	table.insert(scales, ToolRow.build(rootFrame, redraw))
+
 	-- Tool tray, bottom centre: one slot per step's tool, the current one raised. Not pressable yet.
 	local tray, trayScale =
 		holder("ToolTray", rootFrame, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -EDGE))
@@ -692,6 +697,20 @@ end
 function HUD.setInvite(on: boolean)
 	invite.on = on
 	redraw()
+end
+
+-- (pickTool, issue 1752) The wash tools' row at the bottom (PickToolRules.Row), nil for none; a wrong tile's wiggle;
+-- and fn(index) when a tile is tapped.
+function HUD.setToolRow(row: any)
+	ToolRow.set(if on() then row else nil)
+end
+
+function HUD.wiggleToolRow(index: number)
+	ToolRow.wiggle(index)
+end
+
+function HUD.onToolRow(fn: (index: number) -> ())
+	ToolRow.onPress(fn)
 end
 
 -- (inviteChip) fn() when the invite chip is tapped. The UI opens nothing itself.

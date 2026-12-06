@@ -3013,6 +3013,41 @@ local SCENES = {
 			UI.setWashStage("perfume")
 		end,
 	},
+	-- (pickTool, issue 1752) the tools as a row at the bottom, where the table's are off the screen or too small: the
+	-- sponge waits to be picked, the paw points at it and the tool tray is away.
+	{
+		"HudToolRow",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("dirty")
+			UI.setToolRow({
+				icons = { "Sponge", "Brush", "Smell" },
+				right = 1,
+				bright = false,
+				paw = true,
+				taken = nil,
+			})
+		end,
+	},
+	-- (pickTool) after a wrong tap: the last three of five tools, the rinse's glows brighter.
+	{
+		"HudToolRowBright",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("bath")
+			UI.setToolRow({
+				icons = { "Smell", "Wet", "Claws" },
+				right = 2,
+				bright = true,
+				paw = false,
+				taken = nil,
+			})
+		end,
+	},
 	-- The kitten's wash (#285): no bows, so three steps, on the brush.
 	{
 		"HudSuds",

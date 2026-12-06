@@ -29,6 +29,15 @@ return function()
 			expect(PickToolRules.step("fluffed", "other", false)).to.equal(nil)
 		end)
 
+		it("holds the brush while later steps come first (stepOrder)", function()
+			expect(PickToolRules.step("clean", nil, false, true)).to.equal(nil)
+			expect(PickToolRules.step("clean", nil, false, false)).to.equal("brush")
+			expect(PickToolRules.step("clean", "smell", false, true)).to.equal("lather")
+			expect(PickToolRules.step("clean", "claws", false, true)).to.equal("claws")
+			expect(PickToolRules.step("dirty", nil, false, true)).to.equal("scrub")
+			expect(PickToolRules.step("clean", "perfume", false, false)).to.equal(nil)
+		end)
+
 		it("has a picture for every step", function()
 			for _, step in PickToolRules.STEPS do
 				expect(type(PickToolRules.ICON[step])).to.equal("string")
@@ -44,6 +53,18 @@ return function()
 			expect(table.concat(PickToolRules.steps(true, { "bath" }, false), ",")).to.equal(
 				"scrub,brush,lather"
 			)
+		end)
+
+		it("puts the brush after the later steps when the plan says so (stepOrder)", function()
+			local LaterStepRules = require(Shared:WaitForChild("LaterStepRules"))
+			expect(PickToolRules.BRUSH_LAST).to.equal(LaterStepRules.BRUSH_LAST)
+			local plan = { "bath", "claws", PickToolRules.BRUSH_LAST, "perfume", "noBows" }
+			expect(table.concat(PickToolRules.steps(true, plan, true), ",")).to.equal(
+				"scrub,lather,rinse,claws,brush"
+			)
+			expect(
+				table.concat(PickToolRules.steps(false, { PickToolRules.BRUSH_LAST }, true), ",")
+			).to.equal("brush")
 		end)
 
 		it("shows at most three, the step's own always among them", function()
