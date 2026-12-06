@@ -22,12 +22,11 @@ toolCursor       # set false in dev by hand before issue 1436; listed so the UI 
 starterNoClock   # the Starter Pack keeps its countdown at launch: it is per player and time limited (Derek, 2026-12-02)
 splitStarterClock # the split test of starterNoClock; not run while the countdown is the decision (Derek, 2026-12-02)
 openingReplay    # a testing tool: the owner gets the opening again on every join, over a spa that is already open. Set false in dev by hand 2026-12-04; Settings, Reset my game shows the opening on a clean spa instead
+pickTool         # half a feature (issue 1752): the tools on the side table are built, the row at the bottom of the screen for when the table is out of view is not, and it has not been seen in Studio yet
 
 # Split tests (Derek, 2026-12-03: "turn off all A/B or split testing not needed for now we will only use that to fix /
 # look into issues down the line"). All set false in dev by hand that day, so every account sees the same game. The
 # code stays. flags.sh new-on also leaves off any switch named split<Name>, so a new split never turns itself on.
 splitTests       # the master switch for split tests and the holdout
 holdout          # the first-week holdout, part of the split tests
-splitStarterLook # the split test of starterStrip
-splitShowHow     # the split test of washShowHow
-coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
+splitStarterLook # the split test o

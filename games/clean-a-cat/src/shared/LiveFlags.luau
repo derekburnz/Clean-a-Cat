@@ -432,6 +432,7 @@ LiveFlags.KEYS = {
 	"walkAround", -- (issue 1723, Derek 2026-12-04: "customer when coming into line should walk around other customers to their spot not through the other customer models" and "make it the same with leaving") a customer whose straight walk to their spot would pass through a standing customer bows out behind the line and back in, facing the way they go and arriving at the same moment (WalkRules.bow, CustomerWalkController); a leaving customer picks a way out that is clear (WalkRules.wayOut, for Effects/CustomerLeave); client only; off by default
 	"coinOffer", -- (with passes; issue 1807, Derek 2026-12-05: "make something like the 2x money really cheap like 10 robux and show it on screen until purchased, then have it change to be 3x money") one small card in the side ad spot shows the next coin pass the player does not own, 2x Coins then 3x Coins (coinLadder), with its picture and the price Roblox charges (the regular price struck only when the sale is on and the price really is lower); a tap asks for Roblox's purchase prompt (RequestPass), the i opens the Shop on that pass; never before the first session has settled (SettledService marks the player); while on, the Starter Pack ad is in the Shop only; no timer, nothing opens by itself; prices are set on Roblox, not in code (CoinOfferRules, HUD/StarterAd, CoinOfferController); held off in dev until the price is set; off by default
 	"inviteChip", -- (with friendBonus; issue 1776, Derek 2026-12-04: "make the inviting friends button and bonus's good and obvious so more people join friends") the friend chip under the coins is a button with a friends picture: with no friend here it reads "Invite a friend" with the bonus one friend gives, with friends it shows them and their bonus as before, and a tap opens Roblox's own invite window (SocialService:PromptGameInvite); only for a player Roblox says can send invites, never before the first session has settled, and it pops once when a friend joins; nothing opens by itself and nothing is locked behind inviting (FriendViewRules, HUD, InviteController; ReportInvite logs invite_shown and invite_opened); off by default
+	"pickTool", -- (issue 1752, Derek 2026-12-04: "its not obvious what your holding maybe with the table make them click to pickup proper equipment and then do the activity that way they know what step it is") at each hand step of a wash the step's tool waits on the side table with a gold glow, the other tools dimmer, and nothing on the cat answers until the player taps it; a wrong tap wiggles that tool, a paw points after 4 seconds (from the start on Suds's wash), a gamepad's trigger takes the glowing tool, and the server takes each pick's wait off the wash clock so it never costs a star (ReportToolPick); never holds a wash when the tool cannot be shown; first session (PickToolRules, Spa/PickTool, ScrubController, SpaService); held off in dev until the row at the bottom of the screen is built; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -835,6 +836,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	walkAround = true,
 	coinOffer = true,
 	inviteChip = true,
+	pickTool = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
@@ -872,31 +874,4 @@ end
 
 -- Is the switch on right now? Works on the server and the client. Before LiveFlagService's first read the
 -- attribute is missing, which gives each switch its default. On a client, a split test can answer for this player
--- (setOverride); an override that errors falls back to the store's answer.
-function LiveFlags.isOn(key: string): boolean
-	local on = LiveFlags.isOnForAll(key)
-	local fn = override
-	if fn then
-		local ok, answer = pcall(fn, key, on)
-		if ok and type(answer) == "boolean" then
-			return answer
-		end
-	end
-	return on
-end
-
--- Has this server read the switches yet (READ_ATTRIBUTE)?
-function LiveFlags.read(): boolean
-	return ReplicatedStorage:GetAttribute(LiveFlags.READ_ATTRIBUTE) == true
-end
-
--- Yields until the first read is done, at most `seconds` (default READ_WAIT_SECONDS). True when it was read.
-function LiveFlags.waitForRead(seconds: number?): boolean
-	local deadline = os.clock() + (seconds or LiveFlags.READ_WAIT_SECONDS)
-	while not LiveFlags.read() and os.clock() < deadline do
-		task.wait(0.1)
-	end
-	return LiveFlags.read()
-end
-
-return LiveFlags
+-- (setOverride); an 
