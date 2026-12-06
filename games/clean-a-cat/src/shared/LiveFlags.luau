@@ -409,6 +409,8 @@ LiveFlags.KEYS = {
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
 	"helperPuff", -- with helperMud, each step of a helper's wash that takes mud off the cat drops a few mud chunks from where it went, and the last step sparkles; only within 120 studs of the camera (Effects/HelperPuff, issue 1763, the puff half); client only; off by default
 	"tipToss", -- each time the tip jar's coins go up, a gold coin is tossed in a spinning arc from the front of the line into the jar, landing with a sparkle and a soft coin pop; Reduced Motion: the sparkle and pop only; the coins are the server's as before (Effects/TipToss, issue 1714, the toss half); first session; client only; off by default
+	"petReveal", -- the crate's pet reveal card is light cream with its rim, rays and glow in the pet's rarity colour, and opens a crate: the crate shakes harder and harder (longer for a rarer pet), a burst in the rarity colour (bigger for rarer) blows it open, the pet pops in and the rarity word slams in from 1.6 times its size; Reduced Motion: a short crossfade; "Nice!" and the tap to close work from the first frame (Effects/CrateReveal, UI/RewardPop, issue 1889); client only; off by default
+	"jarFullFx", -- while the tip jar is full (the Player attributes JarCoins at or over JarCap) it gives a small wobble about its base every 2.4 s with a sparkle over its lid, until it is collected; Reduced Motion: the sparkle only (Effects/JarFull, issue 1870, the shake and sparkle part; JarCap is Gameplay's); client only; off by default
 	"helperPetFollow", -- a helper's pet follows them when they walk off their stand (to the counter and back), a step behind and to the side in the pet walk, and goes back to its spot beside the stand when they are home (Effects/PetFollow, PetController, issue 1861); client only; off by default
 	"buildSite", -- with builderRounds on, the builder's round puts out a small site at the build (cones at the near corners, a stack of planks, and a frame of posts and beams over a spot with nothing built yet) and he changes tool at each spot, the hammer, a saw with short low strokes, then a paint brush with long up and down strokes (Effects/BuilderRounds, StaffPose, CustomerMotion, issue 1865); client only; off by default
 	"pawCarry", -- the wash hint's hand carries the step's tool: the tool sits on the spot and the hand's toes hold its lower part, so they move, press and fade as one thing instead of the tool floating beside the hand; a tap or a drag keeps the bare hand; needs showHand (UI/HUD/ShowHow, issue 1719); first session, client only; off by default
@@ -819,6 +821,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	builderRounds = true,
 	helperPuff = true,
 	tipToss = true,
+	petReveal = true,
+	jarFullFx = true,
 	helperPetFollow = true,
 	buildSite = true,
 	pawCarry = true,
