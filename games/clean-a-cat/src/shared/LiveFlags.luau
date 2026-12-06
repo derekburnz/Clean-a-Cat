@@ -424,6 +424,7 @@ LiveFlags.KEYS = {
 	"recapControls", -- the phone's thumbstick and jump button hide while the full recap card shows in the middle of the screen, as they already do for the side card, so they no longer sit over its lower corners and hide the rarity and New! tags at 667x375 (issue 1813); they come back when the card closes (UI/init syncControls); client only; off by default
 	"showLit", -- (with menuOnly and buildWindow) a guide card's "Show me" that opens the Build window opens it on the row the card is about, on its tab, lit in gold and scrolled into view: New soap lights Bubble Soap, Wet cat the Dryer, Let's build the Brush Table, Before you go the VIP Room or Third Tub (issue 1811: "Show me points at nothing"); the player still taps Buy or Build themselves; first session (MenuRules.rowFor, BubbleController, UI/BuildWindow.light); client only; off by default
 	"buildTabPics", -- (with buildTabs) each tab of the Build window wears a small round picture (a tub for the builds, potted plants for Decor, the Pro Brush for Upgrades, all pictures the game already has) and the Build tab reads "Buildings" (issue 1716, Derek 2026-12-04: "add icons/images to the sections of build menu to be easy to find like for build swithc to buildings"); (BuildTabRules.PICTURES and .label, UI/BuildWindow); client only; off by default
+	"bowTable", -- the bow step's bows sit on a little side table beside the tub (Model-Agent's CleanACat_Prop_BowTable) instead of floating: one bow on the middle stand, three on a stand each, at scale 1 with a wider tap box and a pulsing yellow ring, and bowFront's floating spot is not used while it is on (issue 1720, Derek 2026-12-04: "add a little table on the side of minigame scene with the bow on it so they can grab off that instead of it floating"; Spa/BowTable, BowTableRules); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -819,6 +820,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	recapControls = true,
 	showLit = true,
 	buildTabPics = true,
+	bowTable = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
