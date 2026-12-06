@@ -439,6 +439,13 @@ LiveFlags.KEYS = {
 	"starterSlow", -- Starter tools are slower so the first tool bought is felt: with nothing bought the scrub asks 2.6 studs a patch, the lather 34, the brush 10 strokes and the cat turns twice a step; Bubble Soap and the Pro Brush bring today's pace back; never Suds or the tutorial's customers; needs washPace (issue 1721 part B)
 	"rareSteps", -- Rarer cats are a bigger job: an Epic is never dirt level 1 (30, 40, 30 for levels 2 to 4), a Legendary is level 3 or 4 (40, 60), and Epic, Legendary and special cats get a perfume spritz after the bow: hold on the cat for 2 seconds; a look on the device only, the server's order and pay do not change (issue 1721 part D)
 	"litShown", -- (with showLit; issue 1845, Sync-Agent's Studio check of PR 1831) a guide card's "Show me" lights only a row the Build window really has: Let's build lights the Second Tub while the tubs are in (tubBuilds and dirtLevels, where the Brush Table is gone) and the Brush Table otherwise, the same pick BubbleController makes for the card, and a card whose build the switches have taken out (Wet cat's Dryer under the tubs) just opens the window with no row lit; first session (MenuRules.rowFor, MenuRules.firstBuild); client only; off by default
+	"indexCalm", -- (issues 1873 to 1876, Derek 2026-12-06) the Cat Index keeps one height on every page (room for two rows, more scroll), says its bonuses line on the All page only, puts a red "!" on each tab with a step to claim and gives Special a pink of its own apart from Legendary gold (UI/CatIndex); client only; off by default
+	"buildPrice", -- (issue 1888, Derek 2026-12-06) a Build or Buy button in the Build window carries the coin and the price under its word, as the Supplies buy button does, and the row's small line drops the price (UI/BuildWindow); client only; off by default
+	"busyBuy", -- (with busyOffer; issue 1863, Derek 2026-12-06) a tap on the Build window's "2 builders" offer asks the server for the Second Builder purchase prompt at once (RequestPass) instead of opening the Shop's info card (BuildWindowController); client only; off by default
+	"slotPics", -- (issues 1893 and 1862, Derek 2026-12-06) a slot row in the Pets window says what its pets give as small pictures with a number (a coin "+30%", a sparkle "+10% rare") in place of the sentence, and the pet box on a Pets or Helpers row is filled with its pet's rarity colour (CrateViewRules.slotBits, UI/PetsWindow, UI/HelpersWindow); client only; off by default
+	"starsPlain", -- (with fiveStars; issues 1869 and 1885, Derek 2026-12-06) the wash result shows five stars, gold where earned and faded where not, then "3/5": the bolt, heart and sparkle pictures for missed stars and the rarer cat's "+N" pill are gone (UI/Recap); client only; off by default
+	"dayLower", -- (with dayTheme; issue 1866, Derek 2026-12-06) the day and events pill at the top middle sits 8 design px lower (UI/DayBanner); client only; off by default
+	"fuseSoft", -- (with fuseShow; issue 1872, Derek 2026-12-06) the Pets window's Fuse button is a small cream pill just round its "x3 > star" trade with a thinner edge, instead of a bright bar across the tile; still a 44 px tap (UI/PetsWindow); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -849,6 +856,13 @@ LiveFlags.OFF_BY_DEFAULT = {
 	starterSlow = true,
 	rareSteps = true,
 	litShown = true,
+	indexCalm = true,
+	buildPrice = true,
+	busyBuy = true,
+	slotPics = true,
+	starsPlain = true,
+	dayLower = true,
+	fuseSoft = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -472,6 +472,64 @@ function CrateViewRules.petLine(
 	return `{name}: {what} {boostPercent(pet.kind, pet.star)}`
 end
 
+-- Switch slotPics (issues 1893 and 1862, Derek 2026-12-06: "less text more symbols/icons and numbers/percents"): a
+-- slot row in the Pets window says what its pets give as small pictures with a number, summed over the row's pets:
+-- a coin "+30%", then beside the player each other perk in its short words ("+10% rare"). A helper's coins stop at
+-- the pet cap, as the pay does. The pet box of a row is also filled with its pet's rarity colour.
+CrateViewRules.SLOT_PICS_FLAG = "slotPics"
+
+export type SlotBit = { icon: string, text: string }
+
+local BIT_ICON = table.freeze({
+	rarer = "Sparkle",
+	patience = "Heart",
+	speed = "ShopGoldenSponge",
+	helperSpeed = "Helper",
+}) :: { [string]: string }
+
+function CrateViewRules.slotBits(
+	slot: string,
+	pet: CrateRules.Pet?,
+	pet2: CrateRules.Pet?,
+	isOn: ((flag: string) -> boolean)?
+): { SlotBit }
+	local out: { SlotBit } = {}
+	local mine = slot == CrateRules.PLAYER_SLOT
+	local tips = 0
+	local extra: { [string]: number } = {}
+	local function count(held: CrateRules.Pet?)
+		if held == nil then
+			return
+		end
+		tips += CrateRules.boost(held.kind, held.star)
+		if mine and isOn ~= nil and isOn(PerkRules.FLAG) then
+			local perks = PerkRules.ofPet(held.kind, held.star) :: any
+			for _, key in PerkRules.EXTRA do
+				extra[key] = (extra[key] or 0) + (perks[key] :: number)
+			end
+		end
+	end
+	count(pet)
+	count(pet2)
+	if tips <= 0 then
+		return out
+	end
+	if not mine then
+		tips = math.min(tips, CrateRules.petCap())
+	end
+	table.insert(out, { icon = "Coins", text = plus(tips) })
+	for _, key in PerkRules.EXTRA do
+		local share = extra[key] or 0
+		if share > 0 then
+			table.insert(
+				out,
+				{ icon = BIT_ICON[key], text = `{plus(share)} {CrateViewRules.PERK_SHORT[key]}` }
+			)
+		end
+	end
+	return out
+end
+
 -- A pet's short boost for a row holding two: "Clover +5%".
 local function shortLine(pet: CrateRules.Pet): string
 	return `{pet.kind} {boostPercent(pet.kind, pet.star)}`

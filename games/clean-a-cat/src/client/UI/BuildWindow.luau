@@ -148,13 +148,37 @@ local function measure(text: string, size: number): number
 	return TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(2000, 200)).X * MEASURE_SLACK
 end
 
+-- Switch buildPrice (issue 1888, Derek 2026-12-06: "show the price clearly with build kinda like how it is with spa
+-- supplies buying"): a Build or Buy button carries the coin and the price under its word, and the row's small line
+-- drops the price so it is said once.
+local PRICE_FLAG = "buildPrice"
+local PRICE_COIN = 26
+local PRICE_HIGH = 64 -- design px: room for the word and the coin line
+
+local function withoutPrice(row: BuildViewRules.Row, say: string): string
+	local price = row.price
+	if price == nil or row.state ~= "buy" or not LiveFlags.isOn(PRICE_FLAG) then
+		return say
+	end
+	local words = `{price} coins`
+	for _, form in { `{words} · `, ` · {words}`, words } do
+		local from, to = string.find(say, form, 1, true)
+		if from and to then
+			return string.sub(say, 1, from - 1) .. string.sub(say, to + 1)
+		end
+	end
+	return say
+end
+
 -- A row's line as drawn: with the switch plainWords "Tier 2 to 3" reads "Level 2 to 3" (issue 1445).
 local function sayOf(row: BuildViewRules.Row): string
 	if LiveFlags.isOn(BuildViewRules.READ_FLAG) then
 		-- (buildRead) what it does has its own line, so this line keeps the rest: price, time, tier
-		return PlainWordsRules.wordsNow(BuildViewRules.restOf(row, BuildViewRules.doesOf(row)))
+		return PlainWordsRules.wordsNow(
+			withoutPrice(row, BuildViewRules.restOf(row, BuildViewRules.doesOf(row)))
+		)
 	end
-	return PlainWordsRules.wordsNow(row.say)
+	return PlainWordsRules.wordsNow(withoutPrice(row, row.say))
 end
 
 -- (buildRead, issue 1508) bigger pictures on a strong tile, and a "what it does" line
@@ -236,6 +260,36 @@ local function drawRow(
 		button.Position = UDim2.fromScale(1, 0.5)
 		button.Size = UDim2.fromOffset(width, buttonH)
 		button.TextSize = s.buttonText
+		local price = row.price
+		if price and LiveFlags.isOn(PRICE_FLAG) then
+			local priceSay = tostring(price)
+			local priceW = math.ceil(measure(priceSay, s.say + 2)) + 2
+			local high = math.min(height - 10, math.max(buttonH, PRICE_HIGH))
+			width = math.max(width, PRICE_COIN + 4 + priceW + 24)
+			button.Size = UDim2.fromOffset(width, high)
+			button.Text = ""
+			local word = words("Word", button, s.buttonText)
+			word.AnchorPoint = Vector2.new(0.5, 0.5)
+			word.Position = UDim2.fromScale(0.5, 0.3)
+			word.Size = UDim2.new(1, -8, 0.5, 0)
+			word.TextXAlignment = Enum.TextXAlignment.Center
+			word.TextColor3 = button.TextColor3
+			word.TextStrokeColor3 = button.TextStrokeColor3
+			word.TextStrokeTransparency = 0
+			word.Text = action
+			local left = (width - (PRICE_COIN + 4 + priceW)) / 2
+			local coin = frame("Coin", button)
+			coin.AnchorPoint = Vector2.new(0, 0.5)
+			coin.Position = UDim2.new(0, left, 0.72, 0)
+			coin.Size = UDim2.fromOffset(PRICE_COIN, PRICE_COIN)
+			Icons.draw("Coins", coin)
+			local cost = words("Price", button, s.say + 2)
+			cost.AnchorPoint = Vector2.new(0, 0.5)
+			cost.Position = UDim2.new(0, left + PRICE_COIN + 4, 0.72, 0)
+			cost.Size = UDim2.fromOffset(priceW, PRICE_COIN)
+			cost.TextColor3 = Kit.INK
+			cost.Text = priceSay
+		end
 		button:SetAttribute(
 			"Says",
 			if does
