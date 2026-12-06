@@ -22,7 +22,6 @@ toolCursor       # set false in dev by hand before issue 1436; listed so the UI 
 starterNoClock   # the Starter Pack keeps its countdown at launch: it is per player and time limited (Derek, 2026-12-02)
 splitStarterClock # the split test of starterNoClock; not run while the countdown is the decision (Derek, 2026-12-02)
 openingReplay    # a testing tool: the owner gets the opening again on every join, over a spa that is already open. Set false in dev by hand 2026-12-04; Settings, Reset my game shows the opening on a clean spa instead
-newCoats         # half a feature (issues 1770 and 1887): the eight coats' models are in but their Index portraits are not uploaded yet, so the Index would show stand-in pictures; Gameplay takes this line out when Model-Agent's portraits are in UI/Portraits
 
 # Split tests (Derek, 2026-12-03: "turn off all A/B or split testing not needed for now we will only use that to fix /
 # look into issues down the line"). All set false in dev by hand that day, so every account sees the same game. The

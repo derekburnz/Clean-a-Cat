@@ -20,6 +20,7 @@ Icons.IMAGES = {
 	Brush = "rbxassetid://137755714323755",
 	Bow = "rbxassetid://134446077497785", -- a pink bow (2026-11-26, PR 706)
 	Camera = "rbxassetid://81858835488207",
+	Perfume = "rbxassetid://110619578940495", -- the perfume step (rareSteps, issue 1721): Model-Agent's PR 1908, upload run 47706917390
 	Star = "rbxassetid://79608175953496",
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
@@ -151,7 +152,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
 	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet
-	Perfume = { glyph = "🌸", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the perfume step (rareSteps, issue 1721); no render yet
+	Perfume = { glyph = "🌸", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the perfume step (rareSteps, issue 1721): the flower if the picture fails to load
 	Friends = { glyph = "👥", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the invite chip (inviteChip, issue 1776); no render yet
 	Bell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the long build bell on a build's pill (pillBell, issue 1837); no render yet
 	SupplyShampoo = { glyph = "🧴", fill = Color3.fromHex("FFC4D8"), round = false },
