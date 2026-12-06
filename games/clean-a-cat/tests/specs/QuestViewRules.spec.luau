@@ -77,6 +77,55 @@ return function()
 			expect(QuestViewRules.fill(entries[1])).to.equal(1)
 		end)
 
+		-- questPictures (issue 1718): a quest's own picture, or the icon it always drew
+		local function all(_name: string): boolean
+			return true
+		end
+		local function none(_name: string): boolean
+			return false
+		end
+
+		it("keeps the old icons with questPictures off", function()
+			expect(QuestViewRules.picture("wash5", false, all)).to.equal("Paw")
+			expect(QuestViewRules.picture("bow3", false, all)).to.equal("Bow")
+			expect(QuestViewRules.picture("wSpecial2", false, all)).to.equal("Sparkle")
+			expect(QuestViewRules.picture("unknown", false, all)).to.equal("Star")
+		end)
+
+		it("draws each quest's own picture with questPictures on", function()
+			expect(QuestViewRules.picture("wash5", true, all)).to.equal("QuestWash")
+			expect(QuestViewRules.picture("bow3", true, all)).to.equal("QuestBow")
+			expect(QuestViewRules.picture("wStars20", true, all)).to.equal("QuestStars")
+			expect(QuestViewRules.picture("wSpecial2", true, all)).to.equal("QuestSpecial")
+			expect(QuestViewRules.picture("unknown", true, all)).to.equal("Star")
+		end)
+
+		it("falls back to the old icon for a picture that cannot be drawn", function()
+			expect(QuestViewRules.picture("wash5", true, none)).to.equal("Paw")
+			expect(QuestViewRules.picture("wSpecial2", true, none)).to.equal("Sparkle")
+			local asked: { string } = {}
+			local function onlyBow(name: string): boolean
+				table.insert(asked, name)
+				return name == "QuestBow"
+			end
+			expect(QuestViewRules.picture("bow3", true, onlyBow)).to.equal("QuestBow")
+			expect(QuestViewRules.picture("wash5", true, onlyBow)).to.equal("Paw")
+			expect(table.concat(asked, ",")).to.equal("QuestBow,QuestWash")
+		end)
+
+		it("has a picture for every quest in the book", function()
+			local QuestRules = require(Shared:WaitForChild("QuestRules"))
+			local missing: { string } = {}
+			for _, list in { QuestRules.DAILY, QuestRules.WEEKLY } do
+				for _, q in list do
+					if QuestViewRules.PICTURES[q.counts] == nil then
+						table.insert(missing, q.id)
+					end
+				end
+			end
+			expect(table.concat(missing, ", ")).to.equal("")
+		end)
+
 		it("never hurries the player", function()
 			for _, line in
 				{
