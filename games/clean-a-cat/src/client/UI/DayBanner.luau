@@ -47,6 +47,7 @@ local HEIGHT = 34 -- design px, the line
 local HIT = 60 -- design px tall, the line's tap area: 45 real px at the smallest scale
 local ROOM = 1.2 -- the words' box against TextService's width: the phone's font draws a little wider
 local PAD = 10 -- design px inside the line
+local DAY_DROP = 8 -- design px the pill moves down with the switch dayLower
 local GAP = 8 -- real px from the root's top: the coin pill's line
 local CARD_W = 320 -- design px
 local CARD_PIC = 48 -- design px
@@ -496,6 +497,12 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 			local s = Kit.screenScale()
 			lineHigh = if high then high / s else HIT
 			pillTop = if high then (lineHigh - T_HEIGHT) / 2 else 0
+			-- (dayLower, issue 1866, Derek 2026-12-06: "move the day's /events bubble down slightly it's just a little
+			-- too high") the pill sits a little under the row's middle, and the tap area grows to keep it inside
+			if LiveFlags.isOn("dayLower") then
+				pillTop += DAY_DROP
+				lineHigh += DAY_DROP
+			end
 			pill.Position = UDim2.fromOffset(0, pillTop)
 			pill.Size = UDim2.new(1, 0, 0, T_HEIGHT)
 			badge.Position = UDim2.fromOffset(T_LEFT, pillTop + (T_HEIGHT - T_BADGE) / 2)

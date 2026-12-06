@@ -267,6 +267,13 @@ function BuildWindowController.Start()
 		if not LiveFlags.isOn(BuildViewRules.BUSY_FLAG) then
 			return
 		end
+		-- (busyBuy, issue 1863, Derek 2026-12-06: "if someone clicks the 2 builders prompt them to buy it no need for
+		-- this little explanation pop up window") the tap asks the server for the pass's own purchase prompt, as the
+		-- coin offer does; Roblox's prompt shows the price and is the only confirm
+		if LiveFlags.isOn(BuildViewRules.BUSY_BUY_FLAG) then
+			Remotes.event("RequestPass"):FireServer(BuildViewRules.BUSY_PASS)
+			return
+		end
 		UI.open(ShopViewRules.WINDOW)
 		UI.showShopInfo(BuildViewRules.BUSY_PASS)
 	end)
