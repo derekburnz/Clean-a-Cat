@@ -2136,6 +2136,39 @@ local SCENES = {
 			UI.open("Supplies")
 		end,
 	},
+	-- supplyRow (issue 1759): Use at the left edge, "x10" inside Buy, with some held and with none
+	{
+		"SuppliesRow",
+		function()
+			flag("spaSupplies", true)
+			flag("supplyRow", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 99, SilkRibbon = 5, CatnipBomb = 0 },
+				"BubbleShampoo",
+				{
+					{ rarity = "Rare", percent = 71.4 },
+					{ rarity = "Epic", percent = 21.4 },
+					{ rarity = "Legendary", percent = 7.2 },
+				},
+				999999
+			)
+			UI.open("Supplies")
+		end,
+	},
+	{
+		"SuppliesRowEmpty",
+		function()
+			flag("spaSupplies", true)
+			flag("supplyRow", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 0, SpeedySoap = 0, SilkRibbon = 0, CatnipBomb = 0 },
+				nil,
+				{},
+				40
+			)
+			UI.open("Supplies")
+		end,
+	},
 	{
 		"SuppliesEmpty",
 		function()

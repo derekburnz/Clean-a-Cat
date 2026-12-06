@@ -14,6 +14,7 @@
 -- can bring (pictures of the rarity chips with their percentages) before a pack is bought. UI never fires remotes:
 -- SupplyController asks the server, which checks every ask.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -64,6 +65,14 @@ local SIZES = {
 }
 type Sizes = typeof(SIZES.full)
 local USE_W, BUY_W = 118, 128 -- design px
+-- Switch supplyRow (issue 1759, Derek 2026-12-04: "the +10 should be more obvious your buying 10 and not outside the
+-- box edge", and "use and money bubbles overlapping and I feel like use should be on the very side maybe left side"):
+-- Use sits at the row's left edge, in the same place on every row whether it shows or not; the picture and the words
+-- follow it; Buy stays at the right with a big "x10" inside it, above the coin and the price. The held
+-- count chip stays inside its picture.
+local ROW_FLAG = "supplyRow"
+local USE_W_LEFT, USE_W_SHORT, BUY_W_WIDE = 104, 96, 108 -- design px
+local COIN, PRICE_TEXT = 22, 20 -- design px: the coin and the price on Buy's lower line
 local ODDS = 28 -- design px: the bomb's chances line
 local COUNT = 24 -- design px: the "x7" chip's height
 
@@ -179,11 +188,17 @@ local function redraw()
 		row.edge.Thickness = if isReady then 5 else 3
 		row.frame.BackgroundColor3 = if isReady then Color3.fromHex("EAFBE4") else Kit.WHITE
 		row.pic.Size = UDim2.fromOffset(s.pic, s.pic)
-		row.pic.Position = UDim2.fromOffset(10, (rowH - s.pic) / 2)
 		row.count.Text = SupplyViewRules.count(held)
 		row.count.Size = UDim2.fromOffset(0, COUNT)
-		local buttons = USE_W + BUY_W + 8 -- the same columns on every row, Buy or not
-		local textX = 10 + s.pic + 12
+		local sideUse = LiveFlags.isOn(ROW_FLAG)
+		local useW = if not sideUse then USE_W elseif short then USE_W_SHORT else USE_W_LEFT
+		local buyW = if sideUse then BUY_W_WIDE else BUY_W
+		-- the same columns on every row, Buy or not
+		local buttons = if sideUse then buyW else USE_W + BUY_W + 8
+		local picX = if sideUse then 10 + useW + (if short then 6 else 12) else 10
+		row.pic.Position = UDim2.fromOffset(picX, (rowH - s.pic) / 2)
+		row.count.Position = if sideUse then UDim2.new(1, 0, 1, 0) else UDim2.new(1, 6, 1, 6)
+		local textX = picX + s.pic + (if sideUse and short then 8 else 12)
 		local textW = inner - textX - buttons - 20
 		row.name.Text = info.name
 		row.name.Position = UDim2.fromOffset(textX, 6)
@@ -195,6 +210,10 @@ local function redraw()
 		row.does.TextSize = s.text
 		local odds = row.odds
 		if odds then
+			local oddsList = odds:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+			if oddsList then
+				oddsList.Padding = UDim.new(0, if sideUse and oddsInline then 3 else 6)
+			end
 			if oddsInline then
 				odds.Position = UDim2.fromOffset(textX, 6 + s.name + 6)
 				odds.Size = UDim2.fromOffset(inner - textX - buttons - 14, ODDS)
@@ -207,8 +226,8 @@ local function redraw()
 		end
 		local buttonH = math.min(rowH - math.min(edge, 6), math.max(tap, 52))
 		local buttonY = (rowH - buttonH) / 2
-		row.use.Size = UDim2.fromOffset(USE_W, buttonH)
-		row.use.Position = UDim2.fromOffset(inner - 10 - buttons, buttonY)
+		row.use.Size = UDim2.fromOffset(useW, buttonH)
+		row.use.Position = UDim2.fromOffset(if sideUse then 10 else inner - 10 - buttons, buttonY)
 		row.use.TextSize = 22
 		row.use.Visible = held > 0
 		row.use.Text = if isReady then "✓ Ready" else "Use" -- a tick, so a child who cannot read sees it is on
@@ -223,8 +242,8 @@ local function redraw()
 		end
 		local buy = row.buy
 		if buy then
-			buy.Size = UDim2.fromOffset(BUY_W, buttonH)
-			buy.Position = UDim2.fromOffset(inner - 10 - BUY_W, buttonY)
+			buy.Size = UDim2.fromOffset(buyW, buttonH)
+			buy.Position = UDim2.fromOffset(inner - 10 - buyW, buttonY)
 			buy.TextSize = 22
 			local price = info.price or 0
 			local can = SupplyRules.count(shownHeld, row.item) + (info.pack or 0) <= SupplyRules.MAX
@@ -237,7 +256,43 @@ local function redraw()
 			buy.Text = `    {price}` -- room for the coin in front
 			local plus = buy:FindFirstChild("Plus")
 			if plus and plus:IsA("TextLabel") then
-				(plus :: TextLabel).Text = `+{info.pack or 0}`
+				local plusLabel = plus :: TextLabel
+				plusLabel.Text = `+{info.pack or 0}`
+				plusLabel.Visible = not sideUse
+			end
+			-- (supplyRow) "x10" inside the button, then the coin and the price in the room that is left
+			local amount = buy:FindFirstChild("Amount")
+			if amount and amount:IsA("TextLabel") then
+				local amountLabel = amount :: TextLabel
+				amountLabel.Text = `x{info.pack or 0}`
+				amountLabel.Visible = sideUse
+			end
+			local coin = buy:FindFirstChild("Coin")
+			local priceLabel = buy:FindFirstChild("Price")
+			if coin and coin:IsA("Frame") and priceLabel and priceLabel:IsA("TextLabel") then
+				-- the coin and the price as one group in the middle of the button's lower half
+				local label = priceLabel :: TextLabel
+				local say = tostring(price)
+				local sayW = math.ceil(
+					TextService:GetTextSize(say, PRICE_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
+				) + 2
+				local left = math.max(6, (buyW - (COIN + 4 + sayW)) / 2)
+				local coinFrame = coin :: Frame
+				coinFrame.Size = if sideUse
+					then UDim2.fromOffset(COIN, COIN)
+					else UDim2.fromOffset(26, 26)
+				coinFrame.Position = if sideUse
+					then UDim2.new(0, left, 0.72, 0)
+					else UDim2.new(0, 12, 0.5, 0)
+				label.Visible = sideUse
+				label.Text = say
+				label.TextSize = PRICE_TEXT
+				label.AnchorPoint = Vector2.new(0, 0.5)
+				label.Position = UDim2.new(0, left + COIN + 4, 0.72, 0)
+				label.Size = UDim2.fromOffset(sayW, COIN + 4)
+				if sideUse then
+					buy.Text = ""
+				end
 			end
 		end
 	end
@@ -330,6 +385,14 @@ local function makeRow(item: string, order: number, parent: Instance): Row
 		plus.Position = UDim2.new(1, 4, 0, -14)
 		plus.AutomaticSize = Enum.AutomaticSize.X
 		plus.TextSize = 19
+		local amount = words("Amount", b, 24)
+		amount.AnchorPoint = Vector2.new(0.5, 0.5)
+		amount.Position = UDim2.fromScale(0.5, 0.3)
+		amount.Size = UDim2.new(1, -8, 0, 26)
+		amount.TextXAlignment = Enum.TextXAlignment.Center
+		amount.Visible = false
+		local priceLabel = words("Price", b, 22)
+		priceLabel.Visible = false
 		b.Activated:Connect(function()
 			for _, listener in buyListeners do
 				task.spawn(listener, item)
@@ -378,6 +441,8 @@ function SupplyWindow.build(root: Instance): Frame
 			redraw()
 		end
 	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ROW_FLAG)
+		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.FLAG)
 		:Connect(function()
 			if not LiveFlags.isOn(SupplyRules.FLAG) then
