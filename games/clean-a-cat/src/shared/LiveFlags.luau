@@ -393,6 +393,7 @@ LiveFlags.KEYS = {
 	"bowPop", -- the "New bow!" tag no longer rides on the bow while it is dragged: once the new bow is on the cat a brief NEW BOW pill with the bow picture pops over the cat's head and fades, clear of the step and tip lines (Effects/BowPop, Spa/BowGuide, needs bowGuide, issue 1764); client only; off by default
 	"settingsMain", -- (with hudTidy) Settings leaves the More tray for the fourth place of the main button grid, under Build (HUD/SideButtons, issue 1754); client only; off by default
 	"indexNext", -- (with indexMilestones) the Index strip is one banner for the page: the next step's numbers, its reward with a picture and a gold Claim button beside them, and a finished section stays as "10 / 10" (IndexMilestones.banner, issue 1742); client only; off by default
+	"supplyRow", -- the Supplies rows: Use at the left edge in the same place on every row, Buy at the right with a big "x10" inside it, and the held count inside its picture (UI/SupplyWindow, issue 1759); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -757,6 +758,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	bowPop = true,
 	settingsMain = true,
 	indexNext = true,
+	supplyRow = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

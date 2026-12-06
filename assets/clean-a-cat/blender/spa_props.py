@@ -37,6 +37,14 @@
                               with the crate; the posts stand 2.05 behind the pivot, clear of the crate's lid when
                               it opens (110 degrees, its edge 1.7 behind). 4.0 wide, 4.4 deep, 3.6 to the stars.
 
+  CleanACat_Prop_BowTable     the wash scene's bow table (issue 1720, Derek on 2026-12-04: "add a little table on the
+                              side of minigame scene with the bow on it so they can grab off that instead of it
+                              floating"): a low butter side table on four sky legs with a mint shelf and a rolled
+                              towel under it, and three cream cradles on top. Attachments `BowSpot1`, `BowSpot2` and
+                              `BowSpot3` (left to right as the player sees it) are where a bow button's pivot goes at
+                              scale 1, its face to the front (-Z in Roblox); the button's disc then stands in its
+                              cradle. 3.8 wide, 1.4 deep, 2.0 to the table top, 3.25 to a bow's top.
+
 Pivots at the base centre on the floor, front -Y in Blender (-Z in Roblox), unless noted. Nothing here collides
 except the chance board's legs and board.
 """
@@ -47,6 +55,8 @@ from mathutils import Matrix, Vector
 
 from common import Builder
 from stations import _tris
+
+BOW_TABLE = "CleanACat_Prop_BowTable"
 
 # Carrier: outer size, shell and tray split
 # #446: sized so a customer carries it at their side by the handle with a straight arm: the Grip is 1.95 up, under
@@ -511,6 +521,51 @@ def photo_camera_rbx_extras():
     return {"attachments": [(CAMERA, "Tap", Matrix.Translation((0.0, 0.0, CAM_Z)))]}
 
 
+TABLE_W, TABLE_D = 3.8, 1.4      # the top: three bow buttons (1.1 across) side by side with room round them
+TABLE_TOP = 2.0                  # the top's upper face over the floor
+TABLE_GAP = 1.25                 # between two bow spots, middle to middle
+CRADLE_H = 0.12                  # a cradle's base on the table top
+DISC_R = 0.55                    # props.BUTTON_R: a bow button's rim radius at scale 1
+BOW_SEAT = TABLE_TOP + CRADLE_H + DISC_R + 0.03      # a bow button's middle: its rim's foot a hair over the cradle
+
+
+def build_bow_table(mat):
+    """The wash scene's bow table (issue 1720): the bows wait on it beside the tub, so a child sees where to grab one
+    instead of a bow floating in the air. A butter top on a cream apron, four sky legs on mint ball feet, a mint shelf
+    with a rolled bubblegum towel and a folded sky one, and on top three cream cradles: each a base with a low front
+    lip and a back lip, the button's rim standing between them. No writing, nothing that moves."""
+    top_t, apron_h = 0.16, 0.22
+    leg_x, leg_y = TABLE_W / 2 - 0.32, TABLE_D / 2 - 0.22
+    shelf_z = 0.5
+    b = Builder()
+    b.box_base((0, 0, TABLE_TOP - top_t), (TABLE_W, TABLE_D, top_t), "pastel_butter")                  # the top
+    b.box_base((0, 0, TABLE_TOP - top_t - apron_h + 0.01), (TABLE_W - 0.3, TABLE_D - 0.3, apron_h), "spa_cream",
+               bevel=False)                                                                            # the apron
+    for sx in (1, -1):
+        for sy in (1, -1):
+            b.cyl_base((sx * leg_x, sy * leg_y, 0.16), 0.1, TABLE_TOP - top_t - apron_h - 0.15, "spa_sky",
+                       segments=8, bevel=False, radius2=0.13)                                          # a leg
+            b.sphere((sx * leg_x, sy * leg_y, 0.13), 0.13, "spa_mint", segments=6, rings=4)            # its foot
+    b.box_base((0, 0, shelf_z), (2 * leg_x + 0.08, 2 * leg_y + 0.08, 0.1), "spa_mint", bevel=False)    # the shelf
+    lie = Matrix.Rotation(math.radians(90), 3, "Y")                                                    # along x
+    b.cyl((-0.55, -0.02, shelf_z + 0.29), 0.19, 1.0, "spa_bubblegum", segments=10, rot=lie)            # a rolled towel
+    b.cyl((-0.55, -0.02, shelf_z + 0.29), 0.07, 1.04, "spa_cream", segments=8, bevel=False, rot=lie)   # its curl
+    b.box_base((0.75, 0.0, shelf_z + 0.09), (0.9, 0.6, 0.16), "spa_sky", bevel=False)                               # a folded towel
+    b.box_base((0.75, 0.0, shelf_z + 0.24), (0.8, 0.52, 0.14), "spa_cream", bevel=False)                            # and another
+    for i in (-1, 0, 1):                                                                               # the cradles
+        x = i * TABLE_GAP
+        b.box_base((x, 0.03, TABLE_TOP - 0.01), (0.86, 0.5, CRADLE_H + 0.01), "spa_cream", bevel=False)
+        b.box_base((x, -0.17, TABLE_TOP + CRADLE_H - 0.01), (0.7, 0.08, 0.14), "spa_cream", bevel=False)  # front lip
+        b.box_base((x, 0.23, TABLE_TOP + CRADLE_H - 0.01), (0.7, 0.08, 0.3), "spa_cream", bevel=False)    # back lip
+    return [_tris(b.finalize(BOW_TABLE, mat))]
+
+
+def bow_table_rbx_extras():
+    # BowSpot1 is the player's left: the front faces the player, so their left is +X in Roblox, -X in Blender
+    return {"attachments": [(BOW_TABLE, "BowSpot%d" % (n + 1), Matrix.Translation(((n - 1) * TABLE_GAP, 0.03, BOW_SEAT)))
+                            for n in range(3)]}
+
+
 ASSETS = {
     "CleanACat_Prop_BuildPad": (build_build_pad, 600),
     "CleanACat_Prop_Cushion": (build_cushion, 300),
@@ -526,6 +581,7 @@ ASSETS = {
     BED: (build_suds_bed, 800),
     CAMERA: (build_photo_camera, 700),
     CRATE_CORNER: (build_crate_corner, 900),
+    BOW_TABLE: (build_bow_table, 700),
 }
 EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_CarrierSky": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierSky"),
@@ -533,4 +589,5 @@ EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_CarrierRoyal": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierRoyal"),
           "CleanACat_Prop_StrayBox": stray_box_rbx_extras,
           "CleanACat_Prop_Cushion": cushion_rbx_extras, "CleanACat_Prop_TipJar": tip_jar_rbx_extras,
-          BED: suds_bed_rbx_extras, CAMERA: photo_camera_rbx_extras}
+          BED: suds_bed_rbx_extras, CAMERA: photo_camera_rbx_extras,
+          BOW_TABLE: bow_table_rbx_extras}
