@@ -43,5 +43,27 @@ return function()
 			end
 			expect(math.abs(last - dry.R) < 1e-6).to.equal(true)
 		end)
+		it(
+			"glimmers the parts to brush between low and high, steady with Reduced Motion (issue 1731)",
+			function()
+				expect(BrushShine.pulse(0, false)).to.be.near(BrushShine.CUE.low, 1e-9)
+				expect(BrushShine.pulse(BrushShine.CUE.seconds / 2, false)).to.be.near(
+					BrushShine.CUE.high,
+					1e-9
+				)
+				expect(BrushShine.pulse(0.37, true)).to.equal(BrushShine.CUE.still)
+			end
+		)
+		it(
+			"flashes a brushed part and leaves a gleam brighter than the glimmer's low (issue 1731)",
+			function()
+				expect(BrushShine.flash(0)).to.be.near(BrushShine.DONE.flash, 1e-9)
+				expect(BrushShine.flash(BrushShine.DONE.seconds)).to.equal(BrushShine.DONE.gleam)
+				expect(BrushShine.flash(BrushShine.DONE.seconds / 2) < BrushShine.DONE.flash).to.equal(
+					true
+				)
+				expect(BrushShine.DONE.gleam > BrushShine.CUE.low).to.equal(true)
+			end
+		)
 	end)
 end

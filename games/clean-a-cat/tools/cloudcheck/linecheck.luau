@@ -587,6 +587,7 @@ local function serverLine()
 		-- (counterSeat, issue 1595) a cat that sits on the counter stays on the straight line from where it sat to
 		-- its spot through its customer's walk: it never swings out round the customer's pivot
 		local seatOn = LiveFlags.isOn("counterSeat")
+		local hopOn = LiveFlags.isOn("counterHop")
 		local sat = {}
 		local function offLine(figure)
 			local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
@@ -604,7 +605,13 @@ local function serverLine()
 			end
 			local line = at.Position - was.from
 			local along = if line.Magnitude < 1e-6 then 0 else math.clamp((here - was.from):Dot(line) / line:Dot(line), 0, 1)
-			return (here - (was.from + line * along)).Magnitude
+			local off = here - (was.from + line * along)
+			-- (switch counterHop, issue 1725) Motion-FX's hop lifts the cat straight up, at most CounterHop.HOP: only
+			-- a sideways swing, or a lift past the hop, leaves the line
+			if hopOn and off.Y >= 0 and off.Y <= 0.7 + 1e-3 then
+				off = Vector3.new(off.X, 0, off.Z)
+			end
+			return off.Magnitude
 		end
 		for figure in built do
 			offLine(figure)

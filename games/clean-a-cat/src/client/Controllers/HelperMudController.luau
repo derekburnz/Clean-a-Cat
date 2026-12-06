@@ -20,6 +20,8 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+-- (switch helperPuff) Motion-FX's puff as each step takes mud off
+local HelperPuff = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("HelperPuff"))
 
 local HelperMudController = {}
 
@@ -62,6 +64,7 @@ local function apply(model: Model)
 	end
 	local level =
 		DirtRules.helperLevel(cat.dirt, model:GetAttribute(WorkerRules.PROGRESS_ATTRIBUTE))
+	local faded: { Model } = {}
 	for _, item in model:GetDescendants() do
 		if not item:IsA("Model") then
 			continue
@@ -73,8 +76,10 @@ local function apply(model: Model)
 		then
 			cat.gone[piece] = true
 			fadeOut(piece)
+			table.insert(faded, piece)
 		end
 	end
+	HelperPuff.play(faded, level == 0)
 end
 
 local function forget(model: Model)

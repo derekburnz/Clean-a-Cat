@@ -407,6 +407,12 @@ LiveFlags.KEYS = {
 	"askCalm", -- the first session's asks (hint bubbles, new button tips, cards) stand at least 2 minutes apart instead of 1 (AskRules.gap, issue 1814); client only; off by default
 	"checkinShow", -- the Check-in card shows its gifts better: bigger pictures on a glow, the picture stays after a day is taken with a small corner tick, one plain line under each gift on what it does, and day 7 drawn as the big prize (CheckinViewRules.does, UI/CheckinCard, issue 1737); client only; off by default
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
+	"helperPuff", -- with helperMud, each step of a helper's wash that takes mud off the cat drops a few mud chunks from where it went, and the last step sparkles; only within 120 studs of the camera (Effects/HelperPuff, issue 1763, the puff half); client only; off by default
+	"tipToss", -- each time the tip jar's coins go up, a gold coin is tossed in a spinning arc from the front of the line into the jar, landing with a sparkle and a soft coin pop; Reduced Motion: the sparkle and pop only; the coins are the server's as before (Effects/TipToss, issue 1714, the toss half); first session; client only; off by default
+	"pawCarry", -- the wash hint's hand carries the step's tool: the tool sits on the spot and the hand's toes hold its lower part, so they move, press and fade as one thing instead of the tool floating beside the hand; a tap or a drag keeps the bare hand; needs showHand (UI/HUD/ShowHow, issue 1719); first session, client only; off by default
+	"badgeHammer", -- while a build runs, every 4 s a little hammer shows at the Build button's badge, taps the in-progress picture twice (it dips on each hit) and fades; the ready tick gets none; Reduced Motion: no hammer (Effects/BadgeHammer, issue 1757); client only; off by default
+	"counterHop", -- when the line steps down, a cat sitting on the counter eases out and in and makes one small hop to its new spot instead of sliding at a steady pace; Reduced Motion: the eased slide only; needs counterSeat (Effects/CounterHop, issue 1725, the counter cat's half); client only; off by default
+	"stretchSoft", -- a cat's stretch is a shallow play bow as in Cat Cafe: it tips about 15 degrees instead of 26, the back legs stay straight under the tip, the head looks ahead and the body no longer rises (Effects/CatIdle, needs idleLife, issue 1802); client only; off by default
 	"buildNudge", -- a finished build pinned at the top of the Build window wears a gold edge and a paw that bobs toward "Tap to finish", so a player who opens Build to start something else is pointed at finishing the last one first (issue 1744, Derek 2026-12-04: "point them towards pressing complete on it"); one pointer, a picture and no words, nothing pressed for them; still with Reduced Motion (UI/HUD/BuildTracker); needs buildTrack and buildPin; client only; off by default
 	"busyOffer", -- the Build window shows one calm line while the one builder is busy and a build waits on it: the two builders picture, "Your builder is busy", "A second builder builds 2 at once" and a See button that opens the Shop at the Second Builder pass (issue 1741, Derek 2026-12-04: "possibly prompt players to buy the 2nd builder pass ... when they go to do that"); a line in a window the player opened, no pop-up, no timer, no price change and nothing bought outside the Shop; gone for a player with the pass (BuildViewRules.busyOffer, UI/BuildWindow, BuildWindowController); client only; off by default
 	"showMeRow", -- a guide card's "Show me" always shows something: a "Show me" card shown as a recap card closes stays 20 s instead of 6 (the next cat still comes after 6), and one that opens the Build window opens it on the row it is about, drawn first on its tab, ringed in gold with the show-how hand on its button for 15 s; the window still opens only on the player's tap (ShowMeRules, UI/BuildWindow.mark, BubbleController, issue 1811); client only; first session, so off by default
@@ -793,6 +799,12 @@ LiveFlags.OFF_BY_DEFAULT = {
 	askCalm = true,
 	checkinShow = true,
 	builderRounds = true,
+	helperPuff = true,
+	tipToss = true,
+	pawCarry = true,
+	badgeHammer = true,
+	counterHop = true,
+	stretchSoft = true,
 	buildNudge = true,
 	busyOffer = true,
 	showMeRow = true,
