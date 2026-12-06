@@ -37,5 +37,27 @@ Each claim is marked **Roblox** (checked against Roblox's own Discovery FAQ, htt
 2. A page video before launch, #1798 (recommend yes: 15 to 30 seconds, a muddy cat to sparkling in the first 3 seconds, made by Motion-FX from a dev recording).
 3. Update rhythm after launch (recommend a small update every 2 weeks, first one about 10 days after launch, with a sneak peek on the street board).
 
-## Seven videos still to read (Sync-Agent, PC)
-T3QTXpFgKdo, E06DdHE6c4o, w2BWuAOmzRo, CRCcsYEB_6A, QMi8ud5zbDw, HFcegpPPvpI, i3RQXxZeVYc. Notes go in this file when the transcripts arrive.
+## Second batch: 7 YouTube videos and Derek's 4 reels (read 2026-12-06)
+Raw text: `transcripts-2026-12-05/` beside this file (Sync-Agent, PC, signed out). The reels have caption, on-screen text and comments only; Instagram gives no spoken words when signed out.
+
+### New and checked against Roblox
+- **Roblox tests Home thumbnails for free.** Thumbnails page: with 2 to 5 thumbnails ticked Active, Roblox shows each to random players, then sends more views to the best one per player group, and shows results in a Thumbnail Performance table. Its tests: +8.5% qualified play-through on average, some +50%. Use 16:9 at 1920 by 1080, under 3 MB, nothing important at the bottom (the player count covers it). **We have 4 gate-passed Home thumbnails, so tick all 4 Active at launch.** This makes the paid ads a test of audiences more than of thumbnails (Arkash, checked).
+- **Share links pay.** Creator Rewards page: a new or returning player (away 60 days) who joins through our share link and plays 10 minutes earns us 35% of their first $100 of Robux spend in 60 days, once the game averages 100+ daily players and the account is ID-verified. Also 5 Robux a day for each Active Spender who plays us 10+ minutes as one of their first three games. So every outside post (TikTok, Shorts, group) should use a share link, never the plain game link.
+- **Page videos** (thumbnails page): real gameplay only, no spoken audio, no ad words, 3 uploads a month and a rejection still counts. Details on issue 1798.
+
+### New, creator claims (not checked)
+- **Benchmarks (Arkash, citing GameAnalytics on 500+ games):** D1 about 10% median and 22% for top games; D7 1.6% median and 9% top; session about 10 minutes median and 21 top; only about 3.8% of players pay. Our thresholds in `benchmark-sheet.md` are adjusted to these.
+- **Fix a stat with a hypothesis (Tizzy, "Stats FAST"):** low playtime means the core action isn't satisfying (every action needs a sound or effect); low D1 usually means the tutorial (track each step in a funnel, show don't tell); low payer rate: a cheap starter pack plus one repeatable small offer at a natural moment (his: "double your offline earnings for 19 Robux" on collect); revenue per payer: a small, medium and large pack. Method: look at player words (Roblox's Audience feedback page, reports, watching live), the numbers (the new-user first-session curve under Analytics, Engagement, then play to the minute where it drops) and the top rival, then ship one change and keep it only if the stat moves. Our live switches fit this exactly: ship behind a switch, read, keep or turn off.
+- **Pick up and play (Tim Ruswick):** simple controls first, depth later. Matches our first-minute work.
+- **Game design building blocks (Tizzy, "Like You're 5"):** fantasy (the main verb), one unique mechanic, core loop, where the luck happens, level design, tension (a moment of "just made it"), progression and collection. Take a reference game and change about 20% where it matters, mostly fantasy and the unique mechanic. The fantasy also picks the audience ("save animals" draws a different crowd than "steal a thing"). For Design: our tension moment is the open question (sent as a question).
+- **Audience and money (BruceDevs):** games played mostly by young kids earn far less per player, so price low and keep the payer rate up. Check our age and country mix in Creator Hub after launch before changing prices. A community (Discord) lifts D1 and D7; for our young players a Roblox group is the safe version.
+- **Promote for free (deveLOL):** themes players already search for; AI-looking thumbnails get thumbs down.
+- **Roadmap (Arkash):** test with up to 10 age-checked friends before publishing; a fixed update rhythm with a countdown in game to the next update; the Moments tab for clips; join from a browser link coming late 2026.
+- **BlockHakk:** mostly generic plus a course ad; nothing new.
+- **Reels:** oksitaine's thumbnail case (2% to 4.7%): one clear promise, a hero and a surprise, three thumbnails tested with small ads for a couple of hours. oksitaine's "8 signals" reel retells Roblox's discovery page (checked above). soysaucedev: a polish checklist (rounded shapes, clear hint banners, effects on every action) wrapped in an ad for paid reviews. oogwaybusiness (Derek's "video scripts"): not about Roblox; its script shape is what to copy for our own reels: a result in the first 3 seconds, word-by-word big captions mid screen so it works muted, a cut every 1 to 2 seconds, one ask at the end (ours: a question for kids, never a link-bait comment ask).
+
+### Done from this batch
+- Launch plan (issue 1799) gets the free thumbnail test, share links and Derek's budget.
+- Benchmark thresholds adjusted to the GameAnalytics medians.
+- Questions sent to Design-Agent for the decisions page: a repeatable small offer on away coins, an in-game "next update" sign, and our tension moment.
+- Player-words sources (Audience feedback page, watching live) added to issue 1803.
