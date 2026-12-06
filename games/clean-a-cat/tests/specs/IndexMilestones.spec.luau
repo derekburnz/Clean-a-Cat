@@ -297,6 +297,37 @@ return function()
 			expect(nextRow.need).to.equal(20)
 		end)
 
+		it(
+			"gives one banner a group: the next step, Claim when reached, and it stays when all are claimed",
+			function()
+				local index = washed(THIRTY, { Common = 9, Uncommon = 2 })
+				local rows =
+					IndexMilestones.rows(index, { ["Common.half"] = true }, THIRTY, "Cute crate")
+				local common = IndexMilestones.banner(rows, "Common") :: IndexMilestones.Banner
+				expect((common.row :: IndexMilestones.Row).key).to.equal("Common.all")
+				expect(common.have).to.equal(9)
+				expect(common.need).to.equal(9)
+				expect(common.ready).to.equal(true)
+				expect(common.complete).to.equal(false)
+				local uncommon = IndexMilestones.banner(rows, "Uncommon") :: IndexMilestones.Banner
+				expect((uncommon.row :: IndexMilestones.Row).key).to.equal("Uncommon.half")
+				expect(uncommon.have).to.equal(2)
+				expect(uncommon.ready).to.equal(false)
+				local done = IndexMilestones.rows(
+					index,
+					{ ["Common.half"] = true, ["Common.all"] = true },
+					THIRTY,
+					"Cute crate"
+				)
+				local finished = IndexMilestones.banner(done, "Common") :: IndexMilestones.Banner
+				expect(finished.complete).to.equal(true)
+				expect(finished.row).to.equal(nil)
+				expect(finished.have).to.equal(9)
+				expect(finished.need).to.equal(9)
+				expect(IndexMilestones.banner(rows, "Nothing")).to.equal(nil)
+			end
+		)
+
 		it("lists the claimed bonuses one a line", function()
 			local lines = IndexMilestones.bonusLines({
 				["Legendary.all"] = true,
