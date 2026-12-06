@@ -3797,7 +3797,7 @@ end
 -- (pickTool) The wash as Spa/PickTool needs it, or nil when no hand step is near and no bows are coming: the visit's
 -- folder and tub, the hand step now and whether its tool is picked, this wash's hand steps and each one's tool model.
 -- One table, filled in again on each call.
-function ScrubController.pickState()
+function ScrubController.pickState(): typeof(ScrubController.pick.state)?
 	local v = visit
 	local cat = if v then v.cat else nil
 	if v == nil or cat == nil then

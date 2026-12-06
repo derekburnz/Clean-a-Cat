@@ -640,7 +640,10 @@ local function step()
 end
 
 local function onFrame()
-	local ok, problem = pcall(step)
+	local ok, problem = pcall(function(): any
+		step()
+		return nil
+	end)
 	if ok then
 		failed = false
 		return
