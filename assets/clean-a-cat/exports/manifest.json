@@ -50801,6 +50801,49 @@
   }
  },
  {
+  "name": "CleanACat_Prop_FeedbackStand",
+  "category": "Prop",
+  "module": "spa_props",
+  "objects": [
+   "CleanACat_Prop_FeedbackStand",
+   "CleanACat_Prop_FeedbackStand_Screen"
+  ],
+  "triangles": 608,
+  "budget": 800,
+  "parts": 23,
+  "size_studs": {
+   "x": 3.75,
+   "y": 4.55,
+   "z": 3.5
+  },
+  "size_roblox": [
+   3.75,
+   3.5,
+   4.55
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "608/800 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "397 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.38 y=-1.63",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Prop_Cushion",
   "category": "Prop",
   "module": "spa_props",
