@@ -28,6 +28,13 @@ bell), Crate (the pet crate of crates.py, simplified: slats, a lilac lid with ca
 bow) and Helpers (Jo of the real staff, spa_staff.py, in the headband and the bib apron; the Helpers button used the
 older Helper picture, which has neither). Each was checked at 36 px.
 
+Three for the build menu's tabs (#1716): TabBuildings (a little house with a pointed pink roof), TabDecor (a potted
+pink flower) and TabUpgrades (a fat green up arrow with a gold star). Each was checked at 32 px.
+
+Six for the quest rows (#1718), each showing what the quest asks: QuestWash (a cat in a bath), QuestBow (a cat with
+a bow), QuestMuddy (a cat with mud splats), QuestStars (three stars), QuestEarly (a cat and a clock with time left) and
+QuestSpecial (a cat in a crown). Each was checked at 24 px.
+
 HelpersTeam (#1110) is the Helpers button: two staff heads side by side, so it is never one helper. The apron (#929)
 and the other #1110 options were removed on 2026-11-28.
 
@@ -753,6 +760,139 @@ def claws(mat):
     return _fin(b, "Claws", mat)
 
 
+def tab_buildings(mat):
+    """The build menu's Buildings tab (#1716): a little house, cream walls under a fat pink roof, a mint door and a
+    sky window. The Shop picture is a shopfront with an awning and a sign board; this has a pointed roof and a
+    chimney, so the two differ as shapes."""
+    b = Builder()
+    b.box((0, 0, 0.8), (2.2, 1.3, 1.6), "spa_cream")                                     # the walls
+    b.box((0, 0, 0.1), (2.5, 1.5, 0.2), "velvet_lilac")                                  # the step
+    b.prism((0, 0, 1.55), [(-1.5, 0.0), (1.5, 0.0), (0.0, 1.25)], 1.6, "nose_bubblegum", rot=X)   # the roof
+    b.box((0.7, 0.2, 2.45), (0.4, 0.4, 0.7), "velvet_lilac")                             # the chimney
+    b.box((-0.45, -0.66, 0.72), (0.62, 0.1, 1.04), "bow_mint")                           # the door
+    b.cyl((-0.27, -0.72, 0.72), 0.07, 0.08, "gold_mid", segments=10, rot=X)              # its knob
+    b.box((0.52, -0.66, 0.95), (0.6, 0.1, 0.6), "bow_sky")                               # the window
+    return _fin(b, "TabBuildings", mat)
+
+
+def tab_decor(mat):
+    """The build menu's Decor tab (#1716): a potted flower. A mint pot with a cream rim, two fat leaves and one big
+    pink flower with a butter middle."""
+    b = Builder()
+    b.cyl((0, 0, 0.5), 0.62, 1.0, "bow_mint", segments=16, radius2=0.86)                 # the pot
+    b.cyl((0, 0, 1.08), 0.96, 0.26, "spa_cream", segments=16)                            # its rim
+    b.box((0, 0, 1.7), (0.2, 0.2, 1.1), "leaf_green")                                    # the stem
+    for sx in (1, -1):                                                                   # two leaves
+        b.sphere((sx * 0.55, 0, 1.6), 0.5, "leaf_green", segments=10, rings=6, scale=(1.0, 0.35, 0.5),
+                 rot=Matrix.Rotation(math.radians(-28 * sx), 3, "Y"))
+    for i in range(5):                                                                   # five petals
+        a = math.radians(90 + 72 * i)
+        b.sphere((0.5 * math.cos(a), -0.05, 2.45 + 0.5 * math.sin(a)), 0.4, "nose_bubblegum", segments=10, rings=6,
+                 scale=(1.0, 0.45, 1.0))
+    b.sphere((0, -0.2, 2.45), 0.3, "pastel_butter", segments=10, rings=6, scale=(1.0, 0.6, 1.0))   # the middle
+    return _fin(b, "TabDecor", mat)
+
+
+def tab_upgrades(mat):
+    """The build menu's Upgrades tab (#1716): one fat green arrow pointing up with a small gold star on it. Up is
+    better, with no word."""
+    b = Builder()
+    b.box((0, 0, 0.8), (1.0, 0.7, 1.6), "rarity_uncommon")                               # the shaft
+    b.prism((0, 0, 1.5), [(-1.3, 0.0), (1.3, 0.0), (0.0, 1.45)], 0.7, "rarity_uncommon", rot=X)   # the head
+    b.star((0, -0.4, 1.75), 0.42, 0.2, 0.1, "gold_mid", points=5, rot=X)
+    return _fin(b, "TabUpgrades", mat, tilt=0)
+
+
+def _quest_cat(b, k, coat="fur_orange", z=0.0, s=1.0):
+    """The quest pictures' cat (#1718): the Pets picture's head without the collar, in a customer's coat, its
+    bottom `z` up, `s` times the size. Eyes in ink on `k`."""
+    def at(x, y, zz):
+        return (x * s, y * s, z + zz * s)
+    b.sphere(at(0, 0, 0.94), 1.12 * s, coat, segments=16, rings=10, scale=(1.0, 0.72, 0.84))
+    for sx in (-1, 1):
+        b.prism(at(sx * 0.62, 0.0, 1.7), [(-0.42 * s, -0.2 * s), (0.42 * s, -0.2 * s), (sx * 0.14 * s, 0.62 * s)],
+                0.5 * s, coat, bevel=True, rot=X)
+        b.prism(at(sx * 0.62, -0.26, 1.74), [(-0.2 * s, -0.1 * s), (0.2 * s, -0.1 * s), (sx * 0.08 * s, 0.32 * s)],
+                0.06, "nose_bubblegum", rot=X)
+        k.box(at(sx * 0.4, -0.8, 1.04), (0.2 * s, 0.04, 0.36 * s), "coat_inky", bevel=False)
+        b.cyl(at(sx * 0.72, -0.72, 0.7), 0.15 * s, 0.05, "blush", segments=10, bevel=False, rot=X, scale=(1.3, 1, 1))
+    b.box(at(0, -0.82, 0.76), (0.2 * s, 0.06, 0.13 * s), "nose_bubblegum")
+
+
+def quest_wash(mat):
+    """Quest: wash cats. A cat's head looking over the rim of a blue bath full of lather."""
+    b, k = Builder(), Builder()
+    _quest_cat(b, k, z=0.55, s=0.86)
+    side = [(-1.5, 0.5), (-1.38, -0.2), (-1.1, -0.6), (-0.6, -0.8), (0.6, -0.8), (1.1, -0.6), (1.38, -0.2), (1.5, 0.5)]
+    b.prism((0, -0.75, 0.2), side, 1.0, "water", bevel=True, rot=X)                      # the bath, in front of him
+    b.box((0, -0.75, 0.72), (3.3, 1.14, 0.26), "spa_sky")                                # its rim
+    for x, z, r in ((-1.1, 1.0, 0.36), (-0.62, 0.92, 0.26), (1.05, 1.02, 0.4), (0.56, 0.9, 0.24)):   # the lather
+        b.sphere((x, -0.8, z), r, "foam", segments=12, rings=8)
+    return _fin(b, "QuestWash", mat, ink=k)
+
+
+def quest_bow(mat):
+    """Quest: put a bow on a cat. The cat's head with a big pink bow on its top corner."""
+    b, k = Builder(), Builder()
+    _quest_cat(b, k)
+    for sx in (-1, 1):
+        b.sphere((0.6 + sx * 0.5, -0.5, 1.9), 0.52, "bow_pink", segments=14, rings=8, scale=(1.0, 0.5, 0.8),
+                 rot=(math.radians(sx * -12), "Y"))
+    b.box((0.6, -0.56, 1.9), (0.34, 0.4, 0.4), "nose_bubblegum")
+    return _fin(b, "QuestBow", mat, ink=k)
+
+
+def quest_muddy(mat):
+    """Quest: wash very dirty cats. The cat's head with three brown mud splats on it."""
+    b, k = Builder(), Builder()
+    _quest_cat(b, k, coat="fur_white")
+    for x, z, r, ph in ((-0.62, 1.42, 0.4, 0.5), (0.66, 0.62, 0.46, 2.0), (0.34, 1.86, 0.26, 4.0)):
+        pts = []
+        for i in range(24):
+            t = 2 * math.pi * i / 24
+            rr = r * (1.0 + 0.24 * math.cos(5 * t + ph))
+            pts.append((rr * math.cos(t), rr * math.sin(t)))
+        y = -0.72 if z < 1.6 else -0.3
+        b.prism((x, y, z), pts, 0.24, "mud", bevel=True, rot=X)
+    return _fin(b, "QuestMuddy", mat, ink=k)
+
+
+def quest_stars(mat):
+    """Quest: get three stars. Three fat gold stars in an arc, the middle one bigger and higher."""
+    b = Builder()
+    for x, z, r, y in ((-1.25, 0.0, 0.78, 0.0), (1.25, 0.0, 0.78, 0.0), (0, 0.6, 1.05, -0.3)):
+        b.star((x, y, z), r, r * 0.52, 0.5, "fur_golden", points=5, rot=X)
+    b.cyl((-0.24, -0.57, 0.84), 0.12, 0.04, "foam", segments=12, bevel=False, rot=X, scale=(1.5, 1, 1))
+    return _fin(b, "QuestStars", mat)
+
+
+def quest_early(mat):
+    """Quest: take a cat early, before its timer runs out. The cat's head with a round clock beside it, the clock's
+    first quarter filled green: there is still time left."""
+    b, k = Builder(), Builder()
+    _quest_cat(b, k, coat="coat_lilac", s=0.9)
+    cx, cz, r = 1.0, 0.55, 0.74
+    b.cyl((cx, -0.8, cz), r, 0.3, "bow_sky", segments=20, rot=X)                         # the clock
+    b.cyl((cx, -0.94, cz), r - 0.16, 0.06, "foam", segments=20, bevel=False, rot=X)
+    b.prism((cx, -0.98, cz), [(0.0, 0.0)] + [((r - 0.2) * math.sin(math.radians(a)), (r - 0.2) * math.cos(math.radians(a)))
+                                             for a in (90, 60, 30, 0)], 0.04, "rarity_uncommon", rot=X)
+    k.box((cx, -1.0, cz + 0.22), (0.1, 0.04, 0.5), "coat_inky", bevel=False)             # the hands
+    k.box((cx + 0.2, -1.0, cz), (0.44, 0.04, 0.1), "coat_inky", bevel=False)
+    return _fin(b, "QuestEarly", mat, ink=k)
+
+
+def quest_special(mat):
+    """Quest: wash a special visitor's cat. The cat's head in a gold crown with a pink gem."""
+    b, k = Builder(), Builder()
+    _quest_cat(b, k, coat="fur_white")
+    b.box((0, -0.1, 1.98), (1.3, 0.5, 0.34), "fur_golden")                               # the band
+    for x, lean, tall in ((-0.46, -0.1, 0.5), (0.0, 0.0, 0.66), (0.46, 0.1, 0.5)):       # the points
+        b.prism((x, -0.1, 2.12), [(-0.22, 0.0), (0.22, 0.0), (lean * 2.2, tall)], 0.5, "fur_golden", rot=X)
+    b.cyl((0, -0.37, 1.98), 0.13, 0.06, "nose_bubblegum", segments=14, bevel=False, rot=X)
+    _twinkle(b, 1.05, -0.6, 2.3, 0.24)
+    return _fin(b, "QuestSpecial", mat, ink=k)
+
+
 def odds(mat):
     """The odds a paid random item shows before purchase (2026-11-30, Derek wanted better than the dice): a round
     mint badge with a cream rim and a big friendly lilac percent sign standing out of it. No dice, cards or coins."""
@@ -904,6 +1044,15 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "SupplySoap": (supply_soap, (-20.0, 14.0)),
     "SupplyRibbon": (supply_ribbon, (-14.0, 8.0)),
     "SupplyBomb": (supply_bomb, (-14.0, 8.0)),
+    "TabBuildings": (tab_buildings, (-22.0, 14.0)),  # the build menu's three tabs (#1716)
+    "TabDecor": (tab_decor, (-14.0, 8.0)),
+    "TabUpgrades": (tab_upgrades, (-14.0, 8.0)),
+    "QuestWash": (quest_wash, (-14.0, 10.0)),        # the quest rows' pictures (#1718)
+    "QuestBow": (quest_bow, (-14.0, 8.0)),
+    "QuestMuddy": (quest_muddy, (-14.0, 8.0)),
+    "QuestStars": (quest_stars, (-14.0, 8.0)),
+    "QuestEarly": (quest_early, (-14.0, 8.0)),
+    "QuestSpecial": (quest_special, (-14.0, 8.0)),
 }
 
 

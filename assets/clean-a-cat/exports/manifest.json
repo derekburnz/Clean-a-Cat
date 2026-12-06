@@ -51846,18 +51846,18 @@
    "CleanACat_Prop_TipJar_Fill",
    "CleanACat_Prop_TipJar_Screen"
   ],
-  "triangles": 104,
-  "budget": 400,
-  "parts": 6,
+  "triangles": 660,
+  "budget": 700,
+  "parts": 26,
   "size_studs": {
-   "x": 0.98,
-   "y": 0.99,
-   "z": 1.52
+   "x": 1.04,
+   "y": 1.1,
+   "z": 1.81
   },
   "size_roblox": [
-   0.98,
-   1.52,
-   0.99
+   1.04,
+   1.81,
+   1.1
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -51865,23 +51865,65 @@
    "pass": true,
    "failed": [],
    "warnings": [],
-   "qa_accepted": {
-    "back to back": 1,
-    "enclosed parts": 1
-   },
+   "qa_accepted": {},
    "checks": {
-    "budget": "104/400 tris",
+    "budget": "660/700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "62 faces on swatch centers",
+    "uv": "434 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.00",
+    "centered": "footprint center x=0.00 y=-0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_TipJar.png"
+ },
+ {
+  "name": "CleanACat_Prop_WaitingSign",
+  "category": "Prop",
+  "module": "spa_props",
+  "objects": [
+   "CleanACat_Prop_WaitingSign",
+   "CleanACat_Prop_WaitingSign_Screen"
+  ],
+  "triangles": 636,
+  "budget": 700,
+  "parts": 28,
+  "size_studs": {
+   "x": 3.82,
+   "y": 0.84,
+   "z": 5.7
+  },
+  "size_roblox": [
+   3.82,
+   5.7,
+   0.84
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "636/700 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "354 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.29 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  },
  {
   "name": "CleanACat_Prop_Toolbox",
