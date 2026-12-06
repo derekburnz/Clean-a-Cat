@@ -44,7 +44,7 @@ One row per line in the Build menu. A row shows only its next step. A step is lo
 | Line | Start | Step 1 | Step 2 | Step 3 | Step 4 | What goes up |
 |---|---|---|---|---|---|---|
 | Counter | Worn counter, 3 places | Wood, 4 | Painted, 5 | Marble, 6 | Gold marble, 6 and tips +10% | Cats that can wait on the counter |
-| Seats | 2 stools | 3 chairs, tips +5% | 4 armchairs, +10% | 5 sofas, +15% | 6 velvet sofas, +20% | Customers who can wait inside, and tips |
+| Seats | none, owners stand | 2 seats | 3 seats, tips +5% | 4 seats, tips +10% | after launch | Owners who can wait (one more each step), and tips |
 | More tubs | 1 tub | Second Tub | Third Tub | Fourth Tub | | Cats washed at once |
 | Tub look | Tin | Wood, pay +5% | Porcelain, +10% | Marble, +15% | Gold, +25% | Coins for each wash, all tubs |
 | Rinser | Hand Jug | Hose | Rain Shower | Spa Jets | | Rinse speed, as today |
@@ -76,7 +76,7 @@ Existing ids keep their prices. New steps follow the same curve. Times are the c
 
 Nothing is ever over 24 hours. Second Tub stays 15 seconds. Third Tub drops from 30 minutes to 5 minutes. Fourth Tub drops from 4 hours to 1 hour.
 
-New prices (coins): Seats 200, 1,200, 5,000, 18,000. Tub look 800, 4,000, 12,000, 40,000. Counter keeps 300, 1,500, 6,000, 20,000. Sign keeps 800, 4,000, 15,000.
+New prices (coins): Seats 200, 1,200, 5,000 (Model-Agent's CleanACat_Build_WaitSeats1 to 3; times 45 seconds, 5 minutes, 1 hour). Tub look 800, 4,000, 12,000, 40,000. Counter keeps 300, 1,500, 6,000, 20,000. Sign keeps 800, 4,000, 15,000.
 
 ## The menu row
 - Picture of the next step on the left.
@@ -88,7 +88,7 @@ New prices (coins): Seats 200, 1,200, 5,000, 18,000. Tub look 800, 4,000, 12,000
 ## Saves
 - No id is removed or renamed. A line reads the ids a save owns to find its step.
 - Counter1 to Counter4, SpaSign1 to SpaSign3, Rinser1 to Rinser4 and the tubs are the same ids on their lines.
-- New ids: Seats1 to Seats4, TubLook1 to TubLook4. The save service change needs a "Claim work" issue (rule 15).
+- New ids: WaitSeats1 to WaitSeats3, TubLook1 to TubLook4. The save service change needs a "Claim work" issue (rule 15).
 
 ## Work list
 Gameplay-Engineer
@@ -99,7 +99,7 @@ Gameplay-Engineer
 Model-Agent
 1. The bigger room shell with a door customers walk through.
 2. The inside counter with a drop off end and a pickup end.
-3. Seat tiers: stool, chair, armchair, sofa, velvet sofa.
+3. Seat tiers: WaitSeats1 to 3 are made (2, 3 and 4 seats). More tiers after launch.
 4. Tub looks: tin, wood, porcelain, marble, gold. Sign: a worn one before wood.
 
 Motion-FX-Agent
