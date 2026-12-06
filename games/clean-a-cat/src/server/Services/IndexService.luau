@@ -106,13 +106,18 @@ function IndexService.stamp(player: Player, cat: string, stamp: IndexRules.Stamp
 	-- a special visitor's cat has its own page and never counts toward the main set (issue 524)
 	local set = if CatRules.isSpecial(cat) then CatRules.SPECIAL_CATS else cats
 	local count = `({IndexRules.washedCount(index, set)} of {#set})`
-	NetService.notice(
-		player,
-		if stamp ~= "washed"
-			then `{shown} got a Resident stamp`
-			elseif set ~= cats then `New special cat: {shown} {count}`
-			else `New in the Cat Index: {shown} {count}`
-	)
+	-- (fewToasts, issue 1882, Derek 2026-12-06: "reduce these little popups especially remove the new cat name as it
+	-- just adds bloat") no toast for a new cat in the Index: the wash result's New! chip and the Index button's
+	-- mark already say it. A special visitor's cat and a Resident stamp are rare and keep theirs.
+	if not (LiveFlags.isOn("fewToasts") and stamp == "washed" and set == cats) then
+		NetService.notice(
+			player,
+			if stamp ~= "washed"
+				then `{shown} got a Resident stamp`
+				elseif set ~= cats then `New special cat: {shown} {count}`
+				else `New in the Cat Index: {shown} {count}`
+		)
+	end
 	-- (indexMilestones) the full Index's reward is a milestone the player claims, so the old 100 is not paid
 	if not milestonesOn() and not save.indexBonusPaid and IndexRules.complete(index, cats) then
 		save.indexBonusPaid = true

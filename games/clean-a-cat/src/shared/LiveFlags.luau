@@ -456,6 +456,11 @@ LiveFlags.KEYS = {
 	"newCoats", -- (issues 1770 and 1887, Derek 2026-12-04: "look through some of the cooler cats ... mainly look through epic +") eight new cat coats join the line, the chance board and the Cat Index: five Epic (Splash, Toadstool, Maple, Peppermint, Firefly) and three Legendary (Harvest Moon, Pharaoh, Wisp); the chances per rarity do not change, an Epic customer is one of more Epic cats; their models wait in the server's stash until one is needed (catStash); held off in dev until their Index portraits are uploaded (CatRules.NEW_ROSTER, AssetStashRules); off by default
 	"jarFill", -- The tip jar fills from hand washes (about 5 cats), shows a small bar, has no popup and pays a bonus when collected full (issue 1870)
 	"rarityMark", -- Each cat on the counter carries a small tag: its own face and a gem in its rarity's colour and shape (issue 1724)
+	"clawOne", -- (with clawClear; issue 1881, Derek 2026-12-06) the claw step draws no yellow ring and only the next claw to trim glows, the glow moving on after each snip; any long claw can still be tapped (ClawSnipRules.ONE_FLAG, ScrubController); client only; off by default
+	"fewToasts", -- (issue 1882, Derek 2026-12-06) no "New in the Cat Index" toast when a cat is washed for the first time: the wash result and the Index button already say it; a special visitor's cat and a Resident stamp keep their toast (IndexService); server; off by default
+	"crateWeek", -- (with crateBanner; issue 1891, Derek 2026-12-06) the weekly crate banner in the Quests window's tab row says "Week 1/3" instead of "1/3", so it reads as the weekly crate on both tabs (UI/QuestBook); client only; off by default
+	"supplyShop", -- (with spaSupplies; issue 1884, Derek 2026-12-06) supply packs cost three times as much (Bubble Shampoo 10 for 360, Speedy Soap 10 for 300, Catnip Bubble Bomb 3 for 1800), the Silk Ribbon is sold 5 for 300, and Use always shows, saying "Out of stock" with none left (SupplyRules.info, SupplyService, UI/SupplyWindow); server and client; off by default
+	"crateBuyTidy", -- (with crateShop; issue 1859, Derek 2026-12-06) each Robux row of the crate window is one button with the crate picture inside its left end and "5 crates: 99 Robux" in plain ink words with no outline, so rows no longer sit off centre or touch and no button colour shows through letters (UI/CrateWindow); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -883,6 +888,11 @@ LiveFlags.OFF_BY_DEFAULT = {
 	newCoats = true,
 	jarFill = true,
 	rarityMark = true,
+	clawOne = true,
+	fewToasts = true,
+	crateWeek = true,
+	supplyShop = true,
+	crateBuyTidy = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -36,6 +36,10 @@ ClawSnipRules.RING_LEAST = 0.5 -- studs across, the smallest ring (a paw with on
 -- measured the ring at 36% of the screen's height on a phone and on a desktop): a tighter ring, just round the claw
 -- tips, a little over half as wide. A tap near a claw still lands outside it (TAP_RADIUS), so it is no harder.
 ClawSnipRules.SMALL_FLAG = "clawRingSmall"
+-- Switch clawOne (with clawClear; issue 1881, Derek 2026-12-06: "no need for the big yellow circle just highlight one
+-- nail at a time and keep the rest no highlight"): the ring is not drawn and only the next claw to trim glows. Any
+-- long claw can still be tapped.
+ClawSnipRules.ONE_FLAG = "clawOne"
 ClawSnipRules.SMALL_MARGIN = 0.04 -- studs from the outermost claw tip to the small ring
 ClawSnipRules.SMALL_LEAST = 0.3 -- studs across, the smallest small ring
 

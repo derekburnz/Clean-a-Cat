@@ -1687,9 +1687,23 @@ local function makeMarks(v: Visit, cat: Cat)
 		local centre = pawCentre(paw)
 		local spread = 0
 		local first: BasePart? = nil
+		-- (clawOne) only the next claw to trim glows: the first long claw of the paw the camera is on
+		local one = LiveFlags.isOn(ClawSnipRules.ONE_FLAG)
+		local nextIndex: number? = nil
+		if one and paw == onPaw then
+			for index in paw.claws do
+				if not paw.snipped[index] and (nextIndex == nil or index < nextIndex) then
+					nextIndex = index
+				end
+			end
+		end
 		for index, claw in paw.claws do
 			spread = math.max(spread, (clawTip(claw) - centre).Magnitude)
 			first = first or claw.parts[1]
+			if one and index ~= nextIndex then
+				dropGlow(paw, index)
+				continue
+			end
 			if paw.snipped[index] or paw.glow[index] then
 				continue
 			end
@@ -1732,13 +1746,14 @@ local function makeMarks(v: Visit, cat: Cat)
 			dot.Position = UDim2.fromScale(0.5, 0.5)
 			dot.Size = UDim2.fromScale(0.9, 0.9)
 			dot.BackgroundColor3 = DOT_COLOR
-			dot.BackgroundTransparency = 0.88
+			dot.BackgroundTransparency = if one then 1 else 0.88
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0.5, 0)
 			corner.Parent = dot
 			local stroke = Instance.new("UIStroke")
 			stroke.Color = DOT_COLOR
 			stroke.Thickness = if small then 3 else 4
+			stroke.Transparency = if one then 1 else 0 -- (clawOne) no ring: the glowing claw is the cue
 			stroke.Parent = dot
 			dot.Parent = gui
 			gui.Parent = v.folder
@@ -2381,6 +2396,9 @@ local function snipClaw(v: Visit, cat: Cat, paw: Paw, index: number)
 		dot:Destroy()
 	end
 	dropGlow(paw, index) -- (clawClear) a snipped claw stops glowing at once
+	if clearOn() and LiveFlags.isOn(ClawSnipRules.ONE_FLAG) then
+		makeMarks(v, cat) -- (clawOne) the glow moves to the next long claw
+	end
 	local tip = clawTip(claw)
 	for _, part in claw.parts do
 		local size = part.Size

@@ -2300,6 +2300,75 @@ local SCENES = {
 			UI.open("Pets")
 		end,
 	},
+	-- supplyShop (issue 1884): the new prices, the Silk Ribbon for sale, and Use on a row with none held
+	{
+		"SuppliesShop",
+		function()
+			flag("spaSupplies", true)
+			flag("supplyRow", true)
+			flag("supplyShop", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 99, SilkRibbon = 0, CatnipBomb = 0 },
+				"BubbleShampoo",
+				{
+					{ rarity = "Rare", percent = 71.4 },
+					{ rarity = "Epic", percent = 21.4 },
+					{ rarity = "Legendary", percent = 7.2 },
+				},
+				999999
+			)
+			UI.open("Supplies")
+		end,
+	},
+	-- busyBuy: the pass price on the "2 builders" pill when the row has room
+	{
+		"BuildBusyPrice",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			flag("busyOffer", true)
+			flag("buildTabPics", true)
+			flag("busyBuy", true)
+			game:GetService("ReplicatedStorage"):SetAttribute("PassPrice_SecondBuilder", 149)
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{ station = { item = "ThirdTub", endsAt = 1000 + 1500 } },
+				{ SecondTub = true },
+				1000,
+				isOn
+			)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			builds[#builds].group = "decor"
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.setBuildTrack({ station = { item = "ThirdTub", endsAt = os.time() + 130 } }, 0)
+			UI.setBuildOffer(BuildViewRules.busyOffer(builds, 1, isOn))
+			UI.open("Build")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
@@ -3957,6 +4026,21 @@ for _, name in { "CrateShop", "CrateShopHeld" } do
 		end
 	end
 end
+-- crateBuyTidy (issue 1859): each Robux row as one button with the picture inside and plain ink words
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "CrateShopHeld" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"CrateShopTidy",
+			function()
+				flag("crateBuyRow", true)
+				flag("crateBuyTidy", true)
+				flag("menuContrast3", true)
+				open()
+			end,
+		})
+	end
+end
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "Pets" then
 		local open = scene[2]
@@ -4110,6 +4194,26 @@ for _, scene in table.clone(SCENES) do
 				end,
 			})
 		end
+	end
+end
+
+-- crateWeek (issue 1891): the banner says "Week 1/3"
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"QuestsBannerSays",
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("questTabs", true)
+				flag("dailyThree", true)
+				flag("crateBanner", true)
+				flag("crateWeek", true)
+				open()
+				UI.questTab("today")
+			end,
+		})
 	end
 end
 

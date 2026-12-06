@@ -715,6 +715,27 @@ def sponge(mat):
     return _fin(b, "Sponge", mat)
 
 
+def perfume(mat):
+    """The wash step Perfume spritz for the best cats (#1721 part D): the scent bottle of `CleanACat_Tool_Perfume`,
+    a squat lilac bottle with a pink heart, a gold collar, a sky spray head and a mint squeeze bulb, and a puff of
+    three white clouds with a twinkle from its nozzle. Lilac and not pink: a large pink field does not pass the
+    image gate, so the pink is the small heart only."""
+    b = Builder()
+    b.cyl((0.35, 0, -0.5), 1.0, 0.9, "pastel_lilac", segments=20, scale=(1.15, 1, 1.25), rot=X)    # the bottle
+    for sx in (-1, 1):                                                                           # the heart
+        b.cyl((0.35 + sx * 0.24, -0.62, -0.38), 0.29, 0.1, "bow_pink", segments=14, bevel=False, rot=X)
+    b.box((0.35, -0.64, -0.56), (0.62, 0.1, 0.62), "bow_pink", bevel=False, rot=(math.radians(45), "Y"))
+    b.box((0.35, 0, 0.82), (0.9, 0.7, 0.26), "gold_mid")                                         # the collar
+    b.box((0.25, 0, 1.25), (1.1, 0.6, 0.6), "spa_sky")                                           # the spray head
+    b.box((-0.45, 0, 1.3), (0.34, 0.4, 0.3), "spa_cream")                                        # the nozzle
+    b.box((1.05, 0, 1.25), (0.6, 0.24, 0.2), "gold_mid", bevel=False)                            # the tube
+    b.sphere((1.6, 0, 1.2), 0.46, "spa_mint", segments=14, rings=8, scale=(1.15, 1, 1))          # the squeeze bulb
+    for x, z, r in ((-1.15, 1.45, 0.34), (-1.65, 1.75, 0.42), (-1.6, 1.15, 0.3)):                # the puff
+        b.sphere((x, 0, z), r, "foam", segments=14, rings=8)
+    _twinkle(b, -1.0, -0.44, 2.1, 0.24)
+    return _fin(b, "Perfume", mat)
+
+
 def brush(mat):
     """The wash step Brush the fur: a pet grooming brush, not a paint brush. A wide cream head with rows of pins
     on a sky blue pad and a short fat mint handle, leaned like the brush in the player's hand. The handle and pad
@@ -1040,6 +1061,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Claws": (claws, TINY_VIEW, TINY_OUTLINE),
     "Sponge": (sponge, (-20.0, 14.0)),               # the wash steps' pictures (2026-11-29)
     "Brush": (brush, (-18.0, 10.0)),
+    "Perfume": (perfume, (-12.0, 8.0)),
     "Odds": (odds, (-14.0, 8.0)),                    # odds before purchase (2026-11-30), in place of the dice
     "SupplyShampoo": (supply_shampoo, (-18.0, 10.0)),   # the four spa supplies (#1654)
     "SupplySoap": (supply_soap, (-20.0, 14.0)),
