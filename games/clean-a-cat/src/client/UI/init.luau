@@ -447,7 +447,9 @@ function UI.init()
 		return UI.anyWindowOpen() or (LiveFlags.isOn("hudRoom") and Recap.cardShown())
 	end)
 	-- the day events line at the top middle and its card (switch dayEvents, issue 1576)
-	require(script:WaitForChild("DayBanner")).build(root, UI.anyWindowOpen)
+	require(script:WaitForChild("DayBanner")).build(root, UI.anyWindowOpen, function(): boolean
+		return popShown -- a reward card (the pet card) is up: a "started!" note waits for it to close
+	end)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
 	local WindowKit = require(script:WaitForChild("Window"))
 	WindowKit.avoid = HUD.topRight
