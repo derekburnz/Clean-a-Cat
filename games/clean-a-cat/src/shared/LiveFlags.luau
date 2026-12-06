@@ -407,6 +407,7 @@ LiveFlags.KEYS = {
 	"askCalm", -- the first session's asks (hint bubbles, new button tips, cards) stand at least 2 minutes apart instead of 1 (AskRules.gap, issue 1814); client only; off by default
 	"checkinShow", -- the Check-in card shows its gifts better: bigger pictures on a glow, the picture stays after a day is taken with a small corner tick, one plain line under each gift on what it does, and day 7 drawn as the big prize (CheckinViewRules.does, UI/CheckinCard, issue 1737); client only; off by default
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
+	"buildNudge", -- a finished build pinned at the top of the Build window wears a gold edge and a paw that bobs toward "Tap to finish", so a player who opens Build to start something else is pointed at finishing the last one first (issue 1744, Derek 2026-12-04: "point them towards pressing complete on it"); one pointer, a picture and no words, nothing pressed for them; still with Reduced Motion (UI/HUD/BuildTracker); needs buildTrack and buildPin; client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -785,6 +786,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	askCalm = true,
 	checkinShow = true,
 	builderRounds = true,
+	buildNudge = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

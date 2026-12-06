@@ -1811,6 +1811,22 @@ local SCENES = {
 			)
 		end,
 	},
+	-- buildNudge (issue 1744): the Build window open with a finished build pinned: gold edge and the paw.
+	{
+		"BuildNudge",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			flag("buildNudge", true)
+			UI.setBuildTrack(
+				{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+				0,
+				{ "ThirdTub" }
+			)
+			UI.open("Build")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
