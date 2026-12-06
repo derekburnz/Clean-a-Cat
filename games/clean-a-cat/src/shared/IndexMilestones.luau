@@ -8,6 +8,7 @@
 -- CatRules.roster()), never a fixed number, so adding cats moves it:
 --   each rarity tab   half way (coins or a Cute crate) and all washed (a permanent bonus)
 --   the whole Index   a third, two thirds, five sixths and all
+--   the Special page  half and all of the special visitors' cats, with the switch indexSpecial on (issue 1743)
 -- The player claims a reached milestone with a tap; nothing pays by itself. A claim is a key in save.indexClaims
 -- ("Common.half", "Index.all") and is kept for good: a milestone pays once per save, and a bonus already claimed
 -- stays even when new cats push the count back under it. The permanent bonuses are the pets' perk kinds
@@ -19,6 +20,7 @@
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
 
 local IndexMilestones = {}
@@ -28,6 +30,26 @@ IndexMilestones.REMOTE = "RequestClaimIndex"
 IndexMilestones.CRATE_KIND = "good" -- the earned Cute crate, its chances shown as every crate's are
 IndexMilestones.WHOLE = "Index" -- the group name of the whole Index's milestones
 
+-- Switch indexSpecial (issue 1743, Derek 2026-12-04: "special has no milestone for index fix that and make the rewards
+-- good"; Design-Agent's spec on the issue). With it on (and special visitors on):
+--   * the Special page has two steps of its own, half and all of the special visitors' cats, paying coins and Cute
+--     crates. No permanent bonus: special visitors come by luck;
+--   * the coin steps elsewhere pay more (`moreCoins`); the permanent bonuses do not change.
+-- Steps are worked out from the cats already washed and claims are kept by key, so a step a player already passed
+-- shows as ready to claim, and a step claimed before the switch keeps what it paid. No save shape change.
+IndexMilestones.SPECIAL_FLAG = "indexSpecial"
+IndexMilestones.VISITORS_FLAG = "specialVisitors" -- SpecialRules.FLAG: no special cats come without it
+IndexMilestones.SPECIAL = CatRules.SPECIAL -- the group name of the Special page's milestones
+
+-- Whether indexSpecial is in play: `special` when given (a test, or a caller that read it), the switches otherwise.
+function IndexMilestones.specialOn(special: boolean?): boolean
+	if special ~= nil then
+		return special
+	end
+	return LiveFlags.isOn(IndexMilestones.SPECIAL_FLAG)
+		and LiveFlags.isOn(IndexMilestones.VISITORS_FLAG)
+end
+
 export type Reward = {
 	coins: number?,
 	crates: number?, -- Cute crates
@@ -36,6 +58,9 @@ export type Reward = {
 	-- (switch bigSteps, issue 1594; tuning section 17, rows index.tab.all and index.total) how much with the switch
 	-- on: every permanent bonus is a ten. Read through shareOf, never by itself.
 	bigShare: number?,
+	-- (switch indexSpecial, issue 1743) the coins with the switch on. list() hands out a reward whose `coins` is
+	-- already this, so every reader of `coins` pays and shows the right amount.
+	moreCoins: number?,
 }
 
 export type Step = {
@@ -55,11 +80,11 @@ end
 -- Each rarity tab: half way, then all washed.
 IndexMilestones.TABS = table.freeze({
 	Common = table.freeze({
-		step("half", 1 / 2, { coins = 300 }),
+		step("half", 1 / 2, { coins = 300, moreCoins = 500 }),
 		step("all", 1, { perk = "patience", share = 0.05, bigShare = 0.1 }),
 	}),
 	Uncommon = table.freeze({
-		step("half", 1 / 2, { coins = 600 }),
+		step("half", 1 / 2, { coins = 600, moreCoins = 1000 }),
 		step("all", 1, { perk = "speed", share = 0.05, bigShare = 0.1 }),
 	}),
 	Rare = table.freeze({
@@ -67,7 +92,7 @@ IndexMilestones.TABS = table.freeze({
 		step("all", 1, { perk = "rarer", share = 0.03, bigShare = 0.1 }),
 	}),
 	Epic = table.freeze({
-		step("half", 1 / 2, { coins = 1500 }),
+		step("half", 1 / 2, { coins = 1500, moreCoins = 3000 }),
 		step("all", 1, { perk = "helperSpeed", share = 0.05, bigShare = 0.1 }),
 	}),
 	Legendary = table.freeze({
@@ -78,11 +103,37 @@ IndexMilestones.TABS = table.freeze({
 
 -- The whole Index.
 IndexMilestones.TOTAL = table.freeze({
-	step("third", 1 / 3, { coins = 1000 }),
-	step("twoThirds", 2 / 3, { coins = 2000, crates = 1 }),
+	step("third", 1 / 3, { coins = 1000, moreCoins = 2000 }),
+	step("twoThirds", 2 / 3, { coins = 2000, moreCoins = 4000, crates = 1 }),
 	step("most", 5 / 6, { perk = "tips", share = 0.05, bigShare = 0.1 }),
-	step("all", 1, { coins = 5000, perk = "rarer", share = 0.05, bigShare = 0.1 }),
+	step(
+		"all",
+		1,
+		{ coins = 5000, moreCoins = 10000, perk = "rarer", share = 0.05, bigShare = 0.1 }
+	),
 }) :: { Step }
+
+-- (indexSpecial) The Special page: half and all of the special visitors' cats.
+IndexMilestones.SPECIAL_STEPS = table.freeze({
+	step("half", 1 / 2, { coins = 2000, crates = 1 }),
+	step("all", 1, { coins = 10000, crates = 2 }),
+}) :: { Step }
+
+-- A step's reward as indexSpecial makes it: the same reward with `moreCoins` for its coins when `special`.
+local MORE: { [Reward]: Reward } = {}
+local function rewardOf(value: Reward, special: boolean): Reward
+	if not special or value.moreCoins == nil then
+		return value
+	end
+	local more = MORE[value]
+	if more == nil then
+		local copy = table.clone(value)
+		copy.coins = value.moreCoins
+		more = table.freeze(copy) :: Reward
+		MORE[value] = more
+	end
+	return more
+end
 
 -- How much of its perk `value` gives, as the switch bigSteps makes it (`big` is for tests); nil with no perk.
 function IndexMilestones.shareOf(value: Reward, big: boolean?): number?
@@ -122,7 +173,10 @@ local function all(roster: Roster): { string }
 end
 
 -- Every milestone of `roster`, the tabs in rarity order and then the whole Index. A rarity with no cat has none.
-function IndexMilestones.list(roster: Roster): { Milestone }
+-- With indexSpecial (`special`, else the switches) the coin steps pay more and the Special page's steps come after
+-- the tabs.
+function IndexMilestones.list(roster: Roster, special: boolean?): { Milestone }
+	local more = IndexMilestones.specialOn(special)
 	local out: { Milestone } = {}
 	for _, rarity in CatRules.RARITIES do
 		local names: { string } = roster[rarity] or {}
@@ -134,9 +188,21 @@ function IndexMilestones.list(roster: Roster): { Milestone }
 					group = rarity,
 					need = IndexMilestones.need(one.share, #names),
 					of = #names,
-					reward = one.reward,
+					reward = rewardOf(one.reward, more),
 				})
 			end
+		end
+	end
+	local visitors = CatRules.SPECIAL_CATS
+	if more and #visitors > 0 then
+		for _, one in IndexMilestones.SPECIAL_STEPS do
+			table.insert(out, {
+				key = `{IndexMilestones.SPECIAL}.{one.step}`,
+				group = IndexMilestones.SPECIAL,
+				need = IndexMilestones.need(one.share, #visitors),
+				of = #visitors,
+				reward = one.reward,
+			})
 		end
 	end
 	local total = #all(roster)
@@ -147,7 +213,7 @@ function IndexMilestones.list(roster: Roster): { Milestone }
 				group = IndexMilestones.WHOLE,
 				need = IndexMilestones.need(one.share, total),
 				of = total,
-				reward = one.reward,
+				reward = rewardOf(one.reward, more),
 			})
 		end
 	end
@@ -163,6 +229,10 @@ for rarity, steps in IndexMilestones.TABS do
 end
 for _, one in IndexMilestones.TOTAL do
 	KEYS[`{IndexMilestones.WHOLE}.{one.step}`] = one.reward
+end
+-- the Special page's keys are known whatever the switch says, so a claim made with it on is kept when it goes off
+for _, one in IndexMilestones.SPECIAL_STEPS do
+	KEYS[`{IndexMilestones.SPECIAL}.{one.step}`] = one.reward
 end
 
 function IndexMilestones.isKey(key: unknown): boolean
@@ -189,7 +259,7 @@ function IndexMilestones.isStranger(key: string, value: unknown): boolean
 	return value == true and KEYS[key] == nil
 end
 
--- How many cats of `group` (a rarity, or WHOLE) carry the Washed stamp, and how many the group has.
+-- How many cats of `group` (a rarity, SPECIAL or WHOLE) carry the Washed stamp, and how many the group has.
 function IndexMilestones.have(
 	index: { [string]: IndexRules.Entry },
 	roster: Roster,
@@ -197,16 +267,17 @@ function IndexMilestones.have(
 ): (number, number)
 	local cats: { string } = if group == IndexMilestones.WHOLE
 		then all(roster)
+		elseif group == IndexMilestones.SPECIAL then CatRules.SPECIAL_CATS
 		else roster[group] or {}
 	return IndexRules.washedCount(index, cats), #cats
 end
 
 -- Milestone `key` of `roster`, or nil for a key that is none (or a rarity with no cat).
-function IndexMilestones.find(roster: Roster, key: unknown): Milestone?
+function IndexMilestones.find(roster: Roster, key: unknown, special: boolean?): Milestone?
 	if not IndexMilestones.isKey(key) then
 		return nil
 	end
-	for _, milestone in IndexMilestones.list(roster) do
+	for _, milestone in IndexMilestones.list(roster, special) do
 		if milestone.key == key then
 			return milestone
 		end
@@ -219,9 +290,10 @@ function IndexMilestones.claimable(
 	index: { [string]: IndexRules.Entry },
 	claims: { [string]: boolean },
 	roster: Roster,
-	key: unknown
+	key: unknown,
+	special: boolean?
 ): Milestone?
-	local milestone = IndexMilestones.find(roster, key)
+	local milestone = IndexMilestones.find(roster, key, special)
 	if milestone == nil or claims[milestone.key] then
 		return nil
 	end
@@ -235,9 +307,10 @@ function IndexMilestones.claim(
 	index: { [string]: IndexRules.Entry },
 	claims: { [string]: boolean },
 	roster: Roster,
-	key: unknown
+	key: unknown,
+	special: boolean?
 ): Reward?
-	local milestone = IndexMilestones.claimable(index, claims, roster, key)
+	local milestone = IndexMilestones.claimable(index, claims, roster, key, special)
 	if milestone == nil then
 		return nil
 	end
@@ -313,10 +386,11 @@ function IndexMilestones.rows(
 	index: { [string]: IndexRules.Entry },
 	claims: { [string]: boolean },
 	roster: Roster,
-	crateName: string
+	crateName: string,
+	special: boolean?
 ): { Row }
 	local out: { Row } = {}
-	for _, milestone in IndexMilestones.list(roster) do
+	for _, milestone in IndexMilestones.list(roster, special) do
 		local have = IndexMilestones.have(index, roster, milestone.group)
 		table.insert(out, {
 			key = milestone.key,

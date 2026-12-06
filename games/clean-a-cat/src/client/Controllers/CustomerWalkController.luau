@@ -55,6 +55,8 @@ type Walk = {
 	cat: Model?, -- (counterSeat) the customer's cat sitting on the counter, slid to its new spot through the walk
 	catFrom: CFrame?, -- (counterSeat) where that cat sat when the walk found it
 	catWas: CFrame?, -- (counterSeat) where the figure's counter cat sat as the walk began
+	bow: WalkRules.Bow?, -- (walkAround) the bow round the customers standing on the walk's line
+	bowed: boolean, -- (walkAround) the line was looked at, as the walk set off
 }
 
 local walks: { [Model]: Walk } = {}
@@ -232,6 +234,7 @@ local function begin(instance: Instance)
 		hidden = false,
 		file = figure:GetAttribute(WalkRules.FILE_ATTRIBUTE) == true,
 		flat = flat,
+		bowed = false,
 	}
 	if LiveFlags.isOn(SEAT_FLAG) then
 		-- only a cat that sits on the counter now: one set down later in the walk slides from where it is then
@@ -248,6 +251,33 @@ local function begin(instance: Instance)
 		end
 	end
 	walks[figure] = walk
+end
+
+-- (switch walkAround, issue 1723) Where the other customers at this door stand, or will stand once their own walk
+-- is done: the ones `walk` must not go through. A new customer still hidden in the file is not there yet, and a
+-- flat customer handed to its walk off is leaving.
+local function standing(walk: Walk): { Vector3 }
+	local out: { Vector3 } = {}
+	local home = walk.figure.Parent
+	for _, item in CollectionService:GetTagged(WalkRules.TAG) do
+		if item == (walk.figure :: Instance) or item.Parent ~= home or not item:IsA("Model") then
+			continue
+		end
+		local other = item :: Model
+		if FlatFigures.is(other) and not FlatFigures.has(other) then
+			continue
+		end
+		local theirs = walks[other]
+		if theirs then
+			if not (theirs.file and theirs.hidden) then
+				table.insert(out, theirs.to.Position)
+			end
+		else
+			local ground = FlatFigures.groundOf(other) or other:GetPivot()
+			table.insert(out, ground.Position)
+		end
+	end
+	return out
 end
 
 local floorParams = RaycastParams.new()
@@ -281,6 +311,7 @@ local function stepWalks(dt: number)
 	end
 	local floorOn = LiveFlags.isOn(FLOOR_FLAG)
 	local seatOn = LiveFlags.isOn(SEAT_FLAG)
+	local aroundOn = LiveFlags.isOn(WalkRules.AROUND_FLAG)
 	local clock = os.clock()
 	local now = Workspace:GetServerTimeNow()
 	for _, walk in walks do
@@ -301,7 +332,20 @@ local function stepWalks(dt: number)
 		end
 		setHidden(walk, false)
 		local share = if walk.turned then WalkRules.eased(progress, walk.duration) else progress
-		local position = walk.from.Position:Lerp(walk.to.Position, share)
+		if not walk.bowed then
+			-- looked at once, as they set off: the others are on their spots or on their way to them by now
+			walk.bowed = true
+			if aroundOn then
+				walk.bow = WalkRules.bow(
+					walk.from.Position,
+					walk.to.Position,
+					standing(walk),
+					-walk.to.LookVector
+				)
+			end
+		end
+		local bow = walk.bow
+		local position = WalkRules.along(walk.from.Position, walk.to.Position, bow, share)
 		if floorOn then
 			if clock - walk.rayAt >= FLOOR_EVERY then
 				walk.rayAt = clock
@@ -315,6 +359,20 @@ local function stepWalks(dt: number)
 		if walk.turned then
 			local into, out = WalkRules.turns(elapsed, walk.duration)
 			local travel = walk.travel
+			if bow and travel then
+				-- (walkAround) on a bow they face the way the path goes just ahead, not the straight line's way
+				local ahead = WalkRules.along(
+					walk.from.Position,
+					walk.to.Position,
+					bow,
+					math.min(share + 0.02, 1)
+				)
+				local here = WalkRules.along(walk.from.Position, walk.to.Position, bow, share)
+				local heading = Vector3.new(ahead.X - here.X, 0, ahead.Z - here.Z)
+				if heading.Magnitude > 1e-3 then
+					travel = CFrame.lookAt(Vector3.zero, heading).Rotation
+				end
+			end
 			local rotation = if travel
 				then walk.from.Rotation:Lerp(travel, into):Lerp(walk.to.Rotation, out)
 				else walk.from.Rotation:Lerp(

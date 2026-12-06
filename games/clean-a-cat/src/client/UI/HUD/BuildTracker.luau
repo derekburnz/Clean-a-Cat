@@ -17,6 +17,8 @@
 --   BuildTracker.pinFit(width)             (buildPin) the strip's width in design px; returns its height (0: none)
 --   BuildTracker.useFinish(offerOf, pressed)  (finishPill) offerOf(slot, secondsLeft) gives a running build's Finish
 --                                          now offer or nil; pressed(slot) when its button is pressed
+--   BuildTracker.useBell(slotOf, pressed)  (pillBell) slotOf() is the slot whose pill wears the bell or nil;
+--                                          pressed(slot) when the bell is pressed
 --
 -- Switch buildPin (issue 1591, Derek 2026-12-03: "remove the ongoing timer of builds on the side and just pin that
 -- build showing time left to top of build menu and change how the building image looks when something is ongoing"):
@@ -28,10 +30,15 @@
 -- button beside its pill: a picture, "Finish now" and Roblox's price, or "Use saved" for a saved finish (spent on a
 -- second press). A pill and its button stay together; what does not fit in the row goes to a second row. The UI
 -- fires no remote: BuildWindowController asks the server.
+--
+-- Switch pillBell (issue 1837, BellPillRules): in that strip the long build that finishes last has a small bell
+-- button after its pill (and its Finish now button), placed the same way. A picture, no words; the UI opens no
+-- prompt: BuildWindowController does on the press.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BellPillRules = require(Shared:WaitForChild("BellPillRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
@@ -86,6 +93,8 @@ local pinShape = "" -- (finishPill) what the strip drew but for the countdowns, 
 local pinSays: { [string]: TextButton } = {} -- (finishPill) the drawn pills by key
 local offerOf: ((slot: string, left: number) -> FinishPillRules.Offer?)? = nil
 local onFinish: ((slot: string) -> ())? = nil
+local bellOf: (() -> string?)? = nil -- (pillBell) the slot whose pill wears the bell
+local onBell: ((slot: string) -> ())? = nil
 local confirmSlot: string? = nil -- a saved finish pressed once
 local confirmAt = 0
 local redraw: () -> ()
@@ -337,6 +346,37 @@ local function drawFinish(
 	return button
 end
 
+-- (pillBell, issue 1837) The bell beside a long build's pill: a round picture button as tall as the pill.
+local function drawBell(slot: string, size: number, holder: Frame): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = `Bell_{slot}`
+	button.Text = ""
+	button.AutoButtonColor = true
+	button.Size = UDim2.fromOffset(size, size)
+	button.BackgroundColor3 = Kit.WHITE
+	button:SetAttribute("Says", BellPillRules.SAYS)
+	Kit.corner(button, UDim.new(0.5, 0))
+	local edge = Kit.stroke(button, 2)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = Kit.INK
+	local art = Instance.new("Frame")
+	art.Name = "Art"
+	art.BackgroundTransparency = 1
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	art.Size = UDim2.fromOffset(size - 20, size - 20)
+	art.Parent = button
+	Icons.draw(BellPillRules.ICON, art)
+	button.Activated:Connect(function()
+		local fn = onBell
+		if fn then
+			fn(slot)
+		end
+	end)
+	button.Parent = holder
+	return button
+end
+
 -- (buildPin) the pills in one row in the Build window's strip, at the window's own design px; the HUD's badge.
 local function redrawPin(pills: { BuildTrackRules.Pill })
 	local any, ready = #pills > 0, false
@@ -359,22 +399,39 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 	local spots: { { row: number, x: number } }? = nil
 	local rows = 1
 	local finishWidth = math.max(FINISH_W, math.ceil(FINISH_MIN / scale))
-	local ask = offerOf
-	if ask and FinishPillRules.active(LiveFlags.isOn) then
+	local ask = if FinishPillRules.active(LiveFlags.isOn) then offerOf else nil
+	-- (pillBell) the slot whose pill wears the bell, and that pill's key once it is found
+	local askBell = bellOf
+	local bellSlot: string? = if askBell then askBell() else nil
+	local bellKey: string? = nil
+	if ask or bellSlot then
 		local widths: { number } = {}
 		for _, pill in pills do
-			local offer = if pill.ready then nil else ask(pill.slot, pill.endsAt - now())
+			local offer = if pill.ready or ask == nil
+				then nil
+				else ask(pill.slot, pill.endsAt - now())
 			if offer then
 				offers[pill.key] = offer
 			end
-			table.insert(widths, width + (if offer then GAP + finishWidth else 0))
+			local rings = not pill.ready and pill.slot == bellSlot
+			if rings then
+				bellKey = pill.key
+			end
+			table.insert(
+				widths,
+				width
+					+ (if offer then GAP + finishWidth else 0)
+					+ (if rings then GAP + height else 0)
+			)
 		end
-		if next(offers) ~= nil then
+		if next(offers) ~= nil or bellKey ~= nil then
 			local placed, count = FinishPillRules.place(widths, pinWidth, GAP)
 			if count <= FinishPillRules.MAX_ROWS then
 				spots, rows, shownPills = placed, count, pills
 			else
-				table.clear(offers) -- too many for two rows: folded into one pill as before, no button
+				-- too many for two rows: folded into one pill as before, no button
+				table.clear(offers)
+				bellKey = nil
 			end
 		end
 	end
@@ -388,6 +445,10 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 			local more = `:{offer.credit}:{offer.price}:{confirmSlot == offer.slot}`
 			key ..= more
 			shape ..= more
+		end
+		if pill.key == bellKey then
+			key ..= ":bell"
+			shape ..= ":bell"
 		end
 	end
 	if #shownPills ~= pinCount or rows ~= pinRows then
@@ -446,9 +507,14 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 			end
 		end
 		local offer = if pill.ready then nil else offers[pill.key]
+		local after = spot.x + width + GAP
 		if offer then
 			local finish = drawFinish(offer, pill.name, height, finishWidth, rowsFrame)
-			finish.Position = UDim2.fromOffset(spot.x + width + GAP, top)
+			finish.Position = UDim2.fromOffset(after, top)
+			after += finishWidth + GAP
+		end
+		if pill.key == bellKey then
+			drawBell(pill.slot, height, rowsFrame).Position = UDim2.fromOffset(after, top)
 		end
 	end
 end
@@ -594,6 +660,14 @@ function BuildTracker.useFinish(
 	redraw()
 end
 
+-- (pillBell, issue 1837) `slotOf()`: the slot whose pill wears the bell (BellPillRules.slot) or nil; `pressed(slot)`
+-- when the bell is pressed.
+function BuildTracker.useBell(slotOf: () -> string?, pressed: (slot: string) -> ())
+	bellOf, onBell = slotOf, pressed
+	pinDrawn = ""
+	redraw()
+end
+
 -- (finishPill) Draws the strip again, after a price or a saved finish changed.
 function BuildTracker.refreshFinish()
 	pinDrawn = ""
@@ -636,6 +710,8 @@ function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolea
 			FinishPillRules.FLAG,
 			"finishNow",
 			FinishPillRules.WINDOW_FLAG,
+			BellPillRules.FLAG,
+			BellPillRules.OFFER_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

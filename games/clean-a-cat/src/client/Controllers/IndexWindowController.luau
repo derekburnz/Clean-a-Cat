@@ -72,8 +72,13 @@ function IndexWindowController.Start()
 			Remotes.event(IndexMilestones.REMOTE):FireServer(key)
 		end
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.FLAG)
-		:Connect(show)
+	-- (indexSpecial, issue 1743) its two switches change the steps and what they pay
+	for _, flag in
+		{ IndexMilestones.FLAG, IndexMilestones.SPECIAL_FLAG, IndexMilestones.VISITORS_FLAG }
+	do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(show)
+	end
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(show)
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(show)
 	show()

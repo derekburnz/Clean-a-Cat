@@ -92,4 +92,129 @@ function WalkRules.eased(progress: number, duration: number): number
 	return (p - f / 2) * pace
 end
 
+-- Switch walkAround (issue 1723, Derek 2026-12-04: "customer when coming into line should walk around other customers
+-- to their spot not through the other customer models", and "make it the same with leaving"). A walk is a straight
+-- line from where the customer stands to their spot, so a new customer coming in from the pavement, or one stepping
+-- past others, went through whoever stood on that line. With the switch on, a walk whose line passes within CLEAR
+-- studs of a standing customer bows out to one side, level with the first customer it passes until the last, and
+-- back in: one smooth path, no stops. It bows behind the line (`away`, the way the customers' backs point), never
+-- between a customer and the counter. The walk ends at the same server time, so it is walked a little faster.
+WalkRules.AROUND_FLAG = "walkAround"
+WalkRules.CLEAR = 2.2 -- studs between a walker's middle and a standing customer's middle (a body is about 2 wide)
+WalkRules.BOW_MAX = 4.5 -- studs: the most a walk bows out
+WalkRules.BOW_RAMP = 3 -- studs of walk over which the bow swings out, and back in
+WalkRules.BOW_LEAD = 1.1 -- studs before the first customer passed (and after the last) the bow is already full out
+WalkRules.END_ROOM = 0.5 -- studs: a customer this near the walk's start or end is not one it passes
+
+-- A walk's bow: `side` (a flat unit vector across the walk) times `amount` studs, swinging out between the shares
+-- `out` and `first` of the walk, full until `last`, and back in by `back`.
+export type Bow = {
+	side: Vector3,
+	amount: number,
+	out: number,
+	first: number,
+	last: number,
+	back: number,
+}
+
+-- The bow of a walk from `from` to `to` past the customers standing at `others`, or nil when its line is clear (or
+-- it is only a shuffle). `away` is the way to bow when the walk allows it (behind the line); a walk straight along
+-- `away` bows to the side that needs less.
+function WalkRules.bow(from: Vector3, to: Vector3, others: { Vector3 }, away: Vector3?): Bow?
+	local travel = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	local length = travel.Magnitude
+	if length < WalkRules.SIDESTEP then
+		return nil
+	end
+	local along = travel / length
+	local right = Vector3.new(-along.Z, 0, along.X)
+	local first: number = math.huge
+	local last: number = -math.huge
+	local needRight, needLeft = 0, 0 -- studs to bow to pass every customer on that side
+	for _, other in others do
+		local rel = Vector3.new(other.X - from.X, 0, other.Z - from.Z)
+		local at = rel:Dot(along)
+		local off = rel:Dot(right)
+		if
+			at > WalkRules.END_ROOM
+			and at < length - WalkRules.END_ROOM
+			and math.abs(off) < WalkRules.CLEAR
+		then
+			if at < first then
+				first = at
+			end
+			if at > last then
+				last = at
+			end
+			needRight = math.max(needRight, WalkRules.CLEAR + off)
+			needLeft = math.max(needLeft, WalkRules.CLEAR - off)
+		end
+	end
+	if last < first then
+		return nil
+	end
+	local lean = if away then away:Dot(right) else 0
+	local toRight: boolean
+	if math.abs(lean) > 0.2 then
+		toRight = lean > 0
+	else
+		toRight = needRight <= needLeft
+	end
+	-- full out BOW_LEAD before the first customer passed and after the last, with BOW_RAMP to swing out and back in;
+	-- near the walk's ends the swing is shorter, but never a jump (a stud, or what there is)
+	local lead, ramp = WalkRules.BOW_LEAD, WalkRules.BOW_RAMP
+	local out = math.max(0, first - lead - ramp)
+	local back = math.min(length, last + lead + ramp)
+	return {
+		side = if toRight then right else -right,
+		amount = math.min(if toRight then needRight else needLeft, WalkRules.BOW_MAX),
+		out = out / length,
+		first = math.max(first - lead, out + math.min(1, first)) / length,
+		last = math.min(last + lead, back - math.min(1, length - last)) / length,
+		back = back / length,
+	}
+end
+
+-- How far out the bow is, in studs, at `share` (0 to 1) of the walk.
+function WalkRules.bowAt(bow: Bow, share: number): number
+	if share <= bow.out or share >= bow.back then
+		return 0
+	end
+	if share < bow.first then
+		return bow.amount * smooth((share - bow.out) / (bow.first - bow.out))
+	end
+	if share <= bow.last or bow.back <= bow.last then
+		return bow.amount
+	end
+	return bow.amount * smooth((bow.back - share) / (bow.back - bow.last))
+end
+
+-- Where the walk from `from` to `to` is at `share` of the way: on the line, or out on its bow.
+function WalkRules.along(from: Vector3, to: Vector3, bow: Bow?, share: number): Vector3
+	local spot = from:Lerp(to, share)
+	if bow == nil then
+		return spot
+	end
+	return spot + bow.side * WalkRules.bowAt(bow, share)
+end
+
+-- (walkAround) The way out for a leaving customer standing at `at`: `side` (the quarter turn they take today) while
+-- nobody stands within CLEAR of the first OUT_REACH studs that way, else `back` (straight away from the counter,
+-- where no line stands). Both are flat unit vectors.
+WalkRules.OUT_REACH = 8 -- studs of the way out that are looked at: the leave fades by then
+
+function WalkRules.wayOut(at: Vector3, side: Vector3, back: Vector3, others: { Vector3 }): Vector3
+	for _, other in others do
+		local rel = Vector3.new(other.X - at.X, 0, other.Z - at.Z)
+		local ahead = rel:Dot(side)
+		if ahead > 0 and ahead < WalkRules.OUT_REACH then
+			local off = (rel - side * ahead).Magnitude
+			if off < WalkRules.CLEAR then
+				return back
+			end
+		end
+	end
+	return side
+end
+
 return WalkRules
