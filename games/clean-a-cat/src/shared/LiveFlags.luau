@@ -419,6 +419,7 @@ LiveFlags.KEYS = {
 	"fiveStars", -- (issue 1751, Derek 2026-12-04: "make getting 5 stars actually difficult so that people want to chase the 5 stars ... and make the system like #/5 stars") with heartBar: a wash's score is out of 5, one star each for finishing, a steady pace (20 s a step), a quick pace (12 s), picking the cat up with half its heart bar left, and all of those at 8 s a step; pay is x1, 1.05, 1.1, 1.2 and 1.4 by score and a 5 star wash doubles the tip; the card reads N/5 with the missed stars shown as their pictures, a rarer cat's extra stars stay their own +N, and Suds and a new spa's first two customers always get 5/5 (FiveStarRules)
 	"mudSight", -- (issue 1828) a mud patch counts as facing the camera only when a press on it could reach it (a ray from the camera to the patch hits the patch or the cat within the sponge's reach of it), so the cat no longer keeps mud behind his head or body out of reach; and rubbing that clears nothing turns him a quarter, then lets the rest of the mud come off, so a scrub can never stick (ScrubRules, ScrubController); client only
 	"starterSolid", -- the Starter Pack ad never fades and never steps aside for a counter card or its cat: it is solid and takes its tap all the time it shows, on every screen (issue 1578, Derek 2026-12-04: "the starter pack still randomly grays out not sure why"; the counter check of starterClear and starterStay was the only thing that greyed it; HUD/StarterAd, StarterViewRules.yields); client only; off by default
+	"waitSign", -- a "Waiting for owner" sign (Model-Agent's CleanACat_Prop_WaitingSign: a pink door and a gold key) stands on the pavement in front of every spa nobody has, and goes the moment a player takes the plot (issue 1773, Derek 2026-12-04: "have a for rent or waiting for owner sign on it so that people don't get confused"; Controllers/WaitingSignController, WaitingSignRules); client only, nothing saved; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -809,6 +810,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	fiveStars = true,
 	mudSight = true,
 	starterSolid = true,
+	waitSign = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
