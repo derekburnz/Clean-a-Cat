@@ -21,6 +21,22 @@ BuildTabRules.DECOR_IDS = table.freeze({
 	RugSet = true,
 }) :: { [string]: boolean }
 
+-- (switch buildTabPics, issue 1716, Derek 2026-12-04: "add icons/images to the sections of build menu to be easy to
+-- find like for build swithc to buildings for text with a symbol for that and decor and upgrades") Each tab wears a
+-- small picture, and the Build tab reads "Buildings". The pictures are ones the game already has (Icons names).
+BuildTabRules.PICS_FLAG = "buildTabPics"
+BuildTabRules.PICTURES = table.freeze({
+	[BuildTabRules.BUILD] = "ShopBuildSecondTub",
+	[BuildTabRules.DECOR] = "ShopBuildPottedPlants",
+	[BuildTabRules.UPGRADES] = "ShopToolProBrush",
+}) :: { [string]: string }
+local LABELS: { [string]: string } = { [BuildTabRules.BUILD] = "Buildings" }
+
+-- The words on tab `name`: its name, or with `pics` on "Buildings" for Build.
+function BuildTabRules.label(name: string, pics: boolean): string
+	return if pics then LABELS[name] or name else name
+end
+
 -- The tab a row belongs in.
 function BuildTabRules.tabOf(row: BuildViewRules.Row): string
 	if row.kind ~= "build" then

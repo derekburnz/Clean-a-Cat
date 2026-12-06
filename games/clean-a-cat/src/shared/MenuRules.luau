@@ -64,6 +64,18 @@ MenuRules.CARD_WINDOWS = table.freeze({
 	longBuildTub = "Build",
 }) :: { [string]: string }
 
+-- (switch showLit, issue 1811: "Show me points at nothing") The Build window's row each of those cards is about, as
+-- { kind, id } (BuildViewRules rows). With the switch on, "Show me" opens the Build window on that row's tab with the
+-- row lit in gold and scrolled into view, so the card points at one thing. The player still taps Buy or Build.
+MenuRules.LIT_FLAG = "showLit"
+MenuRules.CARD_ROWS = table.freeze({
+	newSoap = table.freeze({ "tool", "BubbleSoap" }),
+	wetCat = table.freeze({ "build", "Dryer" }),
+	build = table.freeze({ "build", "BrushTable" }),
+	longBuild = table.freeze({ "build", "VipRoom" }),
+	longBuildTub = table.freeze({ "build", "ThirdTub" }),
+}) :: { [string]: { string } }
+
 -- The window guide card `id` opens instead of its floor trail, or nil when it keeps the trail.
 function MenuRules.windowFor(id: string, isOn: IsOn): string?
 	local window = MenuRules.CARD_WINDOWS[id]
@@ -73,6 +85,15 @@ function MenuRules.windowFor(id: string, isOn: IsOn): string?
 		return window
 	end
 	return nil
+end
+
+-- The row "Show me" lights for guide card `id`, or nil: only with showLit on and while the card opens Build.
+function MenuRules.rowFor(id: string, isOn: IsOn): (string?, string?)
+	local row = MenuRules.CARD_ROWS[id]
+	if row == nil or not isOn(MenuRules.LIT_FLAG) or MenuRules.windowFor(id, isOn) ~= "Build" then
+		return nil, nil
+	end
+	return row[1], row[2]
 end
 
 return MenuRules

@@ -255,7 +255,12 @@ local function syncControls()
 			refit() -- the side buttons step aside for the side recap card (issue 1598)
 		end
 	end
-	local hide = ((anyOpen or popShown) and LiveFlags.isOn(CONTROLS_FLAG)) or recapSide
+	-- (recapControls, issue 1813) the full card in the middle hides them too: on a phone held sideways they sat over
+	-- its lower corners and hid the rarity and New! tags. They come back when the card closes.
+	local recapMiddle = LiveFlags.isOn("recapControls") and Recap.cardShown()
+	local hide = ((anyOpen or popShown) and LiveFlags.isOn(CONTROLS_FLAG))
+		or recapSide
+		or recapMiddle
 	if hide == controlsHidden then
 		return
 	end
@@ -853,6 +858,12 @@ end
 
 function UI.onBuildOffer(fn: () -> ())
 	BuildWindow.onOffer(fn)
+end
+
+-- (hotelMenu, issue 1717) Opens the Build window with one row lit in gold, on the player's own tap.
+function UI.lightBuild(kind: string, id: string)
+	UI.open(BuildViewRules.WINDOW)
+	BuildWindow.light(kind, id)
 end
 
 function UI.onBuildPress(fn: (kind: string, id: string) -> ())
