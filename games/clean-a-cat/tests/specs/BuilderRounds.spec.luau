@@ -97,17 +97,18 @@ return function()
 			expect(BuilderRounds.task(4)).to.equal("hammer")
 			expect(BuilderRounds.task(0)).to.equal("hammer")
 		end)
-		it("puts the cones on the floor at the near side's corners", function()
-			local center, size = Vector3.new(0, 2, 0), Vector3.new(4, 4, 6)
-			local c = BuilderRounds.corners(center, size, Vector3.new(0, 0, 20))
-			expect(#c).to.equal(2)
-			for _, p in c do
-				expect(p.Y).to.equal(0)
-				expect(p.Z > size.Z / 2).to.equal(true)
+		it("puts the cones either side of where he works, toward the build", function()
+			local work, center = Vector3.new(0, 0, 10), Vector3.new(0, 2, 0)
+			local cones, pile, toward = BuilderRounds.flank(work, center)
+			expect(#cones).to.equal(2)
+			for _, c in cones do
+				expect(c.Y).to.equal(0)
+				expect(c.Z < work.Z and c.Z > center.Z).to.equal(true) -- a little on toward the build
+				expect(math.abs(math.abs(c.X) - BuilderRounds.CONE_SIDE) < 1e-6).to.equal(true)
 			end
-			expect(c[1].X < 0 and c[2].X > 0).to.equal(true)
-			local side = BuilderRounds.corners(center, size, Vector3.new(-30, 0, 1))
-			expect(side[1].X < -size.X / 2 and side[2].X < -size.X / 2).to.equal(true)
+			expect(cones[1].X * cones[2].X < 0).to.equal(true)
+			expect(math.abs(pile.X) > BuilderRounds.CONE_SIDE).to.equal(true)
+			expect(toward.Z < -0.99).to.equal(true)
 		end)
 	end)
 end
