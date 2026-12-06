@@ -80,12 +80,10 @@ local function sync(cat: Model, coat: Coat, strokes: number, total: number): Act
 	for part in coat do
 		local name = BrushParts.partOf(cat, part)
 		if name ~= nil then
-			local list: { BasePart }? = parts[name]
-			if list == nil then
-				list = {}
-				parts[name] = list
-			end
-			table.insert(list :: { BasePart }, part)
+			local found: { BasePart }? = parts[name]
+			local list: { BasePart } = found or {}
+			parts[name] = list
+			table.insert(list, part)
 		end
 	end
 	local names: { string } = {}
@@ -112,10 +110,11 @@ local function sync(cat: Model, coat: Coat, strokes: number, total: number): Act
 	end)
 	local glimmer: { BasePart } = {}
 	for _, name in names do
+		local list: { BasePart } = parts[name]
 		if BrushPartsRules.isDone(made.state, name) then
-			BrushShine.partDone(cat, parts[name])
+			BrushShine.partDone(cat, list)
 		else
-			table.move(parts[name], 1, #parts[name], #glimmer + 1, glimmer)
+			table.move(list, 1, #list, #glimmer + 1, glimmer)
 		end
 	end
 	BrushShine.cue(cat, glimmer)
@@ -150,8 +149,9 @@ function BrushParts.stroke(cat: Model)
 		return
 	end
 	now.ready = nil
-	if BrushPartsRules.stroke(now.state, name) then
-		BrushShine.partDone(cat, now.parts[name])
+	local list: { BasePart }? = now.parts[name]
+	if BrushPartsRules.stroke(now.state, name) and list ~= nil then
+		BrushShine.partDone(cat, list)
 	end
 	if BrushPartsRules.finished(now.state) then
 		BrushShine.clearCue(cat)
