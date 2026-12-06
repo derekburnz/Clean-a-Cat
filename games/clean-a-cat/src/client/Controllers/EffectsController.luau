@@ -337,6 +337,14 @@ function EffectsController.Start()
 			return LiveFlags.isOn(TipToss.FLAG)
 		end)
 	end
+	-- (switch jarFullFx, issue 1870) a full tip jar wobbles and sparkles until it is collected
+	do
+		local JarFull =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("JarFull")) :: any
+		JarFull.start(function(): boolean
+			return LiveFlags.isOn(JarFull.FLAG)
+		end)
+	end
 	-- (switch builderRounds, issue 1739) the owner's builder works round the build that runs, not only by the board
 	do
 		local BuilderRounds = require(
