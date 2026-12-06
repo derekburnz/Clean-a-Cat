@@ -118,54 +118,76 @@ CatRules.MORE_ROSTER = table.freeze({
 	Legendary = table.freeze({ "Sunbeam", "Cosmo" }),
 }) :: { [string]: { string } }
 
-local function joined(): { [string]: { string } }
+-- (switch newCoats, issues 1770 and 1887) Model-Agent's eight coats drawn from ideas Derek pointed at on 2026-12-04
+-- ("look through some of the cooler cats ... mainly look through epic +"): five Epic and three Legendary, names and
+-- rarities Design's (2026-12-06, cats.NEW_COATS). The odds stay per rarity, so the chance board's percents do not
+-- change: an Epic customer is one of more Epic cats. They join the line, the board and the Index only while the
+-- switch is on and their dirty models are in, as moreCats' do.
+CatRules.NEW_FLAG = "newCoats"
+CatRules.NEW_ROSTER = table.freeze({
+	Epic = table.freeze({ "Splash", "Toadstool", "Maple", "Peppermint", "Firefly" }),
+	Legendary = table.freeze({ "HarvestMoon", "Pharaoh", "Wisp" }),
+}) :: { [string]: { string } }
+
+-- ROSTER with `layers` added in order, rarity by rarity.
+local function joined(layers: { { [string]: { string } } }): { [string]: { string } }
 	local all: { [string]: { string } } = {}
 	for rarity, names in CatRules.ROSTER do
 		local list = table.clone(names)
-		local more: { string } = CatRules.MORE_ROSTER[rarity] or {}
-		for _, name in more do
-			table.insert(list, name)
+		for _, layer in layers do
+			local more: { string } = layer[rarity] or {}
+			for _, name in more do
+				table.insert(list, name)
+			end
 		end
 		all[rarity] = table.freeze(list)
 	end
 	return table.freeze(all)
 end
-local FULL_ROSTER = joined()
+local FULL_ROSTER = joined({ CatRules.MORE_ROSTER })
+local NEW_ONLY_ROSTER = joined({ CatRules.NEW_ROSTER })
+local EVERY_ROSTER = joined({ CatRules.MORE_ROSTER, CatRules.NEW_ROSTER }) -- every cat a line can bring
 
--- The roster with the new cats (`more`) or without. Pure.
-function CatRules.rosterFor(more: boolean): { [string]: { string } }
+-- The roster with moreCats' cats (`more`) and newCoats' (`new`), or without. Pure; each answer is one frozen table.
+function CatRules.rosterFor(more: boolean, new: boolean?): { [string]: { string } }
+	if new == true then
+		return if more then EVERY_ROSTER else NEW_ONLY_ROSTER
+	end
 	return if more then FULL_ROSTER else CatRules.ROSTER
 end
 
-local moreReady = false
--- Are all the new cats' dirty models in ReplicatedStorage.Assets? Looked up until true, then kept.
-local function moreModels(): boolean
-	if moreReady then
+local ready: { [string]: boolean } = {} -- by switch: that roster's dirty models were all seen in Assets
+-- Are all the dirty models of `roster`'s cats in ReplicatedStorage.Assets? Looked up until true, then kept under `key`.
+local function modelsIn(key: string, roster: { [string]: { string } }): boolean
+	if ready[key] then
 		return true
 	end
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	if assets == nil then
 		return false
 	end
-	-- (switch catStash, issue 1329) the server holds the new cats' models in ServerStorage and brings each back
+	-- (switch catStash, issue 1329) the server holds these cats' models in ServerStorage and brings each back
 	-- before it is used (AssetStashService), so their being missing from Assets is expected
 	if assets:GetAttribute("AssetStash") == true then
 		return true
 	end
-	for _, names in CatRules.MORE_ROSTER do
+	for _, names in roster do
 		for _, name in names do
 			if assets:FindFirstChild(`CleanACat_Cat_{name}_Dirty`) == nil then
 				return false
 			end
 		end
 	end
-	moreReady = true
+	ready[key] = true
 	return true
 end
 
--- The roster in play now: with the new cats while moreCats is on and their models are in.
+-- The roster in play now: with moreCats' cats and newCoats' while each one's switch is on and its models are in.
 function CatRules.roster(): { [string]: { string } }
-	return CatRules.rosterFor(LiveFlags.isOn(CatRules.MORE_FLAG) and moreModels())
+	return CatRules.rosterFor(
+		LiveFlags.isOn(CatRules.MORE_FLAG) and modelsIn(CatRules.MORE_FLAG, CatRules.MORE_ROSTER),
+		LiveFlags.isOn(CatRules.NEW_FLAG) and modelsIn(CatRules.NEW_FLAG, CatRules.NEW_ROSTER)
+	)
 end
 
 -- The special visitors' cats (issue 510, switch specialVisitors): never rolled for the line and never in the main Cat
@@ -228,7 +250,7 @@ end
 -- The rarity of `name`, or nil for a name not on the roster. A special visitor's cat is SPECIAL.
 function CatRules.rarityOf(name: string): Rarity?
 	for _, rarity in CatRules.RARITIES do
-		if table.find(FULL_ROSTER[rarity], name) then -- a new cat keeps its rarity with moreCats off
+		if table.find(EVERY_ROSTER[rarity], name) then -- a new cat keeps its rarity with its switch off
 			return rarity
 		end
 	end
