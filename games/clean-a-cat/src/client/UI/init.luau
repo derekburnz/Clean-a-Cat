@@ -561,6 +561,20 @@ function UI.onInvite(fn: () -> ())
 	HUD.onInvite(fn)
 end
 
+-- (pickTool, issue 1752) The wash tools as a row at the bottom of the screen (HUD/ToolRow): `row` is
+-- PickToolRules.Row, nil for none.
+function UI.setToolRow(row: any)
+	HUD.setToolRow(row)
+end
+
+function UI.wiggleToolRow(index: number)
+	HUD.wiggleToolRow(index)
+end
+
+function UI.onToolRow(fn: (index: number) -> ())
+	HUD.onToolRow(fn)
+end
+
 -- Friends in the server for the HUD's friend chip (the Player attribute FriendsHere, switch friendBonus).
 function UI.setFriends(friends: unknown)
 	HUD.setFriends(friends)

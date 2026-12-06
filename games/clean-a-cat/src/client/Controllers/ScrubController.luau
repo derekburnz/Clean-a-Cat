@@ -223,6 +223,7 @@ type Visit = {
 	offAt: Vector2?, -- (scrubReach) where the held pointer last was while off the cat, on the screen
 	steppedOut: boolean, -- the player pressed Walk: the cat waits in the tub, the close-up is let go (washView)
 	marker: BasePart?, -- while stepped out: the paw marker over the cat and the tub's "Wash" prompt
+	picked: string?, -- (pickTool) the hand step (PickToolRules.STEPS) whose tool the player has picked up
 }
 
 type Args = { n: number, [number]: any }
@@ -299,6 +300,62 @@ end
 
 local visit: Visit? = nil
 local enabled = false
+
+-- (switch pickTool, issue 1752; Design-Agent's spec on the issue) At each hand step the player taps that step's tool
+-- on the side table to pick it up, and nothing on the cat answers until they have (Spa/PickTool shows the tools and
+-- takes the taps; PickToolRules). The modules and the lists are fields of this module, not locals: this file is near
+-- Luau's limit of locals.
+ScrubController.pickRules = require(Shared:WaitForChild("PickToolRules"))
+ScrubController.pickTool =
+	require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PickTool"))
+-- What PickTool is told each frame (pickState). The step lists are made again a few times a second and handed over
+-- as new tables only when they changed, so PickTool lays the table out again only then.
+ScrubController.pick = {
+	cat = nil :: Model?, -- the cat the lists were made for
+	at = -math.huge, -- os.clock() when
+	key = "",
+	state = {
+		folder = Workspace :: Instance,
+		tub = CFrame.identity,
+		hand = false,
+		step = nil :: string?,
+		picked = false,
+		quiet = false,
+		steps = {} :: { string },
+		models = {} :: { [string]: string },
+		teach = false,
+	},
+}
+
+-- (pickTool) The hand step under way, by PickToolRules' names ("scrub", "brush", "lather", "rinse", "claws"), or nil.
+function ScrubController.handStep(v: Visit): string?
+	return ScrubController.pickRules.step(
+		v.stage,
+		v.step,
+		v.rinsing and LiveFlags.isOn(WashMeter.FLAG),
+		-- (stepOrder) a clean cat whose bath or claws come first: the brush is not the step yet
+		not LaterStepRules.canBrush("clean", nil, #v.later, v.brushLast)
+	)
+end
+
+-- (pickTool) The hand step whose tool still waits to be picked, or nil: the cat's input and the step's bar are held
+-- for it. Never while the player has stepped out, and never when PickTool cannot show the tool (PickTool.offers), so
+-- a fault there cannot stop a wash.
+function ScrubController.picking(v: Visit?): string?
+	if
+		v == nil
+		or v.cat == nil
+		or v.steppedOut
+		or not LiveFlags.isOn(ScrubController.pickRules.FLAG)
+	then
+		return nil
+	end
+	local step = ScrubController.handStep(v)
+	if step == nil or v.picked == step or not ScrubController.pickTool.offers(step) then
+		return nil
+	end
+	return step
+end
 local activeInput: InputObject? = nil -- the one press (mouse button, finger or trigger) on the cat
 local stroking = false -- the active press is on the cat right now
 local lastHit: Vector3? = nil
@@ -420,6 +477,9 @@ local function meterOf(v: Visit?): (string?, number)
 	local step, fill = workOf(v)
 	if v.held and os.clock() < v.heldUntil and fill <= 0 then
 		return v.held, 1
+	end
+	if ScrubController.picking(v) ~= nil then
+		return nil, 0 -- (pickTool) the step's bar starts only once its tool is picked
 	end
 	return step, fill
 end
@@ -589,10 +649,27 @@ end
 local doneAt: number? = nil
 local DONE_IDLE_SECONDS = 15 -- a washed cat left in the tub this long with nothing else going on counts as idle
 
+-- (switch brushParts, issue 1731) The parts of the coat still to brush glimmer through the brush step, and only
+-- then (Spa/BrushParts, Shared.BrushPartsRules). A field with its require inside: this file is near Luau's 200 locals.
+function ScrubController.brushCue(v: Visit)
+	local BrushParts = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BrushParts"))
+	local cat = v.cat
+	if visit ~= v then
+		return -- an older visit winding down: the cat in the tub now is not its to cue or clear
+	end
+	-- (stepOrder) with the bath and the claws first, the brush is not the step until none of them is left
+	if cat ~= nil and LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
+		BrushParts.begin(cat.model, cat.coat, v.strokes, v.brushStrokes)
+	else
+		BrushParts.stop()
+	end
+end
+
 local function setStage(v: Visit, stage: Stage)
 	v.stage = stage
 	doneAt = if stage == "done" then os.clock() else nil
 	ToolOnCat.hide() -- the next touch shows the new step's tool (switch toolOnCat)
+	ScrubController.brushCue(v)
 	ScrubController.stageChanged:Fire(hudStage(v))
 	if visit == v then
 		updateWashView(v)
@@ -1472,6 +1549,7 @@ local function setStep(v: Visit, step: string?)
 		-- #1319: the switch turned off mid-step kept the close-up into "Drag the bow", so the wash could not go on)
 		closeUp(nil)
 	end
+	ScrubController.brushCue(v) -- (brushParts with stepOrder) the brush can start as the last later step ends
 	ScrubController.stageChanged:Fire(hudStage(v))
 	syncMeter(v)
 end
@@ -1799,6 +1877,7 @@ local function armLater(v: Visit, cat: Cat)
 	v.held = nil
 	v.hold = nil
 	v.step = nil
+	v.picked = nil -- (pickTool) a new cat, or a step put back: its tool is on the table again
 	ringPaw(v, nil)
 	seatAt(v, cat, nil)
 	v.later = LaterStepRules.steps(v.needs, v.locked, LiveFlags.isOn)
@@ -2492,7 +2571,12 @@ function ScrubController.nextBow(): (Vector3?, Vector3?)
 	if pick == nil then
 		return nil, nil
 	end
-	return pick.Position, if BowDrag.on() then cat.bow.Position else nil
+	if not BowDrag.on() then
+		return pick.Position, nil
+	end
+	-- (bowTableSeen, issue 1868) the hint drags to the yellow outline on his head, where the bow really goes
+	local goal = if LiveFlags.isOn("bowTableSeen") then BowGuide.spot(cat.model) else nil
+	return pick.Position, goal or cat.bow.Position
 end
 
 -- A later step's switch went off mid-visit (the rollback, Review-QA on #267): the step is dropped at once. Its suds or
@@ -2565,19 +2649,38 @@ end
 
 -- Brush travel on the clean cat; every STROKE_TRAVEL studs is one stroke, which brushes out a share of the
 -- tangles, and the last stroke fluffs the cat dry.
-local function brushAt(v: Visit, cat: Cat, travel: number)
-	v.strokeTravel += travel
+-- (switch brushParts, issue 1731) `hit` is what the brush is on. With the switch on only brushing on a part of the
+-- coat still to do adds up to a stroke, Spa/BrushParts keeps each part's travel, and a part that has had its strokes
+-- shines and is done. The strokes the step takes, and the report to the server for each, stay as they are.
+local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
+	local BrushParts = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BrushParts"))
+	local ready: boolean? = nil
+	if hit ~= nil then
+		ready = BrushParts.brush(
+			cat.model,
+			cat.coat,
+			hit,
+			travel,
+			v.strokes,
+			v.brushStrokes,
+			STROKE_TRAVEL
+		)
+	end
+	if ready == nil then
+		v.strokeTravel += travel
+		ready = v.strokeTravel >= STROKE_TRAVEL
+	end
 	local now = os.clock()
-	if
-		v.strokeTravel < STROKE_TRAVEL
-		or now - v.lastStrokeAt < WashPace.pace(LiveFlags.isOn).strokeGap
-	then
+	if not ready or now - v.lastStrokeAt < WashPace.pace(LiveFlags.isOn).strokeGap then
 		return
 	end
 	v.strokeTravel = 0
 	v.lastStrokeAt = now
 	local before = SpaRules.tanglesGone(v.strokes, #cat.tangles, v.brushStrokes)
 	v.strokes += 1
+	if hit ~= nil then
+		BrushParts.stroke(cat.model) -- (brushParts) the part that earned this stroke; nothing with the switch off
+	end
 	for index = before + 1, SpaRules.tanglesGone(v.strokes, #cat.tangles, v.brushStrokes) do
 		hidePiece(cat.tangles[index])
 	end
@@ -2650,6 +2753,14 @@ local function onPointer(input: InputObject)
 	end
 	if v.shaking then
 		return -- (washMeter) the cat is shaking off a full bar; the next step starts after it
+	end
+	if ScrubController.picking(v) ~= nil then
+		-- (pickTool) the step's tool is still on the table: a press held over from the last step does nothing
+		if stroking then
+			endStroke()
+		end
+		ToolOnCat.hide()
+		return
 	end
 	pointerAt(input, cat)
 	local ray = pointerRay(input)
@@ -2772,7 +2883,7 @@ local function onPointer(input: InputObject)
 			swirlAt(v, cat, quick)
 		end
 	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
-		brushAt(v, cat, travel)
+		brushAt(v, cat, travel, result.Instance)
 	end
 end
 
@@ -3525,6 +3636,7 @@ local function buildVisit(folder: Folder): Visit
 		mascot = false,
 		steppedOut = false,
 		marker = nil,
+		picked = nil,
 	}
 end
 
@@ -3565,6 +3677,13 @@ local function enable()
 	trove:Connect(UserInputService.InputBegan, function(input: InputObject, processed: boolean)
 		-- `processed` is true for taps on buttons, the thumbstick and the jump button: those never scrub.
 		local v = visit
+		if not processed and isPress(input) and ScrubController.picking(v) ~= nil then
+			-- (pickTool) a tool waits on the table: this press picks it (or wiggles a wrong one) and nothing else. Looked
+			-- at before the one-press rule below, so a second finger can pick while the first still rests on the cat.
+			busy(v)
+			ScrubController.pickTool.press(input, pointerRay(input))
+			return
+		end
 		if processed or activeInput ~= nil or not isPress(input) or not v then
 			if processed and v and activeInput == nil and isPress(input) then
 				ScrubController.note("ui")
@@ -3834,9 +3953,95 @@ function ScrubController.seatScale(): number
 	return CAT_SCALE
 end
 
+-- (pickTool) The wash as Spa/PickTool needs it, or nil when no hand step is near and no bows are coming: the visit's
+-- folder and tub, the hand step now and whether its tool is picked, this wash's hand steps and each one's tool model.
+-- One table, filled in again on each call.
+function ScrubController.pickState(): typeof(ScrubController.pick.state)?
+	local v = visit
+	local cat = if v then v.cat else nil
+	if v == nil or cat == nil then
+		return nil
+	end
+	local step = ScrubController.handStep(v)
+	-- hand steps under way or still to come (he dries before a later step); or the bows, which use the same table
+	local hand = step ~= nil or (v.stage == LaterStepRules.at(v.brushLast) and #v.later > 0)
+	if not hand and (v.stage ~= "fluffed" or v.mascot) then
+		return nil
+	end
+	local pick = ScrubController.pick
+	local state = pick.state
+	local now = os.clock()
+	if pick.cat ~= cat.model or now - pick.at >= 0.25 then
+		pick.cat = cat.model
+		pick.at = now
+		state.tub = SpaLayout.tubSpot()
+		local steps = ScrubController.pickRules.steps(
+			v.scrub.total > 0,
+			v.plan,
+			LiveFlags.isOn(LATHER.flag) and LiveFlags.isOn(WashMeter.FLAG)
+		)
+		local models: { [string]: string } = {}
+		local names: { string } = {}
+		for _, name in steps do
+			local model = if name == "scrub"
+				then ToolOnCat.modelFor("dirty", nil, ownsUpgrade)
+				elseif name == "brush" then ToolOnCat.modelFor("clean", nil, ownsUpgrade)
+				elseif name == "lather" then ToolOnCat.modelFor(nil, "smell", ownsUpgrade)
+				else ToolOnCat.modelFor(nil, name, ownsUpgrade)
+			if model then
+				models[name] = model
+			end
+			table.insert(names, `{name}={model or ""}`)
+		end
+		local key = table.concat(names, ",")
+		if key ~= pick.key then
+			pick.key = key
+			state.steps = steps
+			state.models = models
+		end
+	end
+	state.folder = v.folder
+	state.hand = hand
+	state.step = step
+	state.picked = step ~= nil and v.picked == step
+	state.quiet = v.steppedOut
+	state.teach = v.mascot
+	return state
+end
+
 function ScrubController.Init(_controllers: { [string]: any }) end
 
 function ScrubController.Start()
+	-- (pickTool, issue 1752) Spa/PickTool shows the tools and takes the taps; the wash, the bar and the clock's report
+	-- stay here. The server is told when a tool starts to wait and when it is picked (ReportToolPick), so the wait
+	-- comes off the wash clock; the remote is looked up without a wait, since this runs inside a frame.
+	local function tellPick(picked: boolean)
+		local v = visit
+		local remote = Remotes.folder():FindFirstChild("ReportToolPick")
+		if v and v.catId and remote and remote:IsA("RemoteEvent") then
+			remote:FireServer(v.catId, picked)
+		end
+	end
+	ScrubController.pickTool.watch(ScrubController.pickState, {
+		began = function(_step: string)
+			tellPick(false)
+		end,
+		picked = function(step: string)
+			local v = visit
+			if v == nil or v.cat == nil or ScrubController.handStep(v) ~= step then
+				return
+			end
+			v.picked = step
+			if v.clawIdleAt ~= nil then
+				v.clawIdleAt = os.clock() -- (clawSnip) the claw step's idle clock starts at the pick
+			end
+			tellPick(true)
+			syncMeter(v)
+		end,
+		sync = function()
+			syncMeter(visit)
+		end,
+	})
 	Players.LocalPlayer:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(function()
 		doorAt = if Players.LocalPlayer:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR
 			then os.clock()
@@ -3906,6 +4111,9 @@ function ScrubController.Start()
 		end)
 	-- spawnView turns the tub (SpaLayout.tubSpot): start the visit again so the tub and buttons turn with it.
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.VIEW_FLAG)
+		:Connect(restart)
+	-- (tubTapFar, issue 1877) so does the switch that stops the turn
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TAP_FLAG)
 		:Connect(restart)
 	refresh()
 end
