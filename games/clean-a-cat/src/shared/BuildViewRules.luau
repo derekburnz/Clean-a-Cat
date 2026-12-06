@@ -203,6 +203,7 @@ BuildViewRules.BUSY_NAME = "Your builder is busy"
 BuildViewRules.BUSY_SAY = "A second builder builds 2 at once"
 BuildViewRules.BUSY_ACTION = "See"
 BuildViewRules.BUSY_SHORT = "2 builders" -- the small pill at the tabs' end (buildTabs on)
+BuildViewRules.BUSY_TINY = "x2" -- the same pill where the tabs leave no room for the words
 local BUSY_WAIT = "Wait for the "
 
 function BuildViewRules.busyOffer(rows: { Row }, builders: number, isOn: IsOn): boolean

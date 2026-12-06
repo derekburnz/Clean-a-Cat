@@ -355,7 +355,7 @@ local function drawOffer(holder: Frame, s: Sizes): number
 end
 
 -- (busyOffer) The small pill at the end of the tabs row: the two builders' picture and "2 builders".
-local function drawOfferPill(row: Frame, s: Sizes, height: number)
+local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 	local button = Instance.new("TextButton")
 	button.Name = "BusyOffer"
 	button.LayoutOrder = 99
@@ -364,7 +364,9 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number)
 	button.Size = UDim2.fromOffset(0, height)
 	button.Font = Kit.FONT
 	button.TextSize = s.tabText
-	button.Text = BuildViewRules.BUSY_SHORT
+	-- the short words when the tabs leave no room for "2 builders" (three tabs on a small phone)
+	local long = math.ceil(measure(BuildViewRules.BUSY_SHORT, s.tabText)) + height - 10 + 12 + 18
+	button.Text = if long <= room then BuildViewRules.BUSY_SHORT else BuildViewRules.BUSY_TINY
 	button.BackgroundColor3 = OFFER_FILL
 	button.TextColor3 = Kit.INK
 	button:SetAttribute("Says", `{BuildViewRules.BUSY_NAME}. {BuildViewRules.BUSY_SAY}`)
@@ -394,7 +396,12 @@ local redraw: () -> ()
 
 -- buildTabs: the pill tabs, the chosen one filled; a dot on a tab with a Buy the player can afford. Returns the row's
 -- height in design px.
-local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, row: Frame): number
+local function drawTabs(
+	tabs: { BuildTabRules.Tab },
+	chosen: string,
+	s: Sizes,
+	row: Frame
+): (number, number)
 	for _, child in row:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -402,8 +409,17 @@ local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, r
 	end
 	local scale = Kit.screenScale()
 	local height = math.max(s.tab, math.ceil(MIN_TAP / scale))
+	local pics = LiveFlags.isOn(BuildTabRules.PICS_FLAG)
+	local picSize = height - 12
+	local used = EDGE_ROOM -- design px across the tabs take, for the busy pill's room (busyOffer)
 	for index, tab in tabs do
 		local on = tab.name == chosen
+		used += math.max(
+			height + 24,
+			math.ceil(measure(BuildTabRules.label(tab.name, pics), s.tabText))
+				+ (if pics then picSize + 14 else 22)
+				+ (if tab.dot then 32 else 22)
+		) + 12
 		local button = Instance.new("TextButton")
 		button.Name = `Tab{tab.name}`
 		button.LayoutOrder = index
@@ -412,10 +428,11 @@ local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, r
 		button.Size = UDim2.fromOffset(0, height)
 		button.Font = Kit.FONT
 		button.TextSize = s.tabText
-		button.Text = tab.name
+		button.Text = BuildTabRules.label(tab.name, pics)
 		button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 		button.TextColor3 = if on then Kit.WHITE else Kit.INK
-		button:SetAttribute("Says", if tab.dot then `{tab.name}, something to buy` else tab.name)
+		local label = BuildTabRules.label(tab.name, pics)
+		button:SetAttribute("Says", if tab.dot then `{label}, something to buy` else label)
 		Kit.minText(button)
 		Kit.corner(button, UDim.new(0.5, 0))
 		local edge = Kit.stroke(button, 3)
@@ -426,8 +443,24 @@ local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, r
 		least.Parent = button
 		local side = Instance.new("UIPadding")
 		side.PaddingLeft, side.PaddingRight =
-			UDim.new(0, 22), UDim.new(0, if tab.dot then 32 else 22)
+			UDim.new(0, if pics then picSize + 14 else 22), UDim.new(0, if tab.dot then 32 else 22)
 		side.Parent = button
+		local picture = BuildTabRules.PICTURES[tab.name]
+		if pics and picture then
+			-- (buildTabPics) the tab's picture on a white round, so it reads on the chosen tab's dark fill too
+			local pic = frame("Picture", button)
+			pic.AnchorPoint = Vector2.new(0, 0.5)
+			pic.Position = UDim2.new(0, -(picSize + 8), 0.5, 0)
+			pic.Size = UDim2.fromOffset(picSize, picSize)
+			pic.BackgroundTransparency = 0
+			pic.BackgroundColor3 = Kit.WHITE
+			Kit.corner(pic, UDim.new(0.5, 0))
+			local art = frame("Art", pic)
+			art.AnchorPoint = Vector2.new(0.5, 0.5)
+			art.Position = UDim2.fromScale(0.5, 0.5)
+			art.Size = UDim2.fromScale(0.86, 0.86)
+			Icons.draw(picture, art)
+		end
 		if tab.dot then
 			local dot = frame("Dot", button)
 			dot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -447,7 +480,7 @@ local function drawTabs(tabs: { BuildTabRules.Tab }, chosen: string, s: Sizes, r
 		button.Parent = row
 	end
 	row.Size = UDim2.new(1, 0, 0, height + EDGE_ROOM * 2)
-	return height + EDGE_ROOM * 2
+	return height + EDGE_ROOM * 2, used
 end
 
 function redraw()
@@ -519,9 +552,10 @@ function redraw()
 		local tabs = BuildTabRules.tabs(buildRows, upgradeRows)
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
-		tabsHigh = drawTabs(tabs, chosen, s, p.tabsRow) + s.gap
+		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow)
+		tabsHigh = tabsTall + s.gap
 		if offered then
-			drawOfferPill(p.tabsRow, s, tabsHigh - s.gap - EDGE_ROOM * 2)
+			drawOfferPill(p.tabsRow, s, tabsTall - EDGE_ROOM * 2, width - s.pad * 2 - tabsWide)
 		end
 		if shownTab then
 			for _, row in shownTab.rows do
