@@ -511,11 +511,11 @@ local function drawTile(
 					paint.Color = ColorSequence.new(FUSE_SOFT_TOP, FUSE_SOFT_BOTTOM)
 				end
 				fuse.Size = UDim2.fromOffset(sayW + 6 + star + 28, high)
-				local round = fuse:FindFirstChildOfClass("UICorner")
+				local round = fuse:FindFirstChildOfClass("UICorner") :: UICorner?
 				if round then
 					round.CornerRadius = UDim.new(0.5, 0)
 				end
-				local rim = fuse:FindFirstChildOfClass("UIStroke")
+				local rim = fuse:FindFirstChildOfClass("UIStroke") :: UIStroke?
 				if rim then
 					rim.Thickness = 3
 				end

@@ -760,7 +760,7 @@ redraw = function()
 			end
 			tab.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 			tab.TextColor3 = if on then Kit.WHITE else Kit.INK
-			local tabRim = tab:FindFirstChildOfClass("UIStroke")
+			local tabRim = tab:FindFirstChildOfClass("UIStroke") :: UIStroke?
 			if tabRim then
 				tabRim.Color = if name == "All" then Kit.INK else rarityEdge(name) or Kit.INK
 			end
