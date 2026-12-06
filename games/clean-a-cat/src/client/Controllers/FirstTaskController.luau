@@ -53,7 +53,13 @@ end
 local function refresh()
 	local on = LiveFlags.isOn(FirstTaskRules.FLAG)
 	local carryNow = player:GetAttribute(CarryRules.ATTRIBUTE)
-	local coinsNow = player:GetAttribute(JarRules.ATTRIBUTE)
+	local jarOn = LiveFlags.isOn(JarRules.FLAG)
+	-- (switch jarFill, issue 1870) the finger shows only for a full jar; with the switch off, for any coins
+	local coinsNow: number? = JarRules.ready(
+		player:GetAttribute(JarRules.ATTRIBUTE),
+		player:GetAttribute(JarRules.FILL_ATTRIBUTE),
+		jarOn and LiveFlags.isOn(JarRules.FILL_FLAG)
+	)
 	if on then
 		local asked: boolean = carry ~= nil and carry.placeAsked() == true
 		local did = FirstTaskRules.carried(lastCarry, carryNow, asked)
@@ -61,16 +67,14 @@ local function refresh()
 			UI.taskDone(did)
 			shown = nil -- the pointer dropped it: the next task is told afresh
 		end
-		if FirstTaskRules.collected(lastCoins, coinsNow) then
+		if jarOn and FirstTaskRules.collected(lastCoins, coinsNow) then
 			UI.taskDone(FirstTaskRules.TIP)
 			shown = nil
 		end
 	end
 	lastCarry = carryNow
 	lastCoins = coinsNow
-	local id: string? = if on
-		then FirstTaskRules.waiting(carryNow, coinsNow, LiveFlags.isOn(JarRules.FLAG))
-		else nil
+	local id: string? = if on then FirstTaskRules.waiting(carryNow, coinsNow, jarOn) else nil
 	if id == shown and id ~= nil then
 		return
 	end
@@ -92,7 +96,8 @@ end
 function FirstTaskController.Start()
 	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(JarRules.ATTRIBUTE):Connect(refresh)
-	for _, key in { FirstTaskRules.FLAG, JarRules.FLAG } do
+	player:GetAttributeChangedSignal(JarRules.FILL_ATTRIBUTE):Connect(refresh)
+	for _, key in { FirstTaskRules.FLAG, JarRules.FLAG, JarRules.FILL_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key)
 			:Connect(refresh)
 	end

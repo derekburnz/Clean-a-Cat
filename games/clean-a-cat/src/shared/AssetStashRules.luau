@@ -43,6 +43,15 @@ AssetStashRules.CAT_KINDS = table.freeze({
 	"Seafoam",
 	"Sunbeam",
 	"Cosmo",
+	-- Model-Agent's eight coats (CatRules.NEW_ROSTER under newCoats): out of every client until one is needed
+	"Splash",
+	"Toadstool",
+	"Maple",
+	"Peppermint",
+	"Firefly",
+	"HarvestMoon",
+	"Pharaoh",
+	"Wisp",
 }) :: { string }
 
 local isKind: { [string]: boolean } = {}
