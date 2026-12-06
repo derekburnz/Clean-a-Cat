@@ -1,0 +1,336 @@
+--!strict
+-- BuilderRounds: the builder works around what he is building (switch builderRounds, issue 1739). Derek, 2026-12-04:
+-- "give the builder something like a hammer and changing animations to show / switch between positions ... have him
+-- walk from side to side" and "for builder also show him working around what hes actually working on upgrading".
+--
+-- The server's builder (StationService's "Builder", Role Builder, with his Hammer) stands by the builder board and
+-- hammers there while a build runs (his Building attribute). With this switch on, on the owner's own device only:
+--
+--   target   the build that runs is found from the Builds remote: a station's spot (SpaLayout.STATIONS), the VIP
+--            Room's door, or a site model in the plot that carries EndsAt (the Garden, the back door, the hotel's
+--            rooms); a station spot with nothing on it counts as a SPOT_SIZE box
+--   rounds   the real builder is hidden (each part's own Transparency, saved and given back) and a copy of him walks
+--            to SPOTS places round the target, facing it: at each he stands a moment, then hammers for a while
+--            (CustomerMotion walks his legs as he moves and swings the hammer while the copy's Building is set)
+--   end      the build stops, the builder is redrawn or gone, the switch goes off, or the player has Reduced Motion:
+--            the copy goes and the real builder shows again by the board
+--
+-- Client only and cosmetic; nothing here reaches the server. Other players see the builder by the board as before.
+--
+--   BuilderRounds.spots(center, size, from) -> { Vector3 }   pure: where he works round a box of `size` at `center`,
+--                                                            starting on the side nearest `from`
+--   BuilderRounds.leg(t, walkSeconds) -> (walk, building)    pure: at t seconds into a leg, how far along the walk
+--                                                            (0 to 1) and whether he hammers now
+--   BuilderRounds.walkSeconds(distance) -> number            pure: a walk's length
+--   BuilderRounds.start(isOn)                                binds once
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local BuilderRounds = {}
+
+BuilderRounds.FLAG = "builderRounds"
+BuilderRounds.NAME = "Builder"
+BuilderRounds.SPOTS = 3
+BuilderRounds.GAP = 1.6 -- studs out from the target's box
+BuilderRounds.SPOT_SIZE = Vector3.new(5, 4, 5) -- a station spot with nothing built on it yet
+BuilderRounds.SPEED = 5 -- studs a second, an unhurried walk
+BuilderRounds.MIN_WALK = 0.6
+BuilderRounds.STAND = 0.5 -- seconds he stands before he starts hammering
+BuilderRounds.HAMMER = 3.2 -- seconds of hammering at each spot
+BuilderRounds.RANGE = 160 -- studs from the camera; further away nothing is done
+local FOLDER = "CleanACat_Fx_BuilderRounds"
+
+function BuilderRounds.spots(center: Vector3, size: Vector3, from: Vector3): { Vector3 }
+	local flat = Vector3.new(from.X - center.X, 0, from.Z - center.Z)
+	local toward = if flat.Magnitude > 0.1 then flat.Unit else Vector3.new(0, 0, 1)
+	local side = Vector3.new(-toward.Z, 0, toward.X)
+	local reachFront = math.max(size.X, size.Z) / 2 + BuilderRounds.GAP
+	local floor = center.Y - size.Y / 2
+	local base = Vector3.new(center.X, floor, center.Z)
+	-- the near side first, then round to each flank, so he never walks through the build to start
+	return {
+		base + toward * reachFront,
+		base + side * reachFront + toward * (reachFront * 0.3),
+		base - side * reachFront + toward * (reachFront * 0.3),
+	}
+end
+
+function BuilderRounds.walkSeconds(distance: number): number
+	return math.max(distance / BuilderRounds.SPEED, BuilderRounds.MIN_WALK)
+end
+
+function BuilderRounds.leg(t: number, walkSeconds: number): (number, boolean)
+	if t < walkSeconds then
+		local u = math.clamp(t / walkSeconds, 0, 1)
+		return u * u * (3 - 2 * u), false
+	end
+	return 1, t >= walkSeconds + BuilderRounds.STAND
+end
+
+local function legSeconds(walkSeconds: number): number
+	return walkSeconds + BuilderRounds.STAND + BuilderRounds.HAMMER
+end
+
+type Round = {
+	real: Model,
+	copy: Model,
+	saved: { [BasePart]: number },
+	spots: { Vector3 },
+	center: Vector3,
+	index: number,
+	from: Vector3,
+	legAt: number,
+	walk: number,
+	lift: number, -- the copy's pivot height over its feet
+}
+
+local round: Round? = nil
+local gaveUp: Model? = nil -- a builder with no target found: not looked at again until the builds change
+local running: { [string]: any } = {} -- the Builds remote's builds, by slot
+
+local function partsOf(model: Model): { BasePart }
+	local list: { BasePart } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(list, d :: BasePart)
+		end
+	end
+	return list
+end
+
+local function stop()
+	local r = round
+	round = nil
+	if r == nil then
+		return
+	end
+	r.copy:Destroy()
+	for part, was in r.saved do
+		if part.Parent then
+			part.Transparency = was
+		end
+	end
+end
+
+-- The plot's stations folder and the build that the builder works on now (the station slot, else the room slot).
+local function target(folder: Instance): (Vector3?, Vector3?)
+	local Shared = ReplicatedStorage:WaitForChild("Shared")
+	local SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any
+	local build = running.station or running.room
+	local item = if type(build) == "table" then build.item else nil
+	if type(item) ~= "string" then
+		return nil, nil
+	end
+	local plot = folder.Parent
+	-- a site model that counts down (the Garden, the back door, the hotel's rooms, the VIP Room's door)
+	if plot then
+		for _, d in plot:GetDescendants() do
+			if
+				d:IsA("Model")
+				and d.Name ~= "Toolbox"
+				and d:GetAttribute("EndsAt") ~= nil
+				and (d.Name == item or d.Parent == folder or d.Parent == plot)
+			then
+				local box, size = (d :: Model):GetBoundingBox()
+				return box.Position, size
+			end
+		end
+	end
+	local slot = SpaLayout.slotOf(Players.LocalPlayer)
+	if slot == nil then
+		return nil, nil
+	end
+	for _, entry in SpaLayout.STATIONS do
+		if entry.id == item then
+			local spot = SpaLayout.slotSpot(entry.spot, slot)
+			local size = BuilderRounds.SPOT_SIZE
+			return spot.Position + Vector3.new(0, size.Y / 2, 0), size
+		end
+	end
+	if item == SpaLayout.VIP_ID then
+		local spot = SpaLayout.slotSpot(SpaLayout.VIP_SPOT, slot)
+		local size = BuilderRounds.SPOT_SIZE
+		return spot.Position + Vector3.new(0, size.Y / 2, 0), size
+	end
+	return nil, nil
+end
+
+local function copyOf(real: Model): Model?
+	local was = real.Archivable
+	real.Archivable = true
+	local ok, made = pcall(function(): Instance
+		return real:Clone()
+	end)
+	real.Archivable = was
+	if not ok or not (made and made:IsA("Model")) then
+		return nil
+	end
+	local copy = made :: Model
+	for _, d in copy:GetDescendants() do
+		if d:IsA("BasePart") then
+			local p = d :: BasePart
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+		elseif
+			d:IsA("ProximityPrompt")
+			or d:IsA("Script")
+			or d:IsA("LocalScript")
+			or d:IsA("BillboardGui")
+		then
+			d:Destroy()
+		end
+	end
+	copy:SetAttribute("Building", false)
+	return copy
+end
+
+local function folderOut(): Folder
+	local found = Workspace:FindFirstChild(FOLDER)
+	if found and found:IsA("Folder") then
+		return found :: Folder
+	end
+	local made = Instance.new("Folder")
+	made.Name = FOLDER
+	made.Parent = Workspace
+	return made
+end
+
+local function begin(real: Model)
+	local folder = real.Parent
+	if folder == nil then
+		return
+	end
+	local center, size = target(folder)
+	if center == nil or size == nil then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - center).Magnitude > BuilderRounds.RANGE then
+		return
+	end
+	local copy = copyOf(real)
+	if copy == nil then
+		return
+	end
+	local pivot = real:GetPivot()
+	local box, boxSize = real:GetBoundingBox()
+	local lift = pivot.Position.Y - (box.Position.Y - boxSize.Y / 2)
+	local saved: { [BasePart]: number } = {}
+	for _, p in partsOf(real) do
+		saved[p] = p.Transparency
+		p.Transparency = 1
+	end
+	copy.Parent = folderOut()
+	round = {
+		real = real,
+		copy = copy,
+		saved = saved,
+		spots = BuilderRounds.spots(center, size, pivot.Position),
+		center = center,
+		index = 1,
+		from = pivot.Position,
+		legAt = os.clock(),
+		walk = 0,
+		lift = lift,
+	}
+	local r = round :: Round
+	r.walk = BuilderRounds.walkSeconds((r.spots[1] - (r.from - Vector3.new(0, lift, 0))).Magnitude)
+end
+
+local function step()
+	local r = round
+	if r == nil then
+		return
+	end
+	if r.real.Parent == nil or r.copy.Parent == nil then
+		stop()
+		return
+	end
+	local now = os.clock()
+	local t = now - r.legAt
+	if t >= legSeconds(r.walk) then
+		-- on to the next spot round the build
+		local here = r.spots[r.index]
+		r.index = r.index % #r.spots + 1
+		r.from = here + Vector3.new(0, r.lift, 0)
+		r.legAt = now
+		r.walk = BuilderRounds.walkSeconds((r.spots[r.index] - here).Magnitude)
+		t = 0
+	end
+	local along, building = BuilderRounds.leg(t, r.walk)
+	local goal = r.spots[r.index] + Vector3.new(0, r.lift, 0)
+	local at = r.from:Lerp(goal, along)
+	-- he faces the way he walks, and the build while he works
+	local look = if along < 1 then goal else Vector3.new(r.center.X, at.Y, r.center.Z)
+	local flat = Vector3.new(look.X - at.X, 0, look.Z - at.Z)
+	local cf = if flat.Magnitude > 0.05
+		then CFrame.lookAt(at, at + flat.Unit)
+		else CFrame.new(at) * r.copy:GetPivot().Rotation
+	r.copy:PivotTo(cf)
+	if (r.copy:GetAttribute("Building") == true) ~= building then
+		r.copy:SetAttribute("Building", building)
+	end
+end
+
+function BuilderRounds.start(isOn: () -> boolean)
+	local Shared = ReplicatedStorage:WaitForChild("Shared")
+	local Remotes = require(Shared:WaitForChild("Remotes")) :: any
+	local SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any
+	local Effects = require(script.Parent) :: any
+
+	local function check()
+		local r = round
+		local slot = SpaLayout.slotOf(Players.LocalPlayer)
+		local plot = if slot then SpaLayout.plotModel(slot) else nil
+		local folder = if plot then plot:FindFirstChild(SpaLayout.STATIONS_FOLDER) else nil
+		local real = if folder then folder:FindFirstChild(BuilderRounds.NAME) else nil
+		local want = isOn()
+			and not Effects.reducedMotion()
+			and real ~= nil
+			and real:IsA("Model")
+			and real:GetAttribute("Building") == true
+		if r and (not want or r.real ~= real) then
+			stop()
+		end
+		if want and round == nil and gaveUp ~= real then
+			begin(real :: Model)
+			if round == nil then
+				gaveUp = real :: Model
+			end
+		end
+	end
+
+	Remotes.event("Builds").OnClientEvent:Connect(function(rawBuilds: unknown)
+		table.clear(running)
+		gaveUp = nil
+		if type(rawBuilds) == "table" then
+			for key, build in rawBuilds :: { [any]: any } do
+				if type(key) == "string" and type(build) == "table" then
+					running[key] = build
+				end
+			end
+		end
+		task.defer(check)
+	end)
+	-- the builder is redrawn on every refresh: look again whenever one appears under any plot
+	Workspace.DescendantAdded:Connect(function(d: Instance)
+		if d.Name == BuilderRounds.NAME and d:IsA("Model") then
+			task.defer(check)
+		end
+	end)
+	local looked = 0
+	RunService.PreRender:Connect(function()
+		local now = os.clock()
+		if now - looked >= 1 then
+			looked = now
+			check()
+		end
+		step()
+	end)
+end
+
+return BuilderRounds
