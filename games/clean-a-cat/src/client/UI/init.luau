@@ -433,6 +433,9 @@ function UI.init()
 	end
 	windows.Helpers = HelpersWindow.build(root) -- the helpers' levels, modes and names (switch helpersWindow, 526)
 	windows.Supplies = SupplyWindow.build(root) -- the spa supplies (switch spaSupplies, issue 1616)
+	SupplyWindow.onEmpty(function()
+		UI.toast("Out of stock", "warning") -- (supplyShop, issue 1884) Use pressed with none left
+	end)
 	-- the live events banner under the coin pill (switch liveEvents, issue 1399), out of the way of an open window
 	-- (hudRoom, issue 1598) and out of the way of the recap card in the middle, whose X sits where its lines are
 	EventBanner.build(root, HUD.topRight, function(): boolean

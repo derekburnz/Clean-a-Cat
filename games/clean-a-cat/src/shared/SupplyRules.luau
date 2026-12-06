@@ -71,6 +71,31 @@ for _, info in INFO do
 end
 SupplyRules.INFO = table.freeze(INFO)
 
+-- Switch supplyShop (issue 1884, Derek 2026-12-06: "make the purchasing way more expensive these are super low right
+-- now, also make it so silk ribbon can be purchased"): packs cost three times as much and the Silk Ribbon is sold,
+-- 5 for 300. A use's worth follows its pack's price. `big` is the switch, read by the caller.
+SupplyRules.SHOP_FLAG = "supplyShop"
+local BIG: { [string]: Info } = {}
+for item, info in INFO do
+	local pack, price, worth = info.pack, info.price, info.worth
+	if item == "SilkRibbon" then
+		pack, price, worth = 5, 300, 60
+	elseif price and pack then
+		price *= 3
+		worth = price / pack
+	end
+	local copy: Info =
+		{ name = info.name, does = info.does, pack = pack, price = price, worth = worth }
+	table.freeze(copy)
+	BIG[item] = copy
+end
+table.freeze(BIG)
+
+-- The item's facts as the switch makes them, or nil for a name that is no item.
+function SupplyRules.info(item: string, big: boolean?): Info?
+	return if big then BIG[item] else INFO[item]
+end
+
 -- Rewards that give uses, each on top of what that reward already pays, never in its place (Design's products.md):
 --   dailyAll   the day's last daily quest done, so every daily is
 --   weeklyAll  every weekly quest done (with the weekly crate)
@@ -174,8 +199,8 @@ function SupplyRules.use(save: Save, item: string): boolean
 end
 
 -- Whether `save` can buy a pack of `item`, and the words when it cannot.
-function SupplyRules.canBuy(save: Save, item: string): (boolean, string?)
-	local info = SupplyRules.INFO[item]
+function SupplyRules.canBuy(save: Save, item: string, big: boolean?): (boolean, string?)
+	local info = SupplyRules.info(item, big)
 	if info == nil or info.pack == nil or info.price == nil then
 		return false, "That is not for sale"
 	end
@@ -189,11 +214,11 @@ function SupplyRules.canBuy(save: Save, item: string): (boolean, string?)
 end
 
 -- Buys a pack of `item`. Returns the coins spent, 0 when it could not.
-function SupplyRules.buy(save: Save, item: string): number
-	if not SupplyRules.canBuy(save, item) then
+function SupplyRules.buy(save: Save, item: string, big: boolean?): number
+	if not SupplyRules.canBuy(save, item, big) then
 		return 0
 	end
-	local info = SupplyRules.INFO[item]
+	local info = SupplyRules.info(item, big) :: Info
 	local price, pack = info.price :: number, info.pack :: number
 	save.coins -= price
 	save.supplies[item] = SupplyRules.count(save.supplies, item) + pack
@@ -202,14 +227,14 @@ end
 
 -- A reward of `uses` of `item`: the save takes what fits under MAX and the rest is paid as coins at the item's worth
 -- a use. Returns the uses added and the coins paid for the rest. Nothing for a bad item or count.
-function SupplyRules.give(save: Save, item: string, uses: number): (number, number)
+function SupplyRules.give(save: Save, item: string, uses: number, big: boolean?): (number, number)
 	if not SupplyRules.isItem(item) or type(uses) ~= "number" or uses ~= uses or uses < 1 then
 		return 0, 0
 	end
 	local asked = math.min(math.floor(uses), SupplyRules.MAX)
 	local held = SupplyRules.count(save.supplies, item)
 	local added = math.min(asked, SupplyRules.MAX - held)
-	local coins = (asked - added) * SupplyRules.INFO[item].worth
+	local coins = (asked - added) * (SupplyRules.info(item, big) :: Info).worth
 	if added > 0 then
 		save.supplies[item] = held + added
 	end

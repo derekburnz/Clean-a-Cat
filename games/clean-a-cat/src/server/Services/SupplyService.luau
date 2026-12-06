@@ -82,18 +82,18 @@ local function onBuy(player: Player, rawItem: unknown)
 	if item == nil or save == nil then
 		return
 	end
-	local ok, reason = SupplyRules.canBuy(save, item)
+	local ok, reason = SupplyRules.canBuy(save, item, LiveFlags.isOn(SupplyRules.SHOP_FLAG))
 	if not ok then
 		NetService.notice(player, reason or "Can't buy that yet", "warning")
 		return
 	end
-	local spent = SupplyRules.buy(save, item)
+	local spent = SupplyRules.buy(save, item, LiveFlags.isOn(SupplyRules.SHOP_FLAG))
 	if spent <= 0 then
 		return
 	end
 	WalletService.show(player)
 	mirror(player)
-	local info = SupplyRules.INFO[item]
+	local info = SupplyRules.info(item, LiveFlags.isOn(SupplyRules.SHOP_FLAG)) :: SupplyRules.Info
 	NetService.notice(player, `+{info.pack or 0} {info.name}`)
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", item)
 end
@@ -132,7 +132,7 @@ function SupplyService.give(player: Player, item: string, uses: number): (number
 	if save == nil then
 		return 0, 0
 	end
-	local added, coins = SupplyRules.give(save, item, uses)
+	local added, coins = SupplyRules.give(save, item, uses, LiveFlags.isOn(SupplyRules.SHOP_FLAG))
 	if coins > 0 then
 		WalletService.show(player)
 	end

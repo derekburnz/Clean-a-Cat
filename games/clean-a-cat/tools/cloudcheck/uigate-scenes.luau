@@ -2300,6 +2300,26 @@ local SCENES = {
 			UI.open("Pets")
 		end,
 	},
+	-- supplyShop (issue 1884): the new prices, the Silk Ribbon for sale, and Use on a row with none held
+	{
+		"SuppliesShop",
+		function()
+			flag("spaSupplies", true)
+			flag("supplyRow", true)
+			flag("supplyShop", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 99, SilkRibbon = 0, CatnipBomb = 0 },
+				"BubbleShampoo",
+				{
+					{ rarity = "Rare", percent = 71.4 },
+					{ rarity = "Epic", percent = 21.4 },
+					{ rarity = "Legendary", percent = 7.2 },
+				},
+				999999
+			)
+			UI.open("Supplies")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
