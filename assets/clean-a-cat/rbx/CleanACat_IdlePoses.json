@@ -442,6 +442,78 @@
    "lick": 0.0,
    "doze": 0.0
   },
+  "Splash": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Toadstool": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Maple": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Peppermint": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Firefly": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "HarvestMoon": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Pharaoh": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Wisp": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
   "Bathtile": {
    "stand": 0.0,
    "loaf": -0.285,

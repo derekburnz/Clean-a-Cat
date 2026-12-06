@@ -379,6 +379,19 @@ Derek on 2026-11-30: "add more variety of cats and make sure all models/animatio
 - Two new spec flags: `face_sprinkles` False keeps Sprinkles' face bare (the mud coat's brow piece goes there), and `bare_chest` leaves a tiles cat's sitting chest bare (Seafoam's muddy sitting model was 6 triangles over budget).
 - Patches, Domino and the Nebula pet: the face patch now sits above the left eye, clear of it (#1277). It covered the eye's outer top corner, so the eye stood only 0.025 proud of it and Sync's eye check read the eye as sunk.
 
+### Eight coats from Catch a Cat Cafe's best cats (#1770, #1887)
+
+The owner on 2026-12-04: "to get more ideas for cats can look through some of the cooler cats in catch a cat cafe ... mainly look through epic + from each area". Model-Agent went through that game's 56 Epic and above cats (list and pictures: `library/Model-Agent/cat-ideas-1770/` in the library repo) and redrew eight as coats, with no hat or prop, so the bow and the mud work as on any roster cat. Design named them and set the rarities on 2026-12-06. They are `cats.NEW_COATS`: built like roster cats (walk, sit, dirty, loaf, lite loaf) but outside `ROSTER`, the coat table and the Cat Index until Gameplay wires them behind the `newCoats` switch; then they move into `ROSTER`.
+
+| Rarity | Cats |
+|---|---|
+| Epic | Splash (bath water blue with foam bubbles, a foam drop on the brow, pearl paws), Toadstool (cream with a red cap, red ears and tail tip), Maple (marmalade fading to rust red, a gold leaf on the brow), Peppermint (white with red and mint stripes turn about, striped cheeks), Firefly (night brown with a butter tail tip and ears, glowing eyes, three specks on the face) |
+| Legendary | HarvestMoon (night blue fading to indigo, a gold full moon on the brow, gold ears and paws, sparkle), Pharaoh (black with gold and sky stripes turn about, gold paws, a gold drop on the brow), Wisp (a unicorn cat: white with a pastel rainbow mane, a small butter horn, a lilac curled tail tip, sparkle) |
+
+- New marks `leaf` and `fullmoon` (`cats.MARKS`) and a new spec flag `horn` (a short blunt horn of three steps on the brow's top, in front of the mane, clear of the bow's corner).
+- Pharaoh has no sparkle: star specks on a sitting two colour striped body lie in the stripes' plane and fail the gate.
+- 56 models, all PASS, zfight 0. Clean models 728 to 1,048 triangles, muddy sitting ones up to 3,130 of 3,200. Sheet: `library/Model-Agent/cat-ideas-1770/new-coats-1770.png`.
+
 ### The special customers' cats (#471), a draft
 The owner on 2026-11-25: special customers "that expire that only I can take their cats and have them have the really cool cat designs (can look in asset library)". `cats.SPECIAL_CATS` holds a first six. They are outside the Cat Index and the coat table until the design says where they belong. Each is built like a roster cat (`CleanACat_Cat_<Name>`, `_Sit`, `_Dirty`, `_Dirty_Sit`; same pieces, joints, Attachments and mud coat with its dirt levels), with root attributes `Rarity` = "Special" and `Special` = true. The showy coat features are the generator's own, from the owner's asset library; the colourways and working names are new for this game.
 
