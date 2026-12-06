@@ -21,6 +21,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ClawSnipRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClawSnipRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local ToolOnCat = {}
@@ -59,7 +61,11 @@ local UPRIGHT_FLAG = "rinseSlow"
 -- Owned upgrades show their own model (Bubble Soap's sponge, the Pro Brush's fluffy brush).
 function ToolOnCat.modelFor(stage: string?, step: string?, owns: (string) -> boolean): string?
 	if step == "claws" then
-		return "CleanACat_Tool_Clipper"
+		-- (switch clipperSoft, issue 1732) the small friendly trimmer, once it is in the game
+		return ClawSnipRules.clipper(LiveFlags.isOn, function(name: string): boolean
+			local assets = ReplicatedStorage:FindFirstChild("Assets")
+			return assets ~= nil and assets:FindFirstChild(name) ~= nil
+		end)
 	elseif step == "rinse" then
 		return "CleanACat_Tool_Shower" -- (washMeter) spray the foam off
 	elseif step == "smell" then

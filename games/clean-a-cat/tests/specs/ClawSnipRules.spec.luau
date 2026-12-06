@@ -131,4 +131,45 @@ return function()
 			expect(ClawSnipRules.hintDue(0 / 0)).to.equal(false)
 		end)
 	end)
+
+	describe("ClawSnipRules.clipper (clipperSoft, issue 1732)", function()
+		local function on(_flag: string): boolean
+			return true
+		end
+		local function off(_flag: string): boolean
+			return false
+		end
+		local function has(_name: string): boolean
+			return true
+		end
+		local function hasNot(_name: string): boolean
+			return false
+		end
+
+		it("ships behind its switch, off by default", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(LiveFlags.OFF_BY_DEFAULT[ClawSnipRules.SOFT_FLAG]).to.equal(true)
+		end)
+
+		it("shows the small trimmer only with the switch on and its model in the game", function()
+			expect(ClawSnipRules.clipper(on, has)).to.equal("CleanACat_Tool_ClipperSoft")
+			expect(ClawSnipRules.clipper(on, hasNot)).to.equal("CleanACat_Tool_Clipper")
+			expect(ClawSnipRules.clipper(off, has)).to.equal("CleanACat_Tool_Clipper")
+			expect(ClawSnipRules.clipper(off, hasNot)).to.equal("CleanACat_Tool_Clipper")
+		end)
+
+		it("asks only about its own switch and model", function()
+			local asked: { string } = {}
+			ClawSnipRules.clipper(function(flag: string): boolean
+				table.insert(asked, flag)
+				return true
+			end, function(name: string): boolean
+				table.insert(asked, name)
+				return true
+			end)
+			expect(asked[1]).to.equal("clipperSoft")
+			expect(asked[2]).to.equal("CleanACat_Tool_ClipperSoft")
+			expect(#asked).to.equal(2)
+		end)
+	end)
 end
