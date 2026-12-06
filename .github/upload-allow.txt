@@ -188,3 +188,12 @@ c102dc99638f841755b2f6cfd62ef6a075b519c32e0f197808b3ab8d0c51b16f  assets/clean-a
 fecd5e36e6552b0d42c5728b3b1fa734711a0bf62109136e1b9e4360884ca878  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_Brush.png
 946ec9d71966662b1defa155a291ca726156cad5a72dd439133faf0e007e56ed  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_Smell.png
 362c0b49188af7696f77a1d5bc007b9079cceb1db05dfbec474ec3bd59eeb939  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_PawHand.png
+# 2026-12-06 Review-QA image gate, PR 1822 (issues 1716, 1718): quest and build tab pictures. QuestMuddy failed and is redrawn separately.
+99a257e6c6036f4f2b5caee6c164da130c18346736de92b48037aec0d9d45beb  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_QuestBow.png
+e8eec91fc1ae7c9726119593759de6d52ebf0eb574706a2eb01a9eb2deca36f9  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_QuestEarly.png
+5900813958b8c294c4e3c709dee7593d3efc48feeac88eb45cb254497e796ce4  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_QuestSpecial.png
+28115b3b5faad8cfd355e293837976bef8ffee05085dd37eb607163dc751a438  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_QuestStars.png
+e7923bd806c34e7e252469fc6e69a403ed1a5504befc9cb9cc1b523ebf525519  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_QuestWash.png
+6528f5cf3c3b68a398906813601a017e51912c738e5f485b8e9ce9fc35f8828f  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_TabBuildings.png
+9d1efea4f318644ce6aeddedb8a7f90f8d105b776abd4f73022fa89178479e5f  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_TabDecor.png
+288364ff1069f77bb917de51e5152e7dbe99250e78e7d249efa15c5c0c31abbe  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_TabUpgrades.png
