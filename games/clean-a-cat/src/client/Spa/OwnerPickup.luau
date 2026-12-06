@@ -38,6 +38,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -100,6 +101,52 @@ function OwnerPickup.asideAt(start: CFrame, index: number): CFrame
 	local out = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
 	local far = OwnerPickup.STEP_ASIDE + OwnerPickup.SPACING * (math.max(index, 1) - 1)
 	return start + out.LookVector * far
+end
+
+-- (switch waitSeats) The seats of the WaitSeats build standing in this player's plot: each seat's place in order
+-- (Seat1 first) and the frame they face along, or none when the switch is off or nothing is built.
+local function seatPlaces(): ({ Vector3 }, CFrame?)
+	local none: { Vector3 } = {}
+	if not LiveFlags.isOn(WaitAreaRules.SEATS_FLAG) then
+		return none, nil
+	end
+	local slot = SpaLayout.slotOf(player)
+	local plot = if slot then SpaLayout.plotModel(slot) else nil
+	local placed = if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil
+	if placed == nil then
+		return none, nil
+	end
+	for _, build in placed:GetChildren() do
+		if
+			build:IsA("Model")
+			and string.sub(build.Name, 1, #WaitAreaRules.SEATS_MODEL)
+				== WaitAreaRules.SEATS_MODEL
+		then
+			local found: { { index: number, at: Vector3 } } = {}
+			for _, child in build:GetDescendants() do
+				local index = if child:IsA("Attachment")
+					then WaitAreaRules.seatIndex(child.Name)
+					else nil
+				if index then
+					table.insert(found, { index = index, at = (child :: Attachment).WorldPosition })
+				end
+			end
+			if #found > 0 then
+				table.sort(
+					found,
+					function(a: { index: number, at: Vector3 }, b: { index: number, at: Vector3 })
+						return a.index < b.index
+					end
+				)
+				local seats: { Vector3 } = {}
+				for _, seat in found do
+					table.insert(seats, seat.at)
+				end
+				return seats, (build :: Model):GetPivot()
+			end
+		end
+	end
+	return none, nil
 end
 
 local function folder(): Folder
@@ -284,7 +331,16 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 	FlatFigures.adopt(copy) -- (flatCustomers) drawn whole where it stands; from here on it is only told its ground
 	table.insert(waiting, owner)
 	local area = waitArea()
-	while #waiting > (if area then WaitAreaRules.SPOTS else OwnerPickup.MAX_WAITING) do
+	-- (waitSeats) with seats built the owners wait at them: one place each, and never fewer than without
+	local seats: { Vector3 }, seatFacing: CFrame? = {}, nil
+	if area then
+		seats, seatFacing = seatPlaces()
+	end
+	local most = if not area
+		then OwnerPickup.MAX_WAITING
+		elseif #seats > 0 then WaitAreaRules.most(#seats)
+		else WaitAreaRules.SPOTS
+	while #waiting > most do
 		leave(waiting[1])
 	end
 	owner.index = #waiting
@@ -295,9 +351,17 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 				taken[other.spot] = true
 			end
 		end
-		local spot = WaitAreaRules.freeSpot(taken) or WaitAreaRules.SPOTS
+		local spot = WaitAreaRules.freeSpot(taken, most) or most
 		owner.spot = spot
 		local goal = SpaLayout.spot(WaitAreaRules.spotName(spot), player)
+		if seatFacing then
+			local floor = goal.Position.Y
+			local places = WaitAreaRules.seatSpots(seats, seatFacing.LookVector, floor)
+			local at = places[math.min(spot, #places)]
+			goal = CFrame.lookAt(at, at + seatFacing.LookVector * Vector3.new(1, 0, 1))
+			-- for a sitting pose (Motion-FX): the seat this owner stands at, nil for one who stands beside the seats
+			copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, seats[spot])
+		end
 		owner.stop = walkTo(
 			copy,
 			start,

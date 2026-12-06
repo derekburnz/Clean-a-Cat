@@ -470,6 +470,7 @@ LiveFlags.KEYS = {
 	"helperTen", -- Helpers level up to 10: levels 1 to 4 as bigSteps, then to 40% faster and a 55% share, costing 6,000 to 150,000 coins a level (issue 1886)
 	"supplyStack", -- (with spaSupplies; issue 1884, Derek 2026-12-06) any mix of supplies can be ready at once, one of each kind; a hand wash spends one use of every ready supply and gets every effect, the coin bonuses add and never multiply; each row has its own Use and tick and the Supplies button wears up to four small pictures (SupplyRules.readyList, SupplyService, SpaService, UI/SupplyWindow); server and client; off by default
 	"buildLines", -- (issue 1864, Derek 2026-12-06) the builds are a few short lines: one row a line showing its next step, a step needs the one before, a row can be locked behind another line's step (dark with a lock), first steps build in a minute at most, and five loose builds leave the menu (BuildLineRules, BuildRules.item, BuildViewRules, UI/BuildWindow); server and client; off by default
+	"waitSeats", -- (with buildCatalogue and waitLeft; issues 1867 and 1864) the Waiting Chairs, Waiting Bench and Covered Bench builds left of the entrance: 2, 3 and 4 seats, the second adds 5% tips and the third 10%, and waiting owners go to a seat (BuildRules, CatalogueRules, WaitAreaRules, Spa/OwnerPickup); server and client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -911,6 +912,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	helperTen = true,
 	supplyStack = true,
 	buildLines = true,
+	waitSeats = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -89,10 +89,14 @@ return function()
 				return true
 			end
 			-- uncapped sums of what counts (the best tier of each group), on a wet cat
-			local tips, patience, rarer, wet = 0, 0, 0, 0
+			local tips, patience, rarer, wet, top = 0, 0, 0, 0, 0
 			for _, id in CatalogueRules.counted(all, shown) do
 				local perk = CatalogueRules.perk(id, true) :: CatalogueRules.Perk
-				tips += perk.tips or 0
+				if perk.onTop then
+					top += perk.tips or 0
+				else
+					tips += perk.tips or 0
+				end
 				wet += perk.wetTips or 0
 				patience += perk.patience or 0
 				rarer += perk.rarer or 0
@@ -103,9 +107,11 @@ return function()
 			local gotTips, gotPatience = CatalogueRules.perks(all, shown, { wet = true }, true)
 			-- the Towel Rack's tips on a wet cat come on top of the cap, so it is never swallowed either
 			expect(wet > 0).to.equal(true)
-			expect(near(gotTips, tips + wet)).to.equal(true)
+			-- and so do the waiting seats' tips (onTop): the best seat's 20%
+			expect(near(top, 0.2)).to.equal(true)
+			expect(near(gotTips, tips + wet + top)).to.equal(true)
 			local dryTips = CatalogueRules.perks(all, shown, { wet = false }, true)
-			expect(near(dryTips, tips)).to.equal(true)
+			expect(near(dryTips, tips + top)).to.equal(true)
 			expect(near(gotPatience, patience)).to.equal(true)
 			expect(near(CatalogueRules.rarer(all, shown, true), 0.3)).to.equal(true)
 			expect(near(CatalogueRules.speed(all, shown, true), CatalogueRules.SPEED_CAP)).to.equal(

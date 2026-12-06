@@ -53,6 +53,14 @@ BuildViewRules.CHAINS = table.freeze({
 		base = 0,
 		tiers = true,
 	}),
+	-- the seats outside (switch waitSeats): chairs, a bench, a covered bench
+	table.freeze({
+		name = "Waiting seats upgrade",
+		ids = table.freeze({ "WaitSeats1", "WaitSeats2", "WaitSeats3" }),
+		unit = "tiers",
+		base = 0,
+		tiers = true,
+	}),
 	-- the Spa Sign (switch doorSign): wood, neon, gold
 	table.freeze({
 		name = "Spa Sign upgrade",

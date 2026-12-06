@@ -199,6 +199,11 @@ BuildRules.ITEMS = table.freeze({
 	-- sunDeck, Growth: 45,000 coins and no longer than 20 h): the tip jar fills faster while the player is away
 	CafeCorner = catalogue("Cat Cafe Corner", "room", 9000, 6 * 3600, nil, "cafeCorner"),
 	SunDeck = catalogue("Rooftop Sun Deck", "room", 45000, 20 * 3600, nil, "sunDeck"),
+	-- the seats outside, left of the entrance (switch waitSeats, issues 1867 and 1864; Design-Agent's numbers on 1864):
+	-- owners sit there while their cat is washed (WaitAreaRules), and the second and third add tips
+	WaitSeats1 = catalogue("Waiting Chairs", "station", 200, 45, nil, "waitSeats"),
+	WaitSeats2 = catalogue("Waiting Bench", "station", 1200, 5 * 60, "WaitSeats1", "waitSeats"),
+	WaitSeats3 = catalogue("Covered Bench", "station", 5000, 3600, "WaitSeats2", "waitSeats"),
 	Rinser1 = catalogue("Hand Jug", "station", 200, 10, nil, "rinser"),
 	Rinser2 = catalogue("Hose", "station", 900, 5 * 60, "Rinser1", "rinser"),
 	Rinser3 = catalogue("Rain Shower", "station", 3000, 30 * 60, "Rinser2", "rinser"),
@@ -274,6 +279,9 @@ BuildRules.IDS = table.freeze({
 	"Counter2",
 	"Counter3",
 	"Counter4",
+	"WaitSeats1",
+	"WaitSeats2",
+	"WaitSeats3",
 	"PottedPlants",
 	"BubbleWallpaper",
 	"FishTank",

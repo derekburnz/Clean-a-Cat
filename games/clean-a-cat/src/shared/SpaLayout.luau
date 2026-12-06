@@ -230,6 +230,9 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotWait2 = at(-16.5, 0.5, -22.3, TURNED),
 	SpotWait3 = at(-19.5, 0.5, -22.3, TURNED),
 	SpotPickup = at(-5, 0.5, -19.4, TURNED),
+	-- (switch waitSeats) where the WaitSeats builds stand, their front to the street: Model-Agent's pivot. Not an
+	-- attachment in the plot model, so CatalogueService takes it from here.
+	SpotWaitSeats = at(-16.5, 0.5, -22.3, 0),
 	SpotSign = at(-17.7, 8.7, -17, 0),
 	SpotGift = at(-22.4, 0.5, -9.5, -math.pi / 2),
 	SpotBoard = at(-23.1, 0.5, -3.5, -math.pi / 2), -- against the side wall, facing across the room

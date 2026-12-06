@@ -15,6 +15,85 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[WaitAreaRules.FLAG]).to.equal(true)
 		end)
 
+		it(
+			"keeps the seat builds behind their own switch, with a place and a picture each",
+			function()
+				local BuildRules = require(game:GetService("ReplicatedStorage").Shared.BuildRules)
+				local CatalogueRules =
+					require(game:GetService("ReplicatedStorage").Shared.CatalogueRules)
+				expect(LiveFlags.OFF_BY_DEFAULT[WaitAreaRules.SEATS_FLAG]).to.equal(true)
+				local tips = { 0.1, 0.15, 0.2 }
+				for tier = 1, 3 do
+					local id = `WaitSeats{tier}`
+					expect(BuildRules.ITEMS[id] ~= nil).to.equal(true)
+					local place = CatalogueRules.PLACES[id]
+					expect(place.model).to.equal(`CleanACat_Build_WaitSeats{tier}`)
+					expect(SpaLayout.plotSpotFor(place.spots[1], true) ~= nil).to.equal(true)
+					-- the placed build's name starts with SEATS_MODEL, which is how the owners find its seats
+					expect(string.sub(id, 1, #WaitAreaRules.SEATS_MODEL)).to.equal(
+						WaitAreaRules.SEATS_MODEL
+					)
+					-- with bigSteps every one gives 10% or more, on top of the cap
+					local big = CatalogueRules.perk(id, true) :: any
+					expect(big.tips).to.equal(tips[tier])
+					expect(big.onTop).to.equal(true)
+				end
+				-- only the best seat built counts
+				local function shown(_id: string): boolean
+					return true
+				end
+				local both =
+					CatalogueRules.perks({ WaitSeats1 = true, WaitSeats3 = true }, shown, nil, true)
+				expect(both).to.be.near(0.2, 1e-9)
+				local old = CatalogueRules.perks(
+					{ WaitSeats1 = true, WaitSeats2 = true },
+					shown,
+					nil,
+					false
+				)
+				expect(old).to.be.near(0.05, 1e-9)
+			end
+		)
+
+		it(
+			"stands an owner in front of each seat, and never fewer wait than without seats",
+			function()
+				expect(WaitAreaRules.most(0)).to.equal(WaitAreaRules.SPOTS)
+				expect(WaitAreaRules.most(2)).to.equal(WaitAreaRules.SPOTS)
+				expect(WaitAreaRules.most(4)).to.equal(math.max(WaitAreaRules.SPOTS, 4))
+				expect(WaitAreaRules.most(0 / 0)).to.equal(WaitAreaRules.SPOTS)
+				expect(WaitAreaRules.seatIndex("Seat3")).to.equal(3)
+				expect(WaitAreaRules.seatIndex("Seat")).to.equal(nil)
+				expect(WaitAreaRules.seatIndex("Seat1b")).to.equal(nil)
+				expect(WaitAreaRules.seatIndex("RootAttachment")).to.equal(nil)
+				expect(#WaitAreaRules.seatSpots({}, Vector3.new(0, 0, -1), 0.5)).to.equal(0)
+				-- two chairs facing the street (-Z): an owner in front of each on the floor, the next one beside them
+				local seats = { Vector3.new(-15, 1.6, -22), Vector3.new(-17, 1.6, -22) }
+				local spots = WaitAreaRules.seatSpots(seats, Vector3.new(0, 0.3, -1), 0.5)
+				expect(#spots).to.equal(WaitAreaRules.most(2))
+				expect(
+					(spots[1] - Vector3.new(-15, 0.5, -22 - WaitAreaRules.SEAT_FRONT)).Magnitude
+						< 1e-6
+				).to.equal(true)
+				expect(
+					(spots[2] - Vector3.new(-17, 0.5, -22 - WaitAreaRules.SEAT_FRONT)).Magnitude
+						< 1e-6
+				).to.equal(true)
+				if #spots > 2 then
+					expect(
+						(spots[3] - Vector3.new(-19, 0.5, -22 - WaitAreaRules.SEAT_FRONT)).Magnitude
+							< 1e-6
+					).to.equal(true)
+				end
+				-- one seat alone: the row goes on to its side, never on top of it
+				local one = WaitAreaRules.seatSpots({ seats[1] }, Vector3.new(0, 0, -1), 0.5)
+				expect(#one).to.equal(WaitAreaRules.most(1))
+				for index = 2, #one do
+					expect((one[index] - one[index - 1]).Magnitude > 2).to.equal(true)
+				end
+			end
+		)
+
 		it("has its spots on the big plot only", function()
 			for index = 1, WaitAreaRules.SPOTS do
 				local name = WaitAreaRules.spotName(index)

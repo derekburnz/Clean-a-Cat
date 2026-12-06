@@ -12,7 +12,10 @@
 --     through the door as it always did;
 --   * the tip jar stands on the counter's far end from the entrance (JAR_SHIFT, SpaLayout).
 -- The small plot and the placeholder room have no waiting area: there the owner steps aside as before.
--- The chairs are Model-Agent's and a later build; an owner stands until then.
+-- (switch waitSeats) The chairs are builds (BuildRules WaitSeats1 to 3, Model-Agent's CleanACat_Build_WaitSeats
+-- models with Seat1.. attachments on their seats). Once one stands the owners wait at its seats, nearest the entrance
+-- first: each stands just in front of their seat, facing the street as the seat does, until Motion-FX's sitting pose
+-- reads SEAT_ATTRIBUTE. Never fewer wait than without seats: with two chairs a third owner stands beside them.
 -- Pure, so tests/specs/WaitAreaRules.spec.luau covers it; Spa/OwnerPickup and SpaLayout use it.
 local WaitAreaRules = {}
 
@@ -29,15 +32,63 @@ WaitAreaRules.LEAST_SECONDS = 0.4 -- a walk never snaps, however short
 WaitAreaRules.JAR_SPOT = "SpotTipJar"
 WaitAreaRules.JAR_SHIFT = Vector3.new(19.4, 0, -1.6)
 
+WaitAreaRules.SEATS_FLAG = "waitSeats"
+WaitAreaRules.SEATS_MODEL = "WaitSeats" -- the placed build's name starts with this (CatalogueRules: "<id>_<spot>")
+WaitAreaRules.SEAT_PREFIX = "Seat" -- its seat attachments: Seat1 nearest the entrance
+WaitAreaRules.SEAT_FRONT = 1.5 -- studs in front of a seat where its owner stands
+WaitAreaRules.SEAT_ATTRIBUTE = "OwnerSeat" -- on a waiting owner's figure: their seat's place (Vector3), for a pose
+
+-- The most owners who wait at once with `seats` seats built: every seat, and never fewer than SPOTS.
+function WaitAreaRules.most(seats: number): number
+	local whole = if seats == seats then math.floor(seats) else 0
+	return math.max(WaitAreaRules.SPOTS, whole)
+end
+
+-- The number in a seat attachment's name ("Seat3" is 3), or nil for any other name.
+function WaitAreaRules.seatIndex(name: string): number?
+	local digits = string.match(name, `^{WaitAreaRules.SEAT_PREFIX}(%d+)$`)
+	return if digits then tonumber(digits) else nil
+end
+
+-- Where the owners wait with seats built: one place for each of WaitAreaRules.most, on the floor at height `floor`.
+-- `seats` are the seats' places in order and `front` the way they face. An owner stands SEAT_FRONT in front of
+-- their seat; past the last seat the row goes on at the seats' own step.
+function WaitAreaRules.seatSpots(seats: { Vector3 }, front: Vector3, floor: number): { Vector3 }
+	local out: { Vector3 } = {}
+	local count = #seats
+	if count == 0 then
+		return out
+	end
+	local look = Vector3.new(front.X, 0, front.Z)
+	look = if look.Magnitude > 1e-4 then look.Unit else Vector3.new(0, 0, -1)
+	local function stand(seat: Vector3): Vector3
+		return Vector3.new(seat.X, floor, seat.Z) + look * WaitAreaRules.SEAT_FRONT
+	end
+	for _, seat in seats do
+		table.insert(out, stand(seat))
+	end
+	local last = out[count]
+	local step = if count > 1 then last - out[count - 1] else Vector3.zero
+	if step.Magnitude < 1e-4 then
+		-- one seat only: the row goes on to the seat's right as it faces, 2.7 studs a place
+		step = Vector3.new(-look.Z, 0, look.X) * 2.7
+	end
+	for extra = 1, WaitAreaRules.most(count) - count do
+		table.insert(out, last + step * extra)
+	end
+	return out
+end
+
 -- The name of waiting spot `index` (1 first); past the last it is the last.
 function WaitAreaRules.spotName(index: number): string
 	local whole = if index == index then math.floor(index) else 1
 	return `{WaitAreaRules.SPOT_PREFIX}{math.clamp(whole, 1, WaitAreaRules.SPOTS)}`
 end
 
--- The lowest waiting spot nobody holds, from the spots `taken` (index = true); nil when all are held.
-function WaitAreaRules.freeSpot(taken: { [number]: boolean }): number?
-	for index = 1, WaitAreaRules.SPOTS do
+-- The lowest waiting spot nobody holds, from the spots `taken` (index = true); nil when all are held. `most` is how
+-- many there are (SPOTS without seats).
+function WaitAreaRules.freeSpot(taken: { [number]: boolean }, most: number?): number?
+	for index = 1, most or WaitAreaRules.SPOTS do
 		if taken[index] ~= true then
 			return index
 		end

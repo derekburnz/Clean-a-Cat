@@ -32,3 +32,4 @@ splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
 waitLeft         # not seen in Studio yet (issue 1867): the waiting row and the jar's new place are Model-Agent's measured spots, but the owners' walk there and to the door is not seen; Gameplay turns it on in dev after Sync-Agent's capture of one take and one pickup
+waitSeats        # the seat builds stand in the waiting place that waitLeft makes; held with it until Sync-Agent has seen owners walk there and sit (issues 1867 and 1864)
