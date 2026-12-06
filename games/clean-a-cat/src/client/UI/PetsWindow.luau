@@ -43,6 +43,11 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local PetsWindow = {}
 
 local SKY_TOP, SKY_BOTTOM = Color3.fromHex("8FD3FE"), Color3.fromHex("4DB2F0")
+-- Switch fuseShow (issue 1760, Derek 2026-12-04: "make this mechanic a little more obvious no need to explain in text
+-- just have a button for it"): the Fuse button under three of the same is gold and shows the trade in pictures,
+-- "x3 > star", and the heading's line of words about fusing goes.
+local FUSE_SHOW_FLAG = "fuseShow"
+local FUSE_GOLD_TOP, FUSE_GOLD_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC94D")
 local PICKED = Color3.fromHex("4FCF93")
 local SLOT_FILL = Color3.fromHex("E8F7FF")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
@@ -457,6 +462,34 @@ local function drawTile(
 			"Says",
 			`Fuse three {group.kind} into a star {group.star + 1} {group.kind}`
 		)
+		if LiveFlags.isOn(FUSE_SHOW_FLAG) then
+			-- (fuseShow) gold, with the trade in pictures: "x3", an arrow and the star the pet gets
+			local paint = fuse:FindFirstChildOfClass("UIGradient") :: UIGradient?
+			if paint then
+				paint.Color = ColorSequence.new(FUSE_GOLD_TOP, FUSE_GOLD_BOTTOM)
+			end
+			fuse.Text = ""
+			local high = fuseHeight(s)
+			local star = math.min(high - 12, 30)
+			local say = "x3  >"
+			local sayW = math.ceil(measure(say, 22)) + 4
+			local row = frame("Trade", fuse)
+			row.AnchorPoint = Vector2.new(0.5, 0.5)
+			row.Position = UDim2.fromScale(0.5, 0.5)
+			row.Size = UDim2.fromOffset(sayW + 6 + star, high - 6)
+			row.ZIndex = 6
+			local three = words("Three", row, 22)
+			three.Size = UDim2.new(0, sayW, 1, 0)
+			three.TextColor3 = Kit.INK
+			three.Text = say
+			three.ZIndex = 6
+			local starBox = frame("Star", row)
+			starBox.AnchorPoint = Vector2.new(1, 0.5)
+			starBox.Position = UDim2.fromScale(1, 0.5)
+			starBox.Size = UDim2.fromOffset(star, star)
+			starBox.ZIndex = 6
+			Icons.draw("Star", starBox)
+		end
 		fuse.Activated:Connect(function()
 			local ids = CrateViewRules.fuseIds(group)
 			if ids then
@@ -693,7 +726,7 @@ function PetsWindow.redraw()
 		note.Size = UDim2.fromOffset(0, s.head)
 	end
 	-- on a short screen the notes give way; the titles say enough
-	p.leftNote.Visible = not short
+	p.leftNote.Visible = not short and not LiveFlags.isOn(FUSE_SHOW_FLAG)
 	p.leftNote.Text = PlainWordsRules.now(LEFT_NOTE)
 	p.rightNote.Visible = not short
 	local bestW = math.ceil(measure("Equip Best", s.say) * 1.15) + (bestH - 12) + 8 + 28

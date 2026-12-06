@@ -496,6 +496,162 @@ local SCENES = {
 			UI.open("CatIndex")
 		end,
 	},
+	-- indexNext (issue 1742): the strip as one banner. A step to claim (numbers, pictures, Claim), the next step not
+	-- reached yet on a rarity page, and a finished section that stays as "N / N".
+	{
+		"CatIndexNextReady",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+				}
+			do
+				flag(name, true)
+			end
+			local entries = indexMilestoneEntries(12)
+			UI.setIndex(entries, { Muffin = true }, 2)
+			UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+			UI.open("CatIndex")
+		end,
+	},
+	{
+		"CatIndexNextClaimed",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(12)
+			local claims = { ["Index.third"] = true }
+			UI.setIndex(entries, {}, 2)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+		end,
+	},
+	{
+		"CatIndexNextComplete",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(999)
+			local claims = {}
+			for _, row in indexMilestoneRows(entries, {}) do
+				if row.group == IndexMilestones.WHOLE then
+					claims[row.key] = true
+				end
+			end
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+		end,
+	},
+	-- indexBonus (issue 1753): the Details button on the bonuses line, closed and then open with its five chips
+	{
+		"CatIndexBonus",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"indexBonus",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(26)
+			local claims = {
+				["Index.third"] = true,
+				["Common.half"] = true,
+				["Common.all"] = true,
+				["Uncommon.all"] = true,
+			}
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+		end,
+	},
+	{
+		"CatIndexBonusOpen",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"indexBonus",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(26)
+			local claims = {
+				["Index.third"] = true,
+				["Common.half"] = true,
+				["Common.all"] = true,
+				["Uncommon.all"] = true,
+			}
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+			UI.showIndexBonus(true)
+		end,
+	},
 	{
 		"CatIndexDetail",
 		function()
@@ -1976,6 +2132,29 @@ local SCENES = {
 			UI.open("Checkin")
 		end,
 	},
+	-- (checkinShow, issue 1737) the card with bigger pictures on a glow, the plain line under each gift, the corner
+	-- ticks on the days taken and day 7 as the big prize: day 5 waiting, then a full card
+	{
+		"CheckinShow",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			flag("checkinShow", true)
+			UI.setCheckin(5, 4, true)
+			UI.open("Checkin")
+		end,
+	},
+	{
+		"CheckinShowDone",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			flag("checkinShow", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CheckinWeek", 2.5)
+			UI.setCheckin(nil, 7, true)
+			UI.open("Checkin")
+		end,
+	},
 	{
 		"CheckinDay2",
 		function()
@@ -2136,6 +2315,39 @@ local SCENES = {
 			UI.open("Supplies")
 		end,
 	},
+	-- supplyRow (issue 1759): Use at the left edge, "x10" inside Buy, with some held and with none
+	{
+		"SuppliesRow",
+		function()
+			flag("spaSupplies", true)
+			flag("supplyRow", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 99, SilkRibbon = 5, CatnipBomb = 0 },
+				"BubbleShampoo",
+				{
+					{ rarity = "Rare", percent = 71.4 },
+					{ rarity = "Epic", percent = 21.4 },
+					{ rarity = "Legendary", percent = 7.2 },
+				},
+				999999
+			)
+			UI.open("Supplies")
+		end,
+	},
+	{
+		"SuppliesRowEmpty",
+		function()
+			flag("spaSupplies", true)
+			flag("supplyRow", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 0, SpeedySoap = 0, SilkRibbon = 0, CatnipBomb = 0 },
+				nil,
+				{},
+				40
+			)
+			UI.open("Supplies")
+		end,
+	},
 	{
 		"SuppliesEmpty",
 		function()
@@ -2206,6 +2418,25 @@ local SCENES = {
 			flag("petLines", true)
 			flag("equipBest", true)
 			flag("petsTidy", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 7, kind = "Blaze", star = 3 },
+			}, { Jo = true })
+			UI.open("Pets")
+		end,
+	},
+	-- (fuseShow, issue 1760) the gold Fuse button with the trade in pictures
+	{
+		"PetsFuseShow",
+		function()
+			flag("petsWindow", true)
+			flag("petLines", true)
+			flag("equipBest", true)
+			flag("petsTidy", true)
+			flag("fuseShow", true)
 			UI.setPets({
 				{ id = 1, kind = "Clover", star = 1, slot = "player" },
 				{ id = 2, kind = "Clover", star = 1 },
@@ -3171,6 +3402,27 @@ table.insert(SCENES, {
 	end,
 })
 
+-- settingsMain (issue 1754): Settings as the grid's fourth button under Build, with the tray closed and open (five
+-- tiles left in the tray).
+table.insert(SCENES, {
+	"SettingsMain",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		flag("settingsMain", true)
+	end,
+})
+table.insert(SCENES, {
+	"SettingsMainOpen",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		flag("spaSupplies", true)
+		flag("settingsMain", true)
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
+	end,
+})
+
 -- questTabs (issue 1519): the Quests window as two tabs, Today and This week (with the weekly crate's bar).
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "Quests" then
@@ -3195,6 +3447,27 @@ for _, scene in table.clone(SCENES) do
 				UI.questTab("week")
 			end,
 		})
+	end
+end
+
+-- crateBanner (issue 1738): the weekly crate as a banner in the tab row, on both tabs.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" or scene[1] == "QuestsTaken" then
+		local open = scene[2]
+		for _, which in { "today", "week" } do
+			table.insert(SCENES, {
+				`{scene[1]}Banner{if which == "today" then "" else "Week"}`,
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("questTabs", true)
+					flag("dailyThree", true)
+					flag("crateBanner", true)
+					open()
+					UI.questTab(which)
+				end,
+			})
+		end
 	end
 end
 
