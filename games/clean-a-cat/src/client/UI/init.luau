@@ -855,6 +855,12 @@ function UI.onBuildOffer(fn: () -> ())
 	BuildWindow.onOffer(fn)
 end
 
+-- (hotelMenu, issue 1717) Opens the Build window with one row lit in gold, on the player's own tap.
+function UI.lightBuild(kind: string, id: string)
+	UI.open(BuildViewRules.WINDOW)
+	BuildWindow.light(kind, id)
+end
+
 function UI.onBuildPress(fn: (kind: string, id: string) -> ())
 	BuildWindow.onPress(fn)
 end

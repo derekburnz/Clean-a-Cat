@@ -1909,6 +1909,40 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- hotelMenu (issue 1717): the Build window opened from the Cat Hotel's door, its row lit in gold.
+	{
+		"BuildLit",
+		function()
+			for _, name in
+				{
+					"hotelMenu",
+					"catHotel",
+					"expansionDoor",
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			UI.setBuild(
+				BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn),
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.lightBuild("build", "CatHotel")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{

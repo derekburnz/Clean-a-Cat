@@ -409,6 +409,7 @@ LiveFlags.KEYS = {
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
 	"buildNudge", -- a finished build pinned at the top of the Build window wears a gold edge and a paw that bobs toward "Tap to finish", so a player who opens Build to start something else is pointed at finishing the last one first (issue 1744, Derek 2026-12-04: "point them towards pressing complete on it"); one pointer, a picture and no words, nothing pressed for them; still with Reduced Motion (UI/HUD/BuildTracker); needs buildTrack and buildPin; client only; off by default
 	"busyOffer", -- the Build window shows one calm line while the one builder is busy and a build waits on it: the two builders picture, "Your builder is busy", "A second builder builds 2 at once" and a See button that opens the Shop at the Second Builder pass (issue 1741, Derek 2026-12-04: "possibly prompt players to buy the 2nd builder pass ... when they go to do that"); a line in a window the player opened, no pop-up, no timer, no price change and nothing bought outside the Shop; gone for a player with the pass (BuildViewRules.busyOffer, UI/BuildWindow, BuildWindowController); client only; off by default
+	"hotelMenu", -- (with catHotel and buildWindow) the Cat Hotel door's prompt reads "Cat Hotel · See in Build" and a tap opens the Build window on the right tab with the Cat Hotel's row lit in gold and scrolled into view, instead of starting the build from a plain bubble at the door (issue 1717, Derek 2026-12-04: "if someone clicks on the hotel door area maybe make it so it opens it up in the build menu with it highlighted so they can see where to build it from"); the build starts only from the window's own Build button; opens only on the player's tap (ExpansionController, UI/BuildWindow.light); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -789,6 +790,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	builderRounds = true,
 	buildNudge = true,
 	busyOffer = true,
+	hotelMenu = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
