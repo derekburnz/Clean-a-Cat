@@ -67,5 +67,26 @@ return function()
 			expect(working).to.equal(true)
 			expect(BuilderRounds.walkSeconds(0)).to.equal(BuilderRounds.MIN_WALK)
 		end)
+		it(
+			"drops a spot a wall cuts off and keeps the round with the rest (Sync's Garden run)",
+			function()
+				local front = Vector3.new(0, 0, 4)
+				local a = Vector3.new(4, 0, 2)
+				local b = Vector3.new(-4, 0, 2)
+				local spots = { front, a, front, b }
+				local clear = BuilderRounds.clear(spots, {})
+				expect(#clear).to.equal(4)
+				local noA = BuilderRounds.clear(spots, { false, true, false, false })
+				expect(#noA).to.equal(2)
+				expect(noA[1]).to.equal(front)
+				expect(noA[2]).to.equal(b)
+				local noB = BuilderRounds.clear(spots, { false, false, false, true })
+				expect(#noB).to.equal(2)
+				expect(noB[2]).to.equal(a)
+				local alone = BuilderRounds.clear(spots, { false, true, false, true })
+				expect(#alone).to.equal(1)
+				expect(alone[1]).to.equal(front)
+			end
+		)
 	end)
 end
