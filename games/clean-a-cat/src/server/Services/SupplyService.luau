@@ -94,7 +94,10 @@ local function onBuy(player: Player, rawItem: unknown)
 	WalletService.show(player)
 	mirror(player)
 	local info = SupplyRules.info(item, LiveFlags.isOn(SupplyRules.SHOP_FLAG)) :: SupplyRules.Info
-	NetService.notice(player, `+{info.pack or 0} {info.name}`)
+	-- (fewToasts, issue 1882) the row's own count goes up in the window the player is looking at: no toast as well
+	if not LiveFlags.isOn("fewToasts") then
+		NetService.notice(player, `+{info.pack or 0} {info.name}`)
+	end
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", item)
 end
 
