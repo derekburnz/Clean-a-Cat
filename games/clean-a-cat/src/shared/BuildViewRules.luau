@@ -389,13 +389,13 @@ function BuildViewRules.builds(
 					row.say = ""
 				end
 			end
-			if chain and chain.own then
-				-- (buildLines) the decor: each step is its own thing, so its own name and words stay
-			elseif chain and chain.tiers then
+			-- (buildLines) the decor (chain.own): each step is its own thing, so its own name and words stay
+			local named: Chain? = if chain and not chain.own then chain else nil
+			if named and named.tiers then
 				-- the Counter: "Counter upgrade", "Tier 1 to 2 · 1500 coins · 30m · +4% tips"; the first buy keeps the
 				-- tier's own name, and the last one built says it is the best
-				local have = BuildViewRules.chainHave(chain, built)
-				row.name = if have == 0 then item.name else chain.name
+				local have = BuildViewRules.chainHave(named, built)
+				row.name = if have == 0 then item.name else named.name
 				if row.state == "done" then
 					row.say = `Tier {have}, the best · {if perk then perk.say else "Built"}`
 				elseif row.state == "buy" and have > 0 then
@@ -403,16 +403,16 @@ function BuildViewRules.builds(
 				elseif row.state == "running" then
 					row.say = `Tier {have + 1}: {row.say}`
 				end
-			elseif chain then
+			elseif named then
 				-- tierSlots: "Tub upgrade", "2 to 3 tubs · 1000 coins · 30m"; the last one built says it is the most
-				local have = BuildViewRules.chainHave(chain, built)
-				row.name = chain.name
+				local have = BuildViewRules.chainHave(named, built)
+				row.name = named.name
 				if row.state == "done" then
-					row.say = `{have} {chain.unit}, the most`
+					row.say = `{have} {named.unit}, the most`
 				elseif row.state == "buy" then
-					row.say = `{have} to {have + 1} {chain.unit} · {row.say}`
+					row.say = `{have} to {have + 1} {named.unit} · {row.say}`
 				elseif row.state == "running" then
-					row.say = `{have + 1} {chain.unit}: {row.say}`
+					row.say = `{have + 1} {named.unit}: {row.say}`
 				end
 			end
 			table.insert(out, row)
