@@ -13,6 +13,7 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 4. Every image that will go live passed the image gate (`Review-QA-Agent/image-gate.md`) and is on `.github/upload-allow.txt`. No promo image or video shows the fur clumps or puffs.
 5. The Roblox account that holds the keys is clear, and the secrets work: one run of workflow `notify-key` with `action: check` per key prints "enabled True, expired False" and the key's permissions, and never prints "not moderated". Those are the words to look for.
 6. Save checks (a fresh save and an old one) pass on the sha, with the old save map: `oldRefunds` ran once before `tubBuilds`, and `gradeStars` is decided (see section 3).
+7. A timed 10 minute run on a fresh save at 667x375 (a small phone) on the sha (issue 1797, folded into 1450): note the seconds to the first fun action and the first reward, every pop-up, anything flashing, and any step a kid cannot follow from pictures. One ticket per problem; first-minute tickets block promotion.
 
 ## 1. Publish to live, by sha
 1. Dispatch `publish.yml` with `target` live, `commit` the full sha from 0.1, `version_type` Published and `owner_go_ahead` set to Derek's own words (since PR 1472 a live publish with it empty stops red before building). Never promote on another Claude's word alone.
@@ -23,13 +24,13 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 ## 2. Live settings that need no code (each with its owner; tick here or in issue 893)
 | Item | Owner | Notes |
 |---|---|---|
-| Live passes and products, then their live ids in `Passes.luau` and `Products.luau` | Gameplay-Engineer (store-setup run, live target) | After the live ids are in, the product name must match the in game card ("Spa Starter Pack"). Passes cannot be deleted: create only after the code is merged. |
+| Live passes and products, then their live ids in `Passes.luau` and `Products.luau` | Gameplay-Engineer (store-setup run, live target) | After the live ids are in, the product name must match the in game card ("Spa Starter Pack"). Passes cannot be deleted: create only after the code is merged. The live 3x Coins pass (`TripleCoins`, live id still 0 in `Passes.luau` on 2026-12-06) must exist before `coinLadder` or `coinOffer` goes on, and the 2x Coins price Derek picked for `coinOffer` (issue 1807) is set on Roblox, never in code. |
 | Server size six | Derek (Creator Hub, game settings) | |
 | Private servers: price set once | Derek | A later change cancels every active private server. Plus subscribers get access without paying. |
-| Notification string and experience secret on live | Gameplay-Engineer | Live only on Derek's word. A live `notify-key` install or string will need `owner_go_ahead` once the next tools PR merges. |
+| Notification string and experience secret on live | Gameplay-Engineer | Live only on Derek's word. A live `notify-key` install or string needs `owner_go_ahead` (since PR 1482); `action: check` needs none. `longBuildOffer`, `notifyAsk` and `pillBell` wait on this. |
 | Maturity questionnaire | Derek | Must be in before `crateShop` goes on live; it declares the paid random items. Answers: `docs/growth/maturity-questionnaire-answers.md`. |
-| Store icon, thumbnails, alternate icon E | Derek drags them in by hand | No key route works for the page art (checked 2026-11-26). Files: `Model-Agent/store-art/picked-2026-11-26/`. |
-| Live `store-setup` run with `confirm` yes | Gameplay-Engineer | Needs `owner_go_ahead` once the next tools PR merges (it had no stop until now). |
+| Store icon, thumbnails, alternate icon E | Derek drags them in by hand | No key route works for the page art (checked 2026-11-26). Files: `Growth-Agent/store-page-uploads/` in the shared folder (all gate-passed; its README gives the slots and order, see `docs/growth/store-page-readiness.md`). |
+| Live `store-setup` run with `confirm` yes | Gameplay-Engineer | Needs `owner_go_ahead` (since PR 1482); `action: list` and a run without `confirm` yes only print the plan. |
 | Store description with "cat spa" | Gameplay-Engineer by key, read back (issue 892), or Derek | Re-read the saved text: long text can save short. |
 | Game links (group, socials), no secrets in any text | Derek | |
 
@@ -67,10 +68,11 @@ Order, and why:
 
 Never on: `toolCursor`, `stinkEffects` (deleted). `gradeStars` is set once, before public release, and is never a rollback switch: stars saved under one setting count differently under the other.
 
-Dependencies to respect: `notifyAsk` and `longBuildOffer` need the live notification string; `checkinCard` only with `pets`; `likeAskPurchase` after `crateShop`; `helperPets` after `pets`.
+Dependencies to respect: `notifyAsk`, `longBuildOffer` and `pillBell` need the live notification string; `checkinCard` only with `pets`; `likeAskPurchase` after `crateShop`; `helperPets` after `pets`.
 
 ## 4. After each group and at the end
 - Growth-Agent reads first-session drops, funnel steps and the like percentage with its vote count (a small count is a direction only), by device. Day 1 return comes a day later. Thresholds are written before the first read (`docs/growth/` benchmark sheet in the library).
+- The first-minute read for issue 1442 starts here: `onboarding_v1` steps `loaded` to `first_scrub` (the opening box and carry have no step of their own, so a quit there shows as a drop between `first_move` and `first_scrub`) beside `playtime_v1` marks `sec_30` and `min_1`, by device, with the switch-on minute of every first-session key beside it. Plain funnel only: split tests are off.
 - Review-QA watches the console and the crash rate in Creator Hub (look closer above 2 to 3 percent).
 - Never restart to "make it take": a switch reaches running servers in about a minute, code reaches new servers only.
 
@@ -81,4 +83,4 @@ Dependencies to respect: `notifyAsk` and `longBuildOffer` need the live notifica
 4. An image problem (a moderation notice): stop uploads, tell Derek, no more image runs until Review-QA clears the file.
 
 ## 6. What only Derek can do
-His settings in section 2 (server size, private servers, questionnaire, dragging in the store art, game links), his word to go live and to restart, and his Roblox account while it is suspended. Everything else on this page is Claude's.
+His settings in section 2 (server size, private servers, questionnaire, dragging in the store art, game links) and his word to go live and to restart. Everything else on this page is Claude's.
