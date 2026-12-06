@@ -61,5 +61,12 @@ return function()
 		it("turns a quarter to one side, never round and back down the line", function()
 			expect(math.abs(CustomerLeave.SIDE)).to.equal(1)
 		end)
+		it(
+			"turns a quarter to walk out sideways, or half round to walk straight back (walkAround, issue 1723)",
+			function()
+				expect(CustomerLeave.yaw(false)).to.be.near(CustomerLeave.SIDE * math.pi / 2, 1e-9)
+				expect(CustomerLeave.yaw(true)).to.be.near(CustomerLeave.SIDE * math.pi, 1e-9)
+			end
+		)
 	end)
 end
