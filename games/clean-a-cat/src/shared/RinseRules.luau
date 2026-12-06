@@ -1,0 +1,64 @@
+--!strict
+-- RinseRules: where the shower's water rinses foam (switch rinseLocal, issue 1879; the owner: "it should rinse off the
+-- area its shooting at of foam not just slightly make entire cat foam go down then drop off all at once"). Under
+-- rinseLocal only the puffs near the aim soak, the nearest most, and when the bar fills the foam left on the cat pops
+-- one by one outward from where the water last hit instead of all at once. Pure, so tests/specs/RinseRules.spec.luau
+-- covers it; ScrubController.rinseAt measures the distances and pops the puffs.
+local RinseRules = {}
+
+RinseRules.FLAG = "rinseLocal"
+RinseRules.REACH = 0.6 -- share of the usual rinse reach that still gets wet
+RinseRules.EDGE = 0.15 -- weight a puff right at the edge of the reach still gets, against 1 at the aim
+RinseRules.STAGGER = 0.05 -- seconds between two leftover puffs popping at a full bar
+
+-- The weight of a puff `dist` studs from the aim with a reach of `reach`: 1 at the aim, EDGE at the edge, 0 past it.
+function RinseRules.weight(dist: number, reach: number): number
+	if dist ~= dist or reach ~= reach or reach <= 0 or dist > reach then
+		return 0
+	end
+	local t = math.clamp(dist / reach, 0, 1)
+	return 1 - (1 - RinseRules.EDGE) * t
+end
+
+-- Each puff's share of one spray's water, from their distances to the aim: shares add up to 1 when any puff is in
+-- reach (one shower's water, shared), all 0 when none is.
+function RinseRules.shares(dists: { number }, reach: number): { number }
+	local out = table.create(#dists, 0) :: { number }
+	local sum = 0
+	for i, dist in dists do
+		local w = RinseRules.weight(dist, reach)
+		out[i] = w
+		sum += w
+	end
+	if sum <= 0 then
+		return out
+	end
+	for i, w in out do
+		out[i] = w / sum
+	end
+	return out
+end
+
+-- The order the leftover puffs pop in at a full bar: indices into `dists`, nearest to the aim first (ties keep their
+-- order).
+function RinseRules.order(dists: { number }): { number }
+	local idx = table.create(#dists, 0) :: { number }
+	for i in dists do
+		idx[i] = i
+	end
+	table.sort(idx, function(a: number, b: number): boolean
+		local da, db = dists[a], dists[b]
+		if da == db then
+			return a < b
+		end
+		return da < db
+	end)
+	return idx
+end
+
+-- Seconds after the bar fills that the `rank`th leftover puff (1 first) pops.
+function RinseRules.delay(rank: number): number
+	return math.max(rank - 1, 0) * RinseRules.STAGGER
+end
+
+return RinseRules
