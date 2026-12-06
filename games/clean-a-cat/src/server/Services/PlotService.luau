@@ -78,7 +78,16 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 		if SpaLayout.big() and SpaLayout.BIG_SKIPS_PROPS[entry.name] then
 			continue
 		end
-		local propAsset = assets:FindFirstChild(entry.asset)
+		-- (switch coinJar) the jar of coins in the old jar's place, once the server has it
+		local assetName = SpaLayout.propAsset(
+			entry.name,
+			entry.asset,
+			LiveFlags.isOn,
+			function(name: string): boolean
+				return assets:FindFirstChild(name) ~= nil
+			end
+		)
+		local propAsset = assets:FindFirstChild(assetName)
 		if propAsset and propAsset:IsA("Model") then
 			local prop = (propAsset :: Model):Clone() :: Model
 			prop.Name = entry.name

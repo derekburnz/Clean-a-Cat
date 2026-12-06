@@ -421,6 +421,26 @@ SpaLayout.TIDY_SHIFT = table.freeze({
 SpaLayout.TIDY_HIDES =
 	table.freeze({ SecondTub = true, ThirdTub = true, FourthTub = true }) :: { [string]: boolean }
 
+-- (switch coinJar, issue 1867) Derek on dev, 2026-12-06: "make it so it actually looks like a tip jar maybe with
+-- coins inside of it instead of just yellow grain looking stuff". Model-Agent's CleanACat_Prop_TipJarCoins has the
+-- same footprint, with layers of coins (JarBar.fillJar). With the switch on a plot placed from then on gets it in
+-- the old jar's place; a server that has no such asset yet keeps the old jar.
+SpaLayout.COIN_JAR_FLAG = "coinJar"
+SpaLayout.COIN_JAR_ASSET = "CleanACat_Prop_TipJarCoins"
+
+-- The asset to place for prop `name`, whose own asset is `asset`. `has(assetName)` says whether the server holds it.
+function SpaLayout.propAsset(
+	name: string,
+	asset: string,
+	isOn: (string) -> boolean,
+	has: (string) -> boolean
+): string
+	if name == "TipJar" and isOn(SpaLayout.COIN_JAR_FLAG) and has(SpaLayout.COIN_JAR_ASSET) then
+		return SpaLayout.COIN_JAR_ASSET
+	end
+	return asset
+end
+
 -- How far plot spot `name` moves with spaTidy `on`, in the plot's frame (the plots stand unrotated).
 function SpaLayout.tidyShift(name: string, on: boolean): Vector3
 	local shift = if on then SpaLayout.TIDY_SHIFT[name] else nil
