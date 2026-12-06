@@ -128,11 +128,64 @@ def hammer_rbx_extras():
     return {"attachments": [("CleanACat_Prop_Hammer", "Grip", Matrix.Identity(4))]}
 
 
+# The builder's construction site (issue 1865, Motion-FX's `buildSite`): a cone and a stack of planks to stand round
+# a build in progress, and a saw and a paint brush the builder holds like the hammer (pivot at the grip, Attachment
+# `Grip`, the tool running forward, -Y here and -Z in Roblox). Built at their final size, not scaled by FIT.
+def build_cone(mat):
+    """A traffic cone in blocks: a square orange foot and five square tiers narrowing to the top, the middle one
+    white. Blocks, because a tapered round part comes out in Roblox as a stack of cylinders (and costs more, #1490).
+    1.1 tall, pivot under its middle."""
+    b = Builder()
+    b.box_base((0, 0, 0), (0.8, 0.8, 0.09), "fur_marmalade")
+    for i, (w, sw) in enumerate(((0.56, "fur_marmalade"), (0.46, "fur_marmalade"), (0.4, "offwhite"),
+                                 (0.28, "fur_marmalade"), (0.18, "fur_marmalade"))):
+        b.box_base((0, 0, 0.07 + 0.204 * i), (w, w, 0.214), sw, bevel=False)
+    return [_tris(b.finalize("CleanACat_Prop_Cone", mat))]
+
+
+def build_planks(mat):
+    """Three planks stacked a little askew, 2.4 long and 0.6 wide. Pivot under the stack's middle."""
+    b = Builder()
+    for i, (turn, dx, sw) in enumerate(((0, 0.0, "wood_light"), (5, 0.04, "treat_tan"), (-4, -0.03, "wood_light"))):
+        b.box_base((dx, 0, 0.13 * i), (0.56 - 0.02 * i, 2.4 - 0.1 * i, 0.135), sw, bevel=False,
+                   rot=(math.radians(turn), "Z"))
+    return [_tris(b.finalize("CleanACat_Prop_Planks", mat))]
+
+
+def build_saw(mat):
+    """A hand saw, 1.2 long: a bubblegum handle at the grip and a metal blade forward of it, narrowing to the tip,
+    with six blunt teeth along its lower edge."""
+    b = Builder()
+    b.box((0, 0.02, 0), (0.1, 0.3, 0.3), "spa_bubblegum")                               # the handle
+    b.box((0, -0.38, 0.0), (0.03, 0.56, 0.26), "metal", bevel=False)                    # the blade's near half
+    b.box((0, -0.86, 0.03), (0.026, 0.46, 0.2), "metal", bevel=False)                   # and its far half, narrower
+    for i in range(6):                                                                  # the teeth
+        b.box((0, -0.2 - 0.16 * i, -0.115 + (0.03 if i > 2 else 0.0)), (0.02 + 0.002 * (i % 2), 0.1, 0.1), "metal",
+              bevel=False, rot=(math.radians(45), "X"))
+    return [_tris(b.finalize("CleanACat_Prop_Saw", mat))]
+
+
+def build_paint_brush(mat):
+    """A flat paint brush, 1.2 long: a light wood handle from the grip, a metal band and wide pale blue bristles
+    with a deeper blue wet tip."""
+    b = Builder()
+    b.box((0, -0.2, 0), (0.09, 0.64, 0.07), "wood_light", bevel=False)                  # the handle
+    b.box((0, -0.58, 0), (0.24, 0.16, 0.09), "metal", bevel=False)                      # the band
+    b.box((0, -0.82, 0), (0.22, 0.36, 0.07), "pastel_sky", bevel=False)                 # the bristles
+    b.box((0, -1.02, 0), (0.2, 0.12, 0.085), "spa_sky", bevel=False)                    # the wet tip
+    return [_tris(b.finalize("CleanACat_Prop_PaintBrush", mat))]
+
+
 ASSETS = {
     KITTEN_NAME: (build_kitten, 1500),
     "CleanACat_Prop_HardHat": (build_hard_hat, 160),
     "CleanACat_Prop_Hammer": (build_hammer, 100),
     "CleanACat_Prop_Toolbox": (build_toolbox, 140),
+    "CleanACat_Prop_Cone": (build_cone, 120), "CleanACat_Prop_Planks": (build_planks, 60),
+    "CleanACat_Prop_Saw": (build_saw, 140), "CleanACat_Prop_PaintBrush": (build_paint_brush, 80),
 }
 EXTRAS = {KITTEN_NAME: kitten_rbx_extras, "CleanACat_Prop_HardHat": hard_hat_rbx_extras,
-          "CleanACat_Prop_Hammer": hammer_rbx_extras, "CleanACat_Prop_Toolbox": toolbox_rbx_extras}
+          "CleanACat_Prop_Hammer": hammer_rbx_extras, "CleanACat_Prop_Toolbox": toolbox_rbx_extras,
+          "CleanACat_Prop_Saw": lambda: {"attachments": [("CleanACat_Prop_Saw", "Grip", Matrix.Identity(4))]},
+          "CleanACat_Prop_PaintBrush": lambda: {"attachments": [("CleanACat_Prop_PaintBrush", "Grip",
+                                                                 Matrix.Identity(4))]}}
