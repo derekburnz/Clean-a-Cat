@@ -657,7 +657,8 @@ function ScrubController.brushCue(v: Visit)
 	if visit ~= v then
 		return -- an older visit winding down: the cat in the tub now is not its to cue or clear
 	end
-	if cat ~= nil and v.stage == "clean" and v.step == nil then
+	-- (stepOrder) with the bath and the claws first, the brush is not the step until none of them is left
+	if cat ~= nil and LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		BrushParts.begin(cat.model, cat.coat, v.strokes, v.brushStrokes)
 	else
 		BrushParts.stop()
@@ -1548,6 +1549,7 @@ local function setStep(v: Visit, step: string?)
 		-- #1319: the switch turned off mid-step kept the close-up into "Drag the bow", so the wash could not go on)
 		closeUp(nil)
 	end
+	ScrubController.brushCue(v) -- (brushParts with stepOrder) the brush can start as the last later step ends
 	ScrubController.stageChanged:Fire(hudStage(v))
 	syncMeter(v)
 end
