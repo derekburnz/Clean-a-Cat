@@ -378,3 +378,45 @@ Derek 2026-12-04: "the drop down sucks and the banner doesn't relaly fit the the
 | `event.surprise` | the next event's name is not sent to the screen during the gap with dayTheme on; nothing is sold with an event, no "don't miss it" or "hurry" words, no countdown sound and no repeated pop-up | Young-audience rule 10: a gentle surprise, not pressure. The gap is 5 min, so nobody waits long |
 
 Gameplay: dayCycle in DayRules (CYCLE_SECONDS 1200 and ON_SECONDS 900 while the switch is on; a block number change at the switch flip is fine, as nothing is saved). Design-Agent: dayTheme (UI/DayBanner, shared/DayViewRules).
+
+## 19. Night of 2026-12-05 specs (each behind its own switch, off by default)
+
+Derek was asleep and said to go with picks; each issue lists the assumptions for his morning recap.
+
+### 19a. Wash score out of 5 (issue 1751, switch fiveStars; Gameplay builds)
+
+| key | value | why |
+|---|---|---|
+| `score.star1` | the wash is finished | never fewer than 1 star, no "fail" |
+| `score.star2` | 20 s or less a hand step on average | today's 2 star time |
+| `score.star3` | 12 s or less a step | today's 3 star time |
+| `score.star4` | picked up with half or more of the heart bar left | rewards looking after waiting cats |
+| `score.star5` | stars 2, 3 and 4 earned and 8 s or less a step | target: 1 wash in 8 with starting tools, 1 in 3 with upgraded tools; tune the 8 s first |
+| `pay.stars` with fiveStars | x1.0, x1.05, x1.1, x1.2, x1.4 | a typical 3 or 4 star wash pays what a wash pays today, so the guard rail in section 3 holds |
+| `score.fiveTip` | a 5 star wash doubles that customer's tip | Derek's "good rewards for a 5 star clean" |
+| `stars.perCustomer` with fiveStars | the score, 1 to 5; the rarity bonus is its own line, never added into the row of stars | the card always reads N/5 (issue 1750) |
+| `pay.starsTutorial` with fiveStars | Suds and the first two customers always get 5/5 | the tutorial teaches, it never grades |
+
+### 19b. Special Index steps and better coin rewards (issue 1743, switch indexSpecial; Gameplay builds)
+
+| key | value | was |
+|---|---|---|
+| `index.special.half` | half the special cats (3 of 6): a Cute crate and 2,000 coins | none |
+| `index.special.all` | all of them: 2 Cute crates and 10,000 coins, no permanent bonus | none |
+| `index.tab.half` coins | Common 500, Uncommon 1,000, Epic 3,000 | 300, 600, 1,500 |
+| `index.total` coins | 1/3 2,000; 2/3 a Cute crate and 4,000; all 10,000 and its bonus | 1,000; 2,000; 5,000 |
+
+All of it is 22,500 more coins and 3 more free crates, once per save. No save shape change: a step already passed shows as ready to claim.
+
+### 19c. Launch offer card (issue 1807, switch coinOffer; Gameplay builds after Growth's answer)
+
+| key | value | why |
+|---|---|---|
+| `offer.card` | one small card in the side ad spot: 2x Coins until it is owned, then 3x Coins, then nothing | Derek 2026-12-05 |
+| `offer.price` | set on Roblox by the owner (10 Robux for 2x at launch); the regular price is struck beside it only while the live price really is lower | `SaleRules.was`; no price in code |
+| `offer.rules` | from the end of the tutorial; steps aside for a wash, the More tray and windows; no timer, no "hurry", nothing opens by itself; a tap asks for Roblox's own purchase prompt | rule 10 |
+| `offer.starter` (assumption) | while coinOffer is on, the Starter Pack ad shows in the Shop only | two ads crowd a phone |
+
+### 19d. Client-only looks built by Design-Agent
+
+crateBanner (1738), settingsMain (1754), indexNext (1742), supplyRow (1759), checkinShow (1737) and fuseShow (1760) change no number: the amounts, prices and chances they show are read from the same rules as before.

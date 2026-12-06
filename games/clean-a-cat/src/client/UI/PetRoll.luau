@@ -144,6 +144,7 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
 	title.Parent = gui
 
 	local skip: TextButton? = nil
+	local skipHint: TextLabel? = nil
 	if canSkip then
 		local button = Instance.new("TextButton")
 		button.Name = "Skip"
@@ -166,6 +167,7 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
 		hint.ZIndex = 52
 		hint.Parent = gui
 		skip = button
+		skipHint = hint
 	end
 
 	-- where the row sits so card `at` (a float) is in the middle of the band
@@ -192,6 +194,11 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
 			return
 		end
 		finished = true
+		-- (issue 1812) the roll has landed: nothing is left to skip, and the card's own "Tap to close" sits in the
+		-- same place, so the two never show at once
+		if skipHint then
+			skipHint.Visible = false
+		end
 		place(to)
 		title.Text = `You got {strip[to]}!`
 		local won = cards[to]

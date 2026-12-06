@@ -81,6 +81,8 @@ local SIZES = {
 	},
 }
 type Sizes = typeof(SIZES.full)
+-- (checkinShow, issue 1737) the picture's size over the tile's own, the last day's, and the corner tick in design px
+local SHOW_PIC, SHOW_LAST, SHOW_TICK = 1.3, 1.6, 26
 
 type Parts = {
 	window: Window.Window,
@@ -146,6 +148,7 @@ local function tapSize(size: number): number
 end
 
 local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, width: number)
+	local show = LiveFlags.isOn(CheckinViewRules.SHOW_FLAG)
 	local card = frame(`Day{tile.day}`, parent)
 	card.LayoutOrder = tile.day
 	card.Size = UDim2.fromOffset(width, s.tileH)
@@ -158,7 +161,18 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 		elseif tile.got then GOT_EDGE
 		elseif tile.big then BIG_EDGE
 		else Kit.line()
-	if tile.big and not tile.got then
+	if show and tile.last then
+		-- the big prize: a gold card with the thicker gold edge
+		if not tile.today then
+			edge.Color = BIG_EDGE
+			edge.Thickness = 4
+		end
+		card.BackgroundColor3 = Kit.WHITE
+		local tint = Instance.new("UIGradient")
+		tint.Rotation = 90
+		tint.Color = ColorSequence.new(Kit.GOLD_TEXT, Kit.WHITE)
+		tint.Parent = card
+	elseif tile.big and not tile.got then
 		local tint = Instance.new("UIGradient")
 		tint.Rotation = 90
 		tint.Color = ColorSequence.new(BIG_TOP, Kit.WHITE)
@@ -169,10 +183,11 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 	local column = frame("Stack", card)
 	column.Size = UDim2.fromScale(1, 1)
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 12), UDim.new(0, 10)
+	pad.PaddingTop, pad.PaddingBottom =
+		UDim.new(0, if show then 8 else 12), UDim.new(0, if show then 6 else 10)
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
 	pad.Parent = column
-	local layout = list(column, false, 8)
+	local layout = list(column, false, if show then 4 else 8)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Top -- every tile's "Day N" on one line
 
@@ -183,10 +198,25 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 	n.Text = `Day {tile.day}`
 
 	local iconSize = if tile.big then s.bigIcon else s.icon
+	if show then
+		-- bigger pictures, and the last day's bigger still
+		iconSize = math.floor(s.icon * (if tile.last then SHOW_LAST else SHOW_PIC))
+	end
 	local icon = frame("Pic", column)
 	icon.LayoutOrder = 2
 	icon.Size = UDim2.fromOffset(iconSize, iconSize)
-	Icons.draw(tile.icon, icon, tile.got)
+	if show then
+		-- a soft round glow behind the prize; it never moves
+		local glow = frame("Glow", icon)
+		glow.AnchorPoint = Vector2.new(0.5, 0.5)
+		glow.Position = UDim2.fromScale(0.5, 0.5)
+		glow.Size = UDim2.fromScale(1.12, 1.12)
+		glow.BackgroundTransparency = if tile.last then 0.1 else 0.45
+		glow.BackgroundColor3 = if tile.last then Kit.GOLD else Kit.GOLD_TEXT
+		glow.ZIndex = 0
+		Kit.corner(glow, UDim.new(0.5, 0))
+	end
+	Icons.draw(tile.icon, icon, tile.got and not show)
 
 	local what = words("What", column, s.what)
 	what.LayoutOrder = 3
@@ -195,11 +225,36 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 	-- did not fit, and Roblox leaves out a wrapped line that does not fit, so "Lucky Hour" read "Lucky" (issue 1365)
 	what.Size = UDim2.new(1, 0, 0, math.ceil(s.what * 2.5))
 	what.TextYAlignment = Enum.TextYAlignment.Top
-	what.TextTransparency = if tile.got then 0.45 else 0
+	what.TextTransparency = if tile.got and not show then 0.45 else 0
 	what.Text = tile.what
+	if show then
+		-- the gift's name on one line, then one plain line on what it does
+		what.TextWrapped = false
+		what.Size = UDim2.new(1, 0, 0, s.what + 4)
+		what.TextYAlignment = Enum.TextYAlignment.Center
+		what.Text = tile.name
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 1), UDim.new(0, 1)
+		Kit.shrinkToFit(what, s.what)
+		local does = words("Does", column, s.note)
+		does.LayoutOrder = 4
+		does.FontFace = Kit.BODY_FACE
+		does.TextColor3 = Kit.INK_SOFT
+		does.TextWrapped = true
+		does.TextYAlignment = Enum.TextYAlignment.Top
+		does.Size = UDim2.new(1, 0, 0, math.ceil(s.note * 2.5))
+		does.Text = tile.does
+	end
 
 	local kind = tile.crate
-	if tile.big and kind and canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) then
+	if kind and canSeeChances and show then
+		-- (checkinShow) every crate day carries the small chances badge on its picture
+		local chances = OddsBadge.attach(icon, iconSize, "See the chances in the crate")
+		chances.Activated:Connect(function()
+			for _, listener in chanceListeners do
+				task.spawn(listener, kind)
+			end
+		end)
+	elseif tile.big and kind and canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) then
 		-- (oddsCorner, issue 1501) a small badge in the crate picture's corner, not a big square under the words
 		local chances = OddsBadge.attach(
 			icon,
@@ -243,7 +298,15 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 		end)
 	end
 
-	if tile.got then
+	if tile.got and show then
+		-- the picture stays: a small tick in the card's top left corner says the day is taken (the right corner of
+		-- a crate's picture holds its chances badge)
+		local tick = frame("Tick", card)
+		tick.Position = UDim2.fromOffset(5, 5)
+		tick.Size = UDim2.fromOffset(SHOW_TICK, SHOW_TICK)
+		tick.ZIndex = 3
+		Icons.draw("Check", tick)
+	elseif tile.got then
 		-- the tick over the faded gift (inside the picture's box, so it sits wherever the column puts it)
 		local tick = frame("Tick", icon)
 		tick.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -391,6 +454,9 @@ function CheckinCard.build(root: Instance): Frame
 	-- (checkinPlus) the switch or the week count changing redraws the tiles and the button
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinRules.PLUS_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinViewRules.SHOW_FLAG)
 		:Connect(redraw)
 	Players.LocalPlayer:GetAttributeChangedSignal(CheckinRules.WEEK_ATTRIBUTE):Connect(redraw)
 	local camera = Workspace.CurrentCamera
