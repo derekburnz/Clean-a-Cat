@@ -1005,7 +1005,8 @@ end
 -- (guideGo) Opens `window` when its HUD button is on screen for the player to find again; false when it is not.
 function UI.openIfShown(window: string): boolean
 	local button = SideButtons.find(window)
-	if button == nil or not button.Visible or SideButtons.isAside() or windows[window] == nil then
+	local frame: Frame? = windows[window]
+	if button == nil or not button.Visible or SideButtons.isAside() or frame == nil then
 		return false
 	end
 	UI.open(window)
