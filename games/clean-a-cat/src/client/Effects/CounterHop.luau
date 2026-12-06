@@ -63,17 +63,6 @@ function CounterHop.place(from: CFrame, to: CFrame, share: number): CFrame
 	if Comfort == nil then
 		Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")) :: any
 	end
-	local CatMotion: any = nil
-
-	-- (issue 1840) The slide works in the cat's rest frame and CatMotion puts its idle pose back on every frame, so the
-	-- pose (a loaf sits 0.23 studs lower) no longer flickers in on CatMotion's steps only.
-	function CounterHop.move(cat: Model, from: CFrame, to: CFrame, share: number)
-		if CatMotion == nil then
-			CatMotion = require(script.Parent:WaitForChild("CatMotion")) :: any
-		end
-		CatMotion.carry(cat, CounterHop.place(CatMotion.rest(cat, from), to, share))
-	end
-
 	return CounterHop.frame(from, to, share, not Comfort.reducedMotion())
 end
 
