@@ -438,7 +438,7 @@ end
 -- (indexMilestones) Draws the strip for the page's group and returns the height it takes, with the gap under it (0
 -- when hidden). The strip sits in the stack under the tabs, or at the top of the scrolling list while indexScroll is
 -- on, so on a short phone it scrolls away with the cards instead of squeezing them.
-local function drawStrip(s: Sizes, special: boolean): number
+local function drawStripBase(s: Sizes, special: boolean): number
 	local holder = strip
 	if holder == nil then
 		return 0
@@ -548,6 +548,128 @@ local function drawStrip(s: Sizes, special: boolean): number
 	end
 	holder.Size = UDim2.new(1, 0, 0, h)
 	return h + STACK_GAP
+end
+
+-- Switch indexBonus (issue 1753, Derek 2026-12-04: "add to index something to click on for details for a simple
+-- breakdown of all your permanent bonuses you have currently from index"): a Details button at the end of the "Index
+-- bonuses" line. A tap opens a row of five chips under it, one per kind of bonus with its picture and its total
+-- (a kind not won yet shows +0%, faded); a second tap closes it. It never opens by itself. The totals are the ones
+-- IndexService sends (IndexMilestones.bonusLines), the same numbers the server pays with.
+local BONUS_FLAG = "indexBonus"
+local BONUS_KINDS: { { say: string, icon: string } } = {
+	{ say = "tips", icon = "Coins" },
+	{ say = "rare cats", icon = "Star" },
+	{ say = "patience", icon = "Heart" },
+	{ say = "faster wash", icon = "Sponge" },
+	{ say = "faster helpers", icon = "Helpers" },
+}
+local bonusOpen = false
+
+local function drawStrip(s: Sizes, special: boolean): number
+	local h = drawStripBase(s, special)
+	local holder = strip
+	if holder == nil then
+		return h
+	end
+	for _, name in { "BonusChips" } do
+		local old = holder:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	local bonusLine = holder:FindFirstChild("Bonuses") :: TextLabel
+	local oldButton = bonusLine:FindFirstChild("Details")
+	if oldButton then
+		oldButton:Destroy()
+	end
+	if
+		h == 0
+		or not bonusLine.Visible
+		or not LiveFlags.isOn(BONUS_FLAG)
+		or #milestoneBonus == 0
+	then
+		bonusOpen = false
+		return h
+	end
+	local scale = Kit.screenScale()
+	local tap = math.ceil(44 / scale)
+	local lineH = s.cardText + 4
+	local grow = tap + 6 - lineH
+	bonusLine.Size = UDim2.new(1, 0, 0, tap + 6)
+	bonusLine.Text = "Index bonuses"
+	local details = Instance.new("TextButton")
+	details.Name = "Details"
+	details.AnchorPoint = Vector2.new(0, 0.5)
+	local sayW = math.ceil(
+		game:GetService("TextService")
+			:GetTextSize("Index bonuses", s.cardText, Enum.Font.GothamBold, Vector2.new(1000, 100)).X
+	)
+	details.Position = UDim2.new(0, sayW + 16, 0.5, 0)
+	details.Size = UDim2.fromOffset(112, tap)
+	details.BackgroundColor3 = if bonusOpen then Kit.GOLD else Kit.WHITE
+	details.AutoButtonColor = true
+	details.Font = Kit.FONT
+	details.TextSize = s.cardText
+	details.TextColor3 = Kit.INK
+	details.Text = if bonusOpen then "Hide" else "Details"
+	Kit.corner(details, UDim.new(0.5, 0))
+	local rim = Kit.stroke(details, 3)
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rim.Color = Kit.INK
+	details.Activated:Connect(function()
+		bonusOpen = not bonusOpen
+		redraw()
+	end)
+	details.Parent = bonusLine
+	if bonusOpen then
+		local chipH = math.max(tap, s.cardText * 2 + 14)
+		local chips = frame("BonusChips", holder)
+		chips.LayoutOrder = 3
+		chips.Size = UDim2.new(1, 0, 0, chipH)
+		hlist(chips, 6).VerticalAlignment = Enum.VerticalAlignment.Center
+		for index, kind in BONUS_KINDS do
+			local amount = "+0%"
+			local has = false
+			for _, line in milestoneBonus do
+				local percent = string.match(line, "^(%+[%d%.]+%%) ")
+				if percent and string.sub(line, #percent + 2) == kind.say then
+					amount = percent
+					has = true
+				end
+			end
+			local chip = frame(`Bonus{index}`, chips)
+			chip.LayoutOrder = index
+			chip.Size = UDim2.new(1 / #BONUS_KINDS, -5, 1, 0)
+			chip.BackgroundTransparency = 0
+			chip.BackgroundColor3 = if has then Kit.WHITE else Kit.CREAM
+			Kit.corner(chip, UDim.new(0, 12))
+			local edge = Kit.stroke(chip, 2)
+			edge.Color = if has then Kit.INK else Kit.line()
+			local picture = math.min(chipH - 10, 34)
+			local pic = frame("Pic", chip)
+			pic.AnchorPoint = Vector2.new(0, 0.5)
+			pic.Position = UDim2.new(0, 6, 0.5, 0)
+			pic.Size = UDim2.fromOffset(picture, picture)
+			Icons.draw(kind.icon, pic, not has)
+			local number = words("Amount", chip, Kit.FONT, Kit.INK)
+			number.TextXAlignment = Enum.TextXAlignment.Left
+			number.Position = UDim2.fromOffset(picture + 12, 3)
+			number.Size = UDim2.new(1, -(picture + 16), 0.5, -2)
+			number.TextSize = s.cardText + 2
+			number.TextTransparency = if has then 0 else 0.45
+			number.Text = amount
+			local name = words("Kind", chip, Kit.FONT, Kit.INK_SOFT)
+			name.FontFace = Kit.BODY_FACE
+			name.TextXAlignment = Enum.TextXAlignment.Left
+			name.Position = UDim2.new(0, picture + 12, 0.5, 0)
+			name.Size = UDim2.new(1, -(picture + 16), 0.5, -3)
+			name.Text = kind.say
+			Kit.shrinkToFit(name, s.cardText - 2)
+		end
+		grow += chipH + 6
+	end
+	holder.Size = UDim2.new(1, 0, 0, holder.Size.Y.Offset + grow)
+	return h + grow
 end
 
 redraw = function()
@@ -1026,6 +1148,8 @@ function CatIndex.build(root: Instance): Frame
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.NEXT_FLAG)
 		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BONUS_FLAG)
+		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.FLAG)
 		:Connect(redraw)
 	redraw()
@@ -1033,6 +1157,12 @@ function CatIndex.build(root: Instance): Frame
 end
 
 -- For the UI gate: show one cat's detail as if its card were pressed.
+-- (indexBonus) Opens or closes the bonus breakdown, as a tap on Details does (the UI gate's scene).
+function CatIndex.showBonus(on: boolean)
+	bonusOpen = on
+	redraw()
+end
+
 function CatIndex.showDetail(cat: string?)
 	selected = cat
 	redraw()

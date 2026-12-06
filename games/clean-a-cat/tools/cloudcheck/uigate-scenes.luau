@@ -582,6 +582,76 @@ local SCENES = {
 			UI.open("CatIndex")
 		end,
 	},
+	-- indexBonus (issue 1753): the Details button on the bonuses line, closed and then open with its five chips
+	{
+		"CatIndexBonus",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"indexBonus",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(26)
+			local claims = {
+				["Index.third"] = true,
+				["Common.half"] = true,
+				["Common.all"] = true,
+				["Uncommon.all"] = true,
+			}
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+		end,
+	},
+	{
+		"CatIndexBonusOpen",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"indexBonus",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(26)
+			local claims = {
+				["Index.third"] = true,
+				["Common.half"] = true,
+				["Common.all"] = true,
+				["Uncommon.all"] = true,
+			}
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+			UI.showIndexBonus(true)
+		end,
+	},
 	{
 		"CatIndexDetail",
 		function()

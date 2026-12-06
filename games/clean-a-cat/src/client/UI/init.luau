@@ -647,6 +647,11 @@ function UI.onIndexClosed(fn: () -> ())
 end
 
 -- For the UI gate: the Cat Index detail for `cat`, or the grid for nil.
+-- (indexBonus) The Index's bonus breakdown open or closed, as its Details button does.
+function UI.showIndexBonus(on: boolean)
+	CatIndex.showBonus(on)
+end
+
 function UI.showIndexDetail(cat: string?)
 	CatIndex.showDetail(cat)
 end
