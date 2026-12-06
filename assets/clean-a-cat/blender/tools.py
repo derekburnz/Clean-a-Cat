@@ -388,6 +388,35 @@ def build_soap_bar(mat):
     return [b.finalize("CleanACat_Tool_SoapBar", mat)]
 
 
+PERFUME_MOUTH = (0.0, -0.28, 0.42)               # the nozzle's mouth: where the puff starts
+
+
+def build_perfume(mat):
+    """The perfume spritz for the best cats (#1721 part D, Gameplay's `rareSteps`): a squat lilac bottle with a pink
+    heart on the front, a gold collar and a sky nozzle that points forward (-Y), and a mint squeeze bulb on a short
+    tube at the back, the old kind of scent bottle a child reads at once. Pivot at the middle of the bottle; the
+    bottle is the biggest part, so it is `Handle`. Attachment `Nozzle` at the mouth, +Z forward, for the puff."""
+    stand = Matrix.Rotation(math.radians(90), 3, "X")
+    b = Builder()
+    b.cyl((0, 0, 0), 0.3, 0.5, "pastel_lilac", segments=14, scale=(1.15, 0.8, 1))            # the bottle
+    b.cyl((0, 0, -0.27), 0.26, 0.06, "velvet_lilac", segments=12, bevel=False, scale=(1.15, 0.8, 1))   # its foot
+    y = -0.25                                                                                # the heart on the front
+    for sx in (1, -1):
+        b.cyl((sx * 0.07, y, 0.03), 0.085, 0.07 + 0.006 * sx, "bow_pink", segments=10, bevel=False, rot=stand)
+    b.box((0, y, -0.04), (0.14, 0.09, 0.14), "bow_pink", bevel=False, rot=(math.radians(45), "Y"))
+    b.cyl((0, 0, 0.283), 0.16, 0.08, "gold_mid", segments=12, bevel=False)                   # the collar
+    b.box((0, -0.04, 0.4), (0.2, 0.3, 0.16), "spa_sky")                                      # the spray head
+    b.box((0, -0.2, 0.42), (0.1, 0.16, 0.08), "spa_cream", bevel=False)                      # the nozzle
+    b.box((0, 0.2, 0.4), (0.07, 0.24, 0.07), "gold_mid", bevel=False)                        # the tube back
+    b.sphere((0, 0.42, 0.38), 0.17, "spa_mint", segments=8, rings=6, scale=(1.0, 1.15, 1.0))  # the squeeze bulb
+    return [b.finalize("CleanACat_Tool_Perfume", mat)]
+
+
+def perfume_rbx_extras():
+    at = Matrix.Translation(PERFUME_MOUTH) @ Matrix.Rotation(math.radians(90), 4, "X")       # +Z toward -Y
+    return {"attachments": [("CleanACat_Tool_Perfume", "Nozzle", at)]}
+
+
 SPRAY_Z = 0.36                                  # the body and wand's height over the grip's middle
 SPRAY_MOUTH = -1.33                             # the nozzle's mouth
 
@@ -421,8 +450,9 @@ ASSETS.update({"CleanACat_Tool_Comb": (build_comb, 300),
                "CleanACat_Tool_Clipper": (build_clipper, 650), "CleanACat_Tool_ClipperSoft": (build_clipper_soft, 650),
                "CleanACat_Tool_Dryer": (build_dryer, 400),
                "CleanACat_Tool_Shampoo": (build_shampoo, 400), "CleanACat_Tool_SoapBar": (build_soap_bar, 500),
-               "CleanACat_Tool_Sprayer": (build_sprayer, 500)})
-EXTRAS = {"CleanACat_Tool_Dryer": dryer_rbx_extras, "CleanACat_Tool_Sprayer": sprayer_rbx_extras,
+               "CleanACat_Tool_Sprayer": (build_sprayer, 500),
+               "CleanACat_Tool_Perfume": (build_perfume, 500)})
+EXTRAS = {"CleanACat_Tool_Dryer": dryer_rbx_extras, "CleanACat_Tool_Perfume": perfume_rbx_extras, "CleanACat_Tool_Sprayer": sprayer_rbx_extras,
           "CleanACat_Tool_Clipper": clipper_rbx_extras, "CleanACat_Tool_ClipperSoft": clipper_soft_rbx_extras}
 for _n in SHOWERS:
     EXTRAS[_n] = (lambda n=_n: shower_rbx_extras(n))
