@@ -2234,6 +2234,34 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- slotPics (issues 1893 and 1862): the slot rows say their pets' bonuses as pictures with numbers, and a pet box is
+	-- filled with its pet's rarity colour
+	{
+		"PetsSlotPics",
+		function()
+			for _, name in
+				{
+					"petsWindow",
+					"petLines",
+					"petSingles",
+					"petBreakdown",
+					"petPerks",
+					"bonusPics",
+					"slotPics",
+				}
+			do
+				flag(name, true)
+			end
+			UI.setPets({
+				{ id = 1, kind = "Blaze", star = 2, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 5, kind = "Ooze", star = 1, slot = "Sam1" },
+				{ id = 8, kind = "Ghost", star = 1 },
+			}, { Jo = true, Sam = true })
+			UI.open("Pets")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{

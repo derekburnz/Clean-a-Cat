@@ -436,6 +436,7 @@ LiveFlags.KEYS = {
 	"indexCalm", -- (issues 1873 to 1876, Derek 2026-12-06) the Cat Index keeps one height on every page (room for two rows, more scroll), says its bonuses line on the All page only, puts a red "!" on each tab with a step to claim and gives Special a pink of its own apart from Legendary gold (UI/CatIndex); client only; off by default
 	"buildPrice", -- (issue 1888, Derek 2026-12-06) a Build or Buy button in the Build window carries the coin and the price under its word, as the Supplies buy button does, and the row's small line drops the price (UI/BuildWindow); client only; off by default
 	"busyBuy", -- (with busyOffer; issue 1863, Derek 2026-12-06) a tap on the Build window's "2 builders" offer asks the server for the Second Builder purchase prompt at once (RequestPass) instead of opening the Shop's info card (BuildWindowController); client only; off by default
+	"slotPics", -- (issues 1893 and 1862, Derek 2026-12-06) a slot row in the Pets window says what its pets give as small pictures with a number (a coin "+30%", a sparkle "+10% rare") in place of the sentence, and the pet box on a Pets or Helpers row is filled with its pet's rarity colour (CrateViewRules.slotBits, UI/PetsWindow, UI/HelpersWindow); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -843,6 +844,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	indexCalm = true,
 	buildPrice = true,
 	busyBuy = true,
+	slotPics = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

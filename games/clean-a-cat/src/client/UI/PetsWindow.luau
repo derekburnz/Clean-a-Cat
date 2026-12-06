@@ -620,7 +620,11 @@ local function drawSlot(
 			elseif pet then Kit.INK
 			else Kit.INK_SOFT
 		if pet then
-			Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
+			local tile =
+				Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
+			if LiveFlags.isOn(CrateViewRules.SLOT_PICS_FLAG) then
+				box.BackgroundColor3 = tile.BackgroundColor3 -- the whole square in the rarity's colour
+			end
 		else
 			local icon = frame("Icon", box)
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -656,6 +660,70 @@ local function drawSlot(
 	Kit.shrinkToFit(d, s.say)
 	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
 	BonusPic.decorate(d, picSay, s.say)
+	-- (slotPics) pictures with a number in place of the sentence
+	local bits = if LiveFlags.isOn(CrateViewRules.SLOT_PICS_FLAG) and not row.locked
+		then CrateViewRules.slotBits(row.slot, row.pet, row.pet2, LiveFlags.isOn)
+		else {}
+	if #bits > 0 then
+		local old = d:FindFirstChild("BonusPic")
+		if old then
+			old:Destroy()
+		end
+		local oldPad = d:FindFirstChildOfClass("UIPadding")
+		if oldPad then
+			oldPad:Destroy()
+		end
+		d.Text = ""
+		d.TextWrapped = false
+		local side = s.say + 4
+		local lineH = side + 4
+		-- too wide for one line: the numbers alone, since each picture already says which bonus it is
+		local need = -12
+		for _, bit in bits do
+			need += side + 4 + math.ceil(measure(bit.text, s.say)) + 2 + 12
+		end
+		local numbersOnly = need > textW
+		local gap = 12
+		if numbersOnly then
+			side, gap = s.say, 6 -- and closer together, so three bonuses still share a phone's one line
+		end
+		-- one line always: a row has no room for two under the name. Bonuses that still do not fit are counted
+		-- at the end ("+2"), and the tile of the pet and the line over the slots say them all
+		local moreW = math.ceil(measure("+9", s.say)) + 4
+		local x = 0
+		for index, bit in bits do
+			local bitText = if numbersOnly
+				then string.match(bit.text, "^%S+") or bit.text
+				else bit.text
+			local sayW = math.ceil(measure(bitText, s.say)) + 2
+			local wide = side + 4 + sayW
+			local left = #bits - index
+			if index > 1 and x + wide + (if left > 0 then moreW else 0) > textW then
+				local more = words("More", d, s.say)
+				more.Position = UDim2.fromOffset(x, 0)
+				more.Size = UDim2.fromOffset(moreW, lineH)
+				more.TextColor3 = Kit.INK_SOFT
+				more.Text = `+{left + 1}`
+				break
+			end
+			local holder = frame(`Bit{index}`, d)
+			holder.Position = UDim2.fromOffset(x, 0)
+			holder.Size = UDim2.fromOffset(wide, lineH)
+			local pic = frame("Pic", holder)
+			pic.AnchorPoint = Vector2.new(0, 0.5)
+			pic.Position = UDim2.fromScale(0, 0.5)
+			pic.Size = UDim2.fromOffset(side, side)
+			Icons.draw(bit.icon, pic)
+			local amount = words("Amount", holder, s.say)
+			amount.AnchorPoint = Vector2.new(0, 0.5)
+			amount.Position = UDim2.new(0, side + 4, 0.5, 0)
+			amount.Size = UDim2.fromOffset(sayW, lineH)
+			amount.TextColor3 = Kit.gain()
+			amount.Text = bitText
+			x += wide + gap
+		end
+		d.Size = UDim2.new(1, 0, 0, lineH)
+	end
 	local mine = if row.helper then `{t.Text}'s` else "your"
 	if not row.locked then
 		-- made before the boxes, so a box's own tap (a later sibling's child) sits over it
