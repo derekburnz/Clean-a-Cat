@@ -182,7 +182,7 @@ return function()
 		it(
 			"(rareMore) has its own tiers: Design's first tier, the same stars, and no rarer chance lowered",
 			function()
-				expect(LiveFlags.OFF_BY_DEFAULT[CatRules.MORE_FLAG]).to.equal(true)
+				expect(LiveFlags.OFF_BY_DEFAULT[CatRules.RARE_MORE_FLAG]).to.equal(true)
 				expect(#CatRules.MORE_TIERS).to.equal(#CatRules.TIERS)
 				local first = CatRules.MORE_TIERS[1].chances
 				expect(first.Common).to.equal(49.5)
@@ -213,11 +213,28 @@ return function()
 			end
 		)
 
+		it("(rareMore) follows its own switch and never moreCats'", function()
+			-- two switches once shared one constant's name, and the later assignment won: the rarer table followed
+			-- moreCats. Each name is checked by its words, and each switch alone by what it does.
+			expect(CatRules.RARE_MORE_FLAG).to.equal("rareMore")
+			expect(CatRules.MORE_FLAG).to.equal("moreCats")
+			local function only(key: string): (string) -> boolean
+				return function(flag: string): boolean
+					return flag == key
+				end
+			end
+			expect(CatRules.tierFor(0, only("moreCats"))).to.equal(1)
+			expect(CatRules.tierFor(0, only("rareMore"))).to.equal(#CatRules.TIERS + 1)
+			expect(CatRules.chancesAt(CatRules.tierFor(0, only("moreCats"))).Legendary).to.equal(
+				CatRules.TIERS[1].chances.Legendary
+			)
+		end)
+
 		it(
 			"(rareMore) one tier number carries the table, so the board and the roll cannot differ",
 			function()
 				local function more(flag: string): boolean
-					return flag == CatRules.MORE_FLAG
+					return flag == "rareMore"
 				end
 				local steps = #CatRules.TIERS
 				expect(CatRules.tierFor(0, more)).to.equal(steps + 1)

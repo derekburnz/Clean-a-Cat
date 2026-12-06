@@ -40,6 +40,7 @@ local Guard = require(Shared:WaitForChild("Guard"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local PickToolRules = require(Shared:WaitForChild("PickToolRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -131,6 +132,9 @@ local washHeld: { [Player]: number } = {} -- (switch washPause) server time of t
 -- in all, and the server time of the player's last wash input
 local washHold: { [Player]: { cat: SpaRules.Cat, from: number, held: number } } = {}
 local washInputAt: { [Player]: number } = {}
+-- (switch pickTool, issue 1752) per player: the cat in their tub and the seconds its tools waited to be picked up,
+-- which come off that wash's hand work (PickToolRules.Clock)
+local pickClocks: { [Player]: { cat: SpaRules.Cat, clock: PickToolRules.Clock } } = {}
 -- Special visitors (switch specialVisitors): when the next is due, in seconds of play, and the cat of one who is due
 -- and joins the line at its next free place (the back, as any new customer), so the line never grows past its size.
 local visitorDue: { [Player]: number } = {}
@@ -1097,6 +1101,13 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		local needs = CatRules.liveNeeds(cat.needs or CatRules.needs(kind), LiveFlags.isOn)
 		local seconds = cat.washSeconds or (os.clock() - (cat.washFrom or os.clock()))
 		local handSteps = DirtRules.steps(needs) - 1 -- the bow is not timed
+		-- (pickTool, issue 1752) the clock for a step starts when its tool is picked, so the pick never costs a star:
+		-- the waits the server measured come off, each capped, for no more tools than this wash has (the bath's
+		-- rinse is a tool of its own)
+		local picking = pickClocks[player]
+		if picking and picking.cat == cat and LiveFlags.isOn(PickToolRules.FLAG) then
+			seconds = PickToolRules.seconds(seconds, picking.clock, handSteps + 1)
+		end
 		-- (fiveStars, issue 1751) the score out of 5, from what the server measured itself: the hand work's
 		-- seconds on its own clock and the heart bar's share at the pick-up; the tutorial's washes get every star
 		local earned: { boolean }? = nil
@@ -1349,8 +1360,50 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	end
 end
 
+-- (pickTool) Work on `cat` was reported: a tool that was said to be waiting was not, and that wait earns nothing.
+local function pickWorked(player: Player, cat: SpaRules.Cat)
+	local picking = pickClocks[player]
+	if picking and picking.cat == cat then
+		PickToolRules.work(picking.clock)
+	end
+end
+
+-- (pickTool, issue 1752) The client says a step's tool started to wait on the table (picked false) or was picked up
+-- (true). Only the times are kept, measured here, for the player's own cat in their own tub while its hand work is
+-- still on the clock; PickToolRules caps each wait and the number of picks. Nothing is paid or saved here.
+local function onToolPick(player: Player, rawId: unknown, rawPicked: unknown)
+	local id = Guard.int(rawId, 1, MAX_CAT_ID)
+	local picked = Guard.bool(rawPicked)
+	local cat = cats[player]
+	if
+		id == nil
+		or picked == nil
+		or cat == nil
+		or cat.id ~= id
+		or cat.washFrom == nil
+		or cat.washSeconds ~= nil
+		or not LiveFlags.isOn(PickToolRules.FLAG)
+	then
+		return
+	end
+	local picking = pickClocks[player]
+	local clock: PickToolRules.Clock
+	if picking ~= nil and picking.cat == cat then
+		clock = picking.clock
+	else
+		clock = PickToolRules.newClock()
+		pickClocks[player] = { cat = cat, clock = clock }
+	end
+	if picked then
+		PickToolRules.pick(clock, os.clock())
+	else
+		PickToolRules.wait(clock, os.clock())
+	end
+end
+
 local function onScrubbed(player: Player, rawId: unknown, rawSeq: unknown)
 	withCat(player, rawId, rawSeq, function(cat)
+		pickWorked(player, cat)
 		if SpaRules.scrubbed(cat) then
 			Telemetry.onboarding(player, "first_reveal")
 		end
@@ -1359,6 +1412,7 @@ end
 
 local function onBrushStroke(player: Player, rawId: unknown, rawSeq: unknown)
 	withCat(player, rawId, rawSeq, function(cat)
+		pickWorked(player, cat)
 		SpaRules.brushStroke(cat, os.clock())
 	end)
 end
@@ -1731,7 +1785,7 @@ function SpaService.Start()
 	end
 	-- (rareMore) a switch that changes the chances changes them for the very next roll, so everyone's shown tier
 	-- moves in the same moment: the board, the Index and the line never print the table the rolls just left.
-	for _, flag in { CatRules.MORE_FLAG, CatRules.GRADE_STARS_FLAG } do
+	for _, flag in { CatRules.RARE_MORE_FLAG, CatRules.GRADE_STARS_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do
@@ -1812,6 +1866,7 @@ function SpaService.Start()
 	NetService.on("RequestPlaceKitten", { perSecond = 1 }, onPlaceKitten)
 	NetService.on("RequestTakeCat", { perSecond = 1, burst = 2 }, onTakeCat)
 	NetService.on("RequestPlaceCat", { perSecond = 1, burst = 2 }, onPlaceCat)
+	NetService.on("ReportToolPick", { perSecond = 2, burst = 4 }, onToolPick)
 	-- (washPause's cap) the player touched their wash: only the time is kept, for their own cat in their own tub
 	NetService.on("ReportWashBusy", { perSecond = 1 }, function(player: Player, rawId: unknown)
 		local id = Guard.int(rawId, 1, MAX_CAT_ID)
@@ -1902,6 +1957,7 @@ function SpaService.Start()
 		washHeld[player] = nil
 		washHold[player] = nil
 		washInputAt[player] = nil
+		pickClocks[player] = nil
 		nextId[player] = nil
 		lastSeq[player] = nil
 		queues[player] = nil

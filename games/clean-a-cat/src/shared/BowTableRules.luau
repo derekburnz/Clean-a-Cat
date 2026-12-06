@@ -54,4 +54,67 @@ function BowTableRules.pulse(t: number, still: boolean): number
 	return 0.9 + 0.1 * math.sin(t / BowTableRules.RING_PULSE * 2 * math.pi)
 end
 
+-- (switch bowTableSeen, issue 1868) Derek on dev, 2026-12-06: "for the table the bow is still hovering on the left
+-- maybe move it closer forward so it can be seen and outline just the border of it yellow and the paw showing dragging
+-- is too big and not even dragging to proper spot". The table stood at a fixed spot beside the tub, so where it
+-- landed on screen changed with the camera, the screen's shape and the way the tub is turned. With the switch on it
+-- stands in front of the tub where the wash camera sees it on every screen: the middle stand's bow FRONT_Y down the
+-- screen and FRONT_SIDE screen heights left of the middle, the table turned FRONT_YAW so its far end points at the
+-- cat. The bow's own edge is outlined in yellow (no filled ring), and the drag hint ends on the outline on the cat.
+BowTableRules.SEEN_FLAG = "bowTableSeen"
+BowTableRules.FRONT_Y = 0.72 -- the middle stand's bow, as a share of the screen's height from the top
+BowTableRules.FRONT_SIDE = 0.6 -- screen heights left of the screen's middle
+BowTableRules.FRONT_EDGE = 0.34 -- screen heights it keeps from the left edge (about half the table as it is seen)
+BowTableRules.FRONT_CLEAR = 3.2 -- studs it keeps in front of the cat: past the tub's front rim
+BowTableRules.FRONT_LEAST = 4 -- studs from the camera, at the least
+BowTableRules.FRONT_YAW = math.rad(30)
+BowTableRules.OUTLINE_DIM = 0.35 -- the outline's transparency at the low point of its pulse
+
+-- Where the middle stand's bow goes, from the camera: `ahead` studs along the camera's flat look and `side` studs
+-- to its right (negative is left). `above` is how far the camera is over the bow's height, `pitch` the radians it
+-- looks down, `fov` its field of view top to bottom in degrees, `viewport` the screen in pixels and `catAhead` the
+-- cat's distance along the flat look. Nil when the camera cannot see the stand's height at FRONT_Y (it is level
+-- with the bow or under it): the table keeps its old spot.
+function BowTableRules.front(
+	above: number,
+	pitch: number,
+	fov: number,
+	viewport: Vector2,
+	catAhead: number
+): (number?, number?)
+	if above ~= above or pitch ~= pitch or fov ~= fov or catAhead ~= catAhead then
+		return nil, nil
+	end
+	if above <= 0 or fov <= 0 or fov >= 180 or viewport.Y <= 0 or viewport.X <= 0 then
+		return nil, nil
+	end
+	local t = math.tan(math.rad(fov) / 2)
+	local down = (2 * BowTableRules.FRONT_Y - 1) * t -- the slope under the camera's look that lands on FRONT_Y
+	local bottom = math.sin(pitch) + down * math.cos(pitch)
+	if bottom <= 0.01 then
+		return nil, nil
+	end
+	local ahead = above * (math.cos(pitch) - down * math.sin(pitch)) / bottom
+	local most = math.max(BowTableRules.FRONT_LEAST, catAhead - BowTableRules.FRONT_CLEAR)
+	ahead = math.clamp(ahead, BowTableRules.FRONT_LEAST, most)
+	local depth = ahead * math.cos(pitch) + above * math.sin(pitch)
+	-- a narrow screen has less room at the side: the stand keeps FRONT_EDGE from the left edge
+	local share = math.clamp(
+		viewport.X / viewport.Y / 2 - BowTableRules.FRONT_EDGE,
+		0,
+		BowTableRules.FRONT_SIDE
+	)
+	return ahead, -share * 2 * t * depth
+end
+
+-- The bow's yellow outline `t` seconds in: its transparency, a slow pulse between 0 and OUTLINE_DIM. `still`
+-- (Reduced Motion) keeps it solid.
+function BowTableRules.outline(t: number, still: boolean): number
+	if still or t ~= t then
+		return 0
+	end
+	local wave = (math.sin(t / BowTableRules.RING_PULSE * 2 * math.pi) + 1) / 2
+	return BowTableRules.OUTLINE_DIM * wave
+end
+
 return table.freeze(BowTableRules)

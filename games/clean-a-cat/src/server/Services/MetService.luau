@@ -7,8 +7,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MetRules = require(Shared:WaitForChild("MetRules"))
+local SpaRules = require(Shared:WaitForChild("SpaRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -50,10 +52,33 @@ local function onMet(player: Player, rawId: unknown)
 	end
 end
 
+-- (switch joinQuiet, issue 1871) A save that was past its first session as it loaded has met the tasks every
+-- finished wash has in it, so the first-time finger does not point at "Take the cat" for a player with a hundred
+-- washes whose save is older than this memory. Decided from the save as it loaded; the loop below mirrors it.
+local function quiet(player: Player, save: any)
+	local old = JoinQuiet.old(save.playSeconds, save.stars, SpaRules.TUTORIAL_ENDS_AT)
+	if not old then
+		return
+	end
+	LiveFlags.waitForRead()
+	if
+		player.Parent ~= Players
+		or DataService.get(player) ~= save
+		or not LiveFlags.isOn(JoinQuiet.FLAG)
+		or not LiveFlags.isOn(MetRules.FLAG)
+	then
+		return
+	end
+	JoinQuiet.fillMet(metOf(save))
+end
+
 function MetService.Init(_services: { [string]: any }) end
 
 function MetService.Start()
 	NetService.on("RequestStepMet", { perSecond = 2, burst = 6 }, onMet)
+	DataService.onLoaded:Connect(function(player: Player, save: any)
+		task.spawn(quiet, player, save)
+	end)
 	task.spawn(function()
 		while true do
 			-- the save loads a moment after the player joins, and the switch can change: looked at each second

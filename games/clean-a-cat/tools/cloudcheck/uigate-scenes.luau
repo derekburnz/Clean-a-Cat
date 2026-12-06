@@ -2122,6 +2122,184 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- indexCalm (issues 1873 to 1876): one height on every page, the bonuses line on All only, a red "!" on tabs with a
+	-- step to claim, and Special in its own pink
+	{
+		"CatIndexCalmAll",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"indexBonus",
+					"specialVisitors",
+					"indexCalm",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(26)
+			local claims = {
+				["Index.third"] = true,
+				["Common.half"] = true,
+				["Common.all"] = true,
+				["Uncommon.all"] = true,
+			}
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+			UI.showIndexPage("All")
+		end,
+	},
+	{
+		"CatIndexCalmRare",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"indexBonus",
+					"specialVisitors",
+					"indexCalm",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(26)
+			local claims = {
+				["Index.third"] = true,
+				["Common.half"] = true,
+				["Common.all"] = true,
+				["Uncommon.all"] = true,
+			}
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+			UI.showIndexPage("Rare")
+		end,
+	},
+	-- buildPrice (issue 1888): the coin and the price inside each Build and Buy button
+	{
+		"BuildPrice",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildRead",
+					"buildPrice",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setCoins(5000)
+			UI.setBuild(
+				BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn),
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
+	-- slotPics (issues 1893 and 1862): the slot rows say their pets' bonuses as pictures with numbers, and a pet box is
+	-- filled with its pet's rarity colour
+	{
+		"PetsSlotPics",
+		function()
+			for _, name in
+				{
+					"petsWindow",
+					"petLines",
+					"petSingles",
+					"petBreakdown",
+					"petPerks",
+					"bonusPics",
+					"slotPics",
+				}
+			do
+				flag(name, true)
+			end
+			UI.setPets({
+				{ id = 1, kind = "Blaze", star = 2, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 5, kind = "Ooze", star = 1, slot = "Sam1" },
+				{ id = 8, kind = "Ghost", star = 1 },
+			}, { Jo = true, Sam = true })
+			UI.open("Pets")
+		end,
+	},
+	-- dayLower (issue 1866): the gold day line a little lower in the top bar row
+	{
+		"DayLineLower",
+		function()
+			flag("dayEvents", true)
+			flag("dayTheme", true)
+			flag("dayLower", true)
+			allButtons(true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local now = workspace:GetServerTimeNow()
+			ReplicatedStorage:SetAttribute("DayEvent", "BowDay")
+			ReplicatedStorage:SetAttribute("DayEventEnds", now + 12 * 60)
+			ReplicatedStorage:SetAttribute("DayEventNext", "QuickWash")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 17 * 60)
+		end,
+	},
+	-- fuseSoft (issue 1872): the Fuse button as a small cream pill
+	{
+		"PetsFuseSoft",
+		function()
+			flag("fuseShow", true)
+			flag("fuseSoft", true)
+			flag("petsWindow", true)
+			flag("petLines", true)
+			flag("equipBest", true)
+			flag("petsTidy", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 7, kind = "Blaze", star = 3 },
+			}, { Jo = true })
+			UI.open("Pets")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
@@ -3011,6 +3189,54 @@ local SCENES = {
 			UI.setCoins(999999)
 			UI.setWashPlan({ "bath", "claws", "perfume" })
 			UI.setWashStage("perfume")
+		end,
+	},
+	-- (pickTool, issue 1752) the tools as a row at the bottom, where the table's are off the screen or too small: the
+	-- sponge waits to be picked, the paw points at it and the tool tray is away.
+	{
+		"HudToolRow",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("dirty")
+			UI.setToolRow({
+				icons = { "Sponge", "Brush", "Smell" },
+				right = 1,
+				bright = false,
+				paw = true,
+				taken = nil,
+			})
+		end,
+	},
+	-- (pickTool) after a wrong tap: the last three of five tools, the rinse's glows brighter.
+	{
+		"HudToolRowBright",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("bath")
+			UI.setToolRow({
+				icons = { "Smell", "Wet", "Claws" },
+				right = 2,
+				bright = true,
+				paw = false,
+				taken = nil,
+			})
+		end,
+	},
+	-- (stepWords, issue 1880) the bath at its rinse: the line reads the rinse's words and the bar is the rinse's.
+	{
+		"HudRinseWords",
+		function()
+			hud(true)
+			flag("stepWords", true)
+			flag("washMeter", true)
+			UI.setCoins(1240)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("bath")
+			UI.setWashMeter(0.4, "rinse")
 		end,
 	},
 	-- The kitten's wash (#285): no bows, so three steps, on the brush.
@@ -4438,6 +4664,35 @@ do
 				score = case[4],
 				earned = case[5],
 				stars = case[6],
+				isNew = false,
+				full = case[2],
+			})
+		end,
+	})
+end
+
+-- starsPlain (issues 1869 and 1885): five stars, gold or faded, and "3/5", with no "+N" pill: the Legendary 3/5 on
+-- the full card and the strip
+for _, case in { { "", true }, { "Strip", false } } do
+	table.insert(SCENES, {
+		`RecapPlain{case[1]}`,
+		function()
+			flag("starSplit", true)
+			flag("recapCard", true)
+			flag("starsPlain", true)
+			hud(true)
+			UI.setCoins(999999)
+			UI.showRecap({
+				cat = "Marshmallow",
+				rarity = "Legendary",
+				coins = 80,
+				speed = 24,
+				tip = 15,
+				bonus = 12,
+				grade = 3,
+				score = 3,
+				earned = 7,
+				stars = 7,
 				isNew = false,
 				full = case[2],
 			})

@@ -82,6 +82,19 @@ function BowGuide.hide(cat: Model)
 	end
 end
 
+-- (bowTableSeen, issue 1868) Where the yellow outline sits on `cat`: the middle of the ghost bow, or nil while none
+-- shows. The drag hint ends there, on the spot the bow really goes.
+function BowGuide.spot(cat: Model): Vector3?
+	local ghost = cat:FindFirstChild(GHOST, true)
+	if ghost and ghost:IsA("Model") then
+		local box = (ghost :: Model):GetBoundingBox()
+		return box.Position
+	elseif ghost and ghost:IsA("BasePart") then
+		return (ghost :: BasePart).Position
+	end
+	return nil
+end
+
 function BowGuide.show(cat: Model, bowId: string, scale: number)
 	BowGuide.hide(cat)
 	-- BowFit puts the bow where it will sit; the worn bow it would replace is put back after. (bowAtRest) The whole

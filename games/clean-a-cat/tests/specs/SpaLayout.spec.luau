@@ -255,4 +255,29 @@ return function()
 			end
 		end)
 	end)
+
+	describe("SpaLayout.tubTurn (tubTapFar, issue 1877)", function()
+		local function only(...: string): (string) -> boolean
+			local on: { [string]: boolean } = {}
+			for _, key in { ... } do
+				on[key] = true
+			end
+			return function(key: string): boolean
+				return on[key] == true
+			end
+		end
+
+		it("is off by default", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(table.find(LiveFlags.KEYS, SpaLayout.TAP_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.TAP_FLAG]).to.equal(true)
+		end)
+
+		it("turns the tub half round for spawnView, and not at all with tubTapFar", function()
+			expect(SpaLayout.tubTurn(only())).to.equal(0)
+			expect(SpaLayout.tubTurn(only(SpaLayout.VIEW_FLAG))).to.equal(math.pi)
+			expect(SpaLayout.tubTurn(only(SpaLayout.VIEW_FLAG, SpaLayout.TAP_FLAG))).to.equal(0)
+			expect(SpaLayout.tubTurn(only(SpaLayout.TAP_FLAG))).to.equal(0)
+		end)
+	end)
 end
