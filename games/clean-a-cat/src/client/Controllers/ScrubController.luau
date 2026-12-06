@@ -185,6 +185,7 @@ type Visit = {
 	needs: { string }, -- this cat's needs and the ones still locked, as the server said (CatReady)
 	locked: { string },
 	later: { string }, -- later steps still to come (LaterStepRules.steps), front first
+	brushLast: boolean, -- (stepOrder) this cat's later steps come before the brush; read once as the cat is armed
 	plan: { string }, -- all of this cat's later steps, as the HUD names them
 	step: string?, -- the later step under way: "smell" (the Bubble Bath) or "claws" (the Pawdicure)
 	suds: { Model }, -- the bath's foam puffs (Model-Agent's CleanACat_Prop_FoamPuff, or PH_Suds balls), cleared in order
@@ -314,7 +315,7 @@ local function hudStage(v: Visit): string
 	if v.step then
 		return LATER_STAGE[v.step]
 	end
-	if v.stage == "fluffed" and #v.later > 0 then
+	if v.stage == LaterStepRules.at(v.brushLast) and #v.later > 0 then
 		return LATER_STAGE[v.later[1]]
 	end
 	return v.stage
@@ -393,7 +394,7 @@ local function workOf(v: Visit): (string?, number)
 		return "claws", WashMeter.fill(clipped, #cat.paws, 1)
 	elseif v.step == nil and v.stage == "dirty" then
 		return "scrub", WashMeter.fill(v.scrub.clearedCount, v.scrub.total)
-	elseif v.step == nil and v.stage == "clean" then
+	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		return "brush", WashMeter.fill(v.strokes, v.brushStrokes, 1)
 	end
 	return nil, 0
@@ -1201,6 +1202,20 @@ local function reveal(v: Visit, cat: Cat)
 	ScrubController.lowWater() -- (scrubReach) the water is solid again
 	Moments.CatClean:Fire(cat.model)
 	report("ReportScrubbed", v)
+	if v.brushLast and #v.later > 0 then
+		-- (stepOrder) the bath and the claws come now, before the brush; after the shake when there is one.
+		-- laterFirst is nextLater, which is written further down this file.
+		local go = (ScrubController :: any).laterFirst :: (Visit, Cat) -> ()
+		if LiveFlags.isOn(WashMeter.FLAG) then
+			task.delay(WashMeter.SHAKE_SECONDS, function()
+				if visit == v and v.cat == cat and v.stage == "clean" and v.step == nil then
+					go(v, cat)
+				end
+			end)
+		else
+			go(v, cat)
+		end
+	end
 end
 
 local function ownsTool(id: string): boolean
@@ -1770,10 +1785,14 @@ local function armLater(v: Visit, cat: Cat)
 	ringPaw(v, nil)
 	seatAt(v, cat, nil)
 	v.later = LaterStepRules.steps(v.needs, v.locked, LiveFlags.isOn)
+	v.brushLast = LiveFlags.isOn(LaterStepRules.ORDER_FLAG)
 	showClaws(cat, table.find(v.later, "claws") ~= nil)
 	local plan: { string } = {}
 	for _, need in v.later do
 		table.insert(plan, LATER_STAGE[need])
+	end
+	if v.brushLast then
+		table.insert(plan, LaterStepRules.BRUSH_LAST) -- the step bar draws the brush after them
 	end
 	if v.mascot then
 		table.insert(plan, SudsRules.NO_BOWS) -- the step bar leaves the bows out for the kitten
@@ -1907,7 +1926,13 @@ end
 
 -- Starts the next later step, or shows the bows when none is left.
 local function nextLater(v: Visit, cat: Cat)
-	if visit ~= v or v.cat ~= cat or v.stage ~= "fluffed" then
+	if visit ~= v or v.cat ~= cat then
+		return
+	end
+	if v.stage ~= LaterStepRules.at(v.brushLast) then
+		if v.stage == "fluffed" then
+			showBows(v, cat) -- (stepOrder) the later steps came before the brush, so the bows are next
+		end
 		return
 	end
 	endStroke()
@@ -1949,11 +1974,16 @@ local function nextLater(v: Visit, cat: Cat)
 	else
 		if v.step ~= nil then
 			setStep(v, nil)
+		elseif v.stage == "clean" then
+			-- (stepOrder) no later step could start (a cat with no claws to clip): the bar still moves on to the brush
+			ScrubController.stageChanged:Fire(hudStage(v))
+			syncMeter(v)
 		end
 		ringPaw(v, nil)
-		showBows(v, cat)
+		showBows(v, cat) -- only for a fluffed cat; (stepOrder) a clean one is back in the tub for the brush
 	end
 end
+(ScrubController :: any).laterFirst = nextLater -- for reveal, which is written above it
 
 -- (latherFoam) Covered: the foam rinses off by itself, puff after puff, and the bath is done.
 local function rinseOff(v: Visit, cat: Cat)
@@ -2707,7 +2737,7 @@ local function onPointer(input: InputObject)
 		else
 			swirlAt(v, cat, quick)
 		end
-	elseif v.stage == "clean" then
+	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		brushAt(v, cat, travel)
 	end
 end
@@ -2899,7 +2929,7 @@ local function testFinishStep()
 				rubAt(v, cat, piece.position, ScrubRules.MAX_RUB_PER_STEP, nil)
 			end
 		end
-	elseif v.stage == "clean" then
+	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		for _ = 1, v.brushStrokes do
 			if v.cat ~= cat or v.stage ~= "clean" then
 				break
@@ -3098,8 +3128,10 @@ local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: numb
 	end
 	setWet(cat, if stage == "clean" then wetAfter(v, v.strokes) else 0)
 	hideFluff(cat)
-	if stage ~= "fluffed" then
-		armLater(v, cat) -- back before the fluff: the bath and the claws come again after it
+	if stage ~= "fluffed" and not (v.brushLast and stage == "clean") then
+		-- back before the fluff: the bath and the claws come again after it. (stepOrder) Back to the brush alone
+		-- they do not: they were done before it, and the server never counted them.
+		armLater(v, cat)
 	end
 	BowFit.remove(cat.model)
 	BowGuide.hide(cat.model)
@@ -3400,6 +3432,7 @@ local function buildVisit(folder: Folder): Visit
 		needs = {},
 		locked = {},
 		later = {},
+		brushLast = false,
 		plan = {},
 		step = nil,
 		suds = {},
