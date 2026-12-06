@@ -37,6 +37,10 @@ local JarController = {}
 local anchor: BasePart? = nil
 local prompt: ProximityPrompt? = nil
 local hit: BasePart? = nil
+-- Where the bar floats and the tap's box stands, measured once for each placing of the plot and kept: a full jar's
+-- wobble (Motion-FX, switch jarFullFx) tilts the jar's model on this device, and the bar and the box must not rock
+-- with it.
+local pinned: { top: Vector3, frame: CFrame, size: Vector3 }? = nil
 
 local function fillOn(): boolean
 	return LiveFlags.isOn(JarRules.FLAG) and LiveFlags.isOn(JarRules.FILL_FLAG)
@@ -52,22 +56,30 @@ local function ask()
 	Remotes.event("RequestCollectJar"):FireServer()
 end
 
--- The tap's box: over the jar's model on the plot, or its spot in the placeholder room.
-local function hitFrame(): (CFrame, Vector3)
-	local jar = SpaLayout.prop("TipJar")
-	if jar then
-		local frame, size = jar:GetBoundingBox()
-		return frame, size + HIT_GROW
+-- The bar's place and the tap's box: over the jar's model on the plot, or its spot in the placeholder room.
+local function pin(): { top: Vector3, frame: CFrame, size: Vector3 }
+	local kept = pinned
+	if kept then
+		return kept
 	end
-	return SpaLayout.spot("SpotTipJar") * CFrame.new(0, ANCHOR_HEIGHT, 0), HIT_SIZE
+	local jar = SpaLayout.prop("TipJar")
+	local frame, size = SpaLayout.spot("SpotTipJar") * CFrame.new(0, ANCHOR_HEIGHT, 0), HIT_SIZE
+	if jar then
+		local box, extents = jar:GetBoundingBox()
+		-- upright whatever the jar's tilt is this frame
+		frame, size = CFrame.new(box.Position), extents + HIT_GROW
+	end
+	local made = { top = JarBar.top(), frame = frame, size = size }
+	pinned = made
+	return made
 end
 
 local function placeHit()
 	local box = hit
 	if box then
-		local frame, size = hitFrame()
-		box.Size = size
-		box.CFrame = frame
+		local at = pin()
+		box.Size = at.size
+		box.CFrame = at.frame
 	end
 end
 
@@ -132,7 +144,7 @@ local function refresh()
 	end
 	local full = share()
 	if filling then
-		JarBar.place(JarBar.top())
+		JarBar.place(pin().top)
 		JarBar.set(full)
 		JarBar.fillJar(full)
 	end
@@ -165,6 +177,7 @@ function JarController.Start()
 		if part then
 			part.CFrame = SpaLayout.spot("SpotTipJar") * CFrame.new(0, ANCHOR_HEIGHT, 0)
 		end
+		pinned = nil -- the jar stands somewhere else now: measure again
 		placeHit()
 		refresh()
 	end)
@@ -173,7 +186,7 @@ function JarController.Start()
 			if type(rawCoins) ~= "number" or rawCoins ~= rawCoins or rawCoins <= 0 then
 				return
 			end
-			local top = JarBar.top()
+			local top = pin().top
 			HelperPopup.show(top, math.floor(rawCoins), true)
 			Moments.JarCollected:Fire(top, type(rawBonus) == "number" and rawBonus > 0)
 		end)
