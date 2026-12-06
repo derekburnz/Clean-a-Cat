@@ -105,4 +105,22 @@ function ClawSnipRules.hintDue(idle: number): boolean
 	return idle == idle and idle >= ClawSnipRules.HINT_AFTER
 end
 
+-- (switch clipperSoft, issue 1732) Derek, 2026-12-04: "make the trimmer smaller it looks scary". Model-Agent's small
+-- cream and sky trimmer (PR 1795) keeps the clipper's contract (Tip, Grip, the _JawTop and _JawBottom models), so the
+-- hold and the snip work unchanged. The old clipper stays for rollback, and shows while the new model is not in the
+-- game: `has(name)` says whether ReplicatedStorage.Assets holds a tool model.
+ClawSnipRules.SOFT_FLAG = "clipperSoft"
+ClawSnipRules.CLIPPER = "CleanACat_Tool_Clipper"
+ClawSnipRules.CLIPPER_SOFT = "CleanACat_Tool_ClipperSoft"
+
+function ClawSnipRules.clipper(
+	isOn: (flag: string) -> boolean,
+	has: (name: string) -> boolean
+): string
+	if isOn(ClawSnipRules.SOFT_FLAG) and has(ClawSnipRules.CLIPPER_SOFT) then
+		return ClawSnipRules.CLIPPER_SOFT
+	end
+	return ClawSnipRules.CLIPPER
+end
+
 return table.freeze(ClawSnipRules)

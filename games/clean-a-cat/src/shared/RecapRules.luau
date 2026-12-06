@@ -156,6 +156,34 @@ function RecapRules.mascot(name: string, stars: number): Recap
 	}
 end
 
+-- Switch starSplit (issue 1750, Derek 2026-12-04: "it will show 5 stars but be like +7 stars this makes no sense"):
+-- the card's stars are the wash's own rating, never more than 5, and a rarer cat's extra stars show beside them as
+-- their own "+N" bonus in the cat's rarity colour. The total the spa earns does not change.
+RecapRules.STAR_SPLIT_FLAG = "starSplit"
+
+-- The stars the card shows as the wash's rating and the rarer cat's extra on top: (wash, extra), wash + extra being
+-- recap.stars. The split holds only when the stars are exactly what CatRules.gradeStars gives for this rarity and
+-- grade (switch gradeStars); otherwise every star is the wash's and the extra is 0.
+function RecapRules.starSplit(recap: Recap): (number, number)
+	local stars = recap.stars
+	local grade = recap.grade
+	local pay = CatRules.PAY[recap.rarity]
+	if
+		recap.mascot
+		or pay == nil
+		or type(grade) ~= "number"
+		or grade < 1
+		or grade > 3
+		or grade % 1 ~= 0
+	then
+		return stars, 0
+	end
+	if CatRules.gradeStars(pay.stars, grade) ~= stars or stars <= grade then
+		return stars, 0
+	end
+	return grade, stars - grade
+end
+
 -- Every coin the customer paid.
 function RecapRules.total(recap: Recap): number
 	return recap.coins

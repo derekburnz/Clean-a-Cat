@@ -47,6 +47,12 @@ local PILL_ABOVE = "PillAbove" -- PromptController.ABOVE_ATTRIBUTE
 local TAKE_FLAG = "takePill"
 local PILL_TAKE = "PillTake" -- PromptController.TAKE_ATTRIBUTE
 
+-- (switch liftNear, issue 1734, Derek 2026-12-04: "when picking up a cat off counter it seems to appear around spudds
+-- area and teleport/transport across the room into my hands") When the lift has no record of where the taken cat sat,
+-- it starts from the nearest cat on the counter, else just in front of the player, never from the old line's front
+-- spot (SpotQueue1), which with the counter line stands across the room.
+local LIFT_FLAG = "liftNear"
+
 local function takeWords(): string
 	return if LiveFlags.isOn(TAKE_FLAG) then "Take" else "Take cat"
 end
@@ -743,6 +749,26 @@ local function inTub()
 	end)
 end
 
+-- Where the lift of a taken cat starts when the take did not record where the cat sat: see LIFT_FLAG.
+local function liftStart(): CFrame
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not LiveFlags.isOn(LIFT_FLAG) or root == nil or not root:IsA("BasePart") then
+		return frontSpot() * CFrame.new(0, CAT_HEIGHT, 0)
+	end
+	local body = (root :: BasePart).CFrame
+	local best: CFrame? = nil
+	local bestAway = CLICK_REACH_COUNTER
+	for cat in counterCats() do
+		local at = cat:GetPivot()
+		local away = (at.Position - body.Position).Magnitude
+		if away < bestAway then
+			best, bestAway = at, away
+		end
+	end
+	return best or body * CFrame.new(0, 0, -STAND)
+end
+
 local function update()
 	turn += 1
 	local now = where()
@@ -761,7 +787,7 @@ local function update()
 			end
 			local kind = player:GetAttribute(CarryRules.KIND_ATTRIBUTE)
 			if type(kind) == "string" then
-				local from = takenFrom or frontSpot() * CFrame.new(0, CAT_HEIGHT, 0)
+				local from = takenFrom or liftStart()
 				takenFrom = nil
 				lift(kind, from, true)
 			end

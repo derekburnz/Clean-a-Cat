@@ -112,6 +112,26 @@ function DirtRules.keeps(pieceLevel: unknown, level: number): boolean
 	return type(pieceLevel) ~= "number" or pieceLevel <= level
 end
 
+-- (switch helperMud, issue 1763, Derek 2026-12-04: "shows the cat getting more and more clean with the helper cleaning
+-- it") A helper's cat loses its mud in steps as the helper's bar (WorkerProgress, 0 to 1) fills: all of it on from 0
+-- to HELPER_FROM (the soap), the top level going first, and none left from HELPER_TO (the rinse ends; the towel
+-- follows). The same numbers as Motion-FX's HelperWash steps (SOAP_UNTIL, RINSE_UNTIL).
+DirtRules.HELPER_FLAG = "helperMud"
+DirtRules.HELPER_FROM = 0.12
+DirtRules.HELPER_TO = 0.85
+
+-- The dirt level a helper's cat shows at `progress` when it came in at `dirt` (1 to 4): `dirt` down to 0. A level of
+-- 0 keeps no mud piece (DirtRules.keeps). A bad progress counts as 0; a bad dirt level as the most.
+function DirtRules.helperLevel(dirt: number, progress: unknown): number
+	local p = if type(progress) == "number" and progress == progress then progress else 0
+	local done = math.clamp(
+		(p - DirtRules.HELPER_FROM) / (DirtRules.HELPER_TO - DirtRules.HELPER_FROM),
+		0,
+		1
+	)
+	return math.clamp(math.ceil(dirt * (1 - done) - 1e-9), 0, dirt)
+end
+
 -- (switch heldDirt, issue 1153) A dirt level read from an attribute: a whole number 1 to 4, else nil (show the coat
 -- as built).
 function DirtRules.levelOf(value: unknown): number?

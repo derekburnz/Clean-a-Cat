@@ -9,12 +9,15 @@
 --   * "Tap to close": a tap anywhere closes it, and it closes by itself (UI holds it RewardPop.SECONDS).
 -- It pops in with the shared pop curve and fades out. Coins, builds and news stay small cards (ToastRules.popOf).
 -- Nothing on it buys or asks for anything.
+-- (petCard, issue 1748) A crate pet's notice shows as the pet reveal card instead (RevealRules): the same picture and
+-- words on a dark card rimmed in the rarity's colour, the rarity big on top and a green "Nice!" button.
 --
 --   local close = RewardPop.show(root, pop, picture, onClosed)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local RevealRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RevealRules"))
 local ToastRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToastRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -22,6 +25,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Pop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Pop"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local Window = require(script.Parent:WaitForChild("Window"))
 
 local RewardPop = {}
 
@@ -43,6 +47,16 @@ local DIM = 0.5 -- the backdrop's transparency
 local WIDE = 560 -- design px: the words' widest
 local LAYER = "RewardPopLayer"
 local DISPLAY_ORDER = 45 -- over the HUD, its tutorial hint and windows; under the bubble wipe and claim effects
+-- (petCard, issue 1748) the pet reveal card: the same pieces on a dark card with a rim in the rarity's colour
+local CARD_WIDE = 400 -- design px: the card's words
+local CARD_PAD = 18
+local CARD_WORD = 46 -- the big rarity word
+local CARD_RAYS = 1.5 -- the sunburst stays nearer the picture, in its own room on the card
+local CARD_FILL = 0.06 -- the card's transparency
+local NICE = Vector2.new(190, 58)
+local NICE_MIN = Vector2.new(150, 48) -- screen px
+local NICE_TEXT = 30
+local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 
 -- The rarity a notice names at the start of its second line ("Common, +5% on your tips"), if any.
 local function rarityOf(sub: string): string?
@@ -88,12 +102,14 @@ local function drawPicture(holder: Frame, picture: ToastRules.Picture?, rarity: 
 end
 
 -- Shows the popup over `root` and returns a function that closes it. `onClosed` runs once, when it has gone (by the
--- tap or the close function).
+-- tap or the close function). With `card` (switch petCard, issue 1748) it is the pet reveal card: the rarity word on
+-- top, the pet's name as the title, what it gives under it and a green "Nice!" button; a tap anywhere still closes.
 function RewardPop.show(
 	root: GuiObject,
 	pop: ToastRules.Pop,
 	picture: ToastRules.Picture?,
-	onClosed: (() -> ())?
+	onClosed: (() -> ())?,
+	card: RevealRules.Card?
 ): () -> ()
 	-- its own screen layer over the whole screen (Sync on #1026): the dim reaches under Roblox's top bar, and the
 	-- tutorial hint and the starter ad never draw over it
@@ -122,8 +138,8 @@ function RewardPop.show(
 	end
 	local scale, short = Kit.screenScale()
 	local reduced = Comfort.reducedMotion()
-	local rarity = rarityOf(pop.sub)
-	local rim = if rarity then Kit.RARITY[rarity] else Kit.GOLD
+	local rarity = if card then card.rarity else rarityOf(pop.sub)
+	local rim = if rarity then Kit.RARITY[rarity] or Kit.GOLD else Kit.GOLD
 
 	-- the dimmed screen: a tap anywhere closes
 	local back = Instance.new("TextButton")
@@ -136,6 +152,9 @@ function RewardPop.show(
 	back.Size = UDim2.fromScale(1, 1)
 	back.ZIndex = 50
 	back.Selectable = false
+	if card then
+		back:SetAttribute("PetCard", card.name) -- (petCard) Effects can find the card by this
+	end
 
 	local stack = Instance.new("Frame")
 	stack.Name = "Stack"
@@ -156,6 +175,21 @@ function RewardPop.show(
 	local grow = Instance.new("UIScale")
 	grow.Scale = if reduced then 1 else Pop.FROM
 	grow.Parent = stack
+	if card then
+		-- the card itself: dark, so the white outlined words read, with a thick rim in the rarity's colour
+		stack.BackgroundColor3 = Kit.INK
+		stack.BackgroundTransparency = CARD_FILL
+		Kit.corner(stack, UDim.new(0, math.floor(24 * scale)))
+		local edge = Kit.stroke(stack, math.max(3, math.floor(6 * scale)))
+		edge.Color = Kit.RARITY_RIM[card.rarity] or rim
+		local pad = Instance.new("UIPadding")
+		local inset = UDim.new(0, math.floor(CARD_PAD * scale))
+		pad.PaddingTop = inset
+		pad.PaddingBottom = inset
+		pad.PaddingLeft = inset
+		pad.PaddingRight = inset
+		pad.Parent = stack
+	end
 
 	local side = math.floor((if short then PICTURE_SHORT else PICTURE) * scale)
 	local holder = Instance.new("Frame")
@@ -164,7 +198,21 @@ function RewardPop.show(
 	holder.Size = UDim2.fromOffset(side, side)
 	holder.LayoutOrder = 1
 	holder.ZIndex = 52
-	holder.Parent = stack
+	if card then
+		-- (petCard) room round the picture for its glow and rays, so they never run under the words
+		local room = Instance.new("Frame")
+		room.Name = "PictureRoom"
+		room.BackgroundTransparency = 1
+		room.Size = UDim2.fromOffset(math.floor(side * CARD_RAYS), math.floor(side * CARD_RAYS))
+		room.LayoutOrder = 1
+		room.ZIndex = 52
+		room.Parent = stack
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.Position = UDim2.fromScale(0.5, 0.5)
+		holder.Parent = room
+	else
+		holder.Parent = stack
+	end
 
 	-- the sunburst behind the picture: gold rays turning slowly, a soft glow in the rarity's colour
 	local rays = Instance.new("Frame")
@@ -172,7 +220,8 @@ function RewardPop.show(
 	rays.BackgroundTransparency = 1
 	rays.AnchorPoint = Vector2.new(0.5, 0.5)
 	rays.Position = UDim2.fromScale(0.5, 0.5)
-	rays.Size = UDim2.fromScale(RAYS_OF_PICTURE, RAYS_OF_PICTURE)
+	local raysSize = if card then CARD_RAYS else RAYS_OF_PICTURE
+	rays.Size = UDim2.fromScale(raysSize, raysSize)
 	rays.ZIndex = 1
 	rays.Parent = holder
 	local glow = Instance.new("Frame")
@@ -201,7 +250,7 @@ function RewardPop.show(
 	end
 	drawPicture(holder, picture, rarity)
 
-	local wide = math.floor(WIDE * scale)
+	local wide = math.floor((if card then CARD_WIDE else WIDE) * scale)
 	local function words(name: string, text: string, size: number, order: number): TextLabel
 		local label = Kit.outlined(name, stack)
 		label.Text = text
@@ -217,15 +266,32 @@ function RewardPop.show(
 		end
 		return label
 	end
-	local title = words("Title", pop.title, TITLE, 2)
+	local title = words("Title", if card then card.name else pop.title, TITLE, 2)
 	title.TextColor3 = Kit.WHITE
-	if pop.sub ~= "" then
-		local sub = words("Sub", pop.sub, SUB, 3)
+	local subText = if card then card.more else pop.sub
+	if subText ~= "" then
+		local sub = words("Sub", subText, SUB, 3)
 		sub.TextColor3 = if rarity then rim:Lerp(Kit.WHITE, 0.35) else Kit.GOLD_TEXT
 	end
-	local hint = words("Hint", "Tap to close", CLOSE, 4)
-	hint.TextColor3 = Kit.CREAM
-	hint.TextTransparency = 0.15
+	local nice: TextButton? = nil
+	if card then
+		-- the rarity big and in its colour over the picture, and "Nice!" to close (no buy, no "open another")
+		local word = words("Rarity", RevealRules.word(card.rarity), CARD_WORD, 0)
+		word.TextColor3 = rim
+		local button = Window.button("Nice", "Nice!", stack, GREEN_TOP, GREEN_BOTTOM)
+		button.Size = UDim2.fromOffset( -- never under the 44 px tap floor on a small phone
+			math.max(NICE_MIN.X, math.floor(NICE.X * scale)),
+			math.max(NICE_MIN.Y, math.floor(NICE.Y * scale))
+		)
+		button.TextSize = math.floor(NICE_TEXT * scale)
+		button.LayoutOrder = 4
+		button.ZIndex = 53
+		nice = button
+	else
+		local hint = words("Hint", "Tap to close", CLOSE, 4)
+		hint.TextColor3 = Kit.CREAM
+		hint.TextTransparency = 0.15
+	end
 
 	back.Parent = host
 
@@ -281,6 +347,9 @@ function RewardPop.show(
 		end)
 	end
 	back.Activated:Connect(close)
+	if nice then
+		nice.Activated:Connect(close)
+	end
 	return close
 end
 

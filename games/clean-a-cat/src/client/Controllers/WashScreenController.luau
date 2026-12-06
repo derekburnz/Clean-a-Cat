@@ -159,6 +159,110 @@ local function track(item: Instance)
 	end
 end
 
+-- (washSeal) A part added to a plot while the screen is up, hidden at once when any of it may reach into the room
+-- and it is not the station's (the next look would only catch it a moment later).
+local function hideIfInRoom(item: Instance)
+	local at = roomAt
+	if at == nil or not item:IsA("BasePart") or not LiveFlags.isOn(WashScreenRules.SEAL_FLAG) then
+		return
+	end
+	local part = item :: BasePart
+	local clear = LiveFlags.isOn(WashScreenRules.CLEAR_FLAG)
+	if
+		hidden[part] == nil
+		and WashScreenRules.reaches(part.Position, part.Size.Magnitude / 2, at)
+		and not WashScreenRules.keepsPart(part.Position, part.Size, at, clear)
+	then
+		hideOne(part)
+	end
+end
+
+-- (washSeal) Parts straight under Workspace with CanQuery off, outside the plots: a helper's carried cat is a copy
+-- put there (HelperFetchController), which neither the room's part query nor its list of the plots' parts saw, so
+-- it walked through the wash in full view. Listed at the start and as they come; checked every frame in reseal.
+local seal = {
+	loose = {} :: { [BasePart]: boolean },
+	watch = nil :: RBXScriptConnection?,
+}
+
+local function looseChild(child: Instance)
+	if
+		child.Name == SpaLayout.PLOTS_FOLDER
+		or child.Name == WASH_FOLDER
+		or string.sub(child.Name, 1, #FX_PREFIX) == FX_PREFIX
+		or child == room
+		or child == player.Character
+		or child.Name == "CleanACat_CarriedCat" -- the player's own cat hopping into the tub (CarryController)
+		or child:IsA("Terrain")
+		or child:IsA("Camera")
+	then
+		return
+	end
+	if child:IsA("BasePart") and not (child :: BasePart).CanQuery then
+		seal.loose[child :: BasePart] = true
+	end
+	for _, item in child:GetDescendants() do
+		if item:IsA("BasePart") and not (item :: BasePart).CanQuery then
+			seal.loose[item :: BasePart] = true
+		end
+	end
+end
+
+local function trackLoose()
+	for _, child in Workspace:GetChildren() do
+		looseChild(child)
+	end
+	seal.watch = Workspace.ChildAdded:Connect(function(child: Instance)
+		task.defer(function()
+			if up and child.Parent == Workspace then
+				looseChild(child)
+			end
+		end)
+	end)
+end
+
+local function untrackLoose()
+	local watch = seal.watch
+	seal.watch = nil
+	if watch then
+		watch:Disconnect()
+	end
+	table.clear(seal.loose)
+end
+
+-- (washSeal) Every part the room hid, hidden again just before the frame draws: a carry's fade or a figure's show
+-- may have written its own modifier since. And a loose part (a helper's carried cat) that reaches into the room is
+-- hidden on the frame it does.
+local SEAL_STEP = "CleanACat_WashSeal"
+local function reseal()
+	for item in hidden do
+		if item.Parent and (item :: any).LocalTransparencyModifier ~= 1 then
+			(item :: any).LocalTransparencyModifier = 1
+		end
+	end
+	local at = roomAt
+	if at == nil then
+		return
+	end
+	local clear = LiveFlags.isOn(WashScreenRules.CLEAR_FLAG)
+	for part in seal.loose do
+		if not part:IsDescendantOf(Workspace) then
+			seal.loose[part] = nil
+		elseif
+			hidden[part] == nil
+			and WashScreenRules.reaches(part.Position, part.Size.Magnitude / 2, at)
+			and not WashScreenRules.keepsPart(part.Position, part.Size, at, clear)
+		then
+			hideOne(part)
+			for _, child in part:GetChildren() do
+				if child:IsA("Decal") or child:IsA("Texture") then
+					hideOne(child)
+				end
+			end
+		end
+	end
+end
+
 -- Lists the plots' parts with CanQuery off now, and each one added while the wash screen is up.
 local function trackPlots()
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
@@ -173,6 +277,7 @@ local function trackPlots()
 		task.defer(function()
 			if up and item.Parent then
 				track(item)
+				hideIfInRoom(item)
 			end
 		end)
 	end)
@@ -649,10 +754,18 @@ local function enter(my: number)
 	placeRoom(spot)
 	WashQuiet.start(washOwns, inRoom)
 	soloStart()
+	-- (washSeal) what the room hid stays hidden every frame, whatever else wrote its modifier
+	local sealed = LiveFlags.isOn(WashScreenRules.SEAL_FLAG)
+	if sealed then
+		untrackLoose()
+		trackLoose()
+		RunService:UnbindFromRenderStep(SEAL_STEP)
+		RunService:BindToRenderStep(SEAL_STEP, Enum.RenderPriority.Last.Value, reseal)
+	end
 	-- a passer by or a new prop in the room is hidden too, while this screen is up
 	task.spawn(function()
 		while turn == my and up do
-			task.wait(WashScreenRules.REFRESH)
+			task.wait(if sealed then WashScreenRules.SEAL_REFRESH else WashScreenRules.REFRESH)
 			local at = roomAt
 			if turn == my and up and at then
 				hideClutter(at)
@@ -662,6 +775,8 @@ local function enter(my: number)
 end
 
 local function leave()
+	RunService:UnbindFromRenderStep(SEAL_STEP) -- (washSeal) nothing to keep hidden now
+	untrackLoose()
 	soloStop()
 	untrackPlots()
 	WashQuiet.stop()
