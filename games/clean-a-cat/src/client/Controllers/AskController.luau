@@ -126,7 +126,7 @@ function AskController.takeNow(id: string): boolean
 	if not AskController.on() then
 		return false
 	end
-	local taken = AskRules.takeNow(queue, id, os.clock())
+	local taken = AskRules.takeNow(queue, id, os.clock(), LiveFlags.isOn(AskRules.CALM_FLAG))
 	if taken then
 		report(id, nil)
 	end
@@ -182,7 +182,7 @@ local function tick()
 	if now - freeSince < SETTLE_SECONDS then
 		return
 	end
-	local id = AskRules.pick(queue, now, true)
+	local id = AskRules.pick(queue, now, true, LiveFlags.isOn(AskRules.CALM_FLAG))
 	if id == nil then
 		return
 	end

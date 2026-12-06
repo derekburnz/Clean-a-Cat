@@ -130,6 +130,7 @@ if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.j
 	npm ci --silent
 fi
 bash "$GAME/tools/check-parts-test.sh"
+bash "$GAME/tools/check-sizes-test.sh"
 echo "== strict types"
 node analyze.mjs --tests
 echo "== unit tests"

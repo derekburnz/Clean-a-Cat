@@ -32,10 +32,20 @@ ClawSnipRules.CLEAR_FLAG = "clawClear"
 ClawSnipRules.RING_MARGIN = 0.17 -- studs from a paw's outermost claw tip to its ring
 ClawSnipRules.RING_LEAST = 0.5 -- studs across, the smallest ring (a paw with one claw)
 
+-- Switch clawRingSmall (issue 1765, Derek 2026-12-04: "the circles are too big and its kinda just crowding"; Sync
+-- measured the ring at 36% of the screen's height on a phone and on a desktop): a tighter ring, just round the claw
+-- tips, a little over half as wide. A tap near a claw still lands outside it (TAP_RADIUS), so it is no harder.
+ClawSnipRules.SMALL_FLAG = "clawRingSmall"
+ClawSnipRules.SMALL_MARGIN = 0.04 -- studs from the outermost claw tip to the small ring
+ClawSnipRules.SMALL_LEAST = 0.3 -- studs across, the smallest small ring
+
 -- How wide the ring round a paw is, in studs, for claws whose tips reach `spread` studs from the paw's middle. It is
--- sized in the world, so it covers the same claws on a phone and on a big screen.
-function ClawSnipRules.ringAcross(spread: number): number
+-- sized in the world, so it covers the same claws on a phone and on a big screen. `small` is clawRingSmall.
+function ClawSnipRules.ringAcross(spread: number, small: boolean?): number
 	local reach = if spread == spread then math.max(spread, 0) else 0
+	if small then
+		return math.max(ClawSnipRules.SMALL_LEAST, 2 * (reach + ClawSnipRules.SMALL_MARGIN))
+	end
 	return math.max(ClawSnipRules.RING_LEAST, 2 * (reach + ClawSnipRules.RING_MARGIN))
 end
 
