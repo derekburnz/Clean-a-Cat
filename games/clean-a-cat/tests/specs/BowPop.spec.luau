@@ -1,0 +1,30 @@
+--!strict
+return function()
+	local Client =
+		game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"):WaitForChild("Client")
+	local BowPop = require(Client:WaitForChild("Effects"):WaitForChild("BowPop")) :: any
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+
+	describe("BowPop (bowPop, issue 1764)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, BowPop.FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BowPop.FLAG]).to.equal(true)
+		end)
+		it("grows past full, settles, holds and fades out", function()
+			local s0 = BowPop.at(0)
+			expect(s0).to.be.near(BowPop.POP_FROM, 1e-9)
+			local peak = BowPop.at(BowPop.GROW)
+			expect(peak).to.be.near(BowPop.OVER, 1e-9)
+			local held, seen = BowPop.at(BowPop.GROW + BowPop.SETTLE + 0.5)
+			expect(held).to.equal(1)
+			expect(seen).to.equal(1)
+			local _, late = BowPop.at(BowPop.SECONDS - 0.01)
+			expect(late < 0.1).to.equal(true)
+			local _, gone = BowPop.at(BowPop.SECONDS)
+			expect(gone).to.equal(0)
+		end)
+		it("is brief", function()
+			expect(BowPop.SECONDS < 2.5).to.equal(true)
+		end)
+	end)
+end
