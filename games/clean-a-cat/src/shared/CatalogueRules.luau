@@ -28,7 +28,7 @@ CatalogueRules.SPEED_CAP = 0.3 -- Growth on #1369: hand step speed from builds i
 -- passes it and holds the prices that rise to match.
 CatalogueRules.BIG_FLAG = "bigSteps"
 CatalogueRules.BIG_TIPS_CAP = 0.75
-CatalogueRules.BIG_PATIENCE_CAP = 0.4
+CatalogueRules.BIG_PATIENCE_CAP = 0.5 -- 0.4 before the Rug Set got its 10% (issue 1715)
 CatalogueRules.BIG_RARER_CAP = 0.3
 
 export type Perk = {
@@ -109,15 +109,18 @@ CatalogueRules.BIG_PERKS = table.freeze({
 	Counter2 = table.freeze({ tips = 0.2, group = "Counter", rank = 2, say = "+20% tips" }) :: Perk,
 	Counter3 = table.freeze({ tips = 0.3, group = "Counter", rank = 3, say = "+30% tips" }) :: Perk,
 	Counter4 = table.freeze({ tips = 0.4, group = "Counter", rank = 4, say = "+40% tips" }) :: Perk,
-	PottedPlants = table.freeze({ tips = 0.1, say = "Looks nice, +10% tips" }) :: Perk,
-	BubbleWallpaper = table.freeze({ tips = 0.1, say = "Looks nice, +10% tips" }) :: Perk,
+	PottedPlants = table.freeze({ tips = 0.1, say = "+10% tips" }) :: Perk,
+	BubbleWallpaper = table.freeze({ tips = 0.1, say = "+10% tips" }) :: Perk,
 	FishTank = table.freeze({ patience = 0.15, say = "Heart bars last 15% longer" }) :: Perk,
-	Chandelier = table.freeze({ tips = 0.15, say = "Looks nice, +15% tips" }) :: Perk,
+	Chandelier = table.freeze({ tips = 0.15, say = "+15% tips" }) :: Perk,
 	SpaSign1 = table.freeze({ rarer = 0.1, group = "Sign", rank = 1, say = "+10% rare cats" }) :: Perk,
 	SpaSign2 = table.freeze({ rarer = 0.2, group = "Sign", rank = 2, say = "+20% rare cats" }) :: Perk,
 	SpaSign3 = table.freeze({ rarer = 0.3, group = "Sign", rank = 3, say = "+30% rare cats" }) :: Perk,
 	Rinser1 = table.freeze({ speed = 0.1, group = "Rinser", rank = 1, say = "Rinse 10% faster" }) :: Perk,
 	Rinser2 = table.freeze({ speed = 0.15, group = "Rinser", rank = 2, say = "Rinse 15% faster" }) :: Perk,
+	-- (issue 1715, Derek 2026-12-04: "remove all "looks nice" only builds or make them actually do stuff") the one
+	-- build that only looked nice now does something, and no line says "Looks nice" with bigSteps on
+	RugSet = table.freeze({ patience = 0.1, say = "Heart bars last 10% longer" }) :: Perk,
 }) :: { [string]: Perk }
 
 -- What build `id` adds, with the switch bigSteps (`big`) or without; nil for an id that is no catalogue build.

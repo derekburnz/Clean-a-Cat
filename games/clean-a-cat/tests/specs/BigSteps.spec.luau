@@ -65,9 +65,14 @@ return function()
 			expect((CatalogueRules.perk("Counter4", false) :: CatalogueRules.Perk).tips).to.equal(
 				0.08
 			)
+			-- (issue 1715) no build only looks nice with bigSteps on
 			expect((CatalogueRules.perk("RugSet", true) :: CatalogueRules.Perk).say).to.equal(
-				"Looks nice"
+				"Heart bars last 10% longer"
 			)
+			for id in CatalogueRules.PERKS do
+				local say = (CatalogueRules.perk(id, true) :: CatalogueRules.Perk).say
+				expect(string.find(say, "Looks nice", 1, true)).to.equal(nil)
+			end
 			-- every BIG_PERKS id is a real build
 			for id in CatalogueRules.BIG_PERKS do
 				expect(CatalogueRules.PERKS[id] ~= nil).to.equal(true)
