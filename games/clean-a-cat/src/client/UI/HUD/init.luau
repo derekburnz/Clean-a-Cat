@@ -81,6 +81,8 @@ HUD.STEPS = {
 	{ stage = "bath", icon = "Smell", say = WashDraft.SAY.bath, later = true },
 	{ stage = "claws", icon = "Claws", say = WashDraft.SAY.claws, later = true },
 	{ stage = "fluffed", icon = "Bow", say = "Pick a bow" },
+	-- (rareSteps, issue 1721) the perfume, for Epic, Legendary and special cats only (LaterStepRules.PERFUME)
+	{ stage = "perfume", icon = "Perfume", say = "Spritz the perfume", later = true },
 	{ stage = "styled", icon = "Camera", say = "Take the photo" },
 } :: { Step }
 
@@ -836,7 +838,7 @@ end
 
 -- Which step's tool goes under the finger now (UI/HUD/HeldTool): the icon name of a drag step (scrub, brush, the
 -- Bubble Bath, the Pawdicure), or nil for a tap step (a bow, the photo) or no wash.
-local DRAG_STAGES = { dirty = true, clean = true, bath = true, claws = true }
+local DRAG_STAGES = { dirty = true, clean = true, bath = true, claws = true, perfume = true }
 function HUD.toolIcon(): string?
 	local now = stage
 	if now == nil or not DRAG_STAGES[now] then

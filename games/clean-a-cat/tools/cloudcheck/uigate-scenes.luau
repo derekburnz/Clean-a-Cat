@@ -3003,6 +3003,16 @@ local SCENES = {
 			UI.setWashStage("bath")
 		end,
 	},
+	-- (rareSteps, issue 1721) an Epic's wash with every step: seven on the bar, on the perfume, sixth.
+	{
+		"HudPerfume",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			UI.setWashPlan({ "bath", "claws", "perfume" })
+			UI.setWashStage("perfume")
+		end,
+	},
 	-- The kitten's wash (#285): no bows, so three steps, on the brush.
 	{
 		"HudSuds",

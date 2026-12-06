@@ -55,6 +55,65 @@ return function()
 		end)
 	end)
 
+	describe("LaterStepRules perfume (rareSteps, issue 1721)", function()
+		local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+		local function flagOn(flag: string): boolean
+			return flag == LaterStepRules.PERFUME_FLAG
+		end
+
+		it("is a switch that is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[LaterStepRules.PERFUME_FLAG]).to.equal(true)
+		end)
+
+		it("is for Epic, Legendary and special cats only, never the kitten", function()
+			expect(LaterStepRules.perfumed("LilacCloud", false, flagOn)).to.equal(true) -- Epic
+			expect(LaterStepRules.perfumed("Starcoat", false, flagOn)).to.equal(true) -- Legendary
+			expect(LaterStepRules.perfumed("Cotton", false, flagOn)).to.equal(false) -- Common
+			expect(LaterStepRules.perfumed("Nobody", false, flagOn)).to.equal(false)
+			expect(LaterStepRules.perfumed(nil, false, flagOn)).to.equal(false)
+			expect(LaterStepRules.perfumed("Starcoat", true, flagOn)).to.equal(false)
+			expect(LaterStepRules.perfumed("Starcoat", false, off)).to.equal(false)
+			local CatRules = require(Shared:WaitForChild("CatRules"))
+			for _, special in CatRules.SPECIAL_CATS do
+				expect(LaterStepRules.perfumed(special, false, flagOn)).to.equal(true)
+			end
+		end)
+
+		it(
+			"fills in 2 seconds of holding, never back, and a frozen frame cannot finish it",
+			function()
+				expect(LaterStepRules.spritz(0, 0.016)).to.be.near(0.016, 1e-9)
+				expect(LaterStepRules.spritz(1, 5)).to.be.near(1.1, 1e-9)
+				expect(LaterStepRules.spritz(1.95, 0.1)).to.equal(LaterStepRules.PERFUME_SECONDS)
+				expect(LaterStepRules.spritz(1, -1)).to.equal(1)
+				expect(LaterStepRules.spritz(1, 0 / 0)).to.equal(1)
+				expect(LaterStepRules.spritz(0 / 0, 0.1)).to.equal(0)
+				expect(LaterStepRules.spritzFill(0)).to.equal(0)
+				expect(LaterStepRules.spritzFill(1)).to.equal(0.5)
+				expect(LaterStepRules.spritzFill(9)).to.equal(1)
+				expect(LaterStepRules.spritzDone(1.9)).to.equal(false)
+				expect(LaterStepRules.spritzDone(LaterStepRules.PERFUME_SECONDS)).to.equal(true)
+			end
+		)
+
+		it("puffs as the hold starts and then every 0.4 seconds", function()
+			expect(LaterStepRules.puffDue(0, 0.016)).to.equal(true)
+			expect(LaterStepRules.puffDue(0.016, 0.032)).to.equal(false)
+			expect(LaterStepRules.puffDue(0.39, 0.41)).to.equal(true)
+			expect(LaterStepRules.puffDue(0.41, 0.43)).to.equal(false)
+			expect(LaterStepRules.puffDue(1, 1)).to.equal(false)
+		end)
+
+		it("stays after the bow on the bar, in either order", function()
+			local stages = { "dirty", "clean", "bath", "claws", "fluffed", "perfume", "styled" }
+			local order = LaterStepRules.barOrder(stages, true)
+			expect(stages[order[5]]).to.equal("fluffed")
+			expect(stages[order[6]]).to.equal("perfume")
+			expect(stages[order[7]]).to.equal("styled")
+			expect(LaterStepRules.barOrder(stages, false)[6]).to.equal(6)
+		end)
+	end)
+
 	describe("LaterStepRules step order (stepOrder, issue 1721)", function()
 		local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 		local STAGES = { "dirty", "clean", "bath", "claws", "fluffed", "styled" }

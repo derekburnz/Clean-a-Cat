@@ -28,6 +28,16 @@ DirtRules.CHANCES = table.freeze({
 	Special = table.freeze({ 0, 0, 0, 100 }), -- dirt.chance.Special: always level 4
 }) :: { [string]: { number } }
 
+-- (switch rareSteps, issue 1721 part D, was 1728) Derek on 2026-12-04 asked for rarer cats to be a bigger job.
+-- Design-Agent: an Epic is never level 1 (30, 40 and 30 for levels 2 to 4) and a Legendary is level 3 or 4 (40 and
+-- 60). The other rarities keep CHANCES. The same switch gives Epic, Legendary and special cats the perfume step
+-- (PerfumeRules).
+DirtRules.BIG_FLAG = "rareSteps"
+DirtRules.BIG_CHANCES = table.freeze({
+	Epic = table.freeze({ 0, 30, 40, 30 }),
+	Legendary = table.freeze({ 0, 0, 40, 60 }),
+}) :: { [string]: { number } }
+
 -- The later needs each level adds to the cat's rarity needs (CatRules.needs), in the wash's order.
 DirtRules.EXTRA_NEEDS = table.freeze({
 	table.freeze({}),
@@ -57,12 +67,22 @@ end
 -- One customer's dirt level. `random()` returns a number in [0, 1). `tutorialPlace` is the customer's place in a new
 -- spa's first line (nil once the spa has served anyone): the first two get DirtRules.TUTORIAL's levels. A cat not on
 -- the roster rolls like a common one.
-function DirtRules.roll(name: string, random: () -> number, tutorialPlace: number?): number
+function DirtRules.roll(
+	name: string,
+	random: () -> number,
+	tutorialPlace: number?,
+	isOn: ((flag: string) -> boolean)?
+): number
 	local fixed = if tutorialPlace then DirtRules.TUTORIAL[tutorialPlace] else nil
 	if fixed then
 		return fixed
 	end
-	local chances = DirtRules.CHANCES[CatRules.rarityOf(name) or "Common"]
+	local rarity = CatRules.rarityOf(name) or "Common"
+	-- (rareSteps) an Epic or a Legendary rolls from the bigger table; the tutorial's levels above still win
+	local big = if isOn ~= nil and isOn(DirtRules.BIG_FLAG)
+		then DirtRules.BIG_CHANCES[rarity]
+		else nil
+	local chances = big or DirtRules.CHANCES[rarity]
 	local pick = random() * 100
 	local total = 0
 	for level, percent in chances do

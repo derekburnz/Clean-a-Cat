@@ -119,7 +119,11 @@ local LATHER = {
 local SNIP = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) -- a claw shortens as it fades
 local RING_COLOR = Color3.fromHex("FFC94D") -- the outline on the paw to press next
 -- The HUD's name for each later step (stageChanged): a step bar entry for each comes with the HUD's part of #267.
-local LATER_STAGE: { [string]: string } = { smell = "bath", claws = "claws" }
+local LATER_STAGE: { [string]: string } = {
+	smell = "bath",
+	claws = "claws",
+	[LaterStepRules.PERFUME] = LaterStepRules.PERFUME, -- (rareSteps) the perfume, after the bow
+}
 -- Model-Agent's bow buttons (#441): CleanACat_Prop_BowButton plus the bow id without "Bow" (Pink, Mint, Sky), 1.1
 -- studs across with the pivot at the middle and the face at -Z. The slab stays as the invisible tap target, about
 -- their size, with the model inside it as its Look; a missing model leaves the coloured slab.
@@ -196,6 +200,7 @@ type Visit = {
 	popped: { [Model]: boolean }, -- (washMeter) those puffs
 	sides: { [string]: number }, -- (washSides) how many of each step's turns have run
 	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
+	spritz: number?, -- (rareSteps) seconds of perfume held on this cat; nil for a cat that does not get the step
 	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
 	-- (mudSight, issue 1828) for the cat `cat`: the mud patches (by index) a press from the camera cannot reach, as
 	-- last looked at `at` (os.clock), when he last turned, and the backstop's count
@@ -395,6 +400,8 @@ local function workOf(v: Visit): (string?, number)
 		return "claws", WashMeter.fill(clipped, #cat.paws, 1)
 	elseif v.step == nil and v.stage == "dirty" then
 		return "scrub", WashMeter.fill(v.scrub.clearedCount, v.scrub.total)
+	elseif v.step == LaterStepRules.PERFUME then
+		return LaterStepRules.PERFUME, LaterStepRules.spritzFill(v.spritz or 0)
 	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		return "brush", WashMeter.fill(v.strokes, v.brushStrokes, 1)
 	end
@@ -1804,6 +1811,10 @@ local function armLater(v: Visit, cat: Cat)
 	if v.brushLast then
 		table.insert(plan, LaterStepRules.BRUSH_LAST) -- the step bar draws the brush after them
 	end
+	if v.spritz ~= nil then
+		v.spritz = 0
+		table.insert(plan, LaterStepRules.PERFUME) -- (rareSteps) one more step on the bar, after the bow
+	end
 	if v.mascot then
 		table.insert(plan, SudsRules.NO_BOWS) -- the step bar leaves the bows out for the kitten
 	end
@@ -2656,6 +2667,15 @@ local function onPointer(input: InputObject)
 	else
 		ToolOnCat.hide()
 	end
+	if v.step == LaterStepRules.PERFUME then
+		-- (rareSteps) the perfume: a press resting anywhere on the cat sprays (the Heartbeat counts the hold); off
+		-- the cat it stops
+		stroking = result ~= nil
+		if result then
+			lastHit = result.Position
+		end
+		return
+	end
 	if v.step == "claws" then
 		-- the Pawdicure: a press resting on a paw with long claws starts its hold; sliding to another paw restarts.
 		-- A paw is small on a phone and the far one hides behind the body, so a press anywhere else on the cat holds
@@ -2761,6 +2781,13 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 	if v.stage ~= "fluffed" then
 		return
 	end
+	-- (rareSteps) an Epic, Legendary or special cat gets a spritz of perfume before the photo. The step is named
+	-- before the stage moves, so the bar goes from the bow to the perfume and never shows the photo first.
+	local spritz = v.spritz ~= nil and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+	if spritz then
+		v.spritz = 0
+		v.step = LaterStepRules.PERFUME
+	end
 	setStage(v, "styled")
 	BowGuide.hide(cat.model) -- (bowGuide) the outline goes as the bow goes on
 	-- the tier in use decides the look (switch bowTiers); the plain bow while that tier's model is not in the place
@@ -2779,7 +2806,11 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 	for _, button in v.bowButtons do
 		show(button, false)
 	end
-	showCamera(v, true)
+	if spritz then
+		dropPress() -- the tap or drag that chose the bow does not start the hold
+	else
+		showCamera(v, true)
+	end
 	Moments.BowChosen:Fire(cat.model, bowId)
 	report("RequestPickBow", v, bowId)
 end
@@ -2823,7 +2854,7 @@ local function tapButton(v: Visit, input: InputObject): boolean
 		holdControls(input.UserInputType == Enum.UserInputType.Touch)
 	elseif v.stage == "fluffed" and type(bowId) == "string" then
 		chooseBow(v, cat, bowId)
-	elseif v.stage == "styled" and part == v.camera then
+	elseif v.stage == "styled" and v.step == nil and part == v.camera then
 		-- The camera hides while the photo develops; the server pays once the visit is long enough, or hands the
 		-- camera back (CatStage) when it could not pay.
 		showCamera(v, false)
@@ -2925,7 +2956,11 @@ local function testFinishStep()
 	if v == nil or cat == nil then
 		return
 	end
-	if v.step == "claws" then
+	if v.step == LaterStepRules.PERFUME then
+		v.spritz = LaterStepRules.PERFUME_SECONDS
+		setStep(v, nil)
+		showCamera(v, true)
+	elseif v.step == "claws" then
 		for _, paw in cat.paws do
 			if not paw.clipped then
 				clipPaw(v, cat, paw)
@@ -2988,6 +3023,7 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	v.needs, v.locked = {}, {}
 	v.mascot = false
 	v.slow = false
+	v.spritz = nil
 	v.sides = {} -- each cat's steps turn anew: before, only the first cat of a stay at the tub turned
 	armLater(v, cat)
 	for _, button in v.bowButtons do
@@ -3116,6 +3152,8 @@ local function onCatReady(
 	if cat then
 		v.needs, v.locked = needArray(rawNeeds), needArray(rawLocked)
 		v.mascot = mascot
+		-- (rareSteps) an Epic, Legendary or special cat gets the perfume after its bow
+		v.spritz = if LaterStepRules.perfumed(kind, mascot, LiveFlags.isOn) then 0 else nil
 		armLater(v, cat)
 		if visit == v then
 			updateWashView(v) -- now that it is known whether this is Suds: the Walk button never shows for him
@@ -3135,6 +3173,9 @@ end
 -- that step instead of being stuck.
 local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: number)
 	release()
+	if v.step == LaterStepRules.PERFUME then
+		v.step = nil -- (rareSteps) the perfume comes again after the bow is picked again
+	end
 	setStage(v, stage)
 	v.strokes = math.clamp(strokes, 0, v.brushStrokes)
 	v.strokeTravel = 0
@@ -3195,7 +3236,11 @@ local function onCatStage(
 		return
 	end
 	if rawStage == "styled" and v.stage == "styled" and rawWaiting == false then
-		showCamera(v, true) -- the server could not pay yet; tap again
+		-- (rareSteps) not while the perfume is still to do: this is also the answer to the bow pick, and the camera
+		-- shows when the perfume ends
+		if v.step == nil then
+			showCamera(v, true) -- the server could not pay yet; tap again
+		end
 		return
 	end
 	if serverRank >= clientRank then
@@ -3461,6 +3506,7 @@ local function buildVisit(folder: Folder): Visit
 		popped = {},
 		sides = {},
 		slow = false,
+		spritz = nil,
 		sideYaw = 0,
 		sight = {
 			cat = nil,
@@ -3637,7 +3683,7 @@ local function enable()
 			end
 		end
 	)
-	trove:Connect(RunService.Heartbeat, function()
+	trove:Connect(RunService.Heartbeat, function(dt: number)
 		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
 		local hold = rinseHold
 		if hold then
@@ -3673,6 +3719,23 @@ local function enable()
 			and LaterStepRules.held(v.holdSince, os.clock(), WashPace.pace(LiveFlags.isOn).clawHold)
 		then
 			clipPaw(v, cat, paw)
+		end
+		-- (rareSteps) the perfume: a press held on the cat fills its bar in PERFUME_SECONDS, a puff of mist every
+		-- PERFUME_PUFF; then the camera shows for the photo
+		local held = if v then v.spritz else nil
+		if v and cat and held and active and stroking and v.step == LaterStepRules.PERFUME then
+			local now = LaterStepRules.spritz(held, dt)
+			v.spritz = now
+			if LaterStepRules.puffDue(held, now) then
+				Moments.PerfumeSpritz:Fire(cat.model, lastHit or cat.model:GetPivot().Position)
+			end
+			if LaterStepRules.spritzDone(now) then
+				endStroke()
+				setStep(v, nil)
+				showCamera(v, true)
+			else
+				syncMeter(v)
+			end
 		end
 	end)
 

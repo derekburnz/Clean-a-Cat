@@ -435,6 +435,7 @@ LiveFlags.KEYS = {
 	"rareMore", -- Rarer cats come more often: 49.5, 28, 15, 5.5 and 2 for a new spa, with the same lift at each star tier (issue 1721 part C)
 	"stepOrder", -- The wash goes scrub, soap, rinse, claws, brush, bow, picture: the bath and the claws come before the brush (issue 1721 part A, Derek 2026-12-04); the same steps and count, and nothing changes on the server
 	"starterSlow", -- Starter tools are slower so the first tool bought is felt: with nothing bought the scrub asks 2.6 studs a patch, the lather 34, the brush 10 strokes and the cat turns twice a step; Bubble Soap and the Pro Brush bring today's pace back; never Suds or the tutorial's customers; needs washPace (issue 1721 part B)
+	"rareSteps", -- Rarer cats are a bigger job: an Epic is never dirt level 1 (30, 40, 30 for levels 2 to 4), a Legendary is level 3 or 4 (40, 60), and Epic, Legendary and special cats get a perfume spritz after the bow: hold on the cat for 2 seconds; a look on the device only, the server's order and pay do not change (issue 1721 part D)
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -841,6 +842,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	rareMore = true,
 	stepOrder = true,
 	starterSlow = true,
+	rareSteps = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

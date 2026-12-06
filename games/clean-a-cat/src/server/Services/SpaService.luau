@@ -179,7 +179,7 @@ end
 local function rollDirt(player: Player, kind: string, place: number): number
 	local save = DataService.get(player)
 	local fresh = save == nil or save.stars <= 0
-	return DirtRules.roll(kind, nextNumber, if fresh then place else nil)
+	return DirtRules.roll(kind, nextNumber, if fresh then place else nil, LiveFlags.isOn)
 end
 
 -- A cat's needs: with dirt levels on, its rarity's plus its level's; otherwise its rarity's plus the later needs whose
@@ -506,7 +506,12 @@ local function newCat(player: Player): SpaRules.Cat
 				return random:NextNumber()
 			end, brandNew, CatRules.tierFor(save.stars, LiveFlags.isOn))
 			cat.stray = true
-			cat.dirt = DirtRules.roll(cat.kind :: string, nextNumber, if brandNew then 1 else nil)
+			cat.dirt = DirtRules.roll(
+				cat.kind :: string,
+				nextNumber,
+				if brandNew then 1 else nil,
+				LiveFlags.isOn
+			)
 			cat.needs = rollNeeds(cat.kind :: string, cat.dirt :: number)
 			cats[player] = cat
 			return cat

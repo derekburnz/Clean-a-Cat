@@ -77,6 +77,64 @@ function LaterStepRules.barOrder(stages: { string }, brushLast: boolean): { numb
 	return out
 end
 
+-- (switch rareSteps, issue 1721 part D, was 1728) Derek on 2026-12-04 asked for rarer cats to be a bigger job.
+-- Design-Agent: one finishing step for Epic, Legendary and special cats only, the perfume spritz, after the bow and
+-- before the picture: hold on the cat for about 2 seconds while a pink mist puffs. Like the bath and the claws it is
+-- only a look on the player's device: the server's order (bow, then photo) and what it pays do not change, and the
+-- wash score's clock already stopped at the bow, so the step never costs a star.
+LaterStepRules.PERFUME_FLAG = "rareSteps"
+LaterStepRules.PERFUME = "perfume" -- the step's name in the wash plan, on the step bar and for its bar
+LaterStepRules.PERFUME_SECONDS = 2 -- of holding on the cat
+LaterStepRules.PERFUME_PUFF = 0.4 -- seconds of holding between two puffs of mist
+LaterStepRules.PERFUME_RARITIES =
+	table.freeze({ Epic = true, Legendary = true }) :: { [string]: boolean }
+
+-- Whether a cat of `kind` gets the perfume: the switch on, and an Epic, a Legendary or a special visitor's cat.
+-- Never the kitten, and never a cat that is not on the roster.
+function LaterStepRules.perfumed(
+	kind: string?,
+	mascot: boolean,
+	isOn: (flag: string) -> boolean
+): boolean
+	if kind == nil or mascot or not isOn(LaterStepRules.PERFUME_FLAG) then
+		return false
+	end
+	if CatRules.isSpecial(kind) then
+		return true
+	end
+	local rarity = CatRules.rarityOf(kind)
+	return rarity ~= nil and LaterStepRules.PERFUME_RARITIES[rarity] == true
+end
+
+-- The seconds held after `dt` more of holding on the cat: never back, never past PERFUME_SECONDS, and one frame
+-- counts for at most a tenth of a second, so a frozen frame does not finish the step by itself.
+function LaterStepRules.spritz(held: number, dt: number): number
+	if held ~= held or dt ~= dt or dt <= 0 then
+		return math.clamp(if held == held then held else 0, 0, LaterStepRules.PERFUME_SECONDS)
+	end
+	return math.clamp(held + math.min(dt, 0.1), 0, LaterStepRules.PERFUME_SECONDS)
+end
+
+-- The perfume's bar, 0 to 1, and whether the step is done.
+function LaterStepRules.spritzFill(held: number): number
+	return math.clamp(held / LaterStepRules.PERFUME_SECONDS, 0, 1)
+end
+
+function LaterStepRules.spritzDone(held: number): boolean
+	return held >= LaterStepRules.PERFUME_SECONDS - 1e-6
+end
+
+-- Whether a puff of mist is due between `before` and `after` seconds held: one at the first moment of holding, then
+-- one every PERFUME_PUFF.
+function LaterStepRules.puffDue(before: number, after: number): boolean
+	if after <= before then
+		return false
+	end
+	return before <= 0
+		or math.floor(after / LaterStepRules.PERFUME_PUFF)
+			> math.floor(before / LaterStepRules.PERFUME_PUFF)
+end
+
 -- How many of `count` suds puffs a swirl of `travel` studs has cleared: all of them at `full` studs
 -- (WashDraft.SWIRL_TRAVEL when nil; WashPace's with the switch washPace).
 function LaterStepRules.sudsGone(travel: number, count: number, full: number?): number

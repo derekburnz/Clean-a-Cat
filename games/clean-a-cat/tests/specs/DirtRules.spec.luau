@@ -61,6 +61,37 @@ return function()
 			end
 		)
 
+		it("(rareSteps) makes an Epic level 2 to 4 and a Legendary level 3 or 4", function()
+			local function big(flag: string): boolean
+				return flag == DirtRules.BIG_FLAG
+			end
+			local function none(_flag: string): boolean
+				return false
+			end
+			for rarity, chances in DirtRules.BIG_CHANCES do
+				local sum = 0
+				for _, percent in chances do
+					sum += percent
+				end
+				expect(sum).to.equal(100)
+				expect(#chances).to.equal(DirtRules.LEVELS)
+				expect(DirtRules.CHANCES[rarity] ~= nil).to.equal(true)
+			end
+			-- LilacCloud is an Epic, Starcoat a Legendary
+			expect(DirtRules.roll("LilacCloud", always(0), nil, big)).to.equal(2)
+			expect(DirtRules.roll("LilacCloud", always(0.29), nil, big)).to.equal(2)
+			expect(DirtRules.roll("LilacCloud", always(0.31), nil, big)).to.equal(3)
+			expect(DirtRules.roll("LilacCloud", always(0.71), nil, big)).to.equal(4)
+			expect(DirtRules.roll("Starcoat", always(0), nil, big)).to.equal(3)
+			expect(DirtRules.roll("Starcoat", always(0.41), nil, big)).to.equal(4)
+			-- the other rarities, the switch off and no switch reader all roll as today
+			expect(DirtRules.roll("Cotton", always(0), nil, big)).to.equal(1)
+			expect(DirtRules.roll("LilacCloud", always(0), nil, none)).to.equal(1)
+			expect(DirtRules.roll("LilacCloud", always(0))).to.equal(1)
+			-- the tutorial's own levels still win
+			expect(DirtRules.roll("Starcoat", always(0.999), 1, big)).to.equal(1)
+		end)
+
 		it("adds the bath from level 2 and the claws from level 3", function()
 			expect(table.concat(DirtRules.needs("Cotton", 1), ",")).to.equal("mud,tangles")
 			expect(table.concat(DirtRules.needs("Cotton", 2), ",")).to.equal("mud,tangles,smell")
