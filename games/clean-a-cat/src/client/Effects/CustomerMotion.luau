@@ -843,7 +843,16 @@ local function update(rig: Rig, now: number)
 		local building = rig.model:GetAttribute("Building") == true
 		rig.hammer =
 			CustomerPose.approach(rig.hammer, if building then 1 else 0, StaffPose.BLEND, dt)
-		StaffPose.hammer(rig.pose, now, rig.seed, rig.hammer * (1 - rig.amount), still, down)
+		-- (switch buildSite, issue 1865) BuilderRounds' copy changes tool round the build
+		local tool = rig.model:GetAttribute("BuildTool")
+		local work = rig.hammer * (1 - rig.amount)
+		if tool == "saw" then
+			StaffPose.saw(rig.pose, now, rig.seed, work, still, down)
+		elseif tool == "paint" then
+			StaffPose.paint(rig.pose, now, rig.seed, work, still, down)
+		else
+			StaffPose.hammer(rig.pose, now, rig.seed, work, still, down)
+		end
 	end
 	-- a customer setting their cat's crate down on the counter reaches the carrying arm forward (issue #757)
 	local reachAt = rig.model:GetAttribute(CounterCrate.REACH_ATTRIBUTE)
