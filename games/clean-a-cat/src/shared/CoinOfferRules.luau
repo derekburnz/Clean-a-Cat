@@ -12,18 +12,18 @@
 -- once more); the round "i" opens the Shop on that pass. The Starter Pack's ad leaves the side spot while the switch
 -- is on and stays in the Shop.
 --
--- Never in the first session's tutorial: the server marks the player (READY_ATTRIBUTE) once the tutorial's time is
--- up and the first cat is washed (CalmRules.settled). No timer, no "hurry", nothing bobs and nothing opens by
+-- Never in the first session's tutorial: the server marks the player (SettledRules.ATTRIBUTE) once the tutorial's
+-- time is up and the first cat is washed. No timer, no "hurry", nothing bobs and nothing opens by
 -- itself. Prices are not in code: the owner sets them on Roblox.
 -- Pure, so tests/specs/CoinOfferRules.spec.luau covers it.
-local CalmRules = require(script.Parent:WaitForChild("CalmRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
+local SettledRules = require(script.Parent:WaitForChild("SettledRules"))
 local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
 
 local CoinOfferRules = {}
 
 CoinOfferRules.FLAG = "coinOffer"
-CoinOfferRules.READY_ATTRIBUTE = "CoinOfferReady" -- Player attribute: true once the first session has settled
+CoinOfferRules.READY_ATTRIBUTE = SettledRules.ATTRIBUTE -- Player attribute: true once the first session has settled
 CoinOfferRules.RUNGS = table.freeze({ "DoubleCoins", "TripleCoins" }) :: { string }
 
 export type Offer = {
@@ -39,11 +39,6 @@ type IsOn = (flag: string) -> boolean
 -- True when the offer has the side spot (and the Starter Pack's ad does not).
 function CoinOfferRules.active(isOn: IsOn): boolean
 	return isOn(CoinOfferRules.FLAG) and isOn(Passes.FLAG)
-end
-
--- Whether the server marks a player ready: the tutorial's time is up and the first cat is washed, or the cap.
-function CoinOfferRules.ready(played: number, firstWash: boolean): boolean
-	return CalmRules.settled(played, firstWash)
 end
 
 -- The offer to show, or nil: the switches on, the player marked `ready`, and a rung of the ladder that the Shop

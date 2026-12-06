@@ -377,6 +377,43 @@ local SCENES = {
 			UI.setFriends(2)
 		end,
 	},
+	-- inviteChip (issue 1776): the friend chip as the invite button. Nobody here yet, then two friends, then with the
+	-- Starter Pack ad under it.
+	{
+		"HudInvite",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			UI.setWashStage(nil)
+			flag("inviteChip", true)
+			UI.setFriends(0)
+			UI.setInvite(true)
+		end,
+	},
+	{
+		"HudInviteFriends",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			UI.setWashStage(nil)
+			flag("inviteChip", true)
+			UI.setFriends(2)
+			UI.setInvite(true)
+		end,
+	},
+	{
+		"HudInviteAd",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("starterStay", true)
+			flag("inviteChip", true)
+			UI.setFriends(0)
+			UI.setInvite(true)
+		end,
+	},
 	-- (awayCoins, issue 1568) the join's "+N while away" has the friend tag's place under the coin pill, at a long number
 	{
 		"HudAwayLine",
@@ -4520,6 +4557,8 @@ function Scenes.close()
 	end
 	flag("friendBonus", false)
 	UI.setFriends(nil)
+	flag("inviteChip", false)
+	UI.setInvite(false)
 	UI.setAwayLine(nil)
 	UI.setSideNote("Starter", nil)
 	local tester = game:GetService("Players").LocalPlayer

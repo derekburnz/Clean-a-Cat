@@ -552,6 +552,15 @@ function UI.setAwayLine(text: string?, seen: number?)
 	HUD.setAwayLine(text, seen)
 end
 
+-- (inviteChip, issue 1776) `on`: the friend chip is the invite button now. fn() when it is tapped.
+function UI.setInvite(on: boolean)
+	HUD.setInvite(on)
+end
+
+function UI.onInvite(fn: () -> ())
+	HUD.onInvite(fn)
+end
+
 -- Friends in the server for the HUD's friend chip (the Player attribute FriendsHere, switch friendBonus).
 function UI.setFriends(friends: unknown)
 	HUD.setFriends(friends)

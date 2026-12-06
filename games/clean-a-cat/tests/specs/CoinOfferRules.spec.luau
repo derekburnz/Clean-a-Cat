@@ -6,6 +6,7 @@ local CalmRules = require(Shared:WaitForChild("CalmRules"))
 local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
+local SettledRules = require(Shared:WaitForChild("SettledRules"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 
 local function only(...: string): (flag: string) -> boolean
@@ -51,11 +52,18 @@ return function()
 
 		it("waits for the first session to settle, as the Starter Pack does", function()
 			local ends = SpaRules.TUTORIAL_ENDS_AT
-			expect(CoinOfferRules.ready(0, true)).to.equal(false)
-			expect(CoinOfferRules.ready(ends - 1, true)).to.equal(false)
-			expect(CoinOfferRules.ready(ends, false)).to.equal(false) -- a slow first wash: still the tutorial
-			expect(CoinOfferRules.ready(ends, true)).to.equal(true)
-			expect(CoinOfferRules.ready(CalmRules.CAP, false)).to.equal(true)
+			expect(SettledRules.settled(0, true)).to.equal(false)
+			expect(SettledRules.settled(ends - 1, true)).to.equal(false)
+			expect(SettledRules.settled(ends, false)).to.equal(false) -- a slow first wash: still the tutorial
+			expect(SettledRules.settled(ends, true)).to.equal(true)
+			expect(SettledRules.settled(CalmRules.CAP, false)).to.equal(true)
+			expect(CoinOfferRules.READY_ATTRIBUTE).to.equal(SettledRules.ATTRIBUTE)
+			expect(SettledRules.wanted(only())).to.equal(false)
+			expect(SettledRules.wanted(only("coinOffer"))).to.equal(true)
+			expect(SettledRules.wanted(only("inviteChip"))).to.equal(true)
+			for _, flag in SettledRules.FLAGS do
+				expect(table.find(LiveFlags.KEYS, flag) ~= nil).to.equal(true)
+			end
 			expect(CoinOfferRules.offer(PRICES, owning(), ON, false)).to.equal(nil)
 		end)
 
