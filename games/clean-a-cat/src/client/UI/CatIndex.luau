@@ -35,6 +35,7 @@ local TABS = { "All", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Specia
 local NEW_PINK = Color3.fromHex("FF86CF")
 local SILHOUETTE = Color3.fromHex("4A3560")
 local TRACK = Color3.fromHex("F7E9DA")
+local BAR_HIGH = 20 -- design px: the "washed them all" bar's track
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local GHOST_TOP, GHOST_BOTTOM = Color3.fromHex("FFFFFF"), Color3.fromHex("F1ECE6")
 local TAB_ON = Color3.fromHex("45226B")
@@ -719,9 +720,14 @@ redraw = function()
 		washed, total = IndexViewRules.progress(entries)
 	end
 	p.barRow.Size = UDim2.fromOffset(0, s.band)
-	p.barTrack.Size = UDim2.fromOffset(s.track, 20)
+	p.barTrack.Size = UDim2.fromOffset(s.track, BAR_HIGH)
 	p.barText.Text = if special then "Special cats" else `Wash all {total}`
-	p.barFill.Size = UDim2.fromScale(if total > 0 then washed / total else 0, 1)
+	-- never narrower than the track is tall once anything is washed: a thinner fill has a tighter corner than its
+	-- track and pokes past the rounded end (the gate, with newCoats' 28 cats: 2 of 28 is 10 px of a 15 px track)
+	local share = if total > 0 then washed / total else 0
+	p.barFill.Size = if share > 0
+		then UDim2.fromScale(math.max(share, BAR_HIGH / s.track), 1)
+		else UDim2.fromScale(0, 1)
 	p.barCount.Text = `{washed} / {total}`
 	p.barBonus.Text = if special then "" else `+{IndexRules.BONUS_COINS}`
 	-- (indexMilestones) the full-set coins are replaced by the milestones, so the bar shows no coin reward
@@ -1006,7 +1012,7 @@ function CatIndex.build(root: Instance): Frame
 	barGap.Size = UDim2.fromOffset(4, 1)
 	local barTrack = frame("Track", barRow)
 	barTrack.LayoutOrder = 4
-	barTrack.Size = UDim2.fromOffset(180, 20)
+	barTrack.Size = UDim2.fromOffset(180, BAR_HIGH)
 	barTrack.BackgroundTransparency = 0
 	barTrack.BackgroundColor3 = TRACK
 	barTrack.ClipsDescendants = true
