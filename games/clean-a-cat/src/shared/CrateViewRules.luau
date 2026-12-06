@@ -63,9 +63,41 @@ function CrateViewRules.effectShort(share: number): string
 	return `{plus(share)} tips`
 end
 
--- (crateMenu) The crates row's words: "1 crate to open", "3 crates to open".
+-- (crateMenu) The crates row's words: "1 crate to open", "3 crates to open"; with none held (crateBuyRow) the crate
+-- window's own "No crates yet".
 function CrateViewRules.cratesLine(count: number): string
+	if count <= 0 then
+		return "No crates yet"
+	end
 	return if count == 1 then "1 crate to open" else `{count} crates to open`
+end
+
+-- (switch crateBuyRow, issue 1801) Sync's dev test of 2026-12-03: "the crate buy rows only show once the player
+-- already owns a crate", because the crate window opens from a held crate only; and Derek, 2026-12-05: "make sure
+-- everything that can be purchased in the game has images". With the switch on, the Pets window's crates row also
+-- shows while the player holds no crate and may buy one (the row's Look inside opens the normal crate's window, where
+-- the chance list sits beside the buy rows, so the odds are still seen before any buy), and each buy row shows the
+-- crate's picture with how many it gives. Nothing opens by itself and no "!" is added for it.
+CrateViewRules.BUY_FLAG = "crateBuyRow"
+
+-- The crate kind and count the Pets window's crates row shows, or nil for no row. `menu`: crateMenu is on. `kind`
+-- and `count`: the crates held. `canBuy`: crateBuyRow is on and a buy row would show (shopRows gives one).
+function CrateViewRules.petsRow(
+	menu: boolean,
+	kind: string?,
+	count: number,
+	canBuy: boolean
+): (string?, number)
+	if kind ~= nil and count > 0 then
+		if menu then
+			return kind, count
+		end
+		return nil, 0 -- the held crate stands in the spa: its own tap opens the window
+	end
+	if canBuy then
+		return CrateRules.SHOP_KIND, 0
+	end
+	return nil, 0
 end
 
 -- (petBreakdown) A tile's two lines: what the pet gives beside you, and beside a helper (at most the helper cap).
@@ -233,6 +265,7 @@ export type ShopRow = {
 	key: string, -- the Products key (CrateRules.SHOP_KEYS)
 	label: string, -- "1 crate", "5 crates"
 	price: number, -- Robux
+	crates: number?, -- how many crates the row gives, for its picture (crateBuyRow)
 }
 
 function CrateViewRules.shopRows(
@@ -252,6 +285,7 @@ function CrateViewRules.shopRows(
 				key = key,
 				label = if crates == 1 then "1 crate" else `{crates} crates`,
 				price = math.floor(raw),
+				crates = crates,
 			})
 		end
 	end
