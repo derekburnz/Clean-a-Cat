@@ -28,7 +28,6 @@
 -- (WalkRules.AROUND_FLAG, the same one that walks joiners round the line) the way out is WalkRules.wayOut: sideways
 -- when nobody stands within CLEAR of the first OUT_REACH studs that way, else straight back from the counter.
 local CollectionService = game:GetService("CollectionService")
-local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
