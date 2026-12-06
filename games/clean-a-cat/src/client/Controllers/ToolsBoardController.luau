@@ -6,7 +6,7 @@
 -- Behind the LiveFlags switch `toolsBoard`. With `bowTiers` on too, the row below the tools sells the next bow tier
 -- (BowRules, issue 508), and goes away once the Golden bow is bought.
 -- With `menuOnly` and `buildWindow` on, the board keeps its shelves but has no prompts: tools and bows are bought in
--- the Build window (MenuRules, issue 1028).
+-- the Build window (MenuRules, issue 1028). With `spaTidy` on as well, the board is not placed at all (issue 1756).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -143,8 +143,14 @@ local function disable()
 	end
 end
 
+-- (switch spaTidy, issue 1756, Derek 2026-12-04: "not need for the tools wall") no board at all while tools and bows
+-- are bought in the Build window; without the window the board stays, so they can always be bought.
+local function gone(): boolean
+	return LiveFlags.isOn(SpaLayout.TIDY_FLAG) and MenuRules.build(LiveFlags.isOn)
+end
+
 local function refresh()
-	if LiveFlags.isOn(FLAG) then
+	if LiveFlags.isOn(FLAG) and not gone() then
 		enable()
 	else
 		disable()
@@ -162,7 +168,7 @@ function ToolsBoardController.Start()
 			refresh()
 		end)
 	-- menuOnly or the Build window came or went: the board is drawn again with or without its prompts.
-	for _, flag in { MenuRules.FLAG, MenuRules.BUILD_FLAG } do
+	for _, flag in { MenuRules.FLAG, MenuRules.BUILD_FLAG, SpaLayout.TIDY_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				disable()

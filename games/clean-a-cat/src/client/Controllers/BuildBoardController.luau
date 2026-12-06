@@ -66,6 +66,10 @@ local canOptIn: boolean? = nil -- Roblox would show the opt-in prompt; checked o
 local askedFor: { [number]: boolean } = {} -- builds (by end time) the bell was tapped for: it never asks twice
 local toldCannot = false -- cannot_prompt reported this session
 
+local function away(): boolean
+	return LiveFlags.isOn(SpaLayout.TIDY_FLAG) and MenuRules.build(LiveFlags.isOn)
+end
+
 local function countdown(seconds: number): string
 	local s = math.max(0, math.ceil(seconds))
 	local h = s // 3600
@@ -294,7 +298,10 @@ local function enable()
 		end)
 	end
 	refreshPrompts()
-	made.root.Parent = Workspace
+	-- (switch spaTidy, issue 1756, Derek 2026-12-04: "remove this random builds billboard its not needed") the
+	-- board is made but not put in the world while builds are started in the Build window: no slab, no prompts and
+	-- no bell, and everything else here (the builds' clock, the finished signal) goes on as before
+	made.root.Parent = if away() then nil else Workspace
 	board = made
 	table.insert(
 		connections,
@@ -358,6 +365,16 @@ function BuildBoardController.Start()
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshPrompts)
+	end
+	-- spaTidy, or what it needs, came or went: the board leaves the world or comes back
+	for _, flag in { SpaLayout.TIDY_FLAG, MenuRules.FLAG, MenuRules.BUILD_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				local made = board
+				if made then
+					made.root.Parent = if away() then nil else Workspace
+				end
+			end)
 	end
 	for _, itemFlag in BuildRules.itemFlags() do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. itemFlag)
