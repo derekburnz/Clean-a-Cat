@@ -271,6 +271,38 @@ return function()
 			).to.equal(false)
 		end)
 	end)
+	describe("stretchSoft (issue 1802)", function()
+		it("ships behind a switch that starts off", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(table.find(LiveFlags.KEYS, CatIdle.SOFT_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CatIdle.SOFT_FLAG]).to.equal(true)
+		end)
+		it(
+			"tips less, keeps the back legs straight under the tip, does not rise and ends standing",
+			function()
+				local t = CatIdle.parse(RAW)
+				local pose = t.poses.stretch
+				local old = CatIdle.stretchMix(pose, 0.084, 0.4)
+				local soft = CatIdle.stretchMix(pose, 0.084, 0.4, true)
+				expect(math.abs(soft.tilt[1]) < math.abs(old.tilt[1])).to.equal(true)
+				expect(near(soft.pieces.LegB1[1], -soft.tilt[1])).to.equal(true)
+				expect(near(soft.pieces.LegB2[1], -soft.tilt[1])).to.equal(true)
+				expect(soft.lift).to.equal(0)
+				expect(soft.shut).to.equal(1)
+				expect(CatIdle.still(CatIdle.stretchMix(pose, 0.084, 1, true))).to.equal(true)
+				local last = CatIdle.stretchMix(pose, 0.084, 0, true)
+				for i = 1, 200 do
+					local m = CatIdle.stretchMix(pose, 0.084, i / 200, true)
+					for _, piece in CatIdle.PIECES do
+						expect(math.abs(m.pieces[piece][1] - last.pieces[piece][1]) < 0.08).to.equal(
+							true
+						)
+					end
+					last = m
+				end
+			end
+		)
+	end)
 	describe("idleLife (issue 1528)", function()
 		it("makes the stretch one move that ends standing, eyes shut only in the bow", function()
 			local t = CatIdle.parse(RAW)

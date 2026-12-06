@@ -19,6 +19,17 @@
 --   BrushShine.band(height, along)          the shine's strength on a part `height` (0 bottom, 1 top) of the way up
 --                                           the coat, `along` (0 to 1) the sweep; pure, for the specs
 --   BrushShine.tint(dry, keep, shine)       a part's colour: its dry colour darkened to `keep`, lifted by `shine`
+--
+-- (issue 1731, the Effects half; Derek 2026-12-04: "make it so the certain parts they brush do that shine and are done
+-- until they do enough of them") Gameplay's brush rules pick the parts of the coat to brush and call these, behind
+-- their own switch; nothing here runs until they do:
+--   BrushShine.cue(cat, parts)              `parts` still to brush glimmer softly (a slow breathing lift toward the
+--                                           shine colour), so a little kid sees where to go without reading
+--   BrushShine.partDone(cat, parts)         those parts flash bright, keep a light gleam and stop glimmering, with a
+--                                           sparkle at their middle
+--   BrushShine.clearCue(cat)                no part glimmers (the step ended or moved on)
+--   BrushShine.pulse(t, still) -> number    pure: the glimmer's lift t seconds in; Reduced Motion holds it steady
+--   BrushShine.flash(since) -> number       pure: a done part's lift `since` seconds after it was brushed
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
@@ -33,6 +44,18 @@ BrushShine.SWEEP = table.freeze({
 	color = Color3.fromRGB(255, 252, 240), -- a warm white
 })
 BrushShine.SPARKLE = "revealSparkle"
+-- (issue 1731) the parts to brush and the parts brushed
+BrushShine.CUE = table.freeze({
+	low = 0.12, -- the glimmer's lift at its dimmest
+	high = 0.5, -- and at its brightest
+	still = 0.3, -- held steady with Reduced Motion
+	seconds = 1.4, -- one breath
+})
+BrushShine.DONE = table.freeze({
+	flash = 1.6, -- the lift at the moment a part is brushed (past 1 so it reaches the full shine colour)
+	gleam = 0.25, -- the light gleam a brushed part keeps
+	seconds = 0.45, -- the flash fades to the gleam over this
+})
 
 type Entry = {
 	coat: { [BasePart]: Color3 },
@@ -40,6 +63,8 @@ type Entry = {
 	wet: number,
 	sweeps: { number }, -- start times of the sweeps still running
 	dirty: boolean, -- colours to write this frame
+	cue: { [BasePart]: boolean }, -- (issue 1731) parts still to brush, glimmering
+	doneAt: { [BasePart]: number }, -- (issue 1731) parts brushed, and when
 }
 
 local entries: { [Model]: Entry } = {}
@@ -54,6 +79,26 @@ function BrushShine.band(height: number, along: number): number
 		return 0
 	end
 	return k * k * (3 - 2 * k) -- soft edges
+end
+
+function BrushShine.pulse(t: number, still: boolean): number
+	if still then
+		return BrushShine.CUE.still
+	end
+	local breath = 0.5 - 0.5 * math.cos(2 * math.pi * t / BrushShine.CUE.seconds)
+	return BrushShine.CUE.low + (BrushShine.CUE.high - BrushShine.CUE.low) * breath
+end
+
+function BrushShine.flash(since: number): number
+	if since < 0 then
+		return 0
+	end
+	if since >= BrushShine.DONE.seconds then
+		return BrushShine.DONE.gleam
+	end
+	local u = since / BrushShine.DONE.seconds
+	return BrushShine.DONE.gleam
+		+ (BrushShine.DONE.flash - BrushShine.DONE.gleam) * (1 - u) * (1 - u)
 end
 
 function BrushShine.tint(dry: Color3, keep: number, shine: number): Color3
@@ -78,6 +123,9 @@ local function write(cat: Model, entry: Entry, now: number)
 		local box, size = cat:GetBoundingBox()
 		bottom, height = box.Position.Y - size.Y / 2, math.max(size.Y, 0.01)
 	end
+	local still = Effects.reducedMotion()
+	local glimmer = if next(entry.cue) then BrushShine.pulse(now, still) else 0
+	local flashing = false
 	for part, dry in entry.coat do
 		local shine = 0
 		if #running > 0 then
@@ -87,9 +135,19 @@ local function write(cat: Model, entry: Entry, now: number)
 					math.max(shine, BrushShine.band(h, (now - started) / BrushShine.SWEEP.seconds))
 			end
 		end
+		if entry.cue[part] then
+			shine = math.max(shine, glimmer)
+		end
+		local doneAt = entry.doneAt[part]
+		if doneAt then
+			local since = now - doneAt
+			flashing = flashing or since < BrushShine.DONE.seconds
+			shine = math.max(shine, BrushShine.flash(since))
+		end
 		part.Color = BrushShine.tint(dry, keep, shine)
 	end
-	entry.dirty = #running > 0 -- keep writing while a sweep runs, and once more after it ends
+	-- keep writing while a sweep runs, a part glimmers (unless it holds still) or a flash fades, and once more after
+	entry.dirty = #running > 0 or flashing or (next(entry.cue) ~= nil and not still)
 end
 
 local function step()
@@ -120,6 +178,8 @@ function BrushShine.track(cat: Model, coat: { [BasePart]: Color3 }, wetDarken: n
 		wet = 0,
 		sweeps = {},
 		dirty = false,
+		cue = {},
+		doneAt = {},
 	}
 end
 
@@ -151,6 +211,56 @@ function BrushShine.done(cat: Model)
 	if cat:IsDescendantOf(Workspace) then
 		Effects.burst(BrushShine.SPARKLE, (cat:GetBoundingBox()).Position)
 	end
+end
+
+function BrushShine.cue(cat: Model, parts: { BasePart })
+	local entry = entries[cat]
+	if entry == nil then
+		return
+	end
+	for _, part in parts do
+		if entry.coat[part] and entry.doneAt[part] == nil then
+			entry.cue[part] = true
+		end
+	end
+	write(cat, entry, os.clock())
+	entry.dirty = true
+	wake()
+end
+
+function BrushShine.partDone(cat: Model, parts: { BasePart })
+	local entry = entries[cat]
+	if entry == nil then
+		return
+	end
+	local now = os.clock()
+	local sum, count = Vector3.zero, 0
+	for _, part in parts do
+		if entry.coat[part] and entry.doneAt[part] == nil then
+			entry.cue[part] = nil
+			entry.doneAt[part] = now
+			sum += part.Position
+			count += 1
+		end
+	end
+	if count == 0 then
+		return
+	end
+	entry.dirty = true
+	wake()
+	if cat:IsDescendantOf(Workspace) then
+		Effects.burst(BrushShine.SPARKLE, sum / count)
+	end
+end
+
+function BrushShine.clearCue(cat: Model)
+	local entry = entries[cat]
+	if entry == nil or next(entry.cue) == nil then
+		return
+	end
+	table.clear(entry.cue)
+	entry.dirty = true
+	wake()
 end
 
 function BrushShine.untrack(cat: Model)
