@@ -20,6 +20,7 @@
 --                                                      tools nor a bow use it
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowTableRules = require(Shared:WaitForChild("BowTableRules"))
@@ -27,16 +28,19 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BowDrag = require(script.Parent:WaitForChild("BowDrag"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local WashView = require(script.Parent:WaitForChild("WashView"))
 
 local BowTable = {}
 
 BowTable.FLAG = BowTableRules.FLAG
 local RING_NAME = "PH_BowTableRing"
+local OUTLINE_NAME = "PH_BowTableOutline"
 local YELLOW = Color3.fromRGB(255, 214, 51)
 
 type Held = {
 	button: BasePart,
-	ring: BillboardGui,
+	ring: BillboardGui?,
+	outline: Highlight?, -- (bowTableSeen) the bow's own edge in yellow, in the ring's place
 	size: Vector3, -- the button's tap box before it sat on the table
 	look: Model?, -- the bow model that was scaled, and
 	was: number?, -- its scale before
@@ -50,6 +54,51 @@ local lent = false -- (pickTool) Spa/PickTool has its tools on the table
 
 function BowTable.on(): boolean
 	return LiveFlags.isOn(BowTable.FLAG)
+end
+
+-- (switch bowTableSeen, issue 1868) Stands the table in front of the tub where the wash camera sees it
+-- (BowTableRules.front), at the height it already has. False when the wash view is not up or the camera cannot see
+-- the stands there: the table keeps the spot beside the tub.
+local function standInFront(model: Model, tub: CFrame): boolean
+	local eye = WashView.shot()
+	local camera = Workspace.CurrentCamera
+	local middle = model:FindFirstChild(BowTableRules.spotName(1, 1), true)
+	if eye == nil or camera == nil or middle == nil or not middle:IsA("Attachment") then
+		return false
+	end
+	local look = eye.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.01 then
+		return false
+	end
+	local forward = flat.Unit
+	local right = forward:Cross(Vector3.yAxis)
+	local at = (middle :: Attachment).WorldPosition
+	local ahead, side = BowTableRules.front(
+		eye.Position.Y - at.Y,
+		math.asin(math.clamp(-look.Y, -1, 1)),
+		camera.FieldOfView,
+		camera.ViewportSize,
+		(tub.Position - eye.Position):Dot(forward)
+	)
+	if ahead == nil or side == nil then
+		return false
+	end
+	local goal = Vector3.new(eye.Position.X, at.Y, eye.Position.Z) + forward * ahead + right * side
+	-- the stands' fronts face the camera, the far end turned toward the cat
+	local turn = CFrame.lookAt(Vector3.zero, -forward)
+		* CFrame.Angles(0, BowTableRules.FRONT_YAW, 0)
+	local offset = model:GetPivot():PointToObjectSpace(at)
+	model:PivotTo(CFrame.new(goal - turn:VectorToWorldSpace(offset)) * turn)
+	return true
+end
+
+-- Puts the table at its spot: beside the tub, or (bowTableSeen) in front of it where the camera sees it.
+local function seat(model: Model, tub: CFrame)
+	model:PivotTo(tub * CFrame.new(BowTableRules.OFFSET) * CFrame.Angles(0, BowTableRules.YAW, 0))
+	if LiveFlags.isOn(BowTableRules.SEEN_FLAG) then
+		standInFront(model, tub)
+	end
 end
 
 -- The table beside the tub, made once for the buttons' folder; nil while its model is not in the place.
@@ -80,7 +129,7 @@ local function stand(parent: Instance, tub: CFrame): Model?
 			piece:Destroy()
 		end
 	end
-	made:PivotTo(tub * CFrame.new(BowTableRules.OFFSET) * CFrame.Angles(0, BowTableRules.YAW, 0))
+	seat(made, tub)
 	made.Parent = parent
 	tableModel = made
 	return made
@@ -119,9 +168,31 @@ local function makeRing(button: BasePart): BillboardGui
 	return gui
 end
 
+-- (bowTableSeen) The bow's own edge in yellow: an outline with no fill, on the bow model the button shows.
+local function makeOutline(look: Model): Highlight
+	local old = look:FindFirstChild(OUTLINE_NAME)
+	if old then
+		old:Destroy()
+	end
+	local light = Instance.new("Highlight")
+	light.Name = OUTLINE_NAME
+	light.FillTransparency = 1
+	light.OutlineColor = YELLOW
+	light.OutlineTransparency = 0
+	light.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	light.Adornee = look
+	light.Parent = look
+	return light
+end
+
 local function drop(item: Held)
-	if item.ring.Parent then
-		item.ring:Destroy()
+	local ring = item.ring
+	if ring and ring.Parent then
+		ring:Destroy()
+	end
+	local outline = item.outline
+	if outline and outline.Parent then
+		outline:Destroy()
 	end
 	if item.button.Parent then
 		item.button.Size = item.size
@@ -160,12 +231,22 @@ local function step()
 		clear()
 		return
 	end
-	local size = BowTableRules.pulse(os.clock() - began, Comfort.reducedMotion())
+	local still = Comfort.reducedMotion()
+	local size = BowTableRules.pulse(os.clock() - began, still)
+	local dim = BowTableRules.outline(os.clock() - began, still)
 	for _, item in held do
-		item.ring.Enabled = not BowDrag.active() -- a bow is in the player's hand: nothing pulses under it
-		local ring = item.ring:FindFirstChild("Ring")
-		if ring and ring:IsA("Frame") then
-			(ring :: Frame).Size = UDim2.fromScale(size, size)
+		local gui = item.ring
+		if gui then
+			gui.Enabled = not BowDrag.active() -- a bow is in the player's hand: nothing pulses under it
+			local ring = gui:FindFirstChild("Ring")
+			if ring and ring:IsA("Frame") then
+				(ring :: Frame).Size = UDim2.fromScale(size, size)
+			end
+		end
+		local outline = item.outline
+		if outline then
+			outline.Enabled = not BowDrag.active()
+			outline.OutlineTransparency = dim
 		end
 	end
 end
@@ -191,9 +272,13 @@ function BowTable.hold(
 	if spot == nil or not spot:IsA("Attachment") then
 		return false -- no table in the place: the bow stays where ScrubController put it
 	end
+	if model and #held == 0 and not lent then
+		seat(model, tub) -- the bows arrive: the table stands where the camera rests now
+	end
 	local item: Held = {
 		button = button,
-		ring = makeRing(button),
+		ring = nil,
+		outline = nil,
 		size = button.Size,
 		look = nil,
 		was = nil,
@@ -204,6 +289,12 @@ function BowTable.hold(
 		item.look = bow
 		item.was = bow:GetScale()
 		bow:ScaleTo(BowTableRules.BOW_SCALE)
+		if LiveFlags.isOn(BowTableRules.SEEN_FLAG) then
+			item.outline = makeOutline(bow) -- (bowTableSeen) the bow's edge, not a filled ring
+		end
+	end
+	if item.outline == nil then
+		item.ring = makeRing(button)
 	end
 	button.Size = Vector3.new(BowTableRules.TAP_WIDTH, BowTableRules.TAP_HEIGHT, button.Size.Z)
 	place(button, (spot :: Attachment).WorldCFrame)

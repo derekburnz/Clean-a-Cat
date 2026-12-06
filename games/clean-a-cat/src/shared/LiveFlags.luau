@@ -443,6 +443,7 @@ LiveFlags.KEYS = {
 	"questPictures", -- (with quests; issue 1718, Derek 2026-12-04: "add better images for quests and remember this game should be completely easy to follow without almost any reading so its easy for kids") each row of the Quests window shows what the quest asks with its own picture: a cat in a bath for wash quests, a cat with a bow, a smudged cat with a sponge for the dirt quests, three stars, a cat beside a clock for the early ones and a cat in a crown for special visitors, in place of the paw, bow, mud blob, star, heart and sparkles; a picture that will not load keeps the old icon (QuestViewRules.picture, UI/QuestBook, Icons Quest*); client only; off by default
 	"brushParts", -- (issue 1731, Derek 2026-12-04: "don't make it so they can always brush anywhere and make it so the certain parts they brush do that shine and are done until they do enough of them") the brush step works on set parts of the cat (Head, Body, Tail, Paws): a stroke counts only on a part still to do, a part that has had its strokes flashes and is done, the parts still to do glimmer, and all but one of the parts make up the step; the strokes the step takes and the server's count are unchanged, and brushing that counts nothing slowly helps the next part along so the step never sticks (BrushPartsRules, Spa/BrushParts, Effects/BrushShine); client only; off by default
 	"joinQuiet", -- A save past its first session gets no first session pointer on join: the first-time finger counts the tasks of a finished wash as met for an old save, the first session's own guide cards never show to it, and the crate card's Show me opens the Pets window where no crate stands in the spa (crateMenu) instead of a trail to its old spot (issue 1871, Derek on dev 2026-12-06); first session, so off by default (JoinQuiet, MetService, BubbleService, BubbleController)
+	"bowTableSeen", -- (with bowTable; issue 1868, Derek on dev 2026-12-06: "the bow is still hovering on the left maybe move it closer forward so it can be seen and outline just the border of it yellow and the paw showing dragging is ... not even dragging to proper spot") the bow table stands in front of the tub where the wash camera sees it on every screen (left of the middle, the same place whatever way the tub is turned), the bow's own edge is outlined in yellow with no filled ring, and the drag hint ends on the yellow outline on the cat's head (BowTableRules.front, Spa/BowTable, Spa/BowGuide); client only; held off in dev until its Studio pass; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -856,6 +857,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	questPictures = true,
 	brushParts = true,
 	joinQuiet = true,
+	bowTableSeen = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

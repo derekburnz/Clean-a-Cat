@@ -2571,7 +2571,12 @@ function ScrubController.nextBow(): (Vector3?, Vector3?)
 	if pick == nil then
 		return nil, nil
 	end
-	return pick.Position, if BowDrag.on() then cat.bow.Position else nil
+	if not BowDrag.on() then
+		return pick.Position, nil
+	end
+	-- (bowTableSeen, issue 1868) the hint drags to the yellow outline on his head, where the bow really goes
+	local goal = if LiveFlags.isOn("bowTableSeen") then BowGuide.spot(cat.model) else nil
+	return pick.Position, goal or cat.bow.Position
 end
 
 -- A later step's switch went off mid-visit (the rollback, Review-QA on #267): the step is dropped at once. Its suds or
