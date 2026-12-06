@@ -328,6 +328,15 @@ function EffectsController.Start()
 			end)
 		end
 	end
+	-- (switch builderRounds, issue 1739) the owner's builder works round the build that runs, not only by the board
+	do
+		local BuilderRounds = require(
+			script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuilderRounds")
+		) :: any
+		BuilderRounds.start(function(): boolean
+			return LiveFlags.isOn(BuilderRounds.FLAG)
+		end)
+	end
 	-- (switch rollBurst, issue 1246) the pet roll stops: a gold burst and a soft glow behind the won card
 	if Moments.PetRollLanded then
 		local RollBurst =
