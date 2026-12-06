@@ -45,11 +45,11 @@ Names are ours and may change with the models.
 
 | Crate | Common | Uncommon | Rare | Epic | Legendary |
 |---|---|---|---|---|---|
-| Bubble | Clover, Ghost | Ooze, Glitch | Angler, Nebula | Dragon, Pearl (new) | Blaze, Aurora (new) |
-| Garden (all new) | Sprout, Mossy | Petal, Bumble | Fern, Koi | Thorn, Lotus | Bloom, Sunbeam |
+| Bubble | Clover, Ghost | Ooze, Glitch | Angler, Nebula | Dragon, Pearl (new) | Blaze, Halo (new) |
+| Garden (all new) | Sprout, Twig | Petal, Bumble | Fern, Koi | Thorn, Lotus | Bloom, Solstice |
 | Royal (all new) | none | Page, Duchess | Knight, Jester | Prince, Princess | King, Queen |
 
-20 new pets. Order for Model-Agent: Pearl and Aurora first (they fix the Bubble Crate at once), then Garden, then Royal. A crate type ships when its pets are in.
+20 new pets. Order for Model-Agent: Pearl and Halo first (they fix the Bubble Crate at once), then Garden, then Royal. A crate type ships when its pets are in.
 
 ## Where crates come from
 | Crate | Earned | Bought |
