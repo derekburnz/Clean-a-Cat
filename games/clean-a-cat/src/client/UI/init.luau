@@ -552,6 +552,15 @@ function UI.setAwayLine(text: string?, seen: number?)
 	HUD.setAwayLine(text, seen)
 end
 
+-- (inviteChip, issue 1776) The friend chip's invite: whether it shows, and its tap.
+function UI.setInvite(can: boolean)
+	HUD.setInvite(can)
+end
+
+function UI.onInvite(fn: () -> ())
+	HUD.onInvite(fn)
+end
+
 -- Friends in the server for the HUD's friend chip (the Player attribute FriendsHere, switch friendBonus).
 function UI.setFriends(friends: unknown)
 	HUD.setFriends(friends)

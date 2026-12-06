@@ -2024,6 +2024,27 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- inviteChip (issue 1776): no friend here, the chip reads "Invite · +10%"; then with two friends here.
+	{
+		"HudInvite",
+		function()
+			allButtons(true)
+			flag("friendBonus", true)
+			flag("inviteChip", true)
+			UI.setFriends(0)
+			UI.setInvite(true)
+		end,
+	},
+	{
+		"HudInviteFriends",
+		function()
+			allButtons(true)
+			flag("friendBonus", true)
+			flag("inviteChip", true)
+			UI.setFriends(2)
+			UI.setInvite(true)
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
