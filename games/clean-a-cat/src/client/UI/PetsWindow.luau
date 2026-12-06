@@ -679,7 +679,8 @@ local function drawSlot(
 	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
 	BonusPic.decorate(d, picSay, s.say)
 	-- (slotPics) pictures with a number in place of the sentence
-	local bits = if LiveFlags.isOn(CrateViewRules.SLOT_PICS_FLAG) and not row.locked
+	local bits: { CrateViewRules.SlotBit } = if LiveFlags.isOn(CrateViewRules.SLOT_PICS_FLAG)
+			and not row.locked
 		then CrateViewRules.slotBits(row.slot, row.pet, row.pet2, LiveFlags.isOn)
 		else {}
 	if #bits > 0 then
