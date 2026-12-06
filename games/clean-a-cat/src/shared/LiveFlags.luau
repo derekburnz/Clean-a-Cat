@@ -410,6 +410,7 @@ LiveFlags.KEYS = {
 	"buildNudge", -- a finished build pinned at the top of the Build window wears a gold edge and a paw that bobs toward "Tap to finish", so a player who opens Build to start something else is pointed at finishing the last one first (issue 1744, Derek 2026-12-04: "point them towards pressing complete on it"); one pointer, a picture and no words, nothing pressed for them; still with Reduced Motion (UI/HUD/BuildTracker); needs buildTrack and buildPin; client only; off by default
 	"busyOffer", -- the Build window shows one calm line while the one builder is busy and a build waits on it: the two builders picture, "Your builder is busy", "A second builder builds 2 at once" and a See button that opens the Shop at the Second Builder pass (issue 1741, Derek 2026-12-04: "possibly prompt players to buy the 2nd builder pass ... when they go to do that"); a line in a window the player opened, no pop-up, no timer, no price change and nothing bought outside the Shop; gone for a player with the pass (BuildViewRules.busyOffer, UI/BuildWindow, BuildWindowController); client only; off by default
 	"showMeRow", -- a guide card's "Show me" always shows something: a "Show me" card shown as a recap card closes stays 20 s instead of 6 (the next cat still comes after 6), and one that opens the Build window opens it on the row it is about, drawn first on its tab, ringed in gold with the show-how hand on its button for 15 s; the window still opens only on the player's tap (ShowMeRules, UI/BuildWindow.mark, BubbleController, issue 1811); client only; first session, so off by default
+	"recapClear", -- the full recap card hides Roblox's thumbstick and jump button while it sits over them (a phone: they covered the rarity and New! chips and the card's lower corners), and they come back as it closes; each coin row's picture grows to fill its row's height where the row has room (a tablet: 29 px, was 21; a phone's short card: 22 px, was 18; a phone's nine-row card has no room and keeps 18 px) (TouchZoneRules, UI/Recap.cardRect, UI syncControls, issue 1813); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -791,6 +792,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	buildNudge = true,
 	busyOffer = true,
 	showMeRow = true,
+	recapClear = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
