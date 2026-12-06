@@ -3116,6 +3116,27 @@ table.insert(SCENES, {
 	end,
 })
 
+-- settingsMain (issue 1754): Settings as the grid's fourth button under Build, with the tray closed and open (five
+-- tiles left in the tray).
+table.insert(SCENES, {
+	"SettingsMain",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		flag("settingsMain", true)
+	end,
+})
+table.insert(SCENES, {
+	"SettingsMainOpen",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		flag("spaSupplies", true)
+		flag("settingsMain", true)
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
+	end,
+})
+
 -- questTabs (issue 1519): the Quests window as two tabs, Today and This week (with the weekly crate's bar).
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "Quests" then
