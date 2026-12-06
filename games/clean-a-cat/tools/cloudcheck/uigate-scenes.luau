@@ -2335,6 +2335,25 @@ local SCENES = {
 			UI.open("Pets")
 		end,
 	},
+	-- (fuseShow, issue 1760) the gold Fuse button with the trade in pictures
+	{
+		"PetsFuseShow",
+		function()
+			flag("petsWindow", true)
+			flag("petLines", true)
+			flag("equipBest", true)
+			flag("petsTidy", true)
+			flag("fuseShow", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 7, kind = "Blaze", star = 3 },
+			}, { Jo = true })
+			UI.open("Pets")
+		end,
+	},
 	-- (petBreakdown, issue 1249) each tile says what the pet does with you and with a helper, the rows say it in words,
 	-- and the line over the slots adds up what the pets give now.
 	{

@@ -394,6 +394,7 @@ LiveFlags.KEYS = {
 	"settingsMain", -- (with hudTidy) Settings leaves the More tray for the fourth place of the main button grid, under Build (HUD/SideButtons, issue 1754); client only; off by default
 	"indexNext", -- (with indexMilestones) the Index strip is one banner for the page: the next step's numbers, its reward with a picture and a gold Claim button beside them, and a finished section stays as "10 / 10" (IndexMilestones.banner, issue 1742); client only; off by default
 	"supplyRow", -- the Supplies rows: Use at the left edge in the same place on every row, Buy at the right with a big "x10" inside it, and the held count inside its picture (UI/SupplyWindow, issue 1759); client only; off by default
+	"fuseShow", -- the Pets window's Fuse button is gold and shows the trade in pictures ("x3 > star") and the heading's line of words about fusing goes (UI/PetsWindow, issue 1760); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -759,6 +760,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	settingsMain = true,
 	indexNext = true,
 	supplyRow = true,
+	fuseShow = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
