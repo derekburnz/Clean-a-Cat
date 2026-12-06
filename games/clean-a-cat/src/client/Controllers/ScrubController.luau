@@ -2143,11 +2143,17 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		* PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
 		* ScrubController.dayHand()
 	local slow = LiveFlags.isOn(RINSE_FLAG)
+	-- (switch rinseLocal, issue 1879) only the foam the water is aimed at soaks, the nearest most, and a full bar
+	-- pops what is left one by one from the aim; required here as the file is at Luau's top-level locals limit
+	local RinseRules = require(Shared:WaitForChild("RinseRules"))
+	local localRinse = slow and LiveFlags.isOn(RinseRules.FLAG)
 	local reach = spongeRadius()
 		* WashPace.pace(LiveFlags.isOn).rinseReach
 		* (if slow then 1 else boost)
+		* (if localRinse then RinseRules.REACH else 1)
 	local count = #v.suds
 	local soak = 0
+	local shareOf: { [Model]: number } = {}
 	if slow then
 		local now = os.clock()
 		local last = sprayedAt[v]
@@ -2164,7 +2170,24 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 				within += 1
 			end
 		end
-		soak = soak * boost / math.max(within, 1) -- one shower's water, shared
+		if localRinse then
+			-- weighted by distance from the aim, so the far puffs in reach barely shrink
+			local near: { Model } = {}
+			local dists: { number } = {}
+			for _, puff in v.suds do
+				if not v.popped[puff] and puff.Parent then
+					table.insert(near, puff)
+					table.insert(dists, (puff:GetPivot().Position - point).Magnitude)
+				end
+			end
+			local shares = RinseRules.shares(dists, reach)
+			for i, puff in near do
+				shareOf[puff] = shares[i]
+			end
+			soak *= boost
+		else
+			soak = soak * boost / math.max(within, 1) -- one shower's water, shared
+		end
 	end
 	for _, puff in v.suds do
 		if
@@ -2173,7 +2196,8 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 			and (puff:GetPivot().Position - point).Magnitude <= reach
 		then
 			if slow then
-				local wet = (soaked[puff] or 0) + soak
+				local wet = (soaked[puff] or 0)
+					+ (if localRinse then soak * (shareOf[puff] or 0) else soak)
 				soaked[puff] = wet
 				local own = soakScale[puff] or puff:GetScale()
 				soakScale[puff] = own
@@ -2193,10 +2217,32 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		syncMeter(v)
 		return
 	end
-	for _, puff in v.suds do
-		if not v.popped[puff] and puff.Parent then
-			v.popped[puff] = true
-			popPuff(puff) -- the last of the foam drops off with the shake
+	if localRinse then
+		-- the last of the foam pops outward from the aim, one puff at a time, while the cat shakes
+		local left: { Model } = {}
+		local dists: { number } = {}
+		for _, puff in v.suds do
+			if not v.popped[puff] and puff.Parent then
+				v.popped[puff] = true
+				table.insert(left, puff)
+				table.insert(dists, (puff:GetPivot().Position - point).Magnitude)
+			end
+		end
+		for rank, i in RinseRules.order(dists) do
+			local puff = left[i]
+			task.delay(RinseRules.delay(rank), function()
+				-- stepping out or a new cat ends the visit, and its puffs go with it
+				if visit == v and v.cat == cat and puff.Parent then
+					popPuff(puff)
+				end
+			end)
+		end
+	else
+		for _, puff in v.suds do
+			if not v.popped[puff] and puff.Parent then
+				v.popped[puff] = true
+				popPuff(puff) -- the last of the foam drops off with the shake
+			end
 		end
 	end
 	v.rinsed = count
