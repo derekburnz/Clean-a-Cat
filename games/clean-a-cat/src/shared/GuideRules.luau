@@ -7,7 +7,8 @@
 --   * a counting step starts at 0 when it becomes the current one;
 --   * a state step ("Hire Jo") the save has already done when its turn comes is skipped, with no pay;
 --   * a step whose feature is switched off is skipped and never shown;
---   * after the last step, "Wash N cats" for ever: 100 first, then 50 more each time, 500 at most, paying N x 2.
+--   * after the last step, "Wash N cats" for ever: 100 first, then 50 more each time, 500 at most, paying N x 2;
+--   * with the switch guideSmall on, the counting goals and their pay are smaller (SMALL below).
 -- The save keeps where the player is (save.guide: `at` and `count`). Pure, so tests/specs/GuideRules.spec.luau covers
 -- it; GuideService counts and pays, and Design's side panel reads the Player attributes AT_ATTRIBUTE and
 -- COUNT_ATTRIBUTE with stepAt.
@@ -103,6 +104,40 @@ GuideRules.MORE_STEP = 50 -- each one after it asks this many more
 GuideRules.MORE_MOST = 500
 GuideRules.MORE_PAY = 2 -- coins a cat
 
+-- Switch guideSmall (issue 1746, Derek 2026-12-04: "things like clean 10 cats are a little bigger of a jump keep it to
+-- smaller numbers so people feel the progress and accomplishment and want to continue"; Design-Agent's table on the
+-- issue). The counting goals shrink in place and their pay with them, so coins a cat stay about the same. No step is
+-- added or removed, so a save's place (`at`) means the same step with the switch on or off. A count already at or
+-- past the smaller goal is done at the next settle and paid once, at the smaller pay.
+GuideRules.SMALL_FLAG = "guideSmall"
+GuideRules.SMALL = table.freeze({
+	wash3 = table.freeze({ goal = 2, coins = 15, text = "Wash 2 cats" }),
+	wash10 = table.freeze({ goal = 5, coins = 20, text = "Wash 5 cats" }),
+	bows3 = table.freeze({ goal = 2, coins = 20, text = "Put a bow on 2 cats" }),
+	wash50 = table.freeze({ goal = 20, coins = 100, text = "Wash 20 cats" }),
+}) :: { [string]: { goal: number, coins: number, text: string } }
+GuideRules.SMALL_MORE_FIRST = 25
+GuideRules.SMALL_MORE_STEP = 25
+GuideRules.SMALL_MORE_MOST = 100
+
+-- STEPS with the smaller goals, step for step.
+local SMALL_STEPS: { Step } = {}
+for index, usual in GuideRules.STEPS do
+	local small = GuideRules.SMALL[usual.id]
+	SMALL_STEPS[index] = if small
+		then (table.freeze({
+			id = usual.id,
+			text = small.text,
+			goal = small.goal,
+			coins = small.coins,
+			picture = usual.picture,
+			counts = usual.counts,
+			flags = usual.flags,
+		}) :: any) :: Step
+		else usual
+end
+table.freeze(SMALL_STEPS)
+
 local MAX_AT = 1e6 -- a damaged save's `at` is held under this
 
 function GuideRules.new(): Guide
@@ -125,24 +160,29 @@ function GuideRules.clean(raw: unknown): Guide
 	return { at = at, count = math.floor(count :: number) }
 end
 
--- How many cats the `k`-th "Wash N cats" asks for (k from 1).
-function GuideRules.moreGoal(k: number): number
-	return math.min(
-		GuideRules.MORE_FIRST + GuideRules.MORE_STEP * (math.max(k, 1) - 1),
-		GuideRules.MORE_MOST
-	)
+-- How many cats the `k`-th "Wash N cats" asks for (k from 1); with `small` (guideSmall) 25, then 25 more, 100 at most.
+function GuideRules.moreGoal(k: number, small: boolean?): number
+	local round = math.max(k, 1) - 1
+	if small then
+		return math.min(
+			GuideRules.SMALL_MORE_FIRST + GuideRules.SMALL_MORE_STEP * round,
+			GuideRules.SMALL_MORE_MOST
+		)
+	end
+	return math.min(GuideRules.MORE_FIRST + GuideRules.MORE_STEP * round, GuideRules.MORE_MOST)
 end
 
 -- The step at `at`: one of STEPS, or past them the "Wash N cats" for that round. Nil for a number that is no step.
-function GuideRules.stepAt(at: unknown): Step?
+-- `small` is whether guideSmall is on: the same step with its smaller goal and pay.
+function GuideRules.stepAt(at: unknown, small: boolean?): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
 	end
-	local fixed = GuideRules.STEPS[at]
+	local fixed = if small then SMALL_STEPS[at] else GuideRules.STEPS[at]
 	if fixed then
 		return fixed
 	end
-	local goal = GuideRules.moreGoal(at - #GuideRules.STEPS)
+	local goal = GuideRules.moreGoal(at - #GuideRules.STEPS, small)
 	return {
 		id = "washMore",
 		text = `Wash {goal} cats`,
@@ -210,7 +250,7 @@ end
 
 -- Adds one wash's facts to the current step when it counts one of them. True when the count moved.
 function GuideRules.count(guide: Guide, facts: Facts, isOn: IsOn): boolean
-	local current = GuideRules.stepAt(guide.at)
+	local current = GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG))
 	if current == nil or current.counts == nil or not GuideRules.available(current, isOn) then
 		return false
 	end
@@ -219,7 +259,8 @@ function GuideRules.count(guide: Guide, facts: Facts, isOn: IsOn): boolean
 		return false
 	end
 	local before = guide.count
-	guide.count = math.min(before + math.floor(add), current.goal)
+	-- never down: a count already past a goal that guideSmall shrank stays, and settle ends the step
+	guide.count = math.max(before, math.min(before + math.floor(add), current.goal))
 	return guide.count ~= before
 end
 
@@ -230,8 +271,9 @@ end
 function GuideRules.settle(guide: Guide, state: State, isOn: IsOn, fresh: boolean?): { Step }
 	local done: { Step } = {}
 	local entering = fresh == true
+	local small = isOn(GuideRules.SMALL_FLAG)
 	for _ = 1, #GuideRules.STEPS + 8 do
-		local current = GuideRules.stepAt(guide.at)
+		local current = GuideRules.stepAt(guide.at, small)
 		if current == nil then
 			guide.at, guide.count = 1, 0
 			break

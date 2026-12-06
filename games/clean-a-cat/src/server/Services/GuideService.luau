@@ -119,6 +119,11 @@ function GuideService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.READ_ATTRIBUTE):Connect(function()
 		task.defer(updateAll)
 	end)
+	-- guideSmall (issue 1746): a count already at the smaller goal ends its step as the switch goes on
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.SMALL_FLAG)
+		:Connect(function()
+			task.defer(updateAll)
+		end)
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)
