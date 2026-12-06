@@ -2320,6 +2320,55 @@ local SCENES = {
 			UI.open("Supplies")
 		end,
 	},
+	-- busyBuy: the pass price on the "2 builders" pill when the row has room
+	{
+		"BuildBusyPrice",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			flag("busyOffer", true)
+			flag("buildTabPics", true)
+			flag("busyBuy", true)
+			game:GetService("ReplicatedStorage"):SetAttribute("PassPrice_SecondBuilder", 149)
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{ station = { item = "ThirdTub", endsAt = 1000 + 1500 } },
+				{ SecondTub = true },
+				1000,
+				isOn
+			)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			builds[#builds].group = "decor"
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.setBuildTrack({ station = { item = "ThirdTub", endsAt = os.time() + 130 } }, 0)
+			UI.setBuildOffer(BuildViewRules.busyOffer(builds, 1, isOn))
+			UI.open("Build")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
