@@ -2122,6 +2122,82 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- indexCalm (issues 1873 to 1876): one height on every page, the bonuses line on All only, a red "!" on tabs with a
+	-- step to claim, and Special in its own pink
+	{
+		"CatIndexCalmAll",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"indexBonus",
+					"specialVisitors",
+					"indexCalm",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(26)
+			local claims = {
+				["Index.third"] = true,
+				["Common.half"] = true,
+				["Common.all"] = true,
+				["Uncommon.all"] = true,
+			}
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+			UI.showIndexPage("All")
+		end,
+	},
+	{
+		"CatIndexCalmRare",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			for _, name in
+				{
+					"catIndexWindow",
+					"catIndexTidy",
+					"moreCats",
+					"indexScroll",
+					"indexMilestones",
+					"indexNext",
+					"indexBonus",
+					"specialVisitors",
+					"indexCalm",
+				}
+			do
+				flag(name, true)
+			end
+			local IndexMilestones = UIShim.require("ReplicatedStorage.Shared.IndexMilestones")
+			local entries = indexMilestoneEntries(26)
+			local claims = {
+				["Index.third"] = true,
+				["Common.half"] = true,
+				["Common.all"] = true,
+				["Uncommon.all"] = true,
+			}
+			UI.setIndex(entries, {}, 3)
+			UI.setIndexMilestones(
+				indexMilestoneRows(entries, claims),
+				IndexMilestones.bonusLines(claims)
+			)
+			UI.open("CatIndex")
+			UI.showIndexPage("Rare")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
