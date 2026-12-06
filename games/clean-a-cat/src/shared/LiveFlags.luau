@@ -389,6 +389,13 @@ LiveFlags.KEYS = {
 	"dayCycle", -- day events run on the short cycle: a 15 minute event, then 5 minutes with none (DayRules.lengths, DayService, issue 1736); server only; off by default
 	"catPoof", -- a washed cat vanishes from the tub in a small sparkle (0.35 s) instead of hopping out and walking back; an owner or window waiting for it still gets it once it has gone (Effects/CatWalkOut, issue 1733); client only; off by default
 	"revealFx", -- when the pet roll stops, the world behind the window blurs for about 1.7 s and confetti in the game's colours falls over the screen; with petCard the blur holds while the reveal card shows; Reduced Motion or Less sparkle: the blur only; opens and offers nothing (Effects/RevealFx, issue 1748, the Effects half; the centred card is the crate window's); client only; off by default
+	"starSplit", -- the recap card's stars are the wash's own and a rarer cat's extra stars show as their own +N pill in its rarity colour (UI/Recap, RecapRules.starSplit, issue 1750); client only; off by default
+	"liftNear", -- a taken cat's lift starts from the nearest counter cat or in front of the player when the take did not record where it sat, never from the old line's front spot across the room (CarryController.liftStart, issue 1734); client only; off by default
+	"washSeal", -- the wash room keeps what it hid hidden every frame, looks for new parts every 0.1 s and hides a part added inside it at once, so carried cats never flash into the wash (WashScreenController, WashScreenRules, issue 1729); client only; off by default
+	"helperMud", -- a helper's cat loses its mud in steps as the helper's bar fills (HelperMudController, DirtRules.helperLevel, issue 1763); client only; off by default
+	"petCard", -- a crate pet's notice shows as the pet reveal card after the roll: the rarity big in its colour, the picture, the name, what it gives and a green Nice! button, on a dark card rimmed in the rarity's colour; it waits for the roll and stays until tapped (RevealRules, UI/RewardPop, issue 1748); client only; first session, so off by default
+	"clipperSoft", -- the claw step shows Model-Agent's small cream and sky trimmer (CleanACat_Tool_ClipperSoft) in place of the grey clipper; same hold and snip; the old clipper shows when the new model is missing (ClawSnipRules.clipper, Spa/ToolOnCat.modelFor, issue 1732); client only; off by default
+	"crateBuyRow", -- the Pets window's crates row also shows with no crate held while the player may buy one (Look inside opens the normal crate's window: the chance list beside the buy rows), and each buy row shows the crate's picture with how many it gives; nothing opens by itself (CrateViewRules.petsRow, UI/CrateWindow, UI/PetsWindow, CrateController, issue 1801); client only; off by default
 	"bowPop", -- the "New bow!" tag no longer rides on the bow while it is dragged: once the new bow is on the cat a brief NEW BOW pill with the bow picture pops over the cat's head and fades, clear of the step and tip lines (Effects/BowPop, Spa/BowGuide, needs bowGuide, issue 1764); client only; off by default
 }
 
@@ -750,6 +757,13 @@ LiveFlags.OFF_BY_DEFAULT = {
 	dayCycle = true,
 	catPoof = true,
 	revealFx = true,
+	starSplit = true,
+	liftNear = true,
+	washSeal = true,
+	helperMud = true,
+	petCard = true,
+	clipperSoft = true,
+	crateBuyRow = true,
 	bowPop = true,
 } :: { [string]: boolean }
 

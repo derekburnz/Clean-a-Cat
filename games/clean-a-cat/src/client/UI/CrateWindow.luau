@@ -39,6 +39,9 @@ local BOX_TOP, BOX_EDGE = Color3.fromHex("FFF6D6"), Color3.fromHex("F0CF6B")
 local BUY_TOP, BUY_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0") -- quieter than Open crate's green
 local MIN_TAP = 44 -- real px
 local LABEL_GAP = 2 -- design px between a Robux row's label and its price button
+local BUY_PIC = 36 -- design px: the crate picture on a Robux row (crateBuyRow, issue 1801)
+local BUY_PIC_MIN = 26 -- real px: its least on a small phone
+local BUY_PIC_TINY = 22 -- real px: on the very shortest screens, where Open crate and both rows must still fit
 local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 4 -- design px below the middle on a short screen (Window's default is 33)
@@ -433,7 +436,8 @@ local function drawBuy(
 	order: number,
 	s: Sizes,
 	scale: number,
-	parent: Frame
+	parent: Frame,
+	tiny: boolean
 )
 	local line = frame(row.key, parent)
 	line.LayoutOrder = order
@@ -441,10 +445,38 @@ local function drawBuy(
 	-- B7, issue 650: side by side the button was 68 px on a phone and the price 81)
 	local labelH = math.max(s.buyLabel, TEXT_FLOOR) + 4
 	local height = math.max(s.buyH, math.ceil(MIN_TAP / scale))
-	line.Size = UDim2.new(1, 0, 0, labelH + LABEL_GAP + height)
+	-- (crateBuyRow, issue 1801) the crate's picture beside the label, with how many the row gives on its corner
+	local picH = if LiveFlags.isOn(CrateViewRules.BUY_FLAG)
+		then math.max(
+			labelH,
+			if tiny then math.ceil(BUY_PIC_TINY / scale) else BUY_PIC,
+			if tiny then 0 else math.ceil(BUY_PIC_MIN / scale)
+		)
+		else 0
+	local topH = math.max(labelH, picH)
+	line.Size = UDim2.new(1, 0, 0, topH + LABEL_GAP + height)
 	local label = words("Label", line, s.buyLabel)
 	label.Size = UDim2.new(1, 0, 0, labelH)
 	label.TextXAlignment = Enum.TextXAlignment.Left
+	if picH > 0 then
+		local pic = frame("Pic", line)
+		pic.Size = UDim2.fromOffset(picH, picH)
+		Icons.draw("Crate", pic)
+		local crates = row.crates
+		if crates and crates > 1 then
+			local many = Kit.outlined("Count", pic)
+			many.AutomaticSize = Enum.AutomaticSize.None
+			many.AnchorPoint = Vector2.new(1, 1)
+			many.Position = UDim2.new(1, 6, 1, 2)
+			many.Size = UDim2.fromOffset(picH, TEXT_FLOOR + 2)
+			many.TextXAlignment = Enum.TextXAlignment.Right
+			many.TextSize = TEXT_FLOOR
+			many.Text = `x{crates}`
+			many.ZIndex = pic.ZIndex + 2
+		end
+		label.Position = UDim2.fromOffset(picH + 10, 0)
+		label.Size = UDim2.new(1, -(picH + 10), 0, topH)
+	end
 	Kit.shrinkToFit(label, s.buyLabel)
 	label.Text = row.label
 	local button = Window.button("Buy", `{row.price} Robux`, line, BUY_TOP, BUY_BOTTOM)
@@ -487,7 +519,9 @@ local function redraw()
 
 	-- the crate, how many the player holds and Open crate
 	p.box.Size = UDim2.fromOffset(s.boxW, 0)
-	p.boxList.Padding = UDim.new(0, if short then 6 else 10)
+	-- (crateBuyRow) on the very shortest screens the rows' pictures take the gaps' room
+	local tight = tiny and #shopRows > 0 and LiveFlags.isOn(CrateViewRules.BUY_FLAG)
+	p.boxList.Padding = UDim.new(0, if tight then 2 elseif short then 6 else 10)
 	p.gift.Size = UDim2.fromOffset(s.gift, s.gift)
 	-- on a short screen the Robux rows take the crate picture's place, so the window stays on screen (bug hunt B8,
 	-- issue 658: with Open crate and both rows it was 360 px tall on a 332 px phone screen)
@@ -513,7 +547,7 @@ local function redraw()
 	p.shopTitle.Size = UDim2.new(1, 0, 0, s.have + 6)
 	p.shopTitle.Visible = not short -- the rows' own "1 crate" and "5 crates" say it on a short screen (issue 658)
 	for index, row in shopRows do
-		drawBuy(row, index + 1, s, scale, p.shop)
+		drawBuy(row, index + 1, s, scale, p.shop, tiny)
 	end
 
 	-- every pet with its chance, two to a line

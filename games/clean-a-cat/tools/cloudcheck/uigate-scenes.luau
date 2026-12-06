@@ -2528,6 +2528,30 @@ local SCENES = {
 			UI.toast("A crate is yours! Tap it to open", "info")
 		end,
 	},
+	-- (petCard, issue 1748) the pet reveal card: the rarity big in its colour, the picture, the name, what it gives
+	-- and "Nice!", on a dark card rimmed in the rarity's colour; the longest line and the gold one.
+	{
+		"RewardPopPetCard",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("rewardPop", true)
+			flag("petCard", true)
+			UI.setCoins(1240)
+			UI.toast("You got Dragon! Epic, +12% when it sits beside you or a helper", "info")
+		end,
+	},
+	{
+		"RewardPopPetCardGold",
+		function()
+			hud(true)
+			flag("toastCards", true)
+			flag("rewardPop", true)
+			flag("petCard", true)
+			UI.setCoins(1240)
+			UI.toast("You got Blaze! Legendary, +20% on your tips", "info")
+		end,
+	},
 	-- The card beside the starter pack ad (issue 925): with the tidy HUD the ad sits at the top right, so the card
 	-- moves left of it and never covers its ribbon.
 	{
@@ -3044,6 +3068,37 @@ for _, scene in table.clone(SCENES) do
 		})
 	end
 end
+-- crateBuyRow (issue 1801): the Robux crate rows with the crate's picture and its count, with no crate and with one
+-- held (the tallest the window gets); and the Pets window's crates row with no crate held, the way to those rows.
+for _, name in { "CrateShop", "CrateShopHeld" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Pics",
+				function()
+					flag("crateBuyRow", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Pets" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"PetsCrateBuy",
+			function()
+				flag("pets", true)
+				flag("crateMenu", true)
+				flag("crateBuyRow", true)
+				UI.setPetCrates("normal", 0)
+				open()
+			end,
+		})
+	end
+end
 table.insert(SCENES, {
 	"HudCrateAlert",
 	function()
@@ -3542,6 +3597,32 @@ for _, room in { false, true } do
 	})
 end
 
+-- starSplit (issue 1750): a Legendary cat washed to 3 stars gives 7: three stars drawn, a gold "+4" pill beside them
+-- and "+7 stars", on the full card, the side card and the strip.
+for _, case in { { "", true, false }, { "Side", true, true }, { "Strip", false, false } } do
+	table.insert(SCENES, {
+		`RecapStarSplit{case[1]}`,
+		function()
+			flag("starSplit", true)
+			flag("recapCard", true)
+			flag("recapSide", case[3])
+			hud(true)
+			UI.setCoins(999999)
+			UI.showRecap({
+				cat = "Marshmallow",
+				rarity = "Legendary",
+				coins = 80,
+				tip = 15,
+				bonus = 12,
+				grade = 3,
+				stars = 7,
+				isNew = true,
+				full = case[2],
+			})
+		end,
+	})
+end
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -3559,6 +3640,9 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petCard") then
+		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
+	end
 	flag("buildTabs", false)
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)
@@ -3630,10 +3714,12 @@ function Scenes.close()
 	flag("dailyThree", false)
 	flag("guideQuest", false)
 	flag("hudRoom", false)
+	flag("petCard", false)
 	-- the live events a scene started end with it, so the banner does not follow into the next scene
 	for _, name in { "Event_coins", "Event_coinsEnds", "Event_visitors", "Event_visitorsEnds" } do
 		game:GetService("ReplicatedStorage"):SetAttribute(name, nil)
 	end
+	flag("starSplit", false)
 	UI.setGuide(nil)
 	UI.setBuildTrack({}, 0)
 	UI.setDayCardOpen(false)
@@ -3643,6 +3729,7 @@ function Scenes.close()
 	UI.questTab("today")
 	flag("petsRead", false)
 	flag("crateMenu", false)
+	flag("crateBuyRow", false)
 	UI.setPetCrates(nil, 0)
 	UI.setSideAlert("Pets", false)
 	UI.setSideAlert("Checkin", false)
