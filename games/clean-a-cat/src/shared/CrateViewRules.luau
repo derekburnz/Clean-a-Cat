@@ -480,12 +480,12 @@ CrateViewRules.SLOT_PICS_FLAG = "slotPics"
 
 export type SlotBit = { icon: string, text: string }
 
-local BIT_ICON: { [string]: string } = table.freeze({
+local BIT_ICON = table.freeze({
 	rarer = "Sparkle",
 	patience = "Heart",
 	speed = "ShopGoldenSponge",
 	helperSpeed = "Helper",
-})
+}) :: { [string]: string }
 
 function CrateViewRules.slotBits(
 	slot: string,
