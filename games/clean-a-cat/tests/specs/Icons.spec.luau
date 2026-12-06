@@ -18,6 +18,21 @@ return function()
 			expect(table.concat(missing, ", ")).to.equal("")
 		end)
 
+		-- questPictures (issue 1718): a name with no upload would leave that quest on its old icon for good
+		it("has an uploaded picture for every quest picture", function()
+			local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+			local QuestViewRules = require(Shared:WaitForChild("QuestViewRules")) :: any
+			local missing = {}
+			for _, name in QuestViewRules.PICTURES do
+				local image = Icons.IMAGES[name]
+				if type(image) ~= "string" or string.match(image, "^rbxassetid://%d+$") == nil then
+					table.insert(missing, name)
+				end
+			end
+			table.sort(missing)
+			expect(table.concat(missing, ", ")).to.equal("")
+		end)
+
 		-- the #1054 bug: preloading the bare id string reported Failure for every image, so every picture swapped
 		local function fakeProvider(status: Enum.AssetFetchStatus)
 			local seen: { any } = {}

@@ -125,6 +125,14 @@ Icons.IMAGES = {
 	SupplySoap = "rbxassetid://93304195258997",
 	SupplyRibbon = "rbxassetid://132217858312817",
 	SupplyBomb = "rbxassetid://127716124412761",
+	-- the six quest row pictures (switch questPictures, issue 1718; Model-Agent's pictures from PRs 1822 and 1832,
+	-- group upload run 47657619288, 2026-12-06; QuestViewRules.picture picks these names)
+	QuestWash = "rbxassetid://74628291077243", -- a cat in a bath
+	QuestBow = "rbxassetid://83109426053458", -- a cat with a bow
+	QuestMuddy = "rbxassetid://73847286773790", -- a smudged cat and a sponge
+	QuestStars = "rbxassetid://89813104783902", -- three stars
+	QuestEarly = "rbxassetid://114406984035500", -- a cat and a clock with time left
+	QuestSpecial = "rbxassetid://131557553685975", -- a cat in a crown
 } :: { [string]: string }
 
 local INK = Color3.fromHex("45226B")
@@ -149,6 +157,13 @@ local STAND_INS: { [string]: StandIn } = {
 	SupplySoap = { glyph = "🧼", fill = Color3.fromHex("A9DDFF"), round = false },
 	SupplyRibbon = { glyph = "🎀", fill = Color3.fromHex("FFE98F"), round = false },
 	SupplyBomb = { glyph = "🟣", fill = Color3.fromHex("D9C7F5"), round = true },
+	-- (questPictures, issue 1718) a quest row whose picture fails as it is drawn; the next draw is the row's old icon
+	QuestWash = { glyph = "🛁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	QuestBow = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	QuestMuddy = { glyph = "🧽", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	QuestStars = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	QuestEarly = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	QuestSpecial = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Camera = { glyph = "📷", fill = Color3.fromHex("8FD3FE"), round = false },
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

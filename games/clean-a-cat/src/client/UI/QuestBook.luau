@@ -202,6 +202,17 @@ local function head(parent: Frame, title: string, note: string, s: Sizes)
 	end
 end
 
+-- (questPictures, issue 1718) Whether Icons can draw picture `name`: it has an upload and has not failed to load.
+local function pictureReady(name: string): boolean
+	local image: string? = Icons.IMAGES[name]
+	return image ~= nil and image ~= "" and not Icons.hasFailed(image)
+end
+
+-- The Icons name a quest's row draws: its own picture with questPictures, else the icon it always drew.
+local function questIcon(id: string): string
+	return QuestViewRules.picture(id, LiveFlags.isOn(QuestViewRules.PICTURES_FLAG), pictureReady)
+end
+
 local function drawQuest(
 	entry: QuestViewRules.Entry,
 	parent: Frame,
@@ -233,9 +244,9 @@ local function drawQuest(
 		inner.AnchorPoint = Vector2.new(0.5, 0.5)
 		inner.Position = UDim2.fromScale(0.5, 0.5)
 		inner.Size = UDim2.fromScale(PIC_SHARE, PIC_SHARE)
-		Icons.draw(QuestViewRules.icon(entry.id), inner)
+		Icons.draw(questIcon(entry.id), inner)
 	else
-		Icons.draw(QuestViewRules.icon(entry.id), pic)
+		Icons.draw(questIcon(entry.id), pic)
 	end
 
 	-- the coins it pays, or the tick once paid
