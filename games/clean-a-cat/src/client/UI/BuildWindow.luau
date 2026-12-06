@@ -11,6 +11,8 @@
 --   BuildWindow.set(builds, upgrades)  the rows (BuildViewRules.builds and .upgrades)
 --   BuildWindow.onPress(fn)          fn(kind, id) when a row's button is pressed
 --   BuildWindow.choose(name)         buildTabs: the tab to show (the UI gate's scenes use it)
+--   BuildWindow.mark(kind, id, seconds)  (showMeRow, issue 1811) that row first on its tab, ringed in gold with a
+--                                    hand on its button, until it is pressed, the window closes or the time is up
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
@@ -20,6 +22,7 @@ local BuildTabRules = require(Shared:WaitForChild("BuildTabRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
+local ShowMeRules = require(Shared:WaitForChild("ShowMeRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -108,6 +111,25 @@ local offerListeners: { () -> () } = {}
 local OFFER_FILL = Color3.fromHex("F3E8FF") -- pale lilac: a note, not a build row
 local LILAC_TOP, LILAC_BOTTOM = Color3.fromHex("B48CFF"), Color3.fromHex("8B5CF6")
 local pinFit: ((width: number) -> number)? = nil -- (buildPin) HUD/BuildTracker's strip: its height for a width
+-- (showMeRow, issue 1811) the row a guide card's "Show me" pointed at, by "<kind>_<id>", and os.clock() when the
+-- mark goes
+local markedKey: string? = nil
+local markedUntil = 0
+local MARK_GOLD = Color3.fromHex("FFD84D") -- Spotlight's ring gold
+local MARK_RING = 5 -- design px
+local MARK_FILL = Color3.fromHex("FFF6CF")
+local MARK_HAND = 0.9 -- of the button's height
+
+local function rowKey(row: BuildViewRules.Row): string
+	return `{row.kind}_{row.id}`
+end
+
+local function markOf(): string?
+	if markedKey ~= nil and os.clock() >= markedUntil then
+		markedKey = nil
+	end
+	return markedKey
+end
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -192,6 +214,21 @@ local function drawRow(
 	Kit.corner(card, UDim.new(0, 18))
 	local edge = Kit.stroke(card, 3)
 	edge.Color = if read then Kit.INK else Kit.line()
+	local marked = markOf() == card.Name
+	if marked then
+		-- a gold ring just inside the row's ink edge (the list clips anything past the edge) on a pale gold fill
+		edge.Color = Kit.INK
+		card.BackgroundColor3 = MARK_FILL
+		card:SetAttribute("Marked", true)
+		local ring = frame("ShowMeRing", card)
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.fromScale(0.5, 0.5)
+		-- the card pads its sides by 10: 20 wider than the room inside it is the card's own width
+		ring.Size = UDim2.new(1, 20 - MARK_RING * 2, 1, -MARK_RING * 2)
+		Kit.corner(ring, UDim.new(0, 18 - MARK_RING))
+		local gold = Kit.stroke(ring, MARK_RING)
+		gold.Color = MARK_GOLD
+	end
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	pad.Parent = card
@@ -229,8 +266,20 @@ local function drawRow(
 				else `{action} {row.name}, {sayOf(row)}`
 		)
 		drawnButtons[card.Name] = button
+		if marked then
+			-- the show-how hand, its finger on the button's lower right corner; it takes no press
+			local hand = frame("ShowMeHand", button)
+			hand.AnchorPoint = Vector2.new(0.5, 0)
+			hand.Position = UDim2.fromScale(0.9, 0.5)
+			hand.Size = UDim2.fromOffset(buttonH * MARK_HAND, buttonH * MARK_HAND)
+			hand.ZIndex = button.ZIndex + 2
+			Icons.draw("Hand", hand).ZIndex = hand.ZIndex
+		end
 		local kind, id = row.kind, row.id
 		button.Activated:Connect(function()
+			if markedKey == `{kind}_{id}` then
+				markedKey = nil -- pressed: the mark goes with the next draw
+			end
 			-- buyGuard (issue 1234): a slot steps to its next tier in place and changes its name ("Silk bow" to "Satin
 			-- bow" with tierSlots off), so the spot is the kind alone: a double tap never buys two
 			if not BuyGuard.take(`build:{kind}`) then
@@ -501,7 +550,9 @@ function redraw()
 			drawOfferPill(p.tabsRow, s, tabsHigh - s.gap - EDGE_ROOM * 2)
 		end
 		if shownTab then
-			for _, row in shownTab.rows do
+			-- (showMeRow) the marked row first, so it is in sight without a scroll
+			local rows = ShowMeRules.first(shownTab.rows, rowKey, markOf())
+			for _, row in rows do
 				order += 1
 				add(drawRow(row, order, s, p.scroller))
 			end
@@ -509,7 +560,7 @@ function redraw()
 	elseif #buildRows > 0 then
 		order += 1
 		add(heading("Builds", order, s, p.scroller))
-		for _, row in buildRows do
+		for _, row in ShowMeRules.first(buildRows, rowKey, markOf()) do
 			order += 1
 			add(drawRow(row, order, s, p.scroller))
 		end
@@ -517,7 +568,7 @@ function redraw()
 	if not tabbed and #upgradeRows > 0 then
 		order += 1
 		add(heading("Upgrades", order, s, p.scroller))
-		for _, row in upgradeRows do
+		for _, row in ShowMeRules.first(upgradeRows, rowKey, markOf()) do
 			order += 1
 			add(drawRow(row, order, s, p.scroller))
 		end
@@ -582,6 +633,36 @@ end
 -- (buildPin) The strip at the window's top for the running builds, and `fit(width)` giving its height in design px
 -- for a strip that wide (0 hides it). HUD/BuildTracker draws into the strip and calls BuildWindow.refresh when its
 -- count changes.
+-- (showMeRow, issue 1811) Marks row `kind`, `id` for `seconds`: its tab is chosen, it is drawn first, ringed in gold
+-- with the show-how hand on its button. Called before UI.open, so the window draws it as it shows. A row that is not
+-- in the lists marks nothing.
+function BuildWindow.mark(kind: string, id: string, seconds: number)
+	local key = `{kind}_{id}`
+	local found: BuildViewRules.Row? = nil
+	for _, list in { buildRows, upgradeRows } do
+		for _, row in list do
+			if row.kind == kind and row.id == id then
+				found = row
+			end
+		end
+	end
+	if found == nil then
+		return
+	end
+	markedKey, markedUntil = key, os.clock() + seconds
+	chosenTab = BuildTabRules.tabOf(found)
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+	task.delay(seconds, function()
+		if markedKey == key and os.clock() >= markedUntil then
+			markedKey = nil
+			BuildWindow.refresh()
+		end
+	end)
+end
+
 function BuildWindow.usePin(fit: (width: number) -> number): Frame?
 	pinFit = fit
 	local p = parts
@@ -619,6 +700,8 @@ function BuildWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			redraw()
+		else
+			markedKey = nil -- (showMeRow) a mark lasts one look
 		end
 	end)
 	local pad = Instance.new("UIPadding")
