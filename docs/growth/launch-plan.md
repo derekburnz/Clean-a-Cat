@@ -1,6 +1,6 @@
 # Launch ad and thumbnail test plan (issue 1799, Growth-Agent, 2026-12-05)
 
-Derek's call (decisions page, 2026-12-05): three test campaigns, each aimed at a different group of players with 2 to 5 thumbnails, then all the money on the best ads in one last campaign. The total budget is still his to give. Nothing starts without his words, and Ads Manager is his account. Growth reads the numbers and never changes budgets, bids or campaigns.
+Derek's call (decisions page, 2026-12-05): three test campaigns, each aimed at a different group of players with 2 to 5 thumbnails, then all the money on the best ads in one last campaign. Budget (Derek, 2026-12-05): "15-20$ per 3 day test campaign total and then the rest on winner campaign", so $15 to $20 for each 3 day test, about $45 to $60 for all three, and the rest on the winner. Nothing starts without his words, and Ads Manager is his account. Growth reads the numbers and never changes budgets, bids or campaigns.
 
 ## Roblox facts this plan rests on (read 2026-12-05)
 - **Ad players don't count for Home.** Discovery FAQ: engagement, retention and spend from ad players are excluded from Home ranking. Ads pick the thumbnail and the audience. Home is earned by the first minute.
@@ -14,13 +14,15 @@ Derek's call (decisions page, 2026-12-05): three test campaigns, each aimed at a
 - Check Manage Audience daily; tell Derek the day the game qualifies.
 
 ## Step 1: three test campaigns (Derek's plan)
-Run them side by side after Step 0, the same daily amount each, goal Plays, automatic bidding, 3 to 4 days.
+Run them side by side after Step 0: $15 to $20 each over 3 days (about $5 to $7 a day), goal Plays, automatic bidding.
 | Campaign | Who | Thumbnails |
 |---|---|---|
-| A | genre: simulators and tycoons, all devices | 2 to 5 |
-| B | genre: pets, roleplay and life games, all devices | 2 to 5 |
-| C | no genre (broad), phones and tablets only | 2 to 5 |
-The same thumbnails go in all three so the audience is the only difference. Write the thresholds before the start: keep a thumbnail at 4% click rate or better and about 1 to 2 cents a play; drop it under 2%. A campaign wins on minutes played and next-day return of its players, not on cheap clicks alone.
+| A | genre: simulators and tycoons, all devices | 2 to 3 |
+| B | genre: pets, roleplay and life games, all devices | 2 to 3 |
+| C | no genre (broad), phones and tablets only | 2 to 3 |
+The same thumbnails go in all three so the audience is the only difference.
+
+**Small budget, small samples.** At $5 to $7 a day and 1 to 2 cents a play, each test brings roughly 750 to 2,000 plays and a few thousand to tens of thousands of views. Roblox splits a campaign evenly across its thumbnails, so 2 or 3 thumbnails per test (not 5) keep each one above about 300 plays, enough to see a 2% versus 5% click rate. With 4 or 5 thumbnails each gets too few to call. If a test ends with fewer than 300 plays per thumbnail, say it is too few and keep the best two for the last campaign rather than one. Write the thresholds before the start: keep a thumbnail at 4% click rate or better and about 1 to 2 cents a play; drop it under 2%. A campaign wins on minutes played and next-day return of its players, not on cheap clicks alone.
 
 ## Step 2: the last campaign
 - The best 1 to 3 thumbnails, aimed at the best group, with the rest of the money, spread over at least 7 days (Roblox reads 28 days).
