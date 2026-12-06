@@ -347,6 +347,94 @@ local function stampChip(chipFrame: Frame, text: TextLabel, on: boolean, say: st
 	text.Text = if on then `✓ {say}` else say
 end
 
+-- (indexNext, issue 1742) The group's one banner: "3 / 5", the reward's pictures and words, and a gold Claim button
+-- beside them once the step is reached. A group with every step claimed keeps its banner: "10 / 10", a tick and
+-- "All collected".
+local function drawBanner(
+	parent: Frame,
+	banner: IndexMilestones.Banner,
+	s: Sizes,
+	tap: number,
+	high: number
+)
+	local box = frame("Next", parent)
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = if banner.complete then Kit.CREAM else Kit.WHITE
+	box.Size = UDim2.new(1, 0, 0, high)
+	Kit.corner(box, UDim.new(0, 16))
+	local edge = Kit.stroke(box, 3)
+	edge.Color = if banner.ready then Kit.GOLD_INK else Kit.INK
+	local inset = 12
+	local TextService = game:GetService("TextService")
+	local countText = `{banner.have} / {banner.need}`
+	local countW = math.ceil(
+		TextService:GetTextSize(countText, s.cardText + 4, Kit.FONT, Vector2.new(1000, 100)).X
+	) + 4
+	local count = words("Count", box, Kit.FONT, Kit.INK)
+	count.Text = countText
+	count.TextSize = s.cardText + 4
+	count.AnchorPoint = Vector2.new(0, 0.5)
+	count.Position = UDim2.new(0, inset, 0.5, 0)
+	count.Size = UDim2.fromOffset(countW, high - 8)
+	local x = inset + countW + 10
+	local picture = math.min(high - 12, 40)
+	local pictures: { string } = {}
+	local row = banner.row
+	if banner.complete then
+		table.insert(pictures, "Check")
+	elseif row then
+		if row.crates and row.crates > 0 then
+			table.insert(pictures, "Crate")
+		end
+		if row.coins and row.coins > 0 then
+			table.insert(pictures, "Coins")
+		end
+	end
+	for index, name in pictures do
+		local holder = frame(`Picture{index}`, box)
+		holder.AnchorPoint = Vector2.new(0, 0.5)
+		holder.Position = UDim2.new(0, x, 0.5, 0)
+		holder.Size = UDim2.fromOffset(picture, picture)
+		Icons.draw(name, holder)
+		x += picture + 6
+	end
+	local buttonW = if banner.ready then 104 else 0
+	local say = words("Reward", box, Kit.FONT, Kit.INK)
+	say.FontFace = Kit.BODY_FACE
+	say.TextXAlignment = Enum.TextXAlignment.Left
+	say.TextSize = s.cardText
+	say.Text = if banner.complete then "All collected" elseif row then row.text else ""
+	say.AnchorPoint = Vector2.new(0, 0.5)
+	say.Position = UDim2.new(0, x + 2, 0.5, 0)
+	say.Size =
+		UDim2.new(1, -(x + 2 + inset + buttonW + (if banner.ready then 8 else 0)), 0, high - 8)
+	Kit.shrinkToFit(say, s.cardText)
+	if banner.ready and row then
+		local claim = Instance.new("TextButton")
+		claim.Name = `Step_{row.key}`
+		claim.AnchorPoint = Vector2.new(1, 0.5)
+		claim.Position = UDim2.new(1, -5, 0.5, 0)
+		claim.Size = UDim2.fromOffset(buttonW, tap)
+		claim.BackgroundColor3 = Kit.GOLD
+		claim.AutoButtonColor = true
+		claim.Font = Kit.FONT
+		claim.TextSize = s.cardText + 2
+		claim.TextColor3 = Kit.INK
+		claim.Text = "Claim"
+		Kit.corner(claim, UDim.new(0.5, 0))
+		local rim = Kit.stroke(claim, 3)
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Color = Kit.INK
+		local key = row.key
+		claim.Activated:Connect(function()
+			for _, listener in claimListeners do
+				task.spawn(listener, key)
+			end
+		end)
+		claim.Parent = box
+	end
+end
+
 -- (indexMilestones) Draws the strip for the page's group and returns the height it takes, with the gap under it (0
 -- when hidden). The strip sits in the stack under the tabs, or at the top of the scrolling list while indexScroll is
 -- on, so on a short phone it scrolls away with the cards instead of squeezing them.
@@ -382,7 +470,33 @@ local function drawStrip(s: Sizes, special: boolean): number
 			end
 		end
 	end
+	-- (indexNext) one banner in place of the pills: the numbers, the reward with its picture and Claim beside them
+	local banner: IndexMilestones.Banner? = nil
+	if on and LiveFlags.isOn(IndexMilestones.NEXT_FLAG) then
+		banner = IndexMilestones.banner(milestoneRows, group)
+		table.clear(shown)
+	end
 	local hasBonus = on and #milestoneBonus > 0
+	if banner then
+		local scale = Kit.screenScale()
+		local tap = math.max(s.tab - 8, math.ceil(44 / scale))
+		local bannerH = tap + 10
+		local lineH = s.cardText + 4
+		holder.Visible = true
+		pillsRow.Visible = true
+		pillsRow.Size = UDim2.new(1, 0, 0, bannerH)
+		bonusLine.Visible = hasBonus
+		bonusLine.Size = UDim2.new(1, 0, 0, lineH)
+		bonusLine.TextSize = s.cardText
+		bonusLine.Text = if hasBonus
+			then `Index bonuses: {table.concat(milestoneBonus, ", ")}`
+			else ""
+		Kit.shrinkToFit(bonusLine, s.cardText)
+		drawBanner(pillsRow, banner, s, tap, bannerH)
+		local h = bannerH + (if hasBonus then lineH + 6 else 0)
+		holder.Size = UDim2.new(1, 0, 0, h)
+		return h + STACK_GAP
+	end
 	holder.Visible = #shown > 0 or hasBonus
 	if not holder.Visible then
 		return 0
@@ -908,6 +1022,9 @@ function CatIndex.build(root: Instance): Frame
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexScrollRules.FLAG)
+		:Connect(redraw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.NEXT_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.FLAG)
 		:Connect(redraw)

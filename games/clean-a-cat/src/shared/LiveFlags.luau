@@ -392,6 +392,7 @@ LiveFlags.KEYS = {
 	"revealFx", -- when the pet roll stops, the world behind the window blurs for about 1.7 s and confetti in the game's colours falls over the screen; with petCard the blur holds while the reveal card shows; Reduced Motion or Less sparkle: the blur only; opens and offers nothing (Effects/RevealFx, issue 1748, the Effects half; the centred card is the crate window's); client only; off by default
 	"bowPop", -- the "New bow!" tag no longer rides on the bow while it is dragged: once the new bow is on the cat a brief NEW BOW pill with the bow picture pops over the cat's head and fades, clear of the step and tip lines (Effects/BowPop, Spa/BowGuide, needs bowGuide, issue 1764); client only; off by default
 	"settingsMain", -- (with hudTidy) Settings leaves the More tray for the fourth place of the main button grid, under Build (HUD/SideButtons, issue 1754); client only; off by default
+	"indexNext", -- (with indexMilestones) the Index strip is one banner for the page: the next step's numbers, its reward with a picture and a gold Claim button beside them, and a finished section stays as "10 / 10" (IndexMilestones.banner, issue 1742); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -755,6 +756,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	revealFx = true,
 	bowPop = true,
 	settingsMain = true,
+	indexNext = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -304,6 +304,8 @@ export type Row = {
 	claimed: boolean,
 	permanent: boolean, -- the reward is a bonus for good
 	text: string, -- the reward in words
+	coins: number?, -- the reward's coins, for its picture
+	crates: number?, -- and its crates
 }
 
 -- Every milestone as the window draws it: where the player stands, whether it can be claimed, the reward in words.
@@ -326,9 +328,47 @@ function IndexMilestones.rows(
 			claimed = claims[milestone.key] == true,
 			permanent = milestone.reward.perk ~= nil,
 			text = IndexMilestones.rewardText(milestone.reward, crateName),
+			coins = milestone.reward.coins,
+			crates = milestone.reward.crates,
 		})
 	end
 	return out
+end
+
+-- Switch indexNext (issue 1742, Derek 2026-12-04: "it should still show progress numbers and claim beside it ... if an
+-- entire index section is finished show like 10/10 don't just make the banner dissapear", and "no need to have all
+-- rewards listed just show the next milestone"): the strip is one banner for the page's group, with the next step.
+IndexMilestones.NEXT_FLAG = "indexNext"
+
+export type Banner = {
+	row: Row?, -- the next step not yet claimed, or nil when the group is complete
+	have: number,
+	need: number, -- the next step's count, or the group's size when complete
+	ready: boolean, -- the next step is reached: Claim shows beside the numbers
+	complete: boolean, -- every step of the group is claimed
+}
+
+-- The one banner for `group`, or nil when the group has no steps. Rows come in the order rows() gives them.
+function IndexMilestones.banner(rows: { Row }, group: string): Banner?
+	local last: Row? = nil
+	for _, row in rows do
+		if row.group == group then
+			if not row.claimed then
+				return {
+					row = row,
+					have = math.min(row.have, row.need),
+					need = row.need,
+					ready = row.reached,
+					complete = false,
+				}
+			end
+			last = row
+		end
+	end
+	if last == nil then
+		return nil
+	end
+	return { row = nil, have = last.of, need = last.of, ready = false, complete = true }
 end
 
 -- The next whole Index milestone not yet claimed (for the header bar), or nil when all are.
