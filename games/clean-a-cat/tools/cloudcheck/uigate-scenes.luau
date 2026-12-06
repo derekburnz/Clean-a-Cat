@@ -2198,6 +2198,42 @@ local SCENES = {
 			UI.showIndexPage("Rare")
 		end,
 	},
+	-- buildPrice (issue 1888): the coin and the price inside each Build and Buy button
+	{
+		"BuildPrice",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildRead",
+					"buildPrice",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setCoins(5000)
+			UI.setBuild(
+				BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn),
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{

@@ -434,6 +434,8 @@ LiveFlags.KEYS = {
 	"inviteChip", -- (with friendBonus; issue 1776, Derek 2026-12-04: "make the inviting friends button and bonus's good and obvious so more people join friends") the friend chip under the coins is a button with a friends picture: with no friend here it reads "Invite a friend" with the bonus one friend gives, with friends it shows them and their bonus as before, and a tap opens Roblox's own invite window (SocialService:PromptGameInvite); only for a player Roblox says can send invites, never before the first session has settled, and it pops once when a friend joins; nothing opens by itself and nothing is locked behind inviting (FriendViewRules, HUD, InviteController; ReportInvite logs invite_shown and invite_opened); off by default
 	"litShown", -- (with showLit; issue 1845, Sync-Agent's Studio check of PR 1831) a guide card's "Show me" lights only a row the Build window really has: Let's build lights the Second Tub while the tubs are in (tubBuilds and dirtLevels, where the Brush Table is gone) and the Brush Table otherwise, the same pick BubbleController makes for the card, and a card whose build the switches have taken out (Wet cat's Dryer under the tubs) just opens the window with no row lit; first session (MenuRules.rowFor, MenuRules.firstBuild); client only; off by default
 	"indexCalm", -- (issues 1873 to 1876, Derek 2026-12-06) the Cat Index keeps one height on every page (room for two rows, more scroll), says its bonuses line on the All page only, puts a red "!" on each tab with a step to claim and gives Special a pink of its own apart from Legendary gold (UI/CatIndex); client only; off by default
+	"buildPrice", -- (issue 1888, Derek 2026-12-06) a Build or Buy button in the Build window carries the coin and the price under its word, as the Supplies buy button does, and the row's small line drops the price (UI/BuildWindow); client only; off by default
+	"busyBuy", -- (with busyOffer; issue 1863, Derek 2026-12-06) a tap on the Build window's "2 builders" offer asks the server for the Second Builder purchase prompt at once (RequestPass) instead of opening the Shop's info card (BuildWindowController); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -839,6 +841,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	inviteChip = true,
 	litShown = true,
 	indexCalm = true,
+	buildPrice = true,
+	busyBuy = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
