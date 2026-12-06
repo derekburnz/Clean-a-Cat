@@ -209,11 +209,14 @@ export type Pay = {
 	coins: number, -- base + speed + early + dirt
 	tip: number,
 	stars: number, -- spa stars, by rarity
-	grade: number, -- 1 to 3, the wash's stars
+	grade: number, -- 1 to 3, the wash's stars (with fiveStars the score, 1 to 5)
 }
 
 export type Wash = {
 	grade: number?, -- nil: no grade multiplier (switch off)
+	-- (fiveStars, issue 1751) the grade's multiplier given outright (FiveStarRules.payTimes), `grade` then being the
+	-- score, 1 to 5
+	times: number?,
 	early: boolean,
 	dirt: number?, -- nil: no dirt multiplier (switch off)
 }
@@ -223,8 +226,14 @@ export type Wash = {
 -- stays as it is.
 function HeartRules.pay(name: string, wash: Wash): Pay
 	local rarity = CatRules.pay(name)
-	local grade = math.clamp(wash.grade or 1, 1, #HeartRules.GRADE_TIMES)
-	local gradeTimes = if wash.grade then HeartRules.GRADE_TIMES[grade] else 1
+	local scored = wash.times
+	local grade = if scored
+		then math.clamp(math.floor(wash.grade or 1), 1, 5)
+		else math.clamp(wash.grade or 1, 1, #HeartRules.GRADE_TIMES)
+	local gradeTimes = if scored
+		then scored
+		elseif wash.grade then HeartRules.GRADE_TIMES[grade]
+		else 1
 	local earlyTimes = if wash.early then HeartRules.EARLY_TIMES else 1
 	local dirtTimes = if wash.dirt then DirtRules.PAY[DirtRules.clean(wash.dirt) or 1] else 1
 	local function round(value: number): number

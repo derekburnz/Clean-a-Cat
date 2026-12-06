@@ -33,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local TouchZoneRules = require(Shared:WaitForChild("TouchZoneRules"))
@@ -105,6 +106,8 @@ local STRIP_LIFT = 28 -- design px from the bottom
 local STRIP_SHIFT = 34 -- design px right on a short screen: clear of the touch thumbstick (Review-QA on #229)
 local CHIP_GAP = 6 -- design px between the rarity and New! chips
 local TITLE = "Great job!"
+local TITLE_SCORED = "Nice wash!" -- (fiveStars, issue 1751) at any score out of 5
+local FIVE_STAR_MIN = 14 -- design px: the least a star place shrinks to
 local NEXT_CAT = "Next cat"
 local WELCOME = "He's your spa cat now!" -- the naming card only (#285)
 local OPEN_SPA = "Open the spa!" -- the naming card's button: the first customer comes next
@@ -414,7 +417,9 @@ local function drawStars(
 	size: number,
 	textSize: number,
 	score: boolean?,
-	recap: RecapRules.Recap?
+	recap: RecapRules.Recap?,
+	room: number?,
+	gap: number?
 )
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -422,6 +427,45 @@ local function drawStars(
 		end
 	end
 	local wash, extra = count, 0
+	-- (fiveStars, issue 1751) the score out of 5: five places, a gold star where that star was earned and, faded,
+	-- the picture of what earns it where it was not (clock: steady pace, bolt: quick, heart: picked up with half
+	-- the heart bar left, sparkle: all of it, super fast); then "3/5". A rarer cat's extra stays its own "+N" pill.
+	local set = if recap and (recap.score or 0) >= 1
+		then FiveStarRules.unpack(recap.earned)
+		else nil
+	if recap and set then
+		wash, extra = RecapRules.starSplit(recap)
+		local pill = extra > 0 and not recap.mascot
+		if room then
+			-- five places are always drawn, so they shrink to leave the "+N" pill and "3/5" their room in the row
+			-- (`room` design px wide, `gap` between pieces): the pill is a star, its "+N" and its padding wide
+			local between = gap or 8
+			local fit = if pill
+				then (room - 6 * between - 12 - 3 * textSize) / 6
+				else (room - 5 * between - 1.8 * textSize) / 5
+			size = math.clamp(math.floor(fit), FIVE_STAR_MIN, size)
+		end
+		for index, star in FiveStarRules.STARS do
+			local box = frame(`Star{index}`, holder)
+			box.Size = UDim2.fromOffset(size, size)
+			box.LayoutOrder = index
+			if set[index] then
+				Icons.draw("Star", box)
+			else
+				box.Name = `Missed{index}`
+				box:SetAttribute("Says", star.say)
+				Icons.draw(star.icon, box, true)
+			end
+		end
+		if pill then
+			drawBonus(holder, extra, recap.rarity, size, textSize)
+		end
+		local outOf = words("Earned", holder, Kit.FONT, Kit.GOLD_INK)
+		outOf.LayoutOrder = MAX_STARS_SHOWN + 2
+		outOf.TextSize = textSize
+		outOf.Text = FiveStarRules.outOf(wash)
+		return
+	end
 	if recap and not score and LiveFlags.isOn(RecapRules.STAR_SPLIT_FLAG) then
 		wash, extra = RecapRules.starSplit(recap)
 	end
@@ -711,7 +755,11 @@ local function redraw()
 	p.band.Size = UDim2.new(1, 0, 0, s.band)
 	p.title.TextSize = s.title
 	-- The opening's kitten's naming card (#285, Design-Agent): Meet Suds!, his line, and Open the spa!
-	p.title.Text = if recap.mascot then `Meet {recap.cat}!` else TITLE
+	-- (fiveStars) the same kind words at any score
+	p.title.Text = if recap.mascot
+		then `Meet {recap.cat}!`
+		elseif (recap.score or 0) >= 1 then TITLE_SCORED
+		else TITLE
 	-- out of the column on a customer's card, so its list gap never pushes the card taller
 	p.welcome.Parent = if recap.mascot then p.right else nil
 	p.welcome.TextSize = s.starText
@@ -744,7 +792,16 @@ local function redraw()
 	p.chipRow.Visible = not recap.mascot
 	p.newChip.Size = UDim2.fromOffset(0, s.chip)
 	p.newText.TextSize = s.chipText
-	drawStars(p.stars, recap.stars, s.star, s.starText, recap.mascot, recap)
+	drawStars(
+		p.stars,
+		recap.stars,
+		s.star,
+		s.starText,
+		recap.mascot,
+		recap,
+		if side then beside else s.width - 2 * s.pad - s.who - BODY_GAP,
+		if side then 4 else 8
+	)
 	drawRows(p.rows, recap, s, paired)
 	p.total.Size = UDim2.fromOffset(0, s.button)
 	p.totalIcon.Size = UDim2.fromOffset(s.totalIcon, s.totalIcon)
