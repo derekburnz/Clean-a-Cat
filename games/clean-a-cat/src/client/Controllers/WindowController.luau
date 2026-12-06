@@ -8,9 +8,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local BowFit = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowFit"))
+local JarBar = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("JarBar"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local JarRules = require(Shared:WaitForChild("JarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -52,24 +54,13 @@ local function seat(index: number): (CFrame, number)
 	return base * CFrame.new(0, if SpaLayout.onPlot() then 0 else CUSHION_SIZE.Y, 0), CAT_SCALE
 end
 
--- The tip jar fills with the window: empty with no cats, full with every cushion taken (Model-Agent's Fill part
--- keeps its bottom at the jar's FillBottom and grows to FillHeight). Only on the plot, on this client.
+-- The tip jar fills with the window: empty with no cats, full with every cushion taken (Spa/JarBar). Only on the
+-- plot, on this client. (switch jarFill, issue 1870) With that switch on the jar shows its own tips: JarController's.
 local function fillJar(cats: number)
-	local jar = SpaLayout.prop("TipJar")
-	local fill = if jar then jar:FindFirstChild("Fill", true) else nil
-	if jar == nil or fill == nil or not fill:IsA("BasePart") then
+	if LiveFlags.isOn(JarRules.FLAG) and LiveFlags.isOn(JarRules.FILL_FLAG) then
 		return
 	end
-	local part = fill :: BasePart
-	local bottom = jar:GetAttribute("FillBottom")
-	local full = jar:GetAttribute("FillHeight")
-	if type(bottom) ~= "number" or type(full) ~= "number" then
-		return
-	end
-	local height = full * math.clamp(cats / WindowRules.CUSHIONS, 0, 1)
-	part.Transparency = if height <= 0 then 1 else 0
-	part.Size = Vector3.new(part.Size.X, math.max(height, 0.05), part.Size.Z)
-	part.CFrame = jar:GetPivot() * CFrame.new(0, bottom + part.Size.Y / 2, 0)
+	JarBar.fillJar(cats / WindowRules.CUSHIONS)
 end
 
 -- The placeholder cushions, only in the placeholder room: the plot has its own window seat.

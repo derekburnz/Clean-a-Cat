@@ -35,3 +35,4 @@ holdout          # the first-week holdout, part of the split tests
 splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
+jarFill          # not seen in Studio yet (issue 1870): the bar's place over the jar and the tap box round it are worked out, not seen; Gameplay turns it on in dev after Sync-Agent's capture and one collect

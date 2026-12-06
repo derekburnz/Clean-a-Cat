@@ -49,9 +49,13 @@ function FirstTaskRules.carried(was: any, now: any, asked: boolean?): string?
 	return nil
 end
 
--- Whether the jar going from `was` coins to `now` was a collect: it held coins and now holds none.
+-- Whether the jar going from `was` coins to `now` was a collect: it held coins and now holds none. The server
+-- clears the attribute for an empty jar, so none is nil as well as 0 (it was only 0 before, and the finger came
+-- back on every full jar: issue 1871). The caller asks only while the jar's switch is on.
 function FirstTaskRules.collected(was: any, now: any): boolean
-	return type(was) == "number" and was > 0 and type(now) == "number" and now <= 0
+	return type(was) == "number"
+		and was > 0
+		and (now == nil or (type(now) == "number" and now <= 0))
 end
 
 return FirstTaskRules

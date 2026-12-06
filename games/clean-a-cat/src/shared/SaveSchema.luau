@@ -135,6 +135,8 @@ export type Save = {
 	hotel: { stays: { [string]: any }, kept: { { key: string, value: any } }? }, -- the Cat Hotel's stays by room "1"
 	-- to "4" (HotelRules.Stay; issue 1049). `kept`: stays this server does not know, parked (SaveKeep, issue 1469)
 	jarCoins: number, -- the tip jar's coins waiting (issue 517)
+	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar since it was last collected
+	-- (JarRules, switch jarFill, issue 1870). Not in a new save; nil is an empty jar.
 	jarAt: number, -- os.time() the jar was last filled or emptied
 	bench: { BenchCat }, -- the cats waiting, front first, as last saved
 	reopens: number, -- Grand Reopenings done (none at launch; see reopen)
@@ -249,6 +251,7 @@ function SaveSchema.reopen(save: Save, now: number): Save
 	end
 	data.keptBuilds = nil -- parked builds go with `builds`
 	data.readyBuilds = nil -- and so do builds that wait for a tap
+	data.jarTips = nil -- and the jar's tips go with `jarCoins`
 	for _, pet in save.pets do
 		if pet.slot ~= nil and string.sub(pet.slot, 1, 6) ~= "player" then
 			pet.slot = nil

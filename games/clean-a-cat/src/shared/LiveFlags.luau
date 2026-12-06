@@ -454,6 +454,7 @@ LiveFlags.KEYS = {
 	"dayLower", -- (with dayTheme; issue 1866, Derek 2026-12-06) the day and events pill at the top middle sits 8 design px lower (UI/DayBanner); client only; off by default
 	"fuseSoft", -- (with fuseShow; issue 1872, Derek 2026-12-06) the Pets window's Fuse button is a small cream pill just round its "x3 > star" trade with a thinner edge, instead of a bright bar across the tile; still a 44 px tap (UI/PetsWindow); client only; off by default
 	"newCoats", -- (issues 1770 and 1887, Derek 2026-12-04: "look through some of the cooler cats ... mainly look through epic +") eight new cat coats join the line, the chance board and the Cat Index: five Epic (Splash, Toadstool, Maple, Peppermint, Firefly) and three Legendary (Harvest Moon, Pharaoh, Wisp); the chances per rarity do not change, an Epic customer is one of more Epic cats; their models wait in the server's stash until one is needed (catStash); held off in dev until their Index portraits are uploaded (CatRules.NEW_ROSTER, AssetStashRules); off by default
+	"jarFill", -- The tip jar fills from hand washes (about 5 cats), shows a small bar, has no popup and pays a bonus when collected full (issue 1870)
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -879,6 +880,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	dayLower = true,
 	fuseSoft = true,
 	newCoats = true,
+	jarFill = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
