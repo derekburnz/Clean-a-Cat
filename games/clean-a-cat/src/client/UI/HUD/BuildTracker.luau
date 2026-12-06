@@ -15,18 +15,26 @@
 --   BuildTracker.holder()                  the frame (gate scenes and the tutorial pointer)
 --   BuildTracker.pinTo(host, changed)      (buildPin) the Build window's strip the pills go in instead
 --   BuildTracker.pinFit(width)             (buildPin) the strip's width in design px; returns its height (0: none)
+--   BuildTracker.useFinish(offerOf, pressed)  (finishPill) offerOf(slot, secondsLeft) gives a running build's Finish
+--                                          now offer or nil; pressed(slot) when its button is pressed
 --
 -- Switch buildPin (issue 1591, Derek 2026-12-03: "remove the ongoing timer of builds on the side and just pin that
 -- build showing time left to top of build menu and change how the building image looks when something is ongoing"):
 -- no pills at the side; the same pills sit in one row at the top of the Build window (a ready one is still tapped
 -- there to finish), and the HUD's Build button wears a badge: a tools picture while something builds, a green tick
 -- once one is ready. Pictures only, no words.
+--
+-- Switch finishPill (issue 1755, FinishPillRules): in that strip a running build with a Finish now offer has one
+-- button beside its pill: a picture, "Finish now" and Roblox's price, or "Use saved" for a saved finish (spent on a
+-- second press). A pill and its button stay together; what does not fit in the row goes to a second row. The UI
+-- fires no remote: BuildWindowController asks the server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
+local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
@@ -35,6 +43,8 @@ local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local SideButtons = require(script.Parent:WaitForChild("SideButtons"))
 
 local BuildTracker = {}
+
+export type FinishOffer = FinishPillRules.Offer
 
 local PILL_H = 56 -- design px
 local MIN_TAP = 44 -- real px
@@ -46,6 +56,9 @@ local SAY_TEXT = 18 -- design px
 local TILE = Color3.fromHex("8CC8F0") -- the Build window's picture tile (buildRead)
 local READY_FILL = Kit.TICK_STRONG -- 1E7A45: white words read at 5.4 to 1
 local READY_EDGE = Color3.fromHex("14532D")
+local FINISH_W = 170 -- design px: the Finish now button beside a pill (finishPill)
+local FINISH_MIN = 132 -- real px: its picture and "Finish now" at the 14 px text floor
+local FINISH_TOP, FINISH_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0") -- the crate window's Robux blue
 
 local PIN_FLAG = "buildPin"
 -- (buildNudge, issue 1744, Derek 2026-12-04: "point them towards pressing complete on it") a finished build pinned in
@@ -68,6 +81,14 @@ local waiting: { string } = {}
 local offset = 0
 local ticking = false
 local drawn = "" -- what the pills last drew, so a tick that changes nothing redraws nothing
+local pinRows = 1 -- (finishPill) rows the strip's pills take
+local pinShape = "" -- (finishPill) what the strip drew but for the countdowns, so a tick only changes their words
+local pinSays: { [string]: TextButton } = {} -- (finishPill) the drawn pills by key
+local offerOf: ((slot: string, left: number) -> FinishPillRules.Offer?)? = nil
+local onFinish: ((slot: string) -> ())? = nil
+local confirmSlot: string? = nil -- a saved finish pressed once
+local confirmAt = 0
+local redraw: () -> ()
 
 local function now(): number
 	return os.time() + offset
@@ -111,10 +132,10 @@ local function drawPill(
 	width: number,
 	scale: number,
 	into: Frame?
-)
+): TextButton?
 	local holder = into or frame
 	if holder == nil then
-		return
+		return nil
 	end
 	local button = Instance.new("TextButton")
 	button.Name = `Pill_{pill.slot}`
@@ -223,6 +244,97 @@ local function drawPill(
 		end
 	end)
 	button.Parent = holder
+	return button
+end
+
+-- (finishPill, issue 1755) The one button beside a running build's pill: a picture, "Finish now" and the price (or
+-- "Use saved"). A press on a Robux offer goes straight on (Roblox's prompt is its confirm); a saved finish asks for
+-- a second press within FinishPillRules.CONFIRM_SECONDS.
+local function drawFinish(
+	offer: FinishPillRules.Offer,
+	name: string,
+	height: number,
+	width: number,
+	holder: Frame
+): TextButton
+	local confirming = confirmSlot == offer.slot
+		and os.clock() - confirmAt <= FinishPillRules.CONFIRM_SECONDS
+	local top, bottom = FinishPillRules.words(offer, confirming)
+	local button = Instance.new("TextButton")
+	button.Name = `Finish_{offer.slot}`
+	button.Text = ""
+	button.AutoButtonColor = true
+	button.Size = UDim2.fromOffset(width, height)
+	button.BackgroundColor3 = Kit.WHITE
+	button:SetAttribute("Says", FinishPillRules.says(offer, name, confirming))
+	Kit.corner(button, UDim.new(0, math.floor(height / 2)))
+	local edge = Kit.stroke(button, 2)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = Kit.INK
+	local face = Instance.new("UIGradient")
+	face.Rotation = 90
+	face.Color = ColorSequence.new(FINISH_TOP, FINISH_BOTTOM)
+	face.Parent = button
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.Parent = button
+
+	local artSize = height - 22
+	local art = Instance.new("Frame")
+	art.Name = "Art"
+	art.BackgroundTransparency = 1
+	art.AnchorPoint = Vector2.new(0, 0.5)
+	art.Position = UDim2.fromScale(0, 0.5)
+	art.Size = UDim2.fromOffset(artSize, artSize)
+	art.Parent = button
+	Icons.draw(FinishPillRules.ICON, art)
+
+	local text = Instance.new("Frame")
+	text.Name = "Text"
+	text.BackgroundTransparency = 1
+	text.Position = UDim2.fromOffset(artSize + 6, 0)
+	text.Size = UDim2.new(1, -(artSize + 6), 1, 0)
+	text.Parent = button
+	local list = Instance.new("UIListLayout")
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Parent = text
+	local first = words("Top", text, SAY_TEXT, 1)
+	first.Font = Kit.FONT
+	Kit.shrinkToFit(first, SAY_TEXT)
+	first.Text = top
+	local second = words("Price", text, SAY_TEXT, 2)
+	second.FontFace = Kit.BODY_FACE
+	Kit.shrinkToFit(second, SAY_TEXT)
+	second.Text = bottom
+
+	local slot = offer.slot
+	button.Activated:Connect(function()
+		local at = os.clock()
+		local firstAt = if confirmSlot == slot then confirmAt else nil
+		if FinishPillRules.spends(offer, firstAt, at) then
+			confirmSlot = nil
+			local fn = onFinish
+			if fn then
+				fn(slot)
+			end
+			return
+		end
+		-- a saved finish: this press only asks, and the ask goes by itself
+		confirmSlot, confirmAt = slot, at
+		pinDrawn = ""
+		redraw()
+		task.delay(FinishPillRules.CONFIRM_SECONDS + 0.1, function()
+			if confirmSlot == slot and confirmAt == at then
+				confirmSlot = nil
+				pinDrawn = ""
+				redraw()
+			end
+		end)
+	end)
+	button.Parent = holder
+	return button
 end
 
 -- (buildPin) the pills in one row in the Build window's strip, at the window's own design px; the HUD's badge.
@@ -242,12 +354,44 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 	local width = if ready and LiveFlags.isOn(NUDGE_FLAG) then PILL_W + NUDGE_ROOM else PILL_W
 	local room = math.max(1, (pinWidth + GAP) // (width + GAP))
 	local shownPills = BuildTrackRules.fold(pills, room)
-	local key = `{height}:{width}:{room}:{LiveFlags.isOn(NUDGE_FLAG)}`
+	-- (finishPill) each running build's offer by its slot, and where the pills go once any has a button
+	local offers: { [string]: FinishPillRules.Offer } = {}
+	local spots: { { row: number, x: number } }? = nil
+	local rows = 1
+	local finishWidth = math.max(FINISH_W, math.ceil(FINISH_MIN / scale))
+	local ask = offerOf
+	if ask and FinishPillRules.active(LiveFlags.isOn) then
+		local widths: { number } = {}
+		for _, pill in pills do
+			local offer = if pill.ready then nil else ask(pill.slot, pill.endsAt - now())
+			if offer then
+				offers[pill.key] = offer
+			end
+			table.insert(widths, width + (if offer then GAP + finishWidth else 0))
+		end
+		if next(offers) ~= nil then
+			local placed, count = FinishPillRules.place(widths, pinWidth, GAP)
+			if count <= FinishPillRules.MAX_ROWS then
+				spots, rows, shownPills = placed, count, pills
+			else
+				table.clear(offers) -- too many for two rows: folded into one pill as before, no button
+			end
+		end
+	end
+	local key = `{height}:{width}:{room}:{rows}:{finishWidth}:{LiveFlags.isOn(NUDGE_FLAG)}`
+	local shape = key
 	for _, pill in shownPills do
 		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`
+		shape ..= `|{pill.slot}:{pill.name}:{pill.ready}`
+		local offer = if pill.ready then nil else offers[pill.key]
+		if offer then
+			local more = `:{offer.credit}:{offer.price}:{confirmSlot == offer.slot}`
+			key ..= more
+			shape ..= more
+		end
 	end
-	if #shownPills ~= pinCount then
-		pinCount = #shownPills
+	if #shownPills ~= pinCount or rows ~= pinRows then
+		pinCount, pinRows = #shownPills, rows
 		local fn = pinChanged
 		if fn then
 			task.defer(fn)
@@ -256,18 +400,60 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 	if key == pinDrawn then
 		return
 	end
+	if spots ~= nil and pinDrawn ~= "" and shape == pinShape then
+		-- (finishPill) only a countdown moved on: its words change and every button stays, so a press that is
+		-- under way on Finish now is never lost to a redraw
+		pinDrawn = key
+		for _, pill in shownPills do
+			local button = pinSays[pill.key]
+			local text = if button then button:FindFirstChild("Text") else nil
+			local say = if text then text:FindFirstChild("Say") else nil
+			if button and say and say:IsA("TextLabel") then
+				(say :: TextLabel).Text = pill.say
+				button:SetAttribute("Says", `{pill.name}, {pill.say}`)
+			end
+		end
+		return
+	end
 	pinDrawn = key
+	pinShape = if spots then shape else ""
+	table.clear(pinSays)
 	for _, child in host:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
+	if spots == nil then
+		for index, pill in shownPills do
+			drawPill(pill, index, height, width, 1, host)
+		end
+		return
+	end
+	-- (finishPill) placed by hand, so a pill and its button stay together and a second row sits under the first
+	local rowsFrame = Instance.new("Frame")
+	rowsFrame.Name = "Rows"
+	rowsFrame.BackgroundTransparency = 1
+	rowsFrame.Size = UDim2.fromOffset(pinWidth, rows * height + (rows - 1) * GAP)
+	rowsFrame.Parent = host
 	for index, pill in shownPills do
-		drawPill(pill, index, height, width, 1, host)
+		local spot = spots[index]
+		local top = (spot.row - 1) * (height + GAP)
+		local button = drawPill(pill, index, height, width, 1, rowsFrame)
+		if button then
+			button.Position = UDim2.fromOffset(spot.x, top)
+			if not pill.ready then
+				pinSays[pill.key] = button
+			end
+		end
+		local offer = if pill.ready then nil else offers[pill.key]
+		if offer then
+			local finish = drawFinish(offer, pill.name, height, finishWidth, rowsFrame)
+			finish.Position = UDim2.fromOffset(spot.x + width + GAP, top)
+		end
 	end
 end
 
-local function redraw()
+function redraw()
 	local holder, side = frame, grid()
 	if holder == nil then
 		return
@@ -283,7 +469,7 @@ local function redraw()
 	end
 	if pinDrawn ~= "" or pinCount > 0 then
 		SideButtons.setBadge("Build", nil, false)
-		pinDrawn, pinCount = "", 0
+		pinDrawn, pinCount, pinRows = "", 0, 1
 		local host = pinHost
 		if host then
 			for _, child in host:GetChildren() do
@@ -393,7 +579,25 @@ function BuildTracker.pinFit(width: number): number
 		return 0
 	end
 	local scale = Kit.screenScale()
-	return math.max(PILL_H, math.ceil(MIN_TAP / scale))
+	local height = math.max(PILL_H, math.ceil(MIN_TAP / scale))
+	return pinRows * height + (pinRows - 1) * GAP -- (finishPill) a second row when a pill's button needs one
+end
+
+-- (finishPill, issue 1755) `offer(slot, left)`: the Finish now offer of the running build in `slot` with `left`
+-- seconds to go, or nil; `pressed(slot)` when its button is pressed (a saved finish: on its second press).
+function BuildTracker.useFinish(
+	offer: (slot: string, left: number) -> FinishPillRules.Offer?,
+	pressed: (slot: string) -> ()
+)
+	offerOf, onFinish = offer, pressed
+	pinDrawn = ""
+	redraw()
+end
+
+-- (finishPill) Draws the strip again, after a price or a saved finish changed.
+function BuildTracker.refreshFinish()
+	pinDrawn = ""
+	redraw()
 end
 
 function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolean) -> ())
@@ -424,7 +628,16 @@ function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolea
 	if tray and tray:IsA("GuiObject") then
 		tray:GetPropertyChangedSignal("Visible"):Connect(redraw)
 	end
-	for _, flag in { BuildTrackRules.FLAG, PIN_FLAG, NUDGE_FLAG } do
+	for _, flag in
+		{
+			BuildTrackRules.FLAG,
+			PIN_FLAG,
+			NUDGE_FLAG,
+			FinishPillRules.FLAG,
+			"finishNow",
+			FinishPillRules.WINDOW_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				redraw()

@@ -5,6 +5,10 @@
 -- (BuildViewRules) and asks the server on a press: RequestBuild(id), RequestBuyTool(id) or RequestBuyBow(tier). The
 -- server checks coins, order and slots and says why when it refuses (with buildWindow on it does not ask the player to
 -- stand by the board). While the window shows, a running build's countdown redraws each second.
+-- With finishPill on (issue 1755, FinishPillRules): a running build's pill in the window carries Finish now. This
+-- controller gives the pill its offer (the saved finishes the server sent, Roblox's price for the tier), asks the
+-- server on a press (RequestFinish(slot); the server checks again and opens Roblox's purchase prompt) and tells it
+-- once a build that the player saw a priced offer (ReportFinishSeen).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,8 +17,11 @@ local BowRules = require(Shared:WaitForChild("BowRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
+local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
+local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local ToolRules = require(Shared:WaitForChild("ToolRules"))
@@ -32,6 +39,8 @@ local ticking = false
 -- (switch buildOrder, issue 1648) the build rows' places, taken when the window opens (cheapest first) and kept
 -- while it shows, so no row moves under a finger; nil while it is closed
 local order: { string }? = nil
+local credits: { [string]: number } = {} -- (finishPill) the saved finishes by tier, as the server last sent them
+local seenOffers: { [string]: boolean } = {} -- (finishPill) builds ("slot:endsAt") whose priced offer was reported
 
 local function owns(id: string): boolean
 	return player:GetAttribute(ToolRules.ATTRIBUTE_PREFIX .. id) == true
@@ -68,6 +77,27 @@ local function draw()
 	)
 end
 
+-- (finishPill) Roblox's price for a product key, as the server published it; nil while the product has none.
+local function priceOf(key: string): number?
+	local price = ReplicatedStorage:GetAttribute(Products.PRICE_PREFIX .. key)
+	return if Products.id(key) ~= nil and type(price) == "number" then price else nil
+end
+
+-- (finishPill) The offer on the pill of the build in `slot`; the first time the window shows a priced one, the
+-- server hears of it (skip_offer_seen, once a build).
+local function finishOffer(slot: string, left: number): FinishPillRules.Offer?
+	local offer = FinishPillRules.offer(slot, left, credits, priceOf)
+	local build = builds[slot]
+	if offer and not offer.credit and build and UI.isOpen(BuildViewRules.WINDOW) then
+		local key = `{slot}:{build.endsAt}`
+		if not seenOffers[key] then
+			seenOffers[key] = true
+			Remotes.event(FinishPillRules.SEEN_REMOTE):FireServer(slot)
+		end
+	end
+	return offer
+end
+
 local function anyRunning(): boolean
 	return next(builds) ~= nil
 end
@@ -91,10 +121,11 @@ local function onBuilds(
 	rawBuilds: unknown,
 	rawBuilt: unknown,
 	rawNow: unknown,
-	_credits: unknown,
+	rawCredits: unknown,
 	rawReady: unknown
 )
 	builds = BuildRules.cleanBuilds(rawBuilds)
+	credits = FinishRules.cleanCredits(rawCredits)
 	table.clear(built)
 	if type(rawBuilt) == "table" then
 		for _, id in rawBuilt :: { unknown } do
@@ -141,6 +172,17 @@ function BuildWindowController.Init(_controllers: { [string]: any }) end
 function BuildWindowController.Start()
 	Remotes.event("Builds").OnClientEvent:Connect(onBuilds)
 	UI.onBuildTrack(onTrackTap)
+	-- (finishPill, issue 1755) Finish now on a running build's pill; the server checks the switches, the build, the
+	-- time left and the saved finishes again, and Roblox's own prompt confirms a purchase
+	UI.useBuildFinish(finishOffer, function(slot: string)
+		if FinishPillRules.active(LiveFlags.isOn) then
+			Remotes.event("RequestFinish"):FireServer(slot)
+		end
+	end)
+	for _, tier in FinishRules.TIERS do
+		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. tier.key)
+			:Connect(UI.refreshBuildFinish)
+	end
 	UI.onBuildPress(function(kind: string, id: string)
 		if not LiveFlags.isOn(BuildViewRules.FLAG) then
 			return
@@ -166,6 +208,7 @@ function BuildWindowController.Start()
 			order = nil -- (buildOrder) sorted again on each open
 			draw()
 			tick()
+			UI.refreshBuildFinish() -- (finishPill) an offer first seen now is reported now
 		end
 	end)
 	-- coins too, so a row turns green the moment the player can afford it (#825)

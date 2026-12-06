@@ -411,6 +411,7 @@ LiveFlags.KEYS = {
 	"busyOffer", -- the Build window shows one calm line while the one builder is busy and a build waits on it: the two builders picture, "Your builder is busy", "A second builder builds 2 at once" and a See button that opens the Shop at the Second Builder pass (issue 1741, Derek 2026-12-04: "possibly prompt players to buy the 2nd builder pass ... when they go to do that"); a line in a window the player opened, no pop-up, no timer, no price change and nothing bought outside the Shop; gone for a player with the pass (BuildViewRules.busyOffer, UI/BuildWindow, BuildWindowController); client only; off by default
 	"showMeRow", -- a guide card's "Show me" always shows something: a "Show me" card shown as a recap card closes stays 20 s instead of 6 (the next cat still comes after 6), and one that opens the Build window opens it on the row it is about, drawn first on its tab, ringed in gold with the show-how hand on its button for 15 s; the window still opens only on the player's tap (ShowMeRules, UI/BuildWindow.mark, BubbleController, issue 1811); client only; first session, so off by default
 	"recapClear", -- the full recap card hides Roblox's thumbstick and jump button while it sits over them (a phone: they covered the rarity and New! chips and the card's lower corners), and they come back as it closes; each coin row's picture grows to fill its row's height where the row has room (a tablet: 29 px, was 21; a phone's short card: 22 px, was 18; a phone's nine-row card has no room and keeps 18 px) (TouchZoneRules, UI/Recap.cardRect, UI syncControls, issue 1813); client only; off by default
+	"finishPill", -- (issue 1755, Derek 2026-12-04: "on outgoing builds this is where you can add skip times for robux" and "don't use bubbles like this aroudn the shop it adds bloat") with finishNow, buildPin and buildWindow: a running build's pill in the Build window has one button beside it, a picture with "Finish now" and Roblox's price (or "Use saved finish", spent on a second tap), and the board's and hotel door's Finish now prompts are gone; the server no longer asks the player to stand by the board for it
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -793,6 +794,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	busyOffer = true,
 	showMeRow = true,
 	recapClear = true,
+	finishPill = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

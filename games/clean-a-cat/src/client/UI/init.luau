@@ -871,6 +871,21 @@ function UI.setBuildTrack(builds: { [string]: any }, offset: number, ready: { st
 	BuildTracker.set(builds, offset, ready)
 end
 
+-- (finishPill, issue 1755) Finish now on a running build's pill in the Build window: `offer(slot, left)` gives the
+-- offer of the build in `slot` with `left` seconds to go (FinishPillRules.offer) or nil, and `pressed(slot)` runs when
+-- its button is pressed. The UI fires no remote.
+function UI.useBuildFinish(
+	offer: (slot: string, left: number) -> BuildTracker.FinishOffer?,
+	pressed: (slot: string) -> ()
+)
+	BuildTracker.useFinish(offer, pressed)
+end
+
+-- (finishPill) Draws the pills' Finish now buttons again, after a price or the saved finishes changed.
+function UI.refreshBuildFinish()
+	BuildTracker.refreshFinish()
+end
+
 -- fn(key, ready) when a build tracker pill is tapped: the slot of a running build, the item id of a ready one.
 function UI.onBuildTrack(fn: (key: string, ready: boolean) -> ())
 	table.insert(buildTrackListeners, fn)

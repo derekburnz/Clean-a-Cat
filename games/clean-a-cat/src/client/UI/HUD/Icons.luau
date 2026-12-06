@@ -140,6 +140,7 @@ local STAND_INS: { [string]: StandIn } = {
 	-- (spaSupplies, issue 1616) the four spa supplies until Model-Agent's pictures are uploaded
 	Hand = { glyph = "👆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the show-how hand (handPicture), until its picture lands
 	TipJar = { glyph = "🫙", fill = Color3.fromHex("FFE98F"), round = false }, -- the tip jar (awayCoins line)
+	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet
 	SupplyShampoo = { glyph = "🧴", fill = Color3.fromHex("FFC4D8"), round = false },
 	SupplySoap = { glyph = "🧼", fill = Color3.fromHex("A9DDFF"), round = false },
 	SupplyRibbon = { glyph = "🎀", fill = Color3.fromHex("FFE98F"), round = false },

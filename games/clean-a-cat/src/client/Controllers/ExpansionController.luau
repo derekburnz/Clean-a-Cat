@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
+local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -62,7 +63,11 @@ local function mode(): string?
 		return nil -- the server takes no build with builds off, so no prompt that does nothing
 	end
 	if player:GetAttribute(HotelRules.BUILDING_ATTRIBUTE) == true then
-		return if LiveFlags.isOn(FinishRules.FLAG) then "finish" else nil
+		-- (finishPill, issue 1755) Finish now is on the hotel's pill in the Build window then, not at the door
+		return if LiveFlags.isOn(FinishRules.FLAG)
+				and not FinishPillRules.active(LiveFlags.isOn)
+			then "finish"
+			else nil
 	end
 	return "hotel"
 end
@@ -119,7 +124,18 @@ function ExpansionController.Start()
 	Players.LocalPlayer:GetAttributeChangedSignal(HotelRules.BUILDING_ATTRIBUTE):Connect(refresh)
 	-- (doorGate) the opening's stage, and the switches the gate reads
 	Players.LocalPlayer:GetAttributeChangedSignal(SudsRules.ATTRIBUTE):Connect(refresh)
-	for _, flag in { HotelRules.FLAG, FinishRules.FLAG, GATE_FLAG, BUILDS_FLAG, SudsRules.FLAG } do
+	for _, flag in
+		{
+			HotelRules.FLAG,
+			FinishRules.FLAG,
+			GATE_FLAG,
+			BUILDS_FLAG,
+			SudsRules.FLAG,
+			FinishPillRules.FLAG,
+			FinishPillRules.PIN_FLAG,
+			FinishPillRules.WINDOW_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

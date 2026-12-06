@@ -3746,6 +3746,49 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- finishPill (issue 1755): Finish now on a running build's pill. One running build with its price beside a ready one;
+-- two running builds, one with a price and one a saved finish covers (a second row where one is too narrow).
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Build" then
+		local open = scene[2]
+		local function finish(credits: { [string]: number })
+			for _, name in { "buildTrack", "buildPin", "buildWindow", "finishNow", "finishPill" } do
+				flag(name, true)
+			end
+			local FinishPillRules = UIShim.require("ReplicatedStorage.Shared.FinishPillRules")
+			local prices = { FinishTier1 = 5, FinishTier2 = 15, FinishTier3 = 35 }
+			UI.useBuildFinish(function(slot: string, left: number)
+				return FinishPillRules.offer(slot, left, credits, function(key: string): number?
+					return prices[key]
+				end)
+			end, function() end)
+		end
+		table.insert(SCENES, {
+			"BuildPinnedFinish",
+			function()
+				finish({})
+				UI.setBuildTrack(
+					{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+					0,
+					{ "ThirdTub" }
+				)
+				open()
+			end,
+		})
+		table.insert(SCENES, {
+			"BuildPinnedFinishTwo",
+			function()
+				finish({ ["2"] = 1 })
+				UI.setBuildTrack({
+					room = { item = "VipRoom", endsAt = os.time() + 5400 },
+					station = { item = "ThirdTub", endsAt = os.time() + 1500 },
+				}, 0, {})
+				open()
+			end,
+		})
+	end
+end
+
 -- bonusPics (issue 1587): a picture in front of every bonus line, on the pet tiles, the slot rows and the crate's
 -- chance list, with the perks on (as dev has them) and without.
 for _, scene in table.clone(SCENES) do
@@ -4133,6 +4176,11 @@ function Scenes.close()
 	flag("buildRead", false)
 	flag("buildTrack", false)
 	flag("buildPin", false)
+	flag("finishPill", false)
+	flag("finishNow", false)
+	UI.useBuildFinish(function()
+		return nil
+	end, function() end)
 	flag("dailyThree", false)
 	flag("guideQuest", false)
 	flag("hudRoom", false)
