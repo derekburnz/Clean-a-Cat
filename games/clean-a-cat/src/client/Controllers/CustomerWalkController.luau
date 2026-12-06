@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Players = game:GetService("Players")
 
+local CounterHop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CounterHop"))
 local CounterRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CounterRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local WalkRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WalkRules"))
@@ -120,7 +121,8 @@ local function slideCounterCat(walk: Walk, share: number)
 	end
 	local from = walk.catFrom
 	if from then
-		cat:PivotTo(from:Lerp(at :: CFrame, math.clamp(share, 0, 1)))
+		-- (switch counterHop, issue 1725) Motion-FX's eased hop; the plain line with the switch off
+		cat:PivotTo(CounterHop.place(from, at :: CFrame, share))
 	end
 end
 

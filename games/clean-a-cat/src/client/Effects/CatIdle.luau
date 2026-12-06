@@ -37,6 +37,20 @@ CatIdle.SLEEP_BLEND = 1.6
 --   looks slowly to one side (LOAF.look degrees, LOAF.lookSeconds), the other side the next time.
 CatIdle.LIFE_FLAG = "idleLife"
 CatIdle.STRETCH = table.freeze({ seconds = 3.2, rise = 0.5, rock = 6, rear = 40 })
+-- Switch stretchSoft (issue 1802, Derek 2026-12-05 on the stretch tipping about 26 degrees: "Look into cat cafe library
+-- / game repo and see how they do it well"). Cat Cafe's stretch (Logic.stretch) is a shallow play bow: the body tips
+-- about 22 degrees at most, the back legs turn back by exactly the tip so they stay upright under the raised rear,
+-- the head comes most of the way back up so the cat looks ahead, and the body drops a little to keep the back feet
+-- down instead of rising. With the switch on, the stretch pose is played that way: SOFT.depth of the pose's tip
+-- (26 becomes about 15 degrees), the back legs exactly against the tip, SOFT.headLevel of the tip given back to the
+-- head, the front legs reaching SOFT.reach of their pose, and no lift.
+CatIdle.SOFT_FLAG = "stretchSoft"
+CatIdle.SOFT = table.freeze({ depth = 0.58, headLevel = 0.6, reach = 0.8, yawn = 8 })
+local softOn = false -- the stretchSoft switch, set by CatMotion once a second
+
+function CatIdle.setSoft(on: boolean)
+	softOn = on
+end
 CatIdle.LOAF = table.freeze({
 	sleepy = 0.4,
 	droop = 4,
@@ -285,10 +299,34 @@ end
 
 -- (idleLife) The stretch as a move: what the cat is doing `alpha` through it, from the stretch `pose` (the bow) and
 -- its `lift`.
-function CatIdle.stretchMix(pose: Pose, lift: number, alpha: number): Mix
+function CatIdle.stretchMix(pose: Pose, lift: number, alpha: number, soft: boolean?): Mix
 	local bow, rearL, rearR = CatIdle.stretchAt(alpha)
 	local rock = math.rad(CatIdle.STRETCH.rock) * math.max(rearL, rearR)
 	local rear = math.rad(CatIdle.STRETCH.rear)
+	if soft then
+		-- (stretchSoft) Cat Cafe's shallow bow: the back legs stand straight under the tip, the head looks ahead
+		local f = CatIdle.SOFT
+		local tilt = pose.tilt or ZERO
+		local tip = tilt[1] * f.depth * bow
+		local pieces: { [string]: Angles } = {}
+		for _, piece in CatIdle.PIECES do
+			local a = pose.pieces[piece] or ZERO
+			pieces[piece] = { a[1] * bow, a[2] * bow, a[3] * bow }
+		end
+		local legF1 = pose.pieces.LegF1 or ZERO
+		local legF2 = pose.pieces.LegF2 or ZERO
+		pieces.LegF1 = { legF1[1] * f.reach * bow - rock, 0, 0 }
+		pieces.LegF2 = { legF2[1] * f.reach * bow - rock, 0, 0 }
+		pieces.LegB1 = { -tip - rock - rear * rearL, 0, 0 }
+		pieces.LegB2 = { -tip - rock - rear * rearR, 0, 0 }
+		pieces.Head = { -tip * f.headLevel + math.rad(f.yawn) * bow - rock * 0.6, 0, 0 }
+		return {
+			pieces = pieces,
+			tilt = { tip + rock, tilt[2] * bow, tilt[3] * bow },
+			lift = 0,
+			shut = bow,
+		}
+	end
 	local pieces: { [string]: Angles } = {}
 	for _, piece in CatIdle.PIECES do
 		local a = pose.pieces[piece] or ZERO
@@ -471,7 +509,12 @@ function CatIdle.mix(state: State, t: Table, kind: string?, now: number): Mix
 	local shutTo = if to and to.eyesShut then 1 else 0
 	if state.life and to then
 		if state.to == "stretch" then
-			local move = CatIdle.stretchMix(to, liftTo, (now - state.at) / CatIdle.STRETCH.seconds)
+			local move = CatIdle.stretchMix(
+				to,
+				liftTo,
+				(now - state.at) / CatIdle.STRETCH.seconds,
+				softOn
+			)
 			toPieces, tiltTo, liftTo, shutTo = move.pieces, move.tilt, move.lift, move.shut
 		elseif state.to == "loaf" then
 			local l = CatIdle.LOAF

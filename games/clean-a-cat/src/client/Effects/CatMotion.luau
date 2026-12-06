@@ -1124,6 +1124,7 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 					end
 				end
 				lifeOn = LiveFlags.isOn(CatIdle.LIFE_FLAG)
+				CatIdle.setSoft(LiveFlags.isOn(CatIdle.SOFT_FLAG)) -- (stretchSoft, issue 1802)
 				tuckOn = LiveFlags.isOn(CatIdle.TUCK_FLAG)
 				lateOn = LiveFlags.isOn(CatMotion.LATE_FLAG)
 				local wasSmooth = smoothOn
