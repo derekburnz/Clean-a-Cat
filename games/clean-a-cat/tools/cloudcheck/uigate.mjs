@@ -10,6 +10,9 @@
 //       shards: 681 of 3,348 scene files differed from the full run's. CI splits by set of sizes instead (check.yml),
 //       where every size still runs the whole list in its own process and comes out byte for byte the same.
 //   node uigate.mjs --gated [--jobs 4]         (prepush.sh: the three sets a pull request is gated on, in one run)
+//   node uigate.mjs --sizes phone,fire7        (CI: these gated sizes only, each checked in full; check.yml gives every
+//                                               gated size to one machine, and tools/check-sizes-test.sh proves it)
+//   node uigate.mjs --gated --list             (the names of the gated sizes, one a line)
 //
 // Builds the real UI (src/client/UI) in the cloud at three screen sizes, the ones the ui-review skill names:
 // desktop 1280 x 720, laptop 1366 x 768 and a phone at 844 x 390 with touch; --devices runs a tablet, a small phone
@@ -191,8 +194,26 @@ const all = [];
 // 2026-11-03 CI's phone run died with "not enough memory" after desktop and laptop.
 // --gated is the three sets a pull request is gated on (the usual sizes, --tablets and --devstate) as one run:
 // CI runs each set on a machine of its own, prepush.sh has one machine and fills its cores with this instead.
-const profiles = args.gated
-  ? [...PROFILES, ...TABLET_PROFILES, ...DEVSTATE_PROFILES]
+//
+// --sizes is some of those sizes by name, for one CI machine. A size's scenes, findings and baseline keys are its
+// own (each size is one process with the whole scene list, and every baseline key starts with the size's name), so
+// the sizes checked on separate machines add up to exactly the --gated run.
+const GATED_PROFILES = [...PROFILES, ...TABLET_PROFILES, ...DEVSTATE_PROFILES];
+if (args.list) {
+  for (const profile of GATED_PROFILES) console.log(profile.name);
+  process.exit(0);
+}
+const sizeNames = args.sizes ? args.sizes.split(',').filter(Boolean) : null;
+if (sizeNames) {
+  const unknown = sizeNames.filter((name) => !GATED_PROFILES.some((p) => p.name === name));
+  if (unknown.length > 0 || sizeNames.length === 0 || new Set(sizeNames).size !== sizeNames.length) {
+    throw new Error(`--sizes wants gated sizes, each once (${GATED_PROFILES.map((p) => p.name).join(', ')}); got ${args.sizes}`);
+  }
+}
+const profiles = sizeNames
+  ? GATED_PROFILES.filter((p) => sizeNames.includes(p.name))
+  : args.gated
+  ? GATED_PROFILES
   : args.tablets
   ? TABLET_PROFILES
   : args.devices
@@ -376,6 +397,8 @@ function parseArgs(argv) {
     else if (arg === '--shard') out.shard = argv[++i]; // k/n: only the k-th of n slices of the scenes
     else if (arg === '--save') out.save = argv[++i]; // with --shard: write each size's scenes to this folder
     else if (arg === '--gated') out.gated = true; // the usual sizes, the tablets and dev's switch state in one run
+    else if (arg === '--sizes') out.sizes = argv[++i]; // gated sizes by name, comma separated: only these run
+    else if (arg === '--list') out.list = true; // print the gated sizes' names and stop
     else if (arg === '--jobs') out.jobs = argv[++i]; // how many sizes run at once
     else if (arg === '--merge') out.merge = argv[++i]; // check the scenes every --save shard wrote to this folder
     else if (arg === '--help' || arg === '-h') {

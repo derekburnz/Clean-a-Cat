@@ -1,7 +1,8 @@
 # tools/cloudcheck: tests and screen checks without Roblox Studio
 
 Node 20 or newer only, no Rokit tools and no Studio. It runs on any PC and in the cloud, and CI runs it on every
-pull request (the jobs `quick` and `ui` in `.github/workflows/check.yml`, added up by the required job `tests`).
+pull request (the jobs `quick`, `motion` and `ui` in `.github/workflows/check.yml`, added up by the required job
+`tests`).
 
 ```
 cd games/clean-a-cat/tools/cloudcheck
@@ -34,8 +35,9 @@ node uigate.mjs --profile phone --scene Example --out /tmp/look   # one scene at
 | `enum-keep.txt` | Enums kept in the type definitions (the full list is too big for the WebAssembly checker). Add a name here if you see `Unknown type 'Enum.X'`. |
 
 The gate writes a report, a picture of each scene (SVG) and an `index.html` to the `--out` folder (default: the
-system temp folder), never into the repo. In CI they are kept for a week as the artifacts `uigate-report-main`,
-`uigate-report-tablets` and `uigate-report-devstate` (one per set of sizes, each built on a machine of its own).
+system temp folder), never into the repo. In CI they are kept for a week as the artifacts `uigate-report-<machine>`
+(`desktop`, `phone`, `ipads`, `bigtablets`, `small`, `phonedev`, `smallphonedev`): the `ui` job gives each machine one
+or two sizes with `--sizes`.
 
 ## Comfort settings run
 `phonecomfort` is the phone again with Roblox's largest text size and fully solid backgrounds

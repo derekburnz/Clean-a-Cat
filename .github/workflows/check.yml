@@ -7,11 +7,15 @@
 # leaves auto-merge waiting forever. To skip work on some pull requests, skip steps inside the job instead.
 #
 # Speed (2026-12-06, the owner: the tests took up to 20 minutes). The tests ran in one job, one step after another.
-# They now run side by side on machines of their own (`quick`: types, unit tests and the line checks; `ui`: one
-# machine per set of screen sizes), and the required job `tests` only adds them up: green when every part passed,
-# red when any part failed, was cancelled or did not run. Nothing was taken out: every step that ran before runs now.
-# The UI gate is split by set of sizes and never by scene: every size still runs the whole scene list in one go,
-# because a scene can read what the scenes before it left behind (uigate.mjs, --shard).
+# They now run side by side on machines of their own: `quick` (types, unit tests, two of the line checks), `motion`
+# (the third line check) and `ui` (the UI gate, seven machines). The required job `tests` only adds them up: green
+# when every part passed, red when any part failed, was cancelled or did not run. Nothing was taken out: every step
+# that ran before runs now.
+# A machine here does the work of about two cores (the first run of this layout, 2026-12-06: three line checks side
+# by side each took twice their time alone, and four UI gate sizes on one machine took as long as before). So no
+# machine gets more than two heavy processes: two UI gate sizes, or two line checks.
+# The UI gate is split by size and never by scene: every size still runs the whole scene list in one go, because a
+# scene can read what the scenes before it left behind (uigate.mjs, --shard).
 #
 # Work that already passed is not done twice. Each required job keeps a small marker in the Actions cache once
 # everything passed, named after a hash of the files the checks read (everything in the repo but docs/, .claude/, the
@@ -247,36 +251,72 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 assets/clean-a-cat/blender/flat_gate.py
 
-      # Issue 1579: the customers each device builds from the server's records, in the fake game. Three runs, side by
-      # side (linechecks.mjs), each printed whole under its own heading and each stopped by name after 6 minutes:
+      # Every gated UI size is on exactly one machine of the `ui` job below.
+      - name: Every gated UI size has a machine
+        working-directory: ${{ github.workspace }}
+        run: bash "$GAME_DIR/tools/check-sizes-test.sh"
+
+      # Issue 1579: the customers each device builds from the server's records, in the fake game. Two runs, side by
+      # side (linechecks.mjs --quick), each printed whole under its own heading and each stopped by name after 6
+      # minutes; the third run is the job `motion`.
       # - jointed (step one alone: flatCustomers off, what turning step two off leaves): the jointed models, moved
       #   whole by the walk. Fails if a customer is built before all of it arrived or a part moves against it at all.
       # - flat, with every switch dev has on: the flat models, drawn by Motion-FX's CustomerFigure. Every part must
       #   stay in its piece, every piece on its joint and the carrier on the hand, to rounding, through a walk in, a
       #   step up, a leave walked off and the owner waiting by the door.
-      # - the same with the game's own EffectsController running: the crate's set-down and the cats' idles on those
-      #   customers, judged as well by the dev game's own split counter (switch figureWatch).
-      - name: Line checks (jointed, flat as dev has them, flat with every effect running)
+      - name: Line checks (jointed, flat as dev has them)
         timeout-minutes: 8
-        run: node linechecks.mjs
+        run: node linechecks.mjs --quick
 
-  # The UI gate, one machine per set of screen sizes. Each set builds every scene at each of its sizes (the sizes of
-  # one set side by side on the machine's cores) and checks them against the baseline, exactly as before.
-  ui:
-    name: UI gate, ${{ matrix.set.name }}
+  # The third line check: the flat customers with the game's own EffectsController running (the crate's set-down and
+  # the cats' idles on those customers), judged as well by the dev game's own split counter (switch figureWatch).
+  motion:
+    name: Line check, flat customers, every effect running
     needs: plan
     if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ env.GAME_DIR }}/tools/cloudcheck/package-lock.json
+
+      - run: npm ci
+
+      - name: Line check, flat customers, every effect running
+        timeout-minutes: 6
+        run: node linecheck.mjs --motion
+
+  # The UI gate, one or two screen sizes per machine. A size builds every scene in a process of its own and is
+  # checked against its own baseline keys, so the machines together check exactly what one run of every size checks
+  # (uigate.mjs, --sizes). The two sizes in dev's switch state (issue 1465: every switch dev has on at once) take
+  # about twice as long as the others, so each has a machine to itself.
+  ui:
+    name: UI gate, ${{ matrix.machine.name }}
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false # a finding on phones should not hide one on tablets
       matrix:
-        set:
-          - { id: main, name: 'desktop, laptop and phone', flag: '' }
-          - { id: tablets, name: 'tablets (iPad mini, iPad, iPad Pro, Android, Fire)', flag: '--tablets' }
-          # Issue 1465: every screen with every switch dev has on at once (all of LiveFlags.KEYS but the dev hold
-          # list), on the phone and the small phone, plus the small phone at default switches.
-          - { id: devstate, name: "dev's switch state (phone, small phone)", flag: '--devstate' }
+        machine:
+          # sizes-begin (tools/check-sizes-test.sh: these are the gated sizes, each exactly once)
+          - { id: desktop, name: 'desktop and laptop', sizes: 'desktop,laptop' }
+          - { id: phone, name: 'phone, and phone at the largest text size', sizes: 'phone,phonecomfort' }
+          - { id: ipads, name: 'iPad mini and iPad', sizes: 'ipadmini,ipad43' }
+          - { id: bigtablets, name: 'iPad Pro and Android tablet', sizes: 'ipadpro,tab1610' }
+          - { id: small, name: 'Fire tablet and small phone', sizes: 'fire7,smallphone' }
+          - { id: phonedev, name: "phone in dev's switch state", sizes: 'phonedev' }
+          - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev' }
+          # sizes-end
     defaults:
       run:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
@@ -292,14 +332,14 @@ jobs:
       - run: npm ci
 
       - name: UI gate
-        run: node uigate.mjs ${{ matrix.set.flag }} --out "$RUNNER_TEMP/uigate-${{ matrix.set.id }}"
+        run: node uigate.mjs --sizes "${{ matrix.machine.sizes }}" --out "$RUNNER_TEMP/uigate-${{ matrix.machine.id }}"
 
       - name: Keep the UI gate pictures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: uigate-report-${{ matrix.set.id }}
-          path: ${{ runner.temp }}/uigate-${{ matrix.set.id }}
+          name: uigate-report-${{ matrix.machine.id }}
+          path: ${{ runner.temp }}/uigate-${{ matrix.machine.id }}
           retention-days: 7
           if-no-files-found: ignore
           overwrite: true # a re-run of this job uploads under the same name
@@ -311,7 +351,7 @@ jobs:
     # when a job it needs failed or was cancelled, and a skipped required check counts as passed. So it always runs,
     # and it fails unless every part passed (or `plan` found that these exact files passed before).
     name: Unit tests, strict types, UI gate
-    needs: [plan, quick, ui]
+    needs: [plan, quick, motion, ui]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -323,20 +363,21 @@ jobs:
           SKIP: ${{ needs.plan.outputs.skip }}
           HASH: ${{ needs.plan.outputs.hash }}
           QUICK: ${{ needs.quick.result }}
+          MOTION: ${{ needs.motion.result }}
           UI: ${{ needs.ui.result }}
         run: |
           # parts-begin (tools/check-parts-test.sh runs these lines with every mix of results)
-          echo "plan: $PLAN (already passed: ${SKIP:-no answer}), types, unit tests and line checks: $QUICK, UI gate: $UI"
-          if [ "$PLAN" = success ] && [ "$SKIP" = true ] && [ "$QUICK" = skipped ] && [ "$UI" = skipped ]; then
+          echo "plan: $PLAN (already passed: ${SKIP:-no answer}), types, unit tests and two line checks: $QUICK, third line check: $MOTION, UI gate: $UI"
+          if [ "$PLAN" = success ] && [ "$SKIP" = true ] && [ "$QUICK" = skipped ] && [ "$MOTION" = skipped ] && [ "$UI" = skipped ]; then
             echo "Green: the files the tests read (hash $HASH) already passed every test in an earlier run."
             exit 0
           fi
-          if [ "$PLAN" = success ] && [ "$SKIP" = false ] && [ -n "$HASH" ] && [ "$QUICK" = success ] && [ "$UI" = success ]; then
+          if [ "$PLAN" = success ] && [ "$SKIP" = false ] && [ -n "$HASH" ] && [ "$QUICK" = success ] && [ "$MOTION" = success ] && [ "$UI" = success ]; then
             echo "Green: every part ran and passed."
             echo "ran=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          echo "::error::Not every part of the tests passed (plan $PLAN, types, unit tests and line checks $QUICK, UI gate $UI). Open the job that failed above."
+          echo "::error::Not every part of the tests passed (plan $PLAN, types, unit tests and two line checks $QUICK, third line check $MOTION, UI gate $UI). Open the job that failed above."
           exit 1
           # parts-end
 
