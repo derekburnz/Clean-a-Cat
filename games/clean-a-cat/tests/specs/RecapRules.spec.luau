@@ -149,6 +149,58 @@ return function()
 		end)
 	end)
 
+	describe("RecapRules.starSplit", function()
+		local function recapFor(rarity: string, grade: number?, stars: number?): RecapRules.Recap
+			local cat = CatRules.ROSTER[rarity][1]
+			local pay = table.clone(CatRules.pay(cat))
+			pay.stars = stars or CatRules.gradeStars(pay.stars, grade)
+			return RecapRules.make(cat, pay, 0, 0, false, { grade = grade })
+		end
+
+		it("splits a rarer cat's stars into the wash's own and the extra (issue 1750)", function()
+			-- a Legendary cat washed to 3 stars gives 7: 3 drawn and +4 beside them, never 5 drawn with "+7"
+			local wash, extra = RecapRules.starSplit(recapFor("Legendary", 3))
+			expect(wash).to.equal(3)
+			expect(extra).to.equal(4)
+			wash, extra = RecapRules.starSplit(recapFor("Rare", 2))
+			expect(wash).to.equal(2)
+			expect(extra).to.equal(1)
+		end)
+
+		it(
+			"keeps every star the wash's own for a Common cat, the old pay and a card with no grade",
+			function()
+				local wash, extra = RecapRules.starSplit(recapFor("Common", 3))
+				expect(wash).to.equal(3)
+				expect(extra).to.equal(0)
+				-- without gradeStars a Legendary pays its rarity's 5, which is not grade plus extra: no split
+				wash, extra = RecapRules.starSplit(recapFor("Legendary", 3, 5))
+				expect(wash).to.equal(5)
+				expect(extra).to.equal(0)
+				wash, extra = RecapRules.starSplit(recapFor("Epic", nil, 3))
+				expect(wash).to.equal(3)
+				expect(extra).to.equal(0)
+				wash, extra = RecapRules.starSplit(RecapRules.mascot("Suds", 3))
+				expect(wash).to.equal(3)
+				expect(extra).to.equal(0)
+			end
+		)
+
+		it("always adds up to the stars the spa earned", function()
+			for _, rarity in CatRules.RARITIES do
+				if CatRules.ROSTER[rarity] == nil or #CatRules.ROSTER[rarity] == 0 then
+					continue
+				end
+				for grade = 1, 3 do
+					local recap = recapFor(rarity, grade)
+					local wash, extra = RecapRules.starSplit(recap)
+					expect(wash + extra).to.equal(recap.stars)
+					expect(wash <= 5).to.equal(true)
+				end
+			end
+		end)
+	end)
+
 	describe("RecapRules.mascot", function()
 		it("is the full card with his name and score, nothing paid and no stamp", function()
 			local recap = RecapRules.mascot("Suds", 3)

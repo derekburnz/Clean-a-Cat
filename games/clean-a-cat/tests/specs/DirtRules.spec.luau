@@ -159,6 +159,34 @@ return function()
 		end)
 
 		it(
+			"takes a helper's cat's mud off in steps as the bar fills (helperMud, issue 1763)",
+			function()
+				for dirt = 1, 4 do
+					expect(DirtRules.helperLevel(dirt, 0)).to.equal(dirt)
+					expect(DirtRules.helperLevel(dirt, DirtRules.HELPER_FROM)).to.equal(dirt)
+					expect(DirtRules.helperLevel(dirt, DirtRules.HELPER_TO)).to.equal(0)
+					expect(DirtRules.helperLevel(dirt, 1)).to.equal(0)
+					-- never back up, one level at a time
+					local before = dirt
+					for step = 0, 100 do
+						local now = DirtRules.helperLevel(dirt, step / 100)
+						expect(now <= before).to.equal(true)
+						expect(before - now <= 1).to.equal(true)
+						before = now
+					end
+				end
+				-- dirt 4: the top level goes just after the soap, the last one as the rinse ends
+				local mid = (DirtRules.HELPER_FROM + DirtRules.HELPER_TO) / 2
+				expect(DirtRules.helperLevel(4, mid)).to.equal(2)
+				expect(DirtRules.helperLevel(4, DirtRules.HELPER_FROM + 0.01)).to.equal(4)
+				expect(DirtRules.helperLevel(4, DirtRules.HELPER_TO - 0.01)).to.equal(1)
+				expect(DirtRules.helperLevel(3, nil)).to.equal(3)
+				expect(DirtRules.helperLevel(3, 0 / 0)).to.equal(3)
+				expect(DirtRules.keeps(1, 0)).to.equal(false)
+			end
+		)
+
+		it(
 			"reads a held cat's dirt level only as a whole number 1 to 4 (heldDirt, issue 1153)",
 			function()
 				for level = 1, 4 do

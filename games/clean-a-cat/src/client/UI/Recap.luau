@@ -371,28 +371,69 @@ local function chip(name: string, parent: Instance, fill: Color3, order: number)
 	return c, text
 end
 
+-- (starSplit, issue 1750) A rarer cat's extra stars: a small pill in the cat's rarity colour with a star and "+N",
+-- after the wash's own stars, so the stars drawn never disagree with the number.
+local function drawBonus(
+	holder: Frame,
+	extra: number,
+	rarity: string,
+	size: number,
+	textSize: number
+)
+	local pill = frame("Bonus", holder)
+	pill.BackgroundTransparency = 0
+	pill.BackgroundColor3 = Kit.RARITY[rarity] or Kit.RARITY.Common
+	pill.AutomaticSize = Enum.AutomaticSize.X
+	pill.Size = UDim2.fromOffset(0, size)
+	pill.LayoutOrder = MAX_STARS_SHOWN + 1
+	Kit.corner(pill, UDim.new(0.5, 0))
+	Kit.stroke(pill, 2)
+	Kit.rim(pill, rarity, Kit.INK)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 10)
+	pad.Parent = pill
+	list(pill, true, 2)
+	local star = frame("Star", pill)
+	star.Size = UDim2.fromOffset(size - 6, size - 6)
+	star.LayoutOrder = 1
+	Icons.draw("Star", star)
+	local text = Kit.outlined("Text", pill)
+	text.LayoutOrder = 2
+	text.TextSize = textSize
+	text.Text = `+{extra}`
+end
+
 -- Fills `holder` with `count` stars of `size` design px, then "+N stars"; a `score` (the opening's kitten, #285)
--- adds nothing to the spa, so it says "N stars".
+-- adds nothing to the spa, so it says "N stars". With starSplit, `recap` splits the stars into the wash's own (drawn)
+-- and a rarer cat's extra (a "+N" pill); the words still give the total the spa earned.
 local function drawStars(
 	holder: Frame,
 	count: number,
 	size: number,
 	textSize: number,
-	score: boolean?
+	score: boolean?,
+	recap: RecapRules.Recap?
 )
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
-	for index = 1, math.clamp(count, 1, MAX_STARS_SHOWN) do
+	local wash, extra = count, 0
+	if recap and not score and LiveFlags.isOn(RecapRules.STAR_SPLIT_FLAG) then
+		wash, extra = RecapRules.starSplit(recap)
+	end
+	for index = 1, math.clamp(wash, 1, MAX_STARS_SHOWN) do
 		local box = frame(`Star{index}`, holder)
 		box.Size = UDim2.fromOffset(size, size)
 		box.LayoutOrder = index
 		Icons.draw("Star", box)
 	end
+	if extra > 0 and recap then
+		drawBonus(holder, extra, recap.rarity, size, textSize)
+	end
 	local caption = words("Earned", holder, Kit.FONT, Kit.GOLD_INK)
-	caption.LayoutOrder = MAX_STARS_SHOWN + 1
+	caption.LayoutOrder = MAX_STARS_SHOWN + 2
 	caption.TextSize = textSize
 	caption.Text = `{if score then "" else "+"}{count} {if count == 1 then "star" else "stars"}`
 end
@@ -629,7 +670,7 @@ local function redraw()
 		-- On a phone held sideways the strip moves a little right, clear of the thumbstick at the bottom left.
 		p.strip.Position = UDim2.new(0.5, if short then STRIP_SHIFT else 0, 1, -STRIP_LIFT)
 		Portraits.draw(recap.cat, recap.rarity, p.stripTile)
-		drawStars(p.stripStars, recap.stars, STRIP.star, STRIP.starText)
+		drawStars(p.stripStars, recap.stars, STRIP.star, STRIP.starText, false, recap)
 		p.stripGot.Text = total
 		tellShown()
 		return
@@ -695,7 +736,7 @@ local function redraw()
 	p.chipRow.Visible = not recap.mascot
 	p.newChip.Size = UDim2.fromOffset(0, s.chip)
 	p.newText.TextSize = s.chipText
-	drawStars(p.stars, recap.stars, s.star, s.starText, recap.mascot)
+	drawStars(p.stars, recap.stars, s.star, s.starText, recap.mascot, recap)
 	drawRows(p.rows, recap, s, paired)
 	p.total.Size = UDim2.fromOffset(0, s.button)
 	p.totalIcon.Size = UDim2.fromOffset(s.totalIcon, s.totalIcon)

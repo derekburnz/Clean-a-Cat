@@ -21,6 +21,7 @@ local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
+local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local RollRules = require(Shared:WaitForChild("RollRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
@@ -60,6 +61,26 @@ local busy = false
 local petCount: number? = nil -- pets the server last said the player owns (the Pets remote); nil before it says
 local joinCount: number? = nil -- the first count this session: the pets owned before any crate opened here
 local rolled = 0 -- (petRoll) rolls played this session
+
+-- (crateBuyRow, issue 1801) Whether the Pets window's crates row may show with no crate held: the crate window and
+-- the Robux rows are on, the server lets this player buy (PolicyService) and a row's real price is known.
+local function canBuy(): boolean
+	if
+		not (
+			LiveFlags.isOn(CrateViewRules.BUY_FLAG)
+			and LiveFlags.isOn(CrateRules.FLAG)
+			and LiveFlags.isOn(WINDOW_FLAG)
+			and LiveFlags.isOn(CrateRules.SHOP_FLAG)
+			and Players.LocalPlayer:GetAttribute(CrateRules.SHOP_ATTRIBUTE) == true
+		)
+	then
+		return false
+	end
+	local rows = CrateViewRules.shopRows(CrateRules.SHOP_KIND, true, function(key: string): unknown
+		return ReplicatedStorage:GetAttribute(Products.PRICE_PREFIX .. key)
+	end)
+	return #rows > 0
+end
 
 local function held(): (string?, number)
 	local total = 0
@@ -258,7 +279,7 @@ local function draw()
 	end
 	local menu = LiveFlags.isOn(MENU_FLAG) and LiveFlags.isOn(CrateRules.FLAG)
 	UI.setSideAlert("Pets", menu and kind ~= nil)
-	UI.setPetCrates(if menu then kind else nil, count)
+	UI.setPetCrates(CrateViewRules.petsRow(menu, kind, count, canBuy()))
 	if menu then
 		-- (crateMenu) nothing on the plot; the first crate ever gets one line saying where it is (no window opens)
 		if kind ~= nil and count > lastCount and petCount == 0 and rolled == 0 then
@@ -490,6 +511,15 @@ function CrateController.Start()
 		:Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WINDOW_FLAG)
 		:Connect(draw)
+	-- (crateBuyRow) the Pets window's crates row follows what makes a buy row show
+	for _, flag in { CrateViewRules.BUY_FLAG, CrateRules.SHOP_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(draw)
+	end
+	Players.LocalPlayer:GetAttributeChangedSignal(CrateRules.SHOP_ATTRIBUTE):Connect(draw)
+	for _, key in CrateRules.SHOP_KEYS do
+		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. key):Connect(draw)
+	end
 	-- (crateRug) the corner set comes or goes with the switch, and with crateCorner: the crate is drawn again
 	for _, flag in { CORNER_FLAG, RUG_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

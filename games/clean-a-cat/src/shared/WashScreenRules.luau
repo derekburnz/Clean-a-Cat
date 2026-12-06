@@ -29,6 +29,14 @@ WashScreenRules.FLOOR_LIFT = 0.05 -- the placeholder floor sits this far over th
 -- bubbles. The Tools board and the next tub stand further out than that.
 WashScreenRules.KEEP = 4.5 -- the 1.3x tub (issue 878) is 3 studs from its middle to its rim
 WashScreenRules.REFRESH = 0.5 -- seconds between looks for new parts in the room (a passer by, a new prop)
+-- Switch washSeal (issue 1729, Derek 2026-12-04: "during minigame can still see cats being brought around flashing in
+-- and out of minigame scene this should be completely seperate"). A helper's carried cat is a new copy each fetch, and
+-- the carry and the figures write their own LocalTransparencyModifier on their parts (a fade in, a show after a
+-- pick-up), which undid the room's hide until its next look. With the switch on: every frame, just before the frame
+-- draws, each part the room hid is hidden again; the room looks for new parts every SEAL_REFRESH seconds; and a part
+-- added to a plot inside the room is hidden as soon as it is set up.
+WashScreenRules.SEAL_FLAG = "washSeal"
+WashScreenRules.SEAL_REFRESH = 0.1
 
 -- Switch washClear (issue 1605, the QA sweep of 2026-12-03: "a grey wall panel blocks the left side of the wash
 -- view"; both causes found by Model-Agent).

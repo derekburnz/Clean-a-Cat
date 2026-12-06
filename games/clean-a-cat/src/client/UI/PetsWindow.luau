@@ -16,6 +16,12 @@
 -- and each helper, one pet each, with what it boosts; a helper not hired shows locked. Tap a slot to pick it (it
 -- glows), then a pet to put in it; tap the pet in that slot again to take it off. You are picked when the window
 -- opens. Nothing is timed. UI never fires remotes: PetsWindowController sends the place and the fuse.
+--
+-- With the switch petsTidy (issues 1761 and 1762, Derek 2026-12-04: "the pets cards in the pet menu are just a little
+-- too big make it so they are slightly less long" and "move equip best for pet menu closer to the top maybe top right
+-- ... its hard to see in bottom right"): the tiles keep room for Fuse only while some pet can fuse, so the empty
+-- strip under every tile's lines is gone; and Equip Best sits at the top right, in the "Who has a pet" heading row,
+-- where the slots used to give up its height at the bottom.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
@@ -45,6 +51,7 @@ local TOPBAR = 58 -- real px of Roblox's top bar
 local ROOM = 40 -- design px kept clear above and below the window, so both lists fit the screen (#834)
 local SLOTS_EDGE = 16 -- design px of the helpers' list taken by its padding (4 each side) and scroll bar (8)
 local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
+local TIDY_FLAG = "petsTidy"
 local LEFT_NOTE = "Three the same fuse into a star up" -- beside "Your pets"; PlainWordsRules has its easier words
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -126,6 +133,7 @@ type Parts = {
 	cratesLine: TextLabel,
 	cratesButton: TextButton,
 	best: TextButton,
+	bestPush: Frame,
 	bestPic: Frame,
 	bestWords: TextLabel,
 }
@@ -278,13 +286,22 @@ local function breakdown(): boolean
 end
 
 local helperLine = true -- (petPerks) false while the tiles leave out their helper line to fit a small phone
+local fuseRow = true -- (petsTidy) false while no pet can fuse: the tiles keep no room for Fuse
+
+-- The tile's room for Fuse: the button and the stack's gap above it, or nothing (petsTidy) while none can fuse.
+local function fuseRoom(s: Sizes): number
+	if fuseRow then
+		return fuseHeight(s)
+	end
+	return 2 -- a little room under the last line, as the Fuse row's gap gave
+end
 
 local function tileHeight(s: Sizes, twoLines: boolean?, also: number?): number
 	local alsoH = (also or 0) * (s.effect + 2) -- (petPerks) a line for each of the pet's other perks
 	if breakdown() then
 		-- (petBreakdown, issue 1249) two lines: with you, then with a helper
 		local lines = if helperLine then 2 else 1
-		return s.tileH - s.fuse + fuseHeight(s) + lines * (s.effect + 2) + 4 + alsoH
+		return s.tileH - s.fuse + fuseRoom(s) + lines * (s.effect + 2) + 4 + alsoH
 	end
 	-- with petLines, room for the line that says what the pet gives (issue 927), two lines when a pet's boost is over
 	-- the helper cap ("+40% tips" then "+30% pay")
@@ -292,7 +309,7 @@ local function tileHeight(s: Sizes, twoLines: boolean?, also: number?): number
 	local extra = if LiveFlags.isOn(CrateViewRules.LINES_FLAG)
 		then lines * (s.effect + 2) + 4
 		else 0
-	return s.tileH - s.fuse + fuseHeight(s) + extra + alsoH
+	return s.tileH - s.fuse + fuseRoom(s) + extra + alsoH
 end
 
 -- (petsRead, issue 1461) True when a tile `cellW` wide cannot hold a pet's two lines in full at the text floor, so
@@ -651,8 +668,21 @@ function PetsWindow.redraw()
 	local rightW = inner - leftW
 	p.left.Size = UDim2.fromOffset(leftW, 0)
 	p.right.Size = UDim2.fromOffset(rightW, 0)
-	for _, head in { p.leftHead, p.rightHead } do
-		head.Size = UDim2.new(1, 0, 0, s.head)
+	-- (petsTidy) Equip Best in the right heading row, which takes its height; the slots give up that height in place of
+	-- the button's row at the bottom (more room than before). The left column keeps its own short heading, so the pets'
+	-- list keeps every pixel on a small phone.
+	local tidy = LiveFlags.isOn(TIDY_FLAG)
+	local bestOn = LiveFlags.isOn(EquipBestRules.FLAG) and #pets > 0
+	local bestH = math.max(44, math.ceil(44 / scale))
+	local bestTop = tidy and bestOn
+	local headH = if bestTop then math.max(s.head, bestH) else s.head
+	p.leftHead.Size = UDim2.new(1, 0, 0, s.head)
+	p.rightHead.Size = UDim2.new(1, 0, 0, headH)
+	local rightRow = p.rightHead:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+	if rightRow then
+		rightRow.VerticalAlignment = if bestTop
+			then Enum.VerticalAlignment.Center
+			else Enum.VerticalAlignment.Bottom
 	end
 	for _, title in { p.leftTitle, p.rightTitle } do
 		title.TextSize = s.headText
@@ -666,9 +696,32 @@ function PetsWindow.redraw()
 	p.leftNote.Visible = not short
 	p.leftNote.Text = PlainWordsRules.now(LEFT_NOTE)
 	p.rightNote.Visible = not short
+	local bestW = math.ceil(measure("Equip Best", s.say) * 1.15) + (bestH - 12) + 8 + 28
+	if bestTop then
+		p.best.Parent = p.rightHead
+		p.best.LayoutOrder = 4
+		p.best.Size = UDim2.fromOffset(bestW, bestH)
+		local used = measure(p.rightTitle.Text, s.headText) + bestW + 20
+		if p.rightNote.Visible and used + 10 + measure(p.rightNote.Text, s.note) > rightW - 8 then
+			p.rightNote.Visible = false -- too narrow for all three: the button wins over the hint
+		end
+		if p.rightNote.Visible then
+			used += 10 + measure(p.rightNote.Text, s.note)
+		end
+		p.bestPush.Visible = true
+		p.bestPush.Size = UDim2.fromOffset(math.max(0, rightW - 8 - used), 1)
+	else
+		p.best.Parent = p.right
+		p.best.LayoutOrder = 4
+		p.bestPush.Visible = false
+	end
 
 	-- the pets
 	local groups = CrateViewRules.tiles(pets, LiveFlags.isOn(CrateViewRules.SINGLES_FLAG))
+	fuseRow = not tidy
+	for _, group in groups do
+		fuseRow = fuseRow or group.canFuse
+	end
 	clear(p.scroll)
 	local cellW = math.floor((leftW - 20 - (s.cols - 1) * s.tileGap) / s.cols) -- the bar and the list's padding
 	local twoLines = false
@@ -721,9 +774,13 @@ function PetsWindow.redraw()
 	p.totals.TextWrapped = true
 	p.totals.Size = UDim2.new(1, 0, 0, totalsLines * (s.say + 4) + 4)
 	-- (crateMenu) the crates row over the pets, while any crate waits; the list gives up its height
-	local cratesOn = LiveFlags.isOn(CrateViewRules.MENU_FLAG)
-		and crateKind ~= nil
-		and crateCount > 0
+	-- (crateBuyRow, issue 1801) also with none held, when the controller names a kind: the way to the buy rows
+	local cratesOn = crateKind ~= nil
+		and (
+			if crateCount > 0
+				then LiveFlags.isOn(CrateViewRules.MENU_FLAG)
+				else LiveFlags.isOn(CrateViewRules.BUY_FLAG)
+		)
 	p.crates.Visible = cratesOn
 	local cratesH = math.max(CRATES_H, math.ceil(44 / scale) + 10) -- Look inside stays a 44 real px tap
 	p.crates.Size = UDim2.new(1, -8, 0, cratesH)
@@ -737,7 +794,8 @@ function PetsWindow.redraw()
 	elseif cratesOn then
 		room -= math.max(cratesH - s.head, 0)
 	end
-	local listH = math.max(tileH, math.min(s.listH, room))
+	-- (petsTidy) at least one whole row with the list's padding, so the tiles' outlines are not cut at the bottom
+	local listH = math.max(tileH + (if tidy then 8 else 0), math.min(s.listH, room))
 	p.scroll.Size = UDim2.new(1, 0, 0, listH)
 	local lines = math.ceil(#groups / s.cols)
 	p.scroll.CanvasSize =
@@ -766,8 +824,9 @@ function PetsWindow.redraw()
 	end
 	local slotsH = #rows * s.slotH + math.max(#rows - 1, 0) * s.slotGap + 8
 	local slotsRoom = if totalsOn then room - (p.totals.Size.Y.Offset + 8) else room
-	-- (equipBest) the button under the slots, a 44 real px tap; the slots give up its height
-	local bestOn = LiveFlags.isOn(EquipBestRules.FLAG) and #pets > 0
+	slotsRoom -= headH - s.head -- (petsTidy) the taller heading row with Equip Best in it
+	-- (equipBest) the button under the slots, a 44 real px tap; the slots give up its height (with petsTidy it sits
+	-- in the heading row instead, sized above)
 	p.best.Visible = bestOn
 	if bestOn then
 		local open: { string } = {}
@@ -781,15 +840,18 @@ function PetsWindow.redraw()
 		end
 		bestMoves = EquipBestRules.plan(pets, open)
 		local ready = #bestMoves > 0
-		local bestH = math.max(44, math.ceil(44 / scale))
-		p.best.Size = UDim2.new(1, -8, 0, bestH)
+		if not bestTop then
+			p.best.Size = UDim2.new(1, -8, 0, bestH)
+		end
 		p.best.AutoButtonColor = ready
 		p.best.BackgroundTransparency = if ready then 0 else 0.45
 		p.bestPic.Size = UDim2.fromOffset(bestH - 12, bestH - 12)
 		Icons.draw(if ready then "Star" else "Check", p.bestPic)
 		p.bestWords.TextSize = s.say
 		p.bestWords.Text = if ready then "Equip Best" else "Best on"
-		slotsRoom -= bestH + 8
+		if not bestTop then
+			slotsRoom -= bestH + 8
+		end
 	else
 		bestMoves = {}
 	end
@@ -980,6 +1042,10 @@ function PetsWindow.build(root: Instance): Frame
 	local best = Window.button("EquipBest", "", right, CRATE_TOP, CRATE_BOTTOM)
 	best.LayoutOrder = 4
 	best.Visible = false
+	-- (petsTidy) the room that pushes Equip Best to the heading row's right end
+	local bestPush = frame("BestPush", rightHead)
+	bestPush.LayoutOrder = 3
+	bestPush.Visible = false
 	local bestList = list(best, true, 8)
 	bestList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	bestList.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -1020,6 +1086,7 @@ function PetsWindow.build(root: Instance): Frame
 		cratesLine = cratesLine,
 		cratesButton = cratesButton,
 		best = best,
+		bestPush = bestPush,
 		bestPic = bestPic,
 		bestWords = bestWords,
 	}
