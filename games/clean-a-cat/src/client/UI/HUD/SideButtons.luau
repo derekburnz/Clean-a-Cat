@@ -187,6 +187,10 @@ local MORE_TOP, MORE_BOTTOM = Color3.fromHex("ECE2FB"), Color3.fromHex("D9C7F5")
 -- the player opens the tray once (saved: BubbleRules' "moreTray" mark), and again whenever a tray button has
 -- something waiting (its own red "!" or note).
 local ARROW_FLAG = "moreArrow"
+-- Switch settingsMain (issue 1754, Derek 2026-12-04: "maybe move settings to be in the bottom right in the blank area as
+-- one of the 4 icons"): Settings leaves the More tray for the grid's fourth place, under Build.
+local SETTINGS_MAIN_FLAG = "settingsMain"
+local SETTINGS_MAIN_ORDER = 4
 local ARROW_SCALE = 0.62 -- of a grid button's side: 47 design px on a phone, 33 real px at 0.7, in a 44 px tap
 -- plain ">" and "<" in the game's font: every phone draws them, where "▶" can come out as a box or a coloured emoji
 -- (Review-QA on 1630)
@@ -271,6 +275,9 @@ local function place(spec: Spec): string
 	if not tidy() then
 		return "row"
 	end
+	if spec.window == "Settings" and LiveFlags.isOn(SETTINGS_MAIN_FLAG) then
+		return "main"
+	end
 	return spec.tidy or "main"
 end
 
@@ -306,7 +313,7 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
-	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG }
+	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG }
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
 		local also = spec.also
@@ -336,6 +343,9 @@ function SideButtons.onChanged(fn: () -> ())
 end
 
 local function order(entry: Button): number
+	if entry.spec.window == "Settings" and LiveFlags.isOn(SETTINGS_MAIN_FLAG) then
+		return SETTINGS_MAIN_ORDER
+	end
 	return entry.spec.tidyOrder or 0
 end
 

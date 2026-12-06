@@ -377,6 +377,7 @@ LiveFlags.KEYS = {
 	"turnWait", -- the cat does not turn away on a lift while mud the player can see is part rubbed (ScrubRules.workingOn, issue 1691)
 	"checkinTap", -- the Check in card never opens by itself: a red "!" on its button and a tap (CheckinViewRules, issue 1604; Design-Agent: "no menu opens by itself is the rule"); client only; off by default
 	"boardFade", -- a board between the camera and the player turns see-through (BoardFadeRules, issue 1687); client only; off by default
+	"crateBanner", -- (with questTabs) the Quests window's weekly crate is a small banner in the tab row, right of "This week": its picture with the chances badge, a bar and "2/5" ("Got it!" once taken); the crate card over the list (dailyThree) and in the week tab goes, so both lists start at the top (issue 1738, Derek 2026-12-04: "move weekly crate progress to banner to the right of this week not directly at top its too annoying"; UI/QuestBook); client only; off by default
 	"dayTheme", -- (with dayEvents) the day event's line in the game's gold and ink, up in Roblox's top bar row in the middle, never swapping to the next event, and in a gap "Next event in 4m" with a present and no name; a calmer card with no empty gap; a small "Bow Day started!" note for a few seconds when an event starts; still hidden during a wash (issue 1736, Derek 2026-12-04: "the drop down sucks and the banner doesn't relaly fit the theme also move it a little bit more upward and don't have it flash between days"; DayViewRules, UI/DayBanner); client only; off by default
 	"quickPrint", -- the photo card ticks out of the back of the camera a little faster, 1.05 s instead of 1.5 s, with the same steps (Effects/PhotoFx, needs printTick, issue 1722); client only; off by default
 	"buildShow", -- the build finish moment is seen: a window open when it starts (the Build window, where the ready build was tapped) closes so the camera visit is not hidden behind it, and it plays from up to 300 studs away instead of 150 (Effects/BuildMoment, EffectsController, needs buildMoment, issue 1745); client only; off by default
@@ -397,6 +398,12 @@ LiveFlags.KEYS = {
 	"clipperSoft", -- the claw step shows Model-Agent's small cream and sky trimmer (CleanACat_Tool_ClipperSoft) in place of the grey clipper; same hold and snip; the old clipper shows when the new model is missing (ClawSnipRules.clipper, Spa/ToolOnCat.modelFor, issue 1732); client only; off by default
 	"crateBuyRow", -- the Pets window's crates row also shows with no crate held while the player may buy one (Look inside opens the normal crate's window: the chance list beside the buy rows), and each buy row shows the crate's picture with how many it gives; nothing opens by itself (CrateViewRules.petsRow, UI/CrateWindow, UI/PetsWindow, CrateController, issue 1801); client only; off by default
 	"bowPop", -- the "New bow!" tag no longer rides on the bow while it is dragged: once the new bow is on the cat a brief NEW BOW pill with the bow picture pops over the cat's head and fades, clear of the step and tip lines (Effects/BowPop, Spa/BowGuide, needs bowGuide, issue 1764); client only; off by default
+	"settingsMain", -- (with hudTidy) Settings leaves the More tray for the fourth place of the main button grid, under Build (HUD/SideButtons, issue 1754); client only; off by default
+	"indexNext", -- (with indexMilestones) the Index strip is one banner for the page: the next step's numbers, its reward with a picture and a gold Claim button beside them, and a finished section stays as "10 / 10" (IndexMilestones.banner, issue 1742); client only; off by default
+	"supplyRow", -- the Supplies rows: Use at the left edge in the same place on every row, Buy at the right with a big "x10" inside it, and the held count inside its picture (UI/SupplyWindow, issue 1759); client only; off by default
+	"fuseShow", -- the Pets window's Fuse button is gold and shows the trade in pictures ("x3 > star") and the heading's line of words about fusing goes (UI/PetsWindow, issue 1760); client only; off by default
+	"indexBonus", -- (with indexMilestones) a Details button on the Index's "Index bonuses" line opens a row of five chips, one per kind of permanent bonus with its picture and total; only on a tap (UI/CatIndex, issue 1753); client only; off by default
+	"checkinShow", -- the Check-in card shows its gifts better: bigger pictures on a glow, the picture stays after a day is taken with a small corner tick, one plain line under each gift on what it does, and day 7 drawn as the big prize (CheckinViewRules.does, UI/CheckinCard, issue 1737); client only; off by default
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
 }
 
@@ -746,6 +753,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	turnWait = true,
 	checkinTap = true,
 	boardFade = true,
+	crateBanner = true,
 	dayTheme = true,
 	quickPrint = true,
 	buildShow = true,
@@ -766,6 +774,12 @@ LiveFlags.OFF_BY_DEFAULT = {
 	clipperSoft = true,
 	crateBuyRow = true,
 	bowPop = true,
+	settingsMain = true,
+	indexNext = true,
+	supplyRow = true,
+	fuseShow = true,
+	indexBonus = true,
+	checkinShow = true,
 	builderRounds = true,
 } :: { [string]: boolean }
 

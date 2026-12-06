@@ -22,6 +22,12 @@
 --   BuilderRounds.leg(t, walkSeconds) -> (walk, building)    pure: at t seconds into a leg, how far along the walk
 --                                                            (0 to 1) and whether he hammers now
 --   BuilderRounds.walkSeconds(distance) -> number            pure: a walk's length
+--   BuilderRounds.clear(spots, blocked) -> { Vector3 }       pure: the round without the spots a wall cuts off
+--
+-- Walls (Sync's dev run of 1808, Garden build: one flank was behind the spa's back wall, so he walked through it
+-- every round). Each spot whose straight walk from the near side hits something (a ray at waist height that ignores
+-- the build, the builders and every character) is dropped, and the round goes on with the spots left: the near side
+-- and the flank that is clear, or the near side alone.
 --   BuilderRounds.start(isOn)                                binds once
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,6 +46,7 @@ BuilderRounds.MIN_WALK = 0.6
 BuilderRounds.STAND = 0.5 -- seconds he stands before he starts hammering
 BuilderRounds.HAMMER = 3.2 -- seconds of hammering at each spot
 BuilderRounds.RANGE = 160 -- studs from the camera; further away nothing is done
+BuilderRounds.WAIST = 1.5 -- studs over the floor the wall check's ray runs at
 local FOLDER = "CleanACat_Fx_BuilderRounds"
 
 function BuilderRounds.spots(center: Vector3, size: Vector3, from: Vector3): { Vector3 }
@@ -58,6 +65,20 @@ function BuilderRounds.spots(center: Vector3, size: Vector3, from: Vector3): { V
 		front,
 		base - side * reachFront + toward * (reachFront * 0.5),
 	}
+end
+
+function BuilderRounds.clear(spots: { Vector3 }, blocked: { boolean }): { Vector3 }
+	local kept: { Vector3 } = {}
+	for i, spot in spots do
+		if not blocked[i] and (#kept == 0 or kept[#kept] ~= spot) then
+			table.insert(kept, spot)
+		end
+	end
+	-- a round goes back to its start, so a last spot the same as the first is the same visit
+	if #kept > 1 and kept[#kept] == kept[1] then
+		table.remove(kept)
+	end
+	return kept
 end
 
 function BuilderRounds.walkSeconds(distance: number): number
@@ -118,13 +139,13 @@ local function stop()
 end
 
 -- The plot's stations folder and the build that the builder works on now (the station slot, else the room slot).
-local function target(folder: Instance): (Vector3?, Vector3?)
+local function target(folder: Instance): (Vector3?, Vector3?, Model?)
 	local Shared = ReplicatedStorage:WaitForChild("Shared")
 	local SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any
 	local build = running.station or running.room
 	local item = if type(build) == "table" then build.item else nil
 	if type(item) ~= "string" then
-		return nil, nil
+		return nil, nil, nil
 	end
 	local plot = folder.Parent
 	-- a site model that counts down (the Garden, the back door, the hotel's rooms, the VIP Room's door)
@@ -137,27 +158,27 @@ local function target(folder: Instance): (Vector3?, Vector3?)
 				and (d.Name == item or d.Parent == folder or d.Parent == plot)
 			then
 				local box, size = (d :: Model):GetBoundingBox()
-				return box.Position, size
+				return box.Position, size, d :: Model
 			end
 		end
 	end
 	local slot = SpaLayout.slotOf(Players.LocalPlayer)
 	if slot == nil then
-		return nil, nil
+		return nil, nil, nil
 	end
 	for _, entry in SpaLayout.STATIONS do
 		if entry.id == item then
 			local spot = SpaLayout.slotSpot(entry.spot, slot)
 			local size = BuilderRounds.SPOT_SIZE
-			return spot.Position + Vector3.new(0, size.Y / 2, 0), size
+			return spot.Position + Vector3.new(0, size.Y / 2, 0), size, nil
 		end
 	end
 	if item == SpaLayout.VIP_ID then
 		local spot = SpaLayout.slotSpot(SpaLayout.VIP_SPOT, slot)
 		local size = BuilderRounds.SPOT_SIZE
-		return spot.Position + Vector3.new(0, size.Y / 2, 0), size
+		return spot.Position + Vector3.new(0, size.Y / 2, 0), size, nil
 	end
-	return nil, nil
+	return nil, nil, nil
 end
 
 local function copyOf(real: Model): Model?
@@ -202,12 +223,43 @@ local function folderOut(): Folder
 	return made
 end
 
+-- (walls) The spots whose straight walk from the near side (the first spot) is clear at waist height.
+local function walled(spots: { Vector3 }, ignore: { Instance? }): { Vector3 }
+	local skip: { Instance } = {}
+	for _, item in ignore do
+		if item then
+			table.insert(skip, item)
+		end
+	end
+	local fx = Workspace:FindFirstChild(FOLDER)
+	if fx then
+		table.insert(skip, fx)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(skip, player.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = skip
+	params.IgnoreWater = true
+	local up = Vector3.new(0, BuilderRounds.WAIST, 0)
+	local start = spots[1] + up
+	local blocked: { boolean } = {}
+	for i, spot in spots do
+		local way = spot + up - start
+		blocked[i] = way.Magnitude > 0.05 and Workspace:Raycast(start, way, params) ~= nil
+	end
+	return BuilderRounds.clear(spots, blocked)
+end
+
 local function begin(real: Model)
 	local folder = real.Parent
 	if folder == nil then
 		return
 	end
-	local center, size = target(folder)
+	local center, size, site = target(folder)
 	if center == nil or size == nil then
 		return
 	end
@@ -232,7 +284,7 @@ local function begin(real: Model)
 		real = real,
 		copy = copy,
 		saved = saved,
-		spots = BuilderRounds.spots(center, size, pivot.Position),
+		spots = walled(BuilderRounds.spots(center, size, pivot.Position), { real, copy, site }),
 		center = center,
 		index = 1,
 		from = pivot.Position,
