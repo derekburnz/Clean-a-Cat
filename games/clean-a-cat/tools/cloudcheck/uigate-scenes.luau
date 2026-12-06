@@ -3048,6 +3048,19 @@ local SCENES = {
 			})
 		end,
 	},
+	-- (stepWords, issue 1880) the bath at its rinse: the line reads the rinse's words and the bar is the rinse's.
+	{
+		"HudRinseWords",
+		function()
+			hud(true)
+			flag("stepWords", true)
+			flag("washMeter", true)
+			UI.setCoins(1240)
+			UI.setWashPlan({ "bath", "claws" })
+			UI.setWashStage("bath")
+			UI.setWashMeter(0.4, "rinse")
+		end,
+	},
 	-- The kitten's wash (#285): no bows, so three steps, on the brush.
 	{
 		"HudSuds",

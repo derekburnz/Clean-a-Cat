@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FriendViewRules = require(Shared:WaitForChild("FriendViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local StepWords = require(Shared:WaitForChild("StepWords"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local ToolRow = require(script:WaitForChild("ToolRow"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
@@ -384,7 +385,9 @@ local function redraw()
 	end
 	local step = HUD.STEPS[shown[current]]
 	p.stepText.TextSize = s.stepText
-	p.stepText.Text = `Step {current} of {#shown} · {sayOf(step)}`
+	-- (stepWords, issue 1880) the bath's line reads the rinse's words while the bar is the rinse's
+	local say = StepWords.say(step.stage, meterStep, sayOf(step), LiveFlags.isOn)
+	p.stepText.Text = `Step {current} of {#shown} · {say}`
 	-- each step's place among the shown ones; a later step this wash skips is hidden
 	local placeOf: { [number]: number } = {}
 	for place, index in shown do
@@ -781,8 +784,11 @@ function HUD.onTipChanged(fn: () -> ())
 end
 
 function HUD.setMeter(fraction: number?, step: string?)
+	local reword = StepWords.changed(meterStep, step)
 	meterFraction, meterStep = fraction, step
-	if on() then
+	if reword and LiveFlags.isOn(StepWords.FLAG) then
+		redraw() -- (stepWords) the line's words follow the bar's step; it also sets the bar
+	elseif on() then
 		WashMeter.set(fraction, step)
 		placeMeter()
 	else

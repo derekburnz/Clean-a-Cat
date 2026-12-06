@@ -439,6 +439,7 @@ LiveFlags.KEYS = {
 	"litShown", -- (with showLit; issue 1845, Sync-Agent's Studio check of PR 1831) a guide card's "Show me" lights only a row the Build window really has: Let's build lights the Second Tub while the tubs are in (tubBuilds and dirtLevels, where the Brush Table is gone) and the Brush Table otherwise, the same pick BubbleController makes for the card, and a card whose build the switches have taken out (Wet cat's Dryer under the tubs) just opens the window with no row lit; first session (MenuRules.rowFor, MenuRules.firstBuild); client only; off by default
 	"pickTool", -- (issue 1752, Derek 2026-12-04: "its not obvious what your holding maybe with the table make them click to pickup proper equipment and then do the activity that way they know what step it is") at each hand step of a wash the step's tool waits on the side table with a gold glow, the other tools dimmer, and nothing on the cat answers until the player taps it; a wrong tap wiggles that tool, a paw points after 4 seconds (from the start on Suds's wash), a gamepad's trigger takes the glowing tool, and the server takes each pick's wait off the wash clock so it never costs a star (ReportToolPick); never holds a wash when the tool cannot be shown; first session (PickToolRules, Spa/PickTool, ScrubController, SpaService); held off in dev until the row at the bottom of the screen is built; off by default
 	"pickTool", -- (issue 1752, Derek 2026-12-04: "its not obvious what your holding maybe with the table make them click to pickup proper equipment and then do the activity that way they know what step it is") at each hand step of a wash the step's tool waits on the side table with a gold glow, the other tools dimmer, and nothing on the cat answers until the player taps it; a wrong tap wiggles that tool, a paw points after 4 seconds (from the start on Suds's wash), a gamepad's trigger takes the glowing tool, and the server takes each pick's wait off the wash clock so it never costs a star (ReportToolPick); never holds a wash when the tool cannot be shown; first session where the table is out of view or too small to tap the same tools show as a row at the bottom of the screen (UI/HUD/ToolRow); follows stepOrder (the brush comes last); (PickToolRules, Spa/PickTool, ScrubController, SpaService); held off in dev until its Studio pass; off by default
+	"stepWords", -- The step line's words match the hand's job: the Bubble Bath's line reads "Rinse the foam off" while the foam is rinsed, not the lather's words (issue 1880, Derek on dev 2026-12-06: "shows foam up cat even tho I am rinsing foam off"); words only (StepWords, UI/HUD)
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -848,6 +849,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	rareSteps = true,
 	litShown = true,
 	pickTool = true,
+	stepWords = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
