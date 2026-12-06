@@ -2262,6 +2262,24 @@ local SCENES = {
 			UI.open("Pets")
 		end,
 	},
+	-- dayLower (issue 1866): the gold day line a little lower in the top bar row
+	{
+		"DayLineLower",
+		function()
+			flag("dayEvents", true)
+			flag("dayTheme", true)
+			flag("dayLower", true)
+			allButtons(true)
+			hud(true)
+			UI.setCoins(999999)
+			local ReplicatedStorage = game:GetService("ReplicatedStorage")
+			local now = workspace:GetServerTimeNow()
+			ReplicatedStorage:SetAttribute("DayEvent", "BowDay")
+			ReplicatedStorage:SetAttribute("DayEventEnds", now + 12 * 60)
+			ReplicatedStorage:SetAttribute("DayEventNext", "QuickWash")
+			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 17 * 60)
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
