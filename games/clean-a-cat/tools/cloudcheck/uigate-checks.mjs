@@ -352,6 +352,25 @@ export function checkScene(profile, scene) {
     }
   }
 
+  // on top: drawn later at the same ZIndex or higher, or at a higher ZIndex wherever it sits
+  const indexOf = new Map(scene.nodes.map((n, i) => [n.path, i]));
+  const under = (list, node, r) => {
+    const at = indexOf.get(node.path) ?? -1;
+    for (const c of list) {
+      if (c.n.gui !== node.gui || c.i === at) continue;
+      const cz = c.n.z ?? 1;
+      const nz = node.z ?? 1;
+      if (!(cz > nz || (c.i > at && cz >= nz))) continue;
+      if (node.path.startsWith(c.n.path + '/')) continue;
+      if (c.r.x1 <= r.x1 + 1 && c.r.y1 <= r.y1 + 1 && c.r.x2 >= r.x2 - 1 && c.r.y2 >= r.y2 - 1) return true;
+    }
+    return false;
+  };
+  // a frame with Active on (a card's dim backdrop) takes every press that lands on it, so a button whole under one
+  // cannot be pressed: it neither loses a tap to the card's own buttons nor crowds them (issue 1816, the Shop's info card)
+  const sinks = scene.nodes.map((n, i) => ({ n, i, r: visibleRect(n) })).filter(({ n, r }) => n.sink && r);
+  const shielded = (node, r) => under(sinks, node, r);
+
   // pressables on top of each other in the same screen (one may steal the other's taps)
   const presses = shown.filter(({ node }) => node.press);
   for (let i = 0; i < presses.length; i++) {
@@ -362,6 +381,7 @@ export function checkScene(profile, scene) {
       if (b.node.path.startsWith(a.node.path + '/') || a.node.path.startsWith(b.node.path + '/')) continue;
       const both = intersect(a.rect, b.rect);
       if (!both) continue;
+      if (shielded(a.node, a.rect) || shielded(b.node, b.rect)) continue;
       if (area(both) > LIMITS.overlap * Math.min(area(a.rect), area(b.rect))) {
         add('overlap', b.node, `covers ${a.node.path}${label(a.node)}`);
       }
@@ -392,26 +412,12 @@ export function checkScene(profile, scene) {
     return r || null;
   };
   // what a later, solid piece lies over whole (a sheet, a cover, a detail card) is out of sight, so it can't crowd
-  const indexOf = new Map(scene.nodes.map((n, i) => [n.path, i]));
   const screenArea = area(screen);
   const catcher = (n, r) => n.press && r && area(r) >= LIMITS.catcher * screenArea;
   const covers = scene.nodes
     .map((n, i) => ({ n, i, r: visibleRect(n) }))
-    .filter(({ n, r }) => r && ((n.bgT !== undefined && n.bgT <= 0.05 && area(r) >= 2500) || catcher(n, r)));
-  const hidden = (node, r) => {
-    if (!r) return true;
-    const at = indexOf.get(node.path) ?? -1;
-    for (const c of covers) {
-      if (c.n.gui !== node.gui || c.i === at) continue;
-      // on top: drawn later at the same ZIndex or higher, or at a higher ZIndex wherever it sits
-      const cz = c.n.z ?? 1;
-      const nz = node.z ?? 1;
-      if (!(cz > nz || (c.i > at && cz >= nz))) continue;
-      if (node.path.startsWith(c.n.path + '/')) continue;
-      if (c.r.x1 <= r.x1 + 1 && c.r.y1 <= r.y1 + 1 && c.r.x2 >= r.x2 - 1 && c.r.y2 >= r.y2 - 1) return true;
-    }
-    return false;
-  };
+    .filter(({ n, r }) => r && ((n.bgT !== undefined && n.bgT <= 0.05 && area(r) >= 2500) || catcher(n, r) || n.sink));
+  const hidden = (node, r) => !r || under(covers, node, r);
   // a touch Button's pressable is its invisible Hit pad: the button is the holder it grows
   const seen = new Set();
   const buttons = [];
