@@ -120,4 +120,71 @@ function StaffPose.hammer(
 	pose.headYaw += (0 - pose.headYaw) * a
 end
 
+-- (switch buildSite, issue 1865) the builder's other tools. The saw: short quick push and pull strokes, the arm low
+-- and forward, the head down on the cut. The paint brush: long slow strokes up and down the work, the head following.
+StaffPose.SAW_HZ = 2.2 -- strokes a second
+StaffPose.SAW_ARM = math.rad(55) -- the right arm's middle, forward and low
+StaffPose.SAW_REACH = math.rad(16) -- each way from the middle
+StaffPose.SAW_LOOK = math.rad(24)
+StaffPose.PAINT_HZ = 0.7
+StaffPose.PAINT_LOW = math.rad(60)
+StaffPose.PAINT_HIGH = math.rad(125)
+StaffPose.PAINT_LOOK = math.rad(14)
+StaffPose.PAINT_FREE = math.rad(12) -- the left arm hangs nearly free
+
+-- The saw arm at cycle time `u` (cycles): a smooth push and pull round SAW_ARM.
+function StaffPose.sawArm(u: number): number
+	return StaffPose.SAW_ARM + StaffPose.SAW_REACH * math.sin(2 * math.pi * u)
+end
+
+-- The paint arm at cycle time `u`: up and down between PAINT_LOW and PAINT_HIGH, easing at each end. Also how high
+-- the stroke is, 0 to 1, for the head.
+function StaffPose.paintArm(u: number): (number, number)
+	local h = 0.5 - 0.5 * math.cos(2 * math.pi * u)
+	return StaffPose.PAINT_LOW + (StaffPose.PAINT_HIGH - StaffPose.PAINT_LOW) * h, h
+end
+
+-- Lays the sawing pose over `pose` by `amount`. Reduced Motion holds the saw still in the middle.
+function StaffPose.saw(
+	pose: Pose,
+	now: number,
+	seed: number,
+	amount: number,
+	still: boolean,
+	down: boolean?
+)
+	local a = math.clamp(amount, 0, 1)
+	if a <= 0 then
+		return
+	end
+	local arm = if still then StaffPose.SAW_ARM else StaffPose.sawArm(StaffPose.SAW_HZ * now + seed)
+	pose.armR += (arm - pose.armR) * a
+	pose.armL += (StaffPose.STEADY - pose.armL) * a
+	pose.headPitch += ((if down then 1 else -1) * StaffPose.SAW_LOOK - pose.headPitch) * a
+	pose.headYaw += (0 - pose.headYaw) * a
+end
+
+-- Lays the painting pose over `pose` by `amount`: the head looks up as the brush goes up. Reduced Motion holds the
+-- brush still, halfway up.
+function StaffPose.paint(
+	pose: Pose,
+	now: number,
+	seed: number,
+	amount: number,
+	still: boolean,
+	down: boolean?
+)
+	local a = math.clamp(amount, 0, 1)
+	if a <= 0 then
+		return
+	end
+	local arm: number, h: number =
+		StaffPose.paintArm(if still then 0.25 else StaffPose.PAINT_HZ * now + seed)
+	pose.armR += (arm - pose.armR) * a
+	pose.armL += (StaffPose.PAINT_FREE - pose.armL) * a
+	local look = StaffPose.PAINT_LOOK * (1 - 2 * h) -- down at the bottom of the stroke, up at the top
+	pose.headPitch += ((if down then 1 else -1) * look - pose.headPitch) * a
+	pose.headYaw += (0 - pose.headYaw) * a
+end
+
 return StaffPose
