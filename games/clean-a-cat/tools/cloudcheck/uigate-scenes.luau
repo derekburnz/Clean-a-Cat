@@ -4029,20 +4029,6 @@ table.insert(SCENES, {
 -- hudRoom (issue 1598, Review-QA's UI gate run on dev): the side buttons step aside for the full recap card in the
 -- middle (on a small phone its "Great job!" ran under Build and More), the events banner steps aside for it (its lines
 -- ran under the card's X), and the quest tracker's count box grows to fit "123 / 500".
--- recapClear (issue 1813): the nine-row card again with the switch on. Each row's picture fills its row, and on a
--- touch screen where the card sits over the thumbstick or the jump button those hide while it shows.
-for _, scene in table.clone(SCENES) do
-	if scene[1] == "RecapRows" then
-		local open = scene[2]
-		table.insert(SCENES, {
-			"RecapRowsClear",
-			function()
-				flag("recapClear", true)
-				open()
-			end,
-		})
-	end
-end
 for _, name in { "RecapRows", "GuideMoreQuestTracker", "GuideMoreHudCompactQuestTracker" } do
 	for _, scene in table.clone(SCENES) do
 		if scene[1] == name then
@@ -4163,7 +4149,6 @@ function Scenes.close()
 	end
 	flag("buildTabs", false)
 	flag("showMeRow", false)
-	flag("recapClear", false)
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)
 	UI.setWashMeter(nil, nil)

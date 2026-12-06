@@ -36,7 +36,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
-local TouchZoneRules = require(Shared:WaitForChild("TouchZoneRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
@@ -83,7 +82,6 @@ Recap.WALK_WAIT = 3 -- seconds at most
 Recap.sideOnPhones = false
 
 local MAX_STARS_SHOWN = 5
-local ROW_PIC_EDGE = 4 -- design px a row is taller than its picture (recapClear)
 -- speed: the stars it earned; early: picked in the first tenth of its heart bar; dirt: the extra steps; bow: the bow tier (tuning.md)
 local ROW_ICONS = {
 	wash = "Paw",
@@ -517,21 +515,15 @@ local function drawRows(holder: Frame, recap: RecapRules.Recap, s: Sizes, paired
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
 		pad.Parent = line
-		-- (recapClear, issue 1813) the row's picture fills the row's height but for ROW_PIC_EDGE, the most a row can
-		-- hold: 29 px on a tablet where it was 21. A phone's rows are no taller than the picture already (18 px)
-		local rowIcon = s.rowIcon
-		if LiveFlags.isOn(TouchZoneRules.RECAP_FLAG) then
-			rowIcon = math.max(s.rowIcon, s.row - ROW_PIC_EDGE)
-		end
 		local icon = frame("IconBox", line)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		icon.Position = UDim2.fromScale(0, 0.5)
-		icon.Size = UDim2.fromOffset(rowIcon, rowIcon)
+		icon.Size = UDim2.fromOffset(s.rowIcon, s.rowIcon)
 		Icons.draw(ROW_ICONS[row.key] or "Paw", icon)
 		local say = words("Say", line, Kit.FONT, Kit.INK)
 		say.FontFace = Kit.BODY_FACE
 		say.AnchorPoint = Vector2.new(0, 0.5)
-		say.Position = UDim2.new(0, rowIcon + 10, 0.5, 0)
+		say.Position = UDim2.new(0, s.rowIcon + 10, 0.5, 0)
 		say.TextSize = s.rowText
 		say.Text = row.say
 		local value = words("Value", line, Kit.FONT, Kit.GOLD_INK)
@@ -851,16 +843,6 @@ end
 
 function Recap.onShownChanged(fn: () -> ())
 	table.insert(shownListeners, fn)
-end
-
--- (recapClear, issue 1813) The full card's place on the screen while it shows in the middle: its top left corner and
--- its size in real px, as GuiObject.AbsolutePosition gives them (under Roblox's top bar). nil while it does not show.
-function Recap.cardRect(): (Vector2?, Vector2?)
-	local p = parts
-	if p == nil or shownAs() ~= "card" then
-		return nil, nil
-	end
-	return p.card.AbsolutePosition, p.card.AbsoluteSize
 end
 
 function Recap.close()

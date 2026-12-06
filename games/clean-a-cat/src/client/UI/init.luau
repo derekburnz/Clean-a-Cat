@@ -62,7 +62,6 @@ local SettingsRules = require(Shared:WaitForChild("SettingsRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
-local TouchZoneRules = require(Shared:WaitForChild("TouchZoneRules"))
 
 local BuildTracker = require(script:WaitForChild("HUD"):WaitForChild("BuildTracker"))
 local BuildWindow = require(script:WaitForChild("BuildWindow"))
@@ -256,19 +255,7 @@ local function syncControls()
 			refit() -- the side buttons step aside for the side recap card (issue 1598)
 		end
 	end
-	-- (recapClear, issue 1813) the full card in the middle hides them too while it sits over them, as on a phone:
-	-- the thumbstick and the jump button covered its lower corners
-	local recapOver = false
-	if LiveFlags.isOn(TouchZoneRules.RECAP_FLAG) then
-		local at, size = Recap.cardRect()
-		local camera = Workspace.CurrentCamera
-		if at and size and camera then
-			local inset = GuiService:GetGuiInset()
-			local view = camera.ViewportSize
-			recapOver = TouchZoneRules.covers(at.X, at.Y + inset.Y, size.X, size.Y, view.X, view.Y)
-		end
-	end
-	local hide = ((anyOpen or popShown) and LiveFlags.isOn(CONTROLS_FLAG)) or recapSide or recapOver
+	local hide = ((anyOpen or popShown) and LiveFlags.isOn(CONTROLS_FLAG)) or recapSide
 	if hide == controlsHidden then
 		return
 	end
@@ -497,16 +484,7 @@ function UI.init()
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CONTROLS_FLAG)
 		:Connect(syncControls)
-	Recap.onShownChanged(function()
-		syncControls()
-		-- (recapClear) once more when the card has its place: its size is laid out a moment after it shows
-		if LiveFlags.isOn(TouchZoneRules.RECAP_FLAG) then
-			task.delay(0.1, syncControls)
-		end
-	end)
-	ReplicatedStorage
-		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TouchZoneRules.RECAP_FLAG)
-		:Connect(syncControls)
+	Recap.onShownChanged(syncControls)
 	local function liftBubble()
 		SudsBubble.setLift(Recap.stripTop() + if Recap.stripShown() then BUBBLE_OVER_STRIP else 0)
 	end
