@@ -44,13 +44,13 @@ One row per line in the Build menu. A row shows only its next step. A step is lo
 | Line | Start | Step 1 | Step 2 | Step 3 | Step 4 | What goes up |
 |---|---|---|---|---|---|---|
 | Counter | Worn counter, 3 places | Wood, 4 | Painted, 5 | Marble, 6 | Gold marble, 6 and tips +10% | Cats that can wait on the counter |
-| Seats | none, owners stand | 2 seats | 3 seats, tips +5% | 4 seats, tips +10% | after launch | Owners who can wait (one more each step), and tips |
+| Seats | none, owners stand | 2 seats, tips +10% | 3 seats, tips +15% | 4 seats, tips +20% | after launch | Owners who can wait (one more each step), and tips |
 | More tubs | 1 tub | Second Tub | Third Tub | Fourth Tub | | Cats washed at once |
-| Tub look | Tin | Wood, pay +5% | Porcelain, +10% | Marble, +15% | Gold, +25% | Coins for each wash, all tubs |
+| Tub look | Tin | Wood, pay +10% | Porcelain, +15% | Marble, +20% | Gold, +30% | Coins for each wash, all tubs |
 | Rinser | Hand Jug | Hose | Rain Shower | Spa Jets | | Rinse speed, as today |
 | Stations | none | Brush Table | Blow Dryer | | | Pay bonus, as today |
-| Sign | Worn sign | Wood | Neon | Gold | | What `doorSign` gives today; if nothing, customers arrive 5, 10 and 15% sooner |
-| Decor | bare | Potted Plants | Rug Set | Bubble Wallpaper | Fish Tank, then Chandelier | Tips +2% each |
+| Sign | Worn sign | Wood | Neon | Gold | | What `doorSign` gives today; if nothing, customers arrive 10, 15 and 20% sooner |
+| Decor | bare | Potted Plants | Rug Set | Bubble Wallpaper | Fish Tank, then Chandelier | What each item gives today |
 
 Rooms stay single builds, each locked behind a line: Cat Hotel after the Third Tub, Garden after the Fourth Tub.
 Parked until after launch, hidden from the menu: Front Garden, Warm Towel Rack, Grooming Room, Cat Cafe Corner, Rooftop Sun Deck. A save that already built one keeps it.
@@ -84,6 +84,9 @@ New prices (coins): Seats 200, 1,200, 5,000 (Model-Agent's CleanACat_Build_WaitS
 - The number change in pictures and digits, not words: a seat picture with "2 → 3", a coin with "+5%".
 - Price inside the button, as `buildPrice` draws it.
 - A locked row is dark with a lock and the picture of the row that opens it. No sentence.
+
+## Bonus sizes
+Derek's rule from `bigSteps` (issue 1594) holds here: every bonus a build gives is 10% or more. The Seats' tips are added on top of the tips cap, as the Towel Rack's are, so no purchase is swallowed by the cap.
 
 ## Saves
 - No id is removed or renamed. A line reads the ids a save owns to find its step.
