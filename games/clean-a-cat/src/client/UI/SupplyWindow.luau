@@ -197,7 +197,7 @@ local function redraw()
 		local buttons = if sideUse then buyW else USE_W + BUY_W + 8
 		local picX = if sideUse then 10 + useW + (if short then 6 else 12) else 10
 		row.pic.Position = UDim2.fromOffset(picX, (rowH - s.pic) / 2)
-		row.count.Position = if sideUse then UDim2.new(1, 0, 1, 0) else UDim2.new(1, 6, 1, 6)
+		row.count.Position = if sideUse then UDim2.fromScale(1, 1) else UDim2.new(1, 6, 1, 6)
 		local textX = picX + s.pic + (if sideUse and short then 8 else 12)
 		local textW = inner - textX - buttons - 20
 		row.name.Text = info.name
