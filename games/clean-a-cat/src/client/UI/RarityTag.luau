@@ -7,6 +7,7 @@
 --   local tag = RarityTag.new(adornee, parent, kind, rarity, dirt)
 --   tag.place(place, slim)   its counter place and whether the heart bar under it is the slim one
 --   tag.face(dirt)           the cat's dirt level changed: its face is drawn again
+--   tag.mode(mode)           how much shows: "full", "gem" (the gem alone, when cats are close on screen) or "none"
 --   tag.pulse()              one soft pulse (a Rare or better cat set on the counter); none with Reduced Motion
 --   tag.destroy()
 --
@@ -31,6 +32,7 @@ RarityTag.NAME = "RarityTag"
 export type Tag = {
 	place: (place: unknown, slim: boolean?) -> (),
 	face: (dirt: number?) -> (),
+	mode: (mode: RarityMarkRules.Mode) -> (),
 	pulse: () -> (),
 	destroy: () -> (),
 }
@@ -140,6 +142,18 @@ function RarityTag.new(
 	end
 	function tag.face(level: number?)
 		Portraits.draw(kind, rarity, face, true, level)
+	end
+	local showing: RarityMarkRules.Mode = "full"
+	function tag.mode(mode: RarityMarkRules.Mode)
+		if mode == showing then
+			return
+		end
+		showing = mode
+		body.Visible = mode ~= "none"
+		face.Visible = mode == "full"
+		-- alone, the gem sits in the middle just over the heart bar
+		gem.AnchorPoint = if mode == "gem" then Vector2.new(0.5, 1) else Vector2.new(1, 1)
+		gem.Position = if mode == "gem" then UDim2.fromScale(0.5, 1) else UDim2.fromScale(1, 1)
 	end
 	function tag.pulse()
 		if Comfort.reducedMotion() or pulsing then

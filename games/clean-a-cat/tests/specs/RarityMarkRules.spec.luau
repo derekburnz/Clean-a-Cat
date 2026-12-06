@@ -117,5 +117,51 @@ return function()
 			-- its bottom edge never dips into the bar: at least half its own height up
 			expect(over > 0.5 and lift > 0.5).to.equal(true)
 		end)
+
+		it(
+			"shows the whole tag with room, the gem alone when cats are close on screen, nothing when closer",
+			function()
+				local full, gem = RarityMarkRules.ROOM_FULL, RarityMarkRules.ROOM_GEM
+				-- whole tags never touch: the room is the tag's width and a gap; gems alone the same
+				expect(full >= RarityMarkRules.SIZE.X + RarityMarkRules.GAP).to.equal(true)
+				expect(gem >= RarityMarkRules.GEM + 2 * RarityMarkRules.GEM_EDGE).to.equal(true)
+				expect(gem < full).to.equal(true)
+				expect(RarityMarkRules.mode(nil)).to.equal("full") -- one cat alone
+				expect(RarityMarkRules.mode(nil, "none")).to.equal("full")
+				expect(RarityMarkRules.mode(full, "full")).to.equal("full")
+				expect(RarityMarkRules.mode(full - 1, "full")).to.equal("gem")
+				expect(RarityMarkRules.mode(gem, "gem")).to.equal("gem")
+				expect(RarityMarkRules.mode(gem - 1, "gem")).to.equal("none")
+				expect(RarityMarkRules.mode(0, "full")).to.equal("none")
+				-- growing back needs a little more room, so a tag at the edge does not flicker
+				local slack = RarityMarkRules.ROOM_SLACK
+				expect(RarityMarkRules.mode(full, "gem")).to.equal("gem")
+				expect(RarityMarkRules.mode(full + slack, "gem")).to.equal("full")
+				expect(RarityMarkRules.mode(gem, "none")).to.equal("none")
+				expect(RarityMarkRules.mode(gem + slack, "none")).to.equal("gem")
+				expect(RarityMarkRules.mode(full + slack, "none")).to.equal("full")
+				expect(RarityMarkRules.mode(full + slack)).to.equal("full")
+				expect(RarityMarkRules.mode(0 / 0, "gem")).to.equal("gem") -- a bad number changes nothing
+				expect(RarityMarkRules.mode(0 / 0)).to.equal("full")
+			end
+		)
+
+		it("measures the room as the least distance between two counter cats on screen", function()
+			expect(RarityMarkRules.room({})).to.equal(nil)
+			expect(RarityMarkRules.room({ Vector2.new(10, 10) })).to.equal(nil)
+			local points = {
+				Vector2.new(0, 0),
+				Vector2.new(100, 0),
+				Vector2.new(130, 40),
+				Vector2.new(400, 0),
+			}
+			expect(RarityMarkRules.room(points)).to.be.near(50, 1e-9)
+			-- the iPhone 14 capture: six cats about 30 px apart is too close for whole tags and for gems
+			local six = {}
+			for i = 1, 6 do
+				table.insert(six, Vector2.new(300 + 30 * i, 200))
+			end
+			expect(RarityMarkRules.mode(RarityMarkRules.room(six), "full")).to.equal("none")
+		end)
 	end)
 end

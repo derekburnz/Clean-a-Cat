@@ -14,6 +14,8 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
@@ -35,6 +37,7 @@ local CounterCardController = {}
 type Shown = {
 	card: CounterCard.Card,
 	tag: RarityTag.Tag?, -- (rarityMark) the cat's face and rarity gem over the bar
+	adornee: BasePart,
 	slim: boolean,
 	figure: Model,
 	connections: { RBXScriptConnection },
@@ -143,6 +146,39 @@ local function redraw(cat: Model)
 	end
 end
 
+-- (rarityMark) The tags are a fixed size on screen, so how much of each shows goes by the room on screen between the
+-- counter cats (RarityMarkRules.mode): from far off on a phone only the gems show, or nothing. Measured a few times
+-- a second while any tag is up; a handful of points, so nothing for a phone.
+local tagMode: RarityMarkRules.Mode = "full"
+local tagClock = 0
+local function fitTags()
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return
+	end
+	local points: { Vector2 } = {}
+	local any = false
+	for _, entry in shown do
+		if entry.tag then
+			any = true
+			local at, onScreen = camera:WorldToViewportPoint(entry.adornee.Position)
+			if onScreen then
+				table.insert(points, Vector2.new(at.X, at.Y))
+			end
+		end
+	end
+	if not any then
+		return
+	end
+	tagMode = RarityMarkRules.mode(RarityMarkRules.room(points), tagMode)
+	for _, entry in shown do
+		local tag = entry.tag
+		if tag then
+			tag.mode(tagMode)
+		end
+	end
+end
+
 local function drop(cat: Model)
 	local entry = shown[cat]
 	if entry == nil then
@@ -198,6 +234,7 @@ local function add(cat: Instance, figure: Model)
 	local entry: Shown = {
 		card = CounterCard.new(adornee :: BasePart, guiParent :: Instance, motion, slim),
 		tag = tagFor(model, figure, adornee :: BasePart),
+		adornee = adornee :: BasePart,
 		slim = slim,
 		figure = figure,
 		connections = {},
@@ -252,6 +289,9 @@ local function add(cat: Instance, figure: Model)
 	placeTag()
 	redraw(model)
 	tintMats()
+	if entry.tag then
+		fitTags()
+	end
 end
 
 local watched: { [Model]: RBXScriptConnection } = {}
@@ -366,6 +406,15 @@ function CounterCardController.Start()
 			:Connect(rebuild)
 	end
 	player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(rebuild)
+	RunService.Heartbeat:Connect(function(dt: number)
+		tagClock += dt
+		if tagClock >= RarityMarkRules.ROOM_SECONDS then
+			tagClock = 0
+			if next(shown) ~= nil then
+				fitTags()
+			end
+		end
+	end)
 end
 
 return CounterCardController
