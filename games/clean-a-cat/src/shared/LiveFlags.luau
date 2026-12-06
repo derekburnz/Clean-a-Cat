@@ -429,6 +429,7 @@ LiveFlags.KEYS = {
 	"spaTidy", -- a less crowded spa (issue 1756, Derek 2026-12-04: "spa feels a little crowded not need for the tools wall and the extra tub is a full size tub it should be a helper size tub and not even show until you have the next helper"): while tools and builds are bought in the Build window (menuOnly, buildWindow) the Tools wall and the Builds board are not placed; a built Second, Third or Fourth Tub draws nothing by itself, the helper's own stand being the helper-size tub; the helpers' stands move along the back wall away from the Cat Hotel door and out of the corner (SpaLayout.TIDY_SHIFT, StationService, WorkerService, ToolsBoardController, BuildBoardController); nothing saved; off by default
 	"indexSpecial", -- (with indexMilestones and specialVisitors; issue 1743, Derek 2026-12-04: "special has no milestone for index fix that and make the rewards good") the Cat Index Special page gets steps of its own, half and all of the special visitors' cats, paying coins and Cute crates (2,000 and a crate, then 10,000 and 2 crates; no permanent bonus), and the coin steps on the other pages pay more (Common half 500, Uncommon half 1,000, Epic half 3,000, the whole Index 2,000, 4,000 and 10,000); a step already passed shows as ready to claim, a claim made before keeps what it paid (IndexMilestones.SPECIAL_STEPS, moreCoins); off by default
 	"pillBell", -- (with longBuildOffer and buildPin; issue 1837, follow-up to 1756) the long build bell is a small picture button beside the pinned pill of the long build that finishes last, in the Build window, only for a player Roblox says can be asked; only a tap on it opens Roblox's opt-in prompt, once a build; the Builds board's bell stands down; the same ReportOptIn reports (BellPillRules, HUD/BuildTracker, BuildWindowController); off by default
+	"walkAround", -- (issue 1723, Derek 2026-12-04: "customer when coming into line should walk around other customers to their spot not through the other customer models" and "make it the same with leaving") a customer whose straight walk to their spot would pass through a standing customer bows out behind the line and back in, facing the way they go and arriving at the same moment (WalkRules.bow, CustomerWalkController); a leaving customer picks a way out that is clear (WalkRules.wayOut, for Effects/CustomerLeave); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -829,6 +830,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	spaTidy = true,
 	indexSpecial = true,
 	pillBell = true,
+	walkAround = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
