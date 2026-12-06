@@ -199,6 +199,7 @@ type IsOn = (flag: string) -> boolean
 -- row waits on another build. It is a line in the window the player opened: no pop-up, no timer, no price here.
 BuildViewRules.BUSY_FLAG = "busyOffer"
 BuildViewRules.BUSY_PASS = "SecondBuilder"
+BuildViewRules.BUSY_BUY_FLAG = "busyBuy" -- (with busyOffer, issue 1863) a tap on the offer asks for the purchase prompt at once
 BuildViewRules.BUSY_NAME = "Your builder is busy"
 BuildViewRules.BUSY_SAY = "A second builder builds 2 at once"
 BuildViewRules.BUSY_ACTION = "See"

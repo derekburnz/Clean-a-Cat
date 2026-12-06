@@ -374,6 +374,8 @@ local function chip(name: string, parent: Instance, fill: Color3, order: number)
 	return c, text
 end
 
+local STARS_PLAIN_FLAG = "starsPlain"
+
 -- (starSplit, issue 1750) A rarer cat's extra stars: a small pill in the cat's rarity colour with a star and "+N",
 -- after the wash's own stars, so the stars drawn never disagree with the number.
 local function drawBonus(
@@ -433,7 +435,10 @@ local function drawStars(
 		else nil
 	if recap and set then
 		wash, extra = RecapRules.starSplit(recap)
-		local pill = extra > 0 and not recap.mascot
+		-- (starsPlain, issues 1869 and 1885, Derek 2026-12-06: "this breakdown is way too complex" and "it should just
+		-- be 5 star no +2 there") five stars, gold or faded, and "3/5": no "+N" pill and no other pictures
+		local plain = LiveFlags.isOn(STARS_PLAIN_FLAG)
+		local pill = extra > 0 and not recap.mascot and not plain
 		if room then
 			-- five places are always drawn, so they shrink to leave the "+N" pill and "3/5" their room in the row
 			-- (`room` design px wide, `gap` between pieces): the pill is a star, its "+N" and its padding wide
@@ -452,7 +457,7 @@ local function drawStars(
 			else
 				box.Name = `Missed{index}`
 				box:SetAttribute("Says", star.say)
-				Icons.draw(star.icon, box, true)
+				Icons.draw(if plain then "Star" else star.icon, box, true)
 			end
 		end
 		if pill then

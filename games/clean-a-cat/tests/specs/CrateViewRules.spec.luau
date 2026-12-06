@@ -345,4 +345,40 @@ return function()
 			)
 		end)
 	end)
+	describe("CrateViewRules.slotBits", function()
+		local function isOn(_flag: string): boolean
+			return true
+		end
+
+		it("gives nothing for an empty row", function()
+			expect(#CrateViewRules.slotBits("player", nil, nil, isOn)).to.equal(0)
+		end)
+
+		it("starts with the coin and the pet's own boost beside the player", function()
+			local pet = { id = 1, kind = "Clover", star = 1, slot = "player" }
+			local bits = CrateViewRules.slotBits("player", pet, nil, isOn)
+			expect(bits[1].icon).to.equal("Coins")
+			expect(bits[1].text).to.equal(
+				`+{math.floor(CrateRules.boost("Clover", 1) * 100 + 0.5)}%`
+			)
+		end)
+
+		it("stops a helper's coins at the pet cap and shows no other perk", function()
+			local pet = { id = 1, kind = "Blaze", star = 3, slot = "Jo1" }
+			local twin = { id = 2, kind = "Blaze", star = 3, slot = "Jo2" }
+			local bits = CrateViewRules.slotBits("Jo1", pet, twin, isOn)
+			expect(#bits).to.equal(1)
+			expect(bits[1].text).to.equal(`+{math.floor(CrateRules.petCap() * 100 + 0.5)}%`)
+		end)
+
+		it("gives every bit a picture and a number", function()
+			for _, row in CrateRules.odds("normal") do
+				local pet = { id = 1, kind = row.pet, star = 2, slot = "player" }
+				for _, bit in CrateViewRules.slotBits("player", pet, nil, isOn) do
+					expect(type(bit.icon)).to.equal("string")
+					expect(string.sub(bit.text, 1, 1)).to.equal("+")
+				end
+			end
+		end)
+	end)
 end

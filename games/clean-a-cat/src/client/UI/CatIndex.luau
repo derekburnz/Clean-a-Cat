@@ -39,6 +39,22 @@ local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local GHOST_TOP, GHOST_BOTTOM = Color3.fromHex("FFFFFF"), Color3.fromHex("F1ECE6")
 local TAB_ON = Color3.fromHex("45226B")
 
+-- Switch indexCalm (issues 1873 to 1876, Derek 2026-12-06): the Index keeps one height on every page (room for two
+-- rows of cats, more rows scroll), the "Index bonuses" line with its Details button shows on the All page only, each
+-- tab with a step to claim wears a red "!", and Special has a pink of its own instead of Legendary's gold.
+local CALM_FLAG = "indexCalm"
+local CALM_SPECIAL = Color3.fromHex("FF4FA3")
+local CALM_ALERT = Color3.fromHex("E83A3A") -- the side buttons' "!" red
+local CALM_ROWS = 2
+
+-- A rarity's outline in the Index: its rim or colour, with Special's own pink while indexCalm is on.
+local function rarityEdge(rarity: string): Color3?
+	if rarity == "Special" and LiveFlags.isOn(CALM_FLAG) then
+		return CALM_SPECIAL
+	end
+	return Kit.RARITY_RIM[rarity] or Kit.RARITY[rarity]
+end
+
 local TIDY_TOP = 28 -- catIndexTidy: height of the strip above a card's portrait
 local TIDY_GLYPH = 22
 
@@ -263,7 +279,7 @@ local function drawCard(card: IndexViewRules.Card, grid: Frame, order: number, s
 	Kit.corner(holder, UDim.new(0, 16))
 	local edge = Kit.stroke(holder, 4)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	edge.Color = Kit.RARITY_RIM[card.rarity] or Kit.RARITY[card.rarity] or Kit.INK
+	edge.Color = rarityEdge(card.rarity) or Kit.INK
 	holder.Parent = grid
 
 	local tileBox = frame("TileBox", holder)
@@ -477,7 +493,10 @@ local function drawStripBase(s: Sizes, special: boolean): number
 		banner = IndexMilestones.banner(milestoneRows, group)
 		table.clear(shown)
 	end
-	local hasBonus = on and #milestoneBonus > 0
+	-- (indexCalm) the bonuses line is said once, on the All page
+	local hasBonus = on
+		and #milestoneBonus > 0
+		and (filter == "All" or not LiveFlags.isOn(CALM_FLAG))
 	if banner then
 		local scale = Kit.screenScale()
 		local tap = math.max(s.tab - 8, math.ceil(44 / scale))
@@ -741,6 +760,28 @@ redraw = function()
 			end
 			tab.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 			tab.TextColor3 = if on then Kit.WHITE else Kit.INK
+			local tabRim = tab:FindFirstChildOfClass("UIStroke")
+			if tabRim then
+				tabRim.Color = if name == "All" then Kit.INK else rarityEdge(name) or Kit.INK
+			end
+			-- (indexCalm) a red "!" on each tab whose page has a step to claim
+			local group = if name == "All" then IndexMilestones.WHOLE else name
+			local waits = false
+			if
+				LiveFlags.isOn(CALM_FLAG)
+				and LiveFlags.isOn(IndexMilestones.FLAG)
+				and (name ~= CatRules.SPECIAL or IndexMilestones.specialOn())
+			then
+				for _, row in milestoneRows do
+					if row.group == group and row.reached and not row.claimed then
+						waits = true
+					end
+				end
+			end
+			local alert = tab:FindFirstChild("Alert") :: TextLabel?
+			if alert then
+				alert.Visible = waits
+			end
 		end
 		local stripH = drawStrip(s, special)
 		-- in the list the strip keeps a little air at the top, so its pills' outlines are never clipped
@@ -785,6 +826,26 @@ redraw = function()
 			local chrome = s.band + (s.pad - 6) + s.tab + STACK_GAP + s.pad
 			local room = IndexScrollRules.room(screenHeight(scale), scale, chrome)
 			local shown, moves = IndexScrollRules.shown(total, room, padTop + cellH + SCROLL_BOTTOM)
+			if LiveFlags.isOn(CALM_FLAG) then
+				-- one height on every page: the banner and two rows of cats, or the room there is if that is less
+				local bannerH = 0
+				if
+					LiveFlags.isOn(IndexMilestones.FLAG)
+					and LiveFlags.isOn(IndexMilestones.NEXT_FLAG)
+				then
+					bannerH = math.max(s.tab - 8, math.ceil(44 / scale))
+						+ 10
+						+ STACK_GAP
+						+ STRIP_TOP
+				end
+				local fixed = bannerH
+					+ padTop
+					+ CALM_ROWS * cellH
+					+ (CALM_ROWS - 1) * gapY
+					+ SCROLL_BOTTOM
+				shown = math.min(fixed, room)
+				moves = total > shown
+			end
 			p.scrollPad.PaddingTop = UDim.new(0, if tidy then 0 else SCROLL_TOP)
 			p.scrollBox.Size = UDim2.new(1, 0, 0, shown)
 			p.scroll.CanvasSize = UDim2.fromOffset(0, total)
@@ -1008,6 +1069,20 @@ function CatIndex.build(root: Instance): Frame
 		local tabPad = Instance.new("UIPadding")
 		tabPad.PaddingLeft, tabPad.PaddingRight = UDim.new(0, 20), UDim.new(0, 20)
 		tabPad.Parent = tab
+		local alert = Instance.new("TextLabel")
+		alert.Name = "Alert"
+		alert.Visible = false
+		alert.AnchorPoint = Vector2.new(0.5, 0.5)
+		alert.Position = UDim2.new(1, 6, 0, 12)
+		alert.Size = UDim2.fromOffset(20, 20)
+		alert.BackgroundColor3 = CALM_ALERT
+		alert.Font = Kit.FONT
+		alert.TextSize = 16
+		alert.TextColor3 = Kit.WHITE
+		alert.Text = "!"
+		alert.ZIndex = tab.ZIndex + 1
+		Kit.corner(alert, UDim.new(0.5, 0))
+		alert.Parent = tab
 		tab.Activated:Connect(function()
 			filter = name
 			redraw()
@@ -1148,6 +1223,8 @@ function CatIndex.build(root: Instance): Frame
 		:Connect(redraw)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.NEXT_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CALM_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BONUS_FLAG)
 		:Connect(redraw)
