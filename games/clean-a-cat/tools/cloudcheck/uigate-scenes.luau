@@ -3994,6 +3994,20 @@ for _, name in { "Shop", "Quests", "Crate", "Build" } do
 	end
 end
 
+-- redStrike (issue 1859): the sale shop with a red bar through each old price.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "ShopSaleRevamp" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"ShopSaleRedStrike",
+			function()
+				flag("redStrike", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- calmWords (issue 1859): every coloured button's words with a thin dark shade of the button's own colour round
 -- them, as dev draws them (menuContrast3 on).
 for _, name in { "Shop", "Quests", "Crate", "Build", "Pets", "Supplies" } do
@@ -4979,6 +4993,7 @@ function Scenes.close()
 	flag("oddsCorner", false)
 	flag("greenWords", false)
 	flag("calmWords", false)
+	flag("redStrike", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)

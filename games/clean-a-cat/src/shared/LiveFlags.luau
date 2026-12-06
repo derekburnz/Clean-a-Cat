@@ -462,6 +462,7 @@ LiveFlags.KEYS = {
 	"guideClaim", -- (issue 1895, Derek 2026-12-06: "goals to be changed to claim for rewards by player ... so they can spam click through ones they might have done") a guide step done waits for the player to tap a green Claim on the Next goal card in place of paying by itself with a toast, and a step the save has already done shows Claim at once and pays (RequestGuideClaim, no arguments, 4 a second; GuideRules.ready and claim, GuideService; the server checks the save and pays once); needs guideQuest; off by default
 	"pawSmall", -- (issue 1878, Derek 2026-12-06: "the paws showing tutorials are not even doing it in the right areas and are too big") the wash hint hand and the tool it holds are drawn at two thirds of their size, and the rub and brush motion stays on the cat: its circles and strokes are 130 px wide in place of 220, which carried the paw onto the tub wall on a phone; the tap and bow drag hints use the same smaller hand (HUD/ShowHow); client only; off by default
 	"calmWords", -- (issue 1859, Derek 2026-12-06 on the decisions page: "Its the background coming through gaps in letters for example O has a gap in middle ... its not just store its everywhere") the white words on every coloured button get a thinner outline (2 px) in a dark shade of the button's own colour in place of the thick ink one, so the hole of an O, b or 4 is calm; white and grey buttons keep the ink; what greenWords did for green, for every colour (UI/ButtonInk.edgeOf); needs menuContrast3; client only; off by default
+	"redStrike", -- (issue 1859, Derek 2026-12-06: "for the store where you have prices crossed out use a red line to cross it out shows easier") in the shop a crossed out old price gets a red bar with a white rim over it, 4 px thick and tilted, in place of the thin line in the words' own pale colour; the prices themselves do not change (UI/ShopWindow priceButton; needs launchSale and shopRevamp to show); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -895,6 +896,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	guideClaim = true,
 	pawSmall = true,
 	calmWords = true,
+	redStrike = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
