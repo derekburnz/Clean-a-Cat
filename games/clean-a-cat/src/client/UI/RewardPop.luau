@@ -11,6 +11,9 @@
 -- Nothing on it buys or asks for anything.
 -- (petCard, issue 1748) A crate pet's notice shows as the pet reveal card instead (RevealRules): the same picture and
 -- words on a dark card rimmed in the rarity's colour, the rarity big on top and a green "Nice!" button.
+-- (petReveal, issue 1889; Derek: "the purple doesn't really fit the popup") the card is light cream with the rim, rays
+-- and glow in the rarity's colour, and Effects/CrateReveal opens a crate on it: the crate shakes, bursts open and the
+-- pet pops in as the rarity word slams in.
 --
 --   local close = RewardPop.show(root, pop, picture, onClosed)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,8 +24,11 @@ local RevealRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local ToastRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToastRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local CrateReveal =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CrateReveal"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local Pop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Pop"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -140,6 +146,7 @@ function RewardPop.show(
 	local reduced = Comfort.reducedMotion()
 	local rarity = if card then card.rarity else rarityOf(pop.sub)
 	local rim = if rarity then Kit.RARITY[rarity] or Kit.GOLD else Kit.GOLD
+	local fresh = card ~= nil and LiveFlags.isOn(CrateReveal.FLAG) -- (petReveal) the light card and the crate
 
 	-- the dimmed screen: a tap anywhere closes
 	local back = Instance.new("TextButton")
@@ -177,7 +184,7 @@ function RewardPop.show(
 	grow.Parent = stack
 	if card then
 		-- the card itself: dark, so the white outlined words read, with a thick rim in the rarity's colour
-		stack.BackgroundColor3 = Kit.INK
+		stack.BackgroundColor3 = if fresh then Kit.CREAM else Kit.INK
 		stack.BackgroundTransparency = CARD_FILL
 		Kit.corner(stack, UDim.new(0, math.floor(24 * scale)))
 		local edge = Kit.stroke(stack, math.max(3, math.floor(6 * scale)))
@@ -241,7 +248,9 @@ function RewardPop.show(
 		ray.Position = UDim2.fromScale(0.5, 0.5)
 		ray.Size = UDim2.fromScale(RAY_W, 1)
 		ray.Rotation = (i - 1) * 180 / RAYS
-		ray.BackgroundColor3 = if i % 2 == 0 then Kit.GOLD_TEXT else Kit.GOLD
+		ray.BackgroundColor3 = if fresh
+			then (if i % 2 == 0 then rim else rim:Lerp(Kit.WHITE, 0.45))
+			else (if i % 2 == 0 then Kit.GOLD_TEXT else Kit.GOLD)
 		ray.BackgroundTransparency = 0.25
 		ray.BorderSizePixel = 0
 		ray.ZIndex = 1
@@ -271,13 +280,18 @@ function RewardPop.show(
 	local subText = if card then card.more else pop.sub
 	if subText ~= "" then
 		local sub = words("Sub", subText, SUB, 3)
-		sub.TextColor3 = if rarity then rim:Lerp(Kit.WHITE, 0.35) else Kit.GOLD_TEXT
+		sub.TextColor3 = if fresh
+			then Kit.INK
+			elseif rarity then rim:Lerp(Kit.WHITE, 0.35)
+			else Kit.GOLD_TEXT
 	end
 	local nice: TextButton? = nil
+	local rarityWord: TextLabel? = nil
 	if card then
 		-- the rarity big and in its colour over the picture, and "Nice!" to close (no buy, no "open another")
 		local word = words("Rarity", RevealRules.word(card.rarity), CARD_WORD, 0)
 		word.TextColor3 = rim
+		rarityWord = word
 		local button = Window.button("Nice", "Nice!", stack, GREEN_TOP, GREEN_BOTTOM)
 		button.Size = UDim2.fromOffset( -- never under the 44 px tap floor on a small phone
 			math.max(NICE_MIN.X, math.floor(NICE.X * scale)),
@@ -294,6 +308,12 @@ function RewardPop.show(
 	end
 
 	back.Parent = host
+	if fresh then
+		CrateReveal.play(holder, rarityWord, rarity, rim, reduced, function(frame: GuiObject)
+			local drawn = Icons.draw("Crate", frame)
+			drawn.ZIndex = 4
+		end)
+	end
 
 	local spin: RBXScriptConnection? = nil
 	local began = os.clock()
