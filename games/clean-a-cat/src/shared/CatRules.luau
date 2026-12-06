@@ -47,7 +47,9 @@ CatRules.TIERS = table.freeze({
 -- Legendary 1 in 50, was 1 in 200. The later tiers get the same lift (10.5 off Common: 3 to Uncommon, 4 to Rare, 2
 -- to Epic, 1.5 to Legendary), so no rarer chance goes down from one tier to the next. The stars a tier starts at do
 -- not change. Nothing paid changes these either.
-CatRules.MORE_FLAG = "rareMore"
+-- The name is RARE_MORE_FLAG, not MORE_FLAG: that one is moreCats' below, and a second assignment to one name made
+-- these tables follow the moreCats switch until it was caught on 2026-12-06 (the spec now checks both names).
+CatRules.RARE_MORE_FLAG = "rareMore"
 CatRules.MORE_TIERS = table.freeze({
 	table.freeze({
 		stars = 0,
@@ -275,7 +277,7 @@ function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?): nu
 			tier = index
 		end
 	end
-	if isOn ~= nil and isOn(CatRules.MORE_FLAG) then
+	if isOn ~= nil and isOn(CatRules.RARE_MORE_FLAG) then
 		tier += #CatRules.TIERS -- (rareMore) the same step of MORE_TIERS
 	end
 	return tier
