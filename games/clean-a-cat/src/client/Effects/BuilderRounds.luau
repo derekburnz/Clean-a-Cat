@@ -10,7 +10,7 @@
 --            Room's door, or a site model in the plot that carries EndsAt (the Garden, the back door, the hotel's
 --            rooms); a station spot with nothing on it counts as a SPOT_SIZE box
 --   rounds   the real builder is hidden (each part's own Transparency, saved and given back) and a copy of him walks
---            to SPOTS places round the target, facing it: at each he stands a moment, then hammers for a while
+--            round the target (near side, a flank, near side, the other flank), facing it: at each he stands a moment, then hammers for a while
 --            (CustomerMotion walks his legs as he moves and swings the hammer while the copy's Building is set)
 --   end      the build stops, the builder is redrawn or gone, the switch goes off, or the player has Reduced Motion:
 --            the copy goes and the real builder shows again by the board
@@ -32,7 +32,7 @@ local BuilderRounds = {}
 
 BuilderRounds.FLAG = "builderRounds"
 BuilderRounds.NAME = "Builder"
-BuilderRounds.SPOTS = 3
+BuilderRounds.SPOTS = 4 -- the near side, one flank, the near side again, the other flank (never across the build)
 BuilderRounds.GAP = 1.6 -- studs out from the target's box
 BuilderRounds.SPOT_SIZE = Vector3.new(5, 4, 5) -- a station spot with nothing built on it yet
 BuilderRounds.SPEED = 5 -- studs a second, an unhurried walk
@@ -49,11 +49,14 @@ function BuilderRounds.spots(center: Vector3, size: Vector3, from: Vector3): { V
 	local reachFront = math.max(size.X, size.Z) / 2 + BuilderRounds.GAP
 	local floor = center.Y - size.Y / 2
 	local base = Vector3.new(center.X, floor, center.Z)
-	-- the near side first, then round to each flank, so he never walks through the build to start
+	-- the near side first, then one flank, back to the near side and the other flank: every leg goes round the
+	-- near corners, never across the build (Review-QA on 1808: flank to flank cut through it)
+	local front = base + toward * reachFront
 	return {
-		base + toward * reachFront,
-		base + side * reachFront + toward * (reachFront * 0.3),
-		base - side * reachFront + toward * (reachFront * 0.3),
+		front,
+		base + side * reachFront + toward * (reachFront * 0.5),
+		front,
+		base - side * reachFront + toward * (reachFront * 0.5),
 	}
 end
 

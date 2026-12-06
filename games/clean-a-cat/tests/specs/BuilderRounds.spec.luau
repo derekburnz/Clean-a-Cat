@@ -24,9 +24,37 @@ return function()
 			end
 			local nearest = spots[1]
 			for i = 2, #spots do
-				expect((spots[i] - from).Magnitude >= (nearest - from).Magnitude).to.equal(true)
+				expect((spots[i] - from).Magnitude >= (nearest - from).Magnitude - 1e-6).to.equal(
+					true
+				)
 			end
 		end)
+		it(
+			"never walks across the build on any leg, including the way back to the start",
+			function()
+				local center = Vector3.new(0, 2, 0)
+				for _, size in
+					{
+						Vector3.new(4, 4, 6),
+						Vector3.new(6, 4, 4),
+						Vector3.new(5, 4, 5),
+						Vector3.new(12, 6, 3),
+					}
+				do
+					local spots = BuilderRounds.spots(center, size, Vector3.new(0, 0, 20))
+					for i = 1, #spots do
+						local a = spots[i]
+						local b = spots[i % #spots + 1]
+						for k = 0, 20 do
+							local p = a:Lerp(b, k / 20)
+							local inside = math.abs(p.X - center.X) < size.X / 2
+								and math.abs(p.Z - center.Z) < size.Z / 2
+							expect(inside).to.equal(false)
+						end
+					end
+				end
+			end
+		)
 		it("walks, stands, then hammers on each leg", function()
 			local walk = BuilderRounds.walkSeconds(5)
 			local a, hammering = BuilderRounds.leg(0, walk)
