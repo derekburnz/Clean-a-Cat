@@ -68,7 +68,7 @@ end
 
 local CatMotion: any = nil
 
--- (issue 1840) The slide works in the cat's rest frame and CatMotion puts its idle pose back on every frame, so the
+-- (issue 1840) The slide works in the cat's rest frame and carry() puts its idle pose back on every frame, so the
 -- pose (a loaf sits 0.23 studs lower) no longer flickers in on CatMotion's steps only.
 function CounterHop.move(cat: Model, from: CFrame, to: CFrame, share: number)
 	if CatMotion == nil then
