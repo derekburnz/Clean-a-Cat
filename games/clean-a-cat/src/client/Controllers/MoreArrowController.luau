@@ -81,7 +81,15 @@ function MoreArrowController.Start()
 	local player = Players.LocalPlayer
 	player:GetAttributeChangedSignal(BubbleRules.ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(CheckinRules.READY_ATTRIBUTE):Connect(refresh)
-	for _, flag in { FLAG, IndexMilestones.FLAG, CheckinViewRules.TAP_FLAG } do
+	for _, flag in
+		{
+			FLAG,
+			IndexMilestones.FLAG,
+			IndexMilestones.SPECIAL_FLAG, -- (issue 1743) the Special page's steps can be ready to claim
+			IndexMilestones.VISITORS_FLAG,
+			CheckinViewRules.TAP_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

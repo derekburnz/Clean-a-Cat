@@ -37,6 +37,8 @@
                               with the crate; the posts stand 2.05 behind the pivot, clear of the crate's lid when
                               it opens (110 degrees, its edge 1.7 behind). 4.0 wide, 4.4 deep, 3.6 to the stars.
 
+  CleanACat_Prop_FeedbackStand  the feedback station (issue 1766): a letter box, a small `Screen` board and a round
+                              step-on pad with an envelope on it (Attachment `Pad`).
   CleanACat_Prop_WaitingSign  the empty spa's sign (issue 1773): a board hung from a post with a gold key and an open
                               door for a picture and a `Screen` strip for the words. Take it away when a player
                               takes the plot.
@@ -638,6 +640,54 @@ def build_waiting_sign(mat):
     return [main, screen]
 
 
+FEEDBACK = "CleanACat_Prop_FeedbackStand"
+PAD_R = 1.5                      # the step-on pad's radius
+PAD_AT = (0.0, -2.4)             # its middle, in front of the stand
+
+
+def build_feedback_stand(mat):
+    """The feedback station (issue 1766, the owner on 2026-12-04: "add a feedback station like this one from catch a
+    cat cafe"; ours in our own look). A mint letter box with a rounded top, a dark slot, a cream letter half way in
+    and a pink flag, on a light wood post; beside it a small cream board in a sky frame whose face is the part
+    `Screen` (front, -Z in Roblox) for a picture or a word; and in front a round step-on pad: a butter ring round a
+    cream disc with a big sky envelope lying on it, flap and all, so a child sees "post a letter here". Attachment
+    `Pad` at the pad's middle, +Y up, for the game's touch zone and its glow. Pivot under the letter box's post.
+    Nothing here collides but the post and the board. 3.75 wide, 4.55 deep with the pad, 3.5 tall."""
+    lie = Matrix.Rotation(math.radians(90), 3, "Y")
+    b = Builder()
+    # the letter box on its post
+    b.cyl_base((0, 0, 0), 0.4, 0.14, "spa_mint", segments=10, bevel=False)
+    b.box_base((0, 0, 0.12), (0.22, 0.22, 2.0), "wood_light", bevel=False)
+    b.box_base((0, 0, 2.1), (1.0, 1.3, 0.62), "spa_mint")                                      # the box
+    b.cyl((0, 0, 2.72), 0.5, 1.26, "spa_mint", segments=12, rot=Matrix.Rotation(math.radians(90), 3, "X"))   # its round top
+    b.box((0, -0.66, 2.62), (0.62, 0.03, 0.12), "fur_black", bevel=False)                      # the slot
+    b.box((0, -0.74, 2.62), (0.5, 0.2, 0.05), "spa_cream", bevel=False)                        # a letter going in
+    b.box_base((0.54, -0.2, 2.5), (0.06, 0.1, 0.7), "bow_pink", bevel=False)                   # the flag's arm
+    b.box_base((0.54, 0.02, 2.96), (0.05, 0.5, 0.26), "bow_pink", bevel=False)               # the flag
+    # the little board beside it
+    bx = -1.5
+    b.cyl_base((bx, 0, 0), 0.34, 0.12, "spa_mint", segments=10, bevel=False)
+    b.box_base((bx, 0, 0.1), (0.18, 0.18, 2.3), "wood_light", bevel=False)
+    b.box_base((bx, -0.02, 2.2), (1.5, 0.2, 1.3), "spa_sky")
+    b.box_base((bx, -0.05, 2.34), (1.24, 0.2, 1.02), "spa_cream", bevel=False)
+    # the pad
+    px, py = PAD_AT
+    b.cyl_base((px, py, 0.0), PAD_R, 0.06, "pastel_butter", segments=20, bevel=False)
+    b.cyl_base((px, py, 0.05), PAD_R - 0.22, 0.03, "spa_cream", segments=20, bevel=False)
+    b.box_base((px, py, 0.07), (1.5, 1.0, 0.04), "spa_sky", bevel=False)                       # the envelope
+    b.prism((px, py + 0.3, 0.13), [(-0.75, 0.2), (0.0, -0.35), (0.75, 0.2)], 0.03, "bow_sky")    # its flap
+    b.cyl_base((px, py - 0.02, 0.105), 0.11, 0.03, "bow_pink", segments=10, bevel=False)       # a seal
+    main = _tris(b.finalize(FEEDBACK, mat))
+    s = Builder()
+    s.box_base((bx, -0.165, 2.42), (1.08, 0.04, 0.86), "offwhite", bevel=False)
+    screen = s.finalize(FEEDBACK + "_Screen", mat, bevel=0)
+    return [main, screen]
+
+
+def feedback_stand_rbx_extras():
+    return {"attachments": [(FEEDBACK, "Pad", Matrix.Translation((PAD_AT[0], PAD_AT[1], 0.1)))]}
+
+
 ASSETS = {
     "CleanACat_Prop_BuildPad": (build_build_pad, 600),
     "CleanACat_Prop_Cushion": (build_cushion, 300),
@@ -655,6 +705,7 @@ ASSETS = {
     CRATE_CORNER: (build_crate_corner, 900),
     BOW_TABLE: (build_bow_table, 700),
     RENT: (build_waiting_sign, 700),
+    FEEDBACK: (build_feedback_stand, 800),
 }
 EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_CarrierSky": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierSky"),
@@ -663,4 +714,4 @@ EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_StrayBox": stray_box_rbx_extras,
           "CleanACat_Prop_Cushion": cushion_rbx_extras, "CleanACat_Prop_TipJar": tip_jar_rbx_extras,
           BED: suds_bed_rbx_extras, CAMERA: photo_camera_rbx_extras,
-          BOW_TABLE: bow_table_rbx_extras}
+          BOW_TABLE: bow_table_rbx_extras, FEEDBACK: feedback_stand_rbx_extras}
