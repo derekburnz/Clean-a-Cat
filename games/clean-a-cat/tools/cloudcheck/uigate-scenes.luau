@@ -3161,6 +3161,36 @@ local SCENES = {
 			UI.setWashStage("bath")
 		end,
 	},
+	-- (stepOrder, issue 1721) the bath and the claws before the brush: the same six steps, on the brush, now fourth.
+	{
+		"HudLaterBrushLast",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			UI.setWashPlan({ "bath", "claws", "brushLast" })
+			UI.setWashStage("clean")
+		end,
+	},
+	-- The same order with one later step: five steps, on the bath, second.
+	{
+		"HudLaterBrushLastBath",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			UI.setWashPlan({ "bath", "brushLast" })
+			UI.setWashStage("bath")
+		end,
+	},
+	-- (rareSteps, issue 1721) an Epic's wash with every step: seven on the bar, on the perfume, sixth.
+	{
+		"HudPerfume",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			UI.setWashPlan({ "bath", "claws", "perfume" })
+			UI.setWashStage("perfume")
+		end,
+	},
 	-- The kitten's wash (#285): no bows, so three steps, on the brush.
 	{
 		"HudSuds",

@@ -59,7 +59,7 @@ POSES = {
     "doze": dict(body="sit", parts={"Head": (34, 0, 10), "Tail": (0, 0, 40)}, eyes=True, carrier=True,
                  note="Sitting asleep: head nodded forward, tail round the paws, eyes shut."),
 }
-NAMES = (*cats.ROSTER, *cats.EXTRA_CATS, *cats.SPECIAL_CATS)
+NAMES = (*cats.ROSTER, *cats.EXTRA_CATS, *cats.NEW_COATS, *cats.SPECIAL_CATS)
 SINK = 0.01                     # how far the lowest clean piece may sit in the floor: no gap shows under a paw
 TO_RBX = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0)))   # Blender (x, y, z) -> Roblox (-x, z, y)
 OUT = os.path.join(HERE, "..", "rbx", "CleanACat_IdlePoses.json")

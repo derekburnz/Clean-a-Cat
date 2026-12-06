@@ -81,6 +81,8 @@ HUD.STEPS = {
 	{ stage = "bath", icon = "Smell", say = WashDraft.SAY.bath, later = true },
 	{ stage = "claws", icon = "Claws", say = WashDraft.SAY.claws, later = true },
 	{ stage = "fluffed", icon = "Bow", say = "Pick a bow" },
+	-- (rareSteps, issue 1721) the perfume, for Epic, Legendary and special cats only (LaterStepRules.PERFUME)
+	{ stage = "perfume", icon = "Perfume", say = "Spritz the perfume", later = true },
 	{ stage = "styled", icon = "Camera", say = "Take the photo" },
 } :: { Step }
 
@@ -176,7 +178,16 @@ local holdCheck = false
 local function shownSteps(): { number }
 	local out: { number } = {}
 	local noBows = table.find(plan, SudsRules.NO_BOWS) ~= nil
-	for index, step in HUD.STEPS do
+	-- (stepOrder, issue 1721) the wash says when its bath and claws come before the brush, and the bar draws that
+	-- order; required here, not at the top, where this file is close to Luau's 200 locals
+	local LaterStepRules = require(Shared:WaitForChild("LaterStepRules"))
+	local stages: { string } = {}
+	for _, step in HUD.STEPS do
+		table.insert(stages, step.stage)
+	end
+	local brushLast = table.find(plan, LaterStepRules.BRUSH_LAST) ~= nil
+	for _, index in LaterStepRules.barOrder(stages, brushLast) do
+		local step = HUD.STEPS[index]
 		if step.stage == "fluffed" and noBows then
 			continue
 		end
@@ -381,6 +392,9 @@ local function redraw()
 		local place = placeOf[index]
 		pip.Visible = place ~= nil
 		p.slots[index].Visible = place ~= nil
+		-- (stepOrder) drawn in the wash's own order: a shown step by its place, a hidden one where it always was
+		pip.LayoutOrder = place or index
+		p.slots[index].LayoutOrder = place or index
 		local at = place or 0
 		local size = if at == current then s.pip + 8 else s.pip
 		pip.Size = UDim2.fromOffset(size, size)
@@ -824,7 +838,7 @@ end
 
 -- Which step's tool goes under the finger now (UI/HUD/HeldTool): the icon name of a drag step (scrub, brush, the
 -- Bubble Bath, the Pawdicure), or nil for a tap step (a bow, the photo) or no wash.
-local DRAG_STAGES = { dirty = true, clean = true, bath = true, claws = true }
+local DRAG_STAGES = { dirty = true, clean = true, bath = true, claws = true, perfume = true }
 function HUD.toolIcon(): string?
 	local now = stage
 	if now == nil or not DRAG_STAGES[now] then

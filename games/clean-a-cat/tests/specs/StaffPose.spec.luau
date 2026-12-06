@@ -115,4 +115,22 @@ return function()
 			end
 		)
 	end)
+	describe("saw and paint (buildSite)", function()
+		it("saws in short strokes round the middle and paints in long ones", function()
+			local lo, hi = math.huge, -math.huge
+			for u = 0, 1, 0.05 do
+				local a = StaffPose.sawArm(u)
+				lo, hi = math.min(lo, a), math.max(hi, a)
+			end
+			expect(hi - lo <= 2 * StaffPose.SAW_REACH + 1e-6).to.equal(true)
+			local bottom = StaffPose.paintArm(0)
+			local top, h = StaffPose.paintArm(0.5)
+			expect(math.abs(bottom - StaffPose.PAINT_LOW) < 1e-6).to.equal(true)
+			expect(math.abs(top - StaffPose.PAINT_HIGH) < 1e-6).to.equal(true)
+			expect(math.abs(h - 1) < 1e-6).to.equal(true)
+			expect(StaffPose.PAINT_HIGH - StaffPose.PAINT_LOW > 2 * StaffPose.SAW_REACH).to.equal(
+				true
+			)
+		end)
+	end)
 end

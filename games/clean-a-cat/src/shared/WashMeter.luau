@@ -14,7 +14,8 @@ WashMeter.SHAKE_SECONDS = 0.7 -- the shake off, before the next step starts
 -- the player gets on with the next step first.
 WashMeter.HOLD_SECONDS = 1.3
 -- The steps with a bar, as ScrubController.meterChanged names them.
-WashMeter.STEPS = table.freeze({ "scrub", "brush", "lather", "rinse", "claws" }) :: { string }
+WashMeter.STEPS =
+	table.freeze({ "scrub", "brush", "lather", "rinse", "claws", "perfume" }) :: { string } -- perfume: rareSteps
 
 -- How many of `total` things must be done for a full bar at `fullAt` (FULL_AT when nil): at least one, never more
 -- than all of them.

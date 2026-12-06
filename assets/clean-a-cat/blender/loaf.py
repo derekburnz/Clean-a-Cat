@@ -43,7 +43,7 @@ import common
 import dirt
 from common import PRIMS, Builder, scale_mesh
 
-NAMES = (*cats.EXTRA_CATS, *cats.ROSTER, *cats.SPECIAL_CATS)   # every cat that is carried (#1138: "always has that
+NAMES = (*cats.EXTRA_CATS, *cats.ROSTER, *cats.NEW_COATS, *cats.SPECIAL_CATS)   # every cat that is carried (#1138: "always has that
                                    # proper holding cat loafing like it is for suds", helpers too)
 LEG_PIECES = cats.LEGS["walk"]
 HEAD_FAMILY = ("_Head",) + tuple("_" + p for p in cats.HEAD_PIECES)
@@ -241,7 +241,7 @@ def build_sleep(name, mat):
 
 
 ASSETS = {}
-for _n in cats.ROSTER:
+for _n in (*cats.ROSTER, *cats.NEW_COATS):
     ASSETS[f"CleanACat_Cat_{_n}{cats.SLEEP_SUFFIX}"] = (lambda mat, n=_n: build_sleep(n, mat), 1500)
 for _n in NAMES:
     ASSETS[f"CleanACat_Cat_{_n}_Loaf"] = (lambda mat, n=_n: build_loaf(n, mat, False),

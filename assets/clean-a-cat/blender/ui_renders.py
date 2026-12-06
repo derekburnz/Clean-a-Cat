@@ -298,7 +298,7 @@ def main(argv):
     makers = build_all.all_assets()
     want = lambda n: not only or any(w in n.lower() for w in only)   # noqa: E731
     # the mascot too: clean in his collar, and as the muddy stray; and the special customers' cats
-    for name in (*cats.ROSTER, *cats.EXTRA_CATS, *cats.SPECIAL_CATS):
+    for name in (*cats.ROSTER, *cats.EXTRA_CATS, *cats.NEW_COATS, *cats.SPECIAL_CATS):
         for dirty in (False, True):
             if want(f"portrait_{name}{'_dirty' if dirty else ''}"):
                 print("ui:", portrait(name, mat, out, dirty))

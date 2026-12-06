@@ -119,7 +119,11 @@ local LATHER = {
 local SNIP = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) -- a claw shortens as it fades
 local RING_COLOR = Color3.fromHex("FFC94D") -- the outline on the paw to press next
 -- The HUD's name for each later step (stageChanged): a step bar entry for each comes with the HUD's part of #267.
-local LATER_STAGE: { [string]: string } = { smell = "bath", claws = "claws" }
+local LATER_STAGE: { [string]: string } = {
+	smell = "bath",
+	claws = "claws",
+	[LaterStepRules.PERFUME] = LaterStepRules.PERFUME, -- (rareSteps) the perfume, after the bow
+}
 -- Model-Agent's bow buttons (#441): CleanACat_Prop_BowButton plus the bow id without "Bow" (Pink, Mint, Sky), 1.1
 -- studs across with the pivot at the middle and the face at -Z. The slab stays as the invisible tap target, about
 -- their size, with the model inside it as its Look; a missing model leaves the coloured slab.
@@ -185,6 +189,7 @@ type Visit = {
 	needs: { string }, -- this cat's needs and the ones still locked, as the server said (CatReady)
 	locked: { string },
 	later: { string }, -- later steps still to come (LaterStepRules.steps), front first
+	brushLast: boolean, -- (stepOrder) this cat's later steps come before the brush; read once as the cat is armed
 	plan: { string }, -- all of this cat's later steps, as the HUD names them
 	step: string?, -- the later step under way: "smell" (the Bubble Bath) or "claws" (the Pawdicure)
 	suds: { Model }, -- the bath's foam puffs (Model-Agent's CleanACat_Prop_FoamPuff, or PH_Suds balls), cleared in order
@@ -193,7 +198,9 @@ type Visit = {
 	rinsing: boolean, -- (latherFoam) he is covered and the foam is rinsing off
 	rinsed: number, -- (washMeter) puffs the player has sprayed off in the rinse
 	popped: { [Model]: boolean }, -- (washMeter) those puffs
-	sides: { [string]: boolean }, -- (washSides) the steps whose half way turn has run
+	sides: { [string]: number }, -- (washSides) how many of each step's turns have run
+	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
+	spritz: number?, -- (rareSteps) seconds of perfume held on this cat; nil for a cat that does not get the step
 	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
 	-- (mudSight, issue 1828) for the cat `cat`: the mud patches (by index) a press from the camera cannot reach, as
 	-- last looked at `at` (os.clock), when he last turned, and the backstop's count
@@ -314,7 +321,7 @@ local function hudStage(v: Visit): string
 	if v.step then
 		return LATER_STAGE[v.step]
 	end
-	if v.stage == "fluffed" and #v.later > 0 then
+	if v.stage == LaterStepRules.at(v.brushLast) and #v.later > 0 then
 		return LATER_STAGE[v.later[1]]
 	end
 	return v.stage
@@ -393,7 +400,9 @@ local function workOf(v: Visit): (string?, number)
 		return "claws", WashMeter.fill(clipped, #cat.paws, 1)
 	elseif v.step == nil and v.stage == "dirty" then
 		return "scrub", WashMeter.fill(v.scrub.clearedCount, v.scrub.total)
-	elseif v.step == nil and v.stage == "clean" then
+	elseif v.step == LaterStepRules.PERFUME then
+		return LaterStepRules.PERFUME, LaterStepRules.spritzFill(v.spritz or 0)
+	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		return "brush", WashMeter.fill(v.strokes, v.brushStrokes, 1)
 	end
 	return nil, 0
@@ -517,10 +526,12 @@ local function turnSide()
 		return
 	end
 	local step, fill = workOf(v)
-	if step == nil or not WashSidesRules.due(step, fill, v.sides) then
+	-- (starterSlow) two turns a step, at a third and two thirds, until Bubble Soap is owned
+	local turns = WashPace.turns(v.slow, ScrubController.ownsSoap())
+	if step == nil or not WashSidesRules.dueOf(step, fill, v.sides[step] or 0, turns) then
 		return
 	end
-	v.sides[step] = true
+	v.sides[step] = (v.sides[step] or 0) + 1
 	local centre = cat.model:GetPivot().Position
 	local offsets: { Vector3 } = {}
 	if step == "scrub" then
@@ -1201,6 +1212,20 @@ local function reveal(v: Visit, cat: Cat)
 	ScrubController.lowWater() -- (scrubReach) the water is solid again
 	Moments.CatClean:Fire(cat.model)
 	report("ReportScrubbed", v)
+	if v.brushLast and #v.later > 0 then
+		-- (stepOrder) the bath and the claws come now, before the brush; after the shake when there is one.
+		-- laterFirst is nextLater, which is written further down this file.
+		local go = (ScrubController :: any).laterFirst :: (Visit, Cat) -> ()
+		if LiveFlags.isOn(WashMeter.FLAG) then
+			task.delay(WashMeter.SHAKE_SECONDS, function()
+				if visit == v and v.cat == cat and v.stage == "clean" and v.step == nil then
+					go(v, cat)
+				end
+			end)
+		else
+			go(v, cat)
+		end
+	end
 end
 
 local function ownsTool(id: string): boolean
@@ -1210,6 +1235,12 @@ end
 -- An owned tool shows as its own model on the cat only while the Tools board is on (switch toolOnCat).
 local function ownsUpgrade(id: string): boolean
 	return LiveFlags.isOn(TOOLS_FLAG) and ownsTool(id)
+end
+
+-- (starterSlow) Bubble Soap brings the scrub, the lather and the turns back to today's pace. A field, not a local:
+-- turnSide is written above ownsUpgrade, and this file is near Luau's 200 locals.
+function ScrubController.ownsSoap(): boolean
+	return ownsUpgrade(WashPace.SOAP)
 end
 
 -- How far the sponge reaches: wider with Bubble Soap. The server sets the owned-tool attributes. The Golden Sponge
@@ -1356,7 +1387,8 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	-- (switch petPerks) a pet's quick hands: less rubbing clears a patch (the server sets HandSpeed, capped)
 	local toClear = (
 		if LiveFlags.isOn(FEEL_FLAG)
-			then WashPace.pace(LiveFlags.isOn).rubToClear -- 3.6, or 2 with the switch washPace (issue 865)
+			-- 3.6, or 2 with the switch washPace (issue 865); (starterSlow) 2.6 until Bubble Soap is owned
+			then WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).rubToClear
 			else ScrubRules.RUB_TO_CLEAR
 	)
 		/ (
@@ -1785,10 +1817,18 @@ local function armLater(v: Visit, cat: Cat)
 	ringPaw(v, nil)
 	seatAt(v, cat, nil)
 	v.later = LaterStepRules.steps(v.needs, v.locked, LiveFlags.isOn)
+	v.brushLast = LiveFlags.isOn(LaterStepRules.ORDER_FLAG)
 	showClaws(cat, table.find(v.later, "claws") ~= nil)
 	local plan: { string } = {}
 	for _, need in v.later do
 		table.insert(plan, LATER_STAGE[need])
+	end
+	if v.brushLast then
+		table.insert(plan, LaterStepRules.BRUSH_LAST) -- the step bar draws the brush after them
+	end
+	if v.spritz ~= nil then
+		v.spritz = 0
+		table.insert(plan, LaterStepRules.PERFUME) -- (rareSteps) one more step on the bar, after the bow
 	end
 	if v.mascot then
 		table.insert(plan, SudsRules.NO_BOWS) -- the step bar leaves the bows out for the kitten
@@ -1922,7 +1962,13 @@ end
 
 -- Starts the next later step, or shows the bows when none is left.
 local function nextLater(v: Visit, cat: Cat)
-	if visit ~= v or v.cat ~= cat or v.stage ~= "fluffed" then
+	if visit ~= v or v.cat ~= cat then
+		return
+	end
+	if v.stage ~= LaterStepRules.at(v.brushLast) then
+		if v.stage == "fluffed" then
+			showBows(v, cat) -- (stepOrder) the later steps came before the brush, so the bows are next
+		end
 		return
 	end
 	endStroke()
@@ -1964,11 +2010,16 @@ local function nextLater(v: Visit, cat: Cat)
 	else
 		if v.step ~= nil then
 			setStep(v, nil)
+		elseif v.stage == "clean" then
+			-- (stepOrder) no later step could start (a cat with no claws to clip): the bar still moves on to the brush
+			ScrubController.stageChanged:Fire(hudStage(v))
+			syncMeter(v)
 		end
 		ringPaw(v, nil)
-		showBows(v, cat)
+		showBows(v, cat) -- only for a fluffed cat; (stepOrder) a clean one is back in the tub for the brush
 	end
 end
+(ScrubController :: any).laterFirst = nextLater -- for reveal, which is written above it
 
 -- (latherFoam) Covered: the foam rinses off by itself, puff after puff, and the bath is done.
 local function rinseOff(v: Visit, cat: Cat)
@@ -2100,7 +2151,11 @@ local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, tra
 	end
 	v.swirl += travel
 	local want = math.clamp(
-		math.floor(v.swirl / WashPace.pace(LiveFlags.isOn).swirlTravel * LATHER.count),
+		math.floor(
+			v.swirl
+				/ WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
+				* LATHER.count
+		),
 		0,
 		LATHER.count
 	)
@@ -2141,7 +2196,7 @@ end
 -- Swirl travel on the cat in the Bubble Bath: the puffs pop in order, the last one ends the bath.
 local function swirlAt(v: Visit, cat: Cat, travel: number)
 	local count = #v.suds
-	local full = WashPace.pace(LiveFlags.isOn).swirlTravel
+	local full = WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
 	local before = LaterStepRules.sudsGone(v.swirl, count, full)
 	v.swirl += travel
 	local gone = LaterStepRules.sudsGone(v.swirl, count, full)
@@ -2630,6 +2685,15 @@ local function onPointer(input: InputObject)
 	else
 		ToolOnCat.hide()
 	end
+	if v.step == LaterStepRules.PERFUME then
+		-- (rareSteps) the perfume: a press resting anywhere on the cat sprays (the Heartbeat counts the hold); off
+		-- the cat it stops
+		stroking = result ~= nil
+		if result then
+			lastHit = result.Position
+		end
+		return
+	end
 	if v.step == "claws" then
 		-- the Pawdicure: a press resting on a paw with long claws starts its hold; sliding to another paw restarts.
 		-- A paw is small on a phone and the far one hides behind the body, so a press anywhere else on the cat holds
@@ -2725,7 +2789,7 @@ local function onPointer(input: InputObject)
 		else
 			swirlAt(v, cat, quick)
 		end
-	elseif v.stage == "clean" then
+	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		brushAt(v, cat, travel)
 	end
 end
@@ -2734,6 +2798,13 @@ end
 local function chooseBow(v: Visit, cat: Cat, bowId: string)
 	if v.stage ~= "fluffed" then
 		return
+	end
+	-- (rareSteps) an Epic, Legendary or special cat gets a spritz of perfume before the photo. The step is named
+	-- before the stage moves, so the bar goes from the bow to the perfume and never shows the photo first.
+	local spritz = v.spritz ~= nil and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+	if spritz then
+		v.spritz = 0
+		v.step = LaterStepRules.PERFUME
 	end
 	setStage(v, "styled")
 	BowGuide.hide(cat.model) -- (bowGuide) the outline goes as the bow goes on
@@ -2753,7 +2824,11 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 	for _, button in v.bowButtons do
 		show(button, false)
 	end
-	showCamera(v, true)
+	if spritz then
+		dropPress() -- the tap or drag that chose the bow does not start the hold
+	else
+		showCamera(v, true)
+	end
 	Moments.BowChosen:Fire(cat.model, bowId)
 	report("RequestPickBow", v, bowId)
 end
@@ -2797,7 +2872,7 @@ local function tapButton(v: Visit, input: InputObject): boolean
 		holdControls(input.UserInputType == Enum.UserInputType.Touch)
 	elseif v.stage == "fluffed" and type(bowId) == "string" then
 		chooseBow(v, cat, bowId)
-	elseif v.stage == "styled" and part == v.camera then
+	elseif v.stage == "styled" and v.step == nil and part == v.camera then
 		-- The camera hides while the photo develops; the server pays once the visit is long enough, or hands the
 		-- camera back (CatStage) when it could not pay.
 		showCamera(v, false)
@@ -2899,14 +2974,18 @@ local function testFinishStep()
 	if v == nil or cat == nil then
 		return
 	end
-	if v.step == "claws" then
+	if v.step == LaterStepRules.PERFUME then
+		v.spritz = LaterStepRules.PERFUME_SECONDS
+		setStep(v, nil)
+		showCamera(v, true)
+	elseif v.step == "claws" then
 		for _, paw in cat.paws do
 			if not paw.clipped then
 				clipPaw(v, cat, paw)
 			end
 		end
 	elseif v.step == "smell" then
-		swirlAt(v, cat, WashPace.pace(LiveFlags.isOn).swirlTravel * 2)
+		swirlAt(v, cat, WashPace.SLOW.swirlTravel * 2)
 	elseif v.stage == "dirty" then
 		turningCat = nil
 		for _ = 1, 100 do
@@ -2917,7 +2996,7 @@ local function testFinishStep()
 				rubAt(v, cat, piece.position, ScrubRules.MAX_RUB_PER_STEP, nil)
 			end
 		end
-	elseif v.stage == "clean" then
+	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		for _ = 1, v.brushStrokes do
 			if v.cat ~= cat or v.stage ~= "clean" then
 				break
@@ -2961,6 +3040,9 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	v.lastStrokeAt = -math.huge
 	v.needs, v.locked = {}, {}
 	v.mascot = false
+	v.slow = false
+	v.spritz = nil
+	v.sides = {} -- each cat's steps turn anew: before, only the first cat of a stay at the tub turned
 	armLater(v, cat)
 	for _, button in v.bowButtons do
 		show(button, false)
@@ -3047,7 +3129,8 @@ local function onCatReady(
 	rawLocked: unknown,
 	rawStray: unknown,
 	rawStrokes: unknown,
-	rawDirt: unknown
+	rawDirt: unknown,
+	rawSlow: unknown
 )
 	local v = visit
 	if not v or type(rawId) ~= "number" then
@@ -3075,6 +3158,7 @@ local function onCatReady(
 	release()
 	-- the dirt level (switch dirtLevels) trims only a customer's cat or a stray, never the kitten
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
+	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
 	-- the server's count; anything odd falls back to the hand brush's
 	v.brushStrokes = if type(rawStrokes) == "number"
 			and rawStrokes == math.floor(rawStrokes)
@@ -3086,6 +3170,8 @@ local function onCatReady(
 	if cat then
 		v.needs, v.locked = needArray(rawNeeds), needArray(rawLocked)
 		v.mascot = mascot
+		-- (rareSteps) an Epic, Legendary or special cat gets the perfume after its bow
+		v.spritz = if LaterStepRules.perfumed(kind, mascot, LiveFlags.isOn) then 0 else nil
 		armLater(v, cat)
 		if visit == v then
 			updateWashView(v) -- now that it is known whether this is Suds: the Walk button never shows for him
@@ -3105,6 +3191,9 @@ end
 -- that step instead of being stuck.
 local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: number)
 	release()
+	if v.step == LaterStepRules.PERFUME then
+		v.step = nil -- (rareSteps) the perfume comes again after the bow is picked again
+	end
 	setStage(v, stage)
 	v.strokes = math.clamp(strokes, 0, v.brushStrokes)
 	v.strokeTravel = 0
@@ -3116,8 +3205,10 @@ local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: numb
 	end
 	setWet(cat, if stage == "clean" then wetAfter(v, v.strokes) else 0)
 	hideFluff(cat)
-	if stage ~= "fluffed" then
-		armLater(v, cat) -- back before the fluff: the bath and the claws come again after it
+	if stage ~= "fluffed" and not (v.brushLast and stage == "clean") then
+		-- back before the fluff: the bath and the claws come again after it. (stepOrder) Back to the brush alone
+		-- they do not: they were done before it, and the server never counted them.
+		armLater(v, cat)
 	end
 	BowFit.remove(cat.model)
 	BowGuide.hide(cat.model)
@@ -3163,7 +3254,11 @@ local function onCatStage(
 		return
 	end
 	if rawStage == "styled" and v.stage == "styled" and rawWaiting == false then
-		showCamera(v, true) -- the server could not pay yet; tap again
+		-- (rareSteps) not while the perfume is still to do: this is also the answer to the bow pick, and the camera
+		-- shows when the perfume ends
+		if v.step == nil then
+			showCamera(v, true) -- the server could not pay yet; tap again
+		end
 		return
 	end
 	if serverRank >= clientRank then
@@ -3418,6 +3513,7 @@ local function buildVisit(folder: Folder): Visit
 		needs = {},
 		locked = {},
 		later = {},
+		brushLast = false,
 		plan = {},
 		step = nil,
 		suds = {},
@@ -3427,6 +3523,8 @@ local function buildVisit(folder: Folder): Visit
 		rinsed = 0,
 		popped = {},
 		sides = {},
+		slow = false,
+		spritz = nil,
 		sideYaw = 0,
 		sight = {
 			cat = nil,
@@ -3603,7 +3701,7 @@ local function enable()
 			end
 		end
 	)
-	trove:Connect(RunService.Heartbeat, function()
+	trove:Connect(RunService.Heartbeat, function(dt: number)
 		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
 		local hold = rinseHold
 		if hold then
@@ -3639,6 +3737,23 @@ local function enable()
 			and LaterStepRules.held(v.holdSince, os.clock(), WashPace.pace(LiveFlags.isOn).clawHold)
 		then
 			clipPaw(v, cat, paw)
+		end
+		-- (rareSteps) the perfume: a press held on the cat fills its bar in PERFUME_SECONDS, a puff of mist every
+		-- PERFUME_PUFF; then the camera shows for the photo
+		local held = if v then v.spritz else nil
+		if v and cat and held and active and stroking and v.step == LaterStepRules.PERFUME then
+			local now = LaterStepRules.spritz(held, dt)
+			v.spritz = now
+			if LaterStepRules.puffDue(held, now) then
+				Moments.PerfumeSpritz:Fire(cat.model, lastHit or cat.model:GetPivot().Position)
+			end
+			if LaterStepRules.spritzDone(now) then
+				endStroke()
+				setStep(v, nil)
+				showCamera(v, true)
+			else
+				syncMeter(v)
+			end
 		end
 	end)
 

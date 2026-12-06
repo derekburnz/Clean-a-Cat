@@ -213,12 +213,57 @@ SPECIAL_CATS = {
                        face=((0.38, 0.11, 0.1, 0.05, "fur_black"), (0.36, 0.01, 0.14, 0.05, "fur_black"),
                              (-0.38, 0.11, 0.1, 0.05, "fur_black"), (-0.36, 0.01, 0.14, 0.05, "fur_black"))),
 }
+# Eight coats from Catch a Cat Cafe's Epic and above cats (#1770; the owner on 2026-12-04: "to get more ideas for cats
+# can look through some of the cooler cats in catch a cat cafe ... mainly look through epic + from each area"). Each is
+# the idea redrawn as a coat, with no hat or prop, so the bow and the mud work as on any roster cat. Names and
+# rarities are Design's (2026-12-06). They stay out of ROSTER, and so out of the coat table and the Cat Index, until
+# Gameplay wires them behind the `newCoats` switch; then they move into ROSTER.
+NEW_COATS = {
+    # the Water Cat: bath water blue with foam bubbles on the flanks, a foam drop on the brow, pearl paws
+    "Splash":      dict(rarity="Epic", fur="spa_sky", second="foam", eyes="eye_gold", pattern="spots",
+                        muzzle="pearl", socks="pearl", tip="foam", nose="nose_bubblegum", inner_ear="pastel_sky",
+                        mark=("drop", "foam", 1.5), eye_k=1.1),
+    # the Toadstool cat: cream with a red cap over the crown, red ears and tail tip, cream dots on the brow
+    "Toadstool":   dict(rarity="Epic", fur="fur_cream", second="bowl_red", third="bowl_red", eyes="eye_green",
+                        pattern="patches", muzzle=None, ears="bowl_red", tip="bowl_red", nose="nose_bubblegum",
+                        eye_k=1.1),
+    # the Maple Leaf cat: marmalade fading to rust red, a gold leaf on the brow
+    "Maple":       dict(rarity="Epic", fur="fur_marmalade", second="fur_rust_red", third="fur_rust_red",
+                        eyes="eye_green", pattern="gradient", muzzle="fur_custard", tip="fur_golden",
+                        socks="fur_rust_red", mark=("leaf", "fur_golden", 1.5), eye_k=1.1),
+    # Peppermint Swirl: white with red and mint stripes turn about, a red tail tip, striped cheeks
+    "Peppermint":  dict(rarity="Epic", fur="coat_cotton", second="bowl_red", third="spa_mint", eyes="eye_mint",
+                        pattern="stripes", stripes2=True, muzzle=None, tip="bowl_red", nose="nose_bubblegum",
+                        inner_ear="spa_mint", eye_k=1.1,
+                        face=((0.38, 0.1, 0.1, 0.05, "bowl_red"), (0.36, 0.0, 0.14, 0.05, "spa_mint"),
+                              (-0.38, 0.1, 0.1, 0.05, "bowl_red"), (-0.36, 0.0, 0.14, 0.05, "spa_mint"))),
+    # the Firefly cat: night brown with a butter tail tip that glows in the ears too, and three specks on the face
+    "Firefly":     dict(rarity="Epic", fur="fur_seal", second="fur_seal", eyes="eye_gold", pattern="solid",
+                        muzzle=None, nose="nose_dark", tip="pastel_butter", inner_ear="pastel_butter",
+                        glow_eyes=True, eye_k=1.1,
+                        face=((0.36, 0.36, 0.06, 0.06, "pastel_butter"), (-0.37, 0.3, 0.05, 0.05, "pastel_butter"),
+                              (0.39, -0.03, 0.05, 0.05, "pastel_butter"))),
+    # Harvest Moon: night blue fading to indigo, a big gold moon on the brow, gold paws and ears
+    "HarvestMoon": dict(rarity="Legendary", fur="night_sky", second="fur_indigo", third="fur_golden",
+                        eyes="eye_gold", pattern="gradient", muzzle=None, nose="nose_dark", socks="fur_golden",
+                        tip="fur_golden", sparkle=True, mark=("fullmoon", "fur_golden", 1.5), eye_k=1.1),
+    # the Pharaoh cat: black with gold and sky stripes turn about, gold paws, a gold drop on the brow
+    "Pharaoh":     dict(rarity="Legendary", fur="fur_black", second="fur_golden", third="spa_sky", eyes="eye_sky",
+                        pattern="stripes", stripes2=True, muzzle=None, nose="nose_dark", socks="fur_golden",
+                        tip="fur_golden", inner_ear="fur_golden", mark=("drop", "fur_golden", 1.5),
+                        eye_k=1.1),
+    # Wisp, a unicorn cat: white with a pastel rainbow mane, a lilac curled tail tip and a small butter horn
+    "Wisp":        dict(rarity="Legendary", fur="fur_white", second="fur_white", eyes="eye_violet", pattern="solid",
+                        muzzle=None, nose="nose_bubblegum", curl=True, tip="pastel_lilac", sparkle=True,
+                        mane=("fur_bubblegum", "pastel_butter", "spa_mint", "spa_sky", "pastel_lilac"),
+                        inner_ear="fur_bubblegum", horn="pastel_butter", eye_k=1.1),
+}
 STARRY = ("Mythical", "Secret", "Special")     # the rarities whose sparkle is the dense star field, on the face too
 
 
 def spec_of(name):
     """A cat's spec by name: a roster cat, one of the extra cats, or a special customer's cat."""
-    return ROSTER.get(name) or EXTRA_CATS.get(name) or SPECIAL_CATS[name]
+    return ROSTER.get(name) or EXTRA_CATS.get(name) or NEW_COATS.get(name) or SPECIAL_CATS[name]
 
 
 COAT_FIELDS = ("fur", "second", "third", "ruff", "muzzle", "eyes", "eyes2", "nose", "tip", "socks", "blaze", "cuff")
@@ -607,6 +652,9 @@ def _head(spec, c, h):
         for i in range(2):
             b.box((0, cy + sy / 2 + 0.03 + 0.01 * (i % 2), top - 0.1 - i * 0.16), (0.17 + 0.02 * ((i + 1) % 2), 0.1, 0.17),
                   m[(i + 3) % len(m)], bevel=False)
+    if spec.get("horn"):                                # #1770 the unicorn cat: a short blunt horn on the brow's top,
+        for i, (hw, hh) in enumerate(((0.13, 0.12), (0.09, 0.11), (0.05, 0.09))):   # three steps, in front of the mane
+            b.box((0, fy + 0.07 + 0.004 * i, top + 0.05 + 0.095 * i), (hw, hw, hh), spec["horn"], bevel=False)
     if spec.get("flower"):                              # a blossom tucked by the left ear
         fx, fzz = h["ear_x"] + 0.16, top + 0.02
         b.box((fx, cy - 0.12, fzz), (0.08, 0.08, 0.08), "sparkle", bevel=False)
@@ -628,6 +676,10 @@ MARKS = {
     "heart": ((0.04, 0.02, 0.09, 0.09, 45), (-0.04, 0.02, 0.09, 0.09, 45), (0, -0.02, 0.1, 0.1, 45)),
     "bigheart": ((0.065, 0.035, 0.1, 0.1, 45), (-0.065, 0.035, 0.1, 0.1, 45), (0, -0.03, 0.13, 0.13, 45)),   # two lobes well apart over a bigger point, so the notch shows on a small card (#474)
     "pat": ((0, 0, 0.2, 0.11, 0), (-0.045, 0.025, 0.07, 0.03, 0)),              # a butter pat and its shine
+    # #1770: a maple leaf (a middle point, two side points and a stem) and a full moon (an eight sided disc)
+    "leaf": ((0, 0.03, 0.11, 0.11, 45), (0.07, -0.005, 0.08, 0.08, 45), (-0.07, -0.005, 0.08, 0.08, 45),
+             (0, -0.075, 0.03, 0.07, 0)),
+    "fullmoon": ((0, 0, 0.15, 0.15, 0), (0, 0, 0.15, 0.15, 45)),
     "star": ((0, 0, 0.05, 0.17, 0), (0, 0, 0.05, 0.17, 72), (0, 0, 0.05, 0.17, -72), (0, 0, 0.05, 0.17, 36),
              (0, 0, 0.05, 0.17, -36)),
 }
@@ -1458,7 +1510,7 @@ def parse(asset):
 
 ASSETS = {}
 BUILT_BODIES = ("walk", "sit")      # Clean a Cat builds A and B only
-for _n in (*ROSTER, *EXTRA_CATS, *SPECIAL_CATS):
+for _n in (*ROSTER, *EXTRA_CATS, *NEW_COATS, *SPECIAL_CATS):
     for _body in BUILT_BODIES:
         ASSETS[f"CleanACat_Cat_{_n}{SUFFIX[_body]}"] = (lambda mat, n=_n, bd=_body: build_cat(n, mat, body=bd), 1500)
 for _n in SPECIAL_CATS:
