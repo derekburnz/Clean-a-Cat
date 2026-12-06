@@ -439,6 +439,7 @@ LiveFlags.KEYS = {
 	"slotPics", -- (issues 1893 and 1862, Derek 2026-12-06) a slot row in the Pets window says what its pets give as small pictures with a number (a coin "+30%", a sparkle "+10% rare") in place of the sentence, and the pet box on a Pets or Helpers row is filled with its pet's rarity colour (CrateViewRules.slotBits, UI/PetsWindow, UI/HelpersWindow); client only; off by default
 	"starsPlain", -- (with fiveStars; issues 1869 and 1885, Derek 2026-12-06) the wash result shows five stars, gold where earned and faded where not, then "3/5": the bolt, heart and sparkle pictures for missed stars and the rarer cat's "+N" pill are gone (UI/Recap); client only; off by default
 	"dayLower", -- (with dayTheme; issue 1866, Derek 2026-12-06) the day and events pill at the top middle sits 8 design px lower (UI/DayBanner); client only; off by default
+	"fuseSoft", -- (with fuseShow; issue 1872, Derek 2026-12-06) the Pets window's Fuse button is a small cream pill just round its "x3 > star" trade with a thinner edge, instead of a bright bar across the tile; still a 44 px tap (UI/PetsWindow); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -849,6 +850,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	slotPics = true,
 	starsPlain = true,
 	dayLower = true,
+	fuseSoft = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

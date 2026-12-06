@@ -49,6 +49,8 @@ local SKY_TOP, SKY_BOTTOM = Color3.fromHex("8FD3FE"), Color3.fromHex("4DB2F0")
 local CLOSE_CLEAR = 12 -- design px more above Equip Best at the top right, so it stands clear of the window's Close (issue 1816)
 local FUSE_EDGE = 8 -- design px from Fuse to the tile's bottom edge
 local FUSE_SHOW_FLAG = "fuseShow"
+local FUSE_SOFT_FLAG = "fuseSoft"
+local FUSE_SOFT_TOP, FUSE_SOFT_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
 local FUSE_GOLD_TOP, FUSE_GOLD_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC94D")
 local PICKED = Color3.fromHex("4FCF93")
 local SLOT_FILL = Color3.fromHex("E8F7FF")
@@ -502,6 +504,22 @@ local function drawTile(
 			starBox.Size = UDim2.fromOffset(star, star)
 			starBox.ZIndex = 6
 			Icons.draw("Star", starBox)
+			if LiveFlags.isOn(FUSE_SOFT_FLAG) then
+				-- (fuseSoft, issue 1872, Derek 2026-12-06: "make the fuse button less big and more friendly of a ui
+				-- not so aggressive") a small cream pill just round the trade, with a thinner edge; still a full tap
+				if paint then
+					paint.Color = ColorSequence.new(FUSE_SOFT_TOP, FUSE_SOFT_BOTTOM)
+				end
+				fuse.Size = UDim2.fromOffset(sayW + 6 + star + 28, high)
+				local round = fuse:FindFirstChildOfClass("UICorner")
+				if round then
+					round.CornerRadius = UDim.new(0.5, 0)
+				end
+				local rim = fuse:FindFirstChildOfClass("UIStroke")
+				if rim then
+					rim.Thickness = 3
+				end
+			end
 		end
 		fuse.Activated:Connect(function()
 			local ids = CrateViewRules.fuseIds(group)

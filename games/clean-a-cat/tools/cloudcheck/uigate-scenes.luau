@@ -2280,6 +2280,26 @@ local SCENES = {
 			ReplicatedStorage:SetAttribute("DayEventNextAt", now + 17 * 60)
 		end,
 	},
+	-- fuseSoft (issue 1872): the Fuse button as a small cream pill
+	{
+		"PetsFuseSoft",
+		function()
+			flag("fuseShow", true)
+			flag("fuseSoft", true)
+			flag("petsWindow", true)
+			flag("petLines", true)
+			flag("equipBest", true)
+			flag("petsTidy", true)
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 7, kind = "Blaze", star = 3 },
+			}, { Jo = true })
+			UI.open("Pets")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{
