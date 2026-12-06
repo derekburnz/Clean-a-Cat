@@ -13,7 +13,9 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const LIMIT_MINUTES = 6;
+// 6 was too short on a slower machine: the owner's PC timed out here on 2026-12-06 with nothing hung (a cloud run
+// takes about 3.5 minutes with the UI gate beside it). LINECHECK_LIMIT_MINUTES overrides it.
+const LIMIT_MINUTES = Number(process.env.LINECHECK_LIMIT_MINUTES) > 0 ? Number(process.env.LINECHECK_LIMIT_MINUTES) : 15;
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'linecheck.mjs');
 const quick = process.argv.includes('--quick');
 const runs = [
