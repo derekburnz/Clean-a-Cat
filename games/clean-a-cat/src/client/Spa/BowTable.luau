@@ -14,6 +14,10 @@
 --                                                      `place(button, cframe)` ScrubController's placeBow; false
 --                                                      when the table's model is not in the place
 --   BowTable.release()                                lets every bow go and takes the table away
+--   BowTable.stand(parent, tub) -> Model?             (pickTool, issue 1752) the wash tools sit on the same table
+--                                                      before the bows do: Spa/PickTool asks for it here and gives it
+--                                                      back with BowTable.leave(); the table goes once neither the
+--                                                      tools nor a bow use it
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -42,6 +46,7 @@ local held: { Held } = {}
 local tableModel: Model? = nil
 local frame: RBXScriptConnection? = nil
 local began = os.clock()
+local lent = false -- (pickTool) Spa/PickTool has its tools on the table
 
 function BowTable.on(): boolean
 	return LiveFlags.isOn(BowTable.FLAG)
@@ -128,14 +133,17 @@ local function drop(item: Held)
 end
 
 local function clear()
+	if frame then
+		frame:Disconnect()
+		frame = nil
+	end
+	if lent then
+		return -- (pickTool) the tools still stand on it
+	end
 	local model = tableModel
 	tableModel = nil
 	if model then
 		model:Destroy()
-	end
-	if frame then
-		frame:Disconnect()
-		frame = nil
 	end
 end
 
@@ -212,6 +220,21 @@ function BowTable.release()
 	end
 	held = {}
 	clear()
+end
+
+-- (pickTool) The table beside the tub under `parent`, for the wash tools; nil while its model is not in the place.
+function BowTable.stand(parent: Instance, tub: CFrame): Model?
+	local model = stand(parent, tub)
+	lent = model ~= nil
+	return model
+end
+
+-- (pickTool) The tools are off the table: it goes unless a bow sits on it.
+function BowTable.leave()
+	lent = false
+	if #held == 0 then
+		clear()
+	end
 end
 
 return BowTable
