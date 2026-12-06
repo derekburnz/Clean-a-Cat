@@ -36,6 +36,7 @@ local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
+local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local Moments = require(Shared:WaitForChild("Moments"))
@@ -251,15 +252,23 @@ end
 local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ())?)
 	told[bubble.id] = true
 	Remotes.event("ReportBubbleSeen"):FireServer(bubble.id)
-	local window = if bubble.showMe then MenuRules.windowFor(bubble.id, LiveFlags.isOn) else nil
+	-- (joinQuiet, issue 1871) the crate's card opens the Pets window where no crate stands in the spa to trail to
+	local window: string? = nil
+	if bubble.showMe then
+		window = MenuRules.windowFor(bubble.id, LiveFlags.isOn)
+		if window == nil then
+			window = JoinQuiet.window(bubble.id, LiveFlags.isOn)
+		end
+	end
 	if window then
+		local opens: string = window
 		UI.showBubble(bubble, function()
 			-- (showLit, issue 1811) the Build window opens on the row the card is about, lit in gold
 			local kind, row = MenuRules.rowFor(bubble.id, LiveFlags.isOn)
 			if kind and row then
 				UI.lightBuild(kind, row)
 			else
-				UI.open(window)
+				UI.open(opens)
 			end
 		end, onGone)
 		return
