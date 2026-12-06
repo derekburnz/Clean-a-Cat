@@ -56,6 +56,11 @@ Remotes.ClientToServer = {
 	"RequestFinish", -- (slot: one of BuildRules.SLOTS)  1 a second; switches builds and finishNow on, save loaded, near the
 	-- board, a build running there with FinishRules.HIDE_UNDER seconds or more left: a saved credit that covers its
 	-- tier finishes it at once, else Roblox's purchase prompt opens for that tier (PurchaseService grants it)
+	-- (with finishPill, buildPin and buildWindow on as well the board's distance is not checked: the button is on the
+	-- Build window's pill, issue 1755)
+	"ReportFinishSeen", -- (slot: one of BuildRules.SLOTS)  1 a second; the switches of FinishPillRules.active on, save
+	-- loaded, a build running there whose Finish now has a price: logged as skip_offer_seen, once a build; nothing
+	-- else changes
 	"RequestCollectBuild", -- (what: an item id that waits, or one of BuildRules.SLOTS)  2 a second; switches builds and
 	-- buildTrack on, save loaded, that build's time ran out on the server's clock and it waits in the save: builds it
 	-- Tip jar (JarService, behind tipJar).

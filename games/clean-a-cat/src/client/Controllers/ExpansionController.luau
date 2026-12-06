@@ -12,13 +12,28 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
+local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
+
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+
+-- (switch hotelMenu, issue 1717, Derek 2026-12-04: "if someone clicks on the hotel door area maybe make it so it opens
+-- it up in the build menu with it highlighted so they can see where to build it from") With it on and the Build
+-- window on, the door's prompt reads "Cat Hotel · See in Build" and a tap opens the Build window with the Cat
+-- Hotel's row lit in gold. The build starts from the window's own Build button, never from the door.
+local MENU_FLAG = "hotelMenu"
+local MENU_TEXT = "See in Build"
+
+local function inMenu(): boolean
+	return LiveFlags.isOn(MENU_FLAG) and LiveFlags.isOn(BuildViewRules.FLAG)
+end
 
 local ANCHOR_NAME = "CleanACat_BackDoorPrompt"
 local ANCHOR_HEIGHT = 3 -- studs over the door's spot, about the middle of the doorway
@@ -62,13 +77,20 @@ local function mode(): string?
 		return nil -- the server takes no build with builds off, so no prompt that does nothing
 	end
 	if player:GetAttribute(HotelRules.BUILDING_ATTRIBUTE) == true then
-		return if LiveFlags.isOn(FinishRules.FLAG) then "finish" else nil
+		-- (finishPill, issue 1755) Finish now is on the hotel's pill in the Build window then, not at the door
+		return if LiveFlags.isOn(FinishRules.FLAG)
+				and not FinishPillRules.active(LiveFlags.isOn)
+			then "finish"
+			else nil
 	end
 	return "hotel"
 end
 
 local function refresh()
 	local wanted = mode()
+	if wanted == "hotel" and inMenu() then
+		wanted = "menu"
+	end
 	if anchor and wanted ~= shown then
 		(anchor :: BasePart):Destroy()
 		anchor = nil
@@ -86,8 +108,9 @@ local function refresh()
 		place(part)
 		local hotel = BuildRules.ITEMS[HotelRules.ID]
 		local made = Instance.new("ProximityPrompt")
-		made.ActionText = if wanted == "hotel"
-			then `Build the Cat Hotel · {hotel.price} coins`
+		made.ActionText = if wanted == "menu"
+			then MENU_TEXT
+			elseif wanted == "hotel" then `Build the Cat Hotel · {hotel.price} coins`
 			elseif wanted == "finish" then "Finish now"
 			else ExpansionRules.promptText(ExpansionRules.priceIn(game.GameId))
 		made.ObjectText = if wanted == "unlock" then "Back door" else hotel.name
@@ -96,7 +119,9 @@ local function refresh()
 		made.RequiresLineOfSight = false
 		made.Parent = part
 		made.Triggered:Connect(function()
-			if wanted == "hotel" then
+			if wanted == "menu" then
+				UI.lightBuild("build", HotelRules.ID)
+			elseif wanted == "hotel" then
 				Remotes.event("RequestBuild"):FireServer(HotelRules.ID)
 			elseif wanted == "finish" then
 				Remotes.event("RequestFinish"):FireServer(hotel.slot)
@@ -119,7 +144,19 @@ function ExpansionController.Start()
 	Players.LocalPlayer:GetAttributeChangedSignal(HotelRules.BUILDING_ATTRIBUTE):Connect(refresh)
 	-- (doorGate) the opening's stage, and the switches the gate reads
 	Players.LocalPlayer:GetAttributeChangedSignal(SudsRules.ATTRIBUTE):Connect(refresh)
-	for _, flag in { HotelRules.FLAG, FinishRules.FLAG, GATE_FLAG, BUILDS_FLAG, SudsRules.FLAG } do
+	for _, flag in
+		{
+			HotelRules.FLAG,
+			FinishRules.FLAG,
+			GATE_FLAG,
+			BUILDS_FLAG,
+			SudsRules.FLAG,
+			FinishPillRules.FLAG,
+			FinishPillRules.PIN_FLAG,
+			MENU_FLAG,
+			BuildViewRules.FLAG, -- buildWindow, which FinishPillRules.active reads too
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

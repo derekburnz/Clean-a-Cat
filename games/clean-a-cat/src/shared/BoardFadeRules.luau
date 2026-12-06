@@ -11,6 +11,9 @@ BoardFadeRules.SEE_THROUGH = 0.75 -- LocalTransparencyModifier on a board in the
 BoardFadeRules.STEP = 0.25 -- a look's change in see-through: three looks from solid to SEE_THROUGH
 BoardFadeRules.LOOK_SECONDS = 0.1 -- between looks
 BoardFadeRules.PAD = 1 -- studs added round a board's box, so a board over half the view counts too
+-- true on a board's root while it is see-through, so a controller that owns something drawn over the board (the
+-- Builder board's "come back" line, a BillboardGui that cannot fade) can take it off for that long
+BoardFadeRules.FADED_ATTRIBUTE = "BoardFaded"
 
 -- Whether the straight line between two points crosses a box. The points are in the box's own space (its middle at
 -- 0, 0, 0) and `half` is half its size on each axis. A point inside the box counts.

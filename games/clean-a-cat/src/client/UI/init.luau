@@ -255,7 +255,12 @@ local function syncControls()
 			refit() -- the side buttons step aside for the side recap card (issue 1598)
 		end
 	end
-	local hide = ((anyOpen or popShown) and LiveFlags.isOn(CONTROLS_FLAG)) or recapSide
+	-- (recapControls, issue 1813) the full card in the middle hides them too: on a phone held sideways they sat over
+	-- its lower corners and hid the rarity and New! tags. They come back when the card closes.
+	local recapMiddle = LiveFlags.isOn("recapControls") and Recap.cardShown()
+	local hide = ((anyOpen or popShown) and LiveFlags.isOn(CONTROLS_FLAG))
+		or recapSide
+		or recapMiddle
 	if hide == controlsHidden then
 		return
 	end
@@ -434,7 +439,9 @@ function UI.init()
 		return UI.anyWindowOpen() or (LiveFlags.isOn("hudRoom") and Recap.cardShown())
 	end)
 	-- the day events line at the top middle and its card (switch dayEvents, issue 1576)
-	require(script:WaitForChild("DayBanner")).build(root, UI.anyWindowOpen)
+	require(script:WaitForChild("DayBanner")).build(root, UI.anyWindowOpen, function(): boolean
+		return popShown -- a reward card (the pet card) is up: a "started!" note waits for it to close
+	end)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
 	local WindowKit = require(script:WaitForChild("Window"))
 	WindowKit.avoid = HUD.topRight
@@ -840,6 +847,21 @@ function UI.setBuildTrack(builds: { [string]: any }, offset: number, ready: { st
 	BuildTracker.set(builds, offset, ready)
 end
 
+-- (finishPill, issue 1755) Finish now on a running build's pill in the Build window: `offer(slot, left)` gives the
+-- offer of the build in `slot` with `left` seconds to go (FinishPillRules.offer) or nil, and `pressed(slot)` runs when
+-- its button is pressed. The UI fires no remote.
+function UI.useBuildFinish(
+	offer: (slot: string, left: number) -> BuildTracker.FinishOffer?,
+	pressed: (slot: string) -> ()
+)
+	BuildTracker.useFinish(offer, pressed)
+end
+
+-- (finishPill) Draws the pills' Finish now buttons again, after a price or the saved finishes changed.
+function UI.refreshBuildFinish()
+	BuildTracker.refreshFinish()
+end
+
 -- fn(key, ready) when a build tracker pill is tapped: the slot of a running build, the item id of a ready one.
 function UI.onBuildTrack(fn: (key: string, ready: boolean) -> ())
 	table.insert(buildTrackListeners, fn)
@@ -853,6 +875,12 @@ end
 
 function UI.onBuildOffer(fn: () -> ())
 	BuildWindow.onOffer(fn)
+end
+
+-- (hotelMenu, issue 1717) Opens the Build window with one row lit in gold, on the player's own tap.
+function UI.lightBuild(kind: string, id: string)
+	UI.open(BuildViewRules.WINDOW)
+	BuildWindow.light(kind, id)
 end
 
 function UI.onBuildPress(fn: (kind: string, id: string) -> ())

@@ -344,4 +344,159 @@ return function()
 			expect(ScrubRules.rub(state, 1, ScrubRules.entryRub(100))).to.equal(false)
 		end)
 	end)
+
+	-- mudSight (issue 1828): the camera looks from +Z; a patch at +Z faces it, one at -Z is round the back
+	describe("ScrubRules with blocked mud (mudSight)", function()
+		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+		local toCamera = Vector3.new(0, 3, 10)
+		local front, back = Vector3.new(0, 1, 1), Vector3.new(0, 1, -1)
+		local top = Vector3.new(0.05, 2, -0.1) -- over his middle: the back of a sitting cat's head
+
+		it("is a switch that is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[ScrubRules.SIGHT_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, ScrubRules.SIGHT_FLAG) ~= nil).to.equal(true)
+		end)
+
+		it("changes nothing when no patch is blocked", function()
+			local offsets = { front, back, top }
+			expect(ScrubRules.turnToShow(offsets, toCamera, 3, { false, false, false })).to.equal(
+				ScrubRules.turnToShow(offsets, toCamera, 3)
+			)
+			expect(ScrubRules.sideClean(offsets, toCamera, { false, false, false })).to.equal(
+				ScrubRules.sideClean(offsets, toCamera)
+			)
+			expect(
+				ScrubRules.workingOn(
+					offsets,
+					{ true, false, false },
+					toCamera,
+					{ false, false, false }
+				)
+			).to.equal(ScrubRules.workingOn(offsets, { true, false, false }, toCamera))
+		end)
+
+		it("does not take a touched patch behind his head for mud the player can see", function()
+			-- the stuck case: the patch over his middle was rubbed through the sponge's reach, the rest is round the back
+			local offsets, started = { top, back }, { true, false }
+			expect(ScrubRules.workingOn(offsets, started, toCamera)).to.equal(true) -- before: he stays for good
+			expect(ScrubRules.workingOn(offsets, started, toCamera, { true, false })).to.equal(
+				false
+			)
+			expect(ScrubRules.sideClean(offsets, toCamera)).to.equal(false) -- before: never clean
+			expect(ScrubRules.sideClean(offsets, toCamera, { true, false })).to.equal(true)
+		end)
+
+		it("turns to bring blocked mud round with the rest", function()
+			local yaw = ScrubRules.turnToShow({ top, back }, toCamera, 2, { true, false }) :: number
+			expect(math.abs(math.abs(yaw) - math.pi) < 0.2).to.equal(true) -- about half way round
+		end)
+
+		it(
+			"turns half way for blocked mud over his middle, and a quarter for blocked mud on the camera's side",
+			function()
+				expect(ScrubRules.turnToShow({ Vector3.new(0, 2, 0) }, toCamera, 1)).to.equal(nil)
+				expect(ScrubRules.turnToShow({ Vector3.new(0, 2, 0) }, toCamera, 1, { true })).to.equal(
+					math.pi
+				)
+				-- it faces the camera by its angle, yet a press cannot reach it: a turn to where it is shows nothing new
+				expect(ScrubRules.turnToShow({ front }, toCamera, 1)).to.equal(nil)
+				expect(ScrubRules.turnToShow({ front }, toCamera, 1, { true })).to.equal(
+					ScrubRules.QUARTER_TURN
+				)
+			end
+		)
+
+		it("still leaves him be while mud in sight is enough", function()
+			expect(ScrubRules.turnToShow({ front, back }, toCamera, 1, { false, true })).to.equal(
+				nil
+			)
+			expect(ScrubRules.sideClean({ front, back }, toCamera, { false, true })).to.equal(false)
+		end)
+
+		it(
+			"sees a patch the ray hits, or one within most of the sponge's reach of where it hit",
+			function()
+				local patch = Vector3.new(0, 1, -1)
+				expect(ScrubRules.canSee(patch, nil, false, 0.9)).to.equal(true) -- a ray that hit nothing proves nothing
+				expect(ScrubRules.canSee(patch, Vector3.new(0, 1, 5), true, 0.9)).to.equal(true)
+				expect(ScrubRules.canSee(patch, Vector3.new(0, 1, -0.5), false, 0.9)).to.equal(true)
+				expect(ScrubRules.canSee(patch, Vector3.new(0, 1, 0), false, 0.9)).to.equal(false) -- 1 stud of cat between
+				-- only just inside the reach is not in sight: 0.8 studs with a reach of 0.9
+				expect(ScrubRules.canSee(patch, Vector3.new(0, 1, -0.2), false, 0.9)).to.equal(
+					false
+				)
+				expect(ScrubRules.canSee(patch, Vector3.new(0, 1, -0.2), false, 1.2)).to.equal(true) -- a wider sponge
+			end
+		)
+
+		it(
+			"counts a low patch as reached from the band over the water, as scrubReach does",
+			function()
+				local low = Vector3.new(0, 0.2, 1)
+				local over = Vector3.new(0, ScrubRules.LOW_BAND, 1)
+				expect(ScrubRules.canSee(low, over, false, 0.5)).to.equal(false)
+				expect(ScrubRules.canSee(low, over, false, 0.5, 0)).to.equal(true)
+			end
+		)
+	end)
+
+	describe("ScrubRules.stall (mudSight)", function()
+		it("asks for a quarter turn after enough rubbing that reaches no mud", function()
+			local state = ScrubRules.newStall()
+			local asked: string? = nil
+			local steps = 0
+			while asked == nil and steps < 1000 do
+				steps += 1
+				asked = ScrubRules.stall(state, 0.1, false, false)
+			end
+			expect(asked).to.equal("turn")
+			expect(math.abs(steps * 0.1 - ScrubRules.STALL_STUDS) < 0.11).to.equal(true)
+		end)
+
+		it("lets the rest come off after that many stalls with no patch cleared", function()
+			local state = ScrubRules.newStall()
+			local asks: { string } = {}
+			for _ = 1, 1000 do
+				local asked = ScrubRules.stall(state, 0.5, false, false)
+				if asked then
+					table.insert(asks, asked)
+				end
+				if asked == "pop" then
+					break
+				end
+			end
+			expect(#asks).to.equal(ScrubRules.STALL_POPS)
+			expect(asks[#asks]).to.equal("pop")
+			for index = 1, #asks - 1 do
+				expect(asks[index]).to.equal("turn")
+			end
+		end)
+
+		it("starts again when a patch clears, and never counts rubbing that reaches mud", function()
+			local state = ScrubRules.newStall()
+			for _ = 1, 7 do
+				ScrubRules.stall(state, 0.5, false, false)
+			end
+			expect(state.studs > 0).to.equal(true)
+			expect(ScrubRules.stall(state, 0.5, true, true)).to.equal(nil)
+			expect(state.studs).to.equal(0)
+			expect(state.count).to.equal(0)
+			for _ = 1, 100 do
+				expect(ScrubRules.stall(state, 0.5, true, false)).to.equal(nil)
+			end
+			expect(state.studs).to.equal(0)
+		end)
+
+		it(
+			"counts no more than one step's worth from a pointer that jumps, and nothing from a bad number",
+			function()
+				local state = ScrubRules.newStall()
+				expect(ScrubRules.stall(state, 500, false, false)).to.equal(nil)
+				expect(state.studs).to.equal(ScrubRules.MAX_RUB_PER_STEP)
+				ScrubRules.stall(state, 0 / 0, false, false)
+				ScrubRules.stall(state, -3, false, false)
+				expect(state.studs).to.equal(ScrubRules.MAX_RUB_PER_STEP)
+			end
+		)
+	end)
 end
