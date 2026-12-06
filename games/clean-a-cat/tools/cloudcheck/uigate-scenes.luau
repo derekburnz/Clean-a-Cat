@@ -4555,6 +4555,35 @@ do
 	})
 end
 
+-- starsPlain (issues 1869 and 1885): five stars, gold or faded, and "3/5", with no "+N" pill: the Legendary 3/5 on
+-- the full card and the strip
+for _, case in { { "", true }, { "Strip", false } } do
+	table.insert(SCENES, {
+		`RecapPlain{case[1]}`,
+		function()
+			flag("starSplit", true)
+			flag("recapCard", true)
+			flag("starsPlain", true)
+			hud(true)
+			UI.setCoins(999999)
+			UI.showRecap({
+				cat = "Marshmallow",
+				rarity = "Legendary",
+				coins = 80,
+				speed = 24,
+				tip = 15,
+				bonus = 12,
+				grade = 3,
+				score = 3,
+				earned = 7,
+				stars = 7,
+				isNew = false,
+				full = case[2],
+			})
+		end,
+	})
+end
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
