@@ -1473,7 +1473,13 @@ local function makeMarks(v: Visit, cat: Cat)
 			gui.AlwaysOnTop = true
 			gui.LightInfluence = 0
 			gui.Adornee = first
-			gui.StudsOffsetWorldSpace = centre - (first :: BasePart).Position
+			-- StudsOffsetWorldSpace is read in the adornee's own axes, not the world's. A claw part is turned (some by
+			-- half a turn), so a world offset put the ring between the paws; the big ring hid that (issue 1838).
+			-- With clawRingSmall the offset is turned into the claw part's axes, so the ring sits on the paw's claws.
+			local offset = centre - (first :: BasePart).Position
+			gui.StudsOffsetWorldSpace = if small
+				then (first :: BasePart).CFrame:VectorToObjectSpace(offset)
+				else offset
 			local dot = Instance.new("Frame")
 			dot.Name = "Dot"
 			dot.AnchorPoint = Vector2.new(0.5, 0.5)
