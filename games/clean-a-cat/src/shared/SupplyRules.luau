@@ -87,7 +87,7 @@ for item, info in INFO do
 	local copy: Info =
 		{ name = info.name, does = info.does, pack = pack, price = price, worth = worth }
 	table.freeze(copy)
-	BIG[item] = copy
+	rawset(BIG, item, copy)
 end
 table.freeze(BIG)
 
