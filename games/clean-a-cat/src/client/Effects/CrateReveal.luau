@@ -100,15 +100,15 @@ function CrateReveal.play(
 )
 	local tier = CrateReveal.tier(rarity)
 	local shakeFor = if reduced then 0 else CrateReveal.shakeSeconds(tier)
-	-- the pet's picture waits under a scale, hidden by its own group
-	local pet = Instance.new("CanvasGroup")
+	-- the pet's picture waits hidden under a scale (a plain frame, not a group: a group would clip the portrait's rim)
+	local pet = Instance.new("Frame")
 	pet.Name = "RevealPet"
 	pet.BackgroundTransparency = 1
 	pet.Size = UDim2.fromScale(1, 1)
 	pet.AnchorPoint = Vector2.new(0.5, 0.5)
 	pet.Position = UDim2.fromScale(0.5, 0.5)
 	pet.ZIndex = 3
-	pet.GroupTransparency = 1
+	pet.Visible = reduced
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") and child.Name ~= "Rays" and child.Name ~= "Glow" then
 			child.Parent = pet
@@ -169,7 +169,6 @@ function CrateReveal.play(
 		if reduced then
 			local k = math.clamp(t / CrateReveal.FADE, 0, 1)
 			crate.GroupTransparency = k
-			pet.GroupTransparency = 1 - k
 			if word then
 				word.TextTransparency = 1 - k
 				fadeStroke(word, 1 - k)
@@ -188,7 +187,7 @@ function CrateReveal.play(
 			local size = CrateReveal.burstSize(tier) * (1 - (1 - b) * (1 - b))
 			burst.Size = UDim2.fromScale(size, size)
 			burst.BackgroundTransparency = 0.15 + 0.85 * b
-			pet.GroupTransparency = 1 - math.clamp(u / 0.08, 0, 1)
+			pet.Visible = true
 			petScale.Scale = popScale(u / CrateReveal.POP)
 			if word and wordScale then
 				local w = math.clamp(u / CrateReveal.SLAM_SECONDS, 0, 1)
@@ -202,7 +201,7 @@ function CrateReveal.play(
 		if t >= (if reduced then CrateReveal.FADE else finish) then
 			crate:Destroy()
 			burst:Destroy()
-			pet.GroupTransparency = 0
+			pet.Visible = true
 			petScale.Scale = 1
 			if word and wordScale then
 				wordScale.Scale = 1

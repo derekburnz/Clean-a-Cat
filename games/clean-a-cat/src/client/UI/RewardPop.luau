@@ -284,6 +284,13 @@ function RewardPop.show(
 			then Kit.INK
 			elseif rarity then rim:Lerp(Kit.WHITE, 0.35)
 			else Kit.GOLD_TEXT
+		if fresh then
+			-- (petReveal) plain ink on the light card, no outline
+			local line = sub:FindFirstChildOfClass("UIStroke")
+			if line then
+				line:Destroy()
+			end
+		end
 	end
 	local nice: TextButton? = nil
 	local rarityWord: TextLabel? = nil

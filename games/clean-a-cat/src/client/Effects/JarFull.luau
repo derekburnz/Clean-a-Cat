@@ -1,12 +1,12 @@
 --!strict
 -- JarFull: a full tip jar shakes and sparkles (switch jarFullFx, issue 1870, Motion-FX's part; Derek on 2026-12-06:
--- a fill bar over the jar, "shake and sparkle when full"). The server keeps the jar's coins on the Player attribute
--- JarCoins and its most on JarCap (JarRules.cap, Gameplay-Engineer's half of the issue). While JarCoins >= JarCap > 0
--- the jar in the owner's plot gives a little wobble about its base every CYCLE seconds with a sparkle over its lid,
+-- a fill bar over the jar, "shake and sparkle when full"). The server keeps how full the jar is, 0 to 1, on the Player
+-- attribute JarFill (JarRules.FILL_ATTRIBUTE, Gameplay-Engineer's switch jarFill; nil while that is off). While
+-- JarFill >= 1 the jar in the owner's plot gives a little wobble about its base every CYCLE seconds with a sparkle over its lid,
 -- until the player collects it. Reduced Motion: the sparkle only.
 -- Client only and cosmetic: it moves the jar on this device only and always puts it back where the server drew it.
 --
---   JarFull.full(coins, cap) -> boolean   pure: whether the jar is full
+--   JarFull.full(fill) -> boolean         pure: whether the jar is full
 --   JarFull.wobble(t) -> number           pure: the jar's tilt in degrees t seconds into a wobble (0 outside it)
 --   JarFull.start(isOn)                   binds once
 local Players = game:GetService("Players")
@@ -17,8 +17,7 @@ local Workspace = game:GetService("Workspace")
 local JarFull = {}
 
 JarFull.FLAG = "jarFullFx"
-JarFull.COINS = "JarCoins" -- JarRules.ATTRIBUTE
-JarFull.CAP = "JarCap" -- the jar's most, set by the server
+JarFull.FILL = "JarFill" -- JarRules.FILL_ATTRIBUTE: 0 to 1, full at 1
 JarFull.JAR = "CleanACat_Prop_TipJar"
 JarFull.CYCLE = 2.4 -- seconds from one wobble to the next
 JarFull.WOBBLE = 0.5 -- seconds a wobble lasts
@@ -26,8 +25,8 @@ JarFull.TILT = 7 -- degrees at its start
 JarFull.HZ = 7
 JarFull.RANGE = 90 -- studs from the camera
 
-function JarFull.full(coins: number?, cap: number?): boolean
-	return type(coins) == "number" and type(cap) == "number" and cap > 0 and coins >= cap
+function JarFull.full(fill: unknown): boolean
+	return type(fill) == "number" and fill == fill and fill >= 1
 end
 
 function JarFull.wobble(t: number): number
@@ -67,11 +66,7 @@ function JarFull.start(isOn: () -> boolean)
 	end
 
 	RunService.PreRender:Connect(function()
-		local on = isOn()
-			and JarFull.full(
-				player:GetAttribute(JarFull.COINS) :: number?,
-				player:GetAttribute(JarFull.CAP) :: number?
-			)
+		local on = isOn() and JarFull.full(player:GetAttribute(JarFull.FILL))
 		if not on then
 			putBack()
 			return
@@ -97,7 +92,11 @@ function JarFull.start(isOn: () -> boolean)
 			cycleAt = os.clock()
 			t = 0
 			local box, size = model:GetBoundingBox()
-			Effects.burst("revealSparkle", box.Position + Vector3.new(0, size.Y / 2 + 0.3, 0))
+			-- to one side of the lid, clear of Gameplay's coin bar 0.9 studs over the jar
+			Effects.burst(
+				"revealSparkle",
+				box.Position + Vector3.new(size.X * 0.4, size.Y * 0.3, 0)
+			)
 		end
 		if Effects.reducedMotion() then
 			model:PivotTo(base)
