@@ -46,6 +46,8 @@ local SKY_TOP, SKY_BOTTOM = Color3.fromHex("8FD3FE"), Color3.fromHex("4DB2F0")
 -- Switch fuseShow (issue 1760, Derek 2026-12-04: "make this mechanic a little more obvious no need to explain in text
 -- just have a button for it"): the Fuse button under three of the same is gold and shows the trade in pictures,
 -- "x3 > star", and the heading's line of words about fusing goes.
+local CLOSE_CLEAR = 12 -- design px more above Equip Best at the top right, so it stands clear of the window's Close (issue 1816)
+local FUSE_EDGE = 8 -- design px from Fuse to the tile's bottom edge
 local FUSE_SHOW_FLAG = "fuseShow"
 local FUSE_GOLD_TOP, FUSE_GOLD_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC94D")
 local PICKED = Color3.fromHex("4FCF93")
@@ -438,6 +440,12 @@ local function drawTile(
 
 	-- the tap that puts this pet in the picked slot (or takes it off), under Fuse
 	local tap = tapArea(tile, `Put {group.kind} with the picked slot`)
+	local fuseLow = group.canFuse and LiveFlags.isOn(TIDY_FLAG)
+	if fuseLow then
+		-- (petsTidy, issue 1816) Fuse sits at the tile's bottom edge and the tap stops above it, so the two never
+		-- share a spot
+		tap.Size = UDim2.new(1, 0, 1, -(fuseHeight(s) + FUSE_EDGE + 4))
+	end
 	tap.ZIndex = 2
 	-- the stack draws over the tap so Fuse takes its own taps (bug hunt, issue 678: the tap, a later sibling at
 	-- ZIndex 2, sat over the stack and a press on Fuse put the pet in the slot); its words and pictures are not
@@ -456,6 +464,11 @@ local function drawTile(
 		local fuse = Window.button("Fuse", "Fuse", body, SKY_TOP, SKY_BOTTOM)
 		fuse.LayoutOrder = 9
 		fuse.Size = UDim2.new(1, -20, 0, fuseHeight(s))
+		if fuseLow then
+			fuse.Parent = tile
+			fuse.AnchorPoint = Vector2.new(0.5, 1)
+			fuse.Position = UDim2.new(0.5, 0, 1, -FUSE_EDGE)
+		end
 		fuse.TextSize = 22
 		fuse.ZIndex = 5
 		fuse:SetAttribute(
@@ -708,14 +721,12 @@ function PetsWindow.redraw()
 	local bestOn = LiveFlags.isOn(EquipBestRules.FLAG) and #pets > 0
 	local bestH = math.max(44, math.ceil(44 / scale))
 	local bestTop = tidy and bestOn
-	local headH = if bestTop then math.max(s.head, bestH) else s.head
+	local headH = if bestTop then math.max(s.head, bestH) + CLOSE_CLEAR else s.head
 	p.leftHead.Size = UDim2.new(1, 0, 0, s.head)
 	p.rightHead.Size = UDim2.new(1, 0, 0, headH)
 	local rightRow = p.rightHead:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if rightRow then
-		rightRow.VerticalAlignment = if bestTop
-			then Enum.VerticalAlignment.Center
-			else Enum.VerticalAlignment.Bottom
+		rightRow.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	end
 	for _, title in { p.leftTitle, p.rightTitle } do
 		title.TextSize = s.headText
