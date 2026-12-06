@@ -424,6 +424,12 @@ LiveFlags.KEYS = {
 	"recapControls", -- the phone's thumbstick and jump button hide while the full recap card shows in the middle of the screen, as they already do for the side card, so they no longer sit over its lower corners and hide the rarity and New! tags at 667x375 (issue 1813); they come back when the card closes (UI/init syncControls); client only; off by default
 	"showLit", -- (with menuOnly and buildWindow) a guide card's "Show me" that opens the Build window opens it on the row the card is about, on its tab, lit in gold and scrolled into view: New soap lights Bubble Soap, Wet cat the Dryer, Let's build the Brush Table, Before you go the VIP Room or Third Tub (issue 1811: "Show me points at nothing"); the player still taps Buy or Build themselves; first session (MenuRules.rowFor, BubbleController, UI/BuildWindow.light); client only; off by default
 	"buildTabPics", -- (with buildTabs) each tab of the Build window wears a small round picture (a tub for the builds, potted plants for Decor, the Pro Brush for Upgrades, all pictures the game already has) and the Build tab reads "Buildings" (issue 1716, Derek 2026-12-04: "add icons/images to the sections of build menu to be easy to find like for build swithc to buildings"); (BuildTabRules.PICTURES and .label, UI/BuildWindow); client only; off by default
+	"bowTable", -- the bow step's bows sit on a little side table beside the tub (Model-Agent's CleanACat_Prop_BowTable) instead of floating: one bow on the middle stand, three on a stand each, at scale 1 with a wider tap box and a pulsing yellow ring, and bowFront's floating spot is not used while it is on (issue 1720, Derek 2026-12-04: "add a little table on the side of minigame scene with the bow on it so they can grab off that instead of it floating"; Spa/BowTable, BowTableRules); client only; off by default
+	"guideSmall", -- the guide quest's counting goals are smaller, in place, with their pay scaled so coins a cat stay about the same: wash 2 for 15 (was 3 for 20), wash 5 for 20 (was 10 for 40), 2 bows for 20 (was 3 for 30), wash 20 for 100 (was 50 for 250), then 25 and 25 more each round up to 100 (was 100, +50, up to 500); no step is added or removed, so a save's place stays valid (issue 1746, Derek 2026-12-04: "keep it to smaller numbers so people feel the progress"; GuideRules.SMALL, GuideService, GuideController); server pays; off by default
+	"spaTidy", -- a less crowded spa (issue 1756, Derek 2026-12-04: "spa feels a little crowded not need for the tools wall and the extra tub is a full size tub it should be a helper size tub and not even show until you have the next helper"): while tools and builds are bought in the Build window (menuOnly, buildWindow) the Tools wall and the Builds board are not placed; a built Second, Third or Fourth Tub draws nothing by itself, the helper's own stand being the helper-size tub; the helpers' stands move along the back wall away from the Cat Hotel door and out of the corner (SpaLayout.TIDY_SHIFT, StationService, WorkerService, ToolsBoardController, BuildBoardController); nothing saved; off by default
+	"indexSpecial", -- (with indexMilestones and specialVisitors; issue 1743, Derek 2026-12-04: "special has no milestone for index fix that and make the rewards good") the Cat Index Special page gets steps of its own, half and all of the special visitors' cats, paying coins and Cute crates (2,000 and a crate, then 10,000 and 2 crates; no permanent bonus), and the coin steps on the other pages pay more (Common half 500, Uncommon half 1,000, Epic half 3,000, the whole Index 2,000, 4,000 and 10,000); a step already passed shows as ready to claim, a claim made before keeps what it paid (IndexMilestones.SPECIAL_STEPS, moreCoins); off by default
+	"pillBell", -- (with longBuildOffer and buildPin; issue 1837, follow-up to 1756) the long build bell is a small picture button beside the pinned pill of the long build that finishes last, in the Build window, only for a player Roblox says can be asked; only a tap on it opens Roblox's opt-in prompt, once a build; the Builds board's bell stands down; the same ReportOptIn reports (BellPillRules, HUD/BuildTracker, BuildWindowController); off by default
+	"walkAround", -- (issue 1723, Derek 2026-12-04: "customer when coming into line should walk around other customers to their spot not through the other customer models" and "make it the same with leaving") a customer whose straight walk to their spot would pass through a standing customer bows out behind the line and back in, facing the way they go and arriving at the same moment (WalkRules.bow, CustomerWalkController); a leaving customer picks a way out that is clear (WalkRules.wayOut, for Effects/CustomerLeave); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -819,6 +825,12 @@ LiveFlags.OFF_BY_DEFAULT = {
 	recapControls = true,
 	showLit = true,
 	buildTabPics = true,
+	bowTable = true,
+	guideSmall = true,
+	spaTidy = true,
+	indexSpecial = true,
+	pillBell = true,
+	walkAround = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

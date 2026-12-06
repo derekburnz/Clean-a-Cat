@@ -9,10 +9,16 @@
 -- controller gives the pill its offer (the saved finishes the server sent, Roblox's price for the tier), asks the
 -- server on a press (RequestFinish(slot); the server checks again and opens Roblox's purchase prompt) and tells it
 -- once a build that the player saw a priced offer (ReportFinishSeen).
+-- With pillBell on (issue 1837, BellPillRules): the pill of the long build that finishes last carries the bell that
+-- the Builds board had. This controller asks Roblox once whether the player can be asked at all, tells the pill
+-- which slot wears the bell, opens Roblox's opt-in prompt only on the player's own press (once a build) and sends
+-- the same ReportOptIn reports as the board did.
+local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BellPillRules = require(Shared:WaitForChild("BellPillRules"))
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
@@ -41,6 +47,14 @@ local ticking = false
 local order: { string }? = nil
 local credits: { [string]: number } = {} -- (finishPill) the saved finishes by tier, as the server last sent them
 local seenOffers: { [string]: boolean } = {} -- (finishPill) builds ("slot:endsAt") whose priced offer was reported
+-- (pillBell) what the bell knows: whether Roblox would show the opt-in prompt (asked once, nil until it answers),
+-- the builds whose bell was pressed (BellPillRules.key) and whether cannot_prompt was reported this session
+local bell = {
+	canAsk = nil :: boolean?,
+	checking = false,
+	asked = {} :: { [string]: boolean },
+	toldCannot = false,
+}
 
 local function owns(id: string): boolean
 	return player:GetAttribute(ToolRules.ATTRIBUTE_PREFIX .. id) == true
@@ -96,6 +110,51 @@ local function finishOffer(slot: string, left: number): FinishPillRules.Offer?
 		end
 	end
 	return offer
+end
+
+-- (pillBell) The slot whose pill wears the bell. The first long build seen with the switches on asks Roblox, once
+-- a session, whether this player can be asked; a player who cannot is reported once (cannot_prompt) and sees no bell.
+local function bellSlot(): string?
+	if not BellPillRules.active(LiveFlags.isOn) then
+		return nil
+	end
+	local now = os.time() + clockOffset
+	if BellPillRules.pick(builds, now) == nil then
+		return nil
+	end
+	if bell.canAsk == nil then
+		if not bell.checking then
+			bell.checking = true
+			task.spawn(function()
+				local ok, result = pcall(function()
+					return ExperienceNotificationService:CanPromptOptInAsync()
+				end)
+				bell.canAsk = ok and result == true
+				UI.refreshBuildFinish()
+			end)
+		end
+		return nil
+	end
+	if bell.canAsk == false and not bell.toldCannot then
+		bell.toldCannot = true
+		Remotes.event("ReportOptIn"):FireServer("cannot_prompt")
+	end
+	return BellPillRules.slot(builds, now, bell.canAsk, bell.asked, LiveFlags.isOn)
+end
+
+-- (pillBell) The bell pressed: only this opens Roblox's prompt, once for that build.
+local function onBell(slot: string)
+	local build = builds[slot]
+	if build == nil or bellSlot() ~= slot then
+		return
+	end
+	bell.asked[BellPillRules.key(slot, build)] = true
+	UI.refreshBuildFinish()
+	if pcall(function()
+		ExperienceNotificationService:PromptOptIn()
+	end) then
+		Remotes.event("ReportOptIn"):FireServer("shown")
+	end
 end
 
 local function anyRunning(): boolean
@@ -183,6 +242,14 @@ function BuildWindowController.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. tier.key)
 			:Connect(UI.refreshBuildFinish)
 	end
+	-- (pillBell, issue 1837) the long build bell on a pill. The Builds board reports the prompt closing while its own
+	-- bell is the one in use, so only one of the two ever reports
+	UI.useBuildBell(bellSlot, onBell)
+	ExperienceNotificationService.OptInPromptClosed:Connect(function()
+		if BellPillRules.active(LiveFlags.isOn) then
+			Remotes.event("ReportOptIn"):FireServer("closed")
+		end
+	end)
 	UI.onBuildPress(function(kind: string, id: string)
 		if not LiveFlags.isOn(BuildViewRules.FLAG) then
 			return

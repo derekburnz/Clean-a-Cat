@@ -73,4 +73,153 @@ return function()
 			expect(WalkRules.eased(0.4, 0)).to.equal(0.4)
 		end)
 	end)
+
+	-- Switch walkAround (issue 1723): a walk bows round the customers standing on its line.
+	describe("WalkRules.bow", function()
+		local LiveFlags = require(
+			game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
+		)
+		local FROM = Vector3.new(0, 3, 0)
+		local TO = Vector3.new(20, 3, 0)
+		local AWAY = Vector3.new(0, 0, 1) -- behind the line
+		local function near(a: number, b: number): boolean
+			return math.abs(a - b) < 1e-6
+		end
+
+		-- The nearest the walk comes to any of `others`, on the flat.
+		local function nearest(bow: WalkRules.Bow?, others: { Vector3 }): number
+			local least = math.huge
+			for i = 0, 400 do
+				local at = WalkRules.along(FROM, TO, bow, i / 400)
+				for _, other in others do
+					local gap = Vector3.new(at.X - other.X, 0, at.Z - other.Z).Magnitude
+					least = math.min(least, gap)
+				end
+			end
+			return least
+		end
+
+		it("is a switch, off by default", function()
+			expect(table.find(LiveFlags.KEYS, WalkRules.AROUND_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[WalkRules.AROUND_FLAG]).to.equal(true)
+		end)
+
+		it("leaves a clear walk and a shuffle alone", function()
+			expect(WalkRules.bow(FROM, TO, {}, AWAY)).to.equal(nil)
+			-- beside the line, a body and more away
+			expect(WalkRules.bow(FROM, TO, { Vector3.new(10, 3, 2.5) }, AWAY)).to.equal(nil)
+			-- past the end, and behind the start
+			expect(WalkRules.bow(FROM, TO, { Vector3.new(23, 3, 0), Vector3.new(-3, 3, 0) }, AWAY)).to.equal(
+				nil
+			)
+			-- the neighbour on the next spot along is not someone the walk passes
+			expect(WalkRules.bow(FROM, TO, { Vector3.new(20.3, 3, 0) }, AWAY)).to.equal(nil)
+			expect(WalkRules.bow(FROM, Vector3.new(1, 3, 0), { Vector3.new(0.5, 3, 0) }, AWAY)).to.equal(
+				nil
+			)
+			-- and with no bow the walk is the straight line
+			expect(WalkRules.along(FROM, TO, nil, 0.25)).to.equal(Vector3.new(5, 3, 0))
+		end)
+
+		it("goes round one customer on the line, behind them, and ends on the spot", function()
+			local others = { Vector3.new(10, 3, 0) }
+			local bow = WalkRules.bow(FROM, TO, others, AWAY) :: WalkRules.Bow
+			expect(bow).to.be.ok()
+			expect(bow.side:Dot(AWAY) > 0.99).to.equal(true)
+			expect(near(bow.amount, WalkRules.CLEAR)).to.equal(true)
+			expect(WalkRules.along(FROM, TO, bow, 0)).to.equal(FROM)
+			expect(WalkRules.along(FROM, TO, bow, 1)).to.equal(TO)
+			expect(near(WalkRules.along(FROM, TO, bow, 0.5).Z, WalkRules.CLEAR)).to.equal(true)
+			expect(nearest(bow, others) >= WalkRules.CLEAR - 0.01).to.equal(true)
+			expect(nearest(nil, others) < 0.1).to.equal(true)
+			-- the height is the line's own
+			expect(WalkRules.along(FROM, TO, bow, 0.5).Y).to.equal(3)
+		end)
+
+		it("stays out past a row of customers and comes back in after the last", function()
+			local others =
+				{ Vector3.new(6, 3, 0.3), Vector3.new(10, 3, -0.2), Vector3.new(14, 3, 0) }
+			local bow = WalkRules.bow(FROM, TO, others, AWAY) :: WalkRules.Bow
+			expect(near(bow.first, (6 - WalkRules.BOW_LEAD) / 20)).to.equal(true)
+			expect(near(bow.last, (14 + WalkRules.BOW_LEAD) / 20)).to.equal(true)
+			expect(near(bow.amount, WalkRules.CLEAR + 0.3)).to.equal(true)
+			for i = 6, 14 do
+				expect(near(WalkRules.bowAt(bow, i / 20), bow.amount)).to.equal(true)
+			end
+			expect(WalkRules.bowAt(bow, 0)).to.equal(0)
+			expect(WalkRules.bowAt(bow, 1)).to.equal(0)
+			expect(nearest(bow, others) >= WalkRules.CLEAR - 0.01).to.equal(true)
+			-- one smooth path: no step along it is a jump
+			local last = WalkRules.along(FROM, TO, bow, 0)
+			for i = 1, 200 do
+				local at = WalkRules.along(FROM, TO, bow, i / 200)
+				expect((at - last).Magnitude < 0.25).to.equal(true)
+				last = at
+			end
+		end)
+
+		it(
+			"never bows more than BOW_MAX, and never toward the counter when a way is given",
+			function()
+				local others = { Vector3.new(10, 3, 2) } -- standing on the bow's own side
+				local bow = WalkRules.bow(FROM, TO, others, AWAY) :: WalkRules.Bow
+				expect(bow.side:Dot(AWAY) > 0.99).to.equal(true)
+				expect(bow.amount <= WalkRules.BOW_MAX).to.equal(true)
+				expect(near(bow.amount, WalkRules.CLEAR + 2)).to.equal(true)
+				local toward = WalkRules.bow(FROM, TO, others, -AWAY) :: WalkRules.Bow
+				expect(toward.side:Dot(AWAY) < -0.99).to.equal(true)
+				expect(near(toward.amount, WalkRules.CLEAR - 2)).to.equal(true)
+			end
+		)
+
+		it(
+			"picks the side that needs less when the walk goes straight along the way given",
+			function()
+				-- walking straight away from the counter: the customer on the line stands a little to the walker's right
+				local right = Vector3.new(-(TO - FROM).Unit.Z, 0, (TO - FROM).Unit.X)
+				local other = Vector3.new(10, 3, 0) + right * 0.5
+				local bow = WalkRules.bow(FROM, TO, { other }, (TO - FROM).Unit) :: WalkRules.Bow
+				expect(bow.side:Dot(right) < -0.99).to.equal(true)
+				expect(near(bow.amount, WalkRules.CLEAR - 0.5)).to.equal(true)
+				local none = WalkRules.bow(FROM, TO, { other }, nil) :: WalkRules.Bow
+				expect(none.side:Dot(right) < -0.99).to.equal(true)
+			end
+		)
+
+		it("starts the bow at the walk's start when the first customer is close", function()
+			local bow = WalkRules.bow(FROM, TO, { Vector3.new(1, 3, 0) }, AWAY) :: WalkRules.Bow
+			expect(bow.out).to.equal(0)
+			expect(WalkRules.along(FROM, TO, bow, 0)).to.equal(FROM)
+			expect(near(WalkRules.bowAt(bow, bow.first), bow.amount)).to.equal(true)
+			expect(bow.first > 0).to.equal(true)
+			expect(WalkRules.bowAt(bow, bow.first / 2) < bow.amount).to.equal(true)
+			-- and the same at the far end
+			local late = WalkRules.bow(FROM, TO, { Vector3.new(19, 3, 0) }, AWAY) :: WalkRules.Bow
+			expect(late.back).to.equal(1)
+			expect(late.last < 1).to.equal(true)
+			expect(WalkRules.along(FROM, TO, late, 1)).to.equal(TO)
+		end)
+	end)
+
+	describe("WalkRules.wayOut", function()
+		local AT = Vector3.new(0, 3, 0)
+		local SIDE = Vector3.new(1, 0, 0)
+		local BACK = Vector3.new(0, 0, 1)
+
+		it("keeps the side way out while it is clear", function()
+			expect(WalkRules.wayOut(AT, SIDE, BACK, {})).to.equal(SIDE)
+			-- the neighbour on the other side, one behind, and one far along
+			local clear = {
+				Vector3.new(-3, 3, 0),
+				Vector3.new(2, 3, 4),
+				Vector3.new(WalkRules.OUT_REACH + 1, 3, 0),
+			}
+			expect(WalkRules.wayOut(AT, SIDE, BACK, clear)).to.equal(SIDE)
+		end)
+
+		it("goes straight back when someone stands on the side way", function()
+			expect(WalkRules.wayOut(AT, SIDE, BACK, { Vector3.new(3, 3, 0) })).to.equal(BACK)
+			expect(WalkRules.wayOut(AT, SIDE, BACK, { Vector3.new(6, 9, 1.5) })).to.equal(BACK)
+		end)
+	end)
 end

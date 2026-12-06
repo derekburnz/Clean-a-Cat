@@ -2,7 +2,12 @@
 return function()
 	local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)
 
-	local function allOn(_flag: string): boolean
+	-- every switch on but guideSmall, which has its own cases below
+	local function allOn(flag: string): boolean
+		return flag ~= GuideRules.SMALL_FLAG
+	end
+
+	local function allSmall(_flag: string): boolean
 		return true
 	end
 
@@ -157,6 +162,93 @@ return function()
 			expect(guide.at).to.equal(n + 2)
 			expect(guide.count).to.equal(0)
 		end)
+
+		it(
+			"shrinks the counting goals and their pay in place with guideSmall on (issue 1746)",
+			function()
+				local function small(id: string): GuideRules.Step
+					for index, step in GuideRules.STEPS do
+						if step.id == id then
+							return GuideRules.stepAt(index, true) :: GuideRules.Step
+						end
+					end
+					error(id)
+				end
+				expect(small("wash3").goal).to.equal(2)
+				expect(small("wash3").coins).to.equal(15)
+				expect(small("wash3").text).to.equal("Wash 2 cats")
+				expect(small("wash10").goal).to.equal(5)
+				expect(small("wash10").coins).to.equal(20)
+				expect(small("bows3").goal).to.equal(2)
+				expect(small("bows3").coins).to.equal(20)
+				expect(small("bows3").text).to.equal("Put a bow on 2 cats")
+				expect(small("wash50").goal).to.equal(20)
+				expect(small("wash50").coins).to.equal(100)
+				-- every step is the same step at the same place: same id, picture, fact and switches
+				for index, usual in GuideRules.STEPS do
+					local now = GuideRules.stepAt(index, true) :: GuideRules.Step
+					expect(now.id).to.equal(usual.id)
+					expect(now.picture).to.equal(usual.picture)
+					expect(now.counts).to.equal(usual.counts)
+					expect(now.flags).to.equal(usual.flags)
+					if GuideRules.SMALL[usual.id] == nil then
+						expect(now).to.equal(usual)
+					else
+						-- coins a cat never drop
+						expect(now.coins / now.goal >= usual.coins / usual.goal).to.equal(true)
+					end
+				end
+				-- off, nothing changes
+				expect(GuideRules.stepAt(1)).to.equal(GuideRules.STEPS[1])
+				expect(GuideRules.stepAt(1, false)).to.equal(GuideRules.STEPS[1])
+			end
+		)
+
+		it("goes on with 25, then 25 more, 100 at most with guideSmall on", function()
+			local n = #GuideRules.STEPS
+			local first = GuideRules.stepAt(n + 1, true) :: GuideRules.Step
+			expect(first.goal).to.equal(25)
+			expect(first.coins).to.equal(50)
+			expect(first.text).to.equal("Wash 25 cats")
+			expect((GuideRules.stepAt(n + 2, true) :: GuideRules.Step).goal).to.equal(50)
+			expect((GuideRules.stepAt(n + 4, true) :: GuideRules.Step).goal).to.equal(100)
+			expect((GuideRules.stepAt(n + 40, true) :: GuideRules.Step).goal).to.equal(100)
+		end)
+
+		it("counts to the smaller goal and pays the smaller pay once", function()
+			local guide = { at = 1, count = 1 }
+			expect(GuideRules.count(guide, { wash = 1, any = 1 }, allSmall)).to.equal(true)
+			expect(guide.count).to.equal(2)
+			local done = GuideRules.settle(guide, GuideRules.state(owned()), allSmall)
+			expect(#done >= 1).to.equal(true)
+			expect(done[1].id).to.equal("wash3")
+			expect(done[1].coins).to.equal(15)
+			-- with the switch off the same save needs its third cat
+			local usual = { at = 1, count = 1 }
+			GuideRules.count(usual, { wash = 1, any = 1 }, allOn)
+			expect(#GuideRules.settle(usual, GuideRules.state(owned()), allOn)).to.equal(0)
+			expect(usual.count).to.equal(2)
+		end)
+
+		it(
+			"ends a step whose count is already past the smaller goal, once, and never lowers a count",
+			function()
+				local guide = { at = 5, count = 7 } -- wash10 with 7 washed as the switch goes on
+				local everything = owned()
+				everything.workers.Jo = { level = 1 }
+				everything.tools.BubbleSoap = true
+				everything.stations.SecondTub = true
+				local state = GuideRules.state(everything)
+				expect(GuideRules.count(guide, { wash = 1, any = 1 }, allSmall)).to.equal(false)
+				expect(guide.count).to.equal(7)
+				local done = GuideRules.settle(guide, state, allSmall)
+				expect(done[1].id).to.equal("wash10")
+				expect(done[1].coins).to.equal(20)
+				expect(guide.at > 5).to.equal(true)
+				expect(guide.count).to.equal(0)
+				expect(#GuideRules.settle(guide, state, allSmall)).to.equal(0)
+			end
+		)
 
 		it("counts a helper's wash for Wash 50 cats, and never past the goal", function()
 			local guide = { at = 16, count = 49 }

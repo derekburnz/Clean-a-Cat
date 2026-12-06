@@ -356,10 +356,22 @@ function BubbleController.afterRecap(nextCat: () -> ())
 			guarded()
 		end)
 		task.delay(WAIT_SECONDS, function()
-			if UI.shownBubble() == bubble then
-				left = 0 -- no more in this row: the next cat comes as this one goes
-				UI.hideBubble()
+			if UI.shownBubble() ~= bubble then
+				return
 			end
+			left = 0 -- no more in this row: the next cat comes as this one goes
+			local stay = BubbleRules.stay(bubble.showMe, WAIT_SECONDS, LiveFlags.isOn)
+			if stay <= WAIT_SECONDS then
+				UI.hideBubble()
+				return
+			end
+			-- (showLit, issue 1811) the next cat comes now, and the "Show me" card stays for the player's tap
+			finish()
+			task.delay(stay - WAIT_SECONDS, function()
+				if UI.shownBubble() == bubble then
+					UI.hideBubble()
+				end
+			end)
 		end)
 	end
 	guarded()

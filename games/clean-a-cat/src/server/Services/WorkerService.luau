@@ -706,6 +706,9 @@ function WorkerService.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
 	end
+	-- spaTidy (issue 1756): the stands move along the back wall (SpaLayout.TIDY_SHIFT)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
+		:Connect(refreshAll)
 	-- Jo's pad label shows his price (switch joPrice, issue 841)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WorkerRules.PRICE_FLAG)

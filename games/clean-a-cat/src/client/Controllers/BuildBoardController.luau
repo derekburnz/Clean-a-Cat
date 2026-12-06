@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local BoardProp = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BoardProp"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BellPillRules = require(Shared:WaitForChild("BellPillRules"))
 local BoardFadeRules = require(Shared:WaitForChild("BoardFadeRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
@@ -66,6 +67,10 @@ local canOptIn: boolean? = nil -- Roblox would show the opt-in prompt; checked o
 local askedFor: { [number]: boolean } = {} -- builds (by end time) the bell was tapped for: it never asks twice
 local toldCannot = false -- cannot_prompt reported this session
 
+local function away(): boolean
+	return LiveFlags.isOn(SpaLayout.TIDY_FLAG) and MenuRules.build(LiveFlags.isOn)
+end
+
 local function countdown(seconds: number): string
 	local s = math.max(0, math.ceil(seconds))
 	local h = s // 3600
@@ -97,7 +102,10 @@ local function refreshBell(now: number)
 	if prompt == nil or label == nil then
 		return
 	end
-	local long = if LiveFlags.isOn(BELL_FLAG) then longRunning(now) else nil
+	-- (pillBell, issue 1837) the bell is on the build's pill in the Build window then, and this one stands down
+	local long = if LiveFlags.isOn(BELL_FLAG) and not BellPillRules.active(LiveFlags.isOn)
+		then longRunning(now)
+		else nil
 	prompt.Enabled = long ~= nil and canOptIn == true and not askedFor[long.endsAt]
 	-- (boardFade) off while the board is see-through: a BillboardGui cannot fade, so it would sit solid over the view
 	local made = board
@@ -265,7 +273,10 @@ local function enable()
 	table.insert(
 		connections,
 		ExperienceNotificationService.OptInPromptClosed:Connect(function()
-			Remotes.event("ReportOptIn"):FireServer("closed")
+			-- (pillBell) BuildWindowController reports it while the bell is on the pill
+			if not BellPillRules.active(LiveFlags.isOn) then
+				Remotes.event("ReportOptIn"):FireServer("closed")
+			end
 		end)
 	)
 	local gui = Instance.new("BillboardGui")
@@ -294,7 +305,10 @@ local function enable()
 		end)
 	end
 	refreshPrompts()
-	made.root.Parent = Workspace
+	-- (switch spaTidy, issue 1756, Derek 2026-12-04: "remove this random builds billboard its not needed") the
+	-- board is made but not put in the world while builds are started in the Build window: no slab, no prompts and
+	-- no bell, and everything else here (the builds' clock, the finished signal) goes on as before
+	made.root.Parent = if away() then nil else Workspace
 	board = made
 	table.insert(
 		connections,
@@ -358,6 +372,16 @@ function BuildBoardController.Start()
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshPrompts)
+	end
+	-- spaTidy, or what it needs, came or went: the board leaves the world or comes back
+	for _, flag in { SpaLayout.TIDY_FLAG, MenuRules.FLAG, MenuRules.BUILD_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				local made = board
+				if made then
+					made.root.Parent = if away() then nil else Workspace
+				end
+			end)
 	end
 	for _, itemFlag in BuildRules.itemFlags() do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. itemFlag)

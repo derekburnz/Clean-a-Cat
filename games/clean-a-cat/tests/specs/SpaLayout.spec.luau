@@ -17,6 +17,55 @@ return function()
 		)
 	end)
 
+	describe("SpaLayout spaTidy (issue 1756)", function()
+		it("ships behind a switch that starts off", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(table.find(LiveFlags.KEYS, SpaLayout.TIDY_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.TIDY_FLAG]).to.equal(true)
+		end)
+
+		it("moves only the three helper stands, and only with the switch on", function()
+			expect(SpaLayout.tidyShift("SpotWorkerJo", true)).to.equal(Vector3.new(1.5, 0, 0))
+			expect(SpaLayout.tidyShift("SpotWorkerSam", true)).to.equal(Vector3.new(0.7, 0, 0))
+			expect(SpaLayout.tidyShift("SpotWorkerLou", true)).to.equal(Vector3.new(1.7, 0, 0))
+			expect(SpaLayout.tidyShift("SpotWorkerJo", false)).to.equal(Vector3.zero)
+			expect(SpaLayout.tidyShift("SpotTub", true)).to.equal(Vector3.zero)
+			expect(SpaLayout.tidyShift("SpotStation2", true)).to.equal(Vector3.zero)
+		end)
+
+		it(
+			"keeps the moved stands 5 studs apart, clear of the hotel door and inside the walls, on both plots",
+			function()
+				for _, big in { false, true } do
+					local function x(name: string): number
+						local spot = SpaLayout.plotSpotFor(name, big) :: SpaLayout.Spot
+						return spot.position.X + SpaLayout.tidyShift(name, true).X
+					end
+					local door = (SpaLayout.plotSpotFor("SpotGardenSide", big) :: SpaLayout.Spot).position.X
+					local jo, lou, sam = x("SpotWorkerJo"), x("SpotWorkerLou"), x("SpotWorkerSam")
+					expect(sam - lou >= 5).to.equal(true)
+					expect(lou - jo >= 5).to.equal(true)
+					-- further from the door than before, each on its own side
+					expect(lou - door >= 8).to.equal(true)
+					expect(door - jo >= 6).to.equal(true)
+					-- Jo out of the corner: closer to the middle than before
+					local was = (SpaLayout.plotSpotFor("SpotWorkerJo", big) :: SpaLayout.Spot).position.X
+					expect(jo > was).to.equal(true)
+				end
+			end
+		)
+
+		it("leaves the extra tubs undrawn with the switch on, and nothing else", function()
+			for _, id in { "SecondTub", "ThirdTub", "FourthTub" } do
+				expect(SpaLayout.tidyHides(id, true)).to.equal(true)
+				expect(SpaLayout.tidyHides(id, false)).to.equal(false)
+			end
+			for _, id in { "BrushTable", "Dryer", "BubbleBath", "Pawdicure", "VipRoom", "Garden" } do
+				expect(SpaLayout.tidyHides(id, true)).to.equal(false)
+			end
+		end)
+	end)
+
 	describe("SpaLayout.place", function()
 		it("keeps the tub where the placeholder room had it", function()
 			local room = SpaLayout.place("SpotTub", false)

@@ -17,8 +17,9 @@ GuideViewRules.TITLE = "Next goal"
 
 export type Line = { text: string, picture: string, progress: string?, reward: string }
 
-function GuideViewRules.line(at: unknown, count: unknown): Line?
-	local current = GuideRules.stepAt(at)
+-- `small` is whether the switch guideSmall is on (GuideRules.SMALL_FLAG): the step's smaller goal and pay.
+function GuideViewRules.line(at: unknown, count: unknown, small: boolean?): Line?
+	local current = GuideRules.stepAt(at, small)
 	if current == nil then
 		return nil
 	end

@@ -341,4 +341,143 @@ return function()
 			expect(#IndexMilestones.bonusLines({})).to.equal(0)
 		end)
 	end)
+
+	-- Switch indexSpecial (issue 1743): the Special page's own steps and bigger coin steps.
+	describe("IndexMilestones with indexSpecial", function()
+		local function special(count: number): { [string]: IndexRules.Entry }
+			local index: { [string]: IndexRules.Entry } = {}
+			for at = 1, count do
+				index[CatRules.SPECIAL_CATS[at]] = { washed = true, resident = false }
+			end
+			return index
+		end
+		local function keyed(on: boolean): { [string]: IndexMilestones.Milestone }
+			local out: { [string]: IndexMilestones.Milestone } = {}
+			for _, milestone in IndexMilestones.list(THIRTY, on) do
+				out[milestone.key] = milestone
+			end
+			return out
+		end
+		local total = #CatRules.SPECIAL_CATS
+		local half = math.ceil(total / 2)
+
+		it("is a switch, off by default, that also needs special visitors", function()
+			expect(table.find(LiveFlags.KEYS, IndexMilestones.SPECIAL_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[IndexMilestones.SPECIAL_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, IndexMilestones.VISITORS_FLAG)).to.be.ok()
+			expect(IndexMilestones.specialOn()).to.equal(false)
+			expect(IndexMilestones.specialOn(true)).to.equal(true)
+		end)
+
+		it("gives the Special page a half step and an all step, with no bonus for good", function()
+			local all = keyed(true)
+			expect(#IndexMilestones.list(THIRTY, true)).to.equal(16)
+			expect(all["Special.half"].need).to.equal(half)
+			expect(all["Special.half"].of).to.equal(total)
+			expect(all["Special.half"].reward.coins).to.equal(2000)
+			expect(all["Special.half"].reward.crates).to.equal(1)
+			expect(all["Special.half"].reward.perk).to.equal(nil)
+			expect(all["Special.all"].need).to.equal(total)
+			expect(all["Special.all"].reward.coins).to.equal(10000)
+			expect(all["Special.all"].reward.crates).to.equal(2)
+			expect(all["Special.all"].reward.perk).to.equal(nil)
+		end)
+
+		it("has no Special step with the switch off, and the old coins", function()
+			local all = keyed(false)
+			expect(all["Special.half"]).to.equal(nil)
+			expect(all["Special.all"]).to.equal(nil)
+			expect(#IndexMilestones.list(THIRTY, false)).to.equal(14)
+			expect(all["Common.half"].reward.coins).to.equal(300)
+			expect(all["Index.all"].reward.coins).to.equal(5000)
+		end)
+
+		it("pays more on the coin steps and leaves the permanent bonuses alone", function()
+			local all = keyed(true)
+			expect(all["Common.half"].reward.coins).to.equal(500)
+			expect(all["Uncommon.half"].reward.coins).to.equal(1000)
+			expect(all["Epic.half"].reward.coins).to.equal(3000)
+			expect(all["Index.third"].reward.coins).to.equal(2000)
+			expect(all["Index.twoThirds"].reward.coins).to.equal(4000)
+			expect(all["Index.twoThirds"].reward.crates).to.equal(1)
+			expect(all["Index.all"].reward.coins).to.equal(10000)
+			expect(all["Index.all"].reward.perk).to.equal("rarer")
+			expect(all["Rare.half"].reward.crates).to.equal(1)
+			expect(all["Rare.half"].reward.coins).to.equal(nil)
+			local off = keyed(false)
+			for _, key in { "Common.all", "Uncommon.all", "Rare.all", "Epic.all", "Legendary.all" } do
+				expect(all[key].reward).to.equal(off[key].reward)
+			end
+			expect(all["Index.most"].reward).to.equal(off["Index.most"].reward)
+			-- no step pays less with the switch on
+			for key, milestone in off do
+				expect((all[key].reward.coins or 0) >= (milestone.reward.coins or 0)).to.equal(true)
+			end
+		end)
+
+		it("pays a Special step once, on the special cats washed", function()
+			local claims: { [string]: boolean } = {}
+			local short = special(half - 1)
+			expect(IndexMilestones.claim(short, claims, THIRTY, "Special.half", true)).to.equal(nil)
+			local index = special(half)
+			local reward = IndexMilestones.claim(index, claims, THIRTY, "Special.half", true)
+			expect((reward :: IndexMilestones.Reward).coins).to.equal(2000)
+			expect((reward :: IndexMilestones.Reward).crates).to.equal(1)
+			expect(claims["Special.half"]).to.equal(true)
+			expect(IndexMilestones.claim(index, claims, THIRTY, "Special.half", true)).to.equal(nil)
+			expect(IndexMilestones.claim(index, claims, THIRTY, "Special.all", true)).to.equal(nil)
+			local all = special(total)
+			local last = IndexMilestones.claim(all, claims, THIRTY, "Special.all", true)
+			expect((last :: IndexMilestones.Reward).coins).to.equal(10000)
+			expect(IndexMilestones.claim(all, claims, THIRTY, "Special.all", true)).to.equal(nil)
+		end)
+
+		it("refuses a Special step with the switch off, and keeps its claim", function()
+			local claims: { [string]: boolean } = {}
+			local all = special(total)
+			expect(IndexMilestones.claim(all, claims, THIRTY, "Special.half", false)).to.equal(nil)
+			expect(claims["Special.half"]).to.equal(nil)
+			-- a claim made with the switch on is still a key with it off: clean keeps it and no save check drops it
+			expect(IndexMilestones.isKey("Special.half")).to.equal(true)
+			expect(IndexMilestones.isKey("Special.all")).to.equal(true)
+			local kept = IndexMilestones.clean({ ["Special.half"] = true, ["Common.half"] = true })
+			expect(kept["Special.half"]).to.equal(true)
+			expect(IndexMilestones.isStranger("Special.half", true)).to.equal(false)
+			-- and it gives no bonus for good
+			expect(#IndexMilestones.bonusLines({ ["Special.half"] = true, ["Special.all"] = true })).to.equal(
+				0
+			)
+		end)
+
+		it("never pays a step twice across a flip", function()
+			local index = washed(THIRTY, { Common = 5 })
+			local claims: { [string]: boolean } = {}
+			local first = IndexMilestones.claim(index, claims, THIRTY, "Common.half", false)
+			expect((first :: IndexMilestones.Reward).coins).to.equal(300)
+			expect(IndexMilestones.claim(index, claims, THIRTY, "Common.half", true)).to.equal(nil)
+			local later = IndexMilestones.claim(
+				washed(THIRTY, { Common = 9, Uncommon = 1 }),
+				claims,
+				THIRTY,
+				"Index.third",
+				true
+			)
+			expect((later :: IndexMilestones.Reward).coins).to.equal(2000)
+		end)
+
+		it("shows the Special page's rows and banner", function()
+			local rows = IndexMilestones.rows(special(half), {}, THIRTY, "Cute crate", true)
+			local banner = IndexMilestones.banner(rows, "Special") :: IndexMilestones.Banner
+			expect((banner.row :: IndexMilestones.Row).key).to.equal("Special.half")
+			expect(banner.have).to.equal(half)
+			expect(banner.need).to.equal(half)
+			expect(banner.ready).to.equal(true)
+			expect((banner.row :: IndexMilestones.Row).text).to.equal(
+				"a Cute crate and 2,000 coins"
+			)
+			expect((banner.row :: IndexMilestones.Row).permanent).to.equal(false)
+			local off = IndexMilestones.rows(special(half), {}, THIRTY, "Cute crate", false)
+			expect(IndexMilestones.banner(off, "Special")).to.equal(nil)
+		end)
+	end)
 end

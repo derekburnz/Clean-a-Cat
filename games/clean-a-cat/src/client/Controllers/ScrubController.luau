@@ -1873,6 +1873,10 @@ local function showBows(v: Visit, cat: Cat)
 		local guide = BowGuide.on()
 		-- (bowFront, issue 1521) the bows shown are held in the middle of the lower screen, not beside the tub
 		local front = BowFront.on()
+		-- (bowTable, issue 1720) the bows sit on a little table beside the tub instead; required here, not at the
+		-- top, where this file is close to Luau's 200 locals
+		local BowTable = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowTable"))
+		local onTable = BowTable.on()
 		local shown = if guide then 1 else #v.bowButtons
 		for index, button in v.bowButtons do
 			-- (bowGuide, #1243) one bow, the player's best, in the middle; the others stay hidden
@@ -1887,7 +1891,9 @@ local function showBows(v: Visit, cat: Cat)
 			end
 			placeBow(button, tub * bowSpot(index)) -- the switch is read as they show
 			show(button, true)
-			if front then
+			local seated = onTable
+				and BowTable.hold(button, if guide then 1 else index, shown, tub, placeBow)
+			if front and not seated then
 				BowFront.hold(button, if guide then 1 else index, shown, cat.model, placeBow)
 			end
 			if guide and type(bowId) == "string" then

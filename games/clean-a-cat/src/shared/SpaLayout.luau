@@ -390,16 +390,49 @@ function SpaLayout.station(id: string, player: Player?): Model?
 		else nil
 end
 
+-- Switch spaTidy (issue 1756, Derek 2026-12-04: "spa feels a little crowded not need for the tools wall and the extra
+-- tub is a full size tub it should be a helper size tub and not even show until you have the next helper, also the
+-- 2nd helper is too close to the cat hotel entrance and should be moved more to the right and the helper on right a
+-- little to left so not soo much in corner"). With it on:
+--   * the Tools wall and the Builds board are not placed while tools and builds are bought in the Build window
+--     (ToolsBoardController, BuildBoardController; MenuRules.build);
+--   * a built Second, Third or Fourth Tub draws nothing by itself: each helper's own wash stand, which comes with the
+--     helper, is the helper-size tub (StationService; Design-Agent's call on the issue). The build still counts for
+--     everything it gives;
+--   * the helpers' stands move along the back wall by TIDY_SHIFT, away from the Cat Hotel door (x -7) and out of
+--     the corner (Design-Agent's numbers on the issue; the same shifts on the small plot).
+-- The plot's Attachments are not moved, so the switch off puts every stand back where it was.
+SpaLayout.TIDY_FLAG = "spaTidy"
+SpaLayout.TIDY_SHIFT = table.freeze({
+	SpotWorkerJo = Vector3.new(1.5, 0, 0), -- -17.5 to -16 on the big plot: out of the corner, 9 from the door
+	SpotWorkerSam = Vector3.new(0.7, 0, 0), -- 6.3 to 7: keeps 5.5 from Lou
+	SpotWorkerLou = Vector3.new(1.7, 0, 0), -- -0.2 to 1.5: 8.5 clear of the door
+}) :: { [string]: Vector3 }
+SpaLayout.TIDY_HIDES =
+	table.freeze({ SecondTub = true, ThirdTub = true, FourthTub = true }) :: { [string]: boolean }
+
+-- How far plot spot `name` moves with spaTidy `on`, in the plot's frame (the plots stand unrotated).
+function SpaLayout.tidyShift(name: string, on: boolean): Vector3
+	local shift = if on then SpaLayout.TIDY_SHIFT[name] else nil
+	return shift or Vector3.zero
+end
+
+-- Whether station `id` is left undrawn with spaTidy `on`: the extra tubs, built or not.
+function SpaLayout.tidyHides(id: string, on: boolean): boolean
+	return on and SpaLayout.TIDY_HIDES[id] == true
+end
+
 local function spotIn(name: string, slot: number?): CFrame
 	local onPlot = slot ~= nil and placed()
+	local shift = SpaLayout.tidyShift(name, onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG))
 	if onPlot then
 		local attachment = placedAttachment(name, slot :: number)
 		if attachment then
-			return attachment.WorldCFrame
+			return attachment.WorldCFrame + shift
 		end
 	end
 	local position, yaw = SpaLayout.place(name, onPlot, slot)
-	return CFrame.new(position or Vector3.zero) * CFrame.Angles(0, yaw, 0)
+	return CFrame.new((position or Vector3.zero) + shift) * CFrame.Angles(0, yaw, 0)
 end
 
 function SpaLayout.slotSpot(name: string, slot: number): CFrame
@@ -498,9 +531,11 @@ function SpaLayout.counterSpot(prefix: string, index: number, slot: number): CFr
 	return nil
 end
 
--- fn() when the street is placed or taken away, or the local player gets their slot.
+-- fn() when the street is placed or taken away, the local player gets their slot, or spaTidy moves the helpers.
 function SpaLayout.changed(fn: () -> ())
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(fn)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
+		:Connect(fn)
 	local player = Players.LocalPlayer
 	if player then
 		player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(fn)
