@@ -18,4 +18,57 @@ function FriendViewRules.chipText(raw: unknown): string?
 	return `{who} · +{percent}%`
 end
 
+-- Switch inviteChip (issue 1776, Derek 2026-12-04: "make the inviting friends button and bonus's good and obvious so
+-- more people join friends"). The chip is a button with a friends picture: with no friend in the server it reads
+-- "Invite a friend · +10%" (what one friend gives, VisitRules' own share), with friends it reads as before, and a tap
+-- opens Roblox's own invite window. Shown only to a player Roblox says can send invites and whose first session has
+-- settled (SettledRules). Inviting is never needed for anything: no nag, no counts of who is "waiting", and the
+-- window is Roblox's, so the game never sees or shows a friend's name.
+FriendViewRules.INVITE_FLAG = "inviteChip"
+FriendViewRules.INVITE_ICON = "Friends" -- an Icons name
+FriendViewRules.INVITE_REMOTE = "ReportInvite"
+FriendViewRules.INVITE_RESULTS = table.freeze({ "shown", "opened" }) :: { string }
+
+-- Friends in the server from the attribute, 0 for none; nil while the friend bonus is off or the value is bad.
+function FriendViewRules.count(raw: unknown): number?
+	if type(raw) ~= "number" or raw ~= raw or raw < 0 or raw == math.huge then
+		return nil
+	end
+	return math.floor(raw)
+end
+
+-- Whether the chip is the invite button: the switch on, the friend bonus on (a count is known), Roblox lets this
+-- player send invites (`canInvite`) and the first session has settled.
+function FriendViewRules.invites(
+	raw: unknown,
+	canInvite: boolean,
+	settled: boolean,
+	isOn: (flag: string) -> boolean
+): boolean
+	return isOn(FriendViewRules.INVITE_FLAG)
+		and canInvite
+		and settled
+		and FriendViewRules.count(raw) ~= nil
+end
+
+-- The invite chip's words: the friends and their bonus as chipText gives them, or with none the ask and what one
+-- friend gives.
+function FriendViewRules.inviteText(raw: unknown): string?
+	local friends = FriendViewRules.count(raw)
+	if friends == nil then
+		return nil
+	end
+	if friends >= 1 then
+		return FriendViewRules.chipText(friends)
+	end
+	local percent = math.floor(VisitRules.friendShare(1) * 100 + 0.5)
+	return `Invite a friend · +{percent}%`
+end
+
+-- Whether a friend has just joined: the count went up from a known count.
+function FriendViewRules.joined(before: unknown, now: unknown): boolean
+	local was, is = FriendViewRules.count(before), FriendViewRules.count(now)
+	return was ~= nil and is ~= nil and is > was
+end
+
 return table.freeze(FriendViewRules)

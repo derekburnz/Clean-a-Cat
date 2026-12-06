@@ -552,6 +552,15 @@ function UI.setAwayLine(text: string?, seen: number?)
 	HUD.setAwayLine(text, seen)
 end
 
+-- (inviteChip, issue 1776) `on`: the friend chip is the invite button now. fn() when it is tapped.
+function UI.setInvite(on: boolean)
+	HUD.setInvite(on)
+end
+
+function UI.onInvite(fn: () -> ())
+	HUD.onInvite(fn)
+end
+
 -- Friends in the server for the HUD's friend chip (the Player attribute FriendsHere, switch friendBonus).
 function UI.setFriends(friends: unknown)
 	HUD.setFriends(friends)
@@ -992,6 +1001,17 @@ end
 function UI.setStarter(items: { StarterViewRules.Item }, pack: number?, endsAt: number?)
 	StarterWindow.set(items, pack, endsAt)
 	StarterAd.set(items, pack)
+end
+
+-- (coinOffer, issue 1807) The launch coin offer in the side ad spot: `on` gives it the spot (the Starter Pack's ad
+-- then stays in the Shop), `offer` is what it shows or nil (CoinOfferRules.offer).
+function UI.setCoinOffer(on: boolean, offer: any)
+	StarterAd.setOffer(on, offer)
+end
+
+-- (coinOffer) buy(key) when the offer's card is tapped, info(key) when its "i" is. The UI fires no remote.
+function UI.onCoinOffer(buy: (key: string) -> (), info: (key: string) -> ())
+	StarterAd.onOffer(buy, info)
 end
 
 -- The gift stand's card (GiftCardController): GiftController.state().

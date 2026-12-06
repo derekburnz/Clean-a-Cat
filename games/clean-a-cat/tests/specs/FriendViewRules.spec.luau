@@ -19,4 +19,60 @@ return function()
 			expect(FriendViewRules.chipText(5)).to.equal("5 friends · +30%")
 		end)
 	end)
+
+	-- Switch inviteChip (issue 1776): the chip is the invite button.
+	describe("FriendViewRules invite chip", function()
+		local Shared = ReplicatedStorage:WaitForChild("Shared")
+		local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+		local function on(flag: string): boolean
+			return flag == FriendViewRules.INVITE_FLAG
+		end
+		local function off(_flag: string): boolean
+			return false
+		end
+
+		it("is a switch that is off by default, with a report remote", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[FriendViewRules.INVITE_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, FriendViewRules.INVITE_FLAG) ~= nil).to.equal(true)
+			local Remotes = require(Shared:WaitForChild("Remotes"))
+			expect(table.find(Remotes.ClientToServer, FriendViewRules.INVITE_REMOTE) ~= nil).to.equal(
+				true
+			)
+		end)
+
+		it("reads the count: none is 0, and no count while the bonus is off", function()
+			expect(FriendViewRules.count(0)).to.equal(0)
+			expect(FriendViewRules.count(2.9)).to.equal(2)
+			expect(FriendViewRules.count(nil)).to.equal(nil)
+			expect(FriendViewRules.count(-1)).to.equal(nil)
+			expect(FriendViewRules.count(0 / 0)).to.equal(nil)
+			expect(FriendViewRules.count(math.huge)).to.equal(nil)
+			expect(FriendViewRules.count("2")).to.equal(nil)
+		end)
+
+		it("is the invite button only when all four hold", function()
+			expect(FriendViewRules.invites(0, true, true, on)).to.equal(true)
+			expect(FriendViewRules.invites(2, true, true, on)).to.equal(true)
+			expect(FriendViewRules.invites(0, true, true, off)).to.equal(false) -- the switch
+			expect(FriendViewRules.invites(0, false, true, on)).to.equal(false) -- Roblox would not let them invite
+			expect(FriendViewRules.invites(0, true, false, on)).to.equal(false) -- still the first session's tutorial
+			expect(FriendViewRules.invites(nil, true, true, on)).to.equal(false) -- no friend bonus to promise
+		end)
+
+		it("asks with what one friend gives, and shows the friends once they are here", function()
+			expect(FriendViewRules.inviteText(0)).to.equal("Invite a friend · +10%")
+			expect(FriendViewRules.inviteText(1)).to.equal("1 friend · +10%")
+			expect(FriendViewRules.inviteText(3)).to.equal("3 friends · +30%")
+			expect(FriendViewRules.inviteText(nil)).to.equal(nil)
+		end)
+
+		it("pops only when the count goes up", function()
+			expect(FriendViewRules.joined(0, 1)).to.equal(true)
+			expect(FriendViewRules.joined(1, 3)).to.equal(true)
+			expect(FriendViewRules.joined(2, 2)).to.equal(false)
+			expect(FriendViewRules.joined(2, 1)).to.equal(false)
+			expect(FriendViewRules.joined(nil, 2)).to.equal(false) -- the first read on join is not a friend joining
+			expect(FriendViewRules.joined(1, nil)).to.equal(false)
+		end)
+	end)
 end

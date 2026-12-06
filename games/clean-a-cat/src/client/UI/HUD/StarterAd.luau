@@ -47,6 +47,14 @@
 -- card or its cat (starterClear) it now turns see-through and takes no taps, so the cat behind it can be seen and
 -- tapped and no tap meant for the cat opens a purchase; it is solid again a second after the view is clear. And where
 -- it does not fit under the quest tracker (a phone held sideways) it sits beside the tracker instead of hiding.
+--
+-- Switch coinOffer (issue 1807, CoinOfferRules): while it is on this spot is the launch coin offer's, and the Starter
+-- Pack's ad is in the Shop only. The same card, placed, fitted and stepped aside the same way, shows one pass: its
+-- picture, its name on the ribbon and the price Roblox charges, with the regular price struck beside it only when
+-- CoinOfferRules gives one. No SAVE tag, no time chip, no rays. A tap asks for the purchase prompt and the "i" opens
+-- the Shop on that pass (StarterAd.onOffer); with no offer to show the spot is empty.
+--   StarterAd.setOffer(on, offer)   on: the offer has the spot; offer: what to show, or nil for nothing
+--   StarterAd.onOffer(buy, info)    buy(key) on a tap of the card, info(key) on a tap of the "i"
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -56,6 +64,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
@@ -205,10 +214,21 @@ local ghosted: { [Instance]: { [string]: number } } = {}
 local buyHandlers: { () -> () } = {}
 local heroDrawn = "" -- the Icons name the big picture shows now
 local shine: RBXScriptConnection? = nil -- starterPet: turns the rays and pulses the glow while the card shows
+-- coinOffer: whether the offer has this spot, what it shows now, and who hears its taps
+local coin = {
+	on = false,
+	offer = nil :: CoinOfferRules.Offer?,
+	buy = nil :: ((key: string) -> ())?,
+	info = nil :: ((key: string) -> ())?,
+}
 
 -- The big picture's Icons name: Midas with starterPet, else the Second Builder's picture once it replaced the Golden
 -- Sponge in the pack (starterBuilder, issue 1097), else the Golden Sponge.
 function StarterAd.heroIcon(): string
+	local offer = if coin.on then coin.offer else nil
+	if offer then
+		return offer.icon -- coinOffer: the pass's own picture
+	end
 	if LiveFlags.isOn(StarterViewRules.PET_FLAG) then
 		return StarterViewRules.PET_ICON
 	end
@@ -216,6 +236,13 @@ function StarterAd.heroIcon(): string
 end
 
 local function allOn(): boolean
+	if coin.on then
+		-- coinOffer: the offer has the spot, and the Starter Pack is in the Shop only
+		return coin.offer ~= nil
+			and LiveFlags.isOn("gameHud")
+			and LiveFlags.isOn(StarterAd.FLAG)
+			and LiveFlags.isOn(Passes.FLAG)
+	end
 	for _, name in FLAGS do
 		if not LiveFlags.isOn(name) then
 			return false
@@ -243,7 +270,7 @@ end
 
 -- Whether the dark card with one picture and the buy tap is on (switch starterCard).
 function StarterAd.calm(): boolean
-	return LiveFlags.isOn(StarterAd.CARD_FLAG)
+	return coin.on or LiveFlags.isOn(StarterAd.CARD_FLAG) -- coinOffer: always the one-picture card
 end
 
 -- Whether that card is gone and Midas floats with his price (switch starterFloat, which needs starterCard).
@@ -502,7 +529,9 @@ local function redraw()
 	p.ribbon.TextSize = s.ribbonText
 
 	local calm = StarterAd.calm()
-	local strip = calm and LiveFlags.isOn(StarterAd.STRIP_FLAG)
+	local offer = if coin.on then coin.offer else nil
+	p.ribbon.Text = if offer then string.upper(offer.title) else "STARTER PACK"
+	local strip = calm and offer == nil and LiveFlags.isOn(StarterAd.STRIP_FLAG)
 	p.icons.Visible = strip or not calm
 	p.icons.LayoutOrder = if calm then 3 else 2
 	p.prices.LayoutOrder = if strip then 4 else 3
@@ -616,6 +645,11 @@ local function redraw()
 
 	-- the struck total and the saving, only when every price is known and the pack saves
 	local total, percent = StarterViewRules.saving(items, pack)
+	local price = pack
+	if offer then
+		-- coinOffer: the pass's own prices, and no SAVE tag
+		total, percent, price = offer.was, nil, offer.price
+	end
 	p.was.Visible = total ~= nil
 	p.was.Text = if total then tostring(total) else ""
 	p.was.TextSize = s.was
@@ -627,11 +661,11 @@ local function redraw()
 	if strike then
 		strike.BackgroundColor3 = if pale then DARK_RED else RED
 	end
-	p.now.Text = if pack then `{pack} Robux` else "See the pack"
+	p.now.Text = if price then `{price} Robux` else "See the pack"
 	p.now.TextSize = s.price
 	p.now.TextColor3 = if calm
-		then (if pack then DARK_GREEN else Kit.WHITE)
-		elseif pack then GREEN
+		then (if price then DARK_GREEN else Kit.WHITE)
+		elseif price then GREEN
 		else Kit.INK
 	p.tag.Visible = percent ~= nil
 	p.tag.Text = if percent then `SAVE {percent}%` else ""
@@ -641,11 +675,18 @@ local function redraw()
 	p.note.Text = noteText or ""
 	p.card:SetAttribute(
 		"Says",
-		if total
+		if offer
+			then CoinOfferRules.says(offer)
+			elseif
+				total
 				and percent
 				and pack
 			then `Starter Pack: {pack} Robux instead of {total}, save {percent} percent`
 			else "Starter Pack"
+	)
+	p.info:SetAttribute(
+		"Says",
+		if offer then `{offer.title}: more about it` else "Starter Pack: what's inside"
 	)
 	p.hit:SetAttribute("Says", p.card:GetAttribute("Says"))
 	fit()
@@ -665,6 +706,17 @@ end
 function StarterAd.set(newItems: { StarterViewRules.Item }, newPack: number?)
 	items, pack = newItems, newPack
 	redraw()
+end
+
+-- coinOffer (issue 1807): `on` gives the spot to the coin offer, `offer` is what it shows (nil: nothing).
+function StarterAd.setOffer(on: boolean, offer: CoinOfferRules.Offer?)
+	coin.on, coin.offer = on, offer
+	redraw()
+end
+
+-- coinOffer: buy(key) when the offer's card is tapped, info(key) when its "i" is.
+function StarterAd.onOffer(buy: (key: string) -> (), info: (key: string) -> ())
+	coin.buy, coin.info = buy, info
 end
 
 function StarterAd.setNote(text: string?)
@@ -1093,6 +1145,13 @@ function StarterAd.build(root: Instance, open: () -> ())
 		if ghost() then
 			return -- starterStay: see-through over a counter card, the ad takes no taps
 		end
+		if coin.on then
+			local offer, fn = coin.offer, coin.info
+			if offer and fn then
+				fn(offer.key)
+			end
+			return
+		end
 		open()
 	end)
 
@@ -1113,6 +1172,13 @@ function StarterAd.build(root: Instance, open: () -> ())
 	local function tapped()
 		if ghost() then
 			return -- starterStay: see-through over a counter card, a tap never opens a purchase
+		end
+		if coin.on then
+			local offer, fn = coin.offer, coin.buy
+			if offer and fn then
+				fn(offer.key)
+			end
+			return
 		end
 		if StarterAd.calm() and pack ~= nil and #buyHandlers > 0 then
 			for _, fn in buyHandlers do
