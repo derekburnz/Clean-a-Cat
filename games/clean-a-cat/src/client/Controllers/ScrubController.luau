@@ -4112,6 +4112,9 @@ function ScrubController.Start()
 	-- spawnView turns the tub (SpaLayout.tubSpot): start the visit again so the tub and buttons turn with it.
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.VIEW_FLAG)
 		:Connect(restart)
+	-- (tubTapFar, issue 1877) so does the switch that stops the turn
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TAP_FLAG)
+		:Connect(restart)
 	refresh()
 end
 

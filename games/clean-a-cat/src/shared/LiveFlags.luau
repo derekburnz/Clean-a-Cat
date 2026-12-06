@@ -443,6 +443,7 @@ LiveFlags.KEYS = {
 	"brushParts", -- (issue 1731, Derek 2026-12-04: "don't make it so they can always brush anywhere and make it so the certain parts they brush do that shine and are done until they do enough of them") the brush step works on set parts of the cat (Head, Body, Tail, Paws): a stroke counts only on a part still to do, a part that has had its strokes flashes and is done, the parts still to do glimmer, and all but one of the parts make up the step; the strokes the step takes and the server's count are unchanged, and brushing that counts nothing slowly helps the next part along so the step never sticks (BrushPartsRules, Spa/BrushParts, Effects/BrushShine); client only; off by default
 	"joinQuiet", -- A save past its first session gets no first session pointer on join: the first-time finger counts the tasks of a finished wash as met for an old save, the first session's own guide cards never show to it, and the crate card's Show me opens the Pets window where no crate stands in the spa (crateMenu) instead of a trail to its old spot (issue 1871, Derek on dev 2026-12-06); first session, so off by default (JoinQuiet, MetService, BubbleService, BubbleController)
 	"bowTableSeen", -- (with bowTable; issue 1868, Derek on dev 2026-12-06: "the bow is still hovering on the left maybe move it closer forward so it can be seen and outline just the border of it yellow and the paw showing dragging is ... not even dragging to proper spot") the bow table stands in front of the tub where the wash camera sees it on every screen (left of the middle, the same place whatever way the tub is turned), the bow's own edge is outlined in yellow with no filled ring, and the drag hint ends on the yellow outline on the cat's head (BowTableRules.front, Spa/BowTable, Spa/BowGuide); client only; held off in dev until its Studio pass; off by default
+	"tubTapFar", -- (with spawnView; issue 1877, Derek on dev 2026-12-06: "the main tub feels like its facing the wrong way ... just rotate the tub around") the main wash tub is not turned half round: its tap is on the far side of the spa, away from the customers, and the cat faces the street; the seat, the wash camera, the bows and the photo camera turn with it and the spawn spot stays where it is (SpaLayout.tubTurn); held off in dev until its Studio pass; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -857,6 +858,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	brushParts = true,
 	joinQuiet = true,
 	bowTableSeen = true,
+	tubTapFar = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
