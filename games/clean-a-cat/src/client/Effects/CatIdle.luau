@@ -509,12 +509,8 @@ function CatIdle.mix(state: State, t: Table, kind: string?, now: number): Mix
 	local shutTo = if to and to.eyesShut then 1 else 0
 	if state.life and to then
 		if state.to == "stretch" then
-			local move = CatIdle.stretchMix(
-				to,
-				liftTo,
-				(now - state.at) / CatIdle.STRETCH.seconds,
-				softOn
-			)
+			local move =
+				CatIdle.stretchMix(to, liftTo, (now - state.at) / CatIdle.STRETCH.seconds, softOn)
 			toPieces, tiltTo, liftTo, shutTo = move.pieces, move.tilt, move.lift, move.shut
 		elseif state.to == "loaf" then
 			local l = CatIdle.LOAF
