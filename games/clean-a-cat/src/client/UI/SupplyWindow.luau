@@ -103,6 +103,7 @@ local shownOdds: { SupplyViewRules.Odd } = {}
 local shownCoins = 0
 local readyListeners: { (item: string?) -> () } = {}
 local buyListeners: { (item: string) -> () } = {}
+local emptyListeners: { (item: string) -> () } = {}
 
 local function words(name: string, parent: Instance, size: number): TextLabel
 	local label = Instance.new("TextLabel")
@@ -177,7 +178,8 @@ local function redraw()
 	local rowH = math.max(s.row, tap + edge)
 	local inner = width - 2 * s.pad
 	for _, row in p.rows do
-		local info = SupplyRules.INFO[row.item]
+		local shop = LiveFlags.isOn(SupplyRules.SHOP_FLAG)
+		local info = SupplyRules.info(row.item, shop) :: SupplyRules.Info
 		local held = shownHeld[row.item] or 0
 		local isReady = shownReady == row.item and held > 0
 		-- on a short screen the bomb's chances take the place of its words, so the window fits a phone held sideways
@@ -229,7 +231,8 @@ local function redraw()
 		row.use.Size = UDim2.fromOffset(useW, buttonH)
 		row.use.Position = UDim2.fromOffset(if sideUse then 10 else inner - 10 - buttons, buttonY)
 		row.use.TextSize = 22
-		row.use.Visible = held > 0
+		-- (supplyShop) Use always shows; with none left a tap says "Out of stock"
+		row.use.Visible = held > 0 or shop
 		row.use.Text = if isReady then "✓ Ready" else "Use" -- a tick, so a child who cannot read sees it is on
 		if isReady then
 			paint(row.use, GREEN_TOP, GREEN_BOTTOM)
@@ -242,6 +245,9 @@ local function redraw()
 		end
 		local buy = row.buy
 		if buy then
+			buy.Visible = info.pack ~= nil -- the Silk Ribbon is sold only with supplyShop
+		end
+		if buy and info.pack ~= nil then
 			buy.Size = UDim2.fromOffset(buyW, buttonH)
 			buy.Position = UDim2.fromOffset(inner - 10 - buyW, buttonY)
 			buy.TextSize = 22
@@ -316,6 +322,11 @@ function SupplyWindow.onBuy(fn: (item: string) -> ())
 	table.insert(buyListeners, fn)
 end
 
+-- (supplyShop) fn(item) when Use is pressed on an item the player has none of.
+function SupplyWindow.onEmpty(fn: (item: string) -> ())
+	table.insert(emptyListeners, fn)
+end
+
 local function makeRow(item: string, order: number, parent: Instance): Row
 	local frame = Instance.new("Frame")
 	frame.Name = item
@@ -361,6 +372,12 @@ local function makeRow(item: string, order: number, parent: Instance): Row
 
 	local use = Window.button("Use", "Use", frame, SOFT_TOP, SOFT_BOTTOM)
 	use.Activated:Connect(function()
+		if (shownHeld[item] or 0) <= 0 then
+			for _, listener in emptyListeners do
+				task.spawn(listener, item)
+			end
+			return
+		end
 		local next: string? = if shownReady == item then nil else item
 		for _, listener in readyListeners do
 			task.spawn(listener, next)
@@ -368,7 +385,7 @@ local function makeRow(item: string, order: number, parent: Instance): Row
 	end)
 
 	local buy: TextButton? = nil
-	if SupplyRules.INFO[item].pack ~= nil then
+	if (SupplyRules.info(item, true) :: SupplyRules.Info).pack ~= nil then
 		local b = Window.button("Buy", "", frame, GOLD_TOP, GOLD_BOTTOM)
 		b.TextColor3 = Kit.INK
 		b.TextStrokeTransparency = 1
@@ -442,6 +459,8 @@ function SupplyWindow.build(root: Instance): Frame
 		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ROW_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.SHOP_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.FLAG)
 		:Connect(function()
