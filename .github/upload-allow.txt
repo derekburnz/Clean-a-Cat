@@ -197,3 +197,4 @@ e7923bd806c34e7e252469fc6e69a403ed1a5504befc9cb9cc1b523ebf525519  assets/clean-a
 6528f5cf3c3b68a398906813601a017e51912c738e5f485b8e9ce9fc35f8828f  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_TabBuildings.png
 9d1efea4f318644ce6aeddedb8a7f90f8d105b776abd4f73022fa89178479e5f  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_TabDecor.png
 288364ff1069f77bb917de51e5152e7dbe99250e78e7d249efa15c5c0c31abbe  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_TabUpgrades.png
+d9664140aa9be1e4b83aa34e6ece74016ebd6713548136131065addbb7fb1c25  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_QuestMuddy.png
