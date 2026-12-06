@@ -41,29 +41,43 @@ CatRules.TIERS = table.freeze({
 		chances = table.freeze({ Common = 47, Uncommon = 28, Rare = 16, Epic = 7, Legendary = 2 }),
 	}),
 }) :: { Tier }
--- (switch rareMore, issue 1721 part C, was 1728) Derek on 2026-12-04 asked for rarer cats more often. Design's
--- first tier is 50, 28, 15, 5.5 and 1.5: a Rare or better is about 1 cat in 4.5, was 1 in 6.7. The later tiers get
--- the same lift (10 off Common: 3 to Uncommon, 4 to Rare, 2 to Epic, 1 to Legendary), so no rarer chance goes down
--- from one tier to the next. The stars a tier starts at do not change. Nothing paid changes these either.
+-- (switch rareMore, issue 1721 part C, was 1728) Derek on 2026-12-04 asked for rarer cats more often, and on
+-- 2026-12-06, after playing dev: "buff the rates of legendary cats coming to shop slightly it seems like they don't
+-- exist". Design's first tier is 49.5, 28, 15, 5.5 and 2: a Rare or better is about 1 cat in 4.4, was 1 in 6.7, and a
+-- Legendary 1 in 50, was 1 in 200. The later tiers get the same lift (10.5 off Common: 3 to Uncommon, 4 to Rare, 2
+-- to Epic, 1.5 to Legendary), so no rarer chance goes down from one tier to the next. The stars a tier starts at do
+-- not change. Nothing paid changes these either.
 CatRules.MORE_FLAG = "rareMore"
 CatRules.MORE_TIERS = table.freeze({
 	table.freeze({
 		stars = 0,
 		chances = table.freeze({
-			Common = 50,
+			Common = 49.5,
 			Uncommon = 28,
 			Rare = 15,
 			Epic = 5.5,
-			Legendary = 1.5,
+			Legendary = 2,
 		}),
 	}),
 	table.freeze({
 		stars = 15,
-		chances = table.freeze({ Common = 44, Uncommon = 30, Rare = 17, Epic = 7, Legendary = 2 }),
+		chances = table.freeze({
+			Common = 43.5,
+			Uncommon = 30,
+			Rare = 17,
+			Epic = 7,
+			Legendary = 2.5,
+		}),
 	}),
 	table.freeze({
 		stars = 40,
-		chances = table.freeze({ Common = 37, Uncommon = 31, Rare = 20, Epic = 9, Legendary = 3 }),
+		chances = table.freeze({
+			Common = 36.5,
+			Uncommon = 31,
+			Rare = 20,
+			Epic = 9,
+			Legendary = 3.5,
+		}),
 	}),
 }) :: { Tier }
 -- A tier number says which table it is from: 1 to #TIERS is TIERS, and the same step of MORE_TIERS is #TIERS higher.

@@ -185,11 +185,11 @@ return function()
 				expect(LiveFlags.OFF_BY_DEFAULT[CatRules.MORE_FLAG]).to.equal(true)
 				expect(#CatRules.MORE_TIERS).to.equal(#CatRules.TIERS)
 				local first = CatRules.MORE_TIERS[1].chances
-				expect(first.Common).to.equal(50)
+				expect(first.Common).to.equal(49.5)
 				expect(first.Uncommon).to.equal(28)
 				expect(first.Rare).to.equal(15)
 				expect(first.Epic).to.equal(5.5)
-				expect(first.Legendary).to.equal(1.5)
+				expect(first.Legendary).to.equal(2) -- Derek, 2026-12-06: "it seems like they don't exist"
 				for index, tier in CatRules.MORE_TIERS do
 					local sum = 0
 					for _, rarity in CatRules.RARITIES do
