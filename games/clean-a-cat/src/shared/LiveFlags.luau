@@ -395,6 +395,7 @@ LiveFlags.KEYS = {
 	"petCard", -- a crate pet's notice shows as the pet reveal card after the roll: the rarity big in its colour, the picture, the name, what it gives and a green Nice! button, on a dark card rimmed in the rarity's colour; it waits for the roll and stays until tapped (RevealRules, UI/RewardPop, issue 1748); client only; first session, so off by default
 	"clipperSoft", -- the claw step shows Model-Agent's small cream and sky trimmer (CleanACat_Tool_ClipperSoft) in place of the grey clipper; same hold and snip; the old clipper shows when the new model is missing (ClawSnipRules.clipper, Spa/ToolOnCat.modelFor, issue 1732); client only; off by default
 	"crateBuyRow", -- the Pets window's crates row also shows with no crate held while the player may buy one (Look inside opens the normal crate's window: the chance list beside the buy rows), and each buy row shows the crate's picture with how many it gives; nothing opens by itself (CrateViewRules.petsRow, UI/CrateWindow, UI/PetsWindow, CrateController, issue 1801); client only; off by default
+	"bowPop", -- the "New bow!" tag no longer rides on the bow while it is dragged: once the new bow is on the cat a brief NEW BOW pill with the bow picture pops over the cat's head and fades, clear of the step and tip lines (Effects/BowPop, Spa/BowGuide, needs bowGuide, issue 1764); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -761,6 +762,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	petCard = true,
 	clipperSoft = true,
 	crateBuyRow = true,
+	bowPop = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

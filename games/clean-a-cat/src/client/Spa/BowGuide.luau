@@ -18,6 +18,9 @@
 --   BowGuide.announce(button) -> boolean        "New bow!" over `button` when the best tier rose since the last
 --                                               bow step this session (never on the first); true when it did
 --   BowGuide.isNew(last, now) -> boolean        pure: whether tier `now` is past tier `last`
+--
+-- (switch bowPop, issue 1764, Derek: the tag "hovers with the bow as it moves and doesn't look good") announce shows
+-- no tag on the button: it sparkles there and arms Effects/BowPop, which pops NEW BOW over the cat once the bow is on.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -27,6 +30,7 @@ local BowRules = require(Shared:WaitForChild("BowRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BowFit = require(script.Parent:WaitForChild("BowFit"))
+local BowPop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BowPop"))
 local Effects = require(script.Parent.Parent:WaitForChild("Effects"))
 
 local BowGuide = {}
@@ -155,6 +159,10 @@ function BowGuide.announce(button: BasePart): boolean
 		return false
 	end
 	Effects.burst("revealSparkle", button.Position)
+	if LiveFlags.isOn(BowPop.FLAG) then
+		BowPop.arm()
+		return true
+	end
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NewBow"
 	tag.Size = UDim2.fromOffset(150, 44)
