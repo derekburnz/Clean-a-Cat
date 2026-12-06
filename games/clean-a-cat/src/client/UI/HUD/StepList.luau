@@ -30,7 +30,7 @@ local HUD_FLAG = "gameHud"
 
 export type Step = { icon: string, say: string }
 
-local MAX_STEPS = 6 -- HUD.STEPS' length: one row each at most
+local MAX_STEPS = 7 -- HUD.STEPS' length: one row each at most
 local EDGE = Vector2.new(16, 14) -- real px from the root's top left, as the HUD's button row
 local DONE_FILL = Color3.fromHex("E7F6EF")
 -- Design px. Model icons are never drawn under 48 (Design-Agent).

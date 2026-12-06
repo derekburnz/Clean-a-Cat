@@ -41,6 +41,48 @@ CatRules.TIERS = table.freeze({
 		chances = table.freeze({ Common = 47, Uncommon = 28, Rare = 16, Epic = 7, Legendary = 2 }),
 	}),
 }) :: { Tier }
+-- (switch rareMore, issue 1721 part C, was 1728) Derek on 2026-12-04 asked for rarer cats more often, and on
+-- 2026-12-06, after playing dev: "buff the rates of legendary cats coming to shop slightly it seems like they don't
+-- exist". Design's first tier is 49.5, 28, 15, 5.5 and 2: a Rare or better is about 1 cat in 4.4, was 1 in 6.7, and a
+-- Legendary 1 in 50, was 1 in 200. The later tiers get the same lift (10.5 off Common: 3 to Uncommon, 4 to Rare, 2
+-- to Epic, 1.5 to Legendary), so no rarer chance goes down from one tier to the next. The stars a tier starts at do
+-- not change. Nothing paid changes these either.
+CatRules.MORE_FLAG = "rareMore"
+CatRules.MORE_TIERS = table.freeze({
+	table.freeze({
+		stars = 0,
+		chances = table.freeze({
+			Common = 49.5,
+			Uncommon = 28,
+			Rare = 15,
+			Epic = 5.5,
+			Legendary = 2,
+		}),
+	}),
+	table.freeze({
+		stars = 15,
+		chances = table.freeze({
+			Common = 43.5,
+			Uncommon = 30,
+			Rare = 17,
+			Epic = 7,
+			Legendary = 2.5,
+		}),
+	}),
+	table.freeze({
+		stars = 40,
+		chances = table.freeze({
+			Common = 36.5,
+			Uncommon = 31,
+			Rare = 20,
+			Epic = 9,
+			Legendary = 3.5,
+		}),
+	}),
+}) :: { Tier }
+-- A tier number says which table it is from: 1 to #TIERS is TIERS, and the same step of MORE_TIERS is #TIERS higher.
+-- The server works it out once (tierFor with the switches) and the board, the Index, the line and the rolls all read
+-- that one number, so a shown chance is the rolled one whichever way the switch stands.
 CatRules.TIER_ATTRIBUTE = "ChanceTier" -- Player attribute the server sets, so the board shows the player's tier
 -- (switch doorSign) Player attribute the server sets to the share the built Spa Sign moves one rarity up
 -- (BuildRules.catalogueRarer), so the board, the Index and the line show the chances the rolls use; nil with none.
@@ -233,15 +275,39 @@ function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?): nu
 			tier = index
 		end
 	end
+	if isOn ~= nil and isOn(CatRules.MORE_FLAG) then
+		tier += #CatRules.TIERS -- (rareMore) the same step of MORE_TIERS
+	end
 	return tier
 end
 
--- A tier number made safe: a whole number within TIERS, else tier 1. For a value read from an attribute.
+-- A tier number made safe: a whole number within TIERS and MORE_TIERS, else tier 1. For a value read from an
+-- attribute.
 function CatRules.cleanTier(raw: unknown): number
-	if type(raw) ~= "number" or raw ~= raw or raw % 1 ~= 0 or raw < 1 or raw > #CatRules.TIERS then
+	if
+		type(raw) ~= "number"
+		or raw ~= raw
+		or raw % 1 ~= 0
+		or raw < 1
+		or raw > #CatRules.TIERS + #CatRules.MORE_TIERS
+	then
 		return 1
 	end
 	return raw
+end
+
+-- Which step a tier number is (1 for a new spa up to #TIERS), whichever table it is from.
+function CatRules.tierStep(tier: number?): number
+	return (CatRules.cleanTier(tier) - 1) % #CatRules.TIERS + 1
+end
+
+-- The tier's own entry: TIERS', or (rareMore) MORE_TIERS' for a number past #TIERS.
+function CatRules.tierEntry(tier: number?): Tier
+	local clean = CatRules.cleanTier(tier)
+	if clean > #CatRules.TIERS then
+		return CatRules.MORE_TIERS[clean - #CatRules.TIERS]
+	end
+	return CatRules.TIERS[clean]
 end
 
 -- A live event's rare rush (EventRules, switch liveEvents, issue 1399) as rolls use it: 1 to 2, or 1 for anything
@@ -302,10 +368,7 @@ end
 
 -- The chances at a tier (tier 1 when nil), with the Spa Sign's share `rarer` and a live event's rare rush `rush`.
 function CatRules.chancesAt(tier: number?, rarer: number?, rush: number?): { [string]: number }
-	return CatRules.rushed(
-		CatRules.shifted(CatRules.TIERS[CatRules.cleanTier(tier)].chances, rarer),
-		rush
-	)
+	return CatRules.rushed(CatRules.shifted(CatRules.tierEntry(tier).chances, rarer), rush)
 end
 
 -- A Spa Sign share as rolls use it: a number in (0, RARER_MOST], or 0 for anything else (nil, a bad attribute).
@@ -346,7 +409,7 @@ end
 
 -- The stars the next tier starts at (times starScale(isOn)), or nil at the top tier.
 function CatRules.nextTierStars(tier: number?, isOn: ((flag: string) -> boolean)?): number?
-	local following = CatRules.TIERS[CatRules.cleanTier(tier) + 1]
+	local following = CatRules.TIERS[CatRules.tierStep(tier) + 1] -- both tables start their steps at the same stars
 	return if following then following.stars * CatRules.starScale(isOn) else nil
 end
 

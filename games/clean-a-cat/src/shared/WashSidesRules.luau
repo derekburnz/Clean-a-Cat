@@ -22,12 +22,25 @@ WashSidesRules.STEPS =
 
 -- Whether `step` (WashMeter's step name) at `fill` (0 to 1) turns the cat now, given the steps already turned.
 function WashSidesRules.due(step: string?, fill: number, turned: { [string]: boolean }): boolean
+	return WashSidesRules.dueOf(
+		step,
+		fill,
+		if step ~= nil and turned[step] == true then 1 else 0,
+		1
+	)
+end
+
+-- (starterSlow, issue 1721 part B) The same for a step that turns `turns` times, spread evenly over its bar (one
+-- turn at a half, two at a third and two thirds), when `done` of them have run. One turn at a time: a bar that
+-- jumped past two marks turns again on its next change.
+function WashSidesRules.dueOf(step: string?, fill: number, done: number, turns: number): boolean
 	return step ~= nil
 		and WashSidesRules.STEPS[step] == true
 		and fill == fill
-		and fill >= WashSidesRules.AT
+		and turns >= 1
+		and done < turns
+		and fill >= (done + 1) / (turns + 1) - 1e-9
 		and fill < 1
-		and turned[step] ~= true
 end
 
 -- The yaw (radians about the up axis, as CFrame.Angles(0, yaw, 0)) for `step`'s turn, or nil for none. The lather

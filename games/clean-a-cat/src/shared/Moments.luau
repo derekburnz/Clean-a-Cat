@@ -64,6 +64,9 @@ local catReturned: Signal<Model> = Signal.new()
 local shakeOff: Signal<Model, string> = Signal.new()
 -- (cat, point, normal): (switch washMeter) a spray of the shower on the fur while the foam is rinsed off, every move.
 local rinseSpray: Signal<Model, Vector3, Vector3> = Signal.new()
+-- (cat, point): (switch rareSteps, issue 1721) a puff of perfume on a bowed cat, where the finger holds; one as the
+-- hold starts and one every LaterStepRules.PERFUME_PUFF seconds, for Motion-FX's pink mist.
+local perfumeSpritz: Signal<Model, Vector3> = Signal.new()
 -- (customer): (switch heartBar) a waiting customer's heart bar fell to HeartRules.GRUMPY_AT: the cat turns grumpy. The
 -- model is the customer's figure in the player's own door line, with HeartFill on it.
 local heartLow: Signal<Model> = Signal.new()
@@ -118,6 +121,7 @@ local Moments = {
 	PawClipped = pawClipped,
 	ClawsDone = clawsDone,
 	BowChosen = bowChosen,
+	PerfumeSpritz = perfumeSpritz,
 	PhotoTaken = photoTaken,
 	SudsNamed = sudsNamed,
 	SudsTapped = sudsTapped,
@@ -162,6 +166,7 @@ local Moments = {
 		"PawClipped",
 		"ClawsDone",
 		"BowChosen",
+		"PerfumeSpritz",
 		"PhotoTaken",
 		"SudsNamed",
 		"SudsTapped",

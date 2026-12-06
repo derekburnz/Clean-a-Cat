@@ -179,7 +179,7 @@ end
 local function rollDirt(player: Player, kind: string, place: number): number
 	local save = DataService.get(player)
 	local fresh = save == nil or save.stars <= 0
-	return DirtRules.roll(kind, nextNumber, if fresh then place else nil)
+	return DirtRules.roll(kind, nextNumber, if fresh then place else nil, LiveFlags.isOn)
 end
 
 -- A cat's needs: with dirt levels on, its rarity's plus its level's; otherwise its rarity's plus the later needs whose
@@ -506,7 +506,12 @@ local function newCat(player: Player): SpaRules.Cat
 				return random:NextNumber()
 			end, brandNew, CatRules.tierFor(save.stars, LiveFlags.isOn))
 			cat.stray = true
-			cat.dirt = DirtRules.roll(cat.kind :: string, nextNumber, if brandNew then 1 else nil)
+			cat.dirt = DirtRules.roll(
+				cat.kind :: string,
+				nextNumber,
+				if brandNew then 1 else nil,
+				LiveFlags.isOn
+			)
 			cat.needs = rollNeeds(cat.kind :: string, cat.dirt :: number)
 			cats[player] = cat
 			return cat
@@ -568,6 +573,11 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 	local locked = CatRules.lockedNeeds(needs, if save then save.stations else {}, LiveFlags.isOn)
 	-- the dirt level only while its switch is on, so switching it off gives every new cat its full mud again
 	local dirt = if LiveFlags.isOn(DirtRules.FLAG) and not cat.mascot then cat.dirt else nil
+	-- (starterSlow, issue 1721 part B) the slower starter hand steps: never the kitten's or the tutorial's
+	-- customers'. The hand brush takes more strokes (counted here, as every stroke is); the client is told so its
+	-- scrub and lather ask for more too.
+	local slow = WashPace.slow(LiveFlags.isOn, cat.mascot == true or cat.tutorial == true)
+	cat.brushStrokes = WashPace.slowStrokes(cat.brushStrokes, slow)
 	NetService.fire(
 		player,
 		"CatReady",
@@ -577,7 +587,8 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 		locked,
 		cat.stray,
 		cat.brushStrokes,
-		dirt
+		dirt,
+		slow
 	)
 end
 
@@ -1717,6 +1728,22 @@ function SpaService.Start()
 	Players.PlayerAdded:Connect(stampJoin)
 	for _, player in Players:GetPlayers() do
 		stampJoin(player)
+	end
+	-- (rareMore) a switch that changes the chances changes them for the very next roll, so everyone's shown tier
+	-- moves in the same moment: the board, the Index and the line never print the table the rolls just left.
+	for _, flag in { CatRules.MORE_FLAG, CatRules.GRADE_STARS_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for _, player in Players:GetPlayers() do
+					local save = DataService.get(player)
+					if save then
+						player:SetAttribute(
+							CatRules.TIER_ATTRIBUTE,
+							CatRules.tierFor(save.stars, LiveFlags.isOn)
+						)
+					end
+				end
+			end)
 	end
 	-- The chance board lights up from the second customer: once a save has stars, a customer was served.
 	DataService.onLoaded:Connect(function(player: Player, save)

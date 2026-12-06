@@ -432,6 +432,10 @@ LiveFlags.KEYS = {
 	"walkAround", -- (issue 1723, Derek 2026-12-04: "customer when coming into line should walk around other customers to their spot not through the other customer models" and "make it the same with leaving") a customer whose straight walk to their spot would pass through a standing customer bows out behind the line and back in, facing the way they go and arriving at the same moment (WalkRules.bow, CustomerWalkController); a leaving customer picks a way out that is clear (WalkRules.wayOut, for Effects/CustomerLeave); client only; off by default
 	"coinOffer", -- (with passes; issue 1807, Derek 2026-12-05: "make something like the 2x money really cheap like 10 robux and show it on screen until purchased, then have it change to be 3x money") one small card in the side ad spot shows the next coin pass the player does not own, 2x Coins then 3x Coins (coinLadder), with its picture and the price Roblox charges (the regular price struck only when the sale is on and the price really is lower); a tap asks for Roblox's purchase prompt (RequestPass), the i opens the Shop on that pass; never before the first session has settled (SettledService marks the player); while on, the Starter Pack ad is in the Shop only; no timer, nothing opens by itself; prices are set on Roblox, not in code (CoinOfferRules, HUD/StarterAd, CoinOfferController); held off in dev until the price is set; off by default
 	"inviteChip", -- (with friendBonus; issue 1776, Derek 2026-12-04: "make the inviting friends button and bonus's good and obvious so more people join friends") the friend chip under the coins is a button with a friends picture: with no friend here it reads "Invite a friend" with the bonus one friend gives, with friends it shows them and their bonus as before, and a tap opens Roblox's own invite window (SocialService:PromptGameInvite); only for a player Roblox says can send invites, never before the first session has settled, and it pops once when a friend joins; nothing opens by itself and nothing is locked behind inviting (FriendViewRules, HUD, InviteController; ReportInvite logs invite_shown and invite_opened); off by default
+	"rareMore", -- Rarer cats come more often: 49.5, 28, 15, 5.5 and 2 for a new spa, with the same lift at each star tier (issue 1721 part C)
+	"stepOrder", -- The wash goes scrub, soap, rinse, claws, brush, bow, picture: the bath and the claws come before the brush (issue 1721 part A, Derek 2026-12-04); the same steps and count, and nothing changes on the server
+	"starterSlow", -- Starter tools are slower so the first tool bought is felt: with nothing bought the scrub asks 2.6 studs a patch, the lather 34, the brush 10 strokes and the cat turns twice a step; Bubble Soap and the Pro Brush bring today's pace back; never Suds or the tutorial's customers; needs washPace (issue 1721 part B)
+	"rareSteps", -- Rarer cats are a bigger job: an Epic is never dirt level 1 (30, 40, 30 for levels 2 to 4), a Legendary is level 3 or 4 (40, 60), and Epic, Legendary and special cats get a perfume spritz after the bow: hold on the cat for 2 seconds; a look on the device only, the server's order and pay do not change (issue 1721 part D)
 	"litShown", -- (with showLit; issue 1845, Sync-Agent's Studio check of PR 1831) a guide card's "Show me" lights only a row the Build window really has: Let's build lights the Second Tub while the tubs are in (tubBuilds and dirtLevels, where the Brush Table is gone) and the Brush Table otherwise, the same pick BubbleController makes for the card, and a card whose build the switches have taken out (Wet cat's Dryer under the tubs) just opens the window with no row lit; first session (MenuRules.rowFor, MenuRules.firstBuild); client only; off by default
 }
 
@@ -836,6 +840,10 @@ LiveFlags.OFF_BY_DEFAULT = {
 	walkAround = true,
 	coinOffer = true,
 	inviteChip = true,
+	rareMore = true,
+	stepOrder = true,
+	starterSlow = true,
+	rareSteps = true,
 	litShown = true,
 } :: { [string]: boolean }
 

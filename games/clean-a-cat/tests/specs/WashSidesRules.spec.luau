@@ -23,6 +23,24 @@ return function()
 			expect(WashSidesRules.due("scrub", 0 / 0, {})).to.equal(false)
 		end)
 
+		it("(starterSlow) turns twice, at a third and two thirds, one turn at a time", function()
+			for _, step in { "scrub", "lather", "rinse" } do
+				expect(WashSidesRules.dueOf(step, 0.3, 0, 2)).to.equal(false)
+				expect(WashSidesRules.dueOf(step, 1 / 3, 0, 2)).to.equal(true)
+				expect(WashSidesRules.dueOf(step, 0.5, 1, 2)).to.equal(false)
+				expect(WashSidesRules.dueOf(step, 2 / 3, 1, 2)).to.equal(true)
+				expect(WashSidesRules.dueOf(step, 0.9, 2, 2)).to.equal(false)
+				expect(WashSidesRules.dueOf(step, 1, 0, 2)).to.equal(false)
+				-- one turn is today's rule
+				expect(WashSidesRules.dueOf(step, 0.49, 0, 1)).to.equal(false)
+				expect(WashSidesRules.dueOf(step, 0.5, 0, 1)).to.equal(true)
+				expect(WashSidesRules.dueOf(step, 0.8, 1, 1)).to.equal(false)
+			end
+			expect(WashSidesRules.dueOf("brush", 0.6, 0, 2)).to.equal(false)
+			expect(WashSidesRules.dueOf(nil, 0.6, 0, 2)).to.equal(false)
+			expect(WashSidesRules.dueOf("scrub", 0.6, 0, 0)).to.equal(false)
+		end)
+
 		it("brings the hidden rest round to the camera", function()
 			local toCamera = Vector3.new(0, 1, 5) -- the camera in front, on +Z
 			-- what is left sits on his back (-Z): about half a turn

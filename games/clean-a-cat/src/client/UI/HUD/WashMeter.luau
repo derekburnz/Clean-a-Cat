@@ -33,6 +33,7 @@ WashMeter.LOOKS = {
 	lather = { fill = Color3.fromHex("C9B6FF"), icon = "Smell", done = "So foamy!" },
 	rinse = { fill = Color3.fromHex("63C7FF"), icon = "Wet", done = "All rinsed!" },
 	claws = { fill = Color3.fromHex("FFC94D"), icon = "Claws", done = "Nice paws!" },
+	perfume = { fill = Color3.fromHex("FF9ECF"), icon = "Perfume", done = "Smells lovely!" }, -- (rareSteps)
 } :: { [string]: Look }
 local FALLBACK = WashMeter.LOOKS.scrub
 
