@@ -828,13 +828,26 @@ end
 -- (equipBest, issue 1585) fn(moves) on the Pets window's Equip Best: { { id, slot } }, best slot first.
 -- (spaSupplies, issue 1616) the Supplies window: the uses held per item, the ready one, the bomb's chances and the
 -- coins; the Supplies button wears the ready item's picture
-function UI.setSupplies(held: { [string]: number }, ready: string?, odds: { any }, coins: number)
-	SupplyWindow.show(held, ready, odds, coins)
-	local picture = if ready then SupplyViewRules.PICTURES[ready] else nil
-	SideButtons.setBadge(SupplyWindow.WINDOW, picture, true)
+function UI.setSupplies(
+	held: { [string]: number },
+	ready: (string | { string })?,
+	odds: { any },
+	coins: number
+)
+	-- one ready item, or with supplyStack (issue 1884) every ready one: up to four small pictures on the button
+	local list: { string } = if type(ready) == "table" then ready elseif ready then { ready } else {}
+	SupplyWindow.show(held, list, odds, coins)
+	local pictures: { string } = {}
+	for _, item in list do
+		local picture = SupplyViewRules.PICTURES[item]
+		if picture then
+			table.insert(pictures, picture)
+		end
+	end
+	SideButtons.setBadges(SupplyWindow.WINDOW, pictures, true)
 end
 
-function UI.onSupplyReady(fn: (item: string?) -> ())
+function UI.onSupplyReady(fn: (item: string?, on: boolean?) -> ())
 	SupplyWindow.onReady(fn)
 end
 

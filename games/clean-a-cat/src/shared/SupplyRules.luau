@@ -154,13 +154,87 @@ function SupplyRules.count(supplies: { [string]: number }, item: string): number
 	return math.min(math.floor(held), SupplyRules.MAX)
 end
 
--- The ready item, or nil: only an item the save still has uses of counts as ready.
-function SupplyRules.readied(save: Save): string?
-	local item = save.supplyReady
-	if SupplyRules.isItem(item) and SupplyRules.count(save.supplies, item) > 0 then
-		return item
+-- Switch supplyStack (issue 1884, Derek 2026-12-06: "make it so you can use multiple supplies at once"; Design-Agent's
+-- spec on the issue): any mix may be ready at once, one of each kind. `supplyReady` stays one string and holds the
+-- ready names joined by commas ("BubbleShampoo,SpeedySoap"), so there is no new save field; it is cleaned by
+-- readyList on every read. With the switch off one item is ready at a time as before, and of a stored mix the
+-- first counts.
+SupplyRules.STACK_FLAG = "supplyStack"
+
+-- The item names in a ready value (the save's `supplyReady` or READY_ATTRIBUTE): known items only, each once, in
+-- ITEMS' order. Anything that is not such a text gives none.
+function SupplyRules.readyList(raw: unknown): { string }
+	local out: { string } = {}
+	if type(raw) ~= "string" or raw == "" then
+		return out
 	end
-	return nil
+	local named: { [string]: boolean } = {}
+	for name in string.gmatch(raw, "[^,]+") do
+		named[name] = true
+	end
+	for _, item in SupplyRules.ITEMS do
+		if named[item] then
+			table.insert(out, item)
+		end
+	end
+	return out
+end
+
+-- Every ready item the save still has uses of, in ITEMS' order.
+function SupplyRules.readiedAll(save: Save): { string }
+	local out: { string } = {}
+	for _, item in SupplyRules.readyList(save.supplyReady) do
+		if SupplyRules.count(save.supplies, item) > 0 then
+			table.insert(out, item)
+		end
+	end
+	return out
+end
+
+-- The ready item, or nil: only an item the save still has uses of counts as ready. Of a stored mix, the first.
+function SupplyRules.readied(save: Save): string?
+	return SupplyRules.readiedAll(save)[1]
+end
+
+-- Whether `item` is ready for its job: one of the mix with `stack` (the switch supplyStack), else the one ready item.
+function SupplyRules.isReady(save: Save, item: string, stack: boolean?): boolean
+	if stack then
+		return table.find(SupplyRules.readiedAll(save), item) ~= nil
+	end
+	return SupplyRules.readied(save) == item
+end
+
+-- READY_ATTRIBUTE's value for a save: the mix joined by commas with `stack`, else the one ready item; nil for none.
+function SupplyRules.readyText(save: Save, stack: boolean?): string?
+	if not stack then
+		return SupplyRules.readied(save)
+	end
+	local all = SupplyRules.readiedAll(save)
+	return if #all > 0 then table.concat(all, ",") else nil
+end
+
+-- (supplyStack) Readies `item` beside the others (`on` true) or puts only it away (false). True when the save
+-- changed. An item with no uses, or anything that is not an item, is not readied.
+function SupplyRules.readyOne(save: Save, item: string, on: boolean): boolean
+	if not SupplyRules.isItem(item) then
+		return false
+	end
+	local all = SupplyRules.readiedAll(save)
+	local at = table.find(all, item)
+	if on then
+		if at ~= nil or SupplyRules.count(save.supplies, item) <= 0 then
+			return false
+		end
+		table.insert(all, item)
+	else
+		if at == nil then
+			return false
+		end
+		table.remove(all, at)
+	end
+	-- readyList puts them back in ITEMS' order on the next read
+	save.supplyReady = table.concat(all, ",")
+	return true
 end
 
 -- Readies `item`, or puts the ready one away for nil. True when the save changed. An item with no uses, or anything
@@ -194,8 +268,9 @@ function SupplyRules.use(save: Save, item: string): boolean
 		return false
 	end
 	save.supplies[item] = if held > 1 then held - 1 else nil :: any
-	if held <= 1 and save.supplyReady == item then
-		save.supplyReady = ""
+	if held <= 1 then
+		-- the last use puts it away, and leaves any others of a mix ready (readiedAll drops the one with no uses)
+		save.supplyReady = table.concat(SupplyRules.readiedAll(save), ",")
 	end
 	return true
 end

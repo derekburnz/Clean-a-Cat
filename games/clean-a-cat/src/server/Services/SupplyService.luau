@@ -44,7 +44,9 @@ end
 local function mirror(player: Player)
 	local save = if LiveFlags.isOn(SupplyRules.FLAG) then supplySave(player) else nil
 	local text: string? = if save then SupplyRules.text(save.supplies) else nil
-	local ready: string? = if save then SupplyRules.readied(save) else nil
+	local ready: string? = if save
+		then SupplyRules.readyText(save, LiveFlags.isOn(SupplyRules.STACK_FLAG))
+		else nil
 	if player:GetAttribute(SupplyRules.ATTRIBUTE) ~= text then
 		player:SetAttribute(SupplyRules.ATTRIBUTE, text)
 	end
@@ -53,8 +55,8 @@ local function mirror(player: Player)
 	end
 end
 
-local function onReady(player: Player, rawItem: unknown)
-	if not LiveFlags.isOn(SupplyRules.FLAG) then
+local function onReady(player: Player, rawItem: unknown, rawOn: unknown)
+	if not LiveFlags.isOn(SupplyRules.FLAG) or (rawOn ~= nil and type(rawOn) ~= "boolean") then
 		return
 	end
 	local save = supplySave(player)
@@ -68,7 +70,15 @@ local function onReady(player: Player, rawItem: unknown)
 			return
 		end
 	end
-	if SupplyRules.ready(save, item) then
+	-- (switch supplyStack, issue 1884) one item's own tick goes on or off beside the others; an ask with no item
+	-- still puts every one away
+	local changed: boolean
+	if item ~= nil and LiveFlags.isOn(SupplyRules.STACK_FLAG) then
+		changed = SupplyRules.readyOne(save, item :: string, rawOn ~= false)
+	else
+		changed = SupplyRules.ready(save, item)
+	end
+	if changed then
 		mirror(player)
 	end
 end
@@ -105,6 +115,15 @@ function SupplyService.readied(player: Player): string?
 	end
 	local save = supplySave(player)
 	return if save then SupplyRules.readied(save) else nil
+end
+
+-- Whether `item` is ready for its job: one of the ready mix with supplyStack on, else the one ready item.
+function SupplyService.isReady(player: Player, item: string): boolean
+	if not LiveFlags.isOn(SupplyRules.FLAG) then
+		return false
+	end
+	local save = supplySave(player)
+	return save ~= nil and SupplyRules.isReady(save, item, LiveFlags.isOn(SupplyRules.STACK_FLAG))
 end
 
 -- Spends one use of `item` because it did its job. False when the player had none (nothing is spent).

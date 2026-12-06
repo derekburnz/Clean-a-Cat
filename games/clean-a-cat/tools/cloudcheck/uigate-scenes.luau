@@ -3040,6 +3040,44 @@ local SCENES = {
 			)
 		end,
 	},
+	-- supplyStack (issue 1884): every supply ready at once, so the Supplies button wears four small pictures
+	{
+		"HudSuppliesStack",
+		function()
+			allButtons(true)
+			flag("spaSupplies", true)
+			flag("supplyStack", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 3, SilkRibbon = 2, CatnipBomb = 1 },
+				{ "BubbleShampoo", "SpeedySoap", "SilkRibbon", "CatnipBomb" },
+				{},
+				500
+			)
+			-- the Supplies button is in the More tray
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
+		end,
+	},
+	-- and the window with three of the four rows ticked
+	{
+		"SuppliesStack",
+		function()
+			flag("spaSupplies", true)
+			flag("supplyShop", true)
+			flag("supplyRow", true)
+			flag("supplyStack", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 99, SilkRibbon = 5, CatnipBomb = 0 },
+				{ "BubbleShampoo", "SpeedySoap", "SilkRibbon" },
+				{
+					{ rarity = "Rare", percent = 71.4 },
+					{ rarity = "Epic", percent = 21.4 },
+					{ rarity = "Legendary", percent = 7.2 },
+				},
+				999999
+			)
+			UI.open("Supplies")
+		end,
+	},
 	-- The pets window (issue 526, switch petsWindow): three Clover ready to fuse, a 2 star Angler with Jo, Sam not hired.
 	{
 		"Pets",
