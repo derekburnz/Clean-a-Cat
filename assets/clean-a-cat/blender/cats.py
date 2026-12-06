@@ -212,6 +212,22 @@ SPECIAL_CATS = {
                        mark=("m", "fur_black"), inner_ear="pastel_sky", eye_k=1.1, fluff_twist=7,
                        face=((0.38, 0.11, 0.1, 0.05, "fur_black"), (0.36, 0.01, 0.14, 0.05, "fur_black"),
                              (-0.38, 0.11, 0.1, 0.05, "fur_black"), (-0.36, 0.01, 0.14, 0.05, "fur_black"))),
+    # #1887, Design's names: two more whole themes.
+    # a clockwork cat: copper with rows of gold glyphs between dark bands, gold paws, a gold gear on the
+    # brow and rivets on the face, lit sky eyes
+    "Clockwork": dict(rarity="Special", fur="fur_copper", second="gold_mid", third="fur_seal", eyes="eye_sky",
+                      pattern="solid", muzzle=None, nose="nose_dark", glyphs="haunch", socks="gold_mid",
+                      tip="gold_mid", glow_eyes=True, mark=("gear", "gold_mid", 1.3), inner_ear="gold_mid", eye_k=1.1,
+                      face=((0.36, 0.38, 0.05, 0.05, "gold_mid"), (-0.36, 0.38, 0.05, 0.05, "gold_mid"),
+                            (0.39, 0.02, 0.05, 0.05, "gold_mid"), (-0.39, 0.02, 0.05, 0.05, "gold_mid"))),
+    # a paper lantern: red with gold ribs, gold ears and paws, a lit butter moon on the brow, a curled butter tassel
+    # of a tail, gold bands on the cheeks
+    "Lantern":   dict(rarity="Special", fur="bowl_red", second="gold_mid", eyes="eye_gold", pattern="stripes",
+                      muzzle=None, nose="nose_dark", ears="gold_mid", socks="gold_mid", tip="pastel_butter",
+                      curl=True, glow_eyes=True, mark=("fullmoon", "pastel_butter", 1.5), inner_ear="pastel_butter",
+                      eye_k=1.1, fluff_twist=7,
+                      face=((0.38, 0.11, 0.1, 0.05, "gold_mid"), (0.36, 0.01, 0.14, 0.05, "gold_mid"),
+                            (-0.38, 0.11, 0.1, 0.05, "gold_mid"), (-0.36, 0.01, 0.14, 0.05, "gold_mid"))),
 }
 # Eight coats from Catch a Cat Cafe's Epic and above cats (#1770; the owner on 2026-12-04: "to get more ideas for cats
 # can look through some of the cooler cats in catch a cat cafe ... mainly look through epic + from each area"). Each is
@@ -377,6 +393,35 @@ NEW_COATS = {
     "Candyfloss": dict(rarity="Epic", fur="spa_bubblegum", second="pastel_sky", third="pastel_lilac",
         eyes="eye_sky", pattern="gradient", muzzle=None, fluffy=True, glow_eyes=True, curl=True,
         mark=("bigheart", "fur_white", 1.2), tip="pastel_sky", nose="nose_bubblegum", eye_k=1.1),
+    # Six Legendary coats: each has its own shape detail (a crest, a thick tail, ear tufts, a ruff, long fur, folded
+    # ears) and specks or lit eyes; the small effect round each one is Motion-FX's.
+    # a comet: ink fading to deep blue and sky, a pale crest from brow to tail, a thick pale tail, a big star
+    "Comet": dict(rarity="Legendary", fur="fur_ink", second="galaxy_blue", third="spa_sky", eyes="eye_sky",
+        pattern="gradient", muzzle=None, nose="nose_dark", mane=("sparkle", "pastel_butter", "spa_sky"),
+        mane_tall=0.1, tail_thick=0.3, tip="sparkle", sparkle=True, glow_eyes=True, mark=("bigstar", "sparkle"),
+        eye_k=1.1),
+    # a glacier: mist blue fading to pearl, long fur, ear tufts, pearl paws and an ice drop on the brow
+    "Glacier": dict(rarity="Legendary", fur="fur_mist", second="pearl", third="spa_sky", eyes="eye_blue",
+        pattern="gradient", muzzle="pearl", nose="nose_dark", fluffy=True, ear_tufts=True, socks="pearl",
+        tip="spa_sky", tail_thick=0.3, mark=("drop", "fur_white", 1.5), eye_k=1.1),
+    # an ember: ash black fading to rust and amber, a crest of flame, ear tufts, lit gold eyes
+    "Ember": dict(rarity="Legendary", fur="fur_ash", second="fur_rust_red", third="eye_amber", eyes="eye_gold",
+        pattern="gradient", muzzle=None, nose="nose_dark", mane=("eye_amber", "bowl_red", "fur_golden"),
+        mane_tall=0.12, ear_tufts=True, tip="eye_amber", sparkle=True, glow_eyes=True,
+        mark=("drop", ("bowl_red", "eye_amber", "sparkle"), 1.5), eye_k=1.1),
+    # a rainbow: sky blue fading to lilac and pink, a tall rainbow crest, a thick tail, a butter tail tip
+    "Rainbow": dict(rarity="Legendary", fur="spa_sky", second="pastel_lilac", third="spa_bubblegum", eyes="eye_gold",
+        pattern="gradient", muzzle="fur_white", nose="nose_bubblegum", tail_thick=0.3, tip="pastel_butter",
+        mane=("bowl_red", "fur_marmalade", "pastel_butter", "spa_mint", "bow_sky", "aurora_violet"),
+        mane_tall=0.14, sparkle=True, inner_ear="pastel_butter", eye_k=1.1),
+    # a thunder cloud: charcoal with gunmetal stripes, a pale ruff, ear tufts, a gold bolt and lit gold eyes
+    "Thunder": dict(rarity="Legendary", fur="fur_charcoal", second="fur_gunmetal", eyes="eye_gold",
+        pattern="stripes", muzzle=None, nose="nose_dark", ruff="fur_silver", ear_tufts=True, tail_thick=0.3,
+        tip="coat_star", socks="coat_star", glow_eyes=True, mark=("bolt", "coat_star", 1.5), eye_k=1.1),
+    # a lullaby: lilac silver fading to sky, long fur, folded ears, sleepy eyes, a moon on the brow, a curled tail
+    "Lullaby": dict(rarity="Legendary", fur="fur_lilac_silver", second="pastel_sky", third="pastel_butter",
+        eyes="eye_violet", pattern="gradient", muzzle=None, nose="nose_bubblegum", fluffy=True, fold_ears=True,
+        lids=True, moon=True, curl=True, tip="pastel_butter", eye_k=1.1),
 }
 STARRY = ("Mythical", "Secret", "Special")     # the rarities whose sparkle is the dense star field, on the face too
 
@@ -800,6 +845,10 @@ MARKS = {
     "leaf": ((0, 0.03, 0.11, 0.11, 45), (0.07, -0.005, 0.08, 0.08, 45), (-0.07, -0.005, 0.08, 0.08, 45),
              (0, -0.075, 0.03, 0.07, 0)),
     "fullmoon": ((0, 0, 0.15, 0.15, 0), (0, 0, 0.15, 0.15, 45)),
+    # #1887: a lightning bolt (two slanted strokes joined by a bar) and a gear (a disc with eight teeth)
+    "bolt": ((0.035, 0.055, 0.055, 0.13, -28), (0, 0, 0.13, 0.045, 0), (-0.035, -0.055, 0.055, 0.13, -28)),
+    "gear": ((0, 0, 0.14, 0.14, 0), (0, 0, 0.14, 0.14, 45), (0, 0, 0.05, 0.22, 0), (0, 0, 0.22, 0.05, 0),
+             (0, 0, 0.05, 0.22, 45), (0, 0, 0.05, 0.22, -45)),
     "star": ((0, 0, 0.05, 0.17, 0), (0, 0, 0.05, 0.17, 72), (0, 0, 0.05, 0.17, -72), (0, 0, 0.05, 0.17, 36),
              (0, 0, 0.05, 0.17, -36)),
 }

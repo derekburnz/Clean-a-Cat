@@ -101863,6 +101863,8900 @@
   }
  },
  {
+  "name": "CleanACat_Cat_Clockwork",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Clockwork_Body",
+   "CleanACat_Cat_Clockwork_Head",
+   "CleanACat_Cat_Clockwork_Eye1",
+   "CleanACat_Cat_Clockwork_Eye2",
+   "CleanACat_Cat_Clockwork_EarL",
+   "CleanACat_Cat_Clockwork_EarR",
+   "CleanACat_Cat_Clockwork_Tail",
+   "CleanACat_Cat_Clockwork_LegF1",
+   "CleanACat_Cat_Clockwork_LegF2",
+   "CleanACat_Cat_Clockwork_LegB1",
+   "CleanACat_Cat_Clockwork_LegB2",
+   "CleanACat_Cat_Clockwork_Prop",
+   "CleanACat_Cat_Clockwork_Glow",
+   "CleanACat_Cat_Clockwork_Prop2",
+   "CleanACat_Cat_Clockwork_Key_Glow"
+  ],
+  "triangles": 1500,
+  "budget": 2100,
+  "parts": 88,
+  "size_studs": {
+   "x": 1.0,
+   "y": 1.97,
+   "z": 2.07
+  },
+  "size_roblox": [
+   1.0,
+   2.07,
+   1.97
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "walk",
+  "pattern": "solid",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_copper",
+    "hex": "#B5602F"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "third": {
+    "swatch": "fur_seal",
+    "hex": "#3E2A22"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1500/2100 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "866 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Clockwork_Dirty",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Clockwork_Dirty_Body",
+   "CleanACat_Cat_Clockwork_Dirty_Head",
+   "CleanACat_Cat_Clockwork_Dirty_Eye1",
+   "CleanACat_Cat_Clockwork_Dirty_Eye2",
+   "CleanACat_Cat_Clockwork_Dirty_EarL",
+   "CleanACat_Cat_Clockwork_Dirty_EarR",
+   "CleanACat_Cat_Clockwork_Dirty_Tail",
+   "CleanACat_Cat_Clockwork_Dirty_LegF1",
+   "CleanACat_Cat_Clockwork_Dirty_LegF2",
+   "CleanACat_Cat_Clockwork_Dirty_LegB1",
+   "CleanACat_Cat_Clockwork_Dirty_LegB2",
+   "CleanACat_Cat_Clockwork_Dirty_Mud01",
+   "CleanACat_Cat_Clockwork_Dirty_Mud02",
+   "CleanACat_Cat_Clockwork_Dirty_Mud03",
+   "CleanACat_Cat_Clockwork_Dirty_Mud04",
+   "CleanACat_Cat_Clockwork_Dirty_Mud05",
+   "CleanACat_Cat_Clockwork_Dirty_Mud06",
+   "CleanACat_Cat_Clockwork_Dirty_Mud07",
+   "CleanACat_Cat_Clockwork_Dirty_Mud08",
+   "CleanACat_Cat_Clockwork_Dirty_Mud09",
+   "CleanACat_Cat_Clockwork_Dirty_Mud10",
+   "CleanACat_Cat_Clockwork_Dirty_Mud11",
+   "CleanACat_Cat_Clockwork_Dirty_Mud12",
+   "CleanACat_Cat_Clockwork_Dirty_Mud13",
+   "CleanACat_Cat_Clockwork_Dirty_Mud14",
+   "CleanACat_Cat_Clockwork_Dirty_Mud15",
+   "CleanACat_Cat_Clockwork_Dirty_Mud16",
+   "CleanACat_Cat_Clockwork_Dirty_Mud17",
+   "CleanACat_Cat_Clockwork_Dirty_Mud18",
+   "CleanACat_Cat_Clockwork_Dirty_Mud19",
+   "CleanACat_Cat_Clockwork_Dirty_Mud20",
+   "CleanACat_Cat_Clockwork_Dirty_Tangle01",
+   "CleanACat_Cat_Clockwork_Dirty_Tangle02",
+   "CleanACat_Cat_Clockwork_Dirty_Tangle03",
+   "CleanACat_Cat_Clockwork_Dirty_Tangle04",
+   "CleanACat_Cat_Clockwork_Dirty_Tangle05",
+   "CleanACat_Cat_Clockwork_Dirty_Tangle06",
+   "CleanACat_Cat_Clockwork_Dirty_Prop",
+   "CleanACat_Cat_Clockwork_Dirty_Glow",
+   "CleanACat_Cat_Clockwork_Dirty_Prop2",
+   "CleanACat_Cat_Clockwork_Dirty_Key_Glow"
+  ],
+  "triangles": 2626,
+  "budget": 4300,
+  "parts": 158,
+  "size_studs": {
+   "x": 1.13,
+   "y": 2.04,
+   "z": 2.07
+  },
+  "size_roblox": [
+   1.13,
+   2.07,
+   2.04
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "walk",
+  "pattern": "solid",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 0,
+    "ClawCount": 0,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "LegF1",
+    "Mud16": "LegF2",
+    "Mud17": "LegB1",
+    "Mud18": "LegB2",
+    "Mud19": "Tail",
+    "Mud20": "Tail",
+    "Tangle02": "Tail",
+    "Tangle03": "Head",
+    "Tangle04": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_copper",
+    "hex": "#B5602F"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "third": {
+    "swatch": "fur_seal",
+    "hex": "#3E2A22"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 19
+   },
+   "checks": {
+    "budget": "2626/4300 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1545 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Clockwork_Dirty_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Body",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Head",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Eye1",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Eye2",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_EarL",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_EarR",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud01",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud02",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud03",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud04",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud05",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud06",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud07",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud08",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud09",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud10",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud11",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud12",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud13",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud14",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Tangle01",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Tangle02",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Tangle03",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Tangle04",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Prop",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Glow",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Prop2",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Key_Glow",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Paws",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Tail",
+   "CleanACat_Cat_Clockwork_Dirty_Loaf_Mud15"
+  ],
+  "triangles": 2126,
+  "budget": 3700,
+  "parts": 141,
+  "size_studs": {
+   "x": 1.17,
+   "y": 2.34,
+   "z": 1.45
+  },
+  "size_roblox": [
+   1.17,
+   1.45,
+   2.34
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "loaf",
+  "pattern": "solid",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4,
+    "Dirty": true,
+    "DirtLevels": 4
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Prop": "Head",
+    "Glow": "Head",
+    "Prop2": "Body",
+    "Key_Glow": "Body",
+    "Mud15": "Tail",
+    "Tangle02": "Head",
+    "Tangle03": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_copper",
+    "hex": "#B5602F"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "third": {
+    "swatch": "fur_seal",
+    "hex": "#3E2A22"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 20
+   },
+   "checks": {
+    "budget": "2126/3700 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1216 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.02 y=-0.36",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Clockwork_Dirty_Sit",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Body",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Head",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Eye1",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Eye2",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_EarL",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_EarR",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Tail",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_LegF1",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_LegF2",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud01",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud02",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud03",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud04",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud05",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud06",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud07",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud08",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud09",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud10",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud11",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud12",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud13",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud14",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud15",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud16",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud17",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud18",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud19",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Mud20",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Tangle01",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Tangle02",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Tangle03",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Tangle04",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Tangle05",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Tangle06",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff01",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff02",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff03",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff04",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff05",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff06",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff07",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff08",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff09",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Fluff10",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Claw01",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Claw02",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Claw03",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Claw04",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Claw05",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Claw06",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Claw07",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Prop",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Glow",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Prop2",
+   "CleanACat_Cat_Clockwork_Dirty_Sit_Key_Glow"
+  ],
+  "triangles": 3522,
+  "budget": 4300,
+  "parts": 193,
+  "size_studs": {
+   "x": 1.3,
+   "y": 1.25,
+   "z": 2.03
+  },
+  "size_roblox": [
+   1.3,
+   2.03,
+   1.25
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "sit",
+  "pattern": "solid",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 10,
+    "ClawCount": 8,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud17": "LegF1",
+    "Mud18": "LegF2",
+    "Mud19": "LegF1",
+    "Mud20": "LegF2",
+    "Tangle02": "Head",
+    "Tangle03": "Head",
+    "Tangle06": "Head",
+    "Fluff01": "Head",
+    "Fluff02": "Head",
+    "Fluff03": "Head",
+    "Fluff09": "Tail",
+    "Claw01": "LegF1",
+    "Claw02": "LegF1",
+    "Claw03": "LegF1",
+    "Claw04": "LegF1",
+    "Claw05": "LegF2",
+    "Claw06": "LegF2",
+    "Claw07": "LegF2",
+    "Claw08": "LegF2"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_copper",
+    "hex": "#B5602F"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "third": {
+    "swatch": "fur_seal",
+    "hex": "#3E2A22"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 8,
+    "back to back": 20,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "3522/4300 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2143 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=0.15 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Clockwork_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Clockwork_Loaf_Body",
+   "CleanACat_Cat_Clockwork_Loaf_Head",
+   "CleanACat_Cat_Clockwork_Loaf_Eye1",
+   "CleanACat_Cat_Clockwork_Loaf_Eye2",
+   "CleanACat_Cat_Clockwork_Loaf_EarL",
+   "CleanACat_Cat_Clockwork_Loaf_EarR",
+   "CleanACat_Cat_Clockwork_Loaf_Prop",
+   "CleanACat_Cat_Clockwork_Loaf_Glow",
+   "CleanACat_Cat_Clockwork_Loaf_Prop2",
+   "CleanACat_Cat_Clockwork_Loaf_Key_Glow",
+   "CleanACat_Cat_Clockwork_Loaf_Paws",
+   "CleanACat_Cat_Clockwork_Loaf_Tail"
+  ],
+  "triangles": 1344,
+  "budget": 2600,
+  "parts": 83,
+  "size_studs": {
+   "x": 1.11,
+   "y": 2.34,
+   "z": 1.45
+  },
+  "size_roblox": [
+   1.11,
+   1.45,
+   2.34
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "loaf",
+  "pattern": "solid",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4
+   },
+   "rides": {
+    "Prop": "Head",
+    "Glow": "Head",
+    "Prop2": "Body",
+    "Key_Glow": "Body"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_copper",
+    "hex": "#B5602F"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "third": {
+    "swatch": "fur_seal",
+    "hex": "#3E2A22"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1344/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "768 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.05 y=-0.36",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Clockwork_Sit",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Clockwork_Sit_Body",
+   "CleanACat_Cat_Clockwork_Sit_Head",
+   "CleanACat_Cat_Clockwork_Sit_Eye1",
+   "CleanACat_Cat_Clockwork_Sit_Eye2",
+   "CleanACat_Cat_Clockwork_Sit_EarL",
+   "CleanACat_Cat_Clockwork_Sit_EarR",
+   "CleanACat_Cat_Clockwork_Sit_Tail",
+   "CleanACat_Cat_Clockwork_Sit_LegF1",
+   "CleanACat_Cat_Clockwork_Sit_LegF2",
+   "CleanACat_Cat_Clockwork_Sit_Prop",
+   "CleanACat_Cat_Clockwork_Sit_Glow",
+   "CleanACat_Cat_Clockwork_Sit_Prop2",
+   "CleanACat_Cat_Clockwork_Sit_Key_Glow"
+  ],
+  "triangles": 1440,
+  "budget": 2100,
+  "parts": 83,
+  "size_studs": {
+   "x": 1.24,
+   "y": 1.24,
+   "z": 2.01
+  },
+  "size_roblox": [
+   1.24,
+   2.01,
+   1.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "sit",
+  "pattern": "solid",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_copper",
+    "hex": "#B5602F"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "third": {
+    "swatch": "fur_seal",
+    "hex": "#3E2A22"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 3
+   },
+   "checks": {
+    "budget": "1440/2100 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "836 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.18 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Clockwork_Sit_Lite",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Clockwork_Sit_Lite_Body",
+   "CleanACat_Cat_Clockwork_Sit_Lite_Head",
+   "CleanACat_Cat_Clockwork_Sit_Lite_Eye1",
+   "CleanACat_Cat_Clockwork_Sit_Lite_Eye2",
+   "CleanACat_Cat_Clockwork_Sit_Lite_EarL",
+   "CleanACat_Cat_Clockwork_Sit_Lite_EarR",
+   "CleanACat_Cat_Clockwork_Sit_Lite_Tail",
+   "CleanACat_Cat_Clockwork_Sit_Lite_LegF1",
+   "CleanACat_Cat_Clockwork_Sit_Lite_LegF2",
+   "CleanACat_Cat_Clockwork_Sit_Lite_Prop",
+   "CleanACat_Cat_Clockwork_Sit_Lite_Prop2"
+  ],
+  "triangles": 972,
+  "budget": 2100,
+  "parts": 42,
+  "size_studs": {
+   "x": 1.24,
+   "y": 1.24,
+   "z": 1.99
+  },
+  "size_roblox": [
+   1.24,
+   1.99,
+   1.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "sit",
+  "pattern": "solid",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_copper",
+    "hex": "#B5602F"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "third": {
+    "swatch": "fur_seal",
+    "hex": "#3E2A22"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 2
+   },
+   "checks": {
+    "budget": "972/2100 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "602 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.18 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Comet",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Comet_Body",
+   "CleanACat_Cat_Comet_Head",
+   "CleanACat_Cat_Comet_Eye1",
+   "CleanACat_Cat_Comet_Eye2",
+   "CleanACat_Cat_Comet_EarL",
+   "CleanACat_Cat_Comet_EarR",
+   "CleanACat_Cat_Comet_Tail",
+   "CleanACat_Cat_Comet_LegF1",
+   "CleanACat_Cat_Comet_LegF2",
+   "CleanACat_Cat_Comet_LegB1",
+   "CleanACat_Cat_Comet_LegB2"
+  ],
+  "triangles": 924,
+  "budget": 1500,
+  "parts": 58,
+  "size_studs": {
+   "x": 1.03,
+   "y": 2.01,
+   "z": 1.86
+  },
+  "size_roblox": [
+   1.03,
+   1.86,
+   2.01
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_ink",
+    "hex": "#363C4C"
+   },
+   "second": {
+    "swatch": "galaxy_blue",
+    "hex": "#3B4C8C"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "sparkle",
+    "hex": "#FFF4B0"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "924/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "540 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Comet_Dirty",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Comet_Dirty_Body",
+   "CleanACat_Cat_Comet_Dirty_Head",
+   "CleanACat_Cat_Comet_Dirty_Eye1",
+   "CleanACat_Cat_Comet_Dirty_Eye2",
+   "CleanACat_Cat_Comet_Dirty_EarL",
+   "CleanACat_Cat_Comet_Dirty_EarR",
+   "CleanACat_Cat_Comet_Dirty_Tail",
+   "CleanACat_Cat_Comet_Dirty_LegF1",
+   "CleanACat_Cat_Comet_Dirty_LegF2",
+   "CleanACat_Cat_Comet_Dirty_LegB1",
+   "CleanACat_Cat_Comet_Dirty_LegB2",
+   "CleanACat_Cat_Comet_Dirty_Mud01",
+   "CleanACat_Cat_Comet_Dirty_Mud02",
+   "CleanACat_Cat_Comet_Dirty_Mud03",
+   "CleanACat_Cat_Comet_Dirty_Mud04",
+   "CleanACat_Cat_Comet_Dirty_Mud05",
+   "CleanACat_Cat_Comet_Dirty_Mud06",
+   "CleanACat_Cat_Comet_Dirty_Mud07",
+   "CleanACat_Cat_Comet_Dirty_Mud08",
+   "CleanACat_Cat_Comet_Dirty_Mud09",
+   "CleanACat_Cat_Comet_Dirty_Mud10",
+   "CleanACat_Cat_Comet_Dirty_Mud11",
+   "CleanACat_Cat_Comet_Dirty_Mud12",
+   "CleanACat_Cat_Comet_Dirty_Mud13",
+   "CleanACat_Cat_Comet_Dirty_Mud14",
+   "CleanACat_Cat_Comet_Dirty_Mud15",
+   "CleanACat_Cat_Comet_Dirty_Mud16",
+   "CleanACat_Cat_Comet_Dirty_Mud17",
+   "CleanACat_Cat_Comet_Dirty_Mud18",
+   "CleanACat_Cat_Comet_Dirty_Mud19",
+   "CleanACat_Cat_Comet_Dirty_Mud20",
+   "CleanACat_Cat_Comet_Dirty_Tangle01",
+   "CleanACat_Cat_Comet_Dirty_Tangle02",
+   "CleanACat_Cat_Comet_Dirty_Tangle03",
+   "CleanACat_Cat_Comet_Dirty_Tangle04",
+   "CleanACat_Cat_Comet_Dirty_Tangle05",
+   "CleanACat_Cat_Comet_Dirty_Tangle06"
+  ],
+  "triangles": 2050,
+  "budget": 3200,
+  "parts": 128,
+  "size_studs": {
+   "x": 1.13,
+   "y": 2.05,
+   "z": 1.86
+  },
+  "size_roblox": [
+   1.13,
+   1.86,
+   2.05
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 0,
+    "ClawCount": 0,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "LegF1",
+    "Mud16": "LegF2",
+    "Mud17": "LegB1",
+    "Mud18": "LegB2",
+    "Mud19": "Tail",
+    "Mud20": "Tail",
+    "Tangle02": "Tail",
+    "Tangle03": "Head",
+    "Tangle04": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ink",
+    "hex": "#363C4C"
+   },
+   "second": {
+    "swatch": "galaxy_blue",
+    "hex": "#3B4C8C"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "sparkle",
+    "hex": "#FFF4B0"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 14
+   },
+   "checks": {
+    "budget": "2050/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1219 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Comet_Dirty_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Comet_Dirty_Loaf_Body",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Head",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Eye1",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Eye2",
+   "CleanACat_Cat_Comet_Dirty_Loaf_EarL",
+   "CleanACat_Cat_Comet_Dirty_Loaf_EarR",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud01",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud02",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud03",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud04",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud05",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud06",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud07",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud08",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud09",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud10",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud11",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud12",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud13",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud14",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Tangle01",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Tangle02",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Tangle03",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Tangle04",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Paws",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Tail",
+   "CleanACat_Cat_Comet_Dirty_Loaf_Mud15"
+  ],
+  "triangles": 1550,
+  "budget": 2600,
+  "parts": 111,
+  "size_studs": {
+   "x": 1.21,
+   "y": 2.19,
+   "z": 1.34
+  },
+  "size_roblox": [
+   1.21,
+   1.34,
+   2.19
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4,
+    "Dirty": true,
+    "DirtLevels": 4
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "Tail",
+    "Tangle02": "Head",
+    "Tangle03": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ink",
+    "hex": "#363C4C"
+   },
+   "second": {
+    "swatch": "galaxy_blue",
+    "hex": "#3B4C8C"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "sparkle",
+    "hex": "#FFF4B0"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 17
+   },
+   "checks": {
+    "budget": "1550/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "890 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.04 y=-0.21",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Comet_Dirty_Sit",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Comet_Dirty_Sit_Body",
+   "CleanACat_Cat_Comet_Dirty_Sit_Head",
+   "CleanACat_Cat_Comet_Dirty_Sit_Eye1",
+   "CleanACat_Cat_Comet_Dirty_Sit_Eye2",
+   "CleanACat_Cat_Comet_Dirty_Sit_EarL",
+   "CleanACat_Cat_Comet_Dirty_Sit_EarR",
+   "CleanACat_Cat_Comet_Dirty_Sit_Tail",
+   "CleanACat_Cat_Comet_Dirty_Sit_LegF1",
+   "CleanACat_Cat_Comet_Dirty_Sit_LegF2",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud01",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud02",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud03",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud04",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud05",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud06",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud07",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud08",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud09",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud10",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud11",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud12",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud13",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud14",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud15",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud16",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud17",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud18",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud19",
+   "CleanACat_Cat_Comet_Dirty_Sit_Mud20",
+   "CleanACat_Cat_Comet_Dirty_Sit_Tangle01",
+   "CleanACat_Cat_Comet_Dirty_Sit_Tangle02",
+   "CleanACat_Cat_Comet_Dirty_Sit_Tangle03",
+   "CleanACat_Cat_Comet_Dirty_Sit_Tangle04",
+   "CleanACat_Cat_Comet_Dirty_Sit_Tangle05",
+   "CleanACat_Cat_Comet_Dirty_Sit_Tangle06",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff01",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff02",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff03",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff04",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff05",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff06",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff07",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff08",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff09",
+   "CleanACat_Cat_Comet_Dirty_Sit_Fluff10",
+   "CleanACat_Cat_Comet_Dirty_Sit_Claw01",
+   "CleanACat_Cat_Comet_Dirty_Sit_Claw02",
+   "CleanACat_Cat_Comet_Dirty_Sit_Claw03",
+   "CleanACat_Cat_Comet_Dirty_Sit_Claw04",
+   "CleanACat_Cat_Comet_Dirty_Sit_Claw05",
+   "CleanACat_Cat_Comet_Dirty_Sit_Claw06",
+   "CleanACat_Cat_Comet_Dirty_Sit_Claw07",
+   "CleanACat_Cat_Comet_Dirty_Sit_Claw08"
+  ],
+  "triangles": 3042,
+  "budget": 3200,
+  "parts": 171,
+  "size_studs": {
+   "x": 1.34,
+   "y": 1.27,
+   "z": 1.86
+  },
+  "size_roblox": [
+   1.34,
+   1.86,
+   1.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 10,
+    "ClawCount": 8,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud17": "LegF1",
+    "Mud18": "LegF2",
+    "Mud19": "LegF1",
+    "Mud20": "LegF2",
+    "Tangle02": "Head",
+    "Tangle03": "Head",
+    "Tangle06": "Head",
+    "Fluff01": "Head",
+    "Fluff02": "Head",
+    "Fluff03": "Head",
+    "Fluff09": "Tail",
+    "Claw01": "LegF1",
+    "Claw02": "LegF1",
+    "Claw03": "LegF1",
+    "Claw04": "LegF1",
+    "Claw05": "LegF2",
+    "Claw06": "LegF2",
+    "Claw07": "LegF2",
+    "Claw08": "LegF2"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ink",
+    "hex": "#363C4C"
+   },
+   "second": {
+    "swatch": "galaxy_blue",
+    "hex": "#3B4C8C"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "sparkle",
+    "hex": "#FFF4B0"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.13,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 20
+   },
+   "checks": {
+    "budget": "3042/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1865 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.17 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Comet_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Comet_Loaf_Body",
+   "CleanACat_Cat_Comet_Loaf_Head",
+   "CleanACat_Cat_Comet_Loaf_Eye1",
+   "CleanACat_Cat_Comet_Loaf_Eye2",
+   "CleanACat_Cat_Comet_Loaf_EarL",
+   "CleanACat_Cat_Comet_Loaf_EarR",
+   "CleanACat_Cat_Comet_Loaf_Paws",
+   "CleanACat_Cat_Comet_Loaf_Tail"
+  ],
+  "triangles": 768,
+  "budget": 1500,
+  "parts": 53,
+  "size_studs": {
+   "x": 1.16,
+   "y": 2.19,
+   "z": 1.28
+  },
+  "size_roblox": [
+   1.16,
+   1.28,
+   2.19
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ink",
+    "hex": "#363C4C"
+   },
+   "second": {
+    "swatch": "galaxy_blue",
+    "hex": "#3B4C8C"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "sparkle",
+    "hex": "#FFF4B0"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "768/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "442 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.06 y=-0.22",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Comet_Loaf_Lite",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Comet_Loaf_Lite_Body",
+   "CleanACat_Cat_Comet_Loaf_Lite_Head",
+   "CleanACat_Cat_Comet_Loaf_Lite_Eye1",
+   "CleanACat_Cat_Comet_Loaf_Lite_Eye2",
+   "CleanACat_Cat_Comet_Loaf_Lite_EarL",
+   "CleanACat_Cat_Comet_Loaf_Lite_EarR",
+   "CleanACat_Cat_Comet_Loaf_Lite_Paws",
+   "CleanACat_Cat_Comet_Loaf_Lite_Tail"
+  ],
+  "triangles": 672,
+  "budget": 1500,
+  "parts": 39,
+  "size_studs": {
+   "x": 1.16,
+   "y": 2.0,
+   "z": 1.52
+  },
+  "size_roblox": [
+   1.16,
+   1.52,
+   2.0
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ink",
+    "hex": "#363C4C"
+   },
+   "second": {
+    "swatch": "galaxy_blue",
+    "hex": "#3B4C8C"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "sparkle",
+    "hex": "#FFF4B0"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "672/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "394 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.06 y=-0.12",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Comet_Sit",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Comet_Sit_Body",
+   "CleanACat_Cat_Comet_Sit_Head",
+   "CleanACat_Cat_Comet_Sit_Eye1",
+   "CleanACat_Cat_Comet_Sit_Eye2",
+   "CleanACat_Cat_Comet_Sit_EarL",
+   "CleanACat_Cat_Comet_Sit_EarR",
+   "CleanACat_Cat_Comet_Sit_Tail",
+   "CleanACat_Cat_Comet_Sit_LegF1",
+   "CleanACat_Cat_Comet_Sit_LegF2"
+  ],
+  "triangles": 960,
+  "budget": 1500,
+  "parts": 61,
+  "size_studs": {
+   "x": 1.28,
+   "y": 1.27,
+   "z": 1.85
+  },
+  "size_roblox": [
+   1.28,
+   1.85,
+   1.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_ink",
+    "hex": "#363C4C"
+   },
+   "second": {
+    "swatch": "galaxy_blue",
+    "hex": "#3B4C8C"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "eyes": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "sparkle",
+    "hex": "#FFF4B0"
+   },
+   "eyes2": {
+    "swatch": "eye_sky",
+    "hex": "#5EBEFF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.13,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "960/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "558 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.19 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Ember",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Ember_Body",
+   "CleanACat_Cat_Ember_Head",
+   "CleanACat_Cat_Ember_Eye1",
+   "CleanACat_Cat_Ember_Eye2",
+   "CleanACat_Cat_Ember_EarL",
+   "CleanACat_Cat_Ember_EarR",
+   "CleanACat_Cat_Ember_Tail",
+   "CleanACat_Cat_Ember_LegF1",
+   "CleanACat_Cat_Ember_LegF2",
+   "CleanACat_Cat_Ember_LegB1",
+   "CleanACat_Cat_Ember_LegB2"
+  ],
+  "triangles": 932,
+  "budget": 1500,
+  "parts": 57,
+  "size_studs": {
+   "x": 1.03,
+   "y": 1.97,
+   "z": 1.97
+  },
+  "size_roblox": [
+   1.03,
+   1.97,
+   1.97
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_ash",
+    "hex": "#3A373C"
+   },
+   "second": {
+    "swatch": "fur_rust_red",
+    "hex": "#C4512F"
+   },
+   "third": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "932/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "538 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Ember_Dirty",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Ember_Dirty_Body",
+   "CleanACat_Cat_Ember_Dirty_Head",
+   "CleanACat_Cat_Ember_Dirty_Eye1",
+   "CleanACat_Cat_Ember_Dirty_Eye2",
+   "CleanACat_Cat_Ember_Dirty_EarL",
+   "CleanACat_Cat_Ember_Dirty_EarR",
+   "CleanACat_Cat_Ember_Dirty_Tail",
+   "CleanACat_Cat_Ember_Dirty_LegF1",
+   "CleanACat_Cat_Ember_Dirty_LegF2",
+   "CleanACat_Cat_Ember_Dirty_LegB1",
+   "CleanACat_Cat_Ember_Dirty_LegB2",
+   "CleanACat_Cat_Ember_Dirty_Mud01",
+   "CleanACat_Cat_Ember_Dirty_Mud02",
+   "CleanACat_Cat_Ember_Dirty_Mud03",
+   "CleanACat_Cat_Ember_Dirty_Mud04",
+   "CleanACat_Cat_Ember_Dirty_Mud05",
+   "CleanACat_Cat_Ember_Dirty_Mud06",
+   "CleanACat_Cat_Ember_Dirty_Mud07",
+   "CleanACat_Cat_Ember_Dirty_Mud08",
+   "CleanACat_Cat_Ember_Dirty_Mud09",
+   "CleanACat_Cat_Ember_Dirty_Mud10",
+   "CleanACat_Cat_Ember_Dirty_Mud11",
+   "CleanACat_Cat_Ember_Dirty_Mud12",
+   "CleanACat_Cat_Ember_Dirty_Mud13",
+   "CleanACat_Cat_Ember_Dirty_Mud14",
+   "CleanACat_Cat_Ember_Dirty_Mud15",
+   "CleanACat_Cat_Ember_Dirty_Mud16",
+   "CleanACat_Cat_Ember_Dirty_Mud17",
+   "CleanACat_Cat_Ember_Dirty_Mud18",
+   "CleanACat_Cat_Ember_Dirty_Mud19",
+   "CleanACat_Cat_Ember_Dirty_Mud20",
+   "CleanACat_Cat_Ember_Dirty_Tangle01",
+   "CleanACat_Cat_Ember_Dirty_Tangle02",
+   "CleanACat_Cat_Ember_Dirty_Tangle03",
+   "CleanACat_Cat_Ember_Dirty_Tangle04",
+   "CleanACat_Cat_Ember_Dirty_Tangle05",
+   "CleanACat_Cat_Ember_Dirty_Tangle06"
+  ],
+  "triangles": 2058,
+  "budget": 3200,
+  "parts": 127,
+  "size_studs": {
+   "x": 1.13,
+   "y": 2.03,
+   "z": 1.97
+  },
+  "size_roblox": [
+   1.13,
+   1.97,
+   2.03
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 0,
+    "ClawCount": 0,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "LegF1",
+    "Mud16": "LegF2",
+    "Mud17": "LegB1",
+    "Mud18": "LegB2",
+    "Mud19": "Tail",
+    "Mud20": "Tail",
+    "Tangle02": "Tail",
+    "Tangle03": "Head",
+    "Tangle04": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ash",
+    "hex": "#3A373C"
+   },
+   "second": {
+    "swatch": "fur_rust_red",
+    "hex": "#C4512F"
+   },
+   "third": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 14
+   },
+   "checks": {
+    "budget": "2058/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1217 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Ember_Dirty_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Ember_Dirty_Loaf_Body",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Head",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Eye1",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Eye2",
+   "CleanACat_Cat_Ember_Dirty_Loaf_EarL",
+   "CleanACat_Cat_Ember_Dirty_Loaf_EarR",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud01",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud02",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud03",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud04",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud05",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud06",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud07",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud08",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud09",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud10",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud11",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud12",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud13",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud14",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Tangle01",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Tangle02",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Tangle03",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Tangle04",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Paws",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Tail",
+   "CleanACat_Cat_Ember_Dirty_Loaf_Mud15"
+  ],
+  "triangles": 1558,
+  "budget": 2600,
+  "parts": 110,
+  "size_studs": {
+   "x": 1.17,
+   "y": 2.09,
+   "z": 1.3
+  },
+  "size_roblox": [
+   1.17,
+   1.3,
+   2.09
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4,
+    "Dirty": true,
+    "DirtLevels": 4
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "Tail",
+    "Tangle02": "Head",
+    "Tangle03": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ash",
+    "hex": "#3A373C"
+   },
+   "second": {
+    "swatch": "fur_rust_red",
+    "hex": "#C4512F"
+   },
+   "third": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 17
+   },
+   "checks": {
+    "budget": "1558/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "888 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.02 y=-0.23",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Ember_Dirty_Sit",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Ember_Dirty_Sit_Body",
+   "CleanACat_Cat_Ember_Dirty_Sit_Head",
+   "CleanACat_Cat_Ember_Dirty_Sit_Eye1",
+   "CleanACat_Cat_Ember_Dirty_Sit_Eye2",
+   "CleanACat_Cat_Ember_Dirty_Sit_EarL",
+   "CleanACat_Cat_Ember_Dirty_Sit_EarR",
+   "CleanACat_Cat_Ember_Dirty_Sit_Tail",
+   "CleanACat_Cat_Ember_Dirty_Sit_LegF1",
+   "CleanACat_Cat_Ember_Dirty_Sit_LegF2",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud01",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud02",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud03",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud04",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud05",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud06",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud07",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud08",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud09",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud10",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud11",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud12",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud13",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud14",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud15",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud16",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud17",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud18",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud19",
+   "CleanACat_Cat_Ember_Dirty_Sit_Mud20",
+   "CleanACat_Cat_Ember_Dirty_Sit_Tangle01",
+   "CleanACat_Cat_Ember_Dirty_Sit_Tangle02",
+   "CleanACat_Cat_Ember_Dirty_Sit_Tangle03",
+   "CleanACat_Cat_Ember_Dirty_Sit_Tangle04",
+   "CleanACat_Cat_Ember_Dirty_Sit_Tangle05",
+   "CleanACat_Cat_Ember_Dirty_Sit_Tangle06",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff01",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff02",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff03",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff04",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff05",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff06",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff07",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff08",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff09",
+   "CleanACat_Cat_Ember_Dirty_Sit_Fluff10",
+   "CleanACat_Cat_Ember_Dirty_Sit_Claw01",
+   "CleanACat_Cat_Ember_Dirty_Sit_Claw02",
+   "CleanACat_Cat_Ember_Dirty_Sit_Claw03",
+   "CleanACat_Cat_Ember_Dirty_Sit_Claw04",
+   "CleanACat_Cat_Ember_Dirty_Sit_Claw05",
+   "CleanACat_Cat_Ember_Dirty_Sit_Claw06",
+   "CleanACat_Cat_Ember_Dirty_Sit_Claw07",
+   "CleanACat_Cat_Ember_Dirty_Sit_Claw08"
+  ],
+  "triangles": 3050,
+  "budget": 3200,
+  "parts": 170,
+  "size_studs": {
+   "x": 1.3,
+   "y": 1.24,
+   "z": 1.97
+  },
+  "size_roblox": [
+   1.3,
+   1.97,
+   1.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 10,
+    "ClawCount": 8,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud17": "LegF1",
+    "Mud18": "LegF2",
+    "Mud19": "LegF1",
+    "Mud20": "LegF2",
+    "Tangle02": "Head",
+    "Tangle03": "Head",
+    "Tangle06": "Head",
+    "Fluff01": "Head",
+    "Fluff02": "Head",
+    "Fluff03": "Head",
+    "Fluff09": "Tail",
+    "Claw01": "LegF1",
+    "Claw02": "LegF1",
+    "Claw03": "LegF1",
+    "Claw04": "LegF1",
+    "Claw05": "LegF2",
+    "Claw06": "LegF2",
+    "Claw07": "LegF2",
+    "Claw08": "LegF2"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ash",
+    "hex": "#3A373C"
+   },
+   "second": {
+    "swatch": "fur_rust_red",
+    "hex": "#C4512F"
+   },
+   "third": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 20,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "3050/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1863 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=0.15 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Ember_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Ember_Loaf_Body",
+   "CleanACat_Cat_Ember_Loaf_Head",
+   "CleanACat_Cat_Ember_Loaf_Eye1",
+   "CleanACat_Cat_Ember_Loaf_Eye2",
+   "CleanACat_Cat_Ember_Loaf_EarL",
+   "CleanACat_Cat_Ember_Loaf_EarR",
+   "CleanACat_Cat_Ember_Loaf_Paws",
+   "CleanACat_Cat_Ember_Loaf_Tail"
+  ],
+  "triangles": 776,
+  "budget": 1500,
+  "parts": 52,
+  "size_studs": {
+   "x": 1.12,
+   "y": 2.08,
+   "z": 1.28
+  },
+  "size_roblox": [
+   1.12,
+   1.28,
+   2.08
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ash",
+    "hex": "#3A373C"
+   },
+   "second": {
+    "swatch": "fur_rust_red",
+    "hex": "#C4512F"
+   },
+   "third": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "776/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "440 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.05 y=-0.24",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Ember_Loaf_Lite",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Ember_Loaf_Lite_Body",
+   "CleanACat_Cat_Ember_Loaf_Lite_Head",
+   "CleanACat_Cat_Ember_Loaf_Lite_Eye1",
+   "CleanACat_Cat_Ember_Loaf_Lite_Eye2",
+   "CleanACat_Cat_Ember_Loaf_Lite_EarL",
+   "CleanACat_Cat_Ember_Loaf_Lite_EarR",
+   "CleanACat_Cat_Ember_Loaf_Lite_Paws",
+   "CleanACat_Cat_Ember_Loaf_Lite_Tail"
+  ],
+  "triangles": 644,
+  "budget": 1500,
+  "parts": 34,
+  "size_studs": {
+   "x": 1.12,
+   "y": 1.89,
+   "z": 1.52
+  },
+  "size_roblox": [
+   1.12,
+   1.52,
+   1.89
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_ash",
+    "hex": "#3A373C"
+   },
+   "second": {
+    "swatch": "fur_rust_red",
+    "hex": "#C4512F"
+   },
+   "third": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "644/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "370 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.05 y=-0.14",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Ember_Sit",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Ember_Sit_Body",
+   "CleanACat_Cat_Ember_Sit_Head",
+   "CleanACat_Cat_Ember_Sit_Eye1",
+   "CleanACat_Cat_Ember_Sit_Eye2",
+   "CleanACat_Cat_Ember_Sit_EarL",
+   "CleanACat_Cat_Ember_Sit_EarR",
+   "CleanACat_Cat_Ember_Sit_Tail",
+   "CleanACat_Cat_Ember_Sit_LegF1",
+   "CleanACat_Cat_Ember_Sit_LegF2"
+  ],
+  "triangles": 968,
+  "budget": 1500,
+  "parts": 60,
+  "size_studs": {
+   "x": 1.25,
+   "y": 1.24,
+   "z": 1.96
+  },
+  "size_roblox": [
+   1.25,
+   1.96,
+   1.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_ash",
+    "hex": "#3A373C"
+   },
+   "second": {
+    "swatch": "fur_rust_red",
+    "hex": "#C4512F"
+   },
+   "third": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "eye_amber",
+    "hex": "#F2B134"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "968/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "556 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.18 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Glacier",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Glacier_Body",
+   "CleanACat_Cat_Glacier_Head",
+   "CleanACat_Cat_Glacier_Eye1",
+   "CleanACat_Cat_Glacier_Eye2",
+   "CleanACat_Cat_Glacier_EarL",
+   "CleanACat_Cat_Glacier_EarR",
+   "CleanACat_Cat_Glacier_Tail",
+   "CleanACat_Cat_Glacier_LegF1",
+   "CleanACat_Cat_Glacier_LegF2",
+   "CleanACat_Cat_Glacier_LegB1",
+   "CleanACat_Cat_Glacier_LegB2"
+  ],
+  "triangles": 1012,
+  "budget": 1500,
+  "parts": 53,
+  "size_studs": {
+   "x": 1.18,
+   "y": 2.01,
+   "z": 1.97
+  },
+  "size_roblox": [
+   1.18,
+   1.97,
+   2.01
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_mist",
+    "hex": "#C3D0DE"
+   },
+   "second": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "muzzle": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "socks": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes2": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1012/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "598 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Glacier_Dirty",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Glacier_Dirty_Body",
+   "CleanACat_Cat_Glacier_Dirty_Head",
+   "CleanACat_Cat_Glacier_Dirty_Eye1",
+   "CleanACat_Cat_Glacier_Dirty_Eye2",
+   "CleanACat_Cat_Glacier_Dirty_EarL",
+   "CleanACat_Cat_Glacier_Dirty_EarR",
+   "CleanACat_Cat_Glacier_Dirty_Tail",
+   "CleanACat_Cat_Glacier_Dirty_LegF1",
+   "CleanACat_Cat_Glacier_Dirty_LegF2",
+   "CleanACat_Cat_Glacier_Dirty_LegB1",
+   "CleanACat_Cat_Glacier_Dirty_LegB2",
+   "CleanACat_Cat_Glacier_Dirty_Mud01",
+   "CleanACat_Cat_Glacier_Dirty_Mud02",
+   "CleanACat_Cat_Glacier_Dirty_Mud03",
+   "CleanACat_Cat_Glacier_Dirty_Mud04",
+   "CleanACat_Cat_Glacier_Dirty_Mud05",
+   "CleanACat_Cat_Glacier_Dirty_Mud06",
+   "CleanACat_Cat_Glacier_Dirty_Mud07",
+   "CleanACat_Cat_Glacier_Dirty_Mud08",
+   "CleanACat_Cat_Glacier_Dirty_Mud09",
+   "CleanACat_Cat_Glacier_Dirty_Mud10",
+   "CleanACat_Cat_Glacier_Dirty_Mud11",
+   "CleanACat_Cat_Glacier_Dirty_Mud12",
+   "CleanACat_Cat_Glacier_Dirty_Mud13",
+   "CleanACat_Cat_Glacier_Dirty_Mud14",
+   "CleanACat_Cat_Glacier_Dirty_Mud15",
+   "CleanACat_Cat_Glacier_Dirty_Mud16",
+   "CleanACat_Cat_Glacier_Dirty_Mud17",
+   "CleanACat_Cat_Glacier_Dirty_Mud18",
+   "CleanACat_Cat_Glacier_Dirty_Mud19",
+   "CleanACat_Cat_Glacier_Dirty_Mud20",
+   "CleanACat_Cat_Glacier_Dirty_Tangle01",
+   "CleanACat_Cat_Glacier_Dirty_Tangle02",
+   "CleanACat_Cat_Glacier_Dirty_Tangle03",
+   "CleanACat_Cat_Glacier_Dirty_Tangle04",
+   "CleanACat_Cat_Glacier_Dirty_Tangle05",
+   "CleanACat_Cat_Glacier_Dirty_Tangle06"
+  ],
+  "triangles": 2138,
+  "budget": 3200,
+  "parts": 123,
+  "size_studs": {
+   "x": 1.23,
+   "y": 2.05,
+   "z": 1.97
+  },
+  "size_roblox": [
+   1.23,
+   1.97,
+   2.05
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 0,
+    "ClawCount": 0,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "LegF1",
+    "Mud16": "LegF2",
+    "Mud17": "LegB1",
+    "Mud18": "LegB2",
+    "Mud19": "Tail",
+    "Mud20": "Tail",
+    "Tangle02": "Tail",
+    "Tangle03": "Head",
+    "Tangle04": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_mist",
+    "hex": "#C3D0DE"
+   },
+   "second": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "muzzle": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "socks": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes2": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 14
+   },
+   "checks": {
+    "budget": "2138/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1277 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Glacier_Dirty_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Body",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Head",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Eye1",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Eye2",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_EarL",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_EarR",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud01",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud02",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud03",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud04",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud05",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud06",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud07",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud08",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud09",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud10",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud11",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud12",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud13",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud14",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Tangle01",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Tangle02",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Tangle03",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Tangle04",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Paws",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Tail",
+   "CleanACat_Cat_Glacier_Dirty_Loaf_Mud15"
+  ],
+  "triangles": 1638,
+  "budget": 2600,
+  "parts": 106,
+  "size_studs": {
+   "x": 1.26,
+   "y": 2.16,
+   "z": 1.34
+  },
+  "size_roblox": [
+   1.26,
+   1.34,
+   2.16
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4,
+    "Dirty": true,
+    "DirtLevels": 4
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "Tail",
+    "Tangle02": "Head",
+    "Tangle03": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_mist",
+    "hex": "#C3D0DE"
+   },
+   "second": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "muzzle": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "socks": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes2": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 17
+   },
+   "checks": {
+    "budget": "1638/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "948 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.01 y=-0.20",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Glacier_Dirty_Sit",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Glacier_Dirty_Sit_Body",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Head",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Eye1",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Eye2",
+   "CleanACat_Cat_Glacier_Dirty_Sit_EarL",
+   "CleanACat_Cat_Glacier_Dirty_Sit_EarR",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Tail",
+   "CleanACat_Cat_Glacier_Dirty_Sit_LegF1",
+   "CleanACat_Cat_Glacier_Dirty_Sit_LegF2",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud01",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud02",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud03",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud04",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud05",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud06",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud07",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud08",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud09",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud10",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud11",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud12",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud13",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud14",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud15",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud16",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud17",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud18",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud19",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Mud20",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Tangle01",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Tangle02",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Tangle03",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Tangle04",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Tangle05",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Tangle06",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff01",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff02",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff03",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff04",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff05",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff06",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff07",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff08",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff09",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Fluff10",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Claw01",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Claw02",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Claw03",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Claw04",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Claw05",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Claw06",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Claw07",
+   "CleanACat_Cat_Glacier_Dirty_Sit_Claw08"
+  ],
+  "triangles": 3150,
+  "budget": 3200,
+  "parts": 164,
+  "size_studs": {
+   "x": 1.41,
+   "y": 1.27,
+   "z": 1.96
+  },
+  "size_roblox": [
+   1.41,
+   1.96,
+   1.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 10,
+    "ClawCount": 8,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud17": "LegF1",
+    "Mud18": "LegF2",
+    "Mud19": "LegF1",
+    "Mud20": "LegF2",
+    "Tangle02": "Head",
+    "Tangle03": "Head",
+    "Tangle06": "Head",
+    "Fluff01": "Head",
+    "Fluff02": "Head",
+    "Fluff03": "Head",
+    "Fluff10": "Tail",
+    "Claw01": "LegF1",
+    "Claw02": "LegF1",
+    "Claw03": "LegF1",
+    "Claw04": "LegF1",
+    "Claw05": "LegF2",
+    "Claw06": "LegF2",
+    "Claw07": "LegF2",
+    "Claw08": "LegF2"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_mist",
+    "hex": "#C3D0DE"
+   },
+   "second": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "muzzle": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "socks": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes2": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.13,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 20
+   },
+   "checks": {
+    "budget": "3150/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1931 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.13 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Glacier_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Glacier_Loaf_Body",
+   "CleanACat_Cat_Glacier_Loaf_Head",
+   "CleanACat_Cat_Glacier_Loaf_Eye1",
+   "CleanACat_Cat_Glacier_Loaf_Eye2",
+   "CleanACat_Cat_Glacier_Loaf_EarL",
+   "CleanACat_Cat_Glacier_Loaf_EarR",
+   "CleanACat_Cat_Glacier_Loaf_Paws",
+   "CleanACat_Cat_Glacier_Loaf_Tail"
+  ],
+  "triangles": 856,
+  "budget": 1500,
+  "parts": 48,
+  "size_studs": {
+   "x": 1.23,
+   "y": 2.16,
+   "z": 1.26
+  },
+  "size_roblox": [
+   1.23,
+   1.26,
+   2.16
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_mist",
+    "hex": "#C3D0DE"
+   },
+   "second": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "muzzle": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "socks": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes2": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "856/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "500 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.03 y=-0.20",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Glacier_Loaf_Lite",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Glacier_Loaf_Lite_Body",
+   "CleanACat_Cat_Glacier_Loaf_Lite_Head",
+   "CleanACat_Cat_Glacier_Loaf_Lite_Eye1",
+   "CleanACat_Cat_Glacier_Loaf_Lite_Eye2",
+   "CleanACat_Cat_Glacier_Loaf_Lite_EarL",
+   "CleanACat_Cat_Glacier_Loaf_Lite_EarR",
+   "CleanACat_Cat_Glacier_Loaf_Lite_Paws",
+   "CleanACat_Cat_Glacier_Loaf_Lite_Tail"
+  ],
+  "triangles": 760,
+  "budget": 1500,
+  "parts": 33,
+  "size_studs": {
+   "x": 1.23,
+   "y": 1.96,
+   "z": 1.52
+  },
+  "size_roblox": [
+   1.23,
+   1.52,
+   1.96
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_mist",
+    "hex": "#C3D0DE"
+   },
+   "second": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "muzzle": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "socks": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes2": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "760/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "448 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.03 y=-0.10",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Glacier_Sit",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Glacier_Sit_Body",
+   "CleanACat_Cat_Glacier_Sit_Head",
+   "CleanACat_Cat_Glacier_Sit_Eye1",
+   "CleanACat_Cat_Glacier_Sit_Eye2",
+   "CleanACat_Cat_Glacier_Sit_EarL",
+   "CleanACat_Cat_Glacier_Sit_EarR",
+   "CleanACat_Cat_Glacier_Sit_Tail",
+   "CleanACat_Cat_Glacier_Sit_LegF1",
+   "CleanACat_Cat_Glacier_Sit_LegF2"
+  ],
+  "triangles": 1100,
+  "budget": 1500,
+  "parts": 55,
+  "size_studs": {
+   "x": 1.35,
+   "y": 1.27,
+   "z": 1.96
+  },
+  "size_roblox": [
+   1.35,
+   1.96,
+   1.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_mist",
+    "hex": "#C3D0DE"
+   },
+   "second": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "third": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "muzzle": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "socks": {
+    "swatch": "pearl",
+    "hex": "#F4EEF6"
+   },
+   "eyes2": {
+    "swatch": "eye_blue",
+    "hex": "#5FA8FF"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.13,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1100/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "650 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.15 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lantern",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Lantern_Body",
+   "CleanACat_Cat_Lantern_Head",
+   "CleanACat_Cat_Lantern_Eye1",
+   "CleanACat_Cat_Lantern_Eye2",
+   "CleanACat_Cat_Lantern_EarL",
+   "CleanACat_Cat_Lantern_EarR",
+   "CleanACat_Cat_Lantern_Tail",
+   "CleanACat_Cat_Lantern_LegF1",
+   "CleanACat_Cat_Lantern_LegF2",
+   "CleanACat_Cat_Lantern_LegB1",
+   "CleanACat_Cat_Lantern_LegB2",
+   "CleanACat_Cat_Lantern_Prop",
+   "CleanACat_Cat_Lantern_Glow",
+   "CleanACat_Cat_Lantern_Prop2",
+   "CleanACat_Cat_Lantern_Lamp_Glow"
+  ],
+  "triangles": 1308,
+  "budget": 2100,
+  "parts": 62,
+  "size_studs": {
+   "x": 1.0,
+   "y": 1.97,
+   "z": 2.23
+  },
+  "size_roblox": [
+   1.0,
+   2.23,
+   1.97
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "walk",
+  "pattern": "stripes",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "bowl_red",
+    "hex": "#D94C3B"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1308/2100 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "794 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lantern_Dirty",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Lantern_Dirty_Body",
+   "CleanACat_Cat_Lantern_Dirty_Head",
+   "CleanACat_Cat_Lantern_Dirty_Eye1",
+   "CleanACat_Cat_Lantern_Dirty_Eye2",
+   "CleanACat_Cat_Lantern_Dirty_EarL",
+   "CleanACat_Cat_Lantern_Dirty_EarR",
+   "CleanACat_Cat_Lantern_Dirty_Tail",
+   "CleanACat_Cat_Lantern_Dirty_LegF1",
+   "CleanACat_Cat_Lantern_Dirty_LegF2",
+   "CleanACat_Cat_Lantern_Dirty_LegB1",
+   "CleanACat_Cat_Lantern_Dirty_LegB2",
+   "CleanACat_Cat_Lantern_Dirty_Mud01",
+   "CleanACat_Cat_Lantern_Dirty_Mud02",
+   "CleanACat_Cat_Lantern_Dirty_Mud03",
+   "CleanACat_Cat_Lantern_Dirty_Mud04",
+   "CleanACat_Cat_Lantern_Dirty_Mud05",
+   "CleanACat_Cat_Lantern_Dirty_Mud06",
+   "CleanACat_Cat_Lantern_Dirty_Mud07",
+   "CleanACat_Cat_Lantern_Dirty_Mud08",
+   "CleanACat_Cat_Lantern_Dirty_Mud09",
+   "CleanACat_Cat_Lantern_Dirty_Mud10",
+   "CleanACat_Cat_Lantern_Dirty_Mud11",
+   "CleanACat_Cat_Lantern_Dirty_Mud12",
+   "CleanACat_Cat_Lantern_Dirty_Mud13",
+   "CleanACat_Cat_Lantern_Dirty_Mud14",
+   "CleanACat_Cat_Lantern_Dirty_Mud15",
+   "CleanACat_Cat_Lantern_Dirty_Mud16",
+   "CleanACat_Cat_Lantern_Dirty_Mud17",
+   "CleanACat_Cat_Lantern_Dirty_Mud18",
+   "CleanACat_Cat_Lantern_Dirty_Mud19",
+   "CleanACat_Cat_Lantern_Dirty_Mud20",
+   "CleanACat_Cat_Lantern_Dirty_Tangle01",
+   "CleanACat_Cat_Lantern_Dirty_Tangle02",
+   "CleanACat_Cat_Lantern_Dirty_Tangle03",
+   "CleanACat_Cat_Lantern_Dirty_Tangle04",
+   "CleanACat_Cat_Lantern_Dirty_Tangle05",
+   "CleanACat_Cat_Lantern_Dirty_Tangle06",
+   "CleanACat_Cat_Lantern_Dirty_Prop",
+   "CleanACat_Cat_Lantern_Dirty_Glow",
+   "CleanACat_Cat_Lantern_Dirty_Prop2",
+   "CleanACat_Cat_Lantern_Dirty_Lamp_Glow"
+  ],
+  "triangles": 2434,
+  "budget": 4300,
+  "parts": 132,
+  "size_studs": {
+   "x": 1.13,
+   "y": 1.97,
+   "z": 2.23
+  },
+  "size_roblox": [
+   1.13,
+   2.23,
+   1.97
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "walk",
+  "pattern": "stripes",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 0,
+    "ClawCount": 0,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "LegF1",
+    "Mud16": "LegF2",
+    "Mud17": "LegB1",
+    "Mud18": "LegB2",
+    "Mud19": "Tail",
+    "Mud20": "Tail",
+    "Tangle02": "Tail",
+    "Tangle03": "Head",
+    "Tangle04": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "bowl_red",
+    "hex": "#D94C3B"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 17
+   },
+   "checks": {
+    "budget": "2434/4300 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1473 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lantern_Dirty_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Body",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Head",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Eye1",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Eye2",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_EarL",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_EarR",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud01",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud02",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud03",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud04",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud05",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud06",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud07",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud08",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud09",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud10",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud11",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud12",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud13",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud14",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Tangle01",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Tangle02",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Tangle03",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Tangle04",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Prop",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Glow",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Prop2",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Lamp_Glow",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Paws",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Tail",
+   "CleanACat_Cat_Lantern_Dirty_Loaf_Mud15"
+  ],
+  "triangles": 1802,
+  "budget": 3700,
+  "parts": 112,
+  "size_studs": {
+   "x": 1.17,
+   "y": 2.34,
+   "z": 1.5
+  },
+  "size_roblox": [
+   1.17,
+   1.5,
+   2.34
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "loaf",
+  "pattern": "stripes",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4,
+    "Dirty": true,
+    "DirtLevels": 4
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Prop": "Head",
+    "Glow": "Head",
+    "Prop2": "Body",
+    "Lamp_Glow": "Body",
+    "Mud15": "Tail",
+    "Tangle02": "Head",
+    "Tangle03": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "bowl_red",
+    "hex": "#D94C3B"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 18
+   },
+   "checks": {
+    "budget": "1802/3700 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1066 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.02 y=-0.36",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lantern_Dirty_Sit",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Lantern_Dirty_Sit_Body",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Head",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Eye1",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Eye2",
+   "CleanACat_Cat_Lantern_Dirty_Sit_EarL",
+   "CleanACat_Cat_Lantern_Dirty_Sit_EarR",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Tail",
+   "CleanACat_Cat_Lantern_Dirty_Sit_LegF1",
+   "CleanACat_Cat_Lantern_Dirty_Sit_LegF2",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud01",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud02",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud03",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud04",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud05",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud06",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud07",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud08",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud09",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud10",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud11",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud12",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud13",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud14",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud15",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud16",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud17",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud18",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud19",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Mud20",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Tangle01",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Tangle02",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Tangle03",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Tangle04",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Tangle05",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Tangle06",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff01",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff02",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff03",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff04",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff05",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff06",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff07",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff08",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff09",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Fluff10",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Claw01",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Claw02",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Claw03",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Claw04",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Claw05",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Claw06",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Claw07",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Prop",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Glow",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Prop2",
+   "CleanACat_Cat_Lantern_Dirty_Sit_Lamp_Glow"
+  ],
+  "triangles": 3364,
+  "budget": 4300,
+  "parts": 173,
+  "size_studs": {
+   "x": 1.34,
+   "y": 1.24,
+   "z": 2.16
+  },
+  "size_roblox": [
+   1.34,
+   2.16,
+   1.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "sit",
+  "pattern": "stripes",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 10,
+    "ClawCount": 8,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud17": "LegF1",
+    "Mud18": "LegF2",
+    "Mud19": "LegF1",
+    "Mud20": "LegF2",
+    "Tangle02": "Head",
+    "Tangle03": "Head",
+    "Tangle06": "Head",
+    "Fluff01": "Head",
+    "Fluff02": "Head",
+    "Fluff03": "Head",
+    "Claw01": "LegF1",
+    "Claw02": "LegF1",
+    "Claw03": "LegF1",
+    "Claw04": "LegF1",
+    "Claw05": "LegF2",
+    "Claw06": "LegF2",
+    "Claw07": "LegF2",
+    "Claw08": "LegF2"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "bowl_red",
+    "hex": "#D94C3B"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 20
+   },
+   "checks": {
+    "budget": "3364/4300 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2083 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.17 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lantern_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Lantern_Loaf_Body",
+   "CleanACat_Cat_Lantern_Loaf_Head",
+   "CleanACat_Cat_Lantern_Loaf_Eye1",
+   "CleanACat_Cat_Lantern_Loaf_Eye2",
+   "CleanACat_Cat_Lantern_Loaf_EarL",
+   "CleanACat_Cat_Lantern_Loaf_EarR",
+   "CleanACat_Cat_Lantern_Loaf_Prop",
+   "CleanACat_Cat_Lantern_Loaf_Glow",
+   "CleanACat_Cat_Lantern_Loaf_Prop2",
+   "CleanACat_Cat_Lantern_Loaf_Lamp_Glow",
+   "CleanACat_Cat_Lantern_Loaf_Paws",
+   "CleanACat_Cat_Lantern_Loaf_Tail"
+  ],
+  "triangles": 1020,
+  "budget": 2600,
+  "parts": 54,
+  "size_studs": {
+   "x": 1.11,
+   "y": 2.34,
+   "z": 1.5
+  },
+  "size_roblox": [
+   1.11,
+   1.5,
+   2.34
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "loaf",
+  "pattern": "stripes",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4
+   },
+   "rides": {
+    "Prop": "Head",
+    "Glow": "Head",
+    "Prop2": "Body",
+    "Lamp_Glow": "Body"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "bowl_red",
+    "hex": "#D94C3B"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1020/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "618 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.05 y=-0.36",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lantern_Sit",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Lantern_Sit_Body",
+   "CleanACat_Cat_Lantern_Sit_Head",
+   "CleanACat_Cat_Lantern_Sit_Eye1",
+   "CleanACat_Cat_Lantern_Sit_Eye2",
+   "CleanACat_Cat_Lantern_Sit_EarL",
+   "CleanACat_Cat_Lantern_Sit_EarR",
+   "CleanACat_Cat_Lantern_Sit_Tail",
+   "CleanACat_Cat_Lantern_Sit_LegF1",
+   "CleanACat_Cat_Lantern_Sit_LegF2",
+   "CleanACat_Cat_Lantern_Sit_Prop",
+   "CleanACat_Cat_Lantern_Sit_Glow",
+   "CleanACat_Cat_Lantern_Sit_Prop2",
+   "CleanACat_Cat_Lantern_Sit_Lamp_Glow"
+  ],
+  "triangles": 1304,
+  "budget": 2100,
+  "parts": 64,
+  "size_studs": {
+   "x": 1.28,
+   "y": 1.24,
+   "z": 2.16
+  },
+  "size_roblox": [
+   1.28,
+   2.16,
+   1.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "sit",
+  "pattern": "stripes",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "bowl_red",
+    "hex": "#D94C3B"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1304/2100 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "792 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.20 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lantern_Sit_Lite",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Lantern_Sit_Lite_Body",
+   "CleanACat_Cat_Lantern_Sit_Lite_Head",
+   "CleanACat_Cat_Lantern_Sit_Lite_Eye1",
+   "CleanACat_Cat_Lantern_Sit_Lite_Eye2",
+   "CleanACat_Cat_Lantern_Sit_Lite_EarL",
+   "CleanACat_Cat_Lantern_Sit_Lite_EarR",
+   "CleanACat_Cat_Lantern_Sit_Lite_Tail",
+   "CleanACat_Cat_Lantern_Sit_Lite_LegF1",
+   "CleanACat_Cat_Lantern_Sit_Lite_LegF2",
+   "CleanACat_Cat_Lantern_Sit_Lite_Prop",
+   "CleanACat_Cat_Lantern_Sit_Lite_Glow",
+   "CleanACat_Cat_Lantern_Sit_Lite_Prop2",
+   "CleanACat_Cat_Lantern_Sit_Lite_Lamp_Glow"
+  ],
+  "triangles": 1136,
+  "budget": 2100,
+  "parts": 48,
+  "size_studs": {
+   "x": 1.28,
+   "y": 1.24,
+   "z": 2.07
+  },
+  "size_roblox": [
+   1.28,
+   2.07,
+   1.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Special",
+  "body": "sit",
+  "pattern": "stripes",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "bowl_red",
+    "hex": "#D94C3B"
+   },
+   "second": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "socks": {
+    "swatch": "gold_mid",
+    "hex": "#F2C14E"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1136/2100 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "708 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.20 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lullaby",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Lullaby_Body",
+   "CleanACat_Cat_Lullaby_Head",
+   "CleanACat_Cat_Lullaby_Eye1",
+   "CleanACat_Cat_Lullaby_Eye2",
+   "CleanACat_Cat_Lullaby_EarL",
+   "CleanACat_Cat_Lullaby_EarR",
+   "CleanACat_Cat_Lullaby_Tail",
+   "CleanACat_Cat_Lullaby_LegF1",
+   "CleanACat_Cat_Lullaby_LegF2",
+   "CleanACat_Cat_Lullaby_LegB1",
+   "CleanACat_Cat_Lullaby_LegB2"
+  ],
+  "triangles": 1096,
+  "budget": 1500,
+  "parts": 47,
+  "size_studs": {
+   "x": 1.18,
+   "y": 1.97,
+   "z": 1.73
+  },
+  "size_roblox": [
+   1.18,
+   1.73,
+   1.97
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_lilac_silver",
+    "hex": "#CBC4DB"
+   },
+   "second": {
+    "swatch": "pastel_sky",
+    "hex": "#A8D8F0"
+   },
+   "third": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1096/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "648 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lullaby_Dirty",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Lullaby_Dirty_Body",
+   "CleanACat_Cat_Lullaby_Dirty_Head",
+   "CleanACat_Cat_Lullaby_Dirty_Eye1",
+   "CleanACat_Cat_Lullaby_Dirty_Eye2",
+   "CleanACat_Cat_Lullaby_Dirty_EarL",
+   "CleanACat_Cat_Lullaby_Dirty_EarR",
+   "CleanACat_Cat_Lullaby_Dirty_Tail",
+   "CleanACat_Cat_Lullaby_Dirty_LegF1",
+   "CleanACat_Cat_Lullaby_Dirty_LegF2",
+   "CleanACat_Cat_Lullaby_Dirty_LegB1",
+   "CleanACat_Cat_Lullaby_Dirty_LegB2",
+   "CleanACat_Cat_Lullaby_Dirty_Mud01",
+   "CleanACat_Cat_Lullaby_Dirty_Mud02",
+   "CleanACat_Cat_Lullaby_Dirty_Mud03",
+   "CleanACat_Cat_Lullaby_Dirty_Mud04",
+   "CleanACat_Cat_Lullaby_Dirty_Mud05",
+   "CleanACat_Cat_Lullaby_Dirty_Mud06",
+   "CleanACat_Cat_Lullaby_Dirty_Mud07",
+   "CleanACat_Cat_Lullaby_Dirty_Mud08",
+   "CleanACat_Cat_Lullaby_Dirty_Mud09",
+   "CleanACat_Cat_Lullaby_Dirty_Mud10",
+   "CleanACat_Cat_Lullaby_Dirty_Mud11",
+   "CleanACat_Cat_Lullaby_Dirty_Mud12",
+   "CleanACat_Cat_Lullaby_Dirty_Mud13",
+   "CleanACat_Cat_Lullaby_Dirty_Mud14",
+   "CleanACat_Cat_Lullaby_Dirty_Mud15",
+   "CleanACat_Cat_Lullaby_Dirty_Mud16",
+   "CleanACat_Cat_Lullaby_Dirty_Mud17",
+   "CleanACat_Cat_Lullaby_Dirty_Mud18",
+   "CleanACat_Cat_Lullaby_Dirty_Mud19",
+   "CleanACat_Cat_Lullaby_Dirty_Mud20",
+   "CleanACat_Cat_Lullaby_Dirty_Tangle01",
+   "CleanACat_Cat_Lullaby_Dirty_Tangle02",
+   "CleanACat_Cat_Lullaby_Dirty_Tangle03",
+   "CleanACat_Cat_Lullaby_Dirty_Tangle04",
+   "CleanACat_Cat_Lullaby_Dirty_Tangle05",
+   "CleanACat_Cat_Lullaby_Dirty_Tangle06"
+  ],
+  "triangles": 2222,
+  "budget": 3200,
+  "parts": 117,
+  "size_studs": {
+   "x": 1.23,
+   "y": 1.97,
+   "z": 1.73
+  },
+  "size_roblox": [
+   1.23,
+   1.73,
+   1.97
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 0,
+    "ClawCount": 0,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "LegF1",
+    "Mud16": "LegF2",
+    "Mud17": "LegB1",
+    "Mud18": "LegB2",
+    "Mud19": "Tail",
+    "Mud20": "Tail",
+    "Tangle02": "Tail",
+    "Tangle03": "Head",
+    "Tangle04": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_lilac_silver",
+    "hex": "#CBC4DB"
+   },
+   "second": {
+    "swatch": "pastel_sky",
+    "hex": "#A8D8F0"
+   },
+   "third": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 14
+   },
+   "checks": {
+    "budget": "2222/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1327 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lullaby_Dirty_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Body",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Head",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Eye1",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Eye2",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_EarL",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_EarR",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud01",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud02",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud03",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud04",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud05",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud06",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud07",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud08",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud09",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud10",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud11",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud12",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud13",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud14",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Tangle01",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Tangle02",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Tangle03",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Tangle04",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Paws",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Tail",
+   "CleanACat_Cat_Lullaby_Dirty_Loaf_Mud15"
+  ],
+  "triangles": 1590,
+  "budget": 2600,
+  "parts": 97,
+  "size_studs": {
+   "x": 1.23,
+   "y": 2.07,
+   "z": 1.28
+  },
+  "size_roblox": [
+   1.23,
+   1.28,
+   2.07
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4,
+    "Dirty": true,
+    "DirtLevels": 4
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "Tail",
+    "Tangle02": "Head",
+    "Tangle03": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_lilac_silver",
+    "hex": "#CBC4DB"
+   },
+   "second": {
+    "swatch": "pastel_sky",
+    "hex": "#A8D8F0"
+   },
+   "third": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 17
+   },
+   "checks": {
+    "budget": "1590/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "920 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.23",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lullaby_Dirty_Sit",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Body",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Head",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Eye1",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Eye2",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_EarL",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_EarR",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Tail",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_LegF1",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_LegF2",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud01",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud02",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud03",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud04",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud05",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud06",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud07",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud08",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud09",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud10",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud11",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud12",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud13",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud14",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud15",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud16",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud17",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud18",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud19",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Mud20",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Tangle01",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Tangle02",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Tangle03",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Tangle04",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Tangle05",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Tangle06",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff01",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff02",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff03",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff04",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff05",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff06",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff07",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff08",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff09",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Fluff10",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Claw01",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Claw02",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Claw03",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Claw04",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Claw05",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Claw06",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Claw07",
+   "CleanACat_Cat_Lullaby_Dirty_Sit_Claw08"
+  ],
+  "triangles": 3194,
+  "budget": 3200,
+  "parts": 157,
+  "size_studs": {
+   "x": 1.41,
+   "y": 1.24,
+   "z": 1.72
+  },
+  "size_roblox": [
+   1.41,
+   1.72,
+   1.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 10,
+    "ClawCount": 8,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud17": "LegF1",
+    "Mud18": "LegF2",
+    "Mud19": "LegF1",
+    "Mud20": "LegF2",
+    "Tangle02": "Head",
+    "Tangle03": "Head",
+    "Tangle06": "Head",
+    "Fluff01": "Head",
+    "Fluff02": "Head",
+    "Fluff03": "Head",
+    "Claw01": "LegF1",
+    "Claw02": "LegF1",
+    "Claw03": "LegF1",
+    "Claw04": "LegF1",
+    "Claw05": "LegF2",
+    "Claw06": "LegF2",
+    "Claw07": "LegF2",
+    "Claw08": "LegF2"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_lilac_silver",
+    "hex": "#CBC4DB"
+   },
+   "second": {
+    "swatch": "pastel_sky",
+    "hex": "#A8D8F0"
+   },
+   "third": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 20
+   },
+   "checks": {
+    "budget": "3194/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1961 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.13 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lullaby_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Lullaby_Loaf_Body",
+   "CleanACat_Cat_Lullaby_Loaf_Head",
+   "CleanACat_Cat_Lullaby_Loaf_Eye1",
+   "CleanACat_Cat_Lullaby_Loaf_Eye2",
+   "CleanACat_Cat_Lullaby_Loaf_EarL",
+   "CleanACat_Cat_Lullaby_Loaf_EarR",
+   "CleanACat_Cat_Lullaby_Loaf_Paws",
+   "CleanACat_Cat_Lullaby_Loaf_Tail"
+  ],
+  "triangles": 808,
+  "budget": 1500,
+  "parts": 39,
+  "size_studs": {
+   "x": 1.2,
+   "y": 2.02,
+   "z": 1.25
+  },
+  "size_roblox": [
+   1.2,
+   1.25,
+   2.02
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_lilac_silver",
+    "hex": "#CBC4DB"
+   },
+   "second": {
+    "swatch": "pastel_sky",
+    "hex": "#A8D8F0"
+   },
+   "third": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "808/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "472 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.01 y=-0.21",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lullaby_Loaf_Lite",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Lullaby_Loaf_Lite_Body",
+   "CleanACat_Cat_Lullaby_Loaf_Lite_Head",
+   "CleanACat_Cat_Lullaby_Loaf_Lite_Eye1",
+   "CleanACat_Cat_Lullaby_Loaf_Lite_Eye2",
+   "CleanACat_Cat_Lullaby_Loaf_Lite_EarL",
+   "CleanACat_Cat_Lullaby_Loaf_Lite_EarR",
+   "CleanACat_Cat_Lullaby_Loaf_Lite_Paws",
+   "CleanACat_Cat_Lullaby_Loaf_Lite_Tail"
+  ],
+  "triangles": 724,
+  "budget": 1500,
+  "parts": 30,
+  "size_studs": {
+   "x": 1.2,
+   "y": 1.87,
+   "z": 1.41
+  },
+  "size_roblox": [
+   1.2,
+   1.41,
+   1.87
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_lilac_silver",
+    "hex": "#CBC4DB"
+   },
+   "second": {
+    "swatch": "pastel_sky",
+    "hex": "#A8D8F0"
+   },
+   "third": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.52,
+    0.69
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "724/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "430 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.01 y=-0.13",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Lullaby_Sit",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Lullaby_Sit_Body",
+   "CleanACat_Cat_Lullaby_Sit_Head",
+   "CleanACat_Cat_Lullaby_Sit_Eye1",
+   "CleanACat_Cat_Lullaby_Sit_Eye2",
+   "CleanACat_Cat_Lullaby_Sit_EarL",
+   "CleanACat_Cat_Lullaby_Sit_EarR",
+   "CleanACat_Cat_Lullaby_Sit_Tail",
+   "CleanACat_Cat_Lullaby_Sit_LegF1",
+   "CleanACat_Cat_Lullaby_Sit_LegF2"
+  ],
+  "triangles": 1156,
+  "budget": 1500,
+  "parts": 49,
+  "size_studs": {
+   "x": 1.36,
+   "y": 1.24,
+   "z": 1.72
+  },
+  "size_roblox": [
+   1.36,
+   1.72,
+   1.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_lilac_silver",
+    "hex": "#CBC4DB"
+   },
+   "second": {
+    "swatch": "pastel_sky",
+    "hex": "#A8D8F0"
+   },
+   "third": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_violet",
+    "hex": "#9C7CF2"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.1,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1156/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "686 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.16 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Rainbow",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Rainbow_Body",
+   "CleanACat_Cat_Rainbow_Head",
+   "CleanACat_Cat_Rainbow_Eye1",
+   "CleanACat_Cat_Rainbow_Eye2",
+   "CleanACat_Cat_Rainbow_EarL",
+   "CleanACat_Cat_Rainbow_EarR",
+   "CleanACat_Cat_Rainbow_Tail",
+   "CleanACat_Cat_Rainbow_LegF1",
+   "CleanACat_Cat_Rainbow_LegF2",
+   "CleanACat_Cat_Rainbow_LegB1",
+   "CleanACat_Cat_Rainbow_LegB2"
+  ],
+  "triangles": 932,
+  "budget": 1500,
+  "parts": 52,
+  "size_studs": {
+   "x": 1.03,
+   "y": 2.01,
+   "z": 1.86
+  },
+  "size_roblox": [
+   1.03,
+   1.86,
+   2.01
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "second": {
+    "swatch": "pastel_lilac",
+    "hex": "#C9B8E8"
+   },
+   "third": {
+    "swatch": "spa_bubblegum",
+    "hex": "#FFB3C7"
+   },
+   "muzzle": {
+    "swatch": "fur_white",
+    "hex": "#F7F1E6"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "932/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "534 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Rainbow_Dirty",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Rainbow_Dirty_Body",
+   "CleanACat_Cat_Rainbow_Dirty_Head",
+   "CleanACat_Cat_Rainbow_Dirty_Eye1",
+   "CleanACat_Cat_Rainbow_Dirty_Eye2",
+   "CleanACat_Cat_Rainbow_Dirty_EarL",
+   "CleanACat_Cat_Rainbow_Dirty_EarR",
+   "CleanACat_Cat_Rainbow_Dirty_Tail",
+   "CleanACat_Cat_Rainbow_Dirty_LegF1",
+   "CleanACat_Cat_Rainbow_Dirty_LegF2",
+   "CleanACat_Cat_Rainbow_Dirty_LegB1",
+   "CleanACat_Cat_Rainbow_Dirty_LegB2",
+   "CleanACat_Cat_Rainbow_Dirty_Mud01",
+   "CleanACat_Cat_Rainbow_Dirty_Mud02",
+   "CleanACat_Cat_Rainbow_Dirty_Mud03",
+   "CleanACat_Cat_Rainbow_Dirty_Mud04",
+   "CleanACat_Cat_Rainbow_Dirty_Mud05",
+   "CleanACat_Cat_Rainbow_Dirty_Mud06",
+   "CleanACat_Cat_Rainbow_Dirty_Mud07",
+   "CleanACat_Cat_Rainbow_Dirty_Mud08",
+   "CleanACat_Cat_Rainbow_Dirty_Mud09",
+   "CleanACat_Cat_Rainbow_Dirty_Mud10",
+   "CleanACat_Cat_Rainbow_Dirty_Mud11",
+   "CleanACat_Cat_Rainbow_Dirty_Mud12",
+   "CleanACat_Cat_Rainbow_Dirty_Mud13",
+   "CleanACat_Cat_Rainbow_Dirty_Mud14",
+   "CleanACat_Cat_Rainbow_Dirty_Mud15",
+   "CleanACat_Cat_Rainbow_Dirty_Mud16",
+   "CleanACat_Cat_Rainbow_Dirty_Mud17",
+   "CleanACat_Cat_Rainbow_Dirty_Mud18",
+   "CleanACat_Cat_Rainbow_Dirty_Mud19",
+   "CleanACat_Cat_Rainbow_Dirty_Mud20",
+   "CleanACat_Cat_Rainbow_Dirty_Tangle01",
+   "CleanACat_Cat_Rainbow_Dirty_Tangle02",
+   "CleanACat_Cat_Rainbow_Dirty_Tangle03",
+   "CleanACat_Cat_Rainbow_Dirty_Tangle04",
+   "CleanACat_Cat_Rainbow_Dirty_Tangle05",
+   "CleanACat_Cat_Rainbow_Dirty_Tangle06"
+  ],
+  "triangles": 2058,
+  "budget": 3200,
+  "parts": 122,
+  "size_studs": {
+   "x": 1.13,
+   "y": 2.05,
+   "z": 1.86
+  },
+  "size_roblox": [
+   1.13,
+   1.86,
+   2.05
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 0,
+    "ClawCount": 0,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "LegF1",
+    "Mud16": "LegF2",
+    "Mud17": "LegB1",
+    "Mud18": "LegB2",
+    "Mud19": "Tail",
+    "Mud20": "Tail",
+    "Tangle02": "Tail",
+    "Tangle03": "Head",
+    "Tangle04": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "second": {
+    "swatch": "pastel_lilac",
+    "hex": "#C9B8E8"
+   },
+   "third": {
+    "swatch": "spa_bubblegum",
+    "hex": "#FFB3C7"
+   },
+   "muzzle": {
+    "swatch": "fur_white",
+    "hex": "#F7F1E6"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 14
+   },
+   "checks": {
+    "budget": "2058/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1213 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Rainbow_Dirty_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Body",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Head",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Eye1",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Eye2",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_EarL",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_EarR",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud01",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud02",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud03",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud04",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud05",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud06",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud07",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud08",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud09",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud10",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud11",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud12",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud13",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud14",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Tangle01",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Tangle02",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Tangle03",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Tangle04",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Paws",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Tail",
+   "CleanACat_Cat_Rainbow_Dirty_Loaf_Mud15"
+  ],
+  "triangles": 1558,
+  "budget": 2600,
+  "parts": 105,
+  "size_studs": {
+   "x": 1.21,
+   "y": 2.14,
+   "z": 1.34
+  },
+  "size_roblox": [
+   1.21,
+   1.34,
+   2.14
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4,
+    "Dirty": true,
+    "DirtLevels": 4
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "Tail",
+    "Tangle02": "Head",
+    "Tangle03": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "second": {
+    "swatch": "pastel_lilac",
+    "hex": "#C9B8E8"
+   },
+   "third": {
+    "swatch": "spa_bubblegum",
+    "hex": "#FFB3C7"
+   },
+   "muzzle": {
+    "swatch": "fur_white",
+    "hex": "#F7F1E6"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 17
+   },
+   "checks": {
+    "budget": "1558/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "884 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.04 y=-0.19",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Rainbow_Dirty_Sit",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Body",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Head",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Eye1",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Eye2",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_EarL",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_EarR",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Tail",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_LegF1",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_LegF2",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud01",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud02",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud03",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud04",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud05",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud06",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud07",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud08",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud09",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud10",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud11",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud12",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud13",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud14",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud15",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud16",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud17",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud18",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud19",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Mud20",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Tangle01",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Tangle02",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Tangle03",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Tangle04",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Tangle05",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Tangle06",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff01",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff02",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff03",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff04",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff05",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff06",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff07",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff08",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff09",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Fluff10",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Claw01",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Claw02",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Claw03",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Claw04",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Claw05",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Claw06",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Claw07",
+   "CleanACat_Cat_Rainbow_Dirty_Sit_Claw08"
+  ],
+  "triangles": 3050,
+  "budget": 3200,
+  "parts": 165,
+  "size_studs": {
+   "x": 1.34,
+   "y": 1.27,
+   "z": 1.85
+  },
+  "size_roblox": [
+   1.34,
+   1.85,
+   1.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 10,
+    "ClawCount": 8,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud17": "LegF1",
+    "Mud18": "LegF2",
+    "Mud19": "LegF1",
+    "Mud20": "LegF2",
+    "Tangle02": "Head",
+    "Tangle03": "Head",
+    "Tangle06": "Head",
+    "Fluff01": "Head",
+    "Fluff02": "Head",
+    "Fluff03": "Head",
+    "Fluff09": "Tail",
+    "Claw01": "LegF1",
+    "Claw02": "LegF1",
+    "Claw03": "LegF1",
+    "Claw04": "LegF1",
+    "Claw05": "LegF2",
+    "Claw06": "LegF2",
+    "Claw07": "LegF2",
+    "Claw08": "LegF2"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "second": {
+    "swatch": "pastel_lilac",
+    "hex": "#C9B8E8"
+   },
+   "third": {
+    "swatch": "spa_bubblegum",
+    "hex": "#FFB3C7"
+   },
+   "muzzle": {
+    "swatch": "fur_white",
+    "hex": "#F7F1E6"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.13,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 20
+   },
+   "checks": {
+    "budget": "3050/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1859 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.17 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Rainbow_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Rainbow_Loaf_Body",
+   "CleanACat_Cat_Rainbow_Loaf_Head",
+   "CleanACat_Cat_Rainbow_Loaf_Eye1",
+   "CleanACat_Cat_Rainbow_Loaf_Eye2",
+   "CleanACat_Cat_Rainbow_Loaf_EarL",
+   "CleanACat_Cat_Rainbow_Loaf_EarR",
+   "CleanACat_Cat_Rainbow_Loaf_Paws",
+   "CleanACat_Cat_Rainbow_Loaf_Tail"
+  ],
+  "triangles": 776,
+  "budget": 1500,
+  "parts": 47,
+  "size_studs": {
+   "x": 1.16,
+   "y": 2.1,
+   "z": 1.28
+  },
+  "size_roblox": [
+   1.16,
+   1.28,
+   2.1
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "second": {
+    "swatch": "pastel_lilac",
+    "hex": "#C9B8E8"
+   },
+   "third": {
+    "swatch": "spa_bubblegum",
+    "hex": "#FFB3C7"
+   },
+   "muzzle": {
+    "swatch": "fur_white",
+    "hex": "#F7F1E6"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "776/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "436 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.06 y=-0.17",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Rainbow_Loaf_Lite",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Rainbow_Loaf_Lite_Body",
+   "CleanACat_Cat_Rainbow_Loaf_Lite_Head",
+   "CleanACat_Cat_Rainbow_Loaf_Lite_Eye1",
+   "CleanACat_Cat_Rainbow_Loaf_Lite_Eye2",
+   "CleanACat_Cat_Rainbow_Loaf_Lite_EarL",
+   "CleanACat_Cat_Rainbow_Loaf_Lite_EarR",
+   "CleanACat_Cat_Rainbow_Loaf_Lite_Paws",
+   "CleanACat_Cat_Rainbow_Loaf_Lite_Tail"
+  ],
+  "triangles": 656,
+  "budget": 1500,
+  "parts": 35,
+  "size_studs": {
+   "x": 1.16,
+   "y": 1.94,
+   "z": 1.52
+  },
+  "size_roblox": [
+   1.16,
+   1.52,
+   1.94
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "gradient",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "second": {
+    "swatch": "pastel_lilac",
+    "hex": "#C9B8E8"
+   },
+   "third": {
+    "swatch": "spa_bubblegum",
+    "hex": "#FFB3C7"
+   },
+   "muzzle": {
+    "swatch": "fur_white",
+    "hex": "#F7F1E6"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "656/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "376 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.06 y=-0.09",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Rainbow_Sit",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Rainbow_Sit_Body",
+   "CleanACat_Cat_Rainbow_Sit_Head",
+   "CleanACat_Cat_Rainbow_Sit_Eye1",
+   "CleanACat_Cat_Rainbow_Sit_Eye2",
+   "CleanACat_Cat_Rainbow_Sit_EarL",
+   "CleanACat_Cat_Rainbow_Sit_EarR",
+   "CleanACat_Cat_Rainbow_Sit_Tail",
+   "CleanACat_Cat_Rainbow_Sit_LegF1",
+   "CleanACat_Cat_Rainbow_Sit_LegF2"
+  ],
+  "triangles": 968,
+  "budget": 1500,
+  "parts": 55,
+  "size_studs": {
+   "x": 1.28,
+   "y": 1.27,
+   "z": 1.85
+  },
+  "size_roblox": [
+   1.28,
+   1.85,
+   1.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "gradient",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "spa_sky",
+    "hex": "#8FD3FE"
+   },
+   "second": {
+    "swatch": "pastel_lilac",
+    "hex": "#C9B8E8"
+   },
+   "third": {
+    "swatch": "spa_bubblegum",
+    "hex": "#FFB3C7"
+   },
+   "muzzle": {
+    "swatch": "fur_white",
+    "hex": "#F7F1E6"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_bubblegum",
+    "hex": "#F28DAE"
+   },
+   "tip": {
+    "swatch": "pastel_butter",
+    "hex": "#F6DFA0"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.13,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "968/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "552 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.19 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Thunder",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Thunder_Body",
+   "CleanACat_Cat_Thunder_Head",
+   "CleanACat_Cat_Thunder_Eye1",
+   "CleanACat_Cat_Thunder_Eye2",
+   "CleanACat_Cat_Thunder_EarL",
+   "CleanACat_Cat_Thunder_EarR",
+   "CleanACat_Cat_Thunder_Tail",
+   "CleanACat_Cat_Thunder_LegF1",
+   "CleanACat_Cat_Thunder_LegF2",
+   "CleanACat_Cat_Thunder_LegB1",
+   "CleanACat_Cat_Thunder_LegB2"
+  ],
+  "triangles": 840,
+  "budget": 1500,
+  "parts": 48,
+  "size_studs": {
+   "x": 1.0,
+   "y": 2.01,
+   "z": 1.97
+  },
+  "size_roblox": [
+   1.0,
+   1.97,
+   2.01
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "stripes",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_charcoal",
+    "hex": "#4A4F58"
+   },
+   "second": {
+    "swatch": "fur_gunmetal",
+    "hex": "#69737D"
+   },
+   "ruff": {
+    "swatch": "fur_silver",
+    "hex": "#CDD2DA"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "socks": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "840/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "496 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Thunder_Dirty",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Thunder_Dirty_Body",
+   "CleanACat_Cat_Thunder_Dirty_Head",
+   "CleanACat_Cat_Thunder_Dirty_Eye1",
+   "CleanACat_Cat_Thunder_Dirty_Eye2",
+   "CleanACat_Cat_Thunder_Dirty_EarL",
+   "CleanACat_Cat_Thunder_Dirty_EarR",
+   "CleanACat_Cat_Thunder_Dirty_Tail",
+   "CleanACat_Cat_Thunder_Dirty_LegF1",
+   "CleanACat_Cat_Thunder_Dirty_LegF2",
+   "CleanACat_Cat_Thunder_Dirty_LegB1",
+   "CleanACat_Cat_Thunder_Dirty_LegB2",
+   "CleanACat_Cat_Thunder_Dirty_Mud01",
+   "CleanACat_Cat_Thunder_Dirty_Mud02",
+   "CleanACat_Cat_Thunder_Dirty_Mud03",
+   "CleanACat_Cat_Thunder_Dirty_Mud04",
+   "CleanACat_Cat_Thunder_Dirty_Mud05",
+   "CleanACat_Cat_Thunder_Dirty_Mud06",
+   "CleanACat_Cat_Thunder_Dirty_Mud07",
+   "CleanACat_Cat_Thunder_Dirty_Mud08",
+   "CleanACat_Cat_Thunder_Dirty_Mud09",
+   "CleanACat_Cat_Thunder_Dirty_Mud10",
+   "CleanACat_Cat_Thunder_Dirty_Mud11",
+   "CleanACat_Cat_Thunder_Dirty_Mud12",
+   "CleanACat_Cat_Thunder_Dirty_Mud13",
+   "CleanACat_Cat_Thunder_Dirty_Mud14",
+   "CleanACat_Cat_Thunder_Dirty_Mud15",
+   "CleanACat_Cat_Thunder_Dirty_Mud16",
+   "CleanACat_Cat_Thunder_Dirty_Mud17",
+   "CleanACat_Cat_Thunder_Dirty_Mud18",
+   "CleanACat_Cat_Thunder_Dirty_Mud19",
+   "CleanACat_Cat_Thunder_Dirty_Mud20",
+   "CleanACat_Cat_Thunder_Dirty_Tangle01",
+   "CleanACat_Cat_Thunder_Dirty_Tangle02",
+   "CleanACat_Cat_Thunder_Dirty_Tangle03",
+   "CleanACat_Cat_Thunder_Dirty_Tangle04",
+   "CleanACat_Cat_Thunder_Dirty_Tangle05",
+   "CleanACat_Cat_Thunder_Dirty_Tangle06"
+  ],
+  "triangles": 1966,
+  "budget": 3200,
+  "parts": 118,
+  "size_studs": {
+   "x": 1.13,
+   "y": 2.05,
+   "z": 1.97
+  },
+  "size_roblox": [
+   1.13,
+   1.97,
+   2.05
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "walk",
+  "pattern": "stripes",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 0,
+    "ClawCount": 0,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "LegF1",
+    "Mud16": "LegF2",
+    "Mud17": "LegB1",
+    "Mud18": "LegB2",
+    "Mud19": "Tail",
+    "Mud20": "Tail",
+    "Tangle02": "Tail",
+    "Tangle03": "Head",
+    "Tangle04": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_charcoal",
+    "hex": "#4A4F58"
+   },
+   "second": {
+    "swatch": "fur_gunmetal",
+    "hex": "#69737D"
+   },
+   "ruff": {
+    "swatch": "fur_silver",
+    "hex": "#CDD2DA"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "socks": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.85,
+    -0.3
+   ],
+   "Tail": [
+    0.0,
+    0.8,
+    0.58
+   ],
+   "LegF1": [
+    -0.22,
+    0.42,
+    -0.2
+   ],
+   "LegF2": [
+    0.22,
+    0.42,
+    -0.2
+   ],
+   "LegB1": [
+    -0.22,
+    0.42,
+    0.42
+   ],
+   "LegB2": [
+    0.22,
+    0.42,
+    0.42
+   ],
+   "Eye1": [
+    -0.25,
+    1.11,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    1.11,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    1.56,
+    -0.46
+   ],
+   "EarR": [
+    0.3,
+    1.56,
+    -0.46
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 16
+   },
+   "checks": {
+    "budget": "1966/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1175 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Thunder_Dirty_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Body",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Head",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Eye1",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Eye2",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_EarL",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_EarR",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud01",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud02",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud03",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud04",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud05",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud06",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud07",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud08",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud09",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud10",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud11",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud12",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud13",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud14",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Tangle01",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Tangle02",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Tangle03",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Tangle04",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Paws",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Tail",
+   "CleanACat_Cat_Thunder_Dirty_Loaf_Mud15"
+  ],
+  "triangles": 1466,
+  "budget": 2600,
+  "parts": 101,
+  "size_studs": {
+   "x": 1.21,
+   "y": 2.18,
+   "z": 1.34
+  },
+  "size_roblox": [
+   1.21,
+   1.34,
+   2.18
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "stripes",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4,
+    "Dirty": true,
+    "DirtLevels": 4
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud15": "Tail",
+    "Tangle02": "Head",
+    "Tangle03": "Head"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_charcoal",
+    "hex": "#4A4F58"
+   },
+   "second": {
+    "swatch": "fur_gunmetal",
+    "hex": "#69737D"
+   },
+   "ruff": {
+    "swatch": "fur_silver",
+    "hex": "#CDD2DA"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "socks": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 17
+   },
+   "checks": {
+    "budget": "1466/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "846 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.04 y=-0.21",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Thunder_Dirty_Sit",
+  "category": "Cat",
+  "module": "dirt",
+  "objects": [
+   "CleanACat_Cat_Thunder_Dirty_Sit_Body",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Head",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Eye1",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Eye2",
+   "CleanACat_Cat_Thunder_Dirty_Sit_EarL",
+   "CleanACat_Cat_Thunder_Dirty_Sit_EarR",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Tail",
+   "CleanACat_Cat_Thunder_Dirty_Sit_LegF1",
+   "CleanACat_Cat_Thunder_Dirty_Sit_LegF2",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud01",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud02",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud03",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud04",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud05",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud06",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud07",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud08",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud09",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud10",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud11",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud12",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud13",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud14",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud15",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud16",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud17",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud18",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud19",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Mud20",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Tangle01",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Tangle02",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Tangle03",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Tangle04",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Tangle05",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Tangle06",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff01",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff02",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff03",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff04",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff05",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff06",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff07",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff08",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff09",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Fluff10",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Claw01",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Claw02",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Claw03",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Claw04",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Claw05",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Claw06",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Claw07",
+   "CleanACat_Cat_Thunder_Dirty_Sit_Claw08"
+  ],
+  "triangles": 2940,
+  "budget": 3200,
+  "parts": 159,
+  "size_studs": {
+   "x": 1.34,
+   "y": 1.27,
+   "z": 1.96
+  },
+  "size_roblox": [
+   1.34,
+   1.96,
+   1.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "stripes",
+  "dirty": true,
+  "dirt": {
+   "attributes": {
+    "Dirty": true,
+    "MudCount": 20,
+    "TangleCount": 6,
+    "FluffCount": 10,
+    "ClawCount": 8,
+    "WetDarken": 0.3,
+    "DirtLevels": 4,
+    "MudAtLevel1": 5,
+    "TanglesAtLevel1": 0,
+    "MudAtLevel2": 8,
+    "TanglesAtLevel2": 2,
+    "MudAtLevel3": 14,
+    "TanglesAtLevel3": 4,
+    "MudAtLevel4": 20,
+    "TanglesAtLevel4": 6
+   },
+   "rides": {
+    "Mud01": "Head",
+    "Mud02": "Head",
+    "Mud03": "Head",
+    "Mud04": "Head",
+    "Mud05": "Head",
+    "Mud06": "Head",
+    "Mud17": "LegF1",
+    "Mud18": "LegF2",
+    "Mud19": "LegF1",
+    "Mud20": "LegF2",
+    "Tangle02": "Head",
+    "Tangle03": "Head",
+    "Tangle06": "Head",
+    "Fluff01": "Head",
+    "Fluff02": "Head",
+    "Fluff03": "Head",
+    "Fluff09": "Tail",
+    "Claw01": "LegF1",
+    "Claw02": "LegF1",
+    "Claw03": "LegF1",
+    "Claw04": "LegF1",
+    "Claw05": "LegF2",
+    "Claw06": "LegF2",
+    "Claw07": "LegF2",
+    "Claw08": "LegF2"
+   }
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_charcoal",
+    "hex": "#4A4F58"
+   },
+   "second": {
+    "swatch": "fur_gunmetal",
+    "hex": "#69737D"
+   },
+   "ruff": {
+    "swatch": "fur_silver",
+    "hex": "#CDD2DA"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "socks": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.13,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 7,
+    "back to back": 20
+   },
+   "checks": {
+    "budget": "2940/3200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1807 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.17 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Thunder_Loaf",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Thunder_Loaf_Body",
+   "CleanACat_Cat_Thunder_Loaf_Head",
+   "CleanACat_Cat_Thunder_Loaf_Eye1",
+   "CleanACat_Cat_Thunder_Loaf_Eye2",
+   "CleanACat_Cat_Thunder_Loaf_EarL",
+   "CleanACat_Cat_Thunder_Loaf_EarR",
+   "CleanACat_Cat_Thunder_Loaf_Paws",
+   "CleanACat_Cat_Thunder_Loaf_Tail"
+  ],
+  "triangles": 684,
+  "budget": 1500,
+  "parts": 43,
+  "size_studs": {
+   "x": 1.14,
+   "y": 2.17,
+   "z": 1.26
+  },
+  "size_roblox": [
+   1.14,
+   1.26,
+   2.17
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "stripes",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true,
+    "CarryScale": 1.4
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_charcoal",
+    "hex": "#4A4F58"
+   },
+   "second": {
+    "swatch": "fur_gunmetal",
+    "hex": "#69737D"
+   },
+   "ruff": {
+    "swatch": "fur_silver",
+    "hex": "#CDD2DA"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "socks": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "684/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "398 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.07 y=-0.21",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Thunder_Loaf_Lite",
+  "category": "Cat",
+  "module": "loaf",
+  "objects": [
+   "CleanACat_Cat_Thunder_Loaf_Lite_Body",
+   "CleanACat_Cat_Thunder_Loaf_Lite_Head",
+   "CleanACat_Cat_Thunder_Loaf_Lite_Eye1",
+   "CleanACat_Cat_Thunder_Loaf_Lite_Eye2",
+   "CleanACat_Cat_Thunder_Loaf_Lite_EarL",
+   "CleanACat_Cat_Thunder_Loaf_Lite_EarR",
+   "CleanACat_Cat_Thunder_Loaf_Lite_Paws",
+   "CleanACat_Cat_Thunder_Loaf_Lite_Tail"
+  ],
+  "triangles": 600,
+  "budget": 1500,
+  "parts": 29,
+  "size_studs": {
+   "x": 1.14,
+   "y": 1.94,
+   "z": 1.52
+  },
+  "size_roblox": [
+   1.14,
+   1.52,
+   1.94
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "loaf",
+  "pattern": "stripes",
+  "dirty": false,
+  "dirt": {
+   "attributes": {
+    "Loaf": true
+   },
+   "rides": {}
+  },
+  "coat": {
+   "fur": {
+    "swatch": "fur_charcoal",
+    "hex": "#4A4F58"
+   },
+   "second": {
+    "swatch": "fur_gunmetal",
+    "hex": "#69737D"
+   },
+   "ruff": {
+    "swatch": "fur_silver",
+    "hex": "#CDD2DA"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "socks": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.58,
+    -0.3
+   ],
+   "Tail": [
+    0.38,
+    0.56,
+    0.72
+   ],
+   "Eye1": [
+    -0.25,
+    0.32,
+    -0.93
+   ],
+   "Eye2": [
+    0.25,
+    0.32,
+    -0.93
+   ],
+   "EarL": [
+    -0.3,
+    0.97,
+    -0.92
+   ],
+   "EarR": [
+    0.3,
+    0.97,
+    -0.92
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "600/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "352 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.07 y=-0.09",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Cat_Thunder_Sit",
+  "category": "Cat",
+  "module": "cats",
+  "objects": [
+   "CleanACat_Cat_Thunder_Sit_Body",
+   "CleanACat_Cat_Thunder_Sit_Head",
+   "CleanACat_Cat_Thunder_Sit_Eye1",
+   "CleanACat_Cat_Thunder_Sit_Eye2",
+   "CleanACat_Cat_Thunder_Sit_EarL",
+   "CleanACat_Cat_Thunder_Sit_EarR",
+   "CleanACat_Cat_Thunder_Sit_Tail",
+   "CleanACat_Cat_Thunder_Sit_LegF1",
+   "CleanACat_Cat_Thunder_Sit_LegF2"
+  ],
+  "triangles": 880,
+  "budget": 1500,
+  "parts": 50,
+  "size_studs": {
+   "x": 1.26,
+   "y": 1.27,
+   "z": 1.96
+  },
+  "size_roblox": [
+   1.26,
+   1.96,
+   1.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "rarity": "Legendary",
+  "body": "sit",
+  "pattern": "stripes",
+  "dirty": false,
+  "coat": {
+   "fur": {
+    "swatch": "fur_charcoal",
+    "hex": "#4A4F58"
+   },
+   "second": {
+    "swatch": "fur_gunmetal",
+    "hex": "#69737D"
+   },
+   "ruff": {
+    "swatch": "fur_silver",
+    "hex": "#CDD2DA"
+   },
+   "eyes": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   },
+   "nose": {
+    "swatch": "nose_dark",
+    "hex": "#4A4450"
+   },
+   "tip": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "socks": {
+    "swatch": "coat_star",
+    "hex": "#F5C64A"
+   },
+   "eyes2": {
+    "swatch": "eye_gold",
+    "hex": "#F2B53A"
+   }
+  },
+  "joints_roblox": {
+   "Head": [
+    0.0,
+    0.97,
+    -0.09
+   ],
+   "Tail": [
+    -0.19,
+    0.13,
+    0.41
+   ],
+   "LegF1": [
+    -0.16,
+    0.59,
+    -0.28
+   ],
+   "LegF2": [
+    0.16,
+    0.59,
+    -0.28
+   ],
+   "Eye1": [
+    -0.21,
+    1.2,
+    -0.59
+   ],
+   "Eye2": [
+    0.21,
+    1.2,
+    -0.59
+   ],
+   "EarL": [
+    -0.27,
+    1.57,
+    -0.17
+   ],
+   "EarR": [
+    0.27,
+    1.57,
+    -0.17
+   ]
+  },
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "880/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "516 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.19 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Cat_Splash_Loaf_Lite",
   "category": "Cat",
   "module": "loaf",
