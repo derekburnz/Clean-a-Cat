@@ -37,6 +37,9 @@
                               with the crate; the posts stand 2.05 behind the pivot, clear of the crate's lid when
                               it opens (110 degrees, its edge 1.7 behind). 4.0 wide, 4.4 deep, 3.6 to the stars.
 
+  CleanACat_Prop_WaitingSign  the empty spa's sign (issue 1773): a board hung from a post with a gold key and an open
+                              door for a picture and a `Screen` strip for the words. Take it away when a player
+                              takes the plot.
   CleanACat_Prop_BowTable     the wash scene's bow table (issue 1720, Derek on 2026-12-04: "add a little table on the
                               side of minigame scene with the bow on it so they can grab off that instead of it
                               floating"): a low butter side table on four sky legs with a mint shelf and a rolled
@@ -322,36 +325,61 @@ JAR_WALL = 0.06
 
 
 def build_tip_jar(mat):
-    """The tip jar (#17): a square glass jar (its own part, `_Glass`, 0.6 see-through, one box), a gold coin fill (`Fill`, a
-    Block the game sizes from empty to full: its bottom stays at the root attribute FillBottom and its full height is
-    FillHeight; keep it hidden when empty), a mint lid and a cream label on the front (`Screen`, for a SurfaceGui with
-    the count)."""
+    """The tip jar (#17, redone in #1714: the owner on 2026-12-04, "redo the tipjar model ... to look much better").
+    It was a bare glass box on a slab. Now a little money jar a child reads at once: a bubblegum plinth on four cream
+    ball feet, the square glass (its own part, `_Glass`, 0.6 see-through, still one box: see-through parts must never
+    overlap, #176, #235) held by four cream corner posts between a gold foot band and a gold collar, a bubblegum lid
+    in two steps with a dark coin slot and a big gold coin standing half way into it, a pink bow under the lid and the
+    cream label on the front (`Screen`, for a SurfaceGui with the count) with a gold coin over it. The coin fill
+    (`Fill`) is the same Block the game sizes: its bottom stays at the root attribute FillBottom and its full height
+    is FillHeight; keep it hidden when empty. Attachment `Slot` at the coin slot, +Y up, is where a tossed tip lands
+    (Motion-FX's toss). Same footprint as before, 1.81 to the coin's top."""
     name = "CleanACat_Prop_TipJar"
     w, d, h = JAR
+    stand = Matrix.Rotation(math.radians(90), 3, "X")          # a disc stood up to face the front
     b = Builder()
-    b.box_base((0, 0, 0), (w + 0.08, d + 0.08, 0.1), "spa_mint", bevel=False)       # the base
-    b.cyl_base((0, 0, h + 0.07), 0.42, 0.16, "spa_mint", segments=12, bevel=False)  # the lid
-    b.box_base((0, 0, h + 0.2), (0.2, 0.2, 0.12), "spa_mint", bevel=False)          # the knob
+    b.box_base((0, 0, 0.06), (w + 0.14, d + 0.14, 0.08), "spa_bubblegum")                    # the plinth
+    for sx in (1, -1):
+        for sy in (1, -1):
+            b.sphere((sx * (w / 2 - 0.02), sy * (d / 2 - 0.02), 0.07), 0.07, "spa_cream", segments=6, rings=4)
+            # a corner post, proud of the glass on both faces so no face shares its plane
+            b.box_base((sx * (w / 2 + 0.005), sy * (d / 2 + 0.005), 0.13), (0.07, 0.07, h - 0.09), "spa_cream",
+                       bevel=False)
+    b.box_base((0, 0, 0.125), (w + 0.05, d + 0.05, 0.07), "gold_mid", bevel=False)             # the foot band
+    b.box_base((0, 0, h + 0.03), (w + 0.05, d + 0.05, 0.07), "gold_mid", bevel=False)          # the collar
+    b.cyl_base((0, 0, h + 0.09), 0.5, 0.12, "spa_bubblegum", segments=14, bevel=False)         # the lid
+    b.cyl_base((0, 0, h + 0.2), 0.4, 0.1, "spa_bubblegum", segments=14, bevel=False, radius2=0.3)
+    b.box_base((0, 0, h + 0.29), (0.4, 0.09, 0.02), "fur_black", bevel=False)                  # the coin slot
+    b.cyl((0, 0, h + 0.44), 0.17, 0.05, "gold_mid", segments=12, bevel=False, rot=stand)       # a coin going in
+    b.cyl((0, -0.03, h + 0.44), 0.11, 0.02, "pastel_butter", segments=10, bevel=False, rot=stand)
+    b.cyl((0, 0.03, h + 0.44), 0.11, 0.02, "pastel_butter", segments=10, bevel=False, rot=stand)
+    y = -d / 2 - 0.075                                                                         # the bow, on the collar
+    b.box((0, y, h + 0.06), (0.1, 0.08, 0.1), "bow_pink", bevel=False)
+    for sx in (1, -1):
+        b.sphere((sx * 0.13, y, h + 0.07), 0.1, "bow_pink", segments=6, rings=4, scale=(1.0, 0.5, 0.75),
+                 rot=Matrix.Rotation(math.radians(-18 * sx), 3, "Y"))
+    b.cyl((0, -d / 2 - 0.012, 0.78), 0.13, 0.03, "gold_mid", segments=10, bevel=False, rot=stand)   # a coin over the label
+    b.cyl((0, -d / 2 - 0.035, 0.78), 0.08, 0.02, "pastel_butter", segments=8, bevel=False, rot=stand)
     main = _tris(b.finalize(name, mat))
     g = Builder()
-    g.box_base((0, 0, 0.09), (w, d, h - 0.02), "glass", bevel=False)                # one box: see-through parts must
-    # never overlap (#176, #235). A rim under the lid used to sit 0.02 inside this box; it was hidden but for a sliver.
+    g.box_base((0, 0, 0.145), (w, d, h - 0.11), "glass", bevel=False)
     glass = g.finalize(name + "_Glass", mat, bevel=0)
     f = Builder()
     f.box_base((0, 0, FILL_BOTTOM), (w - 2 * JAR_WALL, d - 2 * JAR_WALL, FILL_HEIGHT), "gold_mid", bevel=False)
     fill = f.finalize(name + "_Fill", mat, bevel=0)
     s = Builder()
-    s.box_base((0, -d / 2 - 0.025, 0.35), (0.62, 0.04, 0.42), "spa_cream", bevel=False)
+    s.box_base((0, -d / 2 - 0.012, 0.22), (0.62, 0.04, 0.4), "spa_cream", bevel=False)
     screen = s.finalize(name + "_Screen", mat, bevel=0)
     return [main, glass, fill, screen]
 
 
-FILL_BOTTOM = 0.08                      # sunk a hair into the base, inside the glass
+FILL_BOTTOM = 0.15                      # a hair over the glass's floor, inside it
 FILL_HEIGHT = 0.8                       # full: a little under the jar's shoulder
 
 
 def tip_jar_rbx_extras():
-    return {"attributes": {"FillBottom": {"Float64": FILL_BOTTOM}, "FillHeight": {"Float64": FILL_HEIGHT}}}
+    return {"attachments": [("CleanACat_Prop_TipJar", "Slot", Matrix.Translation((0.0, 0.0, JAR[2] + 0.31)))],
+            "attributes": {"FillBottom": {"Float64": FILL_BOTTOM}, "FillHeight": {"Float64": FILL_HEIGHT}}}
 
 
 SIGN_W, SIGN_H = 6.0, 2.4
@@ -566,10 +594,54 @@ def bow_table_rbx_extras():
                             for n in range(3)]}
 
 
+RENT = "CleanACat_Prop_WaitingSign"
+RENT_W, RENT_H, RENT_Z = 3.0, 2.6, 2.3     # the board: how wide, how tall, its bottom over the floor
+
+
+def build_waiting_sign(mat):
+    """The empty spa's sign (issue 1773, the owner on 2026-12-04: "have a for rent or waiting for owner sign on it so
+    that people don't get confused with which are real players and which are waiting for someone to join"). A cream
+    board in a sky frame hung from a light wood post with an arm, a mint foot and a gold ball on top. The picture is a
+    big gold key over an open door shape (a bubblegum door in a cream frame with a gold knob), so a child who cannot
+    read sees "nobody lives here yet, come in". The strip under the picture is the part `Screen` (front, -Z in Roblox)
+    for a SurfaceGui with the words. Pivot on the floor under the board's middle; the post stands at the board's right as the player
+    sees it. Remove it when a player takes the plot. 3.8 wide, 5.7 tall."""
+    stand = Matrix.Rotation(math.radians(90), 3, "X")
+    px = -RENT_W / 2 - 0.3                                   # the post, left of the board as the player sees it (+X Blender)
+    top = RENT_Z + RENT_H
+    b = Builder()
+    b.cyl_base((-px, 0, 0), 0.42, 0.16, "spa_mint", segments=10, bevel=False)                  # the foot
+    b.box_base((-px, 0, 0.14), (0.24, 0.24, top + 0.36), "wood_light", bevel=False)            # the post
+    b.sphere((-px, 0, top + 0.6), 0.2, "gold_mid", segments=8, rings=5)                        # its ball
+    b.box_base((-px - RENT_W / 2 - 0.05, 0, top + 0.16), (RENT_W + 0.75, 0.2, 0.2), "wood_light", bevel=False)  # the arm
+    for sx in (1, -1):                                                                         # two hangers
+        b.box_base((sx * (RENT_W / 2 - 0.5), 0, top - 0.02), (0.08, 0.08, 0.2), "gold_mid", bevel=False)
+    b.box_base((0, 0, RENT_Z), (RENT_W, 0.22, RENT_H), "spa_sky")                              # the frame
+    b.box_base((0, -0.03, RENT_Z + 0.16), (RENT_W - 0.32, 0.2, RENT_H - 0.32), "spa_cream", bevel=False)   # the face
+    f = -0.13                                                                                  # the face's front
+    # the door: a cream frame, a bubblegum leaf, a gold knob
+    dx, dz, dw, dh = -0.72, RENT_Z + 0.78, 0.86, 1.1
+    b.box_base((dx, f - 0.02, dz), (dw + 0.16, 0.05, dh + 0.08), "foam", bevel=False)
+    b.box_base((dx, f - 0.045, dz + 0.012), (dw, 0.05, dh - 0.012), "spa_bubblegum", bevel=False)
+    b.cyl((dx, f - 0.045, dz + dh - 0.02), dw / 2 - 0.01, 0.056, "spa_bubblegum", segments=12, bevel=False, rot=stand)   # its round top
+    b.cyl((dx + 0.27, f - 0.08, dz + 0.7), 0.08, 0.04, "gold_mid", segments=8, bevel=False, rot=stand)
+    # the key: a ring, a shaft and two teeth, tipped a little
+    kx, kz = 0.72, RENT_Z + 1.9
+    b.ring((kx, f - 0.03, kz), 0.3, 0.12, 0.06, "gold_mid", segments=12, rot=stand)
+    b.box((kx, f - 0.03, kz - 0.62), (0.12, 0.05, 0.7), "gold_mid", bevel=False)
+    for dzz in (0.0, 0.2):
+        b.box((kx + 0.13, f - 0.03, kz - 0.9 + dzz), (0.16, 0.04, 0.1), "gold_mid", bevel=False)
+    main = _tris(b.finalize(RENT, mat))
+    s = Builder()
+    s.box_base((0, f - 0.01, RENT_Z + 0.24), (RENT_W - 0.6, 0.04, 0.44), "offwhite", bevel=False)
+    screen = s.finalize(RENT + "_Screen", mat, bevel=0)
+    return [main, screen]
+
+
 ASSETS = {
     "CleanACat_Prop_BuildPad": (build_build_pad, 600),
     "CleanACat_Prop_Cushion": (build_cushion, 300),
-    "CleanACat_Prop_TipJar": (build_tip_jar, 400),
+    "CleanACat_Prop_TipJar": (build_tip_jar, 700),
     "CleanACat_Prop_WindowSign": (build_window_sign, 300),
     "CleanACat_Prop_Carrier": (build_carrier, 950),
     "CleanACat_Prop_CarrierSky": (lambda mat: _carrier("CleanACat_Prop_CarrierSky", mat), 950),
@@ -582,6 +654,7 @@ ASSETS = {
     CAMERA: (build_photo_camera, 700),
     CRATE_CORNER: (build_crate_corner, 900),
     BOW_TABLE: (build_bow_table, 700),
+    RENT: (build_waiting_sign, 700),
 }
 EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_CarrierSky": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierSky"),
