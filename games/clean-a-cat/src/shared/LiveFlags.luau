@@ -465,6 +465,7 @@ LiveFlags.KEYS = {
 	"crateWeek", -- (with crateBanner; issue 1891, Derek 2026-12-06) the weekly crate banner in the Quests window's tab row says "Week 1/3" instead of "1/3", so it reads as the weekly crate on both tabs (UI/QuestBook); client only; off by default
 	"supplyShop", -- (with spaSupplies; issue 1884, Derek 2026-12-06) supply packs cost three times as much (Bubble Shampoo 10 for 360, Speedy Soap 10 for 300, Catnip Bubble Bomb 3 for 1800), the Silk Ribbon is sold 5 for 300, and Use always shows, saying "Out of stock" with none left (SupplyRules.info, SupplyService, UI/SupplyWindow); server and client; off by default
 	"crateBuyTidy", -- (with crateShop; issue 1859, Derek 2026-12-06) each Robux row of the crate window is one button with the crate picture inside its left end and "5 crates: 99 Robux" in plain ink words with no outline, so rows no longer sit off centre or touch and no button colour shows through letters (UI/CrateWindow); client only; off by default
+	"waitLeft", -- Owners of cats being washed wait left of the entrance and meet their cat at the door; the tip jar moves to the counter's far end (issue 1867)
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -901,6 +902,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	crateWeek = true,
 	supplyShop = true,
 	crateBuyTidy = true,
+	waitLeft = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -39,12 +39,15 @@ local fill: Frame? = nil
 local shown = 0
 
 function JarBar.top(): Vector3
+	local spot = SpaLayout.spot("SpotTipJar").Position
 	local jar = SpaLayout.prop("TipJar")
 	if jar then
+		-- over the jar's spot, not its model: the model may be a frame behind its spot (switch waitLeft moves it) or
+		-- tilted by a full jar's wobble
 		local frame, size = jar:GetBoundingBox()
-		return frame.Position + Vector3.new(0, size.Y / 2 + JarBar.OVER, 0)
+		return Vector3.new(spot.X, frame.Position.Y + size.Y / 2 + JarBar.OVER, spot.Z)
 	end
-	return SpaLayout.spot("SpotTipJar").Position + Vector3.new(0, JarBar.SPOT_OVER, 0)
+	return spot + Vector3.new(0, JarBar.SPOT_OVER, 0)
 end
 
 local function round(parent: Instance)

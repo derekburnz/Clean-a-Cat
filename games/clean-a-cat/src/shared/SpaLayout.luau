@@ -26,6 +26,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LiveFlags = require(script.Parent.LiveFlags)
+local WaitAreaRules = require(script.Parent.WaitAreaRules)
 
 local SpaLayout = {}
 
@@ -220,6 +221,13 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotWindow3 = at(-16.5, 3.03, -14.2, 0),
 	SpotWindow4 = at(-13.9, 3.03, -14.2, 0),
 	SpotTipJar = at(1.5, 3.3, -15.0, 0), -- the counter's entrance end
+	-- (switch waitLeft, issue 1867) the waiting area outside, left of the entrance in front of the residents' window,
+	-- and the spot outside the entrance where an owner meets their clean cat; all face the spa. Worked out from the
+	-- spots around them (the door line at x -5, the counter's customers at z -19.4), to be checked in Studio.
+	SpotWait1 = at(-10, 0.5, -20.5, TURNED),
+	SpotWait2 = at(-12.5, 0.5, -20.5, TURNED),
+	SpotWait3 = at(-15, 0.5, -20.5, TURNED),
+	SpotPickup = at(-5, 0.5, -19.4, TURNED),
 	SpotSign = at(-17.7, 8.7, -17, 0),
 	SpotGift = at(-22.4, 0.5, -9.5, -math.pi / 2),
 	SpotBoard = at(-23.1, 0.5, -3.5, -math.pi / 2), -- against the side wall, facing across the room
@@ -425,6 +433,12 @@ end
 local function spotIn(name: string, slot: number?): CFrame
 	local onPlot = slot ~= nil and placed()
 	local shift = SpaLayout.tidyShift(name, onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG))
+		-- (switch waitLeft, issue 1867) the tip jar on the counter's far end
+		+ WaitAreaRules.jarShift(
+			name,
+			onPlot and LiveFlags.isOn(WaitAreaRules.FLAG),
+			SpaLayout.big()
+		)
 	if onPlot then
 		local attachment = placedAttachment(name, slot :: number)
 		if attachment then
@@ -558,6 +572,9 @@ end
 function SpaLayout.changed(fn: () -> ())
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(fn)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
+		:Connect(fn)
+	-- (waitLeft) the tip jar's spot moves with its switch
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WaitAreaRules.FLAG)
 		:Connect(fn)
 	local player = Players.LocalPlayer
 	if player then

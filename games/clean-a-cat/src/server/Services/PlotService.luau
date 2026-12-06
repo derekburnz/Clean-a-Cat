@@ -23,6 +23,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StandRules = require(Shared:WaitForChild("StandRules"))
+local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
 
 local SPAWN_NAME = "PH_Spawn" -- the spawn in default.project.json
 local FLOOR_NAME = "PH_Floor" -- the placeholder floor in default.project.json
@@ -89,6 +90,24 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 		end
 	end
 	props.Parent = plot
+end
+
+-- (switch waitLeft, issue 1867) Each plot's tip jar stands on its spot as the switches have it now: the counter's
+-- entrance end, or with waitLeft on its far end (SpaLayout's spot carries the shift). The same place as placePlot
+-- gave it while the switch is off.
+local function placeJars()
+	local folder = street
+	if folder == nil then
+		return
+	end
+	for slot = 1, SpaLayout.PLOT_COUNT do
+		local plot = folder:FindFirstChild(`Plot{slot}`)
+		local props = if plot then plot:FindFirstChild(SpaLayout.PROPS_FOLDER) else nil
+		local jar = if props then props:FindFirstChild("TipJar") else nil
+		if jar and jar:IsA("Model") then
+			(jar :: Model):PivotTo(SpaLayout.slotSpot(WaitAreaRules.JAR_SPOT, slot))
+		end
+	end
 end
 
 local spawnSpot = SpaLayout.spawnSpot
@@ -273,6 +292,7 @@ local function place()
 	street = folder
 	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, true)
 	placeSpawnLocation()
+	placeJars()
 end
 
 local function remove()
@@ -375,6 +395,8 @@ function PlotService.Start()
 		:Connect(placeSpawnLocation)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.SIDE_FLAG)
 		:Connect(placeSpawnLocation)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WaitAreaRules.FLAG)
+		:Connect(placeJars)
 	-- the street's size (bigSpa) is chosen once, when it is placed: wait for the switches' first read, or a server
 	-- that placed before it would keep the small spa all its life while the counter line is on (#871)
 	task.spawn(function()
