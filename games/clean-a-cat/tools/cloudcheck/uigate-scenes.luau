@@ -2644,6 +2644,63 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- buildLines (issue 1864): one row a line with its dots, the Second Tub built so the Rinser is open, and the
+	-- Spa Sign and the Cat Hotel locked behind the Counter and the Third Tub (dark, a lock and that build's picture)
+	{
+		"BuildLines",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"buildTabPics",
+					"buildRead",
+					"buildPrice",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"tierSlots",
+					"bigSteps",
+					"doorSign",
+					"rinser",
+					"catHotel",
+					"expansionDoor",
+					"buildLines",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local BuildTabRules = UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{},
+				{ SecondTub = true, Rinser1 = true },
+				1000,
+				isOn
+			)
+			for _, row in builds do
+				if BuildTabRules.DECOR_IDS[row.id] then
+					row.group = "decor"
+				end
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
 	{
 		"BuildTabsUpgrades",
 		function()
@@ -3054,7 +3111,8 @@ local SCENES = {
 				500
 			)
 			-- the Supplies button is in the More tray
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+				.openTray()
 		end,
 	},
 	-- and the window with three of the four rows ticked

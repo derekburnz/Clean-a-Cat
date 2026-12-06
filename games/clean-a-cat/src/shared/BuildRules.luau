@@ -20,6 +20,7 @@
 -- A finished build is saved as save.stations[id] = true. These ids are the only station keys in the save; the
 -- tub and the hand brush are there from the start (CatRules.STARTING_STATIONS) and never saved.
 
+local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local WashDraft = require(script.Parent:WaitForChild("WashDraft"))
 
@@ -368,7 +369,7 @@ type IsOn = (flag: string) -> boolean
 
 -- Item `id` as the switches `isOn` make it (the VIP Room's price and time under tubBuilds, the Garden's 20 h under
 -- buildCatalogue), or nil.
-function BuildRules.item(id: string, isOn: IsOn?): Item?
+local function tuned(id: string, isOn: IsOn?): Item?
 	local base = BuildRules.ITEMS[id]
 	if base == nil then
 		return nil
@@ -383,6 +384,42 @@ function BuildRules.item(id: string, isOn: IsOn?): Item?
 		return BIG_ITEMS[id] or base
 	end
 	return base
+end
+
+-- (switch buildLines, issue 1864) an item as its line makes it: the time held to its step's most and what it needs
+-- first (BuildLineRules). One frozen copy for each item and need, made the first time it is asked for.
+local lined: { [Item]: { [string]: Item } } = {}
+local function onLine(id: string, item: Item, isOn: IsOn): Item
+	local seconds = BuildLineRules.seconds(id, item.seconds)
+	local requires = BuildLineRules.requires(id, item.requires, function(other: string): boolean
+		return BuildRules.shown(other, isOn)
+	end)
+	if seconds == item.seconds and requires == item.requires then
+		return item
+	end
+	local byNeed = lined[item]
+	if byNeed == nil then
+		byNeed = {}
+		lined[item] = byNeed
+	end
+	local key = requires or ""
+	local made = byNeed[key]
+	if made == nil then
+		local copy = table.clone(item)
+		copy.seconds = seconds
+		copy.requires = requires
+		made = table.freeze(copy) :: Item
+		byNeed[key] = made
+	end
+	return made
+end
+
+function BuildRules.item(id: string, isOn: IsOn?): Item?
+	local item = tuned(id, isOn)
+	if item and isOn and isOn(BuildLineRules.FLAG) then
+		return onLine(id, item, isOn)
+	end
+	return item
 end
 
 -- Whether item `id` is in the game under the switches `isOn`: its own switches on and not hidden by others.
@@ -580,8 +617,10 @@ end
 -- The ids the board shows and the server takes: IDS less those the switches `isOn` leave out (shown).
 function BuildRules.offered(isOn: IsOn): { string }
 	local out: { string } = {}
+	local lines = isOn(BuildLineRules.FLAG)
 	for _, id in BuildRules.IDS do
-		if BuildRules.shown(id, isOn) then
+		-- (buildLines) a parked build is not offered; `shown` still counts one a save built
+		if BuildRules.shown(id, isOn) and not (lines and BuildLineRules.parked(id)) then
 			table.insert(out, id)
 		end
 	end
