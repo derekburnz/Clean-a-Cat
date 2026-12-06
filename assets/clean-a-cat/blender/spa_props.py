@@ -338,7 +338,45 @@ def build_tip_jar(mat):
     (`Fill`) is the same Block the game sizes: its bottom stays at the root attribute FillBottom and its full height
     is FillHeight; keep it hidden when empty. Attachment `Slot` at the coin slot, +Y up, is where a tossed tip lands
     (Motion-FX's toss). Same footprint as before, 1.81 to the coin's top."""
-    name = "CleanACat_Prop_TipJar"
+    return _tip_jar("CleanACat_Prop_TipJar", mat)
+
+
+COIN_LEVELS = 3                         # how many coin layers the coin jar has, bottom up
+COIN_R = 0.16
+
+
+def _coin_layer(name, mat, level):
+    """One layer of the coin jar's coins (child Model `Coins<level>`): a gold heap in the middle with six big coins
+    leaning on it, their round faces to the glass, two to the front. Every coin has its own lean and height, so no
+    two faces share a plane, and each sinks into the heap, so the layer is one piece."""
+    lo = FILL_BOTTOM + (level - 1) * FILL_HEIGHT / COIN_LEVELS
+    lh = FILL_HEIGHT / COIN_LEVELS
+    c = Builder()
+    c.box_base((0, 0, lo + 0.004 * level), (0.44, 0.44, lh - 0.03), "fur_golden", bevel=False)      # the heap
+    spots = ((-0.17, -0.25, 0, 62), (0.18, -0.26, 0, 74), (0.26, 0.02, 90, 66), (-0.26, -0.03, -90, 70),
+             (0.02, 0.26, 180, 64), (0.0, 0.0, 0, 8 + 5 * level))
+    for i, (x, y, turn, lean) in enumerate(spots):
+        flat = i == len(spots) - 1                                     # the last coin lies on the heap's top
+        z = lo + (lh - 0.02 if flat else lh / 2 + 0.012 * ((i + level) % 3 - 1))
+        rot = Matrix.Rotation(math.radians(turn + 9 * ((i * 2 + level) % 3 - 1)), 3, "Z") @ \
+            Matrix.Rotation(math.radians(lean), 3, "X")
+        c.cyl((x, y, z), COIN_R - 0.012 * (i % 2), 0.045 + 0.004 * i, "pastel_butter" if (i + level) % 2 else "gold_mid",
+              segments=10, bevel=False, rot=rot)
+    return c.finalize(f"{name}_Coins{level}", mat, bevel=0)
+
+
+def build_tip_jar_coins(mat):
+    """The tip jar with real coins in it (issue 1867, the owner's playtest on 2026-12-06: "make it so it actually
+    looks like a tip jar maybe with coins inside of it instead of just yellow grain looking stuff"). The same jar as
+    `CleanACat_Prop_TipJar`, but the stretched gold block is gone: the coins are three layers, child Models
+    `Coins1` (bottom) to `Coins3`, each a gold heap with six big coins leaning on it, faces to the glass. The game
+    shows layers 1 to n for how full the jar is (root attribute CoinLevels = 3) and hides the rest; all hidden is
+    an empty jar. The label (`Screen`) is a low banner under the collar, 0.62 by 0.25, so it hides no coin; `Slot` and
+    the footprint are the old jar's, which stays for rollback."""
+    return _tip_jar("CleanACat_Prop_TipJarCoins", mat, coins=True)
+
+
+def _tip_jar(name, mat, coins=False):
     w, d, h = JAR
     stand = Matrix.Rotation(math.radians(90), 3, "X")          # a disc stood up to face the front
     b = Builder()
@@ -362,23 +400,34 @@ def build_tip_jar(mat):
     for sx in (1, -1):
         b.sphere((sx * 0.13, y, h + 0.07), 0.1, "bow_pink", segments=6, rings=4, scale=(1.0, 0.5, 0.75),
                  rot=Matrix.Rotation(math.radians(-18 * sx), 3, "Y"))
-    b.cyl((0, -d / 2 - 0.012, 0.78), 0.13, 0.03, "gold_mid", segments=10, bevel=False, rot=stand)   # a coin over the label
-    b.cyl((0, -d / 2 - 0.035, 0.78), 0.08, 0.02, "pastel_butter", segments=8, bevel=False, rot=stand)
+    if not coins:                                              # the coin jar's front is clear: its coins are real
+        b.cyl((0, -d / 2 - 0.012, 0.78), 0.13, 0.03, "gold_mid", segments=10, bevel=False, rot=stand)   # a coin over the label
+        b.cyl((0, -d / 2 - 0.035, 0.78), 0.08, 0.02, "pastel_butter", segments=8, bevel=False, rot=stand)
     main = _tris(b.finalize(name, mat))
     g = Builder()
     g.box_base((0, 0, 0.145), (w, d, h - 0.11), "glass", bevel=False)
     glass = g.finalize(name + "_Glass", mat, bevel=0)
+    s = Builder()
+    if coins:                                                  # a low banner under the collar, over the coins' top
+        s.box_base((0, -d / 2 - 0.012, 0.93), (0.62, 0.04, 0.25), "spa_cream", bevel=False)
+    else:
+        s.box_base((0, -d / 2 - 0.012, 0.22), (0.62, 0.04, 0.4), "spa_cream", bevel=False)
+    screen = s.finalize(name + "_Screen", mat, bevel=0)
+    if coins:
+        return [main, glass, screen] + [_coin_layer(name, mat, n) for n in range(1, COIN_LEVELS + 1)]
     f = Builder()
     f.box_base((0, 0, FILL_BOTTOM), (w - 2 * JAR_WALL, d - 2 * JAR_WALL, FILL_HEIGHT), "gold_mid", bevel=False)
     fill = f.finalize(name + "_Fill", mat, bevel=0)
-    s = Builder()
-    s.box_base((0, -d / 2 - 0.012, 0.22), (0.62, 0.04, 0.4), "spa_cream", bevel=False)
-    screen = s.finalize(name + "_Screen", mat, bevel=0)
     return [main, glass, fill, screen]
 
 
 FILL_BOTTOM = 0.15                      # a hair over the glass's floor, inside it
 FILL_HEIGHT = 0.8                       # full: a little under the jar's shoulder
+
+
+def tip_jar_coins_rbx_extras():
+    return {"attachments": [("CleanACat_Prop_TipJarCoins", "Slot", Matrix.Translation((0.0, 0.0, JAR[2] + 0.31)))],
+            "attributes": {"CoinLevels": {"Float64": float(COIN_LEVELS)}}}
 
 
 def tip_jar_rbx_extras():
@@ -729,10 +778,100 @@ def build_ideas_board(mat):
     return [main, screen]
 
 
+# The pickup waiting area's seats (issue 1867, the owner's playtest on 2026-12-06: "move to the left side of front,
+# (where you could make an upgrade for chairs outside and have this be the waiting area for pickup of cats while they
+# are getting washed)"). Three tiers of one build: more and better seats each time. Pivot at the base centre on the
+# pavement, front -Y (the way a sitter faces). Attachments `Seat1`.. left to right as a player in front sees them, on
+# the seat tops, facing the front; root attribute `Seats` is how many. Blocks all but the parasol's pole and the
+# plant (#1490: these stand in the street's view).
+WAIT = "CleanACat_Build_WaitSeats"
+WAIT_SEAT_Z = 1.5                       # a seat's top: a townsfolk's lap
+WAIT_PITCH = 2.7                        # seat to seat: a townsfolk is 2.2 wide
+WAIT_SEATS = {1: 2, 2: 3, 3: 4}
+
+
+def _wait_xs(tier):
+    n = WAIT_SEATS[tier]
+    return [(i - (n - 1) / 2) * WAIT_PITCH for i in range(n)]
+
+
+def _chair(b, x, wood, pad, tall=1.5):
+    """One plain chair at x: four legs, a seat with a cushion and a back of two slats."""
+    for sx in (1, -1):
+        for sy in (1, -1):
+            b.box_base((x + sx * 0.72, sy * 0.62 + 0.1, 0), (0.2, 0.2, WAIT_SEAT_Z - 0.2 + (tall + 0.25 if sy > 0 else 0)),
+                       wood, bevel=False)
+    b.box_base((x, 0.1, WAIT_SEAT_Z - 0.34), (1.76, 1.56, 0.22), wood)                  # the seat
+    b.box_base((x, 0.04, WAIT_SEAT_Z - 0.13), (1.5, 1.3, 0.13), pad, bevel=False)       # its cushion
+    for k in range(2):                                                                   # the back's slats
+        b.box_base((x, 0.73 + 0.004 * k, WAIT_SEAT_Z + 0.42 + 0.62 * k), (1.5, 0.12, 0.4), wood, bevel=False)
+
+
+def build_wait_seats(mat, tier):
+    """Tier 1: two plain light wood chairs with mint cushions. Tier 2: a three seat bench, cream slats on a mint frame
+    with arm rests and a pink, a butter and a sky cushion. Tier 3: a four seat bubblegum sofa with cream seat pads, a
+    cream back with a scalloped top, gold feet, a side table with a potted plant at its right and a striped parasol
+    over it all."""
+    name = f"{WAIT}{tier}"
+    xs = _wait_xs(tier)
+    half = (len(xs) - 1) / 2 * WAIT_PITCH + 1.05
+    b = Builder()
+    if tier == 1:
+        for x in xs:
+            _chair(b, x, "wood_light", "spa_mint")
+    elif tier == 2:
+        for sx in (1, -1):                                                               # the frame's ends and arms
+            for sy in (1, -1):
+                b.box_base((sx * half, sy * 0.66 + 0.1, 0), (0.24, 0.24, WAIT_SEAT_Z + (1.75 if sy > 0 else 0.62)),
+                           "spa_mint", bevel=False)
+            b.box_base((sx * half, 0.1, WAIT_SEAT_Z + 0.5), (0.36, 1.7, 0.16), "spa_mint")
+        b.box_base((0, 0.1, WAIT_SEAT_Z - 0.36), (2 * half + 0.1, 1.5, 0.24), "spa_cream")   # the seat
+        for k in range(3):                                                               # the back's slats
+            b.box_base((0, 0.78 + 0.004 * k, WAIT_SEAT_Z + 0.3 + 0.5 * k), (2 * half + 0.02, 0.12, 0.34), "spa_cream",
+                       bevel=False)
+        for x, pad in zip(xs, ("spa_bubblegum", "pastel_butter", "spa_sky")):
+            b.box_base((x, 0.02, WAIT_SEAT_Z - 0.13), (2.1, 1.3, 0.13), pad, bevel=False)
+    else:
+        for sx in (1, -1):                                                               # gold feet, fat arms
+            for sy in (1, -1):
+                b.box_base((sx * (half - 0.1), sy * 0.6 + 0.12, 0), (0.3, 0.3, 0.36), "gold_mid", bevel=False)
+            b.box_base((sx * (half + 0.18), 0.12, 0.27), (0.62, 1.86, WAIT_SEAT_Z + 0.45), "spa_bubblegum")
+        b.box_base((0, 0.0, 0.3), (2 * half, 1.54, WAIT_SEAT_Z - 0.45), "spa_bubblegum")     # the base
+        b.box_base((0, 0.86, 0.42), (2 * half + 0.2, 0.5, WAIT_SEAT_Z + 1.4), "spa_bubblegum")    # the back
+        for i, x in enumerate(xs):
+            b.box_base((x, -0.02, WAIT_SEAT_Z - 0.16), (2.46, 1.34, 0.16), "spa_cream")      # a seat pad
+            b.box_base((x, 0.6 + 0.004 * i, WAIT_SEAT_Z + 0.2), (2.16, 0.16, 1.3), "spa_cream", bevel=False)   # a back pad
+            b.box((x, 0.86, WAIT_SEAT_Z + 1.42), (1.1, 0.38 + 0.02 * (i % 2), 1.1), "spa_bubblegum", bevel=False,
+                  rot=(math.radians(45), "Y"))                                               # the back's scallops
+        tx = half + 1.5                                                                   # the side table, at the right
+        b.box_base((tx, 0.1, 0.02), (0.3, 0.3, 1.48), "gold_mid", bevel=False)
+        b.box_base((tx, 0.1, 0), (0.9, 0.9, 0.12), "gold_mid", bevel=False)
+        b.box_base((tx, 0.1, 1.48), (1.4, 1.4, 0.14), "spa_cream")
+        b.box_base((tx, 0.1, 1.6), (0.56, 0.56, 0.5), "spa_sky", bevel=False)                # the pot
+        b.sphere((tx, 0.1, 2.5), 0.5, "leaf_green", segments=8, rings=5)                     # the plant
+        b.box_base((0, 1.34, 0.02), (0.24, 0.24, 6.88), "wood_light", bevel=False)            # the parasol's pole
+        b.box_base((0, 1.34, 0), (1.0, 0.6, 0.14), "wood_light", bevel=False)                # and its foot
+        n = 6                                                                             # the shade: stripes, tipped
+        w = (2 * half + 3.0) / n
+        for i in range(n):
+            b.box(((i - (n - 1) / 2) * w, 0.2, 6.75 + 0.03 * (i % 2)), (w + 0.02, 3.6 + 0.08 * (i % 2), 0.2 + 0.02 * (i % 2)),
+                  "spa_bubblegum" if i % 2 else "spa_cream", bevel=False, rot=(math.radians(-8), "X"))
+        b.box((0, 0.2, 6.98), (0.5, 0.5, 0.3), "gold_mid", bevel=False)                      # its cap
+    return [_tris(b.finalize(name, mat))]
+
+
+def wait_seats_rbx_extras(tier):
+    face = Matrix.Identity(4)
+    return {"attachments": [(f"{WAIT}{tier}", f"Seat{i + 1}", Matrix.Translation((x, -0.05, WAIT_SEAT_Z)) @ face)
+                            for i, x in enumerate(_wait_xs(tier))],
+            "attributes": {"Seats": {"Float64": float(WAIT_SEATS[tier])}}}
+
+
 ASSETS = {
     "CleanACat_Prop_BuildPad": (build_build_pad, 600),
     "CleanACat_Prop_Cushion": (build_cushion, 300),
     "CleanACat_Prop_TipJar": (build_tip_jar, 700),
+    "CleanACat_Prop_TipJarCoins": (build_tip_jar_coins, 1400),
     "CleanACat_Prop_WindowSign": (build_window_sign, 300),
     "CleanACat_Prop_Carrier": (build_carrier, 950),
     "CleanACat_Prop_CarrierSky": (lambda mat: _carrier("CleanACat_Prop_CarrierSky", mat), 950),
@@ -748,6 +887,9 @@ ASSETS = {
     RENT: (build_waiting_sign, 700),
     FEEDBACK: (build_feedback_stand, 800),
     IDEAS: (build_ideas_board, 800),
+    WAIT + "1": (lambda mat: build_wait_seats(mat, 1), 500),
+    WAIT + "2": (lambda mat: build_wait_seats(mat, 2), 500),
+    WAIT + "3": (lambda mat: build_wait_seats(mat, 3), 1000),
 }
 EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_CarrierSky": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierSky"),
@@ -755,5 +897,8 @@ EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_CarrierRoyal": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierRoyal"),
           "CleanACat_Prop_StrayBox": stray_box_rbx_extras,
           "CleanACat_Prop_Cushion": cushion_rbx_extras, "CleanACat_Prop_TipJar": tip_jar_rbx_extras,
+          "CleanACat_Prop_TipJarCoins": tip_jar_coins_rbx_extras,
           BED: suds_bed_rbx_extras, CAMERA: photo_camera_rbx_extras,
-          BOW_TABLE: bow_table_rbx_extras, FEEDBACK: feedback_stand_rbx_extras}
+          BOW_TABLE: bow_table_rbx_extras, FEEDBACK: feedback_stand_rbx_extras,
+          WAIT + "1": lambda: wait_seats_rbx_extras(1), WAIT + "2": lambda: wait_seats_rbx_extras(2),
+          WAIT + "3": lambda: wait_seats_rbx_extras(3)}

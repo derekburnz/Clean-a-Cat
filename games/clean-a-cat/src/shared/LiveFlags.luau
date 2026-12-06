@@ -457,6 +457,11 @@ LiveFlags.KEYS = {
 	"starsPlain", -- (with fiveStars; issues 1869 and 1885, Derek 2026-12-06) the wash result shows five stars, gold where earned and faded where not, then "3/5": the bolt, heart and sparkle pictures for missed stars and the rarer cat's "+N" pill are gone (UI/Recap); client only; off by default
 	"dayLower", -- (with dayTheme; issue 1866, Derek 2026-12-06) the day and events pill at the top middle sits 8 design px lower (UI/DayBanner); client only; off by default
 	"fuseSoft", -- (with fuseShow; issue 1872, Derek 2026-12-06) the Pets window's Fuse button is a small cream pill just round its "x3 > star" trade with a thinner edge, instead of a bright bar across the tile; still a 44 px tap (UI/PetsWindow); client only; off by default
+	"clawOne", -- (with clawClear; issue 1881, Derek 2026-12-06) the claw step draws no yellow ring and only the next claw to trim glows, the glow moving on after each snip; any long claw can still be tapped (ClawSnipRules.ONE_FLAG, ScrubController); client only; off by default
+	"fewToasts", -- (issue 1882, Derek 2026-12-06) no "New in the Cat Index" toast when a cat is washed for the first time: the wash result and the Index button already say it; a special visitor's cat and a Resident stamp keep their toast (IndexService); server; off by default
+	"crateWeek", -- (with crateBanner; issue 1891, Derek 2026-12-06) the weekly crate banner in the Quests window's tab row says "Week 1/3" instead of "1/3", so it reads as the weekly crate on both tabs (UI/QuestBook); client only; off by default
+	"supplyShop", -- (with spaSupplies; issue 1884, Derek 2026-12-06) supply packs cost three times as much (Bubble Shampoo 10 for 360, Speedy Soap 10 for 300, Catnip Bubble Bomb 3 for 1800), the Silk Ribbon is sold 5 for 300, and Use always shows, saying "Out of stock" with none left (SupplyRules.info, SupplyService, UI/SupplyWindow); server and client; off by default
+	"crateBuyTidy", -- (with crateShop; issue 1859, Derek 2026-12-06) each Robux row of the crate window is one button with the crate picture inside its left end and "5 crates: 99 Robux" in plain ink words with no outline, so rows no longer sit off centre or touch and no button colour shows through letters (UI/CrateWindow); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -885,6 +890,11 @@ LiveFlags.OFF_BY_DEFAULT = {
 	starsPlain = true,
 	dayLower = true,
 	fuseSoft = true,
+	clawOne = true,
+	fewToasts = true,
+	crateWeek = true,
+	supplyShop = true,
+	crateBuyTidy = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

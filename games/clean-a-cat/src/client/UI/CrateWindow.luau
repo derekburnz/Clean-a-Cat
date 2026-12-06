@@ -38,6 +38,7 @@ local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local BOX_TOP, BOX_EDGE = Color3.fromHex("FFF6D6"), Color3.fromHex("F0CF6B")
 local BUY_TOP, BUY_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0") -- quieter than Open crate's green
 local MIN_TAP = 44 -- real px
+local BUY_TIDY_FLAG = "crateBuyTidy"
 local LABEL_GAP = 2 -- design px between a Robux row's label and its price button
 local BUY_PIC = 36 -- design px: the crate picture on a Robux row (crateBuyRow, issue 1801)
 local BUY_PIC_MIN = 26 -- real px: its least on a small phone
@@ -441,6 +442,48 @@ local function drawBuy(
 )
 	local line = frame(row.key, parent)
 	line.LayoutOrder = order
+	if LiveFlags.isOn(BUY_TIDY_FLAG) then
+		-- (crateBuyTidy, issue 1859, Derek 2026-12-06: "the buying crates below the images for crates look off
+		-- centered and colliding with other buttons", and the button colour showing through outlined letters) one
+		-- button a row: the crate picture inside its left end, then "5 crates: 99 Robux" in plain ink words with no
+		-- outline, centred in the rest
+		local lineH = math.max(s.buyText, TEXT_FLOOR) + 4
+		local high = math.max(s.buyH, math.ceil(MIN_TAP / scale), 2 * lineH + 10)
+		line.Size = UDim2.new(1, 0, 0, high)
+		local one = Window.button("Buy", "", line, BUY_TOP, BUY_BOTTOM)
+		one.Size = UDim2.fromScale(1, 1)
+		one:SetAttribute("Says", `{row.label}, {row.price} Robux`)
+		-- top line: the crate and how many, as one group in the middle; bottom line: the price
+		local many = `x{row.crates or 1}`
+		local manyW = math.ceil(measure(many, s.buyText)) + 2
+		local top = frame("Top", one)
+		top.AnchorPoint = Vector2.new(0.5, 0)
+		top.Position = UDim2.new(0.5, 0, 0, 4)
+		top.Size = UDim2.fromOffset(lineH + 4 + manyW, lineH)
+		local art = frame("Pic", top)
+		art.Size = UDim2.fromOffset(lineH, lineH)
+		Icons.draw("Crate", art)
+		local count = words("Count", top, s.buyText)
+		count.Position = UDim2.fromOffset(lineH + 4, 0)
+		count.Size = UDim2.fromOffset(manyW, lineH)
+		count.TextColor3 = Kit.INK
+		count.Text = many
+		local say = words("Words", one, s.buyText)
+		say.AnchorPoint = Vector2.new(0.5, 1)
+		say.Position = UDim2.new(0.5, 0, 1, -4)
+		say.Size = UDim2.new(1, -12, 0, lineH)
+		say.TextXAlignment = Enum.TextXAlignment.Center
+		say.TextColor3 = Kit.INK
+		Kit.shrinkToFit(say, s.buyText)
+		say.Text = `{row.price} Robux`
+		local tidyKey = row.key
+		one.Activated:Connect(function()
+			for _, listener in buyListeners do
+				task.spawn(listener, tidyKey)
+			end
+		end)
+		return
+	end
 	-- the label sits over its price button and the button takes the box's whole width, so "399 Robux" fits (bug hunt
 	-- B7, issue 650: side by side the button was 68 px on a phone and the price 81)
 	local labelH = math.max(s.buyLabel, TEXT_FLOOR) + 4

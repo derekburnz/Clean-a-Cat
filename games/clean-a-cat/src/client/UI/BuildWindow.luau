@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildTabRules = require(Shared:WaitForChild("BuildTabRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
@@ -421,6 +422,16 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 	-- the short words when the tabs leave no room for "2 builders" (three tabs on a small phone)
 	local long = math.ceil(measure(BuildViewRules.BUSY_SHORT, s.tabText)) + height - 10 + 12 + 18
 	button.Text = if long <= room then BuildViewRules.BUSY_SHORT else BuildViewRules.BUSY_TINY
+	-- (busyBuy) the tap opens the purchase prompt, so the pill says the price first when there is room for it
+	-- (Review-QA on PR 1901: a child should know before tapping)
+	local price = ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. BuildViewRules.BUSY_PASS)
+	if LiveFlags.isOn(BuildViewRules.BUSY_BUY_FLAG) and type(price) == "number" and price > 0 then
+		local priced = `{BuildViewRules.BUSY_SHORT} · {price} Robux`
+		local wide = math.ceil(measure(priced, s.tabText)) + height - 10 + 12 + 18
+		if wide <= room then
+			button.Text = priced
+		end
+	end
 	button.BackgroundColor3 = OFFER_FILL
 	button.TextColor3 = Kit.INK
 	button:SetAttribute("Says", `{BuildViewRules.BUSY_NAME}. {BuildViewRules.BUSY_SAY}`)

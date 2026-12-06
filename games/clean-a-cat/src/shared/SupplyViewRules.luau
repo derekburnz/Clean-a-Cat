@@ -32,8 +32,8 @@ function SupplyViewRules.count(uses: number): string
 	return `x{math.max(0, math.floor(uses))}`
 end
 
-function SupplyViewRules.pack(item: string): string?
-	local info = SupplyRules.INFO[item]
+function SupplyViewRules.pack(item: string, big: boolean?): string?
+	local info = SupplyRules.info(item, big)
 	if info == nil or info.pack == nil or info.price == nil then
 		return nil
 	end

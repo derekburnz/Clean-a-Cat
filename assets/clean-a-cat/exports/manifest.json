@@ -59639,6 +59639,132 @@
   }
  },
  {
+  "name": "CleanACat_Build_WaitSeats1",
+  "category": "Build",
+  "module": "spa_props",
+  "objects": [
+   "CleanACat_Build_WaitSeats1"
+  ],
+  "triangles": 256,
+  "budget": 500,
+  "parts": 16,
+  "size_studs": {
+   "x": 4.46,
+   "y": 1.56,
+   "z": 3.05
+  },
+  "size_roblox": [
+   4.46,
+   3.05,
+   1.56
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "256/500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "136 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.10",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Build_WaitSeats2",
+  "category": "Build",
+  "module": "spa_props",
+  "objects": [
+   "CleanACat_Build_WaitSeats2"
+  ],
+  "triangles": 252,
+  "budget": 500,
+  "parts": 13,
+  "size_studs": {
+   "x": 7.86,
+   "y": 1.7,
+   "z": 3.25
+  },
+  "size_roblox": [
+   7.86,
+   3.25,
+   1.7
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "252/500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "138 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.10",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Build_WaitSeats3",
+  "category": "Build",
+  "module": "spa_props",
+  "objects": [
+   "CleanACat_Build_WaitSeats3"
+  ],
+  "triangles": 748,
+  "budget": 1000,
+  "parts": 34,
+  "size_studs": {
+   "x": 13.91,
+   "y": 3.67,
+   "z": 7.15
+  },
+  "size_roblox": [
+   13.91,
+   7.15,
+   3.67
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "748/1000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "418 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.34 y=0.20",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Prop_Cushion",
   "category": "Prop",
   "module": "spa_props",
@@ -60719,6 +60845,51 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_TipJar.png"
  },
  {
+  "name": "CleanACat_Prop_TipJarCoins",
+  "category": "Prop",
+  "module": "spa_props",
+  "objects": [
+   "CleanACat_Prop_TipJarCoins",
+   "CleanACat_Prop_TipJarCoins_Glass",
+   "CleanACat_Prop_TipJarCoins_Screen",
+   "CleanACat_Prop_TipJarCoins_Coins1",
+   "CleanACat_Prop_TipJarCoins_Coins2",
+   "CleanACat_Prop_TipJarCoins_Coins3"
+  ],
+  "triangles": 1268,
+  "budget": 1400,
+  "parts": 44,
+  "size_studs": {
+   "x": 1.04,
+   "y": 1.1,
+   "z": 1.81
+  },
+  "size_roblox": [
+   1.04,
+   1.81,
+   1.1
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1268/1400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "868 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Prop_WaitingSign",
   "category": "Prop",
   "module": "spa_props",
@@ -60803,6 +60974,176 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_Toolbox.png"
+ },
+ {
+  "name": "CleanACat_Prop_Cone",
+  "category": "Prop",
+  "module": "build_props",
+  "objects": [
+   "CleanACat_Prop_Cone"
+  ],
+  "triangles": 88,
+  "budget": 120,
+  "parts": 6,
+  "size_studs": {
+   "x": 0.8,
+   "y": 0.8,
+   "z": 1.1
+  },
+  "size_roblox": [
+   0.8,
+   1.1,
+   0.8
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "88/120 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "48 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_Planks",
+  "category": "Prop",
+  "module": "build_props",
+  "objects": [
+   "CleanACat_Prop_Planks"
+  ],
+  "triangles": 36,
+  "budget": 60,
+  "parts": 3,
+  "size_studs": {
+   "x": 0.78,
+   "y": 2.4,
+   "z": 0.39
+  },
+  "size_roblox": [
+   0.78,
+   0.39,
+   2.4
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "36/60 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "18 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.02 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_Saw",
+  "category": "Prop",
+  "module": "build_props",
+  "objects": [
+   "CleanACat_Prop_Saw"
+  ],
+  "triangles": 124,
+  "budget": 140,
+  "parts": 9,
+  "size_studs": {
+   "x": 0.1,
+   "y": 1.26,
+   "z": 0.34
+  },
+  "size_roblox": [
+   0.1,
+   0.34,
+   1.26
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "124/140 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "66 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.19 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.46",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_PaintBrush",
+  "category": "Prop",
+  "module": "build_props",
+  "objects": [
+   "CleanACat_Prop_PaintBrush"
+  ],
+  "triangles": 48,
+  "budget": 80,
+  "parts": 4,
+  "size_studs": {
+   "x": 0.24,
+   "y": 1.2,
+   "z": 0.09
+  },
+  "size_roblox": [
+   0.24,
+   0.09,
+   1.2
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "48/80 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "24 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.05 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.48",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  },
  {
   "name": "CleanACat_Prop_ToolsBoard",
@@ -62186,6 +62527,51 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Sprayer.png"
+ },
+ {
+  "name": "CleanACat_Tool_Perfume",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_Perfume"
+  ],
+  "triangles": 476,
+  "budget": 500,
+  "parts": 10,
+  "size_studs": {
+   "x": 0.67,
+   "y": 0.91,
+   "z": 0.85
+  },
+  "size_roblox": [
+   0.67,
+   0.85,
+   0.91
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "476/500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "314 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.30 (want 0)",
+    "centered": "footprint center x=0.00 y=0.16",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  },
  {
   "name": "CleanACat_Tool_Towel",

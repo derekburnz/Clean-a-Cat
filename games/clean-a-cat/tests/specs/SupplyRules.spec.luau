@@ -249,4 +249,28 @@ return function()
 			expect(found).to.equal(true)
 		end)
 	end)
+	describe("SupplyRules with supplyShop", function()
+		it("costs three times as much and sells the Silk Ribbon", function()
+			local save = { coins = 5000, supplies = {}, supplyReady = "" }
+			expect(SupplyRules.buy(save, "BubbleShampoo", true)).to.equal(360)
+			expect(SupplyRules.buy(save, "SpeedySoap", true)).to.equal(300)
+			expect(SupplyRules.buy(save, "CatnipBomb", true)).to.equal(1800)
+			expect(SupplyRules.buy(save, "SilkRibbon", true)).to.equal(300)
+			expect(save.supplies.SilkRibbon).to.equal(5)
+			expect(save.coins).to.equal(5000 - 360 - 300 - 1800 - 300)
+		end)
+
+		it("keeps a use's worth at its pack's price a use", function()
+			for _, item in SupplyRules.ITEMS do
+				local info = SupplyRules.info(item, true) :: SupplyRules.Info
+				expect(info.worth).to.equal((info.price :: number) / (info.pack :: number))
+			end
+		end)
+
+		it("leaves the old prices alone with the switch off", function()
+			local save = { coins = 500, supplies = {}, supplyReady = "" }
+			expect(SupplyRules.buy(save, "BubbleShampoo", false)).to.equal(120)
+			expect(SupplyRules.buy(save, "SilkRibbon")).to.equal(0)
+		end)
+	end)
 end
