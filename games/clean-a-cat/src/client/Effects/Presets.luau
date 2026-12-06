@@ -244,6 +244,28 @@ local function air(rate: number): Emitter
 	}
 end
 
+local MIST = Color3.fromRGB(255, 196, 226)
+local MIST_PALE = Color3.fromRGB(255, 236, 246)
+
+-- (switch stepCues, issue 1721's perfume) a puff of pink perfume mist where the finger holds on the cat: soft round
+-- puffs that swell a little, drift up and fade. One burst each PerfumeSpritz (about every 0.4 s).
+local function mist(count: number): Emitter
+	return {
+		texture = "",
+		color = { MIST, MIST_PALE },
+		size = { 0.25, 0.7 },
+		transparency = { 0.35, 1 },
+		lifetime = { 0.5, 0.8 },
+		speed = { 0.8, 1.8 },
+		spread = 60,
+		acceleration = Vector3.new(0, 0.8, 0),
+		drag = 3,
+		lightEmission = 0.1,
+		maxRate = 0,
+		burst = count,
+	}
+end
+
 local Presets: { [Tier]: { [string]: Emitter } } = {
 	low = {
 		foamTrail = foam(FOAM_WHITE, FOAM_BLUE, 0.22, 25, 8),
@@ -259,6 +281,7 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		shakeFlecks = flecks(8),
 		rinseSpray = spray(8),
 		showerStream = stream(8),
+		perfumeMist = mist(4),
 	},
 	high = {
 		foamTrail = foam(FOAM_WHITE, FOAM_BLUE, 0.22, 25, 16),
@@ -273,6 +296,7 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		roadDust = dust(9),
 		shakeFlecks = flecks(14),
 		rinseSpray = spray(16),
+		perfumeMist = mist(7),
 		showerStream = stream(16),
 	},
 }
