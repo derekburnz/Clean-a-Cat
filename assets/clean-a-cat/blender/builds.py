@@ -36,8 +36,8 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                     pearl panels and a pearl kick plate.
   The Decor tab (rows 23 to 27), each at its own spot on the big plot (front -Y, into the room):
   CleanACat_Build_PottedPlant   a tall leafy plant in a bubblegum pot with a cream rim, one model the game puts at
-                                SpotPlant1 to 3 (the front left corner, beside the entrance's left jamb and left of
-                                the back door). The pot collides; the leaves are `_Decor`.
+                                SpotPlant1 to 3 (on the left wall behind the counter's far end, beside the
+                                entrance's left jamb and left of the back door, each 1.6 off its wall: #1715). The pot collides; the leaves are `_Decor`.
   CleanACat_Build_BubbleWallpaper  pale sky wallpaper with pastel bubbles over the cream side and back walls, from the
                                 mint band's cap rail to the ceiling, round the two back doors, at SpotWallpaper (the
                                 room's middle, so the model is in the plot's own frame). The pink shop front keeps
