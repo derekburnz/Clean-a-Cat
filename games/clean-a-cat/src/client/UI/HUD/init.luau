@@ -115,8 +115,6 @@ type Pieces = {
 	friendText: TextLabel,
 	friendJar: Frame,
 	friendChip: Frame,
-	friendPals: Frame,
-	inviteHit: TextButton,
 	friendEdge: UIStroke,
 	coinIcon: Frame,
 	coinText: TextLabel,
@@ -144,8 +142,6 @@ local focus = false -- the wash screen (issue 856, switch washScreen): the coin 
 -- window's band shows the coins (Window). `home`: which of the two has a place at the top right right now.
 local away = false
 local home = { coins = false, friends = false }
-local inviteCan = false -- (inviteChip) Roblox lets this account send invites (InviteController)
-local inviteListeners: { () -> () } = {}
 local friendsHere: unknown = nil -- the Player attribute FriendsHere (switch friendBonus, issue 520)
 -- (switch awayCoins, issue 1568) "+1,240 while away": on join it has the friend tag's place under the coin pill, in
 -- green, until HudController takes it away; `awaySeen` is its fade, 0 shown to 1 gone
@@ -293,11 +289,7 @@ local function redraw()
 	p.coinText.Text = Wallet.format(coinShown or coins)
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
 	-- (awayCoins) for its ten seconds the join's "+N while away" is what the tag says; the friends come back after
-	-- (inviteChip, issue 1776) with invites allowed the chip stays with no friend here, as "Invite · +10%"
-	local inviting = inviteCan and LiveFlags.isOn(FriendViewRules.INVITE_FLAG)
-	local friendText = awayLine
-		or (if inviting then FriendViewRules.inviteText(friendsHere) else nil)
-		or FriendViewRules.chipText(friendsHere)
+	local friendText = awayLine or FriendViewRules.chipText(friendsHere)
 	local fade = if awayLine then awaySeen else 0
 	home.friends = on() and friendText ~= nil and not focus
 	p.friends.Visible = home.friends and not away
@@ -306,10 +298,6 @@ local function redraw()
 	p.friendText.TextColor3 = if awayLine then Kit.GAIN_STRONG else Kit.INK
 	p.friendText.TextTransparency = fade
 	p.friendJar.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
-	p.friendPals.Visible = inviting and awayLine == nil
-	p.inviteHit.Visible = inviting and awayLine == nil
-	p.inviteHit.Size =
-		UDim2.new(1, FRIEND_TEXT + 40, 0, math.max(FRIEND_TEXT + 26, math.ceil(44 / scale)))
 	p.friendChip.BackgroundTransparency = fade
 	p.friendEdge.Transparency = fade
 	p.friends.Position = UDim2.new(
@@ -477,30 +465,6 @@ function HUD.build(rootFrame: Frame)
 	friendJar.Visible = false
 	friendJar.Parent = friendChip
 	Icons.draw("TipJar", friendJar)
-	-- (inviteChip) two helpers in front of the words, and the chip's tap: a clear button over the words, a little
-	-- taller than the chip so a thumb finds it
-	local friendPals = Instance.new("Frame")
-	friendPals.Name = "Pals"
-	friendPals.BackgroundTransparency = 1
-	friendPals.Size = UDim2.fromOffset(FRIEND_TEXT + 6, FRIEND_TEXT + 6)
-	friendPals.LayoutOrder = 1
-	friendPals.Visible = false
-	friendPals.Parent = friendChip
-	Icons.draw("Helpers", friendPals)
-	local inviteHit = Instance.new("TextButton")
-	inviteHit.Name = "Invite"
-	inviteHit.Text = ""
-	inviteHit.BackgroundTransparency = 1
-	inviteHit.AnchorPoint = Vector2.new(1, 0.5)
-	inviteHit.Position = UDim2.new(1, 12, 0.5, 0)
-	inviteHit.Visible = false
-	inviteHit:SetAttribute("Says", "Invite a friend")
-	inviteHit.Activated:Connect(function()
-		for _, listener in inviteListeners do
-			task.spawn(listener)
-		end
-	end)
-	inviteHit.Parent = friendText
 	friendChip.Parent = friendsFrame
 
 	-- Step bar, top centre: "Step 1 of 4 · Scrub the mud" over one pip per step.
@@ -616,8 +580,6 @@ function HUD.build(rootFrame: Frame)
 		friendText = friendText,
 		friendJar = friendJar,
 		friendChip = friendChip,
-		friendPals = friendPals,
-		inviteHit = inviteHit,
 		friendEdge = friendEdge,
 		coinIcon = coinIcon,
 		coinText = coinText,
@@ -653,16 +615,6 @@ end
 function HUD.setFriends(value: unknown)
 	friendsHere = value
 	redraw()
-end
-
--- (switch inviteChip, issue 1776) Whether this account can send invites, and the chip's tap.
-function HUD.setInvite(can: boolean)
-	inviteCan = can
-	redraw()
-end
-
-function HUD.onInvite(fn: () -> ())
-	table.insert(inviteListeners, fn)
 end
 
 -- (switch awayCoins, issue 1568) The line the tag under the coin pill shows instead of the friends: "+1,240 while

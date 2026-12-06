@@ -433,4 +433,3 @@ Picks made on the recommended option while the owner was away. The full tables a
 | `rarity.chance` with `rareMore` (issue 1721 part C) | Common 50, Uncommon 28, Rare 15, Epic 5.5, Legendary 1.5 | "rarer cats should be more common". Not a bought chance, so no shown odds move |
 | `rarity.steps` with `rareSteps` (issue 1721 part D) | Epic never dirt level 1 (L2 30, L3 40, L4 30); Legendary L3 40, L4 60; a perfume spritz step (about 2 s hold) for Epic, Legendary and special cats | rarer cats "take longer/have more steps" |
 | `build.RugSet` with `bigSteps` (issue 1715) | heart bars last 10% longer; `BIG_PATIENCE_CAP` 0.4 to 0.5 so the buy is not swallowed | no build only looks nice; the decor lines drop "Looks nice," with bigSteps on |
-| `friend.invite` (issue 1776, switch `inviteChip`) | the friend chip reads "Invite · +10%" with no friend here; a tap opens Roblox's invite window | the bonus itself is unchanged (10% a friend, most 30%) |
