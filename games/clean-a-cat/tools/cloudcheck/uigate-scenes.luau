@@ -1966,6 +1966,21 @@ local SCENES = {
 				.setCover(true)
 		end,
 	},
+	-- starterSolid (issue 1578): the same counter card under the ad, and the ad stays solid and keeps its tap.
+	{
+		"HudStarterSolidCover",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("starterClear", true)
+			flag("starterStay", true)
+			flag("starterSolid", true)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.StarterAd")
+				.setCover(true)
+		end,
+	},
 	-- starterNoClock (issue 1069): the starter ad's chip says "New player offer" instead of the time left.
 	{
 		"HudStarterNoClock",
