@@ -24,6 +24,9 @@ export type Tile = {
 	today: boolean, -- the one waiting now: it glows
 	big: boolean,
 	crate: string?, -- the crate kind when the reward is a crate, for its chance list
+	name: string, -- (checkinShow) the name line: `what`, but a crate with coins is only its name
+	does: string, -- (checkinShow) one plain line on what the gift does: "Double coins for 15 min"
+	last: boolean, -- (checkinShow) the card's last day, drawn as the big prize
 }
 
 local function whole(raw: unknown, low: number, high: number): number?
@@ -77,6 +80,37 @@ function CheckinViewRules.what(reward: CheckinRules.Reward, week: number?): stri
 	return textOf(reward)
 end
 
+-- Switch checkinShow (issue 1737, Derek 2026-12-04: "not really obvious as to what they are giving/doing make them
+-- better with a better explanation and make them look OP"): bigger pictures on a glow, the picture stays after the
+-- day is taken with a small tick in the corner, a plain line under each gift, and day 7 drawn as the big prize.
+CheckinViewRules.SHOW_FLAG = "checkinShow"
+
+-- One plain line on what `reward` does at week count `week`, true to what the server gives.
+function CheckinViewRules.does(reward: CheckinRules.Reward, week: number?): string
+	if reward.lucky then
+		return `Double coins for {math.floor(reward.lucky / 60 + 0.5)} min`
+	end
+	if reward.bow or reward.nextBow then
+		return "A new bow for your cats"
+	end
+	if reward.crate then
+		local count = reward.crates or 1
+		local pets = if count > 1 then `{count} pets inside` else "A pet inside"
+		local coins = CheckinRules.coinsFor(reward, week or 1)
+		return if coins > 0 then `{pets} +{coins} coins` else pets
+	end
+	return "Coins to spend"
+end
+
+-- (checkinShow) The tile's name line: a crate that also pays coins is just its name, since the plain line under it
+-- says the coins.
+function CheckinViewRules.name(reward: CheckinRules.Reward, week: number?): string
+	if reward.crate then
+		return textOf(reward)
+	end
+	return CheckinViewRules.what(reward, week)
+end
+
 -- The seven tiles. A day 1 waiting after day 7 starts a fresh card, so nothing shows ticked then. With `plus`
 -- (switch checkinPlus, issue 1286) they are Design's new rewards at week count `week`, the ones the server gives.
 function CheckinViewRules.tiles(
@@ -96,6 +130,9 @@ function CheckinViewRules.tiles(
 			today = day == ready,
 			big = day == CheckinViewRules.BIG_DAY,
 			crate = reward.crate,
+			does = CheckinViewRules.does(reward, week),
+			name = CheckinViewRules.name(reward, week),
+			last = day == CheckinRules.DAYS,
 		})
 	end
 	return out

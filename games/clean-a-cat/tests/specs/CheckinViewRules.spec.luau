@@ -133,4 +133,27 @@ return function()
 			expect(CheckinViewRules.alert(0 / 0, true, true)).to.equal(false)
 		end)
 	end)
+
+	describe("CheckinViewRules with checkinShow", function()
+		it("says in one plain line what each gift does", function()
+			local tiles = CheckinViewRules.tiles(5, 4, true, 1)
+			expect(tiles[1].does).to.equal("Coins to spend")
+			expect(tiles[2].does).to.equal("A pet inside")
+			expect(tiles[3].does).to.equal("Double coins for 15 min")
+			expect(tiles[4].does).to.equal("A new bow for your cats")
+			expect(tiles[5].does).to.equal("2 pets inside")
+			expect(tiles[7].does).to.equal("A pet inside +1000 coins")
+			expect(CheckinViewRules.tiles(5, 4, true, 2.5)[7].does).to.equal(
+				"A pet inside +2500 coins"
+			)
+		end)
+
+		it("names a crate with coins by its name alone, and marks the last day", function()
+			local tiles = CheckinViewRules.tiles(5, 4, true, 1)
+			expect(tiles[7].name).to.equal("Star crate")
+			expect(tiles[6].name).to.equal("600")
+			expect(tiles[7].last).to.equal(true)
+			expect(tiles[6].last).to.equal(false)
+		end)
+	end)
 end

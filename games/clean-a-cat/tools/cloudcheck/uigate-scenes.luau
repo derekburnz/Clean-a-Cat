@@ -1976,6 +1976,29 @@ local SCENES = {
 			UI.open("Checkin")
 		end,
 	},
+	-- (checkinShow, issue 1737) the card with bigger pictures on a glow, the plain line under each gift, the corner
+	-- ticks on the days taken and day 7 as the big prize: day 5 waiting, then a full card
+	{
+		"CheckinShow",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			flag("checkinShow", true)
+			UI.setCheckin(5, 4, true)
+			UI.open("Checkin")
+		end,
+	},
+	{
+		"CheckinShowDone",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			flag("checkinShow", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CheckinWeek", 2.5)
+			UI.setCheckin(nil, 7, true)
+			UI.open("Checkin")
+		end,
+	},
 	{
 		"CheckinDay2",
 		function()
