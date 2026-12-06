@@ -721,9 +721,13 @@ function PetsWindow.redraw()
 	p.totals.TextWrapped = true
 	p.totals.Size = UDim2.new(1, 0, 0, totalsLines * (s.say + 4) + 4)
 	-- (crateMenu) the crates row over the pets, while any crate waits; the list gives up its height
-	local cratesOn = LiveFlags.isOn(CrateViewRules.MENU_FLAG)
-		and crateKind ~= nil
-		and crateCount > 0
+	-- (crateBuyRow, issue 1801) also with none held, when the controller names a kind: the way to the buy rows
+	local cratesOn = crateKind ~= nil
+		and (
+			if crateCount > 0
+				then LiveFlags.isOn(CrateViewRules.MENU_FLAG)
+				else LiveFlags.isOn(CrateViewRules.BUY_FLAG)
+		)
 	p.crates.Visible = cratesOn
 	local cratesH = math.max(CRATES_H, math.ceil(44 / scale) + 10) -- Look inside stays a 44 real px tap
 	p.crates.Size = UDim2.new(1, -8, 0, cratesH)

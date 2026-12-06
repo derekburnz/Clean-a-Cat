@@ -3032,6 +3032,37 @@ for _, scene in table.clone(SCENES) do
 		})
 	end
 end
+-- crateBuyRow (issue 1801): the Robux crate rows with the crate's picture and its count, with no crate and with one
+-- held (the tallest the window gets); and the Pets window's crates row with no crate held, the way to those rows.
+for _, name in { "CrateShop", "CrateShopHeld" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "Pics",
+				function()
+					flag("crateBuyRow", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Pets" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"PetsCrateBuy",
+			function()
+				flag("pets", true)
+				flag("crateMenu", true)
+				flag("crateBuyRow", true)
+				UI.setPetCrates("normal", 0)
+				open()
+			end,
+		})
+	end
+end
 table.insert(SCENES, {
 	"HudCrateAlert",
 	function()
@@ -3662,6 +3693,7 @@ function Scenes.close()
 	UI.questTab("today")
 	flag("petsRead", false)
 	flag("crateMenu", false)
+	flag("crateBuyRow", false)
 	UI.setPetCrates(nil, 0)
 	UI.setSideAlert("Pets", false)
 	UI.setSideAlert("Checkin", false)
