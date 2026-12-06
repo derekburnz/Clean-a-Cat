@@ -16,6 +16,7 @@ local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
@@ -53,6 +54,7 @@ local function draw()
 	else
 		order = nil
 	end
+	UI.setBuildOffer(BuildViewRules.busyOffer(rows, builders, LiveFlags.isOn))
 	UI.setBuild(
 		BuildViewRules.markShort(rows, coins),
 		BuildViewRules.markShort(
@@ -151,6 +153,14 @@ function BuildWindowController.Start()
 			Remotes.event("RequestBuyBow"):FireServer(id)
 		end
 	end)
+	-- (busyOffer, issue 1741) See opens the Shop at the Second Builder pass; the Shop sells it, nothing is bought here
+	UI.onBuildOffer(function()
+		if not LiveFlags.isOn(BuildViewRules.BUSY_FLAG) then
+			return
+		end
+		UI.open(ShopViewRules.WINDOW)
+		UI.showShopInfo(BuildViewRules.BUSY_PASS)
+	end)
 	UI.onOpened(function(name: string)
 		if name == BuildViewRules.WINDOW then
 			order = nil -- (buildOrder) sorted again on each open
@@ -167,7 +177,8 @@ function BuildWindowController.Start()
 	for _, name in names do
 		player:GetAttributeChangedSignal(name):Connect(draw)
 	end
-	local flags = { BuildViewRules.FLAG, BowRules.FLAG, "toolsBoard", "builds" }
+	local flags =
+		{ BuildViewRules.FLAG, BuildViewRules.BUSY_FLAG, BowRules.FLAG, "toolsBoard", "builds" }
 	for _, flag in BuildRules.itemFlags() do
 		table.insert(flags, flag)
 	end

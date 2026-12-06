@@ -1465,7 +1465,8 @@ local function makeMarks(v: Visit, cat: Cat)
 		end
 		local has: BillboardGui? = paw.dots[PAW_DOT]
 		if paw == onPaw and has == nil and first ~= nil then
-			local across = ClawSnipRules.ringAcross(spread)
+			local small = LiveFlags.isOn(ClawSnipRules.SMALL_FLAG)
+			local across = ClawSnipRules.ringAcross(spread, small)
 			local gui = Instance.new("BillboardGui")
 			gui.Name = "PH_ClawRing"
 			gui.Size = UDim2.fromScale(across, across) -- studs
@@ -1485,7 +1486,7 @@ local function makeMarks(v: Visit, cat: Cat)
 			corner.Parent = dot
 			local stroke = Instance.new("UIStroke")
 			stroke.Color = DOT_COLOR
-			stroke.Thickness = 4
+			stroke.Thickness = if small then 3 else 4
 			stroke.Parent = dot
 			dot.Parent = gui
 			gui.Parent = v.folder
@@ -2161,8 +2162,14 @@ local function snipTap(v: Visit, cat: Cat, input: InputObject)
 				spread = math.max(spread, (clawTip(claw) - centre).Magnitude)
 			end
 			local middle = project(centre)
-			local edge =
-				project(centre + camera.CFrame.RightVector * (ClawSnipRules.ringAcross(spread) / 2))
+			local edge = project(
+				centre
+					+ camera.CFrame.RightVector
+						* (ClawSnipRules.ringAcross(
+							spread,
+							LiveFlags.isOn(ClawSnipRules.SMALL_FLAG)
+						) / 2)
+			)
 			for index, claw in paw.claws do
 				if paw.snipped[index] then
 					continue

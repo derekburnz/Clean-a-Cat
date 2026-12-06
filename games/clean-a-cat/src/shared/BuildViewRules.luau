@@ -193,6 +193,34 @@ export type Row = {
 
 type IsOn = (flag: string) -> boolean
 
+-- (switch busyOffer, issue 1741, Derek 2026-12-04: "possibly prompt players to buy the 2nd builder pass ... when they go
+-- to do that") The Build window's calm line while the one builder is busy: "Your builder is busy" with a See button
+-- that opens the Shop at the Second Builder pass. True while the switch is on, the player has one builder and a build
+-- row waits on another build. It is a line in the window the player opened: no pop-up, no timer, no price here.
+BuildViewRules.BUSY_FLAG = "busyOffer"
+BuildViewRules.BUSY_PASS = "SecondBuilder"
+BuildViewRules.BUSY_NAME = "Your builder is busy"
+BuildViewRules.BUSY_SAY = "A second builder builds 2 at once"
+BuildViewRules.BUSY_ACTION = "See"
+BuildViewRules.BUSY_SHORT = "2 builders" -- the small pill at the tabs' end (buildTabs on)
+local BUSY_WAIT = "Wait for the "
+
+function BuildViewRules.busyOffer(rows: { Row }, builders: number, isOn: IsOn): boolean
+	if not isOn(BuildViewRules.BUSY_FLAG) or builders >= 2 then
+		return false
+	end
+	for _, row in rows do
+		if
+			row.kind == "build"
+			and row.state == "locked"
+			and string.sub(row.say, 1, #BUSY_WAIT) == BUSY_WAIT
+		then
+			return true
+		end
+	end
+	return false
+end
+
 -- True when `a` and `b` hold the same rows in the same order and only their `say` words differ, as when a countdown
 -- ticks: the Build window then changes those words in place instead of drawing every row again (issue 822).
 function BuildViewRules.sameShape(a: { Row }, b: { Row }): boolean

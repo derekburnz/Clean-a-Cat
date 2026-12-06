@@ -35,6 +35,7 @@ local ICON_FILL = Color3.fromHex("FFF1C2")
 local DONE_FILL = Color3.fromHex("E7F6EF")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8
+local PIN_SHORT_ROOM = 28 -- design px
 local MIN_TAP = 44 -- real px
 local BUTTON_PAD = 28
 local TOPBAR = 58 -- real px of Roblox's top bar
@@ -102,6 +103,10 @@ local chosenTab: string = BuildTabRules.BUILD -- buildTabs: the tab last pressed
 -- row rebuilt every second costs a phone a full redraw and can drop a tap whose button is replaced mid press.
 local drawnSays: { [string]: TextLabel } = {}
 local drawnButtons: { [string]: GuiButton } = {}
+local offerShown = false -- (busyOffer, issue 1741) the "Your builder is busy" line
+local offerListeners: { () -> () } = {}
+local OFFER_FILL = Color3.fromHex("F3E8FF") -- pale lilac: a note, not a build row
+local LILAC_TOP, LILAC_BOTTOM = Color3.fromHex("B48CFF"), Color3.fromHex("8B5CF6")
 local pinFit: ((width: number) -> number)? = nil -- (buildPin) HUD/BuildTracker's strip: its height for a width
 
 local function frame(name: string, parent: Instance): Frame
@@ -284,6 +289,93 @@ local function drawRow(
 	return height
 end
 
+-- (busyOffer) The line's pieces: the two builders' picture, the words and See. Returns its height in design px.
+local function drawOffer(holder: Frame, s: Sizes): number
+	local scale = Kit.screenScale()
+	local buttonH = math.max(s.button - 8, math.ceil(MIN_TAP / scale))
+	local height = buttonH + 12
+	local iconSize = buttonH
+	for _, child in holder:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local icon = frame("Icon", holder)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 8, 0.5, 0)
+	icon.Size = UDim2.fromOffset(iconSize, iconSize)
+	Icons.draw("ShopBuilder2", icon)
+	local action = BuildViewRules.BUSY_ACTION
+	local width = math.max(math.ceil(measure(action, s.buttonText)) + BUTTON_PAD, buttonH + 24)
+	local button = Window.button("See", action, holder, LILAC_TOP, LILAC_BOTTOM)
+	button.AnchorPoint = Vector2.new(1, 0.5)
+	button.Position = UDim2.new(1, -8, 0.5, 0)
+	button.Size = UDim2.fromOffset(width, buttonH)
+	button.TextSize = s.buttonText
+	button:SetAttribute("Says", `{action}, {BuildViewRules.BUSY_SAY}`)
+	button.Activated:Connect(function()
+		for _, listener in offerListeners do
+			task.spawn(listener)
+		end
+	end)
+	local text = frame("Text", holder)
+	text.Position = UDim2.fromOffset(iconSize + 18, 0)
+	text.Size = UDim2.new(1, -(iconSize + 18 + width + 16), 1, 0)
+	local list = Instance.new("UIListLayout")
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Parent = text
+	local name = words("Name", text, s.say + 4)
+	name.LayoutOrder = 1
+	name.Size = UDim2.new(1, 0, 0, s.say + 8)
+	Kit.shrinkToFit(name, s.say + 4)
+	name.Text = BuildViewRules.BUSY_NAME
+	local say = words("Says", text, s.say)
+	say.LayoutOrder = 2
+	say.FontFace = Kit.BODY_FACE
+	say.TextColor3 = Kit.INK_SOFT
+	say.Size = UDim2.new(1, 0, 0, s.say + 6)
+	Kit.shrinkToFit(say, s.say)
+	say.Text = BuildViewRules.BUSY_SAY
+	return height
+end
+
+-- (busyOffer) The small pill at the end of the tabs row: the two builders' picture and "2 builders".
+local function drawOfferPill(row: Frame, s: Sizes, height: number)
+	local button = Instance.new("TextButton")
+	button.Name = "BusyOffer"
+	button.LayoutOrder = 99
+	button.AutoButtonColor = true
+	button.AutomaticSize = Enum.AutomaticSize.X
+	button.Size = UDim2.fromOffset(0, height)
+	button.Font = Kit.FONT
+	button.TextSize = s.tabText
+	button.Text = BuildViewRules.BUSY_SHORT
+	button.BackgroundColor3 = OFFER_FILL
+	button.TextColor3 = Kit.INK
+	button:SetAttribute("Says", `{BuildViewRules.BUSY_NAME}. {BuildViewRules.BUSY_SAY}`)
+	Kit.minText(button)
+	Kit.corner(button, UDim.new(0.5, 0))
+	local edge = Kit.stroke(button, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = Kit.INK
+	local iconSize = height - 10
+	local side = Instance.new("UIPadding")
+	side.PaddingLeft, side.PaddingRight = UDim.new(0, iconSize + 12), UDim.new(0, 18)
+	side.Parent = button
+	local icon = frame("Icon", button)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, -(iconSize + 6), 0.5, 0)
+	icon.Size = UDim2.fromOffset(iconSize, iconSize)
+	Icons.draw("ShopBuilder2", icon)
+	button.Activated:Connect(function()
+		for _, listener in offerListeners do
+			task.spawn(listener)
+		end
+	end)
+	button.Parent = row
+end
+
 local redraw: () -> ()
 
 -- buildTabs: the pill tabs, the chosen one filled; a dot on a tab with a Buy the player can afford. Returns the row's
@@ -385,11 +477,29 @@ function redraw()
 	local tabsHigh = 0
 	local tabbed = LiveFlags.isOn(BuildTabRules.FLAG)
 	p.tabsRow.Visible = tabbed
+	-- (busyOffer, issue 1741) while the one builder is busy: with the tabs, a small "2 builders" pill at the tabs'
+	-- end, so no build row is pushed off a phone; with no tabs, a calm line first in the list
+	local offered = offerShown and LiveFlags.isOn(BuildViewRules.BUSY_FLAG)
+	if offered and not tabbed then
+		order += 1
+		local offer = frame("BusyOffer", p.scroller)
+		offer.LayoutOrder = order
+		offer.BackgroundTransparency = 0
+		offer.BackgroundColor3 = OFFER_FILL
+		Kit.corner(offer, UDim.new(0, 16))
+		Kit.stroke(offer, 2)
+		local high = drawOffer(offer, s)
+		offer.Size = UDim2.new(1, 0, 0, high)
+		add(high)
+	end
 	if tabbed then
 		local tabs = BuildTabRules.tabs(buildRows, upgradeRows)
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
 		tabsHigh = drawTabs(tabs, chosen, s, p.tabsRow) + s.gap
+		if offered then
+			drawOfferPill(p.tabsRow, s, tabsHigh - s.gap - EDGE_ROOM * 2)
+		end
 		if shownTab then
 			for _, row in shownTab.rows do
 				order += 1
@@ -413,7 +523,16 @@ function redraw()
 		end
 	end
 	-- as tall as the rows, but never past the room under Roblox's top bar; past that it scrolls
-	local room = screen.Y - TOPBAR / scale - s.room - s.band - s.pad * 2 - tabsHigh - pinHigh
+	-- on a short screen with the pinned strip and the tabs both showing, the X came up over the coin pill: keep
+	-- PIN_SHORT_ROOM more clear there
+	local room = screen.Y
+		- TOPBAR / scale
+		- s.room
+		- s.band
+		- s.pad * 2
+		- tabsHigh
+		- pinHigh
+		- (if short and pinHigh > 0 and tabbed then PIN_SHORT_ROOM else 0)
 	local shown = math.max(s.rowH, math.min(total, room))
 	p.scroller.Position = UDim2.fromOffset(0, tabsHigh + pinHigh)
 	p.scroller.Size = UDim2.new(1, 0, 0, shown + EDGE_ROOM * 2)
@@ -474,6 +593,18 @@ function BuildWindow.refresh()
 	if p and p.window.layer.Visible then
 		redraw()
 	end
+end
+
+-- (busyOffer, issue 1741) Shows or hides the "Your builder is busy" line; fn runs on its See button.
+function BuildWindow.setOffer(show: boolean)
+	if offerShown ~= show then
+		offerShown = show
+		BuildWindow.refresh()
+	end
+end
+
+function BuildWindow.onOffer(fn: () -> ())
+	table.insert(offerListeners, fn)
 end
 
 function BuildWindow.onPress(fn: (kind: string, id: string) -> ())
