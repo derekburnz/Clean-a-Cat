@@ -433,3 +433,31 @@ Picks made on the recommended option while the owner was away. The full tables a
 | `rarity.chance` with `rareMore` (issue 1721 part C) | Common 50, Uncommon 28, Rare 15, Epic 5.5, Legendary 1.5 | "rarer cats should be more common". Not a bought chance, so no shown odds move |
 | `rarity.steps` with `rareSteps` (issue 1721 part D) | Epic never dirt level 1 (L2 30, L3 40, L4 30); Legendary L3 40, L4 60; a perfume spritz step (about 2 s hold) for Epic, Legendary and special cats | rarer cats "take longer/have more steps" |
 | `build.RugSet` with `bigSteps` (issue 1715) | heart bars last 10% longer; `BIG_PATIENCE_CAP` 0.4 to 0.5 so the buy is not swallowed | no build only looks nice; the decor lines drop "Looks nice," with bigSteps on |
+
+## 21. Specs of 2026-12-06, later (each behind its own switch, off by default)
+
+The one-page specs are in `features/`. Nothing here changes pay, a price or a chance.
+
+### 21a. Pick the tool from the side table (issue 1752, switch `pickTool`, needs `bowTable` and `washScreen`; Gameplay builds; `features/pick-tool.md`)
+
+| key | value | why |
+|---|---|---|
+| `pick.shown` | up to 3 tools, from this cat's own wash: the right one and up to two others | the table (`CleanACat_Prop_BowTable`) has three stands, and three is a real choice a small child can scan |
+| `pick.ring` | the bows' yellow ring, 1.5 tool widths, 1.1 s pulse (`BowTableRules.RING`, `RING_PULSE`); others 30% see-through | one cue the player already knows from the bow step |
+| `pick.hop` | 0.2 s to the hand | inside the 0.12 to 0.3 s range for small moves (`ui-review`) |
+| `pick.wiggle` | 0.25 s, 8 degrees, on a tap on another tool | "not this one" with no fail |
+| `pick.hintAfter` | 4 s with no tap, then the guiding paw points; from the start on Suds's first step | long enough to try alone, short enough not to be stuck |
+| `pick.allowance` | 1.5 s off each hand step's time for the score (`FiveStarRules`), never below zero | a pick takes about 1 s; a flat number cannot be faked by a client. The star times (20, 12 and 8 s a step) do not move |
+| `pick.tap` | the bow's tap box (1.2 by 1.4 studs), never under 44 real px on touch, 36 with a mouse | `ui-review` section 3 |
+| `pick.row` | fallback row: 60 design px a tool (45 real px at the smallest scale), 12 apart, bottom centre | when the table is off, missing or out of view; the tool tray is hidden (`autoTool`) |
+
+### 21b. A face and a gem over each waiting cat (issue 1724, switch `rarityMark`, needs `counterLine` and `counterCards`; Gameplay builds; `features/rarity-mark.md`)
+
+| key | value | why |
+|---|---|---|
+| `mark.face` | 40 px, never under 36: the cat's portrait at its dirt level, a 3 px ring in the rarity's colour | tells muddy cats apart; the dirty portrait does not give away the clean coat |
+| `mark.gem` | 28 px, never under 24, on the face's lower right corner; colour from `Kit.RARITY`, Special with its gold rim | the same colours as the chance lists and the Index |
+| `mark.shape` | Common dot, Uncommon leaf, Rare diamond, Epic star, Legendary crown, Special sparkle | reads without colour and without words |
+| `mark.width` | about 50 px for the whole tag | the 84 px card collided with its neighbours (`counterSlim`) |
+| `mark.far` | hidden beyond 32 studs (`CounterCardRules.FAR`), during a wash and for a carried cat | the same rule as the heart bar |
+| `mark.pulse` | Rare and better: once on arrival, to 1.15 times and back in 0.3 s; none with Reduced Motion | a good cat is noticed with no pop-up and no sound |

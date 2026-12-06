@@ -129,9 +129,7 @@ local function facts(): { [string]: boolean }
 			ToolRules.ATTRIBUTE_PREFIX .. SOAP
 		) ~= true and coins() >= soap.price,
 		-- with the tubs on (tubBuilds), the first build is the Second Tub
-		build = canBuild(
-			if BuildRules.shown("SecondTub", LiveFlags.isOn) then "SecondTub" else "BrushTable"
-		),
+		build = canBuild(MenuRules.firstBuild(LiveFlags.isOn)),
 		longBuild = not BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("VipRoom"),
 		longBuildTub = BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("ThirdTub"),
 		-- contextAsks (issue 877): a special visitor at the door, and a crate held (the first one only, once a save)
