@@ -73,4 +73,16 @@ return function()
 			expect(BuildTabRules.pick({}, "Build")).to.equal(nil)
 		end)
 	end)
+	describe("BuildTabRules.label", function()
+		it("reads Buildings for Build with the pictures on, and the name otherwise", function()
+			expect(BuildTabRules.label("Build", true)).to.equal("Buildings")
+			expect(BuildTabRules.label("Build", false)).to.equal("Build")
+			expect(BuildTabRules.label("Decor", true)).to.equal("Decor")
+		end)
+		it("has a picture for every tab", function()
+			for _, name in BuildTabRules.ORDER do
+				expect(BuildTabRules.PICTURES[name]).to.be.ok()
+			end
+		end)
+	end)
 end

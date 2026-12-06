@@ -420,6 +420,10 @@ LiveFlags.KEYS = {
 	"mudSight", -- (issue 1828) a mud patch counts as facing the camera only when a press on it could reach it (a ray from the camera to the patch hits the patch or the cat within the sponge's reach of it), so the cat no longer keeps mud behind his head or body out of reach; and rubbing that clears nothing turns him a quarter, then lets the rest of the mud come off, so a scrub can never stick (ScrubRules, ScrubController); client only
 	"starterSolid", -- the Starter Pack ad never fades and never steps aside for a counter card or its cat: it is solid and takes its tap all the time it shows, on every screen (issue 1578, Derek 2026-12-04: "the starter pack still randomly grays out not sure why"; the counter check of starterClear and starterStay was the only thing that greyed it; HUD/StarterAd, StarterViewRules.yields); client only; off by default
 	"waitSign", -- a "Waiting for owner" sign (Model-Agent's CleanACat_Prop_WaitingSign: a pink door and a gold key) stands on the pavement in front of every spa nobody has, and goes the moment a player takes the plot (issue 1773, Derek 2026-12-04: "have a for rent or waiting for owner sign on it so that people don't get confused"; Controllers/WaitingSignController, WaitingSignRules); client only, nothing saved; off by default
+	"hotelMenu", -- (with catHotel and buildWindow) the Cat Hotel door's prompt reads "Cat Hotel · See in Build" and a tap opens the Build window on the right tab with the Cat Hotel's row lit in gold and scrolled into view, instead of starting the build from a plain bubble at the door (issue 1717, Derek 2026-12-04: "if someone clicks on the hotel door area maybe make it so it opens it up in the build menu with it highlighted so they can see where to build it from"); the build starts only from the window's own Build button; opens only on the player's tap (ExpansionController, UI/BuildWindow.light); client only; off by default
+	"recapControls", -- the phone's thumbstick and jump button hide while the full recap card shows in the middle of the screen, as they already do for the side card, so they no longer sit over its lower corners and hide the rarity and New! tags at 667x375 (issue 1813); they come back when the card closes (UI/init syncControls); client only; off by default
+	"showLit", -- (with menuOnly and buildWindow) a guide card's "Show me" that opens the Build window opens it on the row the card is about, on its tab, lit in gold and scrolled into view: New soap lights Bubble Soap, Wet cat the Dryer, Let's build the Brush Table, Before you go the VIP Room or Third Tub (issue 1811: "Show me points at nothing"); the player still taps Buy or Build themselves; first session (MenuRules.rowFor, BubbleController, UI/BuildWindow.light); client only; off by default
+	"buildTabPics", -- (with buildTabs) each tab of the Build window wears a small round picture (a tub for the builds, potted plants for Decor, the Pro Brush for Upgrades, all pictures the game already has) and the Build tab reads "Buildings" (issue 1716, Derek 2026-12-04: "add icons/images to the sections of build menu to be easy to find like for build swithc to buildings"); (BuildTabRules.PICTURES and .label, UI/BuildWindow); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -811,6 +815,10 @@ LiveFlags.OFF_BY_DEFAULT = {
 	mudSight = true,
 	starterSolid = true,
 	waitSign = true,
+	hotelMenu = true,
+	recapControls = true,
+	showLit = true,
+	buildTabPics = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -63,4 +63,24 @@ return function()
 			expect(MenuRules.windowFor("hireJo", only("helpersWindow"))).to.equal(nil)
 		end)
 	end)
+	describe("MenuRules.rowFor", function()
+		local function on(list: { string }): (string) -> boolean
+			return function(name: string): boolean
+				return table.find(list, name) ~= nil
+			end
+		end
+		it("gives the Build window's row for a card with showLit on", function()
+			local kind, id =
+				MenuRules.rowFor("newSoap", on({ "showLit", "menuOnly", "buildWindow" }))
+			expect(kind).to.equal("tool")
+			expect(id).to.equal("BubbleSoap")
+		end)
+		it("gives nothing with the switch off, with no Build window or for another card", function()
+			expect((MenuRules.rowFor("newSoap", on({ "menuOnly", "buildWindow" })))).to.equal(nil)
+			expect((MenuRules.rowFor("newSoap", on({ "showLit", "menuOnly" })))).to.equal(nil)
+			expect((MenuRules.rowFor("hireJo", on({ "showLit", "menuOnly", "helpersWindow" })))).to.equal(
+				nil
+			)
+		end)
+	end)
 end
