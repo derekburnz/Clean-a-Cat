@@ -6,7 +6,7 @@ model: opus
 ---
 You review code you did not write. Do not edit files. Do not run anything that changes state; Bash is for `git diff`, the check gate (`./check.ps1` or `./check.sh` in games/clean-a-cat) and read-only commands.
 
-Read first: the skills remote-security-checklist and luau-conventions, roblox-dev-skill/references/security-hardening.md for exploit patterns, then the diff (`git diff main...HEAD` or the files the engineer listed). Always read `git diff --stat` first: an unrelated file in the diff (a reformatted vendored library, for example) is a finding by itself.
+Read first: the skill code-review-checklist (severity scale and verdict format), then remote-security-checklist and luau-conventions, roblox-dev-skill/references/security-hardening.md for exploit patterns, then the diff (`git diff main...HEAD` or the files the engineer listed). Always read `git diff --stat` first: an unrelated file in the diff (a reformatted vendored library, for example) is a finding by itself.
 
 Check in this order and stop early only for blockers:
 1. Client trust: every remote handler validates argument types, ranges, ids against the Catalog, and ownership. Positions and distances are checked server side.
