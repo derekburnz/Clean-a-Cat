@@ -29,5 +29,13 @@ return function()
 			expect(FoamBuild.offset(0.5) < 0).to.equal(true)
 			expect(FoamBuild.offset(0.5) > -0.25).to.equal(true)
 		end)
+		it(
+			"sweeps a blob no cat holds or one welded to a cat that left (issue 1788 fix)",
+			function()
+				expect(FoamBuild.stray(true, true)).to.equal(false)
+				expect(FoamBuild.stray(false, true)).to.equal(true)
+				expect(FoamBuild.stray(true, false)).to.equal(true)
+			end
+		)
 	end)
 end

@@ -57,4 +57,10 @@ function FoamBuild.offset(size: number): number
 	return -size * FoamBuild.SINK
 end
 
+-- (issue 1788 fix) Whether FoamStick's sweep removes a blob: no cat holds it, or what it is welded to has left the
+-- Workspace (a cat taken out without being destroyed leaves its clumps to fall onto the tub rim).
+function FoamBuild.stray(held: boolean, weldedIn: boolean): boolean
+	return not held or not weldedIn
+end
+
 return FoamBuild

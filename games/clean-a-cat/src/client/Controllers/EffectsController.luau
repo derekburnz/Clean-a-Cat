@@ -118,11 +118,12 @@ function EffectsController.Start()
 	end
 	if Moments.ShakeOff then
 		Moments.ShakeOff:Connect(function(cat: Model, step: string)
+			-- (foamStick) the shake throws the soap off, whatever the wash bar's switch says (issue 1788 fix)
+			FoamStick.clear(cat)
 			if not meterOn() or not cat:IsDescendantOf(workspace) then
 				return
 			end
 			CatMotion.shake(cat)
-			FoamStick.clear(cat) -- (foamStick) the shake throws the soap off
 			Effects.stopStream(foamPreset)
 			Effects.stopStream("rinseSpray")
 			Effects.stopStream("showerStream")

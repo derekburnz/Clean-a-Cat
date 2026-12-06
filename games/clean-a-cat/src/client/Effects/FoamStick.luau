@@ -57,10 +57,18 @@ type Blobs = {
 	list: { BasePart },
 	last: Vector3?,
 	gone: RBXScriptConnection?,
+	away: RBXScriptConnection?, -- the cat left the Workspace without being destroyed
 	parts: { BasePart },
 	partsAt: number,
 }
-local onCat: { [Model]: Blobs } = setmetatable({}, { __mode = "k" }) :: any
+-- Strong keys (issue 1788 fix, Sync's Studio run on dev 2026-12-05: foamBuild clumps stayed through claws, bow and
+-- photo and lay on the tub rim minutes after Next cat). This was a weak-keyed table: a cat's entry could be collected
+-- while the cat still stood, so the shake and the photo found nothing to clear. Blobs that last 4 s hid it; clumps that
+-- stay until the shake did not. Entries now go only through clear(), which the cat's Destroying and leaving the
+-- Workspace also call, and a sweep removes any blob no cat holds.
+local onCat: { [Model]: Blobs } = {}
+local SWEEP_EVERY = 2 -- seconds between sweeps for blobs no cat holds
+local sweeping = false
 
 function FoamStick.on(): boolean
 	return LiveFlags.isOn(FoamStick.FLAG)
@@ -159,13 +167,50 @@ local function nearestPart(parts: { BasePart }, point: Vector3): (BasePart?, Vec
 	return best, bestAt, bestGap
 end
 
+local function sweep()
+	local holder = workspace:FindFirstChild(FOLDER)
+	if holder == nil then
+		sweeping = false
+		return
+	end
+	local held: { [Instance]: boolean } = {}
+	for _, own in onCat do
+		for _, blob in own.list do
+			held[blob] = true
+		end
+	end
+	for _, blob in holder:GetChildren() do
+		if blob:IsA("BasePart") and not blob:GetAttribute("Going") then
+			local weld = blob:FindFirstChildOfClass("WeldConstraint")
+			local to = if weld then weld.Part0 else nil
+			if FoamBuild.stray(held[blob] == true, to ~= nil and to:IsDescendantOf(workspace)) then
+				blob:Destroy()
+			end
+		end
+	end
+	if #holder:GetChildren() == 0 and next(onCat) == nil then
+		sweeping = false
+		return
+	end
+	task.delay(SWEEP_EVERY, sweep)
+end
+
 function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
+	if not sweeping then
+		sweeping = true
+		task.delay(SWEEP_EVERY, sweep)
+	end
 	local blobs = onCat[cat]
 	if blobs == nil then
 		local fresh: Blobs = { list = {}, last = nil, gone = nil, parts = {}, partsAt = -math.huge }
 		-- the cat goes home or is replaced: its foam goes with it
 		fresh.gone = cat.Destroying:Connect(function()
 			FoamStick.clear(cat, true)
+		end)
+		fresh.away = cat.AncestryChanged:Connect(function()
+			if not cat:IsDescendantOf(workspace) then
+				FoamStick.clear(cat, true)
+			end
 		end)
 		blobs = fresh
 		onCat[cat] = fresh
@@ -258,6 +303,9 @@ function FoamStick.clear(cat: Model, now: boolean?)
 	end
 	if own.gone then
 		own.gone:Disconnect()
+	end
+	if own.away then
+		own.away:Disconnect()
 	end
 	for _, blob in own.list do
 		if now then
