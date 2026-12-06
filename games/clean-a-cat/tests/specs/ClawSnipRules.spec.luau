@@ -53,6 +53,16 @@ return function()
 	end)
 
 	describe("the claw step made plain (clawClear, issue 1512)", function()
+		it("draws a tighter ring with clawRingSmall that still holds every claw tip", function()
+			local big = ClawSnipRules.ringAcross(0.128)
+			local small = ClawSnipRules.ringAcross(0.128, true)
+			expect(small).to.be.near(2 * (0.128 + ClawSnipRules.SMALL_MARGIN), 1e-6)
+			expect(small / 2 > 0.128).to.equal(true)
+			expect(small / big < 0.6).to.equal(true)
+			expect(ClawSnipRules.ringAcross(0, true)).to.equal(ClawSnipRules.SMALL_LEAST)
+			expect(ClawSnipRules.ringAcross(0 / 0, true)).to.equal(ClawSnipRules.SMALL_LEAST)
+		end)
+
 		it("sizes the ring in the world round the outermost claw, never under the least", function()
 			-- the sit cats: four claws, the outer tips 0.128 studs from the paw's middle at tub scale
 			local across = ClawSnipRules.ringAcross(0.128)
