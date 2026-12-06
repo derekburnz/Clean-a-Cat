@@ -138,13 +138,32 @@ def short(obj):
     return json.dumps(obj)[:600]
 
 
+# id -> the picture's asset id as the last list answered it (None for none), for the listing (issue 1801: "make
+# sure everything that can be purchased in the game has images"). named() fills it.
+ICON_OF = {}
+
+
+def picture_note(icon, count):
+    """What the listing says about a pass's or product's buy prompt picture. `count`: how many listed share it."""
+    if not icon:
+        return "NO PICTURE (set one with action icons)"
+    if count > 1:
+        return f"picture {icon}, shared by {count}: likely Roblox's default (set its own with action icons)"
+    return f"picture {icon}"
+
+
 def named(obj, found):
-    """Every dict in obj that has a name: (name, id, price)."""
+    """Every dict in obj that has a name: (name, id, price). Also notes its picture in ICON_OF."""
     if isinstance(obj, dict):
         if isinstance(obj.get("name"), str):
             ident = next(
                 (obj[k] for k in ("gamePassId", "productId", "developerProductId", "id") if k in obj), None
             )
+            if ident is not None:
+                ICON_OF[str(ident)] = next(
+                    (obj[k] for k in sorted(obj) if "icon" in k.lower() and isinstance(obj[k], (int, str)) and obj[k]),
+                    None,
+                )
             price = obj.get("price")
             if isinstance(obj.get("priceInformation"), dict):
                 price = obj["priceInformation"].get("defaultPriceInRobux", price)
@@ -195,9 +214,11 @@ def make(kind, wanted, keys, universe, confirm, summary):
     _, have, _ = list_all(key, base + "/creator")
     summary.append(f"Using {label}. {kind} already on the experience: {len(have)}")
     names = {}
+    icons = [ICON_OF.get(str(ident)) for _, ident, _ in have]
     for name, ident, price in have:
         names.setdefault(name.strip().lower(), (name, ident, price))
-        summary.append(f"- {name}: id {ident}, price {price}")
+        icon = ICON_OF.get(str(ident))
+        summary.append(f"- {name}: id {ident}, price {price}, {picture_note(icon, icons.count(icon))}")
     ids = {}
     ok = True
     for entry in wanted:

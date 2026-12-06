@@ -20,7 +20,8 @@
 --   when an event starts while the player is in the game, a small "Bow Day started!" note shows under the bar for a
 --   few seconds (never tappable, never on a join, never during a wash). It still hides during a wash.
 --
---   DayBanner.build(root, hidden)   makes it once; it hides while hidden() is true
+--   DayBanner.build(root, hidden, held)  makes it once; it hides while hidden() is true, and a "started!" note
+--                                   that comes while held() is true (a reward card is up) waits until it is not
 --   DayBanner.setOpen(on)           opens or closes the card (the UI gate's scene; a tap does it in play)
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -115,7 +116,7 @@ local function endsAt(at: number): string
 	return DayViewRules.clock(parts.hour, parts.min)
 end
 
-function DayBanner.build(root: Frame, hidden: () -> boolean)
+function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolean)?)
 	-- a tap anywhere while the card is open closes it
 	local catcher = Instance.new("TextButton")
 	catcher.Name = "DayCardCatcher"
@@ -354,6 +355,9 @@ function DayBanner.build(root: Frame, hidden: () -> boolean)
 	local seenFirst = false
 	local noteUntil = 0
 	local noteShown = false
+	-- the event whose note waits for a reward card to close (Review-QA on PR 1804: a day began while the pet card
+	-- was up, and the note drew under the dimmed card for its 4 s)
+	local pendingNote: string? = nil
 
 	local function themed(): boolean
 		return LiveFlags.isOn(DayViewRules.THEME_FLAG)
@@ -464,7 +468,7 @@ function DayBanner.build(root: Frame, hidden: () -> boolean)
 		if seenFirst and theme then
 			local started = DayViewRules.started(wasEvent, current.event)
 			if started and LiveFlags.isOn(DayRules.FLAG) then
-				showNote(started)
+				pendingNote = started -- shown by place() once nothing holds it
 			end
 		end
 		seenFirst = true
@@ -612,6 +616,14 @@ function DayBanner.build(root: Frame, hidden: () -> boolean)
 		end
 		if catcher.Visible ~= open then
 			catcher.Visible = open
+		end
+		-- a note waits while a reward card is up, and is dropped if its event ended in the wait
+		local waiting = pendingNote
+		if waiting and not (held ~= nil and held()) then
+			pendingNote = nil
+			if DayRules.clean(state().event) == waiting then
+				showNote(waiting)
+			end
 		end
 		-- (dayTheme) the note shows for its few seconds while the line could show and the card is shut
 		if noteShown and os.clock() >= noteUntil then

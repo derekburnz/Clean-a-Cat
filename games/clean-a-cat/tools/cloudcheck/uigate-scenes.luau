@@ -2081,6 +2081,21 @@ local SCENES = {
 				.setCover(true)
 		end,
 	},
+	-- starterSolid (issue 1578): the same counter card under the ad, and the ad stays solid and keeps its tap.
+	{
+		"HudStarterSolidCover",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("starterClear", true)
+			flag("starterStay", true)
+			flag("starterSolid", true)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.StarterAd")
+				.setCover(true)
+		end,
+	},
 	-- starterNoClock (issue 1069): the starter ad's chip says "New player offer" instead of the time left.
 	{
 		"HudStarterNoClock",
@@ -3826,6 +3841,49 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- finishPill (issue 1755): Finish now on a running build's pill. One running build with its price beside a ready one;
+-- two running builds, one with a price and one a saved finish covers (a second row where one is too narrow).
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Build" then
+		local open = scene[2]
+		local function finish(credits: { [string]: number })
+			for _, name in { "buildTrack", "buildPin", "buildWindow", "finishNow", "finishPill" } do
+				flag(name, true)
+			end
+			local FinishPillRules = UIShim.require("ReplicatedStorage.Shared.FinishPillRules")
+			local prices = { FinishTier1 = 5, FinishTier2 = 15, FinishTier3 = 35 }
+			UI.useBuildFinish(function(slot: string, left: number)
+				return FinishPillRules.offer(slot, left, credits, function(key: string): number?
+					return prices[key]
+				end)
+			end, function() end)
+		end
+		table.insert(SCENES, {
+			"BuildPinnedFinish",
+			function()
+				finish({})
+				UI.setBuildTrack(
+					{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+					0,
+					{ "ThirdTub" }
+				)
+				open()
+			end,
+		})
+		table.insert(SCENES, {
+			"BuildPinnedFinishTwo",
+			function()
+				finish({ ["2"] = 1 })
+				UI.setBuildTrack({
+					room = { item = "VipRoom", endsAt = os.time() + 5400 },
+					station = { item = "ThirdTub", endsAt = os.time() + 1500 },
+				}, 0, {})
+				open()
+			end,
+		})
+	end
+end
+
 -- bonusPics (issue 1587): a picture in front of every bonus line, on the pet tiles, the slot rows and the crate's
 -- chance list, with the perks on (as dev has them) and without.
 for _, scene in table.clone(SCENES) do
@@ -4109,6 +4167,46 @@ for _, case in { { "", true, false }, { "Side", true, true }, { "Strip", false, 
 	})
 end
 
+-- fiveStars (issue 1751): the score out of 5. A Legendary cat washed to 3/5 (three gold stars, the heart and the
+-- sparkle faded, "3/5" and the gold "+4" pill) on the full card, the side card and the strip; a 5/5 with its doubled
+-- tip; and a slow wash picked up early, 2/5, with the clock, bolt and sparkle faded between and after its stars.
+for _, case in
+	{
+		{ "3", true, false, 3, 7, 7, "Legendary", "Marshmallow" },
+		{ "3Side", true, true, 3, 7, 7, "Legendary", "Marshmallow" },
+		{ "3Strip", false, false, 3, 7, 7, "Legendary", "Marshmallow" },
+		{ "5", true, false, 5, 31, 5, "Common", "Biscuit" },
+		{ "5Side", true, true, 5, 31, 5, "Common", "Biscuit" },
+		{ "2", true, false, 2, 9, 3, "Uncommon", "Mossy" },
+		{ "2Strip", false, false, 2, 9, 3, "Uncommon", "Mossy" },
+	}
+do
+	table.insert(SCENES, {
+		`RecapFive{case[1]}`,
+		function()
+			flag("starSplit", true)
+			flag("recapCard", true)
+			flag("recapSide", case[3])
+			hud(true)
+			UI.setCoins(999999)
+			UI.showRecap({
+				cat = case[8],
+				rarity = case[7],
+				coins = 80,
+				speed = if case[4] > 1 then 8 * case[4] else 0,
+				tip = if case[4] == 5 then 30 else 15,
+				bonus = 12,
+				grade = math.min(case[4], 3),
+				score = case[4],
+				earned = case[5],
+				stars = case[6],
+				isNew = false,
+				full = case[2],
+			})
+		end,
+	})
+end
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -4197,6 +4295,11 @@ function Scenes.close()
 	flag("buildRead", false)
 	flag("buildTrack", false)
 	flag("buildPin", false)
+	flag("finishPill", false)
+	flag("finishNow", false)
+	UI.useBuildFinish(function()
+		return nil
+	end, function() end)
 	flag("dailyThree", false)
 	flag("guideQuest", false)
 	flag("hudRoom", false)

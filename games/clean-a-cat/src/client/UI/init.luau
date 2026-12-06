@@ -439,7 +439,9 @@ function UI.init()
 		return UI.anyWindowOpen() or (LiveFlags.isOn("hudRoom") and Recap.cardShown())
 	end)
 	-- the day events line at the top middle and its card (switch dayEvents, issue 1576)
-	require(script:WaitForChild("DayBanner")).build(root, UI.anyWindowOpen)
+	require(script:WaitForChild("DayBanner")).build(root, UI.anyWindowOpen, function(): boolean
+		return popShown -- a reward card (the pet card) is up: a "started!" note waits for it to close
+	end)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
 	local WindowKit = require(script:WaitForChild("Window"))
 	WindowKit.avoid = HUD.topRight
@@ -843,6 +845,21 @@ end
 -- server's time minus os.time() and the item ids waiting for a tap.
 function UI.setBuildTrack(builds: { [string]: any }, offset: number, ready: { string }?)
 	BuildTracker.set(builds, offset, ready)
+end
+
+-- (finishPill, issue 1755) Finish now on a running build's pill in the Build window: `offer(slot, left)` gives the
+-- offer of the build in `slot` with `left` seconds to go (FinishPillRules.offer) or nil, and `pressed(slot)` runs when
+-- its button is pressed. The UI fires no remote.
+function UI.useBuildFinish(
+	offer: (slot: string, left: number) -> BuildTracker.FinishOffer?,
+	pressed: (slot: string) -> ()
+)
+	BuildTracker.useFinish(offer, pressed)
+end
+
+-- (finishPill) Draws the pills' Finish now buttons again, after a price or the saved finishes changed.
+function UI.refreshBuildFinish()
+	BuildTracker.refreshFinish()
 end
 
 -- fn(key, ready) when a build tracker pill is tapped: the slot of a running build, the item id of a ready one.

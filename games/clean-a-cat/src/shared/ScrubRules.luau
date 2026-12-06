@@ -147,7 +147,15 @@ end
 ScrubRules.FACING_ANGLE = math.rad(55)
 ScrubRules.ON_TOP = 0.2 -- studs from the middle, seen from above
 
-function ScrubRules.turnToShow(offsets: { Vector3 }, toCamera: Vector3, needed: number): number?
+-- (mudSight, issue 1828) `blocked[i]` true: patch i cannot be reached from the camera whatever its angle (the
+-- cat's own head or body is in the way), so it never counts as facing. When blocked mud would leave him as he is
+-- (it sits over his middle, or already on the camera's side) he turns half way or a quarter, to give another view.
+function ScrubRules.turnToShow(
+	offsets: { Vector3 },
+	toCamera: Vector3,
+	needed: number,
+	blocked: { boolean }?
+): number?
 	local camera = Vector3.new(toCamera.X, 0, toCamera.Z)
 	if needed <= 0 or #offsets == 0 or camera.Magnitude < 1e-6 then
 		return nil
@@ -156,37 +164,53 @@ function ScrubRules.turnToShow(offsets: { Vector3 }, toCamera: Vector3, needed: 
 	local cone = math.cos(ScrubRules.FACING_ANGLE)
 	local facing = 0
 	local sum = Vector3.zero
-	for _, offset in offsets do
+	local anyBlocked = false
+	for index, offset in offsets do
 		local flat = Vector3.new(offset.X, 0, offset.Z)
 		local size = flat.Magnitude
-		if size <= ScrubRules.ON_TOP or flat:Dot(look) >= cone * size then
+		local hidden = blocked ~= nil and blocked[index] == true
+		if not hidden and (size <= ScrubRules.ON_TOP or flat:Dot(look) >= cone * size) then
 			facing += 1
 		else
 			sum += flat
+			anyBlocked = anyBlocked or hidden
 		end
 	end
-	if facing >= math.min(needed, #offsets) or sum.Magnitude < 1e-6 then
+	if facing >= math.min(needed, #offsets) then
 		return nil
+	end
+	if sum.Magnitude < 1e-6 then
+		return if anyBlocked then math.pi else nil
 	end
 	-- CFrame.Angles(0, yaw, 0) moves a direction at angle atan2(z, x) to that angle minus yaw.
 	local yaw = math.atan2(sum.Z, sum.X) - math.atan2(camera.Z, camera.X)
-	return (yaw + math.pi) % (2 * math.pi) - math.pi
+	yaw = (yaw + math.pi) % (2 * math.pi) - math.pi
+	if anyBlocked and math.abs(yaw) < ScrubRules.SIGHT_MIN_TURN then
+		return ScrubRules.QUARTER_TURN
+	end
+	return yaw
 end
 
 -- (mudTurnNow, issue 1265) Whether the side the player sees is fully clean while mud is left round the back: some
 -- of `offsets` (the mud patches still on him, as positions from his pivot) remain and none of them faces `toCamera`
 -- (from his pivot to the camera) by turnToShow's own facing test. A patch on top counts as seen from every side.
-function ScrubRules.sideClean(offsets: { Vector3 }, toCamera: Vector3): boolean
+-- (mudSight) `blocked[i]` true: patch i cannot be reached from the camera, so it is not on the side the player sees.
+function ScrubRules.sideClean(
+	offsets: { Vector3 },
+	toCamera: Vector3,
+	blocked: { boolean }?
+): boolean
 	local camera = Vector3.new(toCamera.X, 0, toCamera.Z)
 	if #offsets == 0 or camera.Magnitude < 1e-6 then
 		return false
 	end
 	local look = camera.Unit
 	local cone = math.cos(ScrubRules.FACING_ANGLE)
-	for _, offset in offsets do
+	for index, offset in offsets do
 		local flat = Vector3.new(offset.X, 0, offset.Z)
 		local size = flat.Magnitude
-		if size <= ScrubRules.ON_TOP or flat:Dot(look) >= cone * size then
+		local hidden = blocked ~= nil and blocked[index] == true
+		if not hidden and (size <= ScrubRules.ON_TOP or flat:Dot(look) >= cone * size) then
 			return false
 		end
 	end
@@ -248,10 +272,12 @@ end
 -- on a lift when nothing in view has been started, so mud that cannot be reached from here never holds him.
 ScrubRules.TURN_WAIT_FLAG = "turnWait"
 
+-- (mudSight) `blocked[i]` true: patch i cannot be reached from the camera, so it is not mud the player can see.
 function ScrubRules.workingOn(
 	offsets: { Vector3 },
 	started: { boolean },
-	toCamera: Vector3
+	toCamera: Vector3,
+	blocked: { boolean }?
 ): boolean
 	local camera = Vector3.new(toCamera.X, 0, toCamera.Z)
 	if camera.Magnitude < 1e-6 then
@@ -260,7 +286,7 @@ function ScrubRules.workingOn(
 	local look = camera.Unit
 	local cone = math.cos(ScrubRules.FACING_ANGLE)
 	for index, offset in offsets do
-		if started[index] == true then
+		if started[index] == true and not (blocked ~= nil and blocked[index] == true) then
 			local flat = Vector3.new(offset.X, 0, offset.Z)
 			local size = flat.Magnitude
 			if size <= ScrubRules.ON_TOP or flat:Dot(look) >= cone * size then
@@ -269,6 +295,77 @@ function ScrubRules.workingOn(
 		end
 	end
 	return false
+end
+
+-- (switch mudSight, issue 1828; Sync-Agent's runs on dev 2ff5cce: three washes stopped at 77 to 85 percent with
+-- "the last mud on the far side, out of reach", the cat not turning "for over 20 s") Whether mud faces the camera
+-- was a matter of its angle round the cat's pivot alone, and a patch over his middle counted as seen from every
+-- side. A patch on the back of a sitting cat's head is such a patch, yet his head hides it; once touched through
+-- the sponge's reach it held him still for good (workingOn), and with washMeter the scrub ends only at 100 percent.
+-- With the switch on:
+-- 1. ScrubController casts a ray from the camera to each patch left. The patch is in sight when the ray hits the
+--    patch itself, or the cat within SIGHT_SHARE of the sponge's reach of it (canSee); a patch out of sight is
+--    `blocked` in turnToShow, sideClean and workingOn above. Two turns made for mud are SIGHT_GAP apart at least.
+-- 2. A backstop that cannot stick (stall): rubbing on the cat that reaches no mud adds up, and every STALL_STUDS of
+--    it with no patch cleared he turns a quarter, when no mud is in sight; after STALL_POPS of those the rest of the
+--    mud comes off by itself. Clearing a patch starts the count again.
+ScrubRules.SIGHT_FLAG = "mudSight"
+ScrubRules.SIGHT_SHARE = 0.85 -- of the sponge's reach: a patch only just in reach is not one to wait on
+ScrubRules.SIGHT_EVERY = 0.25 -- seconds between two looks (a ray for each patch left)
+ScrubRules.SIGHT_GAP = 2 -- seconds between two turns made for mud
+ScrubRules.SIGHT_MIN_TURN = math.rad(30) -- a smaller turn for blocked mud shows nothing new
+ScrubRules.QUARTER_TURN = math.pi / 2
+ScrubRules.STALL_STUDS = 4 -- studs of rubbing that reaches no mud, about half a scrub's worth
+ScrubRules.STALL_POPS = 3 -- that many stalls in a row and the rest comes off
+
+-- Whether a press on the patch at `position` could rub it: the ray from the camera to it hit the patch itself
+-- (`onPatch`), or hit the cat at `hit` within SIGHT_SHARE of `radius` of it (scrubReach's low band counts when
+-- `baseY` is given). A ray that hit nothing is no proof either way, so the patch stays in sight.
+function ScrubRules.canSee(
+	position: Vector3,
+	hit: Vector3?,
+	onPatch: boolean,
+	radius: number,
+	baseY: number?
+): boolean
+	if onPatch or hit == nil then
+		return true
+	end
+	local reach = radius * ScrubRules.SIGHT_SHARE
+	if baseY ~= nil then
+		return ScrubRules.reaches(position, hit, reach, baseY)
+	end
+	return (position - hit).Magnitude <= reach
+end
+
+export type Stall = { studs: number, count: number }
+
+function ScrubRules.newStall(): Stall
+	return { studs = 0, count = 0 }
+end
+
+-- One pointer step on the cat for the backstop: `travel` studs, `reached` any mud, `cleared` a patch. Returns
+-- "turn" when he should turn a quarter (only acted on when no mud is in sight), "pop" when the rest of the mud
+-- should come off, else nil.
+function ScrubRules.stall(state: Stall, travel: number, reached: boolean, cleared: boolean): string?
+	if cleared then
+		state.studs, state.count = 0, 0
+		return nil
+	end
+	if reached or travel ~= travel or travel <= 0 then
+		return nil
+	end
+	state.studs += math.min(travel, ScrubRules.MAX_RUB_PER_STEP)
+	if state.studs < ScrubRules.STALL_STUDS then
+		return nil
+	end
+	state.studs = 0
+	state.count += 1
+	if state.count >= ScrubRules.STALL_POPS then
+		state.count = 0
+		return "pop"
+	end
+	return "turn"
 end
 
 return table.freeze(ScrubRules)

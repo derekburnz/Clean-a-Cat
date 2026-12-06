@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
+local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -76,7 +77,11 @@ local function mode(): string?
 		return nil -- the server takes no build with builds off, so no prompt that does nothing
 	end
 	if player:GetAttribute(HotelRules.BUILDING_ATTRIBUTE) == true then
-		return if LiveFlags.isOn(FinishRules.FLAG) then "finish" else nil
+		-- (finishPill, issue 1755) Finish now is on the hotel's pill in the Build window then, not at the door
+		return if LiveFlags.isOn(FinishRules.FLAG)
+				and not FinishPillRules.active(LiveFlags.isOn)
+			then "finish"
+			else nil
 	end
 	return "hotel"
 end
@@ -146,8 +151,10 @@ function ExpansionController.Start()
 			GATE_FLAG,
 			BUILDS_FLAG,
 			SudsRules.FLAG,
+			FinishPillRules.FLAG,
+			FinishPillRules.PIN_FLAG,
 			MENU_FLAG,
-			BuildViewRules.FLAG,
+			BuildViewRules.FLAG, -- buildWindow, which FinishPillRules.active reads too
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

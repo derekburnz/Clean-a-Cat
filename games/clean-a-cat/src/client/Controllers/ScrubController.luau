@@ -195,6 +195,15 @@ type Visit = {
 	popped: { [Model]: boolean }, -- (washMeter) those puffs
 	sides: { [string]: boolean }, -- (washSides) the steps whose half way turn has run
 	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
+	-- (mudSight, issue 1828) for the cat `cat`: the mud patches (by index) a press from the camera cannot reach, as
+	-- last looked at `at` (os.clock), when he last turned, and the backstop's count
+	sight: {
+		cat: Cat?,
+		at: number,
+		blocked: { [number]: boolean },
+		turnAt: number,
+		stall: ScrubRules.Stall,
+	},
 	shaking: string?, -- (washMeter) the step whose full bar the cat is shaking off; input waits until it ends
 	held: string?, -- (washMeter) the full bar still shown after the shake until heldUntil (os.clock), or the next
 	heldUntil: number, -- step's first progress
@@ -441,6 +450,7 @@ local function turnBy(v: Visit, cat: Cat, yaw: number)
 		return
 	end
 	v.sideYaw += yaw
+	v.sight.turnAt, v.sight.at = os.clock(), -math.huge -- (mudSight) looked at again once he stands still
 	local pivot = model:GetPivot()
 	local centre = pivot.Position
 	local turn = CFrame.new(centre) * CFrame.Angles(0, yaw, 0) * CFrame.new(-centre)
@@ -458,13 +468,32 @@ local function turnBy(v: Visit, cat: Cat, yaw: number)
 	end)
 	turningCat = model
 	local tween = TweenService:Create(alpha, TURN_TWEEN, { Value = 1 })
-	tween.Completed:Connect(function()
+	local ended = false
+	-- ends the turn once, however it ends
+	local function finish()
+		if ended then
+			return
+		end
+		ended = true
 		if model.Parent then
-			model:PivotTo(goal)
+			pcall(function()
+				model:PivotTo(goal)
+			end)
 		end
 		alpha:Destroy()
 		if turningCat == model then
 			turningCat = nil
+		end
+	end
+	tween.Completed:Connect(finish)
+	-- (issue 1828; Sync-Agent on dev 2ff5cce: "turningCat stays set with no turn running", so every rub counted as
+	-- turning for good and no later turn could start) The turn also ends by the clock. This closure holds the tween
+	-- and its value until then, so neither can be collected mid turn, and a Completed that never comes cannot
+	-- leave the sponge waiting.
+	task.delay(TURN_TWEEN.Time + 0.25, function()
+		if not ended then
+			finish()
+			tween:Cancel()
 		end
 	end)
 	tween:Play()
@@ -1210,6 +1239,110 @@ local function spongeRadius(): number
 	return ToolRules.spongeRadius(ScrubRules.SPONGE_RADIUS, ownsTool)
 end
 
+-- (mudSight, issue 1828) The mud patches of `cat` (by index) that a press from the camera cannot reach: a ray from the
+-- camera to the patch hits the cat further from it than the sponge reaches (ScrubRules.canSee). Looked at again
+-- every ScrubRules.SIGHT_EVERY and after a turn, never while he turns. Nil with the switch off. A field, not a local:
+-- this file is near Luau's 200 locals.
+function ScrubController.sight(v: Visit, cat: Cat): { [number]: boolean }?
+	local camera = Workspace.CurrentCamera
+	if not LiveFlags.isOn(ScrubRules.SIGHT_FLAG) or camera == nil then
+		return nil
+	end
+	local sight = v.sight
+	if sight.cat ~= cat then
+		sight.cat, sight.at, sight.turnAt = cat, -math.huge, -math.huge
+		sight.stall = ScrubRules.newStall()
+		table.clear(sight.blocked)
+	end
+	local now = os.clock()
+	if turningCat ~= nil or now - sight.at < ScrubRules.SIGHT_EVERY then
+		return sight.blocked
+	end
+	sight.at = now
+	table.clear(sight.blocked)
+	local from = camera.CFrame.Position
+	local radius = spongeRadius()
+	local baseY = if LiveFlags.isOn(ScrubRules.REACH_FLAG)
+		then cat.model:GetPivot().Position.Y
+		else nil
+	for index, piece in cat.mud do
+		if not v.scrub.cleared[index] then
+			local result = Workspace:Raycast(from, (piece.position - from) * 2, v.catParams)
+			local onPatch = result ~= nil and result.Instance:IsDescendantOf(piece.model)
+			if
+				not ScrubRules.canSee(
+					piece.position,
+					if result then result.Position else nil,
+					onPatch,
+					radius,
+					baseY
+				)
+			then
+				sight.blocked[index] = true
+			end
+		end
+	end
+	return sight.blocked
+end
+
+-- (mudSight) The mud left on `cat` as the turn rules take it: each patch's position from his centre, whether it has
+-- been rubbed at all, and whether it is out of the camera's reach (nil with the switch off).
+function ScrubController.mudLeft(v: Visit, cat: Cat): ({ Vector3 }, { boolean }, { boolean }?)
+	local centre = cat.model:GetPivot().Position
+	local out = ScrubController.sight(v, cat)
+	local offsets: { Vector3 } = {}
+	local started: { boolean } = {}
+	local blocked: { boolean }? = if out then {} else nil
+	for index, piece in cat.mud do
+		if not v.scrub.cleared[index] then
+			table.insert(offsets, piece.position - centre)
+			table.insert(started, (v.scrub.rub[index] or 0) > 0)
+			if blocked and out then
+				table.insert(blocked, out[index] == true)
+			end
+		end
+	end
+	return offsets, started, blocked
+end
+
+-- (mudSight) True when a turn made for mud may run now: the switch off (as before), or SIGHT_GAP since his last turn.
+function ScrubController.mayTurn(v: Visit): boolean
+	return not LiveFlags.isOn(ScrubRules.SIGHT_FLAG)
+		or os.clock() - v.sight.turnAt >= ScrubRules.SIGHT_GAP
+end
+
+-- (mudSight, issue 1828) The backstop, after a pointer step on the cat that did not end the scrub: rubbing that
+-- reaches no mud adds up (ScrubRules.stall). At each stall he turns a quarter when no mud is in sight; after
+-- ScrubRules.STALL_POPS of them with no patch cleared the rest of the mud comes off, as it does at the reveal. So a
+-- scrub can never stick on mud the player cannot get to.
+function ScrubController.stalled(
+	v: Visit,
+	cat: Cat,
+	travel: number,
+	reached: boolean,
+	cleared: boolean
+)
+	if
+		not LiveFlags.isOn(ScrubRules.SIGHT_FLAG)
+		or v.stage ~= "dirty"
+		or v.scrub.revealed
+		or v.shaking ~= nil
+	then
+		return
+	end
+	local offsets, _, blocked = ScrubController.mudLeft(v, cat)
+	local what = ScrubRules.stall(v.sight.stall, travel, reached, cleared)
+	if what == "pop" then
+		reveal(v, cat)
+	elseif what == "turn" and turningCat == nil then
+		local camera = Workspace.CurrentCamera
+		local centre = cat.model:GetPivot().Position
+		if camera and ScrubRules.sideClean(offsets, camera.CFrame.Position - centre, blocked) then
+			turnBy(v, cat, ScrubRules.QUARTER_TURN)
+		end
+	end
+end
+
 -- Rubs every mud piece within the sponge's reach of `point`, and the piece the sponge is touching (`hit`), so a
 -- big or deep blob is never out of reach just because its middle is.
 local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: Instance?)
@@ -1219,6 +1352,7 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	end
 	local radius = spongeRadius()
 	local reached = false
+	local clearedAny = false -- (mudSight) for the backstop
 	-- (switch petPerks) a pet's quick hands: less rubbing clears a patch (the server sets HandSpeed, capped)
 	local toClear = (
 		if LiveFlags.isOn(FEEL_FLAG)
@@ -1253,6 +1387,7 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 			end
 			reached = true
 			if ScrubRules.rub(v.scrub, index, travel, toClear) then
+				clearedAny = true
 				hidePiece(piece)
 				Moments.MudPatchCleared:Fire(
 					cat.model,
@@ -1293,6 +1428,7 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	else
 		syncMeter(v)
 		ScrubController.lowWater()
+		ScrubController.stalled(v, cat, travel, reached, clearedAny)
 	end
 end
 
@@ -2664,19 +2800,16 @@ local function turnToShow(v: Visit, cat: Cat)
 		return
 	end
 	local centre = cat.model:GetPivot().Position
-	local offsets: { Vector3 } = {}
-	local started: { boolean } = {}
-	for index, piece in cat.mud do
-		if not v.scrub.cleared[index] then
-			table.insert(offsets, piece.position - centre)
-			table.insert(started, (v.scrub.rub[index] or 0) > 0)
-		end
+	-- (mudSight, issue 1828) `blocked`: the patches a press from here cannot reach, which are not mud he can see
+	local offsets, started, blocked = ScrubController.mudLeft(v, cat)
+	if not ScrubController.mayTurn(v) then
+		return
 	end
 	-- (turnWait, issue 1691) he stays while mud the player can see is part rubbed: a lift between two passes no
 	-- longer swings it round the back
 	if
 		LiveFlags.isOn(ScrubRules.TURN_WAIT_FLAG)
-		and ScrubRules.workingOn(offsets, started, camera.CFrame.Position - centre)
+		and ScrubRules.workingOn(offsets, started, camera.CFrame.Position - centre, blocked)
 	then
 		return
 	end
@@ -2685,7 +2818,8 @@ local function turnToShow(v: Visit, cat: Cat)
 		camera.CFrame.Position - centre,
 		if LiveFlags.isOn(WashMeter.FLAG)
 			then math.max(0, WashMeter.needed(v.scrub.total) - v.scrub.clearedCount)
-			else ScrubRules.patchesNeeded(v.scrub)
+			else ScrubRules.patchesNeeded(v.scrub),
+		blocked
 	)
 	if yaw == nil then
 		return
@@ -2711,17 +2845,13 @@ local function turnWhenClean(v: Visit?)
 		return
 	end
 	local centre = cat.model:GetPivot().Position
-	local offsets: { Vector3 } = {}
-	for index, piece in cat.mud do
-		if not v.scrub.cleared[index] then
-			table.insert(offsets, piece.position - centre)
-		end
-	end
+	-- (mudSight, issue 1828) mud a press from here cannot reach is not on the side in view
+	local offsets, _, blocked = ScrubController.mudLeft(v, cat)
 	local toCamera = camera.CFrame.Position - centre
-	if not ScrubRules.sideClean(offsets, toCamera) then
+	if not ScrubController.mayTurn(v) or not ScrubRules.sideClean(offsets, toCamera, blocked) then
 		return
 	end
-	local yaw = ScrubRules.turnToShow(offsets, toCamera, #offsets)
+	local yaw = ScrubRules.turnToShow(offsets, toCamera, #offsets, blocked)
 	if yaw then
 		turnBy(v, cat, yaw)
 	end
@@ -3268,6 +3398,13 @@ local function buildVisit(folder: Folder): Visit
 		popped = {},
 		sides = {},
 		sideYaw = 0,
+		sight = {
+			cat = nil,
+			at = -math.huge,
+			blocked = {},
+			turnAt = -math.huge,
+			stall = ScrubRules.newStall(),
+		},
 		shaking = nil,
 		held = nil,
 		heldUntil = 0,
