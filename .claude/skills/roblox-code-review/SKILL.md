@@ -1,6 +1,6 @@
 ---
 name: roblox-code-review
-description: Review Roblox/Luau code for exploits, data loss, memory leaks, performance problems, lifecycle bugs, policy issues, and deprecated or superseded APIs, using a severity-ranked checklist and the full 2026 deprecation map. Use when reviewing a PR or script, auditing a game before launch, modernizing legacy code, or asked what is wrong with some Roblox code.
+description: Deprecated and superseded Roblox APIs - the full 2026 deprecation map and what replaces each (references/deprecated-apis.md). Use only to check whether an API in a diff is deprecated or to modernize legacy code. For reviewing a pull request use code-review-checklist; for remotes use remote-security-checklist.
 ---
 
 # Roblox code review
