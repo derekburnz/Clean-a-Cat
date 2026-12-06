@@ -494,7 +494,12 @@ local function drawCrateBanner(
 	count.FontFace = Kit.BODY_FACE
 	count.TextXAlignment = Enum.TextXAlignment.Left
 	count.Size = UDim2.new(1, 0, 0, s.count + 4)
-	count.Text = if crateTaken then "Got it!" else `{done}/{total}`
+	-- (crateWeek, issue 1891, Derek 2026-12-06: "the crate shows in both weekly / daily its not obvious which its
+	-- for") the banner says whose crate it is: "Week 1/3"
+	count.Text = if crateTaken
+		then "Got it!"
+		elseif LiveFlags.isOn("crateWeek") then `Week {done}/{total}`
+		else `{done}/{total}`
 	Kit.shrinkToFit(count, s.count)
 	local wide = left + BANNER_BAR + 10
 	banner.Size = UDim2.fromOffset(wide, high)

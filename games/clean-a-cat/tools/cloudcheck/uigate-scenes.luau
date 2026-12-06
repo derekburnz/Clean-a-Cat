@@ -4035,6 +4035,26 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- crateWeek (issue 1891): the banner says "Week 1/3"
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"QuestsBannerSays",
+			function()
+				flag("menuContrast2", true)
+				flag("menuContrast3", true)
+				flag("questTabs", true)
+				flag("dailyThree", true)
+				flag("crateBanner", true)
+				flag("crateWeek", true)
+				open()
+				UI.questTab("today")
+			end,
+		})
+	end
+end
+
 -- dailyThree (issue 1580): the Today tab with the three daily quests a new day draws, one done, as dev shows it.
 table.insert(SCENES, {
 	"QuestsTabsThree",

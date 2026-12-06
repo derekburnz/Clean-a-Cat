@@ -442,6 +442,7 @@ LiveFlags.KEYS = {
 	"fuseSoft", -- (with fuseShow; issue 1872, Derek 2026-12-06) the Pets window's Fuse button is a small cream pill just round its "x3 > star" trade with a thinner edge, instead of a bright bar across the tile; still a 44 px tap (UI/PetsWindow); client only; off by default
 	"clawOne", -- (with clawClear; issue 1881, Derek 2026-12-06) the claw step draws no yellow ring and only the next claw to trim glows, the glow moving on after each snip; any long claw can still be tapped (ClawSnipRules.ONE_FLAG, ScrubController); client only; off by default
 	"fewToasts", -- (issue 1882, Derek 2026-12-06) no "New in the Cat Index" toast when a cat is washed for the first time: the wash result and the Index button already say it; a special visitor's cat and a Resident stamp keep their toast (IndexService); server; off by default
+	"crateWeek", -- (with crateBanner; issue 1891, Derek 2026-12-06) the weekly crate banner in the Quests window's tab row says "Week 1/3" instead of "1/3", so it reads as the weekly crate on both tabs (UI/QuestBook); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -855,6 +856,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	fuseSoft = true,
 	clawOne = true,
 	fewToasts = true,
+	crateWeek = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
