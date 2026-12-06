@@ -437,6 +437,7 @@ LiveFlags.KEYS = {
 	"starterSlow", -- Starter tools are slower so the first tool bought is felt: with nothing bought the scrub asks 2.6 studs a patch, the lather 34, the brush 10 strokes and the cat turns twice a step; Bubble Soap and the Pro Brush bring today's pace back; never Suds or the tutorial's customers; needs washPace (issue 1721 part B)
 	"rareSteps", -- Rarer cats are a bigger job: an Epic is never dirt level 1 (30, 40, 30 for levels 2 to 4), a Legendary is level 3 or 4 (40, 60), and Epic, Legendary and special cats get a perfume spritz after the bow: hold on the cat for 2 seconds; a look on the device only, the server's order and pay do not change (issue 1721 part D)
 	"litShown", -- (with showLit; issue 1845, Sync-Agent's Studio check of PR 1831) a guide card's "Show me" lights only a row the Build window really has: Let's build lights the Second Tub while the tubs are in (tubBuilds and dirtLevels, where the Brush Table is gone) and the Brush Table otherwise, the same pick BubbleController makes for the card, and a card whose build the switches have taken out (Wet cat's Dryer under the tubs) just opens the window with no row lit; first session (MenuRules.rowFor, MenuRules.firstBuild); client only; off by default
+	"pickTool", -- (issue 1752, Derek 2026-12-04: "its not obvious what your holding maybe with the table make them click to pickup proper equipment and then do the activity that way they know what step it is") at each hand step of a wash the step's tool waits on the side table with a gold glow, the other tools dimmer, and nothing on the cat answers until the player taps it; a wrong tap wiggles that tool, a paw points after 4 seconds (from the start on Suds's wash), a gamepad's trigger takes the glowing tool, and the server takes each pick's wait off the wash clock so it never costs a star (ReportToolPick); never holds a wash when the tool cannot be shown; first session (PickToolRules, Spa/PickTool, ScrubController, SpaService); held off in dev until the row at the bottom of the screen is built; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -845,6 +846,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	starterSlow = true,
 	rareSteps = true,
 	litShown = true,
+	pickTool = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
