@@ -22,12 +22,14 @@
 -- there to finish), and the HUD's Build button wears a badge: a tools picture while something builds, a green tick
 -- once one is ready. Pictures only, no words.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local SideButtons = require(script.Parent:WaitForChild("SideButtons"))
@@ -46,6 +48,13 @@ local READY_FILL = Kit.TICK_STRONG -- 1E7A45: white words read at 5.4 to 1
 local READY_EDGE = Color3.fromHex("14532D")
 
 local PIN_FLAG = "buildPin"
+-- (buildNudge, issue 1744, Derek 2026-12-04: "point them towards pressing complete on it") a finished build pinned in
+-- the Build window wears a gold edge and a paw that bobs toward it: one gentle pointer, a picture and no words, there
+-- only while the player has the Build window open to start something else. Nothing is pressed for them.
+local NUDGE_FLAG = "buildNudge"
+local NUDGE_GOLD = Color3.fromHex("FFD84D") -- the tutorial ring's gold (Spotlight)
+local NUDGE_BOB = 6 -- design px the paw moves toward the words
+local NUDGE_ROOM = 56 -- design px wider a pinned pill is for the paw
 local rootFrame: GuiObject? = nil
 local frame: Frame? = nil
 local pinHost: Frame? = nil -- (buildPin) the Build window's strip
@@ -124,7 +133,14 @@ local function drawPill(
 	pad.PaddingRight = UDim.new(0, math.floor(12 * scale + 0.5))
 	pad.Parent = button
 
+	local nudge = into ~= nil and pill.ready and LiveFlags.isOn(NUDGE_FLAG)
+	if nudge then
+		edge.Color = NUDGE_GOLD
+		edge.Thickness = 3
+	end
+
 	local tileSize = height - 10
+	local pawSize = if nudge then tileSize - 6 else 0
 	local tile = Instance.new("Frame")
 	tile.Name = "Tile"
 	tile.AnchorPoint = Vector2.new(0, 0.5)
@@ -160,8 +176,27 @@ local function drawPill(
 	text.Name = "Text"
 	text.BackgroundTransparency = 1
 	text.Position = UDim2.fromOffset(tileSize + 8, 0)
-	text.Size = UDim2.new(1, -(tileSize + 8), 1, 0)
+	text.Size = UDim2.new(1, -(tileSize + 8) - (if nudge then pawSize + NUDGE_BOB + 4 else 0), 1, 0)
 	text.Parent = button
+	if nudge then
+		-- the paw at the pill's right end, pointing back at "Tap to finish"
+		local paw = Instance.new("Frame")
+		paw.Name = "Nudge"
+		paw.BackgroundTransparency = 1
+		paw.AnchorPoint = Vector2.new(1, 0.5)
+		paw.Position = UDim2.fromScale(1, 0.5)
+		paw.Size = UDim2.fromOffset(pawSize, pawSize)
+		paw.Rotation = -90 -- the picture points up; turned, it points left at the words
+		paw.Parent = button
+		Icons.draw("Hand", paw)
+		if not Comfort.reducedMotion() then
+			TweenService:Create(
+				paw,
+				TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ Position = UDim2.new(1, -NUDGE_BOB, 0.5, 0) }
+			):Play()
+		end
+	end
 	local list = Instance.new("UIListLayout")
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -203,10 +238,11 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 	end
 	local scale = Kit.screenScale()
 	local height = math.max(PILL_H, math.ceil(MIN_TAP / scale))
-	local width = PILL_W
+	-- (buildNudge) room for the paw at the pill's end, so "Tap to finish" still fits
+	local width = if ready and LiveFlags.isOn(NUDGE_FLAG) then PILL_W + NUDGE_ROOM else PILL_W
 	local room = math.max(1, (pinWidth + GAP) // (width + GAP))
 	local shownPills = BuildTrackRules.fold(pills, room)
-	local key = `{height}:{width}:{room}`
+	local key = `{height}:{width}:{room}:{LiveFlags.isOn(NUDGE_FLAG)}`
 	for _, pill in shownPills do
 		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`
 	end
@@ -388,7 +424,7 @@ function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolea
 	if tray and tray:IsA("GuiObject") then
 		tray:GetPropertyChangedSignal("Visible"):Connect(redraw)
 	end
-	for _, flag in { BuildTrackRules.FLAG, PIN_FLAG } do
+	for _, flag in { BuildTrackRules.FLAG, PIN_FLAG, NUDGE_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				redraw()
