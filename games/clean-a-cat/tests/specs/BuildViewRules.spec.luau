@@ -19,6 +19,27 @@ return function()
 		error("no row " .. id)
 	end
 
+	describe("BuildViewRules.busyOffer", function()
+		local function row(state: string, say: string): BuildViewRules.Row
+			return { kind = "build", id = "X", name = "X", say = say, state = state, icon = "Build" }
+		end
+		local ON = flags({ "busyOffer" })
+		local waiting =
+			{ row("running", "Ready in 5m"), row("locked", "Wait for the Second Tub to finish") }
+
+		it("shows while the one builder is busy and a build waits on it", function()
+			expect(BuildViewRules.busyOffer(waiting, 1, ON)).to.equal(true)
+		end)
+		it("stays away with the switch off, with two builders or with nothing waiting", function()
+			expect(BuildViewRules.busyOffer(waiting, 1, flags({}))).to.equal(false)
+			expect(BuildViewRules.busyOffer(waiting, 2, ON)).to.equal(false)
+			expect(BuildViewRules.busyOffer({ row("locked", "Build the Second Tub first") }, 1, ON)).to.equal(
+				false
+			)
+			expect(BuildViewRules.busyOffer({ row("buy", "100 coins") }, 1, ON)).to.equal(false)
+		end)
+	end)
+
 	describe("BuildViewRules.time", function()
 		it("gives the two largest parts", function()
 			expect(BuildViewRules.time(45)).to.equal("45s")

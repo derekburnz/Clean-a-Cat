@@ -1827,6 +1827,88 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- busyOffer (issue 1741): the Build window with a build running and the calm "Your builder is busy" line.
+	{
+		"BuildBusyOffer",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			flag("buildPin", true)
+			flag("busyOffer", true)
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{ station = { item = "ThirdTub", endsAt = 1000 + 1500 } },
+				{ SecondTub = true },
+				1000,
+				isOn
+			)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.setBuildTrack({ station = { item = "ThirdTub", endsAt = os.time() + 130 } }, 0)
+			UI.setBuildOffer(BuildViewRules.busyOffer(builds, 1, isOn))
+			UI.open("Build")
+		end,
+	},
+	{
+		"BuildBusyOfferLine", -- no tabs: the calm line first in the list
+		function()
+			for _, name in
+				{
+					"busyOffer",
+					"buildWindow",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{ station = { item = "ThirdTub", endsAt = 1000 + 1500 } },
+				{ SecondTub = true },
+				1000,
+				isOn
+			)
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.setBuildOffer(BuildViewRules.busyOffer(builds, 1, isOn))
+			UI.open("Build")
+		end,
+	},
 	-- starterStay (issue 1510): with the quest tracker showing, a phone held sideways has no room for the ad under it, so
 	-- the ad sits beside the tracker instead of hiding; on a tall screen it stays under the tracker as before.
 	{

@@ -846,6 +846,15 @@ function UI.onBuildTrack(fn: (key: string, ready: boolean) -> ())
 end
 
 -- fn(kind, id) when a row's Build or Buy is pressed in the Build window.
+-- (busyOffer, issue 1741) The Build window's "Your builder is busy" line, and its See button.
+function UI.setBuildOffer(show: boolean)
+	BuildWindow.setOffer(show)
+end
+
+function UI.onBuildOffer(fn: () -> ())
+	BuildWindow.onOffer(fn)
+end
+
 function UI.onBuildPress(fn: (kind: string, id: string) -> ())
 	BuildWindow.onPress(fn)
 end
