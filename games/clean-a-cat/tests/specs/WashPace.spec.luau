@@ -39,7 +39,7 @@ return function()
 			expect((pace.brushStrokes - 1) * pace.strokeGap >= 3).to.equal(true)
 			expect(pace.swirlTravel > WashPace.OFF.swirlTravel).to.equal(true)
 			expect(pace.clawHold * 4 >= 3).to.equal(true)
-			expect(WashPace.MAX_STROKES).to.equal(8)
+			expect(WashPace.MAX_STROKES).to.equal(WashPace.SLOW.brushStrokes) -- (starterSlow) 10
 			expect(pace.rubToClear < WashPace.OFF.rubToClear).to.equal(true)
 		end)
 
@@ -56,6 +56,59 @@ return function()
 			expect(LaterStepRules.sudsGone(26, 14, 26)).to.equal(14)
 			expect(LaterStepRules.held(0, 0.6)).to.equal(true)
 			expect(LaterStepRules.held(0, 0.6, 0.8)).to.equal(false)
+		end)
+	end)
+
+	describe("WashPace starter tools (starterSlow, issue 1721 part B)", function()
+		local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+		local function both(flag: string): boolean
+			return flag == WashPace.FLAG or flag == WashPace.SLOW_FLAG
+		end
+		local function slowOnly(flag: string): boolean
+			return flag == WashPace.SLOW_FLAG
+		end
+
+		it("is a switch that is off by default, and needs washPace", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[WashPace.SLOW_FLAG]).to.equal(true)
+			expect(WashPace.slow(both, false)).to.equal(true)
+			expect(WashPace.slow(on, false)).to.equal(false)
+			expect(WashPace.slow(slowOnly, false)).to.equal(false)
+			expect(WashPace.slow(off, false)).to.equal(false)
+			expect(WashPace.slow(nil, false)).to.equal(false)
+		end)
+
+		it("leaves the kitten and the tutorial's customers at today's numbers", function()
+			expect(WashPace.slow(both, true)).to.equal(false)
+			expect(WashPace.slowStrokes(WashPace.ON.brushStrokes, false)).to.equal(8)
+			expect(WashPace.hand(both, false, false)).to.equal(WashPace.ON)
+			expect(WashPace.turns(false, false)).to.equal(1)
+		end)
+
+		it("holds Design's table: 2.6, 34 and 10 with nothing bought, two turns a step", function()
+			local pace = WashPace.hand(both, true, false)
+			expect(pace.rubToClear).to.equal(2.6)
+			expect(pace.swirlTravel).to.equal(34)
+			expect(WashPace.slowStrokes(WashPace.ON.brushStrokes, true)).to.equal(10)
+			expect(WashPace.turns(true, false)).to.equal(2)
+			-- nothing else in a step changes
+			expect(pace.strokeGap).to.equal(WashPace.ON.strokeGap)
+			expect(pace.rinseReach).to.equal(WashPace.ON.rinseReach)
+			expect(pace.clawHold).to.equal(WashPace.ON.clawHold)
+		end)
+
+		it("comes back to today's pace with the tool", function()
+			-- Bubble Soap: the scrub, the lather and the turns
+			local pace = WashPace.hand(both, true, true)
+			expect(pace.rubToClear).to.equal(WashPace.ON.rubToClear)
+			expect(pace.swirlTravel).to.equal(WashPace.ON.swirlTravel)
+			expect(WashPace.turns(true, true)).to.equal(1)
+			-- the Pro Brush keeps its 6 strokes, as today
+			local pro = ToolRules.brushStrokes(WashPace.ON.brushStrokes, ownsAll, all)
+			expect(pro).to.equal(6)
+			expect(WashPace.slowStrokes(pro, true)).to.equal(6)
+			-- and running it again on a slow cat's 10 changes nothing
+			expect(WashPace.slowStrokes(10, true)).to.equal(10)
+			expect(ToolRules.brushStrokes(WashPace.ON.brushStrokes, ownsNone, all)).to.equal(8)
 		end)
 	end)
 end

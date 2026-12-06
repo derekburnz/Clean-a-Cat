@@ -434,6 +434,7 @@ LiveFlags.KEYS = {
 	"inviteChip", -- (with friendBonus; issue 1776, Derek 2026-12-04: "make the inviting friends button and bonus's good and obvious so more people join friends") the friend chip under the coins is a button with a friends picture: with no friend here it reads "Invite a friend" with the bonus one friend gives, with friends it shows them and their bonus as before, and a tap opens Roblox's own invite window (SocialService:PromptGameInvite); only for a player Roblox says can send invites, never before the first session has settled, and it pops once when a friend joins; nothing opens by itself and nothing is locked behind inviting (FriendViewRules, HUD, InviteController; ReportInvite logs invite_shown and invite_opened); off by default
 	"rareMore", -- Rarer cats come more often: 50, 28, 15, 5.5 and 1.5 for a new spa, with the same lift at each star tier (issue 1721 part C)
 	"stepOrder", -- The wash goes scrub, soap, rinse, claws, brush, bow, picture: the bath and the claws come before the brush (issue 1721 part A, Derek 2026-12-04); the same steps and count, and nothing changes on the server
+	"starterSlow", -- Starter tools are slower so the first tool bought is felt: with nothing bought the scrub asks 2.6 studs a patch, the lather 34, the brush 10 strokes and the cat turns twice a step; Bubble Soap and the Pro Brush bring today's pace back; never Suds or the tutorial's customers; needs washPace (issue 1721 part B)
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -839,6 +840,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	inviteChip = true,
 	rareMore = true,
 	stepOrder = true,
+	starterSlow = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

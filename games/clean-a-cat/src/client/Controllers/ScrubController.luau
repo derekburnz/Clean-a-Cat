@@ -194,7 +194,8 @@ type Visit = {
 	rinsing: boolean, -- (latherFoam) he is covered and the foam is rinsing off
 	rinsed: number, -- (washMeter) puffs the player has sprayed off in the rinse
 	popped: { [Model]: boolean }, -- (washMeter) those puffs
-	sides: { [string]: boolean }, -- (washSides) the steps whose half way turn has run
+	sides: { [string]: number }, -- (washSides) how many of each step's turns have run
+	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
 	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
 	-- (mudSight, issue 1828) for the cat `cat`: the mud patches (by index) a press from the camera cannot reach, as
 	-- last looked at `at` (os.clock), when he last turned, and the backstop's count
@@ -518,10 +519,12 @@ local function turnSide()
 		return
 	end
 	local step, fill = workOf(v)
-	if step == nil or not WashSidesRules.due(step, fill, v.sides) then
+	-- (starterSlow) two turns a step, at a third and two thirds, until Bubble Soap is owned
+	local turns = WashPace.turns(v.slow, ScrubController.ownsSoap())
+	if step == nil or not WashSidesRules.dueOf(step, fill, v.sides[step] or 0, turns) then
 		return
 	end
-	v.sides[step] = true
+	v.sides[step] = (v.sides[step] or 0) + 1
 	local centre = cat.model:GetPivot().Position
 	local offsets: { Vector3 } = {}
 	if step == "scrub" then
@@ -1227,6 +1230,12 @@ local function ownsUpgrade(id: string): boolean
 	return LiveFlags.isOn(TOOLS_FLAG) and ownsTool(id)
 end
 
+-- (starterSlow) Bubble Soap brings the scrub, the lather and the turns back to today's pace. A field, not a local:
+-- turnSide is written above ownsUpgrade, and this file is near Luau's 200 locals.
+function ScrubController.ownsSoap(): boolean
+	return ownsUpgrade(WashPace.SOAP)
+end
+
 -- How far the sponge reaches: wider with Bubble Soap. The server sets the owned-tool attributes. The Golden Sponge
 -- pass (issue 518; the server sets Pass_GoldenSponge only while the switch passes is on) is the best sponge there is.
 -- (switch dayEvents, issue 1576) Quick Wash Day: how many times as quick every hand wash step goes today, 1 on any
@@ -1371,7 +1380,8 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	-- (switch petPerks) a pet's quick hands: less rubbing clears a patch (the server sets HandSpeed, capped)
 	local toClear = (
 		if LiveFlags.isOn(FEEL_FLAG)
-			then WashPace.pace(LiveFlags.isOn).rubToClear -- 3.6, or 2 with the switch washPace (issue 865)
+			-- 3.6, or 2 with the switch washPace (issue 865); (starterSlow) 2.6 until Bubble Soap is owned
+			then WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).rubToClear
 			else ScrubRules.RUB_TO_CLEAR
 	)
 		/ (
@@ -2115,7 +2125,11 @@ local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, tra
 	end
 	v.swirl += travel
 	local want = math.clamp(
-		math.floor(v.swirl / WashPace.pace(LiveFlags.isOn).swirlTravel * LATHER.count),
+		math.floor(
+			v.swirl
+				/ WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
+				* LATHER.count
+		),
 		0,
 		LATHER.count
 	)
@@ -2156,7 +2170,7 @@ end
 -- Swirl travel on the cat in the Bubble Bath: the puffs pop in order, the last one ends the bath.
 local function swirlAt(v: Visit, cat: Cat, travel: number)
 	local count = #v.suds
-	local full = WashPace.pace(LiveFlags.isOn).swirlTravel
+	local full = WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
 	local before = LaterStepRules.sudsGone(v.swirl, count, full)
 	v.swirl += travel
 	local gone = LaterStepRules.sudsGone(v.swirl, count, full)
@@ -2918,7 +2932,7 @@ local function testFinishStep()
 			end
 		end
 	elseif v.step == "smell" then
-		swirlAt(v, cat, WashPace.pace(LiveFlags.isOn).swirlTravel * 2)
+		swirlAt(v, cat, WashPace.SLOW.swirlTravel * 2)
 	elseif v.stage == "dirty" then
 		turningCat = nil
 		for _ = 1, 100 do
@@ -2973,6 +2987,8 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	v.lastStrokeAt = -math.huge
 	v.needs, v.locked = {}, {}
 	v.mascot = false
+	v.slow = false
+	v.sides = {} -- each cat's steps turn anew: before, only the first cat of a stay at the tub turned
 	armLater(v, cat)
 	for _, button in v.bowButtons do
 		show(button, false)
@@ -3059,7 +3075,8 @@ local function onCatReady(
 	rawLocked: unknown,
 	rawStray: unknown,
 	rawStrokes: unknown,
-	rawDirt: unknown
+	rawDirt: unknown,
+	rawSlow: unknown
 )
 	local v = visit
 	if not v or type(rawId) ~= "number" then
@@ -3087,6 +3104,7 @@ local function onCatReady(
 	release()
 	-- the dirt level (switch dirtLevels) trims only a customer's cat or a stray, never the kitten
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
+	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
 	-- the server's count; anything odd falls back to the hand brush's
 	v.brushStrokes = if type(rawStrokes) == "number"
 			and rawStrokes == math.floor(rawStrokes)
@@ -3442,6 +3460,7 @@ local function buildVisit(folder: Folder): Visit
 		rinsed = 0,
 		popped = {},
 		sides = {},
+		slow = false,
 		sideYaw = 0,
 		sight = {
 			cat = nil,

@@ -39,8 +39,27 @@ WashPace.ON = table.freeze({
 	rubToClear = 2, -- a little over one pass a patch: the scrub's about 8 s becomes about 4.5 s
 }) :: Pace
 
+-- (switch starterSlow, issue 1721 part B, was 1727) Derek on 2026-12-04 asked for the starter tools to be slower,
+-- so the first tool bought is felt. Design-Agent's table: with nothing bought a hand step goes from about 4.5 s to
+-- about 6 s, and back to today's pace with the tool. The scrub and the lather come back with Bubble Soap (SOAP); the
+-- brush with the Pro Brush, which keeps its 6 strokes. The cat also turns twice in the scrub, the lather and the
+-- rinse until Bubble Soap is owned (WashSidesRules). Suds and the tutorial's customers keep today's numbers, so the
+-- first minute is no longer. Needs washPace: the old amounts (washPace off) are left alone.
+WashPace.SLOW_FLAG = "starterSlow"
+WashPace.SOAP = "BubbleSoap" -- ToolRules id
+WashPace.SLOW = table.freeze({
+	brushStrokes = 10, -- was 8
+	strokeGap = WashPace.ON.strokeGap,
+	swirlTravel = 34, -- was 26
+	rinseReach = WashPace.ON.rinseReach,
+	clawHold = WashPace.ON.clawHold,
+	rubToClear = 2.6, -- was 2
+}) :: Pace
+WashPace.SLOW_TURNS = 2 -- turns in a step, at a third and two thirds of its bar; 1 at a half today
+
 -- The most strokes any cat's brushing can take; the client trusts no more than this from the server.
-WashPace.MAX_STROKES = math.max(WashPace.ON.brushStrokes, WashPace.OFF.brushStrokes)
+WashPace.MAX_STROKES =
+	math.max(WashPace.ON.brushStrokes, WashPace.OFF.brushStrokes, WashPace.SLOW.brushStrokes)
 
 function WashPace.pace(isOn: ((flag: string) -> boolean)?): Pace
 	return if isOn ~= nil and isOn(WashPace.FLAG) then WashPace.ON else WashPace.OFF
@@ -50,6 +69,36 @@ end
 -- rounded up, so the Pro Brush's 2 of 3 is 6 of 8.
 function WashPace.toolStrokes(fewer: number, base: number): number
 	return math.max(1, math.ceil(fewer * base / SpaRules.BRUSH_STROKES - 1e-9))
+end
+
+-- (starterSlow) Whether a cat's hand steps are the slower starter ones: both switches on and not an `eased` cat (the
+-- kitten, or one of the tutorial's customers). The server decides it as the cat goes into the tub and tells the client.
+function WashPace.slow(isOn: ((flag: string) -> boolean)?, eased: boolean): boolean
+	return not eased and isOn ~= nil and isOn(WashPace.FLAG) and isOn(WashPace.SLOW_FLAG)
+end
+
+-- (starterSlow) The brush strokes of a cat whose strokes were worked out as `strokes` (ToolRules.brushStrokes): a
+-- slow cat brushed with the hand brush takes SLOW's; a better brush keeps its own count. Safe to run twice.
+function WashPace.slowStrokes(strokes: number, slow: boolean): number
+	if slow and strokes == WashPace.ON.brushStrokes then
+		return WashPace.SLOW.brushStrokes
+	end
+	return strokes
+end
+
+-- (starterSlow) The scrub's and the lather's amounts for a cat: SLOW's for a slow cat until Bubble Soap is owned,
+-- else pace(isOn).
+function WashPace.hand(isOn: ((flag: string) -> boolean)?, slow: boolean, ownsSoap: boolean): Pace
+	if slow and not ownsSoap then
+		return WashPace.SLOW
+	end
+	return WashPace.pace(isOn)
+end
+
+-- (starterSlow) How many times the cat turns in the scrub, the lather and the rinse: SLOW_TURNS for a slow cat until
+-- Bubble Soap is owned, else 1.
+function WashPace.turns(slow: boolean, ownsSoap: boolean): number
+	return if slow and not ownsSoap then WashPace.SLOW_TURNS else 1
 end
 
 return table.freeze(WashPace)

@@ -568,6 +568,11 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 	local locked = CatRules.lockedNeeds(needs, if save then save.stations else {}, LiveFlags.isOn)
 	-- the dirt level only while its switch is on, so switching it off gives every new cat its full mud again
 	local dirt = if LiveFlags.isOn(DirtRules.FLAG) and not cat.mascot then cat.dirt else nil
+	-- (starterSlow, issue 1721 part B) the slower starter hand steps: never the kitten's or the tutorial's
+	-- customers'. The hand brush takes more strokes (counted here, as every stroke is); the client is told so its
+	-- scrub and lather ask for more too.
+	local slow = WashPace.slow(LiveFlags.isOn, cat.mascot == true or cat.tutorial == true)
+	cat.brushStrokes = WashPace.slowStrokes(cat.brushStrokes, slow)
 	NetService.fire(
 		player,
 		"CatReady",
@@ -577,7 +582,8 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 		locked,
 		cat.stray,
 		cat.brushStrokes,
-		dirt
+		dirt,
+		slow
 	)
 end
 
