@@ -5,7 +5,8 @@
 --
 -- Every server works the event out from the clock alone (Workspace:GetServerTimeNow(), the same on the server and
 -- on every device), so every player in every server sees the same one and nothing is saved or read from a store.
---   schedule  a CYCLE_SECONDS block from 00:00 UTC: an event for ON_SECONDS, then none until the block ends
+--   schedule  a CYCLE_SECONDS block from 00:00 UTC: an event for ON_SECONDS, then none until the block ends (with
+--             the switch dayCycle, SHORT_CYCLE_SECONDS and SHORT_ON_SECONDS instead)
 --   pick      blocks are counted from EPOCH; every ROUND of blocks is one shuffle of the whole set, seeded by the
 --             round's number, and a round never starts with the event the round before ended on. So each event
 --             comes once in every round and never twice in a row.
@@ -30,6 +31,13 @@ DayRules.FLAG = "dayEvents"
 DayRules.EPOCH = 1767225600 -- 2026-01-01 00:00 UTC, in Unix seconds
 DayRules.CYCLE_SECONDS = 3 * 3600
 DayRules.ON_SECONDS = 2 * 3600
+-- Switch dayCycle (issue 1736, Design's tuning 18a), off by default: a 15 minute event, then 5 minutes with none.
+-- The shuffle and EPOCH stay; only the block length changes, so the block number jumps when the switch flips. Nothing
+-- is saved, so that is fine: the next second's state is just the new schedule's. The server alone picks it
+-- (DayService); devices read the attributes it writes.
+DayRules.CYCLE_FLAG = "dayCycle"
+DayRules.SHORT_CYCLE_SECONDS = 20 * 60
+DayRules.SHORT_ON_SECONDS = 15 * 60
 
 DayRules.ATTRIBUTE = "DayEvent"
 DayRules.ENDS_ATTRIBUTE = "DayEventEnds"
@@ -94,14 +102,24 @@ function DayRules.isName(text: string): boolean
 	return false
 end
 
+-- A block's length and its event's length, in seconds: the short cycle with dayCycle on (`short`), else the long one.
+function DayRules.lengths(short: boolean?): (number, number)
+	if short then
+		return DayRules.SHORT_CYCLE_SECONDS, DayRules.SHORT_ON_SECONDS
+	end
+	return DayRules.CYCLE_SECONDS, DayRules.ON_SECONDS
+end
+
 -- The block `now` (Unix seconds) falls in, counted from EPOCH.
-function DayRules.block(now: number): number
-	return math.floor((now - DayRules.EPOCH) / DayRules.CYCLE_SECONDS)
+function DayRules.block(now: number, short: boolean?): number
+	local cycle = DayRules.lengths(short)
+	return math.floor((now - DayRules.EPOCH) / cycle)
 end
 
 -- When block `block` starts, in Unix seconds.
-function DayRules.startOf(block: number): number
-	return DayRules.EPOCH + block * DayRules.CYCLE_SECONDS
+function DayRules.startOf(block: number, short: boolean?): number
+	local cycle = DayRules.lengths(short)
+	return DayRules.EPOCH + block * cycle
 end
 
 -- A round's own shuffle of the set, before the "never twice in a row" swap: Fisher-Yates on a small generator
@@ -143,25 +161,26 @@ function DayRules.pick(block: number): string
 	return DayRules.order(round)[block - round * DayRules.ROUND + 1]
 end
 
--- What runs at `now` (Unix seconds) and what comes next.
-function DayRules.at(now: number): State
-	local block = DayRules.block(now)
-	local start = DayRules.startOf(block)
-	local running = now < start + DayRules.ON_SECONDS
+-- What runs at `now` (Unix seconds) and what comes next, on the short cycle when `short` (switch dayCycle).
+function DayRules.at(now: number, short: boolean?): State
+	local cycle, on = DayRules.lengths(short)
+	local block = DayRules.block(now, short)
+	local start = DayRules.startOf(block, short)
+	local running = now < start + on
 	return {
 		event = if running then DayRules.pick(block) else nil,
-		ends = if running then start + DayRules.ON_SECONDS else nil,
+		ends = if running then start + on else nil,
 		next = DayRules.pick(block + 1),
-		nextAt = start + DayRules.CYCLE_SECONDS,
+		nextAt = start + cycle,
 	}
 end
 
--- The event applied at `now`: nil in a gap, or with the switch off.
-function DayRules.current(now: number, on: boolean): string?
+-- The event applied at `now`: nil in a gap, or with the switch off. `short` as for DayRules.at.
+function DayRules.current(now: number, on: boolean, short: boolean?): string?
 	if not on then
 		return nil
 	end
-	return DayRules.at(now).event
+	return DayRules.at(now, short).event
 end
 
 -- How many times as often Rare and rarer customers come: Lucky Day's, or a live event's rare rush (`live`, the
