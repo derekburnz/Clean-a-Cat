@@ -74,6 +74,56 @@ return function()
 		end)
 	end)
 
+	describe("CatRules new coats (newCoats)", function()
+		it("is off by default and adds five Epic and three Legendary coats", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[CatRules.NEW_FLAG]).to.equal(true)
+			expect(CatRules.NEW_FLAG).to.equal("newCoats")
+			local all = CatRules.rosterFor(true, true)
+			local want: { [string]: number } =
+				{ Common = 9, Uncommon = 7, Rare = 6, Epic = 10, Legendary = 6 }
+			for rarity, count in want do
+				expect(#all[rarity]).to.equal(count)
+			end
+			local newOnly = CatRules.rosterFor(false, true)
+			expect(#newOnly.Epic).to.equal(#CatRules.ROSTER.Epic + 5)
+			expect(#newOnly.Legendary).to.equal(#CatRules.ROSTER.Legendary + 3)
+			expect(#newOnly.Common).to.equal(#CatRules.ROSTER.Common)
+		end)
+
+		it("changes nothing with the switch off: the same tables as before", function()
+			expect(CatRules.rosterFor(false, false)).to.equal(CatRules.ROSTER)
+			expect(CatRules.rosterFor(true, false)).to.equal(CatRules.rosterFor(true))
+			expect(CatRules.rosterFor(false, nil)).to.equal(CatRules.ROSTER)
+		end)
+
+		it("keeps every name unique, one word and 11 letters or fewer, with its rarity", function()
+			local seen: { [string]: boolean } = {}
+			for rarity, names in CatRules.rosterFor(true, true) do
+				for _, name in names do
+					expect(seen[name]).to.equal(nil)
+					seen[name] = true
+					expect(#name <= 11).to.equal(true)
+					expect(string.find(name, "%s")).to.equal(nil)
+					expect(CatRules.rarityOf(name)).to.equal(rarity)
+					expect(CatRules.isSpecial(name)).to.equal(false)
+				end
+			end
+			expect(CatRules.rarityOf("Wisp")).to.equal("Legendary") -- also with the switch off
+			expect(CatRules.displayName("HarvestMoon")).to.equal("Harvest Moon")
+		end)
+
+		it("leaves the chances per rarity alone", function()
+			-- the roll picks the rarity from the tier's table, then one of that rarity's cats: more Epic coats share
+			-- the Epic chance, they do not raise it
+			local tier = CatRules.chancesAt(1)
+			local sum = 0
+			for _, rarity in CatRules.RARITIES do
+				sum += tier[rarity]
+			end
+			expect(sum).to.be.near(100, 1e-9)
+		end)
+	end)
+
 	describe("CatRules.roll", function()
 		it("gives the first customer a common cat whatever the roll", function()
 			for _, r in { 0, 0.5, 0.999 } do
@@ -185,11 +235,13 @@ return function()
 				expect(LiveFlags.OFF_BY_DEFAULT[CatRules.RARE_MORE_FLAG]).to.equal(true)
 				expect(#CatRules.MORE_TIERS).to.equal(#CatRules.TIERS)
 				local first = CatRules.MORE_TIERS[1].chances
-				expect(first.Common).to.equal(49.5)
+				expect(first.Common).to.equal(48.5)
 				expect(first.Uncommon).to.equal(28)
 				expect(first.Rare).to.equal(15)
 				expect(first.Epic).to.equal(5.5)
-				expect(first.Legendary).to.equal(2) -- Derek, 2026-12-06: "it seems like they don't exist"
+				expect(first.Legendary).to.equal(3) -- Derek's answer, 2026-12-06: a Legendary visits 3 in 100
+				expect(CatRules.MORE_TIERS[2].chances.Legendary).to.equal(3.5)
+				expect(CatRules.MORE_TIERS[3].chances.Legendary).to.equal(4.5)
 				for index, tier in CatRules.MORE_TIERS do
 					local sum = 0
 					for _, rarity in CatRules.RARITIES do

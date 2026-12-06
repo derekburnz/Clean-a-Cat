@@ -5,6 +5,10 @@
 -- (CounterRules), with its place as CounterPlace; the figure carries HeartFill. This only draws: it never asks the
 -- server for anything, and the Take prompt on the cat stays the tap.
 --
+-- (switch rarityMark, issue 1724) With it on each card also carries a RarityTag just over its heart bar: the cat's own
+-- face and a gem in its rarity's colour and shape (shared/RarityMarkRules). The cat's kind (CatKind) gives the
+-- rarity and its dirt level picks the face; nothing is asked of the server.
+--
 -- A card goes when its cat leaves the counter (packed back into the carrier, taken, or the figure goes) or the switch
 -- goes off, and the mats go back to their own colour then.
 local CollectionService = game:GetService("CollectionService")
@@ -12,19 +16,26 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatRules = require(Shared:WaitForChild("CatRules"))
 local CounterCardRules = require(Shared:WaitForChild("CounterCardRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
+local LineRecord = require(Shared:WaitForChild("LineRecord"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local RarityMarkRules = require(Shared:WaitForChild("RarityMarkRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
 local CounterCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CounterCard"))
+local RarityTag = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("RarityTag"))
 
 local CounterCardController = {}
 
 type Shown = {
 	card: CounterCard.Card,
+	tag: RarityTag.Tag?, -- (rarityMark) the cat's face and rarity gem over the bar
+	slim: boolean,
 	figure: Model,
 	connections: { RBXScriptConnection },
 }
@@ -33,6 +44,8 @@ local shown: { [Model]: Shown } = {} -- by counter cat
 -- Cats whose card has grown in once (switch counterCardFx, issue 803): a redraw, or CounterPlace arriving late and
 -- the card being made again, never grows twice. Cleared when the cat is destroyed.
 local grown: { [Model]: boolean } = {}
+-- (rarityMark) Cats whose tag has pulsed once: a redraw never pulses again. Weak, so a cat that is gone drops out.
+local pulsed: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local FX_FLAG = "counterCardFx"
 local matColors: { [BasePart]: Color3 } = {} -- each tinted mat's own colour, to put back
 local guiParent: Instance? = nil
@@ -96,6 +109,30 @@ local function tintMats()
 	end
 end
 
+-- (rarityMark) The cat's dirt level for its face: its own (DirtLevel), or its customer's record's (flat customers).
+local function dirtOf(cat: Model, figure: Model): number?
+	return RarityMarkRules.dirt(cat:GetAttribute(DirtRules.ATTRIBUTE))
+		or RarityMarkRules.dirt(figure:GetAttribute(LineRecord.DIRT))
+end
+
+-- (rarityMark) The tag for `cat`, or nil with the switch off or for a cat whose kind is not known yet.
+local function tagFor(cat: Model, figure: Model, adornee: BasePart): RarityTag.Tag?
+	if not RarityMarkRules.on(LiveFlags.isOn) or guiParent == nil then
+		return nil
+	end
+	local kind = cat:GetAttribute(CounterRules.KIND_ATTRIBUTE)
+	if type(kind) ~= "string" then
+		return nil
+	end
+	local rarity: string = CatRules.rarityOf(kind) or "Common"
+	local tag = RarityTag.new(adornee, guiParent :: Instance, kind, rarity, dirtOf(cat, figure))
+	if RarityMarkRules.pulses(rarity) and not pulsed[cat] then
+		pulsed[cat] = true
+		tag.pulse()
+	end
+	return tag
+end
+
 local function redraw(cat: Model)
 	local entry = shown[cat]
 	if entry then
@@ -116,6 +153,10 @@ local function drop(cat: Model)
 		connection:Disconnect()
 	end
 	entry.card.destroy()
+	local tag = entry.tag
+	if tag then
+		tag.destroy()
+	end
 	tintMats()
 end
 
@@ -153,20 +194,31 @@ local function add(cat: Instance, figure: Model)
 			end)
 		end
 	end
+	local slim = LiveFlags.isOn(CounterCardRules.SLIM_FLAG)
 	local entry: Shown = {
-		card = CounterCard.new(
-			adornee :: BasePart,
-			guiParent :: Instance,
-			motion,
-			LiveFlags.isOn(CounterCardRules.SLIM_FLAG)
-		),
+		card = CounterCard.new(adornee :: BasePart, guiParent :: Instance, motion, slim),
+		tag = tagFor(model, figure, adornee :: BasePart),
+		slim = slim,
 		figure = figure,
 		connections = {},
 	}
 	shown[model] = entry
+	local function placeTag()
+		local tag = entry.tag
+		if tag then
+			tag.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE), slim)
+		end
+	end
+	local function faceTag()
+		local tag = entry.tag
+		if tag then
+			tag.face(dirtOf(model, figure))
+		end
+	end
 	local function check()
 		if onCounter(model, figure) and on() then
 			entry.card.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE))
+			placeTag()
 			redraw(model)
 			tintMats()
 		else
@@ -185,7 +237,19 @@ local function add(cat: Instance, figure: Model)
 	)
 	table.insert(entry.connections, model:GetPropertyChangedSignal("Name"):Connect(check))
 	table.insert(entry.connections, model.AncestryChanged:Connect(check))
+	if entry.tag then
+		-- the cat is trimmed to its dirt level a moment after it is set down: its face follows
+		table.insert(
+			entry.connections,
+			model:GetAttributeChangedSignal(DirtRules.ATTRIBUTE):Connect(faceTag)
+		)
+		table.insert(
+			entry.connections,
+			figure:GetAttributeChangedSignal(LineRecord.DIRT):Connect(faceTag)
+		)
+	end
 	entry.card.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE))
+	placeTag()
 	redraw(model)
 	tintMats()
 end
@@ -293,7 +357,7 @@ function CounterCardController.Start()
 	for _, figure in CollectionService:GetTagged(WalkRules.TAG) do
 		watch(figure)
 	end
-	local flags = { CounterCardRules.FLAG, CounterCardRules.SLIM_FLAG }
+	local flags = { CounterCardRules.FLAG, CounterCardRules.SLIM_FLAG, RarityMarkRules.FLAG }
 	for _, flag in CounterCardRules.NEEDS do
 		table.insert(flags, flag)
 	end

@@ -20,8 +20,12 @@ return function()
 				"CleanACat_Build_FrontGarden"
 			)
 		end)
-		it("knows the 20 new kinds", function()
-			expect(#AssetStashRules.CAT_KINDS).to.equal(20)
+		it("knows the 20 moreCats kinds and the 8 newCoats ones", function()
+			expect(#AssetStashRules.CAT_KINDS).to.equal(28)
+			expect(AssetStashRules.isCatKind("Wisp")).to.equal(true)
+			expect(AssetStashRules.groupOf("CleanACat_Cat_HarvestMoon_Dirty_Sit")).to.equal(
+				"HarvestMoon"
+			)
 			expect(AssetStashRules.isCatKind("Cosmo")).to.equal(true)
 			expect(AssetStashRules.isCatKind("Suds")).to.equal(false)
 		end)

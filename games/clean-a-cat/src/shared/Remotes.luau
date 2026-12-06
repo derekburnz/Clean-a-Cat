@@ -65,7 +65,8 @@ Remotes.ClientToServer = {
 	-- buildTrack on, save loaded, that build's time ran out on the server's clock and it waits in the save: builds it
 	-- Tip jar (JarService, behind tipJar).
 	"RequestCollectJar", -- ()  1 a second; switch on, save loaded, the character within JarRules.SERVER_REACH studs of the
-	-- player's SpotTipJar, coins in the jar: pays them and empties the jar
+	-- player's SpotTipJar, coins in the jar: pays them and empties the jar; with jarFill on, only a full jar (JarRules.full) pays,
+	-- JarRules.payout of it
 	-- Check in card (CheckinService, behind checkinCard).
 	"RequestCheckin", -- ()  1 a second; switch on, save loaded, today's day not taken yet (and for a save that never
 	-- took one, 3:45 of play): gives that day's reward once
@@ -185,6 +186,8 @@ Remotes.ServerToClient = {
 	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean)  the open
 	-- quests, today's daily ones first, and whether this week's crate is taken (switch quests)
 	"CrateOpened", -- (kind: string, pet: { id, kind, star })  the crate the player tapped and the pet in it (switch pets)
+	"JarCollected", -- (coins: number, bonus: number)  the player's full tip jar was collected: all it paid, and how
+	-- many of those coins are the full jar's bonus (switch jarFill, issue 1870); a "+N" over the jar, no toast
 	"HelperPaid", -- (id: one of WorkerRules.IDS, coins: number)  that helper just finished a cat and paid this many coins
 	-- into the save: a popup over their stand, only for the owner (switch helperPopups, issue 743)
 	"PetFused", -- (pet: { id, kind, star })  three pets fused into this one, a star higher (switch pets)
