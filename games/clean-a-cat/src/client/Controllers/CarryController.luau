@@ -34,6 +34,7 @@ local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local HelperTubLabel = require(Client:WaitForChild("Spa"):WaitForChild("HelperTubLabel"))
 local OwnerPickup = require(Client:WaitForChild("Spa"):WaitForChild("OwnerPickup"))
+local PickupPointer = require(Client:WaitForChild("Effects"):WaitForChild("PickupPointer"))
 local PromptFocus = require(Client:WaitForChild("Spa"):WaitForChild("PromptFocus"))
 local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 
@@ -126,6 +127,7 @@ local function hideTrail()
 	if trailShown then
 		trailShown = false
 		FloorTrail.hide()
+		PickupPointer.hide()
 	end
 end
 
@@ -524,12 +526,20 @@ local function leadToTake()
 		return
 	end
 	local spot = takeSpot()
-	local shown = FloorTrail.target()
+	-- (switch pickupPointer, issue 1902) a small bouncing pointer over the cat, not a line over the floor
+	local pointer = LiveFlags.isOn(PickupPointer.FLAG)
+	local shown = if pointer then PickupPointer.target() else FloorTrail.target()
 	if trailShown and shown ~= nil and (shown - spot).Magnitude < 0.5 then
 		return -- already leads there
 	end
 	trailShown = true
-	FloorTrail.show(spot)
+	if pointer then
+		FloorTrail.hide()
+		PickupPointer.show(spot)
+	else
+		PickupPointer.hide()
+		FloorTrail.show(spot)
+	end
 end
 
 -- "door": the front customer holds the cat; "Take" walks the player up and asks for it.
