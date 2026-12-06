@@ -16,6 +16,8 @@
 -- attribute HelpersOpen (OPEN_ATTRIBUTE) once the player has the coins for the cheapest helper not hired, for the
 -- rest of the visit, and the button shows from then (helpersOpen).
 -- Pure, so tests/specs/MenuRules.spec.luau covers it.
+local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
+
 local MenuRules = {}
 
 MenuRules.FLAG = "menuOnly"
@@ -87,13 +89,36 @@ function MenuRules.windowFor(id: string, isOn: IsOn): string?
 	return nil
 end
 
+-- (switch litShown, issue 1845: "Let's build" lit no row on dev) CARD_ROWS names the old stations, and with the tubs
+-- in (tubBuilds and dirtLevels) BuildRules.shown takes the Brush Table and the Dryer out, so the window has no such
+-- row. With the switch on, a card lights only a row the window has.
+MenuRules.SHOWN_FLAG = "litShown"
+local FIRST_CARD = "build" -- "Let's build": the card for the first build
+
+-- The first build, the one "Let's build" is about: the Second Tub while the tubs are in, else the Brush Table.
+-- BubbleController asks canBuild about this id to show the card, so the card and its lit row never differ.
+function MenuRules.firstBuild(isOn: IsOn): string
+	return if BuildRules.shown("SecondTub", isOn) then "SecondTub" else "BrushTable"
+end
+
 -- The row "Show me" lights for guide card `id`, or nil: only with showLit on and while the card opens Build.
+-- With litShown on too, "Let's build" lights the first build as the switches make it, and a build the switches
+-- have taken out gives no row, so "Show me" just opens the window.
 function MenuRules.rowFor(id: string, isOn: IsOn): (string?, string?)
 	local row = MenuRules.CARD_ROWS[id]
 	if row == nil or not isOn(MenuRules.LIT_FLAG) or MenuRules.windowFor(id, isOn) ~= "Build" then
 		return nil, nil
 	end
-	return row[1], row[2]
+	local kind, item = row[1], row[2]
+	if kind == "build" and isOn(MenuRules.SHOWN_FLAG) then
+		if id == FIRST_CARD then
+			item = MenuRules.firstBuild(isOn)
+		end
+		if not BuildRules.shown(item, isOn) then
+			return nil, nil
+		end
+	end
+	return kind, item
 end
 
 return MenuRules
