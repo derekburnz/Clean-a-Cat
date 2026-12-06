@@ -114,6 +114,8 @@ type Pieces = {
 	friends: Frame,
 	friendText: TextLabel,
 	friendJar: Frame,
+	friendFace: Frame, -- (inviteChip) the friends picture in front of the words
+	friendTap: TextButton, -- (inviteChip) the chip's tap area
 	friendChip: Frame,
 	friendEdge: UIStroke,
 	coinIcon: Frame,
@@ -143,6 +145,9 @@ local focus = false -- the wash screen (issue 856, switch washScreen): the coin 
 local away = false
 local home = { coins = false, friends = false }
 local friendsHere: unknown = nil -- the Player attribute FriendsHere (switch friendBonus, issue 520)
+-- (switch inviteChip, issue 1776) whether the chip is the invite button now (InviteController decides), and who hears
+-- its tap
+local invite = { on = false, fn = nil :: (() -> ())? }
 -- (switch awayCoins, issue 1568) "+1,240 while away": on join it has the friend tag's place under the coin pill, in
 -- green, until HudController takes it away; `awaySeen` is its fade, 0 shown to 1 gone
 local awayLine: string? = nil
@@ -289,7 +294,13 @@ local function redraw()
 	p.coinText.Text = Wallet.format(coinShown or coins)
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
 	-- (awayCoins) for its ten seconds the join's "+N while away" is what the tag says; the friends come back after
-	local friendText = awayLine or FriendViewRules.chipText(friendsHere)
+	local inviting = invite.on and awayLine == nil
+	local friendText = awayLine
+		or (
+			if inviting
+				then FriendViewRules.inviteText(friendsHere)
+				else FriendViewRules.chipText(friendsHere)
+		)
 	local fade = if awayLine then awaySeen else 0
 	home.friends = on() and friendText ~= nil and not focus
 	p.friends.Visible = home.friends and not away
@@ -298,6 +309,11 @@ local function redraw()
 	p.friendText.TextColor3 = if awayLine then Kit.GAIN_STRONG else Kit.INK
 	p.friendText.TextTransparency = fade
 	p.friendJar.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
+	p.friendFace.Visible = inviting
+	p.friendTap.Visible = inviting
+	-- a real 44 px tall tap area however small the chip is drawn
+	p.friendTap.Size = UDim2.new(1, 48, 0, math.max(FRIEND_TEXT + 14, math.ceil(44 / scale)))
+	p.friendTap:SetAttribute("Says", friendText or "")
 	p.friendChip.BackgroundTransparency = fade
 	p.friendEdge.Transparency = fade
 	p.friends.Position = UDim2.new(
@@ -439,6 +455,13 @@ function HUD.build(rootFrame: Frame)
 	local friendPad = Instance.new("UIPadding")
 	friendPad.PaddingLeft, friendPad.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
 	friendPad.Parent = friendChip
+	-- the words and pictures sit in their own row, so the invite tap area over the chip is not laid out with them
+	local friendWords = Instance.new("Frame")
+	friendWords.Name = "Row"
+	friendWords.BackgroundTransparency = 1
+	friendWords.AutomaticSize = Enum.AutomaticSize.X
+	friendWords.Size = UDim2.fromScale(0, 1)
+	friendWords.Parent = friendChip
 	local friendText = Instance.new("TextLabel")
 	friendText.Name = "Text"
 	friendText.BackgroundTransparency = 1
@@ -449,23 +472,48 @@ function HUD.build(rootFrame: Frame)
 	friendText.TextSize = FRIEND_TEXT
 	Kit.minText(friendText)
 	friendText.LayoutOrder = 2
-	friendText.Parent = friendChip
+	friendText.Parent = friendWords
 	-- (awayCoins) the tip jar in front of "+1,240 while away": those coins wait in the jar, not in the wallet
 	local friendRow = Instance.new("UIListLayout")
 	friendRow.FillDirection = Enum.FillDirection.Horizontal
 	friendRow.VerticalAlignment = Enum.VerticalAlignment.Center
 	friendRow.SortOrder = Enum.SortOrder.LayoutOrder
 	friendRow.Padding = UDim.new(0, 6)
-	friendRow.Parent = friendChip
+	friendRow.Parent = friendWords
 	local friendJar = Instance.new("Frame")
 	friendJar.Name = "Jar"
 	friendJar.BackgroundTransparency = 1
 	friendJar.Size = UDim2.fromOffset(FRIEND_TEXT + 6, FRIEND_TEXT + 6)
 	friendJar.LayoutOrder = 1
 	friendJar.Visible = false
-	friendJar.Parent = friendChip
+	friendJar.Parent = friendWords
 	Icons.draw("TipJar", friendJar)
+	-- (inviteChip) the friends picture, and one see-through button over the chip: a tap opens Roblox's invite window
+	local friendFace = Instance.new("Frame")
+	friendFace.Name = "Face"
+	friendFace.BackgroundTransparency = 1
+	friendFace.Size = UDim2.fromOffset(FRIEND_TEXT + 6, FRIEND_TEXT + 6)
+	friendFace.LayoutOrder = 1
+	friendFace.Visible = false
+	friendFace.Parent = friendWords
+	Icons.draw(FriendViewRules.INVITE_ICON, friendFace)
 	friendChip.Parent = friendsFrame
+	local friendTap = Instance.new("TextButton")
+	friendTap.Name = "Invite"
+	friendTap.Text = ""
+	friendTap.AutoButtonColor = false
+	friendTap.BackgroundTransparency = 1
+	friendTap.AnchorPoint = Vector2.new(0.5, 0.5)
+	friendTap.Position = UDim2.fromScale(0.5, 0.5)
+	friendTap.ZIndex = 2
+	friendTap.Visible = false
+	friendTap.Parent = friendChip
+	friendTap.Activated:Connect(function()
+		local fn = invite.fn
+		if invite.on and fn then
+			fn()
+		end
+	end)
 
 	-- Step bar, top centre: "Step 1 of 4 · Scrub the mud" over one pip per step.
 	local steps, stepsScale =
@@ -579,6 +627,8 @@ function HUD.build(rootFrame: Frame)
 		friends = friendsFrame,
 		friendText = friendText,
 		friendJar = friendJar,
+		friendFace = friendFace,
+		friendTap = friendTap,
 		friendChip = friendChip,
 		friendEdge = friendEdge,
 		coinIcon = coinIcon,
@@ -613,8 +663,26 @@ end
 
 -- Friends in the server (the Player attribute FriendsHere; nil while friendBonus is off).
 function HUD.setFriends(value: unknown)
+	local joined = invite.on and FriendViewRules.joined(friendsHere, value)
 	friendsHere = value
 	redraw()
+	local p = pieces
+	if joined and p and p.friends.Visible then
+		-- required here, not at the top: this module is near Luau's limit of top-level locals
+		local Motion = require(script.Parent:WaitForChild("Motion"))
+		Motion.popIn(p.friendChip) -- (inviteChip) one short pop when a friend joins; still with Reduced Motion
+	end
+end
+
+-- (switch inviteChip, issue 1776) `on`: the friend chip is the invite button now (FriendViewRules.invites).
+function HUD.setInvite(on: boolean)
+	invite.on = on
+	redraw()
+end
+
+-- (inviteChip) fn() when the invite chip is tapped. The UI opens nothing itself.
+function HUD.onInvite(fn: () -> ())
+	invite.fn = fn
 end
 
 -- (switch awayCoins, issue 1568) The line the tag under the coin pill shows instead of the friends: "+1,240 while

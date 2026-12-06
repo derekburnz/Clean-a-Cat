@@ -12,6 +12,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FriendViewRules = require(Shared:WaitForChild("FriendViewRules"))
+local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -150,10 +152,21 @@ local function keepOut()
 	end
 end
 
+-- (switch inviteChip, issue 1776) The client's report that the invite chip showed, or that the player tapped it and
+-- Roblox's invite window opened. Logged only: nothing is paid or changed for an invite.
+local function onReportInvite(player: Player, rawResult: unknown)
+	local result = Guard.oneOf(rawResult, FriendViewRules.INVITE_RESULTS)
+	if result == nil or not LiveFlags.isOn(FriendViewRules.INVITE_FLAG) then
+		return
+	end
+	Telemetry.event(player, `invite_{result}`, 1)
+end
+
 function VisitService.Init(_services: { [string]: any }) end
 
 function VisitService.Start()
 	NetService.on("RequestVisiting", { perSecond = 1, burst = 3 }, onSetting)
+	NetService.on(FriendViewRules.INVITE_REMOTE, { perSecond = 1, burst = 2 }, onReportInvite)
 	DataService.onLoaded:Connect(function(player: Player, _save: SaveSchema.Save)
 		showSetting(player)
 	end)

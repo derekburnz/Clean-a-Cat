@@ -143,6 +143,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
 	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet
+	Friends = { glyph = "👥", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the invite chip (inviteChip, issue 1776); no render yet
 	Bell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the long build bell on a build's pill (pillBell, issue 1837); no render yet
 	SupplyShampoo = { glyph = "🧴", fill = Color3.fromHex("FFC4D8"), round = false },
 	SupplySoap = { glyph = "🧼", fill = Color3.fromHex("A9DDFF"), round = false },

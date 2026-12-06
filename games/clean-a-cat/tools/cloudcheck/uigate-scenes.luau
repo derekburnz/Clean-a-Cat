@@ -377,6 +377,43 @@ local SCENES = {
 			UI.setFriends(2)
 		end,
 	},
+	-- inviteChip (issue 1776): the friend chip as the invite button. Nobody here yet, then two friends, then with the
+	-- Starter Pack ad under it.
+	{
+		"HudInvite",
+		function()
+			hud(true)
+			UI.setCoins(1240)
+			UI.setWashStage(nil)
+			flag("inviteChip", true)
+			UI.setFriends(0)
+			UI.setInvite(true)
+		end,
+	},
+	{
+		"HudInviteFriends",
+		function()
+			hud(true)
+			UI.setCoins(999999)
+			UI.setWashStage(nil)
+			flag("inviteChip", true)
+			UI.setFriends(2)
+			UI.setInvite(true)
+		end,
+	},
+	{
+		"HudInviteAd",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterPet", true)
+			flag("starterFloat", true)
+			flag("starterStay", true)
+			flag("inviteChip", true)
+			UI.setFriends(0)
+			UI.setInvite(true)
+		end,
+	},
 	-- (awayCoins, issue 1568) the join's "+N while away" has the friend tag's place under the coin pill, at a long number
 	{
 		"HudAwayLine",
@@ -2155,6 +2192,66 @@ local SCENES = {
 			flag("starterSolid", true)
 			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.StarterAd")
 				.setCover(true)
+		end,
+	},
+	-- coinOffer (issue 1807): the launch coin offer in the side ad spot. 2x Coins as a card with its struck regular
+	-- price, 2x Coins floating with no sale, then 3x Coins once 2x is owned.
+	{
+		"HudCoinOffer",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("coinOffer", true)
+			UI.setCoinOffer(true, {
+				key = "DoubleCoins",
+				icon = "ShopCoins2x",
+				title = "2x Coins",
+				price = 10,
+				was = 50,
+			})
+		end,
+	},
+	{
+		"HudCoinOfferFloat",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterFloat", true)
+			flag("starterStay", true)
+			flag("coinOffer", true)
+			UI.setCoinOffer(true, {
+				key = "DoubleCoins",
+				icon = "ShopCoins2x",
+				title = "2x Coins",
+				price = 10,
+			})
+		end,
+	},
+	{
+		"HudCoinOfferTriple",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("starterFloat", true)
+			flag("starterStay", true)
+			flag("coinOffer", true)
+			UI.setCoinOffer(true, {
+				key = "TripleCoins",
+				icon = "ShopCoins3x",
+				title = "3x Coins",
+				price = 50,
+				was = 100,
+			})
+		end,
+	},
+	-- coinOffer with nothing left to offer: the side spot is empty, the Starter Pack's ad does not come back.
+	{
+		"HudCoinOfferNone",
+		function()
+			allButtons(true)
+			flag("starterCard", true)
+			flag("coinOffer", true)
+			UI.setCoinOffer(true, nil)
 		end,
 	},
 	-- starterNoClock (issue 1069): the starter ad's chip says "New player offer" instead of the time left.
@@ -4413,6 +4510,8 @@ function Scenes.close()
 	end, function() end)
 	flag("pillBell", false)
 	flag("longBuildOffer", false)
+	flag("coinOffer", false)
+	UI.setCoinOffer(false, nil)
 	UI.useBuildBell(function()
 		return nil
 	end, function() end)
@@ -4458,6 +4557,8 @@ function Scenes.close()
 	end
 	flag("friendBonus", false)
 	UI.setFriends(nil)
+	flag("inviteChip", false)
+	UI.setInvite(false)
 	UI.setAwayLine(nil)
 	UI.setSideNote("Starter", nil)
 	local tester = game:GetService("Players").LocalPlayer
