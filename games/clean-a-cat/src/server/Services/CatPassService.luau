@@ -23,6 +23,7 @@ local BuildService = require(script.Parent:WaitForChild("BuildService")) :: any
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local GuideService = require(script.Parent:WaitForChild("GuideService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local PurchaseService = require(script.Parent:WaitForChild("PurchaseService"))
 local QuestService = require(script.Parent:WaitForChild("QuestService"))
@@ -86,6 +87,8 @@ local function give(
 		PetService.givePet(player, reward.item, reward.star or 1)
 	elseif kind == "outfit" or kind == "theme" or kind == "frame" then
 		pass.items[CatPassRules.itemKey(reward)] = true
+		-- (switch passWear) a first outfit or theme goes on by itself, and the window's lists are sent again
+		PassWearService.given(player, pass, reward)
 	end
 	if coins > 0 then
 		save.coins += coins

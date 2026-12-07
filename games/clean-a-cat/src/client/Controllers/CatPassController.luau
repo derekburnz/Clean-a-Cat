@@ -5,7 +5,9 @@
 -- track's button, which asks the server to open Roblox's prompt. The server checks every claim against the save.
 -- The window never opens by itself: the HUD's CatPass button shows while a season runs (the Player attribute
 -- CatPassSeason, set here) with a red "!" while a reward waits. A crate tile's chance badge opens the crate window,
--- and the CatPass comes back when that closes.
+-- and the CatPass comes back when that closes. (switch passWear) It also keeps what the server says the player owns
+-- and has on (the PassWear remote) for the window's outfit and theme tiles, and sends a tap on one (kind and item):
+-- the server checks the save owns it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,6 +17,7 @@ local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
@@ -30,6 +33,7 @@ local player = Players.LocalPlayer
 local crates: any = nil
 local state: CatPassRules.State? = nil
 local claimingAll = false
+local wear: PassWearRules.State? = nil -- (passWear) as the server last sent it
 
 local function on(): boolean
 	return LiveFlags.isOn(CatPassRules.FLAG)
@@ -55,6 +59,7 @@ local function refresh()
 	if player:GetAttribute(SEASON_ATTRIBUTE) ~= season then
 		player:SetAttribute(SEASON_ATTRIBUTE, season)
 	end
+	UI.setPassWear(if now and LiveFlags.isOn(PassWearRules.FLAG) then wear else nil)
 	UI.setCatPass(now, if now then price(now) else nil, chancesOn())
 	local waiting = if now then CatPassViewRules.waiting(CatPassViewRules.columns(now)) else 0
 	UI.setSideAlert(WINDOW, waiting > 0)
@@ -102,6 +107,15 @@ function CatPassController.Start()
 		state = read(raw)
 		refresh()
 	end)
+	Remotes.event(PassWearRules.STATE_REMOTE).OnClientEvent:Connect(function(raw: unknown)
+		wear = if type(raw) == "table" then PassWearRules.cleanState(raw) else nil
+		refresh()
+	end)
+	UI.onPassWear(function(kind: string, item: string)
+		if on() and LiveFlags.isOn(PassWearRules.FLAG) and wear ~= nil then
+			Remotes.event(PassWearRules.REMOTE):FireServer(kind, item)
+		end
+	end)
 	UI.onCatPassClaim(function(track: string, level: number)
 		if on() and state ~= nil then
 			Remotes.event(CatPassRules.CLAIM_REMOTE):FireServer(track, level)
@@ -138,7 +152,7 @@ function CatPassController.Start()
 			end)
 		end
 	end)
-	for _, name in { CatPassRules.FLAG, CrateViewRules.FLAG, CrateRules.FLAG } do
+	for _, name in { CatPassRules.FLAG, CrateViewRules.FLAG, CrateRules.FLAG, PassWearRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
 			:Connect(refresh)
 	end

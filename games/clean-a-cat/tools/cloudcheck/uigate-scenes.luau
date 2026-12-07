@@ -4799,11 +4799,53 @@ table.insert(SCENES, {
 		UI.open("CatPass")
 	end,
 })
+-- (passWear, issue 1883) Outfits and a theme the player owns are buttons on their own tiles: the Bow tie is on
+-- (gold, "On"), the Flower crown says "Wear" and the Mint walls say "Use". CatPassNone, the next scene, clears it.
+table.insert(SCENES, {
+	"CatPassWear",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		flag("passWear", true)
+		local state = catPassState(1050, true, true)
+		for level = 1, 10 do
+			state.free[tostring(level)] = true
+		end
+		for level = 1, 5 do
+			state.paid[tostring(level)] = true
+		end
+		UI.setPassWear({
+			owned = { outfit = { "BowTie", "FlowerCrown" }, theme = { "Mint" } },
+			wear = { outfit = "BowTie" },
+		})
+		UI.setCatPass(state, nil, true)
+		UI.open("CatPass")
+	end,
+})
+-- (passWear, issue 1983) The outfits and themes page: every outfit on top and every theme under it, the owned ones
+-- as buttons and the rest with a lock, and the page button showing the paw to come back.
+table.insert(SCENES, {
+	"CatPassWearPage",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		flag("passWear", true)
+		UI.setPassWear({
+			owned = { outfit = { "BowTie", "FlowerCrown" }, theme = { "Mint" } },
+			wear = { outfit = "BowTie", theme = "Mint" },
+		})
+		UI.setCatPass(catPassState(1050, true, true), nil, true)
+		UI.open("CatPass")
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow").showWear(true)
+	end,
+})
 -- Between seasons: the window says a new CatPass starts soon.
 table.insert(SCENES, {
 	"CatPassNone",
 	function()
 		flag("catPass", true)
+		flag("passWear", false)
+		UI.setPassWear(nil)
 		UI.setCatPass(nil, nil, false)
 		UI.open("CatPass")
 	end,

@@ -1013,6 +1013,16 @@ function UI.setCatPass(state: any, price: number?, chances: boolean)
 	CatPassWindow.set(state, price, chances)
 end
 
+-- (switch passWear) The outfits and themes the player owns and has on (PassWearRules.State; nil with the switch
+-- off), and the tap on one's tile: kind and item, "none" to take the kind off. CatPassController sends it on.
+function UI.setPassWear(wear: any)
+	CatPassWindow.setWear(wear)
+end
+
+function UI.onPassWear(fn: (kind: string, item: string) -> ())
+	CatPassWindow.onWear(fn)
+end
+
 function UI.onCatPassClaim(fn: (track: string, level: number) -> ())
 	CatPassWindow.onClaim(fn)
 end

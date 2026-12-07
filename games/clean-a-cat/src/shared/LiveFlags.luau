@@ -494,6 +494,7 @@ LiveFlags.KEYS = {
 	"catVariants", -- (issue 1887, Derek 2026-12-06: at least 24 cat variants for common, uncommon and rare, 12 for epic, legendary and special) Model-Agent's 60 new cats join the line, the chance board and the Cat Index, and two join the special visitors: with moreCats and newCoats the counts are 24, 24, 24, 12, 12 and 12 special. The chances per rarity do not change; the Index totals and milestone numbers grow. Their models wait in the server's stash (catStash). Held off in dev until their portraits are uploaded (CatRules.VARIANT_ROSTER, VARIANT_SPECIALS, AssetStashRules)
 	"checkinToday", -- (with checkinCard; issue 1937, Derek 2026-12-06) on the check in card today is a yellow tile with a thick gold edge and a Today tag, the day after has a lilac edge and a Next tag, and taken days are dimmed, so the three cannot be mixed up (UI/CheckinCard); client only; off by default
 	"catPass", -- the CatPass (issue 1883): quests, Next goals and hand washes give paw points, 30 levels a season, a free reward on each; CatPassService and the CatPass window
+	"passWear", -- CatPass outfits and spa themes show in the game (issue 1883, claim issue 1979; Derek 2026-12-06: "cat outfits for pets and spa themes ... make sure they work properly"): a claimed outfit was only saved as owned; now the outfit a player picks is worn by all their pets on every screen (CleanACat_Outfit_<id> on the head or neck) and the theme they pick stands in their spa (CleanACat_Theme_<id> at SpotWallpaper); a claimed one goes on by itself while nothing of its kind is on, and the CatPass window lists what is owned to change it or take it off (PassWearRules, PassWearService, Spa/PetOutfit, PetController); needs catPass; server and client; off by default
 	"catPassPaid", -- the CatPass paid track (issue 1883): one developer product a season, one more fixed reward on every level; needs catPass
 	"crateTypes", -- crate types, first part (issue 1892): the normal crate becomes the Bubble Crate with kinder odds 42, 28, 18, 9, 3, Pearl and Halo, and a luck counter (the 10th crate in a row with no Epic or better gives one)
 	"spaInside", -- (issue 1890, Derek 2026-12-06) the walk-in spa: Model-Agent's deeper room on the deeper street, the counter moved inside with a drop off end and a pickup end, the owners waiting on the lobby's seats or standing places, and customers walking in and out through the one door (SpaLayout.INSIDE_SPOTS, PlotService, WalkRules.doorVia, CustomerWalkController, WaitAreaRules); needs bigSpa and buildLines; the room is chosen when the plots are placed, so it takes effect on the next server; server and client; off by default
@@ -970,6 +971,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	checkinToday = true,
 	catPass = true,
 	catPassPaid = true,
+	passWear = true,
 	crateTypes = true,
 	spaInside = true,
 	bowClear = true,
