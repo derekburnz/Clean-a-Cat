@@ -2,7 +2,6 @@
 
 ## 0. Since the new project (2026-12-05)
 - Go-live key list: PR 1777 (handPicture, checkinTap, boardFade, scrubWear shrink note) merged. PR 1787 adds toastUnderTip, pickTipClear, tipTray. Still to add once merged: buildShow (needs buildMoment; live with or after buildTrack) and quickPrint (needs printTick) from PR 1784, hudRoom from PR 1785 (first-session UI), dayCycle (server only, issue 1736) when Gameplay opens it. Run the sweep check after each merge.
-- Issue 1775 closed: verdicts on EL4CTEO's repos in `el4cteo-repos-2026-12-05.md`; follow-ups 1778 (DevForum MCP), 1779 (blender-skills 1.4.2 and rust-blender-mcp trial), 1780 (roblox-skills refresh), 1781 (Studio MCP trial, needs-owner).
 - Issue 1776 (Growth part): invite events and the invite gift policy check are in `docs/growth/events-spec.md` (PR 1787). The build is Design's and Gameplay's.
 - prepush.sh takes about 15 minutes on a cloud thread: run it in the background with a 40 minute timeout.
 
@@ -99,7 +98,6 @@ Read everything above. Events spec now lists the real ask ids and the like ask i
 No fur clumps or puffs (tangles and fluff, PR 831 rework) in any ad, thumbnail, icon, video or social image. They stay in the game only. Check every promo frame.
 
 ### Overnight status 2026-11-27 (Growth-Agent, for Review-QA's morning report)
-- Done: store description text ready (store-copy-draft.md, update 2026-11-26; issue 892 waits on Gameplay-Engineer's tools PR and the account); like how-to pop up spec (like-howto-popup-spec-2026-11-26.md, issue 869, copy updated for the heart icon; build waits on Design-Agent and Model-Agent PR 976); appeal note for the suspension (appeal-note-thumbsup-2026-11-27.md); Open Cloud "User is moderated" write-up; reel notes; store video and social footage reviewed.
 - Promo check 2026-11-27 4 AM ET: final store video (14.3 s) and the six store art files, viewed frame by frame: no fur clumps or puffs, no HUD, no prices, no hand icons. One pale green square (the scrub sponge, real gameplay) shows in seconds 2 to 3 of the store video; Motion-FX kept it on purpose. Social footage: same check passed earlier; re-cut not seen since. I did not see the new image gate's rules, so I did not apply them; no promo piece contains the three retired hand icons.
 - Not done, on hold by order: any upload or change on store or social pages (store page art and icon E, issue 901, stays declined tonight); the page thumbnails are still not on the game page (key route failed).
 
@@ -120,7 +118,5 @@ Still Derek's: server size six (done), private server price set once, questionna
 
 ### Update 2026-11-30 ET (Growth-Agent)
 - Weekly rival read done (9:30 AM ET): see the 2026-11-30 line in benchmark-sheet.md. Capybara Onsen 241 playing (97.5%), My Pet Salon! 50, Save a Horse 11. Next read 2026-12-07 9:30 AM ET.
-- Issue 1066 is closed. PR 1389 (starterStrip: a small picture of each Starter Pack item) is in review. Teaser post and cat group art drafts are done (group-teaser-post-2026-11-30.md, group-brand-2026-11-30/).
 
 ## Added 2026-12-04 (Derek)
-- `video-notes-2026-12-04.md` beside this file: notes from 12 video transcripts (Derek's picks first), where they disagree, what is new for Clean a Cat, and 7 videos still unread. Read its short version at the top first.

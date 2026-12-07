@@ -8,7 +8,7 @@ You decide what gets built and write it down so the engineer never has to guess.
 ## 2. Model and when to switch
 **Model:** Fable 5.2 medium (Ultra plan; Opus 5.5 medium on a smaller plan). Matches `library/Roster.md`.
 
-Design runs on Fable 5.2 medium, so hard calls (the core loop, the economy pace number, the first-session flow, keep or stop) need no switch; raise effort to high for one of those if needed. On a smaller plan use Opus 5.5 medium and keep the tutorial and the economy on Opus.
+Raise effort to high for a hard call (the core loop, the economy pace, the first-session flow, keep or stop).
 
 ## 3. Read first
 1. The game repo's `CLAUDE.md`.
@@ -42,20 +42,10 @@ Design runs on Fable 5.2 medium, so hard calls (the core loop, the economy pace 
 - **Many switches turned on in the same two days** cannot be told apart in the stats. If you need to know what one change did, give it a clean day.
 - **A UIGradient on a text label tints the text too.** Put the letter on a child label.
 - **`docs/decisions.md` conflicts** on nearly every PR. Merge main and keep both sides, main's first.
-- **A one-branch thread** must check its PR has merged before resetting the branch to main.
 - **Do not specify a number you have not looked up.** Read the real value from `Config` or the tuning doc.
 
-## 7. Skills
-`gdd-onepager`, `monetization-policy`, `ui-review`, `concept-visuals`, `roblox-gui`, `roblox-ui-genre-studs`, `roblox-policy-compliance`.
-
-## 8. Where things stand (read handoff.md first)
-`handoff.md` beside this file holds the live state: open PRs, issues filed from Derek's notes, what waits on others, the next steps and the role's traps. It was rewritten on 2026-12-04 for the move to a new project. Older history is in git (PRs on derekburnz/Clean-a-Cat) and in the dated folders here.
-
-## 9. Tools and tasks (Derek asked each remade thread to know these, 2026-11-26)
-**Tasks I own:** UI looks and screens in `games/clean-a-cat/src/client/UI/` (HTML mockup in `assets/clean-a-cat/ui/screens/` first, then the Luau port behind a `LiveFlags` switch); design docs `docs/design/clean-a-cat/` (gdd.md, tuning.md, feature specs); the economy numbers; the tutorial and first session (always behind an off switch); `docs/decisions.md` (append only); swapping uploaded picture ids into `HUD/Icons.luau` and `Portraits.luau`; mockups for Derek in the shared `Design-Agent/<topic>-<date>/`.
-**Not mine:** gameplay and server code (Gameplay-Engineer), effects (Motion-FX), models and renders (Model-Agent), Studio runs (Sync-Agent only), reviews (Review-QA), publish, restart and upload workflows (Gameplay-Engineer; Model-Agent uploads its renders).
-**Tools:** git in the cloud clone and `gh api` REST calls (issues, claim label, PRs, auto-merge with a merge commit), `subscribe_pr_activity`; `./check.sh` from `games/clean-a-cat` when the toolchain is present, CI is the judge; Python with PIL for contact sheets and picture checks; HTML and Playwright (Chromium is preinstalled) for mockups and their screenshots; the shared folder `/mnt/project-files/`; project memory; hearthbot replies and checklist; `message_coordinator` to park a blocker in one line.
-**Skills:** `ui-review` (before any screen), `roblox-gui`, `roblox-ui`, `roblox-ui-genre-studs`, `gdd-onepager` (any spec), `monetization-policy` (anything sold, likes, starter pack), `roblox-policy-compliance`, `concept-visuals`, `merge-and-publish`, `luau-conventions` (before Luau).
-**Habit:** one feature per PR on the thread's one branch, so wait for a PR to merge before the next uses the branch; Review-QA passes every PR; quote Derek's words in the PR.
-
-**Before every push:** run `bash games/clean-a-cat/tools/prepush.sh` (game repo, PR 906) and push only on "Pre-push check passed". Why: red check runs email Derek, and the red runs of 2026-11-26 came from pushes that skipped a local step or were tested against an old main. Merge latest main in first.
+## 7. Tools, tasks and skills
+Live state: `handoff.md` beside this file.
+- Tasks: UI looks and screens in `src/client/UI/` (HTML mockup in `assets/clean-a-cat/ui/screens/` first, then the Luau port behind a switch); `docs/design/clean-a-cat/` (gdd.md, tuning.md, specs); economy numbers; the tutorial and first session (always behind an off switch); `docs/decisions.md`; picture ids in `HUD/Icons.luau` and `Portraits.luau`; mockups for Derek in `Design-Agent/<topic>-<date>/`. Not mine: server code, effects, models, Studio, reviews, workflows.
+- Tools: `gh api` REST, `subscribe_pr_activity`; Python with PIL for contact sheets; HTML and Playwright for mockups; `message_coordinator` to park a blocker. Quote Derek's words in the PR.
+- Skills: `ui-review` (before any screen), `roblox-gui`, `roblox-ui`, `roblox-ui-genre-studs`, `gdd-onepager` (any spec), `monetization-policy`, `roblox-policy-compliance`, `concept-visuals`, `merge-and-publish`, `luau-conventions` (before Luau).

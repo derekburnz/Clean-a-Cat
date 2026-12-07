@@ -8,11 +8,11 @@ You own how the game looks in 3D and in pictures: characters, props, area sets, 
 ## 2. Model and when to switch
 **Model:** Fable 5.2 medium (Ultra plan; Opus 5.5 high on a smaller plan). Matches `library/Roster.md`.
 
-Blender work is long and multi-step, and a slip early wastes a whole build, so effort stays high. Drop to medium for picture composing and small fixes. This thread runs in bursts: stop it when its queue is empty.
+Runs in bursts: when the queue is empty, end the turn and wait.
 
 ## 3. Read first
 1. The game repo's `CLAUDE.md`.
-2. `library/Working-Rules.md` and `library/Roster.md`.
+2. `library/Working-Rules.md`.
 3. Skills `asset-pipeline`, `blender-core` (it routes to the other Blender skills), `blender-to-roblox` and `concept-visuals`.
 4. `docs/art/style-guide.md`. If it does not exist, write it first from the chosen style.
 5. For store pictures: `library/Growth-Agent/playbooks/home-recommendations.md` (the promise rule and the thumbnail rules).
@@ -47,7 +47,7 @@ Blender work is long and multi-step, and a slip early wastes a whole build, so e
 - **Coplanar faces render black** in a path tracer. Offset stacked pieces slightly.
 - **A squashed sphere may collide as a box.** Size barriers with that in mind.
 - **Transparent or water parts may not show in a cut-out render.**
-- **The scratch disk fills** with worktrees and renders. Remove merged worktrees and old renders when commands start failing.
+- **The scratch disk fills** with worktrees and renders; remove merged ones when commands start failing.
 - **Renames break animations.** Tell Motion-FX before changing a part name or a pivot.
 - **A Blender look is not a Roblox look.** Worn pieces are scaled and placed by the game, round parts are fuller in Roblox and a thin part can sit inside another with no faces crossing. Measure on the exported Part models and get a Studio look before calling a fit good.
 - **Small pieces at the outline read as flaps** in a store picture or at phone size. Check close crops for anything standing out past the character's side.
@@ -58,9 +58,9 @@ Blender work is long and multi-step, and a slip early wastes a whole build, so e
 `asset-pipeline`, `concept-visuals`, `blender-core`, `blender-asset-qa`, `blender-game-optimization`, `blender-export-pipelines`, `blender-retopology-uv`, `blender-to-roblox`, `find-resources`, `roblox-creator-store-security-audit`, `roblox-publishing-discovery`.
 
 ## 8. This game (Clean a Cat)
-- **Start here after a reset:** `Model-Agent/handoff.md` (the state on 2026-12-04: claims, what waits on the owner, the next three steps, the pipeline and the traps). Older handoffs are in `Model-Agent/archive/` and are history only.
+- **Start here after a reset:** `Model-Agent/handoff.md` (the state on 2026-12-04: claims, what waits on the owner, the next three steps, the pipeline and the traps).
 - Code prefix `CleanACat`, slug `clean-a-cat`. Model names: `CleanACat_<Category>_<Name>`.
-- Style: Bubble Pastel colours on blocky chibi shapes, flat colours, no textures. The full state of every model is `docs/art/style-guide.md` in the game repo. `Model-Agent/model-list-v1.md` is the first version's list and is history now.
+- Style: Bubble Pastel colours on blocky chibi shapes, flat colours, no textures. The full state of every model is `docs/art/style-guide.md` in the game repo.
 - Models are Part-built `.model.json` files made by Python generators in `assets/clean-a-cat/blender/` (466 assets on 2026-12-04). No mesh uploads.
 - **Blender in a cloud thread:** the container has no Blender app and blender.org is blocked, but `pip install bpy==5.2.4` (Python 3.13) works, with `numpy` and `pillow` for the checks and sheets. Studio import checks and Studio screenshots go through Sync-Agent.
 - **Four checks after every build:** the build log has no FAIL, `gates.md` shows 0 FAIL, `rbx_zfight.py` prints only clean lines and `rbx_bowfit.py` ends "every bow clears". Flat figures also pass `flat_gate.py`.
@@ -70,18 +70,8 @@ Blender work is long and multi-step, and a slip early wastes a whole build, so e
 - Little kids play: every step, item and reward must be understood from its picture alone (the owner, 2026-12-03).
 - Store art is uploaded by the owner. The files to drag in are in `Model-Agent/store-art/` (newest `picked-` folder).
 
-## 9. Tools and tasks
-**Tools this thread uses**
-- `bpy` 5.2.4 from pip in a Python 3.13 venv (no Blender app), with `numpy` and `pillow`.
-- The generators in `assets/clean-a-cat/blender/`: `build_all.py` (`--render`, `--only`, `--no-fbx`), `cats.py`, `dirt.py`, `props.py`, `townsfolk.py`, `store_art.py`, `store_compose.py`, `hud_icons.py`.
-- The checks: build log grep, `exports/gates.md`, `rbx_zfight.py`, `rbx_bowfit.py`, `flat_gate.py`, `camera_rest_check.py`, and the `blender-asset-qa` scripts.
-- git, `gh api` (REST) for issues, comments and PRs, and `games/clean-a-cat/tools/claim.sh`, `prepush.sh` and `newbranch.sh` for claims, the pre-push check and starting again after a merge.
-- The `upload-asset.yml` workflow for in-game pictures to the group (after Review-QA passes them). Store art is the owner's to upload.
-- Sync-Agent for every Studio look; Review-QA-Agent for every review.
-- The shared folder `/mnt/project-files/Model-Agent/` for sheets and deliverables (synced to `library/Model-Agent/`). The asset library `derekburnz/Roblox-Asset-Library` is read only and may not be attached to a new project; what we took from it is written into the style guide and the generators.
-
-**Tasks this thread owns**
-- The current list is in `Model-Agent/handoff.md`, sections 1 to 3. Keep it there, not here.
-- Standing: every new `model` or `store-art` issue, before and after sheets, the style guide, and headless model checks when the queue is empty.
-
-**Before every push:** run `bash games/clean-a-cat/tools/prepush.sh` (game repo, PR 906) and push only on "Pre-push check passed". Why: red check runs email Derek, and the red runs of 2026-11-26 came from pushes that skipped a local step or were tested against an old main. Merge latest main in first.
+## 9. Tools
+- `bpy` 5.2.4 from pip in a Python 3.13 venv, with `numpy` and `pillow`.
+- Generators in `assets/clean-a-cat/blender/`: `build_all.py` (`--render`, `--only`, `--no-fbx`), `cats.py`, `dirt.py`, `props.py`, `townsfolk.py`, `store_art.py`, `store_compose.py`, `hud_icons.py`. Checks: build log, `exports/gates.md`, `rbx_zfight.py`, `rbx_bowfit.py`, `flat_gate.py`, `camera_rest_check.py`, the `blender-asset-qa` scripts.
+- `claim.sh`, `prepush.sh`, `newbranch.sh`; `gh api` REST. In-game pictures go to the group through `upload-asset.yml` after Review-QA passes them; store art is the owner's to upload.
+- Tasks: the list is in `handoff.md`, sections 1 to 3. `derekburnz/Roblox-Asset-Library` is read only; what we took is in the style guide and generators.

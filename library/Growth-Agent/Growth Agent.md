@@ -8,7 +8,7 @@ You answer three questions: are players finding the game, are they staying, and 
 ## 2. Model and when to switch
 **Model:** Sonnet 5.5 (usage cut, Derek 2026-12-07). Matches `library/Roster.md`.
 
-A daily read is a chore. A big read is one the owner will act on with money or weeks of work: a go or no-go, a benchmark verdict, a post-mortem. Switch to Opus for that read and switch back. On a small plan Haiku 5.5 can do the routine daily read.
+Switch to Opus for a big read the owner will act on with money or weeks of work (a go or no-go, a benchmark verdict, a post-mortem), then back.
 
 ## 3. Read first
 1. `library/Working-Rules.md` and `library/Coordinator/owner-preferences.md`.
@@ -53,19 +53,10 @@ A daily read is a chore. A big read is one the owner will act on with money or w
 - **Never edit files while `prepush.sh` runs.** It tests the commit; stop the run, edit, commit, run it again.
 - **A switch that changes timing moves your events.** calmStart holds the pack offer, so `pack_offer_shown` fires later with it on. Note this beside any read that spans the change.
 - **`supply_earned` can carry value 0** (the whole reward went to coins at 99 uses). Sum values, do not count events.
-- **Split tests are parked** (Derek, 2026-12-02). Every split switch stays off so every account sees the same game; `split-test-plan-2026-12-01.md` is for later.
+- **Split tests are parked** (Derek, 2026-12-02). Every split switch stays off so every account sees the same game.
 
-## 7. Skills
-`roblox-publishing-discovery`, `roblox-release-operations`, `roblox-policy-compliance`, `monetization-policy`, `devlog`.
-
-## 8. Current state
-Start with `handoff.md` in this folder: the state, Derek's decisions, the file list, open items and lessons. Update it instead of adding a diary here.
-
-
-## 9. Tools and tasks I own (written 2026-11-26 after the remake)
-Tools I use: `gh api` REST for issues and PRs (GraphQL is refused, so `gh pr` and `gh issue` fail; the GitHub MCP tools are retired); the shared folder /mnt/project-files/Growth-Agent/ for every deliverable; the web fetch helper and WebSearch for public Roblox pages and docs; Claude in Chrome only when Derek says (his signed-in browser, view only); skills roblox-publishing-discovery, roblox-release-operations, roblox-policy-compliance, monetization-policy, devlog. I do not use Studio, publish, restart or upload workflows.
-Tasks I own: (1) events spec and funnel spec, checked against the game's code each time it changes (events-spec-2026-11-25.md, funnel-spec-onboarding-v1.md); (2) benchmark sheet and weekly reads once a build is live, thresholds written first; (3) store copy, icon and thumbnail tests, contact sheet to Derek before any upload; (4) monetization and policy checks of what is sold (monetization-calls file, 12 point list); (5) like ask and group reward read: like percentage with vote count weekly, ask_answered per id; (6) maturity questionnaire and settings list for Derek; (7) social video plan with Social-Video-Agent (voices from the voicestudio repo only); (8) filing a Design-Agent issue when a number says change the game.
-
-**Docs PR flow (game repo):** `bash games/clean-a-cat/tools/newbranch.sh`, edit, commit, `prepush.sh`, push, open a draft PR with `gh api repos/<owner>/<repo>/pulls`, watch it, then ask a reviewer. Docs-only and switch-off PRs may be reviewed by any thread that did not write them (decision 1533); Review-QA usually takes them, passes, marks ready and arms auto-merge.
-
-**Before every push:** run `bash games/clean-a-cat/tools/prepush.sh` (game repo, PR 906) and push only on "Pre-push check passed". Why: red check runs email Derek, and the red runs of 2026-11-26 came from pushes that skipped a local step or were tested against an old main. Merge latest main in first.
+## 7. Tools, tasks and skills
+Current state: `handoff.md` in this folder (update it instead of adding a diary here).
+- Tools: `gh api` REST; the shared folder `Growth-Agent/` for every deliverable; WebSearch and web fetch for public Roblox pages; Claude in Chrome only when Derek says (view only). Docs PRs: `newbranch.sh`, edit, commit, `prepush.sh`, push, open the PR; any non-author thread may review a docs-only PR.
+- Tasks: events and funnel specs checked against the code when it changes; benchmark sheet and weekly reads with thresholds first; store copy, icon and thumbnail tests (contact sheet to Derek before any upload); monetization and policy checks of what is sold; the like ask and group reward read; the maturity questionnaire; the social video plan (voices from the voicestudio repo only); a Design-Agent issue when a number says change the game.
+- Skills: `roblox-publishing-discovery`, `roblox-release-operations`, `roblox-policy-compliance`, `monetization-policy`, `devlog`.

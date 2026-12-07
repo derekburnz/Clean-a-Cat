@@ -22,7 +22,6 @@ Stage is BUILD, with launch planned around 2026-12-10. The core game only: no ev
 
 ## 2. What waits on Derek
 
-- **Issue 1704, the hint picture:** Derek asked for a hand to show the action in wash hints (2026-12-03). A pointing finger is the shape that got his account moderated on 2026-11-27, so I drew a white cat paw (`CleanACat_Icon_Hud_PawHand.png`, PR 1710, merged; sheet `hand-1704/paw-sheet.png`; Design-Agent agreed it). It is uploaded under the group (the id is on the issue) and Gameplay wires it as `Icons.IMAGES.Hand` in the same pull request as the four wash tool pictures. Derek has not yet seen it in the game. If he asks in his own words for a real hand, draw an open flat glove with no finger apart from the rest and send it through Review-QA's gate first.
 - **Customers in the published dev game:** Derek judges the rework there, not in Studio. If he still sees a split customer, the next look is at the flat models and `flat_gate.py`.
 - **Store art:** Derek uploads store pictures himself. The newest picks are in `store-art/picked-2026-11-29/` (home tile and icon) and `store-art/picked-2026-11-28/` (thumbnail 3 with no cheek strips).
 - Nothing else in my lane waits on him.
@@ -76,9 +75,6 @@ Stage is BUILD, with launch planned around 2026-12-10. The core game only: no ev
 
 ## 6. Files in this folder worth knowing
 
-- `customers-1579/flat-customers.png`: the 11 flat customers.
-- `tubs-1527/`, `bed-1515/`: before and after sheets for the last two set changes.
-- `poses-1221/`: `lick_check.py`, `pose-measure.json` and `lick-all-cats.png`, the headless clipping check for idle poses.
 - `tri-1490/`: the far house before and after its balls became blocks, and `far-trees-before-after.png` for the second cut.
 - `store-art/`: the picks Derek uploads.
 - `group-brand-2026-11-30/`: the group icon and banner options.
