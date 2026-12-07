@@ -2529,6 +2529,53 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_Rug.png"
  },
  {
+  "name": "CleanACat_Build_SpaSign0",
+  "category": "Build",
+  "module": "builds",
+  "objects": [
+   "CleanACat_Build_SpaSign0"
+  ],
+  "triangles": 480,
+  "budget": 3000,
+  "parts": 40,
+  "size_studs": {
+   "x": 10.92,
+   "y": 0.44,
+   "z": 1.42
+  },
+  "size_roblox": [
+   10.92,
+   1.42,
+   0.44
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "480/3000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "240 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.21 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.23",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Build_SpaSign1",
   "category": "Build",
   "module": "builds",
@@ -123017,6 +123064,126 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Pet_Starcoat.png"
  },
  {
+  "name": "CleanACat_Pet_Halo",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Halo_Body",
+   "CleanACat_Pet_Halo_Head",
+   "CleanACat_Pet_Halo_Eye1",
+   "CleanACat_Pet_Halo_Eye2",
+   "CleanACat_Pet_Halo_EarL",
+   "CleanACat_Pet_Halo_EarR",
+   "CleanACat_Pet_Halo_Tail",
+   "CleanACat_Pet_Halo_LegF1",
+   "CleanACat_Pet_Halo_LegF2",
+   "CleanACat_Pet_Halo_LegB1",
+   "CleanACat_Pet_Halo_LegB2",
+   "CleanACat_Pet_Halo_Prop",
+   "CleanACat_Pet_Halo_Glow",
+   "CleanACat_Pet_Halo_Prop2",
+   "CleanACat_Pet_Halo_Wings_Glow",
+   "CleanACat_Pet_Halo_Tail_Star_Glow",
+   "CleanACat_Pet_Halo_Star2",
+   "CleanACat_Pet_Halo_Star3",
+   "CleanACat_Pet_Halo_Star3_Glow"
+  ],
+  "triangles": 1840,
+  "budget": 2400,
+  "parts": 152,
+  "size_studs": {
+   "x": 2.95,
+   "y": 2.25,
+   "z": 2.3
+  },
+  "size_roblox": [
+   2.95,
+   2.3,
+   2.25
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1840/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1070 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Pet_Pearl",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Pearl_Body",
+   "CleanACat_Pet_Pearl_Head",
+   "CleanACat_Pet_Pearl_Eye1",
+   "CleanACat_Pet_Pearl_Eye2",
+   "CleanACat_Pet_Pearl_EarL",
+   "CleanACat_Pet_Pearl_EarR",
+   "CleanACat_Pet_Pearl_Tail",
+   "CleanACat_Pet_Pearl_LegF1",
+   "CleanACat_Pet_Pearl_LegF2",
+   "CleanACat_Pet_Pearl_LegB1",
+   "CleanACat_Pet_Pearl_LegB2",
+   "CleanACat_Pet_Pearl_Prop",
+   "CleanACat_Pet_Pearl_Glow",
+   "CleanACat_Pet_Pearl_Prop2",
+   "CleanACat_Pet_Pearl_Wings_Glow",
+   "CleanACat_Pet_Pearl_Tail_Pearl_Glow",
+   "CleanACat_Pet_Pearl_Star2",
+   "CleanACat_Pet_Pearl_Star3",
+   "CleanACat_Pet_Pearl_Star3_Glow"
+  ],
+  "triangles": 1376,
+  "budget": 2400,
+  "parts": 100,
+  "size_studs": {
+   "x": 1.65,
+   "y": 2.19,
+   "z": 2.32
+  },
+  "size_roblox": [
+   1.65,
+   2.32,
+   2.19
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1376/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "898 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Prop_BowButtonMint",
   "category": "Prop",
   "module": "props",
@@ -126164,6 +126331,194 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Station_Tub.png"
+ },
+ {
+  "name": "CleanACat_Station_Tub_Gold",
+  "category": "Station",
+  "module": "stations",
+  "objects": [
+   "CleanACat_Station_Tub_Gold",
+   "CleanACat_Station_Tub_Gold_Water",
+   "CleanACat_Station_Tub_Gold_Foam",
+   "CleanACat_Station_Tub_Gold_Bubbles",
+   "CleanACat_Station_Tub_Gold_Stream"
+  ],
+  "triangles": 3384,
+  "budget": 3400,
+  "parts": 91,
+  "size_studs": {
+   "x": 6.05,
+   "y": 4.64,
+   "z": 4.59
+  },
+  "size_roblox": [
+   6.05,
+   4.59,
+   4.64
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "3384/3400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2158 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Station_Tub_Marble",
+  "category": "Station",
+  "module": "stations",
+  "objects": [
+   "CleanACat_Station_Tub_Marble",
+   "CleanACat_Station_Tub_Marble_Water",
+   "CleanACat_Station_Tub_Marble_Foam",
+   "CleanACat_Station_Tub_Marble_Bubbles",
+   "CleanACat_Station_Tub_Marble_Stream"
+  ],
+  "triangles": 3384,
+  "budget": 3400,
+  "parts": 91,
+  "size_studs": {
+   "x": 6.05,
+   "y": 4.64,
+   "z": 4.59
+  },
+  "size_roblox": [
+   6.05,
+   4.59,
+   4.64
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "3384/3400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2158 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Station_Tub_Tin",
+  "category": "Station",
+  "module": "stations",
+  "objects": [
+   "CleanACat_Station_Tub_Tin",
+   "CleanACat_Station_Tub_Tin_Water",
+   "CleanACat_Station_Tub_Tin_Foam",
+   "CleanACat_Station_Tub_Tin_Bubbles",
+   "CleanACat_Station_Tub_Tin_Stream"
+  ],
+  "triangles": 3216,
+  "budget": 3400,
+  "parts": 85,
+  "size_studs": {
+   "x": 6.05,
+   "y": 4.64,
+   "z": 4.59
+  },
+  "size_roblox": [
+   6.05,
+   4.59,
+   4.64
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "3216/3400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2038 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Station_Tub_Wood",
+  "category": "Station",
+  "module": "stations",
+  "objects": [
+   "CleanACat_Station_Tub_Wood",
+   "CleanACat_Station_Tub_Wood_Water",
+   "CleanACat_Station_Tub_Wood_Foam",
+   "CleanACat_Station_Tub_Wood_Bubbles",
+   "CleanACat_Station_Tub_Wood_Stream"
+  ],
+  "triangles": 3348,
+  "budget": 3400,
+  "parts": 88,
+  "size_studs": {
+   "x": 6.05,
+   "y": 4.64,
+   "z": 4.59
+  },
+  "size_roblox": [
+   6.05,
+   4.59,
+   4.64
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "3348/3400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2132 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  },
  {
   "name": "CleanACat_Station_WaitBench",

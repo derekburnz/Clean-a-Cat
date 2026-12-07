@@ -96,14 +96,39 @@ def _ring(b, z, h, r_out, width, swatch, n=6):
         b.box_base((0, sy * r, z + 0.006 + 0.004 * (sy > 0)), (2 * HALF + 0.05, width, h - 0.004), swatch)
 
 
+# The tub looks (#1864, Design's spa-lines.md: the Tub look line goes tin, wood, porcelain, marble, gold; "tubs could
+# start at like metal, then marble", the owner on 2026-12-06). The porcelain one is the tub above, unchanged. Each
+# look is the same tub, size, parts and attachments in other swatches: (foot of the body, body, band, rim, the
+# painted discs or None, the ankle and paw, the toes, the tap). A wood tub gets a second hoop and no claw gold.
+TUB_LOOKS = {
+    "Tin": ("fur_gunmetal", "fur_pewter", "fur_gunmetal", "fur_silver", None, "fur_gunmetal", "fur_charcoal",
+            "fur_gunmetal"),
+    "Wood": ("dark_wood", "caramel_wood", "dark_wood", "wood_light", None, "dark_wood", "fur_seal", "brass"),
+    "Marble": ("coat_marble", "pearl", "gold_mid", "offwhite", ("coat_marble", "fur_silver"), "gold_mid",
+               "gold_dark", "gold_mid"),
+    "Gold": ("gold_dark", "gold_mid", "gold_light", "gold_light", ("gold_light", "sparkle"), "gold_light",
+             "gold_dark", "gold_light"),
+}
+TUB_LOOK = [None]                # the look being built (None: the porcelain tub)
+
+
+def _look(i, default):
+    return default if TUB_LOOK[0] is None else TUB_LOOKS[TUB_LOOK[0]][i]
+
+
 def _tub_shell(b):
     """The claw-foot bath of the store picture (Derek chose it there, #157 brings it into the game): a sky blue
     body that flares out, a gold band at the flare, a rolled white rim, and white bubbles painted on the front."""
     flare = FOOT_H + 0.42
-    _pill(b, FOOT_H, flare - FOOT_H + 0.05, BODY_R - 0.2, "pastel_sky")            # the foot of the body
-    _pill(b, flare, FLOOR_Z - flare, BODY_R, "pastel_sky")                         # the body, solid to its floor
-    _pill(b, flare - 0.03, 0.12, BODY_R + 0.035, "gold_mid")                       # the gold band at the flare
-    _ring(b, FLOOR_Z - 0.03, RIM_Z - FLOOR_Z + 0.03, END_R, RIM_W, "offwhite")     # the rolled rim
+    _pill(b, FOOT_H, flare - FOOT_H + 0.05, BODY_R - 0.2, _look(0, "pastel_sky"))  # the foot of the body
+    _pill(b, flare, FLOOR_Z - flare, BODY_R, _look(1, "pastel_sky"))               # the body, solid to its floor
+    _pill(b, flare - 0.03, 0.12, BODY_R + 0.035, _look(2, "gold_mid"))             # the gold band at the flare
+    if TUB_LOOK[0] == "Wood":                                                      # a barrel's second hoop
+        _pill(b, flare + 0.62, 0.1, BODY_R + 0.03, _look(2, "gold_mid"))
+    _ring(b, FLOOR_Z - 0.03, RIM_Z - FLOOR_Z + 0.03, END_R, RIM_W, _look(3, "offwhite"))   # the rolled rim
+    dots = _look(4, ("offwhite", "fish_belly"))
+    if dots is None:
+        return
     face = Matrix.Rotation(math.pi / 2, 3, "Y")
     for k, (sx, deg, z, r) in enumerate(((0, -0.3, 1.2, 0.2), (0, 0.25, 0.98, 0.12), (1, -62, 1.26, 0.15),
                                          (1, -38, 1.02, 0.1),                    # painted bubbles: white discs
@@ -114,7 +139,7 @@ def _tub_shell(b):
             x, y, t = deg, BODY_R - 0.015, math.pi / 2
         else:
             x, y, t = _on_end(sx, deg, BODY_R - 0.006)
-        b.cyl((x, y, z), r, 0.04 + 0.004 * k, "offwhite" if k % 2 == 0 else "fish_belly", segments=8, bevel=False,
+        b.cyl((x, y, z), r, 0.04 + 0.004 * k, dots[k % 2], segments=8, bevel=False,
               rot=Matrix.Rotation(t, 3, "Z") @ face)
 
 
@@ -124,10 +149,11 @@ def _feet(b):
         for sy in (1, -1):
             x, y, t = _on_end(sx, sy * 50, (BODY_R - 0.2) * 0.8)
             ox, oy = math.cos(t), math.sin(t)
-            b.box((x, y, FOOT_H - 0.04), (0.3, 0.3, 0.3), "gold_mid", bevel=False, rot=Matrix.Rotation(t, 3, "Z"))
+            b.box((x, y, FOOT_H - 0.04), (0.3, 0.3, 0.3), _look(5, "gold_mid"), bevel=False,
+                  rot=Matrix.Rotation(t, 3, "Z"))
             px, py = x + ox * 0.2, y + oy * 0.2
-            b.sphere((px, py, 0.17), 0.24, "gold_mid", segments=8, rings=4, scale=(1.1, 1.1, 0.75))
-            b.box((px + ox * 0.2, py + oy * 0.2, 0.065), (0.16, 0.4, 0.13), "gold_dark",    # the toes, one piece
+            b.sphere((px, py, 0.17), 0.24, _look(5, "gold_mid"), segments=8, rings=4, scale=(1.1, 1.1, 0.75))
+            b.box((px + ox * 0.2, py + oy * 0.2, 0.065), (0.16, 0.4, 0.13), _look(6, "gold_dark"),    # the toes, one piece
                   bevel=False, rot=Matrix.Rotation(t, 3, "Z"))
 
 
@@ -140,13 +166,13 @@ def _tap_at():
 def _tap(b):
     """A brass gooseneck tap on the back rim, arching in over the water, with a pink and a sky knob."""
     x, y = _tap_at()
-    b.cyl_base((x, y, RIM_Z - 0.02), 0.19, 0.09, "brass", segments=10, bevel=False)       # the flange, in the rim
-    b.cyl_base((x, y, RIM_Z + 0.03), 0.09, 0.9, "brass", segments=8, bevel=False)         # the riser
+    b.cyl_base((x, y, RIM_Z - 0.02), 0.19, 0.09, _look(7, "brass"), segments=10, bevel=False)       # the flange, in the rim
+    b.cyl_base((x, y, RIM_Z + 0.03), 0.09, 0.9, _look(7, "brass"), segments=8, bevel=False)         # the riser
     top = RIM_Z + 0.9
     for dy, dz, deg in ((0.11, 0.1, 45), (0.34, 0.2, 90), (0.57, 0.1, 135)):              # the neck, three pieces
-        b.cyl((x, y - dy, top + dz), 0.09, 0.38, "brass", segments=8, bevel=False,
+        b.cyl((x, y - dy, top + dz), 0.09, 0.38, _look(7, "brass"), segments=8, bevel=False,
               rot=Matrix.Rotation(math.radians(deg), 3, "X"))
-    b.cyl((x, y - 0.68, top - 0.09), 0.13, 0.18, "brass", segments=8, bevel=False)        # the mouth
+    b.cyl((x, y - 0.68, top - 0.09), 0.13, 0.18, _look(7, "brass"), segments=8, bevel=False)        # the mouth
     tx, ty = -(y) / math.hypot(x + HALF, y), (x + HALF) / math.hypot(x + HALF, y)         # along the rim
     for sgn, sw in ((1, "spa_bubblegum"), (-1, "spa_sky")):                               # hot pink and cool sky
         b.sphere((x + sgn * tx * 0.36, y + sgn * ty * 0.36, RIM_Z + 0.1), 0.13, sw, segments=8, rings=4)
@@ -287,9 +313,11 @@ def _tris(ob):
     return ob
 
 
-def build_tub(mat, grow=True):
-    """`grow` False builds it at the old size (the store art, which Derek has signed off)."""
-    name = "CleanACat_Station_Tub"
+def build_tub(mat, grow=True, look=None):
+    """`grow` False builds it at the old size (the store art, which Derek has signed off). `look` (TUB_LOOKS) builds
+    `CleanACat_Station_Tub_<Look>`: the same tub in that look's swatches, child objects named alike."""
+    name = "CleanACat_Station_Tub" + (f"_{look}" if look else "")
+    TUB_LOOK[0] = look
     b = Builder()
     _tub_shell(b)
     _feet(b)
@@ -300,13 +328,17 @@ def build_tub(mat, grow=True):
             common.shade_smooth(_foam().finalize(name + "_Foam", mat)),
             common.shade_smooth(_bubbles(SOAP_BUBBLES).finalize(name + "_Bubbles", mat, bevel=0)),
             _stream().finalize(name + "_Stream", mat, bevel=0)]
+    TUB_LOOK[0] = None
     return [common.scale_object(ob, TUB_K) for ob in objs] if grow else objs
 
 
-def tub_rbx_extras():
-    """CatSeat: the sitting cat's pivot, on the inner floor, facing the player."""
-    return {"attachments": [("CleanACat_Station_Tub", "CatSeat", Matrix.Translation((0.0, 0.0, TUB_SEAT)))],
-            "attributes": {"SeatHeight": {"Float64": TUB_SEAT}}}
+def tub_rbx_extras(look=None):
+    """CatSeat: the sitting cat's pivot, on the inner floor, facing the player. A look carries `TubLook`."""
+    name = "CleanACat_Station_Tub" + (f"_{look}" if look else "")
+    attributes = {"SeatHeight": {"Float64": TUB_SEAT}}
+    if look:
+        attributes["TubLook"] = look
+    return {"attachments": [(name, "CatSeat", Matrix.Translation((0.0, 0.0, TUB_SEAT)))], "attributes": attributes}
 
 
 # -- #18 brush tables and dryer ---------------------------------------------------------------------------------
@@ -726,7 +758,10 @@ ASSETS = {"CleanACat_Station_Tub": (build_tub, 3400),   # 2500 until #157: the g
           "CleanACat_Station_Dryer": (build_dryer, 1200),
           "CleanACat_Station_BubbleBath": (build_bubble_bath, 4600),   # 2500 until #172, as the tub
           "CleanACat_Station_Pawdicure": (build_pawdicure, 1200)}
+for _look_name in TUB_LOOKS:
+    ASSETS[f"CleanACat_Station_Tub_{_look_name}"] = (lambda mat, k=_look_name: build_tub(mat, look=k), 3400)
 EXTRAS = {"CleanACat_Station_Tub": tub_rbx_extras,
+          **{f"CleanACat_Station_Tub_{k}": (lambda k=k: tub_rbx_extras(k)) for k in TUB_LOOKS},
           "CleanACat_Station_BrushTable": brush_table_rbx_extras("CleanACat_Station_BrushTable"),
           "CleanACat_Station_BrushTableUp": brush_table_rbx_extras("CleanACat_Station_BrushTableUp"),
           "CleanACat_Station_Dryer": dryer_rbx_extras,
