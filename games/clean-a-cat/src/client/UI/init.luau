@@ -885,6 +885,11 @@ function UI.setBuild(builds: { BuildViewRules.Row }, upgrades: { BuildViewRules.
 	BuildWindow.set(builds, upgrades)
 end
 
+-- (buildPark, issue 1939) The Build window's "Old builds: ..." line; nil for none.
+function UI.setBuildOld(text: string?)
+	BuildWindow.setOld(text)
+end
+
 -- The builds for the build tracker (switch buildTrack, issue 1511): the running ones (BuildRules.cleanBuilds), the
 -- server's time minus os.time() and the item ids waiting for a tap.
 function UI.setBuildTrack(builds: { [string]: any }, offset: number, ready: { string }?)

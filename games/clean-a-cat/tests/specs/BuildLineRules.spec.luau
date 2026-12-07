@@ -199,6 +199,52 @@ return function()
 			end)
 			expect(#placed).to.equal(1)
 		end)
+
+		it(
+			"takes a parked build out of the world and the menu with buildPark, and keeps its bonus",
+			function()
+				local function park(flag: string): boolean
+					return flag == BuildLineRules.PARK_FLAG
+						or (flag ~= BuildLineRules.FLAG and ON(flag))
+				end
+				expect(BuildLineRules.hidden("TowelRack", true)).to.equal(true)
+				expect(BuildLineRules.hidden("TowelRack", false)).to.equal(false)
+				expect(BuildLineRules.hidden("PottedPlants", true)).to.equal(false)
+				-- not in the menu, with buildLines off too
+				local offered = BuildRules.offered(park)
+				for id in BuildLineRules.PARKED do
+					expect(table.find(offered, id)).to.equal(nil)
+				end
+				-- no model for the parked ones; the kept ones stand
+				local stations = { FrontGarden = true, TowelRack = true, PottedPlants = true }
+				local placed = CatalogueRules.placements(
+					stations,
+					function(id: string)
+						return BuildRules.shown(id, park)
+					end,
+					nil,
+					function(id: string)
+						return BuildLineRules.hidden(id, true)
+					end
+				)
+				for _, entry in placed do
+					expect(string.find(entry.key, "PottedPlants", 1, true) ~= nil).to.equal(true)
+				end
+				expect(#placed > 0).to.equal(true)
+				-- the bonus still counts, and the Build window says it in one line
+				local _, patience = BuildRules.cataloguePerks(stations, park)
+				expect(patience > 0).to.equal(true)
+				local line = BuildViewRules.oldBuilds(stations, park) :: string
+				expect(string.sub(line, 1, #BuildViewRules.OLD_LEAD)).to.equal(
+					BuildViewRules.OLD_LEAD
+				)
+				expect(string.find(line, "Heart bars last", 1, true) ~= nil).to.equal(true)
+				expect(string.find(line, "tips on wet cats", 1, true) ~= nil).to.equal(true)
+				-- nothing to say with none built, or the switch off
+				expect(BuildViewRules.oldBuilds({ PottedPlants = true }, park)).to.equal(nil)
+				expect(BuildViewRules.oldBuilds(stations, ON)).to.equal(nil)
+			end
+		)
 	end)
 
 	describe("BuildViewRules with buildLines", function()

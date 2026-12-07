@@ -20,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildLineRules = require(Shared:WaitForChild("BuildLineRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
@@ -99,10 +100,13 @@ local function refresh(player: Player)
 		return
 	end
 	local tidy = LiveFlags.isOn(SpaLayout.TIDY_FLAG)
+	local park = LiveFlags.isOn(BuildLineRules.PARK_FLAG)
 	local want = CatalogueRules.placements(save.stations, function(id: string): boolean
 		return BuildRules.shown(id, LiveFlags.isOn)
 	end, function(station: string): boolean
 		return not SpaLayout.tidyHides(station, tidy) -- (issue 1933) no tub drawn there, so nothing of a tub's
+	end, function(id: string): boolean
+		return BuildLineRules.hidden(id, park) -- (buildPark, issue 1939) a parked build has no model
 	end)
 	local folder: Folder? = folders[player]
 	if folder and folder.Parent ~= plot then

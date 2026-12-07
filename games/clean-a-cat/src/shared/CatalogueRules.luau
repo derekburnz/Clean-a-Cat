@@ -354,15 +354,18 @@ export type Placement = { key: string, model: string, spot: string, tub: boolean
 -- new key (the old tier goes, the new one comes). A spot that needs a station (a tub) counts only once it is built,
 -- and only while that station stands there: `stands` (nil for always) is false for a tub the plot does not draw
 -- (spaTidy's extra tubs, SpaLayout.tidyHides), so no Hand Jug hangs in the air over an empty spot (issue 1933).
+-- `hidden` (nil for none) is true for a build that still counts but has no model in the world (a parked build with
+-- buildPark on, BuildLineRules.hidden).
 function CatalogueRules.placements(
 	stations: { [string]: boolean },
 	shown: (id: string) -> boolean,
-	stands: ((station: string) -> boolean)?
+	stands: ((station: string) -> boolean)?,
+	hidden: ((id: string) -> boolean)?
 ): { Placement }
 	local out: { Placement } = {}
 	for _, id in CatalogueRules.counted(stations, shown) do
 		local place = CatalogueRules.PLACES[id]
-		if place then
+		if place and not (hidden and hidden(id)) then
 			local needs = place.needs
 			for _, spot in place.spots do
 				local station: string? = if needs then needs[spot] else nil

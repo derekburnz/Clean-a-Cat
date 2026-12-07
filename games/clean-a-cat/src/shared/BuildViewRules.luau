@@ -606,6 +606,31 @@ function BuildViewRules.arrange(rows: { Row }, order: { string }, isOn: IsOn): {
 	return out
 end
 
+-- (switch buildPark, issue 1939) The Build window's one line for the parked builds a save owns: "Old builds: +10%
+-- tips on wet cats, Heart bars last 15% longer". Their models are gone from the spa, their bonuses stay, and this
+-- line says so. Nil with the switch off or none built.
+BuildViewRules.OLD_LEAD = "Old builds: "
+
+function BuildViewRules.oldBuilds(built: { [string]: boolean }, isOn: IsOn): string?
+	if not isOn(BuildLineRules.PARK_FLAG) then
+		return nil
+	end
+	local big = isOn(CatalogueRules.BIG_FLAG)
+	local says: { string } = {}
+	for _, id in BuildRules.IDS do
+		if built[id] == true and BuildLineRules.parked(id) and BuildRules.shown(id, isOn) then
+			local perk = CatalogueRules.perk(id, big)
+			if perk then
+				table.insert(says, perk.say)
+			end
+		end
+	end
+	if #says == 0 then
+		return nil
+	end
+	return BuildViewRules.OLD_LEAD .. table.concat(says, ", ")
+end
+
 -- Marks each "buy" row the player cannot afford with `coins` (short = true, shown grey; the server still says why on
 -- a press) and returns the same list. Issue 825: anything the player cannot afford is grey (ui-review).
 function BuildViewRules.markShort(rows: { Row }, coins: number): { Row }

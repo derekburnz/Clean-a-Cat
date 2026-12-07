@@ -105,6 +105,7 @@ local chosenTab: string = BuildTabRules.BUILD -- buildTabs: the tab last pressed
 local drawnSays: { [string]: TextLabel } = {}
 local drawnButtons: { [string]: GuiButton } = {}
 local offerShown = false -- (busyOffer, issue 1741) the "Your builder is busy" line
+local oldLine: string? = nil -- (buildPark, issue 1939) "Old builds: ..." under the rows; nil for none
 local offerListeners: { () -> () } = {}
 local OFFER_FILL = Color3.fromHex("F3E8FF") -- pale lilac: a note, not a build row
 local LILAC_TOP, LILAC_BOTTOM = Color3.fromHex("B48CFF"), Color3.fromHex("8B5CF6")
@@ -660,10 +661,12 @@ function redraw()
 		offer.Size = UDim2.new(1, 0, 0, high)
 		add(high)
 	end
+	local onBuildTab = not tabbed -- (buildPark) the old builds' line goes with the builds
 	if tabbed then
 		local tabs = BuildTabRules.tabs(buildRows, upgradeRows)
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
+		onBuildTab = chosen == BuildTabRules.BUILD
 		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow)
 		tabsHigh = tabsTall + s.gap
 		if offered then
@@ -687,6 +690,22 @@ function redraw()
 		for _, row in upgradeRows do
 			addRow(row)
 		end
+	end
+	-- (buildPark, issue 1939) the parked builds' bonuses a save keeps, one quiet line under the rows of the Build tab
+	local old = oldLine
+	if old and onBuildTab then
+		order += 1
+		local label = words("OldBuilds", p.scroller, s.head - 2)
+		label.LayoutOrder = order
+		label.TextWrapped = true
+		label.TextYAlignment = Enum.TextYAlignment.Top
+		label.TextTransparency = 0.25
+		label.Text = old
+		local wide = width - s.pad * 2 - EDGE_ROOM * 2
+		local rows = math.max(1, math.ceil(measure(old, s.head - 2) / math.max(wide, 1)))
+		local high = rows * (s.head + 2) + 4
+		label.Size = UDim2.new(1, 0, 0, high)
+		add(high)
 	end
 	-- as tall as the rows, but never past the room under Roblox's top bar; past that it scrolls
 	-- on a short screen with the pinned strip and the tabs both showing, the X came up over the coin pill: keep
@@ -738,6 +757,18 @@ function BuildWindow.set(builds: { BuildViewRules.Row }, upgrades: { BuildViewRu
 		if not (same and retext(builds) and retext(upgrades)) then
 			redraw()
 		end
+	end
+end
+
+-- (buildPark) The "Old builds: ..." line, nil for none (BuildViewRules.oldBuilds).
+function BuildWindow.setOld(text: string?)
+	if oldLine == text then
+		return
+	end
+	oldLine = text
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
 	end
 end
 
