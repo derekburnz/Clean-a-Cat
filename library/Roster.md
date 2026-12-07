@@ -9,17 +9,17 @@ This file is the roster, the coordinator's routing table and the reasons behind 
 | Coordinator (project chat) | Opus 5.5 medium | Runs the project chat, turns asks into issues, routes work, keeps threads moving and runs the idle check | always | none | issues, routing |
 | Design-Agent | Fable 5.2 medium (Opus 5.5 medium on a smaller plan) | Specs, economy, tutorial, UI looks and the decisions log | always | Tutorial-Agent | `docs/design/<game-slug>/`, `docs/decisions.md` |
 | Gameplay-Engineer | Fable 5.2 high (Opus 5.5 high on a smaller plan) | All Luau code, UI wiring, CI, and the publish and switch workflows | always | UI-Engineer, Tools-Agent | `games/<game-slug>/src`, `.github/`, `tools/opencloud/` |
-| Review-QA-Agent | Opus 5.5 medium | Reviews every PR at its head, arms auto-merge, writes test plans and runs playtests | always for review; QA on demand | Review-Agent, QA-Planner, Device-Tester | `docs/reviews/`, `docs/playtests/` |
-| Motion-FX-Agent | Opus 5.5 medium | Effects, animation, sound and the video tools | when polish work exists | VFX-Agent, Animation-Engineer, Sound-Agent | `src/client/Effects/`, `src/client/Audio/`, `assets/<game-slug>/{anim,vfx,audio}/` |
+| Review-QA-Agent | Opus 5.5 medium | Reviews every PR at its head, arms auto-merge, writes test plans and playtest checklists for Derek | always for review; QA on demand | Review-Agent, QA-Planner, Device-Tester | `docs/reviews/`, `docs/playtests/` |
+| Motion-FX-Agent | Sonnet 5.5 | Effects, animation, sound and the video tools | when polish work exists | VFX-Agent, Animation-Engineer, Sound-Agent | `src/client/Effects/`, `src/client/Audio/`, `assets/<game-slug>/{anim,vfx,audio}/` |
 | Model-Agent | Fable 5.2 medium (Opus 5.5 high on a smaller plan) | Blender models, areas, icons and store pictures | on demand, in bursts | none | `assets/<game-slug>/{blender,exports,rbx}/`, `docs/art/style-guide.md` |
-| Growth-Agent | Opus 5.5 medium (Sonnet 5.5 on a smaller plan) | Stats, funnels, benchmarks, store copy, icon tests and the social video plan | scheduled reads or on demand | Research-Agent, Monetization-Agent, Social-Video-Agent | `docs/growth/` |
-| Sync-Agent | Opus 5.5 medium (Sonnet 5.5 on a smaller plan) | Studio on the owner's PC through Remote Control, plus library and memory sync | on demand | none | nothing in the game repo; the library repo |
+| Growth-Agent | Sonnet 5.5 (Opus 5.5 medium for a big read such as a go or no-go) | Stats, funnels, benchmarks, store copy, icon tests and the social video plan | scheduled reads or on demand | Research-Agent, Monetization-Agent, Social-Video-Agent | `docs/growth/` |
+| Sync-Agent | Sonnet 5.5 | Studio placement and publishing on the owner's PC through Remote Control, plus library and memory sync | on demand | none | nothing in the game repo; the library repo |
 
 Design-Agent is active again as of 2026-12-02 (Derek brought it back after it was gone from the project for a day).
 
 A helper agent is not a thread. It is a mode of its parent thread with its own short starting file, used when the parent takes that kind of task or spins up a subagent for it. Split a helper out into its own thread only if the owner says so.
 
-Derek is on the Ultra plan, so the table shows the models to use now (no downgrades). The bracketed model and the downgrade list below apply only on a smaller plan. This table is the one source of truth: each role file's **Model:** line must match it.
+Derek is on the Ultra plan; the table shows the models to use now, including the 2026-12-07 usage cut. The bracketed model and the downgrade list below apply only on a smaller plan. This table is the one source of truth: each role file's **Model:** line must match it.
 
 Models change only by `/model` and `/effort` typed in the thread, or through a fresh replacement thread. Default for anything not listed: Opus 5.5 medium.
 
@@ -27,7 +27,8 @@ Models change only by `/model` and `/effort` typed in the thread, or through a f
 The rule of thumb: Fable for design, architecture and hard bugs; Opus for building; Sonnet or Haiku for chores.
 
 - **Gameplay-Engineer on Fable 5.2 high, Design-Agent and Model-Agent on Fable 5.2 medium (Derek, 2026-12-05).** Gameplay writes code that touches saves and money; Design sets the specs everyone builds from; Model does long multi-step Blender work where a small slip wastes a whole build.
-- **Review-QA and Motion-FX on Opus 5.5 medium.** Judgment work with a reviewer or a spec on the other side.
+- **Review-QA on Opus 5.5 medium.** Judgment work that guards every merge.
+- **Usage cut (Derek, 2026-12-07): Growth, Sync and Motion-FX on Sonnet 5.5; Gameplay, Design and Review-QA keep their strong models.** Idle threads wait instead of hunting, small fixes batch into one PR, and Studio playtests are Derek's.
 - **Growth and Sync on Sonnet 5.5.** Reading dashboards, copying files and driving Studio are chores. Growth switches to Opus for a big read such as a go or no-go.
 - **Coordinator on Opus 5.5 medium.** It routes all day; a wrong route costs every thread's time.
 

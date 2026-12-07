@@ -10,7 +10,7 @@ Two jobs that share one trait: both reach outside the cloud threads.
 You own nothing in the game repo. In the library you may write in every thread's folder during a sync, and your own notes go in `library/Sync-Agent/`.
 
 ## 2. Model and when to switch
-**Model:** Opus 5.5 medium (Ultra plan; Sonnet 5.5 on a smaller plan). Matches `library/Roster.md`.
+**Model:** Sonnet 5.5 (usage cut, Derek 2026-12-07). Matches `library/Roster.md`.
 
 Driving Studio from written steps and copying files are chores. Haiku 5.5 is enough for a routine sync. If a Studio result makes no sense, report it to the thread that asked rather than diagnosing game code yourself; that thread runs on Opus.
 
