@@ -498,6 +498,7 @@ LiveFlags.KEYS = {
 	"crateTypes", -- crate types, first part (issue 1892): the normal crate becomes the Bubble Crate with kinder odds 42, 28, 18, 9, 3, Pearl and Halo, and a luck counter (the 10th crate in a row with no Epic or better gives one)
 	"spaInside", -- (issue 1890, Derek 2026-12-06) the walk-in spa: Model-Agent's deeper room on the deeper street, the counter moved inside with a drop off end and a pickup end, the owners waiting on the lobby's seats or standing places, and customers walking in and out through the one door (SpaLayout.INSIDE_SPOTS, PlotService, WalkRules.doorVia, CustomerWalkController, WaitAreaRules); needs bigSpa and buildLines; the room is chosen when the plots are placed, so it takes effect on the next server; server and client; off by default
 	"bowClear", -- (issue 1958, Sync-Agent on dev 2026-12-07: "the step list covers the bow on Epic cats") the wash step list's card stands down for the bow step, whose bow and yellow outline are drawn on the cat behind the card's corner on a big cat, and the step pips take its place on the top line (HUD, StepList); needs washChecklist; client only; off by default
+	"hotelBig", -- (issue 1860, Derek 2026-12-06) the Cat Hotel rework: stays of 10 and 30 minutes, 1 hour and 8 hours paying 150, 400, 750 and 4,000 coins before the rarity, the 4 hour stay gone, and every checkout rolling one reward on top of the coins (the stay's coins again or five times, 3 uses of a supply, a Bubble, Garden or Royal crate, or nothing extra), with the list and its percents shown on each stay's button before it is picked (HotelRules, HotelService, UI/HotelWindow); stays cost nothing and cannot be hurried with Robux, so no paid random item; Garden and Royal crates need crateTypes and fold into the Bubble Crate without it; needs catHotel; server and client; read the coin rate a day after it goes on; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -967,6 +968,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	crateTypes = true,
 	spaInside = true,
 	bowClear = true,
+	hotelBig = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

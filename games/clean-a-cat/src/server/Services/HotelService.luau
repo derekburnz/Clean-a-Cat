@@ -29,6 +29,7 @@ local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local VipRules = require(Shared:WaitForChild("VipRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -36,6 +37,7 @@ local ExpansionService = require(script.Parent:WaitForChild("ExpansionService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
+local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
 
@@ -247,25 +249,34 @@ local function redraw(player: Player)
 	send(player)
 end
 
-local function onBook(player: Player, rawRoom: unknown, rawHours: unknown)
+-- (switch hotelBig, issue 1860) are the new stays and the checkout roll on?
+local function bigOn(): boolean
+	return LiveFlags.isOn(HotelRules.BIG_FLAG)
+end
+
+local function onBook(player: Player, rawRoom: unknown, rawLength: unknown)
 	if not on() then
 		return
 	end
+	local big = bigOn()
 	local room = Guard.int(rawRoom, 1, HotelRules.MAX_ROOMS)
-	local hours = Guard.int(rawHours, 1, 8)
+	-- (hotelBig) the client asks in minutes with the switch on and in hours without it, as it always did; both read
+	-- the same switch, and canBook turns away any length that is not on offer
+	local asked = Guard.int(rawLength, 1, 8 * 60)
+	local minutes = if asked == nil then nil elseif big then asked else asked * 60
 	local save = DataService.get(player)
-	if room == nil or hours == nil or save == nil or not isOpen(save) or not near(player) then
+	if room == nil or minutes == nil or save == nil or not isOpen(save) or not near(player) then
 		return
 	end
 	local stays = staysOf(save)
 	local guest = guests[player]
 	local ok, reason =
-		HotelRules.canBook(stays, HotelRules.rooms(save.stations), room, hours, guest)
+		HotelRules.canBook(stays, HotelRules.rooms(save.stations), room, minutes, guest, big)
 	if not ok or guest == nil then
 		NetService.notice(player, reason or "Can't book that room", "warning")
 		return
 	end
-	HotelRules.book(stays, room, hours, guest, os.time())
+	HotelRules.book(stays, room, minutes, guest, os.time(), big)
 	guests[player] = nil
 	settle(player)
 	redraw(player)
@@ -273,7 +284,7 @@ local function onBook(player: Player, rawRoom: unknown, rawHours: unknown)
 	if not LiveFlags.isOn("fewToasts") then
 		NetService.notice(player, `{CatRules.displayName(guest.kind)} is asleep in room {room}`)
 	end
-	Telemetry.event(player, "hotel_booked", hours, { guest.rarity })
+	Telemetry.event(player, "hotel_booked", minutes, { guest.rarity })
 end
 
 -- The gift for a stay that paid `coins`: what it is, the words for the popup, and the extra coins (bonus or fallback).
@@ -301,6 +312,41 @@ local function giveGift(
 	return "coins", `{bonus} bonus coins`, bonus
 end
 
+-- (switch hotelBig, issue 1860) The reward a checkout rolls, on top of the stay's coins: what it is, the words for
+-- the scene and the popup, and the extra coins it pays. The roll walks the very list the stay's button showed
+-- (HotelRules.rollList), and the crate kinds that need crateTypes fold into the Bubble Crate while it is off, so
+-- nothing can be rolled that was not shown.
+local function giveReward(
+	player: Player,
+	save: any,
+	stay: HotelRules.Stay,
+	coins: number
+): (string, string, number)
+	local types = LiveFlags.isOn(CrateRules.TYPES_FLAG)
+	local reward = HotelRules.rollReward(HotelRules.minutesOf(stay), random:NextNumber(), types)
+	local extra = HotelRules.rewardCoins(reward, coins)
+	if extra > 0 then
+		return reward, `{extra} more coins`, extra
+	end
+	if reward == "supply3" then
+		local item = SupplyRules.ITEMS[random:NextInteger(1, #SupplyRules.ITEMS)]
+		local added, paid = SupplyService.give(player, item, HotelRules.SUPPLY_USES)
+		local text = SupplyRules.rewardText(item, added, paid)
+		if text then
+			Telemetry.event(player, "supply_earned", added, { item, "hotel_stay" })
+			return reward, text, 0
+		end
+	end
+	local crate = HotelRules.REWARD_CRATES[reward]
+	if crate and LiveFlags.isOn(CrateRules.FLAG) then
+		if PetService.give(player, crate, 1) then
+			Telemetry.event(player, "crate_earned", 1, { "hotel_stay" })
+			return reward, "a crate", 0
+		end
+	end
+	return "none", "nothing extra", 0
+end
+
 local function onCollect(player: Player, rawRoom: unknown)
 	if not on() then
 		return
@@ -317,8 +363,15 @@ local function onCollect(player: Player, rawRoom: unknown)
 	end
 	for _, entry in out do
 		local stay = entry.stay
-		local coins = HotelRules.pay(stay.hours, stay.rarity)
-		local gift, giftText, extra = giveGift(player, save, stay, coins)
+		local big = bigOn()
+		local coins = HotelRules.payStay(stay, big)
+		-- an if-statement, not an if-expression: an expression would keep only the first of the three
+		local gift, giftText, extra
+		if big then
+			gift, giftText, extra = giveReward(player, save, stay, coins)
+		else
+			gift, giftText, extra = giveGift(player, save, stay, coins)
+		end
 		save.coins += coins + extra
 		NetService.fire(player, "HotelPaid", entry.room, coins + extra, gift, giftText, stay.kind)
 		NetService.notice(
@@ -336,7 +389,12 @@ local function onCollect(player: Player, rawRoom: unknown)
 			"Gameplay",
 			"hotel_stay"
 		)
-		Telemetry.event(player, "hotel_collected", stay.hours, { stay.rarity, gift })
+		Telemetry.event(
+			player,
+			"hotel_collected",
+			HotelRules.minutesOf(stay),
+			{ stay.rarity, gift }
+		)
 	end
 	WalletService.show(player)
 	settle(player)
