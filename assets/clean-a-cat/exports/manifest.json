@@ -727,6 +727,63 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_Hotel.png"
  },
  {
+  "name": "CleanACat_Area_HotelBig",
+  "category": "Area",
+  "module": "hotel",
+  "objects": [
+   "CleanACat_Area_HotelBig",
+   "CleanACat_Area_HotelBig_WallArt",
+   "CleanACat_Area_HotelBig_Decor",
+   "CleanACat_Area_HotelBig_Lamp_Decor",
+   "CleanACat_Area_HotelBig_Bulbs",
+   "CleanACat_Area_HotelBig_Room3Lock_Decor",
+   "CleanACat_Area_HotelBig_Room4Lock_Decor",
+   "CleanACat_Area_HotelBig_Room3Build_Decor",
+   "CleanACat_Area_HotelBig_Room4Build_Decor",
+   "CleanACat_Area_HotelBig_Room5Lock_Decor",
+   "CleanACat_Area_HotelBig_Room6Lock_Decor"
+  ],
+  "triangles": 10108,
+  "budget": 14000,
+  "parts": 379,
+  "size_studs": {
+   "x": 18.71,
+   "y": 19.4,
+   "z": 18.37
+  },
+  "size_roblox": [
+   18.71,
+   18.37,
+   19.4
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 4,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "10108/14000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "6354 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.32 (want 0)",
+    "centered": "footprint center x=0.00 y=9.05",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Area_SpaPlot",
   "category": "Area",
   "module": "plot",
