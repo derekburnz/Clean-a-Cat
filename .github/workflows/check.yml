@@ -256,6 +256,12 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/check-sizes-test.sh"
 
+      # The merge script (.github/scripts/automerge.sh) merges an upload gate pull request with nobody pressing
+      # anything, so its rule is run against a pretend GitHub with every case that must not merge.
+      - name: The automerge rules merge only what they should
+        working-directory: ${{ github.workspace }}
+        run: bash "$GAME_DIR/tools/automerge-test.sh"
+
       # Issue 1579: the customers each device builds from the server's records, in the fake game. Two runs, side by
       # side (linechecks.mjs --quick), each printed whole under its own heading and each stopped by name after 6
       # minutes; the third run is the job `motion`.

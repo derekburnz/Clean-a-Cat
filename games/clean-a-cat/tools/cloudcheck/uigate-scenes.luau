@@ -1104,6 +1104,29 @@ local SCENES = {
 			UI.open("Starter")
 		end,
 	},
+	-- starterTidy (issue 1995): the plus signs drawn as centred bars and no fine print line
+	{
+		"StarterTidy",
+		function()
+			flag("passes", true)
+			flag("starterPack", true)
+			flag("starterPet", true)
+			flag("starterBuilder", true)
+			flag("starterTidy", true)
+			local StarterViewRules = UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
+			local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
+			local prices: { [string]: number } =
+				{ SecondPetSlot = 249, DoubleCoins = 50, SecondBuilder = 299 }
+			UI.setStarter(
+				StarterViewRules.items(function(key: string): unknown
+					return prices[key]
+				end, LiveFlags.isOn),
+				199,
+				os.time() + 44 * 3600
+			)
+			UI.open("Starter")
+		end,
+	},
 	{
 		"HudStarterBuilder",
 		function()
@@ -1156,7 +1179,8 @@ local SCENES = {
 					["2"] = {
 						kind = "Cotton",
 						rarity = "Common",
-						hours = 0.5, minutes = 30,
+						hours = 0.5,
+						minutes = 30,
 						endsAt = t + 12 * 60,
 					},
 				},
@@ -1198,10 +1222,34 @@ local SCENES = {
 				open = true,
 				rooms = 4,
 				stays = {
-					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
-					["2"] = { kind = "Starcoat", rarity = "Legendary", hours = 8, minutes = 480, endsAt = t - 5 },
-					["3"] = { kind = "Tux", rarity = "Uncommon", hours = 0.5, minutes = 30, endsAt = t + 20 * 60 },
-					["4"] = { kind = "Inky", rarity = "Common", hours = 8, minutes = 480, endsAt = t + 7 * 3600 },
+					["1"] = {
+						kind = "Marble",
+						rarity = "Rare",
+						hours = 1,
+						minutes = 60,
+						endsAt = t - 10,
+					},
+					["2"] = {
+						kind = "Starcoat",
+						rarity = "Legendary",
+						hours = 8,
+						minutes = 480,
+						endsAt = t - 5,
+					},
+					["3"] = {
+						kind = "Tux",
+						rarity = "Uncommon",
+						hours = 0.5,
+						minutes = 30,
+						endsAt = t + 20 * 60,
+					},
+					["4"] = {
+						kind = "Inky",
+						rarity = "Common",
+						hours = 8,
+						minutes = 480,
+						endsAt = t + 7 * 3600,
+					},
 				},
 				now = t,
 			}, 0)
@@ -1219,14 +1267,27 @@ local SCENES = {
 			flag("crateTypes", true)
 			flag("hotelRooms", true)
 			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms").showOdds(false)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms")
+				.showOdds(false)
 			local t = os.time()
 			UI.setHotel({
 				open = true,
 				rooms = 3,
 				stays = {
-					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
-					["2"] = { kind = "Cotton", rarity = "Common", hours = 0.5, minutes = 30, endsAt = t + 12 * 60 },
+					["1"] = {
+						kind = "Marble",
+						rarity = "Rare",
+						hours = 1,
+						minutes = 60,
+						endsAt = t - 10,
+					},
+					["2"] = {
+						kind = "Cotton",
+						rarity = "Common",
+						hours = 0.5,
+						minutes = 30,
+						endsAt = t + 12 * 60,
+					},
 				},
 				guest = { kind = "LilacCloud", rarity = "Epic" },
 				now = t,
@@ -1243,16 +1304,41 @@ local SCENES = {
 			flag("crateTypes", true)
 			flag("hotelRooms", true)
 			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms").showOdds(false)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms")
+				.showOdds(false)
 			local t = os.time()
 			UI.setHotel({
 				open = true,
 				rooms = 4,
 				stays = {
-					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
-					["2"] = { kind = "Starcoat", rarity = "Legendary", hours = 8, minutes = 480, endsAt = t - 5 },
-					["3"] = { kind = "Tux", rarity = "Uncommon", hours = 0.5, minutes = 30, endsAt = t + 20 * 60 },
-					["4"] = { kind = "Inky", rarity = "Common", hours = 8, minutes = 480, endsAt = t + 7 * 3600 },
+					["1"] = {
+						kind = "Marble",
+						rarity = "Rare",
+						hours = 1,
+						minutes = 60,
+						endsAt = t - 10,
+					},
+					["2"] = {
+						kind = "Starcoat",
+						rarity = "Legendary",
+						hours = 8,
+						minutes = 480,
+						endsAt = t - 5,
+					},
+					["3"] = {
+						kind = "Tux",
+						rarity = "Uncommon",
+						hours = 0.5,
+						minutes = 30,
+						endsAt = t + 20 * 60,
+					},
+					["4"] = {
+						kind = "Inky",
+						rarity = "Common",
+						hours = 8,
+						minutes = 480,
+						endsAt = t + 7 * 3600,
+					},
 				},
 				now = t,
 			}, 0)
@@ -1273,7 +1359,13 @@ local SCENES = {
 				open = true,
 				rooms = 4,
 				stays = {
-					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
+					["1"] = {
+						kind = "Marble",
+						rarity = "Rare",
+						hours = 1,
+						minutes = 60,
+						endsAt = t - 10,
+					},
 				},
 				guest = { kind = "Starcoat", rarity = "Legendary" },
 				now = t,
@@ -1290,7 +1382,8 @@ local SCENES = {
 			-- after this one would see them too
 			flag("hotelBig", false)
 			flag("hotelRooms", false)
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms").showOdds(false)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms")
+				.showOdds(false)
 			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", nil)
 			local t = os.time()
 			UI.setHotel({
@@ -2879,6 +2972,50 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- builtGone (issue 1990): finished rows leave the list; then a tab with everything built shows one card
+	{
+		"BuildGone",
+		function()
+			for _, name in
+				{ "buildWindow", "buildTabs", "builds", "tubBuilds", "dirtLevels", "builtGone" }
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuild(builds, {})
+			UI.open("Build")
+		end,
+	},
+	{
+		"BuildCaughtUp",
+		function()
+			for _, name in
+				{ "buildWindow", "buildTabs", "builds", "tubBuilds", "dirtLevels", "builtGone" }
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn)
+			for _, row in builds do
+				row.state, row.say, row.action = "done", "Built", nil
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuild(builds, {})
+			UI.open("Build")
+		end,
+	},
 	-- buildLines (issue 1864): one row a line with its dots, the Second Tub built so the Rinser is open, and the
 	-- Spa Sign and the Cat Hotel locked behind the Counter and the Third Tub (dark, a lock and that build's picture)
 	{
@@ -3980,6 +4117,26 @@ local SCENES = {
 			flag("toastMiddle", true)
 			flag("toastTop", true)
 			UI.toast("859 more coins to hire Sam", "warning")
+		end,
+	},
+	-- (inkHoles, issue 1986) the menu buttons' captions with their ink backing
+	{
+		"HudInkHoles",
+		function()
+			allButtons(true)
+			flag("inkHoles", true)
+		end,
+	},
+	-- (toastNear, issue 1997) the same bubble a quarter of the way down the screen
+	{
+		"ToastNear",
+		function()
+			allButtons(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			flag("toastTop", true)
+			flag("toastNear", true)
+			UI.toast("3415 more coins", "warning")
 		end,
 	},
 	{
@@ -5363,6 +5520,24 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- goSmall (issue 1984): Go as a small pale button at the right end of its row
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "QuestTracker" or scene[1] == "HudCompactQuestTracker" then
+		local open = scene[2]
+		local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
+		table.insert(SCENES, {
+			`GuideGoSmall{scene[1]}`,
+			function()
+				open()
+				flag("guideQuest", true)
+				flag("guideGo", true)
+				flag("goSmall", true)
+				UI.setGuide(GuideViewRules.line(1, 2, false, false))
+			end,
+		})
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -5585,6 +5760,29 @@ for _, case in { { "", true }, { "Strip", false } } do
 	})
 end
 
+-- (dropButton, issue 1981) The Drop button at the bottom middle while a cat is carried, over the full HUD.
+table.insert(SCENES, {
+	"DropButton",
+	function()
+		flag("dropButton", true)
+		allButtons(true)
+		UI.setDrop(true)
+	end,
+})
+
+-- (firstCalm, issue 2005) The HUD before the first cat is washed: of the side buttons only Settings shows, with no
+-- More button or badge and no goal card, under the opening's tip line.
+table.insert(SCENES, {
+	"FirstCalm",
+	function()
+		flag("firstCalm", true)
+		allButtons(true)
+		flag("tutorialTip", true)
+		UI.setTip({ step = 2, total = 3, say = "Carry him to the tub" })
+		UI.setFirstCalm(true)
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -5602,6 +5800,8 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
+	UI.setFirstCalm(false) -- (firstCalm) the held-back HUD shows only in its own scene
 	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petCard") then
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
 	end
@@ -5688,6 +5888,11 @@ function Scenes.close()
 	flag("dailyThree", false)
 	flag("guideQuest", false)
 	flag("guideGo", false)
+	flag("goSmall", false)
+	flag("inkHoles", false)
+	flag("toastNear", false)
+	flag("starterTidy", false)
+	flag("builtGone", false)
 	flag("guideClaim", false)
 	flag("hudRoom", false)
 	flag("petCard", false)

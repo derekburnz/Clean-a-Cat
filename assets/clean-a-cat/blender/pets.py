@@ -1354,7 +1354,12 @@ def pet_rbx_extras(name):
             part_attributes["_" + piece] = {"Follows": props.piece_follows(key(name), piece)}
         for sfx in ("_Star2", "_Star3", "_Star3_Glow"):
             part_attributes[sfx] = {"Follows": "Body"}
-        return {"attachments": [("_Body", "Burst", Matrix.Translation(burst))], "attributes": attributes,
+        # where a CatPass outfit goes (#1979), both in the head's Model so they nod with it: OutfitHead on the bare
+        # crown (a Head outfit takes the pet's own head piece off), OutfitNeck at the neck joint
+        crown = neck + Vector((0.0, d["head"]["c"][1], d["head"]["top"])) * k
+        return {"attachments": [("_Body", "Burst", Matrix.Translation(burst)),
+                                ("_Head", "OutfitHead", Matrix.Translation(crown)),
+                                ("_Head", "OutfitNeck", Matrix.Translation(neck))], "attributes": attributes,
                 "nest": nest, "part_attributes": part_attributes,
                 "model_attributes": {"_Star2": {"StarLevel": 2}, "_Star3": {"StarLevel": 3},
                                      "_Star3_Glow": {"StarLevel": 3}}}
