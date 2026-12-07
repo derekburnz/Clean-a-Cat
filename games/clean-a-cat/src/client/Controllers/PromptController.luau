@@ -48,6 +48,10 @@ local SIDE = 0.6 -- the pill's own widths right of the thing's edge, so it never
 -- two (Derek 2026-11-30: "the take my cat buttons don't line up properly with cats").
 local ABOVE_ATTRIBUTE = "PillAbove" -- PromptController.ABOVE_ATTRIBUTE
 local ABOVE = 0.7 -- the pill's own heights over the top edge
+-- (issue 1922, Derek 2026-12-06: "cat take bubble now overlaps patience bar") A prompt with this attribute (a Vector2:
+-- studs over its adornee's middle, then px over that) has its pill's bottom edge rest there, centred: CarryController
+-- gives a counter cat's Take pill the top of that cat's heart bar and tag, so the pill stands over them.
+local OVER_ATTRIBUTE = "PillOver" -- PromptController.OVER_ATTRIBUTE
 -- (switch takePill, issue 1574) A prompt with this attribute true is the take step: a deep green pill with white words,
 -- so the next thing to do stands out from the cream pills. CarryController sets it and shortens the words to "Take".
 local TAKE_ATTRIBUTE = "PillTake" -- PromptController.TAKE_ATTRIBUTE
@@ -82,6 +86,7 @@ local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 local PromptController = {}
 
 PromptController.ABOVE_ATTRIBUTE = ABOVE_ATTRIBUTE
+PromptController.OVER_ATTRIBUTE = OVER_ATTRIBUTE
 PromptController.TAKE_ATTRIBUTE = TAKE_ATTRIBUTE
 
 local player = Players.LocalPlayer
@@ -167,10 +172,21 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	-- and then clear of it; a board row's pill also steps up or down by its PillStep (BoardProp, issue 574)
 	local step = prompt:GetAttribute("PillStep")
 	gui.SizeOffset = Vector2.new(SIDE, if type(step) == "number" and step == step then step else 0)
-	if prompt:GetAttribute(ABOVE_ATTRIBUTE) == true then
-		gui.ExtentsOffset = Vector3.new(0, 1, 0) -- (counterPills) over the thing's top, centred on it
-		gui.SizeOffset = Vector2.new(0, ABOVE)
+	local function stand()
+		local over = prompt:GetAttribute(OVER_ATTRIBUTE)
+		if typeof(over) == "Vector2" and over.X == over.X and over.Y == over.Y then
+			-- (issue 1922) its bottom edge on the top of the cat's heart bar and tag
+			gui.ExtentsOffset = Vector3.zero
+			gui.StudsOffsetWorldSpace = Vector3.new(0, over.X, 0)
+			gui.SizeOffset = Vector2.new(0, 0.5 + over.Y / HEIGHT)
+		elseif prompt:GetAttribute(ABOVE_ATTRIBUTE) == true then
+			gui.StudsOffsetWorldSpace = Vector3.zero
+			gui.ExtentsOffset = Vector3.new(0, 1, 0) -- (counterPills) over the thing's top, centred on it
+			gui.SizeOffset = Vector2.new(0, ABOVE)
+		end
 	end
+	stand()
+	local onOver = prompt:GetAttributeChangedSignal(OVER_ATTRIBUTE):Connect(stand)
 
 	local pill = Instance.new("TextButton")
 	pill.Name = "Pill"
@@ -285,6 +301,7 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	gui.Destroying:Connect(function()
 		onEnabled:Disconnect()
 		onMoved:Disconnect()
+		onOver:Disconnect()
 		if drawn[prompt] == gui then
 			drawn[prompt] = nil
 		end
@@ -300,7 +317,9 @@ local function measure(gui: BillboardGui, camera: Camera): (Vector2?, Vector3?)
 		then camera.CFrame.UpVector
 		else camera.CFrame.RightVector
 	local at: Vector3
-	if adornee and adornee:IsA("BasePart") then
+	if adornee and adornee:IsA("BasePart") and gui.StudsOffsetWorldSpace ~= Vector3.zero then
+		at = (adornee :: BasePart).Position + gui.StudsOffsetWorldSpace -- (issue 1922) a pill over a cat's bar
+	elseif adornee and adornee:IsA("BasePart") then
 		local part = adornee :: BasePart
 		local frame, size = part.CFrame, part.Size
 		local extent = math.abs(right:Dot(frame.RightVector)) * size.X / 2

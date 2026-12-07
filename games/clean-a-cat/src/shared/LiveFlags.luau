@@ -483,6 +483,8 @@ LiveFlags.KEYS = {
 	"busyRows", -- (issue 1934, Derek 2026-12-06: "no need to put the wait for wood spa sign to finish on each one just have it bring them to the second builder store page if they try to start something while there worker is already working") with one builder, a build row that only waits on the busy builder keeps its price and Build button in place of "Wait for the ... to finish", and a tap on it gives the Second Builder offer (the purchase prompt with busyBuy, else the Shop card) and asks for no build; a player with two builders still reads the wait line (BuildViewRules.builds, BuildWindowController); client only, the server still refuses a build while the builder is busy; off by default
 	"crateOpenNow", -- (with crateMenu; issue 1941, Derek 2026-12-06) with a crate held the Pets window crates row button says Open and opens one crate at once, and the chance list moves to a round "i" beside it; with no crate held the row is unchanged so chances show before any buy (UI/PetsWindow, CrateController); client only; off by default
 	"fingerHint", -- (with showHand; issue 1925, Derek 2026-12-06) the wash and task hint is one small pointing finger with its tip on the spot in place of the paw and its tool, and a ring opens under the tip while it presses so a tap, a hold and a rub read apart (UI/HUD/ShowHow); client only; off by default
+	"specialGoal", -- (with specialVisitors and the goals; issue 1940, Derek 2026-12-06) while the current goal is Wash a special visitor's cat a special visitor is due within 30 seconds of play, not 8 to 15 minutes, so the goal never sits with nobody to wash (SpecialRules.soon, SpaService); server; off by default
+	"rarityRing", -- (with rarityMark; issue 1923, Derek 2026-12-06: the coloured circle or the symbol, not both) the tag over a counter cat is the cat's face in its rarity's coloured ring and no gem; where cats are close on screen a smaller face shows (RarityMarkRules.ring, UI/RarityTag); client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -937,6 +939,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	busyRows = true,
 	crateOpenNow = true,
 	fingerHint = true,
+	specialGoal = true,
+	rarityRing = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

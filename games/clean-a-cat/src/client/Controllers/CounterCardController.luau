@@ -39,6 +39,7 @@ type Shown = {
 	tag: RarityTag.Tag?, -- (rarityMark) the cat's face and rarity gem over the bar
 	adornee: BasePart,
 	slim: boolean,
+	ring: boolean, -- (rarityRing) the tag is the face in its ring alone
 	figure: Model,
 	connections: { RBXScriptConnection },
 }
@@ -128,7 +129,14 @@ local function tagFor(cat: Model, figure: Model, adornee: BasePart): RarityTag.T
 		return nil
 	end
 	local rarity: string = CatRules.rarityOf(kind) or "Common"
-	local tag = RarityTag.new(adornee, guiParent :: Instance, kind, rarity, dirtOf(cat, figure))
+	local tag = RarityTag.new(
+		adornee,
+		guiParent :: Instance,
+		kind,
+		rarity,
+		dirtOf(cat, figure),
+		RarityMarkRules.ring(LiveFlags.isOn)
+	)
 	if RarityMarkRules.pulses(rarity) and not pulsed[cat] then
 		pulsed[cat] = true
 		tag.pulse()
@@ -151,6 +159,21 @@ end
 -- a second while any tag is up; a handful of points, so nothing for a phone.
 local tagMode: RarityMarkRules.Mode = "full"
 local tagClock = 0
+
+-- (issue 1922) Tells the Take pill where the top of this cat's heart bar and tag is (RarityMarkRules.over), on the
+-- cat itself: CarryController reads it for its prompt. Set on this device only.
+local function markTop(cat: Model, entry: Shown)
+	local over = RarityMarkRules.over(
+		cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE),
+		entry.slim,
+		if entry.tag then tagMode else nil,
+		entry.ring
+	)
+	if cat:GetAttribute(RarityMarkRules.OVER_ATTRIBUTE) ~= over then
+		cat:SetAttribute(RarityMarkRules.OVER_ATTRIBUTE, over)
+	end
+end
+
 local function fitTags()
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
@@ -170,11 +193,16 @@ local function fitTags()
 	if not any then
 		return
 	end
-	tagMode = RarityMarkRules.mode(RarityMarkRules.room(points), tagMode)
-	for _, entry in shown do
+	tagMode = RarityMarkRules.mode(
+		RarityMarkRules.room(points),
+		tagMode,
+		RarityMarkRules.ring(LiveFlags.isOn)
+	)
+	for cat, entry in shown do
 		local tag = entry.tag
 		if tag then
 			tag.mode(tagMode)
+			markTop(cat, entry)
 		end
 	end
 end
@@ -192,6 +220,9 @@ local function drop(cat: Model)
 	local tag = entry.tag
 	if tag then
 		tag.destroy()
+	end
+	if cat.Parent ~= nil then
+		cat:SetAttribute(RarityMarkRules.OVER_ATTRIBUTE, nil)
 	end
 	tintMats()
 end
@@ -236,6 +267,7 @@ local function add(cat: Instance, figure: Model)
 		tag = tagFor(model, figure, adornee :: BasePart),
 		adornee = adornee :: BasePart,
 		slim = slim,
+		ring = RarityMarkRules.ring(LiveFlags.isOn),
 		figure = figure,
 		connections = {},
 	}
@@ -245,6 +277,7 @@ local function add(cat: Instance, figure: Model)
 		if tag then
 			tag.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE), slim)
 		end
+		markTop(model, entry)
 	end
 	local function faceTag()
 		local tag = entry.tag
@@ -397,7 +430,12 @@ function CounterCardController.Start()
 	for _, figure in CollectionService:GetTagged(WalkRules.TAG) do
 		watch(figure)
 	end
-	local flags = { CounterCardRules.FLAG, CounterCardRules.SLIM_FLAG, RarityMarkRules.FLAG }
+	local flags = {
+		CounterCardRules.FLAG,
+		CounterCardRules.SLIM_FLAG,
+		RarityMarkRules.FLAG,
+		RarityMarkRules.RING_FLAG,
+	}
 	for _, flag in CounterCardRules.NEEDS do
 		table.insert(flags, flag)
 	end

@@ -43,6 +43,23 @@ local CarryController = {}
 local PROMPT_REACH = 10 -- studs; well inside the server's CarryRules reaches
 local PILLS_FLAG = "counterPills" -- issue 1263: each counter cat's pill over that cat, and a tap on the cat takes it
 local PILL_ABOVE = "PillAbove" -- PromptController.ABOVE_ATTRIBUTE
+local PILL_OVER = "PillOver" -- PromptController.OVER_ATTRIBUTE
+local CARD_TOP = "CardTop" -- RarityMarkRules.OVER_ATTRIBUTE, on a counter cat with a heart bar over it
+
+-- (issue 1922) The Take pill of counter cat `cat` rests on the top of that cat's heart bar and tag: the cat carries
+-- where that is over its main part (CounterCardController), and the pill hangs from the tap box `box`, so the studs
+-- are counted from the box's middle. Nothing to rest on (no card): the pill stays over the cat's top as before.
+local function restPill(prompt: ProximityPrompt, cat: Model, box: BasePart)
+	local top = cat:GetAttribute(CARD_TOP)
+	local main = cat.PrimaryPart or cat:FindFirstChildWhichIsA("BasePart", true)
+	local over: Vector2? = nil
+	if typeof(top) == "Vector2" and main then
+		over = Vector2.new(main.Position.Y + top.X - box.Position.Y, top.Y)
+	end
+	if prompt:GetAttribute(PILL_OVER) ~= over then
+		prompt:SetAttribute(PILL_OVER, over)
+	end
+end
 -- (switch takePill, issue 1574, Derek 2026-12-03: "make the take cat ui smaller and better maybe a more obvious color
 -- and just take") the take prompts read "Take" and PromptController draws their pill green
 local TAKE_FLAG = "takePill"
@@ -381,6 +398,7 @@ local function followBoxes()
 					local frame = cat:GetBoundingBox()
 					if (box :: BasePart).CFrame ~= frame then
 						(box :: BasePart).CFrame = frame
+						restPill(counterPrompt, cat, box :: BasePart) -- (issue 1922) the pill stays on the bar's top
 					end
 				end
 			end
@@ -417,6 +435,7 @@ local function syncCounter()
 			local box = counterPrompt.Parent
 			if box and box:IsA("BasePart") and box.Name == "CleanACat_CounterHit" then
 				(box :: BasePart).CFrame = cat:GetBoundingBox() -- (counterPills) the line moved: the box follows
+				restPill(counterPrompt, cat, box :: BasePart)
 			end
 		end
 	end
@@ -465,6 +484,15 @@ local function syncCounter()
 				continue
 			end
 			local hit = madeBox :: BasePart
+			restPill(p, cat, hit)
+			local onTop = cat:GetAttributeChangedSignal(CARD_TOP):Connect(function()
+				if p.Parent == hit then
+					restPill(p, cat, hit)
+				end
+			end)
+			p.Destroying:Connect(function()
+				onTop:Disconnect()
+			end)
 			-- deferred: when the box itself is being destroyed (its prompt goes with it), destroying it again from
 			-- inside that is the locked-Parent error of issue 1330 (Review-QA on 1332)
 			p.Destroying:Connect(function()
