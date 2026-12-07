@@ -1,0 +1,577 @@
+--!strict
+-- CatPassWindow: the CatPass (issue 1883, Design-Agent's spec features/catpass.md). Behind the live switch catPass,
+-- off by default, the same switch as CatPassService on the server.
+--
+--   CatPassWindow.build(root)        makes the window once and returns its layer (UI registers "CatPass")
+--   CatPassWindow.set(state, price, chances)   draws it: `state` the server's CatPassRules.State (nil: no season),
+--                                    `price` the paid track's Robux price or nil, `chances` true when the crate
+--                                    window can show a crate's chance list
+--   CatPassWindow.onClaim(fn)        fn(track, level) when a reward's Claim is pressed
+--   CatPassWindow.onClaimAll(fn)     fn() when Claim all is pressed
+--   CatPassWindow.onBuy(fn)          fn() when the paid track's button is pressed
+--   CatPassWindow.onChances(fn)      fn(kind) when a crate's chance badge is pressed
+--
+-- One track that scrolls sideways: a column for each level with its number, the free reward on top and the paid one
+-- under it, each a big picture with a few words. A reward that waits is a green tile that says Claim, a claimed one
+-- has a tick, and a paid reward not bought has a small lock. On top: the level, the points in it as a bar with the
+-- paw and digits, and the days left as a plain number beside a calendar (no clock). The paid track is shown once,
+-- quietly, under the free one; its button shows the real Robux price. Only the X closes the window, and it never
+-- opens by itself. UI never fires remotes: CatPassController sends the claims.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
+local Window = require(script.Parent:WaitForChild("Window"))
+
+local CatPassWindow = {}
+
+CatPassWindow.WINDOW = CatPassViewRules.WINDOW
+
+local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
+local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC94D")
+local GOT_FILL, GOT_EDGE = Color3.fromHex("F1FBF4"), Color3.fromHex("9ED9B2")
+local WAIT_FILL, WAIT_EDGE = Color3.fromHex("E9FBE3"), Color3.fromHex("3DBF3F")
+local SHUT_FILL = Color3.fromHex("F3ECFB")
+local BAR_BACK, BAR_FILL = Color3.fromHex("E6D9F5"), Color3.fromHex("FFC94D")
+local NUM_REACHED, NUM_AHEAD = Color3.fromHex("FFE98F"), Color3.fromHex("ECE2FB")
+local SCREEN_MARGIN = 64 -- design px kept clear beside the window
+local SHORT_SHIFT = 8 -- design px below the middle on a short screen
+local MIN_TAP = 44 -- real px
+
+-- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
+local SIZES = {
+	full = {
+		width = 1040,
+		band = 72,
+		title = 38,
+		badge = 96,
+		pad = 18,
+		gap = 10,
+		head = 52,
+		headText = 26,
+		label = 76, -- the row labels' column, left of the track
+		tileW = 124,
+		tileH = 128,
+		num = 30,
+		numText = 19,
+		pic = 62,
+		words = 17,
+		foot = 60,
+		note = 17,
+		buyW = 360,
+		claimW = 260,
+		buttonText = 24,
+	},
+	short = {
+		width = 900,
+		band = 56,
+		title = 32,
+		badge = 80,
+		pad = 8,
+		gap = 6,
+		head = 38,
+		headText = 22,
+		label = 66,
+		tileW = 112,
+		tileH = 86, -- two lines of words under the picture: "Flower crown"
+		num = 22,
+		numText = 19,
+		pic = 40,
+		words = 17,
+		foot = 60,
+		note = 17,
+		buyW = 236, -- on a short screen the two buttons sit in the head row, so the window needs no foot
+		claimW = 176,
+		buttonText = 20,
+	},
+}
+type Sizes = typeof(SIZES.full)
+
+type Parts = {
+	window: Window.Window,
+	pad: UIPadding,
+	stack: UIListLayout,
+	head: Frame,
+	headList: UIListLayout,
+	paw: Frame,
+	level: TextLabel,
+	bar: Frame,
+	fill: Frame,
+	points: TextLabel,
+	calendar: Frame,
+	days: TextLabel,
+	middle: Frame,
+	labels: Frame,
+	freeLabel: TextLabel,
+	paidLabel: TextLabel,
+	track: ScrollingFrame,
+	foot: Frame,
+	buy: TextButton,
+	buyText: TextLabel,
+	claimAll: TextButton,
+	none: TextLabel,
+}
+
+local parts: Parts? = nil
+local state: CatPassRules.State? = nil
+local paidPrice: number? = nil
+local canSeeChances = false
+local focused = false -- the track already scrolled to its level since the window opened
+local claimListeners: { (track: string, level: number) -> () } = {}
+local claimAllListeners: { () -> () } = {}
+local buyListeners: { () -> () } = {}
+local chanceListeners: { (kind: string) -> () } = {}
+
+local function frame(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function words(name: string, parent: Instance, size: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Font = Kit.FONT
+	label.TextColor3 = Kit.INK
+	label.TextSize = size
+	Kit.minText(label)
+	label.Parent = parent
+	return label
+end
+
+local function list(parent: Instance, horizontal: boolean, gap: number): UIListLayout
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = if horizontal
+		then Enum.FillDirection.Horizontal
+		else Enum.FillDirection.Vertical
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, gap)
+	layout.Parent = parent
+	return layout
+end
+
+local function screenWidth(scale: number): number
+	local camera = Workspace.CurrentCamera
+	local width = if camera then camera.ViewportSize.X else 1280
+	return width / scale
+end
+
+-- A button stays at least MIN_TAP real px at the current scale.
+local function tapSize(size: number): number
+	local scale = Kit.screenScale()
+	return math.max(size, math.ceil(MIN_TAP / scale))
+end
+
+-- One reward's tile. A reward that waits is a button; any other is a plain card.
+local function drawCell(
+	cell: CatPassViewRules.Cell,
+	track: string,
+	level: number,
+	parent: Instance,
+	order: number,
+	s: Sizes
+)
+	local waits = cell.state == CatPassViewRules.WAITS
+	local got = cell.state == CatPassViewRules.GOT
+	local shut = cell.state == CatPassViewRules.SHUT
+	local card: GuiObject
+	if waits then
+		local button = Instance.new("TextButton")
+		button.Text = ""
+		button.AutoButtonColor = true
+		button:SetAttribute("Says", `Claim {cell.says}`)
+		button.Activated:Connect(function()
+			for _, listener in claimListeners do
+				task.spawn(listener, track, level)
+			end
+		end)
+		card = button
+	else
+		card = Instance.new("Frame")
+		card:SetAttribute("Hint", cell.says)
+	end
+	card.Name = if track == CatPassRules.PAID then "Paid" else "Free"
+	card.LayoutOrder = order
+	card.BorderSizePixel = 0
+	card.Size = UDim2.new(1, 0, 0, s.tileH)
+	card.BackgroundColor3 = if waits
+		then WAIT_FILL
+		elseif got then GOT_FILL
+		elseif shut then SHUT_FILL
+		else Kit.WHITE
+	Kit.corner(card, UDim.new(0, 14))
+	local edge = Kit.stroke(card, if waits then 4 else 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = if waits then WAIT_EDGE elseif got then GOT_EDGE else Kit.line()
+	card.Parent = parent
+
+	local pic = frame("Pic", card)
+	pic.AnchorPoint = Vector2.new(0.5, 0)
+	pic.Position = UDim2.new(0.5, 0, 0, 5)
+	pic.Size = UDim2.fromOffset(s.pic, s.pic)
+	Icons.draw(cell.icon, pic)
+
+	local room = s.tileH - s.pic - 9
+	if waits then
+		-- the green Claim in place of the words: the picture says what it is, the hint says it in words
+		local claim = frame("Claim", card)
+		claim.AnchorPoint = Vector2.new(0.5, 1)
+		claim.Position = UDim2.new(0.5, 0, 1, -5)
+		claim.Size = UDim2.new(1, -10, 0, math.min(room - 2, s.words + 16))
+		claim.BackgroundTransparency = 0
+		claim.BackgroundColor3 = Kit.WHITE
+		Kit.corner(claim, UDim.new(0, 10))
+		local tint = Instance.new("UIGradient")
+		tint.Rotation = 90
+		tint.Color = ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
+		tint.Parent = claim
+		local label = Kit.outlined("Words", claim)
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 0.5)
+		label.TextSize = s.words + 2
+		label.Text = CatPassViewRules.CLAIM
+	else
+		local what = words("What", card, s.words)
+		what.AnchorPoint = Vector2.new(0.5, 1)
+		what.Position = UDim2.new(0.5, 0, 1, -3)
+		what.Size = UDim2.new(1, -6, 0, room)
+		what.TextWrapped = true
+		what.TextYAlignment = Enum.TextYAlignment.Center
+		what.TextColor3 = if got then Kit.INK_SOFT else Kit.INK
+		what.Text = cell.words
+	end
+
+	local kind = cell.crate
+	if kind and canSeeChances then
+		-- a crate shows its chance list, as every crate does
+		local chances = OddsBadge.attach(pic, s.pic, "See the chances in the crate")
+		chances.Activated:Connect(function()
+			for _, listener in chanceListeners do
+				task.spawn(listener, kind)
+			end
+		end)
+	end
+
+	if got or shut then
+		local mark = frame(if got then "Tick" else "Lock", card)
+		mark.Position = UDim2.fromOffset(4, 4)
+		mark.Size = UDim2.fromOffset(24, 24)
+		mark.ZIndex = 3
+		Icons.draw(if got then "Check" else "Lock", mark)
+	end
+end
+
+local function drawColumn(column: CatPassViewRules.Column, parent: Instance, s: Sizes)
+	local holder = frame(`Level{column.level}`, parent)
+	holder.LayoutOrder = column.level
+	holder.Size = UDim2.new(0, s.tileW, 1, 0)
+	local layout = list(holder, false, s.gap - 4)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+	local chip = frame("Number", holder)
+	chip.LayoutOrder = 1
+	chip.Size = UDim2.fromOffset(s.num * 2, s.num)
+	chip.BackgroundTransparency = 0
+	chip.BackgroundColor3 = if column.reached then NUM_REACHED else NUM_AHEAD
+	Kit.corner(chip, UDim.new(0.5, 0))
+	local n = words("N", chip, s.numText)
+	n.Size = UDim2.fromScale(1, 1)
+	n.Text = tostring(column.level)
+
+	drawCell(column.free, CatPassRules.FREE, column.level, holder, 2, s)
+	drawCell(column.paid, CatPassRules.PAID, column.level, holder, 3, s)
+end
+
+local function clear(holder: Instance)
+	for _, child in holder:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+local function redraw()
+	local p = parts
+	if p == nil then
+		return
+	end
+	local scale, short = Kit.screenScale()
+	local s: Sizes = if short then SIZES.short else SIZES.full
+	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
+	local pad = UDim.new(0, s.pad)
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		pad, pad, UDim.new(0, s.pad - 2), pad
+	p.stack.Padding = UDim.new(0, s.gap)
+
+	local now = state
+	local columns: { CatPassViewRules.Column } = {}
+	if now then
+		columns = CatPassViewRules.columns(now, LiveFlags.isOn)
+	end
+	local shown = now ~= nil and #columns > 0
+	p.head.Visible = shown
+	p.middle.Visible = shown
+	p.none.Visible = not shown
+	p.none.TextSize = s.note + 2
+	p.none.Size = UDim2.new(1, 0, 0, s.head * 2)
+	if now == nil or not shown then
+		p.foot.Visible = false
+		return
+	end
+
+	-- the foot's two buttons: the paid track's, and Claim all. On a short screen they sit in the head row instead,
+	-- so the window is one row shorter and stays on a small phone's screen.
+	local footH = tapSize(s.foot)
+	local buy = CatPassViewRules.canBuy(now) and paidPrice ~= nil
+	local all = CatPassViewRules.claimAll(columns)
+	local inHead = short and (buy or all)
+	local home: Instance = if short then p.head else p.foot
+	p.buy.Parent, p.claimAll.Parent = home, home
+	p.buy.LayoutOrder, p.claimAll.LayoutOrder = 6, 7
+	p.foot.Visible = (buy or all) and not short
+	p.foot.Size = UDim2.new(1, 0, 0, footH)
+	p.buy.Visible = buy
+	p.buy.Size = UDim2.fromOffset(s.buyW, footH)
+	p.buyText.TextSize = s.buttonText
+	p.buyText.Text = `{CatPassViewRules.PAID_LABEL}  {ShopViewRules.priceText(paidPrice or 0)}`
+	p.buy:SetAttribute(
+		"Says",
+		`Buy the {CatPassViewRules.PAID_LABEL} track for {paidPrice or 0} Robux`
+	)
+	p.claimAll.Visible = all
+	p.claimAll.TextSize = s.buttonText
+	p.claimAll.Size = UDim2.fromOffset(s.claimW, footH)
+
+	-- the head: the level, the points in it and the days left
+	local inner = width - 2 * s.pad
+	local headH = if inHead then footH else s.head
+	p.head.Size = UDim2.new(1, 0, 0, headH)
+	p.headList.Padding = UDim.new(0, s.gap)
+	p.paw.Visible = not short
+	p.paw.Size = UDim2.fromOffset(s.head, s.head)
+	p.level.TextSize = s.headText
+	p.level.Text = CatPassViewRules.levelText(now)
+	p.calendar.Size = UDim2.fromOffset(s.head - 8, s.head - 8)
+	p.days.TextSize = s.headText - 2
+	p.days.Text = CatPassViewRules.daysText(now)
+	local levelW, daysW = math.ceil(s.headText * 5.2), math.ceil(s.headText * 4.6)
+	p.level.Size = UDim2.fromOffset(levelW, s.head)
+	p.days.Size = UDim2.fromOffset(daysW, s.head)
+	local taken = levelW + (s.head - 8) + daysW + 3 * s.gap
+	if not short then
+		taken += s.head + s.gap
+	end
+	if inHead and buy then
+		taken += s.buyW + s.gap
+	end
+	if inHead and all then
+		taken += s.claimW + s.gap
+	end
+	p.bar.Size = UDim2.fromOffset(math.max(inner - taken, 90), s.head - 12)
+	p.fill.Size = UDim2.fromScale(CatPassViewRules.fill(now), 1)
+	p.fill.Visible = CatPassViewRules.fill(now) > 0
+	p.points.TextSize = s.headText - 4
+	p.points.Text = CatPassViewRules.pointsText(now)
+
+	-- the track
+	local rows = s.num + 2 * s.tileH + 2 * (s.gap - 4)
+	local trackH = rows + 14 -- the scroll bar's room
+	p.middle.Size = UDim2.new(1, 0, 0, trackH)
+	p.labels.Size = UDim2.fromOffset(s.label, trackH)
+	for _, label in { p.freeLabel, p.paidLabel } do
+		label.TextSize = s.numText
+		label.Size = UDim2.fromOffset(s.label, s.tileH)
+	end
+	p.freeLabel.Position = UDim2.fromOffset(0, s.num + s.gap - 4)
+	p.paidLabel.Position = UDim2.fromOffset(0, s.num + s.tileH + 2 * (s.gap - 4))
+	p.track.Position = UDim2.fromOffset(s.label, 0)
+	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
+	local step = s.tileW + s.gap
+	local canvas = #columns * step + s.gap
+	p.track.CanvasSize = UDim2.fromOffset(canvas, 0)
+	clear(p.track)
+	for _, column in columns do
+		drawColumn(column, p.track, s)
+	end
+	if not focused then
+		focused = true
+		local view = inner - s.label
+		local at = (CatPassViewRules.focus(now, columns) - 1) * step - step
+		p.track.CanvasPosition = Vector2.new(math.clamp(at, 0, math.max(0, canvas - view)), 0)
+	end
+end
+
+function CatPassWindow.set(newState: CatPassRules.State?, price: number?, chances: boolean)
+	state, paidPrice, canSeeChances = newState, price, chances
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
+function CatPassWindow.onClaim(fn: (track: string, level: number) -> ())
+	table.insert(claimListeners, fn)
+end
+
+function CatPassWindow.onClaimAll(fn: () -> ())
+	table.insert(claimAllListeners, fn)
+end
+
+function CatPassWindow.onBuy(fn: () -> ())
+	table.insert(buyListeners, fn)
+end
+
+function CatPassWindow.onChances(fn: (kind: string) -> ())
+	table.insert(chanceListeners, fn)
+end
+
+function CatPassWindow.build(root: Instance): Frame
+	local window = Window.new(CatPassViewRules.WINDOW, CatPassViewRules.TITLE, "Paw", root)
+	window.close.Activated:Connect(function()
+		window.layer.Visible = false
+	end)
+	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if window.layer.Visible then
+			focused = false
+			redraw()
+		end
+	end)
+
+	local pad = Instance.new("UIPadding")
+	pad.Name = "Pad"
+	pad.Parent = window.body
+	local stack = list(window.body, false, 10)
+
+	local head = frame("Head", window.body)
+	head.LayoutOrder = 1
+	local headList = list(head, true, 10)
+	headList.VerticalAlignment = Enum.VerticalAlignment.Center
+	local paw = frame("Paw", head)
+	paw.LayoutOrder = 1
+	Icons.draw("Paw", paw)
+	local level = words("Level", head, 26)
+	level.LayoutOrder = 2
+	level.TextXAlignment = Enum.TextXAlignment.Left
+	local bar = frame("Bar", head)
+	bar.LayoutOrder = 3
+	bar.BackgroundTransparency = 0
+	bar.BackgroundColor3 = BAR_BACK
+	bar.ClipsDescendants = true
+	Kit.corner(bar, UDim.new(0.5, 0))
+	local fill = frame("Fill", bar)
+	fill.BackgroundTransparency = 0
+	fill.BackgroundColor3 = BAR_FILL
+	Kit.corner(fill, UDim.new(0.5, 0))
+	local points = words("Points", bar, 22)
+	points.Size = UDim2.fromScale(1, 1)
+	points.ZIndex = 2
+	local calendar = frame("Calendar", head)
+	calendar.LayoutOrder = 4
+	Icons.draw("Calendar", calendar)
+	local days = words("Days", head, 24)
+	days.LayoutOrder = 5
+	days.TextXAlignment = Enum.TextXAlignment.Left
+
+	local middle = frame("Middle", window.body)
+	middle.LayoutOrder = 2
+	local labels = frame("Labels", middle)
+	local freeLabel = words("FreeLabel", labels, 19)
+	freeLabel.TextColor3 = Kit.INK_SOFT
+	freeLabel.Text = CatPassViewRules.FREE_LABEL
+	local paidLabel = words("PaidLabel", labels, 19)
+	paidLabel.TextColor3 = Kit.INK_SOFT
+	paidLabel.Text = CatPassViewRules.PAID_LABEL
+	local track = Instance.new("ScrollingFrame")
+	track.Name = "Track"
+	track.BackgroundTransparency = 1
+	track.BorderSizePixel = 0
+	track.ScrollingDirection = Enum.ScrollingDirection.X
+	track.ScrollBarThickness = 8
+	track.ScrollBarImageColor3 = Kit.LINE_STRONG
+	track.Parent = middle
+	local trackList = list(track, true, 10)
+	trackList.VerticalAlignment = Enum.VerticalAlignment.Top
+	local trackPad = Instance.new("UIPadding")
+	trackPad.PaddingLeft, trackPad.PaddingTop = UDim.new(0, 5), UDim.new(0, 2)
+	trackPad.Parent = track
+
+	local foot = frame("Foot", window.body)
+	foot.LayoutOrder = 3
+	local buy = Window.button("Buy", "", foot, GOLD_TOP, GOLD_BOTTOM)
+	local buyText = Kit.outlined("Words", buy)
+	buyText.AnchorPoint = Vector2.new(0.5, 0.5)
+	buyText.Position = UDim2.fromScale(0.5, 0.5)
+	buy.Activated:Connect(function()
+		for _, listener in buyListeners do
+			task.spawn(listener)
+		end
+	end)
+	local claimAll =
+		Window.button("ClaimAll", CatPassViewRules.CLAIM_ALL, foot, GREEN_TOP, GREEN_BOTTOM)
+	claimAll.AnchorPoint = Vector2.new(1, 0)
+	claimAll.Position = UDim2.fromScale(1, 0)
+	claimAll.Activated:Connect(function()
+		for _, listener in claimAllListeners do
+			task.spawn(listener)
+		end
+	end)
+
+	local none = words("None", window.body, 19)
+	none.LayoutOrder = 4
+	none.FontFace = Kit.BODY_FACE
+	none.TextColor3 = Kit.INK_SOFT
+	none.TextWrapped = true
+	none.Text = "A new CatPass starts soon."
+
+	parts = {
+		window = window,
+		pad = pad,
+		stack = stack,
+		head = head,
+		headList = headList,
+		paw = paw,
+		level = level,
+		bar = bar,
+		fill = fill,
+		points = points,
+		calendar = calendar,
+		days = days,
+		middle = middle,
+		labels = labels,
+		freeLabel = freeLabel,
+		paidLabel = paidLabel,
+		track = track,
+		foot = foot,
+		buy = buy,
+		buyText = buyText,
+		claimAll = claimAll,
+		none = none,
+	}
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassRules.FLAG)
+		:Connect(function()
+			if not LiveFlags.isOn(CatPassRules.FLAG) then
+				window.layer.Visible = false
+			end
+		end)
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
+	end
+	redraw()
+	return window.layer
+end
+
+return CatPassWindow

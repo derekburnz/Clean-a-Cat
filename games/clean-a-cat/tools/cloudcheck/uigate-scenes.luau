@@ -4405,6 +4405,62 @@ table.insert(SCENES, {
 		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
 	end,
 })
+-- (catPass, issue 1883) The CatPass window: level 4 being filled, level 1 claimed, levels 2 and 3 waiting, a crate
+-- with its chance badge in view, and the paid track not bought with its button and real price.
+local function catPassState(points: number, owned: boolean, paidOn: boolean): { [string]: any }
+	return {
+		season = 1,
+		daysLeft = 23,
+		points = points,
+		level = points // 100,
+		inLevel = points % 100,
+		free = { ["1"] = true },
+		paid = if owned then { ["1"] = true, ["2"] = true } else {},
+		owned = owned,
+		paidOn = paidOn,
+	}
+end
+table.insert(SCENES, {
+	"CatPass",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		UI.setCatPass(catPassState(340, false, true), 199, true)
+		UI.open("CatPass")
+	end,
+})
+-- The paid track bought: its level 3 waits beside the free ones, with Claim all, and no buy button.
+table.insert(SCENES, {
+	"CatPassPaid",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		UI.setCatPass(catPassState(340, true, true), nil, true)
+		UI.open("CatPass")
+	end,
+})
+-- Between seasons: the window says a new CatPass starts soon.
+table.insert(SCENES, {
+	"CatPassNone",
+	function()
+		flag("catPass", true)
+		UI.setCatPass(nil, nil, false)
+		UI.open("CatPass")
+	end,
+})
+-- The More tray with the CatPass button and its "!" while a reward waits.
+table.insert(SCENES, {
+	"MoreTrayCatPass",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		flag("spaSupplies", true)
+		flag("catPass", true)
+		game:GetService("Players").LocalPlayer:SetAttribute("CatPassSeason", 1)
+		UI.setSideAlert("CatPass", true)
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
+	end,
+})
 -- A wash while a day event's line would show at the top middle (Sync-Agent's new-save run, desktop size: the Bow
 -- Day pill lay on the middle of the step line during every wash). The line steps aside for the wash.
 table.insert(SCENES, {
