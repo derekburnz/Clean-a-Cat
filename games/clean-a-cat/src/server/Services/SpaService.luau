@@ -1304,7 +1304,7 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	local function owns(key: string): boolean
 		return PassService.owns(player, key)
 	end
-	local passExtra = Passes.handExtra(coins, owns)
+	local passExtra = Passes.handExtra(coins, owns, LiveFlags.isOn(Passes.SPONGE_BIG_FLAG))
 	if passExtra > 0 then
 		more.pass = passExtra
 		more.passLine = Passes.handLine(owns)

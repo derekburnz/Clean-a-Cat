@@ -485,6 +485,7 @@ LiveFlags.KEYS = {
 	"fingerHint", -- (with showHand; issue 1925, Derek 2026-12-06) the wash and task hint is one small pointing finger with its tip on the spot in place of the paw and its tool, and a ring opens under the tip while it presses so a tap, a hold and a rub read apart (UI/HUD/ShowHow); client only; off by default
 	"specialGoal", -- (with specialVisitors and the goals; issue 1940, Derek 2026-12-06) while the current goal is Wash a special visitor's cat a special visitor is due within 30 seconds of play, not 8 to 15 minutes, so the goal never sits with nobody to wash (SpecialRules.soon, SpaService); server; off by default
 	"rarityRing", -- (with rarityMark; issue 1923, Derek 2026-12-06: the coloured circle or the symbol, not both) the tag over a counter cat is the cat's face in its rarity's coloured ring and no gem; where cats are close on screen a smaller face shows (RarityMarkRules.ring, UI/RarityTag); client; off by default
+	"spongeBig", -- (with passes; issue 1938, Derek 2026-12-06) the Golden Sponge adds 200% of a hand wash's coins, not 20%, and the pay passes' shares add and never multiply: the sponge alone 3 times, with 2x Coins 4 times, with 3x Coins 5 times; the shop, info and Starter Pack cards say +200% (Passes.handExtra, Passes.spongeText, SpaService); the pass's store page text is the owner's to change with it; server and client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -941,6 +942,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	fingerHint = true,
 	specialGoal = true,
 	rarityRing = true,
+	spongeBig = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
