@@ -18,9 +18,9 @@ Derek's words (2026-12-06):
 
 ## Why it cannot be abused
 - A put back never empties a place, so it never calls a new customer.
-- New customers come only on the arrival clock. A place that empties (cat finished or owner left) is filled by the next arrival on that clock, never at once. This is already how arrivals work with `counterLine`; the build keeps it and adds a test that says so.
+- New customers come only on the arrival clock. A place that empties (cat finished or owner left) is filled by the next arrival on that clock, never at once. Gameplay-Engineer checks how `counterLine` fills a place today; if it fills at once, the build moves it onto the clock, and a test says so.
 - The cat a customer brings is rolled once, when the customer arrives. Taking and putting back never rolls again.
-- The least time between two arrivals stays 8 seconds, whatever the upgrades.
+- Proposed floor: never less than 8 seconds between two arrivals, whatever the upgrades (Gameplay-Engineer may tune it).
 
 ## Server
 - New remote `RequestCatBack` (no arguments: the server knows which cat the player holds). Checks: switch on, save loaded, player holds a cat or stands by a tub whose cat has no step started, player within reach of the counter place. Rate limit 1 each 2 seconds.
