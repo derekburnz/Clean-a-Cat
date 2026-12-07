@@ -1071,6 +1071,29 @@ local SCENES = {
 			UI.open("Starter")
 		end,
 	},
+	-- starterTidy (issue 1995): the plus signs drawn as centred bars and no fine print line
+	{
+		"StarterTidy",
+		function()
+			flag("passes", true)
+			flag("starterPack", true)
+			flag("starterPet", true)
+			flag("starterBuilder", true)
+			flag("starterTidy", true)
+			local StarterViewRules = UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
+			local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
+			local prices: { [string]: number } =
+				{ SecondPetSlot = 249, DoubleCoins = 50, SecondBuilder = 299 }
+			UI.setStarter(
+				StarterViewRules.items(function(key: string): unknown
+					return prices[key]
+				end, LiveFlags.isOn),
+				199,
+				os.time() + 44 * 3600
+			)
+			UI.open("Starter")
+		end,
+	},
 	{
 		"HudStarterBuilder",
 		function()
@@ -5652,6 +5675,7 @@ function Scenes.close()
 	flag("guideQuest", false)
 	flag("guideGo", false)
 	flag("goSmall", false)
+	flag("starterTidy", false)
 	flag("builtGone", false)
 	flag("guideClaim", false)
 	flag("hudRoom", false)
