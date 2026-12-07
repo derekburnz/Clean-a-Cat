@@ -9,6 +9,32 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.FLAG]).to.equal(true)
 		end)
 
+		it(
+			"knows which counter place a plot piece belongs to (counterGrow, issues 2000 and 1982)",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.GROW_FLAG]).to.equal(true)
+				local plot = "CleanACat_Area_SpaPlotInside"
+				expect(CounterRules.pieceOf(`{plot}_CounterPlace4`)).to.equal(4)
+				expect(CounterRules.pieceOf(`{plot}_CounterPlace4_Barrier`)).to.equal(4)
+				expect(CounterRules.pieceOf(`{plot}_CounterMat6`)).to.equal(6)
+				-- the pickup end always stands, and other pieces are no place's
+				expect(CounterRules.pieceOf(`{plot}_Counter`)).to.equal(nil)
+				expect(CounterRules.pieceOf(`{plot}_Counter_Barrier`)).to.equal(nil)
+				expect(CounterRules.pieceOf(`{plot}_CounterPlace2_Top`)).to.equal(nil)
+				expect(CounterRules.pieceOf(`{plot}_CounterPlace0`)).to.equal(nil)
+				expect(CounterRules.pieceOf("SpotCounterCat3")).to.equal(nil)
+				expect(CounterRules.pieceOf("")).to.equal(nil)
+			end
+		)
+
+		it("shows a counter piece only for a place the spa has", function()
+			expect(CounterRules.pieceShown(3, 3)).to.equal(true)
+			expect(CounterRules.pieceShown(4, 3)).to.equal(false)
+			expect(CounterRules.pieceShown(6, 6)).to.equal(true)
+			expect(CounterRules.pieceShown(6, nil)).to.equal(true) -- no count: the whole counter
+			expect(CounterRules.pieceShown(6, 0 / 0)).to.equal(true)
+		end)
+
 		it("ships the crate behind its own switch that starts off", function()
 			expect(table.find(LiveFlags.KEYS, CounterRules.CRATE_FLAG)).to.be.ok()
 			expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.CRATE_FLAG]).to.equal(true)
