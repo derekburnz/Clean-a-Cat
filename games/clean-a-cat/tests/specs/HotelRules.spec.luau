@@ -403,34 +403,61 @@ return function()
 			expect(HotelRules.petsHere(petsOnly)).to.equal(false)
 		end)
 
-		it("pays base times rarity times stars, 2.4 times base at the most", function()
-			expect(HotelRules.petPay(10, "Rare", 1)).to.equal(150)
-			expect(HotelRules.petPay(30, "Rare", 1)).to.equal(400)
-			expect(HotelRules.petPay(60, "Rare", 1)).to.equal(750)
-			expect(HotelRules.petPay(480, "Rare", 1)).to.equal(4000)
-			expect(HotelRules.petPay(60, "Common", 1)).to.equal(450)
-			expect(HotelRules.petPay(60, "Uncommon", 1)).to.equal(600)
-			expect(HotelRules.petPay(60, "Epic", 1)).to.equal(975)
-			expect(HotelRules.petPay(60, "Legendary", 1)).to.equal(1200)
-			expect(HotelRules.petPay(60, "Rare", 2)).to.equal(938)
-			expect(HotelRules.petPay(60, "Rare", 3)).to.equal(1125)
-			expect(HotelRules.petPay(480, "Legendary", 3)).to.equal(9600)
-			-- nothing pays more than 2.4 times its base
-			for _, minutes in HotelRules.MINUTES do
-				for rarity in HotelRules.PET_RARITY_TIMES do
-					for star = 1, #HotelRules.PET_STAR_TIMES do
-						local most = HotelRules.MINUTE_PAY[minutes] * 2.4
-						expect(HotelRules.petPay(minutes, rarity, star) <= most + 0.5).to.equal(
-							true
-						)
+		it(
+			"pays the pet base times rarity times stars, 2.4 times the pet base at the most",
+			function()
+				-- a quarter of a cat's base, to the nearest 10 (Design-Agent, 2026-12-07)
+				expect(HotelRules.petBase(10)).to.equal(40)
+				expect(HotelRules.petBase(30)).to.equal(100)
+				expect(HotelRules.petBase(60)).to.equal(190)
+				expect(HotelRules.petBase(480)).to.equal(1000)
+				expect(HotelRules.petBase(240)).to.equal(nil)
+				expect(HotelRules.petPay(10, "Rare", 1)).to.equal(40)
+				expect(HotelRules.petPay(480, "Rare", 1)).to.equal(1000)
+				expect(HotelRules.petPay(60, "Common", 1)).to.equal(114)
+				expect(HotelRules.petPay(60, "Uncommon", 1)).to.equal(152)
+				expect(HotelRules.petPay(60, "Epic", 1)).to.equal(247)
+				expect(HotelRules.petPay(60, "Legendary", 1)).to.equal(304)
+				expect(HotelRules.petPay(60, "Rare", 2)).to.equal(238)
+				expect(HotelRules.petPay(60, "Rare", 3)).to.equal(285)
+				expect(HotelRules.petPay(480, "Legendary", 3)).to.equal(2400)
+				-- the cap: nothing pays more than 2.4 times its pet base
+				for _, minutes in HotelRules.MINUTES do
+					local base = HotelRules.petBase(minutes) :: number
+					for rarity in HotelRules.PET_RARITY_TIMES do
+						for star = 1, #HotelRules.PET_STAR_TIMES do
+							expect(HotelRules.petPay(minutes, rarity, star) <= base * 2.4 + 0.5).to.equal(
+								true
+							)
+						end
 					end
 				end
+				-- a length that is not offered pays nothing; an unknown rarity or star count pays as the lowest
+				expect(HotelRules.petPay(240, "Rare", 1)).to.equal(0)
+				expect(HotelRules.petPay(60, "Mythic", 1)).to.equal(114)
+				expect(HotelRules.petPay(60, "Rare", 9)).to.equal(190)
+				-- a cat's stay keeps its numbers
+				expect(HotelRules.payMinutes(60, "Common", true)).to.equal(750)
 			end
-			-- a length that is not offered pays nothing; an unknown rarity or star count pays as the lowest
-			expect(HotelRules.petPay(240, "Rare", 1)).to.equal(0)
-			expect(HotelRules.petPay(60, "Mythic", 1)).to.equal(450)
-			expect(HotelRules.petPay(60, "Rare", 9)).to.equal(750)
-		end)
+		)
+
+		it(
+			"keeps the rail: a full hotel of pets stays a side income beside washing by hand",
+			function()
+				-- tuning section 7 (WorkerRules.spec uses the same rate): about 0.49 coins a second by hand
+				local handHour = (10 * 1.25 * 1.1 + 4) / 36 * 3600
+				local rooms = HotelRules.MAX_ROOMS
+				local shortest = HotelRules.MINUTES[1]
+				-- four rooms of pets at times 1 (Rare, 1 star), rebooked the moment each stay ends
+				local shortHour = rooms * (60 / shortest) * HotelRules.petPay(shortest, "Rare", 1)
+				expect(shortHour).to.equal(960)
+				expect(shortHour <= 0.55 * handHour).to.equal(true)
+				-- the same rooms left on 8 hour stays
+				local longHour = rooms * HotelRules.petPay(480, "Rare", 1) / 8
+				expect(longHour).to.equal(500)
+				expect(longHour <= 0.3 * handHour).to.equal(true)
+			end
+		)
 
 		it("lists the spare pets: in the pen and not asleep, best pay first", function()
 			local stays: { [string]: HotelRules.Stay } = {}
@@ -485,8 +512,8 @@ return function()
 			function()
 				local stays: { [string]: HotelRules.Stay } = {}
 				local stay = HotelRules.bookPet(stays, 1, 480, pets()[2], 0)
-				expect(HotelRules.payStay(stay, true)).to.equal(9600)
-				expect(HotelRules.payStay(stay, false)).to.equal(9600)
+				expect(HotelRules.payStay(stay, true)).to.equal(2400)
+				expect(HotelRules.payStay(stay, false)).to.equal(2400)
 				-- checkout frees the pet
 				expect(#HotelRules.checkOut(stays, nil, 480 * 60 - 1)).to.equal(0)
 				expect(HotelRules.away(stays)[2]).to.equal(true)

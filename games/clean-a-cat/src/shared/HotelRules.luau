@@ -135,10 +135,15 @@ HotelRules.MINUTE_PAY = table.freeze({
 --     guest waits at the desk;
 --   * the pet is away until checkout. It never leaves the save's pets: the stay only names its id, so a stay that
 --     is lost can never lose a pet. While its id is in a stay it cannot be put in a slot or fused (away);
---   * a stay pays the length's base (MINUTE_PAY) times the pet's rarity (PET_RARITY_TIMES) times its stars
---     (PET_STAR_TIMES): 2.4 times base at the most. Passes do not change it;
---   * the checkout roll and its shown chances do not change.
--- A full hotel still pays less an hour than washing by hand (tests/specs/HotelRules.spec.luau holds that rail).
+--   * a stay pays the pet base for its length (PET_BASE: a quarter of a cat's base, to the nearest 10) times the
+--     pet's rarity (PET_RARITY_TIMES) times its stars (PET_STAR_TIMES): 2.4 times the pet base at the most. Passes
+--     do not change it. Design-Agent, 2026-12-07: "a spare pet is free to send and never runs out, unlike a cat, so
+--     the hotel must stay a side income";
+--   * the checkout roll and its shown chances do not change. A cat's stay keeps its numbers.
+-- The rail (tests/specs/HotelRules.spec.luau), against washing by hand at 1,764 coins an hour (tuning section 7):
+-- four rooms of pets at times 1 rebooked on the shortest stay pay at most 0.55 of it, and on 8 hour stays at most
+-- 0.3. Four Legendary 3 star pets rebooked every 10 minutes may pass the hand rate; Design-Agent accepts that, as
+-- it takes the rarest pets and a tap every 10 minutes.
 HotelRules.PETS_FLAG = "hotelPets"
 HotelRules.PET_RARITY_TIMES = table.freeze({
 	Common = 0.6,
@@ -148,6 +153,7 @@ HotelRules.PET_RARITY_TIMES = table.freeze({
 	Legendary = 1.6,
 }) :: { [string]: number }
 HotelRules.PET_STAR_TIMES = table.freeze({ 1, 1.25, 1.5 }) :: { number }
+HotelRules.PET_BASE_SHARE = 0.25
 
 -- (hotelPets) Do the rooms take the player's pets here? The switch, and the new stay lengths (hotelBig on a plot
 -- with the yard for it), as a pet's pay is built on their base.
@@ -155,10 +161,20 @@ function HotelRules.petsHere(isOn: (flag: string) -> boolean): boolean
 	return isOn(HotelRules.PETS_FLAG) and HotelRules.bigHere(isOn)
 end
 
+-- (hotelPets) A pet's base pay for a stay of `minutes`: PET_BASE_SHARE of a cat's base, to the nearest 10 (10 minutes
+-- 40, 30 minutes 100, 1 hour 190, 8 hours 1,000). nil for a length that is not one of the new ones.
+function HotelRules.petBase(minutes: number): number?
+	local base = HotelRules.MINUTE_PAY[minutes]
+	if base == nil then
+		return nil
+	end
+	return math.floor(base * HotelRules.PET_BASE_SHARE / 10 + 0.5) * 10
+end
+
 -- (hotelPets) The coins a stay of `minutes` pays a pet of `rarity` with `star` stars, before any reward. 0 for a
 -- length that is not one of the new ones. A rarity or a star count this table does not know pays as the lowest.
 function HotelRules.petPay(minutes: number, rarity: string, star: number): number
-	local base = HotelRules.MINUTE_PAY[minutes]
+	local base = HotelRules.petBase(minutes)
 	if base == nil then
 		return 0
 	end
