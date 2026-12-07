@@ -587,8 +587,10 @@ local function redraw()
 		shownKind,
 		Players.LocalPlayer:GetAttribute(CrateRules.LUCK_ATTRIBUTE_PREFIX .. shownKind)
 	)
-	if luck then
-		-- on a short screen it joins the count on one line, so the box stays short enough for the Robux rows
+	-- On a short screen with the Robux rows the box holds Open crate and both rows already, and the count wraps to
+	-- two lines there: a luck line of any kind pushes the last row off the bottom (UI gate, phonecomfort). The
+	-- chance list's own sum line carries the same rule in full, so nothing is lost by leaving it out here.
+	if luck and not (short and #shopRows > 0) then
 		p.have.Text ..= if short then ` \u{00B7} {luck}` else `\n{luck}`
 	end
 	p.open.Visible = held > 0

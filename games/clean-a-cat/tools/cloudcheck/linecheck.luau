@@ -42,7 +42,8 @@ local CONTROLLERS = "StarterPlayer.StarterPlayerScripts.Client.Controllers."
 local SPA = "StarterPlayer.StarterPlayerScripts.Client.Spa."
 local MODEL = if flat then "CleanACat_NPC_Townsfolk_" else "CleanACat_NPC_Customer_" -- the model a record names
 
-local CUSTOMERS = { "Bea", "Juno", "Kit", "Mo", "Pearl", "Pip", "Rae", "Rex", "Sunny", "Theo", "Vivi" }
+local CUSTOMERS =
+	{ "Bea", "Juno", "Kit", "Mo", "Pearl", "Pip", "Rae", "Rex", "Sunny", "Theo", "Vivi" }
 local CARRIERS = {
 	"CleanACat_Prop_Carrier",
 	"CleanACat_Prop_CarrierButter",
@@ -125,7 +126,9 @@ end
 -- it is never measured against its customer: `serverLine` measures it against the counter line instead.
 local function offsets(figure, body)
 	local pivot = figure:GetPivot()
-	local cat = if body or LiveFlags.isOn("counterSeat") then figure:FindFirstChild(CounterRules.CAT_NAME) else nil
+	local cat = if body or LiveFlags.isOn("counterSeat")
+		then figure:FindFirstChild(CounterRules.CAT_NAME)
+		else nil
 	local out = {}
 	for _, part in figure:GetDescendants() do
 		if part:IsA("BasePart") and not (cat and part:IsDescendantOf(cat)) then
@@ -157,14 +160,19 @@ local function rigOf(figure)
 				anchor = part
 				rig.anchors[piece] = part
 			end
-			rig.parts[part] = { anchor = anchor, at = anchor.CFrame:ToObjectSpace(part.CFrame).Position }
+			rig.parts[part] =
+				{ anchor = anchor, at = anchor.CFrame:ToObjectSpace(part.CFrame).Position }
 		end
 	end
 	for _, piece in JOINTED do
 		local joint = figure:GetAttribute("Joint" .. piece)
 		local anchor = rig.anchors[piece]
 		if joint and anchor then
-			rig.hinges[piece] = { anchor = anchor, at = anchor.CFrame:PointToObjectSpace(pivot * joint), joint = joint }
+			rig.hinges[piece] = {
+				anchor = anchor,
+				at = anchor.CFrame:PointToObjectSpace(pivot * joint),
+				joint = joint,
+			}
 		end
 	end
 	rigs[figure] = rig
@@ -182,18 +190,27 @@ local function loose(figure)
 	end
 	for part, was in rig.parts do
 		if part.Parent ~= nil then
-			note((was.anchor.CFrame:ToObjectSpace(part.CFrame).Position - was.at).Magnitude, part:GetFullName())
+			note(
+				(was.anchor.CFrame:ToObjectSpace(part.CFrame).Position - was.at).Magnitude,
+				part:GetFullName()
+			)
 		end
 	end
 	local pivot = figure:GetPivot()
 	for piece, hinge in rig.hinges do
-		note((pivot:PointToObjectSpace(hinge.anchor.CFrame * hinge.at) - hinge.joint).Magnitude, `{figure.Name}'s {piece} joint`)
+		note(
+			(pivot:PointToObjectSpace(hinge.anchor.CFrame * hinge.at) - hinge.joint).Magnitude,
+			`{figure.Name}'s {piece} joint`
+		)
 	end
 	local carrier = figure:FindFirstChild("Carrier")
 	local hand = figure:FindFirstChild("Grip", true)
 	local handle = carrier and carrier:FindFirstChild("Grip", true)
 	if hand and handle and not hand:IsDescendantOf(carrier) then
-		note((hand.WorldPosition - handle.WorldPosition).Magnitude, `{figure.Name}'s carrier on the hand`)
+		note(
+			(hand.WorldPosition - handle.WorldPosition).Magnitude,
+			`{figure.Name}'s carrier on the hand`
+		)
 	end
 end
 
@@ -236,7 +253,11 @@ local function legOf(model)
 		end
 	end
 	for _, child in model:GetChildren() do
-		if child:IsA("BasePart") and child ~= model.PrimaryPart and string.find(tostring(child:GetAttribute("Piece")), "Leg") then
+		if
+			child:IsA("BasePart")
+			and child ~= model.PrimaryPart
+			and string.find(tostring(child:GetAttribute("Piece")), "Leg")
+		then
 			return child
 		end
 	end
@@ -272,7 +293,8 @@ local function run()
 	local line = {}
 	for index = 1, #CUSTOMERS do
 		local place = (index - 1) % 6 + 1
-		local record, config, expected = recordFor(assets, index, place, now + 0.5 + index * WalkRules.FILE_GAP)
+		local record, config, expected =
+			recordFor(assets, index, place, now + 0.5 + index * WalkRules.FILE_GAP)
 		arrive(record, folder)
 		local figure = Line.figureOf(record)
 		local name = record.Name
@@ -280,9 +302,14 @@ local function run()
 		if figure == nil then
 			continue
 		end
-		ok(pieces(figure) == expected, `{name}: built with {pieces(figure)} pieces, its models have {expected}`)
 		ok(
-			figure.Parent ~= nil and figure.Parent.Name == LineRecord.FIGURES and figure.Parent.Parent == plot,
+			pieces(figure) == expected,
+			`{name}: built with {pieces(figure)} pieces, its models have {expected}`
+		)
+		ok(
+			figure.Parent ~= nil
+				and figure.Parent.Name == LineRecord.FIGURES
+				and figure.Parent.Parent == plot,
 			`{name}: not in the plot's {LineRecord.FIGURES} folder`
 		)
 		ok(CollectionService:HasTag(figure, WalkRules.TAG), `{name}: not tagged for the walk`)
@@ -294,26 +321,51 @@ local function run()
 		end
 		ok(loose == 0, `{name}: {loose} parts are not anchored or still collide`)
 		ok(figure:GetAttribute("LinePlace") == place, `{name}: LinePlace was not copied`)
-		ok(figure:GetAttribute("CatKind") == record:GetAttribute("CatKind"), `{name}: CatKind was not copied`)
-		ok(figure:GetAttribute(LineRecord.ASSET) == nil, `{name}: a build attribute was copied onto the figure`)
+		ok(
+			figure:GetAttribute("CatKind") == record:GetAttribute("CatKind"),
+			`{name}: CatKind was not copied`
+		)
+		ok(
+			figure:GetAttribute(LineRecord.ASSET) == nil,
+			`{name}: a build attribute was copied onto the figure`
+		)
 		ok(near(figure:GetPivot(), STREET), `{name}: not built on its record's spot`)
 		local carrier = figure:FindFirstChild("Carrier", true)
 		ok(carrier ~= nil, `{name}: no carrier`)
 		local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
-		ok(cat ~= nil and cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE) == place, `{name}: no cat for the counter`)
-		ok(cat == nil or cat:GetAttribute(LineRecord.CAT_ASSET) == nil, `{name}: a build attribute is on the cat`)
-		ok(Flat.has(figure) == (flat == true), `{name}: {if flat then "not drawn as a flat customer" else "drawn as a flat customer with the switch off"}`)
+		ok(
+			cat ~= nil and cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE) == place,
+			`{name}: no cat for the counter`
+		)
+		ok(
+			cat == nil or cat:GetAttribute(LineRecord.CAT_ASSET) == nil,
+			`{name}: a build attribute is on the cat`
+		)
+		ok(
+			Flat.has(figure) == (flat == true),
+			`{name}: {if flat
+				then "not drawn as a flat customer"
+				else "drawn as a flat customer with the switch off"}`
+		)
 		if flat then
-			ok(carrier == nil or carrier.Parent == figure, `{name}: the carrier is not straight under the flat figure`)
+			ok(
+				carrier == nil or carrier.Parent == figure,
+				`{name}: the carrier is not straight under the flat figure`
+			)
 			local grip = figure:FindFirstChild("Grip", true)
 			local own = carrier and carrier:FindFirstChild("Grip", true)
 			ok(
-				grip ~= nil and own ~= nil and (grip.WorldPosition - own.WorldPosition).Magnitude < 0.05,
+				grip ~= nil
+					and own ~= nil
+					and (grip.WorldPosition - own.WorldPosition).Magnitude < 0.05,
 				`{name}: the carrier does not hang from the hand held out`
 			)
-			local up = carrier and figure:GetPivot():VectorToObjectSpace(carrier:GetPivot().UpVector)
+			local up = carrier
+				and figure:GetPivot():VectorToObjectSpace(carrier:GetPivot().UpVector)
 			ok(up ~= nil and up.Y > 0.999, `{name}: the carrier does not hang upright`)
-		elseif figure:GetAttribute("ArmsStraight") == true and figure:GetAttribute("CarryArmDegrees") then
+		elseif
+			figure:GetAttribute("ArmsStraight") == true and figure:GetAttribute("CarryArmDegrees")
+		then
 			ok(
 				figure:GetAttribute("CarryArmOut") == figure:GetAttribute("CarryArmDegrees"),
 				`{name}: the carrying arm was not turned out`
@@ -341,18 +393,30 @@ local function run()
 			end
 		end
 	end
-	ok(worstWalk <= SLACK, `walk in: {worstName} moved {string.format("%.2f", worstWalk)} studs against its customer`)
+	ok(
+		worstWalk <= SLACK,
+		`walk in: {worstName} moved {string.format("%.2f", worstWalk)} studs against its customer`
+	)
 	for _, entry in line do
-		ok(near(entry.figure:GetPivot(), matOf(entry.place)), `{entry.name}: did not reach its place`)
+		ok(
+			near(entry.figure:GetPivot(), matOf(entry.place)),
+			`{entry.name}: did not reach its place`
+		)
 	end
 
 	-- 3. The figure follows its record ----------------------------------------------------------------------------
 	local first = line[1]
 	first.record:SetAttribute("HeartFill", 0.5)
-	ok(first.figure:GetAttribute("HeartFill") == 0.5, "a change to the record did not reach the figure")
+	ok(
+		first.figure:GetAttribute("HeartFill") == 0.5,
+		"a change to the record did not reach the figure"
+	)
 	first.record:SetAttribute(LineRecord.DIRT, 2)
 	local firstCat = first.figure:FindFirstChild(CounterRules.CAT_NAME)
-	ok(firstCat ~= nil and firstCat:GetAttribute(DirtRules.ATTRIBUTE) == 2, "the cat on the counter was not trimmed to its dirt")
+	ok(
+		firstCat ~= nil and firstCat:GetAttribute(DirtRules.ATTRIBUTE) == 2,
+		"the cat on the counter was not trimmed to its dirt"
+	)
 	ok(first.figure:GetAttribute(LineRecord.DIRT) == nil, "LineDirt was copied onto the figure")
 	first.record:SetAttribute(LineRecord.SPARE_GONE, true)
 	local spare = 0
@@ -381,10 +445,19 @@ local function run()
 			worstStep, stepName = moved, name
 		end
 	end
-	ok(worstStep <= SLACK, `step up: {stepName} moved {string.format("%.2f", worstStep)} studs against its customer`)
-	ok(near(second.figure:GetPivot(), matOf(1)), "step up: the customer did not reach the new place")
+	ok(
+		worstStep <= SLACK,
+		`step up: {stepName} moved {string.format("%.2f", worstStep)} studs against its customer`
+	)
+	ok(
+		near(second.figure:GetPivot(), matOf(1)),
+		"step up: the customer did not reach the new place"
+	)
 	local secondCat = second.figure:FindFirstChild(CounterRules.CAT_NAME)
-	ok(secondCat ~= nil and secondCat:GetAttribute(CounterRules.PLACE_ATTRIBUTE) == 1, "step up: the cat kept its old place")
+	ok(
+		secondCat ~= nil and secondCat:GetAttribute(CounterRules.PLACE_ATTRIBUTE) == 1,
+		"step up: the cat kept its old place"
+	)
 
 	-- a leave: the cat goes back into the carrier, in one piece
 	second.record:SetAttribute("LineLeaving", true)
@@ -395,9 +468,15 @@ local function run()
 	local carrier = second.figure:FindFirstChild("Carrier", true)
 	local packed = carrier and carrier:FindFirstChild(CounterRules.PACKED_NAME)
 	local seat = carrier and carrier:FindFirstChild("CatSeat", true)
-	ok(second.figure:FindFirstChild(CounterRules.CAT_NAME) == nil, "leave: a cat stayed on the counter")
+	ok(
+		second.figure:FindFirstChild(CounterRules.CAT_NAME) == nil,
+		"leave: a cat stayed on the counter"
+	)
 	ok(packed ~= nil, "leave: the cat is not in the carrier")
-	ok(packed == nil or seat == nil or near(packed:GetPivot(), seat.WorldCFrame), "leave: the packed cat is not on the carrier's seat")
+	ok(
+		packed == nil or seat == nil or near(packed:GetPivot(), seat.WorldCFrame),
+		"leave: the packed cat is not on the carrier's seat"
+	)
 	ok(second.figure:GetAttribute("LineLeaving") == true, "leave: LineLeaving was not copied")
 	second.record:Destroy()
 	ok(second.figure.Parent == nil, "the figure stayed after its record went")
@@ -405,11 +484,20 @@ local function run()
 	-- a helper takes the cat: this device's cat is let go
 	local third = line[3]
 	third.config:Destroy()
-	ok(third.figure:FindFirstChild(CounterRules.CAT_NAME) == nil, "hand-over: the cat can still be found on the counter")
+	ok(
+		third.figure:FindFirstChild(CounterRules.CAT_NAME) == nil,
+		"hand-over: the cat can still be found on the counter"
+	)
 	task.wait(LineRecord.HANDOVER_SECONDS + 0.2)
-	ok(third.figure:FindFirstChild(LineRecord.GONE_NAME) == nil, "hand-over: the cat was never taken away")
+	ok(
+		third.figure:FindFirstChild(LineRecord.GONE_NAME) == nil,
+		"hand-over: the cat was never taken away"
+	)
 	local moved, name = drift(third.figure, third.built)
-	ok(moved <= SLACK, `hand-over: {name} moved {string.format("%.2f", moved)} studs against its customer`)
+	ok(
+		moved <= SLACK,
+		`hand-over: {name} moved {string.format("%.2f", moved)} studs against its customer`
+	)
 
 	-- (flatCustomers) a leave: the customer itself turns and walks off, whole, out of the line, and is gone at the end
 	if flat then
@@ -420,11 +508,20 @@ local function run()
 		fourth.config.Name = CounterRules.PACKED_NAME
 		fourth.config:SetAttribute(LineRecord.CAT_PACKED, true)
 		local built = offsets(fourth.figure)
-		ok(Flat.walkOff(fourth.figure) == true, "walk off: the flat customer was not handed to its walk off")
-		ok(not CollectionService:HasTag(fourth.figure, WalkRules.TAG), "walk off: the leaver is still tagged as a customer at a door")
+		ok(
+			Flat.walkOff(fourth.figure) == true,
+			"walk off: the flat customer was not handed to its walk off"
+		)
+		ok(
+			not CollectionService:HasTag(fourth.figure, WalkRules.TAG),
+			"walk off: the leaver is still tagged as a customer at a door"
+		)
 		ok(not fourth.figure:IsDescendantOf(plot), "walk off: the leaver is still in the plot")
 		fourth.record:Destroy()
-		ok(fourth.figure.Parent ~= nil, "walk off: the leaver went with its record instead of walking off")
+		ok(
+			fourth.figure.Parent ~= nil,
+			"walk off: the leaver went with its record instead of walking off"
+		)
 		local worst, worstPart = 0, ""
 		for _ = 1, 15 do
 			task.wait(0.1)
@@ -436,9 +533,13 @@ local function run()
 				worst, worstPart = d, n
 			end
 		end
-		ok(worst <= SLACK, `walk off: {worstPart} moved {string.format("%.2f", worst)} studs against its customer`)
 		ok(
-			fourth.figure.Parent ~= nil and (fourth.figure:GetPivot().Position - stood.Position).Magnitude > 1,
+			worst <= SLACK,
+			`walk off: {worstPart} moved {string.format("%.2f", worst)} studs against its customer`
+		)
+		ok(
+			fourth.figure.Parent ~= nil
+				and (fourth.figure:GetPivot().Position - stood.Position).Magnitude > 1,
 			"walk off: the leaver did not walk away from its place"
 		)
 		task.wait(2)
@@ -474,11 +575,20 @@ local function run()
 		lateLeg.Parent = old
 		task.wait(0.5)
 		local split = drift(old, built)
-		ok(split > 1, `the check does not see a customer split the old way (its late leg is {string.format("%.2f", split)} studs off)`)
+		ok(
+			split > 1,
+			`the check does not see a customer split the old way (its late leg is {string.format(
+				"%.2f",
+				split
+			)} studs off)`
+		)
 		Watch.take(false)
 		Watch.look()
 		local looks, splits, worst = Watch.take(false)
-		ok(looks ~= nil and looks >= 1 and splits == 1, `the dev counter found {tostring(splits)} split customers where one was split the old way`)
+		ok(
+			looks ~= nil and looks >= 1 and splits == 1,
+			`the dev counter found {tostring(splits)} split customers where one was split the old way`
+		)
 		ok(worst ~= nil and worst >= 1, "the dev counter gave no distance for the split customer")
 		oldPlot:Destroy()
 	end
@@ -491,12 +601,18 @@ local function run()
 	arrive(late, folder)
 	ok(Line.figureOf(late) == nil, "late leg: the customer was built without its leg")
 	task.wait(1)
-	ok(Line.figureOf(late) == nil, "late leg: the customer was built without its leg after a second")
+	ok(
+		Line.figureOf(late) == nil,
+		"late leg: the customer was built without its leg after a second"
+	)
 	leg.Parent = sunny -- it arrives
 	task.wait(0.3)
 	local lateFigure = Line.figureOf(late)
 	ok(lateFigure ~= nil, "late leg: the customer was not built once the leg arrived")
-	ok(lateFigure == nil or pieces(lateFigure) == lateExpected, "late leg: the customer is short of pieces")
+	ok(
+		lateFigure == nil or pieces(lateFigure) == lateExpected,
+		"late leg: the customer is short of pieces"
+	)
 	if lateFigure then
 		local built = offsets(lateFigure)
 		local worst, worstPart = 0, ""
@@ -508,7 +624,10 @@ local function run()
 				worst, worstPart = d, n
 			end
 		end
-		ok(worst <= SLACK, `late leg: {worstPart} moved {string.format("%.2f", worst)} studs against its customer`)
+		ok(
+			worst <= SLACK,
+			`late leg: {worstPart} moved {string.format("%.2f", worst)} studs against its customer`
+		)
 		ok(near(lateFigure:GetPivot(), matOf(4)), "late leg: the customer did not reach its place")
 	end
 
@@ -516,7 +635,10 @@ local function run()
 	local waiting, waitingCat = recordFor(assets, 5, 5, Workspace:GetServerTimeNow())
 	waitingCat.Parent = nil
 	arrive(waiting, folder)
-	ok(Line.figureOf(waiting) == nil, "late cat: the customer was built before its cat's record came")
+	ok(
+		Line.figureOf(waiting) == nil,
+		"late cat: the customer was built before its cat's record came"
+	)
 	waitingCat.Parent = waiting
 	task.wait(0.3)
 	local waitingFigure = Line.figureOf(waiting)
@@ -529,7 +651,10 @@ local function run()
 	local short = recordFor(assets, 1, 6, Workspace:GetServerTimeNow())
 	short:SetAttribute(LineRecord.PARTS, short:GetAttribute(LineRecord.PARTS) + 3)
 	arrive(short, folder)
-	ok(Line.figureOf(short) == nil, "short model: built at once though the record counts more pieces")
+	ok(
+		Line.figureOf(short) == nil,
+		"short model: built at once though the record counts more pieces"
+	)
 	task.wait(LineRecord.WAIT_SECONDS + 1)
 	ok(Line.figureOf(short) ~= nil, "short model: never built, the customer would stay invisible")
 
@@ -542,8 +667,14 @@ local function run()
 		end
 	end
 	ok(left == 0, `{left} figures stayed after the plot's records were taken away`)
-	ok(plot:FindFirstChild(LineRecord.FIGURES) == nil, "the empty figures folder stayed in the plot")
-	ok(#CollectionService:GetTagged(WalkRules.TAG) == 0, "a customer is still tagged after the line went")
+	ok(
+		plot:FindFirstChild(LineRecord.FIGURES) == nil,
+		"the empty figures folder stayed in the plot"
+	)
+	ok(
+		#CollectionService:GetTagged(WalkRules.TAG) == 0,
+		"a customer is still tagged after the line went"
+	)
 end
 
 -- The same with the server's own code writing the records (FigureService with localCustomers on): a line is shown,
@@ -593,7 +724,11 @@ local function serverLine()
 			local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
 			local at = cat and cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE)
 			local ready = cat and cat:GetAttribute(CounterRules.READY_ATTRIBUTE)
-			if not cat or typeof(at) ~= "CFrame" or not CounterRules.settled(ready, Workspace:GetServerTimeNow()) then
+			if
+				not cat
+				or typeof(at) ~= "CFrame"
+				or not CounterRules.settled(ready, Workspace:GetServerTimeNow())
+			then
 				sat[figure] = nil
 				return 0
 			end
@@ -604,7 +739,9 @@ local function serverLine()
 				return 0
 			end
 			local line = at.Position - was.from
-			local along = if line.Magnitude < 1e-6 then 0 else math.clamp((here - was.from):Dot(line) / line:Dot(line), 0, 1)
+			local along = if line.Magnitude < 1e-6
+				then 0
+				else math.clamp((here - was.from):Dot(line) / line:Dot(line), 0, 1)
 			local off = here - (was.from + line * along)
 			-- (switch counterHop, issue 1725) Motion-FX's hop lifts the cat straight up, at most CounterHop.HOP: only
 			-- a sideways swing, or a lift past the hop, leaves the line
@@ -631,21 +768,34 @@ local function serverLine()
 				end
 			end
 		end
-		ok(worst <= SLACK, `{label}: {name} moved {string.format("%.2f", worst)} studs against its customer`)
+		ok(
+			worst <= SLACK,
+			`{label}: {name} moved {string.format("%.2f", worst)} studs against its customer`
+		)
 		if seatOn then
-			ok(swung <= 0.1, `{label}: a counter cat left the counter line by {string.format("%.2f", swung)} studs as its customer walked`)
+			ok(
+				swung <= 0.1,
+				`{label}: a counter cat left the counter line by {string.format("%.2f", swung)} studs as its customer walked`
+			)
 		end
 	end
 	-- every customer stands where its record says, with its cat on its spot of the counter
 	local function settled(label)
 		for place, entry in shown() do
 			local figure = entry.figure
-			local to = entry.record:GetAttribute(WalkRules.TO_ATTRIBUTE) or entry.record:GetAttribute(LineRecord.SPOT)
-			ok(figure ~= nil and near(figure:GetPivot(), to), `{label}: the customer at place {place} is not at its place`)
+			local to = entry.record:GetAttribute(WalkRules.TO_ATTRIBUTE)
+				or entry.record:GetAttribute(LineRecord.SPOT)
+			ok(
+				figure ~= nil and near(figure:GetPivot(), to),
+				`{label}: the customer at place {place} is not at its place`
+			)
 			local cat = figure and figure:FindFirstChild(CounterRules.CAT_NAME)
 			local at = cat and cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE)
 			if cat and at then
-				ok(near(cat:GetPivot(), at), `{label}: the cat at place {place} is not on its spot of the counter`)
+				ok(
+					near(cat:GetPivot(), at),
+					`{label}: the cat at place {place} is not on its spot of the counter`
+				)
 			end
 		end
 	end
@@ -685,7 +835,9 @@ local function serverLine()
 		return plot2:FindFirstChild(LineRecord.FOLDER) or plot2:FindFirstChild("Customers")
 	end
 	local arriving = {}
-	for _, flag in { LineRecord.FLAG, LineRecord.FLAT_FLAG, CounterRules.FLAG, CounterRules.CRATE_FLAG } do
+	for _, flag in
+		{ LineRecord.FLAG, LineRecord.FLAT_FLAG, CounterRules.FLAG, CounterRules.CRATE_FLAG }
+	do
 		if LiveFlags.isOn(flag) then
 			table.insert(arriving, flag)
 			ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. flag, false)
@@ -706,8 +858,14 @@ local function serverLine()
 	task.wait(0.2)
 	local _, lineCount = shown()
 	local made = fresh()
-	ok(lineCount >= 3 and made == lineCount, `new server: {made} customers were drawn for a line of {lineCount} at the read`)
-	ok(lines == 1, `new server: the line was put in the plot {lines} times by the time the switches were read`)
+	ok(
+		lineCount >= 3 and made == lineCount,
+		`new server: {made} customers were drawn for a line of {lineCount} at the read`
+	)
+	ok(
+		lines == 1,
+		`new server: the line was put in the plot {lines} times by the time the switches were read`
+	)
 	for _, flag in arriving do
 		ReplicatedStorage:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. flag, false)
 	end
@@ -721,7 +879,10 @@ local function serverLine()
 		made == lineCount and after == lineCount,
 		`switch burst: {made} customers were drawn and {after} stand in a line of {lineCount} after {#arriving} switches changed together`
 	)
-	ok(lines == 2, `switch burst: the line was put in the plot {lines - 1} times when {#arriving} switches changed together`)
+	ok(
+		lines == 2,
+		`switch burst: the line was put in the plot {lines - 1} times when {#arriving} switches changed together`
+	)
 	FigureService.drawSlot(2, kinds)
 	task.wait(0.2)
 	ok(standIn() ~= nil, "stand-in: no line was drawn in the empty plot")
@@ -761,7 +922,10 @@ local function serverLine()
 	local first, count = shown()
 	ok(count >= 3, `server: {count} customers in a line of {#kinds}`)
 	for place, entry in first do
-		ok(entry.figure ~= nil, `server: the customer at place {place} was not built on this device`)
+		ok(
+			entry.figure ~= nil,
+			`server: the customer at place {place} was not built on this device`
+		)
 		local cat = entry.figure and entry.figure:FindFirstChild(CounterRules.CAT_NAME)
 		ok(cat ~= nil, `server: the customer at place {place} has no cat for the counter`)
 	end
@@ -789,7 +953,10 @@ local function serverLine()
 	kinds = { "Cotton", "Inky", "Tux", "Muffin", "Cotton", "Inky" }
 	FigureService.showQueue(player, kinds)
 	task.wait(0.2)
-	ok(front.figure == nil or front.figure.Parent == nil, "serve: the served customer's figure stayed")
+	ok(
+		front.figure == nil or front.figure.Parent == nil,
+		"serve: the served customer's figure stayed"
+	)
 	if OwnerPickup and stood then
 		local Flat = UIShim.require(SPA .. "FlatFigures")
 		local waits = Workspace:FindFirstChild(OwnerPickup.FOLDER_NAME)
@@ -807,40 +974,79 @@ local function serverLine()
 					worst, worstPart = d, n
 				end
 			end
-			ok(worst <= SLACK, `owner: {worstPart} moved {string.format("%.2f", worst)} studs against the waiting owner`)
-			ok(near(owner:GetPivot(), OwnerPickup.asideAt(stood, 1)), "owner: the waiting owner did not step aside off the line")
+			ok(
+				worst <= SLACK,
+				`owner: {worstPart} moved {string.format("%.2f", worst)} studs against the waiting owner`
+			)
+			if OwnerPickup.waitsLeft() then
+				-- (waitLeft) they walk to the waiting area instead of stepping aside: off the line either way
+				local moved = (owner:GetPivot().Position - stood.Position).Magnitude
+				ok(
+					moved > 1,
+					"owner: the waiting owner did not leave the line for the waiting area"
+				)
+			else
+				ok(
+					near(owner:GetPivot(), OwnerPickup.asideAt(stood, 1)),
+					"owner: the waiting owner did not step aside off the line"
+				)
+			end
 		end
 	end
 	watch(12, "serve, step up")
 	settled("serve, step up")
 	local after, afterCount = shown()
 	ok(afterCount == count, `serve: the line went from {count} customers to {afterCount}`)
-	ok(second.figure ~= nil and after[1] ~= nil and after[1].figure == second.figure, "serve: the second customer did not step up as the same figure")
+	ok(
+		second.figure ~= nil and after[1] ~= nil and after[1].figure == second.figure,
+		"serve: the second customer did not step up as the same figure"
+	)
 
 	-- the customer at place 2 leaves unserved: their cat goes back in the carrier and they go
 	local leaver = after[2]
 	FigureService.left(player, 2, true)
 	if leaver and leaver.figure then
-		ok(leaver.figure:GetAttribute("LineLeaving") == true, "leave: the figure was not told its customer leaves")
-		ok(leaver.figure:FindFirstChild(CounterRules.CAT_NAME) == nil, "leave: the leaver's cat stayed on the counter")
+		ok(
+			leaver.figure:GetAttribute("LineLeaving") == true,
+			"leave: the figure was not told its customer leaves"
+		)
+		ok(
+			leaver.figure:FindFirstChild(CounterRules.CAT_NAME) == nil,
+			"leave: the leaver's cat stayed on the counter"
+		)
 		local carrier = leaver.figure:FindFirstChild("Carrier", true)
-		ok(carrier ~= nil and carrier:FindFirstChild(CounterRules.PACKED_NAME) ~= nil, "leave: the leaver's cat is not in their carrier")
+		ok(
+			carrier ~= nil and carrier:FindFirstChild(CounterRules.PACKED_NAME) ~= nil,
+			"leave: the leaver's cat is not in their carrier"
+		)
 	end
 	kinds = { "Cotton", "Tux", "Muffin", "Cotton", "Inky", "Tux" }
 	FigureService.showQueue(player, kinds)
 	watch(12, "leave, step up")
 	settled("leave, step up")
-	ok(leaver == nil or leaver.figure == nil or leaver.figure.Parent == nil, "leave: the leaver's figure stayed")
+	ok(
+		leaver == nil or leaver.figure == nil or leaver.figure.Parent == nil,
+		"leave: the leaver's figure stayed"
+	)
 
 	-- a helper takes the front cat: the server's cat is on the spot, this device's is let go
 	local now = shown()
 	local helped = now[1]
 	local cat, at = FigureService.handOver(player, 1)
-	ok(cat ~= nil and at ~= nil and near(cat:GetPivot(), at), "hand-over: the server gave the helper no cat on the counter")
+	ok(
+		cat ~= nil and at ~= nil and near(cat:GetPivot(), at),
+		"hand-over: the server gave the helper no cat on the counter"
+	)
 	task.wait(LineRecord.HANDOVER_SECONDS + 0.2)
 	if helped and helped.figure then
-		ok(helped.figure:FindFirstChild(CounterRules.CAT_NAME) == nil, "hand-over: this device kept its own cat on the counter")
-		ok(helped.figure:FindFirstChild(LineRecord.GONE_NAME) == nil, "hand-over: this device's cat was never taken away")
+		ok(
+			helped.figure:FindFirstChild(CounterRules.CAT_NAME) == nil,
+			"hand-over: this device kept its own cat on the counter"
+		)
+		ok(
+			helped.figure:FindFirstChild(LineRecord.GONE_NAME) == nil,
+			"hand-over: this device's cat was never taken away"
+		)
 	end
 	FigureService.left(player, 1)
 	kinds = { "Tux", "Muffin", "Cotton", "Inky", "Tux", "Muffin" }
@@ -860,14 +1066,22 @@ return {
 		serverLine()
 		-- the dev game's own counter over everything above: every customer this device built, at every sample
 		local looks, splits, worst = Watch.take(true)
-		ok(looks ~= nil and looks > 300, `the dev counter measured only {tostring(looks)} customers`)
+		ok(
+			looks ~= nil and looks > 300,
+			`the dev counter measured only {tostring(looks)} customers`
+		)
 		if flat then
 			ok(
 				worstLoose <= TIGHT,
 				`flat customers: {looseName} came {string.format("%.3f", worstLoose)} studs loose from its piece, its joint or the hand`
 			)
 		end
-		ok(splits == 0, `the dev counter found {tostring(splits)} customers built on this device split (worst part {tostring(worst)} studs out of reach)`)
+		ok(
+			splits == 0,
+			`the dev counter found {tostring(splits)} customers built on this device split (worst part {tostring(
+				worst
+			)} studs out of reach)`
+		)
 	end,
 	report = function()
 		return checks, table.concat(failures, "\n")

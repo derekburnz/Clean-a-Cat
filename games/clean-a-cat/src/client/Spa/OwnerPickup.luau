@@ -93,6 +93,12 @@ local function waitArea(): boolean
 		and SpaLayout.plotSpot(WaitAreaRules.spotName(1, SpaLayout.inside())) ~= nil
 end
 
+-- (waitLeft) Do the owners wait in the waiting area rather than stepping aside off the line? The line check asks,
+-- because where a served cat's owner goes is not the same under the two.
+function OwnerPickup.waitsLeft(): boolean
+	return waitArea()
+end
+
 function OwnerPickup.waitingCount(): number
 	return #waiting
 end
