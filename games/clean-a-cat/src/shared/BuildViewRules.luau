@@ -139,10 +139,9 @@ end
 -- Each build, tool and bow tier its own picture (issue 1122, Derek 2026-11-27: buyable items sharing one icon;
 -- Model-Agent's group uploads): the Icons names ShopBuild<id>, ShopTool<id> and ShopBow<tier>. The Ribbon bow, which
 -- is free, keeps the plain bow, and the VIP Room, gone from the game (noVipRoom), the plain build picture.
--- (spaTiers) the tier ups draw the star and the crown until Model-Agent's own pictures are uploaded; the Build window
--- puts the tier's number on a badge over either
-local PLAIN: { [string]: string } =
-	{ VipRoom = "Build", Ribbon = "Bow", SpaTier2 = "Star", SpaTier3 = "Crown" }
+-- (spaTiers) the tier ups have their own pictures, the spa front at that tier (ShopBuildSpaTier2 and 3); the Build
+-- window puts the tier's number on a badge over them
+local PLAIN: { [string]: string } = { VipRoom = "Build", Ribbon = "Bow" }
 
 -- (buildRead, issue 1508; Derek 2026-12-02: "its also hard to tell what they give as bonuses / do so make that a text
 -- section") What a row's build, tool or bow does, in plain words, for its own line. Client only; off by default.
