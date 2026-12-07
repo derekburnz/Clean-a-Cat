@@ -118,6 +118,40 @@ Passes.SPONGE_BIG = 2 -- the share of a hand wash's coins the sponge adds: +200%
 Passes.SPONGE_SAYS = "+20%" -- what the cards say of the sponge today
 Passes.SPONGE_BIG_SAYS = "+200%" -- and with the switch on
 
+-- Switch coinsAll (issue 1938, Derek 2026-12-06 wants the Golden Sponge to be the pass for players who wash and 2x
+-- Coins the pass for everything; Design-Agent's point 3 on the issue). With it on 2x Coins and 3x Coins also cover the
+-- helpers' washes: a helper's pay is doubled, or tripled. Never the tip jar, which has its own boosts, and never the
+-- Golden Sponge, which stays a hand wash pass. The cards say "every cat" where they said "by hand" (ALL_WORDS).
+Passes.ALL_FLAG = "coinsAll"
+Passes.ALL_WORDS = table.freeze({
+	["Every cat you wash by hand pays double"] = "Every cat washed in your spa pays double",
+	["Every cat you wash by hand pays triple, in place of double"] = "Every cat washed in your spa pays triple, in place of double",
+	["Double coins on cats you wash by hand"] = "Double coins on every cat in your spa",
+	["Triple coins on hand washes, in place of 2x"] = "Triple coins on every cat, in place of 2x",
+}) :: { [string]: string }
+
+-- A card's words about 2x or 3x Coins as the switch has them (`isOn` is LiveFlags.isOn; nil is off). Any other words
+-- come back unchanged.
+function Passes.coinsText(text: string, isOn: ((flag: string) -> boolean)?): string
+	if isOn == nil or not isOn(Passes.ALL_FLAG) then
+		return text
+	end
+	return Passes.ALL_WORDS[text] or text
+end
+
+-- (coinsAll) The extra coins 2x or 3x Coins add to a helper's wash that paid `coins`: as much again, or twice as much
+-- again with 3x. 0 with neither pass or with the switch off (`all` false).
+function Passes.helperExtra(coins: number, owns: (key: string) -> boolean, all: boolean?): number
+	if not all or coins ~= coins or coins <= 0 then
+		return 0
+	end
+	local share = if owns("TripleCoins")
+		then Passes.TRIPLE_TIMES - 1
+		elseif owns("DoubleCoins") then Passes.DOUBLE_TIMES - 1
+		else 0
+	return math.floor(coins * share + 0.5)
+end
+
 -- The pass id for `key`, or nil while it is not created (0) or unknown.
 function Passes.id(key: string): number?
 	local id = Passes.IDS[key]

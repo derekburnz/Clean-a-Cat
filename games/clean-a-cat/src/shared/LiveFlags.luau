@@ -489,6 +489,7 @@ LiveFlags.KEYS = {
 	"catBack", -- issue 1930: a cat in the player's arms can go back on the counter ("Put back" where it was taken from). It stands at its place again with its own heart bar, and its place is kept while it is carried, so a take and a put back never bring a new cat. Off: a cat taken is always washed
 	"checkinBest", -- issue 1937 (Derek 2026-12-06: no next bow, fewer plain coin days): with checkinCard, the seven days are Design's newest list: Cute crate, 5 Bubble Shampoo and 5 Speedy Soap, a saved Finish now (up to 1 h), 2 crates, Lucky Hour, a saved Finish now (up to 4 h) with 3 Catnip Bubble Bombs, and the Star crate with 1,000 coins times the week count. It takes the place of the checkinPlus list. Off: the list before
 	"buildPark", -- issue 1939 (Derek 2026-12-06: old builds float or stand in the wrong spot after the spa rework): the parked builds (Warm Towel Rack, Front Garden, Grooming Room, Cat Cafe Corner, Rooftop Sun Deck) have no model in the spa and are not in the Build menu. A save that built one keeps it and its bonus, and the Build window says so in one line (Old builds: ...). Off: a built one stands where it did
+	"coinsAll", -- (with passes; issue 1938, Design-Agent's point 3) 2x Coins and 3x Coins also cover the helpers' washes: a helper's pay is doubled, or tripled with 3x. Never the tip jar and never the Golden Sponge. The shop and Starter Pack cards say every cat where they said by hand (Passes.helperExtra, Passes.coinsText, WorkerService). The passes' store page text is the owner's to change with it. Off: hand washes only
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -949,6 +950,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	catBack = true,
 	checkinBest = true,
 	buildPark = true,
+	coinsAll = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

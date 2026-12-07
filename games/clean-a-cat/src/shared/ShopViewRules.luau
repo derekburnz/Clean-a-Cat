@@ -136,7 +136,7 @@ function ShopViewRules.cards(
 				name = info.name,
 				text = if key == "GoldenSponge"
 					then Passes.spongeText(look.short or info.text, flags)
-					else look.short or info.text,
+					else Passes.coinsText(look.short or info.text, flags), -- (coinsAll) 2x and 3x: "every cat"
 				icon = look.icon,
 				badge = look.badge,
 				price = robux,
@@ -180,7 +180,9 @@ end
 -- A card's one line with shopRevamp.
 function ShopViewRules.lineOf(card: Card, isOn: ((flag: string) -> boolean)?): string
 	local line = ShopViewRules.LINE[card.key] or card.text
-	return if card.key == "GoldenSponge" then Passes.spongeText(line, isOn) else line
+	return if card.key == "GoldenSponge"
+		then Passes.spongeText(line, isOn)
+		else Passes.coinsText(line, isOn)
 end
 
 -- The price on a card's button, in words every font draws: "199 Robux" (Roblox's private-use Robux sign is not in

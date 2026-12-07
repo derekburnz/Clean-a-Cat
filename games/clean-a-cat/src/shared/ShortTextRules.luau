@@ -24,6 +24,10 @@ local DROP: { [string]: boolean } = {
 	["One more pet for you and each helper"] = true,
 	["A golden pet that shines"] = true,
 }
+-- (coinsAll) and the same cards' words with that switch on
+for _, words in Passes.ALL_WORDS do
+	DROP[words] = true
+end
 for key, info in Passes.INFO do
 	-- the passes' long descriptions: the picture shows x2, +1 or the helper. Not the Golden Sponge's, whose name does
 	-- not say what it does: it is cut to its number below (Review-QA on PR 1106)

@@ -84,7 +84,7 @@ function StarterViewRules.items(
 				name = look.name,
 				what = if key == "GoldenSponge"
 					then Passes.spongeText(look.what, isOn)
-					else look.what,
+					else Passes.coinsText(look.what, isOn), -- (coinsAll) 2x Coins: "every cat"
 				icon = look.icon,
 				badge = look.badge,
 				price = whole(price(key)),

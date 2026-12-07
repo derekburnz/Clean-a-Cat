@@ -210,5 +210,52 @@ return function()
 				expect(table.find(Passes.LINES, line)).to.be.ok()
 			end
 		end)
+
+		it(
+			"covers the helpers' washes with 2x and 3x Coins behind coinsAll (issue 1938)",
+			function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(LiveFlags.OFF_BY_DEFAULT[Passes.ALL_FLAG]).to.equal(true)
+				-- off: a helper's pay is as it was, whatever is owned
+				expect(Passes.helperExtra(30, owning({ "DoubleCoins", "TripleCoins" }), false)).to.equal(
+					0
+				)
+				expect(Passes.helperExtra(30, owning({ "DoubleCoins" }), nil)).to.equal(0)
+				-- on: doubled with 2x, tripled with 3x in its place; the sponge and the rest add nothing
+				expect(Passes.helperExtra(30, owning({ "DoubleCoins" }), true)).to.equal(30)
+				expect(Passes.helperExtra(30, owning({ "TripleCoins" }), true)).to.equal(60)
+				expect(Passes.helperExtra(30, owning({ "DoubleCoins", "TripleCoins" }), true)).to.equal(
+					60
+				)
+				expect(Passes.helperExtra(30, owning({ "GoldenSponge", "Lou" }), true)).to.equal(0)
+				expect(Passes.helperExtra(0, owning({ "DoubleCoins" }), true)).to.equal(0)
+				expect(Passes.helperExtra(0 / 0, owning({ "DoubleCoins" }), true)).to.equal(0)
+			end
+		)
+
+		it(
+			"says every cat on the 2x and 3x cards with coinsAll on, and nothing else changes",
+			function()
+				local function on(flag: string): boolean
+					return flag == Passes.ALL_FLAG
+				end
+				local function off(_flag: string): boolean
+					return false
+				end
+				for before, after in Passes.ALL_WORDS do
+					expect(Passes.coinsText(before, on)).to.equal(after)
+					expect(Passes.coinsText(before, off)).to.equal(before)
+					expect(Passes.coinsText(before, nil)).to.equal(before)
+					expect(string.find(after, "by hand", 1, true)).to.equal(nil)
+					expect(string.find(after, "hand washes", 1, true)).to.equal(nil)
+				end
+				expect(Passes.coinsText(Passes.INFO.DoubleCoins.text, on)).to.equal(
+					"Every cat washed in your spa pays double"
+				)
+				expect(Passes.coinsText(Passes.INFO.GoldenSponge.text, on)).to.equal(
+					Passes.INFO.GoldenSponge.text
+				)
+			end
+		)
 	end)
 end
