@@ -2867,6 +2867,29 @@ local SCENES = {
 			UI.open("Checkin")
 		end,
 	},
+	-- (checkinToday, issue 1937) today's yellow tile with its tag, the Next tile and the dimmed days taken
+	{
+		"CheckinToday",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			flag("checkinShow", true)
+			flag("checkinToday", true)
+			UI.setCheckin(3, 2, true)
+			UI.open("Checkin")
+		end,
+	},
+	{
+		"CheckinTodayWait",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			flag("checkinShow", true)
+			flag("checkinToday", true)
+			UI.setCheckin(nil, 3, true)
+			UI.open("Checkin")
+		end,
+	},
 	{
 		"CheckinShowDone",
 		function()
@@ -5168,6 +5191,7 @@ function Scenes.close()
 	flag("greenWords", false)
 	flag("calmWords", false)
 	flag("redStrike", false)
+	flag("checkinToday", false)
 	flag("crateOpenNow", false)
 	flag("busyRows", false)
 	flag("petOneLine", false)
