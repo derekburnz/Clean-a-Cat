@@ -256,6 +256,9 @@ export type Pass = {
 	week: number, -- the week `weekly` counts for (QuestRules.week)
 	weekly: number, -- weekly quests counted this week
 	items: { [string]: boolean }, -- outfits, themes and frames owned for good, by "<kind>:<item>"
+	-- (issue 1968) a paid track that was paid for and could not be given to its own season: the next season this
+	-- save enters has its paid track owned from the start. Old saves lack the field and read as false.
+	credit: boolean,
 }
 
 local function whole(raw: unknown, low: number, high: number): number
@@ -302,6 +305,7 @@ function CatPassRules.clean(raw: unknown): Pass
 		week = whole(data.week, 0, math.huge),
 		weekly = whole(data.weekly, 0, CatPassRules.POINTS.weekly.limit),
 		items = flags(data.items),
+		credit = data.credit == true,
 	}
 end
 
@@ -416,6 +420,35 @@ function CatPassRules.buy(pass: Pass, season: Season): { Reward }?
 	return out
 end
 
+-- (issue 1968) A receipt for `season`'s paid track is always honoured, because Roblox has taken the Robux by the
+-- time it arrives. Call it before roll, so a save still in the receipt's season keeps the points it earned there.
+--   "season": the save is in that season and did not own the track: bought as usual (the season may have ended a
+--             moment ago; roll then gives what is left and moves on).
+--   "now":    the save has moved on (a purchase in the last minute, or a receipt sent again later) and the season
+--             running now is not owned: the paid track is given for the season running now.
+--   "credit": neither fits (that season's track is owned already, or no season runs): kept as a credit, which roll
+--             turns into the paid track of the next season the save enters.
+-- Returns the rewards to give now and which of the three it was.
+function CatPassRules.honour(pass: Pass, season: Season, now: number): ({ Reward }, string)
+	if pass.season == season.number and not pass.owned then
+		return CatPassRules.buy(pass, season) or {}, "season"
+	end
+	local current = CatPassRules.seasonAt(now)
+	if current and pass.season == current.number and not pass.owned then
+		return CatPassRules.buy(pass, current) or {}, "now"
+	end
+	pass.credit = true
+	return {}, "credit"
+end
+
+-- (issue 1968) The paid track stops selling this long before its season ends: a purchase takes a moment to come
+-- back as a receipt, and one made in the last seconds would land in the next season.
+CatPassRules.SELL_STOP_SECONDS = 10 * 60
+
+function CatPassRules.sells(season: Season, now: number): boolean
+	return now >= season.startsAt and now < season.endsAt - CatPassRules.SELL_STOP_SECONDS
+end
+
 -- Brings `pass` to the season running at `now`. When the save's season is over (or it has none yet), every reward
 -- it earned and did not claim is marked and returned to be given, and the points, claims and paid track start again
 -- for the season running now (or wait at season 0 between seasons). The things owned for good (`items`) stay.
@@ -443,7 +476,11 @@ function CatPassRules.roll(pass: Pass, now: number): { Reward }
 	pass.points = 0
 	pass.free = {}
 	pass.paid = {}
-	pass.owned = false
+	-- (issue 1968) a paid track owed from a late receipt is this season's; between seasons it waits for the next
+	pass.owned = number > 0 and pass.credit
+	if pass.owned then
+		pass.credit = false
+	end
 	pass.day = 0
 	pass.today = {}
 	pass.week = 0
