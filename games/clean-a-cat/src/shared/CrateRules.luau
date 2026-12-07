@@ -262,6 +262,35 @@ CrateRules.CHANCES = table.freeze({
 -- Starcoat was, and Starcoat comes only from it. A crate kind listed here uses these percents instead of an even split.
 CrateRules.GIFT_FLAG = "giftCrate"
 CrateRules.GIFT_KIND = "gift"
+
+-- (switch cratePics, issue 1937; Derek on dev, 2026-12-06: "make the crates have different pictures depending on what
+-- crate and look better the rarer they are") Each crate type's own picture (Model-Agent's, UI/HUD/Icons): the Gift
+-- and Star crates always, and the Bubble, Garden and Royal crates while the crate goes by that name (CrateRules.typed),
+-- so a picture never says Royal over a crate the words call something else. Off, or for a kind with no picture, it is
+-- the plain crate. `isOn` reads the switches (LiveFlags when nil).
+CrateRules.PICS_FLAG = "cratePics"
+CrateRules.PLAIN_ICON = "Crate"
+local PICS = table.freeze({
+	normal = "CrateBubble",
+	good = "CrateRoyal",
+	garden = "CrateGarden",
+	gift = "CrateGift",
+	star = "CrateStar",
+}) :: { [string]: string }
+
+function CrateRules.icon(kind: string?, isOn: ((flag: string) -> boolean)?): string
+	local read = isOn or LiveFlags.isOn
+	if kind == nil or not read(CrateRules.PICS_FLAG) then
+		return CrateRules.PLAIN_ICON
+	end
+	if kind == CrateRules.GIFT_KIND or kind == "star" then
+		return PICS[kind]
+	end
+	if CrateRules.typed(kind, read(CrateRules.TYPES_FLAG), read(CrateRules.KINDS_FLAG)) then
+		return PICS[kind] or CrateRules.PLAIN_ICON
+	end
+	return CrateRules.PLAIN_ICON
+end
 CrateRules.PET_CHANCES = table.freeze({
 	gift = table.freeze({
 		Starcoat = 23,

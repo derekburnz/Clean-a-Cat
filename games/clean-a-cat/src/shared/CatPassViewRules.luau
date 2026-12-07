@@ -93,7 +93,8 @@ local function cell(reward: CatPassRules.Reward, state: string, isOn: IsOn?): Ce
 	local item = reward.item
 	local wearable = item ~= nil and PassWearRules.known(reward.kind, item)
 	return {
-		icon = reward.icon,
+		-- (cratePics, issue 1937) a crate reward shows its crate type's own picture
+		icon = if reward.kind == "crate" then CrateRules.icon(reward.crate, isOn) else reward.icon,
 		words = CatPassViewRules.words(reward, isOn),
 		state = state,
 		crate = if reward.kind == "crate" then reward.crate else nil,
