@@ -255,7 +255,7 @@ function RecapRules.rows(recap: Recap): { Row }
 	add("event", "Live event", recap.event or 0)
 	add("day", recap.dayLine or "Day event", recap.day or 0)
 	local supply = SupplyRules.INFO[recap.supplyItem or ""]
-	add("supply", if supply then supply.name else "Spa supply", recap.supply or 0)
+	add("supply", if supply then supply.name else "Spa supplies", recap.supply or 0) -- two at once: no one name
 	return rows
 end
 

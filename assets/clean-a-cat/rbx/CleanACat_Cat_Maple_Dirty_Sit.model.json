@@ -8,6 +8,11 @@
   },
   "Rarity": "Epic",
   "Cat": "Maple",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Dirty": true,
   "MudCount": 20,
   "TangleCount": 6,
@@ -491,7 +496,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.608,
+           0.8564,
            0.0115
           ],
           "orientation": [
@@ -522,19 +527,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.3234,
+           -0.3709,
            0.3325,
            -0.188
           ],
           "orientation": [
            [
-            0.866,
-            -0.5,
+            0.7071,
+            -0.7071,
             0.0
            ],
            [
-            0.5,
-            0.866,
+            0.7071,
+            0.7071,
             0.0
            ],
            [
@@ -637,202 +642,6 @@
        0.9725,
        0.8941,
        0.7451
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Maple_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.5343,
-         -0.5909
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.1568,
-       0.1568,
-       0.038
-      ],
-      "Color": [
-       0.949,
-       0.7569,
-       0.3059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Maple_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -0.0997,
-         1.4844,
-         -0.5938
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.114,
-       0.114,
-       0.038
-      ],
-      "Color": [
-       0.949,
-       0.7569,
-       0.3059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Maple_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0997,
-         1.4844,
-         -0.5966
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.114,
-       0.114,
-       0.038
-      ],
-      "Color": [
-       0.949,
-       0.7569,
-       0.3059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Maple_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.3846,
-         -0.5994
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0428,
-       0.0997,
-       0.038
-      ],
-      "Color": [
-       0.949,
-       0.7569,
-       0.3059
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -2777,8 +2586,8 @@
          "CFrame": {
           "position": [
            -0.1294,
-           1.5866,
-           -0.5238
+           1.5647,
+           -0.5072
           ],
           "orientation": [
            [
@@ -2801,8 +2610,8 @@
         },
         "Size": [
          0.2622,
-         0.1652,
-         0.2367
+         0.1214,
+         0.2034
         ],
         "Color": [
          0.451,
@@ -2820,8 +2629,8 @@
          "CFrame": {
           "position": [
            0.0874,
-           -0.0451,
-           -0.0035
+           -0.0432,
+           -0.0006
           ],
           "orientation": [
            [
@@ -2856,7 +2665,7 @@
           "position": [
            0.0017,
            1.4589,
-           -0.5712
+           -0.5518
           ],
           "orientation": [
            [
@@ -2880,7 +2689,7 @@
         "Size": [
          0.1748,
          0.0903,
-         0.1558
+         0.1169
         ],
         "Color": [
          0.451,
@@ -2951,8 +2760,8 @@
        "OptionalCFrame": {
         "position": [
          -0.042,
-         1.5415,
-         -0.5273
+         1.5215,
+         -0.5078
         ],
         "orientation": [
          [
@@ -3633,7 +3442,7 @@
          "CFrame": {
           "position": [
            -0.437,
-           1.2762,
+           1.2587,
            -0.338
           ],
           "orientation": [
@@ -3711,7 +3520,7 @@
          "CFrame": {
           "position": [
            -0.4484,
-           1.2097,
+           1.1922,
            -0.4188
           ],
           "orientation": [
@@ -3760,7 +3569,7 @@
          "CFrame": {
           "position": [
            -0.4484,
-           1.2097,
+           1.1922,
            -0.338
           ],
           "orientation": [
@@ -3809,7 +3618,7 @@
          "CFrame": {
           "position": [
            -0.4484,
-           1.2097,
+           1.1922,
            -0.2573
           ],
           "orientation": [
@@ -3856,7 +3665,7 @@
        "OptionalCFrame": {
         "position": [
          -0.437,
-         1.2524,
+         1.235,
          -0.338
         ],
         "orientation": [
@@ -3896,7 +3705,7 @@
          "CFrame": {
           "position": [
            0.437,
-           1.2762,
+           1.2587,
            -0.338
           ],
           "orientation": [
@@ -3974,7 +3783,7 @@
          "CFrame": {
           "position": [
            0.4484,
-           1.2097,
+           1.1922,
            -0.2573
           ],
           "orientation": [
@@ -4023,7 +3832,7 @@
          "CFrame": {
           "position": [
            0.4484,
-           1.2097,
+           1.1922,
            -0.338
           ],
           "orientation": [
@@ -4072,7 +3881,7 @@
          "CFrame": {
           "position": [
            0.4484,
-           1.2097,
+           1.1922,
            -0.4188
           ],
           "orientation": [
@@ -4119,7 +3928,7 @@
        "OptionalCFrame": {
         "position": [
          0.437,
-         1.2524,
+         1.235,
          -0.338
         ],
         "orientation": [
@@ -4421,7 +4230,7 @@
          "CFrame": {
           "position": [
            -0.421,
-           1.1009,
+           1.0835,
            -0.3836
           ],
           "orientation": [
@@ -4510,7 +4319,7 @@
          "CFrame": {
           "position": [
            -0.414,
-           1.1813,
+           1.1639,
            -0.2907
           ],
           "orientation": [
@@ -4568,7 +4377,7 @@
        "OptionalCFrame": {
         "position": [
          -0.437,
-         1.0995,
+         1.082,
          -0.3817
         ],
         "orientation": [
@@ -4607,7 +4416,7 @@
          "CFrame": {
           "position": [
            0.421,
-           1.0997,
+           1.0823,
            -0.3793
           ],
           "orientation": [
@@ -4696,7 +4505,7 @@
          "CFrame": {
           "position": [
            0.414,
-           1.2165,
+           1.199,
            -0.4176
           ],
           "orientation": [
@@ -4754,7 +4563,7 @@
        "OptionalCFrame": {
         "position": [
          0.437,
-         1.0995,
+         1.082,
          -0.3817
         ],
         "orientation": [
@@ -4794,7 +4603,7 @@
           "position": [
            0.0019,
            1.5962,
-           -0.001
+           0.0112
           ],
           "orientation": [
            [
@@ -4883,7 +4692,7 @@
           "position": [
            0.0261,
            1.5899,
-           0.1046
+           0.1168
           ],
           "orientation": [
            [
@@ -4940,8 +4749,8 @@
        "OptionalCFrame": {
         "position": [
          0.0,
-         1.6103,
-         -0.0001
+         1.6102,
+         0.0121
         ],
         "orientation": [
          [
@@ -4964,6 +4773,707 @@
       }
      },
      "name": "CleanACat_Cat_Maple_Dirty_Sit_Fluff03"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Maple_Dirty_Sit/53"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3135,
+           1.8383,
+           -0.4465
+          ],
+          "orientation": [
+           [
+            0.6861,
+            -0.6861,
+            -0.2419
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.1711,
+            -0.1711,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1596,
+         0.1596,
+         0.0646
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.7696,
+           -0.4597,
+           0.4169
+          ],
+          "orientation": [
+           [
+            0.6861,
+            0.7071,
+            0.1711
+           ],
+           [
+            -0.6861,
+            0.7071,
+            -0.1711
+           ],
+           [
+            -0.2419,
+            0.0,
+            0.9703
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Maple_Dirty_Sit/53",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3135,
+           1.938,
+           -0.4465
+          ],
+          "orientation": [
+           [
+            0.6861,
+            -0.6861,
+            -0.2419
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.1711,
+            -0.1711,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1767,
+         0.1767,
+         0.0475
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4296,
+           1.8525,
+           -0.4175
+          ],
+          "orientation": [
+           [
+            0.6861,
+            -0.6861,
+            -0.2419
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.1711,
+            -0.1711,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1425,
+         0.1425,
+         0.0532
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1974,
+           1.8525,
+           -0.4755
+          ],
+          "orientation": [
+           [
+            0.6861,
+            -0.6861,
+            -0.2419
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.1711,
+            -0.1711,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1425,
+         0.1425,
+         0.0589
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3135,
+           1.6957,
+           -0.4465
+          ],
+          "orientation": [
+           [
+            0.9703,
+            0.0,
+            -0.2419
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.2419,
+            0.0,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0285,
+         0.114,
+         0.038
+        ],
+        "Color": [
+         0.4784,
+         0.3098,
+         0.1804
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0855,
+           1.8487,
+           -0.3705
+          ],
+          "orientation": [
+           [
+            0.6645,
+            -0.6645,
+            0.342
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            -0.2418,
+            0.2418,
+            0.9397
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1296,
+         0.1296,
+         0.0475
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.168,
+           1.786,
+           -0.4005
+          ],
+          "orientation": [
+           [
+            0.6645,
+            -0.6645,
+            0.342
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            -0.2418,
+            0.2418,
+            0.9397
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1045,
+         0.1045,
+         0.0532
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.003,
+           1.786,
+           -0.3405
+          ],
+          "orientation": [
+           [
+            0.6645,
+            -0.6645,
+            0.342
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            -0.2418,
+            0.2418,
+            0.9397
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1045,
+         0.1045,
+         0.0589
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0855,
+           1.7756,
+           -0.3705
+          ],
+          "orientation": [
+           [
+            0.6645,
+            -0.6645,
+            0.342
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            -0.2418,
+            0.2418,
+            0.9397
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.117,
+         0.117,
+         0.0646
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0855,
+           1.6711,
+           -0.3705
+          ],
+          "orientation": [
+           [
+            0.9397,
+            0.0,
+            0.342
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.342,
+            0.0,
+            0.9397
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0209,
+         0.0836,
+         0.038
+        ],
+        "Color": [
+         0.4784,
+         0.3098,
+         0.1804
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Maple_Dirty_Sit/54"
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Maple_Dirty_Sit_Glow",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.1805,
+             1.6435,
+             -0.5035
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.1235,
+           0.1235,
+           0.1235
+          ],
+          "Color": [
+           0.949,
+           0.6941,
+           0.2039
+          ],
+          "Material": "Neon",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "Shape": "Ball",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             0.0,
+             0.0285,
+             0.0095
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Maple_Dirty_Sit/54",
+          "Follows": "Head"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.1805,
+           1.672,
+           -0.494
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Glow"
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.969,
+         -0.095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Maple_Dirty_Sit_Prop"
     }
    ],
    "properties": {
@@ -5363,6 +5873,330 @@
       }
      },
      "name": "CleanACat_Cat_Maple_Dirty_Sit_Fluff09"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Maple_Dirty_Sit/55"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Tail_Leaf",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.5489,
+           0.2119,
+           -0.1128
+          ],
+          "orientation": [
+           [
+            0.7071,
+            -0.7071,
+            0.0
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1277,
+         0.1277,
+         0.0646
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.11,
+           -0.0418,
+           0.1033
+          ],
+          "orientation": [
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            -0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Maple_Dirty_Sit/55",
+        "Follows": "Tail"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Tail_Leaf",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.5489,
+           0.2916,
+           -0.1128
+          ],
+          "orientation": [
+           [
+            0.7071,
+            -0.7071,
+            0.0
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1414,
+         0.1414,
+         0.0475
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Tail"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Tail_Leaf",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.4531,
+           0.2233,
+           -0.1128
+          ],
+          "orientation": [
+           [
+            0.7071,
+            -0.7071,
+            0.0
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.114,
+         0.114,
+         0.0532
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Tail"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Tail_Leaf",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.6446,
+           0.2233,
+           -0.1128
+          ],
+          "orientation": [
+           [
+            0.7071,
+            -0.7071,
+            0.0
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.114,
+         0.114,
+         0.0589
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Tail"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Dirty_Sit_Tail_Leaf",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.5489,
+           0.0979,
+           -0.1128
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0228,
+         0.0912,
+         0.038
+        ],
+        "Color": [
+         0.4784,
+         0.3098,
+         0.1804
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Tail"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         -0.597,
+         0.1045,
+         -0.0095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Maple_Dirty_Sit_Tail_Leaf"
     }
    ],
    "properties": {

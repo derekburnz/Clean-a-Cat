@@ -72,6 +72,13 @@ function CrateViewRules.cratesLine(count: number): string
 	return if count == 1 then "1 crate to open" else `{count} crates to open`
 end
 
+-- (switch crateOpenNow, issue 1941) Derek, 2026-12-06: "for crates to open it should just be an open button look
+-- inside should be like a details/info button ... most of the time people just want to open not see info". With the
+-- switch on and a crate held, the Pets window's crates row button says Open and opens one crate; the chance list
+-- stays one tap away on the round "i" beside it. With no crate held the row is unchanged, so the chances are still
+-- seen before any buy.
+CrateViewRules.OPEN_FLAG = "crateOpenNow"
+
 -- (switch crateBuyRow, issue 1801) Sync's dev test of 2026-12-03: "the crate buy rows only show once the player
 -- already owns a crate", because the crate window opens from a held crate only; and Derek, 2026-12-05: "make sure
 -- everything that can be purchased in the game has images". With the switch on, the Pets window's crates row also

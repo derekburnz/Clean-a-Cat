@@ -30,8 +30,10 @@ end
 
 local function refresh()
 	local held = SupplyRules.held(player:GetAttribute(SupplyRules.ATTRIBUTE))
-	local rawReady = player:GetAttribute(SupplyRules.READY_ATTRIBUTE)
-	local ready: string? = if on() and SupplyRules.isItem(rawReady) then rawReady :: string else nil
+	-- one name, or with supplyStack the ready mix joined by commas; the window takes the list either way
+	local ready: { string } = if on()
+		then SupplyRules.readyList(player:GetAttribute(SupplyRules.READY_ATTRIBUTE))
+		else {}
 	local tier = CatRules.cleanTier(player:GetAttribute(CatRules.TIER_ATTRIBUTE))
 	local rarer = CatRules.cleanRarer(player:GetAttribute(CatRules.RARER_ATTRIBUTE))
 	local rush = DayRules.rush(
@@ -47,9 +49,10 @@ end
 function SupplyController.Init(_controllers: { [string]: any }) end
 
 function SupplyController.Start()
-	UI.onSupplyReady(function(item: string?)
+	UI.onSupplyReady(function(item: string?, isOn: boolean?)
 		if on() then
-			Remotes.event("RequestReadySupply"):FireServer(item)
+			-- (supplyStack) `isOn` is that item's own tick; nil with the switch off
+			Remotes.event("RequestReadySupply"):FireServer(item, isOn)
 		end
 	end)
 	UI.onSupplyBuy(function(item: string)
@@ -73,6 +76,7 @@ function SupplyController.Start()
 			DayRules.ATTRIBUTE,
 			CatRules.RUSH_ATTRIBUTE,
 			LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.FLAG,
+			LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.STACK_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(name):Connect(refresh)

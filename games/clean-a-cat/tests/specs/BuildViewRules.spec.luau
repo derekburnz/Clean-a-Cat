@@ -85,6 +85,34 @@ return function()
 			expect(garden.say).to.equal("Wait for the Third Tub to finish")
 		end)
 
+		it(
+			"keeps a busy row's look and marks it for the builder offer (busyRows, issue 1934)",
+			function()
+				local on = flags({
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"busyRows",
+					"busyOffer",
+				})
+				local running = { station = { item = "ThirdTub", endsAt = 1000 + 600 } }
+				local rows = BuildViewRules.builds(running, { SecondTub = true }, 1000, on)
+				local garden = find(rows, "Garden")
+				expect(garden.state).to.equal("buy")
+				expect(garden.action).to.equal("Build")
+				expect(garden.busy).to.equal(true)
+				expect(string.find(garden.say, "Wait for", 1, true)).to.equal(nil)
+				expect(BuildViewRules.busyOffer(rows, 1, on)).to.equal(true)
+				-- the running build itself is never marked
+				expect(find(rows, "ThirdTub").busy).to.equal(nil)
+				-- with both builders the row is not marked: it builds, or waits in words
+				local both = BuildViewRules.builds(running, { SecondTub = true }, 1000, on, 2)
+				expect(find(both, "Garden").busy).to.equal(nil)
+			end
+		)
+
 		it("lets the other slot start with the Second Builder", function()
 			local rows = BuildViewRules.builds(
 				{ station = { item = "ThirdTub", endsAt = 2000 } },

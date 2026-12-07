@@ -20,6 +20,7 @@ Icons.IMAGES = {
 	Brush = "rbxassetid://137755714323755",
 	Bow = "rbxassetid://134446077497785", -- a pink bow (2026-11-26, PR 706)
 	Camera = "rbxassetid://81858835488207",
+	Perfume = "rbxassetid://110619578940495", -- the perfume step (rareSteps, issue 1721): Model-Agent's PR 1908, upload run 47706917390
 	Star = "rbxassetid://79608175953496",
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
@@ -104,6 +105,10 @@ Icons.IMAGES = {
 	ShopBuildRugSet = "rbxassetid://71416731886622",
 	-- the catalogue's later rows (switches doorSign, rinser, towelRack, groomingRoom, cafeCorner, sunDeck; Model-Agent's
 	-- group uploads, run 46450933124)
+	-- the seats outside (switch waitSeats; upload run 47709891389)
+	ShopBuildWaitSeats1 = "rbxassetid://83928355723194",
+	ShopBuildWaitSeats2 = "rbxassetid://124817245620921",
+	ShopBuildWaitSeats3 = "rbxassetid://86802156084702",
 	ShopBuildSpaSign1 = "rbxassetid://80287511783388",
 	ShopBuildSpaSign2 = "rbxassetid://81955730751533",
 	ShopBuildSpaSign3 = "rbxassetid://76120021736394",
@@ -151,7 +156,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
 	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet
-	Perfume = { glyph = "🌸", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the perfume step (rareSteps, issue 1721); no render yet
+	Perfume = { glyph = "🌸", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the perfume step (rareSteps, issue 1721): the flower if the picture fails to load
 	Friends = { glyph = "👥", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the invite chip (inviteChip, issue 1776); no render yet
 	Bell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the long build bell on a build's pill (pillBell, issue 1837); no render yet
 	SupplyShampoo = { glyph = "🧴", fill = Color3.fromHex("FFC4D8"), round = false },
@@ -329,6 +334,25 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	ShopBuildRugSet = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- the seats outside (switch waitSeats): the hammer if a picture fails to load
+	ShopBuildWaitSeats1 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildWaitSeats2 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildWaitSeats3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	-- the Spa Sign (switch doorSign): the hammer if a picture fails to load
 	ShopBuildSpaSign1 = {
 		glyph = "🔨",

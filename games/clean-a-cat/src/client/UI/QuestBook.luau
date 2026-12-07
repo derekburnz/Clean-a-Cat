@@ -113,6 +113,7 @@ local CRATE_TOP_FLAG = "dailyThree" -- Gameplay's switch for issue 1580 (QuestRu
 -- picture with the chances badge, a bar and "2/5". The quest list starts at the top on both tabs.
 local CRATE_BANNER_FLAG = "crateBanner"
 local BANNER_BAR = 110 -- design px, the banner's bar
+local TAB_SLACK = 8 -- design px: room in a fixed tab pill for the chosen pill's outlined words (crateWeek)
 local redrawNow: () -> () = function() end -- set to redraw below (a tab tap redraws)
 
 local function frame(name: string, parent: Instance): Frame
@@ -464,7 +465,8 @@ local function drawCrateBanner(
 	banner.BackgroundColor3 = Kit.WHITE
 	Kit.corner(banner, UDim.new(0, 14))
 	local edge = Kit.stroke(banner, 2)
-	edge.Color = BIG_EDGE
+	-- (crateWeek) the banner wears the "This week" tab's lilac, so it reads as that tab's crate
+	edge.Color = if LiveFlags.isOn("crateWeek") then WEEK_ACCENT else BIG_EDGE
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	banner:SetAttribute("Says", `Weekly crate: {done} of {total} weekly quests done`)
 	local pic = high - 8
@@ -546,6 +548,16 @@ local function tabPill(
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 18), UDim.new(0, 18)
 	pad.Parent = pill
+	-- (crateWeek, issue 1891, Derek 2026-12-06: the crate "moves depending on which tab your in") the chosen pill's
+	-- outlined words made it a little wider than the plain one, which pushed the banner: both pills keep one fixed
+	-- width, whichever is chosen
+	if LiveFlags.isOn("crateWeek") and LiveFlags.isOn(CRATE_BANNER_FLAG) then
+		pill.AutomaticSize = Enum.AutomaticSize.None
+		pill.Size = UDim2.fromOffset(
+			measureTab(label) + 36 + TAB_SLACK,
+			math.max(TAB_H, math.ceil(MIN_TAP / scale))
+		)
+	end
 	pill.Parent = parent
 	pill.Activated:Connect(function()
 		if tab ~= key then
@@ -590,9 +602,10 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		local push, wide =
 			drawCrateBanner(tabs, s, math.max(TAB_H, math.ceil(MIN_TAP / scale)), weekly)
 		local used = wide + 3 * 10 + 6 -- the gaps and the banner's edge
+		local slack = if LiveFlags.isOn("crateWeek") then TAB_SLACK else 0
 		for _, child in tabs:GetChildren() do
 			if child:IsA("TextButton") then
-				used += measureTab(child.Text) + 36
+				used += measureTab(child.Text) + 36 + slack
 			end
 		end
 		push.Size = UDim2.fromOffset(math.max(0, colW - 10 - used), 1)

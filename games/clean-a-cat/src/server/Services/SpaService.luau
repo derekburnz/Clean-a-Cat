@@ -162,7 +162,7 @@ local function rollCustomer(player: Player): string
 	local atLeast: string? = nil
 	if
 		not first
-		and SupplyService.readied(player) == SupplyRules.BOMB
+		and SupplyService.isReady(player, SupplyRules.BOMB)
 		and CatRules.rollsFrom(tier, rarer, rush, SupplyRules.BOMB_FROM)
 		and SupplyService.use(player, SupplyRules.BOMB)
 	then
@@ -566,11 +566,7 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 		cat.washFrom = os.clock() -- in the tub: the wash grade's clock starts (HeartRules)
 		-- (switch spaSupplies, issue 1615) a Speedy Soap readied by now is on this wash: its hand steps go quicker
 		-- (ScrubController reads the attribute), and the use is spent when the wash pays
-		if
-			not cat.mascot
-			and not cat.stray
-			and SupplyService.readied(player) == SupplyRules.SOAP
-		then
+		if not cat.mascot and not cat.stray and SupplyService.isReady(player, SupplyRules.SOAP) then
 			cat.supply = SupplyRules.SOAP
 			player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, SupplyRules.SPEED)
 		end
@@ -1251,7 +1247,37 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	-- ready item. Bubble Shampoo adds a share of the wash's pay so far and a Silk Ribbon pays the bow again, as its
 	-- own line; a use is spent only when the item did its job. A helper's wash never comes here.
 	local supplyItem: string? = cat.supply or SupplyService.readied(player)
-	if supplyItem == SupplyRules.SOAP then
+	if LiveFlags.isOn(SupplyRules.STACK_FLAG) then
+		-- (switch supplyStack, issue 1884) every ready supply does its job on this wash and one use of each is spent:
+		-- the soap that was on it, Bubble Shampoo on the pay so far and a Silk Ribbon on the bow. The two coin
+		-- bonuses are each worked out on their own part and added, never one on top of the other.
+		if cat.supply == SupplyRules.SOAP then
+			SupplyService.use(player, SupplyRules.SOAP)
+			player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, nil)
+		end
+		local before = coins
+		local paid, paidItem, paidKinds = 0, nil :: string?, 0
+		for _, item in { SupplyRules.SHAMPOO, SupplyRules.RIBBON } do
+			local part = if SupplyService.isReady(player, item)
+				then SupplyRules.coinsExtra(before, item) + SupplyRules.bowExtra(
+					more.bow or 0,
+					item
+				)
+				else 0
+			if part > 0 and SupplyService.use(player, item) then
+				paid += part
+				paidItem = item
+				paidKinds += 1
+			end
+		end
+		if paid > 0 then
+			more.supply = paid
+			-- one line on the recap: the item's name for one, "Spa supplies" for both
+			more.supplyItem = if paidKinds == 1 then paidItem else nil
+			extra = more
+			coins += paid
+		end
+	elseif supplyItem == SupplyRules.SOAP then
 		-- a soap readied after the cat went in the tub waits for the next wash
 		if cat.supply == SupplyRules.SOAP then
 			SupplyService.use(player, SupplyRules.SOAP)

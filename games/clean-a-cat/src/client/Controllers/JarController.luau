@@ -63,11 +63,13 @@ local function pin(): { top: Vector3, frame: CFrame, size: Vector3 }
 		return kept
 	end
 	local jar = SpaLayout.prop("TipJar")
-	local frame, size = SpaLayout.spot("SpotTipJar") * CFrame.new(0, ANCHOR_HEIGHT, 0), HIT_SIZE
+	local spot = SpaLayout.spot("SpotTipJar")
+	local frame, size = spot * CFrame.new(0, ANCHOR_HEIGHT, 0), HIT_SIZE
 	if jar then
 		local box, extents = jar:GetBoundingBox()
-		-- upright whatever the jar's tilt is this frame
-		frame, size = CFrame.new(box.Position), extents + HIT_GROW
+		-- upright whatever the jar's tilt is this frame, and over the jar's spot (the model can be a frame behind)
+		frame, size =
+			CFrame.new(spot.Position.X, box.Position.Y, spot.Position.Z), extents + HIT_GROW
 	end
 	local made = { top = JarBar.top(), frame = frame, size = size }
 	pinned = made

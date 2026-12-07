@@ -601,48 +601,93 @@ function SideButtons.isAside(): boolean
 	return aside
 end
 
+-- One badge named `name` on `button`: `icon` from HUD/Icons on a white disc, or on a green one with a soft glow when
+-- `ready`; its middle `x` design px from the button's left, `size` px across. nil takes it away.
+local function badgeAt(
+	button: GuiObject,
+	name: string,
+	icon: string?,
+	ready: boolean,
+	x: number,
+	size: number,
+	layer: number
+)
+	local old = button:FindFirstChild(name)
+	if icon == nil then
+		if old then
+			old:Destroy()
+		end
+		return
+	end
+	if
+		old
+		and old:GetAttribute("Icon") == icon
+		and old:GetAttribute("Ready") == ready
+		and old:GetAttribute("X") == x
+		and old:GetAttribute("Across") == size
+	then
+		return
+	end
+	if old then
+		old:Destroy()
+	end
+	local badge = Instance.new("Frame")
+	badge.Name = name
+	badge:SetAttribute("Icon", icon)
+	badge:SetAttribute("Ready", ready)
+	badge:SetAttribute("X", x)
+	badge:SetAttribute("Across", size)
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.fromOffset(x, 6)
+	badge.Size = UDim2.fromOffset(size, size)
+	badge.BackgroundColor3 = if ready then Kit.TICK_STRONG else Kit.WHITE
+	badge.ZIndex = button.ZIndex + 2 + layer
+	Kit.corner(badge, UDim.new(0.5, 0))
+	local rim = Kit.stroke(badge, if ready then 4 else 3)
+	if ready then
+		rim.Color = Color3.fromHex("8CF06B") -- a soft green glow round the tick
+	end
+	local pic = Instance.new("Frame")
+	pic.Name = "Pic"
+	pic.BackgroundTransparency = 1
+	pic.AnchorPoint = Vector2.new(0.5, 0.5)
+	pic.Position = UDim2.fromScale(0.5, 0.5)
+	pic.Size = UDim2.fromScale(0.78, 0.78)
+	pic.ZIndex = badge.ZIndex + 1
+	pic.Parent = badge
+	Icons.draw(icon, pic)
+	badge.Parent = button
+end
+
+-- The badges past the first are named Badge2 to Badge4 (setBadges).
+SideButtons.BADGES_MOST = 4
+local BADGE, BADGE_SMALL, BADGE_STEP = 30, 24, 16 -- design px: one badge, each of several, and their middles apart
+
 -- (buildPin, issue 1591) A small picture badge at the top left of button `window`, or none with nil: `icon` from
 -- HUD/Icons on a white disc, or on a green one with a soft glow when `ready`. Pictures only, so it reads without words.
 function SideButtons.setBadge(window: string, icon: string?, ready: boolean)
+	SideButtons.setBadges(window, if icon then { icon } else {}, ready)
+end
+
+-- (supplyStack, issue 1884) Up to BADGES_MOST small picture badges in a row along the top of button `window`, from
+-- its top left corner; one is the same badge setBadge draws. The row stays inside the button's width at both sizes
+-- (four: 24 px each, middles 16 apart, so 6 to 66 design px of a 66 px button).
+function SideButtons.setBadges(window: string, icons: { string }, ready: boolean)
 	for _, entry in buttons do
 		if entry.spec.window == window then
-			local old = entry.button:FindFirstChild("Badge")
-			if icon == nil then
-				if old then
-					old:Destroy()
-				end
-				return
+			local count = math.min(#icons, SideButtons.BADGES_MOST)
+			local size = if count > 1 then BADGE_SMALL else BADGE
+			for index = 1, SideButtons.BADGES_MOST do
+				badgeAt(
+					entry.button,
+					if index == 1 then "Badge" else `Badge{index}`,
+					if index <= count then icons[index] else nil,
+					ready,
+					6 + (index - 1) * BADGE_STEP,
+					size,
+					index - 1
+				)
 			end
-			if old and old:GetAttribute("Icon") == icon and old:GetAttribute("Ready") == ready then
-				return
-			end
-			if old then
-				old:Destroy()
-			end
-			local badge = Instance.new("Frame")
-			badge.Name = "Badge"
-			badge:SetAttribute("Icon", icon)
-			badge:SetAttribute("Ready", ready)
-			badge.AnchorPoint = Vector2.new(0.5, 0.5)
-			badge.Position = UDim2.fromOffset(6, 6)
-			badge.Size = UDim2.fromOffset(30, 30)
-			badge.BackgroundColor3 = if ready then Kit.TICK_STRONG else Kit.WHITE
-			badge.ZIndex = entry.button.ZIndex + 2
-			Kit.corner(badge, UDim.new(0.5, 0))
-			local rim = Kit.stroke(badge, if ready then 4 else 3)
-			if ready then
-				rim.Color = Color3.fromHex("8CF06B") -- a soft green glow round the tick
-			end
-			local pic = Instance.new("Frame")
-			pic.Name = "Pic"
-			pic.BackgroundTransparency = 1
-			pic.AnchorPoint = Vector2.new(0.5, 0.5)
-			pic.Position = UDim2.fromScale(0.5, 0.5)
-			pic.Size = UDim2.fromScale(0.78, 0.78)
-			pic.ZIndex = badge.ZIndex + 1
-			pic.Parent = badge
-			Icons.draw(icon, pic)
-			badge.Parent = entry.button
 			return
 		end
 	end

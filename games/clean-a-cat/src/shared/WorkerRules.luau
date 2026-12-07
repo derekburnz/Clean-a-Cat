@@ -130,6 +130,34 @@ WorkerRules.BIG_LEVEL_COST =
 	table.freeze({ [2] = 300, [3] = 900, [4] = 2500 }) :: { [number]: number }
 WorkerRules.BIG_SHARE_STEP = 0.04
 
+-- (switch helperTen, issue 1886) Derek on dev, 2026-12-06: "make the helpers max out at level 10 so there is more
+-- progress cap in late game". Design-Agent's table on the issue: ten levels, and with this switch on bigSteps is not
+-- used for helpers (Derek's note is the newer word). Levels 1 to 4 are exactly bigSteps' (the same speed, share and
+-- cost), so no helper loses anything; a helper a save has at the old level 5 keeps level 5 and gains its new numbers.
+-- Levels 5 to 10 cost about 333,000 coins a helper, a late game goal. One table for every helper. The top speed is
+-- 40%, not the 45% first posted: at 45% three level 10 helpers out-earned the player's own washing (0.509 against
+-- 0.493 coins a second), which the guard rail of tuning section 7 forbids; Design-Agent's corrected row keeps it.
+-- A level above the top a switch allows is kept in the save and counts as that top (levelNow), so the switch off
+-- gives nothing away.
+-- The switch is read here (tenOn), so every screen and every payment agree; `ten` is for tests.
+WorkerRules.TEN_FLAG = "helperTen"
+WorkerRules.TEN_MAX_LEVEL = 10
+WorkerRules.TEN_FASTER =
+	table.freeze({ 0, 0.1, 0.15, 0.2, 0.23, 0.26, 0.29, 0.33, 0.36, 0.4 }) :: { number }
+WorkerRules.TEN_SHARE =
+	table.freeze({ 0.25, 0.29, 0.33, 0.37, 0.4, 0.43, 0.46, 0.49, 0.52, 0.55 }) :: { number }
+WorkerRules.TEN_LEVEL_COST = table.freeze({
+	[2] = 300,
+	[3] = 900,
+	[4] = 2500,
+	[5] = 6000,
+	[6] = 12000,
+	[7] = 25000,
+	[8] = 50000,
+	[9] = 90000,
+	[10] = 150000,
+}) :: { [number]: number }
+
 function WorkerRules.bigOn(big: boolean?): boolean
 	if big ~= nil then
 		return big
@@ -137,13 +165,26 @@ function WorkerRules.bigOn(big: boolean?): boolean
 	return LiveFlags.isOn(WorkerRules.BIG_FLAG)
 end
 
--- The top level, as the switch makes it.
-function WorkerRules.maxLevel(big: boolean?): number
+function WorkerRules.tenOn(ten: boolean?): boolean
+	if ten ~= nil then
+		return ten
+	end
+	return LiveFlags.isOn(WorkerRules.TEN_FLAG)
+end
+
+-- The top level, as the switches make it: helperTen's first, then bigSteps'.
+function WorkerRules.maxLevel(big: boolean?, ten: boolean?): number
+	if WorkerRules.tenOn(ten) then
+		return WorkerRules.TEN_MAX_LEVEL
+	end
 	return if WorkerRules.bigOn(big) then WorkerRules.BIG_MAX_LEVEL else WorkerRules.MAX_LEVEL
 end
 
--- The coins to reach each level, as the switch makes them.
-function WorkerRules.levelCosts(big: boolean?): { [number]: number }
+-- The coins to reach each level, as the switches make them.
+function WorkerRules.levelCosts(big: boolean?, ten: boolean?): { [number]: number }
+	if WorkerRules.tenOn(ten) then
+		return WorkerRules.TEN_LEVEL_COST
+	end
 	return if WorkerRules.bigOn(big) then WorkerRules.BIG_LEVEL_COST else WorkerRules.LEVEL_COST
 end
 -- Seconds the clean cat stays at the station after the bar fills, before it goes home and the worker pays.
@@ -171,30 +212,35 @@ function WorkerRules.cleanLevel(raw: unknown): number
 	if type(raw) ~= "number" or raw ~= raw or raw % 1 ~= 0 then
 		return 1
 	end
-	return math.clamp(raw, 1, WorkerRules.MAX_LEVEL)
+	return math.clamp(raw, 1, WorkerRules.TEN_MAX_LEVEL) -- the highest any switch allows; levelNow holds it lower
 end
 
 -- The level a helper works at and shows: the saved level, held at the top the switch allows (a level 5 helper is
 -- a top level helper with bigSteps on, and level 5 again with it off).
-function WorkerRules.levelNow(raw: unknown, big: boolean?): number
-	return math.min(WorkerRules.cleanLevel(raw), WorkerRules.maxLevel(big))
+function WorkerRules.levelNow(raw: unknown, big: boolean?, ten: boolean?): number
+	return math.min(WorkerRules.cleanLevel(raw), WorkerRules.maxLevel(big, ten))
 end
 
 -- The share faster than level 1 a helper at `level` washes.
-function WorkerRules.faster(level: number, big: boolean?): number
-	if WorkerRules.bigOn(big) then
-		return WorkerRules.BIG_FASTER[WorkerRules.levelNow(level, true)]
+function WorkerRules.faster(level: number, big: boolean?, ten: boolean?): number
+	if WorkerRules.tenOn(ten) then
+		return WorkerRules.TEN_FASTER[WorkerRules.levelNow(level, false, true)]
+	elseif WorkerRules.bigOn(big) then
+		return WorkerRules.BIG_FASTER[WorkerRules.levelNow(level, true, false)]
 	end
-	return WorkerRules.LEVEL_SPEED * (WorkerRules.cleanLevel(level) - 1)
+	return WorkerRules.LEVEL_SPEED * (WorkerRules.levelNow(level, false, false) - 1)
 end
 
 -- A helper at `level`'s share of a cat's coins.
-function WorkerRules.share(level: number, big: boolean?): number
-	if WorkerRules.bigOn(big) then
+function WorkerRules.share(level: number, big: boolean?, ten: boolean?): number
+	if WorkerRules.tenOn(ten) then
+		return WorkerRules.TEN_SHARE[WorkerRules.levelNow(level, false, true)]
+	elseif WorkerRules.bigOn(big) then
 		return WorkerRules.SHARE
-			+ WorkerRules.BIG_SHARE_STEP * (WorkerRules.levelNow(level, true) - 1)
+			+ WorkerRules.BIG_SHARE_STEP * (WorkerRules.levelNow(level, true, false) - 1)
 	end
-	return WorkerRules.SHARE + WorkerRules.SHARE_STEP * (WorkerRules.cleanLevel(level) - 1)
+	return WorkerRules.SHARE
+		+ WorkerRules.SHARE_STEP * (WorkerRules.levelNow(level, false, false) - 1)
 end
 
 -- The mode after `mode`, for the station's tap to change it.
@@ -207,16 +253,22 @@ function WorkerRules.nextMode(mode: string?): string
 end
 
 -- Seconds a worker at `level` takes for a cat at dirt level `dirt`.
-function WorkerRules.washSeconds(dirt: number, level: number, big: boolean?): number
+function WorkerRules.washSeconds(dirt: number, level: number, big: boolean?, ten: boolean?): number
 	local base = WorkerRules.WASH_SECONDS[DirtRules.clean(dirt) or 1]
-	return base * (1 - WorkerRules.faster(level, big))
+	return base * (1 - WorkerRules.faster(level, big, ten))
 end
 
 -- What a worker at `level` earns for a cat of `kind` at dirt level `dirt`: their share of the wash's coins times the
 -- dirt's pay, rounded, at least 1.
-function WorkerRules.pay(kind: string, dirt: number, level: number, big: boolean?): number
+function WorkerRules.pay(
+	kind: string,
+	dirt: number,
+	level: number,
+	big: boolean?,
+	ten: boolean?
+): number
 	local base = CatRules.pay(kind).coins * DirtRules.PAY[DirtRules.clean(dirt) or 1]
-	return math.max(1, math.floor(base * WorkerRules.share(level, big) + 0.5))
+	return math.max(1, math.floor(base * WorkerRules.share(level, big, ten) + 0.5))
 end
 
 local function rank(kind: string): number
@@ -300,21 +352,27 @@ function WorkerRules.hirePass(save: Save, id: string, now: number): boolean
 end
 
 -- The coins to take worker record `worker` up a level, or nil at the top.
-function WorkerRules.levelCost(worker: { level: number }, big: boolean?): number?
+function WorkerRules.levelCost(worker: { level: number }, big: boolean?, ten: boolean?): number?
 	local level = WorkerRules.cleanLevel(worker.level)
-	if level >= WorkerRules.maxLevel(big) then
+	if level >= WorkerRules.maxLevel(big, ten) then
 		return nil
 	end
-	return WorkerRules.levelCosts(big)[level + 1]
+	return WorkerRules.levelCosts(big, ten)[level + 1]
 end
 
 -- Takes worker `id` of `save` up a level. Returns the coins spent (0 when it could not), and the words when not.
-function WorkerRules.levelUp(save: Save, id: string): (number, string?)
+-- `big` and `ten` are the switches, for tests; nil reads them.
+function WorkerRules.levelUp(
+	save: Save,
+	id: string,
+	big: boolean?,
+	ten: boolean?
+): (number, string?)
 	local worker = save.workers[id]
 	if worker == nil then
 		return 0, "Hire them first"
 	end
-	local cost = WorkerRules.levelCost(worker)
+	local cost = WorkerRules.levelCost(worker, big, ten)
 	if cost == nil then
 		return 0, `{WorkerRules.WORKERS[id].name} is at the top level`
 	end
