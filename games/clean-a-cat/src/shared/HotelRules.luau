@@ -33,6 +33,9 @@ HotelRules.MAX_ROOMS = 4
 
 -- Model-Agent's looks (#1050, PR 1079): the hotel pivots at the back door's spot, as the door looks do.
 HotelRules.AREA_ASSET = "CleanACat_Area_Hotel"
+-- (hotelBig, issue 1860) Model-Agent's bigger hotel: the same pivot and spot names, 5.6 studs deeper into the yard,
+-- with rooms 5 and 6 as two roped alcoves for later. It stands where HotelRules.bigHere says, once it is in Assets.
+HotelRules.BIG_AREA_ASSET = "CleanACat_Area_HotelBig"
 HotelRules.AREA_NAME = "Hotel" -- in the plot's stations folder
 HotelRules.DOOR_BUILDING_ASSET = "CleanACat_Area_BackDoorBuilding" -- the door while CatHotel builds
 HotelRules.SUITCASE_ASSET = "CleanACat_Prop_Suitcase"
@@ -173,6 +176,15 @@ end
 -- Whether build `id` is one of the hotel's (opening it, rooms 3 and 4): started and finished at the hotel too.
 function HotelRules.isBuild(id: string): boolean
 	return id == HotelRules.ID or id == HotelRules.ROOM_BUILDS[3] or id == HotelRules.ROOM_BUILDS[4]
+end
+
+-- (hotelBig) The hotel's model to place: the bigger one where `big` (HotelRules.bigHere) and `has` finds it in
+-- Assets, else the first hotel. A server that publishes before the bigger model lands keeps the first one.
+function HotelRules.areaAsset(big: boolean, has: (name: string) -> boolean): string
+	if big and has(HotelRules.BIG_AREA_ASSET) then
+		return HotelRules.BIG_AREA_ASSET
+	end
+	return HotelRules.AREA_ASSET
 end
 
 -- How many rooms take guests: 2, then 3 with HotelRoom3 built, 4 with HotelRoom4 too.

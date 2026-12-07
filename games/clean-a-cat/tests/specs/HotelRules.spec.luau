@@ -319,5 +319,18 @@ return function()
 			expect(HotelRules.rewardCoins("crateRoyal", 750)).to.equal(0)
 			expect(HotelRules.rewardCoins("payTwice", 0)).to.equal(1)
 		end)
+
+		it("places the bigger hotel only where it is on and its model has landed", function()
+			local function all(_name: string): boolean
+				return true
+			end
+			local function none(_name: string): boolean
+				return false
+			end
+			expect(HotelRules.areaAsset(true, all)).to.equal(HotelRules.BIG_AREA_ASSET)
+			expect(HotelRules.areaAsset(true, none)).to.equal(HotelRules.AREA_ASSET)
+			expect(HotelRules.areaAsset(false, all)).to.equal(HotelRules.AREA_ASSET)
+			expect(HotelRules.BIG_AREA_ASSET).never.to.equal(HotelRules.AREA_ASSET)
+		end)
 	end)
 end

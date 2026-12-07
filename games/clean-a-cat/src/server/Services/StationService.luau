@@ -429,9 +429,14 @@ local function drawHotel(
 	if not open then
 		return
 	end
-	local area = assets:FindFirstChild(HotelRules.AREA_ASSET)
+	-- (hotelBig, issue 1860) the bigger hotel on a plot with the yard for it, once its model is in Assets
+	local areaName = HotelRules.areaAsset(HotelRules.bigHere(isOn), function(name: string): boolean
+		local found = assets:FindFirstChild(name)
+		return found ~= nil and found:IsA("Model")
+	end)
+	local area = assets:FindFirstChild(areaName)
 	if area == nil or not area:IsA("Model") then
-		missing(HotelRules.AREA_ASSET)
+		missing(areaName)
 		return
 	end
 	local hotel = (area :: Model):Clone() :: Model
@@ -703,6 +708,9 @@ function StationService.Start()
 		:Connect(refreshAll)
 	-- spaTidy (issue 1756): the extra tubs go or come back
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
+		:Connect(refreshAll)
+	-- hotelBig (issue 1860): the bigger hotel stands, or the first one comes back
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelRules.BIG_FLAG)
 		:Connect(refreshAll)
 	-- a station's own switches (#267, tubBuilds) show or hide it and its pad
 	for _, flag in BuildRules.itemFlags() do
