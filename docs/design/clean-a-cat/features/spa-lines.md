@@ -114,3 +114,35 @@ Motion-FX-Agent
 - The Counter line starts at 3 places, as Derek said.
 
 Template: no.
+
+## Every build: keep, move or park (issue 1939)
+Derek, 2026-12-06: "lots of old builds are now just floating / in wrong spot after spa/cat hotel reworks ... decide which don't fit the ideas behind building/upgrade progression that we had and which to keep / fix".
+
+Rule: a build stays only if it is a step on one of the eight lines or a room. Everything else is parked: hidden from the menu and from the world, and a save that built one keeps it in the save so it can come back later.
+
+| Build | Call | Where it goes |
+|---|---|---|
+| Second, Third, Fourth Tub | Keep | Wash floor, one row behind the counter, left to right |
+| Counter1 to Counter4 | Keep | The inside counter; each step swaps the whole counter model |
+| WaitSeats1 to 3 | Keep (new) | Front wall, facing the tubs |
+| TubLook1 to 4 | Keep (new) | Swaps every tub's model |
+| Rinser1 to Rinser4 | Keep, move | Fixed to the wall beside the first tub. Never free standing: the jugs in note 53 were floating mid floor |
+| Brush Table, Blow Dryer | Keep, move | Right side of the wash floor, in wash order: tubs, brush, dryer, bow table |
+| SpaSign1 to 3 | Keep | Over the door, outside |
+| Potted Plants | Keep, move | The two corners by the door |
+| Rug Set | Keep, move | Lobby floor in front of the seats |
+| Bubble Wallpaper | Keep | Back wall |
+| Fish Tank | Keep, move | Against the left wall of the lobby, never on the wash floor |
+| Chandelier | Keep | Ceiling, middle of the lobby |
+| Cat Hotel, Hotel Room 3 and 4 | Keep | Back left door (cat-hotel-2.md) |
+| Garden | Keep | Back right door |
+| VIP Room | Keep | Its door stays where it is |
+| Second Builder | Keep | Not a world model |
+| Warm Towel Rack | Park | The two racks in note 59 stand on the open floor |
+| Front Garden | Park | Clashes with the new door and the customers' walk |
+| Grooming Room, Cat Cafe Corner, Rooftop Sun Deck | Park | No line; after launch |
+| Bubble Bath, Pawdicure | Park | Already marked for later |
+
+Parked builds that gave a bonus: a save that owns one keeps the bonus, shown as one line in the Build window ("Old builds: tips +10%"), so nothing bought is lost.
+
+Switch: `buildPark`, off by default. With it on, parked ids leave the menu and their models are not placed. Model-Agent sets each kept build's anchor in the room file; Gameplay-Engineer reads anchors by id so nothing is placed by an old fixed offset.
