@@ -131,13 +131,25 @@ function PetService.perks(player: Player): PerkRules.Perks
 	if not petsOn and index == nil then
 		return PerkRules.none()
 	end
+	-- (crateKinds) a Royal pet's luck counts from any slot that counts now, a helper's too
 	local total = PerkRules.total(
 		if petsOn then save.pets else {},
 		CrateRules.playerSlots(second(player)),
-		index
+		index,
+		nil,
+		CrateRules.slots(save, second(player))
 	)
 	total.tips = if index then index.tips else 0
 	return total
+end
+
+-- (crateKinds, with pets and petPerks) How much faster helper `id` washes for the Garden pets beside them.
+function PetService.workerSpeed(player: Player, id: string): number
+	local save = DataService.get(player)
+	if save == nil or not LiveFlags.isOn(CrateRules.FLAG) or not LiveFlags.isOn(PerkRules.FLAG) then
+		return 0
+	end
+	return PerkRules.workerSpeed(save.pets, CrateRules.workerSlots(id, second(player)))
 end
 
 -- How much worker `id`'s pets add to their pay (switch pets), capped at CrateRules.PET_CAP.
@@ -167,15 +179,21 @@ local function onOpen(player: Player, rawKind: unknown)
 	NetService.fire(player, "CrateOpened", kind, { id = pet.id, kind = pet.kind, star = pet.star })
 	local rarity = CrateRules.rarityOf(pet.kind) or "Common"
 	Telemetry.event(player, "crate_opened", 1, { kind :: string, rarity :: string }) -- (issue 530)
-	local where = if pet.slot == CrateRules.PLAYER_SLOT
-		then "on your tips"
-		else "when it sits beside you or a helper"
-	NetService.notice(
-		player,
-		`You got {pet.kind}! {rarity}, +{math.floor(
-			CrateRules.boost(pet.kind, pet.star) * 100 + 0.5
-		)}% {where}`
-	)
+	local power = PerkRules.lines(pet.kind, pet.star)[1]
+	if CrateRules.POWERS[pet.kind] and power then
+		-- (crateKinds) a Garden or Royal pet: its one power in its own words ("+8% faster wash")
+		NetService.notice(player, `You got {pet.kind}! {rarity}, {power}`)
+	else
+		local where = if pet.slot == CrateRules.PLAYER_SLOT
+			then "on your tips"
+			else "when it sits beside you or a helper"
+		NetService.notice(
+			player,
+			`You got {pet.kind}! {rarity}, +{math.floor(
+				CrateRules.boost(pet.kind, pet.star) * 100 + 0.5
+			)}% {where}`
+		)
+	end
 	PetService.show(player)
 	LikeAskService.moment(player, "crate")
 end
@@ -221,13 +239,15 @@ end
 function PetService.Init(_services: { [string]: any }) end
 
 function PetService.Start()
-	-- (crateTypes) the luck counter's attribute comes and goes with the switch
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateRules.TYPES_FLAG)
-		:Connect(function()
-			for _, player in Players:GetPlayers() do
-				PetService.show(player)
-			end
-		end)
+	-- (crateTypes, crateKinds) the luck counter's attribute comes and goes with the switches
+	for _, flag in { CrateRules.TYPES_FLAG, CrateRules.KINDS_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for _, player in Players:GetPlayers() do
+					PetService.show(player)
+				end
+			end)
+	end
 	NetService.on("RequestOpenCrate", { perSecond = 1, burst = 2 }, onOpen)
 	NetService.on("RequestPlacePet", { perSecond = 2, burst = 4 }, onPlace)
 	NetService.on("RequestFusePets", { perSecond = 1, burst = 2 }, onFuse)

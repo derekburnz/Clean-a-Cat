@@ -259,6 +259,9 @@ export type Pass = {
 	-- (issue 1968) a paid track that was paid for and could not be given to its own season: the next season this
 	-- save enters has its paid track owned from the start. Old saves lack the field and read as false.
 	credit: boolean,
+	-- (switch passWear, PassWearRules) the outfit and the theme that are on, by kind ("outfit", "theme"); a kind
+	-- with nothing on has no key. Kept between seasons, as `items` is. Old saves lack the field and read as none.
+	wear: { [string]: string },
 }
 
 local function whole(raw: unknown, low: number, high: number): number
@@ -274,6 +277,24 @@ local function flags(raw: unknown): { [string]: boolean }
 		for key, value in raw :: { [any]: any } do
 			if type(key) == "string" and value == true then
 				out[key] = true
+			end
+		end
+	end
+	return out
+end
+
+-- Short text by short text key: what Pass.wear holds. PassWearRules decides what a pick means.
+local function picks(raw: unknown): { [string]: string }
+	local out: { [string]: string } = {}
+	if type(raw) == "table" then
+		for key, value in raw :: { [any]: any } do
+			if
+				type(key) == "string"
+				and type(value) == "string"
+				and #key <= 16
+				and #value <= 32
+			then
+				out[key] = value
 			end
 		end
 	end
@@ -306,6 +327,7 @@ function CatPassRules.clean(raw: unknown): Pass
 		weekly = whole(data.weekly, 0, CatPassRules.POINTS.weekly.limit),
 		items = flags(data.items),
 		credit = data.credit == true,
+		wear = picks(data.wear),
 	}
 end
 
@@ -451,7 +473,7 @@ end
 
 -- Brings `pass` to the season running at `now`. When the save's season is over (or it has none yet), every reward
 -- it earned and did not claim is marked and returned to be given, and the points, claims and paid track start again
--- for the season running now (or wait at season 0 between seasons). The things owned for good (`items`) stay.
+-- for the season running now (or wait at season 0 between seasons). The things owned for good (`items`) and what is on (`wear`) stay.
 -- Returns the rewards to give; an empty list when nothing changed hands.
 function CatPassRules.roll(pass: Pass, now: number): { Reward }
 	local current = CatPassRules.seasonAt(now)

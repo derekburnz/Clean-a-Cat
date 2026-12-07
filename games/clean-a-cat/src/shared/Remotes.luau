@@ -58,6 +58,9 @@ Remotes.ClientToServer = {
 	-- paid track: gives that level's reward once
 	"RequestCatPassBuy", -- ()  1 a second; switches catPass and catPassPaid on, save loaded, a season running, its
 	-- product created and priced, the paid track not owned: opens Roblox's purchase prompt (PurchaseService grants it)
+	"RequestPassWear", -- (kind: "outfit" | "theme", item: an id of PassWearRules.ITEMS or "none")  2 a second (burst 4);
+	-- switches catPass and passWear on, save loaded, the save owns the item: puts it on, or takes the kind off for
+	-- "none" (PassWearService)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3
@@ -199,6 +202,8 @@ Remotes.ServerToClient = {
 	-- quests, today's daily ones first, and whether this week's crate is taken (switch quests)
 	"CatPass", -- (state: CatPassRules.State?)  the player's CatPass: season, days left, points, level, the levels
 	-- claimed on each track, whether the paid track is owned and sells; nil with the switch off or between seasons
+	"PassWear", -- (state: PassWearRules.State?)  the outfits and themes the save owns and the one of each that is on; nil
+	-- with the switch off (switch passWear)
 	"CrateOpened", -- (kind: string, pet: { id, kind, star })  the crate the player tapped and the pet in it (switch pets)
 	"JarCollected", -- (coins: number, bonus: number)  the player's full tip jar was collected: all it paid, and how
 	-- many of those coins are the full jar's bonus (switch jarFill, issue 1870); a "+N" over the jar, no toast

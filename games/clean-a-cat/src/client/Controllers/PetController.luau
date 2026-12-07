@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
+local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
@@ -24,6 +25,7 @@ local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 local Effects = require(script.Parent.Parent:WaitForChild("Effects"))
 local PetFollow = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PetFollow"))
 local PetGait = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PetGait"))
+local PetOutfit = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PetOutfit"))
 local TURN_RATE = 10 -- per second: how fast a walking pet turns to face its way
 local SPEED_RATE = 6 -- per second: how fast its measured speed follows the real one
 
@@ -42,6 +44,7 @@ local PetController = {}
 type Shown = {
 	model: Model,
 	look: string,
+	outfit: string?, -- (passWear) the CatPass outfit this pet was made with
 	owner: Player,
 	slot: string,
 	-- (petWalk) the rig, where it stands and faces without the gait's bob, how fast it goes, and its leg cycles
@@ -67,7 +70,16 @@ local function cleanLook(raw: unknown): (string?, number)
 	return kind, math.clamp(tonumber(star) or 1, 1, CrateRules.MAX_STAR)
 end
 
-local function make(kind: string, star: number): Model?
+-- (switch passWear, issue 1883) The outfit `owner`'s pets wear now: the server's Player attribute, nil with the switch
+-- off or for anything that is not an outfit.
+local function outfitOf(owner: Player): string?
+	if not LiveFlags.isOn(PassWearRules.FLAG) then
+		return nil
+	end
+	return PassWearRules.outfitOf(owner:GetAttribute(PassWearRules.OUTFIT_ATTRIBUTE))
+end
+
+local function make(kind: string, star: number, outfit: string?): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local asset = if assets then assets:FindFirstChild(`CleanACat_Pet_{kind}`) else nil
 	if not (asset and asset:IsA("Model")) then
@@ -86,6 +98,9 @@ local function make(kind: string, star: number): Model?
 			part.CanQuery = false
 			part.CanTouch = false
 		end
+	end
+	if outfit then
+		PetOutfit.put(pet, outfit) -- before the scale, so the outfit is sized with the pet
 	end
 	local scale = pet:GetAttribute("PetScale")
 	pet:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 0.7)
@@ -133,6 +148,7 @@ end
 local function refresh(owner: Player)
 	local prefix = `{owner.UserId}:`
 	local wanted: { [string]: boolean } = {}
+	local outfit = outfitOf(owner)
 	if LiveFlags.isOn(CrateRules.FLAG) and folder then
 		for name, value in owner:GetAttributes() do
 			if
@@ -150,17 +166,18 @@ local function refresh(owner: Player)
 			wanted[key] = true
 			local look = `{kind}:{star}`
 			local entry = shown[key]
-			if entry and entry.look == look then
+			if entry and entry.look == look and entry.outfit == outfit then
 				continue
 			end
 			drop(key)
-			local model = make(kind, star)
+			local model = make(kind, star, outfit)
 			if model then
 				-- kept even with nowhere to stand yet (no character or plot on a join): `step` puts it out once there is
 				-- (issue 634: a pet already in the save never showed until its attribute changed)
 				shown[key] = {
 					model = model,
 					look = look,
+					outfit = outfit,
 					owner = owner,
 					slot = slot,
 					rig = PetGait.build(model), -- measured as made, before it is ever moved or posed
@@ -243,7 +260,9 @@ end
 local function watch(owner: Player)
 	owner.AttributeChanged:Connect(function(name: string)
 		if
-			string.sub(name, 1, #CrateRules.PET_ATTRIBUTE_PREFIX) == CrateRules.PET_ATTRIBUTE_PREFIX
+			string.sub(name, 1, #CrateRules.PET_ATTRIBUTE_PREFIX)
+				== CrateRules.PET_ATTRIBUTE_PREFIX
+			or name == PassWearRules.OUTFIT_ATTRIBUTE
 		then
 			refresh(owner)
 		end
@@ -297,6 +316,9 @@ function PetController.Init(_controllers: { [string]: any }) end
 
 function PetController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateRules.FLAG)
+		:Connect(setOn)
+	-- (passWear) the outfits come and go with the switch
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PassWearRules.FLAG)
 		:Connect(setOn)
 	Players.PlayerAdded:Connect(watch)
 	Players.PlayerRemoving:Connect(function(owner: Player)

@@ -34,6 +34,12 @@ local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WINDOW_FLAG = "crateWindow"
 -- (crateMenu, issue 1518) no crate in the spa: a "!" on Pets and the Pets window's crates row (CrateViewRules)
 local MENU_FLAG = CrateViewRules.MENU_FLAG
+
+-- The crate's name on its board and its prompt: the Bubble, Garden and Royal Crates with their switches (issue
+-- 1892), else the names these always had.
+local function crateName(kind: string): string
+	return if kind == "star" then "Star crate" else CrateRules.nameOf(kind)
+end
 local FIRST_LINE = "You got a crate! Open it in Pets"
 local CORNER_FLAG = "crateCorner" -- issue 1246: the held crate waits against the side wall
 -- (switch crateRug, issue 1246) Model-Agent's corner set under a held crate at SpotCrateCorner: a rug with paw prints
@@ -128,18 +134,16 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 	pad.PaddingTop = UDim.new(0, 6)
 	pad.Parent = frame
 	local lines = {
-		`{if kind == "good"
-			then CrateRules.goodName()
-			elseif kind == "star" then "Star crate"
-			elseif kind == "normal" and CrateRules.typesOn() then CrateRules.TYPE_NAMES.normal
-			else "Crate"} x{count}: what's inside`,
+		`{crateName(kind)} x{count}: what's inside`,
 	}
 	for _, entry in CrateRules.odds(kind) do
+		-- (crateKinds) a Garden or Royal pet's line is its power ("+8% wash"), never "+0%"
+		local _, power = CrateViewRules.powerLines(entry.pet, 1)
 		table.insert(
 			lines,
-			`{entry.pet} ({entry.rarity})  {percentText(entry.percent)}  +{math.floor(
+			`{entry.pet} ({entry.rarity})  {percentText(entry.percent)}  {power or `+{math.floor(
 				entry.boost * 100 + 0.5
-			)}%`
+			)}%`}`
 		)
 	end
 	table.insert(lines, PlainWordsRules.now(CrateRules.ODDS_NOTE))
@@ -344,10 +348,7 @@ local function draw()
 		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = if windowed then "Look inside" else "Open crate"
-		prompt.ObjectText = if kind == "good"
-			then CrateRules.goodName()
-			elseif kind == "star" then "Star crate"
-			else "Crate"
+		prompt.ObjectText = crateName(kind)
 		prompt.HoldDuration = 0
 		-- its own key, so it never takes E from the door's Take cat or the Tools board's prompts (bug hunt B7, #648)
 		prompt.KeyboardKeyCode = Enum.KeyCode.R

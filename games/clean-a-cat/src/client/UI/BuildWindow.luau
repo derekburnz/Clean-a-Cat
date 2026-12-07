@@ -119,6 +119,7 @@ local pinFit: ((width: number) -> number)? = nil -- (buildPin) HUD/BuildTracker'
 
 local PIP, PIP_GAP = 10, 4 -- (buildLines) design px: a line's dot and the gap between two
 local LOCK_FILL = Color3.fromHex("CFC6D6") -- (buildLines) a locked row's card
+local BIT_GAP = 14 -- (buildBits) design px between two bonuses on a row's line
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -402,6 +403,32 @@ local function drawRow(
 		doesLine.Text = PlainWordsRules.wordsNow(does)
 		doesLine.AutomaticSize = Enum.AutomaticSize.None
 		say.LayoutOrder = 3
+		-- (buildBits, issue 1864) the same line as pictures with digits: "2 → 3" beside a seat, "+10%" beside a
+		-- coin. The words stay on the button's Says for a screen reader.
+		local bits = row.bits
+		if bits and #bits > 0 then
+			doesLine.Text = ""
+			doesLine.TextWrapped = false
+			local side = s.say + 8
+			doesLine.Size = UDim2.new(1, 0, 0, side + 6)
+			local x = 0
+			for index, bit in bits do
+				local pic = frame(`BitPic{index}`, doesLine)
+				pic.AnchorPoint = Vector2.new(0, 0.5)
+				pic.Position = UDim2.new(0, x, 0.5, 0)
+				pic.Size = UDim2.fromOffset(side, side)
+				Icons.draw(bit.icon, pic)
+				local wide = math.ceil(measure(bit.text, s.say + 2)) + 10 -- room for the arrow's own width
+				local digits = words(`Bit{index}`, doesLine, s.say + 2)
+				digits.AnchorPoint = Vector2.new(0, 0.5)
+				digits.Position = UDim2.new(0, x + side + 4, 0.5, 0)
+				digits.Size = UDim2.fromOffset(wide, side)
+				digits.FontFace = Kit.BODY_FACE
+				digits.TextColor3 = DOES_GREEN
+				digits.Text = bit.text
+				x += side + 4 + wide + BIT_GAP
+			end
+		end
 	end
 	return height
 end

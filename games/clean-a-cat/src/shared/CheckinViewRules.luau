@@ -157,9 +157,24 @@ end
 
 -- (checkinShow) The tile's name line: a crate that also pays coins is just its name, since the plain line under it
 -- says the coins.
+-- (crateKinds, issue 1892) A crate's name over TILE_NAME letters loses its last word, "Crate": "Royal Crate" is one
+-- letter longer than "Cute crate" and was cut with "..." on a small phone's tile at the smallest text, and the tile's
+-- picture is the crate.
+CheckinViewRules.TILE_NAME = 10
+
+function CheckinViewRules.tileName(text: string): string
+	if #text > CheckinViewRules.TILE_NAME then
+		local first = string.match(text, "^(.+) [Cc]rate$")
+		if first then
+			return first
+		end
+	end
+	return text
+end
+
 function CheckinViewRules.name(reward: CheckinRules.Reward, week: number?): string
 	if reward.crate then
-		return textOf(reward)
+		return CheckinViewRules.tileName(textOf(reward))
 	end
 	return CheckinViewRules.what(reward, week)
 end

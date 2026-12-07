@@ -190,6 +190,9 @@ end
 
 -- The boost in its fewest words: "+5% tips" with petOddsRead, else the row's own "+5%".
 local function shortBoost(row: CrateViewRules.Row): string
+	if row.powerShort then
+		return row.powerShort -- (crateKinds) a Garden or Royal pet's one thing: "+8% wash"
+	end
 	return if LiveFlags.isOn(CrateViewRules.ODDS_READ_FLAG)
 		then CrateViewRules.effectShort(row.share)
 		else row.boost
@@ -312,14 +315,16 @@ local function drawRow(
 	-- rows that fit still say "boost", and a line under the grid would push the window off a large text phone); the
 	-- pill packs tighter if even that is too wide
 	-- "+5% tips or pay" with petLines (issue 927); with petOddsRead always those words, never "+5% boost"
-	local full = CrateViewRules.effectText(
-		row.share,
-		if oddsRead
-			then function(flag: string): boolean
-				return flag == CrateViewRules.LINES_FLAG or LiveFlags.isOn(flag)
-			end
-			else LiveFlags.isOn
-	)
+	-- (crateKinds) a Garden or Royal pet says its one thing here: "+8% faster wash"
+	local full = row.power
+		or CrateViewRules.effectText(
+			row.share,
+			if oddsRead
+				then function(flag: string): boolean
+					return flag == CrateViewRules.LINES_FLAG or LiveFlags.isOn(flag)
+				end
+				else LiveFlags.isOn
+		)
 	-- (bonusPics, issue 1587) the coin picture in front of the boost's words takes room on the line too
 	local picRoom = BonusPic.room(full, s.boost)
 	local fits = besideName or chipW + 6 + picRoom + measure(full, s.boost) + FIT_SLACK <= whoW

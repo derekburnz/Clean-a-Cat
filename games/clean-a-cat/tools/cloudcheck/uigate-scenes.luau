@@ -898,6 +898,38 @@ local SCENES = {
 			UI.showCrate("normal", 1, CrateViewRules.rows("normal", { Clover = true }))
 		end,
 	},
+	-- (crateKinds, issue 1892) The Garden Crate: ten pets whose row says a faster wash in place of tips, one held,
+	-- the luck counter under the count. Then the Royal Crate (the good crate): eight pets that bring rare cats.
+	-- CrateTypes, the next scene, turns crateKinds off again.
+	{
+		"CrateKindGarden",
+		function()
+			flag("crateWindow", true)
+			flag("crateTypes", true)
+			flag("crateKinds", true)
+			flag("petLines", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CrateLuck_garden", 10)
+			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
+			UI.setCrateShop({})
+			UI.showCrate(
+				"garden",
+				1,
+				CrateViewRules.rows("garden", { Sprout = true, Solstice = true })
+			)
+		end,
+	},
+	{
+		"CrateKindRoyal",
+		function()
+			flag("crateWindow", true)
+			flag("crateTypes", true)
+			flag("crateKinds", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CrateLuck_good", 1)
+			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
+			UI.setCrateShop({})
+			UI.showCrate("good", 2, CrateViewRules.rows("good", { Princess = true }))
+		end,
+	},
 	-- (crateTypes, issue 1892) The Bubble Crate: ten pets, the luck counter's line under the count and its rule on
 	-- the chance list, with Open crate and the Robux rows, the tallest it gets.
 	{
@@ -906,6 +938,7 @@ local SCENES = {
 			flag("crateWindow", true)
 			flag("crateShop", true)
 			flag("crateTypes", true)
+			flag("crateKinds", false)
 			game:GetService("Players").LocalPlayer:SetAttribute("CrateLuck_normal", 4)
 			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
 			local prices: { [string]: number } = { CrateOne = 99, CrateFive = 399 }
@@ -2467,6 +2500,36 @@ local SCENES = {
 			UI.open("Pets")
 		end,
 	},
+	-- (crateKinds, issue 1892) Garden and Royal pets in the Pets window: each tile and slot row says the pet's one
+	-- power ("+12% wash", "+10% rare") in place of tips, beside the player and beside a helper. The same switches as
+	-- PetsSlotPics, so nothing new stays on after it.
+	{
+		"PetsPower",
+		function()
+			for _, name in
+				{
+					"petsWindow",
+					"petLines",
+					"petSingles",
+					"petBreakdown",
+					"petPerks",
+					"bonusPics",
+					"slotPics",
+				}
+			do
+				flag(name, true)
+			end
+			UI.setPets({
+				{ id = 1, kind = "Solstice", star = 2, slot = "player" },
+				{ id = 2, kind = "Sprout", star = 1 },
+				{ id = 4, kind = "Lotus", star = 1, slot = "Jo1" },
+				{ id = 5, kind = "Queen", star = 1, slot = "Sam1" },
+				{ id = 8, kind = "Duchess", star = 3 },
+				{ id = 9, kind = "Clover", star = 1 },
+			}, { Jo = true, Sam = true })
+			UI.open("Pets")
+		end,
+	},
 	-- dayLower (issue 1866): the gold day line a little lower in the top bar row
 	{
 		"DayLineLower",
@@ -2934,11 +2997,75 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- buildBits (issue 1864): each row's "what it does" line as pictures with digits: the Counter row a paw with
+	-- "4 → 5" and a coin with its tips, a tub its picture with "1 → 2" and a coin "+2", the bow a coin "+2 → +4".
+	-- BuildOld, the next scene, turns the switch off again.
+	{
+		"BuildBits",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"buildTabPics",
+					"buildRead",
+					"buildPrice",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"tierSlots",
+					"bigSteps",
+					"doorSign",
+					"rinser",
+					"catHotel",
+					"expansionDoor",
+					"buildLines",
+					"counterSteps",
+					"buildBits",
+				}
+			do
+				flag(name, true)
+			end
+			flag("buildPark", false)
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local BuildTabRules = UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds({}, { Counter1 = true }, 1000, isOn)
+			for _, row in builds do
+				if BuildTabRules.DECOR_IDS[row.id] then
+					row.group = "decor"
+				end
+			end
+			for index, row in builds do
+				if row.id == "Counter2" then -- the Counter row first, so it is in view
+					table.insert(builds, 1, table.remove(builds, index) :: any)
+					break
+				end
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuildOld(nil)
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
 	-- buildPark (issue 1939): the same window for a save that built two parked builds: they are not rows, and one
 	-- line under the rows says the bonuses it keeps
 	{
 		"BuildOld",
 		function()
+			flag("buildBits", false)
 			for _, name in
 				{
 					"buildWindow",
@@ -4672,11 +4799,53 @@ table.insert(SCENES, {
 		UI.open("CatPass")
 	end,
 })
+-- (passWear, issue 1883) Outfits and a theme the player owns are buttons on their own tiles: the Bow tie is on
+-- (gold, "On"), the Flower crown says "Wear" and the Mint walls say "Use". CatPassNone, the next scene, clears it.
+table.insert(SCENES, {
+	"CatPassWear",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		flag("passWear", true)
+		local state = catPassState(1050, true, true)
+		for level = 1, 10 do
+			state.free[tostring(level)] = true
+		end
+		for level = 1, 5 do
+			state.paid[tostring(level)] = true
+		end
+		UI.setPassWear({
+			owned = { outfit = { "BowTie", "FlowerCrown" }, theme = { "Mint" } },
+			wear = { outfit = "BowTie" },
+		})
+		UI.setCatPass(state, nil, true)
+		UI.open("CatPass")
+	end,
+})
+-- (passWear, issue 1983) The outfits and themes page: every outfit on top and every theme under it, the owned ones
+-- as buttons and the rest with a lock, and the page button showing the paw to come back.
+table.insert(SCENES, {
+	"CatPassWearPage",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		flag("passWear", true)
+		UI.setPassWear({
+			owned = { outfit = { "BowTie", "FlowerCrown" }, theme = { "Mint" } },
+			wear = { outfit = "BowTie", theme = "Mint" },
+		})
+		UI.setCatPass(catPassState(1050, true, true), nil, true)
+		UI.open("CatPass")
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow").showWear(true)
+	end,
+})
 -- Between seasons: the window says a new CatPass starts soon.
 table.insert(SCENES, {
 	"CatPassNone",
 	function()
 		flag("catPass", true)
+		flag("passWear", false)
+		UI.setPassWear(nil)
 		UI.setCatPass(nil, nil, false)
 		UI.open("CatPass")
 	end,

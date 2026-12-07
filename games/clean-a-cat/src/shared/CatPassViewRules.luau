@@ -6,6 +6,7 @@
 -- the paid track is shown once, quietly, under the free one. Pure, so tests/specs/CatPassViewRules.spec.luau covers it.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 
 local CatPassViewRules = {}
 
@@ -28,6 +29,8 @@ export type Cell = {
 	state: string,
 	crate: string?, -- the crate kind when the reward is a crate, for its chance list
 	says: string, -- the whole reward in words, for the tile's hint
+	wearKind: string?, -- (switch passWear) "outfit" or "theme" when the reward is one the player can put on
+	wearItem: string?, -- and its id (PassWearRules.ITEMS)
 }
 
 export type Column = {
@@ -87,13 +90,116 @@ function CatPassViewRules.says(reward: CatPassRules.Reward, isOn: IsOn?): string
 end
 
 local function cell(reward: CatPassRules.Reward, state: string, isOn: IsOn?): Cell
+	local item = reward.item
+	local wearable = item ~= nil and PassWearRules.known(reward.kind, item)
 	return {
 		icon = reward.icon,
 		words = CatPassViewRules.words(reward, isOn),
 		state = state,
 		crate = if reward.kind == "crate" then reward.crate else nil,
 		says = CatPassViewRules.says(reward, isOn),
+		wearKind = if wearable then reward.kind else nil,
+		wearItem = if wearable then item else nil,
 	}
+end
+
+-- (switch passWear, PassWearRules) A claimed outfit or theme is a button on its own tile: no new row, so the window
+-- stays the size it is on a small phone. WORN is the one that is on (a tap takes it off), OWNED one the player has
+-- and is not on (a tap puts it on); nil for every other tile, and for all of them while `wear` is nil (the switch
+-- off). Only what the server's State lists as owned is ever a button.
+CatPassViewRules.WORN = "worn"
+CatPassViewRules.OWNED = "owned"
+CatPassViewRules.ON_WORDS = "On"
+CatPassViewRules.PUT_WORDS =
+	table.freeze({ outfit = "Wear", theme = "Use" }) :: { [string]: string }
+
+function CatPassViewRules.wearOf(tile: Cell, wear: PassWearRules.State?): string?
+	local kind, item = tile.wearKind, tile.wearItem
+	if wear == nil or kind == nil or item == nil or tile.state ~= CatPassViewRules.GOT then
+		return nil
+	end
+	if table.find(wear.owned[kind] or {}, item) == nil then
+		return nil
+	end
+	return if wear.wear[kind] == item then CatPassViewRules.WORN else CatPassViewRules.OWNED
+end
+
+-- The pill's words on such a tile, and what a tap asks for: the item, or NONE to take the worn one off.
+function CatPassViewRules.wearWords(tile: Cell, how: string): string
+	if how == CatPassViewRules.WORN then
+		return CatPassViewRules.ON_WORDS
+	end
+	return CatPassViewRules.PUT_WORDS[tile.wearKind or ""] or "Wear"
+end
+
+function CatPassViewRules.wearAsk(tile: Cell, how: string): string
+	return if how == CatPassViewRules.WORN
+		then PassWearRules.NONE
+		else tile.wearItem or PassWearRules.NONE
+end
+
+-- What the tile says for a screen reader and the gate: "Take off Bow tie", "Put on Bow tie".
+function CatPassViewRules.wearSays(tile: Cell, how: string): string
+	return if how == CatPassViewRules.WORN then `Take off {tile.says}` else `Put on {tile.says}`
+end
+
+-- (switch passWear, issue 1983; Derek, 2026-12-07: "a menu area to equip them in") The window's second page: every
+-- outfit on the top row and every theme under it, in PassWearRules.ITEMS' order. One the player owns is the same
+-- button as on the track (On, Wear or Use); one not owned yet is drawn with the small lock. The page swaps with the
+-- track inside the same window, so the window is no bigger on a small phone.
+CatPassViewRules.WEAR_TOP = "Pets" -- the rows' labels, where the track says Free and Plus
+CatPassViewRules.WEAR_BOTTOM = "Spa"
+CatPassViewRules.WEAR_OPEN = "Outfits and themes" -- what the page's button says to a screen reader
+CatPassViewRules.WEAR_BACK = "Back to the rewards"
+local WEAR_ICONS = table.freeze({ outfit = "Pets", theme = "Build" }) :: { [string]: string }
+
+export type WearColumn = {
+	top: Cell?, -- an outfit
+	bottom: Cell?, -- a theme
+}
+
+-- The picture a reward of this item has on a track, so the page and the track show the same one.
+local function iconOf(kind: string, item: string): string
+	for _, season in CatPassRules.SEASONS do
+		for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+			for _, reward in CatPassRules.rewards(season, track) do
+				if reward.kind == kind and reward.item == item then
+					return reward.icon
+				end
+			end
+		end
+	end
+	return WEAR_ICONS[kind] or "Pets"
+end
+
+local function wearCell(kind: string, item: string?, wear: PassWearRules.State): Cell?
+	if item == nil then
+		return nil
+	end
+	local name = PassWearRules.NAMES[item] or item
+	return {
+		icon = iconOf(kind, item),
+		words = name,
+		state = if table.find(wear.owned[kind] or {}, item)
+			then CatPassViewRules.GOT
+			else CatPassViewRules.SHUT,
+		says = name,
+		wearKind = kind,
+		wearItem = item,
+	}
+end
+
+function CatPassViewRules.wardrobe(wear: PassWearRules.State): { WearColumn }
+	local outfits = PassWearRules.ITEMS[PassWearRules.OUTFIT]
+	local themes = PassWearRules.ITEMS[PassWearRules.THEME]
+	local out: { WearColumn } = {}
+	for index = 1, math.max(#outfits, #themes) do
+		table.insert(out, {
+			top = wearCell(PassWearRules.OUTFIT, outfits[index], wear),
+			bottom = wearCell(PassWearRules.THEME, themes[index], wear),
+		})
+	end
+	return out
 end
 
 -- The 30 columns of `state`'s season; an empty list for a season this client does not know.

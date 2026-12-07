@@ -1,0 +1,211 @@
+--!strict
+-- PassWearRules: the CatPass rewards a player wears (issue 1883, claim issue 1979; Derek, 2026-12-06: "have it give
+-- good rewards like crates and cat outfits for pets and spa themes ... make sure they work properly"). A claimed
+-- outfit or theme was saved as owned (CatPassRules.Pass.items) and nothing showed it. Behind the switch passWear:
+--   * one outfit slot: the outfit the player picks is worn by all their pets, on every player's screen
+--     (Model-Agent's CleanACat_Outfit_<id>, on the pet's head or neck; the Player attribute OUTFIT_ATTRIBUTE);
+--   * one spa theme: the theme the player picks stands in their spa (CleanACat_Theme_<id> at THEME_SPOT);
+--   * a claimed outfit or theme goes on at once while nothing of its kind is on, so the reward is seen, and the
+--     CatPass window lists what is owned to change it or take it off.
+-- The server decides: the client sends a kind and an item (REMOTE), and only an item the save owns is ever put on.
+-- What is on stays on between seasons: it is the save's, not a season's. Pure, so tests/specs/PassWearRules.spec
+-- covers it; CatPassService runs it. Needs catPass.
+
+local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
+
+local PassWearRules = {}
+
+PassWearRules.FLAG = "passWear"
+PassWearRules.REMOTE = "RequestPassWear" -- client to server: kind ("outfit" or "theme"), item (NONE takes it off)
+PassWearRules.NONE = "none"
+PassWearRules.STATE_REMOTE = "PassWear" -- server to client: the State below, or nil with the switch off
+PassWearRules.OUTFIT_ATTRIBUTE = "PetOutfit" -- Player attribute: the outfit id the player's pets wear, nil for none
+PassWearRules.OUTFIT = "outfit"
+PassWearRules.THEME = "theme"
+PassWearRules.KINDS = table.freeze({ "outfit", "theme" }) :: { string }
+-- Every outfit and theme the game has, in the order the window shows them: the free track's first.
+PassWearRules.ITEMS = table.freeze({
+	outfit = table.freeze({ "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" }),
+	theme = table.freeze({ "Mint", "Peach", "Lilac" }),
+}) :: { [string]: { string } }
+PassWearRules.NAMES = table.freeze({
+	BowTie = "Bow tie",
+	SailorHat = "Sailor hat",
+	Crown = "Crown",
+	FlowerCrown = "Flower crown",
+	Scarf = "Scarf",
+	TopHat = "Top hat",
+	Mint = "Mint walls",
+	Peach = "Peach walls",
+	Lilac = "Lilac walls",
+}) :: { [string]: string }
+local ASSET_PREFIX = table.freeze({ outfit = "CleanACat_Outfit_", theme = "CleanACat_Theme_" }) :: {
+	[string]: string,
+}
+PassWearRules.THEME_SPOT = "SpotWallpaper" -- the room's middle on the floor: where Model-Agent's themes stand
+PassWearRules.THEME_MODEL = "PassTheme" -- the placed theme's name in the plot
+
+-- Whether `item` is one of the game's `kind`s.
+function PassWearRules.known(kind: string, item: string): boolean
+	local items = PassWearRules.ITEMS[kind]
+	return items ~= nil and table.find(items, item) ~= nil
+end
+
+-- The model's name in Assets for `item`, or nil for anything the game does not have.
+function PassWearRules.asset(kind: string, item: string): string?
+	if not PassWearRules.known(kind, item) then
+		return nil
+	end
+	return ASSET_PREFIX[kind] .. item
+end
+
+-- The outfit id a Player attribute holds, or nil for anything that is not one (the client trusts no more).
+function PassWearRules.outfitOf(raw: unknown): string?
+	if type(raw) == "string" and PassWearRules.known(PassWearRules.OUTFIT, raw) then
+		return raw
+	end
+	return nil
+end
+
+local function key(kind: string, item: string): string
+	return `{kind}:{item}`
+end
+
+-- Whether the save owns `item`.
+function PassWearRules.owns(pass: CatPassRules.Pass, kind: string, item: string): boolean
+	return PassWearRules.known(kind, item) and pass.items[key(kind, item)] == true
+end
+
+-- The items of `kind` the save owns, in the window's order.
+function PassWearRules.owned(pass: CatPassRules.Pass, kind: string): { string }
+	local out: { string } = {}
+	local items: { string }? = PassWearRules.ITEMS[kind]
+	if items == nil then
+		return out
+	end
+	for _, item in items do
+		if pass.items[key(kind, item)] == true then
+			table.insert(out, item)
+		end
+	end
+	return out
+end
+
+-- What is on now for `kind`: the save's pick while the save still owns it, else nil.
+function PassWearRules.worn(pass: CatPassRules.Pass, kind: string): string?
+	local item = pass.wear[kind]
+	if item ~= nil and PassWearRules.owns(pass, kind, item) then
+		return item
+	end
+	return nil
+end
+
+-- Puts `item` on, or takes `kind` off for NONE. False (and nothing changes) for a kind or an item the game does not
+-- have, an item the save does not own, or no change.
+function PassWearRules.set(pass: CatPassRules.Pass, kind: string, item: string): boolean
+	if table.find(PassWearRules.KINDS, kind) == nil then
+		return false
+	end
+	if item == PassWearRules.NONE then
+		if pass.wear[kind] == nil then
+			return false
+		end
+		pass.wear[kind] = nil
+		return true
+	end
+	if not PassWearRules.owns(pass, kind, item) or pass.wear[kind] == item then
+		return false
+	end
+	pass.wear[kind] = item
+	return true
+end
+
+-- A reward just given: an outfit or theme goes on by itself while nothing of its kind is on. True when it did.
+function PassWearRules.onGiven(pass: CatPassRules.Pass, reward: CatPassRules.Reward): boolean
+	local item = reward.item
+	if item == nil or table.find(PassWearRules.KINDS, reward.kind) == nil then
+		return false
+	end
+	if PassWearRules.worn(pass, reward.kind) ~= nil then
+		return false
+	end
+	return PassWearRules.set(pass, reward.kind, item)
+end
+
+-- What the client is sent: what is owned and what is on, for each kind.
+export type State = {
+	owned: { [string]: { string } },
+	wear: { [string]: string },
+}
+
+function PassWearRules.state(pass: CatPassRules.Pass): State
+	local owned: { [string]: { string } } = {}
+	local wear: { [string]: string } = {}
+	for _, kind in PassWearRules.KINDS do
+		owned[kind] = PassWearRules.owned(pass, kind)
+		local on = PassWearRules.worn(pass, kind)
+		if on then
+			wear[kind] = on
+		end
+	end
+	return { owned = owned, wear = wear }
+end
+
+-- The State from whatever arrived (the client's side): only kinds and items the game has.
+function PassWearRules.cleanState(raw: unknown): State
+	local out: State = { owned = {}, wear = {} }
+	local data: { [string]: any } = if type(raw) == "table" then raw :: any else {}
+	local owned: any = if type(data.owned) == "table" then data.owned else {}
+	local wear: any = if type(data.wear) == "table" then data.wear else {}
+	for _, kind in PassWearRules.KINDS do
+		local list: { string } = {}
+		local got: any = owned[kind]
+		if type(got) == "table" then
+			for _, item in PassWearRules.ITEMS[kind] do
+				if table.find(got, item) then
+					table.insert(list, item)
+				end
+			end
+		end
+		out.owned[kind] = list
+		local on: unknown = wear[kind]
+		if type(on) == "string" and table.find(list, on) then
+			out.wear[kind] = on
+		end
+	end
+	return out
+end
+
+-- Where an outfit sits on a pet (pure maths in plain points, for the client's Spa/PetOutfit). Model-Agent's outfit has its
+-- pivot (the Attachment OutfitSlot) on the crown for a "Head" outfit and in the middle of the collar for a "Neck"
+-- one, its front toward -Z, at cat size before the pet's scale. A pet has no slot attachments of its own, so the
+-- place is read from its parts, all in the pet's own space (its pivot's, the pet facing -Z) as the pet was made,
+-- before it is scaled or posed:
+--   Head  on top of the head part, sunk a little into the crown so it never floats;
+--   Neck  at the neck joint's height (the head's own pivot), just in front of the chest, so the collar closes
+--         under the chin and its bow shows in front of the body and not inside it.
+-- `head` and `body` are the middles of the head's and the body's main parts, `neck` the head joint's pivot. The
+-- answer is a point in the same space; the outfit stands upright there, as the pet does.
+PassWearRules.WEAR_HEAD = "Head"
+PassWearRules.WEAR_NECK = "Neck"
+PassWearRules.HEAD_SINK = 0.04 -- of the head's height
+PassWearRules.NECK_FRONT = 0.07 -- studs in front of the chest, at cat size
+PassWearRules.HEAD_SLOT = "OutfitHead" -- a pet's own Attachment for a spot, where Model-Agent gives it one:
+PassWearRules.NECK_SLOT = "OutfitNeck" -- it wins over the measured place
+
+function PassWearRules.place(
+	wear: string,
+	head: Vector3,
+	headSize: Vector3,
+	body: Vector3,
+	bodySize: Vector3,
+	neck: Vector3
+): Vector3
+	if wear == PassWearRules.WEAR_NECK then
+		local front = body.Z - bodySize.Z / 2
+		return Vector3.new(neck.X, neck.Y, front - PassWearRules.NECK_FRONT)
+	end
+	return head + Vector3.new(0, headSize.Y * (0.5 - PassWearRules.HEAD_SINK), 0)
+end
+
+return table.freeze(PassWearRules)

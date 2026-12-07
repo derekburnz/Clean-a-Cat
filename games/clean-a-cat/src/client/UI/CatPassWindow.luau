@@ -10,6 +10,10 @@
 --   CatPassWindow.onClaimAll(fn)     fn() when Claim all is pressed
 --   CatPassWindow.onBuy(fn)          fn() when the paid track's button is pressed
 --   CatPassWindow.onChances(fn)      fn(kind) when a crate's chance badge is pressed
+--   CatPassWindow.setWear(wear)      (switch passWear) the outfits and themes owned and on (PassWearRules.State),
+--                                    or nil with the switch off: a claimed one's tile becomes a button
+--   CatPassWindow.onWear(fn)         fn(kind, item) when such a tile is pressed; item "none" takes the kind off
+--   CatPassWindow.showWear(page)     the outfits and themes page (issue 1983) in place of the track, or back
 --
 -- One track that scrolls sideways: a column for each level with its number, the free reward on top and the paid one
 -- under it, each a big picture with a few words. A reward that waits is a green tile that says Claim, a claimed one
@@ -24,6 +28,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -39,6 +44,8 @@ local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC94D")
 local GOT_FILL, GOT_EDGE = Color3.fromHex("F1FBF4"), Color3.fromHex("9ED9B2")
 local WAIT_FILL, WAIT_EDGE = Color3.fromHex("E9FBE3"), Color3.fromHex("3DBF3F")
+local WORN_FILL, WORN_EDGE = Color3.fromHex("FFF6D6"), Color3.fromHex("F2B01E")
+local PUT_TOP, PUT_BOTTOM = Color3.fromHex("8FD3FF"), Color3.fromHex("4DA8F0")
 local SHUT_FILL = Color3.fromHex("F3ECFB")
 local BAR_BACK, BAR_FILL = Color3.fromHex("E6D9F5"), Color3.fromHex("FFC94D")
 local NUM_REACHED, NUM_AHEAD = Color3.fromHex("FFE98F"), Color3.fromHex("ECE2FB")
@@ -118,17 +125,22 @@ type Parts = {
 	buyText: TextLabel,
 	claimAll: TextButton,
 	none: TextLabel,
+	wearTab: TextButton,
+	wearPic: Frame,
 }
 
 local parts: Parts? = nil
 local state: CatPassRules.State? = nil
 local paidPrice: number? = nil
 local canSeeChances = false
+local wearState: PassWearRules.State? = nil -- (passWear) nil with the switch off
+local wardrobe = false -- (passWear) the outfits and themes page is showing in place of the track
 local focused = false -- the track already scrolled to its level since the window opened
 local claimListeners: { (track: string, level: number) -> () } = {}
 local claimAllListeners: { () -> () } = {}
 local buyListeners: { () -> () } = {}
 local chanceListeners: { (kind: string) -> () } = {}
+local wearListeners: { (kind: string, item: string) -> () } = {}
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -186,8 +198,25 @@ local function drawCell(
 	local waits = cell.state == CatPassViewRules.WAITS
 	local got = cell.state == CatPassViewRules.GOT
 	local shut = cell.state == CatPassViewRules.SHUT
+	-- (passWear) a claimed outfit or theme is a button: the one that is on has a gold edge and says "On", any other
+	-- the player owns says "Wear" or "Use"
+	local how = CatPassViewRules.wearOf(cell, wearState)
+	local wearKind = cell.wearKind
+	local worn = how == CatPassViewRules.WORN
 	local card: GuiObject
-	if waits then
+	if how and wearKind then
+		local button = Instance.new("TextButton")
+		button.Text = ""
+		button.AutoButtonColor = true
+		button:SetAttribute("Says", CatPassViewRules.wearSays(cell, how))
+		local ask = CatPassViewRules.wearAsk(cell, how)
+		button.Activated:Connect(function()
+			for _, listener in wearListeners do
+				task.spawn(listener, wearKind, ask)
+			end
+		end)
+		card = button
+	elseif waits then
 		local button = Instance.new("TextButton")
 		button.Text = ""
 		button.AutoButtonColor = true
@@ -208,13 +237,18 @@ local function drawCell(
 	card.Size = UDim2.new(1, 0, 0, s.tileH)
 	card.BackgroundColor3 = if waits
 		then WAIT_FILL
+		elseif worn then WORN_FILL
 		elseif got then GOT_FILL
 		elseif shut then SHUT_FILL
 		else Kit.WHITE
 	Kit.corner(card, UDim.new(0, 14))
-	local edge = Kit.stroke(card, if waits then 4 else 3)
+	local edge = Kit.stroke(card, if waits or worn then 4 else 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	edge.Color = if waits then WAIT_EDGE elseif got then GOT_EDGE else Kit.line()
+	edge.Color = if waits
+		then WAIT_EDGE
+		elseif worn then WORN_EDGE
+		elseif got then GOT_EDGE
+		else Kit.line()
 	card.Parent = parent
 
 	local pic = frame("Pic", card)
@@ -224,9 +258,10 @@ local function drawCell(
 	Icons.draw(cell.icon, pic)
 
 	local room = s.tileH - s.pic - 9
-	if waits then
+	if waits or how then
 		-- the green Claim in place of the words: the picture says what it is, the hint says it in words
-		local claim = frame("Claim", card)
+		-- (passWear) the same pill, gold "On" or blue "Wear", on an outfit or theme the player owns
+		local claim = frame(if how then "Wear" else "Claim", card)
 		claim.AnchorPoint = Vector2.new(0.5, 1)
 		claim.Position = UDim2.new(0.5, 0, 1, -5)
 		claim.Size = UDim2.new(1, -10, 0, math.min(room - 2, s.words + 16))
@@ -235,13 +270,16 @@ local function drawCell(
 		Kit.corner(claim, UDim.new(0, 10))
 		local tint = Instance.new("UIGradient")
 		tint.Rotation = 90
-		tint.Color = ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
+		tint.Color = if worn
+			then ColorSequence.new(GOLD_TOP, GOLD_BOTTOM)
+			elseif how then ColorSequence.new(PUT_TOP, PUT_BOTTOM)
+			else ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
 		tint.Parent = claim
 		local label = Kit.outlined("Words", claim)
 		label.AnchorPoint = Vector2.new(0.5, 0.5)
 		label.Position = UDim2.fromScale(0.5, 0.5)
 		label.TextSize = s.words + 2
-		label.Text = CatPassViewRules.CLAIM
+		label.Text = if how then CatPassViewRules.wearWords(cell, how) else CatPassViewRules.CLAIM
 	else
 		local what = words("What", card, s.words)
 		what.AnchorPoint = Vector2.new(0.5, 1)
@@ -294,6 +332,29 @@ local function drawColumn(column: CatPassViewRules.Column, parent: Instance, s: 
 	drawCell(column.paid, CatPassRules.PAID, column.level, holder, 3, s)
 end
 
+-- (passWear) One column of the outfits and themes page: an outfit on top, a theme under it where there is one.
+local function drawWearColumn(
+	column: CatPassViewRules.WearColumn,
+	index: number,
+	parent: Instance,
+	s: Sizes
+)
+	local holder = frame(`Wear{index}`, parent)
+	holder.LayoutOrder = index
+	holder.Size = UDim2.new(0, s.tileW, 1, 0)
+	local layout = list(holder, false, s.gap - 4)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	local spacer = frame("Number", holder) -- the level chip's room, so the rows sit beside their labels
+	spacer.LayoutOrder = 1
+	spacer.Size = UDim2.fromOffset(s.num * 2, s.num)
+	if column.top then
+		drawCell(column.top, CatPassRules.FREE, index, holder, 2, s)
+	end
+	if column.bottom then
+		drawCell(column.bottom, CatPassRules.PAID, index, holder, 3, s)
+	end
+end
+
 local function clear(holder: Instance)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -316,6 +377,9 @@ local function redraw()
 		pad, pad, UDim.new(0, s.pad - 2), pad
 	p.stack.Padding = UDim.new(0, s.gap)
 
+	if wearState == nil then
+		wardrobe = false -- (passWear) the switch went off: back to the track
+	end
 	local now = state
 	local columns: { CatPassViewRules.Column } = {}
 	if now then
@@ -335,8 +399,10 @@ local function redraw()
 	-- the foot's two buttons: the paid track's, and Claim all. On a short screen they sit in the head row instead,
 	-- so the window is one row shorter and stays on a small phone's screen.
 	local footH = tapSize(s.foot)
-	local buy = CatPassViewRules.canBuy(now) and paidPrice ~= nil
-	local all = CatPassViewRules.claimAll(columns)
+	-- (passWear) the outfits and themes page has neither: it is only for putting things on
+	local page = wardrobe and wearState ~= nil
+	local buy = CatPassViewRules.canBuy(now) and paidPrice ~= nil and not page
+	local all = CatPassViewRules.claimAll(columns) and not page
 	local inHead = short and (buy or all)
 	local home: Instance = if short then p.head else p.foot
 	p.buy.Parent, p.claimAll.Parent = home, home
@@ -367,12 +433,31 @@ local function redraw()
 	p.calendar.Size = UDim2.fromOffset(s.head - 8, s.head - 8)
 	p.days.TextSize = s.headText - 2
 	p.days.Text = CatPassViewRules.daysText(now)
+	-- (passWear) the page button: a bow for the outfits and themes, the paw to come back to the rewards
+	local wear = wearState
+	local paging = wear ~= nil
+	local tab = tapSize(s.head)
+	p.wearTab.Visible = paging
+	p.wearTab.Size = UDim2.fromOffset(tab, tab)
+	p.wearTab:SetAttribute(
+		"Says",
+		if wardrobe then CatPassViewRules.WEAR_BACK else CatPassViewRules.WEAR_OPEN
+	)
+	clear(p.wearPic)
+	Icons.draw(if wardrobe then "Paw" else "Bow", p.wearPic)
+	p.freeLabel.Text = if wardrobe then CatPassViewRules.WEAR_TOP else CatPassViewRules.FREE_LABEL
+	p.paidLabel.Text = if wardrobe
+		then CatPassViewRules.WEAR_BOTTOM
+		else CatPassViewRules.PAID_LABEL
 	local levelW, daysW = math.ceil(s.headText * 5.2), math.ceil(s.headText * 4.6)
 	p.level.Size = UDim2.fromOffset(levelW, s.head)
 	p.days.Size = UDim2.fromOffset(daysW, s.head)
 	local taken = levelW + (s.head - 8) + daysW + 3 * s.gap
 	if not short then
 		taken += s.head + s.gap
+	end
+	if paging then
+		taken += tab + s.gap
 	end
 	if inHead and buy then
 		taken += s.buyW + s.gap
@@ -400,6 +485,17 @@ local function redraw()
 	p.track.Position = UDim2.fromOffset(s.label, 0)
 	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
 	local step = s.tileW + s.gap
+	if wardrobe and wear then
+		local page = CatPassViewRules.wardrobe(wear)
+		p.track.CanvasSize = UDim2.fromOffset(#page * step + s.gap, 0)
+		p.track.CanvasPosition = Vector2.zero
+		clear(p.track)
+		for index, column in page do
+			drawWearColumn(column, index, p.track, s)
+		end
+		focused = false -- back on the track, it scrolls to its level again
+		return
+	end
 	local canvas = #columns * step + s.gap
 	p.track.CanvasSize = UDim2.fromOffset(canvas, 0)
 	clear(p.track)
@@ -420,6 +516,27 @@ function CatPassWindow.set(newState: CatPassRules.State?, price: number?, chance
 	if p and p.window.layer.Visible then
 		redraw()
 	end
+end
+
+function CatPassWindow.setWear(wear: PassWearRules.State?)
+	wearState = wear
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
+-- Shows the outfits and themes page (true) or the track (false); the page button does the same.
+function CatPassWindow.showWear(page: boolean)
+	wardrobe = page and wearState ~= nil
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
+function CatPassWindow.onWear(fn: (kind: string, item: string) -> ())
+	table.insert(wearListeners, fn)
 end
 
 function CatPassWindow.onClaim(fn: (track: string, level: number) -> ())
@@ -446,6 +563,7 @@ function CatPassWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			focused = false
+			wardrobe = false
 			redraw()
 		end
 	end)
@@ -484,6 +602,28 @@ function CatPassWindow.build(root: Instance): Frame
 	local days = words("Days", head, 24)
 	days.LayoutOrder = 5
 	days.TextXAlignment = Enum.TextXAlignment.Left
+
+	-- (passWear) the page button, last in the head row; hidden with the switch off
+	local wearTab = Instance.new("TextButton")
+	wearTab.Name = "WearTab"
+	wearTab.LayoutOrder = 8
+	wearTab.Text = ""
+	wearTab.AutoButtonColor = true
+	wearTab.BorderSizePixel = 0
+	wearTab.BackgroundColor3 = Kit.WHITE
+	wearTab.Visible = false
+	Kit.corner(wearTab, UDim.new(0, 12))
+	local tabEdge = Kit.stroke(wearTab, 3)
+	tabEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	tabEdge.Color = Kit.line()
+	wearTab.Parent = head
+	local wearPic = frame("Pic", wearTab)
+	wearPic.AnchorPoint = Vector2.new(0.5, 0.5)
+	wearPic.Position = UDim2.fromScale(0.5, 0.5)
+	wearPic.Size = UDim2.fromScale(0.76, 0.76)
+	wearTab.Activated:Connect(function()
+		CatPassWindow.showWear(not wardrobe)
+	end)
 
 	local middle = frame("Middle", window.body)
 	middle.LayoutOrder = 2
@@ -559,6 +699,8 @@ function CatPassWindow.build(root: Instance): Frame
 		buyText = buyText,
 		claimAll = claimAll,
 		none = none,
+		wearTab = wearTab,
+		wearPic = wearPic,
 	}
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassRules.FLAG)
 		:Connect(function()

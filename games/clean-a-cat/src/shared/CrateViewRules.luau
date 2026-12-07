@@ -131,6 +131,8 @@ export type Row = {
 	chance: string, -- "25%", or one decimal place when it is not whole ("12.5%")
 	boost: string, -- "+5%"
 	share: number, -- the same boost as a share (0.05), for CrateViewRules.effectText
+	power: string?, -- (crateKinds) a Garden or Royal pet's one line in place of tips: "+8% faster wash"
+	powerShort: string?, -- the same in the fewest words: "+8% wash"
 	owned: boolean, -- the player has this pet already (an unowned one draws as a shadow)
 }
 
@@ -171,6 +173,19 @@ CrateViewRules.PERK_SHORT = table.freeze({
 	helperSpeed = "helpers",
 }) :: { [string]: string }
 
+-- (switch crateKinds, issue 1892) A Garden or Royal pet does one thing in place of tips (CrateRules.POWERS). Its
+-- line in full and in the fewest words: "+8% faster wash", "+8% wash"; nil, nil for a pet that gives tips. Every
+-- window says this line where it would say a tips pet's "+5% tips", so a power pet never reads "+0%".
+function CrateViewRules.powerLines(kind: string, star: number): (string?, string?)
+	local perk = PerkRules.power(kind)
+	if perk == nil then
+		return nil, nil
+	end
+	local share = (PerkRules.ofPet(kind, star) :: any)[perk] :: number
+	local percent = CrateViewRules.percentText(share * 100)
+	return `+{percent} {PerkRules.SAY[perk]}`, `+{percent} {CrateViewRules.PERK_SHORT[perk]}`
+end
+
 function CrateViewRules.alsoShort(
 	kind: string,
 	star: number,
@@ -179,6 +194,9 @@ function CrateViewRules.alsoShort(
 	local out: { string } = {}
 	if isOn == nil or not isOn(PerkRules.FLAG) then
 		return out
+	end
+	if CrateRules.POWERS[kind] then
+		return out -- (crateKinds) its power is its main line, not an extra one
 	end
 	local perks = PerkRules.ofPet(kind, star) :: any
 	for _, key in PerkRules.EXTRA do
@@ -218,12 +236,15 @@ end
 function CrateViewRules.rows(kind: string, owned: { [string]: boolean }): { Row }
 	local out: { Row } = {}
 	for _, entry in CrateRules.odds(kind) do
+		local power, powerShort = CrateViewRules.powerLines(entry.pet, 1)
 		table.insert(out, {
 			pet = entry.pet,
 			rarity = entry.rarity,
 			chance = CrateViewRules.percentText(entry.percent),
-			boost = plus(entry.boost),
+			boost = powerShort or plus(entry.boost),
 			share = entry.boost,
+			power = power,
+			powerShort = powerShort,
 			owned = owned[entry.pet] == true,
 		})
 	end
@@ -246,10 +267,8 @@ function CrateViewRules.title(kind: string): string
 	if kind == "star" then
 		return "Star crate" -- the check in card's day 7 crate (switch checkinPlus, issue 1286)
 	end
-	if kind == "normal" and CrateRules.typesOn() then
-		return CrateRules.TYPE_NAMES.normal -- (crateTypes, issue 1892) the Bubble Crate
-	end
-	return if kind == "good" then CrateRules.goodName() else "Crate"
+	-- (crateTypes, crateKinds, issue 1892) the Bubble, Garden and Royal Crates; else the good crate's name or "Crate"
+	return CrateRules.nameOf(kind)
 end
 
 -- (crateTypes) The luck counter's line under the crate, short enough for one line on a phone: "Epic in 4", "Next is
@@ -274,7 +293,7 @@ function CrateViewRules.haveLine(kind: string, count: number): string
 	if count <= 0 then
 		return "No crates yet"
 	end
-	if kind == "good" then
+	if kind == "good" and not CrateRules.typed(kind) then
 		return if count == 1
 			then "Your day 2 gift"
 			else `You have {count} {string.lower(CrateRules.goodName())}s`
@@ -483,6 +502,10 @@ function CrateViewRules.petLine(
 	isOn: ((flag: string) -> boolean)?
 ): string
 	local name = if pet.star > 1 then `{pet.kind}, {pet.star} stars` else pet.kind
+	local power = CrateViewRules.powerLines(pet.kind, pet.star)
+	if power then
+		return `{name}: {power}` -- (crateKinds) its one thing, the same words in every slot
+	end
 	if breakdown then
 		-- (petBreakdown) what it does in words: the player's tip money, or the coins a helper's washes bring
 		local share = CrateRules.boost(pet.kind, pet.star)
@@ -529,7 +552,10 @@ function CrateViewRules.slotBits(
 			return
 		end
 		tips += CrateRules.boost(held.kind, held.star)
-		if mine and isOn ~= nil and isOn(PerkRules.FLAG) then
+		-- (crateKinds) a Garden or Royal pet does its one thing beside a helper too: that helper's washes, or
+		-- rarer cats from any slot
+		local power = CrateRules.POWERS[held.kind] ~= nil
+		if (mine or power) and isOn ~= nil and isOn(PerkRules.FLAG) then
 			local perks = PerkRules.ofPet(held.kind, held.star) :: any
 			for _, key in PerkRules.EXTRA do
 				extra[key] = (extra[key] or 0) + (perks[key] :: number)
@@ -538,20 +564,19 @@ function CrateViewRules.slotBits(
 	end
 	count(pet)
 	count(pet2)
-	if tips <= 0 then
-		return out
-	end
 	if not mine then
 		tips = math.min(tips, CrateRules.petCap())
 	end
-	table.insert(out, { icon = "Coins", text = plus(tips) })
+	if tips > 0 then
+		table.insert(out, { icon = "Coins", text = plus(tips) })
+	end
 	for _, key in PerkRules.EXTRA do
 		local share = extra[key] or 0
 		if share > 0 then
-			table.insert(
-				out,
-				{ icon = BIT_ICON[key], text = `{plus(share)} {CrateViewRules.PERK_SHORT[key]}` }
-			)
+			table.insert(out, {
+				icon = BIT_ICON[key],
+				text = `+{CrateViewRules.percentText(share * 100)} {CrateViewRules.PERK_SHORT[key]}`,
+			})
 		end
 	end
 	return out
@@ -559,6 +584,10 @@ end
 
 -- A pet's short boost for a row holding two: "Clover +5%".
 local function shortLine(pet: CrateRules.Pet): string
+	local _, power = CrateViewRules.powerLines(pet.kind, pet.star)
+	if power then
+		return `{pet.kind} {power}` -- (crateKinds) "Sprout +3% wash"
+	end
 	return `{pet.kind} {boostPercent(pet.kind, pet.star)}`
 end
 
@@ -639,6 +668,41 @@ function CrateViewRules.totals(
 				table.insert(parts, `{plus(theirs)} coins from {name}`)
 			end
 		end
+	end
+	-- (crateKinds) the Garden and Royal pets in slots: rarer cats from any slot, a faster wash for whoever they
+	-- sit beside
+	local every = CrateRules.playerSlots(second)
+	local fast = PerkRules.workerSpeed(pets, every)
+	if fast > 0 then
+		table.insert(parts, `+{CrateViewRules.percentText(fast * 100)} faster wash for you`)
+	end
+	for _, id in CrateViewRules.HELPERS do
+		if hired[id] then
+			local slots = CrateRules.workerSlots(id, second)
+			local theirs = PerkRules.workerSpeed(pets, slots)
+			if theirs > 0 then
+				local name = if names and names[id] then names[id] else id
+				table.insert(
+					parts,
+					`+{CrateViewRules.percentText(theirs * 100)} faster wash from {name}`
+				)
+			end
+			every = table.clone(every)
+			table.move(slots, 1, #slots, #every + 1, every)
+		end
+	end
+	local rare = 0
+	for _, pet in pets do
+		if
+			pet.slot ~= nil
+			and table.find(every, pet.slot)
+			and CrateRules.POWERS[pet.kind] == "luck"
+		then
+			rare += PerkRules.ofPet(pet.kind, pet.star).rarer
+		end
+	end
+	if rare > 0 then
+		table.insert(parts, `+{CrateViewRules.percentText(rare * 100)} rare cats`)
 	end
 	if #parts == 0 then
 		return "Put a pet beside you or a helper to get a boost"

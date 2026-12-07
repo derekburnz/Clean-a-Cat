@@ -164,6 +164,87 @@ function BuildViewRules.placesSay(places: number): string
 	return `{places} cats can wait`
 end
 
+-- (switch buildBits, issue 1864; Design's spa-lines.md, "The menu row": "The number change in pictures and digits,
+-- not words: a seat picture with "2 → 3", a coin with "+5%""; Derek, 2026-12-06: "less text more symbols/icons and
+-- numbers/percents") With the switch on a row's "what it does" line is small pictures with digits: the step's own
+-- picture with its count before and after, then one picture a bonus. A build with no number to show keeps its
+-- words. Client only; needs buildRead (the line it replaces); off by default.
+BuildViewRules.BITS_FLAG = "buildBits"
+BuildViewRules.ARROW = "→"
+
+export type Bit = { icon: string, text: string }
+
+-- What a step counts, with the count before and after it: tubs, seats for waiting owners, hotel rooms.
+local STEP_BITS: { [string]: { icon: string, from: number, to: number } } = {
+	SecondTub = { icon = "ShopBuildSecondTub", from = 1, to = 2 },
+	ThirdTub = { icon = "ShopBuildSecondTub", from = 2, to = 3 },
+	FourthTub = { icon = "ShopBuildSecondTub", from = 3, to = 4 },
+	WaitSeats1 = { icon = "ShopBuildWaitSeats1", from = 0, to = 2 },
+	WaitSeats2 = { icon = "ShopBuildWaitSeats1", from = 2, to = 3 },
+	WaitSeats3 = { icon = "ShopBuildWaitSeats1", from = 3, to = 4 },
+	HotelRoom3 = { icon = "Hotel", from = 2, to = 3 },
+	HotelRoom4 = { icon = "Hotel", from = 3, to = 4 },
+}
+local TUB_COINS = 2 -- coins a cat each tub adds (the tub rows' own words)
+-- A perk's picture, in the order the bits show. Each is a share shown as a percent.
+local PERK_BITS: { { key: string, icon: string } } = {
+	{ key = "tips", icon = "Coins" },
+	{ key = "wetTips", icon = "Coins" },
+	{ key = "rarePay", icon = "Coins" },
+	{ key = "patience", icon = "Heart" },
+	{ key = "rarer", icon = "Sparkle" },
+	{ key = "speed", icon = "Wet" },
+	{ key = "jar", icon = "TipJar" },
+}
+
+local function percentOf(share: number): string
+	local tenths = math.floor(share * 1000 + 0.5)
+	return if tenths % 10 == 0 then `+{tenths // 10}%` else `+{tenths / 10}%`
+end
+
+-- The pictures and digits for build `id`: `perk` is its catalogue perk as the switches make it, `places` the cats
+-- its Counter step lets wait (counterSteps), or nil. Empty when the build has no number to show.
+function BuildViewRules.bitsOf(id: string, perk: CatalogueRules.Perk?, places: number?): { Bit }
+	local out: { Bit } = {}
+	local step = STEP_BITS[id]
+	if step then
+		table.insert(
+			out,
+			{ icon = step.icon, text = `{step.from} {BuildViewRules.ARROW} {step.to}` }
+		)
+	end
+	if places then
+		table.insert(out, { icon = "Paw", text = `{places - 1} {BuildViewRules.ARROW} {places}` })
+	end
+	if DOES[id] == TUB_DOES then
+		table.insert(out, { icon = "Coins", text = `+{TUB_COINS}` })
+	end
+	if perk then
+		local read = perk :: any
+		for _, entry in PERK_BITS do
+			local share = read[entry.key]
+			if type(share) == "number" and share > 0 then
+				table.insert(out, { icon = entry.icon, text = percentOf(share) })
+			end
+		end
+		local refill = perk.refill
+		if refill and refill > 0 then
+			table.insert(out, { icon = "Clock", text = `-{refill}s` })
+		end
+	end
+	return out
+end
+
+-- A bow step's coins a cat as a bit: "+2 → +4", or the best bow's "+6".
+function BuildViewRules.bowBits(now: number, after: number?): { Bit }
+	return {
+		{
+			icon = "Coins",
+			text = if after then `+{now} {BuildViewRules.ARROW} +{after}` else `+{now}`,
+		},
+	}
+end
+
 -- The "what it does" line for `row`, or nil when there is nothing to say: a catalogue build's perk ("+2% tips"), a
 -- build's or tool's own line, or a bow's coins ("+3 coins on every cat you wash").
 function BuildViewRules.doesOf(row: Row): string?
@@ -234,6 +315,7 @@ export type Row = {
 	pips: number?, -- (buildLines) how many of the row's line are built, and of how many: the row's dots
 	pipsOf: number?,
 	lockIcon: string?, -- (buildLines) the picture of the build that opens this locked row: a lock, no sentence
+	bits: { Bit }?, -- (buildBits) the "what it does" line as pictures with digits; nil or empty keeps the words
 	busy: boolean?, -- (busyRows) true while the row could be built but the one builder is busy: a tap offers the pass
 }
 
@@ -347,6 +429,7 @@ function BuildViewRules.builds(
 	end
 	local lines = isOn(BuildLineRules.FLAG)
 	local counterSteps = BuildRules.counterStepsOn(isOn)
+	local bitsOn = isOn(BuildViewRules.BITS_FLAG)
 	local function inGame(id: string): boolean
 		return offeredNow[id] == true
 	end
@@ -419,6 +502,12 @@ function BuildViewRules.builds(
 			if does and (row.state == "buy" or row.state == "done") then
 				row.say = `{row.say} · {does}`
 			end
+			if bitsOn then
+				row.bits = BuildViewRules.bitsOf(id, perk, places)
+			end
+			-- (buildBits) the bits and the row's dots say the step's change, so a buy row's small line keeps
+			-- only its price and time: no "Tier 1 to 2", no "1 to 2 tubs"
+			local hasBits = row.bits ~= nil and #row.bits > 0
 			if lines then
 				local line = BuildLineRules.lineOf(id)
 				if line then
@@ -446,7 +535,7 @@ function BuildViewRules.builds(
 				row.name = if have == 0 then item.name else named.name
 				if row.state == "done" then
 					row.say = `Tier {have}, the best · {does or "Built"}`
-				elseif row.state == "buy" and have > 0 then
+				elseif row.state == "buy" and have > 0 and not hasBits then
 					row.say = `Tier {have} to {have + 1} · {row.say}`
 				elseif row.state == "running" or row.state == "ready" then
 					row.say = `Tier {have + 1}: {row.say}`
@@ -457,7 +546,7 @@ function BuildViewRules.builds(
 				row.name = named.name
 				if row.state == "done" then
 					row.say = `{have} {named.unit}, the most`
-				elseif row.state == "buy" then
+				elseif row.state == "buy" and not hasBits then
 					row.say = `{have} to {have + 1} {named.unit} · {row.say}`
 				elseif row.state == "running" or row.state == "ready" then
 					row.say = `{have + 1} {named.unit}: {row.say}`
@@ -479,6 +568,7 @@ function BuildViewRules.upgrades(
 	if not isOn(BuildViewRules.TOOLS_FLAG) then
 		return out
 	end
+	local bitsOn = isOn(BuildViewRules.BITS_FLAG)
 	for _, id in ToolRules.offered(isOn) do
 		local tool = ToolRules.TOOLS[id]
 		local mine = owns(id)
@@ -518,6 +608,7 @@ function BuildViewRules.upgrades(
 				action = "Buy",
 				icon = BuildViewRules.bowIcon(nextTier),
 				price = info.price,
+				bits = if bitsOn then BuildViewRules.bowBits(now.bonus, info.bonus) else nil,
 			})
 		elseif tiers then
 			local best = BowRules.TIER[tier]
@@ -529,6 +620,7 @@ function BuildViewRules.upgrades(
 				state = "done",
 				action = nil,
 				icon = BuildViewRules.bowIcon(tier),
+				bits = if bitsOn then BuildViewRules.bowBits(best.bonus) else nil,
 			})
 		elseif nextTier then
 			local info = BowRules.TIER[nextTier]

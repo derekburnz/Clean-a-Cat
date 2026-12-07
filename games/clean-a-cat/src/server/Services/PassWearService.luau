@@ -1,0 +1,177 @@
+--!strict
+-- PassWearService: the CatPass outfit and spa theme a player has on (PassWearRules, issue 1883, claim issue 1979).
+-- The save keeps the pick (save.catPass.wear). The client asks for one thing (REMOTE: a kind and an item, or NONE to
+-- take the kind off), and the server puts on only an item the save owns. What is on is shown two ways:
+--   * the outfit as the Player attribute OUTFIT_ATTRIBUTE, which every client reads to dress that player's pets
+--     (client Spa/PetOutfit, PetController);
+--   * the theme as Model-Agent's model in the player's plot at THEME_SPOT, one model out and one in.
+-- CatPassService calls `given` when a claim gives an outfit or a theme, so a first one goes on by itself.
+-- What is on is the save's, not a season's: it is read from the save even between seasons.
+-- Behind the LiveFlags switch passWear, and it needs catPass.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+local Guard = require(Shared:WaitForChild("Guard"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+
+local DataService = require(script.Parent:WaitForChild("DataService"))
+local NetService = require(script.Parent:WaitForChild("NetService"))
+local StationService = require(script.Parent:WaitForChild("StationService"))
+local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+
+local PassWearService = {}
+
+local themes: { [Player]: Model } = {} -- the theme model standing in each player's plot
+
+local function on(): boolean
+	return LiveFlags.isOn(PassWearRules.FLAG) and LiveFlags.isOn(CatPassRules.FLAG)
+end
+
+local function clearTheme(player: Player)
+	local standing = themes[player]
+	themes[player] = nil
+	if standing then
+		standing:Destroy()
+	end
+end
+
+-- Stands `item`'s theme in the player's plot, or takes the theme out for nil.
+local function drawTheme(player: Player, item: string?)
+	local slot = SpaLayout.slotOf(player)
+	local plot = if slot then SpaLayout.plotModel(slot) else nil
+	local name: string? = if item then PassWearRules.asset(PassWearRules.THEME, item) else nil
+	if slot == nil or plot == nil or name == nil then
+		clearTheme(player)
+		return
+	end
+	local standing = themes[player]
+	if standing and standing.Parent == plot and standing:GetAttribute("PassThemeId") == item then
+		return -- the same theme already stands in this plot
+	end
+	clearTheme(player)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local asset = if assets then assets:FindFirstChild(name :: string) else nil
+	if asset == nil or not asset:IsA("Model") then
+		return -- a build with no such model: nothing is drawn, and the pick stays saved
+	end
+	local spot = plot:FindFirstChild(PassWearRules.THEME_SPOT, true)
+	local at: CFrame
+	if spot ~= nil and spot:IsA("Attachment") then
+		at = (spot :: Attachment).WorldCFrame
+	elseif SpaLayout.plotSpot(PassWearRules.THEME_SPOT) ~= nil then
+		at = SpaLayout.slotSpot(PassWearRules.THEME_SPOT, slot)
+	else
+		return
+	end
+	local model = (asset :: Model):Clone() :: Model
+	model.Name = PassWearRules.THEME_MODEL
+	model:SetAttribute("PassThemeId", item)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local base = part :: BasePart
+			base.Anchored = true
+			base.CanCollide = false
+			base.CanTouch = false
+			base.CanQuery = false
+		end
+	end
+	model:PivotTo(at)
+	model.Parent = plot
+	themes[player] = model
+end
+
+-- Shows what `pass` has on: the pets' outfit, the plot's theme and the window's state. Nothing with the switch off.
+local function apply(player: Player, pass: CatPassRules.Pass?)
+	local outfit: string? = nil
+	local theme: string? = nil
+	if pass and on() then
+		outfit = PassWearRules.worn(pass, PassWearRules.OUTFIT)
+		theme = PassWearRules.worn(pass, PassWearRules.THEME)
+	end
+	if player:GetAttribute(PassWearRules.OUTFIT_ATTRIBUTE) ~= outfit then
+		player:SetAttribute(PassWearRules.OUTFIT_ATTRIBUTE, outfit)
+	end
+	drawTheme(player, theme)
+	NetService.fire(
+		player,
+		PassWearRules.STATE_REMOTE,
+		if pass and on() then PassWearRules.state(pass) else nil
+	)
+end
+
+-- The save's pass as it stands, read and not written (CatPassService keeps the record itself).
+local function passOf(save: SaveSchema.Save): CatPassRules.Pass
+	return CatPassRules.clean((save :: any).catPass)
+end
+
+local function refresh(player: Player)
+	local save = DataService.get(player)
+	apply(player, if save then passOf(save) else nil)
+end
+
+local function refreshAll()
+	for _, player in Players:GetPlayers() do
+		refresh(player)
+	end
+end
+
+-- CatPassService gave `reward` into `pass` (the save's own record): an outfit or theme goes on by itself while
+-- nothing of its kind is on, and the window's lists are sent again either way.
+function PassWearService.given(player: Player, pass: CatPassRules.Pass, reward: CatPassRules.Reward)
+	if not on() or table.find(PassWearRules.KINDS, reward.kind) == nil then
+		return
+	end
+	if PassWearRules.onGiven(pass, reward) then
+		Telemetry.event(player, "pass_wear", 1, { reward.kind, reward.item or "", "claim" })
+	end
+	apply(player, pass)
+end
+
+local function onWear(player: Player, rawKind: unknown, rawItem: unknown, ...: unknown)
+	if select("#", ...) > 0 or not on() then
+		return
+	end
+	local kind = Guard.oneOf(rawKind, PassWearRules.KINDS)
+	local item = Guard.id(rawItem)
+	local save = DataService.get(player)
+	if kind == nil or item == nil or save == nil then
+		return
+	end
+	if item ~= PassWearRules.NONE and not PassWearRules.known(kind, item) then
+		return
+	end
+	local pass = passOf(save)
+	if not PassWearRules.set(pass, kind, item) then
+		return -- not owned, or no change
+	end
+	local data = save :: any
+	data.catPass = pass
+	Telemetry.event(player, "pass_wear", 1, { kind, item, "pick" })
+	apply(player, pass)
+end
+
+function PassWearService.Init(_services: { [string]: any }) end
+
+function PassWearService.Start()
+	NetService.on(PassWearRules.REMOTE, { perSecond = 2, burst = 4 }, onWear)
+	DataService.onLoaded:Connect(function(player: Player)
+		refresh(player)
+	end)
+	-- the plot drawn again (a build, the switches, the street): the theme stands where the plot is now
+	StationService.onDrawn(function(player: Player, _folder: Folder)
+		refresh(player)
+	end)
+	Players.PlayerRemoving:Connect(clearTheme)
+	for _, flag in { PassWearRules.FLAG, CatPassRules.FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshAll)
+	end
+	refreshAll()
+end
+
+return PassWearService

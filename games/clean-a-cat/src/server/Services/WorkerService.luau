@@ -571,9 +571,11 @@ local function tickPlayer(player: Player)
 						level = level,
 						started = now,
 						-- (switch petPerks) the pets beside the player make every helper a little faster
+						-- (crateKinds) and a Garden pet beside this helper makes this one faster
 						seconds = PerkRules.helperSeconds(
 							WorkerRules.washSeconds(dirt, level),
 							PetService.perks(player).helperSpeed
+								+ PetService.workerSpeed(player, id)
 						),
 						cat = nil,
 						done = false,
