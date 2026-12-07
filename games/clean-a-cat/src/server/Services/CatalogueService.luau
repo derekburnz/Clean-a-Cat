@@ -98,8 +98,11 @@ local function refresh(player: Player)
 		clear(player)
 		return
 	end
+	local tidy = LiveFlags.isOn(SpaLayout.TIDY_FLAG)
 	local want = CatalogueRules.placements(save.stations, function(id: string): boolean
 		return BuildRules.shown(id, LiveFlags.isOn)
+	end, function(station: string): boolean
+		return not SpaLayout.tidyHides(station, tidy) -- (issue 1933) no tub drawn there, so nothing of a tub's
 	end)
 	local folder: Folder? = folders[player]
 	if folder and folder.Parent ~= plot then
