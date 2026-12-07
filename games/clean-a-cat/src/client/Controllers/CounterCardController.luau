@@ -30,6 +30,9 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
 local CounterCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CounterCard"))
+-- (cardAfterCrate, issue 1998) the card waits until the cat is out of its crate: Motion-FX's CounterCrate marks it
+local CounterCrate =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CounterCrate")) :: any
 local RarityTag = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("RarityTag"))
 
 local CounterCardController = {}
@@ -227,10 +230,21 @@ local function drop(cat: Model)
 	tintMats()
 end
 
+local function outOfCrate(cat: Instance): boolean
+	local readyAt = cat:GetAttribute(CounterRules.READY_ATTRIBUTE)
+	return CounterCrate.cardShows(
+		LiveFlags.isOn(CounterCrate.CARD_FLAG),
+		cat:GetAttribute(CounterCrate.OUT_ATTRIBUTE) == true,
+		if type(readyAt) == "number" then readyAt else nil,
+		Workspace:GetServerTimeNow()
+	)
+end
+
 local function onCounter(cat: Instance, figure: Model): boolean
 	return cat.Parent == figure
 		and cat.Name == CounterRules.CAT_NAME
 		and type(cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)) == "number"
+		and outOfCrate(cat)
 end
 
 local function add(cat: Instance, figure: Model)
@@ -361,6 +375,7 @@ local function addOrWait(child: Instance, figure: Model)
 	end
 	waiting[child] = {
 		child:GetAttributeChangedSignal(CounterRules.PLACE_ATTRIBUTE):Connect(retry),
+		child:GetAttributeChangedSignal(CounterCrate.OUT_ATTRIBUTE):Connect(retry),
 		child:GetPropertyChangedSignal("Name"):Connect(retry),
 		child.DescendantAdded:Connect(function(descendant: Instance)
 			if descendant:IsA("BasePart") then
@@ -373,6 +388,16 @@ local function addOrWait(child: Instance, figure: Model)
 	-- and a few timed tries, for what has no signal here (the plot slot, a switch read late)
 	for _, delay in RETRY_SECONDS do
 		task.delay(delay, function()
+			if waiting[child] then
+				retry()
+			end
+		end)
+	end
+	-- (cardAfterCrate) and one at the safety net's time, should no crate scene mark the cat
+	local readyAt = child:GetAttribute(CounterRules.READY_ATTRIBUTE)
+	if type(readyAt) == "number" then
+		local wait = readyAt + CounterCrate.CARD_LATEST - Workspace:GetServerTimeNow() + 0.1
+		task.delay(math.max(wait, 0), function()
 			if waiting[child] then
 				retry()
 			end
@@ -430,11 +455,12 @@ function CounterCardController.Start()
 	for _, figure in CollectionService:GetTagged(WalkRules.TAG) do
 		watch(figure)
 	end
-	local flags = {
+	local flags: { string } = {
 		CounterCardRules.FLAG,
 		CounterCardRules.SLIM_FLAG,
 		RarityMarkRules.FLAG,
 		RarityMarkRules.RING_FLAG,
+		CounterCrate.CARD_FLAG :: string,
 	}
 	for _, flag in CounterCardRules.NEEDS do
 		table.insert(flags, flag)
