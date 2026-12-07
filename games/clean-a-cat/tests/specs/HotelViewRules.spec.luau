@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 
 return function()
@@ -150,6 +151,137 @@ return function()
 					expect(string.find(low, word, 1, true)).to.equal(nil)
 				end
 			end
+		end)
+	end)
+
+	describe("HotelViewRules hotelRooms (issue 1860)", function()
+		local function flags(on: { string }): (string) -> boolean
+			return function(name: string): boolean
+				return table.find(on, name) ~= nil
+			end
+		end
+
+		it("is off by default and needs the bigger hotel", function()
+			local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+			expect(HotelViewRules.ROOMS_FLAG).to.equal("hotelRooms")
+			expect(LiveFlags.OFF_BY_DEFAULT[HotelViewRules.ROOMS_FLAG]).to.equal(true)
+			-- without hotelBig the switch does nothing, whatever the plot
+			expect(HotelViewRules.roomsOn(flags({ "hotelRooms" }))).to.equal(false)
+			expect(HotelViewRules.roomsOn(flags({}))).to.equal(false)
+		end)
+
+		it("reads a stay's length as a clock and its coins short, never rounded up", function()
+			expect(HotelViewRules.clockText(10)).to.equal("10m")
+			expect(HotelViewRules.clockText(30)).to.equal("30m")
+			expect(HotelViewRules.clockText(60)).to.equal("1h")
+			expect(HotelViewRules.clockText(480)).to.equal("8h")
+			expect(HotelViewRules.clockText(90)).to.equal("1h 30m")
+			expect(HotelViewRules.coinsShort(150)).to.equal("150")
+			expect(HotelViewRules.coinsShort(9999)).to.equal("9999")
+			expect(HotelViewRules.coinsShort(10000)).to.equal("10K")
+			expect(HotelViewRules.coinsShort(12999)).to.equal("12K")
+			expect(HotelViewRules.coinsShort(1500000)).to.equal("1.5M")
+			expect(HotelViewRules.coinsShort(1999999)).to.equal("1.9M")
+		end)
+
+		it("makes four stay buttons with the pay, the best reward and every chance", function()
+			local cards = HotelViewRules.stayCards({ kind = "Cotton", rarity = "Common" }, true)
+			expect(#cards).to.equal(#HotelRules.MINUTES)
+			for index, card in cards do
+				local minutes = HotelRules.MINUTES[index]
+				expect(card.minutes).to.equal(minutes)
+				expect(card.pay).to.equal(HotelRules.payMinutes(minutes, "Common", true))
+				-- every chance the server can roll is on the list, and the list adds to 100
+				local list = HotelRules.rollList(minutes, true)
+				expect(#card.lines).to.equal(#list)
+				local total = 0
+				for at, chance in list do
+					total += chance.percent
+					expect(string.find(card.lines[at], `{chance.percent}%`, 1, true)).to.be.ok()
+				end
+				expect(total).to.equal(100)
+				-- the best reward is a real one with its own percent and a picture
+				expect(card.bestIcon).to.be.ok()
+				expect(card.bestPercent ~= nil and (card.bestPercent :: number) > 0).to.equal(true)
+			end
+			expect(cards[1].clock).to.equal("10m")
+			expect(cards[4].clock).to.equal("8h")
+			-- no guest: a Common guest's pay, so the buttons still show true numbers
+			expect(HotelViewRules.stayCards(nil, true)[1].pay).to.equal(cards[1].pay)
+		end)
+
+		it("has short words and a picture for every reward but none", function()
+			for reward in HotelViewRules.REWARD_WORDS do
+				expect(HotelViewRules.REWARD_SHORT[reward]).to.be.ok()
+				if reward ~= "none" then
+					expect(HotelViewRules.REWARD_ICONS[reward]).to.be.ok()
+				end
+			end
+			expect(HotelViewRules.REWARD_ICONS.none).to.equal(nil)
+		end)
+
+		it(
+			"makes a card a room: asleep with its bar, ready with its coins, free and locked",
+			function()
+				local view = HotelViewRules.clean({
+					open = true,
+					rooms = 3,
+					stays = {
+						["1"] = {
+							kind = "Cotton",
+							rarity = "Common",
+							hours = 8,
+							minutes = 480,
+							endsAt = 10,
+						},
+						["2"] = {
+							kind = "Cotton",
+							rarity = "Common",
+							hours = 0.5,
+							minutes = 30,
+							endsAt = 20 + 15 * 60,
+						},
+					},
+					guest = { kind = "Cotton", rarity = "Common" },
+					now = 20,
+				})
+				local cards = HotelViewRules.roomCards(view, 20, true)
+				expect(#cards).to.equal(HotelRules.MAX_ROOMS)
+				expect(cards[1].status).to.equal("ready")
+				expect(cards[1].coins).to.equal(4000)
+				expect(cards[1].coinsText).to.equal("+4000")
+				expect(cards[2].status).to.equal("asleep")
+				expect(cards[2].left).to.equal("15m")
+				expect(math.abs((cards[2].done :: number) - 0.5) < 1e-9).to.equal(true)
+				expect(cards[3].status).to.equal("free")
+				expect(cards[3].next).to.equal(true) -- the waiting guest goes here
+				expect(cards[4].status).to.equal("locked")
+				expect(cards[4].next).to.equal(false)
+				-- nobody waiting: no room is marked
+				view.guest = nil
+				expect(HotelViewRules.roomCards(view, 20, true)[3].next).to.equal(false)
+			end
+		)
+
+		it("offers Claim all only with more than one room ready", function()
+			local view = HotelViewRules.clean({
+				open = true,
+				rooms = 2,
+				stays = {
+					["1"] = {
+						kind = "Cotton",
+						rarity = "Common",
+						hours = 1,
+						minutes = 60,
+						endsAt = 10,
+					},
+				},
+				now = 20,
+			})
+			expect(HotelViewRules.claimAllText(view, 20, true)).to.equal(nil)
+			view.stays["2"] =
+				{ kind = "Cotton", rarity = "Common", hours = 1, minutes = 60, endsAt = 10 } :: any
+			expect(HotelViewRules.claimAllText(view, 20, true)).to.equal("Claim all · 1500 coins")
 		end)
 	end)
 end

@@ -22,6 +22,7 @@ local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local HotelRooms = require(script.Parent:WaitForChild("HotelRooms"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -203,7 +204,7 @@ local function redraw()
 	if p == nil then
 		return
 	end
-	local scale, short = Kit.screenScale()
+	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, nil)
@@ -213,6 +214,29 @@ local function redraw()
 	p.stack.Padding = UDim.new(0, s.gap)
 	local inner = width - 2 * s.pad
 	local tap = math.ceil(MIN_TAP / scale)
+
+	-- (switch hotelRooms, issue 1860) the window as pictures: UI/HotelRooms draws the desk and one big card a room in
+	-- place of everything below
+	local cards = HotelViewRules.roomsOn(LiveFlags.isOn)
+	HotelRooms.draw({
+		on = cards,
+		state = state,
+		now = now(),
+		inner = inner,
+		short = short,
+		tiny = tiny,
+		tap = tap,
+		gap = s.gap,
+	})
+	p.guestRow.Visible = not cards
+	p.roomRow.Visible = not cards
+	if cards then
+		p.stayPlain.Visible = false
+		p.stayRow.Visible = false
+		p.collect.Visible = false
+		p.fine.Visible = false
+		return
+	end
 
 	-- the guest at the desk
 	local guest = state.guest
@@ -376,6 +400,7 @@ local function redraw()
 	p.collect.Size = UDim2.new(1, 0, 0, math.max(s.button, tap))
 
 	p.fine.Visible = s.fine > 0
+	p.fine.Text = if big then HotelViewRules.FINE_BIG else HotelViewRules.FINE
 	p.fine.TextSize = math.max(s.fine, 14)
 	p.fine.Size = UDim2.new(1, 0, 0, s.fine + 6)
 end
@@ -528,6 +553,21 @@ function HotelWindow.build(root: Instance): Frame
 		table.insert(rooms, { button = button, name = name, line = line })
 	end
 
+	-- (hotelRooms) the picture cards, hidden until the switch is on
+	HotelRooms.build(window.body, {
+		book = function(minutes: number)
+			local room = HotelViewRules.bookRoom(state)
+			if room == nil then
+				return
+			end
+			window.layer.Visible = false
+			for _, listener in bookListeners do
+				task.spawn(listener, room, minutes)
+			end
+		end,
+		collect = collect,
+	})
+
 	local collectAll = Window.button("Collect", "", window.body, GREEN_TOP, GREEN_BOTTOM)
 	collectAll.LayoutOrder = 4
 	collectAll.Visible = false
@@ -559,6 +599,9 @@ function HotelWindow.build(root: Instance): Frame
 		fine = fine,
 	}
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not window.layer.Visible then
+			HotelRooms.closed() -- the chance lists never stay open for the next visit
+		end
 		if window.layer.Visible then
 			redraw()
 			task.spawn(function()
