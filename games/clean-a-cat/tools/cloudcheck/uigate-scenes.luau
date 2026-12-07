@@ -5595,6 +5595,19 @@ table.insert(SCENES, {
 	end,
 })
 
+-- (firstCalm, issue 2005) The HUD before the first cat is washed: of the side buttons only Settings shows, with no
+-- More button or badge and no goal card, under the opening's tip line.
+table.insert(SCENES, {
+	"FirstCalm",
+	function()
+		flag("firstCalm", true)
+		allButtons(true)
+		flag("tutorialTip", true)
+		UI.setTip({ step = 2, total = 3, say = "Carry him to the tub" })
+		UI.setFirstCalm(true)
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -5613,6 +5626,7 @@ end
 function Scenes.close()
 	UI.closeAll()
 	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
+	UI.setFirstCalm(false) -- (firstCalm) the held-back HUD shows only in its own scene
 	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petCard") then
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
 	end

@@ -770,6 +770,11 @@ function HUD.setWindowOpen(on: boolean)
 	QuestTracker.setCovered(on)
 end
 
+-- (switch firstCalm, issue 2005) Until the first cat is washed the goal card waits.
+function HUD.setCalm(on: boolean)
+	QuestTracker.setCalm(on)
+end
+
 -- The quest tracker's quests (QuestController, switch questTracker).
 function HUD.setQuests(entries: { any })
 	QuestTracker.set(entries)
