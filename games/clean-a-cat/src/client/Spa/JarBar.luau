@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local JarRules = require(Shared:WaitForChild("JarRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
@@ -30,6 +31,9 @@ JarBar.NAME = "CleanACat_JarBar"
 JarBar.WIDTH = 3 -- studs: the coin and the bar
 JarBar.HEIGHT = 0.8 -- studs: the coin's size; the bar is BAR_SHARE of it
 JarBar.BAR_SHARE = 0.5
+-- (issue 1921) The track's ink edge is a share of the bar's height, not px: the bar is sized in studs, and a 2 px
+-- line round a bar a few px tall from across the spa was most of the bar.
+JarBar.EDGE = 0.14 -- of the bar's height, each side
 JarBar.OVER = 0.9 -- studs over the top of the jar
 JarBar.SPOT_OVER = 2.6 -- studs over the jar's spot, when its model is not there
 JarBar.FAR = 60 -- studs: not drawn past this
@@ -39,6 +43,7 @@ local FULL = Color3.fromHex("FFD93B") -- brighter than Kit.GOLD: a full jar
 local anchor: BasePart? = nil
 local fill: Frame? = nil
 local shown = 0
+local sliding: Tween? = nil -- the fill's slide to a new width, while it runs
 
 function JarBar.top(): Vector3
 	local spot = SpaLayout.spot("SpotTipJar").Position
@@ -50,6 +55,27 @@ function JarBar.top(): Vector3
 		return Vector3.new(spot.X, frame.Position.Y + size.Y / 2 + JarBar.OVER, spot.Z)
 	end
 	return spot + Vector3.new(0, JarBar.SPOT_OVER, 0)
+end
+
+-- The edge bar's width as a share of the whole billboard: from under the coin's middle to the right end.
+function JarBar.edgeWide(): number
+	return 1 - JarBar.HEIGHT / JarBar.WIDTH / 2
+end
+
+-- The white track's share of the edge bar, across and up: EDGE of the bar's height off every side.
+function JarBar.trackShare(): (number, number)
+	local wide = JarBar.edgeWide() * JarBar.WIDTH -- studs
+	local tall = JarBar.HEIGHT * JarBar.BAR_SHARE
+	local line = tall * JarBar.EDGE
+	return (wide - 2 * line) / wide, (tall - 2 * line) / tall
+end
+
+-- The least share of the track a fill can be and still be round inside it: the track's height over its width.
+function JarBar.least(): number
+	local inX, inY = JarBar.trackShare()
+	local wide = JarBar.edgeWide() * JarBar.WIDTH * inX
+	local tall = JarBar.HEIGHT * JarBar.BAR_SHARE * inY
+	return tall / wide
 end
 
 local function round(parent: Instance)
@@ -82,28 +108,35 @@ local function make(at: Vector3): BasePart
 	coin.ZIndex = 2
 	Icons.draw("Coins", coin)
 	coin.Parent = gui
+	-- the ink edge: a round ended bar the track sits inside, so the edge scales with the bar (issue 1921)
+	local edge = Instance.new("Frame")
+	edge.Name = "Edge"
+	edge.AnchorPoint = Vector2.new(1, 0.5)
+	edge.Position = UDim2.fromScale(1, 0.5)
+	-- it starts under the coin's middle, so the coin sits on the bar's end
+	edge.Size = UDim2.fromScale(JarBar.edgeWide(), JarBar.BAR_SHARE)
+	edge.BackgroundColor3 = Kit.INK
+	edge.BorderSizePixel = 0
+	round(edge)
 	local track = Instance.new("Frame")
 	track.Name = "Track"
-	track.AnchorPoint = Vector2.new(1, 0.5)
-	track.Position = UDim2.fromScale(1, 0.5)
-	-- it starts under the coin's middle, so the coin sits on the bar's end
-	track.Size = UDim2.fromScale(1 - JarBar.HEIGHT / JarBar.WIDTH / 2, JarBar.BAR_SHARE)
+	track.AnchorPoint = Vector2.new(0.5, 0.5)
+	track.Position = UDim2.fromScale(0.5, 0.5)
+	local inX, inY = JarBar.trackShare()
+	track.Size = UDim2.fromScale(inX, inY)
 	track.BackgroundColor3 = Kit.WHITE
-	track.BackgroundTransparency = 0.1
 	track.BorderSizePixel = 0
 	round(track)
-	local edge = Instance.new("UIStroke")
-	edge.Color = Kit.INK
-	edge.Thickness = 2
-	edge.Parent = track
+	track.Parent = edge
 	local made = Instance.new("Frame")
 	made.Name = "Fill"
 	made.BackgroundColor3 = Kit.GOLD
 	made.BorderSizePixel = 0
 	made.Size = UDim2.fromScale(0, 1)
+	made.Visible = false
 	round(made)
 	made.Parent = track
-	track.Parent = gui
+	edge.Parent = gui
 	gui.Parent = part
 	part.Parent = Workspace
 	fill = made
@@ -128,15 +161,26 @@ function JarBar.set(share: number)
 		return
 	end
 	bar.BackgroundColor3 = if to >= 1 then FULL else Kit.GOLD
-	local size = UDim2.fromScale(to, 1)
-	if Comfort.reducedMotion() then
+	-- (issue 1921) never narrower than the track is tall, so it stays round inside the track; none for an empty jar
+	local wide = JarRules.barShare(to, JarBar.least())
+	bar.Visible = wide > 0
+	local size = UDim2.fromScale(wide, 1)
+	-- from or to nothing there is no slide: the widths between cannot be round
+	local was = sliding
+	if was then
+		was:Cancel() -- a slide still going would write its own width over this one
+		sliding = nil
+	end
+	if wide <= 0 or bar.Size.X.Scale <= 0 or Comfort.reducedMotion() then
 		bar.Size = size
 	else
-		TweenService:Create(
+		local slide = TweenService:Create(
 			bar,
 			TweenInfo.new(JarBar.EASE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ Size = size }
-		):Play()
+		)
+		sliding = slide
+		slide:Play()
 	end
 end
 
