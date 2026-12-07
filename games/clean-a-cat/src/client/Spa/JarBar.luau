@@ -7,7 +7,9 @@
 --   JarBar.set(share)      how full, 0 to 1; eases there (jumps with Reduced Motion)
 --   JarBar.clear()         takes the bar away
 --   JarBar.fillJar(share)  the jar model's Fill part (Model-Agent's): its bottom stays at the jar's FillBottom and it
---                          grows to FillHeight. Only on the plot. Also used by the window's cats with the switch off
+--                          grows to FillHeight. Only on the plot. Also used by the window's cats with the switch off.
+--                          The coin jar (CleanACat_Prop_TipJarCoins, issue 1867) has layers of coins instead: child
+--                          models Coins1 to Coins<CoinLevels>; the first ceil(CoinLevels * share) of them show
 --   JarBar.top()           the world point just over the jar, from its model or its spot
 --
 -- Client only. Phone budget: one BillboardGui of four Frames and a coin picture; no loop.
@@ -39,12 +41,15 @@ local fill: Frame? = nil
 local shown = 0
 
 function JarBar.top(): Vector3
+	local spot = SpaLayout.spot("SpotTipJar").Position
 	local jar = SpaLayout.prop("TipJar")
 	if jar then
+		-- over the jar's spot, not its model: the model may be a frame behind its spot (switch waitLeft moves it) or
+		-- tilted by a full jar's wobble
 		local frame, size = jar:GetBoundingBox()
-		return frame.Position + Vector3.new(0, size.Y / 2 + JarBar.OVER, 0)
+		return Vector3.new(spot.X, frame.Position.Y + size.Y / 2 + JarBar.OVER, spot.Z)
 	end
-	return SpaLayout.spot("SpotTipJar").Position + Vector3.new(0, JarBar.SPOT_OVER, 0)
+	return spot + Vector3.new(0, JarBar.SPOT_OVER, 0)
 end
 
 local function round(parent: Instance)
@@ -146,6 +151,21 @@ end
 
 function JarBar.fillJar(share: number)
 	local jar = SpaLayout.prop("TipJar")
+	local levels = if jar then jar:GetAttribute("CoinLevels") else nil
+	if jar and type(levels) == "number" and levels >= 1 then
+		local seen = math.ceil(levels * (if share == share then math.clamp(share, 0, 1) else 0))
+		for level = 1, math.floor(levels) do
+			local layer = jar:FindFirstChild(`Coins{level}`)
+			if layer then
+				for _, d in layer:GetDescendants() do
+					if d:IsA("BasePart") then
+						(d :: BasePart).Transparency = if level <= seen then 0 else 1
+					end
+				end
+			end
+		end
+		return
+	end
 	local inside = if jar then jar:FindFirstChild("Fill", true) else nil
 	if jar == nil or inside == nil or not inside:IsA("BasePart") then
 		return

@@ -106,8 +106,9 @@ Remotes.ClientToServer = {
 	-- player started wash step or spa task `id` (letters only, 2 to 24 long, at most 40 a save), for the first meeting
 	-- pointer; pays and unlocks nothing (MetService, MetRules)
 	-- Spa supplies (SupplyService, switch spaSupplies, issue 1615; SupplyRules). Each needs the save loaded.
-	"RequestReadySupply", -- (item: one of SupplyRules.ITEMS, or nil)  3 a second; readies an item the save has uses
-	-- of, or puts the ready one away for nil; spends nothing
+	"RequestReadySupply", -- (item: one of SupplyRules.ITEMS, or nil; on: boolean?)  3 a second; readies an item the
+	-- save has uses of, or puts the ready one away for nil; spends nothing. With supplyStack `on` false puts only
+	-- that item away and anything else readies it beside the others; `on` is not read with that switch off
 	"RequestBuySupply", -- (item: one of SupplyRules.ITEMS that has a pack)  1 a second (burst 2); enough coins and
 	-- room under SupplyRules.MAX: takes the pack's price and adds its uses
 	"RequestFreeReward", -- (key: "like" | "play")  1 a second; switches on, save loaded, that row not paid yet; like:

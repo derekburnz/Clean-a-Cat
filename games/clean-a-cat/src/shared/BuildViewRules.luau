@@ -6,6 +6,7 @@
 -- checks again). Nothing here sells Robux: Finish now stays on the board. Pure, so
 -- tests/specs/BuildViewRules.spec.luau covers it.
 local BowRules = require(script.Parent:WaitForChild("BowRules"))
+local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local ToolRules = require(script.Parent:WaitForChild("ToolRules"))
@@ -29,6 +30,7 @@ export type Chain = {
 	unit: string, -- what the tiers count: "tubs", "rooms"
 	base: number, -- how many there are before the first id is built
 	tiers: boolean?, -- say "Tier 1 to 2" (the Counter) instead of counting units
+	own: boolean?, -- (buildLines) each step keeps its own name and words (the decor)
 }
 BuildViewRules.CHAINS = table.freeze({
 	table.freeze({
@@ -47,6 +49,14 @@ BuildViewRules.CHAINS = table.freeze({
 	table.freeze({
 		name = "Counter upgrade",
 		ids = table.freeze({ "Counter1", "Counter2", "Counter3", "Counter4" }),
+		unit = "tiers",
+		base = 0,
+		tiers = true,
+	}),
+	-- the seats outside (switch waitSeats): chairs, a bench, a covered bench
+	table.freeze({
+		name = "Waiting seats upgrade",
+		ids = table.freeze({ "WaitSeats1", "WaitSeats2", "WaitSeats3" }),
 		unit = "tiers",
 		base = 0,
 		tiers = true,
@@ -73,6 +83,25 @@ local chainOf: { [string]: Chain } = {}
 for _, chain in BuildViewRules.CHAINS do
 	for _, id in chain.ids do
 		chainOf[id] = chain
+	end
+end
+
+-- (switch buildLines, issue 1864) every line of BuildLineRules is one row at its next step: the chain above with
+-- the same first build where there is one (the tubs keep counting tubs), else one made from the line.
+local lineChainOf: { [string]: Chain } = {}
+for _, line in BuildLineRules.LINES do
+	local known: Chain? = chainOf[line.ids[1]]
+	local made: Chain = {
+		name = line.name,
+		ids = line.ids,
+		unit = "tiers",
+		base = 0,
+		tiers = not line.own,
+		own = line.own,
+	}
+	local chain: Chain = if known and #known.ids == #line.ids then known else made
+	for _, id in line.ids do
+		lineChainOf[id] = chain
 	end
 end
 
@@ -189,6 +218,9 @@ export type Row = {
 	short: boolean?, -- true while the player has fewer coins than the price: the button shows grey (markShort, #825)
 	group: string?, -- "decor": the Build window's Decor tab shows the row (BuildTabRules, issue 1392)
 	does: string?, -- a catalogue build's "what it does" words as the switches make them (bigSteps), for doesOf
+	pips: number?, -- (buildLines) how many of the row's line are built, and of how many: the row's dots
+	pipsOf: number?,
+	lockIcon: string?, -- (buildLines) the picture of the build that opens this locked row: a lock, no sentence
 	busy: boolean?, -- (busyRows) true while the row could be built but the one builder is busy: a tap offers the pass
 }
 
@@ -249,6 +281,9 @@ function BuildViewRules.sameShape(a: { Row }, b: { Row }): boolean
 			or row.action ~= other.action
 			or row.icon ~= other.icon
 			or row.short ~= other.short
+			or row.pips ~= other.pips
+			or row.pipsOf ~= other.pipsOf
+			or row.lockIcon ~= other.lockIcon
 		then
 			return false
 		end
@@ -295,9 +330,14 @@ function BuildViewRules.builds(
 	for _, id in BuildRules.offered(isOn) do
 		offeredNow[id] = true
 	end
+	local lines = isOn(BuildLineRules.FLAG)
+	local function inGame(id: string): boolean
+		return offeredNow[id] == true
+	end
 	for _, id in BuildRules.offered(isOn) do
 		local item = BuildRules.item(id, isOn)
-		local chain: Chain? = if tiers then chainOf[id] else nil
+		local chain: Chain? = (if lines then lineChainOf[id] else nil)
+			or (if tiers then chainOf[id] else nil)
 		if chain and BuildViewRules.chainStep(chain, built, offeredNow) ~= id then
 			continue -- tierSlots: one row for the chain, at its current step
 		end
@@ -347,11 +387,31 @@ function BuildViewRules.builds(
 			if perk and (row.state == "buy" or row.state == "done") then
 				row.say = `{row.say} · {perk.say}`
 			end
-			if chain and chain.tiers then
+			if lines then
+				local line = BuildLineRules.lineOf(id)
+				if line then
+					row.pips, row.pipsOf = BuildLineRules.pips(line, built, inGame)
+				end
+				-- a row that waits for a step of another line (or a room for its tub): dark, a lock and that
+				-- step's picture, no sentence
+				local other = if before then BuildLineRules.lineOf(before) else nil
+				if
+					row.state == "locked"
+					and before
+					and not built[before]
+					and (line == nil or other ~= line)
+				then
+					row.lockIcon = BuildViewRules.buildIcon(before)
+					row.say = ""
+				end
+			end
+			-- (buildLines) the decor (chain.own): each step is its own thing, so its own name and words stay
+			local named: Chain? = if chain and not chain.own then chain else nil
+			if named and named.tiers then
 				-- the Counter: "Counter upgrade", "Tier 1 to 2 · 1500 coins · 30m · +4% tips"; the first buy keeps the
 				-- tier's own name, and the last one built says it is the best
-				local have = BuildViewRules.chainHave(chain, built)
-				row.name = if have == 0 then item.name else chain.name
+				local have = BuildViewRules.chainHave(named, built)
+				row.name = if have == 0 then item.name else named.name
 				if row.state == "done" then
 					row.say = `Tier {have}, the best · {if perk then perk.say else "Built"}`
 				elseif row.state == "buy" and have > 0 then
@@ -359,16 +419,16 @@ function BuildViewRules.builds(
 				elseif row.state == "running" then
 					row.say = `Tier {have + 1}: {row.say}`
 				end
-			elseif chain then
+			elseif named then
 				-- tierSlots: "Tub upgrade", "2 to 3 tubs · 1000 coins · 30m"; the last one built says it is the most
-				local have = BuildViewRules.chainHave(chain, built)
-				row.name = chain.name
+				local have = BuildViewRules.chainHave(named, built)
+				row.name = named.name
 				if row.state == "done" then
-					row.say = `{have} {chain.unit}, the most`
+					row.say = `{have} {named.unit}, the most`
 				elseif row.state == "buy" then
-					row.say = `{have} to {have + 1} {chain.unit} · {row.say}`
+					row.say = `{have} to {have + 1} {named.unit} · {row.say}`
 				elseif row.state == "running" then
-					row.say = `{have + 1} {chain.unit}: {row.say}`
+					row.say = `{have + 1} {named.unit}: {row.say}`
 				end
 			end
 			table.insert(out, row)

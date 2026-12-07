@@ -26,6 +26,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LiveFlags = require(script.Parent.LiveFlags)
+local WaitAreaRules = require(script.Parent.WaitAreaRules)
 
 local SpaLayout = {}
 
@@ -220,6 +221,18 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotWindow3 = at(-16.5, 3.03, -14.2, 0),
 	SpotWindow4 = at(-13.9, 3.03, -14.2, 0),
 	SpotTipJar = at(1.5, 3.3, -15.0, 0), -- the counter's entrance end
+	-- (switch waitLeft, issue 1867) the waiting area outside, left of the entrance, and the spot outside the entrance
+	-- where an owner meets their clean cat; all face the spa. Model-Agent's numbers from the built plot, 2026-12-06:
+	-- the entrance is x -9 to -1, the Front Garden build stands at x -23 to -12.4, z -21 to -17 and a pot at x -11.55
+	-- to -9.25, z -19.35 to -17.05, so the row is at z -22.3, clear of both, where the WaitSeats builds will stand
+	-- (pivot -16.5, 0.5, -22.3).
+	SpotWait1 = at(-13.5, 0.5, -22.3, TURNED),
+	SpotWait2 = at(-16.5, 0.5, -22.3, TURNED),
+	SpotWait3 = at(-19.5, 0.5, -22.3, TURNED),
+	SpotPickup = at(-5, 0.5, -19.4, TURNED),
+	-- (switch waitSeats) where the WaitSeats builds stand, their front to the street: Model-Agent's pivot. Not an
+	-- attachment in the plot model, so CatalogueService takes it from here.
+	SpotWaitSeats = at(-16.5, 0.5, -22.3, 0),
 	SpotSign = at(-17.7, 8.7, -17, 0),
 	SpotGift = at(-22.4, 0.5, -9.5, -math.pi / 2),
 	SpotBoard = at(-23.1, 0.5, -3.5, -math.pi / 2), -- against the side wall, facing across the room
@@ -411,6 +424,26 @@ SpaLayout.TIDY_SHIFT = table.freeze({
 SpaLayout.TIDY_HIDES =
 	table.freeze({ SecondTub = true, ThirdTub = true, FourthTub = true }) :: { [string]: boolean }
 
+-- (switch coinJar, issue 1867) Derek on dev, 2026-12-06: "make it so it actually looks like a tip jar maybe with
+-- coins inside of it instead of just yellow grain looking stuff". Model-Agent's CleanACat_Prop_TipJarCoins has the
+-- same footprint, with layers of coins (JarBar.fillJar). With the switch on a plot placed from then on gets it in
+-- the old jar's place; a server that has no such asset yet keeps the old jar.
+SpaLayout.COIN_JAR_FLAG = "coinJar"
+SpaLayout.COIN_JAR_ASSET = "CleanACat_Prop_TipJarCoins"
+
+-- The asset to place for prop `name`, whose own asset is `asset`. `has(assetName)` says whether the server holds it.
+function SpaLayout.propAsset(
+	name: string,
+	asset: string,
+	isOn: (string) -> boolean,
+	has: (string) -> boolean
+): string
+	if name == "TipJar" and isOn(SpaLayout.COIN_JAR_FLAG) and has(SpaLayout.COIN_JAR_ASSET) then
+		return SpaLayout.COIN_JAR_ASSET
+	end
+	return asset
+end
+
 -- How far plot spot `name` moves with spaTidy `on`, in the plot's frame (the plots stand unrotated).
 function SpaLayout.tidyShift(name: string, on: boolean): Vector3
 	local shift = if on then SpaLayout.TIDY_SHIFT[name] else nil
@@ -425,6 +458,12 @@ end
 local function spotIn(name: string, slot: number?): CFrame
 	local onPlot = slot ~= nil and placed()
 	local shift = SpaLayout.tidyShift(name, onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG))
+		-- (switch waitLeft, issue 1867) the tip jar on the counter's far end
+		+ WaitAreaRules.jarShift(
+			name,
+			onPlot and LiveFlags.isOn(WaitAreaRules.FLAG),
+			SpaLayout.big()
+		)
 	if onPlot then
 		local attachment = placedAttachment(name, slot :: number)
 		if attachment then
@@ -558,6 +597,9 @@ end
 function SpaLayout.changed(fn: () -> ())
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(fn)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
+		:Connect(fn)
+	-- (waitLeft) the tip jar's spot moves with its switch
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WaitAreaRules.FLAG)
 		:Connect(fn)
 	local player = Players.LocalPlayer
 	if player then
