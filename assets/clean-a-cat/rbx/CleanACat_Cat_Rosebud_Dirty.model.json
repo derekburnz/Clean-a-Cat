@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Rosebud",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Dirty": true,
   "MudCount": 20,
   "TangleCount": 6,
@@ -246,7 +251,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
+           0.7049,
            0.0
           ],
           "orientation": [
@@ -343,153 +348,6 @@
        0.9686,
        0.9451,
        0.902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Rosebud_Dirty_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -0.078,
-         1.462,
-         -0.932
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.12,
-       0.04
-      ],
-      "Color": [
-       0.949,
-       0.5608,
-       0.6667
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Rosebud_Dirty_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.078,
-         1.462,
-         -0.935
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.12,
-       0.04
-      ],
-      "Color": [
-       0.949,
-       0.5608,
-       0.6667
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Rosebud_Dirty_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.384,
-         -0.938
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.156,
-       0.156,
-       0.04
-      ],
-      "Color": [
-       0.949,
-       0.5608,
-       0.6667
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -2386,7 +2244,7 @@
           "position": [
            -0.1801,
            1.5577,
-           -0.8632
+           -0.8472
           ],
           "orientation": [
            [
@@ -2410,7 +2268,7 @@
         "Size": [
          0.2727,
          0.1254,
-         0.2385
+         0.2065
         ],
         "Color": [
          0.4941,
@@ -2429,7 +2287,7 @@
           "position": [
            0.0909,
            -0.0467,
-           -0.0043
+           -0.0013
           ],
           "orientation": [
            [
@@ -2464,7 +2322,7 @@
           "position": [
            -0.1801,
            1.4483,
-           -0.9083
+           -0.8923
           ],
           "orientation": [
            [
@@ -2488,7 +2346,7 @@
         "Size": [
          0.0909,
          0.0933,
-         0.1509
+         0.1189
         ],
         "Color": [
          0.4941,
@@ -2513,7 +2371,7 @@
           "position": [
            0.0017,
            1.4483,
-           -0.9119
+           -0.8929
           ],
           "orientation": [
            [
@@ -2537,7 +2395,7 @@
         "Size": [
          0.2727,
          0.0933,
-         0.1582
+         0.1202
         ],
         "Color": [
          0.4941,
@@ -2560,7 +2418,7 @@
         "position": [
          -0.0892,
          1.511,
-         -0.8675
+         -0.8485
         ],
         "orientation": [
          [
@@ -3653,6 +3511,357 @@
       }
      },
      "name": "CleanACat_Cat_Rosebud_Dirty_Tangle04"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Rosebud_Dirty/37"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Rosebud_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3478,
+           1.6878,
+           -0.77
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3696,
+         0.2291,
+         0.3696
+        ],
+        "Color": [
+         0.949,
+         0.5608,
+         0.6667
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.3478,
+           -0.8378,
+           0.47
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Rosebud_Dirty/37",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Rosebud_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.5109,
+           1.6335,
+           -0.7048
+          ],
+          "orientation": [
+           [
+            0.8192,
+            0.0,
+            0.5736
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.5736,
+            0.0,
+            0.8192
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3348,
+         0.0913,
+         0.1826
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Rosebud_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1848,
+           1.6335,
+           -0.7048
+          ],
+          "orientation": [
+           [
+            0.6428,
+            0.0,
+            -0.766
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.766,
+            0.0,
+            0.6428
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3348,
+         0.0913,
+         0.1826
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Rosebud_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3478,
+           1.7654,
+           -0.77
+          ],
+          "orientation": [
+           [
+            0.7071,
+            0.0,
+            0.7071
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.7071,
+            0.0,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.194,
+         0.0776,
+         0.194
+        ],
+        "Color": [
+         0.5569,
+         0.1647,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Rosebud_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3478,
+           1.8135,
+           -0.77
+          ],
+          "orientation": [
+           [
+            0.9781,
+            0.0,
+            0.2079
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.2079,
+            0.0,
+            0.9781
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0924,
+         0.0628,
+         0.0924
+        ],
+        "Color": [
+         0.949,
+         0.5608,
+         0.6667
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.85,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Rosebud_Dirty_Prop"
     }
    ],
    "properties": {

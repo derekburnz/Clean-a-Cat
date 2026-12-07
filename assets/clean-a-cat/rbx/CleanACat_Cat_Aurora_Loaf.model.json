@@ -8,6 +8,11 @@
   },
   "Rarity": "Epic",
   "Cat": "Aurora",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -478,8 +483,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.011
+           1.3631,
+           0.6941
           ],
           "orientation": [
            [
@@ -509,19 +514,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.52,
            0.39,
            -0.229
           ],
           "orientation": [
            [
-            0.866,
-            -0.5,
+            0.0,
+            -1.0,
             0.0
            ],
            [
-            0.5,
-            0.866,
+            1.0,
+            0.0,
             0.0
            ],
            [
@@ -2075,6 +2080,498 @@
       }
      },
      "name": "CleanACat_Cat_Aurora_Loaf_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Loaf/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Aurora_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.8462,
+           -1.1496
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ],
+           [
+            0.0,
+            -0.7071,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.5435,
+         0.087,
+         0.1148
+        ],
+        "Color": [
+         0.1765,
+         0.1373,
+         0.4314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           -0.7726,
+           0.4289
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            -0.7071
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Aurora_Loaf/6",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Aurora_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.0708,
+           -1.3862
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ],
+           [
+            0.0,
+            -0.7071,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.6087,
+         0.0543
+        ],
+        "Color": [
+         0.6588,
+         0.902,
+         0.8118
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Aurora_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2747,
+           1.0153,
+           -1.3246
+          ],
+          "orientation": [
+           [
+            0.9265,
+            0.3762,
+            0.0
+           ],
+           [
+            -0.266,
+            0.6552,
+            0.7071
+           ],
+           [
+            0.266,
+            -0.6552,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.4783,
+         0.0543
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Aurora_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2666,
+           1.0042,
+           -1.3072
+          ],
+          "orientation": [
+           [
+            0.9265,
+            -0.3762,
+            0.0
+           ],
+           [
+            0.266,
+            0.6552,
+            0.7071
+           ],
+           [
+            -0.266,
+            -0.6552,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.4348,
+         0.0543
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.6032,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Aurora_Loaf_Prop"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Loaf/7"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Aurora_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.3484,
+           1.1467,
+           -1.4496
+          ],
+          "orientation": [
+           [
+            0.3891,
+            -0.9212,
+            0.0
+           ],
+           [
+            0.6514,
+            0.2752,
+            0.7071
+           ],
+           [
+            -0.6514,
+            -0.2752,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1196,
+         0.1196,
+         0.1143
+        ],
+        "Color": [
+         0.3686,
+         0.7451,
+         1.0
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.1149,
+           -0.3296,
+           -0.0088
+          ],
+          "orientation": [
+           [
+            0.3891,
+            0.6514,
+            -0.6514
+           ],
+           [
+            -0.9212,
+            0.2752,
+            -0.2752
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Aurora_Loaf/7",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Aurora_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.286,
+           -1.6014
+          ],
+          "orientation": [
+           [
+            0.7071,
+            -0.7071,
+            0.0
+           ],
+           [
+            0.5,
+            0.5,
+            0.7071
+           ],
+           [
+            -0.5,
+            -0.5,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1196,
+         0.1196,
+         0.1143
+        ],
+        "Color": [
+         0.451,
+         0.8667,
+         0.7059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Aurora_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3647,
+           1.1719,
+           -1.4813
+          ],
+          "orientation": [
+           [
+            0.9212,
+            -0.3891,
+            0.0
+           ],
+           [
+            0.2752,
+            0.6514,
+            0.7071
+           ],
+           [
+            -0.2752,
+            -0.6514,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1196,
+         0.1196,
+         0.1143
+        ],
+        "Color": [
+         0.3686,
+         0.7451,
+         1.0
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         1.1246,
+         -1.44
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Aurora_Loaf_Glow"
     }
    ],
    "properties": {
@@ -2110,7 +2607,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Loaf/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Loaf/8"
    },
    "children": [
     {
@@ -2188,7 +2685,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Aurora_Loaf/6"
+      "Rojo_Id": "CleanACat_Cat_Aurora_Loaf/8"
      }
     },
     {
@@ -2274,7 +2771,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Loaf/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Loaf/9"
    },
    "children": [
     {
@@ -2352,7 +2849,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Aurora_Loaf/7"
+      "Rojo_Id": "CleanACat_Cat_Aurora_Loaf/9"
      }
     },
     {

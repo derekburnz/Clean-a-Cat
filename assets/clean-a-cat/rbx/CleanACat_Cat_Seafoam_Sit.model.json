@@ -7,7 +7,12 @@
    "Float64": 1.0
   },
   "Rarity": "Epic",
-  "Cat": "Seafoam"
+  "Cat": "Seafoam",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head"
  },
  "children": [
   {
@@ -1160,7 +1165,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.608,
+           0.7429,
            0.0
           ],
           "orientation": [
@@ -1191,9 +1196,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.3234,
+           -0.4659,
            0.3325,
-           -0.1995
+           -0.247
           ],
           "orientation": [
            [
@@ -1227,7 +1232,7 @@
         "position": [
          0.0743,
          1.6007,
-         -0.2603
+         -0.2679
         ],
         "orientation": [
          [
@@ -1251,7 +1256,7 @@
       "Size": [
        0.1248,
        0.0285,
-       0.1169
+       0.1322
       ],
       "Color": [
        0.9569,
@@ -2298,7 +2303,7 @@
           "position": [
            -0.2462,
            1.6171,
-           -0.171
+           -0.1817
           ],
           "orientation": [
            [
@@ -2322,7 +2327,7 @@
         "Size": [
          0.2375,
          0.095,
-         0.2375
+         0.259
         ],
         "Color": [
          0.4784,
@@ -2341,7 +2346,7 @@
           "position": [
            -0.0296,
            -0.0444,
-           0.0
+           0.0107
           ],
           "orientation": [
            [
@@ -2474,7 +2479,7 @@
           "position": [
            -0.2838,
            1.653,
-           -0.2895
+           -0.3003
           ],
           "orientation": [
            [
@@ -2498,7 +2503,7 @@
         "Size": [
          0.1026,
          0.1083,
-         0.0604
+         0.0819
         ],
         "Color": [
          0.8784,
@@ -2560,7 +2565,7 @@
           "position": [
            0.2462,
            1.6171,
-           -0.171
+           -0.1556
           ],
           "orientation": [
            [
@@ -2584,7 +2589,7 @@
         "Size": [
          0.2375,
          0.095,
-         0.2375
+         0.2068
         ],
         "Color": [
          0.4784,
@@ -2603,7 +2608,7 @@
           "position": [
            0.0296,
            -0.0444,
-           0.0
+           -0.0154
           ],
           "orientation": [
            [
@@ -2806,6 +2811,447 @@
       }
      },
      "name": "CleanACat_Cat_Seafoam_Sit_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Seafoam_Sit/9"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Seafoam_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.7594,
+           -0.252
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.152,
+         0.38,
+         0.0813
+        ],
+        "Color": [
+         0.9647,
+         0.7255,
+         0.7961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           -0.7904,
+           0.1569
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Seafoam_Sit/9",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Seafoam_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1181,
+           1.6567,
+           -0.2877
+          ],
+          "orientation": [
+           [
+            0.5592,
+            0.829,
+            0.0
+           ],
+           [
+            -0.829,
+            0.5592,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.152,
+         0.285,
+         0.0327
+        ],
+        "Color": [
+         0.9647,
+         0.7255,
+         0.7961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Seafoam_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.078,
+           1.72,
+           -0.2698
+          ],
+          "orientation": [
+           [
+            0.8829,
+            0.4695,
+            0.0
+           ],
+           [
+            -0.4695,
+            0.8829,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.152,
+         0.3325,
+         0.057
+        ],
+        "Color": [
+         0.9569,
+         0.9333,
+         0.9647
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Seafoam_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.078,
+           1.7124,
+           -0.2341
+          ],
+          "orientation": [
+           [
+            0.8829,
+            -0.4695,
+            0.0
+           ],
+           [
+            0.4695,
+            0.8829,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.152,
+         0.3325,
+         0.1056
+        ],
+        "Color": [
+         0.9569,
+         0.9333,
+         0.9647
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Seafoam_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.1181,
+           1.6415,
+           -0.2162
+          ],
+          "orientation": [
+           [
+            0.5592,
+            -0.829,
+            0.0
+           ],
+           [
+            0.829,
+            0.5592,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.152,
+         0.285,
+         0.1298
+        ],
+        "Color": [
+         0.9647,
+         0.7255,
+         0.7961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Seafoam_Sit/10"
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Seafoam_Sit_Glow",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.0,
+             1.672,
+             -0.3325
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.19,
+           0.19,
+           0.19
+          ],
+          "Color": [
+           0.3686,
+           0.7451,
+           1.0
+          ],
+          "Material": "Neon",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "Shape": "Ball",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             0.0,
+             0.019,
+             0.0095
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Seafoam_Sit/10",
+          "Follows": "Head"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.0,
+           1.691,
+           -0.323
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Seafoam_Sit_Glow"
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.969,
+         -0.095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Seafoam_Sit_Prop"
     }
    ],
    "properties": {
@@ -3019,6 +3465,123 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Seafoam_Sit/11"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Seafoam_Sit_Tail_Band",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.6613,
+           0.1511,
+           0.1283
+          ],
+          "orientation": [
+           [
+            0.4226,
+            0.0,
+            0.9063
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.9063,
+            0.0,
+            0.4226
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0855,
+         0.2736,
+         0.2736
+        ],
+        "Color": [
+         0.9647,
+         0.7255,
+         0.7961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.152,
+           -0.0465,
+           0.0
+          ],
+          "orientation": [
+           [
+            0.4226,
+            0.0,
+            -0.9063
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.9063,
+            0.0,
+            0.4226
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Seafoam_Sit/11",
+        "Follows": "Tail"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         -0.597,
+         0.1045,
+         -0.0095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Seafoam_Sit_Tail_Band"
     }
    ],
    "properties": {

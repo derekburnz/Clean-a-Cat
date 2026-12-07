@@ -8,6 +8,11 @@
   },
   "Rarity": "Epic",
   "Cat": "Splash",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -625,8 +630,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.0
+           1.1267,
+           0.4467
           ],
           "orientation": [
            [
@@ -656,19 +661,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
-           0.39,
-           -0.24
+           -0.52,
+           0.34,
+           -0.39
           ],
           "orientation": [
            [
-            0.866,
-            -0.5,
+            0.7071,
+            -0.7071,
             0.0
            ],
            [
-            0.5,
-            0.866,
+            0.7071,
+            0.7071,
             0.0
            ],
            [
@@ -722,153 +727,6 @@
        0.9569,
        0.9333,
        0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Splash_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.5043,
-         -1.1181
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.5,
-          0.5,
-          0.7071
-         ],
-         [
-          -0.5,
-          -0.5,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.15,
-       0.15,
-       0.04
-      ],
-      "Color": [
-       0.9922,
-       0.9961,
-       1.0
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Splash_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.5712,
-         -1.1892
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.5,
-          0.5,
-          0.7071
-         ],
-         [
-          -0.5,
-          -0.5,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0975,
-       0.0975,
-       0.04
-      ],
-      "Color": [
-       0.9922,
-       0.9961,
-       1.0
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Splash_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.6168,
-         -1.239
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.5,
-          0.5,
-          0.7071
-         ],
-         [
-          -0.5,
-          -0.5,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0525,
-       0.0525,
-       0.04
-      ],
-      "Color": [
-       0.9922,
-       0.9961,
-       1.0
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -2222,6 +2080,1035 @@
       }
      },
      "name": "CleanACat_Cat_Splash_Loaf_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Splash_Loaf/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.9554,
+           -1.0173
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            0.7071,
+            0.0,
+            0.7071
+           ],
+           [
+            -0.7071,
+            0.0,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.087,
+         0.587,
+         0.587
+        ],
+        "Color": [
+         0.2471,
+         0.6824,
+         0.949
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.7726,
+           0.0,
+           0.2417
+          ],
+          "orientation": [
+           [
+            0.0,
+            0.7071,
+            -0.7071
+           ],
+           [
+            -1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Splash_Loaf/6",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.8019,
+           -1.3036
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            0.9336,
+            0.0,
+            0.3584
+           ],
+           [
+            -0.3584,
+            0.0,
+            0.9336
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1232,
+         0.1583,
+         0.1583
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.917,
+           -1.3477
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            0.9336,
+            0.0,
+            0.3584
+           ],
+           [
+            -0.3584,
+            0.0,
+            0.9336
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1232,
+         0.1054,
+         0.1054
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.032,
+           -1.3919
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            0.9336,
+            0.0,
+            0.3584
+           ],
+           [
+            -0.3584,
+            0.0,
+            0.9336
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1232,
+         0.0525,
+         0.0525
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2859,
+           0.9456,
+           -1.1389
+          ],
+          "orientation": [
+           [
+            0.3868,
+            -0.309,
+            0.8688
+           ],
+           [
+            0.7348,
+            0.6725,
+            -0.088
+           ],
+           [
+            -0.5571,
+            0.6725,
+            0.4872
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.1583,
+         0.1583
+        ],
+        "Color": [
+         0.6588,
+         0.8471,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2481,
+           1.0175,
+           -1.1934
+          ],
+          "orientation": [
+           [
+            0.3868,
+            -0.309,
+            0.8688
+           ],
+           [
+            0.7348,
+            0.6725,
+            -0.088
+           ],
+           [
+            -0.5571,
+            0.6725,
+            0.4872
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.1054,
+         0.1054
+        ],
+        "Color": [
+         0.6588,
+         0.8471,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2103,
+           1.0894,
+           -1.2479
+          ],
+          "orientation": [
+           [
+            0.3868,
+            -0.309,
+            0.8688
+           ],
+           [
+            0.7348,
+            0.6725,
+            -0.088
+           ],
+           [
+            -0.5571,
+            0.6725,
+            0.4872
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.0525,
+         0.0525
+        ],
+        "Color": [
+         0.6588,
+         0.8471,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.1767,
+           1.1833,
+           -0.9012
+          ],
+          "orientation": [
+           [
+            0.2391,
+            0.809,
+            0.537
+           ],
+           [
+            0.4133,
+            0.4156,
+            -0.8102
+           ],
+           [
+            -0.8787,
+            0.4156,
+            -0.235
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.1583,
+         0.1583
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.1533,
+           1.2237,
+           -0.9872
+          ],
+          "orientation": [
+           [
+            0.2391,
+            0.809,
+            0.537
+           ],
+           [
+            0.4133,
+            0.4156,
+            -0.8102
+           ],
+           [
+            -0.8787,
+            0.4156,
+            -0.235
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.1054,
+         0.1054
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.1299,
+           1.2642,
+           -1.0731
+          ],
+          "orientation": [
+           [
+            0.2391,
+            0.809,
+            0.537
+           ],
+           [
+            0.4133,
+            0.4156,
+            -0.8102
+           ],
+           [
+            -0.8787,
+            0.4156,
+            -0.235
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.0525,
+         0.0525
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1767,
+           1.1833,
+           -0.9012
+          ],
+          "orientation": [
+           [
+            -0.2391,
+            0.809,
+            -0.537
+           ],
+           [
+            0.4133,
+            -0.4156,
+            -0.8102
+           ],
+           [
+            -0.8787,
+            -0.4156,
+            -0.235
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.1583,
+         0.1583
+        ],
+        "Color": [
+         0.6588,
+         0.8471,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1533,
+           1.2237,
+           -0.9872
+          ],
+          "orientation": [
+           [
+            -0.2391,
+            0.809,
+            -0.537
+           ],
+           [
+            0.4133,
+            -0.4156,
+            -0.8102
+           ],
+           [
+            -0.8787,
+            -0.4156,
+            -0.235
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.1054,
+         0.1054
+        ],
+        "Color": [
+         0.6588,
+         0.8471,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1299,
+           1.2642,
+           -1.0731
+          ],
+          "orientation": [
+           [
+            -0.2391,
+            0.809,
+            -0.537
+           ],
+           [
+            0.4133,
+            -0.4156,
+            -0.8102
+           ],
+           [
+            -0.8787,
+            -0.4156,
+            -0.235
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.0525,
+         0.0525
+        ],
+        "Color": [
+         0.6588,
+         0.8471,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2859,
+           0.9456,
+           -1.1389
+          ],
+          "orientation": [
+           [
+            -0.3868,
+            -0.309,
+            -0.8688
+           ],
+           [
+            0.7348,
+            -0.6725,
+            -0.088
+           ],
+           [
+            -0.5571,
+            -0.6725,
+            0.4872
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.1583,
+         0.1583
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2481,
+           1.0175,
+           -1.1934
+          ],
+          "orientation": [
+           [
+            -0.3868,
+            -0.309,
+            -0.8688
+           ],
+           [
+            0.7348,
+            -0.6725,
+            -0.088
+           ],
+           [
+            -0.5571,
+            -0.6725,
+            0.4872
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.1054,
+         0.1054
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2103,
+           1.0894,
+           -1.2479
+          ],
+          "orientation": [
+           [
+            -0.3868,
+            -0.309,
+            -0.8688
+           ],
+           [
+            0.7348,
+            -0.6725,
+            -0.088
+           ],
+           [
+            -0.5571,
+            -0.6725,
+            0.4872
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0978,
+         0.0525,
+         0.0525
+        ],
+        "Color": [
+         0.5608,
+         0.8275,
+         0.9961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Splash_Loaf_Prop"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Splash_Loaf/7"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Splash_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.0553,
+           -1.1172
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ],
+           [
+            0.0,
+            -0.7071,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2391,
+         0.2391,
+         0.2391
+        ],
+        "Color": [
+         0.3686,
+         0.7451,
+         1.0
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Ball",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.0435,
+           0.0
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            -0.7071
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Splash_Loaf/7",
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         1.086,
+         -1.1479
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Splash_Loaf_Glow"
     }
    ],
    "properties": {
@@ -2257,7 +3144,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Splash_Loaf/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Splash_Loaf/8"
    },
    "children": [
     {
@@ -2335,7 +3222,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Splash_Loaf/6"
+      "Rojo_Id": "CleanACat_Cat_Splash_Loaf/8"
      }
     },
     {
@@ -2421,7 +3308,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Splash_Loaf/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Splash_Loaf/9"
    },
    "children": [
     {
@@ -2499,7 +3386,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Splash_Loaf/7"
+      "Rojo_Id": "CleanACat_Cat_Splash_Loaf/9"
      }
     },
     {

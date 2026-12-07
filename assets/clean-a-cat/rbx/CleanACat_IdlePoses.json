@@ -514,6 +514,528 @@
    "lick": 0.0,
    "doze": 0.0
   },
+  "Oatmeal": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Dusty": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Marshmallow": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Cocoa": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Freckle": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Noodle": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Button": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Mittens": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Sooty": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Ginger": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Pickle": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Waffle": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Bean": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Socks": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Pebble": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Caramel": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Zigzag": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Hazel": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Checkers": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Sandy": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Bandit": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Cinnamon": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Ripple": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Honeycomb": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Stormy": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Butterscotch": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Fudge": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Dapple": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Truffle": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Nutmeg": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Saffron": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Marmalade": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Blueberry": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Lavender": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Mintleaf": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Rosebud": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Frosty": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Coral": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Sapphire": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Amber": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Plum": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Seashell": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Jellybean": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Cherry": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Snowdrop": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Peacock": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Lemondrop": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Bubblegum": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Opal": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Sorbet": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Galaxy": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Candyfloss": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Comet": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Glacier": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Ember": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Rainbow": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Thunder": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Lullaby": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
   "Bathtile": {
    "stand": 0.0,
    "loaf": -0.285,
@@ -596,6 +1118,24 @@
    "doze": 0.0
   },
   "WhiteTiger": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Clockwork": {
+   "stand": 0.0,
+   "loaf": -0.285,
+   "sleep": -0.285,
+   "stretch": 0.216,
+   "sit": 0.0,
+   "lick": 0.0,
+   "doze": 0.0
+  },
+  "Lantern": {
    "stand": 0.0,
    "loaf": -0.285,
    "sleep": -0.285,

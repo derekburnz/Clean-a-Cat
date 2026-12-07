@@ -7,7 +7,13 @@
    "Float64": 1.0
   },
   "Rarity": "Legendary",
-  "Cat": "Starcoat"
+  "Cat": "Starcoat",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
+  "PropSlot2": "Back"
  },
  "children": [
   {
@@ -474,7 +480,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
+           1.2,
            0.0
           ],
           "orientation": [
@@ -505,19 +511,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.52,
            0.39,
            -0.24
           ],
           "orientation": [
            [
-            0.866,
-            -0.5,
+            0.0,
+            -1.0,
             0.0
            ],
            [
-            0.5,
-            0.866,
+            1.0,
+            0.0,
             0.0
            ],
            [
@@ -1924,6 +1930,1434 @@
       }
      },
      "name": "CleanACat_Cat_Starcoat_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Starcoat/11"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.6226,
+           -0.7591
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.6957,
+         0.087,
+         0.0978
+        ],
+        "Color": [
+         0.949,
+         0.7569,
+         0.3059
+        ],
+        "Material": "Metal",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           -0.7726,
+           0.4591
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Starcoat/11",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2228,
+           1.8346,
+           -0.7591
+          ],
+          "orientation": [
+           [
+            -0.9374,
+            0.0,
+            0.3482
+           ],
+           [
+            0.3482,
+            0.0,
+            0.9374
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0489,
+         0.0489,
+         0.4058
+        ],
+        "Color": [
+         0.949,
+         0.7569,
+         0.3059
+        ],
+        "Material": "Metal",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2736,
+           2.2367,
+           -0.7503
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            0.0,
+            0.9781
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.9781,
+            0.0,
+            -0.2079
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3568,
+           2.2367,
+           -0.768
+          ],
+          "orientation": [
+           [
+            0.2079,
+            0.0,
+            -0.9781
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.9781,
+            0.0,
+            0.2079
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0749,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3984,
+           2.2059,
+           -0.7768
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            0.9303,
+            0.3023
+           ],
+           [
+            0.0,
+            0.309,
+            -0.9511
+           ],
+           [
+            -0.9781,
+            -0.1977,
+            -0.0642
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0738,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4241,
+           2.1249,
+           -0.7823
+          ],
+          "orientation": [
+           [
+            0.2079,
+            0.9303,
+            -0.3023
+           ],
+           [
+            0.0,
+            0.309,
+            0.9511
+           ],
+           [
+            0.9781,
+            -0.1977,
+            0.0642
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0727,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4083,
+           2.075,
+           -0.7789
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            0.5749,
+            -0.7913
+           ],
+           [
+            0.0,
+            -0.809,
+            -0.5878
+           ],
+           [
+            -0.9781,
+            -0.1222,
+            0.1682
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0715,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3409,
+           2.0249,
+           -0.7646
+          ],
+          "orientation": [
+           [
+            0.2079,
+            0.5749,
+            0.7913
+           ],
+           [
+            0.0,
+            -0.809,
+            0.5878
+           ],
+           [
+            0.9781,
+            -0.1222,
+            -0.1682
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0704,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2895,
+           2.0249,
+           -0.7537
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            -0.5749,
+            -0.7913
+           ],
+           [
+            0.0,
+            -0.809,
+            0.5878
+           ],
+           [
+            -0.9781,
+            0.1222,
+            0.1682
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0692,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2222,
+           2.075,
+           -0.7394
+          ],
+          "orientation": [
+           [
+            0.2079,
+            -0.5749,
+            0.7913
+           ],
+           [
+            0.0,
+            -0.809,
+            -0.5878
+           ],
+           [
+            0.9781,
+            0.1222,
+            -0.1682
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0681,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2063,
+           2.1249,
+           -0.736
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            -0.9303,
+            0.3023
+           ],
+           [
+            0.0,
+            0.309,
+            0.9511
+           ],
+           [
+            -0.9781,
+            0.1977,
+            -0.0642
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.067,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.232,
+           2.2059,
+           -0.7414
+          ],
+          "orientation": [
+           [
+            0.2079,
+            -0.9303,
+            -0.3023
+           ],
+           [
+            0.0,
+            0.309,
+            -0.9511
+           ],
+           [
+            0.9781,
+            0.1977,
+            0.0642
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0658,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2228,
+           1.8346,
+           -0.7591
+          ],
+          "orientation": [
+           [
+            -0.9374,
+            0.0,
+            -0.3482
+           ],
+           [
+            -0.3482,
+            0.0,
+            0.9374
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0489,
+         0.0489,
+         0.4058
+        ],
+        "Color": [
+         0.949,
+         0.7569,
+         0.3059
+        ],
+        "Material": "Metal",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.3568,
+           2.2367,
+           -0.768
+          ],
+          "orientation": [
+           [
+            0.2079,
+            0.0,
+            0.9781
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.9781,
+            0.0,
+            0.2079
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2736,
+           2.2367,
+           -0.7503
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            0.0,
+            -0.9781
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.9781,
+            0.0,
+            -0.2079
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0749,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.232,
+           2.2059,
+           -0.7414
+          ],
+          "orientation": [
+           [
+            0.2079,
+            0.9303,
+            0.3023
+           ],
+           [
+            0.0,
+            0.309,
+            -0.9511
+           ],
+           [
+            -0.9781,
+            0.1977,
+            0.0642
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0738,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2063,
+           2.1249,
+           -0.736
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            0.9303,
+            -0.3023
+           ],
+           [
+            0.0,
+            0.309,
+            0.9511
+           ],
+           [
+            0.9781,
+            0.1977,
+            -0.0642
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0727,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2222,
+           2.075,
+           -0.7394
+          ],
+          "orientation": [
+           [
+            0.2079,
+            0.5749,
+            -0.7913
+           ],
+           [
+            0.0,
+            -0.809,
+            -0.5878
+           ],
+           [
+            -0.9781,
+            0.1222,
+            -0.1682
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0715,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2895,
+           2.0249,
+           -0.7537
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            0.5749,
+            0.7913
+           ],
+           [
+            0.0,
+            -0.809,
+            0.5878
+           ],
+           [
+            0.9781,
+            0.1222,
+            0.1682
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0704,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.3409,
+           2.0249,
+           -0.7646
+          ],
+          "orientation": [
+           [
+            0.2079,
+            -0.5749,
+            -0.7913
+           ],
+           [
+            0.0,
+            -0.809,
+            0.5878
+           ],
+           [
+            -0.9781,
+            -0.1222,
+            -0.1682
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0692,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.4083,
+           2.075,
+           -0.7789
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            -0.5749,
+            0.7913
+           ],
+           [
+            0.0,
+            -0.809,
+            -0.5878
+           ],
+           [
+            0.9781,
+            -0.1222,
+            0.1682
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0681,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.4241,
+           2.1249,
+           -0.7823
+          ],
+          "orientation": [
+           [
+            0.2079,
+            -0.9303,
+            0.3023
+           ],
+           [
+            0.0,
+            0.309,
+            0.9511
+           ],
+           [
+            -0.9781,
+            -0.1977,
+            0.0642
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.067,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.3984,
+           2.2059,
+           -0.7768
+          ],
+          "orientation": [
+           [
+            -0.2079,
+            -0.9303,
+            -0.3023
+           ],
+           [
+            0.0,
+            0.309,
+            -0.9511
+           ],
+           [
+            0.9781,
+            -0.1977,
+            -0.0642
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0658,
+         0.2065,
+         0.0851
+        ],
+        "Color": [
+         1.0,
+         0.9569,
+         0.6902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Starcoat/12"
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Starcoat_Glow",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.3152,
+             2.1335,
+             -0.77
+            ],
+            "orientation": [
+             [
+              0.7071,
+              -0.7071,
+              0.0
+             ],
+             [
+              0.7071,
+              0.7071,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.087,
+           0.087,
+           0.1087
+          ],
+          "Color": [
+           0.949,
+           0.7098,
+           0.2275
+          ],
+          "Material": "Neon",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             -0.2998,
+             0.146,
+             0.0109
+            ],
+            "orientation": [
+             [
+              0.7071,
+              0.7071,
+              0.0
+             ],
+             [
+              -0.7071,
+              0.7071,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Starcoat/12",
+          "Follows": "Head"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Starcoat_Glow",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.3152,
+             2.1335,
+             -0.77
+            ],
+            "orientation": [
+             [
+              0.7071,
+              -0.7071,
+              0.0
+             ],
+             [
+              0.7071,
+              0.7071,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.087,
+           0.087,
+           0.1087
+          ],
+          "Color": [
+           0.949,
+           0.7098,
+           0.2275
+          ],
+          "Material": "Neon",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         },
+         "attributes": {
+          "Follows": "Head"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.0,
+           2.0248,
+           -0.7591
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Starcoat_Glow"
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.85,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Starcoat_Prop"
     }
    ],
    "properties": {
@@ -2775,6 +4209,1434 @@
     }
    },
    "name": "CleanACat_Cat_Starcoat_LegB2"
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Starcoat/13"
+   },
+   "children": [
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.96,
+         0.211
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3,
+       0.14,
+       0.14
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "Metal",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         0.0,
+         -0.96,
+         -0.211
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Cat_Starcoat/13",
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.26,
+         1.155,
+         0.251
+        ],
+        "orientation": [
+         [
+          -0.738,
+          -0.1122,
+          0.6654
+         ],
+         [
+          0.6748,
+          -0.1228,
+          0.7277
+         ],
+         [
+          0.0,
+          0.9861,
+          0.1663
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.08,
+       0.05,
+       0.4809
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "Metal",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.3609,
+         1.4942,
+         0.3325
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          0.0594,
+          0.9397
+         ],
+         [
+          0.1736,
+          0.9848,
+          0.0
+         ],
+         [
+          -0.9254,
+          0.1632,
+          -0.342
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0399,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.492,
+         1.4942,
+         0.285
+        ],
+        "orientation": [
+         [
+          0.3368,
+          0.0594,
+          -0.9397
+         ],
+         [
+          -0.1736,
+          0.9848,
+          0.0
+         ],
+         [
+          0.9254,
+          0.1632,
+          0.342
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0395,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.551,
+         1.4472,
+         0.2549
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          0.9121,
+          0.2339
+         ],
+         [
+          0.1736,
+          0.3043,
+          -0.9366
+         ],
+         [
+          -0.9254,
+          -0.2749,
+          -0.2609
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0391,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.5836,
+         1.3165,
+         0.2188
+        ],
+        "orientation": [
+         [
+          0.3368,
+          0.9121,
+          -0.2339
+         ],
+         [
+          -0.1736,
+          0.3043,
+          0.9366
+         ],
+         [
+          0.9254,
+          -0.2749,
+          0.2609
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0386,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.5555,
+         1.2405,
+         0.215
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          0.5043,
+          -0.7951
+         ],
+         [
+          0.1736,
+          -0.7967,
+          -0.5789
+         ],
+         [
+          -0.9254,
+          -0.333,
+          0.1808
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0382,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.4478,
+         1.1582,
+         0.2487
+        ],
+        "orientation": [
+         [
+          0.3368,
+          0.5043,
+          0.7951
+         ],
+         [
+          -0.1736,
+          -0.7967,
+          0.5789
+         ],
+         [
+          0.9254,
+          -0.333,
+          -0.1808
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0555,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.3686,
+         1.1597,
+         0.2684
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          -0.6004,
+          -0.7253
+         ],
+         [
+          0.1736,
+          -0.7967,
+          0.5789
+         ],
+         [
+          -0.9254,
+          0.069,
+          0.3726
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0373,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.2675,
+         1.2404,
+         0.3206
+        ],
+        "orientation": [
+         [
+          0.3368,
+          -0.6004,
+          0.7253
+         ],
+         [
+          -0.1736,
+          -0.7967,
+          -0.5789
+         ],
+         [
+          0.9254,
+          0.069,
+          -0.3726
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0368,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.2486,
+         1.3163,
+         0.3419
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          -0.8753,
+          0.3469
+         ],
+         [
+          0.1736,
+          0.3043,
+          0.9366
+         ],
+         [
+          -0.9254,
+          0.3757,
+          0.0495
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0364,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.2971,
+         1.4469,
+         0.349
+        ],
+        "orientation": [
+         [
+          0.3368,
+          -0.8753,
+          -0.3469
+         ],
+         [
+          -0.1736,
+          0.3043,
+          -0.9366
+         ],
+         [
+          0.9254,
+          0.3757,
+          -0.0495
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0359,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.26,
+         1.155,
+         0.251
+        ],
+        "orientation": [
+         [
+          -0.738,
+          0.1122,
+          -0.6654
+         ],
+         [
+          -0.6748,
+          -0.1228,
+          0.7277
+         ],
+         [
+          0.0,
+          0.9861,
+          0.1663
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.08,
+       0.05,
+       0.4809
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "Metal",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.4919,
+         1.4942,
+         0.2848
+        ],
+        "orientation": [
+         [
+          0.3368,
+          -0.0594,
+          0.9397
+         ],
+         [
+          0.1736,
+          0.9848,
+          0.0
+         ],
+         [
+          -0.9254,
+          0.1632,
+          0.342
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0399,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.361,
+         1.4942,
+         0.3327
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          -0.0594,
+          -0.9397
+         ],
+         [
+          -0.1736,
+          0.9848,
+          0.0
+         ],
+         [
+          0.9254,
+          0.1632,
+          -0.342
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0395,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.2966,
+         1.4472,
+         0.3475
+        ],
+        "orientation": [
+         [
+          0.3368,
+          0.8753,
+          0.3469
+         ],
+         [
+          0.1736,
+          0.3043,
+          -0.9366
+         ],
+         [
+          -0.9254,
+          0.3757,
+          -0.0495
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0391,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.2483,
+         1.3165,
+         0.3409
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          0.8753,
+          -0.3469
+         ],
+         [
+          -0.1736,
+          0.3043,
+          0.9366
+         ],
+         [
+          0.9254,
+          0.3757,
+          0.0495
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0386,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.2673,
+         1.2405,
+         0.3199
+        ],
+        "orientation": [
+         [
+          0.3368,
+          0.6004,
+          -0.7253
+         ],
+         [
+          0.1736,
+          -0.7967,
+          -0.5789
+         ],
+         [
+          -0.9254,
+          0.069,
+          -0.3726
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0381,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.3685,
+         1.1597,
+         0.2682
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          0.6004,
+          0.7253
+         ],
+         [
+          -0.1736,
+          -0.7967,
+          0.5789
+         ],
+         [
+          0.9254,
+          0.069,
+          0.3726
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0377,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.4478,
+         1.1582,
+         0.2487
+        ],
+        "orientation": [
+         [
+          0.3368,
+          -0.5043,
+          -0.7951
+         ],
+         [
+          0.1736,
+          -0.7967,
+          0.5789
+         ],
+         [
+          -0.9254,
+          -0.333,
+          -0.1808
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0546,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.5558,
+         1.2404,
+         0.2156
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          -0.5043,
+          0.7951
+         ],
+         [
+          -0.1736,
+          -0.7967,
+          -0.5789
+         ],
+         [
+          0.9254,
+          -0.333,
+          0.1808
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0369,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.584,
+         1.3163,
+         0.2199
+        ],
+        "orientation": [
+         [
+          0.3368,
+          -0.9121,
+          0.2339
+         ],
+         [
+          0.1736,
+          0.3043,
+          0.9366
+         ],
+         [
+          -0.9254,
+          -0.2749,
+          0.2609
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0363,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Starcoat_Prop2",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.5515,
+         1.4469,
+         0.2564
+        ],
+        "orientation": [
+         [
+          -0.3368,
+          -0.9121,
+          -0.2339
+         ],
+         [
+          -0.1736,
+          0.3043,
+          -0.9366
+         ],
+         [
+          0.9254,
+          -0.2749,
+          -0.2609
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0359,
+       0.33,
+       0.1394
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Starcoat/14"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Starcoat_Wings_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4196,
+           1.3302,
+           0.29
+          ],
+          "orientation": [
+           [
+            0.7065,
+            -0.6225,
+            0.3368
+           ],
+           [
+            0.6964,
+            0.6964,
+            -0.1736
+           ],
+           [
+            -0.1265,
+            0.3572,
+            0.9254
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1,
+         0.1,
+         0.1178
+        ],
+        "Color": [
+         0.3686,
+         0.7451,
+         1.0
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.3702,
+           0.1493,
+           -0.1936
+          ],
+          "orientation": [
+           [
+            0.7065,
+            0.6964,
+            -0.1265
+           ],
+           [
+            -0.6225,
+            0.6964,
+            0.3572
+           ],
+           [
+            0.3368,
+            -0.1736,
+            0.9254
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Starcoat/14",
+        "Follows": "Body"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Starcoat_Wings_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.4195,
+           1.3302,
+           0.2897
+          ],
+          "orientation": [
+           [
+            0.6225,
+            -0.7065,
+            -0.3368
+           ],
+           [
+            0.6964,
+            0.6964,
+            -0.1736
+           ],
+           [
+            0.3572,
+            -0.1265,
+            0.9254
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1,
+         0.1,
+         0.1174
+        ],
+        "Color": [
+         0.3686,
+         0.7451,
+         1.0
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Body"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         1.21,
+         0.211
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Starcoat_Wings_Glow"
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "name": "CleanACat_Cat_Starcoat_Prop2"
   }
  ],
  "properties": {

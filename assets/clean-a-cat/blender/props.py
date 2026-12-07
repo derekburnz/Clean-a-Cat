@@ -746,6 +746,741 @@ PIECES = {"Stardust": {"Glow": "Prop", "Comet_Glow": "Prop2", "Tail_Star": "Tail
           "Phoenix": {"Glow": "Prop", "Wings_Glow": "Prop2"}, "Moonstag": {"Glow": "Prop", "Grove_Glow": "Prop2"},
           "Djinn": {"Glow": "Prop"}, "WhiteTiger": {"Gem_Glow": "Prop", "Flake_Glow": "Prop2"},
           "Clockwork": {"Glow": "Prop", "Key_Glow": "Prop2"}, "Lantern": {"Glow": "Prop", "Lamp_Glow": "Prop2"}}
+# ------------------------------------------------------------------- the Index cats' pieces (#1942) --
+# The owner, 2026-12-06: "The adding symbols to cats forehead seems like a low effort way of customization start
+# adding accessory's / changing cat to fit the theme ... clockwork is a really good design" and "different coloring,
+# props, eye color, glow, or body changes etc are good ways to do it more significant changes the rarer they are
+# especially epic+". So no Index cat has a mark on its brow any more. A Rare cat wears one small piece; an Epic cat a
+# head piece with a lit part, most a tail piece too; a Legendary cat a head piece and a back piece, both lit. Ideas
+# from the owner's Cat Cafe library (cat-theme-extras, cat-polish-2739, the cool cats kit); every piece here is ours.
+# The bow sits on the head's corner at the cat's left (+x), so a small piece sits on the right (FR).
+FR = Vector((-0.32, -0.23, 0.0))            # the head top's front corner at the cat's right, in front of the ear
+I3 = Matrix.Identity(3)
+
+
+def _v(*c):
+    return Vector(c)
+
+
+def _tail_rot(ctx):
+    """The tail's tip, its direction, its thickness and the turn that stands a part's z along it."""
+    tip, d, th, a, b2 = _tail_axes(ctx)
+    return tip, d, th, Matrix((a, b2, d)).transposed()
+
+
+def _tail_ring(ctx, suffix, sw, back=0.16, h=0.09):
+    """A band round the tail a little before its tip (its own object, riding the Tail)."""
+    tip, d, th, R = _tail_rot(ctx)
+    T = ctx.piece(suffix, "tail", tuple(tip))
+    T.cyl(tuple(_off_floor(ctx, tip - d * back, th * 0.8)), th * 0.8, h, sw, rot=R, segments=8)
+    return T
+
+
+def _tail_gem(ctx, suffix, sw, r=0.8):
+    """A lit ball on the tail's tip."""
+    tip, d, th, _a, _b = _tail_axes(ctx)
+    T = ctx.piece(suffix, "tail", tuple(tip))
+    T.ico(tuple(_off_floor(ctx, tip + d * 0.06, th * r)), th * r, sw)
+
+
+def _neck(ctx, band, w=0.17):
+    """A band round the neck, drawn in the Body's space like the mascot's collar: (the pen, the spot under the chin
+    a charm hangs at)."""
+    M = Pen(ctx.main, -ctx.origin, I3, 1.0)
+    d = ctx.d
+    if ctx.body == "walk":
+        (cx, cy, cz), (sx, sy, sz) = d["body"]
+        front = cy - sy / 2
+        M.box((cx, front + 0.33, cz), (sx + 0.11, w, sz + 0.11), band)
+        M.box((cx, front + 0.1, cz - 0.1), (0.3, 0.34, 0.11), band)                 # the tab a charm hangs from
+        return M, Vector((cx, front - 0.11, cz - 0.17))
+    (cx, cy, cz), (sx, sy, sz) = d["chest"]
+    z = d["neck"][2] - 0.2
+    M.box((cx, cy + 0.01, z), (sx + 0.11, sy + 0.11, w), band)
+    return M, Vector((cx, cy - sy / 2 - 0.13, z - 0.15))
+
+
+def _model_pen(ctx, suffix, at):
+    """A pen in the Body's space for an extra object pivoted at `at`."""
+    b = Builder()
+    ctx.extra[suffix] = (b, Vector(at))
+    return Pen(b, -Vector(at), I3, 1.0)
+
+
+# Rare: one small piece ------------------------------------------------------------------------------------------
+def berry_sprig(ctx):
+    """Blueberry: two blueberries and a leaf on the head's front corner."""
+    P = ctx.pen("head")
+    P.sphere(tuple(FR + _v(0, 0, 0.11)), 0.15, "fur_indigo", segments=8, rings=5)
+    P.box(tuple(FR + _v(0, 0, 0.265)), (0.08, 0.08, 0.03), "pastel_sky", rot=_rz(45))
+    P.sphere(tuple(FR + _v(0.21, 0.04, 0.08)), 0.11, "aurora_violet", segments=8, rings=5)
+    P.box(tuple(FR + _v(0.21, 0.04, 0.195)), (0.06, 0.06, 0.03), "pastel_sky", rot=_rz(45))
+    P.sphere(tuple(FR + _v(-0.02, 0.2, 0.06)), 0.15, "leaf_green", scale=(0.7, 1.2, 0.3), segments=8, rings=4)
+
+
+def leaf_sprout(ctx):
+    """Mintleaf: a sprout on the crown, a stem with two deep green leaves."""
+    P = ctx.pen("head")
+    P.box((0, -0.06, 0.1), (0.06, 0.06, 0.24), "leaf_dark")
+    for sx in (-1, 1):
+        P.sphere((sx * 0.16, -0.06, 0.29 + 0.02 * sx), 0.2, "fur_emerald", scale=(1, 0.35, 0.5), rot=_ry(-sx * 30),
+                 segments=8, rings=4)
+
+
+def rose_clip(ctx):
+    """Rosebud: a deep pink rose with two leaves on the head's front corner."""
+    P = ctx.pen("head")
+    for sx, a in ((-1, 35), (1, -50)):
+        P.sphere(tuple(FR + _v(sx * 0.15, 0.06, 0.04)), 0.14, "leaf_green", scale=(1.1, 0.6, 0.3), rot=_rz(a),
+                 segments=8, rings=4)
+    _rose(P, tuple(FR + _v(0, 0, 0.09)), 0.17, "fur_strawberry", "royal_berry")
+
+
+def earmuffs(ctx):
+    """Frosty: blue earmuffs, a band over the head behind the ears with a white puff at each side. Behind the ears,
+    so the bow keeps the head's front corner."""
+    P, w = ctx.pen("head"), ctx.hw
+    y = 0.25
+    P.box((0, y, 0.025), (2 * w + 0.09, 0.1, 0.07), "eye_blue")
+    for sx in (-1, 1):
+        P.box((sx * (w + 0.02), y, -0.13), (0.045, 0.09, 0.3), "eye_blue")
+        P.sphere((sx * (w + 0.07), y - 0.03, -0.3), 0.21, "fur_white", scale=(0.55, 1, 1), segments=8, rings=5)
+
+
+def gem_tiara(ctx, band="fur_silver", gems=("eye_sky",), solid="galaxy_blue"):
+    """Sapphire: a silver tiara across the brow with a lit blue gem in its tall middle point."""
+    P = ctx.pen("head")
+    y = -0.27
+    G = ctx.piece("Glow", "head", (0, y, 0.14))
+    P.box((0, y, 0.03), (0.66, 0.085, 0.08), band)
+    P.box((0, y, 0.14), (0.22, 0.07, 0.22), band, rot=_ry(45))
+    G.box((0, y - 0.03, 0.14), (0.12, 0.06, 0.12), gems[0], rot=_ry(45))
+    for k, sx in enumerate((-1, 1)):
+        P.box((sx * 0.21, y, 0.09), (0.12, 0.06, 0.12), band, rot=_ry(45))
+        if len(gems) > 1:
+            G.box((sx * 0.21, y - 0.025, 0.09), (0.07, 0.05, 0.07), gems[1 + k], rot=_ry(45))
+        else:
+            P.box((sx * 0.21, y - 0.02, 0.09), (0.06, 0.05, 0.06), solid, rot=_ry(45))
+
+
+def amber_pendant(ctx):
+    """Amber: a dark collar with a big lit amber stone in a gold setting under the chin."""
+    M, at = _neck(ctx, "fur_seal")
+    G = _model_pen(ctx, "Glow", at)
+    M.cyl(tuple(at), 0.17, 0.09, GOLD, rot=_rx(90), segments=8)
+    G.box(tuple(at + _v(0, -0.035, 0)), (0.15, 0.07, 0.15), "eye_amber", rot=_ry(45))
+
+
+def beret(ctx):
+    """Plum: a pink beret worn to one side with a stalk on top."""
+    P = ctx.pen("head")
+    c = _v(-0.1, -0.08, 0.06)
+    P.cyl(tuple(c + _v(0, 0, -0.03)), 0.24, 0.07, "royal_berry", segments=10)
+    P.sphere(tuple(c + _v(-0.04, 0, 0.05)), 0.33, "fur_strawberry", scale=(1, 1, 0.42), rot=_ry(10), segments=10, rings=5)
+    P.box(tuple(c + _v(-0.04, 0, 0.2)), (0.05, 0.05, 0.1), "royal_berry")
+
+
+def snowdrop_flower(ctx):
+    """Snowdrop: a snowdrop on the head's front corner, a green stem bent over with a white bell of three petals."""
+    P = ctx.pen("head")
+    a, b, c = FR + _v(0, 0.02, -0.01), FR + _v(0.02, 0.02, 0.36), FR + _v(0.16, -0.04, 0.42)
+    P.bar(tuple(a), tuple(b), 0.05, 0.05, "leaf_dark", up=(0, 1, 0))
+    P.bar(tuple(b - _v(0, 0, 0.02)), tuple(c), 0.05, 0.045, "leaf_dark", up=(0, 1, 0))
+    P.sphere(tuple(c + _v(0.02, 0, -0.03)), 0.07, "leaf_green", segments=6, rings=4)
+    P.cyl(tuple(c + _v(0.02, 0, -0.16)), 0.06, 0.2, "milk", r2=0.14, rot=_rx(180), segments=6)
+    P.sphere(tuple(a + _v(-0.1, 0.05, 0.1)), 0.16, "leaf_green", scale=(0.35, 0.5, 1.1), rot=_ry(18), segments=6, rings=4)
+
+
+def lemon_slice(ctx):
+    """Lemondrop: a whole lemon on the head's front corner, gold with a nub at each end, a green leaf and a stalk
+    on top."""
+    P = ctx.pen("head")
+    c = FR + _v(0.02, 0.0, 0.12)
+    R = _rz(-20)
+    P.sphere(tuple(c), 0.16, "coat_star", scale=(1.3, 1, 1), rot=R, segments=8, rings=5)
+    for sx in (-1, 1):
+        P.ico(tuple(c + R @ _v(sx * 0.2, 0, 0)), 0.055, "coat_star")
+    P.box(tuple(c + _v(0, 0, 0.17)), (0.045, 0.045, 0.08), "leaf_dark")
+    P.sphere(tuple(c + _v(0.1, 0.02, 0.18)), 0.13, "leaf_green", scale=(1, 0.55, 0.3), rot=_ry(-20), segments=8, rings=4)
+
+
+def party_hat(ctx):
+    """Bubblegum: a sky blue party hat with pink bands and a white bobble."""
+    P = ctx.pen("head")
+    c = _v(0, -0.05, 0.0)
+    P.cyl(tuple(c + _v(0, 0, 0.27)), 0.21, 0.56, "bow_sky", r2=0.03, segments=10)
+    P.cyl(tuple(c + _v(0, 0, 0.04)), 0.225, 0.08, "bow_pink", segments=10)
+    P.cyl(tuple(c + _v(0, 0, 0.27)), 0.125, 0.07, "bow_pink", segments=10)
+    P.ico(tuple(c + _v(0, 0, 0.58)), 0.085, "milk")
+
+
+# Epic: a head piece with a lit part, most with a tail piece ------------------------------------------------------
+def tiger_lily(ctx):
+    """Tigerlily: a big tiger lily on the head's front corner, six orange petals round a lit gold heart, and a red
+    band on the tail."""
+    P = ctx.pen("head")
+    c = FR + _v(0.02, 0.02, 0.0)
+    G = ctx.piece("Glow", "head", tuple(c + _v(0, 0, 0.12)))
+    P.cyl(tuple(c + _v(0, 0, 0.025)), 0.09, 0.07, "leaf_dark", segments=8)
+    for k in range(6):
+        R = _rz(60 * k + 15) @ _rx(-52)
+        P.box(tuple(c + R @ _v(0, 0, 0.19) + _v(0, 0, 0.03)), (0.17, 0.05 + 0.003 * k, 0.36),
+              ("eye_copper", "bowl_red")[k % 2], rot=R)
+    G.ico(tuple(c + _v(0, 0, 0.13)), 0.075, NEON_GOLD)
+    _tail_ring(ctx, "Tail_Band", "bowl_red")
+
+
+def splash_crown(ctx):
+    """Splash: a crown of water, five drops standing round a lit drop, and a lit drop on the tail's tip."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, -0.02, 0.2))
+    y0 = -0.02
+    P.cyl((0, y0, 0.03), 0.27, 0.08, "water", segments=10)
+    for k in range(5):
+        a = math.radians(-90 + 72 * k)
+        R = _rz(-90 + 72 * k + 90) @ _rx(-24)
+        ht = 0.34 if k == 0 else 0.27
+        P.cyl((0.24 * math.cos(a), y0 + 0.24 * math.sin(a), 0.05 + ht / 2), 0.085, ht, ("spa_sky", "pastel_sky")[k % 2],
+              r2=0.012, rot=R, segments=6)
+    G.ico((0, y0, 0.16), 0.11, NEON_SKY)
+    _tail_gem(ctx, "Tail_Drop_Glow", NEON_SKY)
+
+
+def _maple(P, c, s, sw, R, t=0.05):
+    """A maple leaf stood up facing the front: three points on their corners and a stem, s its half width."""
+    c = Vector(c)
+    for i, (x, z, w) in enumerate(((0.0, 0.3, 0.62), (-0.42, 0.0, 0.5), (0.42, 0.0, 0.5), (0.0, -0.05, 0.56))):
+        P.box(tuple(c + R @ _v(x * s, 0, z * s)), (w * s, t + 0.006 * i, w * s), sw, rot=R @ _ry(45))
+    P.box(tuple(c + R @ _v(0, 0, -0.55 * s)), (0.1 * s, t - 0.01, 0.4 * s), "fur_brown", rot=R)
+
+
+def maple_leaves(ctx):
+    """Maple: two maple leaves stood on the head's front corner, a big gold one and a red one behind it, a lit amber
+    berry at their foot, and a red leaf on the tail's tip."""
+    P = ctx.pen("head")
+    c = FR + _v(0.03, 0.0, 0.0)
+    G = ctx.piece("Glow", "head", tuple(c + _v(0.1, -0.05, 0.08)))
+    _maple(P, c + _v(-0.04, 0.0, 0.27), 0.3, "coat_star", _rz(-14))
+    _maple(P, c + _v(0.2, 0.08, 0.2), 0.22, "bowl_red", _rz(20))
+    G.ico(tuple(c + _v(0.1, -0.06, 0.05)), 0.065, "eye_amber")
+    tip, d, th, _a, _b = _tail_axes(ctx)
+    T = ctx.piece("Tail_Leaf", "tail", tuple(tip))
+    _maple(T, _off_floor(ctx, tip + d * 0.12, 0.22), 0.24, "bowl_red", I3)
+
+
+def planet_band(ctx):
+    """Galaxy: a small violet planet on its head with a lit pink ring round it, and a lit violet ball on the tail."""
+    P = ctx.pen("head")
+    c = _v(0, -0.06, 0.27)
+    G = ctx.piece("Glow", "head", tuple(c))
+    P.cyl((0, -0.06, 0.04), 0.11, 0.1, "galaxy_blue", segments=8)
+    P.sphere(tuple(c), 0.21, "aurora_violet", segments=10, rings=6)
+    P.sphere(tuple(c + _v(0.07, -0.12, 0.08)), 0.09, "pastel_lilac", scale=(1, 0.6, 0.8), segments=6, rings=4)
+    G.ring(tuple(c), 0.34, 0.07, 0.035, "neon_pink", rot=_ry(22) @ _rx(-14), segments=12)
+    _tail_gem(ctx, "Tail_Orb_Glow", "aurora_violet")
+
+
+def lollipop(ctx):
+    """Candyfloss: a swirl lollipop stood on the head's front corner, pink round white round a lit pink heart, and a
+    white heart on the tail's tip."""
+    P = ctx.pen("head")
+    a, c = FR + _v(0.04, 0.033, -0.03), FR + _v(-0.03, 0.033, 0.36)
+    G = ctx.piece("Glow", "head", tuple(c))
+    R = _rz(-16)
+    P.bar(tuple(a), tuple(c), 0.045, 0.04, "milk", up=(0, 1, 0))
+    P.cyl(tuple(c), 0.21, 0.07, "bow_pink", rot=R @ _rx(90), segments=10)
+    P.cyl(tuple(c), 0.15, 0.085, "milk", rot=R @ _rx(90), segments=10)
+    G.cyl(tuple(c), 0.085, 0.1, "neon_pink", rot=R @ _rx(90), segments=8)
+    tip, d, th, _a, _b = _tail_axes(ctx)
+    T = ctx.piece("Tail_Heart", "tail", tuple(tip))
+    _heart(T, _off_floor(ctx, tip + d * 0.1, 0.2), 0.16, "milk")
+
+
+def toadstool_cap(ctx):
+    """Toadstool: a red toadstool growing on its head with cream dots, a small one beside it and a lit gold dot on
+    top."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, -0.04, 0.4))
+    P.cyl((0, -0.04, 0.1), 0.11, 0.22, "fur_vanilla", segments=8)
+    P.sphere((0, -0.04, 0.22), 0.31, "bowl_red", scale=(1, 1, 0.62), segments=10, rings=5)
+    P.cyl((0, -0.04, 0.2), 0.27, 0.03, "fur_vanilla", segments=10)
+    for az, el in ((-40, 30), (50, 36), (140, 30), (-140, 34)):
+        a, e = math.radians(az), math.radians(el)
+        P.ico((0.29 * math.cos(e) * math.sin(a), -0.04 - 0.29 * math.cos(e) * math.cos(a), 0.22 + 0.18 * math.sin(e)),
+              0.06, "fur_vanilla", scale=(1, 1, 0.7))
+    G.ico((0, -0.04, 0.41), 0.06, NEON_GOLD)
+    s = FR + _v(-0.07, -0.02, 0.0)
+    P.cyl(tuple(s + _v(0, 0, 0.05)), 0.05, 0.12, "fur_vanilla", segments=6)
+    P.sphere(tuple(s + _v(0, 0, 0.12)), 0.12, "bowl_red", scale=(1, 1, 0.65), segments=8, rings=4)
+
+
+def mint_candy(ctx):
+    """Peppermint: a round peppermint candy stood on its head, white with red swirl bars and a lit mint heart, a
+    twist of mint wrapper each side, and a red band on the tail."""
+    P = ctx.pen("head")
+    c = _v(0, -0.08, 0.2)
+    G = ctx.piece("Glow", "head", tuple(c))
+    P.cyl(tuple(c), 0.215, 0.09, "milk", rot=_rx(90), segments=10)
+    for k in range(3):
+        P.box(tuple(c), (0.4, 0.1 + 0.005 * k, 0.07), "bowl_red", rot=_ry(60 * k + 20))
+    G.cyl(tuple(c), 0.075, 0.13, NEON_MINT, rot=_rx(90), segments=8)
+    for sx in (-1, 1):
+        P.cyl(tuple(c + _v(sx * 0.29, 0, 0)), 0.02, 0.2, "spa_mint", r2=0.12, rot=_ry(sx * 90), segments=6)
+    _tail_ring(ctx, "Tail_Band", "bowl_red")
+
+
+def firefly_feelers(ctx):
+    """Firefly: two gold feelers with a lit bulb on each, and a big lit bulb on the tail's tip."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, -0.26, 0.4))
+    for sx in (-1, 1):
+        a, b = _v(sx * 0.08, -0.26, -0.01), _v(sx * 0.2, -0.3, 0.4)
+        P.bar(tuple(a), tuple(b), 0.05, 0.05, "coat_star", up=(0, 1, 0))
+        G.ico(tuple(b + _v(sx * 0.01, 0, 0.05)), 0.085, NEON_GOLD)
+    _tail_gem(ctx, "Tail_Bulb_Glow", NEON_GOLD, r=0.95)
+
+
+def lilac_crown(ctx):
+    """LilacCloud: a spray of lilac blossoms over the right of the brow on a green band, the biggest with a lit
+    heart, and a lilac band on the tail. On the right, so the bow keeps the other corner."""
+    P = ctx.pen("head")
+    y = -0.25
+    G = ctx.piece("Glow", "head", (-0.1, y, 0.12))
+    P.box((-0.2, y, 0.02), (0.46, 0.09, 0.07), "leaf_green")
+    for x, dy, r, sw in ((-0.1, 0.0, 0.15, "velvet_lilac"), (-0.34, 0.0, 0.12, "aurora_violet"),
+                         (-0.24, 0.17, 0.11, "fur_lavender")):
+        _rose(P, (x, y - 0.01 + dy, 0.07), r, sw, "fur_lavender" if sw != "fur_lavender" else "velvet_lilac")
+    G.ico((-0.1, y - 0.01, 0.21), 0.05, "neon_pink")
+    _tail_ring(ctx, "Tail_Band", "velvet_lilac")
+
+
+def aurora_plume(ctx):
+    """Aurora: three ribbons of light standing from a band behind the brow, mint, sky and pink, a lit gem on each
+    tip, and a lit mint ball on the tail."""
+    P = ctx.pen("head")
+    y = -0.2
+    G = ctx.piece("Glow", "head", (0, y, 0.4))
+    P.box((0, y, 0.03), (0.5, 0.09, 0.08), "fur_indigo")
+    for k, (dx, h, sw) in enumerate(((0.0, 0.56, "spa_mint"), (-0.17, 0.44, "spa_sky"), (0.17, 0.4, "neon_pink"))):
+        R = _ry(dx * 130)
+        top = _v(dx, y + 0.004 * k, 0.05) + R @ _v(0, 0, h)
+        P.box(tuple(_v(dx, y + 0.004 * k, 0.05) + R @ _v(0, 0, h / 2)), (0.1, 0.05, h), sw, rot=R)
+        G.box(tuple(top), (0.11, 0.07, 0.11), NEON_MINT if k == 0 else NEON_SKY, rot=R @ _ry(45))
+    _tail_gem(ctx, "Tail_Orb_Glow", NEON_MINT)
+
+
+def coffee_cup(ctx):
+    """Mocha: a cream cup of coffee on a saucer on its head, a handle to one side and a lit pink heart on the front."""
+    P = ctx.pen("head")
+    c = _v(0, -0.03, 0.0)
+    G = ctx.piece("Glow", "head", tuple(c + _v(0, -0.2, 0.17)))
+    P.cyl(tuple(c + _v(0, 0, 0.025)), 0.3, 0.06, "fur_vanilla", segments=10)
+    P.cyl(tuple(c + _v(0, 0, 0.17)), 0.16, 0.26, "fur_vanilla", r2=0.21, segments=10)
+    P.cyl(tuple(c + _v(0, 0, 0.295)), 0.18, 0.02, "choco", segments=10)
+    P.ring(tuple(c + _v(-0.25, 0, 0.17)), 0.09, 0.035, 0.05, "fur_vanilla", rot=_rx(90), segments=8)
+    _heart(G, c + _v(0, -0.19, 0.17), 0.075, "neon_pink", depth=0.04)
+
+
+def shell_clip(ctx):
+    """Seafoam: a scallop shell stood behind the brow, five ribs of pink and pearl, with a lit sky pearl at its
+    foot, and a pink band on the tail."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, -0.1, 0.1))
+    for k in range(5):
+        Rm = _ry(-56 + 28 * k)
+        h = 0.4 - 0.05 * abs(k - 2)
+        P.box(tuple(_v(0, -0.05 + 0.006 * k, -0.02 - 0.004 * k) + Rm @ _v(0, 0, h / 2)), (0.16, 0.06, h),
+              ("apron_pink", "pearl")[k % 2], rot=Rm)
+    G.ico((0, -0.11, 0.08), 0.1, NEON_SKY)
+    _tail_ring(ctx, "Tail_Band", "apron_pink")
+
+
+# Legendary: a head piece and a back piece, both lit ---------------------------------------------------------------
+def star_boppers(ctx):
+    """Starcoat: a gold band with a pale star bobbing on a stalk each side, a lit gem at each star's heart."""
+    P = ctx.pen("head")
+    y = -0.22
+    G = ctx.piece("Glow", "head", (0, y, 0.4))
+    P.box((0, y, 0.03), (0.64, 0.09, 0.08), GOLD)
+    for sx in (-1, 1):
+        a, b = _v(sx * 0.14, y, 0.05), _v(sx * 0.27, y, 0.4)
+        P.bar(tuple(a), tuple(b), 0.045, 0.045, GOLD, up=(0, 1, 0))
+        P.star(tuple(b + _v(sx * 0.02, 0, 0.1)), 0.19, 0.085, 0.07, STAR, rot=_rz(-sx * 12) @ _rx(90))
+        G.box(tuple(b + _v(sx * 0.02, -0.01, 0.1)), (0.08, 0.1, 0.08), NEON_GOLD, rot=_ry(45))
+
+
+def star_wings(ctx):
+    """Starcoat's back piece: a big pale star on a gold arm each side of the shoulders, a lit sky gem on each."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.12
+    G = ctx.piece("Wings_Glow", "up", (0, y0, 0.3))
+    U.box((0, y0, 0.05), (0.3, 0.14, 0.14), GOLD)
+    for sx in (-1, 1):
+        lean = _rz(-sx * 20) @ _rx(-10)
+        c = _v(sx * 0.42, y0 + 0.08, 0.42)
+        U.bar((sx * 0.1, y0, 0.07), tuple(c), 0.08, 0.05, GOLD, up=(0, 1, 0))
+        U.star(tuple(c), 0.33, 0.15, 0.06, STAR, rot=lean @ _rx(90))
+        G.box(tuple(c + lean @ _v(0, -0.01, 0)), (0.1, 0.1, 0.1), NEON_SKY, rot=lean @ _ry(45))
+
+
+def sun_disc(ctx):
+    """Sunbeam: a sun standing behind its ears, a gold disc with eight rays and a lit heart."""
+    P = ctx.pen("head")
+    c = _v(0, 0.27, 0.3)
+    G = ctx.piece("Glow", "head", tuple(c))
+    P.box((0, 0.27, 0.02), (0.2, 0.1, 0.1), GOLD)
+    P.cyl(tuple(c), 0.27, 0.07, "coat_star", rot=_rx(90), segments=12)
+    for k in range(4):
+        P.box(tuple(c), (0.86, 0.045 + 0.005 * k, 0.1), GOLD, rot=_ry(45 * k + 22.5))
+    G.cyl(tuple(c), 0.14, 0.1, NEON_GOLD, rot=_rx(90), segments=10)
+
+
+def sun_tail(ctx):
+    """Sunbeam's back piece: a gold saddle with a small sun stood on it, and a lit gold ball on the tail's tip."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.14
+    c = _v(0, y0, 0.36)
+    G = ctx.piece("Sun_Glow", "up", tuple(c))
+    U.box((0, y0, 0.04), (0.34, 0.2, 0.12), "fur_marmalade", bevel=True)
+    U.cyl((0, y0, 0.14), 0.04, 0.16, GOLD, segments=8)
+    U.cyl(tuple(c), 0.17, 0.06, "coat_star", rot=_rx(90), segments=10)
+    for k in range(4):
+        U.box(tuple(c), (0.56, 0.04 + 0.005 * k, 0.07), GOLD, rot=_ry(45 * k))
+    G.cyl(tuple(c), 0.085, 0.09, NEON_GOLD, rot=_rx(90), segments=8)
+    _tail_gem(ctx, "Tail_Sun_Glow", NEON_GOLD)
+
+
+def space_headset(ctx):
+    """Cosmo: a silver headset band over the head behind the ears with a round violet ear piece each side and an
+    aerial on one side, a lit pink bulb on its tip."""
+    P, w = ctx.pen("head"), ctx.hw
+    y = 0.25
+    G = ctx.piece("Glow", "head", (-0.33, y, 0.5))
+    P.box((0, y, 0.025), (2 * w + 0.09, 0.1, 0.07), "fur_silver")
+    for sx in (-1, 1):
+        P.box((sx * (w + 0.02), y, -0.13), (0.045, 0.09, 0.3), "fur_silver")
+        P.cyl((sx * (w + 0.06), y - 0.03, -0.3), 0.16, 0.08, "aurora_violet", rot=_ry(90), segments=8)
+    P.box((-0.33, y, 0.26), (0.045, 0.045, 0.44), "fur_silver")
+    G.ico((-0.33, y, 0.52), 0.08, "neon_pink")
+
+
+def rocket_pack(ctx):
+    """Cosmo's back piece: a toy rocket stood on its back, white with a red nose and fins and a lit sky window."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.16
+    G = ctx.piece("Rocket_Glow", "up", (0, y0, 0.45))
+    U.box((0, y0, 0.05), (0.38, 0.28, 0.14), "aurora_violet", bevel=True)
+    U.cyl((0, y0, 0.36), 0.15, 0.54, "milk", segments=10)
+    U.cyl((0, y0, 0.76), 0.15, 0.26, "bowl_red", r2=0.02, segments=10)
+    for k in range(3):
+        R = _rz(120 * k + 60)
+        U.box(tuple(_v(0, y0, 0.2) + R @ _v(0, 0.19, 0)), (0.05, 0.16, 0.24), "bowl_red", rot=R)
+    U.ring((0, y0, 0.5), 0.16, 0.03, 0.05, "fur_silver", segments=10)
+    for sy in (-1, 1):
+        G.cyl((0, y0 + sy * 0.14, 0.38), 0.07, 0.05, NEON_SKY, rot=_rx(90), segments=8)
+
+
+def moon_crown(ctx):
+    """Harvest Moon: a gold crescent moon standing between its ears with a lit star in its hollow."""
+    P = ctx.pen("head")
+    c = _v(0, 0.0, 0.33)
+    G = ctx.piece("Glow", "head", tuple(c))
+    P.cyl((0, 0.0, 0.035), 0.1, 0.11, "gold_dark", segments=8)
+    P.cyl(tuple(c), 0.27, 0.07, "coat_star", rot=_rx(90), segments=12)
+    P.cyl(tuple(c + _v(0.1, 0, 0.06)), 0.21, 0.085, "night_sky", rot=_rx(90), segments=12)
+    G.box(tuple(c + _v(0.12, -0.03, 0.08)), (0.1, 0.06, 0.1), NEON_GOLD, rot=_ry(45))
+
+
+def wheat_sheaf(ctx):
+    """Harvest Moon's back piece: a sheaf of wheat tied with a red band, three gold ears fanned out, a lit amber
+    grain on the tallest."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.14
+    G = ctx.piece("Sheaf_Glow", "up", (0, y0, 0.6))
+    U.box((0, y0, 0.05), (0.32, 0.22, 0.14), "fur_indigo", bevel=True)
+    U.cyl((0, y0, 0.2), 0.09, 0.26, "fur_sand", segments=8)
+    U.cyl((0, y0, 0.22), 0.105, 0.07, "bowl_red", segments=8)
+    for k, (ang, L) in enumerate(((0, 0.42), (-32, 0.34), (32, 0.34))):
+        R = _ry(ang)
+        root = _v(0, y0 + 0.004 * k, 0.3)
+        U.bar(tuple(root), tuple(root + R @ _v(0, 0, L * 0.5)), 0.04, 0.04, "fur_sand", up=(0, 1, 0))
+        U.sphere(tuple(root + R @ _v(0, 0, L * 0.78)), 0.14, "coat_star", scale=(0.55, 0.5, 1.1), rot=R, segments=6, rings=4)
+        if k == 0:
+            G.ico(tuple(root + R @ _v(0, 0, L + 0.11)), 0.05, "eye_amber")
+
+
+def pharaoh_crown(ctx):
+    """Pharaoh: a tall blue crown widening to a flat top, gold bands round it and a gold cobra on the front with a
+    lit sky gem."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, -0.3, 0.2))
+    P.cyl((0, 0, 0.04), 0.31, 0.1, GOLD, segments=10)
+    P.cyl((0, 0.02, 0.3), 0.25, 0.44, "galaxy_blue", r2=0.33, segments=10)
+    P.cyl((0, 0.02, 0.535), 0.335, 0.04, GOLD, segments=10)
+    P.box((0, -0.29, 0.2), (0.09, 0.07, 0.3), GOLD, rot=_rx(-10))
+    G.box((0, -0.34, 0.33), (0.1, 0.07, 0.1), NEON_SKY, rot=_ry(45))
+
+
+def ankh_back(ctx):
+    """Pharaoh's back piece: a gold ankh standing behind the shoulders, a lit sky gem where its arms cross."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.14
+    G = ctx.piece("Ankh_Glow", "up", (0, y0, 0.42))
+    U.box((0, y0, 0.05), (0.3, 0.16, 0.14), "galaxy_blue", bevel=True)
+    U.box((0, y0, 0.25), (0.09, 0.08, 0.34), GOLD)
+    U.box((0, y0, 0.42), (0.4, 0.09, 0.09), GOLD)
+    U.ring((0, y0, 0.62), 0.17, 0.065, 0.07, GOLD, rot=_rx(90), segments=10)
+    G.box((0, y0, 0.42), (0.1, 0.12, 0.1), NEON_SKY, rot=_ry(45))
+
+
+def spiral_horn(ctx):
+    """Wisp: a tall butter horn on the brow wound with lilac rings, a lit pink tip, and a blossom each side of its
+    foot."""
+    P = ctx.pen("head")
+    R = _rx(12)
+    base = _v(0, -0.27, -0.02)
+    d = R @ _v(0, 0, 1)
+    G = ctx.piece("Glow", "head", tuple(base + d * 0.6))
+    P.cyl(tuple(base + d * 0.29), 0.11, 0.58, "coat_star_light", r2=0.025, rot=R, segments=8)
+    for f, r in ((0.1, 0.1), (0.3, 0.082), (0.5, 0.064), (0.7, 0.046)):
+        P.cyl(tuple(base + d * (0.58 * f + 0.02)), r + 0.02, 0.04, "pastel_lilac", rot=R, segments=8)
+    G.ico(tuple(base + d * 0.6), 0.055, "neon_pink")
+    for sx, sw in ((-1, "fur_bubblegum"), (1, "spa_mint")):
+        P.sphere(tuple(base + _v(sx * 0.17, 0.0, 0.07)), 0.09, sw, scale=(1, 1, 0.7), segments=6, rings=4)
+
+
+def petal_wings(ctx):
+    """Wisp's back piece: two small wings of three pastel feathers each, a lit violet gem on the longest."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.12
+    G = ctx.piece("Wings_Glow", "up", (0, y0, 0.3))
+    lean = _rx(-18)
+    U.box((0, y0, 0.04), (0.28, 0.13, 0.12), "pastel_lilac")
+    for sx in (-1, 1):
+        root = _v(sx * 0.09, y0, 0.06)
+        for k, (ang, L, sw) in enumerate(((66, 0.62, "fur_bubblegum"), (44, 0.7, "pastel_butter"), (22, 0.56, "spa_mint"))):
+            a = math.radians(ang)
+            dv = lean @ _v(sx * math.cos(a), 0, math.sin(a))
+            U.bar(tuple(root + _v(0, 0.006 * k, 0)), tuple(root + _v(0, 0.006 * k, 0) + dv * L), 0.19, 0.04 + 0.005 * k, sw,
+                  up=(0, 1, 0))
+            if k == 1:
+                G.box(tuple(root + dv * (L + 0.01)), (0.09, 0.08, 0.09), "aurora_violet", rot=lean @ _ry(45))
+
+
+def flight_goggles(ctx):
+    """Comet: flying goggles pushed up on the brow, brass rims with lit sky lenses, on a dark strap round the right
+    side and the back of the head (the bow has the left corner)."""
+    P, w, hd = ctx.pen("head"), ctx.hw, ctx.hd
+    z = -0.13
+    G = ctx.piece("Glow", "head", (0, -hd - 0.05, z))
+    P.box((-w - 0.012, 0.0, z + 0.004), (0.058, 2 * hd + 0.05, 0.082), "fur_seal")
+    P.box((0, hd + 0.014, z), (2 * w + 0.044, 0.056, 0.076), "fur_seal")
+    P.box((0, -hd - 0.045, z), (0.12, 0.05, 0.06), "brass")
+    for sx in (-1, 1):
+        P.cyl((sx * 0.19, -hd - 0.05, z), 0.15, 0.08, "brass", rot=_rx(90), segments=10)
+        G.cyl((sx * 0.19, -hd - 0.065, z), 0.105, 0.07, NEON_SKY, rot=_rx(90), segments=10)
+
+
+def jet_pack(ctx):
+    """Comet's back piece: a silver jet pack, two tanks with red noses strapped along its back and a lit flame from
+    each."""
+    B = ctx.pen("back")
+    G = ctx.piece("Jet_Glow", "back", (0, 0.3, 0.14))
+    B.box((0, 0.035, 0.057), (0.5, 0.2, 0.12), "fur_seal")
+    for sx in (-1, 1):
+        x = sx * 0.14
+        B.cyl((x, 0.02, 0.16), 0.115, 0.4, "fur_silver", rot=_rx(90), segments=8)
+        B.cyl((x, -0.24, 0.16), 0.115, 0.14, "bowl_red", r2=0.03, rot=_rx(90), segments=8)
+        B.cyl((x, 0.24, 0.16), 0.085, 0.06, "fur_gunmetal", rot=_rx(90), segments=8)
+        G.cyl((x, 0.36, 0.16), 0.075, 0.2, NEON_GOLD, r2=0.01, rot=_rx(-90), segments=6)
+
+
+def bobble_hat(ctx):
+    """Glacier: a deep blue woolly hat with a pale turned up brim, a bobble on top and a lit ice gem on the front."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, -0.34, 0.06))
+    P.cyl((0, 0, 0.045), 0.36, 0.13, "tile_sky", segments=10)
+    P.sphere((0, 0, 0.1), 0.32, "eye_blue", scale=(1, 1, 0.9), segments=10, rings=5)
+    P.ico((0, 0, 0.44), 0.13, "tile_sky")
+    G.box((0, -0.345, 0.05), (0.1, 0.06, 0.1), NEON_SKY, rot=_ry(45))
+
+
+def ice_cluster(ctx):
+    """Glacier's back piece: a cluster of three ice crystals on a pale foot, a lit sky gem at its heart."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.14
+    G = ctx.piece("Ice_Glow", "up", (0, y0, 0.2))
+    U.box((0, y0, 0.04), (0.36, 0.26, 0.12), "tile_sky", bevel=True)
+    for dx, ang, h, r, sw in ((0.0, 0, 0.66, 0.14, "spa_sky"), (-0.15, 26, 0.44, 0.11, "pastel_sky"),
+                              (0.16, -30, 0.38, 0.1, "eye_sky")):
+        R = _ry(-ang)
+        U.cyl(tuple(_v(dx, y0, 0.06) + R @ _v(0, 0, h / 2)), r, h, sw, r2=0.02, rot=R, segments=6)
+    G.box((0, y0 - 0.13, 0.16), (0.1, 0.07, 0.1), NEON_SKY, rot=_ry(45))
+
+
+def ember_horns(ctx):
+    """Ember: two tall red horns behind its ears, each with a lit amber tip."""
+    P = ctx.pen("head")
+    y = 0.27
+    G = ctx.piece("Glow", "head", (0, y, 0.4))
+    for sx in (-1, 1):
+        a, b, c = _v(sx * 0.2, y, -0.02), _v(sx * 0.36, y, 0.3), _v(sx * 0.28, y, 0.56)
+        P.bar(tuple(a), tuple(b), 0.14, 0.13, "bowl_red", up=(0, 1, 0))
+        P.bar(tuple(b - _v(0, 0, 0.02)), tuple(c), 0.1, 0.1, "bowl_red", up=(0, 1, 0))
+        G.bar(tuple(c - _v(0, 0, 0.02)), tuple(c + _v(-sx * 0.07, 0, 0.16)), 0.07, 0.07, "eye_amber", up=(0, 1, 0))
+
+
+def fire_bowl(ctx):
+    """Ember's back piece: a dark bowl of fire on its back, three flames red outside and amber inside round a lit
+    gold heart, and a lit amber ball on the tail's tip."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.15
+    G = ctx.piece("Fire_Glow", "up", (0, y0, 0.3))
+    U.cyl((0, y0, 0.077), 0.2, 0.18, "fur_soot", r2=0.27, segments=8)
+    U.cyl((0, y0, 0.165), 0.24, 0.02, "choco", segments=8)
+    for k, (dx, h, lean) in enumerate(((0.0, 0.5, 0), (-0.13, 0.36, 16), (0.13, 0.32, -18))):
+        R = _ry(-lean)
+        U.pyramid(tuple(_v(dx, y0 + 0.01 * k, 0.15) + R @ _v(0, 0, h / 2)), 0.2 - 0.02 * k, h, "bowl_red", rot=R)
+        U.pyramid(tuple(_v(dx, y0 - 0.04 + 0.01 * k, 0.15) + R @ _v(0, 0, h * 0.37)), 0.13 - 0.01 * k, h * 0.68, "eye_amber", rot=R)
+    G.ico((0, y0 - 0.12, 0.24), 0.06, NEON_GOLD)
+    _tail_gem(ctx, "Tail_Ember_Glow", "eye_amber")
+
+
+def rainbow_tiara(ctx):
+    """Rainbow: a white tiara across the brow with three lit gems, pink, gold and sky."""
+    gem_tiara(ctx, band="milk", gems=("neon_pink", NEON_GOLD, NEON_SKY))
+
+
+def balloons(ctx):
+    """Rainbow's back piece: three balloons, red, gold and blue, tied by their strings to a saddle with a lit gold
+    star on it."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.14
+    G = ctx.piece("Balloons_Glow", "up", (0, y0, 0.12))
+    U.box((0, y0, 0.04), (0.32, 0.22, 0.12), "aurora_violet", bevel=True)
+    G.box((0, y0 - 0.115, 0.05), (0.09, 0.05, 0.09), NEON_GOLD, rot=_ry(45))
+    for k, (dx, dy, h, sw) in enumerate(((0.0, 0.0, 0.84, "bowl_red"), (-0.27, 0.08, 0.62, "coat_star"),
+                                         (0.27, 0.1, 0.58, "bow_sky"))):
+        root, c = _v(dx * 0.2, y0, 0.08), _v(dx, y0 + dy, h)
+        U.bar(tuple(root), tuple(c - _v(0, 0, 0.15)), 0.025, 0.025, "milk", up=(0, 1, 0))
+        U.sphere(tuple(c), 0.19, sw, scale=(1, 1, 1.18), segments=8, rings=6)
+        U.cyl(tuple(c - _v(0, 0, 0.225)), 0.02, 0.05, sw, r2=0.05, rot=_rx(180), segments=6)
+
+
+def storm_cloud(ctx):
+    """Thunder: a dark storm cloud on its head with a lit gold bolt striking out of its front."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, -0.3, 0.2))
+    for x, y, z, r, sw in ((0.0, 0.0, 0.16, 0.25, "fur_gunmetal"), (-0.22, 0.03, 0.1, 0.18, "fur_slate"),
+                           (0.22, 0.02, 0.1, 0.17, "fur_slate"), (0.05, 0.14, 0.12, 0.17, "fur_pewter")):
+        P.ico((x, y, z), r, sw, scale=(1, 1, 0.8), rot=_rz(17) @ _rx(11))
+    pts = (_v(0.07, -0.26, 0.34), _v(-0.05, -0.3, 0.2), _v(0.05, -0.3, 0.19), _v(-0.06, -0.34, 0.03))
+    for k, (a, b) in enumerate(zip(pts, pts[1:])):
+        G.bar(tuple(a), tuple(b), 0.075, 0.05 + 0.006 * k, NEON_GOLD, up=(0, 1, 0))
+
+
+def bolt_wings(ctx):
+    """Thunder's back piece: a gold lightning bolt out to each side of the shoulders from a dark cloud, lit at the
+    tips."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.13
+    G = ctx.piece("Bolts_Glow", "up", (0, y0, 0.3))
+    for x, z, r in ((0.0, 0.1, 0.19), (-0.14, 0.06, 0.14), (0.15, 0.06, 0.13)):
+        U.ico((x, y0, z), r, "fur_gunmetal", scale=(1, 0.9, 0.75), rot=_rz(17) @ _rx(11))
+    for sx in (-1, 1):
+        pts = (_v(sx * 0.12, y0, 0.14), _v(sx * 0.4, y0 + 0.04, 0.46), _v(sx * 0.33, y0 + 0.05, 0.4),
+               _v(sx * 0.62, y0 + 0.1, 0.7))
+        for k, (a, b) in enumerate(zip(pts, pts[1:])):
+            (G if k == 2 else U).bar(tuple(a), tuple(b), 0.1, 0.05 + 0.006 * k, NEON_GOLD if k == 2 else "coat_star",
+                                     up=(0, 1, 0))
+
+
+def night_cap(ctx):
+    """Lullaby: a deep blue night cap with a pale brim, its tip flopped over to one side with a lit gold star on
+    the end."""
+    P = ctx.pen("head")
+    a, b = _v(-0.02, 0.03, 0.4), _v(-0.42, 0.1, 0.24)
+    G = ctx.piece("Glow", "head", tuple(b))
+    P.cyl((0, 0, 0.045), 0.39, 0.13, "pearl", segments=10)
+    P.cyl((0, 0.01, 0.26), 0.33, 0.34, "galaxy_blue", r2=0.13, segments=10)
+    P.bar(tuple(a + _v(0.06, 0, 0.02)), tuple(b), 0.17, 0.17, "galaxy_blue", up=(0, 1, 0))
+    P.star(tuple(b + _v(-0.06, -0.02, -0.06)), 0.15, 0.065, 0.07, STAR, rot=_rx(90))
+    G.box(tuple(b + _v(-0.06, -0.03, -0.06)), (0.07, 0.1, 0.07), NEON_GOLD, rot=_ry(45))
+
+
+def moon_pillow(ctx):
+    """Lullaby's back piece: a lilac pillow on its back with a gold crescent moon stood on it and a lit star beside
+    the moon."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.15
+    c = _v(-0.04, y0, 0.4)
+    G = ctx.piece("Moon_Glow", "up", tuple(c))
+    U.box((0, y0, 0.07), (0.52, 0.34, 0.17), "velvet_lilac", bevel=True)
+    U.box((0, y0, 0.16), (0.36, 0.22, 0.04), "pastel_lilac")
+    U.cyl(tuple(c), 0.23, 0.07, "coat_star", rot=_rx(90), segments=12)
+    U.cyl(tuple(c + _v(0.1, 0, 0.05)), 0.18, 0.085, "velvet_lilac", rot=_rx(90), segments=12)
+    G.box(tuple(c + _v(0.12, -0.03, 0.07)), (0.09, 0.06, 0.09), NEON_GOLD, rot=_ry(45))
+
+
+INDEX_BOWS = {}
+
+
+def _wear(name, head=None, back=None, pieces=None, bow=None):
+    """Register an Index cat's pieces. A cat with only a neck or back piece wears it in the first slot ("Back")."""
+    assert name not in PROPS and (name in cats.ROSTER or name in cats.NEW_COATS), name
+    if head:
+        PROPS[name] = ("Head", head)
+        if back:
+            PROPS2[name] = ("Back", back)
+    else:
+        PROPS[name] = ("Back", back)
+    assert cats.WEARS.get(name) == (2 if head and back else 1), f"{name}: cats.WEARS"
+    if pieces:
+        PIECES[name] = pieces
+    if bow:
+        INDEX_BOWS[name] = bow                       # joins BOW_OWN below
+
+
+# Each bow spot below was found on the Roblox parts (rbx_bowfit.py's measure, searched over small moves from the
+# corner spot) so every bow tier clears the head piece, touches the head and keeps off the ear, standing and sitting.
+_wear("Blueberry", berry_sprig, bow=(-0.05, 0.0, 0.0, 30.0))
+_wear("Mintleaf", leaf_sprout, bow=(0.0, 0.15, 0.0, 30.0))
+_wear("Rosebud", rose_clip)
+_wear("Frosty", earmuffs, bow=(0.0, 0.05, -0.05, 30.0))
+_wear("Sapphire", gem_tiara, pieces={"Glow": "Prop"}, bow=(-0.1, -0.05, -0.05, 75.0))
+_wear("Amber", back=amber_pendant, pieces={"Glow": "Prop"})
+_wear("Plum", beret, bow=(-0.1, 0.0, 0.0, 60.0))
+_wear("Snowdrop", snowdrop_flower, bow=(-0.15, 0.0, 0.0, 30.0))
+_wear("Lemondrop", lemon_slice, bow=(-0.15, 0.0, 0.0, 30.0))
+_wear("Bubblegum", party_hat, bow=(-0.15, 0.15, 0.0, 30.0))
+_wear("Tigerlily", tiger_lily, pieces={"Glow": "Prop", "Tail_Band": "Tail"}, bow=(-0.15, 0.0, 0.0, 30.0))
+_wear("Splash", splash_crown, pieces={"Glow": "Prop", "Tail_Drop_Glow": "Tail"}, bow=(-0.15, 0.15, 0.05, 45.0))
+_wear("Maple", maple_leaves, pieces={"Glow": "Prop", "Tail_Leaf": "Tail"}, bow=(-0.05, 0.0, 0.0, 45.0))
+_wear("Galaxy", planet_band, pieces={"Glow": "Prop", "Tail_Orb_Glow": "Tail"}, bow=(-0.15, 0.0, 0.0, 90.0))
+_wear("Candyfloss", lollipop, pieces={"Glow": "Prop", "Tail_Heart": "Tail"}, bow=(-0.05, 0.0, 0.0, 30.0))
+_wear("Toadstool", toadstool_cap, pieces={"Glow": "Prop"}, bow=(-0.15, 0.0, 0.0, 90.0))
+_wear("Peppermint", mint_candy, pieces={"Glow": "Prop", "Tail_Band": "Tail"}, bow=(-0.15, 0.1, 0.0, 90.0))
+_wear("Firefly", firefly_feelers, pieces={"Glow": "Prop", "Tail_Bulb_Glow": "Tail"}, bow=(-0.1, 0.0, 0.0, 75.0))
+_wear("LilacCloud", lilac_crown, pieces={"Glow": "Prop", "Tail_Band": "Tail"}, bow=(-0.15, 0.0, 0.0, 30.0))
+_wear("Aurora", aurora_plume, pieces={"Glow": "Prop", "Tail_Orb_Glow": "Tail"}, bow=(-0.15, 0.0, 0.0, 90.0))
+_wear("Mocha", coffee_cup, pieces={"Glow": "Prop"}, bow=(-0.05, 0.1, -0.1, 60.0))
+_wear("Seafoam", shell_clip, pieces={"Glow": "Prop", "Tail_Band": "Tail"}, bow=(-0.15, 0.05, 0.0, 30.0))
+_wear("Starcoat", star_boppers, star_wings, {"Glow": "Prop", "Wings_Glow": "Prop2"}, bow=(-0.15, 0.0, 0.0, 90.0))
+_wear("Sunbeam", sun_disc, sun_tail, {"Glow": "Prop", "Sun_Glow": "Prop2", "Tail_Sun_Glow": "Tail"})
+_wear("Cosmo", space_headset, rocket_pack, {"Glow": "Prop", "Rocket_Glow": "Prop2"}, bow=(0.0, 0.05, 0.0, 30.0))
+_wear("HarvestMoon", moon_crown, wheat_sheaf, {"Glow": "Prop", "Sheaf_Glow": "Prop2"}, bow=(0.0, 0.1, 0.0, 30.0))
+_wear("Pharaoh", pharaoh_crown, ankh_back, {"Glow": "Prop", "Ankh_Glow": "Prop2"}, bow=(-0.1, 0.05, 0.0, 75.0))
+_wear("Wisp", spiral_horn, petal_wings, {"Glow": "Prop", "Wings_Glow": "Prop2"}, bow=(-0.15, 0.0, 0.05, 60.0))
+_wear("Comet", flight_goggles, jet_pack, {"Glow": "Prop", "Jet_Glow": "Prop2"})
+_wear("Glacier", bobble_hat, ice_cluster, {"Glow": "Prop", "Ice_Glow": "Prop2"}, bow=(-0.15, 0.05, 0.0, 90.0))
+_wear("Ember", ember_horns, fire_bowl, {"Glow": "Prop", "Fire_Glow": "Prop2", "Tail_Ember_Glow": "Tail"},
+      bow=(0.0, 0.05, 0.0, 30.0))
+_wear("Rainbow", rainbow_tiara, balloons, {"Glow": "Prop", "Balloons_Glow": "Prop2"}, bow=(-0.1, -0.05, -0.05, 75.0))
+_wear("Thunder", storm_cloud, bolt_wings, {"Glow": "Prop", "Bolts_Glow": "Prop2"}, bow=(-0.15, 0.15, 0.05, 60.0))
+_wear("Lullaby", night_cap, moon_pillow, {"Glow": "Prop", "Moon_Glow": "Prop2"}, bow=(-0.15, 0.1, 0.0, 90.0))
+assert set(cats.WEARS) == {n for n in PROPS if n in cats.ROSTER or n in cats.NEW_COATS}, "cats.WEARS and _wear differ"
+
+
 SPECIAL_BUDGET = 2100       # a special cat with two pieces (a roster cat has 1,500)
 
 
@@ -822,6 +1557,7 @@ BOW_OWN = {
     "Clockwork": (-0.15, 0.1, -0.1, 90.0),    # on its side against the hat's brim, at the head's corner
     "Lantern": (-0.15, 0.1, -0.1, 90.0),      # on its side against the lantern, at the head's corner
 }
+BOW_OWN.update(INDEX_BOWS)                    # the Index cats' spots (#1942, _wear)
 
 
 def bow_corner(spec, body, cat=None):
