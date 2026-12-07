@@ -25,6 +25,7 @@ import glob
 import json
 import math
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RBX = os.path.join(HERE, "..", "rbx")
@@ -38,6 +39,13 @@ GROUND = 0.05           # studs: undersides at or below this height sit on the f
 MIN_AREA = 0.002        # studs squared
 
 
+def _tier(path):
+    """The spa tier a part first shows at (#1989): a child Model named `..._Show_Tier<n>_...` is out of the plot
+    until the spa has tier n, so its parts cover nothing at the tiers under it."""
+    m = re.search(r"_Show_Tier(\d+)_", path)
+    return int(m.group(1)) if m else 0
+
+
 def _walk(node, out, path=""):
     cls = node.get("className")
     here = f"{path}/{node.get('name', '?')}"
@@ -48,7 +56,8 @@ def _walk(node, out, path=""):
             cf = p["CFrame"]["CFrame"]
             out.append({"name": here, "cls": cls, "shape": p.get("Shape", "Block"), "size": p["Size"],
                         "pos": cf["position"], "rot": cf["orientation"], "color": p.get("Color", [0, 0, 0]),
-                        "mat": p.get("Material", "Plastic"), "alpha": p.get("Transparency", 0), "node": node})
+                        "mat": p.get("Material", "Plastic"), "alpha": p.get("Transparency", 0), "node": node,
+                        "tier": _tier(here)})
     for c in node.get("children", []):
         _walk(c, out, here)
 
@@ -258,7 +267,9 @@ def find(parts, min_area=MIN_AREA):
                 c = _add(_add((n1[0] * d2, n1[1] * d2, n1[2] * d2), u, cu), v, cv)
                 q = _add(c, n1, LIFT + 0.01)
                 cellk = tuple(int(q[i] // cell) for i in range(3))
-                if any(o is not p1 and o is not p2 and _inside(o, q) for o in grid.get(cellk, [])):
+                shown = max(p1.get("tier", 0), p2.get("tier", 0))  # a later tier's part is not there to cover it
+                if any(o is not p1 and o is not p2 and o.get("tier", 0) <= shown and _inside(o, q)
+                       for o in grid.get(cellk, [])):
                     continue                                      # covered by a third part
                 found.append((area, (p1, s1, j1, d1, _area(a)), (p2, s2, j2, d2, _area(b)), c, n1))
     found.sort(key=lambda f: -f[0])

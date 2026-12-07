@@ -357,8 +357,10 @@ def _counter_barrier(b, span=None):
                (c - a - 0.06, COUNTER_Y[1] - COUNTER_Y[0] - 0.02, FLOOR + WALL_H + 0.4 - z0), "metal", bevel=False)
 
 
-def _trim(b):
-    """A mint frame round the display window and the entrance, on the outside of the front wall."""
+def _trim(b, wood=False):
+    """A mint frame round the display window and the entrance, on the outside of the front wall. `wood` draws
+    tier 2's wood frame instead (#1989): each rail 0.08 bigger all round and 0.08 further out, so it covers the
+    mint one whole and shares no face with it."""
     y = ROOM_Y[0] - WALL_T - 0.1
     a, c = WINDOW
     wt = WINDOW_TOP
@@ -378,6 +380,10 @@ def _trim(b):
         side = (z1 - z0) > 1.0                         # the uprights sit a hair proud of the rails: no shared face
         if side:
             x0, x1 = x0 + 0.01, x1 - 0.01
+        if wood:                                       # its back is 0.03 inside the wall (#670)
+            b.box_base(((x0 + x1) / 2, y - 0.03 - (0.01 if side else 0.0), FLOOR + z0 - 0.08),
+                       (x1 - x0 + 0.16, 0.32, z1 - z0 + 0.16), "caramel_wood", bevel=False)
+            continue
         b.box_base(((x0 + x1) / 2, y - (0.01 if side else 0.0), FLOOR + z0), (x1 - x0, 0.22, z1 - z0), "spa_mint",
                    bevel=False)
 
@@ -725,6 +731,52 @@ def _show_outside_glow(b):
         b.box((x, PLOT_Y[0] + 1.6, FLOOR + 7.6), (0.6, 0.6, 0.75), "lamp_warm", bevel=False)
 
 
+# Tier 3's marble front (#1989): a pearl fascia standing on the roof's front edge, taller over the entrance, with
+# gold caps, a pilaster at each front corner and a row of warm bulbs. It stands 0.14 out past the roof's own edge
+# and starts 1.3 over the Spa Sign's top, so it never covers the game's name from the play camera (#1988).
+FASCIA_Z = (11.9, 15.3)             # the fascia's bottom and top above the floor; the parapet's top is 13.75
+FASCIA_MID = (13.0, 17.2)           # the middle section over the entrance: its width and its top
+BULB_PITCH = 2.6
+
+
+def _fascia_y():
+    return ROOM_Y[0] - WALL_T - 0.5                    # the roof's front edge
+
+
+def _show_front3(b):
+    F = FLOOR
+    x0, x1 = ROOM_X[0] - WALL_T - 0.5, ROOM_X[1] + WALL_T + 0.5     # the roof's side edges
+    ye = _fascia_y()
+    cx = (ENTRANCE[0] + ENTRANCE[1]) / 2
+    z0, z1 = FASCIA_Z
+    w = x1 - x0 + 0.3
+    # the fascia covers the roof's front face and the front parapet whole: 0.14 out in front, 0.2 behind it
+    b.box_base(((x0 + x1) / 2, ye + 0.33, F + z0), (w, 0.94, z1 - z0), "pearl", bevel=False)
+    b.box_base(((x0 + x1) / 2, ye + 0.33, F + z1 - 0.01), (w + 0.3, 1.2, 0.26), "gold_mid", bevel=False)
+    mw, mz = FASCIA_MID
+    b.box_base((cx, ye + 0.31, F + z0 + 0.3), (mw, 1.1, mz - z0 - 0.3), "pearl", bevel=False)
+    b.box_base((cx, ye + 0.31, F + mz - 0.01), (mw + 0.3, 1.36, 0.26), "gold_mid", bevel=False)
+    b.box_base((cx, ye - 0.27, F + z1 + 0.25), (mw - 2.4, 0.1, mz - z1 - 0.55), "spa_cream", bevel=False)   # a panel
+    # the pilasters: on the wall's face at each corner, from the apron up into the fascia, a foot and a head each
+    yw = ROOM_Y[0] - WALL_T
+    for x in (x0 + 1.25, x1 - 1.25):
+        b.box_base((x, yw - 0.12, F - 0.02), (1.3, 0.3, z0 + 0.1), "pearl", bevel=False)
+        b.box_base((x, yw - 0.18, F - 0.03), (1.6, 0.4, 0.9), "pearl", bevel=False)
+        b.box_base((x, yw - 0.21, F + z0 - 0.75), (1.6, 0.44, 0.6), "gold_mid", bevel=False)
+
+
+def _show_front3_glow(b):
+    """The marble front's bulbs (Neon), blocks sunk 0.12 into the fascia's face, none behind the middle section."""
+    x0, x1 = ROOM_X[0] - WALL_T, ROOM_X[1] + WALL_T
+    cx = (ENTRANCE[0] + ENTRANCE[1]) / 2
+    n = round((x1 - x0) / BULB_PITCH)
+    for i in range(n):
+        x = x0 + (x1 - x0) * (i + 0.5) / n
+        mid = abs(x - cx) < FASCIA_MID[0] / 2 + 0.4
+        b.box((x, _fascia_y() - 0.14 - (0.08 if mid else 0.0), FLOOR + (FASCIA_Z[1] + 0.6 if mid else 12.75)),
+              (0.5, 0.36, 0.5), "lamp_warm", bevel=False)
+
+
 LAMPS = ((-5.0, -2.0), (10.0, -1.0), (-10.0, 4.0))   # pendant lamps over the tub, the stations and the stray side
 
 
@@ -760,11 +812,13 @@ def _pads(b):
 def build_plot(mat):
     name = NAME
     parts = [("", lambda b: (_floor(b), _yard(b))), ("_Wall", _walls), ("_WindowSeat", _window_seat),
-             ("_Glass", _glass), ("_Roof", _roof), ("_Canopy", _canopy), ("_Trim", _trim), ("_Bands", _bands),
+             ("_Glass", _glass), ("_Roof", _roof), ("_Trim", _trim), ("_Bands", _bands),
              ("_Tiles", _tiles), ("_Decor", _decor), ("_WallArt", _wall_art), ("_Glow", _glow),
              ("_Show_Tier2_Floor_Decor", _show_floor), ("_Show_Tier2_Outside_Decor", _show_outside),
              ("_Show_Tier2_Outside_Flowers", _flowers), ("_Show_Tier2_Outside_Glow", _show_outside_glow),
-             ("_Show_Tier3_Walls_WallArt", lambda b: _wall_art(b, show=True)), ("_Show_Tier3_Walls_Decor", _show_walls_decor)]
+             ("_Show_Tier2_Outside_Canopy", _canopy), ("_Show_Tier2_Outside_Trim_Decor", lambda b: _trim(b, wood=True)),
+             ("_Show_Tier3_Walls_WallArt", lambda b: _wall_art(b, show=True)), ("_Show_Tier3_Walls_Decor", _show_walls_decor),
+             ("_Show_Tier3_Outside_Decor", _show_front3), ("_Show_Tier3_Outside_Glow", _show_front3_glow)]
     if COUNTER and LOBBY:                              # the walk-in counter, a place at a time (#2000)
         parts += [("_Counter", _counter_piece(0)), ("_Counter_Decor", _counter_decor),
                   ("_Counter_Barrier", _counter_piece_barrier(0))]

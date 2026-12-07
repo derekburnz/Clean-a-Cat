@@ -794,7 +794,6 @@
    "CleanACat_Area_SpaPlot_WindowSeat",
    "CleanACat_Area_SpaPlot_Glass",
    "CleanACat_Area_SpaPlot_Roof",
-   "CleanACat_Area_SpaPlot_Canopy",
    "CleanACat_Area_SpaPlot_Trim",
    "CleanACat_Area_SpaPlot_Bands",
    "CleanACat_Area_SpaPlot_Tiles",
@@ -805,20 +804,24 @@
    "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Decor",
    "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Flowers",
    "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Glow",
+   "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Canopy",
+   "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Trim_Decor",
    "CleanACat_Area_SpaPlot_Show_Tier3_Walls_WallArt",
-   "CleanACat_Area_SpaPlot_Show_Tier3_Walls_Decor"
+   "CleanACat_Area_SpaPlot_Show_Tier3_Walls_Decor",
+   "CleanACat_Area_SpaPlot_Show_Tier3_Outside_Decor",
+   "CleanACat_Area_SpaPlot_Show_Tier3_Outside_Glow"
   ],
-  "triangles": 3708,
+  "triangles": 4104,
   "budget": 25000,
-  "parts": 220,
+  "parts": 253,
   "size_studs": {
    "x": 44.0,
    "y": 48.0,
-   "z": 14.25
+   "z": 17.95
   },
   "size_roblox": [
    44.0,
-   14.25,
+   17.95,
    48.0
   ],
   "pivot": "base center (floor contact)",
@@ -829,13 +832,13 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 6
+    "back to back": 8
    },
    "checks": {
-    "budget": "3708/25000 tris",
+    "budget": "4104/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2110 faces on swatch centers",
+    "uv": "2308 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -854,7 +857,6 @@
    "CleanACat_Area_SpaPlotBig_WindowSeat",
    "CleanACat_Area_SpaPlotBig_Glass",
    "CleanACat_Area_SpaPlotBig_Roof",
-   "CleanACat_Area_SpaPlotBig_Canopy",
    "CleanACat_Area_SpaPlotBig_Trim",
    "CleanACat_Area_SpaPlotBig_Bands",
    "CleanACat_Area_SpaPlotBig_Tiles",
@@ -865,8 +867,12 @@
    "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Decor",
    "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Flowers",
    "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Glow",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Canopy",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Trim_Decor",
    "CleanACat_Area_SpaPlotBig_Show_Tier3_Walls_WallArt",
    "CleanACat_Area_SpaPlotBig_Show_Tier3_Walls_Decor",
+   "CleanACat_Area_SpaPlotBig_Show_Tier3_Outside_Decor",
+   "CleanACat_Area_SpaPlotBig_Show_Tier3_Outside_Glow",
    "CleanACat_Area_SpaPlotBig_Counter",
    "CleanACat_Area_SpaPlotBig_Counter_Decor",
    "CleanACat_Area_SpaPlotBig_Counter_Barrier",
@@ -877,17 +883,17 @@
    "CleanACat_Area_SpaPlotBig_CounterMat5",
    "CleanACat_Area_SpaPlotBig_CounterMat6"
   ],
-  "triangles": 4280,
+  "triangles": 4772,
   "budget": 25000,
-  "parts": 266,
+  "parts": 307,
   "size_studs": {
    "x": 56.0,
    "y": 54.0,
-   "z": 14.25
+   "z": 17.95
   },
   "size_roblox": [
    56.0,
-   14.25,
+   17.95,
    54.0
   ],
   "pivot": "base center (floor contact)",
@@ -900,13 +906,13 @@
    ],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 6
+    "back to back": 8
    },
    "checks": {
-    "budget": "4280/25000 tris",
+    "budget": "4772/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2418 faces on swatch centers",
+    "uv": "2664 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=3.00",
@@ -925,7 +931,6 @@
    "CleanACat_Area_SpaPlotInside_WindowSeat",
    "CleanACat_Area_SpaPlotInside_Glass",
    "CleanACat_Area_SpaPlotInside_Roof",
-   "CleanACat_Area_SpaPlotInside_Canopy",
    "CleanACat_Area_SpaPlotInside_Trim",
    "CleanACat_Area_SpaPlotInside_Bands",
    "CleanACat_Area_SpaPlotInside_Tiles",
@@ -936,8 +941,12 @@
    "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Decor",
    "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
    "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Glow",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Trim_Decor",
    "CleanACat_Area_SpaPlotInside_Show_Tier3_Walls_WallArt",
    "CleanACat_Area_SpaPlotInside_Show_Tier3_Walls_Decor",
+   "CleanACat_Area_SpaPlotInside_Show_Tier3_Outside_Decor",
+   "CleanACat_Area_SpaPlotInside_Show_Tier3_Outside_Glow",
    "CleanACat_Area_SpaPlotInside_Counter",
    "CleanACat_Area_SpaPlotInside_Counter_Decor",
    "CleanACat_Area_SpaPlotInside_Counter_Barrier",
@@ -961,17 +970,17 @@
    "CleanACat_Area_SpaPlotInside_CounterMat6",
    "CleanACat_Area_SpaPlotInside_PickupMat"
   ],
-  "triangles": 5268,
+  "triangles": 5760,
   "budget": 27000,
-  "parts": 347,
+  "parts": 388,
   "size_studs": {
    "x": 56.0,
    "y": 70.0,
-   "z": 14.25
+   "z": 17.95
   },
   "size_roblox": [
    56.0,
-   14.25,
+   17.95,
    70.0
   ],
   "pivot": "base center (floor contact)",
@@ -984,13 +993,13 @@
    ],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 13
+    "back to back": 15
    },
    "checks": {
-    "budget": "5268/27000 tris",
+    "budget": "5760/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2932 faces on swatch centers",
+    "uv": "3178 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=11.00",
