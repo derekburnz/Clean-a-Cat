@@ -2867,6 +2867,17 @@ local SCENES = {
 			UI.open("Checkin")
 		end,
 	},
+	-- (checkinBest, issue 1937) the newest list on the same card: supplies and saved Finish nows, day 3 waiting
+	{
+		"CheckinBest",
+		function()
+			flag("checkinCard", true)
+			flag("checkinShow", true)
+			flag("checkinBest", true)
+			UI.setCheckin(3, 2, true)
+			UI.open("Checkin")
+		end,
+	},
 	{
 		"CheckinShowDone",
 		function()

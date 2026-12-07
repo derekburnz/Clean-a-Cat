@@ -425,6 +425,18 @@ local function grantFinish(paid: number): PurchaseService.Grant
 	end
 end
 
+-- (switch checkinBest, issue 1937) A free saved Finish now of tier `tier`, from the check in card. False with Finish
+-- now off, no save or a tier that is not one: then nothing was given and the caller pays its worth another way.
+function BuildService.giveCredit(player: Player, tier: number): boolean
+	local save = DataService.get(player)
+	if save == nil or not finishOn() or FinishRules.TIERS[tier] == nil then
+		return false
+	end
+	FinishRules.addCredit(creditsOf(save), tier)
+	send(player)
+	return true
+end
+
 function BuildService.Init(_services: { [string]: any })
 	-- in Init, so every grant is in before PurchaseService.Start takes receipts
 	for index, tier in FinishRules.TIERS do

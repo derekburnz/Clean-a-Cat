@@ -95,4 +95,88 @@ return function()
 			expect(CheckinRules.luckyLeft(nil, 5)).to.equal(0)
 		end)
 	end)
+
+	describe("CheckinRules checkinBest (issue 1937)", function()
+		it("has no bow and no plain coin day", function()
+			local list = CheckinRules.rewards(true, true)
+			expect(#list).to.equal(CheckinRules.DAYS)
+			for day, reward in list do
+				expect(reward.bow).to.equal(nil)
+				expect(reward.nextBow).to.equal(nil)
+				local other = reward.crate or reward.lucky or reward.supplies or reward.credit
+				expect(other ~= nil).to.equal(true)
+				if day < CheckinRules.DAYS then
+					expect(reward.coins).to.equal(nil)
+				end
+			end
+			-- and the list is the same with checkinPlus off
+			expect(CheckinRules.rewards(false, true)).to.equal(list)
+			expect(CheckinRules.rewards(true, false)).to.equal(CheckinRules.PLUS_REWARDS)
+			expect(CheckinRules.rewards(false, nil)).to.equal(CheckinRules.REWARDS)
+		end)
+
+		it("pays Design's seven days", function()
+			local list = CheckinRules.rewards(true, true)
+			expect(list[1].crate).to.equal("good")
+			local pack = list[2].supplies :: { CheckinRules.Supply }
+			expect(pack[1].item .. pack[1].uses .. pack[2].item .. pack[2].uses).to.equal(
+				"BubbleShampoo5SpeedySoap5"
+			)
+			expect(list[3].credit).to.equal(2)
+			expect(list[4].crate).to.equal("normal")
+			expect(list[4].crates).to.equal(2)
+			expect(list[5].lucky).to.equal(CheckinRules.LUCKY_SECONDS)
+			expect(list[6].credit).to.equal(3)
+			local bombs = list[6].supplies :: { CheckinRules.Supply }
+			expect(bombs[1].item .. bombs[1].uses).to.equal("CatnipBomb3")
+			expect(list[7].crate).to.equal("star")
+			-- a saved Finish now that cannot be given (finishNow off) has a worth in coins
+			expect((list[3].worth :: number) > 0).to.equal(true)
+			expect((list[6].worth :: number) > (list[3].worth :: number)).to.equal(true)
+		end)
+
+		it("changes only day 7's coins with the week count", function()
+			for day, reward in CheckinRules.rewards(true, true) do
+				local one, two = CheckinRules.coinsFor(reward, 1), CheckinRules.coinsFor(reward, 2)
+				if day == CheckinRules.DAYS then
+					expect(one).to.equal(1000)
+					expect(two).to.equal(2000)
+				else
+					expect(one).to.equal(0)
+					expect(two).to.equal(0)
+				end
+			end
+		end)
+
+		it("moves the week count on at day 7 with checkinPlus off too", function()
+			local card: CheckinRules.CheckIn = { days = 6, lastDay = 10, weeks = 0 }
+			local day, reward = CheckinRules.claim(card, 11, 9999, false, true)
+			expect(day).to.equal(7)
+			expect((reward :: any).crate).to.equal("star")
+			expect(card.weeks).to.equal(1)
+			local nextDay, first = CheckinRules.claim(card, 12, 9999, false, true)
+			expect(nextDay).to.equal(1)
+			expect((first :: any).crate).to.equal("good")
+		end)
+
+		it("works as checkinPlus with either switch on", function()
+			local function only(flag: string): (string) -> boolean
+				return function(asked: string): boolean
+					return asked == flag
+				end
+			end
+			expect(CheckinRules.plusOn(only(CheckinRules.PLUS_FLAG))).to.equal(true)
+			expect(CheckinRules.plusOn(only(CheckinRules.BEST_FLAG))).to.equal(true)
+			expect(CheckinRules.plusOn(only("other"))).to.equal(false)
+		end)
+
+		it("says how long a build a saved Finish now covers", function()
+			expect(CheckinRules.creditText(1)).to.equal("2 min")
+			expect(CheckinRules.creditText(2)).to.equal("1 h")
+			expect(CheckinRules.creditText(3)).to.equal("4 h")
+			expect(CheckinRules.creditText(5)).to.equal(nil) -- any build
+			expect(CheckinRules.creditText(9)).to.equal(nil)
+			expect(CheckinRules.creditText(nil)).to.equal(nil)
+		end)
+	end)
 end
