@@ -32,6 +32,7 @@ If time: Capybara Cleaning Tycoon, Winter Wonderland Pet Salon Tycoon, Adopt Me!
 | 2026-11-23 | 368 | 175 | 36 | baseline from playtest list |
 | 2026-11-29 | not in omni-search sample | 85 (86.7%, 1,107 votes) | n/a | early read; Capybara Onsen page is a JS shell, counts not read |
 | 2026-11-30 (9:30 AM ET) | 241 (97.5%, 59.1K votes) | 50 (86.8%, 1,110 votes) | 11 (90.4%, 1,456 votes) | Roblox games and votes API, SEEN. Others: Wash the Pets 23 (85.7%, 363), Clean an Animal! 9 (82.9%, 2,493), Wash a Cat 0 (57.9%, 19). My Pet Salon! down again (175, 85, now 50); Capybara Onsen down from 368 but still the clear leader |
+| 2026-12-07 (read 11:55 AM ET, late) | 163 (97.5%, 59.3K votes) | 19 (87.0%, 1,159 votes) | 10 (90.3%, 1,462 votes) | Roblox omni-search, SEEN. All three down again (Capybara Onsen 368, 241, 163; My Pet Salon! 175, 50, 19). Pet care neighbours: Wash the Pets 15, Clean an Animal! 1, Puppy Spa 24, Pet Store Tycoon 2,267, Kitten Game 4,871. The "Clean a / Clean the" naming wave is where the players are: Clean The Ballpit! 25.7K (91.5% of 25K votes), Clean The Bugs 7.1K, Clean Everything 7.1K, Clean a Pool! 4.6K with only 418 votes (new this week), Deep Clean ASMR 3.4K. Read: the small pet salons keep fading; the cleaning format itself is hot, which backs our name and a launch soon. Watch Clean a Pool! as the closest fresh launch |
 
 ## B. Our benchmark (use playbooks/benchmark-sheet.md template)
 - Start minute: not started (needs first live build)
