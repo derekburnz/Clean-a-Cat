@@ -500,6 +500,10 @@ LiveFlags.KEYS = {
 	"toolAuto", -- wash steps pick the right tool by themselves (issue 1999, Derek 2026-12-07: "certain things like the trimming claws should auto equip the proper tool don't make them select tools from the bottom of screen also thats just adding too much friction"): with pickTool on, each hand step's tool leaves the side table for the hand by itself the moment its step starts; the tools still sit on the table and the step's one still pops, nothing waits for a tap, no paw points and the row of tools at the bottom never shows (Spa/PickTool); every hand step has one tool, so there was never a real choice; needs pickTool; client only; off by default
 	"trailDoor", -- (issue 2004, first minute; Sync-Agent's launch path run 2026-12-07) in the walk-in spa the floor trail goes through the doorway whenever the front wall is between the player and the spot it leads to: the guide line bends at the door and the green arrows lead to the door first; before, it ran straight into the shop's front window and a new player who followed it was stuck at the wall (Spa/FloorTrail, WalkRules.doorVia, SpaLayout.DOOR_SPOT); needs spaInside; client only; off by default
 	"firstCalm", -- (issue 2005, first minute; Sync-Agent's launch path run 2026-12-07) until the first cat is washed the HUD shows only what the step needs: of the side buttons only Settings stays (Shop, Build, the rest, the More button and its red badge wait), and the Next goal card with its Go button and both event lines wait too; the server marks the player with the attribute FirstCatWashed at load and checks every second (the kitten is washed and named, or the spa has a star, or 10 minutes of play), so a returning player has everything at once (SettledRules, SettledService, FirstCalmController, UI.setFirstCalm); no remote, nothing saved; off by default
+	"barSpread", -- (issue 2000; Sync-Agent in Studio 2026-12-07, cause found by Motion-FX) with barSpacing a new heart bar no longer has to end after the bar at the back of the line, which made a short bar behind a long one stand full for minutes (a Legendary behind a Special: about 3 minutes); it starts at once and moves later only while its end would fall within 15 s of another bar's end, so customers still never leave together (HeartRules.spreadSince, SpaService.barStart); no reward changes; off by default
+	"cratePics", -- (issue 1937; Derek on dev 2026-12-06: "make the crates have different pictures depending on what crate") each crate type draws its own picture where a crate shows: the crate window's buy rows, the Pets window's crates row, the gift card, check in tiles, CatPass tiles, the weekly quest crate and a hotel stay's best reward; the Gift and Star crates always, the Bubble, Garden and Royal crates while the crate goes by that name (CrateRules.icon); pictures only, no chances change; off by default
+	"hotelWing", -- (issue 1987; Derek on dev 2026-12-07: "expanding the cat hotel area by at least 3x") Model-Agent's hotel wing CleanACat_Area_HotelWing stands as the hotel on the big and walk-in plots: the whole back of the building, three times the first hotel's floor, the same spots, rooms 5 to 8 taped off; it covers the side yard, so the side Garden is not drawn where it stands (HotelRules.wingHere, HotelRules.areaAsset, StationService); the small plot keeps the first hotel; no stay, pay or chance changes; off by default
+	"counterGrow", -- (issues 2000 and 1982; Derek on dev 2026-12-07) in the walk-in spa the counter is as long as the places the spa has bought: the pieces of a place not bought yet (Model-Agent's child models ending _CounterPlace<i>, _CounterPlace<i>_Barrier and _CounterMat<i>) are taken out of the plot and put back when its Counter step is built or the player leaves (CounterRules.pieceOf, CounterGrowService); needs counterSteps, buildLines and spaInside; does nothing on a plot whose counter has no such pieces; no remote, nothing saved; off by default
 	"arrivalClock", -- customers arrive on a clock (issue 2000, Derek 2026-12-07: "limited by the time it takes customers to appear not by space on the counter ... should still fill up entire counter slowly but surely if there is space just not instant appearances after putting back"): after a visit's first customer, the next walks in only 12 seconds after the counter was first seen with a free place since the last arrival, one second less for each built tub and the Cat Cafe Corner, never under 8; an empty counter waits too, and a counter that is full again stops the count; before, a free place filled after 6 seconds (2 with every tub) and an empty counter at once; a new spa's first customers are as they were (ArrivalRules, BuildRules.arrivalSeconds, SpaService mayJoin); server only; off by default
 	"catPassPaid", -- the CatPass paid track (issue 1883): one developer product a season, one more fixed reward on every level; needs catPass
 	"crateTypes", -- crate types, first part (issue 1892): the normal crate becomes the Bubble Crate with kinder odds 42, 28, 18, 9, 3, Pearl and Halo, and a luck counter (the 10th crate in a row with no Epic or better gives one)
@@ -513,6 +517,7 @@ LiveFlags.KEYS = {
 	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
 	"hotelRing", -- (with hotelBig) the ring sign over each hotel room fills clockwise with small glowing pieces as the stay runs, and a done stay's ring is all lit, glows and bobs gently until the cat is collected; a free room shows no ring; Reduced Motion: no bob (Effects/HotelRing, issue 1860); client only; off by default
 	"hotelRoll", -- (with hotelBig) at checkout the guest's suitcase hops out of the room and pops open, then a board over it spins the stay's reward pictures past and stops on the one the server rolled, with a burst in its colour and the coins it paid; a tap skips; Claim all shows the first room only; Reduced Motion: one card with the reward (Effects/HotelRoll, issue 1860); client only; off by default
+	"cardAfterCrate", -- a counter cat's card (its picture and heart bar) shows only once the cat is out of its crate and sitting on the counter, never while its customer walks in carrying it; a safety net shows it 20 s past the cat's ready time if no crate scene ran (CounterCardController, Effects/CounterCrate, issue 1998); first session; client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -982,6 +987,10 @@ LiveFlags.OFF_BY_DEFAULT = {
 	arrivalClock = true,
 	trailDoor = true,
 	firstCalm = true,
+	barSpread = true,
+	cratePics = true,
+	hotelWing = true,
+	counterGrow = true,
 	toolAuto = true,
 	backStands = true,
 	dropButton = true,
@@ -997,6 +1006,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	ownerSit = true,
 	hotelRing = true,
 	hotelRoll = true,
+	cardAfterCrate = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

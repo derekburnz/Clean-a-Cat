@@ -39,6 +39,9 @@ brings the butter frame and the open door leaf; this model has neither.
                            frame with the caution tape still crossed over it (Derek, 2026-11-30), a stepladder, planks, pots, the cone and a butter plate with a hammer on the door. Same pivot, `_Barrier`
                            and `PromptAnchor` as the locked look; attributes `Expansion`, `Locked`, `Building`.
 
+  CleanACat_Area_HotelWing  the hotel as the whole back of the building on the big and walk-in plots (#1987):
+                           see the notes over WING_NAME below.
+
 No rules here: prices, stays and which rooms are open are the game's.
 """
 
@@ -58,7 +61,7 @@ RY0, RY1 = WALL_T / 2, 12.4       # from the spa wall's back face to the back wa
 RWT = 0.4                         # wall thickness: thick enough to collide
 WALL_SINK = 0.03
 EAVES, RISE = 12.6, 2.2
-FRONT_Z0 = 12.0                   # where the front wall over the door starts (the bigger hotel: the door head)
+FRONT_Z0 = 12.0                   # where the front wall over the door starts
 BAND = 4.6                        # the sky lower wall
 FLOOR_UP = 0.08                   # the floor over the spa's: above the yard's grass (0.04)
 SINK = 0.02
@@ -301,194 +304,258 @@ def _build_site(i, mat, name=NAME):
     return _tris(b.finalize(f"{name}_Room{i}Build_Decor", mat))
 
 
-# ------------------------------------------------------------------------------ the bigger hotel (#1860) --
-# Derek's words (2026-12-06): "cat hotel needs a complete rework much bigger its way too cramped and a much cooler
-# design". Design-Agent's spec is docs/design/clean-a-cat/features/cat-hotel-2.md: about twice the floor, a lobby
-# and the rooms in a row with a ring sign over each, 4 rooms at launch and space for 5 and 6.
+# -------------------------------------------------------------------------------- the hotel wing (#1987) --
+# Derek's words (dev playtest, 2026-12-07): "the cat hotel area in the back still feels way cramped I would suggest
+# ignoring the back garden ... and expanding the cat hotel area by at least 3x maybe just make it the entire back
+# half of store, and make it blend in with the spa build nicer".
 #
-# The site cannot grow sideways: the Garden stands 1.2 studs off the hotel's right wall and the small plot's edge
-# is 1.2 off its left, so the width stays 17.6 and the building grows back into the yard instead, from 11.9 deep
-# to 17.5. That reaches y 18.0 from the back door, which the big plot and the walk-in plot have room for (their
-# yard runs to 19.5) but the small plot does not (13.5), so `hotelBig` belongs on those two plots. The lobby goes
-# from 7.8 deep to 13.4 and holds a runner, two armchairs, a luggage cart and two palms; the walls are 2.8 taller.
-# Rooms 5 and 6 are alcoves on the left wall of the new corridor, built with the lock on, as rooms 3 and 4 are.
-BIG_NAME = "CleanACat_Area_HotelBig"
-BIG_RY1 = 18.0
-BIG_ROOM_Y0 = 13.9
-BIG = {
-    "NAME": BIG_NAME, "RY1": BIG_RY1, "ROOM_Y0": BIG_ROOM_Y0, "BED_Y": 15.85, "EAVES": 15.4,
-    "ARCH_Z": 5.6, "PART_H": 3.8, "FRONT_Z0": DOOR_H + 0.62,
-}
-SIDE_ROOMS = ((5, 6.6, 10.1), (6, 10.1, 13.6))        # room, y from, y to: the two alcoves on the left wall,
-#                                                       which share the partition between them
-SIDE_DEPTH = 2.9                                      # how far an alcove's partitions stand out from the wall
-SIDE_COLS = ("pastel_lilac", "spa_mint")
-
-
-class big_layout:
-    """`with big_layout():` builds the bigger hotel with the same builders: each one reads the module's names when
-    it runs, so swapping them for the length of a build is the whole change."""
-
-    LAYOUT = BIG
-
-    def __enter__(self):
-        self.old = {k: globals()[k] for k in self.LAYOUT}
-        globals().update(self.LAYOUT)
-
-    def __exit__(self, *exc):
-        globals().update(self.old)
+# CleanACat_Area_HotelWing is the whole back of the building on the big and walk-in plots (both are 50 wide over
+# their walls, with a yard 13.5 deep behind the back wall). Same pivot as the first hotel, the middle of the back
+# door on the spa's floor, so the wing is not centred on it: its side walls carry on the spa's own side walls (12
+# left of the door's middle, 36 right), and its back wall stands on the line of the plot's back fence and is thick
+# enough to hold the fence's posts and rails inside it. 48 by 12.1 inside, three times the first hotel's 16.8 by
+# 11.5. It is the spa's building carried on: cream walls of the spa's height with the bubblegum band outside, the
+# mint band and white cap rail inside, the spa's checked floor, the spa's flat mint roof and cream parapet.
+#
+# It replaces CleanACat_Area_HotelBig (#1860), which was 4.5 studs deeper than the yard: it ran through the back
+# fence, where its rooms' tape flickered against the rails (#1992), and past the plot's edge.
+#
+# It starts plain (#1993): the desk, the beds, the room signs and the lamps, nothing for show. Eight alcoves along
+# the back wall, 6.0 wide. Rooms 1 to 4 are the middle four, facing the desk; rooms 5 to 8 are the outer four,
+# empty and taped off until the game has them. The wing covers the side Garden's site and the yard behind the old
+# VIP door: the lining leaves that doorway open, so with CleanACat_Area_VipDoorFill in place it is wall and without
+# it a second way in (SpotHotelEnter2).
+WING_NAME = "CleanACat_Area_HotelWing"
+WING_X = (-13.0, 37.0)            # the side walls' outer faces: the spa's own (plot.BIG_ROOM_X and its walls)
+WING_SIDE_T = 1.0                 # as thick as the spa's walls
+WING_YI, WING_Y1 = 12.6, 13.4     # the back wall's inner and outer face: the plot's back fence stands at 13.0
+WING_H = 11.97                    # the walls' top: the underside of the spa's roof (plot.WALL_H - 0.03)
+WING_DOOR2 = (15.0, 23.0)         # the old VIP door's opening (plot.VIP_DOOR about the back door's middle)
+WING_ROOM_Y0 = 8.4                # the alcoves' front
+WING_BED_Y = 10.6
+WING_PITCH = 6.0
+WING_ROOM_X = {1: 3.0, 2: 9.0, 3: 15.0, 4: 21.0, 5: -3.0, 6: 27.0, 7: -9.0, 8: 33.0}
+WING_DESK = (9.0, 2.0)            # the desk's middle: on the spa wall between the two doorways, facing the rooms
+WING_MAT = (9.0, 4.7)             # where a guest waits, facing the desk
+WING_ARCH, WING_PART = 5.6, 3.8
+WING_LAMPS = (-6.0, 6.0, 18.0, 30.0)
+WALLC, PINK, MINT, CAP, TILES, TILE2 = "spa_cream", "spa_bubblegum", "spa_mint", "offwhite", "spa_tile", "tile_sky"
 
 
 def _ring_sign(b, x, y, z, col, turn=0.0):
-    """Over an arch, facing the corridor: a disc in the room's colour with a cream face set into it. The coloured
-    rim is the stay's timer, which the game or Motion-FX fills; here it is the frame and the face it fills over.
-    `turn` turns it about Z: 0 faces -Y (the back rooms), 90 faces +X (an alcove on the left wall)."""
+    """Over an arch, facing the hall: a disc in the room's colour with a cream face set into it. The coloured rim
+    is the stay's timer, which the game or Motion-FX fills; here it is the frame and the face it fills over."""
     r = 1.0
     R = _RZ(turn) @ _STAND
     out = _RZ(turn) @ Vector((0.0, -0.06, 0.0))
-    b.cyl((x, y, z), r, 0.22, col, segments=16, bevel=False, rot=R)                 # the coloured ring's disc
+    b.cyl((x, y, z), r, 0.22, col, segments=16, bevel=False, rot=R)
     b.cyl((x + out.x, y + out.y, z), r - 0.22, 0.2, "offwhite", segments=16, bevel=False, rot=R)
 
-def _side_rooms(b, d):
-    """Rooms 5 and 6: alcoves on the left wall of the lengthened corridor, the same parts as the back rooms turned
-    a quarter, with a bed against the wall and an arch across the front."""
-    xw = -RX + RWT                                     # the left wall's inner face
-    xf = xw + SIDE_DEPTH                               # the alcove's front
-    edges = sorted({y for _n, ya, yb in SIDE_ROOMS for y in (ya, yb)})
-    for k, y in enumerate(edges):                      # one partition and post at each edge, shared by both rooms
-        b.box_base(((xw + xf) / 2 - 0.04 + 0.01 * k, y, FLOOR_UP - 0.02), (SIDE_DEPTH + 0.08 - 0.02 * k, 0.28,
-                   PART_H), HIGH, bevel=False)
-        b.box_base((xf - 0.01, y, FLOOR_UP - 0.03 - 0.003 * k), (0.42, 0.42, ARCH_Z + 0.3), RAIL, bevel=False)
-    for i, ((n, ya, yb), col) in enumerate(zip(SIDE_ROOMS, SIDE_COLS)):
-        b.box((xf - 0.01, (ya + yb) / 2, ARCH_Z + 0.004 * i), (0.3, yb - ya + 0.1, 0.5), col, bevel=False)
-        b.box_base((xw + 0.09 + 0.002 * i, (ya + yb) / 2, FLOOR_UP), (0.1, yb - ya - 0.6, PART_H - 0.3), col,
+
+def _wing_shell(b, art):
+    """Floor, walls, bands and roof into `b`; the lining on the spa wall's back into `art`."""
+    x0, x1 = WING_X
+    xa, xb = x0 + WING_SIDE_T, x1 - WING_SIDE_T        # the side walls' inner faces
+    y0, yi, y1 = RY0, WING_YI, WING_Y1
+    cx, cy = (x0 + x1) / 2, (y0 + yi) / 2
+    # the floor: the spa's tile, its sky check and its bubblegum border
+    b.box_base((cx, (y0 + y1) / 2, FLOOR_UP - 0.4), (x1 - x0 - 0.02, y1 - y0 - 0.02, 0.4), TILES, bevel=False)
+    nx, ny = round((xb - xa) / 4.0), round((yi - y0) / 4.4)
+    w, d = (xb - xa) / nx, (yi - y0) / ny
+    for i in range(nx):
+        for j in range(ny):
+            if (i + j) % 2 == 0:
+                b.box_base((xa + w * (i + 0.5), y0 + d * (j + 0.5) + 0.02, FLOOR_UP - 0.025), (w - 0.02, d - 0.06, 0.045), TILE2,
+                           bevel=False)
+    t = 0.6
+    for x in (xa + t / 2, xb - t / 2):
+        b.box_base((x, cy, FLOOR_UP - 0.015), (t, yi - y0 - 0.04, 0.055), PINK, bevel=False)
+    for y in (y0 + t / 2, yi - t / 2):
+        b.box_base(((xa + xb) / 2, y, FLOOR_UP - 0.015), (xb - xa - 2 * t - 0.02, t, 0.055), PINK, bevel=False)
+    b.box_base((0, 0, -SINK), (DOOR_W - 0.1, WALL_T + 0.3, 0.05 + SINK), RAIL, bevel=False)                # a threshold
+    # the walls: the sides carry on the spa's, the back one between them
+    for sx, x in ((-1, x0 + WING_SIDE_T / 2), (1, x1 - WING_SIDE_T / 2)):
+        b.box_base((x, (y0 + y1) / 2, -SINK), (WING_SIDE_T, y1 - y0, WING_H + SINK), WALLC, bevel=False)
+        b.box_base((x + sx * (WING_SIDE_T / 2 + 0.08), (y0 + y1) / 2 + 0.12, -0.02), (0.2, y1 - y0 - 0.06, 3.0), PINK,
+                   bevel=False)                                                          # the band outside
+        xi = x - sx * WING_SIDE_T / 2                                                    # this wall's inner face
+        b.box_base((xi - sx * 0.08, cy, -0.013), (0.2, yi - y0 + 0.04, 2.5), MINT, bevel=False)
+        b.box_base((xi - sx * 0.12, cy, 2.44), (0.3, yi - y0 + 0.09, 0.26), CAP, bevel=False)
+    b.box_base(((xa + xb) / 2, (yi + y1) / 2, -SINK + 0.004), (xb - xa + 0.02, y1 - yi, WING_H + SINK - 0.004), WALLC,
+               bevel=False)
+    b.box_base((cx, y1 + 0.08, -0.016), (x1 - x0 + 0.3, 0.2, 3.0), PINK, bevel=False)    # the band outside, the back
+    b.box_base(((xa + xb) / 2, yi - 0.08, -0.008), (xb - xa - 0.4, 0.2, 2.5), MINT, bevel=False)
+    b.box_base(((xa + xb) / 2, yi - 0.12, 2.445), (xb - xa - 0.56, 0.3, 0.26), CAP, bevel=False)
+    # the lining on the spa wall's back, in runs between the two doorways (clear of the door frames) and over them.
+    # It is thick enough to cover the bubblegum band that runs round the outside of the spa's back wall.
+    ws = WALL_SINK
+    d2a, d2b = WING_DOOR2
+    runs = ((xa, -DOOR_W / 2 - 0.52), (DOOR_W / 2 + 0.52, d2a - 0.52), (d2b + 0.52, xb))
+    for k, (a, c) in enumerate(runs):
+        art.box_base(((a + c) / 2, y0 + (0.24 - ws) / 2, FLOOR_UP), (c - a, 0.24 + ws, WING_H - FLOOR_UP), WALLC,
+                     bevel=False)
+        a2, c2 = a + (0.2 if k == 0 else 0.0), c - (0.2 if k == 2 else 0.0)              # clear of the side bands
+        b.box_base(((a2 + c2) / 2, y0 + (0.4 - ws) / 2 - 0.002, -0.01), (c2 - a2 - 0.02, 0.4 + ws + 0.004, 2.5), MINT,
                    bevel=False)
-        bx, by = xw + 1.5, (ya + yb) / 2
-        b.cyl_base((bx, by, FLOOR_UP - 0.01), 1.4, 0.45, col, segments=14)
-        b.cyl_base((bx, by, FLOOR_UP + 0.4), 1.18, BED_TOP - FLOOR_UP - 0.4, "offwhite", segments=14, bevel=False)
-        for a in range(-60, 61, 30):
-            r = math.radians(180 + a)
-            d.sphere((bx + 1.18 * math.cos(r), by + 1.18 * math.sin(r), FLOOR_UP + 0.62), 0.36, col, segments=6,
-                     rings=4)
-        d.box((bx + 0.55, by + 0.55, BED_TOP + 0.12), (0.8, 0.5, 0.26), HIGH, rot=_RZ(-25))
-        _ring_sign(b, xf + 0.6, (ya + yb) / 2, ARCH_Z + 1.5, col, turn=-90)
+        a3, c3 = a + (0.28 if k == 0 else 0.0), c - (0.28 if k == 2 else 0.0)
+        b.box_base(((a3 + c3) / 2, y0 + (0.46 - ws) / 2 - 0.004, 2.447), (c3 - a3 - 0.04, 0.46 + ws + 0.008, 0.26), CAP,
+                   bevel=False)
+    for k, (a, c) in enumerate(((-DOOR_W / 2 - 0.52, DOOR_W / 2 + 0.52), (d2a - 0.52, d2b + 0.52))):
+        art.box_base(((a + c) / 2, y0 + (0.23 - ws) / 2 - 0.002 * k, DOOR_H + 0.62), (c - a + 0.02, 0.23 + ws,
+                     WING_H - DOOR_H - 0.62 - 0.004), WALLC, bevel=False)
+    # the roof: the spa's mint slab and cream parapet carried on behind the spa's own (its back edge is at y 1.0)
+    ry0, ry1 = 1.0, y1 + 0.5
+    b.box_base((cx, (ry0 + ry1) / 2, WING_H), (x1 - x0 + 1.0, ry1 - ry0, 0.8), MINT, bevel=False)
+    b.box_base((cx, ry1 - 0.3, WING_H + 0.78), (x1 - x0 + 1.04, 0.6, 1.0), WALLC, bevel=False)
+    for x in (x0 - 0.5 + 0.3, x1 + 0.5 - 0.3):
+        b.box_base((x, (ry0 + ry1 - 0.59) / 2, WING_H + 0.77), (0.6, ry1 - ry0 - 0.59, 0.98), WALLC, bevel=False)
 
 
-def _lobby(b, d):
-    """What the longer lobby gains: a runner from the door to the rooms, two armchairs, a luggage cart and two
-    palms. Everything stands clear of the way in, the desk and the mat."""
-    b.box_base((0.0, (RY0 + ROOM_Y0) / 2 + 0.6, FLOOR_UP - 0.014), (4.4, ROOM_Y0 - RY0 - 1.4, 0.05), "royal_berry",
-               bevel=False)                                                            # the runner
-    d.box_base((0.0, (RY0 + ROOM_Y0) / 2 + 0.6, FLOOR_UP - 0.016), (3.6, ROOM_Y0 - RY0 - 2.0, 0.07), RAIL,
-               bevel=False)                                                            # its butter middle
-    for y, col in ((2.6, "spa_bubblegum"), (5.0, "pastel_sky")):                   # two armchairs along the
-        x = -5.4                                                                   # left wall, facing the runner
-        b.box_base((x, y, FLOOR_UP - 0.01), (2.2, 2.2, 0.9), col)
-        # the back and the arms are each a little narrower than the seat, so no two faces share a plane
-        b.box_base((x - 0.83, y, FLOOR_UP + 0.5), (0.5, 2.04, 1.5), col)
-        for sy in (1, -1):
-            b.box_base((x + 0.06, y + sy * 0.83, FLOOR_UP + 0.46), (2.0, 0.5, 1.04), HIGH)
-        d.cyl_base((x, y, FLOOR_UP + 0.88), 0.9, 0.18, "offwhite", segments=12)    # a cushion on each
-    cx, cy = 6.3, 10.6                                                                 # the luggage cart
-    b.box_base((cx, cy, FLOOR_UP + 0.26), (1.9, 1.3, 0.16), RAIL, bevel=False)
-    for sx in (1, -1):
-        for sy in (1, -1):
-            b.cyl((cx + sx * 0.78, cy + sy * 0.5, FLOOR_UP + 0.17), 0.17, 0.12, "fur_charcoal", segments=8,
-                  bevel=False, rot=_RZ(90) @ _STAND)
-        b.cyl_base((cx + sx * 0.82, cy - 0.55, FLOOR_UP + 0.34), 0.07, 2.0, "gold_mid", segments=6, bevel=False)
-    b.box((cx, cy - 0.55, FLOOR_UP + 2.3), (1.78, 0.1, 0.1), "gold_mid", bevel=False)
-    d.box_base((cx - 0.3, cy + 0.1, FLOOR_UP + 0.42), (0.9, 0.5, 0.6), "spa_bubblegum")
-    d.box_base((cx + 0.45, cy - 0.05, FLOOR_UP + 0.42), (0.7, 0.45, 0.45), "pastel_sky")
-    for px, py in ((-7.4, 1.7), (7.4, 1.7)):                                           # a palm in each front
-#                                                                                      corner, fronds inside the walls
-        d.cyl_base((px, py, FLOOR_UP - 0.01), 0.6, 1.0, "terracotta", segments=8, radius2=0.75)
-        d.cyl_base((px, py, FLOOR_UP + 0.9), 0.17, 2.0, "fur_hazel", segments=6, bevel=False)
-        for k in range(6):                             # each frond its own length, width and height: opposite
-            a = 2 * math.pi * k / 6                    # fronds would otherwise meet face to face over the trunk
-            d.box((px + (0.44 + 0.02 * k) * math.cos(a), py + (0.44 + 0.02 * k) * math.sin(a),
-                   FLOOR_UP + 2.86 + 0.05 * k), (0.92 + 0.05 * k, 0.34 + 0.02 * k, 0.12),
-                  "leaf_green" if k % 2 else "leaf_dark", bevel=False,
-                  rot=Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(-0.35 - 0.02 * k, 3, "Y"))
+def _wing_bed(b, d, x, col, k):
+    """A round bed in the room's colour with a cream cushion, a rolled rim behind and a pillow; a bedside mat."""
+    y = WING_BED_Y
+    b.cyl_base((x, y, FLOOR_UP - 0.01), 1.4, 0.45, col, segments=14)
+    b.cyl_base((x, y, FLOOR_UP + 0.4), 1.18, BED_TOP - FLOOR_UP - 0.4, "offwhite", segments=14, bevel=False)
+    for a in range(-60, 61, 30):
+        r = math.radians(90 + a)
+        d.sphere((x + 1.18 * math.cos(r), y + 1.18 * math.sin(r), FLOOR_UP + 0.62), 0.36, col, segments=6, rings=4)
+    d.box((x + 0.55, y + 0.55, BED_TOP + 0.12), (0.8, 0.5, 0.26), WALLC, rot=_RZ(-25))
+    d.box_base((x, y - 2.0, FLOOR_UP + 0.01), (2.2, 0.9, 0.05 + 0.004 * k), col, bevel=False)
 
 
-def _big_lamps(name, mat):
-    """The bigger room's lights: the pendant over the lobby, a second over the corridor and four wall lamps."""
+def _wing_rooms(b, d):
+    """Eight alcoves along the back wall between low partitions, a post and an arch beam across each front. Rooms
+    1 to 4 have the room's colour on the beam and the back panel, a plate of pips, a ring sign and a bed. Rooms 5
+    to 8 are bare: a cream beam and nothing inside."""
+    xa, xb = WING_X[0] + WING_SIDE_T, WING_X[1] - WING_SIDE_T
+    ya, yb = WING_ROOM_Y0, WING_YI
+    n = round((xb - xa) / WING_PITCH)
+    for k in range(n + 1):                             # the end partitions sit on the side walls' bands
+        x = min(max(xa + k * WING_PITCH, xa + 0.32), xb - 0.32)
+        b.box_base((x, (ya + yb) / 2 + 0.01 * k, FLOOR_UP - 0.02), (0.28, yb - ya - 0.02 * k, WING_PART + 0.002 * k),
+                   WALLC, bevel=False)
+        b.box_base((x, ya + 0.01, FLOOR_UP - 0.023 - 0.003 * k), (0.42, 0.42, WING_ARCH + 0.3), RAIL, bevel=False)
+    for room, x in sorted(WING_ROOM_X.items()):
+        open_ = room <= len(ROOMS)
+        col = ROOMS[room - 1] if open_ else WALLC
+        b.box((x, ya + 0.01, WING_ARCH + 0.004 * room), (WING_PITCH - 0.40, 0.3, 0.5), col, bevel=False)
+        if not open_:
+            continue
+        b.box((x, ya - 0.17, WING_ARCH + 0.05), (1.5, 0.08, 0.9), "offwhite", bevel=False)              # the door plate
+        for j in range(room):                                                                          # its pips
+            d.cyl((x + (j - (room - 1) / 2) * 0.3, ya - 0.23, WING_ARCH + 0.05), 0.1, 0.05, "nose_bubblegum",
+                  segments=8, bevel=False, rot=_STAND)
+        b.box_base((x, yb - 0.04 - 0.002 * room, 2.72), (WING_PITCH - 1.2, 0.1, WING_PART - 2.72), col,
+                   bevel=False)                                                                        # back panel
+        _ring_sign(b, x, ya - 0.4, WING_ARCH + 1.5, col)
+        _wing_bed(b, d, x, col, room)
+
+
+def _wing_desk(b, d):
+    """The front desk on the spa wall between the two doorways, facing the rooms: a butter counter, a bell, a guest
+    book, the key board on the wall behind it and the mat where a guest waits."""
+    x, y = WING_DESK
+    b.box_base((x, y, FLOOR_UP - 0.02), (4.2, 1.5, 2.5), RAIL)
+    b.box_base((x, y + 0.05, FLOOR_UP + 2.46), (4.6, 1.9, 0.24), WALLC)                          # the counter top
+    b.box((x, y + 0.78, FLOOR_UP + 1.3), (3.4, 0.08, 1.5), LOW, bevel=False)                    # a sky front panel
+    d.cyl((x, y + 0.84, FLOOR_UP + 1.35), 0.5, 0.06, "nose_bubblegum", segments=10, bevel=False, rot=_STAND)
+    for dx, dz in ((-0.34, 0.5), (0.0, 0.62), (0.34, 0.5)):                                     # a pink paw on it
+        d.cyl((x + dx, y + 0.85, FLOOR_UP + 1.35 + dz), 0.17, 0.07, "nose_bubblegum", segments=8, bevel=False,
+              rot=_STAND)
+    top = FLOOR_UP + 2.7
+    bx, by = x - 1.1, y + 0.3                                                                   # the bell
+    d.cyl_base((bx, by, top), 0.42, 0.08, "metal", segments=10, bevel=False)
+    d.sphere((bx, by, top + 0.08), 0.36, RAIL, segments=10, rings=6, scale=(1, 1, 0.8))
+    d.cyl_base((bx, by, top + 0.34), 0.08, 0.12, "nose_bubblegum", segments=6, bevel=False)
+    d.box_base((x + 0.5, y + 0.25, top), (1.1, 0.8, 0.07), "spa_mint", bevel=False, rot=_RZ(8))  # the guest book
+    d.box_base((x + 0.5, y + 0.25, top + 0.06), (0.98, 0.7, 0.04), "offwhite", bevel=False, rot=_RZ(8))
+    d.cyl_base((x + 1.6, y - 0.2, top), 0.2, 0.34, "spa_bubblegum", segments=8)                 # a pen pot
+    wy = RY0 + 0.24                                                                             # the lining's face
+    b.box((x, wy + 0.06 - WALL_SINK / 2, 6.4), (3.2, 0.12 + WALL_SINK, 1.6), RAIL, bevel=False)  # the key board
+    for i, col in enumerate(ROOMS):
+        kx = x - 1.05 + 0.7 * i
+        d.box((kx, wy + 0.16, 6.75), (0.12, 0.08, 0.12), "metal", bevel=False)
+        d.box((kx, wy + 0.165, 6.3), (0.34, 0.09, 0.5), col, bevel=False)
+    mx, my = WING_MAT
+    d.box_base((mx, my, FLOOR_UP + 0.01), (2.6, 2.0, 0.05), "spa_bubblegum", bevel=False)
+    d.box_base((mx, my, FLOOR_UP + 0.012), (2.2, 1.6, 0.065), WALLC, bevel=False)
+
+
+def _wing_lamps(mat):
+    """Pendant lamps along the hall; the warm parts are `_Bulbs`, lit at night."""
     b, g = Builder(), Builder()
-    for px, py, r in ((-2.6, 4.6, 1.3), (0.0, 10.6, 1.1)):
-        b.cyl_base((px, py, 10.2), 0.06, EAVES + RISE * (1 - abs(px) / RX) - 10.2, "metal", segments=6, bevel=False)
-        b.cyl_base((px, py, 9.5), r, 0.8, RAIL, segments=10, radius2=0.45, bevel=False)
-        g.sphere((px, py, 9.45), 0.55, "lamp_warm", segments=8, rings=5)
-    for sx in (1, -1):
-        for y in (7.6, 12.6):
-            x = sx * (RX - RWT)
-            b.box((x - sx * (0.1 - WALL_SINK / 2), y, 8.6), (0.2 + WALL_SINK, 0.5, 0.5), RAIL, bevel=False)
-            g.sphere((x - sx * 0.42, y, 8.6), 0.36, "lamp_warm", segments=8, rings=5)
-    return [_tris(b.finalize(name + "_Lamp_Decor", mat)), _tris(g.finalize(name + "_Bulbs", mat))]
+    for k, px in enumerate(WING_LAMPS):
+        py = 4.6
+        b.cyl_base((px, py, 9.5), 0.06, WING_H + 0.02 - 9.5, "metal", segments=6, bevel=False)
+        b.cyl_base((px, py, 8.8), 1.1, 0.7, RAIL, segments=10, radius2=0.4, bevel=False)
+        g.sphere((px, py, 8.75), 0.5, "lamp_warm", segments=8, rings=5)
+    return [_tris(b.finalize(WING_NAME + "_Lamp_Decor", mat)), _tris(g.finalize(WING_NAME + "_Bulbs", mat))]
 
 
-def build_hotel_big(mat):
-    with big_layout():
-        b, a, d = Builder(), Builder(), Builder()
-        _shell(b, a)
-        _rooms(b, d)
-        for i, (x, col) in enumerate(zip(ROOM_X, ROOMS)):
-            _ring_sign(b, x, ROOM_Y0 - 0.4, ARCH_Z + 1.5, col)
-        _side_rooms(b, d)
-        _desk(b, d)
-        _lobby(b, d)
-        main = _tris(b.finalize(BIG_NAME, mat))
-        art = _tris(a.finalize(BIG_NAME + "_WallArt", mat))
-        decor = _tris(d.finalize(BIG_NAME + "_Decor", mat))
-        out = [main, art, decor] + _big_lamps(BIG_NAME, mat)
-        out += [_lock(3, mat, BIG_NAME), _lock(4, mat, BIG_NAME),
-                _build_site(3, mat, BIG_NAME), _build_site(4, mat, BIG_NAME)]
-        for n, ya, yb in SIDE_ROOMS:
-            out.append(_side_lock(n, ya, yb, mat))
-        return out
-
-
-def _side_lock(n, ya, yb, mat):
-    """Rooms 5 and 6 before they are built: the same tape and plate as rooms 3 and 4, across a side alcove. It
-    stands just in front of the arch, clear of the bed inside."""
-    xl = -RX + RWT + SIDE_DEPTH + 0.35
-    y = (ya + yb) / 2
+def _wing_lock(room, mat):
+    """A room before it is built: caution tape crossed between two striped posts across the alcove's front and a
+    plate with a little hammer. Each is its own object, so the game removes one when its room is built."""
+    x = WING_ROOM_X[room]
+    y = WING_ROOM_Y0 - 0.75
+    half = WING_PITCH / 2 - 0.6
     b = Builder()
-    for sy in (1, -1):
-        py = y + sy * 1.3                               # the two alcoves meet, so their posts stand well apart
-        b.cyl_base((xl, py, FLOOR_UP - 0.01), 0.3, 0.12, backdoor.STRIPE, segments=8, bevel=False)
-        b.cyl_base((xl, py, FLOOR_UP + 0.1), 0.1, 2.5, backdoor.SIGNAL, segments=6, bevel=False)
-        b.cyl_base((xl, py, FLOOR_UP + 1.3), 0.115, 0.5, "offwhite", segments=6, bevel=False)
-        b.box((xl, py, FLOOR_UP + 2.63), (0.32, 0.32, 0.12), backdoor.TAPE, bevel=False)
+    for sx in (1, -1):
+        px = x + sx * half
+        b.cyl_base((px, y, FLOOR_UP + 0.005), 0.3, 0.12, backdoor.STRIPE, segments=8, bevel=False)
+        b.cyl_base((px, y, FLOOR_UP + 0.1), 0.1, 2.5, backdoor.SIGNAL, segments=6, bevel=False)
+        b.cyl_base((px, y, FLOOR_UP + 1.3), 0.115, 0.5, "offwhite", segments=6, bevel=False)
+        b.box((px, y, FLOOR_UP + 2.63), (0.32, 0.32, 0.12), backdoor.TAPE, bevel=False)
     lo, hi = FLOOR_UP + 0.75, FLOOR_UP + 2.45
-    for k, (za, zb) in enumerate(((hi, lo), (lo, hi))):          # two strips crossed, in the YZ plane
-        length = math.hypot(2.5, zb - za)
-        rot = _RZ(90) @ Matrix.Rotation(-math.atan2(zb - za, 2.5), 3, "Y")
-        b.box((xl + 0.14 + 0.09 * k, y, (za + zb) / 2), (length, 0.06, 0.32), backdoor.TAPE, bevel=False, rot=rot)
-    pz = (lo + hi) / 2                                  # on the crossing, so the plate hangs off the tape
-    b.box((xl + 0.14, y, pz), (0.14, 1.3, 0.62), RAIL, bevel=False)
-    b.box((xl + 0.05, y, pz), (0.06, 1.12, 0.46), "offwhite", bevel=False)
-    return _tris(b.finalize(f"{BIG_NAME}_Room{n}Lock_Decor", mat))
+    backdoor._tape(b, x - half + 0.07, hi, x + half - 0.07, lo, ty=y - 0.16, k=0.45)
+    backdoor._tape(b, x - half + 0.07, lo, x + half - 0.07, hi, ty=y - 0.25, k=0.45)    # in front of the first
+    pz = FLOOR_UP + 0.62
+    b.box((x, y - 0.025, pz), (1.3, 0.1, 0.62), RAIL, bevel=False)
+    b.box((x, y - 0.08, pz), (1.12, 0.06, 0.46), "offwhite", bevel=False)
+    b.box((x - 0.05, y - 0.13, pz - 0.02), (0.08, 0.05, 0.34), "wood_light", bevel=False, rot=Matrix.Rotation(0.6, 3, "Y"))
+    b.box((x + 0.07, y - 0.135, pz + 0.1), (0.3, 0.07, 0.15), backdoor.SIGNAL, bevel=False, rot=Matrix.Rotation(0.6, 3, "Y"))
+    return _tris(b.finalize(f"{WING_NAME}_Room{room}Lock_Decor", mat))
 
 
-def hotel_big_rbx_extras():
-    with big_layout():
-        def at(x, y, z=FLOOR_UP, turn=0.0):
-            return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
-        atts = [(BIG_NAME, "SpotHotelEnter", at(0.0, RY0 + 1.6)),
-                (BIG_NAME, "SpotHotelDesk", at(MAT_AT[0], MAT_AT[1], FLOOR_UP + 0.05, 90.0)),
-                (BIG_NAME, "SpotHotelBell", at(DESK[0] - 0.3, DESK[1] - 1.1, FLOOR_UP + 3.2)),
-                (BIG_NAME, "SpotHotelGardenDoor", at(RX - RWT / 2, (SIDE_DOOR[0] + SIDE_DOOR[1]) / 2, FLOOR_UP, 270.0))]
-        for i, x in enumerate(ROOM_X):
-            atts.append((BIG_NAME, f"SpotHotelRoom{i + 1}", at(x, BED_Y, BED_TOP)))
-            atts.append((BIG_NAME, f"SpotHotelSign{i + 1}", at(x, ROOM_Y0 - 0.4, ARCH_Z + 1.5)))
-        xw = -RX + RWT
-        for n, ya, yb in SIDE_ROOMS:
-            atts.append((BIG_NAME, f"SpotHotelRoom{n}", at(xw + 1.5, (ya + yb) / 2, BED_TOP, 270.0)))
-            atts.append((BIG_NAME, f"SpotHotelSign{n}", at(xw + SIDE_DEPTH + 0.6, (ya + yb) / 2, ARCH_Z + 1.5, 270.0)))
-        return {"attachments": atts,
-                "attributes": {"FloorUp": {"Float64": FLOOR_UP}, "Rooms": len(ROOM_X),
-                               "RoomsLater": len(SIDE_ROOMS), "Big": {"Bool": True},
-                               "GuestScale": {"Float64": GUEST_SCALE}}}
+def _wing_site(room, mat):
+    """Room 3 or 4 while its build runs: a stepladder, a paint pot and two planks in the alcove, beside the bed."""
+    x = WING_ROOM_X[room]
+    b = Builder()
+    _ladder(b, x - 2.1, WING_ROOM_Y0 + 0.9, FLOOR_UP + 0.03, turn=20)
+    backdoor._pot(b, x + 2.2, WING_ROOM_Y0 + 0.6, FLOOR_UP + 0.036, ROOMS[room - 1], room)
+    for k, dx in enumerate((1.9, 2.3)):
+        b.box((x + dx, WING_ROOM_Y0 + 2.4 + 0.3 * k, FLOOR_UP + 0.16 + 0.13 * k), (0.5, 3.0, 0.12),
+              "wood_light" if k else "caramel_wood", rot=_RZ(8 - 14 * k))
+    return _tris(b.finalize(f"{WING_NAME}_Room{room}Build_Decor", mat))
+
+
+def build_hotel_wing(mat):
+    b, a, d = Builder(), Builder(), Builder()
+    _wing_shell(b, a)
+    _wing_rooms(b, d)
+    _wing_desk(b, d)
+    out = [_tris(b.finalize(WING_NAME, mat)), _tris(a.finalize(WING_NAME + "_WallArt", mat)),
+           _tris(d.finalize(WING_NAME + "_Decor", mat))] + _wing_lamps(mat)
+    out += [_wing_lock(n, mat) for n in range(3, 9)]
+    out += [_wing_site(3, mat), _wing_site(4, mat)]
+    return out
+
+
+def hotel_wing_rbx_extras():
+    def at(x, y, z=FLOOR_UP, turn=0.0):
+        return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+    d2 = (WING_DOOR2[0] + WING_DOOR2[1]) / 2
+    atts = [(WING_NAME, "SpotHotelEnter", at(0.0, RY0 + 1.6)),
+            (WING_NAME, "SpotHotelEnter2", at(d2, RY0 + 1.6)),
+            (WING_NAME, "SpotHotelDesk", at(WING_MAT[0], WING_MAT[1], FLOOR_UP + 0.1)),
+            (WING_NAME, "SpotHotelBell", at(WING_DESK[0] - 1.1, WING_DESK[1] + 0.3, FLOOR_UP + 3.2))]
+    for room, x in sorted(WING_ROOM_X.items()):
+        z = BED_TOP if room <= len(ROOMS) else FLOOR_UP
+        atts.append((WING_NAME, f"SpotHotelRoom{room}", at(x, WING_BED_Y, z)))
+        atts.append((WING_NAME, f"SpotHotelSign{room}", at(x, WING_ROOM_Y0 - 0.4, WING_ARCH + 1.5)))
+    return {"attachments": atts,
+            "attributes": {"FloorUp": {"Float64": FLOOR_UP}, "Rooms": len(ROOMS),
+                           "RoomsLater": len(WING_ROOM_X) - len(ROOMS), "Wing": {"Bool": True},
+                           "GuestScale": {"Float64": GUEST_SCALE}}}
 
 
 DOOR_BUILD = "CleanACat_Area_BackDoorBuilding"
@@ -569,7 +636,7 @@ def suitcase_rbx_extras():
     return {"attachments": [(CASE, "Grip", Matrix.Translation((0.0, 0.0, 0.9)))]}
 
 
-ASSETS = {NAME: (build_hotel, 7500), BIG_NAME: (build_hotel_big, 14000), CASE: (build_suitcase, 300),
+ASSETS = {NAME: (build_hotel, 7500), WING_NAME: (build_hotel_wing, 14000), CASE: (build_suitcase, 300),
           DOOR_BUILD: (build_door_building, 3200)}
-EXTRAS = {NAME: hotel_rbx_extras, BIG_NAME: hotel_big_rbx_extras, CASE: suitcase_rbx_extras,
+EXTRAS = {NAME: hotel_rbx_extras, WING_NAME: hotel_wing_rbx_extras, CASE: suitcase_rbx_extras,
           DOOR_BUILD: door_building_rbx_extras}

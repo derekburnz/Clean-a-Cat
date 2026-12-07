@@ -37,6 +37,13 @@ HotelRules.AREA_ASSET = "CleanACat_Area_Hotel"
 -- (hotelBig, issue 1860) Model-Agent's bigger hotel: the same pivot and spot names, 5.6 studs deeper into the yard,
 -- with rooms 5 and 6 as two roped alcoves for later. It stands where HotelRules.bigHere says, once it is in Assets.
 HotelRules.BIG_AREA_ASSET = "CleanACat_Area_HotelBig"
+-- (switch hotelWing, issue 1987; Derek on dev, 2026-12-07: "the cat hotel area in the back still feels way cramped
+-- ... expanding the cat hotel area by at least 3x maybe just make it the entire back half of store, and make it
+-- blend in with the spa build nicer") Model-Agent's wing: the whole back of the building on the big and walk-in
+-- plots, three times the first hotel's floor, the same pivot and spot names, rooms 5 to 8 taped off for later. It
+-- covers the side Garden's site, so the side Garden is not drawn where the wing stands (HotelRules.wingHere).
+HotelRules.WING_FLAG = "hotelWing"
+HotelRules.WING_AREA_ASSET = "CleanACat_Area_HotelWing"
 HotelRules.AREA_NAME = "Hotel" -- in the plot's stations folder
 HotelRules.DOOR_BUILDING_ASSET = "CleanACat_Area_BackDoorBuilding" -- the door while CatHotel builds
 HotelRules.SUITCASE_ASSET = "CleanACat_Prop_Suitcase"
@@ -105,6 +112,13 @@ HotelRules.BIG_FLAG = "hotelBig"
 -- SpaLayout.big() is true for both.
 function HotelRules.bigHere(isOn: (flag: string) -> boolean): boolean
 	return isOn(HotelRules.BIG_FLAG) and SpaLayout.big()
+end
+
+-- (hotelWing) Does the wing stand here? The switch, and a plot with the back yard for it: the big and walk-in plots
+-- (the small plot keeps the first hotel). `roomy` is SpaLayout.big() when nil.
+function HotelRules.wingHere(isOn: (flag: string) -> boolean, roomy: boolean?): boolean
+	local fits = if roomy == nil then SpaLayout.big() else roomy
+	return isOn(HotelRules.WING_FLAG) and fits
 end
 HotelRules.MINUTES = table.freeze({ 10, 30, 60, 8 * 60 }) :: { number }
 HotelRules.MINUTE_PAY = table.freeze({
@@ -199,7 +213,11 @@ end
 
 -- (hotelBig) The hotel's model to place: the bigger one where `big` (HotelRules.bigHere) and `has` finds it in
 -- Assets, else the first hotel. A server that publishes before the bigger model lands keeps the first one.
-function HotelRules.areaAsset(big: boolean, has: (name: string) -> boolean): string
+-- (hotelWing) The wing first where `wing` (HotelRules.wingHere) and it is in Assets.
+function HotelRules.areaAsset(big: boolean, has: (name: string) -> boolean, wing: boolean?): string
+	if wing and has(HotelRules.WING_AREA_ASSET) then
+		return HotelRules.WING_AREA_ASSET
+	end
 	if big and has(HotelRules.BIG_AREA_ASSET) then
 		return HotelRules.BIG_AREA_ASSET
 	end

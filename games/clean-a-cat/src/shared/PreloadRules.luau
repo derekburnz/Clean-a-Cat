@@ -24,6 +24,10 @@ PreloadRules.WARM_ICONS = {
 	StarterViewRules.PET_ICON,
 }
 PreloadRules.WARM_SECONDS = 300
+-- How many cats' clean portraits load ahead when the caller names the cats to prefer. The group upload of 2026-12-07
+-- took the table from about 50 clean portraits to over 130 (512 px each): fetching them all at join is a lot of data
+-- and picture memory for a phone, so the commonest cats load ahead and the rest load when first drawn.
+PreloadRules.CATS = 48
 
 -- The opening's pictures, by id: the FIRST portraits and the WARM_ICONS. Empty ids and repeats are left out.
 function PreloadRules.warmList(
@@ -48,10 +52,12 @@ function PreloadRules.warmList(
 end
 
 -- The images in the order they load: the opening's portraits, every icon by name, then each cat's clean portrait.
--- Empty ids (no upload yet) and repeats are left out.
+-- Empty ids (no upload yet) and repeats are left out. With `prefer` (cat names, the likeliest to be seen first) only
+-- those cats' portraits follow the icons, in that order, CATS of them at most.
 function PreloadRules.order(
 	icons: { [string]: string },
-	portraits: { [string]: string }
+	portraits: { [string]: string },
+	prefer: { string }?
 ): { string }
 	local list: { string } = {}
 	local seen: { [string]: boolean } = {}
@@ -71,6 +77,20 @@ function PreloadRules.order(
 	table.sort(iconNames)
 	for _, name in iconNames do
 		add(icons[name])
+	end
+	if prefer then
+		local count = 0
+		for _, name in prefer do
+			if count >= PreloadRules.CATS then
+				break
+			end
+			local id: string? = portraits[name]
+			if id and id ~= "" and not seen[id] then
+				add(id)
+				count += 1
+			end
+		end
+		return list
 	end
 	local cats: { string } = {}
 	for name in portraits do

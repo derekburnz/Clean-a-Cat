@@ -359,6 +359,21 @@ return function()
 			expect(HotelRules.areaAsset(true, all)).to.equal(HotelRules.BIG_AREA_ASSET)
 			expect(HotelRules.areaAsset(true, none)).to.equal(HotelRules.AREA_ASSET)
 			expect(HotelRules.areaAsset(false, all)).to.equal(HotelRules.AREA_ASSET)
+			-- (hotelWing, issue 1987) the wing wins where it stands and is in Assets
+			expect(HotelRules.areaAsset(true, all, true)).to.equal(HotelRules.WING_AREA_ASSET)
+			expect(HotelRules.areaAsset(false, all, true)).to.equal(HotelRules.WING_AREA_ASSET)
+			expect(HotelRules.areaAsset(false, none, true)).to.equal(HotelRules.AREA_ASSET)
+			expect(HotelRules.areaAsset(true, all, false)).to.equal(HotelRules.BIG_AREA_ASSET)
+			expect(LiveFlags.OFF_BY_DEFAULT[HotelRules.WING_FLAG]).to.equal(true)
+			local wingOn = function(flag: string): boolean
+				return flag == HotelRules.WING_FLAG
+			end
+			local allOff = function(_flag: string): boolean
+				return false
+			end
+			expect(HotelRules.wingHere(wingOn, true)).to.equal(true)
+			expect(HotelRules.wingHere(wingOn, false)).to.equal(false) -- the small plot keeps the first hotel
+			expect(HotelRules.wingHere(allOff, true)).to.equal(false)
 			expect(HotelRules.BIG_AREA_ASSET).never.to.equal(HotelRules.AREA_ASSET)
 		end)
 	end)

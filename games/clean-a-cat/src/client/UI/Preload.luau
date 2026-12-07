@@ -13,6 +13,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CatRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -67,7 +68,16 @@ function Preload.start()
 		end
 		warm(PreloadRules.warmList(Icons.IMAGES, Portraits.IMAGES))
 		local labels: { Instance } = {}
-		for _, id in PreloadRules.order(Icons.IMAGES, Portraits.IMAGES) do
+		-- the cats in play, the commonest first: PreloadRules.CATS of them load ahead, the rest when first drawn
+		local prefer: { string } = {}
+		local roster = CatRules.roster()
+		for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary" } do
+			local cats: { string } = roster[rarity] or {}
+			for _, cat in cats do
+				table.insert(prefer, cat)
+			end
+		end
+		for _, id in PreloadRules.order(Icons.IMAGES, Portraits.IMAGES, prefer) do
 			local label = Instance.new("ImageLabel")
 			label.Image = id
 			table.insert(labels, label)

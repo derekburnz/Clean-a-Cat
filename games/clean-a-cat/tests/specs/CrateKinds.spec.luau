@@ -311,4 +311,47 @@ return function()
 			)
 		end)
 	end)
+	describe("CrateRules.icon, a picture for each crate type (cratePics, issue 1937)", function()
+		local function only(...: string): (flag: string) -> boolean
+			local on: { [string]: boolean } = {}
+			for _, flag in { ... } do
+				on[flag] = true
+			end
+			return function(flag: string): boolean
+				return on[flag] == true
+			end
+		end
+
+		it("ships off by default and draws the plain crate while off", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[CrateRules.PICS_FLAG]).to.equal(true)
+			for _, kind in CrateRules.KINDS do
+				expect(CrateRules.icon(kind, only("crateTypes", "crateKinds"))).to.equal("Crate")
+			end
+		end)
+
+		it(
+			"gives the Gift and Star crates their pictures whatever the type switches say",
+			function()
+				expect(CrateRules.icon("gift", only("cratePics"))).to.equal("CrateGift")
+				expect(CrateRules.icon("star", only("cratePics"))).to.equal("CrateStar")
+			end
+		)
+
+		it("gives a typed crate its picture only while it goes by that name", function()
+			local pics = only("cratePics")
+			local types = only("cratePics", "crateTypes")
+			local kinds = only("cratePics", "crateTypes", "crateKinds")
+			expect(CrateRules.icon("normal", pics)).to.equal("Crate")
+			expect(CrateRules.icon("normal", types)).to.equal("CrateBubble")
+			expect(CrateRules.icon("good", types)).to.equal("Crate") -- still the good crate, not yet Royal
+			expect(CrateRules.icon("good", kinds)).to.equal("CrateRoyal")
+			expect(CrateRules.icon("garden", pics)).to.equal("CrateGarden") -- never anything else
+		end)
+
+		it("draws the plain crate for no kind or one it does not know", function()
+			local all = only("cratePics", "crateTypes", "crateKinds")
+			expect(CrateRules.icon(nil, all)).to.equal("Crate")
+			expect(CrateRules.icon("nope", all)).to.equal("Crate")
+		end)
+	end)
 end
