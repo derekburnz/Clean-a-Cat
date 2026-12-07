@@ -25,6 +25,7 @@ No hands, no money signs (Review-QA's image gate). ui_compose.py trims each to 5
 """
 
 import math
+import re
 
 import bpy
 from mathutils import Matrix, Vector
@@ -385,6 +386,23 @@ def spa_sign(tier):
     return make
 
 
+def spa_tier(tier):
+    """The spa at a tier (#1989): the small plot's front with the pieces that tier brings (2 the awning, wood frames,
+    flowers and lamps; 3 the marble front and its bulbs), and the tier's number."""
+    def make(mat, makers):
+        objs = []
+        for ob in _model(makers, mat, "CleanACat_Area_SpaPlot"):
+            m = re.search(r"_Show_Tier(\d+)_", ob.name)
+            if m and int(m.group(1)) > tier:
+                bpy.data.objects.remove(ob, do_unlink=True)
+            else:
+                objs.append(ob)
+        lo, hi = common.bounds(objs)
+        objs += word(str(tier), 9.0, (hi.x - 9.0, lo.y - 3.0, lo.z + 5.5), mat)
+        return objs
+    return make
+
+
 def rinser(tier):
     """A Rinser tier (builds.py) on the tub it stands on, turned so the rinser shows at the back of the tub, without
     the tub's foam, and the tier's number."""
@@ -437,6 +455,7 @@ SHOTS = {
     "shop_Build_Chandelier": station("CleanACat_Build_Chandelier"),
     "shop_Build_RugSet": rug_set,
     **{f"shop_Build_SpaSign{t}": spa_sign(t) for t in (1, 2, 3)},
+    **{f"shop_Build_SpaTier{t}": spa_tier(t) for t in (2, 3)},
     **{f"shop_Build_Rinser{t}": rinser(t) for t in (1, 2, 3, 4)},
     "shop_Build_TowelRack": station("CleanACat_Build_TowelRack"),
     "shop_Build_CafeCorner": station("CleanACat_Build_CafeCorner"),
@@ -466,6 +485,7 @@ VIEWS = {
     "shop_Build_SunDeck": (28, 42),
     **{f"shop_Build_WaitSeats{t}": (24, 22) for t in (1, 2, 3)},
     **{f"shop_Build_TubLook{t}": (18, 26) for t in (1, 2, 3, 4)},
+    **{f"shop_Build_SpaTier{t}": (12, 7) for t in (2, 3)},
     **{"shop_Theme" + k: (20, 14) for k in themes.THEMES},
     **{"shop_Outfit" + k: (22, 20) for k in outfits.OUTFITS},
 }

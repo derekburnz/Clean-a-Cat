@@ -32,6 +32,8 @@ local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+-- (switch passLayout, issue 1983) Design's layout numbers: the Paid row, its gap, the picture and words split
+local CatPassLayout = require(script.Parent:WaitForChild("CatPassLayout"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -186,6 +188,15 @@ local function tapSize(size: number): number
 	return math.max(size, math.ceil(MIN_TAP / scale))
 end
 
+local function laidOut(): boolean
+	return LiveFlags.isOn(CatPassLayout.FLAG)
+end
+
+local function hasPicture(name: string): boolean
+	local image = Icons.IMAGES[name]
+	return image ~= nil and image ~= "" and not Icons.hasFailed(image)
+end
+
 -- One reward's tile. A reward that waits is a button; any other is a plain card.
 local function drawCell(
 	cell: CatPassViewRules.Cell,
@@ -252,19 +263,30 @@ local function drawCell(
 	card.Parent = parent
 
 	local pic = frame("Pic", card)
-	pic.AnchorPoint = Vector2.new(0.5, 0)
-	pic.Position = UDim2.new(0.5, 0, 0, 5)
-	pic.Size = UDim2.fromOffset(s.pic, s.pic)
-	Icons.draw(cell.icon, pic)
-
+	local picSize = s.pic
 	local room = s.tileH - s.pic - 9
+	local wordSize = s.words
+	if laidOut() then
+		-- (passLayout) the picture centred in the card's top 60%, the words or the pill in the bottom 40%
+		local fit = CatPassLayout.card(s.tileH, s.pic, s.words)
+		picSize, room, wordSize = fit.picSize, fit.wordsRoom - 3, fit.wordsSize
+		pic.AnchorPoint = Vector2.new(0.5, 0.5)
+		pic.Position = UDim2.new(0.5, 0, 0, fit.picMiddle)
+		pic.Size = UDim2.fromOffset(picSize, picSize)
+		Icons.draw(CatPassLayout.picture(cell.icon, cell.wearKind, cell.crate, hasPicture), pic)
+	else
+		pic.AnchorPoint = Vector2.new(0.5, 0)
+		pic.Position = UDim2.new(0.5, 0, 0, 5)
+		pic.Size = UDim2.fromOffset(s.pic, s.pic)
+		Icons.draw(cell.icon, pic)
+	end
 	if waits or how then
 		-- the green Claim in place of the words: the picture says what it is, the hint says it in words
 		-- (passWear) the same pill, gold "On" or blue "Wear", on an outfit or theme the player owns
 		local claim = frame(if how then "Wear" else "Claim", card)
 		claim.AnchorPoint = Vector2.new(0.5, 1)
 		claim.Position = UDim2.new(0.5, 0, 1, -5)
-		claim.Size = UDim2.new(1, -10, 0, math.min(room - 2, s.words + 16))
+		claim.Size = UDim2.new(1, -10, 0, math.min(room - 2, wordSize + 16))
 		claim.BackgroundTransparency = 0
 		claim.BackgroundColor3 = Kit.WHITE
 		Kit.corner(claim, UDim.new(0, 10))
@@ -278,10 +300,10 @@ local function drawCell(
 		local label = Kit.outlined("Words", claim)
 		label.AnchorPoint = Vector2.new(0.5, 0.5)
 		label.Position = UDim2.fromScale(0.5, 0.5)
-		label.TextSize = s.words + 2
+		label.TextSize = wordSize + 2
 		label.Text = if how then CatPassViewRules.wearWords(cell, how) else CatPassViewRules.CLAIM
 	else
-		local what = words("What", card, s.words)
+		local what = words("What", card, wordSize)
 		what.AnchorPoint = Vector2.new(0.5, 1)
 		what.Position = UDim2.new(0.5, 0, 1, -3)
 		what.Size = UDim2.new(1, -6, 0, room)
@@ -294,7 +316,7 @@ local function drawCell(
 	local kind = cell.crate
 	if kind and canSeeChances then
 		-- a crate shows its chance list, as every crate does
-		local chances = OddsBadge.attach(pic, s.pic, "See the chances in the crate")
+		local chances = OddsBadge.attach(pic, picSize, "See the chances in the crate")
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do
 				task.spawn(listener, kind)
@@ -329,7 +351,14 @@ local function drawColumn(column: CatPassViewRules.Column, parent: Instance, s: 
 	n.Text = tostring(column.level)
 
 	drawCell(column.free, CatPassRules.FREE, column.level, holder, 2, s)
-	drawCell(column.paid, CatPassRules.PAID, column.level, holder, 3, s)
+	local spacer = if laidOut() then CatPassLayout.rowSpacer(s.gap - 4) else 0
+	if laidOut() then
+		-- (passLayout) ROW_GAP clear between the two rows: the list's padding either side plus this
+		local gap = frame("RowGap", holder)
+		gap.LayoutOrder = 3
+		gap.Size = UDim2.fromOffset(1, spacer)
+	end
+	drawCell(column.paid, CatPassRules.PAID, column.level, holder, 4, s)
 end
 
 -- (passWear) One column of the outfits and themes page: an outfit on top, a theme under it where there is one.
@@ -448,6 +477,7 @@ local function redraw()
 	p.freeLabel.Text = if wardrobe then CatPassViewRules.WEAR_TOP else CatPassViewRules.FREE_LABEL
 	p.paidLabel.Text = if wardrobe
 		then CatPassViewRules.WEAR_BOTTOM
+		elseif laidOut() then CatPassLayout.PAID_WORD
 		else CatPassViewRules.PAID_LABEL
 	local levelW, daysW = math.ceil(s.headText * 5.2), math.ceil(s.headText * 4.6)
 	p.level.Size = UDim2.fromOffset(levelW, s.head)
@@ -472,7 +502,11 @@ local function redraw()
 	p.points.Text = CatPassViewRules.pointsText(now)
 
 	-- the track
-	local rows = s.num + 2 * s.tileH + 2 * (s.gap - 4)
+	-- (passLayout) the rows stand ROW_GAP apart, not one list padding
+	local rowGap = if laidOut() and not wardrobe
+		then 2 * (s.gap - 4) + CatPassLayout.rowSpacer(s.gap - 4)
+		else s.gap - 4
+	local rows = s.num + 2 * s.tileH + (s.gap - 4) + rowGap
 	local trackH = rows + 14 -- the scroll bar's room
 	p.middle.Size = UDim2.new(1, 0, 0, trackH)
 	p.labels.Size = UDim2.fromOffset(s.label, trackH)
@@ -481,7 +515,7 @@ local function redraw()
 		label.Size = UDim2.fromOffset(s.label, s.tileH)
 	end
 	p.freeLabel.Position = UDim2.fromOffset(0, s.num + s.gap - 4)
-	p.paidLabel.Position = UDim2.fromOffset(0, s.num + s.tileH + 2 * (s.gap - 4))
+	p.paidLabel.Position = UDim2.fromOffset(0, s.num + s.tileH + (s.gap - 4) + rowGap)
 	p.track.Position = UDim2.fromOffset(s.label, 0)
 	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
 	local step = s.tileW + s.gap
