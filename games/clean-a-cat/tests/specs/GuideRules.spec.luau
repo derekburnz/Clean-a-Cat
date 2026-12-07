@@ -266,6 +266,39 @@ return function()
 			expect(GuideRules.stepAt(0)).to.equal(nil)
 		end)
 
+		it(
+			"waits for Claim with guideClaim and lets a player tap through what is done (issue 1895)",
+			function()
+				local guide = GuideRules.new()
+				local has = owned()
+				expect(GuideRules.ready(guide, GuideRules.state(has), allOn)).to.equal(false)
+				expect(GuideRules.claim(guide, GuideRules.state(has), allOn)).to.equal(nil)
+				GuideRules.count(guide, { wash = 3 }, allOn)
+				expect(GuideRules.ready(guide, GuideRules.state(has), allOn)).to.equal(true)
+				expect(guide.at).to.equal(1) -- nothing moves until the tap
+				-- Jo is hired already: the next step shows Claim at once and pays
+				has.workers.Jo = { level = 1 }
+				local first = GuideRules.claim(guide, GuideRules.state(has), allOn)
+				expect(first ~= nil and first.id).to.equal("wash3")
+				expect(guide.at).to.equal(2)
+				expect(guide.count).to.equal(0)
+				local second = GuideRules.claim(guide, GuideRules.state(has), allOn)
+				expect(second ~= nil and second.id).to.equal("hireJo")
+				-- the Bubble Soap is not bought: no third claim
+				expect(GuideRules.claim(guide, GuideRules.state(has), allOn)).to.equal(nil)
+				expect(guide.at).to.equal(3)
+			end
+		)
+
+		it("skips a step whose switch is off before a Claim (guideClaim)", function()
+			local guide = { at = 2, count = 0 }
+			local function noWorkers(flag: string): boolean
+				return flag ~= "workers" and flag ~= GuideRules.SMALL_FLAG
+			end
+			expect(GuideRules.ready(guide, GuideRules.state(owned()), noWorkers)).to.equal(false)
+			expect(guide.at).to.equal(3)
+		end)
+
 		it("words one notice for what finished", function()
 			expect(GuideRules.noticeText({})).to.equal(nil)
 			expect(GuideRules.noticeText({ GuideRules.STEPS[2] })).to.equal(

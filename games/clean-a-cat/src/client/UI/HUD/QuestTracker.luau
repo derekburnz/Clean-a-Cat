@@ -27,6 +27,9 @@ local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 
+--   QuestTracker.onGuidePress(fn)    (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the
+--                                     guide step's button: kind "claim" while the step waits for its Claim (the
+--                                     line's `ready`), else "go"; id is the step's id
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 
@@ -60,6 +63,7 @@ type Parts = {
 	rewardText: TextLabel,
 	rows: { Row },
 	rest: TextLabel,
+	act: TextButton,
 }
 
 local parts: Parts? = nil
@@ -69,6 +73,28 @@ local drawnPicture: string? = nil
 local focus = false
 local listeners: { () -> () } = {}
 local lastReserved = 0
+local pressListeners: { (kind: string, id: string?) -> () } = {}
+local ACT = 44 -- real px: the guide step's button is a full touch target on every screen
+local ACT_LEAST = 36 -- design px: its least height on a big screen
+local ACT_SMALL = 0.85 -- text of the button, of the row's text size
+
+function QuestTracker.onGuidePress(fn: (kind: string, id: string?) -> ())
+	table.insert(pressListeners, fn)
+end
+
+-- (guideClaim, guideGo) what the guide step's button is now: "claim", "go" or nil for no button
+local function actKind(step: GuideViewRules.Line?): string?
+	if step == nil then
+		return nil
+	end
+	if step.ready and LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
+		return "claim"
+	end
+	if LiveFlags.isOn(GuideViewRules.GO_FLAG) then
+		return "go"
+	end
+	return nil
+end
 
 -- Switch hudRoom (issue 1598, Review-QA's UI gate run on dev): the count box grows to fit its words, so a big count
 -- ("123 / 500") is never cut. It measures the words at the card's own text size and keeps the old 58 px as the least.
@@ -159,6 +185,20 @@ local function redraw()
 		else UDim2.new(1, -EDGE * scale, 0, TOP * scale)
 	local step = if guiding() then guide else nil
 	p.reward.Visible = step ~= nil
+	local kind = actKind(step)
+	p.act.Visible = kind ~= nil
+	-- a full touch target on every screen: the card is drawn smaller on a phone, so the button grows in design px
+	p.act.Size =
+		UDim2.new(1, 0, 0, math.max(ACT_LEAST, math.ceil(ACT / math.max(p.scale.Scale, 0.01))))
+	if kind == "claim" then
+		p.act.Text = GuideViewRules.CLAIM
+		p.act.BackgroundColor3 = Kit.tick()
+		p.act.TextColor3 = Kit.WHITE
+	elseif kind == "go" then
+		p.act.Text = GuideViewRules.GO
+		p.act.BackgroundColor3 = Kit.GOLD
+		p.act.TextColor3 = Kit.INK
+	end
 	for _, row in p.rows do
 		row.pic.Visible = false
 	end
@@ -384,7 +424,36 @@ function QuestTracker.build(root: Instance)
 	rest.Size = UDim2.new(1, 0, 0, ROW)
 	rest.Visible = false
 
+	-- (guideClaim, guideGo) the guide step's one button: green Claim when the step is done, else gold Go
+	local act = Instance.new("TextButton")
+	act.Name = "GuideAct"
+	act.LayoutOrder = MAX_ROWS + 2
+	act.AutoButtonColor = true
+	act.BackgroundColor3 = Kit.GOLD
+	act.BorderSizePixel = 0
+	act.Font = Kit.FONT
+	act.TextSize = math.floor(TEXT / ACT_SMALL)
+	act.TextColor3 = Kit.INK
+	act.Text = GuideViewRules.GO
+	act.Size = UDim2.new(1, 0, 0, ACT_LEAST)
+	act.Visible = false
+	Kit.corner(act, UDim.new(0, 14))
+	Kit.stroke(act, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	Kit.minText(act)
+	act.Parent = card
+	act.Activated:Connect(function()
+		local step = if guiding() then guide else nil
+		local kind = actKind(step)
+		if kind == nil then
+			return
+		end
+		for _, fn in pressListeners do
+			task.spawn(fn, kind, if step then step.id else nil)
+		end
+	end)
+
 	parts = {
+		act = act,
 		holder = holder,
 		card = card,
 		scale = scale,
@@ -402,6 +471,8 @@ function QuestTracker.build(root: Instance)
 			Kit.HUD_READ_FLAG,
 			QuestTracker.COMPACT_FLAG,
 			GuideRules.FLAG,
+			GuideRules.CLAIM_FLAG,
+			GuideViewRules.GO_FLAG,
 			QuestTracker.ROOM_FLAG,
 		}
 	do

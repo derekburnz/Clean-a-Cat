@@ -15,10 +15,51 @@ local GuideViewRules = {}
 
 GuideViewRules.TITLE = "Next goal"
 
-export type Line = { text: string, picture: string, progress: string?, reward: string }
+-- `id` is the step's id; `ready` (guideClaim) is true while the step waits for the player's Claim.
+export type Line = {
+	text: string,
+	picture: string,
+	progress: string?,
+	reward: string,
+	id: string?,
+	ready: boolean?,
+}
+
+-- Switch guideGo (issue 1894, Derek 2026-12-06: "if any person is lost on a next goal should be able to click go and
+-- it will either open the menu where they need to do something or point temporarily for what they need to do for
+-- example if its \"start 3rd tub upgrade\" have it open build menu when clicked or \"clean 3 cats\" point at next cat
+-- in line"). The side panel gets a Go button: `window` is the window it opens when that window's HUD button is on
+-- screen, and `spot` names where the floor arrow points when it is not, or for a step done in the spa itself.
+GuideViewRules.GO_FLAG = "guideGo"
+GuideViewRules.GO = "Go"
+GuideViewRules.CLAIM = "Claim"
+GuideViewRules.GO_SECONDS = 12 -- how long Go's floor arrow stays
+
+export type Go = { window: string?, spot: string }
+
+local GO: { [string]: Go } = {
+	hireJo = { window = "Helpers", spot = "jo" },
+	joLevel2 = { window = "Helpers", spot = "jo" },
+	hireSam = { window = "Helpers", spot = "sam" },
+	sponge2 = { window = "Build", spot = "tools" },
+	secondTub = { window = "Build", spot = "builder" },
+	thirdTub = { window = "Build", spot = "builder" },
+	fourthTub = { window = "Build", spot = "builder" },
+	garden = { window = "Build", spot = "builder" },
+	crate1 = { window = "Crate", spot = "crate" },
+	petJo = { window = "Pets", spot = "jo" },
+	fuse1 = { window = "Pets", spot = "crate" },
+	indexClaim = { window = "CatIndex", spot = "line" },
+}
+local LINE: Go = { spot = "line" } -- every wash, bow and visitor step: the next cat in line
+
+-- Where Go takes the player for the step with this id.
+function GuideViewRules.go(id: string?): Go
+	return (if id then GO[id] else nil) or LINE
+end
 
 -- `small` is whether the switch guideSmall is on (GuideRules.SMALL_FLAG): the step's smaller goal and pay.
-function GuideViewRules.line(at: unknown, count: unknown, small: boolean?): Line?
+function GuideViewRules.line(at: unknown, count: unknown, small: boolean?, ready: unknown?): Line?
 	local current = GuideRules.stepAt(at, small)
 	if current == nil then
 		return nil
@@ -33,6 +74,8 @@ function GuideViewRules.line(at: unknown, count: unknown, small: boolean?): Line
 			then `{math.min(done, current.goal)} / {current.goal}`
 			else nil,
 		reward = `+{current.coins}`,
+		id = current.id,
+		ready = ready == true,
 	}
 end
 

@@ -1175,9 +1175,14 @@ end
 --   CatMotion.rest(cat, pivot) -> CFrame    the cat's pivot with its whole-cat pose taken off (`pivot` as it is now)
 --   CatMotion.carry(cat, restPivot)         puts the cat at `restPivot` with its pose kept, and moves the pose's
 --                                           home with it, so the next step neither undoes nor repeats the move
+-- (issue 1909, Sync's line step log on 9f9e0ae) This used to give nil whenever the Body had moved since this module
+-- last wrote it, which on a line step is every frame the figure carried the cat or the slide wrote it, so rest and
+-- carry dropped the pose: the cat drew 0.23 studs off for a frame (a flick at the hop top and on landing), and placeBody
+-- then took that posed frame for a new home and laid the pose on twice (the drop before the hop). The pose is the
+-- last one placeBody set, home to target, wherever the Body is now.
 local function poseOf(rig: Rig): CFrame?
-	local written, home, target = rig.written, rig.home, rig.target
-	if written == nil or home == nil or target == nil or rig.body.CFrame ~= written then
+	local home, target = rig.home, rig.target
+	if home == nil or target == nil then
 		return nil
 	end
 	local pose: CFrame = home:ToObjectSpace(target)

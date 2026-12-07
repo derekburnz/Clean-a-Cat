@@ -221,6 +221,7 @@ export type Row = {
 	pips: number?, -- (buildLines) how many of the row's line are built, and of how many: the row's dots
 	pipsOf: number?,
 	lockIcon: string?, -- (buildLines) the picture of the build that opens this locked row: a lock, no sentence
+	busy: boolean?, -- (busyRows) true while the row could be built but the one builder is busy: a tap offers the pass
 }
 
 type IsOn = (flag: string) -> boolean
@@ -238,6 +239,13 @@ BuildViewRules.BUSY_ACTION = "See"
 BuildViewRules.BUSY_SHORT = "2 builders" -- the small pill at the tabs' end (buildTabs on)
 BuildViewRules.BUSY_TINY = "x2" -- the same pill where the tabs leave no room for the words
 local BUSY_WAIT = "Wait for the "
+-- (switch busyRows, issue 1934, Derek 2026-12-06: "no need to put the wait for wood spa sign to finish on each one just
+-- have it bring them to the second builder store page if they try to start something while there worker is already
+-- working (and they don't already have the 2nd worker)") With one builder, a row that only waits on the busy
+-- builder keeps its usual look, price and Build button, and is marked `busy`: the Build window's controller answers
+-- its tap with the Second Builder offer and asks the server for no build. A player with two builders, both busy,
+-- still reads the wait line.
+BuildViewRules.BUSY_ROWS_FLAG = "busyRows"
 
 function BuildViewRules.busyOffer(rows: { Row }, builders: number, isOn: IsOn): boolean
 	if not isOn(BuildViewRules.BUSY_FLAG) or builders >= 2 then
@@ -246,8 +254,10 @@ function BuildViewRules.busyOffer(rows: { Row }, builders: number, isOn: IsOn): 
 	for _, row in rows do
 		if
 			row.kind == "build"
-			and row.state == "locked"
-			and string.sub(row.say, 1, #BUSY_WAIT) == BUSY_WAIT
+			and (
+				row.busy == true
+				or (row.state == "locked" and string.sub(row.say, 1, #BUSY_WAIT) == BUSY_WAIT)
+			)
 		then
 			return true
 		end
@@ -355,6 +365,12 @@ function BuildViewRules.builds(
 				local first = BuildRules.ITEMS[before]
 				row.state, row.say =
 					"locked", `Build the {if first then first.name else before} first`
+			elseif running and (builders or 1) < 2 and isOn(BuildViewRules.BUSY_ROWS_FLAG) then
+				-- (busyRows) the row as if the builder were free; its tap offers the second builder
+				row.say = `{item.price} coins · {BuildViewRules.time(item.seconds)}`
+				row.action = "Build"
+				row.price = item.price
+				row.busy = true
 			elseif running then
 				local busy = BuildRules.ITEMS[running.item]
 				row.state, row.say =
