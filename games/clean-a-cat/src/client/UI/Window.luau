@@ -118,6 +118,7 @@ function Window.button(
 	b.TextStrokeTransparency = 0 -- a solid ink edge: white on bright green or red needs it to read on a phone
 	Kit.minText(b)
 	gradient(b, top, bottom)
+	b:SetAttribute(ButtonInk.FILL_MARK, bottom) -- (calmWords) the face's colour for the words' outline
 	if ButtonInk.isGreenTop(top) then
 		b:SetAttribute(ButtonInk.GREEN_MARK, true)
 	end

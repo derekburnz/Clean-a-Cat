@@ -36,10 +36,25 @@ local function show(player: Player, guide: GuideRules.Guide?)
 	end
 end
 
+-- (guideClaim) whether the current step waits for the player's Claim, for the side panel
+local function showReady(player: Player, ready: boolean)
+	local value = if ready then true else nil
+	if player:GetAttribute(GuideRules.READY_ATTRIBUTE) ~= value then
+		player:SetAttribute(GuideRules.READY_ATTRIBUTE, value)
+	end
+end
+
+local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
+	save.coins += step.coins
+	Telemetry.economy(player, "coins", "source", step.coins, save.coins, "Gameplay", "guide_reward")
+	Telemetry.event(player, "guide_done", 1, { step.id })
+end
+
 -- Brings the player's guide up to date, with one wash's `facts` counted first when given, and pays what is done.
 local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.Facts?)
 	if not LiveFlags.isOn(GuideRules.FLAG) then
 		show(player, nil)
+		showReady(player, false)
 		return
 	end
 	-- Until the switches are read every one shows its default, and a step whose switch looks off would be skipped
@@ -53,19 +68,16 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 	if facts and not fresh then
 		GuideRules.count(guide, facts, LiveFlags.isOn)
 	end
+	if LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
+		-- guideClaim (issue 1895): nothing pays by itself; a step done waits for the player's tap
+		showReady(player, GuideRules.ready(guide, GuideRules.state(save :: any), LiveFlags.isOn))
+		show(player, guide)
+		return
+	end
+	showReady(player, false)
 	local done = GuideRules.settle(guide, GuideRules.state(save :: any), LiveFlags.isOn, fresh)
 	for _, step in done do
-		save.coins += step.coins
-		Telemetry.economy(
-			player,
-			"coins",
-			"source",
-			step.coins,
-			save.coins,
-			"Gameplay",
-			"guide_reward"
-		)
-		Telemetry.event(player, "guide_done", 1, { step.id })
+		pay(player, save, step)
 	end
 	if #done > 0 then
 		WalletService.show(player)
@@ -74,6 +86,34 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 			NetService.notice(player, text) -- one toast for everything that finished together
 		end
 	end
+	show(player, guide)
+end
+
+-- (guideClaim) The player's tap on Claim. No arguments: everything is read from the save, so a client can only ask.
+local function onClaim(player: Player, ...: unknown)
+	if select("#", ...) > 0 then
+		return
+	end
+	if not (LiveFlags.isOn(GuideRules.FLAG) and LiveFlags.isOn(GuideRules.CLAIM_FLAG)) then
+		return
+	end
+	if not LiveFlags.read() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil or save.guide == nil then
+		return
+	end
+	local guide = GuideRules.clean(save.guide)
+	save.guide = guide
+	local state = GuideRules.state(save :: any)
+	local step = GuideRules.claim(guide, state, LiveFlags.isOn)
+	if step == nil then
+		return
+	end
+	pay(player, save, step)
+	WalletService.show(player)
+	showReady(player, GuideRules.ready(guide, state, LiveFlags.isOn))
 	show(player, guide)
 end
 
@@ -89,6 +129,7 @@ end
 function GuideService.Init(_services: { [string]: any }) end
 
 function GuideService.Start()
+	NetService.on(GuideRules.CLAIM_REMOTE, { perSecond = 4, burst = 6 }, onClaim)
 	SpaService.washed:Connect(function(player: Player, facts: { [string]: number })
 		local save = DataService.get(player)
 		if save then
@@ -119,6 +160,10 @@ function GuideService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.READ_ATTRIBUTE):Connect(function()
 		task.defer(updateAll)
 	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.CLAIM_FLAG)
+		:Connect(function()
+			task.defer(updateAll)
+		end)
 	-- guideSmall (issue 1746): a count already at the smaller goal ends its step as the switch goes on
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.SMALL_FLAG)
 		:Connect(function()

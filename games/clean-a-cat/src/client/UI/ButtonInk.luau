@@ -139,8 +139,39 @@ function ButtonInk.isGreenTop(top: Color3): boolean
 	return same(top, ButtonInk.GREEN_TOP)
 end
 
--- (greenWords) The outline for `button`'s words: colour and thickness.
+-- (calmWords, issue 1859; Derek 2026-12-06: "Its the background coming through gaps in letters for example O has a
+-- gap in middle it comes through its not just store its everywhere with text and a background maybe a outline of
+-- letters on the inside also would fix") what greenWords did for the green button, for every coloured button: the
+-- words' outline is a thinner dark shade of the button's own colour, so the hole of an O, b or 4 is the button's
+-- colour framed in its own dark shade and not a bright blot framed in ink. A white or grey button keeps the ink.
+ButtonInk.CALM_FLAG = "calmWords"
+ButtonInk.FILL_MARK = "InkFill" -- attribute: a Window.button's lower face colour
+ButtonInk.CALM_OUTLINE = 2 -- design px
+ButtonInk.CALM_DARK = 0.4 -- of the fill's brightness
+ButtonInk.CALM_LEAST = 0.25 -- a fill less colourful than this (white, cream, grey) keeps the ink outline
+
+-- (calmWords) The dark shade of a fill for its words' outline; nil for a fill with too little colour.
+function ButtonInk.calmEdge(fill: Color3): Color3?
+	local hue, colour, bright = fill:ToHSV()
+	if colour < ButtonInk.CALM_LEAST then
+		return nil
+	end
+	return Color3.fromHSV(hue, math.min(1, colour * 1.2 + 0.1), bright * ButtonInk.CALM_DARK)
+end
+
+-- (greenWords, calmWords) The outline for `button`'s words: colour and thickness.
 function ButtonInk.edgeOf(button: Instance): (Color3, number)
+	if LiveFlags.isOn(ButtonInk.CALM_FLAG) and button:IsA("GuiObject") then
+		-- Window.button keeps its face's lower, darker colour in FILL_MARK; another button gives its own fill
+		local kept = button:GetAttribute(ButtonInk.FILL_MARK)
+		local fill: Color3 = if typeof(kept) == "Color3"
+			then kept
+			else (button :: GuiObject).BackgroundColor3
+		local calm = ButtonInk.calmEdge(fill)
+		if calm then
+			return calm, ButtonInk.CALM_OUTLINE
+		end
+	end
 	if LiveFlags.isOn(ButtonInk.GREEN_FLAG) and ButtonInk.isGreen(button) then
 		return ButtonInk.GREEN_EDGE, ButtonInk.GREEN_OUTLINE
 	end
@@ -348,6 +379,7 @@ end
 
 function ButtonInk.watch(card: Frame, also: string?)
 	hear(ButtonInk.GREEN_FLAG)
+	hear(ButtonInk.CALM_FLAG)
 	table.insert(cards, { card = card, also = also })
 	if also then
 		hear(also)
