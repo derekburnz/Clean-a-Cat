@@ -78,6 +78,71 @@ return function()
 			expect(coins).to.equal(660)
 		end)
 
+		-- (hotelBig, issue 1860) the four lengths in minutes, each card with every chance it can roll
+		it("offers the four lengths with their coins and every chance, summing to 100", function()
+			local options =
+				HotelViewRules.options({ kind = "Marble", rarity = "Common" }, true, true)
+			expect(#options).to.equal(4)
+			expect(options[1].label).to.equal("10 minutes")
+			expect(options[3].label).to.equal("1 hour")
+			expect(options[4].label).to.equal("8 hours")
+			expect(options[1].minutes).to.equal(10)
+			expect(options[1].pay).to.equal(150)
+			expect(options[4].pay).to.equal(4000)
+			for _, option in options do
+				local sum = 0
+				for _, chance in option.rolls :: { HotelViewRules.Chance } do
+					sum += chance.percent
+				end
+				expect(sum).to.equal(100)
+				expect(option.best ~= "Just the coins").to.equal(true)
+			end
+			expect(options[4].best).to.equal("Coins five times")
+		end)
+
+		it("folds the typed crates into the Bubble Crate without crateTypes", function()
+			local rolls = HotelViewRules.rolls(480, false)
+			local sum = 0
+			for _, chance in rolls do
+				expect(chance.reward ~= "crateGarden" and chance.reward ~= "crateRoyal").to.equal(
+					true
+				)
+				sum += chance.percent
+			end
+			expect(sum).to.equal(100)
+			expect(HotelViewRules.rollLines({ rolls[1] })).to.equal("Coins five times 2%")
+		end)
+
+		it("keeps the three hour stays with the switch off", function()
+			local options = HotelViewRules.options(nil)
+			expect(#options).to.equal(3)
+			expect(options[1].minutes).to.equal(nil)
+			expect(options[1].rolls).to.equal(nil)
+		end)
+
+		it("shows a ready room the coins the new stay really pays", function()
+			local big = HotelViewRules.clean({
+				open = true,
+				rooms = 2,
+				-- a stay of the new lengths carries its hours and its minutes, as HotelRules.book writes it
+				stays = {
+					["1"] = {
+						kind = "Cotton",
+						rarity = "Common",
+						hours = 8,
+						minutes = 480,
+						endsAt = 10,
+					},
+				},
+				now = 20,
+			})
+			local rooms = HotelViewRules.rooms(big, 20, true)
+			expect(rooms[1].status).to.equal("ready")
+			expect(rooms[1].coins).to.equal(4000)
+			local _, coins = HotelViewRules.ready(big, 20, true)
+			expect(coins).to.equal(4000)
+		end)
+
 		it("never hurries", function()
 			for _, line in { HotelViewRules.FINE, HotelViewRules.SUDS_LINE, HotelViewRules.TITLE } do
 				local low = string.lower(line)

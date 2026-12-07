@@ -239,14 +239,15 @@ function HotelViewRules.guestLine(state: State): string
 	return "A guest will be here soon"
 end
 
--- Each of the four rooms at server time `now`.
-function HotelViewRules.rooms(state: State, now: number): { Room }
+-- Each of the four rooms at server time `now`. `big` is HotelRules.bigHere: a ready room shows the coins the server
+-- will really pay (HotelRules.payStay), which for the new lengths are not the old hour pay.
+function HotelViewRules.rooms(state: State, now: number, big: boolean?): { Room }
 	local out: { Room } = {}
 	for room = 1, HotelRules.MAX_ROOMS do
 		local stay = state.stays[tostring(room)]
 		if stay then
 			if now >= stay.endsAt then
-				local coins = HotelRules.pay(stay.hours, stay.rarity)
+				local coins = HotelRules.payStay(stay, big)
 				table.insert(out, {
 					room = room,
 					status = "ready",
@@ -281,9 +282,9 @@ function HotelViewRules.rooms(state: State, now: number): { Room }
 end
 
 -- How many rooms are ready and the coins they pay together (without the gifts).
-function HotelViewRules.ready(state: State, now: number): (number, number)
+function HotelViewRules.ready(state: State, now: number, big: boolean?): (number, number)
 	local count, coins = 0, 0
-	for _, room in HotelViewRules.rooms(state, now) do
+	for _, room in HotelViewRules.rooms(state, now, big) do
 		if room.status == "ready" then
 			count += 1
 			coins += room.coins or 0
@@ -293,8 +294,8 @@ function HotelViewRules.ready(state: State, now: number): (number, number)
 end
 
 -- The Collect all button's words, or nil to hide it.
-function HotelViewRules.collectText(state: State, now: number): string?
-	local count, coins = HotelViewRules.ready(state, now)
+function HotelViewRules.collectText(state: State, now: number, big: boolean?): string?
+	local count, coins = HotelViewRules.ready(state, now, big)
 	if count == 0 then
 		return nil
 	end

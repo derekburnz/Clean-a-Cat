@@ -1122,7 +1122,7 @@ local SCENES = {
 					["2"] = {
 						kind = "Cotton",
 						rarity = "Common",
-						minutes = 30,
+						hours = 0.5, minutes = 30,
 						endsAt = t + 12 * 60,
 					},
 				},
@@ -1150,10 +1150,38 @@ local SCENES = {
 			UI.open("Hotel")
 		end,
 	},
+	-- (hotelBig) every room full with no guest and two ready: the four cards, the rooms and Collect all at once, the
+	-- tallest the card gets. The scenes run in name order in one state, so this is also what HotelFull showed by
+	-- accident before it turned the switch off itself.
+	{
+		"HotelBigFull",
+		function()
+			flag("catHotel", true)
+			flag("hotelBig", true)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
+			local t = os.time()
+			UI.setHotel({
+				open = true,
+				rooms = 4,
+				stays = {
+					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
+					["2"] = { kind = "Starcoat", rarity = "Legendary", hours = 8, minutes = 480, endsAt = t - 5 },
+					["3"] = { kind = "Tux", rarity = "Uncommon", hours = 0.5, minutes = 30, endsAt = t + 20 * 60 },
+					["4"] = { kind = "Inky", rarity = "Common", hours = 8, minutes = 480, endsAt = t + 7 * 3600 },
+				},
+				now = t,
+			}, 0)
+			UI.open("Hotel")
+		end,
+	},
 	{
 		"HotelFull",
 		function()
 			flag("catHotel", true)
+			-- the three hour stays: the scenes before this one leave the switch and the big plot on, and every scene
+			-- after this one would see them too
+			flag("hotelBig", false)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", nil)
 			local t = os.time()
 			UI.setHotel({
 				open = true,

@@ -107,7 +107,8 @@ local function refresh()
 		desk = made
 	end
 	local at = now()
-	local readyCount = HotelViewRules.ready(state, at)
+	local big = HotelRules.bigHere(LiveFlags.isOn)
+	local readyCount = HotelViewRules.ready(state, at, big)
 	local made = desk
 	if made then
 		made.ActionText = if readyCount > 0
@@ -117,7 +118,7 @@ local function refresh()
 	end
 
 	-- the beds
-	for _, row in HotelViewRules.rooms(state, at) do
+	for _, row in HotelViewRules.rooms(state, at, big) do
 		local spot = hotel:FindFirstChild(HotelRules.ROOM_SPOT_PREFIX .. row.room, true)
 		local bed: Bed? = beds[row.room]
 		if bed and bed.spot ~= spot then

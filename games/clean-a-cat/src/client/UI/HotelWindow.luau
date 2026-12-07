@@ -39,6 +39,7 @@ local SCROLL_BAR = 6
 -- (hotelBig) On a short screen the stay cards show one row and the top of the next, so a child can see there is
 -- more to swipe to, and the rooms and Collect all still fit under them.
 local STAY_PEEK = 34 -- enough of the next card for its name to show
+local STAY_CHROME = 60
 local STAY_EDGE = 4 -- room inside the holder for the cards' outline, which its edge would cut off
 local LINE_GAP = 3 -- a wrapped line sits this much below the one above it, on top of the text size
 local MIN_TAP = 44 -- real px
@@ -54,7 +55,7 @@ local SIZES = {
 		gap = 12,
 		face = 64,
 		guest = 26,
-		stayH = 104, -- plus the holder's 2 x STAY_EDGE
+		stayH = 112,
 		stayLabel = 26,
 		stayPay = 22,
 		stayBest = 17,
@@ -75,7 +76,7 @@ local SIZES = {
 		gap = 8,
 		face = 44,
 		guest = 22,
-		stayH = 84, -- plus the holder's 2 x STAY_EDGE: the row is the 92 it has always been
+		stayH = 92,
 		stayLabel = 22,
 		stayPay = 19,
 		stayBest = 15,
@@ -105,7 +106,8 @@ type Parts = {
 	guestRow: Frame,
 	face: Frame,
 	guest: TextLabel,
-	stayRow: ScrollingFrame,
+	stayPlain: Frame, -- the three hour stays' row, as it always was
+	stayRow: ScrollingFrame, -- (hotelBig) the four cards' holder, which scrolls
 	stayPad: UIPadding,
 	stayGrid: UIGridLayout,
 	stays: { Stay },
@@ -262,9 +264,13 @@ local function redraw()
 	local down = math.ceil(math.max(#options, 1) / across)
 	-- the holder's own edge is only there for cards that can scroll under it; the three hour stays never do, and
 	-- 8 px of it pushed Collect all off a phone
-	-- the holder keeps this much room around its cards, or its edge cuts their outline. The three hour stays give
-	-- it back out of their own height, so the row is as tall as it always was and Collect all stays on the screen.
+	-- the holder keeps this much room around its cards, or its edge cuts their outline
 	local edge = STAY_EDGE
+	p.stayPlain.Visible = not big
+	p.stayRow.Visible = big
+	local holder: Instance = if big then p.stayRow else p.stayPlain
+	p.stayPlain.Size = UDim2.new(1, 0, 0, stayH)
+	local plainW = math.floor((inner - (#options - 1) * 10) / math.max(#options, 1))
 	local pad = UDim.new(0, edge)
 	p.stayPad.PaddingLeft, p.stayPad.PaddingRight = pad, pad
 	p.stayPad.PaddingTop, p.stayPad.PaddingBottom = pad, pad
@@ -279,13 +285,20 @@ local function redraw()
 		+ math.max(s.button, tap)
 		+ (if s.fine > 0 then s.fine + 6 else 0)
 		+ 4 * s.gap
-	local spare = screenHeight(scale) - SCREEN_MARGIN - others
+	-- STAY_CHROME: what the sum above does not see, the card's own outline, the badge over the band and the shift
+	-- under the top bar. Found by the gate, not worked out: Collect all stood 13.4 px past a small phone's edge with
+	-- none of it and 5 px past the smallest phone's with 28.
+	local spare = screenHeight(scale) - SCREEN_MARGIN - STAY_CHROME - others
 	-- when the cards do not all fit, the cut is always the same: one row and the next card's name under it, so it
 	-- reads as "there is more here" and not as a card that lost its bottom half. A screen too short even for that
 	-- cuts where it must, and the cards still scroll.
 	local cut = stayH + 10 + STAY_PEEK + 2 * edge
+	-- never less than a finger needs, and never asked to be more than the three hour row was, which fits everywhere
+	-- (a strip a few px under a finger's height is still easy to swipe, and it keeps Collect all on a small phone)
+	local least = math.min(tall, tap, s.stayH + 2 * edge)
+	least = math.min(least, math.max(spare, least * 0.8))
 	local room = if down > 1 and tall > spare
-		then math.clamp(math.min(cut, tall), math.min(tall, tap), math.max(spare, tap))
+		then math.clamp(math.min(cut, tall), least, math.max(spare, least))
 		else tall
 	local bar = if room < tall then SCROLL_BAR else 0
 	local stayW = math.floor((inner - bar - 2 * edge - (across - 1) * 10) / across)
@@ -296,8 +309,13 @@ local function redraw()
 	for index, stay in p.stays do
 		local option = options[index]
 		stay.button.Visible = option ~= nil
+		if stay.button.Parent ~= holder then
+			stay.button.Parent = holder
+		end
 		if option then
 			local can = bookRoom ~= nil
+			-- the grid sizes the big cards; the plain row's cards size themselves, as they always did
+			stay.button.Size = UDim2.fromOffset(plainW, stayH)
 			stay.button.BackgroundColor3 = if can then Kit.WHITE else OFF
 			stay.button.AutoButtonColor = can
 			stay.button.Active = can
@@ -328,7 +346,7 @@ local function redraw()
 	end
 
 	-- the four rooms
-	local rooms = HotelViewRules.rooms(state, now())
+	local rooms = HotelViewRules.rooms(state, now(), big)
 	local roomW = math.floor((inner - 3 * 10) / 4)
 	p.roomRow.Size = UDim2.new(1, 0, 0, math.max(s.roomH, tap))
 	for index, tile in p.rooms do
@@ -351,7 +369,7 @@ local function redraw()
 	end
 
 	-- Collect all
-	local collect = HotelViewRules.collectText(state, now())
+	local collect = HotelViewRules.collectText(state, now(), big)
 	p.collect.Visible = collect ~= nil
 	p.collect.Text = collect or ""
 	p.collect.TextSize = s.text
@@ -413,6 +431,10 @@ function HotelWindow.build(root: Instance): Frame
 	guest.TextWrapped = true
 
 	-- the three stays
+	-- the three hour stays keep the plain row they always had: with the switch off nothing about it changes
+	local stayPlain = frame("StaysPlain", window.body)
+	stayPlain.LayoutOrder = 2
+	list(stayPlain, true, 10)
 	-- (hotelBig) the stays scroll when four cards with their chance lists are taller than the screen leaves room
 	-- for. On a tall screen the holder is as tall as its cards, so no bar shows and nothing moves.
 	local stayRow = Instance.new("ScrollingFrame")
@@ -498,7 +520,7 @@ function HotelWindow.build(root: Instance): Frame
 		line.FontFace = Kit.BODY_FACE
 		line.TextWrapped = true
 		button.Activated:Connect(function()
-			local rows = HotelViewRules.rooms(state, now())
+			local rows = HotelViewRules.rooms(state, now(), HotelRules.bigHere(LiveFlags.isOn))
 			if rows[room] and rows[room].status == "ready" then
 				collect(room)
 			end
@@ -526,6 +548,7 @@ function HotelWindow.build(root: Instance): Frame
 		guestRow = guestRow,
 		face = face,
 		guest = guest,
+		stayPlain = stayPlain,
 		stayRow = stayRow,
 		stayPad = stayPad,
 		stayGrid = stayGrid,
