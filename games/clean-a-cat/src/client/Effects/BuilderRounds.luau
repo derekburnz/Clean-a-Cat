@@ -32,15 +32,18 @@
 --
 -- Build site (switch buildSite, issue 1865; Derek 2026-12-06: "have some sort of constructions animation/area while
 -- hes working on it and give him tools / different positions / animations he switches between"). With it on too, a
--- round also puts out a small site at the build (two cones at the near corners, a stack of planks to one side, and,
+-- round also puts out a small site at the build (two cones either side of where he works, a stack of planks, and,
 -- where nothing is built yet, a frame of posts and beams over the spot, so his tools meet wood and not the air), and he
 -- changes tool at each spot round the build: the hammer, a saw (short push and pull strokes, low), then a paint brush
 -- (long up and down strokes). The copy's BuildTool attribute names the tool and CustomerMotion picks the pose
 -- (StaffPose.saw, StaffPose.paint). The props and tools are Model-Agent's CleanACat_Prop_Cone, _Planks, _Saw and
 -- _PaintBrush when they are in Assets, else plain PH_ parts. All of it goes with the copy.
 --   BuilderRounds.task(index) -> string                      pure: the tool at the `index`th spot of a round
---   BuilderRounds.corners(center, size, from) -> { Vector3 } pure: the two corners of the box on the side nearest
---                                                            `from`, on the floor, a little out (where the cones go)
+--   BuilderRounds.flank(work, center) -> (cones, pile, toward)  pure: the cones either side of where he first works
+--                                                            (`work`, the round's first spot, always on his side of
+--                                                            any wall), the plank pile past one, the way to the build
+--   (issue 1910, Sync on the Garden build: cones at the box's near corners stood behind the spa's back wall while he
+--   worked inside it; now the site is where he works)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -62,7 +65,9 @@ BuilderRounds.WAIST = 1.5 -- studs over the floor the wall check's ray runs at
 BuilderRounds.SITE_FLAG = "buildSite"
 BuilderRounds.TOOL_ATTRIBUTE = "BuildTool" -- on the copy: "hammer", "saw" or "paint"
 BuilderRounds.TASKS = table.freeze({ "hammer", "saw", "paint" }) :: { string }
-BuilderRounds.CONE_OUT = 0.8 -- studs out from the box's near corners
+BuilderRounds.CONE_SIDE = 1.8 -- (issue 1910) studs to each side of where he first works
+BuilderRounds.CONE_AHEAD = 0.5 -- studs on toward the build
+BuilderRounds.PILE_SIDE = 3.2 -- the planks, past the left cone
 BuilderRounds.FRAME = 0.3 -- the cover frame's post and beam thickness
 local FOLDER = "CleanACat_Fx_BuilderRounds"
 local WOOD = Color3.fromRGB(196, 150, 98)
@@ -119,18 +124,13 @@ function BuilderRounds.task(index: number): string
 	return BuilderRounds.TASKS[((math.max(math.floor(index), 1) - 1) % n) + 1]
 end
 
-function BuilderRounds.corners(center: Vector3, size: Vector3, from: Vector3): { Vector3 }
-	local floor = center.Y - size.Y / 2
-	local d = Vector3.new(from.X - center.X, 0, from.Z - center.Z)
-	local out = BuilderRounds.CONE_OUT
-	local hx, hz = size.X / 2 + out, size.Z / 2 + out
-	if math.abs(d.X) * size.Z >= math.abs(d.Z) * size.X then
-		-- the near side is an X face
-		local x = center.X + (if d.X >= 0 then hx else -hx)
-		return { Vector3.new(x, floor, center.Z - hz), Vector3.new(x, floor, center.Z + hz) }
-	end
-	local z = center.Z + (if d.Z >= 0 then hz else -hz)
-	return { Vector3.new(center.X - hx, floor, z), Vector3.new(center.X + hx, floor, z) }
+function BuilderRounds.flank(work: Vector3, center: Vector3): ({ Vector3 }, Vector3, Vector3)
+	local d = Vector3.new(center.X - work.X, 0, center.Z - work.Z)
+	local toward = if d.Magnitude > 0.05 then d.Unit else Vector3.new(0, 0, -1)
+	local side = Vector3.new(-toward.Z, 0, toward.X)
+	local s, f = BuilderRounds.CONE_SIDE, BuilderRounds.CONE_AHEAD
+	local cones = { work + side * s + toward * f, work - side * s + toward * f }
+	return cones, work - side * BuilderRounds.PILE_SIDE - toward * 0.3, toward
 end
 
 local function legSeconds(walkSeconds: number): number
@@ -340,15 +340,12 @@ local function assetAt(name: string, at: CFrame, parent: Instance): Model?
 end
 
 -- (buildSite) The site round the build: cones, planks and, over an empty spot, a frame of posts and beams.
-local function makeSite(center: Vector3, size: Vector3, from: Vector3, empty: boolean): Folder
+local function makeSite(center: Vector3, size: Vector3, work: Vector3, empty: boolean): Folder
 	local site = Instance.new("Folder")
 	site.Name = "Site"
-	local corners = BuilderRounds.corners(center, size, from)
-	local face = Vector3.new(from.X - center.X, 0, from.Z - center.Z)
-	local facing = if face.Magnitude > 0.05
-		then CFrame.lookAt(Vector3.zero, face.Unit)
-		else CFrame.identity
-	for _, at in corners do
+	local cones, pileAt, toward = BuilderRounds.flank(work, center)
+	local facing = CFrame.lookAt(Vector3.zero, -toward)
+	for _, at in cones do
 		local spot = CFrame.new(at) * facing
 		if assetAt("CleanACat_Prop_Cone", spot, site) == nil then
 			prop(
@@ -376,11 +373,8 @@ local function makeSite(center: Vector3, size: Vector3, from: Vector3, empty: bo
 			band.Shape = Enum.PartType.Cylinder
 		end
 	end
-	-- the planks lie a little past the first cone, along the near side
-	local a, b = corners[1], corners[2]
-	local along = if (b - a).Magnitude > 0.05 then (a - b).Unit else Vector3.xAxis
-	local outward = facing.LookVector
-	local pile = CFrame.lookAt(a + along * 1.6, a + along * 1.6 + outward:Cross(Vector3.yAxis))
+	-- the planks lie past one cone, lengthways toward the build
+	local pile = CFrame.lookAt(pileAt, pileAt + toward)
 	if assetAt("CleanACat_Prop_Planks", pile, site) == nil then
 		for i = 0, 2 do
 			prop(
@@ -455,6 +449,11 @@ local function makeTools(copy: Model): { [string]: { [BasePart]: number } }?
 		local made = assetAt(asset, at, hammer)
 		if made then
 			made:PivotTo(at) -- held by its own pivot at the grip
+			-- Model-Agent's tools (PR 1908) carry a Grip attachment where the hand holds them: put that in the hand
+			local grip = made:FindFirstChild("Grip", true)
+			if grip and grip:IsA("Attachment") then
+				made:PivotTo(at * (grip :: Attachment).WorldCFrame:ToObjectSpace(made:GetPivot()))
+			end
 			for _, part in partsOf(made) do
 				tools[kind][part] = part.Transparency
 				part.Transparency = 1
@@ -534,7 +533,7 @@ local function begin(real: Model)
 	local r = round :: Round
 	r.walk = BuilderRounds.walkSeconds((r.spots[1] - (r.from - Vector3.new(0, lift, 0))).Magnitude)
 	if siteOn() then
-		local props = makeSite(center, size, pivot.Position, site == nil)
+		local props = makeSite(center, size, r.spots[1], site == nil)
 		props.Parent = copy.Parent
 		r.site = props
 		r.tools = makeTools(copy)

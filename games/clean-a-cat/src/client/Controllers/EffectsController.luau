@@ -337,6 +337,14 @@ function EffectsController.Start()
 			return LiveFlags.isOn(TipToss.FLAG)
 		end)
 	end
+	-- (switch stepCues) pink mist on a perfume spritz and a soft sound on a wrong tool tap
+	do
+		local StepCues =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("StepCues")) :: any
+		StepCues.start(function(): boolean
+			return LiveFlags.isOn(StepCues.FLAG)
+		end)
+	end
 	-- (switch jarFullFx, issue 1870) a full tip jar wobbles and sparkles until it is collected
 	do
 		local JarFull =
