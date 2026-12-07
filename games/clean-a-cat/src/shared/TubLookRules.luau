@@ -16,6 +16,7 @@ TubLookRules.FLAG = "tubLook"
 TubLookRules.ATTRIBUTE = "TubLook" -- on the Player: the look's name, or nil while the switch is off
 TubLookRules.BASE_ASSET = "CleanACat_Station_Tub"
 TubLookRules.PLAIN = "Porcelain" -- the look of BASE_ASSET itself: what every tub is with the switch off
+TubLookRules.LOOK_WAIT = 2 -- seconds the wash tub waits for ATTRIBUTE after joining before it builds the start look
 
 -- The line's builds, first step first, and the look each one gives.
 TubLookRules.IDS = table.freeze({ "TubLook1", "TubLook2", "TubLook3", "TubLook4" })

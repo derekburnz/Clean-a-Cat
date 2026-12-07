@@ -3270,9 +3270,24 @@ local function ensureTub(v: Visit): CFrame
 	-- (TubLookService). A new look is taken up here, between cats, so a tub never changes under a cat. Required
 	-- here because this file's top level has no local to spare.
 	local TubLookRules = require(Shared:WaitForChild("TubLookRules")) :: any
-	local want: string = if LiveFlags.isOn(TubLookRules.FLAG)
-		then TubLookRules.asset(Players.LocalPlayer:GetAttribute(TubLookRules.ATTRIBUTE), hasAsset)
-		else TUB_ASSET
+	local want: string = TUB_ASSET
+	if LiveFlags.isOn(TubLookRules.FLAG) then
+		-- The look arrives with the save, a moment after joining. The opening builds its tub at once, so wait a
+		-- little for it and then build the start look: a new player's first tub is the tin one and does not change
+		-- before their eyes in the first minute.
+		local owner = Players.LocalPlayer
+		local waitUntil = os.clock() + TubLookRules.LOOK_WAIT
+		while
+			v.seat == nil -- only before the visit's first tub: a later cat never waits
+			and owner:GetAttribute(TubLookRules.ATTRIBUTE) == nil
+			and os.clock() < waitUntil
+			and visit == v
+		do
+			task.wait(0.1)
+		end
+		local look = owner:GetAttribute(TubLookRules.ATTRIBUTE)
+		want = TubLookRules.asset(if look == nil then TubLookRules.START else look, hasAsset)
+	end
 	local built = v.seat
 	if built and v.tubAsset == want then
 		return built
