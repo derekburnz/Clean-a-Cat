@@ -45,4 +45,23 @@ return function()
 			expect(TubLife.sideSpot(0, -0.9, nil)).to.equal(true)
 		end)
 	end)
+	describe("helper stands (helperTubLife)", function()
+		it(
+			"drifts a washing stand's foam in a small circle and bobs it higher, and only bobs it otherwise",
+			function()
+				local x, z, bob = TubLife.drift(1, 0, false)
+				expect(x).to.equal(0)
+				expect(z).to.equal(0)
+				local most, high = 0, 0
+				for t = 0, 12, 0.05 do
+					local dx, dz, b = TubLife.drift(t, 0.4, true)
+					most = math.max(most, math.sqrt(dx * dx + dz * dz))
+					high = math.max(high, math.abs(b))
+				end
+				expect(math.abs(most - TubLife.STAND_DRIFT) < 1e-6).to.equal(true)
+				expect(high > TubLife.FOAM_BOB * 1.5).to.equal(true)
+				expect(math.abs(bob) <= TubLife.FOAM_BOB).to.equal(true)
+			end
+		)
+	end)
 end

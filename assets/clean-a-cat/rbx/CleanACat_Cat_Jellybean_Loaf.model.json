@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Jellybean",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -674,8 +679,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.0
+           1.0535,
+           0.3735
           ],
           "orientation": [
            [
@@ -705,7 +710,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.47,
            0.39,
            -0.24
           ],
@@ -2124,6 +2129,253 @@
       }
      },
      "name": "CleanACat_Cat_Jellybean_Loaf_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Jellybean_Loaf/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Jellybean_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2609,
+           0.94,
+           -1.2939
+          ],
+          "orientation": [
+           [
+            0.342,
+            0.0,
+            0.9397
+           ],
+           [
+            -0.6645,
+            0.7071,
+            0.2418
+           ],
+           [
+            -0.6645,
+            -0.7071,
+            0.2418
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2957,
+         0.1848,
+         0.1848
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.5105,
+           -0.9574,
+           -0.0918
+          ],
+          "orientation": [
+           [
+            0.342,
+            -0.6645,
+            -0.6645
+           ],
+           [
+            0.0,
+            0.7071,
+            -0.7071
+           ],
+           [
+            0.9397,
+            0.2418,
+            0.2418
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Jellybean_Loaf/6",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Jellybean_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3478,
+           0.8247,
+           -1.2094
+          ],
+          "orientation": [
+           [
+            0.9397,
+            0.0,
+            0.342
+           ],
+           [
+            -0.2418,
+            0.7071,
+            0.6645
+           ],
+           [
+            -0.2418,
+            -0.7071,
+            0.6645
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2957,
+         0.1848,
+         0.1848
+        ],
+        "Color": [
+         0.3725,
+         0.8235,
+         0.6588
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Jellybean_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1413,
+           0.8632,
+           -1.1556
+          ],
+          "orientation": [
+           [
+            0.8192,
+            0.0,
+            -0.5736
+           ],
+           [
+            0.4056,
+            0.7071,
+            0.5792
+           ],
+           [
+            0.4056,
+            -0.7071,
+            0.5792
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2957,
+         0.1848,
+         0.1848
+        ],
+        "Color": [
+         1.0,
+         0.5255,
+         0.6745
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Jellybean_Loaf_Prop"
     }
    ],
    "properties": {
@@ -2159,7 +2411,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Jellybean_Loaf/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Jellybean_Loaf/7"
    },
    "children": [
     {
@@ -2237,7 +2489,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Jellybean_Loaf/6"
+      "Rojo_Id": "CleanACat_Cat_Jellybean_Loaf/7"
      }
     },
     {
@@ -2323,7 +2575,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Jellybean_Loaf/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Jellybean_Loaf/8"
    },
    "children": [
     {
@@ -2401,7 +2653,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Jellybean_Loaf/7"
+      "Rojo_Id": "CleanACat_Cat_Jellybean_Loaf/8"
      }
     },
     {

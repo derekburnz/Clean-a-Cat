@@ -82,6 +82,8 @@ WINDOW_TOP = 10.0                 # the top of the window's opening above the fl
 SEAT_DEPTH = 3.5
 COUNTER = False                   # the bigger plot (#746): WINDOW is an open counter window, no glass (see BIG)
 DISPLAY = None                    # the bigger plot: x span of a second, glazed display window right of the entrance
+LOBBY = 0.0                       # the walk-in plot (#1890): how deep the lobby is between the front wall and the counter
+COUNTER_X = None                  # the walk-in plot: the counter's own x span (elsewhere it fills WINDOW)
 DISPLAY_SEAT, DISPLAY_TOP = 2.5, 6.6
 TOWELS_Y = -7.0                   # where the towel rail hangs along the right wall
 FRAME_SHIFT = 0.0                 # how far back the left wall's three frames move with the stray box
@@ -145,6 +147,15 @@ PADS = [("SpotTub", 5.4, 4.6, "spa_sky"), ("SpotSpawn", 2.4, 2.4, "shirt_green")
         ("SpotStation5", 5.0, 5.0, "metal"), ("SpotVipDoor", 8.0, 2.0, "spa_mint")]
 
 
+def _front_counter():
+    """Is the counter in the front wall's window? Not on the walk-in plot, where it stands across the room."""
+    return COUNTER and not LOBBY
+
+
+def _counter_x():
+    return COUNTER_X or WINDOW
+
+
 def _walls(b):
     x0, x1 = ROOM_X
     y0, y1 = ROOM_Y
@@ -170,7 +181,7 @@ def _walls(b):
     # front: corner piece, window (sill under, header over), pillar, entrance (header), the right wall
     pink = "spa_bubblegum"                             # the shop front
     span(yf, x0, WINDOW[0], 0, h, pink)
-    span(yf, WINDOW[0], WINDOW[1], 0, WINDOW_SEAT - (0.2 if COUNTER else 0.0), pink)   # under the counter's top
+    span(yf, WINDOW[0], WINDOW[1], 0, WINDOW_SEAT - (0.2 if _front_counter() else 0.0), pink)   # under the counter's top
     span(yf, WINDOW[0], WINDOW[1], WINDOW_TOP, h, pink)
     span(yf, WINDOW[1], ENTRANCE[0], 0, h, pink)
     span(yf, ENTRANCE[0], ENTRANCE[1], DOOR_H, h, pink)
@@ -231,20 +242,69 @@ def _counter(b):
     """The counter in the open window: a cream body inside the room under a mint top that goes through the wall
     and out over the pavement, so a customer outside sets a cat down on it and the player inside takes it. All of
     it is solid."""
-    a, c = WINDOW
-    y0 = ROOM_Y[0]
+    a, c = _counter_x()
+    y0 = ROOM_Y[0] - 0.02 if not LOBBY else COUNTER_Y[0] + LOBBY + 0.4      # walk-in: a body set in under the top
+    y1 = COUNTER_Y[1] + LOBBY - 0.3
     top = FLOOR + WINDOW_SEAT
-    b.box_base(((a + c) / 2, (y0 - 0.02 + COUNTER_Y[1] - 0.3) / 2, FLOOR - 0.02),
-               (c - a - 0.04, COUNTER_Y[1] - 0.3 - y0 + 0.02, WINDOW_SEAT - 0.28), "spa_cream", bevel=False)
-    b.box_base(((a + c) / 2, (COUNTER_Y[0] + COUNTER_Y[1]) / 2, top - COUNTER_T),
+    b.box_base(((a + c) / 2, (y0 + y1) / 2, FLOOR - 0.02), (c - a - 0.04, y1 - y0, WINDOW_SEAT - 0.28), "spa_cream",
+               bevel=False)
+    b.box_base(((a + c) / 2, (COUNTER_Y[0] + COUNTER_Y[1]) / 2 + LOBBY, top - COUNTER_T),
                (c - a - 0.03, COUNTER_Y[1] - COUNTER_Y[0], COUNTER_T), "spa_mint", bevel=False)
+
+
+def pickup_x():
+    """Blender x of the walk-in counter's pickup place: past place 1, at the door end."""
+    return PLACE_X1 + 3.8
+
+
+SIGN_Z = 8.2                      # the middle of the drop off and pickup boards above the floor
+
+
+def sign_spots():
+    """(x, y) of the drop off board (over the middle of the places) and the pickup board, over the counter."""
+    y = (COUNTER_Y[0] + COUNTER_Y[1]) / 2 + LOBBY
+    return ((place_x(1) + place_x(PLACES)) / 2, y), (pickup_x(), y)
+
+
+def _lobby_counter_decor(b, a, c):
+    """The walk-in counter's lobby side (#1890): a bubblegum front panel, and over the counter two picture boards
+    hung from the ceiling on cords, facing the lobby: a down arrow over the drop off places and a sparkle over the
+    pickup place. Pictures only, no words (the owner: little kids play)."""
+    yl = COUNTER_Y[0] + LOBBY + 0.4
+    b.box(((a + c) / 2, yl, FLOOR + 1.2), (c - a - 1.6, 0.09, 1.5), "spa_bubblegum", bevel=False)
+    b.box((pickup_x(), yl - 0.03, FLOOR + 1.2), (2.4, 0.09, 1.3), "pastel_butter", bevel=False)   # the pickup end's panel
+    (dx, dy), (px, py) = sign_spots()
+    for k, (x, y, board, ink) in enumerate(((dx, dy, "spa_sky", "offwhite"), (px, py, "pastel_butter", "spa_bubblegum"))):
+        for sx in (-1, 1):
+            b.box((x + sx * 1.0, y, FLOOR + (SIGN_Z + 1.0 + WALL_H) / 2), (0.08, 0.08, WALL_H - SIGN_Z - 1.0 + 0.06),
+                  "fur_charcoal", bevel=False)
+        b.box((x, y, FLOOR + SIGN_Z), (2.8, 0.2, 2.2), "offwhite", bevel=False)
+        b.box((x, y - 0.02, FLOOR + SIGN_Z), (2.5, 0.2, 1.9), board, bevel=False)
+        yf = y - 0.14
+        if k == 0:                                     # a down arrow: a stem over a head stood on its corner
+            b.box((x, yf, FLOOR + SIGN_Z + 0.3), (0.36, 0.08, 0.9), ink, bevel=False)
+            b.box((x, yf - 0.004, FLOOR + SIGN_Z - 0.25), (0.8, 0.08, 0.8), ink, bevel=False, rot=(math.radians(45), "Y"))
+            b.box((x, yf - 0.008, FLOOR + SIGN_Z + 0.16), (1.3, 0.1, 0.6), board, bevel=False)   # cuts the head's top
+        else:                                          # a sparkle: a tall and a wide diamond crossed
+            b.box((x, yf, FLOOR + SIGN_Z), (0.34, 0.08, 1.5), ink, bevel=False)
+            b.box((x, yf - 0.004, FLOOR + SIGN_Z), (1.5, 0.08, 0.34), ink, bevel=False)
+            b.box((x, yf - 0.008, FLOOR + SIGN_Z), (0.62, 0.08, 0.62), ink, bevel=False, rot=(math.radians(45), "Y"))
+
+
+def _pickup_mat(b):
+    """The pickup place's mat (#1890), its own part `_PickupMat` so the game can tint it: butter where the places'
+    mats are cream."""
+    b.box_base((pickup_x(), CAT_Y + LOBBY, FLOOR + WINDOW_SEAT - 0.01), MAT, "pastel_butter", bevel=False)
 
 
 def _counter_decor(b):
     """The counter's bubblegum front panel inside the room and a desk bell at its far end. Walk-through."""
-    a, c = WINDOW
-    b.box(((a + c) / 2, COUNTER_Y[1] - 0.3 + 0.0, FLOOR + 1.2), (c - a - 1.6, 0.09, 1.5), "spa_bubblegum", bevel=False)
-    bx, by, bz = a + 0.75, -14.5, FLOOR + WINDOW_SEAT
+    a, c = _counter_x()
+    b.box(((a + c) / 2, COUNTER_Y[1] + LOBBY - 0.3 + 0.0, FLOOR + 1.2), (c - a - 1.6, 0.09, 1.5), "spa_bubblegum",
+          bevel=False)
+    if LOBBY:
+        _lobby_counter_decor(b, a, c)
+    bx, by, bz = a + 0.75, -14.5 + LOBBY, FLOOR + WINDOW_SEAT
     b.cyl_base((bx, by, bz - 0.01), 0.32, 0.07, "gold_dark", segments=12, bevel=False)
     b.sphere((bx, by, bz + 0.06), 0.27, "gold_mid", segments=10, rings=6, scale=(1, 1, 0.8))
     b.cyl_base((bx, by, bz + 0.24), 0.06, 0.1, "gold_light", segments=8, bevel=False)
@@ -252,7 +312,7 @@ def _counter_decor(b):
 
 def _counter_mat(i):
     def build(b):
-        b.box_base((place_x(i), CAT_Y, FLOOR + WINDOW_SEAT - 0.01), MAT, "spa_cream", bevel=False)
+        b.box_base((place_x(i), CAT_Y + LOBBY, FLOOR + WINDOW_SEAT - 0.01), MAT, "spa_cream", bevel=False)
     return build
 
 
@@ -260,9 +320,9 @@ def _counter_barrier(b):
     """An invisible solid block over the whole counter top, up to the ceiling (an invisible blocker stands 12 studs
     off the floor or reaches a ceiling, #741), so nobody hops onto the counter or out through the window. CanQuery
     is off (rbx_export.NO_QUERY_BARRIERS): the camera, taps and prompts pass, and the waiting cats sit inside it."""
-    a, c = WINDOW
+    a, c = _counter_x()
     z0 = FLOOR + WINDOW_SEAT + 0.02
-    b.box_base(((a + c) / 2, (COUNTER_Y[0] + COUNTER_Y[1]) / 2 + 0.005, z0),
+    b.box_base(((a + c) / 2, (COUNTER_Y[0] + COUNTER_Y[1]) / 2 + LOBBY + 0.005, z0),
                (c - a - 0.06, COUNTER_Y[1] - COUNTER_Y[0] - 0.02, FLOOR + WALL_H + 0.4 - z0), "metal", bevel=False)
 
 
@@ -275,7 +335,7 @@ def _trim(b):
              (a - 0.4, a, WINDOW_SEAT - 0.39, wt + 0.39), (c, c + 0.4, WINDOW_SEAT - 0.39, wt + 0.39),
              (ENTRANCE[0] - 0.4, ENTRANCE[1] + 0.4, DOOR_H, DOOR_H + 0.4),
              (ENTRANCE[0] - 0.4, ENTRANCE[0], 0.0, DOOR_H - 0.01), (ENTRANCE[1], ENTRANCE[1] + 0.4, 0.0, DOOR_H - 0.01)]
-    if COUNTER:                                        # the counter's top is the sill: no rail under the opening,
+    if _front_counter():                               # the counter's top is the sill: no rail under the opening,
         rails[0] = (a - 0.4, c + 0.4, WINDOW_SEAT - 0.8, WINDOW_SEAT - 0.4)   # one under the top's outer edge
         rails[2] = (a - 0.4, a, WINDOW_SEAT - 0.79, wt + 0.39)
         rails[3] = (c, c + 0.4, WINDOW_SEAT - 0.79, wt + 0.39)
@@ -296,6 +356,10 @@ def _glass(b):
     seat, top = (DISPLAY_SEAT, DISPLAY_TOP) if DISPLAY else (WINDOW_SEAT, WINDOW_TOP)
     b.box_base(((a + c) / 2, ROOM_Y[0] - WALL_T / 2, FLOOR + seat - 0.02), (c - a - 0.02, 0.3, top - seat + 0.04),
                "glass", bevel=False)
+    if LOBBY and DISPLAY:                              # the walk-in plot: the old counter window is glazed too
+        a, c = WINDOW
+        b.box_base(((a + c) / 2, ROOM_Y[0] - WALL_T / 2 + 0.01, FLOOR + WINDOW_SEAT - 0.02),
+                   (c - a - 0.02, 0.3, WINDOW_TOP - WINDOW_SEAT + 0.04), "glass", bevel=False)
 
 
 def _roof(b):
@@ -395,7 +459,7 @@ def _wall_box(b, wall, along, z, size, front, swatch, k=0, **kw):
         return b.box((along, ROOM_Y[1] + (s - front) / 2, z), (w, front + s, h), swatch, **kw)
     sx = -1 if wall == "left" else 1
     x = (ROOM_X[0] if wall == "left" else ROOM_X[1]) + sx * (s - front) / 2
-    return b.box((x, along, z), (front + s, w, h), swatch, **kw)
+    return b.box((x, along + LOBBY, z), (front + s, w, h), swatch, **kw)     # the wash floor's walls: behind a lobby
 
 
 def _wall_disc(b, x, z, radius, front, swatch, k=0, segments=20):
@@ -506,14 +570,14 @@ def _wall_decor(b):
     for k, (y, coat) in enumerate(zip(FRAMES_Y, ("fur_orange", "fur_charcoal", "fur_grey"))):
         y += FRAME_SHIFT
         z = F + 6.9 + (0.25 if k == 1 else 0.0)
-        b.sphere((x0 + lens, y, z - 0.25), 0.62, coat, segments=8, rings=5, scale=((top - lens) / 0.62, 1, 0.9))
+        b.sphere((x0 + lens, y + LOBBY, z - 0.25), 0.62, coat, segments=8, rings=5, scale=((top - lens) / 0.62, 1, 0.9))
         for j, sy in enumerate((-1, 1)):
             _wall_box(b, "left", y + sy * 0.36, z + 0.22, (0.36, 0.36), mid, coat, k=2 + j, bevel=False, rot=turn)
     # the paw poster's paw, pads as flat lenses the same way
-    b.sphere((x1 - lens, 2.0, F + 6.7), 0.55, "spa_bubblegum", segments=8, rings=4,
+    b.sphere((x1 - lens, 2.0 + LOBBY, F + 6.7), 0.55, "spa_bubblegum", segments=8, rings=4,
              scale=((top - lens) / 0.55, 1, 0.85))
     for dy, dz in ((-0.65, 0.65), (-0.22, 0.95), (0.22, 0.95), (0.65, 0.65)):
-        b.sphere((x1 - lens, 2.0 + dy, F + 6.7 + dz), 0.22, "spa_bubblegum", segments=6, rings=4,
+        b.sphere((x1 - lens, 2.0 + LOBBY + dy, F + 6.7 + dz), 0.22, "spa_bubblegum", segments=6, rings=4,
                  scale=((mid - lens) / 0.22, 1, 1))
     # the strays sign's paw, the same way
     bx = (BACK_DOOR[0] + BACK_DOOR[1]) / 2
@@ -631,6 +695,8 @@ def build_plot(mat):
     if COUNTER:
         parts += [("_Counter", _counter), ("_Counter_Decor", _counter_decor), ("_Counter_Barrier", _counter_barrier)]
         parts += [("_CounterMat%d" % i, _counter_mat(i)) for i in range(1, PLACES + 1)]
+    if LOBBY:
+        parts += [("_PickupMat", _pickup_mat)]
     objs = []
     for suffix, fn in parts:
         b = Builder()
@@ -767,9 +833,11 @@ class big_layout:
     when it runs, so swapping them for the length of a build is the whole change. Other modules that imported the
     small plot's numbers keep them."""
 
+    LAYOUT = BIG
+
     def __enter__(self):
-        self.old = {k: globals()[k] for k in BIG}
-        globals().update(BIG)
+        self.old = {k: globals()[k] for k in self.LAYOUT}
+        globals().update(self.LAYOUT)
 
     def __exit__(self, *exc):
         globals().update(self.old)
@@ -785,5 +853,91 @@ def plot_big_rbx_extras():
         return plot_rbx_extras()
 
 
-ASSETS = {"CleanACat_Area_SpaPlot": (build_plot, 25000), BIG_NAME: (build_plot_big, 25000)}
-EXTRAS = {"CleanACat_Area_SpaPlot": plot_rbx_extras, BIG_NAME: plot_big_rbx_extras}
+# -- the walk-in plot (#1890) ---------------------------------------------------------------------------------------
+# The owner's playtest on 2026-12-06: "expanding the entire spa area is a good idea and customers can actually walk
+# into the shop (instead of doing it from outside) then have a counter inside for drop off and pickup of cats and
+# chairs they can sit at". Design's spec is docs/design/clean-a-cat/features/spa-lines.md (switch `spaInside`).
+# CleanACat_Area_SpaPlotInside is a third plot beside the other two, so the switch picks it and nothing in them moves:
+#
+#   the room     48 wide as the bigger plot, so the street's pitch holds, and INSIDE_LOBBY (16) deeper: 48 by 48
+#                inside, 1.5 times the floor. The plot's back edge is 16 further back (46 behind the pivot); the street
+#                for it is street.py's StreetDeep.
+#   unchanged    the front wall's line, the entrance, the display window right of it and everything on the pavement.
+#   the lobby    the new 16 studs, right behind the front wall. The counter window of the bigger plot is glazed here,
+#                and the counter stands across the room at the lobby's back: the bigger plot's counter moved 16 back
+#                and grown past place 1 to a pickup place at the door end (pickup_x). Customers stand on the lobby
+#                side, the player on the wash side, so the walk from the counter to the first tub is as it was. Right
+#                of the counter's end the floor is open: 21 studs for the player to pass.
+#   the wash floor  every spot behind the counter keeps its X and stands 16 further back, the walls' decor with it.
+#   new spots    SpotPickup (the owner's stand at the pickup place, facing the counter), SpotPickupCat (on its butter
+#                mat `_PickupMat`, the cat facing the owner), SpotDropOffSign and SpotPickupSign (the middles of the
+#                two picture boards over the counter, facing the lobby), SpotWaitSeats (CleanACat_Build_WaitSeats1
+#                to 3: on the inside of the front wall under the lobby's window, seats facing the tubs),
+#                SpotLobbyWait1 to 3 (standing places right of the door for owners with no seat, facing the counter).
+#   the same     SpotQueue1 to 3 and SpotCounter<i>, SpotCounterCat<i>, SpotCounterCrate<i> mean what they did: the
+#                queue at the door, the drop off places at the counter, place 1 nearest the door.
+INSIDE_NAME = "CleanACat_Area_SpaPlotInside"
+INSIDE_LOBBY = 16.0
+INSIDE_STAYS = ("SpotQueue1", "SpotQueue2", "SpotQueue3", "SpotOpening", "SpotBox", "SpotBump", "SpotSign",
+                "SpotFrontGarden", "SpotDoorSign", "SpotWindow1", "SpotWindow2", "SpotWindow3", "SpotWindow4",
+                "SpotGift", "SpotBoard", "SpotMascot", "SpotCafe", "SpotCafeSeat", "SpotCafeCat", "SpotSunDeck",
+                "SpotWallpaper")
+
+
+def _inside_spots():
+    s = dict(BIG["SPOTS"])
+    d = INSIDE_LOBBY
+    for name, (x, y, z, turn) in list(s.items()):
+        if name not in INSIDE_STAYS:
+            s[name] = (x, y + d, z, turn)
+    px = PLACE_X1 + 3.8                                 # pickup_x()
+    s["SpotPickup"] = (px, STAND_Y + d, 0.0, 180.0)
+    s["SpotPickupCat"] = (px, CAT_Y + d, BIG_SEAT + MAT[2] - 0.01, 0.0)
+    cy = (COUNTER_Y[0] + COUNTER_Y[1]) / 2 + d
+    s["SpotDropOffSign"] = ((place_x(1) + place_x(PLACES)) / 2, cy, SIGN_Z, 0.0)
+    s["SpotPickupSign"] = (px, cy, SIGN_Z, 0.0)
+    s["SpotWaitSeats"] = (-12.0, ROOM_Y[0] + 1.7, 0.0, 180.0)
+    for i in range(3):
+        s["SpotLobbyWait%d" % (i + 1)] = (12.0 + 3.0 * i, -9.5, 0.0, 180.0)
+    # the kept builds' places in this room (#1939). The rinser stands on the first tub's rim and nowhere else, so its
+    # spot is the first tub's. The rug lies in front of the seats, its near edge 0.3 clear of the biggest seats. The
+    # fish tank hangs on the lobby's left wall facing across it (its shelf's top 3.4 up, as on the back wall). Plant 1
+    # stands left of the door, plant 2 in the front left corner past the seats' end (the mascot's bed has the door's
+    # right side); plant 3 moved back with the wash floor.
+    s["SpotRinser"] = s["SpotTub"]
+    s["SpotRug"] = (-12.0, -7.2, 0.0, 0.0)
+    s["SpotFishTank"] = (BIG_ROOM_X[0], -8.0, 3.4, 90.0)
+    s["SpotPlant1"] = (ENTRANCE[0] - 1.7, ROOM_Y[0] + 1.6, 0.0, 0.0)
+    s["SpotPlant2"] = (BIG_ROOM_X[0] + 1.6, ROOM_Y[0] + 1.6, 0.0, 0.0)
+    return s
+
+
+INSIDE = dict(BIG, **{
+    "NAME": INSIDE_NAME, "ROOM_Y": (BIG_ROOM_Y[0], BIG_ROOM_Y[1] + INSIDE_LOBBY),
+    "PLOT_Y": (-24.0, 30.0 + INSIDE_LOBBY), "LOBBY": INSIDE_LOBBY, "COUNTER_X": (BIG_WINDOW[0], PLACE_X1 + 3.8 + 2.2),
+    "SPOTS": _inside_spots(),
+    # the bigger plot's lamps over the wash floor, and two over the lobby: the seats and the door
+    "LAMPS": tuple((x, y + INSIDE_LOBBY) for x, y in BIG["LAMPS"]) + ((-12.0, -9.0), (10.0, -9.0)),
+})
+
+
+class inside_layout(big_layout):
+    """`with inside_layout():` builds with the walk-in plot's numbers."""
+
+    LAYOUT = INSIDE
+
+
+def build_plot_inside(mat):
+    with inside_layout():
+        return build_plot(mat)
+
+
+def plot_inside_rbx_extras():
+    with inside_layout():
+        return plot_rbx_extras()
+
+
+ASSETS = {"CleanACat_Area_SpaPlot": (build_plot, 25000), BIG_NAME: (build_plot_big, 25000),
+          INSIDE_NAME: (build_plot_inside, 27000)}
+EXTRAS = {"CleanACat_Area_SpaPlot": plot_rbx_extras, BIG_NAME: plot_big_rbx_extras,
+          INSIDE_NAME: plot_inside_rbx_extras}

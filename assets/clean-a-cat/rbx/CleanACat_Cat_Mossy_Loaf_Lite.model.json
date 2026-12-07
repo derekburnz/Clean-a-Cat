@@ -10,6 +10,11 @@
   "Cat": "Mossy",
   "Lite": true,
   "Sleeping": true,
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true
  },
  "children": [
@@ -624,8 +629,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.8,
-           0.0
+           0.9862,
+           0.0464
           ],
           "orientation": [
            [
@@ -655,7 +660,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.42,
            0.39,
            -0.24
           ],
@@ -1731,6 +1736,367 @@
       }
      },
      "name": "CleanACat_Cat_Mossy_Loaf_Lite_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mossy_Loaf_Lite/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Mossy_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3319,
+           1.4184,
+           -0.9374
+          ],
+          "orientation": [
+           [
+            0.9976,
+            -0.0698,
+            0.0
+           ],
+           [
+            0.0677,
+            0.9679,
+            0.2419
+           ],
+           [
+            -0.0169,
+            -0.2413,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1826,
+         0.4565,
+         0.1004
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.3986,
+           -0.9422,
+           0.4157
+          ],
+          "orientation": [
+           [
+            0.9976,
+            0.0677,
+            -0.0169
+           ],
+           [
+            -0.0698,
+            0.9679,
+            -0.2413
+           ],
+           [
+            0.0,
+            0.2419,
+            0.9703
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Mossy_Loaf_Lite/6",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Mossy_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4672,
+           1.3505,
+           -0.9429
+          ],
+          "orientation": [
+           [
+            0.8829,
+            0.4695,
+            0.0
+           ],
+           [
+            -0.4555,
+            0.8567,
+            0.2419
+           ],
+           [
+            0.1136,
+            -0.2136,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1478,
+         0.3696,
+         0.0813
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Mossy_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.224,
+           1.3339,
+           -0.8939
+          ],
+          "orientation": [
+           [
+            0.829,
+            -0.5592,
+            0.0
+           ],
+           [
+            0.5426,
+            0.8044,
+            0.2419
+           ],
+           [
+            -0.1353,
+            -0.2006,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1304,
+         0.3261,
+         0.0717
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Mossy_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.163,
+           1.2344,
+           -0.9588
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            0.9703,
+            0.0,
+            0.2419
+           ],
+           [
+            -0.2419,
+            0.0,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1304,
+         0.087,
+         0.087
+        ],
+        "Color": [
+         0.9843,
+         0.9412,
+         0.8235
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Mossy_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.163,
+           1.3082,
+           -0.9772
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.9703,
+            0.2419
+           ],
+           [
+            0.0,
+            -0.2419,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2174,
+         0.1413,
+         0.2174
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Mossy_Loaf_Lite_Prop"
     }
    ],
    "properties": {
@@ -1766,7 +2132,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mossy_Loaf_Lite/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mossy_Loaf_Lite/7"
    },
    "children": [
     {
@@ -1844,7 +2210,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Mossy_Loaf_Lite/6"
+      "Rojo_Id": "CleanACat_Cat_Mossy_Loaf_Lite/7"
      }
     },
     {
@@ -1930,7 +2296,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mossy_Loaf_Lite/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mossy_Loaf_Lite/8"
    },
    "children": [
     {
@@ -2008,7 +2374,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Mossy_Loaf_Lite/7"
+      "Rojo_Id": "CleanACat_Cat_Mossy_Loaf_Lite/8"
      }
     },
     {

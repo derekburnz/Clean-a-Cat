@@ -409,6 +409,7 @@ LiveFlags.KEYS = {
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
 	"helperPuff", -- with helperMud, each step of a helper's wash that takes mud off the cat drops a few mud chunks from where it went, and the last step sparkles; only within 120 studs of the camera (Effects/HelperPuff, issue 1763, the puff half); client only; off by default
 	"tipToss", -- each time the tip jar's coins go up, a gold coin is tossed in a spinning arc from the front of the line into the jar, landing with a sparkle and a soft coin pop; Reduced Motion: the sparkle and pop only; the coins are the server's as before (Effects/TipToss, issue 1714, the toss half); first session; client only; off by default
+	"helperTubLife", -- with tubLife on, a hired helper's wash stand comes alive while the helper washes: water runs from above the rim with a ripple, a few clear bubbles rise and pop, and the foam drifts in slow circles and bobs higher; between washes the water and bubbles go and the foam only breathes (Effects/TubLife, issue 1932); client only; off by default
 	"stepCues", -- a little pink mist puffs where the finger holds on each perfume spritz (rareSteps), and a wrong tool tap at the side table (pickTool) plays the soft "not yet" sound (Effects/StepCues, Presets perfumeMist; issues 1721 and 1752); client only; off by default
 	"pickupPointer", -- the guide to the cat waiting to be taken (doorLead) is a small bouncing pointer just over the cat, the game's Pointer icon pointing down, with nothing on the floor; it hides while the player is within 7 studs of the cat; Reduced Motion: it holds still (Effects/PickupPointer, CarryController, issue 1902); first session; client only; off by default
 	"petReveal", -- the crate's pet reveal card is light cream with its rim, rays and glow in the pet's rarity colour, and opens a crate: the crate shakes harder and harder (longer for a rarer pet), a burst in the rarity colour (bigger for rarer) blows it open, the pet pops in and the rarity word slams in from 1.6 times its size; Reduced Motion: a short crossfade; "Nice!" and the tap to close work from the first frame (Effects/CrateReveal, UI/RewardPop, issue 1889); client only; off by default
@@ -491,6 +492,7 @@ LiveFlags.KEYS = {
 	"buildPark", -- issue 1939 (Derek 2026-12-06: old builds float or stand in the wrong spot after the spa rework): the parked builds (Warm Towel Rack, Front Garden, Grooming Room, Cat Cafe Corner, Rooftop Sun Deck) have no model in the spa and are not in the Build menu. A save that built one keeps it and its bonus, and the Build window says so in one line (Old builds: ...). Off: a built one stands where it did
 	"coinsAll", -- (with passes; issue 1938, Design-Agent's point 3) 2x Coins and 3x Coins also cover the helpers' washes: a helper's pay is doubled, or tripled with 3x. Never the tip jar and never the Golden Sponge. The shop and Starter Pack cards say every cat where they said by hand (Passes.helperExtra, Passes.coinsText, WorkerService). The passes' store page text is the owner's to change with it. Off: hand washes only
 	"catVariants", -- (issue 1887, Derek 2026-12-06: at least 24 cat variants for common, uncommon and rare, 12 for epic, legendary and special) Model-Agent's 60 new cats join the line, the chance board and the Cat Index, and two join the special visitors: with moreCats and newCoats the counts are 24, 24, 24, 12, 12 and 12 special. The chances per rarity do not change; the Index totals and milestone numbers grow. Their models wait in the server's stash (catStash). Held off in dev until their portraits are uploaded (CatRules.VARIANT_ROSTER, VARIANT_SPECIALS, AssetStashRules)
+	"checkinToday", -- (with checkinCard; issue 1937, Derek 2026-12-06) on the check in card today is a yellow tile with a thick gold edge and a Today tag, the day after has a lilac edge and a Next tag, and taken days are dimmed, so the three cannot be mixed up (UI/CheckinCard); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -871,6 +873,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	builderRounds = true,
 	helperPuff = true,
 	tipToss = true,
+	helperTubLife = true,
 	stepCues = true,
 	pickupPointer = true,
 	petReveal = true,
@@ -953,6 +956,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	buildPark = true,
 	coinsAll = true,
 	catVariants = true,
+	checkinToday = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

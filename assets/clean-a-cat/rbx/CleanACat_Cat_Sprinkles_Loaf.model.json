@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Sprinkles",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -674,8 +679,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.0
+           1.1641,
+           0.4841
           ],
           "orientation": [
            [
@@ -705,19 +710,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.47,
            0.39,
            -0.24
           ],
           "orientation": [
            [
-            0.866,
-            -0.5,
+            0.7071,
+            -0.7071,
             0.0
            ],
            [
-            0.5,
-            0.866,
+            0.7071,
+            0.7071,
             0.0
            ],
            [
@@ -2124,6 +2129,236 @@
       }
      },
      "name": "CleanACat_Cat_Sprinkles_Loaf_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Sprinkles_Loaf/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Sprinkles_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.087,
+           0.9323,
+           -1.0557
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ],
+           [
+            0.0,
+            -0.7071,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.4348,
+         0.2174,
+         0.4348
+        ],
+        "Color": [
+         0.9843,
+         0.9412,
+         0.8235
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.087,
+           -0.7835,
+           0.2852
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            -0.7071
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Sprinkles_Loaf/6",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Sprinkles_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.087,
+           1.0553,
+           -1.1787
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ],
+           [
+            0.0,
+            -0.7071,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2609,
+         0.2609,
+         0.2609
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Ball"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Sprinkles_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0489,
+           1.1783,
+           -1.3016
+          ],
+          "orientation": [
+           [
+            -0.8638,
+            0.0,
+            -0.5039
+           ],
+           [
+            -0.3563,
+            0.7071,
+            0.6108
+           ],
+           [
+            0.3563,
+            0.7071,
+            -0.6108
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.038,
+         0.038,
+         0.151
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Sprinkles_Loaf_Prop"
     }
    ],
    "properties": {
@@ -2159,7 +2394,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Sprinkles_Loaf/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Sprinkles_Loaf/7"
    },
    "children": [
     {
@@ -2237,7 +2472,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Sprinkles_Loaf/6"
+      "Rojo_Id": "CleanACat_Cat_Sprinkles_Loaf/7"
      }
     },
     {
@@ -2323,7 +2558,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Sprinkles_Loaf/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Sprinkles_Loaf/8"
    },
    "children": [
     {
@@ -2401,7 +2636,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Sprinkles_Loaf/7"
+      "Rojo_Id": "CleanACat_Cat_Sprinkles_Loaf/8"
      }
     },
     {
