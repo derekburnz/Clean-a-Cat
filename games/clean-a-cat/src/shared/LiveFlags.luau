@@ -517,8 +517,6 @@ LiveFlags.KEYS = {
 	"goalPics", -- (with guideQuest; issue 2002, Derek 2026-12-07) each Next goal shows the thing itself with pictures the game already has: a cat in a bath for wash goals, the helper face for hire and level goals, the build picture for build goals (GuideViewRules.pictureOf, UI/HUD/QuestTracker); client only; off by default
 	"builderAd", -- (with busyOffer and buildTabs; issue 1991, Derek 2026-12-07) the 2 builders offer in the Build window is a gold card with square shoulders at the far right end of the row, away from the tabs, so it reads as a pass offer and not a fourth tab (UI/BuildWindow); client only; off by default
 	"petFaces", -- (with pets; issue 1996, Derek 2026-12-07) in the Pets window each helper row shows that helpers own face in place of one shared helper picture, as the Helpers window does (UI/PetsWindow); client only; off by default
-	"hotelRing", -- (with hotelBig) the ring sign over each hotel room fills clockwise with small glowing pieces as the stay runs, and a done stay's ring is all lit, glows and bobs gently until the cat is collected; a free room shows no ring; Reduced Motion: no bob (Effects/HotelRing, issue 1860); client only; off by default
-	"hotelRoll", -- (with hotelBig) at checkout the guest's suitcase hops out of the room and pops open, then a board over it spins the stay's reward pictures past and stops on the one the server rolled, with a burst in its colour and the coins it paid; a tap skips; Claim all shows the first room only; Reduced Motion: one card with the reward (Effects/HotelRoll, issue 1860); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1007,8 +1005,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	goalPics = true,
 	builderAd = true,
 	petFaces = true,
-	hotelRing = true,
-	hotelRoll = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
