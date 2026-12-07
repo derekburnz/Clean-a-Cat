@@ -1134,7 +1134,10 @@ function PetsWindow.build(root: Instance): Frame
 	cratesButton.Activated:Connect(function()
 		local kind = crateKind
 		if kind then
-			for _, listener in if openNow() then crateOpenListeners else crateListeners do
+			local listeners: { (kind: string) -> () } = if openNow()
+				then crateOpenListeners
+				else crateListeners
+			for _, listener in listeners do
 				task.spawn(listener, kind)
 			end
 		end
