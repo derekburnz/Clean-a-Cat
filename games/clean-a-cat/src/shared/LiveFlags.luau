@@ -496,6 +496,7 @@ LiveFlags.KEYS = {
 	"catPass", -- the CatPass (issue 1883): quests, Next goals and hand washes give paw points, 30 levels a season, a free reward on each; CatPassService and the CatPass window
 	"catPassPaid", -- the CatPass paid track (issue 1883): one developer product a season, one more fixed reward on every level; needs catPass
 	"crateTypes", -- crate types, first part (issue 1892): the normal crate becomes the Bubble Crate with kinder odds 42, 28, 18, 9, 3, Pearl and Halo, and a luck counter (the 10th crate in a row with no Epic or better gives one)
+	"spaInside", -- (issue 1890, Derek 2026-12-06) the walk-in spa: Model-Agent's deeper room on the deeper street, the counter moved inside with a drop off end and a pickup end, the owners waiting on the lobby's seats or standing places, and customers walking in and out through the one door (SpaLayout.INSIDE_SPOTS, PlotService, WalkRules.doorVia, CustomerWalkController, WaitAreaRules); needs bigSpa and buildLines; the room is chosen when the plots are placed, so it takes effect on the next server; server and client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -963,6 +964,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	catPass = true,
 	catPassPaid = true,
 	crateTypes = true,
+	spaInside = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

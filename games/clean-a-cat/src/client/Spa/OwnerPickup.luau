@@ -89,7 +89,7 @@ end
 local function waitArea(): boolean
 	return LiveFlags.isOn(WaitAreaRules.FLAG)
 		and SpaLayout.onPlot(player)
-		and SpaLayout.plotSpot(WaitAreaRules.spotName(1)) ~= nil
+		and SpaLayout.plotSpot(WaitAreaRules.spotName(1, SpaLayout.inside())) ~= nil
 end
 
 function OwnerPickup.waitingCount(): number
@@ -371,7 +371,7 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 		end
 		local spot = WaitAreaRules.freeSpot(taken, most) or most
 		owner.spot = spot
-		local goal = SpaLayout.spot(WaitAreaRules.spotName(spot), player)
+		local goal = SpaLayout.spot(WaitAreaRules.spotName(spot, SpaLayout.inside()), player)
 		if seatFacing then
 			local floor = goal.Position.Y
 			local places = WaitAreaRules.seatSpots(seats, seatFacing.LookVector, floor)

@@ -238,7 +238,11 @@ function CrateRules.odds(kind: string, types: boolean?): { Odds }
 	local clean = CrateRules.cleanKind(kind) or "normal"
 	local typed = CrateRules.typesOn(types) and CrateRules.TYPE_CHANCES[clean] ~= nil
 	local chances = if typed then CrateRules.TYPE_CHANCES[clean] else CrateRules.CHANCES[clean]
-	local petsOf = if typed then CrateRules.TYPE_PETS[clean] else CrateRules.PETS
+	-- typed, not an if-expression: CI's checker cannot loop over the union of the two tables' types
+	local petsOf: { [string]: { string } } = CrateRules.PETS
+	if typed then
+		petsOf = CrateRules.TYPE_PETS[clean]
+	end
 	local out: { Odds } = {}
 	local perPet = CrateRules.PET_CHANCES[clean]
 	if perPet then

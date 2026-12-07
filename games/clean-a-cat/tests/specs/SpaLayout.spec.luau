@@ -317,4 +317,93 @@ return function()
 			end
 		end)
 	end)
+
+	describe("SpaLayout spaInside (issue 1890)", function()
+		local function inside(name: string): SpaLayout.Spot
+			return SpaLayout.plotSpotFor(name, true, true) :: SpaLayout.Spot
+		end
+
+		local function near(a: number, b: number): boolean
+			return math.abs(a - b) < 1e-4
+		end
+
+		it("is behind its own switch, off by default", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(table.find(LiveFlags.KEYS, SpaLayout.INSIDE_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.INSIDE_FLAG]).to.equal(true)
+		end)
+
+		it("takes the room's own spots, then the big plot's, then the small plot's", function()
+			expect(inside("SpotCounter1")).to.equal(SpaLayout.INSIDE_SPOTS.SpotCounter1)
+			-- the window seats are where the big plot has them, and the opening is where every plot has it
+			expect(SpaLayout.plotSpotFor("SpotStray", true, false)).to.equal(
+				SpaLayout.BIG_SPOTS.SpotStray
+			)
+			expect(inside("SpotOpening")).to.equal(SpaLayout.PLOT_SPOTS.SpotOpening)
+			expect(SpaLayout.plotSpotFor("SpotCounter1", false, false)).to.equal(nil)
+		end)
+
+		it("stands the whole spa 16 studs back, which leaves the lobby", function()
+			for _, name in { "SpotTub", "SpotSpawn", "SpotStation2", "SpotStation3" } do
+				local big = SpaLayout.plotSpotFor(name, true) :: SpaLayout.Spot
+				expect(inside(name).position.X).to.equal(big.position.X)
+				expect(near(inside(name).position.Z, big.position.Z + 16)).to.equal(true)
+			end
+			for place = 1, 6 do
+				local big = SpaLayout.plotSpotFor(`SpotCounter{place}`, true) :: SpaLayout.Spot
+				expect(near(inside(`SpotCounter{place}`).position.Z, big.position.Z + 16)).to.equal(
+					true
+				)
+			end
+		end)
+
+		it("puts the counter, the seats and the standing places inside the front wall", function()
+			local wall = inside(SpaLayout.DOOR_SPOT).position.Z
+			local tub = inside("SpotTub").position.Z
+			for _, name in
+				{
+					"SpotCounter1",
+					"SpotCounter6",
+					"SpotPickup",
+					"SpotTipJar",
+					"SpotWaitSeats",
+					"SpotLobbyWait1",
+					"SpotLobbyWait3",
+					"SpotRug",
+				}
+			do
+				local z = inside(name).position.Z
+				expect(z > wall).to.equal(true) -- inside the door
+				expect(z < tub).to.equal(true) -- in front of the wash floor
+			end
+		end)
+
+		it("seats the counter's cats on the top, in front of their owners", function()
+			for place = 1, 6 do
+				local stands = inside(`SpotCounter{place}`)
+				local cat = inside(`SpotCounterCat{place}`)
+				expect(cat.position.X).to.equal(stands.position.X)
+				expect(cat.position.Z > stands.position.Z).to.equal(true)
+				expect(cat.position.Y > stands.position.Y + 2).to.equal(true)
+			end
+		end)
+
+		it("keeps the pickup end at the counter, past place 1", function()
+			local pickup = inside("SpotPickup")
+			local first = inside("SpotCounter1")
+			expect(pickup.position.Z).to.equal(first.position.Z)
+			expect(pickup.position.X < first.position.X).to.equal(true)
+			expect(inside("SpotPickupCat").position.Z).to.equal(
+				inside("SpotCounterCat1").position.Z
+			)
+		end)
+
+		it("faces the door into the room, so a walk in and out goes through it", function()
+			local door = inside(SpaLayout.DOOR_SPOT)
+			expect(door.yaw).to.equal(math.pi)
+			-- the door is in the front wall, under its sign
+			expect(door.position.X).to.equal(inside("SpotDoorSign").position.X)
+			expect(door.position.Z).to.equal(inside("SpotDoorSign").position.Z)
+		end)
+	end)
 end
