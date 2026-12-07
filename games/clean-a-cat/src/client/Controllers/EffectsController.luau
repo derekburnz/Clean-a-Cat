@@ -353,6 +353,19 @@ function EffectsController.Start()
 			return LiveFlags.isOn(OwnerSit.FLAG)
 		end)
 	end
+	-- (switches hotelRing and hotelRoll, issue 1860) the hotel's ring signs fill, and checkout plays the roll scene
+	do
+		local HotelRing =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("HotelRing")) :: any
+		HotelRing.start(function(): boolean
+			return LiveFlags.isOn(HotelRing.FLAG)
+		end)
+		local HotelRoll =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("HotelRoll")) :: any
+		HotelRoll.start(function(): boolean
+			return LiveFlags.isOn(HotelRoll.FLAG)
+		end)
+	end
 	-- (switch jarFullFx, issue 1870) a full tip jar wobbles and sparkles until it is collected
 	do
 		local JarFull =
