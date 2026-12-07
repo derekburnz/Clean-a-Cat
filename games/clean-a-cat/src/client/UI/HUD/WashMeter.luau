@@ -22,6 +22,8 @@ local Workspace = game:GetService("Workspace")
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local LiveFlags =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local WashMeter = {}
 
@@ -42,6 +44,7 @@ WashMeter.CHEERS = {
 	{ at = 0.5, say = "Keep going!" },
 	{ at = 0.8, say = "Almost!" },
 }
+local CLEAR_FLAG = "cheerClear"
 local FULL = 0.999 -- the controller sends 1 when the bar is full
 
 -- Sizes in design pixels (a 1280 x 720 canvas, scaled by Kit.screenScale like the rest of the HUD).
@@ -99,6 +102,16 @@ local function popCheer(say: string)
 	local token = cheerToken
 	p.cheer.Text = say
 	p.cheer.TextTransparency = 0
+	-- (cheerClear, issue 1931, Derek 2026-12-06: "the text for almost on the bar is hard to read") the cheer is dark
+	-- ink on a white pill, in place of pale gold words with an outline on the bar's colour
+	local clear = LiveFlags.isOn(CLEAR_FLAG)
+	p.cheer.TextColor3 = if clear then Kit.INK else Kit.GOLD_TEXT
+	p.cheer.BackgroundColor3 = Kit.WHITE
+	p.cheer.BackgroundTransparency = if clear then 0 else 1
+	local edge = p.cheer:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if edge then
+		edge.Thickness = if clear then 0 else 3
+	end
 	p.cheer.Visible = true
 	p.percent.Visible = false
 	if Comfort.reducedMotion() then
@@ -284,6 +297,11 @@ function WashMeter.build(root: Instance)
 	cheer.Visible = false
 	local cheerScale = Instance.new("UIScale")
 	cheerScale.Parent = cheer
+	Kit.corner(cheer, UDim.new(0.5, 0))
+	local cheerPad = Instance.new("UIPadding") -- room inside the white pill (cheerClear)
+	cheerPad.PaddingLeft, cheerPad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	cheerPad.PaddingTop, cheerPad.PaddingBottom = UDim.new(0, 2), UDim.new(0, 2)
+	cheerPad.Parent = cheer
 
 	holder.Parent = root
 	parts = {

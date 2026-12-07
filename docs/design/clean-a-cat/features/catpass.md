@@ -7,14 +7,14 @@ Derek's words (2026-12-06):
 
 > have a paid track and a free track
 
-Derek's answer on the decisions page (2026-12-06): one season is 4 weeks. The paid track's price is asked there next; the pick is 199 Robux.
+Derek's answers on the decisions page (2026-12-06): one season is 4 weeks, and the paid track costs 199 Robux.
 
 ## The idea in one line
 Goals and quests give paw points, paw points fill 30 levels over 4 weeks, and every level gives a reward you can see.
 
 ## Switches
 - `catPass`: the free track, the points and the window.
-- `catPassPaid`: the paid track. Stays off until Derek has set the price and made the product. Needs `catPass`.
+- `catPassPaid`: the paid track, 199 Robux. Stays off until Derek has made the product. Needs `catPass`.
 Both off by default (rule 16).
 
 ## Points
@@ -81,7 +81,7 @@ The same 30 levels, with one more reward on each. Every paid reward is fixed. No
 - Model-Agent: 3 free outfits, 3 paid outfits, 1 free and 2 paid spa themes, the season pet. Pets do not wear outfits yet, so the first outfits are a single piece on the head or neck.
 - Gameplay-Engineer: pet outfit slot, spa theme swap, the points and the track.
 - Growth-Agent: store text and the go-live checklist line.
-- Derek: the price, and making the developer product (account task).
+- Derek: making the developer product at 199 Robux (account task).
 
 ## Assumptions made while Derek is away
 - 30 levels and the point values above.

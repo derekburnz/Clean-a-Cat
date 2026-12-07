@@ -141,6 +141,7 @@ type Parts = {
 	crates: Frame,
 	cratesLine: TextLabel,
 	cratesButton: TextButton,
+	cratesInfo: TextButton,
 	best: TextButton,
 	bestPush: Frame,
 	bestPic: Frame,
@@ -152,6 +153,13 @@ local parts: Parts? = nil
 local crateKind: string? = nil
 local crateCount = 0
 local crateListeners: { (kind: string) -> () } = {}
+-- (crateOpenNow, issue 1941) with a crate held the row's button says Open and opens one at once; the chance list
+-- moves to the small round "i" beside it
+local crateOpenListeners: { (kind: string) -> () } = {}
+
+local function openNow(): boolean
+	return crateCount > 0 and LiveFlags.isOn(CrateViewRules.OPEN_FLAG)
+end
 local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
 local CRATES_H = 56 -- design px: the crates row
 local pets: { CrateRules.Pet } = {}
@@ -294,6 +302,10 @@ local function breakdown(): boolean
 	return LiveFlags.isOn(CrateViewRules.BREAKDOWN_FLAG)
 end
 
+-- (petOneLine, issue 1936, Derek 2026-12-06: "since these are the same for pets no need to show 2 different symbols
+-- only show the coins +") a pet's bonus is the same number beside the player and beside a helper, so its tile shows
+-- one line, the coin and the percent, and leaves out the helper line.
+local ONE_LINE_FLAG = "petOneLine"
 local helperLine = true -- (petPerks) false while the tiles leave out their helper line to fit a small phone
 local fuseRow = true -- (petsTidy) false while no pet can fuse: the tiles keep no room for Fuse
 
@@ -309,7 +321,7 @@ local function tileHeight(s: Sizes, twoLines: boolean?, also: number?): number
 	local alsoH = (also or 0) * (s.effect + 2) -- (petPerks) a line for each of the pet's other perks
 	if breakdown() then
 		-- (petBreakdown, issue 1249) two lines: with you, then with a helper
-		local lines = if helperLine then 2 else 1
+		local lines = if helperLine and not LiveFlags.isOn(ONE_LINE_FLAG) then 2 else 1
 		return s.tileH - s.fuse + fuseRoom(s) + lines * (s.effect + 2) + 4 + alsoH
 	end
 	-- with petLines, room for the line that says what the pet gives (issue 927), two lines when a pet's boost is over
@@ -388,7 +400,9 @@ local function drawTile(
 		if fewWords then
 			mine, theirs = CrateViewRules.tileLinesShort(share)
 		end
-		local lines: { string } = if helperLine then { mine, theirs } else { mine }
+		local lines: { string } = if helperLine and not LiveFlags.isOn(ONE_LINE_FLAG)
+			then { mine, theirs }
+			else { mine }
 		for index, text in lines do
 			local gives = words(if index == 1 then "Gives" else "GivesHelper", body, s.effect)
 			gives.LayoutOrder = if index == 1 then 4 else 7 -- (petPerks) the other perks go between, at 5 and 6
@@ -918,6 +932,12 @@ function PetsWindow.redraw()
 	p.cratesLine.TextSize = s.say
 	p.cratesLine.Text = CrateViewRules.cratesLine(crateCount)
 	p.cratesButton.TextSize = s.say
+	local quick = openNow()
+	p.cratesButton.Text = if quick then "Open" else "Look inside"
+	p.cratesInfo.Visible = quick
+	p.cratesInfo.Size = UDim2.fromOffset(cratesH - 10, cratesH - 10)
+	p.cratesInfo.TextSize = s.say
+	p.cratesLine.Size = UDim2.new(1, -(CRATES_H + 144 + (if quick then cratesH - 2 else 0)), 1, 0)
 	-- on a short screen the crates row takes the "Your pets" heading's place, so the window still fits
 	p.leftHead.Visible = not (cratesOn and short)
 	if cratesOn and not short then
@@ -1001,6 +1021,11 @@ end
 -- (crateMenu) fn(kind) on the crates row's Look inside.
 function PetsWindow.onCrate(fn: (kind: string) -> ())
 	table.insert(crateListeners, fn)
+end
+
+-- (crateOpenNow, issue 1941) fn(kind) on the crates row's Open.
+function PetsWindow.onCrateOpen(fn: (kind: string) -> ())
+	table.insert(crateOpenListeners, fn)
 end
 
 function PetsWindow.set(
@@ -1107,6 +1132,33 @@ function PetsWindow.build(root: Instance): Frame
 	cratesButton.Position = UDim2.new(1, -6, 0.5, 0)
 	cratesButton.Size = UDim2.new(0, 132, 1, -10)
 	cratesButton.Activated:Connect(function()
+		local kind = crateKind
+		if kind then
+			local listeners: { (kind: string) -> () } = if openNow()
+				then crateOpenListeners
+				else crateListeners
+			for _, listener in listeners do
+				task.spawn(listener, kind)
+			end
+		end
+	end)
+	-- (crateOpenNow) the chance list, one tap away: a round white "i" left of Open
+	local cratesInfo = Instance.new("TextButton")
+	cratesInfo.Name = "Info"
+	cratesInfo.AutoButtonColor = true
+	cratesInfo.BackgroundColor3 = Kit.WHITE
+	cratesInfo.Font = Kit.FONT
+	cratesInfo.Text = "i"
+	cratesInfo.TextColor3 = Kit.INK
+	cratesInfo.AnchorPoint = Vector2.new(1, 0.5)
+	cratesInfo.Position = UDim2.new(1, -(6 + 132 + 8), 0.5, 0)
+	cratesInfo.Visible = false
+	Kit.corner(cratesInfo, UDim.new(1, 0))
+	local infoEdge = Kit.stroke(cratesInfo, 3)
+	infoEdge.Color = Kit.INK
+	infoEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border -- the outline rings the button, not the letter
+	cratesInfo.Parent = crates
+	cratesInfo.Activated:Connect(function()
 		local kind = crateKind
 		if kind then
 			for _, listener in crateListeners do
@@ -1216,6 +1268,7 @@ function PetsWindow.build(root: Instance): Frame
 		crates = crates,
 		cratesLine = cratesLine,
 		cratesButton = cratesButton,
+		cratesInfo = cratesInfo,
 		best = best,
 		bestPush = bestPush,
 		bestPic = bestPic,

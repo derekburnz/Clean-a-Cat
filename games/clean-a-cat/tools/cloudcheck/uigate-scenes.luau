@@ -3994,6 +3994,48 @@ for _, name in { "Shop", "Quests", "Crate", "Build" } do
 	end
 end
 
+-- cheerClear (issue 1931): the wash bar's cheer as dark ink on a white pill, at "Almost!" and when full.
+for _, case in { { "Almost", 0.85 }, { "Full", 1 } } do
+	table.insert(SCENES, {
+		`HudMeterCheer{case[1]}`,
+		function()
+			hud(true)
+			flag("cheerClear", true)
+			UI.setCoins(999999)
+			UI.setWashStage("dirty")
+			UI.setWashMeter(case[2], "scrub")
+		end,
+	})
+end
+
+-- petOneLine (issue 1936): a pet tile with its bonus said once.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "PetsBreakdown" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"PetsOneLine",
+			function()
+				flag("petOneLine", true)
+				open()
+			end,
+		})
+	end
+end
+
+-- redStrike (issue 1859): the sale shop with a red bar through each old price.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "ShopSaleRevamp" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"ShopSaleRedStrike",
+			function()
+				flag("redStrike", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- calmWords (issue 1859): every coloured button's words with a thin dark shade of the button's own colour round
 -- them, as dev draws them (menuContrast3 on).
 for _, name in { "Shop", "Quests", "Crate", "Build", "Pets", "Supplies" } do
@@ -4030,6 +4072,23 @@ for _, scene in table.clone(SCENES) do
 		})
 	end
 end
+-- crateOpenNow (issue 1941): the crates row with Open and the round "i"
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Pets" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"PetsCrateOpenNow",
+			function()
+				flag("pets", true)
+				flag("crateMenu", true)
+				flag("crateOpenNow", true)
+				UI.setPetCrates("normal", 2)
+				open()
+			end,
+		})
+	end
+end
+
 -- crateBuyRow (issue 1801): the Robux crate rows with the crate's picture and its count, with no crate and with one
 -- held (the tallest the window gets); and the Pets window's crates row with no crate held, the way to those rows.
 for _, name in { "CrateShop", "CrateShopHeld" } do
@@ -4979,6 +5038,11 @@ function Scenes.close()
 	flag("oddsCorner", false)
 	flag("greenWords", false)
 	flag("calmWords", false)
+	flag("redStrike", false)
+	flag("crateOpenNow", false)
+	flag("busyRows", false)
+	flag("petOneLine", false)
+	flag("cheerClear", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
