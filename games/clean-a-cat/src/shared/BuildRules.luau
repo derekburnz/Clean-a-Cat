@@ -227,6 +227,12 @@ BuildRules.ITEMS = table.freeze({
 	WaitSeats1 = catalogue("Waiting Chairs", "station", 200, 45, nil, "waitSeats"),
 	WaitSeats2 = catalogue("Waiting Bench", "station", 1200, 5 * 60, "WaitSeats1", "waitSeats"),
 	WaitSeats3 = catalogue("Covered Bench", "station", 5000, 3600, "WaitSeats2", "waitSeats"),
+	-- the tub look (switch tubLook, issues 1864 and 1890; Design-Agent's Tub look line): the tubs start tin, and each
+	-- step is a better material that pays more coins for every wash, at every tub (CatalogueRules pay)
+	TubLook1 = catalogue("Wood Tubs", "station", 800, 45, nil, "tubLook"),
+	TubLook2 = catalogue("Porcelain Tubs", "station", 4000, 5 * 60, "TubLook1", "tubLook"),
+	TubLook3 = catalogue("Marble Tubs", "station", 12000, 3600, "TubLook2", "tubLook"),
+	TubLook4 = catalogue("Gold Tubs", "station", 40000, 6 * 3600, "TubLook3", "tubLook"),
 	Rinser1 = catalogue("Hand Jug", "station", 200, 10, nil, "rinser"),
 	Rinser2 = catalogue("Hose", "station", 900, 5 * 60, "Rinser1", "rinser"),
 	Rinser3 = catalogue("Rain Shower", "station", 3000, 30 * 60, "Rinser2", "rinser"),
@@ -315,6 +321,10 @@ BuildRules.IDS = table.freeze({
 	"SpaSign1",
 	"SpaSign2",
 	"SpaSign3",
+	"TubLook1",
+	"TubLook2",
+	"TubLook3",
+	"TubLook4",
 	"Rinser1",
 	"Rinser2",
 	"Rinser3",

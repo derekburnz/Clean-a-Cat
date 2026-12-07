@@ -59,6 +59,14 @@ BuildLineRules.LINES = table.freeze({
 		opens = "SecondTub",
 		own = true,
 	}),
+	-- the tub look (switch tubLook): every tub's material, which pays more for each wash; it opens at the Third Tub,
+	-- so a player works the tubs and the counter first
+	table.freeze({
+		key = "TubLook",
+		name = "Tub look upgrade",
+		ids = table.freeze({ "TubLook1", "TubLook2", "TubLook3", "TubLook4" }),
+		opens = "ThirdTub",
+	}),
 	table.freeze({
 		key = "Sign",
 		name = "Spa Sign upgrade",
