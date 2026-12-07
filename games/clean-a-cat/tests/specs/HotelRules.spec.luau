@@ -319,5 +319,47 @@ return function()
 			expect(HotelRules.rewardCoins("crateRoyal", 750)).to.equal(0)
 			expect(HotelRules.rewardCoins("payTwice", 0)).to.equal(1)
 		end)
+
+		it("offers the Garden and Royal crates only when the server can give them", function()
+			local CrateRules = require(Shared:WaitForChild("CrateRules"))
+			local function on(_flag: string): boolean
+				return true
+			end
+			local function off(_flag: string): boolean
+				return false
+			end
+			expect(HotelRules.typesHere(off)).to.equal(false)
+			-- every typed reward's crate must be a real crate kind before a stay may show or roll it
+			local real = true
+			for reward in HotelRules.TYPED_CRATES do
+				local kind = HotelRules.REWARD_CRATES[reward]
+				if kind == nil or CrateRules.cleanKind(kind) == nil then
+					real = false
+				end
+			end
+			expect(HotelRules.typesHere(on)).to.equal(real)
+			-- and whatever it says, every crate on the list it gives is one the server can give
+			for _, minutes in HotelRules.MINUTES do
+				for _, chance in HotelRules.rollList(minutes, HotelRules.typesHere(on)) do
+					local kind = HotelRules.REWARD_CRATES[chance.reward]
+					if kind then
+						expect(CrateRules.cleanKind(kind)).to.be.ok()
+					end
+				end
+			end
+		end)
+
+		it("places the bigger hotel only where it is on and its model has landed", function()
+			local function all(_name: string): boolean
+				return true
+			end
+			local function none(_name: string): boolean
+				return false
+			end
+			expect(HotelRules.areaAsset(true, all)).to.equal(HotelRules.BIG_AREA_ASSET)
+			expect(HotelRules.areaAsset(true, none)).to.equal(HotelRules.AREA_ASSET)
+			expect(HotelRules.areaAsset(false, all)).to.equal(HotelRules.AREA_ASSET)
+			expect(HotelRules.BIG_AREA_ASSET).never.to.equal(HotelRules.AREA_ASSET)
+		end)
 	end)
 end

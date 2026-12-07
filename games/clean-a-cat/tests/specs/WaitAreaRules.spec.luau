@@ -140,6 +140,11 @@ return function()
 			expect(WaitAreaRules.jarShift("SpotTipJar", false, true)).to.equal(Vector3.zero)
 			expect(WaitAreaRules.jarShift("SpotTipJar", true, false)).to.equal(Vector3.zero)
 			expect(WaitAreaRules.jarShift("SpotTub", true, true)).to.equal(Vector3.zero)
+			-- the walk-in room's jar stands by the pickup end already
+			expect(WaitAreaRules.jarShift("SpotTipJar", true, true, true)).to.equal(Vector3.zero)
+			expect(WaitAreaRules.jarShift("SpotTipJar", true, true, false)).to.equal(
+				WaitAreaRules.JAR_SHIFT
+			)
 			-- the far end: past the sixth counter cat
 			local jar = (SpaLayout.plotSpotFor("SpotTipJar", true) :: any).position
 			local sixth = (SpaLayout.plotSpotFor("SpotCounterCat6", true) :: any).position

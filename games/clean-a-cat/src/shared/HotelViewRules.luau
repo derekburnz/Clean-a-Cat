@@ -17,6 +17,9 @@ HotelViewRules.WINDOW = "Hotel"
 HotelViewRules.TITLE = "Cat Hotel"
 HotelViewRules.PROMPT = "Front desk"
 HotelViewRules.FINE = "Stays count while you're away. Every guest leaves a thank-you gift."
+-- (hotelBig) a short stay rolls nothing extra most of the time, so the small print stops promising a gift (Sync-Agent
+-- in Studio, 2026-12-07)
+HotelViewRules.FINE_BIG = "Stays count while you're away."
 -- Suds, the first time the hotel opens (the spec's line)
 HotelViewRules.SUDS_TITLE = "The Cat Hotel is open!"
 HotelViewRules.SUDS_LINE = "Book a stay before you go. Guests pay you while you're away."
@@ -279,6 +282,150 @@ function HotelViewRules.rooms(state: State, now: number, big: boolean?): { Room 
 		end
 	end
 	return out
+end
+
+-- (switch hotelRooms, issue 1860; Derek 2026-12-06: "the rooms in the cat menu are shown pretty poorly make it way
+-- more obvious"; Design-Agent's window in cat-hotel-2.md.) The window as pictures: one big card a room with the cat's
+-- face, the time left and a bar that fills, or its coins and a green Claim; an empty room is a "+", a locked one a
+-- lock with its price. A waiting guest's four stays are four buttons, each a clock with the length, a coin with the
+-- pay and the best reward's picture with its percent; the round odds button opens every stay's full list. Needs
+-- hotelBig where the bigger hotel is (HotelRules.bigHere). Client only.
+HotelViewRules.ROOMS_FLAG = "hotelRooms"
+
+function HotelViewRules.roomsOn(isOn: (flag: string) -> boolean): boolean
+	return isOn(HotelViewRules.ROOMS_FLAG) and HotelRules.bigHere(isOn)
+end
+
+-- (hotelRooms) A reward's words short enough for a narrow list column at the smallest text.
+HotelViewRules.REWARD_SHORT = table.freeze({
+	payFive = "Coins x5",
+	crateRoyal = "Royal Crate",
+	crateGarden = "Garden Crate",
+	crateBubble = "Bubble Crate",
+	supply3 = "3 supplies",
+	payTwice = "Coins x2",
+	none = "Just coins",
+}) :: { [string]: string }
+
+-- (hotelRooms) The Icons name of a reward's picture. "none" has no picture.
+HotelViewRules.REWARD_ICONS = table.freeze({
+	payFive = "Coins",
+	crateRoyal = "Crate",
+	crateGarden = "Crate",
+	crateBubble = "Crate",
+	supply3 = "SupplyShampoo",
+	payTwice = "Coins",
+}) :: { [string]: string }
+
+-- (hotelRooms) A stay's length on its clock: "10m", "30m", "1h", "8h", "1h 30m".
+function HotelViewRules.clockText(minutes: number): string
+	local hours = minutes // 60
+	local rest = minutes % 60
+	if hours > 0 then
+		return if rest > 0 then `{hours}h {rest}m` else `{hours}h`
+	end
+	return `{rest}m`
+end
+
+-- (hotelRooms) Coins short enough for a small button: 950, 1.2K, 12K, 1.5M. Never rounds up, so it never promises
+-- more than the stay pays.
+function HotelViewRules.coinsShort(coins: number): string
+	local function cut(value: number, unit: string): string
+		local tenths = math.floor(value * 10) / 10
+		if tenths >= 10 or tenths % 1 == 0 then
+			return `{math.floor(tenths)}{unit}`
+		end
+		return string.format("%.1f%s", tenths, unit)
+	end
+	if coins >= 1000000 then
+		return cut(coins / 1000000, "M")
+	elseif coins >= 10000 then
+		return cut(coins / 1000, "K")
+	end
+	return tostring(math.floor(coins))
+end
+
+export type StayCard = {
+	minutes: number,
+	clock: string, -- "10m"
+	pay: number, -- coins for this guest
+	payText: string, -- "150", "12K"
+	bestIcon: string?, -- the Icons name of the best reward's picture, nil when the stay can bring nothing extra
+	bestPercent: number?,
+	lines: { string }, -- every reward with its percent, rarest first: "Royal Crate 6%"
+}
+
+-- (hotelRooms) The four stay buttons for `guest` (a Common guest when none waits). `types` is crateTypes.
+function HotelViewRules.stayCards(guest: HotelRules.Guest?, types: boolean?): { StayCard }
+	local rarity = if guest then guest.rarity else "Common"
+	local out: { StayCard } = {}
+	for _, minutes in HotelRules.MINUTES do
+		local pay = HotelRules.payMinutes(minutes, rarity, true)
+		local card: StayCard = {
+			minutes = minutes,
+			clock = HotelViewRules.clockText(minutes),
+			pay = pay,
+			payText = HotelViewRules.coinsShort(pay),
+			lines = {},
+		}
+		for _, chance in HotelRules.rollList(minutes, types) do
+			local words = HotelViewRules.REWARD_SHORT[chance.reward] or chance.reward
+			table.insert(card.lines, `{words} {chance.percent}%`)
+			if card.bestIcon == nil and chance.reward ~= "none" then
+				card.bestIcon = HotelViewRules.REWARD_ICONS[chance.reward]
+				card.bestPercent = chance.percent
+			end
+		end
+		table.insert(out, card)
+	end
+	return out
+end
+
+export type RoomCard = {
+	room: number,
+	status: string, -- "free" | "asleep" | "ready" | "locked"
+	next: boolean, -- the free room the waiting guest's booking goes to
+	kind: string?,
+	rarity: string?,
+	left: string?, -- asleep: "19m", "6h 59m"
+	done: number?, -- asleep: how much of the stay is over, 0 to 1, for the bar
+	coins: number?, -- ready
+	coinsText: string?, -- ready: "+1125", "+12K"
+}
+
+-- (hotelRooms) Each room as its card at server time `now`. `big` as HotelViewRules.rooms.
+function HotelViewRules.roomCards(state: State, now: number, big: boolean?): { RoomCard }
+	local nextRoom = HotelViewRules.bookRoom(state)
+	local out: { RoomCard } = {}
+	for _, room in HotelViewRules.rooms(state, now, big) do
+		local card: RoomCard = {
+			room = room.room,
+			status = room.status,
+			next = room.status == "free" and room.room == nextRoom,
+			kind = room.kind,
+			rarity = room.rarity,
+		}
+		local stay = state.stays[tostring(room.room)]
+		if room.status == "asleep" and stay then
+			local length = HotelRules.minutesOf(stay) * 60
+			card.left = HotelViewRules.leftText(stay.endsAt - now)
+			card.done = if length > 0 then math.clamp(1 - (stay.endsAt - now) / length, 0, 1) else 0
+		elseif room.status == "ready" then
+			card.coins = room.coins or 0
+			card.coinsText = `+{HotelViewRules.coinsShort(room.coins or 0)}`
+		end
+		table.insert(out, card)
+	end
+	return out
+end
+
+-- (hotelRooms) Collect all shows only with more than one room ready: one ready room has its own Claim.
+function HotelViewRules.claimAllText(state: State, now: number, big: boolean?): string?
+	local count, coins = HotelViewRules.ready(state, now, big)
+	if count < 2 then
+		return nil
+	end
+	return `Claim all · {coins} coins`
 end
 
 -- How many rooms are ready and the coins they pay together (without the gifts).
