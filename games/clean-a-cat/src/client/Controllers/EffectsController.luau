@@ -366,6 +366,14 @@ function EffectsController.Start()
 			return LiveFlags.isOn(HotelRoll.FLAG)
 		end)
 	end
+	-- (switches tubLookFx and hotelPetZ, issues 1864 and 2001) a puff on a tub upgrade, Z's over hotel pets
+	do
+		local LaunchFx =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("LaunchFx")) :: any
+		LaunchFx.start(function(flag: string): boolean
+			return LiveFlags.isOn(flag)
+		end)
+	end
 	-- (switch jarFullFx, issue 1870) a full tip jar wobbles and sparkles until it is collected
 	do
 		local JarFull =
