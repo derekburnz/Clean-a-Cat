@@ -770,6 +770,10 @@ function HUD.setGuide(line: any)
 	QuestTracker.setGuide(line)
 end
 
+function HUD.onGuidePress(fn: (kind: string, id: string?) -> ())
+	QuestTracker.onGuidePress(fn)
+end
+
 function HUD.setTip(tip: TipLine.Tip?)
 	TipLine.set(tip)
 end

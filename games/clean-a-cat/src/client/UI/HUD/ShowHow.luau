@@ -66,6 +66,14 @@ local PICTURE_TOOL = 56 -- design px: the tool beside it with handPicture, small
 -- two move, press and fade as one thing. Only while a tool shows; a tap or a drag keeps the bare hand.
 local CARRY_FLAG = "pawCarry"
 local CARRY_GRIP = 0.3 -- of the tool's size: how far up the tool the toes reach
+-- (switch pawSmall, issue 1878, Derek 2026-12-06: "the paws showing tutorials are not even doing it in the right areas
+-- and are too big") the hand and its tool are drawn at two thirds of their size, and the rub and brush motion keeps
+-- to the cat's body: its circles and strokes are SMALL_CAT wide in place of CAT_SIZE, which took the paw down onto
+-- the tub wall on a phone. A tap and the bow drag use the same smaller hand.
+local SMALL_FLAG = "pawSmall"
+local SMALL = 2 / 3 -- of the hand's and the tool's usual size
+local SMALL_CAT = 130 -- design px: the motion's scale with pawSmall
+local SMALL_TAP = 80 -- design px: a tap's little wobble with pawSmall (120 without)
 local TOOL = 72 -- design px: the tool beside it
 local CAT_SIZE = 220 -- design px: the cat's size on screen in the wash view, the motion's scale
 local SEE_THROUGH = 0.25 -- the finger is drawn this see-through at its strongest
@@ -275,7 +283,7 @@ local function step(dt: number)
 			end
 		else
 			spot = target(motion)
-			drop = if motion == "tap" then WORDS_DROP else CAT_SIZE * 0.62
+			drop = if motion == "tap" then WORDS_DROP else CAT_SIZE * 0.62 -- the words keep their place under the cat
 		end
 	elseif claw then
 		if touching or not ClawSnipRules.hintDue(idle) then
@@ -311,7 +319,10 @@ local function step(dt: number)
 		carried = Vector2.zero
 		pressed = 0.5 + 0.5 * math.sin(shownFor * math.pi)
 	end
-	local size = if motion == "tap" then 120 * scale else CAT_SIZE * scale
+	local small = LiveFlags.isOn(SMALL_FLAG)
+	local size = if motion == "tap"
+		then (if small then SMALL_TAP else 120) * scale
+		else (if small then SMALL_CAT else CAT_SIZE) * scale
 	local at = spot + offset * size + carried
 	local fade = math.clamp(shownFor / ShowHowRules.FADE, 0, 1)
 	local see = 1 - (1 - SEE_THROUGH) * fade
@@ -340,12 +351,15 @@ local function step(dt: number)
 	-- the tool's size: none for a tap or a drag, smaller than the hand with handPicture
 	local tool = if motion == "tap" or motion == "drag"
 		then 0
-		else (if pictureOn then PICTURE_TOOL else TOOL) * scale
+		else (if pictureOn then PICTURE_TOOL else TOOL) * scale * (if small then SMALL else 1)
 	-- (pawCarry) the hand holds the tool rather than the tool floating beside it
 	local carry = handOn and tool > 0 and icon ~= nil and LiveFlags.isOn(CARRY_FLAG)
 	local dip = HAND_DIP * scale * pressed
 	if handOn then
-		local side = (if pictureOn then PICTURE_HAND else HAND) * scale * (1 - 0.12 * pressed)
+		local side = (if pictureOn then PICTURE_HAND else HAND)
+			* scale
+			* (1 - 0.12 * pressed)
+			* (if small then SMALL else 1)
 		p.hand.Size = UDim2.fromOffset(side, side)
 		local grip = if carry then tool * (0.5 - CARRY_GRIP) else 0
 		p.hand.Position = UDim2.fromOffset(0, side / 2 + dip + grip)

@@ -3994,6 +3994,26 @@ for _, name in { "Shop", "Quests", "Crate", "Build" } do
 	end
 end
 
+-- calmWords (issue 1859): every coloured button's words with a thin dark shade of the button's own colour round
+-- them, as dev draws them (menuContrast3 on).
+for _, name in { "Shop", "Quests", "Crate", "Build", "Pets", "Supplies" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "CalmWords",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("greenWords", true)
+					flag("calmWords", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
 -- crateMenu (issue 1518): no crate in the spa. The Pets window with its crates row over the pets, and the HUD with
 -- the "!" on Pets (in the More tray with hudTidy, so More shows its dot).
 for _, scene in table.clone(SCENES) do
@@ -4582,6 +4602,27 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- guideGo and guideClaim (issues 1894 and 1895): the guide step's one button, gold Go while the step is open and
+-- green Claim once it is done.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "QuestTracker" or scene[1] == "HudCompactQuestTracker" then
+		local open = scene[2]
+		local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
+		for _, case in { { "Go", 1, 2, false }, { "Claim", 11, 0, true } } do
+			table.insert(SCENES, {
+				`Guide{case[1]}{scene[1]}`,
+				function()
+					open()
+					flag("guideQuest", true)
+					flag("guideGo", true)
+					flag("guideClaim", true)
+					UI.setGuide(GuideViewRules.line(case[2], case[3], false, case[4]))
+				end,
+			})
+		end
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -4906,6 +4947,8 @@ function Scenes.close()
 	end, function() end)
 	flag("dailyThree", false)
 	flag("guideQuest", false)
+	flag("guideGo", false)
+	flag("guideClaim", false)
 	flag("hudRoom", false)
 	flag("petCard", false)
 	-- the live events a scene started end with it, so the banner does not follow into the next scene
@@ -4935,6 +4978,7 @@ function Scenes.close()
 	UI.setIndexMilestones({}, {})
 	flag("oddsCorner", false)
 	flag("greenWords", false)
+	flag("calmWords", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)
