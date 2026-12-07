@@ -155,15 +155,17 @@ Three tiers at launch. A tier up is one more build: it costs coins, takes time, 
 
 | Tier | To tier up you need built | Price | Time | What opens |
 |---|---|---|---|---|
-| 1, the start | nothing | | | Second Tub, Counter step 1, Seats step 1, Hand Jug |
-| 2 | Second Tub, Counter step 1, Seats step 1 | 2,500 coins | 5 minutes | Third Tub, Counter step 2, Seats step 2, Hose and Rain Shower, Brush Table, Potted Plants, Rug Set, Wood sign, Cat Hotel |
-| 3 | Third Tub, Counter step 2, Seats step 2, Brush Table | 20,000 coins | 1 hour | Everything else: Fourth Tub, Counter steps 3 and 4, Seats step 3, Tub look, Spa Jets, Blow Dryer, Neon and Gold signs, the rest of the Decor, VIP Room |
+| 1, the start | nothing | | | Second Tub, Counter step 1, Seats step 1 |
+| 2 | Second Tub, Counter step 1, Seats step 1 | 2,500 coins | 5 minutes | Third Tub, Counter step 2, Seats step 2, Brush Table, Dryer, Rinser steps 1 and 2, Spa Sign steps 1 and 2, Potted Plants, Rug Set, Cat Hotel |
+| 3 | Third Tub, Counter step 2, Seats step 2, Brush Table | 20,000 coins | 1 hour | Fourth Tub, Counter steps 3 and 4, Seats step 3, Rinser steps 3 and 4, Spa Sign step 3, Bubble Wallpaper, Fish Tank, Chandelier, Garden |
+
+Rule (as Gameplay-Engineer built it): a row that used to open behind a tier 1 build opens at tier 2, and a step never opens before its place on its line. A tier up needs only the builds that are in the game. A save's tier comes only from the tier ups it built, so an old save keeps later builds but must tier up to buy more. The show pieces of the starting spa come with the tiers: `Show_Tier2_Floor` and `Show_Tier2_Outside` at tier 2, `Show_Tier3_Walls` at tier 3 (issue 1993).
 
 - The tier up row sits first in the Build tab with its own picture (the spa front at the next tier) and shows the things still needed as small pictures with ticks.
 - A row from a later tier is dark with a tier badge: a shield with the digit 2 or 3. No picture of another upgrade and no sentence. This replaces the per row locks of `buildLines`; inside a tier the step before still has to be built.
 - What changes outside, seen from the street by every player: tier 1 is a plain small front; tier 2 is wider with wood trim, an awning and a bigger sign; tier 3 is taller with a second storey front, marble, lights and a gold trim. Model-Agent makes the three fronts as swaps on the same footprint, so no plot gets bigger at launch. A growing floor is after launch.
 - Inside, wall and floor looks follow the tier too (plain, painted, tiled), so the start is plain (issue 1993).
-- Ids: SpaTier2, SpaTier3. The tier is read from the save's builds; no new save field.
+- Ids: SpaTier2, SpaTier3. The tier is read from the tier ups in the save's builds; no new save field.
 - Switch `spaTiers`, off by default, needs `buildLines`. First session: tier 1 only shows four rows, which is the point.
 
 Template: no.
