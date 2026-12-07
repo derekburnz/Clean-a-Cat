@@ -47,6 +47,8 @@ Remotes.ClientToServer = {
 	-- Crates and pets (PetService, behind pets). Every pet id must be one of the player's own.
 	"RequestClaimIndex", -- (key: a milestone key such as "Common.half" or "Index.all")  2 a second; switches catIndex and
 	-- indexMilestones on, save loaded, the save's own stamps reach it and it is not claimed: pays it once (IndexService)
+	"RequestGuideClaim", -- ()  4 a second (burst 6); switches guideQuest and guideClaim on, save loaded, the save's own
+	-- current guide step is done (GuideRules.ready): pays its coins once and the next step starts (GuideService)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3

@@ -42,6 +42,25 @@ return function()
 			expect(GuideViewRules.line("2", 0)).to.equal(nil)
 		end)
 
+		it("carries the step's id and whether it waits for Claim (issue 1895)", function()
+			local line = GuideViewRules.line(2, 0, false, true)
+			expect(line ~= nil and line.id).to.equal("hireJo")
+			expect(line ~= nil and line.ready).to.equal(true)
+			local open = GuideViewRules.line(2, 0)
+			expect(open ~= nil and open.ready).to.equal(false)
+		end)
+
+		it("knows where Go takes each step (issue 1894)", function()
+			expect(GuideViewRules.go("thirdTub").window).to.equal("Build")
+			expect(GuideViewRules.go("hireJo").window).to.equal("Helpers")
+			expect(GuideViewRules.go("wash3").window).to.equal(nil)
+			expect(GuideViewRules.go("wash3").spot).to.equal("line")
+			expect(GuideViewRules.go(nil).spot).to.equal("line")
+			for _, step in GuideRules.STEPS do
+				expect(GuideViewRules.go(step.id).spot ~= "").to.equal(true)
+			end
+		end)
+
 		it("gives every step a picture the panel can draw", function()
 			for index = 1, #GuideRules.STEPS do
 				local line = GuideViewRules.line(index, 0)

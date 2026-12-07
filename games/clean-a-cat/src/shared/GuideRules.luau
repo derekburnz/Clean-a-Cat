@@ -297,6 +297,49 @@ function GuideRules.settle(guide: Guide, state: State, isOn: IsOn, fresh: boolea
 	return done
 end
 
+-- Switch guideClaim (issue 1895, Derek 2026-12-06: "I want goals to be changed to claim for rewards by player if they
+-- have already finished the next goal on track (keep track of them) then have it just automatically show claim so
+-- they can spam click through ones they might have done"). A step done waits for the player's tap on Claim
+-- (CLAIM_REMOTE) in place of paying by itself, and a state step the save has already done when its turn comes is
+-- not skipped: it shows Claim at once and pays, so a player taps through everything they have done. A step whose
+-- switch is off is still skipped. READY_ATTRIBUTE tells the side panel when the current step can be claimed.
+GuideRules.CLAIM_FLAG = "guideClaim"
+GuideRules.CLAIM_REMOTE = "RequestGuideClaim"
+GuideRules.READY_ATTRIBUTE = "GuideReady" -- Player attribute: true while the current step waits for Claim
+
+-- (guideClaim) Moves past steps whose switches are off, then says whether the current step is done and waits for
+-- its Claim.
+function GuideRules.ready(guide: Guide, state: State, isOn: IsOn): boolean
+	local small = isOn(GuideRules.SMALL_FLAG)
+	for _ = 1, #GuideRules.STEPS + 8 do
+		local current = GuideRules.stepAt(guide.at, small)
+		if current == nil then
+			guide.at, guide.count = 1, 0
+			return false
+		end
+		if GuideRules.available(current, isOn) then
+			if current.counts ~= nil then
+				return guide.count >= current.goal
+			end
+			return state[current.id] == true
+		end
+		guide.at += 1 -- skipped
+		guide.count = 0
+	end
+	return false
+end
+
+-- (guideClaim) The player's Claim: the step it pays, with the next one made current, or nil when nothing waits.
+function GuideRules.claim(guide: Guide, state: State, isOn: IsOn): Step?
+	if not GuideRules.ready(guide, state, isOn) then
+		return nil
+	end
+	local done = GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG))
+	guide.at += 1
+	guide.count = 0
+	return done
+end
+
 -- The notice for steps just done: "Guide: Hire Jo done! +25 coins", or the count when several finish at once.
 function GuideRules.noticeText(done: { Step }): string?
 	if #done == 0 then
