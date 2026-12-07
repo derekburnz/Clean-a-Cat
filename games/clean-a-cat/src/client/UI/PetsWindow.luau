@@ -294,6 +294,10 @@ local function breakdown(): boolean
 	return LiveFlags.isOn(CrateViewRules.BREAKDOWN_FLAG)
 end
 
+-- (petOneLine, issue 1936, Derek 2026-12-06: "since these are the same for pets no need to show 2 different symbols
+-- only show the coins +") a pet's bonus is the same number beside the player and beside a helper, so its tile shows
+-- one line, the coin and the percent, and leaves out the helper line.
+local ONE_LINE_FLAG = "petOneLine"
 local helperLine = true -- (petPerks) false while the tiles leave out their helper line to fit a small phone
 local fuseRow = true -- (petsTidy) false while no pet can fuse: the tiles keep no room for Fuse
 
@@ -309,7 +313,7 @@ local function tileHeight(s: Sizes, twoLines: boolean?, also: number?): number
 	local alsoH = (also or 0) * (s.effect + 2) -- (petPerks) a line for each of the pet's other perks
 	if breakdown() then
 		-- (petBreakdown, issue 1249) two lines: with you, then with a helper
-		local lines = if helperLine then 2 else 1
+		local lines = if helperLine and not LiveFlags.isOn(ONE_LINE_FLAG) then 2 else 1
 		return s.tileH - s.fuse + fuseRoom(s) + lines * (s.effect + 2) + 4 + alsoH
 	end
 	-- with petLines, room for the line that says what the pet gives (issue 927), two lines when a pet's boost is over
@@ -388,7 +392,9 @@ local function drawTile(
 		if fewWords then
 			mine, theirs = CrateViewRules.tileLinesShort(share)
 		end
-		local lines: { string } = if helperLine then { mine, theirs } else { mine }
+		local lines: { string } = if helperLine and not LiveFlags.isOn(ONE_LINE_FLAG)
+			then { mine, theirs }
+			else { mine }
 		for index, text in lines do
 			local gives = words(if index == 1 then "Gives" else "GivesHelper", body, s.effect)
 			gives.LayoutOrder = if index == 1 then 4 else 7 -- (petPerks) the other perks go between, at 5 and 6

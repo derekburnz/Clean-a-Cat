@@ -3994,6 +3994,34 @@ for _, name in { "Shop", "Quests", "Crate", "Build" } do
 	end
 end
 
+-- cheerClear (issue 1931): the wash bar's cheer as dark ink on a white pill, at "Almost!" and when full.
+for _, case in { { "Almost", 0.85 }, { "Full", 1 } } do
+	table.insert(SCENES, {
+		`HudMeterCheer{case[1]}`,
+		function()
+			hud(true)
+			flag("cheerClear", true)
+			UI.setCoins(999999)
+			UI.setWashStage("dirty")
+			UI.setWashMeter(case[2], "scrub")
+		end,
+	})
+end
+
+-- petOneLine (issue 1936): a pet tile with its bonus said once.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "PetsBreakdown" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"PetsOneLine",
+			function()
+				flag("petOneLine", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- redStrike (issue 1859): the sale shop with a red bar through each old price.
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "ShopSaleRevamp" then
@@ -4994,6 +5022,8 @@ function Scenes.close()
 	flag("greenWords", false)
 	flag("calmWords", false)
 	flag("redStrike", false)
+	flag("petOneLine", false)
+	flag("cheerClear", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)

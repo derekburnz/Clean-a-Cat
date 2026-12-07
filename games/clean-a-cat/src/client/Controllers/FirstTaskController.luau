@@ -69,7 +69,13 @@ local function refresh()
 	lastCarry = carryNow
 	lastCoins = coinsNow
 	local id: string? = if on
-		then FirstTaskRules.waiting(carryNow, coinsNow, LiveFlags.isOn(JarRules.FLAG))
+		then FirstTaskRules.waiting(
+			carryNow,
+			coinsNow,
+			-- (tipHintOff, issue 1927, Derek 2026-12-06: "random collect the tip text on screen now and paw ... remove
+			-- that") the jar is no task to point at any more: no "Collect the tip" words and no hand
+			LiveFlags.isOn(JarRules.FLAG) and not LiveFlags.isOn("tipHintOff")
+		)
 		else nil
 	if id == shown and id ~= nil then
 		return
@@ -92,7 +98,7 @@ end
 function FirstTaskController.Start()
 	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(JarRules.ATTRIBUTE):Connect(refresh)
-	for _, key in { FirstTaskRules.FLAG, JarRules.FLAG } do
+	for _, key in { FirstTaskRules.FLAG, JarRules.FLAG, "tipHintOff" } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key)
 			:Connect(refresh)
 	end

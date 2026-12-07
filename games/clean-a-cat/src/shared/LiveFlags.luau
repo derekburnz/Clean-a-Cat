@@ -463,6 +463,9 @@ LiveFlags.KEYS = {
 	"pawSmall", -- (issue 1878, Derek 2026-12-06: "the paws showing tutorials are not even doing it in the right areas and are too big") the wash hint hand and the tool it holds are drawn at two thirds of their size, and the rub and brush motion stays on the cat: its circles and strokes are 130 px wide in place of 220, which carried the paw onto the tub wall on a phone; the tap and bow drag hints use the same smaller hand (HUD/ShowHow); client only; off by default
 	"calmWords", -- (issue 1859, Derek 2026-12-06 on the decisions page: "Its the background coming through gaps in letters for example O has a gap in middle ... its not just store its everywhere") the white words on every coloured button get a thinner outline (2 px) in a dark shade of the button's own colour in place of the thick ink one, so the hole of an O, b or 4 is calm; white and grey buttons keep the ink; what greenWords did for green, for every colour (UI/ButtonInk.edgeOf); needs menuContrast3; client only; off by default
 	"redStrike", -- (issue 1859, Derek 2026-12-06: "for the store where you have prices crossed out use a red line to cross it out shows easier") in the shop a crossed out old price gets a red bar with a white rim over it, 4 px thick and tilted, in place of the thin line in the words' own pale colour; the prices themselves do not change (UI/ShopWindow priceButton; needs launchSale and shopRevamp to show); client only; off by default
+	"tipHintOff", -- (issue 1927, Derek 2026-12-06: "random collect the tip text on screen now and paw when finishing or almost done remove that") the first-time pointer no longer names the tip jar as a task: no "Collect the tip" words and no hand over the jar (FirstTaskController); client only; off by default
+	"petOneLine", -- (issue 1936, Derek 2026-12-06: "since these are the same for pets no need to show 2 different symbols only show the coins +") a pet tile shows its bonus once, the coin and the percent, and leaves out the helper line that said the same number (UI/PetsWindow); client only; off by default
+	"cheerClear", -- (issue 1931, Derek 2026-12-06: "the text for almost on the bar is hard to read") the wash bar's cheers ("Keep going!", "Almost!", the step's last word) are dark ink on a white pill in place of pale gold outlined words on the bar's colour (HUD/WashMeter); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -897,6 +900,9 @@ LiveFlags.OFF_BY_DEFAULT = {
 	pawSmall = true,
 	calmWords = true,
 	redStrike = true,
+	tipHintOff = true,
+	petOneLine = true,
+	cheerClear = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

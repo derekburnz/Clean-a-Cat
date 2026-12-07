@@ -448,11 +448,20 @@ local function drawStars(
 				else (room - 5 * between - 1.8 * textSize) / 5
 			size = math.clamp(math.floor(fit), FIVE_STAR_MIN, size)
 		end
+		-- (starsPlain, issue 1929, Derek 2026-12-06: "if it shows 2/5 stars it should juts be the first 2 don't stagger
+		-- them") plain stars fill from the left: as many gold ones as were earned, whichever they were
+		local earned = 0
+		for index in FiveStarRules.STARS do
+			if set[index] then
+				earned += 1
+			end
+		end
 		for index, star in FiveStarRules.STARS do
 			local box = frame(`Star{index}`, holder)
 			box.Size = UDim2.fromOffset(size, size)
 			box.LayoutOrder = index
-			if set[index] then
+			local gold: boolean = if plain then index <= earned else set[index] == true
+			if gold then
 				Icons.draw("Star", box)
 			else
 				box.Name = `Missed{index}`
