@@ -387,5 +387,23 @@ def build_backdrop_wide(mat):
             globals().update(old)
 
 
-ASSETS = {N: (build_backdrop, 40000), BIG_N: (build_backdrop_big, 40000), WIDE_N: (build_backdrop_wide, 40000)}
+# `CleanACat_Area_BackdropWideDeep` goes with CleanACat_Area_StreetWideDeep (#1890): everything behind the plots
+# stands 16 studs further back, clear of the deeper street.
+DEEP_N = "CleanACat_Area_BackdropWideDeep"
+rbx_export.LOOKS[DEEP_N + "_HillsFar"] = rbx_export.LOOKS[N + "_HillsFar"]
+rbx_export.LOOKS[DEEP_N + "_Peaks"] = rbx_export.LOOKS[N + "_Peaks"]
+
+
+def build_backdrop_deep(mat):
+    old = {k: globals()[k] for k in ("N", "X0", "X1", "CX", "Y_ROAD", "Y_BEHIND", "NEAR", "FAR", "A", "B", "YC")}
+    with street.deep_layout():
+        globals().update(_derive(), N=DEEP_N)
+        try:
+            return build_backdrop(mat)
+        finally:
+            globals().update(old)
+
+
+ASSETS = {N: (build_backdrop, 40000), BIG_N: (build_backdrop_big, 40000), WIDE_N: (build_backdrop_wide, 40000),
+          DEEP_N: (build_backdrop_deep, 40000)}
 EXTRAS = {}

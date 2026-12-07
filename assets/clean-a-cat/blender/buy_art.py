@@ -13,6 +13,7 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_Bow_<Tier>     that tier's bow (Silk the double bow, Satin the royal bow, Golden the golden bow)
   shop_Coins2x        two stacks of coins and "2x"; shop_Coins3x a chest brimming with coins and "3x"
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
+  shop_Crate<Kind>    one crate of each kind (#1937): Bubble, Garden, Royal, Star and Gift
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
   shop_Build_<Id>     the Build catalogue's rows too (builds.py): the Front Garden, the counter tiers (a short stretch
                       of each and its number), three potted plants, a papered corner with a roll, the fish tank
@@ -221,6 +222,20 @@ def crates(n):
     return make
 
 
+def crate_kind(model):
+    """One crate of a kind by itself (#1937): the kind's own model, turned as shop_Crate1 is, with two twinkles."""
+    def make(mat, makers):
+        objs = _move(_model(makers, mat, model), turn=-16)
+        objs.append(_twinkles(objs, mat, ((-0.04, 0.98, 0.14), (1.02, 0.7, 0.1))))
+        return objs
+    return make
+
+
+CRATE_KINDS = {"Bubble": "CleanACat_Prop_CrateBubble", "Garden": "CleanACat_Prop_CrateGarden",
+               "Royal": "CleanACat_Prop_CrateRoyal", "Star": "CleanACat_Prop_CrateStar",
+               "Gift": "CleanACat_Prop_GiftCrate"}
+
+
 # tier: the stopwatch's colour, how far round the hand is, and the time left the tier covers
 FINISH = {1: ("spa_mint", 60, "5m"), 2: ("pastel_sky", 130, "30m"), 3: ("pastel_lilac", 200, "2h"),
           4: ("spa_bubblegum", 270, "8h"), 5: ("gold_mid", 340, "8h+")}
@@ -393,6 +408,7 @@ SHOTS = {
     "shop_Coins3x": coins3,
     "shop_Crate1": crates(1),
     "shop_Crate5": crates(5),
+    **{"shop_Crate" + k: crate_kind(m) for k, m in CRATE_KINDS.items()},
     **{f"shop_Finish{t}": finish(t) for t in FINISH},
     # the Build catalogue's rows (builds.py, switch buildCatalogue)
     "shop_Build_FrontGarden": station("CleanACat_Build_FrontGarden"),

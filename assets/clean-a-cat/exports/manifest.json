@@ -301,6 +301,58 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_BackdropWide.png"
  },
  {
+  "name": "CleanACat_Area_BackdropWideDeep",
+  "category": "Area",
+  "module": "backdrop",
+  "objects": [
+   "CleanACat_Area_BackdropWideDeep",
+   "CleanACat_Area_BackdropWideDeep_Ground",
+   "CleanACat_Area_BackdropWideDeep_Dashes",
+   "CleanACat_Area_BackdropWideDeep_Hills",
+   "CleanACat_Area_BackdropWideDeep_HillsFar",
+   "CleanACat_Area_BackdropWideDeep_Peaks"
+  ],
+  "triangles": 19296,
+  "budget": 40000,
+  "parts": 669,
+  "size_studs": {
+   "x": 1757.4,
+   "y": 1006.39,
+   "z": 839.27
+  },
+  "size_roblox": [
+   1757.4,
+   839.27,
+   1006.39
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 2,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "19296/40000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "13986 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-677.95 (want 0)",
+    "centered": "footprint center x=-36.82 y=-15.46",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Area_Garden",
   "category": "Area",
   "module": "garden",
@@ -798,6 +850,73 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaPlotBig.png"
  },
  {
+  "name": "CleanACat_Area_SpaPlotInside",
+  "category": "Area",
+  "module": "plot",
+  "objects": [
+   "CleanACat_Area_SpaPlotInside",
+   "CleanACat_Area_SpaPlotInside_Wall",
+   "CleanACat_Area_SpaPlotInside_WindowSeat",
+   "CleanACat_Area_SpaPlotInside_Glass",
+   "CleanACat_Area_SpaPlotInside_Roof",
+   "CleanACat_Area_SpaPlotInside_Canopy",
+   "CleanACat_Area_SpaPlotInside_Trim",
+   "CleanACat_Area_SpaPlotInside_Bands",
+   "CleanACat_Area_SpaPlotInside_Tiles",
+   "CleanACat_Area_SpaPlotInside_Decor",
+   "CleanACat_Area_SpaPlotInside_WallArt",
+   "CleanACat_Area_SpaPlotInside_Glow",
+   "CleanACat_Area_SpaPlotInside_Flowers",
+   "CleanACat_Area_SpaPlotInside_Counter",
+   "CleanACat_Area_SpaPlotInside_Counter_Decor",
+   "CleanACat_Area_SpaPlotInside_Counter_Barrier",
+   "CleanACat_Area_SpaPlotInside_CounterMat1",
+   "CleanACat_Area_SpaPlotInside_CounterMat2",
+   "CleanACat_Area_SpaPlotInside_CounterMat3",
+   "CleanACat_Area_SpaPlotInside_CounterMat4",
+   "CleanACat_Area_SpaPlotInside_CounterMat5",
+   "CleanACat_Area_SpaPlotInside_CounterMat6",
+   "CleanACat_Area_SpaPlotInside_PickupMat"
+  ],
+  "triangles": 4968,
+  "budget": 27000,
+  "parts": 322,
+  "size_studs": {
+   "x": 56.0,
+   "y": 70.0,
+   "z": 14.25
+  },
+  "size_roblox": [
+   56.0,
+   14.25,
+   70.0
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 6
+   },
+   "checks": {
+    "budget": "4968/27000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2782 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=11.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Area_Street",
   "category": "Area",
   "module": "street",
@@ -928,6 +1047,59 @@
    560.0,
    40.93,
    159.2
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 6,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "17468/40000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "9641 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-1.03 (want 0)",
+    "centered": "footprint center x=-42.00 y=-20.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Area_StreetWideDeep",
+  "category": "Area",
+  "module": "street",
+  "objects": [
+   "CleanACat_Area_StreetWideDeep",
+   "CleanACat_Area_StreetWideDeep_Dashes",
+   "CleanACat_Area_StreetWideDeep_Houses",
+   "CleanACat_Area_StreetWideDeep_Greenery",
+   "CleanACat_Area_StreetWideDeep_Pavement",
+   "CleanACat_Area_StreetWideDeep_Gardens",
+   "CleanACat_Area_StreetWideDeep_Barrier"
+  ],
+  "triangles": 17468,
+  "budget": 40000,
+  "parts": 1055,
+  "size_studs": {
+   "x": 560.0,
+   "y": 175.2,
+   "z": 40.93
+  },
+  "size_roblox": [
+   560.0,
+   40.93,
+   175.2
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -126225,6 +126397,183 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_PetCrate.png"
  },
  {
+  "name": "CleanACat_Prop_CrateBubble",
+  "category": "Prop",
+  "module": "crates",
+  "objects": [
+   "CleanACat_Prop_CrateBubble",
+   "CleanACat_Prop_CrateBubble_Lid_Swing",
+   "CleanACat_Prop_CrateBubble_Screen"
+  ],
+  "triangles": 1500,
+  "budget": 2400,
+  "parts": 62,
+  "size_studs": {
+   "x": 2.52,
+   "y": 2.27,
+   "z": 2.44
+  },
+  "size_roblox": [
+   2.52,
+   2.44,
+   2.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 2
+   },
+   "checks": {
+    "budget": "1500/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "874 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_CrateGarden",
+  "category": "Prop",
+  "module": "crates",
+  "objects": [
+   "CleanACat_Prop_CrateGarden",
+   "CleanACat_Prop_CrateGarden_Lid_Swing",
+   "CleanACat_Prop_CrateGarden_Screen"
+  ],
+  "triangles": 2248,
+  "budget": 2400,
+  "parts": 79,
+  "size_studs": {
+   "x": 2.68,
+   "y": 2.27,
+   "z": 2.41
+  },
+  "size_roblox": [
+   2.68,
+   2.41,
+   2.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 2
+   },
+   "checks": {
+    "budget": "2248/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1398 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_CrateRoyal",
+  "category": "Prop",
+  "module": "crates",
+  "objects": [
+   "CleanACat_Prop_CrateRoyal",
+   "CleanACat_Prop_CrateRoyal_Lid_Swing",
+   "CleanACat_Prop_CrateRoyal_Screen"
+  ],
+  "triangles": 1728,
+  "budget": 2400,
+  "parts": 104,
+  "size_studs": {
+   "x": 2.58,
+   "y": 2.27,
+   "z": 2.42
+  },
+  "size_roblox": [
+   2.58,
+   2.42,
+   2.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1728/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1054 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_CrateStar",
+  "category": "Prop",
+  "module": "crates",
+  "objects": [
+   "CleanACat_Prop_CrateStar",
+   "CleanACat_Prop_CrateStar_Lid_Swing",
+   "CleanACat_Prop_CrateStar_Screen",
+   "CleanACat_Prop_CrateStar_Glow"
+  ],
+  "triangles": 1708,
+  "budget": 2400,
+  "parts": 181,
+  "size_studs": {
+   "x": 2.58,
+   "y": 2.27,
+   "z": 2.85
+  },
+  "size_roblox": [
+   2.58,
+   2.85,
+   2.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1708/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1080 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Prop_PhotoCamera",
   "category": "Prop",
   "module": "spa_props",
@@ -127756,18 +128105,18 @@
   "objects": [
    "CleanACat_Tool_Brush"
   ],
-  "triangles": 108,
-  "budget": 200,
-  "parts": 5,
+  "triangles": 516,
+  "budget": 600,
+  "parts": 19,
   "size_studs": {
-   "x": 0.56,
-   "y": 1.02,
-   "z": 0.26
+   "x": 0.58,
+   "y": 1.18,
+   "z": 0.33
   },
   "size_roblox": [
-   0.56,
-   0.26,
-   1.02
+   0.58,
+   0.33,
+   1.18
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -127782,18 +128131,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "108/200 tris",
+    "budget": "516/600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "62 faces on swatch centers",
+    "uv": "360 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.17 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.21",
+    "pivot": "floor at z=-0.23 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.16",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Brush.png"
+  }
  },
  {
   "name": "CleanACat_Tool_BrushFluffy",
@@ -127802,18 +128150,18 @@
   "objects": [
    "CleanACat_Tool_BrushFluffy"
   ],
-  "triangles": 376,
-  "budget": 450,
-  "parts": 8,
+  "triangles": 664,
+  "budget": 800,
+  "parts": 11,
   "size_studs": {
    "x": 0.78,
-   "y": 1.22,
-   "z": 0.47
+   "y": 1.37,
+   "z": 0.49
   },
   "size_roblox": [
    0.78,
-   0.47,
-   1.22
+   0.49,
+   1.37
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -127828,18 +128176,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "376/450 tris",
+    "budget": "664/800 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "244 faces on swatch centers",
+    "uv": "454 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.36 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.31",
+    "centered": "footprint center x=0.00 y=-0.23",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_BrushFluffy.png"
+  }
  },
  {
   "name": "CleanACat_Tool_BrushGolden",
@@ -127848,18 +128195,18 @@
   "objects": [
    "CleanACat_Tool_BrushGolden"
   ],
-  "triangles": 416,
-  "budget": 450,
-  "parts": 18,
+  "triangles": 704,
+  "budget": 800,
+  "parts": 21,
   "size_studs": {
    "x": 0.78,
-   "y": 1.22,
+   "y": 1.37,
    "z": 0.5
   },
   "size_roblox": [
    0.78,
    0.5,
-   1.22
+   1.37
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -127874,18 +128221,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "416/450 tris",
+    "budget": "704/800 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "274 faces on swatch centers",
+    "uv": "484 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.36 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.31",
+    "centered": "footprint center x=0.00 y=-0.23",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_BrushGolden.png"
+  }
  },
  {
   "name": "CleanACat_Tool_Clipper",
@@ -127990,18 +128336,18 @@
   "objects": [
    "CleanACat_Tool_Comb"
   ],
-  "triangles": 148,
-  "budget": 300,
-  "parts": 7,
+  "triangles": 308,
+  "budget": 500,
+  "parts": 18,
   "size_studs": {
-   "x": 0.2,
-   "y": 1.41,
-   "z": 0.54
+   "x": 0.23,
+   "y": 1.53,
+   "z": 0.58
   },
   "size_roblox": [
-   0.2,
-   0.54,
-   1.41
+   0.23,
+   0.58,
+   1.53
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -128009,25 +128355,23 @@
    "pass": true,
    "failed": [],
    "warnings": [
-    "pivot",
-    "centered"
+    "pivot"
    ],
    "qa_accepted": {
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "148/300 tris",
+    "budget": "308/500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "82 faces on swatch centers",
+    "uv": "208 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.37 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.09",
+    "centered": "footprint center x=0.00 y=-0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Comb.png"
+  }
  },
  {
   "name": "CleanACat_Tool_Dryer",
@@ -128309,18 +128653,18 @@
   "objects": [
    "CleanACat_Tool_Sponge"
   ],
-  "triangles": 136,
-  "budget": 400,
-  "parts": 6,
+  "triangles": 632,
+  "budget": 1100,
+  "parts": 18,
   "size_studs": {
-   "x": 1.04,
-   "y": 0.69,
-   "z": 0.54
+   "x": 1.08,
+   "y": 0.7,
+   "z": 0.52
   },
   "size_roblox": [
-   1.04,
-   0.54,
-   0.69
+   1.08,
+   0.52,
+   0.7
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -128334,18 +128678,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "136/400 tris",
+    "budget": "632/1100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "76 faces on swatch centers",
+    "uv": "432 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.20 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Sponge.png"
+  }
  },
  {
   "name": "CleanACat_Tool_SpongeBubble",
@@ -128354,18 +128697,18 @@
   "objects": [
    "CleanACat_Tool_SpongeBubble"
   ],
-  "triangles": 392,
-  "budget": 400,
-  "parts": 10,
+  "triangles": 888,
+  "budget": 1100,
+  "parts": 22,
   "size_studs": {
-   "x": 1.25,
-   "y": 0.83,
+   "x": 1.3,
+   "y": 0.84,
    "z": 1.08
   },
   "size_roblox": [
-   1.25,
+   1.3,
    1.08,
-   0.83
+   0.84
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -128379,18 +128722,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "392/400 tris",
+    "budget": "888/1100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "236 faces on swatch centers",
+    "uv": "592 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.24 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_SpongeBubble.png"
+  }
  },
  {
   "name": "CleanACat_Tool_SpongeGolden",
@@ -128399,18 +128741,18 @@
   "objects": [
    "CleanACat_Tool_SpongeGolden"
   ],
-  "triangles": 392,
-  "budget": 400,
-  "parts": 10,
+  "triangles": 888,
+  "budget": 1100,
+  "parts": 22,
   "size_studs": {
-   "x": 1.25,
-   "y": 0.83,
+   "x": 1.3,
+   "y": 0.84,
    "z": 1.08
   },
   "size_roblox": [
-   1.25,
+   1.3,
    1.08,
-   0.83
+   0.84
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -128424,18 +128766,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "392/400 tris",
+    "budget": "888/1100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "236 faces on swatch centers",
+    "uv": "592 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.24 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_SpongeGolden.png"
+  }
  },
  {
   "name": "CleanACat_Tool_Sprayer",
@@ -128537,18 +128878,18 @@
   "objects": [
    "CleanACat_Tool_Towel"
   ],
-  "triangles": 156,
-  "budget": 200,
-  "parts": 5,
+  "triangles": 484,
+  "budget": 700,
+  "parts": 15,
   "size_studs": {
    "x": 1.04,
-   "y": 0.74,
-   "z": 0.38
+   "y": 0.71,
+   "z": 0.47
   },
   "size_roblox": [
    1.04,
-   0.38,
-   0.74
+   0.47,
+   0.71
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -128563,18 +128904,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "156/200 tris",
+    "budget": "484/700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "90 faces on swatch centers",
+    "uv": "336 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.19 (want 0)",
-    "centered": "footprint center x=0.00 y=0.00",
+    "pivot": "floor at z=-0.20 (want 0)",
+    "centered": "footprint center x=0.00 y=0.01",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Towel.png"
+  }
  },
  {
   "name": "CleanACat_Tool_Tweezers",

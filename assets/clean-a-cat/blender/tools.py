@@ -57,18 +57,34 @@ SPONGES = {
 }
 
 
+def _pillow(b, z, size, corner, sw, k):
+    """A block with round corners, its middle at height z: two crossed boxes and a round post in each corner, each a
+    hair shorter than the last so no two share a face."""
+    ln, w, h = size
+    b.box((0, 0, z), (ln, w - 2 * corner, h), sw)
+    b.box((0, 0, z), (ln - 2 * corner, w, h - 0.008 * k), sw)
+    for sx in (1, -1):
+        for sy in (1, -1):
+            b.cyl((sx * (ln / 2 - corner), sy * (w / 2 - corner), z), corner, h - 0.016 * k, sw, segments=10, bevel=False)
+
+
 def build_sponge(name, mat):
+    """A soft sponge (#1926: the plain box read as a brick at the wash camera): a block with round corners, a scrub
+    pad of the same shape on top and round pores of several sizes on the front. The same size, pivot and flat bottom
+    as before."""
     body, top, bubbles, k = SPONGES[name]
+    pore = "wood_light" if body != "gold_mid" else "gold_dark"
     b = Builder()
-    b.box((0, 0, 0), (1.0 * k, 0.65 * k, 0.4 * k), body)
-    b.box((0, 0, 0.26 * k), (1.04 * k, 0.69 * k, 0.16 * k), top)          # overlaps the body: no shared face
-    for x, y in ((-0.25, -0.12), (0.2, 0.1), (0.05, -0.2), (-0.1, 0.18)):   # sponge holes on the front face
-        b.box((x * k, -0.326 * k, (y - 0.02) * k * 0.6), (0.09 * k, 0.02, 0.09 * k), "wood_light" if body != "gold_mid"
-              else "gold_dark", bevel=False)
+    w = 0.66 * k
+    _pillow(b, 0.0, (1.04 * k, w, 0.4 * k), 0.15 * k, body, k)
+    _pillow(b, 0.25 * k, (1.08 * k, w + 0.04 * k, 0.15 * k), 0.17 * k, top, k)   # overlaps the body: no shared face
+    for x, z, pr in ((-0.26, 0.04, 0.05), (-0.08, -0.07, 0.036), (0.08, 0.05, 0.03), (0.25, -0.05, 0.042),
+                     (0.3, 0.07, 0.022), (-0.3, -0.09, 0.024)):                # round pores on the front
+        b.cyl((x * k, -w / 2 + 0.004, (z - 0.03) * k), pr * k, 0.03, pore, segments=8, rot=_ALONG_Y, bevel=False)
     if bubbles:
-        for x, y, z, r in ((-0.22, 0.0, 0.46, 0.17), (0.12, -0.08, 0.44, 0.14), (0.3, 0.12, 0.4, 0.1),
-                           (-0.04, 0.12, 0.58, 0.12)):               # each sunk into the top or another bubble
-            b.sphere((x * k, y * k, z * k), r * k, bubbles, segments=8, rings=5)
+        for x, y, z, rr in ((-0.22, 0.0, 0.46, 0.17), (0.12, -0.08, 0.44, 0.14), (0.3, 0.12, 0.4, 0.1),
+                            (-0.04, 0.12, 0.58, 0.12)):              # each sunk into the top or another bubble
+            b.sphere((x * k, y * k, z * k), rr * k, bubbles, segments=8, rings=5)
     return [b.finalize(name, mat)]
 
 
@@ -90,20 +106,27 @@ def build_brush(mat, name="CleanACat_Tool_Brush"):
     is that brush in gold with a star on its back. The grip stays where it is."""
     handle, head, rows, k, star, tufts = BRUSHES[name]
     b = Builder()
-    b.box((0, 0, 0), (0.16 * k, 0.6, 0.12 * k), handle)                        # handle, the grip
+    # #1926: a paddle brush, not a block on a stick. A round handle that thins toward the head with a ball on its
+    # end, an oval back, a cream cushion under it and round bristles in rows.
+    b.cyl((0, 0.02, 0), 0.085 * k, 0.6, handle, segments=10, rot=_ALONG_Y, radius2=0.062 * k)   # the grip
+    b.sphere((0, 0.33, 0), 0.105 * k, head, segments=8, rings=5)                # the ball on its end
     n = 4 if tufts else len(rows)
-    depth = 0.44 + 0.16 * (n - 3)                                              # the head grows back to front
+    depth = 0.5 + 0.16 * (n - 3)                                               # the head grows back to front
     y0 = -0.5 - 0.08 * (n - 3)
-    b.box((0, y0, 0.02 * k), (0.56 * k, depth, 0.14 * k), head)                # the back of the head
+    rx = 0.3 * k
+    b.cyl((0, y0, 0.02 * k), rx, 0.14 * k, head, segments=14, scale=(1, depth / (2 * rx), 1))   # the oval back
+    b.cyl((0, y0, -0.065 * k), rx - 0.05 * k, 0.06 * k, "spa_cream", segments=14,
+          scale=(1, (depth - 0.1) / (2 * rx - 0.1 * k), 1), bevel=False)          # the cushion
     if tufts:
         for ix in range(3):
             for iy in range(2):                     # tops sunk in the head, sides a little past its edge
                 b.sphere(((ix - 1) * 0.24, y0 + (iy - 0.5) * 0.32, -0.14), 1.0, rows[(ix + iy) % 2],
                          segments=8, rings=4, scale=TUFT)
     else:
-        for i, sw in enumerate(rows):                                          # rows of bristles
-            y = y0 - 0.16 * ((n - 1) / 2 - i)
-            b.box((0, y, -0.1 * k), (0.48 * k, 0.09, 0.14 * k), sw, bevel=False)
+        for i, sw in enumerate(rows):                                          # rows of round bristles
+            y = y0 - 0.15 * ((n - 1) / 2 - i)
+            for x in ((-0.14, 0.0, 0.14) if i == 1 else (-0.08, 0.08)):
+                b.cyl((x * k, y, -0.15 * k), 0.05 * k, 0.15 * k, sw, segments=6, radius2=0.036 * k, bevel=False)
     if star:
         b.star((0, y0, 0.1 * k), 0.17, 0.08, 0.03, star)                       # lying flat on the back
     return [b.finalize(name, mat)]
@@ -162,10 +185,13 @@ def build_comb(mat):
     """Picks burrs out of fur. Held by the handle, pivot at its middle; the teeth point down and the spine forward.
     Five wide white teeth with gaps as wide as a tooth, so it still reads as a comb at 32 px."""
     b = Builder()
-    b.box((0, 0.3, 0), (0.2, 0.62, 0.34), "bow_mint")                          # the handle
+    # #1926: a round handle with a ball end and round tapering teeth, where it was three blocks
+    b.cyl((0, 0.3, 0.04), 0.13, 0.6, "bow_mint", segments=10, rot=_ALONG_Y, scale=(0.75, 1, 1.2))   # the handle
+    b.sphere((0, 0.62, 0.04), 0.15, "spa_cream", segments=8, rings=5, scale=(0.8, 0.8, 1.1))      # its ball end
     b.box((0, -0.38, 0.07), (0.16, 0.84, 0.18), "bow_mint")                    # the spine, a hair lower on top
     for i in range(5):                                                         # teeth, sunk into the spine
-        b.box((0, -0.73 + i * 0.17, -0.17), (0.12, 0.085, 0.4), "foam", bevel=False)
+        b.cyl((0, -0.73 + i * 0.17, -0.17), 0.05, 0.4, "foam", segments=6, radius2=0.03, bevel=False,
+              rot=(math.radians(180), "X"))
     return [b.finalize("CleanACat_Tool_Comb", mat)]
 
 
@@ -185,12 +211,21 @@ def build_tweezers(mat):
 
 
 def build_towel(mat):
-    """The towel dry step: folded in three, two cream stripes near one end. Pivot at the middle."""
+    """The towel dry step: a plush towel folded in three, each fold with a round front edge, two cream stripes that
+    go over the top fold and round its edge, and a cream tag with a pink paw on the corner (#1926: the flat slabs
+    read as a book). Pivot at the middle, the same footprint as before."""
     b = Builder()
-    for i, (w, d) in enumerate(((1.04, 0.74), (1.0, 0.7), (0.96, 0.66))):
-        b.box((0, 0, -0.12 + i * 0.12), (w, d, 0.13), "spa_bubblegum")         # each fold sunk into the one below
+    for i, (w, d) in enumerate(((1.04, 0.66), (1.0, 0.62), (0.96, 0.58))):
+        z = -0.13 + i * 0.13
+        b.box((0, 0.04, z), (w, d, 0.15), "spa_bubblegum")                      # each fold sunk into the one below
+        b.cyl((0, 0.04 - d / 2, z), 0.064, w - 0.03, "spa_bubblegum", segments=8, rot=(math.radians(90), "Y"))
     for x in (0.2, 0.36):                                                      # stripes over the top fold
-        b.box((x, 0, 0.13), (0.09, 0.68, 0.13), "spa_cream", bevel=False)    # its underside off the fold's (#160)
+        b.box((x, 0.05, 0.14), (0.09, 0.57, 0.15), "spa_cream", bevel=False)   # its underside off the fold's (#160)
+        b.cyl((x, 0.04 - 0.29, 0.13), 0.076, 0.07, "spa_cream", segments=8, rot=(math.radians(90), "Y"), bevel=False)
+    b.box((-0.3, 0.1, 0.21), (0.24, 0.2, 0.05), "spa_cream")                    # the tag
+    b.box((-0.3, 0.085, 0.2425), (0.09, 0.07, 0.035), "bow_pink", bevel=False)
+    for dx, dy in ((-0.065, 0.045), (0.0, 0.07), (0.065, 0.045)):
+        b.box((-0.3 + dx, 0.1 + dy, 0.2425), (0.04, 0.04, 0.035), "bow_pink", bevel=False)
     return [b.finalize("CleanACat_Tool_Towel", mat)]
 
 
@@ -440,13 +475,13 @@ def sprayer_rbx_extras():
     return {"attachments": [("CleanACat_Tool_Sprayer", "Nozzle", at)]}
 
 
-ASSETS = {n: (lambda mat, n=n: build_sponge(n, mat), 400) for n in SPONGES}
+ASSETS = {n: (lambda mat, n=n: build_sponge(n, mat), 1100) for n in SPONGES}
 for _n in BRUSHES:
-    ASSETS[_n] = (lambda mat, n=_n: build_brush(mat, n), 450 if BRUSHES[_n][5] else 200)
+    ASSETS[_n] = (lambda mat, n=_n: build_brush(mat, n), 800 if BRUSHES[_n][5] else 600)
 for _n in SHOWERS:
     ASSETS[_n] = (lambda mat, n=_n: build_shower(mat, n), 400)
-ASSETS.update({"CleanACat_Tool_Comb": (build_comb, 300),
-               "CleanACat_Tool_Tweezers": (build_tweezers, 400), "CleanACat_Tool_Towel": (build_towel, 200),
+ASSETS.update({"CleanACat_Tool_Comb": (build_comb, 500),
+               "CleanACat_Tool_Tweezers": (build_tweezers, 400), "CleanACat_Tool_Towel": (build_towel, 700),
                "CleanACat_Tool_Clipper": (build_clipper, 650), "CleanACat_Tool_ClipperSoft": (build_clipper_soft, 650),
                "CleanACat_Tool_Dryer": (build_dryer, 400),
                "CleanACat_Tool_Shampoo": (build_shampoo, 400), "CleanACat_Tool_SoapBar": (build_soap_bar, 500),
