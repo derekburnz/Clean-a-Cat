@@ -142,11 +142,13 @@ end
 -- What build `id` needs built first: the step before it on its line; for a line's first step the build that opens
 -- the row; for a room its tub; else `base` (what it needed before). `inGame(id)` says whether a build is in the game
 -- now (BuildRules.shown): a need that is not in the game is skipped, back along the line, so a row is never locked
--- behind something nobody can build.
+-- behind something nobody can build. `tiers` true (switch spaTiers, SpaTierRules): a row opens with the spa's tier,
+-- so a line's first step needs no build of another line.
 function BuildLineRules.requires(
 	id: string,
 	base: string?,
-	inGame: (id: string) -> boolean
+	inGame: (id: string) -> boolean,
+	tiers: boolean?
 ): string?
 	local line, step = lineOf[id], stepOf[id]
 	if line and step then
@@ -157,7 +159,7 @@ function BuildLineRules.requires(
 			end
 		end
 		local opens = line.opens
-		return if opens and inGame(opens) then opens else nil
+		return if opens and not tiers and inGame(opens) then opens else nil
 	end
 	local tub = BuildLineRules.ROOMS[id]
 	if tub then

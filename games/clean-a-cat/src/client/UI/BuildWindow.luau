@@ -140,6 +140,30 @@ local function gone(row: BuildViewRules.Row): boolean
 	return row.state == "done" and LiveFlags.isOn(GONE_FLAG) and LiveFlags.isOn(BuildTabRules.FLAG)
 end
 
+-- (switch spaTiers, issue 1989) A spa tier's badge: a gold disc with the tier's number, filling `parent`.
+local TIER_GOLD = Color3.fromHex("FFC94D")
+local function tierBadge(name: string, tier: number, parent: Instance): Frame
+	local badge = frame(name, parent)
+	badge.BackgroundTransparency = 0
+	badge.BackgroundColor3 = TIER_GOLD
+	Kit.corner(badge, UDim.new(0.5, 0))
+	Kit.stroke(badge, 3)
+	local number = Instance.new("TextLabel")
+	number.Name = "Number"
+	number.BackgroundTransparency = 1
+	number.Size = UDim2.fromScale(1, 1)
+	number.Font = Kit.FONT
+	number.Text = tostring(tier)
+	number.TextScaled = true
+	number.TextColor3 = Kit.INK
+	number.ZIndex = badge.ZIndex + 1
+	number.Parent = badge
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.12, 0), UDim.new(0.12, 0)
+	pad.Parent = number
+	return badge
+end
+
 local function words(name: string, parent: Instance, size: number): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
@@ -283,10 +307,61 @@ local function drawRow(
 		end
 	end
 
+	-- (spaTiers) a tier up's row carries the tier it gives on its picture's corner
+	local givesTier = row.tier
+	if givesTier then
+		local side = math.max(math.floor(s.icon * 0.42), 20)
+		local badge = tierBadge("Tier", givesTier, icon)
+		badge.AnchorPoint = Vector2.new(1, 0)
+		badge.Position = UDim2.new(1, 4, 0, -4)
+		badge.Size = UDim2.fromOffset(side, side)
+		badge.ZIndex = icon.ZIndex + 3
+	end
+
 	local used = 0
 	local action = row.action
 	local lockIcon = row.lockIcon
-	if row.state == "locked" and lockIcon then
+	local lockTier = row.lockTier
+	local lockIcons: { string } = row.lockIcons or {}
+	if row.state == "locked" and (lockTier or #lockIcons > 0) then
+		-- (spaTiers) a row that waits for a spa tier: dark, a lock and the tier's badge. A tier up that waits for
+		-- builds: a lock and their pictures. No sentence either way.
+		card.BackgroundColor3 = LOCK_FILL
+		card.BackgroundTransparency = 0
+		local side = math.min(s.icon, buttonH)
+		local right = 0
+		if lockTier then
+			local badge = tierBadge("OpensTier", lockTier, card)
+			badge.AnchorPoint = Vector2.new(1, 0.5)
+			badge.Position = UDim2.fromScale(1, 0.5)
+			badge.Size = UDim2.fromOffset(side, side)
+			right = side + 8
+		else
+			for index = #lockIcons, 1, -1 do
+				local key = frame(`Opens{index}`, card)
+				key.AnchorPoint = Vector2.new(1, 0.5)
+				key.Position = UDim2.new(1, -right, 0.5, 0)
+				key.Size = UDim2.fromOffset(side, side)
+				key.BackgroundTransparency = 0
+				key.BackgroundColor3 = ICON_FILL
+				Kit.corner(key, UDim.new(0, 12))
+				Kit.stroke(key, 3)
+				local keyArt = frame("Art", key)
+				keyArt.AnchorPoint = Vector2.new(0.5, 0.5)
+				keyArt.Position = UDim2.fromScale(0.5, 0.5)
+				keyArt.Size = UDim2.fromScale(0.88, 0.88)
+				Icons.draw(lockIcons[index], keyArt)
+				right += side + 6
+			end
+			right += 2
+		end
+		local lock = frame("Lock", card)
+		lock.AnchorPoint = Vector2.new(1, 0.5)
+		lock.Position = UDim2.new(1, -right, 0.5, 0)
+		lock.Size = UDim2.fromOffset(side * 0.7, side * 0.7)
+		Icons.draw("Lock", lock)
+		used = right + side * 0.7 + 8
+	elseif row.state == "locked" and lockIcon then
 		-- (buildLines) a row locked behind another build: dark, with a lock and the picture of what opens it
 		card.BackgroundColor3 = LOCK_FILL
 		card.BackgroundTransparency = 0

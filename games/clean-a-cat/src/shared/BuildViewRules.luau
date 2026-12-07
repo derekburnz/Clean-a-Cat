@@ -9,6 +9,7 @@ local BowRules = require(script.Parent:WaitForChild("BowRules"))
 local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
+local SpaTierRules = require(script.Parent:WaitForChild("SpaTierRules"))
 local ToolRules = require(script.Parent:WaitForChild("ToolRules"))
 
 local BuildViewRules = {}
@@ -138,7 +139,10 @@ end
 -- Each build, tool and bow tier its own picture (issue 1122, Derek 2026-11-27: buyable items sharing one icon;
 -- Model-Agent's group uploads): the Icons names ShopBuild<id>, ShopTool<id> and ShopBow<tier>. The Ribbon bow, which
 -- is free, keeps the plain bow, and the VIP Room, gone from the game (noVipRoom), the plain build picture.
-local PLAIN: { [string]: string } = { VipRoom = "Build", Ribbon = "Bow" }
+-- (spaTiers) the tier ups draw the star and the crown until Model-Agent's own pictures are uploaded; the Build window
+-- puts the tier's number on a badge over either
+local PLAIN: { [string]: string } =
+	{ VipRoom = "Build", Ribbon = "Bow", SpaTier2 = "Star", SpaTier3 = "Crown" }
 
 -- (buildRead, issue 1508; Derek 2026-12-02: "its also hard to tell what they give as bonuses / do so make that a text
 -- section") What a row's build, tool or bow does, in plain words, for its own line. Client only; off by default.
@@ -298,6 +302,9 @@ function BuildViewRules.bowIcon(tier: string): string
 	return PLAIN[tier] or `ShopBow{tier}`
 end
 
+-- (spaTiers) the most pictures a waiting tier up shows beside its lock, so the row's name keeps its room on a phone
+BuildViewRules.LOCK_ICONS = 3
+
 -- "buy": the button shows; "running": counting down; "ready": its time is up and it waits for the player's tap on
 -- its green pill (buildTrack); "locked": waits for something else; "done": built or owned
 export type Row = {
@@ -315,6 +322,9 @@ export type Row = {
 	pips: number?, -- (buildLines) how many of the row's line are built, and of how many: the row's dots
 	pipsOf: number?,
 	lockIcon: string?, -- (buildLines) the picture of the build that opens this locked row: a lock, no sentence
+	lockIcons: { string }?, -- (spaTiers) a tier up that waits: the pictures of the builds it still needs, LOCK_ICONS at most
+	lockTier: number?, -- (spaTiers) the spa tier that opens this locked row: a lock and a badge with the number
+	tier: number?, -- (spaTiers) a tier up's row: the tier it gives, drawn as a badge on its picture
 	bits: { Bit }?, -- (buildBits) the "what it does" line as pictures with digits; nil or empty keeps the words
 	busy: boolean?, -- (busyRows) true while the row could be built but the one builder is busy: a tap offers the pass
 }
@@ -379,6 +389,10 @@ function BuildViewRules.sameShape(a: { Row }, b: { Row }): boolean
 			or row.pips ~= other.pips
 			or row.pipsOf ~= other.pipsOf
 			or row.lockIcon ~= other.lockIcon
+			or row.lockTier ~= other.lockTier
+			or row.tier ~= other.tier
+			or table.concat(row.lockIcons or {}, ",")
+				~= table.concat(other.lockIcons or {}, ",")
 		then
 			return false
 		end
@@ -428,6 +442,8 @@ function BuildViewRules.builds(
 		offeredNow[id] = true
 	end
 	local lines = isOn(BuildLineRules.FLAG)
+	local tiersOn = lines and isOn(SpaTierRules.FLAG)
+	local spaTier = SpaTierRules.tier(built)
 	local counterSteps = BuildRules.counterStepsOn(isOn)
 	local bitsOn = isOn(BuildViewRules.BITS_FLAG)
 	local function inGame(id: string): boolean
@@ -439,6 +455,14 @@ function BuildViewRules.builds(
 			or (if tiers then chainOf[id] else nil)
 		if chain and BuildViewRules.chainStep(chain, built, offeredNow) ~= id then
 			continue -- tierSlots: one row for the chain, at its current step
+		end
+		-- (spaTiers) one row for the tier ups: the next one, and the last one once every tier is built
+		local tierUp = if tiersOn then SpaTierRules.up(id) else nil
+		if tierUp then
+			local nextUp = SpaTierRules.next(spaTier)
+			if if nextUp then nextUp.id ~= id else tierUp.tier ~= SpaTierRules.MAX then
+				continue
+			end
 		end
 		if item then
 			local running: BuildRules.Build? = builds[item.slot]
@@ -455,6 +479,18 @@ function BuildViewRules.builds(
 				icon = BuildViewRules.buildIcon(id),
 			}
 			local before = item.requires
+			-- (spaTiers) a tier up: the tier it gives, its needs as the row's dots, and what it still waits for
+			local up = tierUp
+			local needs: { string } = item.needs or {}
+			local missing: { string } = {}
+			for _, need in needs do
+				if not built[need] then
+					table.insert(missing, need)
+				end
+			end
+			if up then
+				row.tier = up.tier
+			end
 			if built[id] then
 				row.state, row.say = "done", "Built"
 			elseif readyNow[id] then
@@ -464,10 +500,22 @@ function BuildViewRules.builds(
 			elseif running and running.item == id then
 				row.state, row.say =
 					"running", `Ready in {BuildViewRules.time(running.endsAt - now)}`
+			elseif item.tier and spaTier < item.tier then
+				-- (spaTiers) a later section's row: dark, a lock and the tier's badge, no sentence
+				row.state, row.say = "locked", ""
+				row.lockTier = item.tier
 			elseif before and not built[before] then
 				local first = BuildRules.ITEMS[before]
 				row.state, row.say =
 					"locked", `Build the {if first then first.name else before} first`
+			elseif #missing > 0 then
+				-- (spaTiers) a tier up that waits for builds: a lock and their pictures, no sentence
+				row.state, row.say = "locked", ""
+				local icons: { string } = {}
+				for index = 1, math.min(#missing, BuildViewRules.LOCK_ICONS) do
+					table.insert(icons, BuildViewRules.buildIcon(missing[index]))
+				end
+				row.lockIcons = icons
 			elseif running and (builders or 1) < 2 and isOn(BuildViewRules.BUSY_ROWS_FLAG) then
 				-- (busyRows) the row as if the builder were free; its tap offers the second builder
 				row.say = `{item.price} coins · {BuildViewRules.time(item.seconds)}`
@@ -512,12 +560,15 @@ function BuildViewRules.builds(
 				local line = BuildLineRules.lineOf(id)
 				if line then
 					row.pips, row.pipsOf = BuildLineRules.pips(line, built, inGame)
+				elseif up and #needs > 0 then
+					row.pips, row.pipsOf = #needs - #missing, #needs
 				end
 				-- a row that waits for a step of another line (or a room for its tub): dark, a lock and that
 				-- step's picture, no sentence
 				local other = if before then BuildLineRules.lineOf(before) else nil
 				if
 					row.state == "locked"
+					and row.lockTier == nil
 					and before
 					and not built[before]
 					and (line == nil or other ~= line)
