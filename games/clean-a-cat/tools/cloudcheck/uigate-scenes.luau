@@ -5156,6 +5156,18 @@ table.insert(SCENES, {
 		UI.open("CatPass")
 	end,
 })
+-- (passLayout, issue 1983) Motion-FX's tidy cards with the row called Paid, and the Buy button naming the track the
+-- same way ("Paid" and Roblox's price, Derek 2026-12-07: "change it to paid from plus").
+table.insert(SCENES, {
+	"CatPassLaid",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		flag("passLayout", true)
+		UI.setCatPass(catPassState(340, false, true), 199, true)
+		UI.open("CatPass")
+	end,
+})
 -- The paid track bought: its level 3 waits beside the free ones, with Claim all, and no buy button.
 table.insert(SCENES, {
 	"CatPassPaid",
@@ -6054,6 +6066,7 @@ function Scenes.close()
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
 	end
 	UI.setPetsAway({}) -- (PetsAsleep) the Zzz marks show only in their own scene
+	flag("passLayout", false) -- (CatPassLaid) the laid out pass shows only in its own scene
 	flag("tubLook", false) -- (BuildTubLook) the Tub look row shows only in its own scene
 	flag("buildBits", false)
 	flag("spaTiers", false) -- (BuildSpaTiers) the tier row and tier locks show only in their own scene
