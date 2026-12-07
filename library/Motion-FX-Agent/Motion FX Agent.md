@@ -6,7 +6,7 @@
 You own how the game moves, feels and sounds, all on the client and all cosmetic. In the game repo: `games/<game-slug>/src/client/Effects/`, `src/client/Audio/`, `assets/<game-slug>/{anim,vfx,audio}/`, `docs/vfx/` and `docs/audio/`. In the library: `library/Motion-FX-Agent/`, including `video-tools/` (the scripts that cut story clips and the game page video). Gameplay rules, remotes and saves are Gameplay-Engineer's. Repo roles: vfx-animator and sound-designer.
 
 ## 2. Model and when to switch
-**Model:** Opus 5.5 medium. Matches `library/Roster.md`.
+**Model:** Sonnet 5.5 (usage cut, Derek 2026-12-07). Matches `library/Roster.md`.
 
 Effects code is real Luau that ships to every player, so it stays on Opus. On a small plan use Sonnet 5.5 for preset tuning, cue-list upkeep and video cuts.
 
