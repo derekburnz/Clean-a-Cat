@@ -3,7 +3,8 @@
 -- Derek: "have a animation/vfx scene with a roll for what you get when you claim them, the longer the stay the better
 -- the rewards chances"). The server has already rolled and saved the reward when HotelPaid arrives; this only shows
 -- it, about 3 seconds at the room:
---   1. the guest's suitcase hops out from the bed to the room's front,
+--   1. the guest's suitcase hops out from the bed to the room's front, the cat (its clean sitting model) walking out
+--      beside it and staying there for the rest of the scene,
 --   2. it pops open with a sparkle and a board over it spins the stay's reward pictures past in a row,
 --   3. the row slows and stops on the reward, which pops with a burst in its colour, and the coins rise from it.
 -- A tap on the board skips to the end. Reduced Motion: no hop and no spin, one card with the reward.
@@ -36,6 +37,7 @@ HotelRoll.HOP = 0.6 -- seconds the suitcase takes to hop out
 HotelRoll.HOP_HIGH = 1.4 -- studs at the top of the hop
 HotelRoll.SPIN = 1.7 -- seconds the row spins
 HotelRoll.ROUNDS = 3 -- times the whole list goes past before it stops
+HotelRoll.CAT_SIDE = 1.6 -- studs the guest walks out beside the suitcase
 HotelRoll.HOLD = 1.2 -- seconds the result stays
 HotelRoll.CARD = 1.8 -- Reduced Motion: seconds the one card stays
 HotelRoll.SHOWN = 3 -- tiles across the board
@@ -132,9 +134,9 @@ function HotelRoll.start(isOn: () -> boolean)
 		return made
 	end
 
-	local function suitcase(): Model?
+	local function prop(name: string): Model?
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
-		local found = if assets then assets:FindFirstChild(HotelRules.SUITCASE_ASSET, true) else nil
+		local found = if assets then assets:FindFirstChild(name, true) else nil
 		if found == nil or not found:IsA("Model") then
 			return nil
 		end
@@ -179,7 +181,7 @@ function HotelRoll.start(isOn: () -> boolean)
 
 	local playing = false
 
-	local function play(room: number, coins: number, reward: string)
+	local function play(room: number, coins: number, reward: string, kind: string?)
 		local hotel = SpaLayout.station(HotelRoll.STATION)
 		if hotel == nil then
 			return
@@ -193,7 +195,7 @@ function HotelRoll.start(isOn: () -> boolean)
 		local reduced = Effects.reducedMotion()
 		local minutes = minutesOf[room] or 0
 		local list: { string } = {}
-		for _, chance in HotelRules.rollList(minutes, LiveFlags.isOn("crateTypes")) do
+		for _, chance in HotelRules.rollList(minutes, HotelRules.typesHere(LiveFlags.isOn)) do
 			table.insert(list, chance.reward)
 		end
 		local row: { string } = if reduced
@@ -296,15 +298,29 @@ function HotelRoll.start(isOn: () -> boolean)
 			end)
 		end
 
+		local catCopy: Model? = nil
 		local function run()
 			-- 1. the suitcase hops out to the room's front (not with Reduced Motion, nor without a bed spot or model)
-			local case = if reduced or bed == nil then nil else suitcase()
+			local case = if reduced or bed == nil then nil else prop(HotelRules.SUITCASE_ASSET)
 			if case and bed then
 				local from = bed.WorldPosition
 				local size = case:GetExtentsSize()
 				local lift = Vector3.new(0, size.Y / 2, 0)
 				case:PivotTo(CFrame.new(from + lift))
 				case.Parent = anchor.Parent
+				-- the guest walks out beside it: this device's own copy (the server's guest is gone at checkout)
+				local cat: Model? = if kind then prop(`CleanACat_Cat_{kind}_Sit`) else nil
+				local catLift = if cat
+					then Vector3.new(0, cat:GetExtentsSize().Y / 2, 0)
+					else Vector3.zero
+				local side = (front - from) * Vector3.new(1, 0, 1)
+				local look = if side.Magnitude > 1e-3 then side.Unit else Vector3.new(0, 0, -1)
+				local beside = look:Cross(Vector3.yAxis) * HotelRoll.CAT_SIDE
+				if cat then
+					cat:PivotTo(CFrame.lookAt(from + catLift, from + catLift + look))
+					cat.Parent = anchor.Parent
+					catCopy = cat
+				end
 				local start = os.clock()
 				while not skipped do
 					local u = (os.clock() - start) / HotelRoll.HOP
@@ -315,6 +331,13 @@ function HotelRoll.start(isOn: () -> boolean)
 					case:PivotTo(
 						CFrame.new(at) * CFrame.Angles(0, 0, math.rad(25) * math.sin(u * math.pi))
 					)
+					if cat then
+						-- a beat behind the case, in small steps
+						local k = math.clamp(u * 1.15 - 0.15, 0, 1)
+						local step = 0.25 * math.abs(math.sin(k * math.pi * 4))
+						local p = from:Lerp(front + beside, k) + catLift + Vector3.new(0, step, 0)
+						cat:PivotTo(CFrame.lookAt(p, p + look))
+					end
 					RunService.PreRender:Wait()
 				end
 				-- 2. it pops open
@@ -352,12 +375,21 @@ function HotelRoll.start(isOn: () -> boolean)
 			end)
 			gui:Destroy()
 			anchor:Destroy()
+			if catCopy then
+				catCopy:Destroy()
+			end
 			playing = false
 		end)
 	end
 
-	Remotes.event("HotelPaid").OnClientEvent
-		:Connect(function(rawRoom: unknown, rawCoins: unknown, rawGift: unknown)
+	Remotes.event("HotelPaid").OnClientEvent:Connect(
+		function(
+			rawRoom: unknown,
+			rawCoins: unknown,
+			rawGift: unknown,
+			_text: unknown,
+			rawKind: unknown
+		)
 			if not isOn() or not HotelRules.bigHere(LiveFlags.isOn) then
 				return
 			end
@@ -379,12 +411,13 @@ function HotelRoll.start(isOn: () -> boolean)
 			end
 			local room, coins = math.floor(rawRoom :: number), math.floor(rawCoins :: number)
 			xpcall(function()
-				play(room, coins, reward)
+				play(room, coins, reward, if type(rawKind) == "string" then rawKind else nil)
 			end, function(err: unknown)
 				playing = false
 				warn("HotelRoll:", err)
 			end)
-		end)
+		end
+	)
 end
 
 return HotelRoll
