@@ -1,0 +1,35 @@
+--!strict
+return function()
+	local Client =
+		game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"):WaitForChild("Client")
+	local OwnerSit = require(Client:WaitForChild("Effects"):WaitForChild("OwnerSit")) :: any
+
+	describe("OwnerSit.near", function()
+		it("counts an owner standing in front of the seat", function()
+			expect(OwnerSit.near(Vector3.new(0, 0, 1.5), Vector3.new(0, 1.8, 0))).to.equal(true)
+		end)
+		it("leaves out an owner standing beside the seats", function()
+			expect(OwnerSit.near(Vector3.new(4, 0, 1.5), Vector3.new(0, 1.8, 0))).to.equal(false)
+		end)
+		it("ignores height", function()
+			expect(OwnerSit.near(Vector3.new(0, -5, 1), Vector3.new(0, 5, 0))).to.equal(true)
+		end)
+	end)
+
+	describe("OwnerSit.shift", function()
+		it("moves back over the seat and drops the hips onto it", function()
+			local d = OwnerSit.shift(Vector3.new(0, 0, 1.5), Vector3.new(0, 1.2, 0), 2)
+			expect(d.X).to.equal(0)
+			expect(math.abs(d.Z + 1.5) < 1e-6).to.equal(true)
+			expect(math.abs(d.Y + 0.8) < 1e-6).to.equal(true)
+		end)
+		it("never drops more than MOST_DROP of the leg", function()
+			local d = OwnerSit.shift(Vector3.new(0, 0, 1), Vector3.new(0, -3, 0), 2)
+			expect(math.abs(d.Y + 2 * OwnerSit.MOST_DROP) < 1e-6).to.equal(true)
+		end)
+		it("never lifts the body for a seat above the hips", function()
+			local d = OwnerSit.shift(Vector3.new(0, 0, 1), Vector3.new(0, 5, 0), 2)
+			expect(d.Y).to.equal(0)
+		end)
+	end)
+end

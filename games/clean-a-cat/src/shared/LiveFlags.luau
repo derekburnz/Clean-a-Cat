@@ -493,6 +493,7 @@ LiveFlags.KEYS = {
 	"coinsAll", -- (with passes; issue 1938, Design-Agent's point 3) 2x Coins and 3x Coins also cover the helpers' washes: a helper's pay is doubled, or tripled with 3x. Never the tip jar and never the Golden Sponge. The shop and Starter Pack cards say every cat where they said by hand (Passes.helperExtra, Passes.coinsText, WorkerService). The passes' store page text is the owner's to change with it. Off: hand washes only
 	"catVariants", -- (issue 1887, Derek 2026-12-06: at least 24 cat variants for common, uncommon and rare, 12 for epic, legendary and special) Model-Agent's 60 new cats join the line, the chance board and the Cat Index, and two join the special visitors: with moreCats and newCoats the counts are 24, 24, 24, 12, 12 and 12 special. The chances per rarity do not change; the Index totals and milestone numbers grow. Their models wait in the server's stash (catStash). Held off in dev until their portraits are uploaded (CatRules.VARIANT_ROSTER, VARIANT_SPECIALS, AssetStashRules)
 	"checkinToday", -- (with checkinCard; issue 1937, Derek 2026-12-06) on the check in card today is a yellow tile with a thick gold edge and a Today tag, the day after has a lilac edge and a Next tag, and taken days are dimmed, so the three cannot be mixed up (UI/CheckinCard); client only; off by default
+	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -957,6 +958,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	coinsAll = true,
 	catVariants = true,
 	checkinToday = true,
+	ownerSit = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

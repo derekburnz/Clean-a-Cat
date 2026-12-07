@@ -37,6 +37,7 @@
 local Workspace = game:GetService("Workspace")
 
 local CustomerPose = require(script.Parent:WaitForChild("CustomerPose"))
+local OwnerSit = require(script.Parent:WaitForChild("OwnerSit"))
 
 local CustomerFigure = {}
 
@@ -60,6 +61,9 @@ CustomerFigure.ARM_EASE = 8 -- a second: how fast the carrying arm turns out and
 CustomerFigure.MIN_LEG = 0.5 -- studs: a shorter measured leg uses DEFAULT_LEG
 CustomerFigure.DEFAULT_LEG = 2
 CustomerFigure.MAX_DT = 0.1 -- a frame longer than this (a hitch, a first step) is taken as this long
+
+-- (switch ownerSit) Effects/OwnerSit sets this: the seat a waiting owner's figure is to sit on, or nil.
+CustomerFigure.seatOf = nil :: ((Model) -> Vector3?)?
 
 -- What the line controller knows about a customer this frame.
 export type State = {
@@ -94,6 +98,8 @@ export type Figure = {
 	hidden: boolean,
 	dirty: boolean,
 	gone: boolean,
+	sit: number, -- 0 standing to 1 seated (OwnerSit)
+	sitShift: Vector3, -- the body's full move onto the seat, in world studs
 }
 
 export type Entry = { figure: Figure, ground: CFrame, state: State? }
@@ -251,6 +257,8 @@ function CustomerFigure.build(model: Model, seed: number?): Figure
 		phase = seeded,
 		amount = 0,
 		armOut = 0,
+		sit = 0,
+		sitShift = Vector3.zero,
 		ground = nil,
 		clock = nil,
 		hidden = false,
@@ -384,6 +392,10 @@ local function lay(figure: Figure, ground: CFrame)
 	if figure.dirty then
 		resync(figure)
 	end
+	figure.ground = ground
+	if figure.sit > 0 then
+		ground = ground + figure.sitShift * figure.sit
+	end
 	local pose = figure.pose
 	local at = figure.at
 	for index, key in CustomerPose.JOINTS do
@@ -409,14 +421,13 @@ local function lay(figure: Figure, ground: CFrame)
 	for i, rest in figure.rest do
 		frames[i] = at[piece[i]] * rest
 	end
-	figure.ground = ground
 	if figure.model.PrimaryPart == nil then
 		figure.model.WorldPivot = ground
 	end
 end
 
 -- Moves the figure's pose on one frame for `state`.
-local function advance(figure: Figure, state: State?, now: number)
+local function advance(figure: Figure, state: State?, now: number, ground: CFrame)
 	local last = figure.clock
 	local dt = if last then math.clamp(now - last, 0, CustomerFigure.MAX_DT) else 0
 	figure.clock = now
@@ -452,6 +463,28 @@ local function advance(figure: Figure, state: State?, now: number)
 	if math.abs(figure.armOut - out) < 1e-3 then
 		figure.armOut = out
 	end
+	-- (ownerSit) a waiting owner stopped at their seat sits on it, and stands up as they set off
+	local seatOf = CustomerFigure.seatOf
+	local seat: Vector3? = if seatOf then seatOf(model) else nil
+	local sitting = seat ~= nil and speed == 0 and OwnerSit.near(ground.Position, seat)
+	if sitting and figure.sit == 0 then
+		figure.sitShift = OwnerSit.shift(ground.Position, seat :: Vector3, figure.legLength)
+	end
+	local sitWant = if sitting then 1 else 0
+	figure.sit = if reduced
+		then sitWant
+		else CustomerPose.approach(figure.sit, sitWant, OwnerSit.EASE, dt)
+	if math.abs(figure.sit - sitWant) < 1e-3 then
+		figure.sit = sitWant
+	end
+	local sit = figure.sit
+	if sit > 0 then
+		local pose = figure.pose
+		pose.legL += (OwnerSit.LEG - pose.legL) * sit
+		pose.legR += (OwnerSit.LEG - pose.legR) * sit
+		pose.armL += OwnerSit.ARM * sit
+		pose.armR += OwnerSit.ARM * sit
+	end
 end
 
 local allParts: { BasePart } = {}
@@ -467,7 +500,7 @@ function CustomerFigure.stepAll(list: { Entry })
 		if figure.gone then
 			continue
 		end
-		advance(figure, entry.state, now)
+		advance(figure, entry.state, now, entry.ground)
 		lay(figure, entry.ground)
 		table.move(figure.parts, 1, #figure.parts, #allParts + 1, allParts)
 		table.move(figure.frames, 1, #figure.parts, #allFrames + 1, allFrames)
@@ -481,7 +514,7 @@ function CustomerFigure.step(figure: Figure, ground: CFrame, state: State?)
 	if figure.gone then
 		return
 	end
-	advance(figure, state, os.clock())
+	advance(figure, state, os.clock(), ground)
 	lay(figure, ground)
 	if #figure.parts > 0 then
 		Workspace:BulkMoveTo(figure.parts, figure.frames, Enum.BulkMoveMode.FireCFrameChanged)
