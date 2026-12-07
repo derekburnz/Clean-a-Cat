@@ -9,6 +9,7 @@
 -- Calm words only: no "hurry", nothing that counts down in red. No Robux anywhere in the hotel.
 -- Pure, so tests/specs/HotelViewRules.spec.luau covers it; UI/HotelWindow and HotelController use it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local HotelRules = require(script.Parent:WaitForChild("HotelRules"))
 
 local HotelViewRules = {}
@@ -317,6 +318,13 @@ HotelViewRules.REWARD_ICONS = table.freeze({
 	payTwice = "Coins",
 }) :: { [string]: string }
 
+-- (cratePics) The crate kind behind each crate reward, for its picture (CrateRules.icon).
+HotelViewRules.REWARD_CRATES = table.freeze({
+	crateRoyal = "good",
+	crateGarden = "garden",
+	crateBubble = "normal",
+}) :: { [string]: string }
+
 -- (hotelRooms) A stay's length on its clock: "10m", "30m", "1h", "8h", "1h 30m".
 function HotelViewRules.clockText(minutes: number): string
 	local hours = minutes // 60
@@ -372,7 +380,11 @@ function HotelViewRules.stayCards(guest: HotelRules.Guest?, types: boolean?): { 
 			local words = HotelViewRules.REWARD_SHORT[chance.reward] or chance.reward
 			table.insert(card.lines, `{words} {chance.percent}%`)
 			if card.bestIcon == nil and chance.reward ~= "none" then
-				card.bestIcon = HotelViewRules.REWARD_ICONS[chance.reward]
+				-- (cratePics, issue 1937) a crate reward shows its crate type's own picture
+				local crate: string? = HotelViewRules.REWARD_CRATES[chance.reward]
+				card.bestIcon = if crate
+					then CrateRules.icon(crate)
+					else HotelViewRules.REWARD_ICONS[chance.reward]
 				card.bestPercent = chance.percent
 			end
 		end

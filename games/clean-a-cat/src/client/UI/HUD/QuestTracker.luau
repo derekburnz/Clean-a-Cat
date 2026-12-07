@@ -221,9 +221,10 @@ local function redraw()
 		local row = p.rows[1]
 		row.frame.Visible = true
 		row.pic.Visible = true
-		if drawnPicture ~= step.picture then
-			drawnPicture = step.picture
-			Icons.draw(step.picture, row.pic)
+		local picture = GuideViewRules.pictureOf(step, LiveFlags.isOn) -- (goalPics)
+		if drawnPicture ~= picture then
+			drawnPicture = picture
+			Icons.draw(picture, row.pic)
 		end
 		row.words.Text = step.text
 		row.words.TextColor3 = Kit.INK
@@ -499,6 +500,7 @@ function QuestTracker.build(root: Instance)
 			GuideRules.CLAIM_FLAG,
 			GuideViewRules.GO_FLAG,
 			GO_SMALL_FLAG,
+			GuideViewRules.PICS_FLAG,
 			QuestTracker.ROOM_FLAG,
 		}
 	do

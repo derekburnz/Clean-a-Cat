@@ -114,6 +114,10 @@ local CRATE_TOP_FLAG = "dailyThree" -- Gameplay's switch for issue 1580 (QuestRu
 -- picture with the chances badge, a bar and "2/5". The quest list starts at the top on both tabs.
 local CRATE_BANNER_FLAG = "crateBanner"
 local BANNER_BAR = 110 -- design px, the banner's bar
+-- (switch crateRow, issue 1985, Derek 2026-12-07: "the ui for the week 0/3 crate just seems off and poorly placed
+-- rework it") the weekly crate leaves the tab row and the top of the window: it is one full card on the "This week"
+-- tab only, first in that tab's list, so it is seen on a phone without scrolling. Today's tab has no crate at all.
+local CRATE_ROW_FLAG = "crateRow"
 local TAB_SLACK = 8 -- design px: room in a fixed tab pill for the chosen pill's outlined words (crateWeek)
 local redrawNow: () -> () = function() end -- set to redraw below (a tab tap redraws)
 
@@ -321,6 +325,12 @@ local function drawQuest(
 	Kit.corner(fill, UDim.new(0.5, 0))
 end
 
+-- (cratePics, issue 1937) The weekly crate's picture: its crate type's own, or the gift box while there is none.
+local function weekCratePic(): string
+	local pic = CrateRules.icon(QuestRules.weekCrate(LiveFlags.isOn))
+	return if pic == CrateRules.PLAIN_ICON then "Gift" else pic
+end
+
 local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { QuestViewRules.Entry })
 	local box, edge = card("Crate", parent, order, s.crateH)
 	box.BackgroundColor3 = Kit.WHITE
@@ -334,7 +344,7 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 	gift.AnchorPoint = Vector2.new(0, 0.5)
 	gift.Position = UDim2.new(0, inset, 0.5, 0)
 	gift.Size = UDim2.fromOffset(s.crateIcon, s.crateIcon)
-	Icons.draw("Gift", gift, crateTaken)
+	Icons.draw(weekCratePic(), gift, crateTaken)
 
 	local buttonW = 0
 	if crateTaken then
@@ -479,7 +489,7 @@ local function drawCrateBanner(
 	gift.AnchorPoint = Vector2.new(0, 0.5)
 	gift.Position = UDim2.new(0, 6, 0.5, 0)
 	gift.Size = UDim2.fromOffset(pic, pic)
-	Icons.draw("Gift", gift, crateTaken)
+	Icons.draw(weekCratePic(), gift, crateTaken)
 	if not crateTaken and canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) then
 		-- the chances stay one tap away, before anything is won (rule 9)
 		local chances = OddsBadge.attach(gift, pic, "See the chances in the crate")
@@ -602,7 +612,8 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		tabPill(tabs, "week", QuestViewRules.WEEK, WEEK_ACCENT, 2, scale)
 	end
 	-- (crateBanner) the weekly crate in the tab row's right end; the reset line then has a line of its own
-	local banner = #weekly > 0 and LiveFlags.isOn(CRATE_BANNER_FLAG)
+	local crateRow = LiveFlags.isOn(CRATE_ROW_FLAG)
+	local banner = #weekly > 0 and LiveFlags.isOn(CRATE_BANNER_FLAG) and not crateRow
 	if banner then
 		local push, wide =
 			drawCrateBanner(tabs, s, math.max(TAB_H, math.ceil(MIN_TAP / scale)), weekly)
@@ -652,7 +663,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	)
 	-- (dailyThree, issue 1580, Derek 2026-12-03: the weekly crate at the top of the menu) the crate card sits over the
 	-- cards on both tabs and never scrolls away, so the week's prize is the first thing in the window
-	local crateTop = #weekly > 0 and LiveFlags.isOn(CRATE_TOP_FLAG) and not banner
+	local crateTop = #weekly > 0 and LiveFlags.isOn(CRATE_TOP_FLAG) and not banner and not crateRow
 	local topCrate: Sizes = s
 	if short then
 		topCrate = table.clone(s)

@@ -132,6 +132,33 @@ function HeartRules.spacedSince(now: number, lasts: number, aheadEnds: number?):
 	return math.max(now, aheadEnds + HeartRules.RELEASE_STAGGER - lasts)
 end
 
+-- (switch barSpread, issue 2000; Sync-Agent in Studio, 2026-12-07: "some heart bars stay full for more than 2 minutes
+-- while others drain fast"; Motion-FX found the cause.) spacedSince made every new bar end after the bar at the back
+-- of the line, so a short bar behind a long one started minutes in the future and stood full all that time: a
+-- Legendary's 60 s behind a Special's 240 s sat full for about 3 minutes. This rule keeps what the spacing is for
+-- and no more: the bar starts now, and moves later only while its end would fall within RELEASE_STAGGER of another
+-- bar's end (`ends`, every bar in the line), so no two customers leave together. A bar that ends well before or well
+-- after the others starts now. Bars rolled in the same second still end a stagger apart, as before.
+HeartRules.SPREAD_FLAG = "barSpread"
+
+function HeartRules.spreadSince(now: number, lasts: number, ends: { number }): number
+	local since = now
+	-- each move clears one bar for good (the start only moves later), so one pass a bar and one more is enough
+	for _ = 1, #ends + 1 do
+		local moved = false
+		for _, other in ends do
+			if math.abs(since + lasts - other) < HeartRules.RELEASE_STAGGER then
+				since = other + HeartRules.RELEASE_STAGGER - lasts
+				moved = true
+			end
+		end
+		if not moved then
+			break
+		end
+	end
+	return since
+end
+
 -- True once the bar is empty and the save has played NO_LEAVE_BEFORE: the customer leaves.
 function HeartRules.gone(since: number, lasts: number, now: number, played: number): boolean
 	return lasts > 0 and played >= HeartRules.NO_LEAVE_BEFORE and now - since >= lasts

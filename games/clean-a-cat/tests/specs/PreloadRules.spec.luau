@@ -19,6 +19,23 @@ return function()
 			end
 		)
 
+		it("loads only the preferred cats ahead, in their order, CATS at most", function()
+			local list = Preload.order(icons, portraits, { "Inky", "Nobody", "Suds", "Abby" })
+			-- Suds is already in; a cat with no picture is skipped; Midas (a pet) loads as the opening's own
+			expect(table.concat(list, ",")).to.equal("suds,midas,c,s,z,inky,abby")
+			local many: { [string]: string } = {}
+			local names: { string } = {}
+			for index = 1, Preload.CATS + 20 do
+				many[`Cat{index}`] = `id{index}`
+				table.insert(names, `Cat{index}`)
+			end
+			local capped = Preload.order({}, many, names)
+			expect(#capped).to.equal(Preload.CATS)
+			expect(capped[1]).to.equal("id1")
+			expect(capped[Preload.CATS]).to.equal(`id{Preload.CATS}`)
+			expect(#Preload.order({}, many, {})).to.equal(0)
+		end)
+
 		it(
 			"keeps the opening's portraits and card icons drawn, with no blanks or repeats",
 			function()

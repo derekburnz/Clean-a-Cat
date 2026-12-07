@@ -41,6 +41,8 @@ Icons.IMAGES = {
 	Check = "rbxassetid://74659087291165",
 	Crown = "rbxassetid://104854723012308",
 	Lock = "rbxassetid://113173528545537",
+	Calendar = "rbxassetid://114801365400867", -- the CatPass's days left (group upload 2026-12-07, gate PR 1943)
+	Leaf = "rbxassetid://126530559715010", -- the Uncommon mark's leaf (issue 1724; group upload 2026-12-07, gate PR 2003)
 	Mud = "rbxassetid://137792046843119",
 	Tangles = "rbxassetid://115237769890322",
 	Wet = "rbxassetid://94261429421876",
@@ -58,6 +60,16 @@ Icons.IMAGES = {
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
+	-- a picture for each crate type (switch cratePics, issue 1937; group upload 2026-12-07, gate PR 1943)
+	CrateBubble = "rbxassetid://131291371266207",
+	CrateGarden = "rbxassetid://120353575891550",
+	CrateGift = "rbxassetid://74587881089553",
+	CrateRoyal = "rbxassetid://136379330031671",
+	CrateStar = "rbxassetid://133692314302823",
+	-- the CatPass spa themes (issues 1883 and 1983; group upload 2026-12-07, gate PR 1943)
+	ThemeMint = "rbxassetid://76681052876828",
+	ThemePeach = "rbxassetid://129881349592412",
+	ThemeLilac = "rbxassetid://116001501750680",
 	-- two helpers side by side (CleanACat_Icon_Hud_HelpersTeam, Model-Agent, issue 1110, Derek 2026-11-27 on the apron:
 	-- "this icon sucks remake it"; image gate passed). Was the staff apron 75869829179271, before that Jo's head
 	-- Redrawn with no blush and no bun (issue 1140, PR 1157); was 97491083681037.
@@ -195,6 +207,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Crown = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Lock = { glyph = "🔒", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Calendar = { glyph = "📅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the CatPass's days left
+	Leaf = { glyph = "🍃", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Uncommon mark
 	Mud = { glyph = "🟤", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Tangles = { glyph = "🧶", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Wet = { glyph = "💧", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -205,6 +218,14 @@ local STAND_INS: { [string]: StandIn } = {
 	Shop = { glyph = "🏪", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pets = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Crate = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	CrateBubble = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	CrateGarden = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	CrateGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	CrateRoyal = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	CrateStar = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ThemeMint = { glyph = "🏠", fill = Color3.fromHex("BFF0DA"), round = true },
+	ThemePeach = { glyph = "🏠", fill = Color3.fromHex("FFD9C2"), round = true },
+	ThemeLilac = { glyph = "🏠", fill = Color3.fromHex("E3D5FF"), round = true },
 	Helpers = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pointer = { glyph = "👈", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the tutorial's arrow
 	Helper = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

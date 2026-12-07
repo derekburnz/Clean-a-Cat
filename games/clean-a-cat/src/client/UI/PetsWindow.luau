@@ -142,6 +142,7 @@ type Parts = {
 	cratesLine: TextLabel,
 	cratesButton: TextButton,
 	cratesInfo: TextButton,
+	cratePic: Frame, -- (cratePics) the crates row's picture
 	best: TextButton,
 	bestPush: Frame,
 	bestPic: Frame,
@@ -162,6 +163,7 @@ local function openNow(): boolean
 end
 local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
 local CRATES_H = 56 -- design px: the crates row
+local FACES_FLAG = "petFaces"
 local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
 local picked = CrateRules.PLAYER_SLOT
@@ -617,7 +619,20 @@ local function drawSlot(
 	whoIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	whoIcon.Position = UDim2.fromScale(0.5, 0.5)
 	whoIcon.Size = UDim2.fromScale(0.7, 0.7)
-	Icons.draw(if row.locked then "Lock" elseif row.helper then "Helper" else "Paw", whoIcon)
+	-- (switch petFaces, issue 1996, Derek 2026-12-07: "in pets the helpers all look the same for symbol/icon but
+	-- should be different") a helper's row shows that helper's own face, as the Helpers window does
+	local own = if row.helper then `Staff{row.helper}` else nil
+	if own and not row.locked and Icons.IMAGES[own] and LiveFlags.isOn(FACES_FLAG) then
+		whoIcon.Size = UDim2.fromScale(0.86, 0.86)
+		Icons.draw(own, whoIcon)
+		for _, piece in whoIcon:GetDescendants() do
+			if piece:IsA("ImageLabel") and piece:FindFirstChildOfClass("UICorner") == nil then
+				Kit.corner(piece, UDim.new(0.5, 0)) -- the square picture stays inside the ring
+			end
+		end
+	else
+		Icons.draw(if row.locked then "Lock" elseif row.helper then "Helper" else "Paw", whoIcon)
+	end
 
 	local text = frame("Text", card)
 	text.Position = UDim2.fromOffset(s.who + 12, 0)
@@ -943,6 +958,12 @@ function PetsWindow.redraw()
 				else LiveFlags.isOn(CrateViewRules.BUY_FLAG)
 		)
 	p.crates.Visible = cratesOn
+	-- (cratePics, issue 1937) the held crate type's own picture
+	local crateIcon = CrateRules.icon(crateKind)
+	if p.cratePic:GetAttribute("Shows") ~= crateIcon then
+		p.cratePic:SetAttribute("Shows", crateIcon)
+		Icons.draw(crateIcon, p.cratePic)
+	end
 	local cratesH = math.max(CRATES_H, math.ceil(44 / scale) + 10) -- Look inside stays a 44 real px tap
 	p.crates.Size = UDim2.new(1, -8, 0, cratesH)
 	p.cratesLine.TextSize = s.say
@@ -1143,6 +1164,7 @@ function PetsWindow.build(root: Instance): Frame
 	cratePic.Position = UDim2.new(0, 8, 0.5, 0)
 	cratePic.Size = UDim2.fromOffset(CRATES_H - 14, CRATES_H - 14)
 	Icons.draw("Crate", cratePic)
+	cratePic:SetAttribute("Shows", "Crate")
 	local cratesButton = Window.button("LookInside", "Look inside", crates, CRATE_TOP, CRATE_BOTTOM)
 	cratesButton.AnchorPoint = Vector2.new(1, 0.5)
 	cratesButton.Position = UDim2.new(1, -6, 0.5, 0)
@@ -1285,6 +1307,7 @@ function PetsWindow.build(root: Instance): Frame
 		cratesLine = cratesLine,
 		cratesButton = cratesButton,
 		cratesInfo = cratesInfo,
+		cratePic = cratePic,
 		best = best,
 		bestPush = bestPush,
 		bestPic = bestPic,

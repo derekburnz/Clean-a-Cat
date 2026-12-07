@@ -70,9 +70,10 @@ local SHAPES: { [string]: Shape } = {
 }
 RarityMarkRules.SHAPES = table.freeze(SHAPES)
 
--- The shapes that are one of the HUD's pictures (HUD/Icons); the others are drawn in code. The leaf is a rounded
--- square in code until Model-Agent's picture is through the image gate.
+-- The shapes that are one of the HUD's pictures (HUD/Icons); the others are drawn in code. The leaf is Model-Agent's
+-- picture since its group upload (issue 1724, 2026-12-07).
 RarityMarkRules.ICONS = table.freeze({
+	leaf = "Leaf",
 	star = "Star",
 	crown = "Crown",
 	sparkle = "Sparkle",

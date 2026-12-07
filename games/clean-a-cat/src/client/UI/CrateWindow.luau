@@ -474,7 +474,7 @@ local function drawBuy(
 		top.Size = UDim2.fromOffset(lineH + 4 + manyW, lineH)
 		local art = frame("Pic", top)
 		art.Size = UDim2.fromOffset(lineH, lineH)
-		Icons.draw("Crate", art)
+		Icons.draw(CrateRules.icon(shownKind), art) -- (cratePics) this crate type's picture
 		local count = words("Count", top, s.buyText)
 		count.Position = UDim2.fromOffset(lineH + 4, 0)
 		count.Size = UDim2.fromOffset(manyW, lineH)
@@ -516,7 +516,7 @@ local function drawBuy(
 	if picH > 0 then
 		local pic = frame("Pic", line)
 		pic.Size = UDim2.fromOffset(picH, picH)
-		Icons.draw("Crate", pic)
+		Icons.draw(CrateRules.icon(shownKind), pic) -- (cratePics)
 		local crates = row.crates
 		if crates and crates > 1 then
 			local many = Kit.outlined("Count", pic)

@@ -11,6 +11,8 @@
 --   * no level is ever sold.
 -- The save keeps it all in save.catPass (Pass). Pure, so tests/specs/CatPassRules.spec.luau covers it;
 -- CatPassService counts, pays and takes the claims.
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+
 local CatPassRules = {}
 
 CatPassRules.FLAG = "catPass"
@@ -192,7 +194,7 @@ local function freeTrack(season: Season): { Reward }
 	track[6] = own("outfit", "BowTie", "Bow tie", "Bow")
 	track[18] = own("outfit", "SailorHat", "Sailor hat", "Pets")
 	track[29] = own("outfit", "Crown", "Crown", "Pets")
-	track[10] = own("theme", "Mint", "Mint walls", "Build")
+	track[10] = own("theme", "Mint", "Mint walls", "ThemeMint")
 	track[12] = crate("good", "Royal Crate")
 	track[24] = crate("good", "Royal Crate")
 	track[30] = made({
@@ -213,8 +215,8 @@ local function paidTrack(season: Season): { Reward }
 	track[5] = own("outfit", "FlowerCrown", "Flower crown", "Pets")
 	track[15] = own("outfit", "Scarf", "Scarf", "Pets")
 	track[25] = own("outfit", "TopHat", "Top hat", "Pets")
-	track[10] = own("theme", "Peach", "Peach walls", "Build")
-	track[20] = own("theme", "Lilac", "Lilac walls", "Build")
+	track[10] = own("theme", "Peach", "Peach walls", "ThemePeach")
+	track[20] = own("theme", "Lilac", "Lilac walls", "ThemeLilac")
 	track[7] = credit(2, 2)
 	track[17] = credit(3, 2)
 	track[27] = credit(3, 2)
@@ -229,15 +231,77 @@ local function paidTrack(season: Season): { Reward }
 	return track
 end
 
+-- (switch passPaidEarly, issue 1983; Derek on dev, 2026-12-07: a Paid row "with good rewards early"; Design-Agent's
+-- numbers on the issue, 2026-12-07) The paid track with its best things near the start: an outfit at levels 1, 8
+-- and 20 (the Flower crown first), two Finish now at 2, 6, 12, 22 and 27, a spa theme at 4 and 15, the season pet at
+-- 2 stars with its gold frame at 30, and coins on every other level, PAID_COINS_FIRST at level 3 rising evenly to
+-- PAID_COINS_LAST at level 29. The same three outfits, two themes and pet as before, Finish now on five levels
+-- where there were three, and nothing random. (Assumption: the Finish now sizes rise as before, 1 h at 2 and 6,
+-- then 4 h.)
+CatPassRules.PAID_EARLY_FLAG = "passPaidEarly"
+CatPassRules.PAID_COINS_FIRST = 1000
+CatPassRules.PAID_COINS_LAST = 10000
+
+local function paidEarlyTrack(season: Season): { Reward }
+	local set: { [number]: Reward } = {
+		[1] = own("outfit", "FlowerCrown", "Flower crown", "Pets"),
+		[8] = own("outfit", "Scarf", "Scarf", "Pets"),
+		[20] = own("outfit", "TopHat", "Top hat", "Pets"),
+		[4] = own("theme", "Peach", "Peach walls", "ThemePeach"),
+		[15] = own("theme", "Lilac", "Lilac walls", "ThemeLilac"),
+		[2] = credit(2, 2),
+		[6] = credit(2, 2),
+		[12] = credit(3, 2),
+		[22] = credit(3, 2),
+		[27] = credit(3, 2),
+		[30] = made({
+			kind = "pet",
+			item = season.pet,
+			star = 2,
+			text = `{season.pet}, 2 stars`,
+			icon = "Pets",
+			also = own("frame", `Gold{season.pet}`, "Gold frame", "Pets"),
+		}),
+	}
+	local coinLevels = 0
+	for level = 1, CatPassRules.LEVELS do
+		if set[level] == nil then
+			coinLevels += 1
+		end
+	end
+	local step = (CatPassRules.PAID_COINS_LAST - CatPassRules.PAID_COINS_FIRST)
+		/ math.max(coinLevels - 1, 1)
+	local track: { Reward } = {}
+	local nth = 0
+	for level = 1, CatPassRules.LEVELS do
+		local reward = set[level]
+		if reward == nil then
+			-- whole hundreds, so a tile never says "1473"
+			local amount = CatPassRules.PAID_COINS_FIRST + step * nth
+			reward = coins(math.floor(amount / 100 + 0.5) * 100)
+			nth += 1
+		end
+		track[level] = reward
+	end
+	return track
+end
+
 local tracks: { [string]: { Reward } } = {}
 
--- The 30 rewards of `track` ("free" or "paid") in `season`, by level.
-function CatPassRules.rewards(season: Season, track: string): { Reward }
-	local key = `{season.number}.{track}`
+-- The 30 rewards of `track` ("free" or "paid") in `season`, by level. `early` is the passPaidEarly switch (read
+-- from LiveFlags when nil): the paid track in its new order.
+function CatPassRules.rewards(season: Season, track: string, early: boolean?): { Reward }
+	local paid = track == CatPassRules.PAID
+	local new = paid
+		and (if early == nil then LiveFlags.isOn(CatPassRules.PAID_EARLY_FLAG) else early)
+	local key = `{season.number}.{track}{if new then ".early" else ""}`
 	local found = tracks[key]
 	if found == nil then
 		found = table.freeze(
-			if track == CatPassRules.PAID then paidTrack(season) else freeTrack(season)
+			if new
+				then paidEarlyTrack(season)
+				elseif paid then paidTrack(season)
+				else freeTrack(season)
 		)
 		tracks[key] = found
 	end

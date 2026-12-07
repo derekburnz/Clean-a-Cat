@@ -310,7 +310,7 @@ local function redraw()
 		stale:Destroy()
 	end
 	if prize.crate then
-		Icons.draw("Crate", p.pic)
+		Icons.draw(CrateRules.icon(CrateRules.GIFT_KIND), p.pic) -- (cratePics) the gift crate's own picture
 	else
 		Portraits.draw(GiftViewRules.PET, rarity, p.pic)
 	end
