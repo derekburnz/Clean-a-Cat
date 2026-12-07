@@ -74,3 +74,7 @@ Also owed: a figureWatch session in the published dev game (Roblox client, 3 min
 - PC note 2026-12-05 08:05Z: DESKTOP-DFOGFG7 now shows in the device list (Downloads row) but offline.
 - PC folder renamed 2026-12-05 (Derek): C:\Users\Derek\Downloads\games is now C:\Users\Derek\Downloads\roblox; game clone at Downloads\roblox\Clean-a-Cat.
 - Review-QA, dev: 1792 catPoof (wash to done, poof plays once, no console errors); 1795 claws sit on the paws with no gaps, helper seat centred at the stand and the helper still walks up and reaches the cat; 1796 revealFx (crate reveal plays, odds line still shows before buying); 1794 dayCycle (day and night switch on the timer, day banner once per change). Report console errors with the PR number.
+
+## Queued 2026-12-07
+- PC browser read (no Studio): 4 Instagram reels from Derek (DgP6f32vdxA, Df9nIg_SlF6, DfyDmEyBEAO, DfYTnaJFcMP) for token-saving tool ideas. Sent 13:18Z; notes go to library/Growth-Agent/transcripts-2026-12-07/.
+- Gameplay's next PR: tip jar at the pickup end in the walk-in room, hotel gift small print, counterSteps, hotelRooms, bigger hotel model (needs Model PR 1969). Still unconfirmed on dev: bowClear on an Epic cat (1958).
