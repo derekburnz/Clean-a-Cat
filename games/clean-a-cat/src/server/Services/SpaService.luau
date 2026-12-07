@@ -257,7 +257,8 @@ local function newOrder(player: Player, kind: string, place: number, orders: { O
 end
 
 -- How many customers wait on the player's bench now: QUEUE_SIZE, or with benchGrow once the spa has served its first
--- customer, 3 plus one per built tub (BuildRules.benchSize, issue 515). Until the tutorial ends (2:45 of play), with
+-- customer, 3 plus one per built tub (BuildRules.benchSize, issue 515), or with counterSteps and buildLines 3 plus
+-- one per built Counter step (BuildRules.counterPlaces). Until the tutorial ends (2:45 of play), with
 -- tutorialBench, 1 and then 2 (SpaRules.tutorialBench), whether or not a customer was served.
 local function benchSize(player: Player): number
 	local save = DataService.get(player)
@@ -269,6 +270,10 @@ local function benchSize(player: Player): number
 	end
 	if not SpaRules.benchOn(LiveFlags.isOn) or save == nil or save.stars <= 0 then
 		return QUEUE_SIZE
+	end
+	if BuildRules.counterStepsOn(LiveFlags.isOn) then
+		-- (counterSteps) 3 places, and one more for each Counter step built
+		return BuildRules.counterPlaces(save.stations, LiveFlags.isOn)
 	end
 	if LiveFlags.isOn(SpaRules.SIX_FLAG) then
 		return SpaRules.MAX_QUEUE -- (benchSix, issue 1247) the full bench once the tutorial is over

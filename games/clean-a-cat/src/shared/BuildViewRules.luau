@@ -143,10 +143,13 @@ local PLAIN: { [string]: string } = { VipRoom = "Build", Ribbon = "Bow" }
 -- (buildRead, issue 1508; Derek 2026-12-02: "its also hard to tell what they give as bonuses / do so make that a text
 -- section") What a row's build, tool or bow does, in plain words, for its own line. Client only; off by default.
 BuildViewRules.READ_FLAG = "buildRead"
+local TUB_DOES = "One more cat waits, +2 coins a cat"
+-- (counterSteps) the tub's line once the counter's places come from the Counter steps
+BuildViewRules.TUB_STEPS_DOES = "One more tub, +2 coins a cat"
 local DOES: { [string]: string } = {
-	SecondTub = "One more cat waits, +2 coins a cat",
-	ThirdTub = "One more cat waits, +2 coins a cat",
-	FourthTub = "One more cat waits, +2 coins a cat",
+	SecondTub = TUB_DOES,
+	ThirdTub = TUB_DOES,
+	FourthTub = TUB_DOES,
 	VipRoom = "Special visitors come more often",
 	Garden = "Tip jar holds 12 hours and fills faster",
 	CatHotel = "Cats stay and pay while you are away",
@@ -155,6 +158,11 @@ local DOES: { [string]: string } = {
 	BubbleSoap = "A bigger sponge: scrub faster",
 	ProBrush = "Brush tangles out faster",
 }
+
+-- (counterSteps) What a Counter step's places read as on its row.
+function BuildViewRules.placesSay(places: number): string
+	return `{places} cats can wait`
+end
 
 -- The "what it does" line for `row`, or nil when there is nothing to say: a catalogue build's perk ("+2% tips"), a
 -- build's or tool's own line, or a bow's coins ("+3 coins on every cat you wash").
@@ -338,6 +346,7 @@ function BuildViewRules.builds(
 		offeredNow[id] = true
 	end
 	local lines = isOn(BuildLineRules.FLAG)
+	local counterSteps = BuildRules.counterStepsOn(isOn)
 	local function inGame(id: string): boolean
 		return offeredNow[id] == true
 	end
@@ -394,9 +403,21 @@ function BuildViewRules.builds(
 			-- the Build catalogue (issue 1374): what the build adds, "+2% tips" or "Looks nice"
 			-- (switch bigSteps, issue 1594) with the bigger numbers when the switch is on
 			local perk = CatalogueRules.perk(id, isOn(CatalogueRules.BIG_FLAG))
-			row.does = if perk then perk.say else nil
-			if perk and (row.state == "buy" or row.state == "done") then
-				row.say = `{row.say} · {perk.say}`
+			local does: string? = if perk then perk.say else nil
+			-- (counterSteps) a Counter step says the cats it lets wait first: "4 cats can wait · +10% tips"
+			local places = if counterSteps then BuildRules.counterStepPlaces(id) else nil
+			if places then
+				local wait = BuildViewRules.placesSay(places)
+				does = if does then `{wait} · {does}` else wait
+			end
+			-- (counterSteps) a tub adds no place on the counter now, so its line stops saying it does
+			if counterSteps and does == nil and DOES[id] == TUB_DOES then
+				row.does = BuildViewRules.TUB_STEPS_DOES
+			else
+				row.does = does
+			end
+			if does and (row.state == "buy" or row.state == "done") then
+				row.say = `{row.say} · {does}`
 			end
 			if lines then
 				local line = BuildLineRules.lineOf(id)
@@ -424,7 +445,7 @@ function BuildViewRules.builds(
 				local have = BuildViewRules.chainHave(named, built)
 				row.name = if have == 0 then item.name else named.name
 				if row.state == "done" then
-					row.say = `Tier {have}, the best · {if perk then perk.say else "Built"}`
+					row.say = `Tier {have}, the best · {does or "Built"}`
 				elseif row.state == "buy" and have > 0 then
 					row.say = `Tier {have} to {have + 1} · {row.say}`
 				elseif row.state == "running" or row.state == "ready" then
