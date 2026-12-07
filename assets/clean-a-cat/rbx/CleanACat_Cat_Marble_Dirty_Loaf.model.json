@@ -8,6 +8,7 @@
   },
   "Rarity": "Rare",
   "Cat": "Marble",
+  "PropSlot": "Back",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -395,7 +396,7 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -0.4,
+       -0.4375,
        0.39,
        0.12
       ],
@@ -419,7 +420,7 @@
      }
     },
     "Size": [
-     0.04,
+     0.115,
      0.16,
      0.16
     ],
@@ -4490,7 +4491,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.246,
+         -0.2383,
          0.5727,
          0.1183
         ],
@@ -4514,7 +4515,7 @@
        }
       },
       "Size": [
-       0.4088,
+       0.3934,
        0.2554,
        0.4318
       ],
@@ -4533,7 +4534,7 @@
       "PivotOffset": {
        "CFrame": {
         "position": [
-         -0.0006,
+         -0.0083,
          -0.0967,
          0.0
         ],
@@ -4568,7 +4569,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.3767,
+         -0.3683,
          0.3483,
          0.0751
         ],
@@ -4592,7 +4593,7 @@
        }
       },
       "Size": [
-       0.1501,
+       0.1334,
        0.1933,
        0.1727
       ],
@@ -6476,6 +6477,278 @@
    },
    "children": [
     {
+     "name": "CleanACat_Cat_Marble_Dirty_Loaf_Prop",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.37,
+         -0.025
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.93,
+       0.73,
+       0.16
+      ],
+      "Color": [
+       0.3922,
+       0.698,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         0.0,
+         -0.64,
+         0.025
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Cat_Marble_Dirty_Loaf/25",
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Marble_Dirty_Loaf_Prop",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.25,
+         -0.255
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3,
+       0.11,
+       0.34
+      ],
+      "Color": [
+       0.3922,
+       0.698,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Marble_Dirty_Loaf_Prop",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.2,
+         -0.445
+        ],
+        "orientation": [
+         [
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.26,
+       0.07
+      ],
+      "Color": [
+       0.3922,
+       0.698,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Marble_Dirty_Loaf_Prop",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.2,
+         -0.485
+        ],
+        "orientation": [
+         [
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.08,
+       0.08,
+       0.05
+      ],
+      "Color": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       0.0,
+       -0.27,
+       0.0
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "name": "CleanACat_Cat_Marble_Dirty_Loaf_Prop"
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Marble_Dirty_Loaf/26"
+   },
+   "children": [
+    {
      "name": "CleanACat_Cat_Marble_Dirty_Loaf_Paws",
      "className": "Part",
      "properties": {
@@ -6550,7 +6823,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Marble_Dirty_Loaf/25"
+      "Rojo_Id": "CleanACat_Cat_Marble_Dirty_Loaf/26"
      }
     },
     {
@@ -6636,7 +6909,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Marble_Dirty_Loaf/26"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Marble_Dirty_Loaf/27"
    },
    "children": [
     {
@@ -6714,7 +6987,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Marble_Dirty_Loaf/26"
+      "Rojo_Id": "CleanACat_Cat_Marble_Dirty_Loaf/27"
      }
     },
     {
@@ -6818,7 +7091,7 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Marble_Dirty_Loaf/27",
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Marble_Dirty_Loaf/28",
       "DirtLevel": 2
      },
      "children": [
@@ -6897,7 +7170,7 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Cat_Marble_Dirty_Loaf/27"
+        "Rojo_Id": "CleanACat_Cat_Marble_Dirty_Loaf/28"
        }
       }
      ],

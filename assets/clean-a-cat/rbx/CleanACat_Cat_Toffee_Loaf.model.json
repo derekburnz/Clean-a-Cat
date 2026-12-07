@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Toffee",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -184,8 +189,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.8,
-           0.0
+           1.0313,
+           0.2313
           ],
           "orientation": [
            [
@@ -215,7 +220,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.42,
            0.39,
            -0.24
           ],
@@ -1879,6 +1884,492 @@
       }
      },
      "name": "CleanACat_Cat_Toffee_Loaf_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Toffee_Loaf/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Toffee_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3261,
+           0.8401,
+           -1.2248
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.2876,
+            0.7071,
+            0.646
+           ],
+           [
+            0.2876,
+            -0.7071,
+            0.646
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2609,
+         0.163,
+         0.1739
+        ],
+        "Color": [
+         0.549,
+         0.3725,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.1067,
+           -0.8378,
+           0.562
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.2876,
+            0.2876
+           ],
+           [
+            0.0,
+            0.7071,
+            -0.7071
+           ],
+           [
+            -0.4067,
+            0.646,
+            0.646
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Toffee_Loaf/6",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3261,
+           0.9056,
+           -1.2903
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.2876,
+            0.7071,
+            0.646
+           ],
+           [
+            0.2876,
+            -0.7071,
+            0.646
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.0376,
+         0.1793
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4717,
+           0.8859,
+           -1.1789
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.2876,
+            0.7071,
+            0.646
+           ],
+           [
+            0.2876,
+            -0.7071,
+            0.646
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.058,
+         0.0725,
+         0.0725
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.5247,
+           0.9026,
+           -1.1622
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.2876,
+            0.7071,
+            0.646
+           ],
+           [
+            0.2876,
+            -0.7071,
+            0.646
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.058,
+         0.1304,
+         0.1304
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.5776,
+           0.9193,
+           -1.1456
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.2876,
+            0.7071,
+            0.646
+           ],
+           [
+            0.2876,
+            -0.7071,
+            0.646
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.058,
+         0.1884,
+         0.1884
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1804,
+           0.7942,
+           -1.2706
+          ],
+          "orientation": [
+           [
+            -0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            -0.2876,
+            -0.7071,
+            0.646
+           ],
+           [
+            -0.2876,
+            0.7071,
+            0.646
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.058,
+         0.0725,
+         0.0725
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1275,
+           0.7776,
+           -1.2873
+          ],
+          "orientation": [
+           [
+            -0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            -0.2876,
+            -0.7071,
+            0.646
+           ],
+           [
+            -0.2876,
+            0.7071,
+            0.646
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.058,
+         0.1304,
+         0.1304
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0745,
+           0.7609,
+           -1.304
+          ],
+          "orientation": [
+           [
+            -0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            -0.2876,
+            -0.7071,
+            0.646
+           ],
+           [
+            -0.2876,
+            0.7071,
+            0.646
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.058,
+         0.1884,
+         0.1884
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Toffee_Loaf_Prop"
     }
    ],
    "properties": {
@@ -1914,7 +2405,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Toffee_Loaf/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Toffee_Loaf/7"
    },
    "children": [
     {
@@ -1992,7 +2483,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Toffee_Loaf/6"
+      "Rojo_Id": "CleanACat_Cat_Toffee_Loaf/7"
      }
     },
     {
@@ -2078,7 +2569,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Toffee_Loaf/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Toffee_Loaf/8"
    },
    "children": [
     {
@@ -2156,7 +2647,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Toffee_Loaf/7"
+      "Rojo_Id": "CleanACat_Cat_Toffee_Loaf/8"
      }
     },
     {

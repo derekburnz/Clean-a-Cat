@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Seashell",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -331,8 +336,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.0
+           1.042,
+           0.362
           ],
           "orientation": [
            [
@@ -1879,6 +1884,314 @@
       }
      },
      "name": "CleanACat_Cat_Seashell_Loaf_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Seashell_Loaf/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Seashell_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3261,
+           0.8478,
+           -1.2325
+          ],
+          "orientation": [
+           [
+            0.3395,
+            0.8403,
+            -0.4226
+           ],
+           [
+            -0.5437,
+            0.542,
+            0.6409
+           ],
+           [
+            0.7676,
+            0.0122,
+            0.6409
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3043,
+         0.2435,
+         0.3043
+        ],
+        "Color": [
+         0.9294,
+         0.7333,
+         0.6314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.7506,
+           -0.4078,
+           0.5638
+          ],
+          "orientation": [
+           [
+            0.3395,
+            -0.5437,
+            0.7676
+           ],
+           [
+            0.8403,
+            0.542,
+            0.0122
+           ],
+           [
+            -0.4226,
+            0.6409,
+            0.6409
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Seashell_Loaf/6",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Seashell_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4448,
+           0.9244,
+           -1.2307
+          ],
+          "orientation": [
+           [
+            0.3395,
+            0.8403,
+            -0.4226
+           ],
+           [
+            -0.5437,
+            0.542,
+            0.6409
+           ],
+           [
+            0.7676,
+            0.0122,
+            0.6409
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2391,
+         0.1913,
+         0.2391
+        ],
+        "Color": [
+         0.9647,
+         0.7255,
+         0.7961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Seashell_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.5453,
+           0.9892,
+           -1.2293
+          ],
+          "orientation": [
+           [
+            0.3395,
+            0.8403,
+            -0.4226
+           ],
+           [
+            -0.5437,
+            0.542,
+            0.6409
+           ],
+           [
+            0.7676,
+            0.0122,
+            0.6409
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1739,
+         0.1391,
+         0.1739
+        ],
+        "Color": [
+         0.9294,
+         0.7333,
+         0.6314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Seashell_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.6275,
+           1.0422,
+           -1.2281
+          ],
+          "orientation": [
+           [
+            0.3395,
+            0.8403,
+            -0.4226
+           ],
+           [
+            -0.5437,
+            0.542,
+            0.6409
+           ],
+           [
+            0.7676,
+            0.0122,
+            0.6409
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.087,
+         0.1087
+        ],
+        "Color": [
+         0.9647,
+         0.7255,
+         0.7961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Seashell_Loaf_Prop"
     }
    ],
    "properties": {
@@ -1914,7 +2227,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Seashell_Loaf/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Seashell_Loaf/7"
    },
    "children": [
     {
@@ -1992,7 +2305,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Seashell_Loaf/6"
+      "Rojo_Id": "CleanACat_Cat_Seashell_Loaf/7"
      }
     },
     {
@@ -2078,7 +2391,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Seashell_Loaf/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Seashell_Loaf/8"
    },
    "children": [
     {
@@ -2156,7 +2469,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Seashell_Loaf/7"
+      "Rojo_Id": "CleanACat_Cat_Seashell_Loaf/8"
      }
     },
     {

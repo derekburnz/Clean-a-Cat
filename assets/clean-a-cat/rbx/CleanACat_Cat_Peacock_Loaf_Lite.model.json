@@ -10,6 +10,11 @@
   "Cat": "Peacock",
   "Lite": true,
   "Sleeping": true,
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true
  },
  "children": [
@@ -918,8 +923,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.0
+           1.0805,
+           0.0998
           ],
           "orientation": [
            [
@@ -951,7 +956,7 @@
           "position": [
            -0.37,
            0.39,
-           -0.24
+           -0.34
           ],
           "orientation": [
            [
@@ -1976,6 +1981,544 @@
       }
      },
      "name": "CleanACat_Cat_Peacock_Loaf_Lite_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Peacock_Loaf_Lite/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2065,
+           1.5687,
+           -0.827
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.2419,
+            0.0,
+            0.9703
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.063,
+         0.1848,
+         0.1848
+        ],
+        "Color": [
+         0.2314,
+         0.298,
+         0.549
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.2722,
+           -0.2065,
+           -1.0868
+          ],
+          "orientation": [
+           [
+            0.0,
+            -0.2419,
+            -0.9703
+           ],
+           [
+            -1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.9703,
+            -0.2419
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Peacock_Loaf_Lite/6",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.4189,
+           -0.8031
+          ],
+          "orientation": [
+           [
+            -1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.2419,
+            0.9703
+           ],
+           [
+            0.0,
+            0.9703,
+            -0.2419
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.038,
+         0.038,
+         0.413
+        ],
+        "Color": [
+         0.1804,
+         0.6196,
+         0.4196
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.6825,
+           -0.8688
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.2419,
+            0.0,
+            0.9703
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0543,
+         0.1848,
+         0.1848
+        ],
+        "Color": [
+         0.2314,
+         0.298,
+         0.549
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.6825,
+           -0.8688
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.2419,
+            0.0,
+            0.9703
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1143,
+         0.0978,
+         0.0978
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.087,
+           1.3662,
+           -0.7832
+          ],
+          "orientation": [
+           [
+            -0.866,
+            0.0,
+            0.5
+           ],
+           [
+            0.4851,
+            0.2419,
+            0.8403
+           ],
+           [
+            -0.121,
+            0.9703,
+            -0.2095
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.038,
+         0.038,
+         0.3478
+        ],
+        "Color": [
+         0.1804,
+         0.6196,
+         0.4196
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2065,
+           1.5671,
+           -0.8333
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.2419,
+            0.0,
+            0.9703
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0587,
+         0.1848,
+         0.1848
+        ],
+        "Color": [
+         0.2314,
+         0.298,
+         0.549
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2065,
+           1.5671,
+           -0.8333
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.2419,
+            0.0,
+            0.9703
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1188,
+         0.0978,
+         0.0978
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.087,
+           1.3678,
+           -0.7769
+          ],
+          "orientation": [
+           [
+            -0.866,
+            0.0,
+            -0.5
+           ],
+           [
+            -0.4851,
+            0.2419,
+            0.8403
+           ],
+           [
+            0.121,
+            0.9703,
+            -0.2095
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.038,
+         0.038,
+         0.3478
+        ],
+        "Color": [
+         0.1804,
+         0.6196,
+         0.4196
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2065,
+           1.5687,
+           -0.827
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.2419,
+            0.0,
+            0.9703
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1231,
+         0.0978,
+         0.0978
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Peacock_Loaf_Lite_Prop"
     }
    ],
    "properties": {
@@ -2011,7 +2554,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Peacock_Loaf_Lite/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Peacock_Loaf_Lite/7"
    },
    "children": [
     {
@@ -2089,7 +2632,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Peacock_Loaf_Lite/6"
+      "Rojo_Id": "CleanACat_Cat_Peacock_Loaf_Lite/7"
      }
     },
     {
@@ -2175,7 +2718,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Peacock_Loaf_Lite/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Peacock_Loaf_Lite/8"
    },
    "children": [
     {
@@ -2253,7 +2796,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Peacock_Loaf_Lite/7"
+      "Rojo_Id": "CleanACat_Cat_Peacock_Loaf_Lite/8"
      }
     },
     {
