@@ -801,7 +801,12 @@
    "CleanACat_Area_SpaPlot_Decor",
    "CleanACat_Area_SpaPlot_WallArt",
    "CleanACat_Area_SpaPlot_Glow",
-   "CleanACat_Area_SpaPlot_Flowers"
+   "CleanACat_Area_SpaPlot_Show_Tier2_Floor_Decor",
+   "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Decor",
+   "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Flowers",
+   "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Glow",
+   "CleanACat_Area_SpaPlot_Show_Tier3_Walls_WallArt",
+   "CleanACat_Area_SpaPlot_Show_Tier3_Walls_Decor"
   ],
   "triangles": 3708,
   "budget": 25000,
@@ -824,7 +829,7 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 5
+    "back to back": 6
    },
    "checks": {
     "budget": "3708/25000 tris",
@@ -856,7 +861,12 @@
    "CleanACat_Area_SpaPlotBig_Decor",
    "CleanACat_Area_SpaPlotBig_WallArt",
    "CleanACat_Area_SpaPlotBig_Glow",
-   "CleanACat_Area_SpaPlotBig_Flowers",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Floor_Decor",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Decor",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Flowers",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Glow",
+   "CleanACat_Area_SpaPlotBig_Show_Tier3_Walls_WallArt",
+   "CleanACat_Area_SpaPlotBig_Show_Tier3_Walls_Decor",
    "CleanACat_Area_SpaPlotBig_Counter",
    "CleanACat_Area_SpaPlotBig_Counter_Decor",
    "CleanACat_Area_SpaPlotBig_Counter_Barrier",
@@ -890,7 +900,7 @@
    ],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 5
+    "back to back": 6
    },
    "checks": {
     "budget": "4280/25000 tris",
@@ -922,10 +932,27 @@
    "CleanACat_Area_SpaPlotInside_Decor",
    "CleanACat_Area_SpaPlotInside_WallArt",
    "CleanACat_Area_SpaPlotInside_Glow",
-   "CleanACat_Area_SpaPlotInside_Flowers",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Floor_Decor",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Decor",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Glow",
+   "CleanACat_Area_SpaPlotInside_Show_Tier3_Walls_WallArt",
+   "CleanACat_Area_SpaPlotInside_Show_Tier3_Walls_Decor",
    "CleanACat_Area_SpaPlotInside_Counter",
    "CleanACat_Area_SpaPlotInside_Counter_Decor",
    "CleanACat_Area_SpaPlotInside_Counter_Barrier",
+   "CleanACat_Area_SpaPlotInside_CounterPlace1",
+   "CleanACat_Area_SpaPlotInside_CounterPlace1_Barrier",
+   "CleanACat_Area_SpaPlotInside_CounterPlace2",
+   "CleanACat_Area_SpaPlotInside_CounterPlace2_Barrier",
+   "CleanACat_Area_SpaPlotInside_CounterPlace3",
+   "CleanACat_Area_SpaPlotInside_CounterPlace3_Barrier",
+   "CleanACat_Area_SpaPlotInside_CounterPlace4",
+   "CleanACat_Area_SpaPlotInside_CounterPlace4_Barrier",
+   "CleanACat_Area_SpaPlotInside_CounterPlace5",
+   "CleanACat_Area_SpaPlotInside_CounterPlace5_Barrier",
+   "CleanACat_Area_SpaPlotInside_CounterPlace6",
+   "CleanACat_Area_SpaPlotInside_CounterPlace6_Barrier",
    "CleanACat_Area_SpaPlotInside_CounterMat1",
    "CleanACat_Area_SpaPlotInside_CounterMat2",
    "CleanACat_Area_SpaPlotInside_CounterMat3",
@@ -934,9 +961,9 @@
    "CleanACat_Area_SpaPlotInside_CounterMat6",
    "CleanACat_Area_SpaPlotInside_PickupMat"
   ],
-  "triangles": 4920,
+  "triangles": 5268,
   "budget": 27000,
-  "parts": 318,
+  "parts": 347,
   "size_studs": {
    "x": 56.0,
    "y": 70.0,
@@ -957,13 +984,13 @@
    ],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 6
+    "back to back": 13
    },
    "checks": {
-    "budget": "4920/27000 tris",
+    "budget": "5268/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2758 faces on swatch centers",
+    "uv": "2932 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=11.00",

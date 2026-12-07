@@ -504,6 +504,7 @@ LiveFlags.KEYS = {
 	"cratePics", -- (issue 1937; Derek on dev 2026-12-06: "make the crates have different pictures depending on what crate") each crate type draws its own picture where a crate shows: the crate window's buy rows, the Pets window's crates row, the gift card, check in tiles, CatPass tiles, the weekly quest crate and a hotel stay's best reward; the Gift and Star crates always, the Bubble, Garden and Royal crates while the crate goes by that name (CrateRules.icon); pictures only, no chances change; off by default
 	"hotelWing", -- (issue 1987; Derek on dev 2026-12-07: "expanding the cat hotel area by at least 3x") Model-Agent's hotel wing CleanACat_Area_HotelWing stands as the hotel on the big and walk-in plots: the whole back of the building, three times the first hotel's floor, the same spots, rooms 5 to 8 taped off; it covers the side yard, so the side Garden is not drawn where it stands (HotelRules.wingHere, HotelRules.areaAsset, StationService); the small plot keeps the first hotel; no stay, pay or chance changes; off by default
 	"counterGrow", -- (issues 2000 and 1982; Derek on dev 2026-12-07) in the walk-in spa the counter is as long as the places the spa has bought: the pieces of a place not bought yet (Model-Agent's child models ending _CounterPlace<i>, _CounterPlace<i>_Barrier and _CounterMat<i>) are taken out of the plot and put back when its Counter step is built or the player leaves (CounterRules.pieceOf, CounterGrowService); needs counterSteps, buildLines and spaInside; does nothing on a plot whose counter has no such pieces; no remote, nothing saved; off by default
+	"passPaidEarly", -- (issue 1983; Derek on dev 2026-12-07; Design-Agent's numbers on the issue) the CatPass paid track in its new order, best things early: an outfit at levels 1, 8 and 20 (the Flower crown first), two Finish now at 2, 6, 12, 22 and 27, a spa theme at 4 and 15, the season pet at 2 stars with its gold frame at 30, and coins on every other level from 1,000 at level 3 to 10,000 at level 29; the same nine things as before and nothing random (CatPassRules.rewards); flip it before the paid track is sold, since a level already claimed stays claimed with what it gave; off by default
 	"arrivalClock", -- customers arrive on a clock (issue 2000, Derek 2026-12-07: "limited by the time it takes customers to appear not by space on the counter ... should still fill up entire counter slowly but surely if there is space just not instant appearances after putting back"): after a visit's first customer, the next walks in only 12 seconds after the counter was first seen with a free place since the last arrival, one second less for each built tub and the Cat Cafe Corner, never under 8; an empty counter waits too, and a counter that is full again stops the count; before, a free place filled after 6 seconds (2 with every tub) and an empty counter at once; a new spa's first customers are as they were (ArrivalRules, BuildRules.arrivalSeconds, SpaService mayJoin); server only; off by default
 	"catPassPaid", -- the CatPass paid track (issue 1883): one developer product a season, one more fixed reward on every level; needs catPass
 	"crateTypes", -- crate types, first part (issue 1892): the normal crate becomes the Bubble Crate with kinder odds 42, 28, 18, 9, 3, Pearl and Halo, and a luck counter (the 10th crate in a row with no Epic or better gives one)
@@ -517,6 +518,11 @@ LiveFlags.KEYS = {
 	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
 	"hotelRing", -- (with hotelBig) the ring sign over each hotel room fills clockwise with small glowing pieces as the stay runs, and a done stay's ring is all lit, glows and bobs gently until the cat is collected; a free room shows no ring; Reduced Motion: no bob (Effects/HotelRing, issue 1860); client only; off by default
 	"hotelRoll", -- (with hotelBig) at checkout the guest's suitcase hops out of the room and pops open, then a board over it spins the stay's reward pictures past and stops on the one the server rolled, with a burst in its colour and the coins it paid; a tap skips; Claim all shows the first room only; Reduced Motion: one card with the reward (Effects/HotelRoll, issue 1860); client only; off by default
+	"goSmall", -- (with guideGo; issue 1984, Derek 2026-12-07) the goal card Go button is a small pale button at the right end of its row in place of a full width gold bar; Claim keeps the full width (UI/HUD/QuestTracker); client only; off by default
+	"builtGone", -- (with buildTabs; issue 1990, Derek 2026-12-07) a finished build or upgrade is no longer a row in the Build window, and a tab with nothing left shows one card with a tick and All caught up, more coming soon (UI/BuildWindow); client only; off by default
+	"starterTidy", -- (with starterPack; issue 1995, Derek 2026-12-07) in the Starter Pack window the plus between cards is drawn as two centred bars in place of a text glyph that sat off centre, and the fine print line Nothing random, all are yours to keep is gone (UI/StarterWindow); client only; off by default
+	"toastNear", -- (with toastTop; issue 1997, Derek 2026-12-07) the notice bubble sits about a quarter of the way down the screen, nearer the middle and easier to see, in place of right under the top bar (UI/ToastCard); client only; off by default
+	"inkHoles", -- (issue 1986, Derek 2026-12-07) each menu button caption (Shop, Build, Helpers and the rest) has the same word in ink with a thick ink outline right behind it, so the holes in letters such as o, p and d are ink and the world never shows through (UI/HUD/SideButtons); client only; off by default
 	"cardAfterCrate", -- a counter cat's card (its picture and heart bar) shows only once the cat is out of its crate and sitting on the counter, never while its customer walks in carrying it; a safety net shows it 20 s past the cat's ready time if no crate scene ran (CounterCardController, Effects/CounterCrate, issue 1998); first session; client only; off by default
 }
 
@@ -991,6 +997,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	cratePics = true,
 	hotelWing = true,
 	counterGrow = true,
+	passPaidEarly = true,
 	toolAuto = true,
 	backStands = true,
 	dropButton = true,
@@ -1006,6 +1013,11 @@ LiveFlags.OFF_BY_DEFAULT = {
 	ownerSit = true,
 	hotelRing = true,
 	hotelRoll = true,
+	goSmall = true,
+	builtGone = true,
+	starterTidy = true,
+	toastNear = true,
+	inkHoles = true,
 	cardAfterCrate = true,
 } :: { [string]: boolean }
 

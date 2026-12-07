@@ -30,6 +30,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import common
+import outfits
 import shop_art
 import themes
 from shop_art import WHITE, STAR, sparkle, word
@@ -244,6 +245,13 @@ def spa_theme(name):
     return make
 
 
+def outfit(name):
+    """A CatPass outfit (#1883, #1983): the outfit by itself, turned a little, as the crates are."""
+    def make(mat, makers):
+        return _move(_model(makers, mat, "CleanACat_Outfit_" + name), turn=-20)
+    return make
+
+
 # tier: the stopwatch's colour, how far round the hand is, and the time left the tier covers
 FINISH = {1: ("spa_mint", 60, "5m"), 2: ("pastel_sky", 130, "30m"), 3: ("pastel_lilac", 200, "2h"),
           4: ("spa_bubblegum", 270, "8h"), 5: ("gold_mid", 340, "8h+")}
@@ -418,6 +426,7 @@ SHOTS = {
     "shop_Crate5": crates(5),
     **{"shop_Crate" + k: crate_kind(m) for k, m in CRATE_KINDS.items()},
     **{"shop_Theme" + k: spa_theme(k) for k in themes.THEMES},
+    **{"shop_Outfit" + k: outfit(k) for k in outfits.OUTFITS},
     **{f"shop_Finish{t}": finish(t) for t in FINISH},
     # the Build catalogue's rows (builds.py, switch buildCatalogue)
     "shop_Build_FrontGarden": station("CleanACat_Build_FrontGarden"),
@@ -458,4 +467,5 @@ VIEWS = {
     **{f"shop_Build_WaitSeats{t}": (24, 22) for t in (1, 2, 3)},
     **{f"shop_Build_TubLook{t}": (18, 26) for t in (1, 2, 3, 4)},
     **{"shop_Theme" + k: (20, 14) for k in themes.THEMES},
+    **{"shop_Outfit" + k: (22, 20) for k in outfits.OUTFITS},
 }

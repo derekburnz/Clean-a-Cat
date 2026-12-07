@@ -188,6 +188,8 @@ local TRAY_GAP_SHORT = 26
 -- about 4 px apart on a phone and read as one word (Sync-Agent, dev 1854bf1f at 667 x 375). The widest caption
 -- showing, with the room a phone's font takes over TextService's width, plus CAPTION_CLEAR between two of them.
 local CAPTION_TEXT = 19 -- design px
+local HOLES_FLAG = "inkHoles"
+local HOLE_EDGE = 5 -- design px: the backing word's outline, thick enough to close every letter's hole
 local CAPTION_WIDER = 1.2
 local CAPTION_CLEAR = 16 -- design px between two captions side by side
 local NOTE_ROOM = 46 -- and with a note chip under a caption
@@ -789,6 +791,24 @@ local function tile(spec: Spec, parent: Instance, index: number): Button
 	if spec.icon ~= "" then
 		Icons.draw(spec.icon, iconBox)
 	end
+	-- (switch inkHoles, issue 1986, Derek 2026-12-07: "lots of the letters in the ui menu have random color showing
+	-- through ... maybe just fill them with black") the same word's thick ink outline sits right behind
+	-- the caption, so the holes in o, p and d are ink and the world never shows through them
+	local fill = Kit.outlined("CaptionFill", button)
+	fill.AnchorPoint = Vector2.new(0.5, 0)
+	fill.Position = UDim2.new(0.5, 0, 1, -6)
+	fill.TextSize = CAPTION_TEXT
+	fill.Text = spec.caption
+	fill.TextTransparency = 1 -- only its outline draws; the caption's own letters sit on top
+	local fillEdge = fill:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if fillEdge then
+		fillEdge.Thickness = HOLE_EDGE
+	end
+	fill.Visible = LiveFlags.isOn(HOLES_FLAG)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HOLES_FLAG)
+		:Connect(function()
+			fill.Visible = LiveFlags.isOn(HOLES_FLAG)
+		end)
 	local caption = Kit.outlined("Caption", button)
 	caption.AnchorPoint = Vector2.new(0.5, 0)
 	caption.Position = UDim2.new(0.5, 0, 1, -6)
