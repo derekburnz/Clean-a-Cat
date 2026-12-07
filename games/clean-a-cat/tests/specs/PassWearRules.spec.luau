@@ -1,0 +1,236 @@
+--!strict
+return function()
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+	local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
+	local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+
+	local SEASON = CatPassRules.SEASONS[1]
+	local NOW = SEASON.startsAt + 3600
+
+	local function passWith(items: { string }): CatPassRules.Pass
+		local pass = CatPassRules.clean(nil)
+		CatPassRules.roll(pass, NOW)
+		for _, key in items do
+			pass.items[key] = true
+		end
+		return pass
+	end
+
+	local function reward(kind: string, item: string): CatPassRules.Reward
+		return { kind = kind, item = item, text = item, icon = "Pets" }
+	end
+
+	describe("PassWearRules", function()
+		it("knows every outfit and theme the CatPass gives, and their models", function()
+			for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+				for _, given in CatPassRules.rewards(SEASON, track) do
+					if given.kind == "outfit" or given.kind == "theme" then
+						expect(PassWearRules.known(given.kind, given.item or "")).to.equal(true)
+					end
+				end
+			end
+			expect(PassWearRules.asset("outfit", "BowTie")).to.equal("CleanACat_Outfit_BowTie")
+			expect(PassWearRules.asset("theme", "Mint")).to.equal("CleanACat_Theme_Mint")
+			expect(PassWearRules.asset("theme", "BowTie")).to.equal(nil)
+			expect(PassWearRules.asset("frame", "Gold")).to.equal(nil)
+			for _, kind in PassWearRules.KINDS do
+				for _, item in PassWearRules.ITEMS[kind] do
+					expect(PassWearRules.NAMES[item] ~= nil).to.equal(true)
+					expect(item ~= PassWearRules.NONE).to.equal(true)
+				end
+			end
+		end)
+
+		it("puts on only what the save owns", function()
+			local pass = passWith({ "outfit:BowTie", "theme:Mint" })
+			expect(PassWearRules.set(pass, "outfit", "Crown")).to.equal(false)
+			expect(PassWearRules.set(pass, "outfit", "Mint")).to.equal(false)
+			expect(PassWearRules.set(pass, "frame", "Gold")).to.equal(false)
+			expect(PassWearRules.set(pass, "outfit", "")).to.equal(false)
+			expect(PassWearRules.worn(pass, "outfit")).to.equal(nil)
+			expect(PassWearRules.set(pass, "outfit", "BowTie")).to.equal(true)
+			expect(PassWearRules.set(pass, "outfit", "BowTie")).to.equal(false) -- no change
+			expect(PassWearRules.worn(pass, "outfit")).to.equal("BowTie")
+			expect(PassWearRules.worn(pass, "theme")).to.equal(nil)
+			expect(PassWearRules.set(pass, "theme", "Mint")).to.equal(true)
+			expect(PassWearRules.worn(pass, "theme")).to.equal("Mint")
+		end)
+
+		it("takes a kind off, and only when something is on", function()
+			local pass = passWith({ "outfit:BowTie" })
+			expect(PassWearRules.set(pass, "outfit", PassWearRules.NONE)).to.equal(false)
+			PassWearRules.set(pass, "outfit", "BowTie")
+			expect(PassWearRules.set(pass, "outfit", PassWearRules.NONE)).to.equal(true)
+			expect(PassWearRules.worn(pass, "outfit")).to.equal(nil)
+		end)
+
+		it("never shows a pick the save does not own", function()
+			local pass = passWith({})
+			pass.wear.outfit = "Crown" -- a damaged or edited record
+			pass.wear.theme = "NoSuchTheme"
+			expect(PassWearRules.worn(pass, "outfit")).to.equal(nil)
+			expect(PassWearRules.worn(pass, "theme")).to.equal(nil)
+			expect(next(PassWearRules.state(pass).wear)).to.equal(nil)
+		end)
+
+		it("puts a first outfit or theme on by itself, and leaves a second one off", function()
+			local pass = passWith({})
+			pass.items["outfit:BowTie"] = true
+			expect(PassWearRules.onGiven(pass, reward("outfit", "BowTie"))).to.equal(true)
+			pass.items["outfit:Crown"] = true
+			expect(PassWearRules.onGiven(pass, reward("outfit", "Crown"))).to.equal(false)
+			expect(PassWearRules.worn(pass, "outfit")).to.equal("BowTie")
+			pass.items["theme:Mint"] = true
+			expect(PassWearRules.onGiven(pass, reward("theme", "Mint"))).to.equal(true)
+			expect(PassWearRules.worn(pass, "theme")).to.equal("Mint")
+			expect(PassWearRules.onGiven(pass, reward("frame", "Gold"))).to.equal(false)
+			expect(PassWearRules.onGiven(pass, reward("outfit", "Scarf"))).to.equal(false) -- not owned
+		end)
+
+		it("keeps what is on through the save and into the next season", function()
+			local pass = passWith({ "outfit:BowTie", "theme:Mint" })
+			PassWearRules.set(pass, "outfit", "BowTie")
+			PassWearRules.set(pass, "theme", "Mint")
+			local again = CatPassRules.clean(pass)
+			expect(PassWearRules.worn(again, "outfit")).to.equal("BowTie")
+			CatPassRules.roll(again, SEASON.endsAt + 10) -- between seasons
+			expect(again.season).to.equal(0)
+			expect(PassWearRules.worn(again, "outfit")).to.equal("BowTie")
+			expect(PassWearRules.worn(again, "theme")).to.equal("Mint")
+		end)
+
+		it("cleans a damaged wear record", function()
+			local raw: { [string]: any } = {
+				wear = { outfit = 5, theme = string.rep("x", 40), [3] = "Mint", frame = "Gold" },
+			}
+			local pass = CatPassRules.clean(raw)
+			expect(pass.wear.outfit).to.equal(nil)
+			expect(pass.wear.theme).to.equal(nil)
+			expect(pass.wear.frame).to.equal("Gold") -- kept as text; PassWearRules never shows it
+			expect(next(CatPassRules.clean(nil).wear)).to.equal(nil)
+			expect(next(CatPassRules.clean({ wear = "BowTie" }).wear)).to.equal(nil)
+		end)
+
+		it("sends the client what is owned, in the window's order, and what is on", function()
+			local pass = passWith({ "outfit:Crown", "outfit:BowTie", "theme:Lilac", "frame:Gold" })
+			PassWearRules.set(pass, "outfit", "Crown")
+			local state = PassWearRules.state(pass)
+			expect(#state.owned.outfit).to.equal(2)
+			expect(state.owned.outfit[1]).to.equal("BowTie")
+			expect(state.owned.outfit[2]).to.equal("Crown")
+			expect(state.owned.theme[1]).to.equal("Lilac")
+			expect(state.wear.outfit).to.equal("Crown")
+			expect(state.wear.theme).to.equal(nil)
+		end)
+
+		it("reads the state on the client with care", function()
+			local clean = PassWearRules.cleanState({
+				owned = { outfit = { "BowTie", "Nope", 7 }, theme = "Mint" },
+				wear = { outfit = "Crown", theme = "Mint" },
+			})
+			expect(#clean.owned.outfit).to.equal(1)
+			expect(#clean.owned.theme).to.equal(0)
+			expect(clean.wear.outfit).to.equal(nil) -- not in the owned list
+			expect(clean.wear.theme).to.equal(nil)
+			local none = PassWearRules.cleanState(nil)
+			expect(#none.owned.outfit).to.equal(0)
+			expect(PassWearRules.outfitOf("BowTie")).to.equal("BowTie")
+			expect(PassWearRules.outfitOf("Mint")).to.equal(nil)
+			expect(PassWearRules.outfitOf(5)).to.equal(nil)
+		end)
+
+		it("places a hat on the crown and a collar in front of the chest", function()
+			-- a pet at cat size, facing -Z (Model-Agent's numbers)
+			local head = Vector3.new(0, 1.17, -0.52)
+			local headSize = Vector3.new(1.0, 0.84, 0.8)
+			local body = Vector3.new(0, 0.62, 0.12)
+			local bodySize = Vector3.new(0.78, 0.58, 0.95)
+			local neck = Vector3.new(0, 0.85, -0.3)
+			local hat = PassWearRules.place("Head", head, headSize, body, bodySize, neck)
+			local top = 1.17 + 0.42
+			expect(hat.Y < top).to.equal(true) -- sunk into the crown, never floating
+			expect(hat.Y > top - 0.1).to.equal(true)
+			expect(math.abs(hat.Z - -0.52) < 1e-4).to.equal(true)
+			local collar = PassWearRules.place("Neck", head, headSize, body, bodySize, neck)
+			expect(math.abs(collar.Y - 0.85) < 1e-4).to.equal(true)
+			expect(collar.Z < 0.12 - 0.95 / 2).to.equal(true) -- in front of the chest
+			expect(collar.Z > -0.52 - 0.4).to.equal(true) -- and behind the face's front
+		end)
+	end)
+
+	describe("CatPass window tiles with passWear", function()
+		local function stateAt(points: number): CatPassRules.State
+			local pass = CatPassRules.clean(nil)
+			CatPassRules.roll(pass, NOW)
+			pass.points = points
+			pass.owned = true
+			local state = CatPassRules.state(pass, SEASON, NOW, false)
+			for level = 1, 10 do
+				state.free[tostring(level)] = true
+			end
+			state.paid["5"] = true
+			return state
+		end
+		local wear: PassWearRules.State = {
+			owned = { outfit = { "BowTie", "FlowerCrown" }, theme = { "Mint" } },
+			wear = { outfit = "BowTie" },
+		}
+
+		it("makes a claimed outfit or theme a button, and no other tile", function()
+			local columns = CatPassViewRules.columns(stateAt(1000))
+			expect(CatPassViewRules.wearOf(columns[6].free, wear)).to.equal(CatPassViewRules.WORN)
+			expect(CatPassViewRules.wearOf(columns[5].paid, wear)).to.equal(CatPassViewRules.OWNED)
+			expect(CatPassViewRules.wearOf(columns[10].free, wear)).to.equal(CatPassViewRules.OWNED)
+			expect(CatPassViewRules.wearOf(columns[1].free, wear)).to.equal(nil) -- coins
+			expect(CatPassViewRules.wearOf(columns[18].free, wear)).to.equal(nil) -- not claimed
+			expect(CatPassViewRules.wearOf(columns[10].paid, wear)).to.equal(nil) -- waits for its Claim
+			expect(CatPassViewRules.wearOf(columns[6].free, nil)).to.equal(nil) -- the switch off
+		end)
+
+		it("is not a button for a claim the server does not list as owned", function()
+			local columns = CatPassViewRules.columns(stateAt(1000))
+			local none: PassWearRules.State = { owned = { outfit = {}, theme = {} }, wear = {} }
+			expect(CatPassViewRules.wearOf(columns[6].free, none)).to.equal(nil)
+		end)
+
+		it(
+			"lists every outfit and theme on the page, owned ones as buttons and the rest locked",
+			function()
+				local page = CatPassViewRules.wardrobe(wear)
+				expect(#page).to.equal(6)
+				local bow = page[1].top :: CatPassViewRules.Cell
+				local sailor = page[2].top :: CatPassViewRules.Cell
+				local mint = page[1].bottom :: CatPassViewRules.Cell
+				local peach = page[2].bottom :: CatPassViewRules.Cell
+				expect(bow.words).to.equal("Bow tie")
+				expect(bow.icon).to.equal("Bow") -- the track's own picture
+				expect(CatPassViewRules.wearOf(bow, wear)).to.equal(CatPassViewRules.WORN)
+				expect(sailor.state).to.equal(CatPassViewRules.SHUT)
+				expect(CatPassViewRules.wearOf(sailor, wear)).to.equal(nil)
+				expect(CatPassViewRules.wearOf(mint, wear)).to.equal(CatPassViewRules.OWNED)
+				expect(peach.state).to.equal(CatPassViewRules.SHUT)
+				expect(page[4].bottom).to.equal(nil) -- three themes
+				expect(page[6].top ~= nil).to.equal(true)
+			end
+		)
+
+		it("says On, Wear or Use, and asks for the item or to take it off", function()
+			local columns = CatPassViewRules.columns(stateAt(1000))
+			local bow, crown, mint = columns[6].free, columns[5].paid, columns[10].free
+			expect(CatPassViewRules.wearWords(bow, CatPassViewRules.WORN)).to.equal("On")
+			expect(CatPassViewRules.wearWords(crown, CatPassViewRules.OWNED)).to.equal("Wear")
+			expect(CatPassViewRules.wearWords(mint, CatPassViewRules.OWNED)).to.equal("Use")
+			expect(CatPassViewRules.wearAsk(bow, CatPassViewRules.WORN)).to.equal(
+				PassWearRules.NONE
+			)
+			expect(CatPassViewRules.wearAsk(crown, CatPassViewRules.OWNED)).to.equal("FlowerCrown")
+			expect(CatPassViewRules.wearSays(bow, CatPassViewRules.WORN)).to.equal(
+				"Take off Bow tie"
+			)
+			expect(CatPassViewRules.wearSays(mint, CatPassViewRules.OWNED)).to.equal(
+				"Put on Mint walls"
+			)
+		end)
+	end)
+end
