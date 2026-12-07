@@ -54,7 +54,7 @@ local SIZES = {
 		gap = 12,
 		face = 64,
 		guest = 26,
-		stayH = 112,
+		stayH = 104, -- plus the holder's 2 x STAY_EDGE
 		stayLabel = 26,
 		stayPay = 22,
 		stayBest = 17,
@@ -75,7 +75,7 @@ local SIZES = {
 		gap = 8,
 		face = 44,
 		guest = 22,
-		stayH = 92,
+		stayH = 84, -- plus the holder's 2 x STAY_EDGE: the row is the 92 it has always been
 		stayLabel = 22,
 		stayPay = 19,
 		stayBest = 15,
@@ -106,6 +106,7 @@ type Parts = {
 	face: Frame,
 	guest: TextLabel,
 	stayRow: ScrollingFrame,
+	stayPad: UIPadding,
 	stayGrid: UIGridLayout,
 	stays: { Stay },
 	roomRow: Frame,
@@ -259,7 +260,15 @@ local function redraw()
 	local across = if big then 2 else math.max(#options, 1)
 	across = math.min(across, math.max(#options, 1))
 	local down = math.ceil(math.max(#options, 1) / across)
-	local tall = down * stayH + (down - 1) * 10 + 2 * STAY_EDGE
+	-- the holder's own edge is only there for cards that can scroll under it; the three hour stays never do, and
+	-- 8 px of it pushed Collect all off a phone
+	-- the holder keeps this much room around its cards, or its edge cuts their outline. The three hour stays give
+	-- it back out of their own height, so the row is as tall as it always was and Collect all stays on the screen.
+	local edge = STAY_EDGE
+	local pad = UDim.new(0, edge)
+	p.stayPad.PaddingLeft, p.stayPad.PaddingRight = pad, pad
+	p.stayPad.PaddingTop, p.stayPad.PaddingBottom = pad, pad
+	local tall = down * stayH + (down - 1) * 10 + 2 * edge
 	-- the cards scroll only when they do not fit: on a short screen the rooms and Collect all stay on the screen
 	-- what the window needs under the stays: the band, the padding, the guest, the rooms, Collect all and the gaps
 	local others = s.band
@@ -274,12 +283,12 @@ local function redraw()
 	-- when the cards do not all fit, the cut is always the same: one row and the next card's name under it, so it
 	-- reads as "there is more here" and not as a card that lost its bottom half. A screen too short even for that
 	-- cuts where it must, and the cards still scroll.
-	local cut = stayH + 10 + STAY_PEEK + 2 * STAY_EDGE
+	local cut = stayH + 10 + STAY_PEEK + 2 * edge
 	local room = if down > 1 and tall > spare
 		then math.clamp(math.min(cut, tall), math.min(tall, tap), math.max(spare, tap))
 		else tall
 	local bar = if room < tall then SCROLL_BAR else 0
-	local stayW = math.floor((inner - bar - 2 * STAY_EDGE - (across - 1) * 10) / across)
+	local stayW = math.floor((inner - bar - 2 * edge - (across - 1) * 10) / across)
 	p.stayGrid.CellSize = UDim2.fromOffset(stayW, stayH)
 	p.stayRow.CanvasSize = UDim2.fromOffset(0, tall)
 	p.stayRow.ScrollingEnabled = room < tall
@@ -312,7 +321,8 @@ local function redraw()
 			local rolls = option.rolls
 			stay.odds.TextSize = s.stayOdds
 			local lines = if rolls then #rolls else 2
-			stay.odds.Size = UDim2.new(1, 0, 0, (s.stayOdds + LINE_GAP) * lines + 4)
+			local step = s.stayOdds + (if rolls then LINE_GAP else 0)
+			stay.odds.Size = UDim2.new(1, 0, 0, step * lines + 4)
 			stay.odds.Text = if rolls then HotelViewRules.rollLines(rolls) else option.chances
 		end
 	end
@@ -517,6 +527,7 @@ function HotelWindow.build(root: Instance): Frame
 		face = face,
 		guest = guest,
 		stayRow = stayRow,
+		stayPad = stayPad,
 		stayGrid = stayGrid,
 		stays = stays,
 		roomRow = roomRow,
