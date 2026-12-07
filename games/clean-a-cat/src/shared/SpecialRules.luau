@@ -72,7 +72,7 @@ end
 
 -- Which special cat a visitor brings.
 function SpecialRules.pickCat(random: () -> number): string
-	local cats = CatRules.SPECIAL_CATS
+	local cats = CatRules.specialCats() -- (catVariants) with its two while that switch is on
 	return cats[math.clamp(math.floor(random() * #cats) + 1, 1, #cats)]
 end
 
@@ -83,7 +83,7 @@ end
 
 -- The visitor's look for a special cat, by its place in SPECIAL_CATS, so a cat always comes with the same person.
 function SpecialRules.lookFor(cat: string): string
-	local at = table.find(CatRules.SPECIAL_CATS, cat) or 1
+	local at = table.find(CatRules.specialsFor(true), cat) or 1
 	return SpecialRules.LOOKS[(at - 1) % #SpecialRules.LOOKS + 1]
 end
 

@@ -74,6 +74,65 @@ return function()
 		end)
 	end)
 
+	describe("CatRules cat variants (catVariants, issue 1887)", function()
+		it(
+			"is off by default and brings the line to 24, 24, 24, 12 and 12 with the other two switches",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[CatRules.VARIANT_FLAG]).to.equal(true)
+				local all = CatRules.rosterFor(true, true, true)
+				local want: { [string]: number } =
+					{ Common = 24, Uncommon = 24, Rare = 24, Epic = 12, Legendary = 12 }
+				for rarity, count in want do
+					expect(#all[rarity]).to.equal(count)
+				end
+				expect(#CatRules.specialsFor(true)).to.equal(12)
+				-- alone it adds its own cats to the first ten
+				local alone = CatRules.rosterFor(false, false, true)
+				expect(#alone.Common).to.equal(#CatRules.ROSTER.Common + 15)
+				expect(#alone.Legendary).to.equal(#CatRules.ROSTER.Legendary + 6)
+			end
+		)
+
+		it("changes nothing with the switch off: the same tables as before", function()
+			expect(CatRules.rosterFor(false, false, false)).to.equal(CatRules.ROSTER)
+			expect(CatRules.rosterFor(true, true, false)).to.equal(CatRules.rosterFor(true, true))
+			expect(CatRules.rosterFor(true, true, nil)).to.equal(CatRules.rosterFor(true, true))
+			expect(CatRules.rosterFor(true, true, true)).to.equal(
+				CatRules.rosterFor(true, true, true)
+			)
+			expect(CatRules.specialsFor(false)).to.equal(CatRules.SPECIAL_CATS)
+			expect(CatRules.specialsFor(nil)).to.equal(CatRules.SPECIAL_CATS)
+			expect(CatRules.specialCats()).to.equal(CatRules.SPECIAL_CATS) -- the switch is off in tests
+			-- the first ten special cats keep their places, so each keeps its visitor's look
+			for at, name in CatRules.SPECIAL_CATS do
+				expect(CatRules.specialsFor(true)[at]).to.equal(name)
+			end
+		end)
+
+		it("keeps every name unique and one word, with its rarity", function()
+			local seen: { [string]: boolean } = {}
+			for rarity, names in CatRules.rosterFor(true, true, true) do
+				for _, name in names do
+					expect(seen[name]).to.equal(nil)
+					seen[name] = true
+					-- Butterscotch is the one name of 12 letters (Design-Agent's list on issue 1887)
+					expect(#name <= 12).to.equal(true)
+					expect(string.find(name, "%s")).to.equal(nil)
+					expect(CatRules.rarityOf(name)).to.equal(rarity)
+					expect(CatRules.isSpecial(name)).to.equal(false)
+				end
+			end
+			for _, name in CatRules.specialsFor(true) do
+				expect(seen[name]).to.equal(nil)
+				seen[name] = true
+				expect(CatRules.rarityOf(name)).to.equal(CatRules.SPECIAL) -- also with the switch off
+				expect(CatRules.isSpecial(name)).to.equal(true)
+			end
+			expect(CatRules.rarityOf("Glacier")).to.equal("Legendary")
+			expect(CatRules.isSpecial("Clockwork")).to.equal(true)
+		end)
+	end)
+
 	describe("CatRules new coats (newCoats)", function()
 		it("is off by default and adds five Epic and three Legendary coats", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[CatRules.NEW_FLAG]).to.equal(true)
