@@ -76,6 +76,7 @@ type Owner = {
 	index: number,
 	spot: number?, -- (waitLeft) the waiting spot they hold
 	stop: (() -> ())?, -- (waitLeft) ends the walk they are on
+	arriveAt: number?, -- (waitLeft) os.clock() their walk to the pickup end reaches it
 }
 
 local waiting: { Owner } = {}
@@ -308,11 +309,17 @@ local function stepAside(copy: Model, from: CFrame, to: CFrame)
 end
 
 -- (waitLeft) Walks the copy from `from` through `points` and leaves it on `final`, facing as `final` does; on the way
--- it faces along each leg. Returns a function that ends the walk where it is. Reduced Motion: there at once.
-local function walkTo(copy: Model, from: CFrame, points: { Vector3 }, final: CFrame): () -> ()
+-- it faces along each leg. Returns a function that ends the walk where it is, and the seconds it takes. Reduced
+-- Motion: there at once.
+local function walkTo(
+	copy: Model,
+	from: CFrame,
+	points: { Vector3 },
+	final: CFrame
+): (() -> (), number)
 	if Effects.reducedMotion() then
 		put(copy, final)
-		return function() end
+		return function() end, 0
 	end
 	local start = Vector3.new(from.Position.X, final.Position.Y, from.Position.Z)
 	local seconds = WaitAreaRules.seconds(start, points)
@@ -340,7 +347,7 @@ local function walkTo(copy: Model, from: CFrame, points: { Vector3 }, final: CFr
 			if facing then CFrame.lookAt(spot, spot + facing) else CFrame.new(spot) * final.Rotation
 		)
 	end)
-	return stop
+	return stop, seconds
 end
 
 local function arrive(owner: Owner, start: CFrame, copy: Model)
@@ -380,11 +387,13 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 			-- for a sitting pose (Motion-FX): the seat this owner stands at, nil for one who stands beside the seats
 			copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, seats[spot])
 		end
-		owner.stop = walkTo(
-			copy,
-			start,
-			WaitAreaRules.path(start.Position, start.LookVector, goal.Position),
-			goal
+		owner.stop = (
+			walkTo(
+				copy,
+				start,
+				WaitAreaRules.path(start.Position, start.LookVector, goal.Position),
+				goal
+			)
 		)
 	else
 		stepAside(copy, start, OwnerPickup.asideAt(start, owner.index))
@@ -560,19 +569,22 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 		end
 		local from = FlatFigures.groundOf(owner.copy) or stand
 		stand = SpaLayout.spot(WaitAreaRules.PICKUP_SPOT, player)
-		owner.stop = walkTo(owner.copy, from, { stand.Position }, stand)
+		local stopWalk, seconds = walkTo(owner.copy, from, { stand.Position }, stand)
+		owner.stop = stopWalk
+		owner.arriveAt = os.clock() + seconds
 	end
 	local floor = SpaLayout.spot("SpotQueue1", player).Position.Y
 	local meetAt = stand.Position + stand.LookVector * OwnerPickup.MEET_GAP
 	local to =
 		CFrame.lookAt(Vector3.new(meetAt.X, floor, meetAt.Z), Vector3.new(stand.X, floor, stand.Z))
-	CatWalkOut.play(cat, to, function()
+	-- The cat is out and waiting: the owner takes it, hearts go up and they leave.
+	local function met()
 		if owner.copy.Parent == nil then
 			return
 		end
 		local stop = owner.stop
 		if stop and owner.spot ~= nil then
-			stop() -- (waitLeft) the cat is here: they stand at the entrance now
+			stop() -- (waitLeft) the cat is here: they stand at the pickup end now
 			put(owner.copy, stand)
 		end
 		Effects.burst("bowHearts", stand.Position + Vector3.new(0, 3, 0))
@@ -583,6 +595,17 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 				walkOff(copy)
 			end
 		end)
+	end
+	CatWalkOut.play(cat, to, function()
+		-- (waitLeft) An owner still on their way keeps walking: the cat waits where it stands until they arrive.
+		-- Ending their walk the moment the cat was out read as a jump of about 9 studs toward the door
+		-- (Sync-Agent on dev, 2026-12-07).
+		local left = (owner.arriveAt or 0) - os.clock()
+		if left > 0.05 then
+			task.delay(left, met)
+		else
+			met()
+		end
 	end)
 	return true
 end
