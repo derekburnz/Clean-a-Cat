@@ -505,6 +505,9 @@ function BuildViewRules.builds(
 			if bitsOn then
 				row.bits = BuildViewRules.bitsOf(id, perk, places)
 			end
+			-- (buildBits) the bits and the row's dots say the step's change, so a buy row's small line keeps
+			-- only its price and time: no "Tier 1 to 2", no "1 to 2 tubs"
+			local hasBits = row.bits ~= nil and #row.bits > 0
 			if lines then
 				local line = BuildLineRules.lineOf(id)
 				if line then
@@ -532,7 +535,7 @@ function BuildViewRules.builds(
 				row.name = if have == 0 then item.name else named.name
 				if row.state == "done" then
 					row.say = `Tier {have}, the best · {does or "Built"}`
-				elseif row.state == "buy" and have > 0 then
+				elseif row.state == "buy" and have > 0 and not hasBits then
 					row.say = `Tier {have} to {have + 1} · {row.say}`
 				elseif row.state == "running" or row.state == "ready" then
 					row.say = `Tier {have + 1}: {row.say}`
@@ -543,7 +546,7 @@ function BuildViewRules.builds(
 				row.name = named.name
 				if row.state == "done" then
 					row.say = `{have} {named.unit}, the most`
-				elseif row.state == "buy" then
+				elseif row.state == "buy" and not hasBits then
 					row.say = `{have} to {have + 1} {named.unit} · {row.say}`
 				elseif row.state == "running" or row.state == "ready" then
 					row.say = `{have + 1} {named.unit}: {row.say}`

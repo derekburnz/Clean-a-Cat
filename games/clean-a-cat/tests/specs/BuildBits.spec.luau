@@ -133,6 +133,18 @@ return function()
 			expect(say(BuildViewRules.bitsOf("HotelRoom3", nil, nil))).to.equal(`Hotel 2 {ARROW} 3`)
 		end)
 
+		it("leaves the step's change to the bits on a buy row's small line", function()
+			local built = { SecondTub = true, Counter1 = true }
+			local off = BuildViewRules.builds({}, built, 0, with({}))
+			expect(string.find(find(off, "ThirdTub").say, "2 to 3 tubs", 1, true)).to.be.ok()
+			expect(string.find(find(off, "Counter2").say, "Tier 1 to 2", 1, true)).to.be.ok()
+			local on = BuildViewRules.builds({}, built, 0, with({ "buildBits" }))
+			expect(string.find(find(on, "ThirdTub").say, "2 to 3 tubs", 1, true)).to.equal(nil)
+			expect(string.find(find(on, "Counter2").say, "Tier 1 to 2", 1, true)).to.equal(nil)
+			-- the price and the time stay
+			expect(string.find(find(on, "ThirdTub").say, "coins", 1, true)).to.be.ok()
+		end)
+
 		it("keeps the words for a build with no number", function()
 			expect(#BuildViewRules.bitsOf("RugSet", CatalogueRules.PERKS.RugSet, nil)).to.equal(0)
 			expect(#BuildViewRules.bitsOf("CatHotel", nil, nil)).to.equal(0)
