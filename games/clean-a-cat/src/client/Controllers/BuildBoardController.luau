@@ -37,6 +37,7 @@ local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local SpaTierRules = require(Shared:WaitForChild("SpaTierRules"))
 
 local FLAG = "builds"
 local BELL_FLAG = "longBuildOffer"
@@ -153,6 +154,10 @@ local function startable(item: BuildRules.Item): boolean
 		return true
 	end
 	if item.requires and not built[item.requires] then
+		return false
+	end
+	-- (spaTiers) a later section's build waits for the spa's tier
+	if item.tier and SpaTierRules.tier(built) < item.tier then
 		return false
 	end
 	local second = Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "SecondBuilder")
