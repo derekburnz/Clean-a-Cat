@@ -495,6 +495,7 @@ LiveFlags.KEYS = {
 	"checkinToday", -- (with checkinCard; issue 1937, Derek 2026-12-06) on the check in card today is a yellow tile with a thick gold edge and a Today tag, the day after has a lilac edge and a Next tag, and taken days are dimmed, so the three cannot be mixed up (UI/CheckinCard); client only; off by default
 	"catPass", -- the CatPass (issue 1883): quests, Next goals and hand washes give paw points, 30 levels a season, a free reward on each; CatPassService and the CatPass window
 	"passWear", -- CatPass outfits and spa themes show in the game (issue 1883, claim issue 1979; Derek 2026-12-06: "cat outfits for pets and spa themes ... make sure they work properly"): a claimed outfit was only saved as owned; now the outfit a player picks is worn by all their pets on every screen (CleanACat_Outfit_<id> on the head or neck) and the theme they pick stands in their spa (CleanACat_Theme_<id> at SpotWallpaper); a claimed one goes on by itself while nothing of its kind is on, and the CatPass window lists what is owned to change it or take it off (PassWearRules, PassWearService, Spa/PetOutfit, PetController); needs catPass; server and client; off by default
+	"arrivalClock", -- customers arrive on a clock (issue 2000, Derek 2026-12-07: "limited by the time it takes customers to appear not by space on the counter ... should still fill up entire counter slowly but surely if there is space just not instant appearances after putting back"): after a visit's first customer, the next walks in only 12 seconds after the counter was first seen with a free place since the last arrival, one second less for each built tub and the Cat Cafe Corner, never under 8; an empty counter waits too, and a counter that is full again stops the count; before, a free place filled after 6 seconds (2 with every tub) and an empty counter at once; a new spa's first customers are as they were (ArrivalRules, BuildRules.arrivalSeconds, SpaService mayJoin); server only; off by default
 	"catPassPaid", -- the CatPass paid track (issue 1883): one developer product a season, one more fixed reward on every level; needs catPass
 	"crateTypes", -- crate types, first part (issue 1892): the normal crate becomes the Bubble Crate with kinder odds 42, 28, 18, 9, 3, Pearl and Halo, and a luck counter (the 10th crate in a row with no Epic or better gives one)
 	"spaInside", -- (issue 1890, Derek 2026-12-06) the walk-in spa: Model-Agent's deeper room on the deeper street, the counter moved inside with a drop off end and a pickup end, the owners waiting on the lobby's seats or standing places, and customers walking in and out through the one door (SpaLayout.INSIDE_SPOTS, PlotService, WalkRules.doorVia, CustomerWalkController, WaitAreaRules); needs bigSpa and buildLines; the room is chosen when the plots are placed, so it takes effect on the next server; server and client; off by default
@@ -971,6 +972,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	checkinToday = true,
 	catPass = true,
 	catPassPaid = true,
+	arrivalClock = true,
 	passWear = true,
 	crateTypes = true,
 	spaInside = true,
