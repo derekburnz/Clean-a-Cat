@@ -8,6 +8,11 @@
   },
   "Rarity": "Epic",
   "Cat": "Galaxy",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -529,8 +534,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.011
+           1.2034,
+           0.5344
           ],
           "orientation": [
            [
@@ -560,19 +565,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.52,
            0.39,
            -0.229
           ],
           "orientation": [
            [
-            0.866,
-            -0.5,
+            0.0,
+            -1.0,
             0.0
            ],
            [
-            0.5,
-            0.866,
+            1.0,
+            0.0,
             0.0
            ],
            [
@@ -632,251 +637,6 @@
       "CanCollide": false,
       "CanTouch": false,
       "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.5362,
-         -1.1499
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.7071,
-          0.7071
-         ],
-         [
-          0.0,
-          -0.7071,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.07,
-       0.238,
-       0.04
-      ],
-      "Color": [
-       1.0,
-       0.9569,
-       0.6902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.534,
-         -1.1521
-        ],
-        "orientation": [
-         [
-          0.309,
-          -0.9511,
-          0.0
-         ],
-         [
-          0.6725,
-          0.2185,
-          0.7071
-         ],
-         [
-          -0.6725,
-          -0.2185,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.07,
-       0.238,
-       0.04
-      ],
-      "Color": [
-       1.0,
-       0.9569,
-       0.6902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.5319,
-         -1.1542
-        ],
-        "orientation": [
-         [
-          0.309,
-          0.9511,
-          0.0
-         ],
-         [
-          -0.6725,
-          0.2185,
-          0.7071
-         ],
-         [
-          0.6725,
-          -0.2185,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.07,
-       0.238,
-       0.04
-      ],
-      "Color": [
-       1.0,
-       0.9569,
-       0.6902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.5298,
-         -1.1563
-        ],
-        "orientation": [
-         [
-          0.809,
-          -0.5878,
-          0.0
-         ],
-         [
-          0.4156,
-          0.5721,
-          0.7071
-         ],
-         [
-          -0.4156,
-          -0.5721,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.07,
-       0.238,
-       0.04
-      ],
-      "Color": [
-       1.0,
-       0.9569,
-       0.6902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.5277,
-         -1.1584
-        ],
-        "orientation": [
-         [
-          0.809,
-          0.5878,
-          0.0
-         ],
-         [
-          -0.4156,
-          0.5721,
-          0.7071
-         ],
-         [
-          0.4156,
-          -0.5721,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.07,
-       0.238,
-       0.04
-      ],
-      "Color": [
-       1.0,
-       0.9569,
-       0.6902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
@@ -2668,8 +2428,8 @@
          "CFrame": {
           "position": [
            -0.1801,
-           0.679,
-           -1.2018
+           0.6935,
+           -1.1873
           ],
           "orientation": [
            [
@@ -2693,7 +2453,7 @@
         "Size": [
          0.2727,
          0.1254,
-         0.2475
+         0.2065
         ],
         "Color": [
          0.4196,
@@ -2712,7 +2472,7 @@
           "position": [
            0.0909,
            -0.0447,
-           -0.0028
+           -0.0013
           ],
           "orientation": [
            [
@@ -2795,8 +2555,8 @@
          "CFrame": {
           "position": [
            0.0017,
-           0.5683,
-           -1.1579
+           0.5838,
+           -1.1423
           ],
           "orientation": [
            [
@@ -2820,7 +2580,7 @@
         "Size": [
          0.2727,
          0.0933,
-         0.1642
+         0.1202
         ],
         "Color": [
          0.4196,
@@ -2891,8 +2651,8 @@
        "OptionalCFrame": {
         "position": [
          -0.0892,
-         0.6454,
-         -1.1722
+         0.661,
+         -1.1566
         ],
         "orientation": [
          [
@@ -4083,6 +3843,925 @@
       }
      },
      "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Tangle03"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Galaxy_Dirty_Loaf/25"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.1091,
+           -1.2325
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ],
+           [
+            0.0,
+            -0.7071,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.4565,
+         0.4565,
+         0.4565
+        ],
+        "Color": [
+         0.5569,
+         0.4863,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Ball",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           -1.0335,
+           0.2852
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            -0.7071
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Galaxy_Dirty_Loaf/25",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.9323,
+           -1.0557
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            0.7071,
+            0.0,
+            0.7071
+           ],
+           [
+            -0.7071,
+            0.0,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.2391,
+         0.2391
+        ],
+        "Color": [
+         0.2314,
+         0.298,
+         0.549
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.0761,
+           1.0784,
+           -1.3862
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ],
+           [
+            0.0,
+            -0.7071,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1957,
+         0.1565,
+         0.1174
+        ],
+        "Color": [
+         0.7882,
+         0.7216,
+         0.9098
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Prop"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Galaxy_Dirty_Loaf/26"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0505,
+           0.9629,
+           -1.5257
+          ],
+          "orientation": [
+           [
+            -0.1524,
+            -0.3635,
+            -0.919
+           ],
+           [
+            0.441,
+            0.8072,
+            -0.3924
+           ],
+           [
+            0.8845,
+            -0.4651,
+            0.0372
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.3315,
+           0.0,
+           0.0
+          ],
+          "orientation": [
+           [
+            -0.1524,
+            0.441,
+            0.8845
+           ],
+           [
+            -0.3635,
+            0.8072,
+            -0.4651
+           ],
+           [
+            -0.919,
+            -0.3924,
+            0.0372
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Galaxy_Dirty_Loaf/26",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2891,
+           1.0695,
+           -1.0752
+          ],
+          "orientation": [
+           [
+            0.8721,
+            -0.3635,
+            0.3275
+           ],
+           [
+            0.1193,
+            0.8072,
+            0.5781
+           ],
+           [
+            -0.4745,
+            -0.4651,
+            0.7474
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.1961,
+           1.1707,
+           -0.9723
+          ],
+          "orientation": [
+           [
+            0.5915,
+            -0.3635,
+            0.7197
+           ],
+           [
+            -0.1857,
+            0.8072,
+            0.5603
+           ],
+           [
+            -0.7846,
+            -0.4651,
+            0.41
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.0505,
+           1.2553,
+           -0.9392
+          ],
+          "orientation": [
+           [
+            0.1524,
+            -0.3635,
+            0.919
+           ],
+           [
+            -0.441,
+            0.8072,
+            0.3924
+           ],
+           [
+            -0.8845,
+            -0.4651,
+            -0.0372
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1086,
+           1.3007,
+           -0.9847
+          ],
+          "orientation": [
+           [
+            -0.3275,
+            -0.3635,
+            0.8721
+           ],
+           [
+            -0.5781,
+            0.8072,
+            0.1193
+           ],
+           [
+            -0.7474,
+            -0.4651,
+            -0.4745
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2386,
+           1.2949,
+           -1.0965
+          ],
+          "orientation": [
+           [
+            -0.7197,
+            -0.3635,
+            0.5915
+           ],
+           [
+            -0.5603,
+            0.8072,
+            -0.1857
+           ],
+           [
+            -0.41,
+            -0.4651,
+            -0.7846
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3047,
+           1.2392,
+           -1.2448
+          ],
+          "orientation": [
+           [
+            -0.919,
+            -0.3635,
+            0.1524
+           ],
+           [
+            -0.3924,
+            0.8072,
+            -0.441
+           ],
+           [
+            0.0372,
+            -0.4651,
+            -0.8845
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2891,
+           1.1487,
+           -1.3898
+          ],
+          "orientation": [
+           [
+            -0.8721,
+            -0.3635,
+            -0.3275
+           ],
+           [
+            -0.1193,
+            0.8072,
+            -0.5781
+           ],
+           [
+            0.4745,
+            -0.4651,
+            -0.7474
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1961,
+           1.0475,
+           -1.4926
+          ],
+          "orientation": [
+           [
+            -0.5915,
+            -0.3635,
+            -0.7197
+           ],
+           [
+            0.1857,
+            0.8072,
+            -0.5603
+           ],
+           [
+            0.7846,
+            -0.4651,
+            -0.41
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.1086,
+           0.9175,
+           -1.4802
+          ],
+          "orientation": [
+           [
+            0.3275,
+            -0.3635,
+            -0.8721
+           ],
+           [
+            0.5781,
+            0.8072,
+            -0.1193
+           ],
+           [
+            0.7474,
+            -0.4651,
+            0.4745
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2386,
+           0.9233,
+           -1.3684
+          ],
+          "orientation": [
+           [
+            0.7197,
+            -0.3635,
+            -0.5915
+           ],
+           [
+            0.5603,
+            0.8072,
+            0.1857
+           ],
+           [
+            0.41,
+            -0.4651,
+            0.7846
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.3047,
+           0.979,
+           -1.2201
+          ],
+          "orientation": [
+           [
+            0.919,
+            -0.3635,
+            -0.1524
+           ],
+           [
+            0.3924,
+            0.8072,
+            0.441
+           ],
+           [
+            -0.0372,
+            -0.4651,
+            0.8845
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.038,
+         0.2066
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         1.1091,
+         -1.2325
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Galaxy_Dirty_Loaf_Glow"
     }
    ],
    "properties": {
@@ -6227,7 +6906,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Galaxy_Dirty_Loaf/25"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Galaxy_Dirty_Loaf/27"
    },
    "children": [
     {
@@ -6305,7 +6984,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Galaxy_Dirty_Loaf/25"
+      "Rojo_Id": "CleanACat_Cat_Galaxy_Dirty_Loaf/27"
      }
     },
     {
@@ -6391,7 +7070,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Galaxy_Dirty_Loaf/26"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Galaxy_Dirty_Loaf/28"
    },
    "children": [
     {
@@ -6469,7 +7148,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Galaxy_Dirty_Loaf/26"
+      "Rojo_Id": "CleanACat_Cat_Galaxy_Dirty_Loaf/28"
      }
     },
     {
@@ -6573,7 +7252,7 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Galaxy_Dirty_Loaf/27",
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Galaxy_Dirty_Loaf/29",
       "DirtLevel": 2
      },
      "children": [
@@ -6652,7 +7331,7 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Cat_Galaxy_Dirty_Loaf/27"
+        "Rojo_Id": "CleanACat_Cat_Galaxy_Dirty_Loaf/29"
        }
       }
      ],

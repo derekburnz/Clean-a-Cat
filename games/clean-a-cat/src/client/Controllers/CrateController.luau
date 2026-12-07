@@ -535,6 +535,12 @@ function CrateController.Start()
 	UI.onPetCrate(function(kind: string)
 		CrateController.lookInside:Fire(kind)
 	end)
+	-- (crateOpenNow, issue 1941) the row's Open opens one crate at once; the server checks the crate is held
+	UI.onPetCrateOpen(function(kind: string)
+		if not busy then
+			Remotes.event("RequestOpenCrate"):FireServer(kind)
+		end
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. MENU_FLAG)
 		:Connect(function()
 			if not busy then

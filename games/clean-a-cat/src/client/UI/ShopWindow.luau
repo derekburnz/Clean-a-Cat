@@ -44,6 +44,30 @@ local function ownedInk(): Color3
 		else OWNED_GREEN
 end
 local SALE_RED = Color3.fromHex("E83A3A") -- the launch sale's tag (issue 1032)
+-- (switch redStrike, issue 1859, Derek 2026-12-06: "for the store where you have prices crossed out use a red line to
+-- cross it out shows easier") the old price is crossed out by a red bar with a white rim, drawn over the words and
+-- thick enough for a phone, in place of the thin line in the words' own pale colour.
+local RED_STRIKE_FLAG = "redStrike"
+local STRIKE_RED = Color3.fromHex("E0475B")
+local STRIKE_THICK = 4 -- design px
+
+-- (redStrike) The red bar over an old price's label.
+local function strikeOver(label: GuiObject)
+	local bar = Instance.new("Frame")
+	bar.Name = "Strike"
+	bar.BorderSizePixel = 0
+	bar.BackgroundColor3 = STRIKE_RED
+	bar.AnchorPoint = Vector2.new(0.5, 0.5)
+	bar.Position = UDim2.fromScale(0.5, 0.52)
+	bar.Size = UDim2.new(1, 6, 0, STRIKE_THICK)
+	bar.Rotation = -10
+	bar.ZIndex = label.ZIndex + 1
+	Kit.corner(bar, UDim.new(1, 0))
+	local rim = Kit.stroke(bar, 1)
+	rim.Color = Kit.WHITE
+	bar.Parent = label
+end
+
 local STRUCK = "#DFFFD2" -- the struck regular price on the green button: pale, so the sale price reads first
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window's default is 33)
@@ -365,7 +389,12 @@ local function priceButton(
 		label.RichText = true
 		label.TextSize = wasSize
 		label.TextColor3 = Color3.fromHex(string.sub(STRUCK, 2))
-		label.Text = `<s>{was}</s>`
+		if LiveFlags.isOn(RED_STRIKE_FLAG) then
+			label.Text = tostring(was)
+			strikeOver(label)
+		else
+			label.Text = `<s>{was}</s>`
+		end
 		buy:SetAttribute("Says", `Buy {card.name} for {card.price} Robux, was {was}`)
 	end
 	local price = Kit.outlined("Robux", row)
@@ -486,7 +515,10 @@ end
 -- price button. Its tap area keeps MIN_TAP real px.
 local INFO_DOT = 30 -- design px
 local function infoDot(card: ShopViewRules.Card, parent: Instance)
-	if not LiveFlags.isOn(ShopViewRules.INFO_FLAG) or ShopViewRules.infoOf(card.key) == nil then
+	if
+		not LiveFlags.isOn(ShopViewRules.INFO_FLAG)
+		or ShopViewRules.infoOf(card.key, LiveFlags.isOn) == nil
+	then
 		return
 	end
 	local reach = tapSize(INFO_DOT + 8)
@@ -530,7 +562,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		old:Destroy()
 	end
 	local key = infoKey
-	local info = if key then ShopViewRules.infoOf(key) else nil
+	local info = if key then ShopViewRules.infoOf(key, LiveFlags.isOn) else nil
 	if key == nil or info == nil or not LiveFlags.isOn(ShopViewRules.INFO_FLAG) then
 		infoKey = nil
 		return
@@ -629,7 +661,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		line.FontFace = Kit.BODY_FACE
 		line.Size = UDim2.new(1, 0, 0, r.line + 4)
 		Kit.shrinkToFit(line, r.line)
-		line.Text = ShopViewRules.lineOf(featured)
+		line.Text = ShopViewRules.lineOf(featured, LiveFlags.isOn)
 		local buy = priceButton(featured, c, buyH, r.buyText, featureW - 24)
 		buy.LayoutOrder = 4
 		infoDot(featured, pic) -- the card itself has a list layout; the picture's corner is free
@@ -661,7 +693,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		local textNeed = math.max(
 			measure(card.name, r.name),
 			-- the line is drawn in the body face, which runs about a fifth wider than the measured title font
-			math.ceil(measure(ShopViewRules.lineOf(card), r.line) * 1.2)
+			math.ceil(measure(ShopViewRules.lineOf(card, LiveFlags.isOn), r.line) * 1.2)
 		) + 6
 		local picSize =
 			math.floor(math.clamp(cellW - 16 - 8 - textNeed, (cellH - 16) * 0.6, cellH - 16))
@@ -682,7 +714,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		line.FontFace = Kit.BODY_FACE
 		line.TextXAlignment = Enum.TextXAlignment.Left
 		line.Size = UDim2.new(1, 0, 0, r.line + 4)
-		line.Text = ShopViewRules.lineOf(card)
+		line.Text = ShopViewRules.lineOf(card, LiveFlags.isOn)
 		Kit.shrinkToFit(line, r.line)
 		local buy = priceButton(card, right, buyH, r.buyText, cellW - 16 - (picSize + 8))
 		buy.LayoutOrder = 3

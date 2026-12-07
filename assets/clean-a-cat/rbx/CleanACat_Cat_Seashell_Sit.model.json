@@ -7,7 +7,12 @@
    "Float64": 1.0
   },
   "Rarity": "Rare",
-  "Cat": "Seashell"
+  "Cat": "Seashell",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head"
  },
  "children": [
   {
@@ -572,7 +577,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.608,
+           0.646,
            0.0
           ],
           "orientation": [
@@ -2120,6 +2125,314 @@
       }
      },
      "name": "CleanACat_Cat_Seashell_Sit_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Seashell_Sit/9"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Seashell_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.285,
+           1.691,
+           -0.4465
+          ],
+          "orientation": [
+           [
+            0.3395,
+            0.8403,
+            -0.4226
+           ],
+           [
+            -0.9272,
+            0.3746,
+            0.0
+           ],
+           [
+            0.1583,
+            0.3918,
+            0.9063
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.266,
+         0.2128,
+         0.266
+        ],
+        "Color": [
+         0.9294,
+         0.7333,
+         0.6314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.6283,
+           -0.3722,
+           0.439
+          ],
+          "orientation": [
+           [
+            0.3395,
+            -0.9272,
+            0.1583
+           ],
+           [
+            0.8403,
+            0.3746,
+            0.3918
+           ],
+           [
+            -0.4226,
+            0.0,
+            0.9063
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Seashell_Sit/9",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Seashell_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3888,
+           1.7373,
+           -0.3981
+          ],
+          "orientation": [
+           [
+            0.3395,
+            0.8403,
+            -0.4226
+           ],
+           [
+            -0.9272,
+            0.3746,
+            0.0
+           ],
+           [
+            0.1583,
+            0.3918,
+            0.9063
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.209,
+         0.1672,
+         0.209
+        ],
+        "Color": [
+         0.9647,
+         0.7255,
+         0.7961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Seashell_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4766,
+           1.7764,
+           -0.3572
+          ],
+          "orientation": [
+           [
+            0.3395,
+            0.8403,
+            -0.4226
+           ],
+           [
+            -0.9272,
+            0.3746,
+            0.0
+           ],
+           [
+            0.1583,
+            0.3918,
+            0.9063
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.152,
+         0.1216,
+         0.152
+        ],
+        "Color": [
+         0.9294,
+         0.7333,
+         0.6314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Seashell_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.5484,
+           1.8084,
+           -0.3237
+          ],
+          "orientation": [
+           [
+            0.3395,
+            0.8403,
+            -0.4226
+           ],
+           [
+            -0.9272,
+            0.3746,
+            0.0
+           ],
+           [
+            0.1583,
+            0.3918,
+            0.9063
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.095,
+         0.076,
+         0.095
+        ],
+        "Color": [
+         0.9647,
+         0.7255,
+         0.7961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.969,
+         -0.095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Seashell_Sit_Prop"
     }
    ],
    "properties": {

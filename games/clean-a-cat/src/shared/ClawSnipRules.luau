@@ -127,4 +127,21 @@ function ClawSnipRules.clipper(
 	return ClawSnipRules.CLIPPER
 end
 
+-- (issue 1935, Derek 2026-12-06: "the trimmer model just goes a little too far forward inside the cats foot just have
+-- it be slightly closer to camera so its not inside eachothers models") The clipper is held by its Tip, and with the
+-- Tip right on the claw its jaws stood inside the paw. It is held NEAR studs toward the camera from the claw's tip
+-- instead: the same place on screen, in front of the paw on every cat size.
+ClawSnipRules.NEAR = 0.45 -- studs toward the camera; a paw is about 0.5 deep on the biggest cat
+
+-- Where the clipper's Tip is held for a claw tip at `tip`, seen from `eye`: NEAR studs toward the eye, and never
+-- more than half the way to it (a camera right on the paw).
+function ClawSnipRules.held(tip: Vector3, eye: Vector3): Vector3
+	local to = eye - tip
+	local far = to.Magnitude
+	if far ~= far or far < 1e-3 then
+		return tip
+	end
+	return tip + to.Unit * math.min(ClawSnipRules.NEAR, far / 2)
+end
+
 return table.freeze(ClawSnipRules)

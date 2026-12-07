@@ -83,5 +83,29 @@ return function()
 			expect(LineLooks.left(line, 4)).to.equal(nil)
 			expect(LineLooks.left(nil, 1)).to.equal(nil)
 		end)
+
+		it("brings a served customer back with their own look (switch catBack)", function()
+			local line = LineLooks.show(nil, { "Tux", "Smudge", "Marble" })
+			-- the front one is served and comes back to the front
+			local served = LineLooks.served(line, "Tux") :: LineLooks.Line
+			local front = LineLooks.back(served, "Tux", 0, 1) :: LineLooks.Line
+			expect(table.concat(front.kinds, ",")).to.equal("Tux,Smudge,Marble")
+			expect(looksOf(front)).to.equal("0,1,2")
+			expect(front.nextLook).to.equal(3)
+			-- the same line sent again keeps every look
+			expect(looksOf(LineLooks.show(front, { "Tux", "Smudge", "Marble" }))).to.equal("0,1,2")
+			-- the second one was picked and served, and comes back to the second place
+			local picked = LineLooks.picked(line, 2) :: LineLooks.Line
+			local gone = LineLooks.served(picked, "Smudge") :: LineLooks.Line
+			local second = LineLooks.back(gone, "Smudge", 1, 2) :: LineLooks.Line
+			expect(table.concat(second.kinds, ",")).to.equal("Tux,Smudge,Marble")
+			expect(looksOf(second)).to.equal("0,1,2")
+			-- past the end is the end; no line or no number is nothing
+			local last = LineLooks.back(gone, "Smudge", 1, 9) :: LineLooks.Line
+			expect(table.concat(last.kinds, ",")).to.equal("Tux,Marble,Smudge")
+			expect(looksOf(last)).to.equal("0,2,1")
+			expect(LineLooks.back(nil, "Tux", 0, 1)).to.equal(nil)
+			expect(LineLooks.back(line, "Tux", 0, 0 / 0)).to.equal(nil)
+		end)
 	end)
 end

@@ -236,6 +236,36 @@ return function()
 			expect(spots.SpotStation4).to.equal(true)
 		end)
 
+		it("hangs no Rinser where the plot draws no tub (spaTidy, issue 1933)", function()
+			local SpaLayout = require(game:GetService("ReplicatedStorage").Shared.SpaLayout)
+			local function shown(id: string): boolean
+				return BuildRules.shown(id, RINSE)
+			end
+			local stations = { Rinser1 = true, SecondTub = true, ThirdTub = true, FourthTub = true }
+			local function stands(tidy: boolean): (string) -> boolean
+				return function(station: string): boolean
+					return not SpaLayout.tidyHides(station, tidy)
+				end
+			end
+			-- spaTidy on: the extra tubs draw nothing, so the jug is on the first tub only
+			local tidy = CatalogueRules.placements(stations, shown, stands(true))
+			expect(#tidy).to.equal(1)
+			expect(tidy[1].spot).to.equal("SpotTub")
+			-- off: a jug on every built tub, as before
+			expect(#CatalogueRules.placements(stations, shown, stands(false))).to.equal(4)
+			expect(#CatalogueRules.placements(stations, shown)).to.equal(4)
+			-- every spot a tub's piece can stand on is the first tub's or one that needs a station
+			for _, place in CatalogueRules.PLACES do
+				if place.tub then
+					for _, spot in place.spots do
+						expect(spot == "SpotTub" or (place.needs :: any)[spot] ~= nil).to.equal(
+							true
+						)
+					end
+				end
+			end
+		end)
+
 		it("shows the Rinser as one tier slot", function()
 			local jug = find(BuildViewRules.builds({}, {}, 0, RINSE), "Rinser1")
 			expect(jug.name).to.equal("Hand Jug")

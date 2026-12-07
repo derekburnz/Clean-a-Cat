@@ -86,6 +86,86 @@ return function()
 			)
 		end)
 
+		it(
+			"adds 200% with the Golden Sponge behind spongeBig, and the passes' shares add (issue 1938)",
+			function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(LiveFlags.OFF_BY_DEFAULT[Passes.SPONGE_BIG_FLAG]).to.equal(true)
+				-- the sponge alone pays 3 times, with 2x Coins 4 times, with 3x Coins 5 times: never 6 or 9
+				expect(Passes.handExtra(20, owning({ "GoldenSponge" }), true)).to.equal(40)
+				expect(Passes.handExtra(20, owning({ "DoubleCoins", "GoldenSponge" }), true)).to.equal(
+					60
+				)
+				expect(Passes.handExtra(20, owning({ "TripleCoins", "GoldenSponge" }), true)).to.equal(
+					80
+				)
+				expect(
+					Passes.handExtra(
+						20,
+						owning({ "DoubleCoins", "TripleCoins", "GoldenSponge" }),
+						true
+					)
+				).to.equal(80)
+				-- 2x and 3x alone pay what they did
+				expect(Passes.handExtra(20, owning({ "DoubleCoins" }), true)).to.equal(20)
+				expect(Passes.handExtra(20, owning({ "TripleCoins" }), true)).to.equal(40)
+				expect(Passes.handExtra(20, owning({}), true)).to.equal(0)
+				expect(Passes.handExtra(0, owning({ "GoldenSponge" }), true)).to.equal(0)
+				expect(Passes.handExtra(20, owning({ "Lou", "SecondBuilder" }), true)).to.equal(0)
+				-- the switch off: today's numbers
+				expect(Passes.handExtra(20, owning({ "GoldenSponge" }), false)).to.equal(4)
+				-- the cards say the number the switch gives, and nothing else changes
+				local function on(flag: string): boolean
+					return flag == Passes.SPONGE_BIG_FLAG
+				end
+				local function off(_flag: string): boolean
+					return false
+				end
+				local text = Passes.INFO.GoldenSponge.text
+				expect(string.find(text, "+20%", 1, true) ~= nil).to.equal(true)
+				expect(Passes.spongeText(text, off)).to.equal(text)
+				expect(Passes.spongeText(text, nil)).to.equal(text)
+				local big = Passes.spongeText(text, on)
+				expect(string.find(big, "+200%", 1, true) ~= nil).to.equal(true)
+				expect(string.find(big, "+20%% ", 1) == nil).to.equal(true)
+				expect(Passes.spongeText("2x coins", on)).to.equal("2x coins")
+				-- every place the sponge's number is written follows the switch
+				local ShopViewRules =
+					require(game:GetService("ReplicatedStorage").Shared.ShopViewRules)
+				local StarterViewRules =
+					require(game:GetService("ReplicatedStorage").Shared.StarterViewRules)
+				local ShortTextRules =
+					require(game:GetService("ReplicatedStorage").Shared.ShortTextRules)
+				local function price(_key: string): number
+					return 99
+				end
+				for _, card in ShopViewRules.cards(price, owning({}), on) do
+					if card.key == "GoldenSponge" then
+						expect(string.find(card.text, "+200%", 1, true) ~= nil).to.equal(true)
+						expect(ShopViewRules.lineOf(card, on)).to.equal("+200% wash coins")
+						expect(ShopViewRules.lineOf(card, off)).to.equal("+20% wash coins")
+						expect(ShortTextRules.apply(card.text)).to.equal("+200% on hand washes")
+					end
+				end
+				local info = ShopViewRules.infoOf("GoldenSponge", on) :: any
+				expect(info.lines[2]).to.equal("+200% coins on every cat you wash by hand.")
+				expect((ShopViewRules.infoOf("GoldenSponge", off) :: any).lines[2]).to.equal(
+					"+20% coins on every cat you wash by hand."
+				)
+				for _, flags in { on, off } do
+					for _, item in StarterViewRules.items(price, flags) do
+						if item.key == "GoldenSponge" then
+							expect(item.what).to.equal(
+								if flags == on
+									then "Gold bubbles, +200% on hand washes"
+									else "Gold bubbles, +20% on hand washes"
+							)
+						end
+					end
+				end
+			end
+		)
+
 		it("triples a hand wash with 3x Coins in place of 2x, never both", function()
 			expect(Passes.handExtra(20, owning({ "TripleCoins" }))).to.equal(40)
 			expect(Passes.handExtra(20, owning({ "DoubleCoins", "TripleCoins" }))).to.equal(40)
@@ -130,5 +210,82 @@ return function()
 				expect(table.find(Passes.LINES, line)).to.be.ok()
 			end
 		end)
+
+		it(
+			"covers the helpers' washes with 2x and 3x Coins behind coinsAll (issue 1938)",
+			function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(LiveFlags.OFF_BY_DEFAULT[Passes.ALL_FLAG]).to.equal(true)
+				-- off: a helper's pay is as it was, whatever is owned
+				expect(Passes.helperExtra(30, owning({ "DoubleCoins", "TripleCoins" }), false)).to.equal(
+					0
+				)
+				expect(Passes.helperExtra(30, owning({ "DoubleCoins" }), nil)).to.equal(0)
+				-- on: doubled with 2x, tripled with 3x in its place; the sponge and the rest add nothing
+				expect(Passes.helperExtra(30, owning({ "DoubleCoins" }), true)).to.equal(30)
+				expect(Passes.helperExtra(30, owning({ "TripleCoins" }), true)).to.equal(60)
+				expect(Passes.helperExtra(30, owning({ "DoubleCoins", "TripleCoins" }), true)).to.equal(
+					60
+				)
+				expect(Passes.helperExtra(30, owning({ "GoldenSponge", "Lou" }), true)).to.equal(0)
+				expect(Passes.helperExtra(0, owning({ "DoubleCoins" }), true)).to.equal(0)
+				expect(Passes.helperExtra(0 / 0, owning({ "DoubleCoins" }), true)).to.equal(0)
+			end
+		)
+
+		it(
+			"says every cat on the 2x and 3x cards with coinsAll on, and nothing else changes",
+			function()
+				local function on(flag: string): boolean
+					return flag == Passes.ALL_FLAG
+				end
+				local function off(_flag: string): boolean
+					return false
+				end
+				for before, after in Passes.ALL_WORDS do
+					expect(Passes.coinsText(before, on)).to.equal(after)
+					expect(Passes.coinsText(before, off)).to.equal(before)
+					expect(Passes.coinsText(before, nil)).to.equal(before)
+					expect(string.find(after, "by hand", 1, true)).to.equal(nil)
+					expect(string.find(after, "hand washes", 1, true)).to.equal(nil)
+				end
+				expect(Passes.coinsText(Passes.INFO.DoubleCoins.text, on)).to.equal(
+					"Every cat washed in your spa pays double"
+				)
+				expect(Passes.coinsText(Passes.INFO.GoldenSponge.text, on)).to.equal(
+					Passes.INFO.GoldenSponge.text
+				)
+				-- every card that says it follows the switch, and the short text still drops the line
+				local ShopViewRules =
+					require(game:GetService("ReplicatedStorage").Shared.ShopViewRules)
+				local StarterViewRules =
+					require(game:GetService("ReplicatedStorage").Shared.StarterViewRules)
+				local ShortTextRules =
+					require(game:GetService("ReplicatedStorage").Shared.ShortTextRules)
+				local function price(_key: string): number
+					return 99
+				end
+				local seen = 0
+				for _, card in ShopViewRules.cards(price, owning({}), on) do
+					if card.key == "DoubleCoins" then
+						seen += 1
+						expect(card.text).to.equal("Double coins on every cat in your spa")
+						expect(ShortTextRules.apply(card.text)).to.equal(
+							ShortTextRules.apply("Double coins on cats you wash by hand")
+						)
+					end
+				end
+				for _, card in ShopViewRules.cards(price, owning({}), off) do
+					if card.key == "DoubleCoins" then
+						seen += 1
+						expect(card.text).to.equal("Double coins on cats you wash by hand")
+					end
+				end
+				expect(seen).to.equal(2)
+				for _, item in StarterViewRules.items(price, on) do
+					expect(string.find(item.what, "by hand", 1, true)).to.equal(nil)
+				end
+			end
+		)
 	end)
 end

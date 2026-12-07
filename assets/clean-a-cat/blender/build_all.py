@@ -68,6 +68,7 @@ import npc_builder  # noqa: E402
 import rbx_export  # noqa: E402
 import rewards  # noqa: E402
 import street  # noqa: E402
+import outfits  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 SLUG = "clean-a-cat"
@@ -82,7 +83,7 @@ def all_assets():
         out[name] = (fn, budget, "dirt")
     for module in (stations, tools, props, plot, spa_props, customers, build_props, vip, street, rewards,
                    burrs, busy_spa, opening, loaf, backdrop, boards, foam_puffs, crates, townsfolk, spa_staff,
-                   worker_stations, pets, gift, garden, npc_builder, wash_room, backdoor, hotel, builds):
+                   worker_stations, pets, gift, garden, npc_builder, wash_room, backdoor, hotel, builds, outfits):
         for name, (fn, budget) in module.ASSETS.items():
             out[name] = (fn, budget, module.__name__)
     return out
@@ -182,7 +183,7 @@ def main():
             extra = props.EXTRAS[name]()
         for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
                       boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift,
-                      garden, npc_builder, backdoor, hotel, builds):
+                      garden, npc_builder, backdoor, hotel, builds, outfits):
             if name in maker.EXTRAS:
                 extra = maker.EXTRAS[name]()
         if dnest or dattrs:                           # a dirty cat: blobs and tangles ride their piece (dirt.py)

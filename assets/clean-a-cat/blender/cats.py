@@ -111,17 +111,15 @@ ROSTER = {
     "Mocha":      dict(rarity="Epic", fur="fur_seal", second="fur_latte", eyes="eye_copper", pattern="points",
                        muzzle="fur_latte", ruff="fur_latte", persian=True, tail_thick=0.3, eye_k=1.1),
     "Tigerlily":  dict(rarity="Epic", fur="fur_apricot", second="fur_rust_red", third="fur_custard", eyes="eye_violet",
-                       pattern="stripes", stripes2=True, muzzle="fur_custard", ear_tufts=True,
-                       mark=("drop", "fur_rust_red"), eye_k=1.1),
+                       pattern="stripes", stripes2=True, muzzle="fur_custard", ear_tufts=True, eye_k=1.1),
     "Seafoam":    dict(rarity="Epic", fur="fur_teal_grey", second="spa_mint", third="pearl", eyes="eye_sky",
                        pattern="solid", tiles=True, bare_chest=True, muzzle="pearl", tip="spa_mint",
                        nose="nose_bubblegum", eye_k=1.1),   # bare_chest: its dirty sitting model was 6 over budget
     "Sunbeam":    dict(rarity="Legendary", fur="fur_custard", second="pastel_butter", eyes="eye_gold", pattern="solid",
-                       muzzle="pastel_butter", sparkle=True, mane=("fur_golden", "pastel_butter"), tip="fur_golden",
-                       mark=("star", "fur_golden"), nose="nose_bubblegum", eye_k=1.1),
+                       muzzle="pastel_butter", sparkle=True, mane=("fur_golden", "pastel_butter"), tip="fur_golden", nose="nose_bubblegum", eye_k=1.1),
     "Cosmo":      dict(rarity="Legendary", fur="night_sky", second="aurora_violet", third="galaxy_blue",
                        eyes="eye_violet", pattern="gradient", muzzle=None, sparkle=True, tip="aurora_violet",
-                       curl=True, mark=("bigstar", "sparkle"), nose="nose_bubblegum", eye_k=1.1),
+                       curl=True, nose="nose_bubblegum", eye_k=1.1),
 }
 
 # Cats outside the Cat Index: the same generator, size and build as the roster, but never a customer's cat and never
@@ -237,8 +235,7 @@ SPECIAL_CATS = {
 NEW_COATS = {
     # the Water Cat: bath water blue with foam bubbles on the flanks, a foam drop on the brow, pearl paws
     "Splash":      dict(rarity="Epic", fur="spa_sky", second="foam", eyes="eye_gold", pattern="spots",
-                        muzzle="pearl", socks="pearl", tip="foam", nose="nose_bubblegum", inner_ear="pastel_sky",
-                        mark=("drop", "foam", 1.5), eye_k=1.1),
+                        muzzle="pearl", socks="pearl", tip="foam", nose="nose_bubblegum", inner_ear="pastel_sky", eye_k=1.1),
     # the Toadstool cat: cream with a red cap over the crown, red ears and tail tip, cream dots on the brow
     "Toadstool":   dict(rarity="Epic", fur="fur_cream", second="bowl_red", third="bowl_red", eyes="eye_green",
                         pattern="patches", muzzle=None, ears="bowl_red", tip="bowl_red", nose="nose_bubblegum",
@@ -246,7 +243,7 @@ NEW_COATS = {
     # the Maple Leaf cat: marmalade fading to rust red, a gold leaf on the brow
     "Maple":       dict(rarity="Epic", fur="fur_marmalade", second="fur_rust_red", third="fur_rust_red",
                         eyes="eye_green", pattern="gradient", muzzle="fur_custard", tip="fur_golden",
-                        socks="fur_rust_red", mark=("leaf", "fur_golden", 1.5), eye_k=1.1),
+                        socks="fur_rust_red", eye_k=1.1),
     # Peppermint Swirl: white with red and mint stripes turn about, a red tail tip, striped cheeks
     "Peppermint":  dict(rarity="Epic", fur="coat_cotton", second="bowl_red", third="spa_mint", eyes="eye_mint",
                         pattern="stripes", stripes2=True, muzzle=None, tip="bowl_red", nose="nose_bubblegum",
@@ -262,17 +259,17 @@ NEW_COATS = {
     # Harvest Moon: night blue fading to indigo, a big gold moon on the brow, gold paws and ears
     "HarvestMoon": dict(rarity="Legendary", fur="night_sky", second="fur_indigo", third="fur_golden",
                         eyes="eye_gold", pattern="gradient", muzzle=None, nose="nose_dark", socks="fur_golden",
-                        tip="fur_golden", sparkle=True, mark=("fullmoon", "fur_golden", 1.5), eye_k=1.1),
+                        tip="fur_golden", sparkle=True, eye_k=1.1),
     # the Pharaoh cat: black with gold and sky stripes turn about, gold paws, a gold drop on the brow
     "Pharaoh":     dict(rarity="Legendary", fur="fur_black", second="fur_golden", third="spa_sky", eyes="eye_sky",
                         pattern="stripes", stripes2=True, muzzle=None, nose="nose_dark", socks="fur_golden",
-                        tip="fur_golden", inner_ear="fur_golden", mark=("drop", "fur_golden", 1.5),
+                        tip="fur_golden", inner_ear="fur_golden",
                         eye_k=1.1),
     # Wisp, a unicorn cat: white with a pastel rainbow mane, a lilac curled tail tip and a small butter horn
     "Wisp":        dict(rarity="Legendary", fur="fur_white", second="fur_white", eyes="eye_violet", pattern="solid",
                         muzzle=None, nose="nose_bubblegum", curl=True, tip="pastel_lilac", sparkle=True,
                         mane=("fur_bubblegum", "pastel_butter", "spa_mint", "spa_sky", "pastel_lilac"),
-                        inner_ear="fur_bubblegum", horn="pastel_butter", eye_k=1.1),
+                        inner_ear="fur_bubblegum", eye_k=1.1),
     # #1887 (the owner's playtest on 2026-12-06: "try to have at least 24 cat variants for common, uncommon and rare,
     # and 12 for epic, legendary, and 12 for special remember the rarer the are the more detailed / cool they should
     # be"). Names and the look for each rarity are Design's (issue 1887). Fifteen Common coats: one plain coat, at
@@ -345,24 +342,23 @@ NEW_COATS = {
     # Eighteen Rare coats: an unusual colour and one special marking (a mark on the brow, a flower, painted toes, a
     # curled tail, eye spots).
     "Blueberry": dict(rarity="Rare", fur="galaxy_blue", second="galaxy_blue", eyes="eye_sky", pattern="solid",
-        muzzle="fur_lavender", mark=("star", "pastel_sky", 1.3), tip="pastel_sky", nose="nose_dark", eye_k=1.1),
+        muzzle="fur_lavender", tip="pastel_sky", nose="nose_dark", eye_k=1.1),
     "Lavender": dict(rarity="Rare", fur="fur_lavender", second="fur_white", eyes="eye_gold", pattern="solid",
         muzzle="coat_lilac_light", socks="coat_lilac_light", flower=True, nose="nose_bubblegum", eye_k=1.1),
     "Mintleaf": dict(rarity="Rare", fur="spa_mint", second="spa_mint", eyes="eye_gold", pattern="solid",
-        muzzle="spa_cream", mark=("leaf", "fur_emerald", 1.5), tip="fur_emerald", ears="fur_emerald", eye_k=1.1),
+        muzzle="spa_cream", tip="fur_emerald", ears="fur_emerald", eye_k=1.1),
     "Rosebud": dict(rarity="Rare", fur="fur_rose", second="fur_rose", eyes="eye_green", pattern="solid",
-        muzzle="fur_white", mark=("bigheart", "fur_strawberry", 1.2), socks="fur_white", nose="nose_bubblegum",
+        muzzle="fur_white", socks="fur_white", nose="nose_bubblegum",
         eye_k=1.1),
     "Frosty": dict(rarity="Rare", fur="pastel_sky", second="pastel_sky", eyes="eye_blue", pattern="solid",
-        muzzle="fur_white", mark=("snowflake", "fur_white", 1.2), tip="fur_white", socks="fur_white", eye_k=1.1),
+        muzzle="fur_white", tip="fur_white", socks="fur_white", eye_k=1.1),
     "Coral": dict(rarity="Rare", fur="nose_pink", second="fur_white", eyes="eye_mint", pattern="spots",
         muzzle="spa_cream", tip="spa_cream", eye_k=1.1),
-    "Sapphire": dict(rarity="Rare", fur="bow_sky", second="bow_sky", eyes="eye_gold", pattern="solid", muzzle=None,
-        mark=("drop", "pearl", 1.4), socks="galaxy_blue", tip="galaxy_blue", nose="nose_dark", eye_k=1.1),
+    "Sapphire": dict(rarity="Rare", fur="bow_sky", second="bow_sky", eyes="eye_gold", pattern="solid", muzzle=None, socks="galaxy_blue", tip="galaxy_blue", nose="nose_dark", eye_k=1.1),
     "Amber": dict(rarity="Rare", fur="eye_amber", second="fur_copper", third="fur_orange_dark", eyes="eye_green",
-        pattern="gradient", muzzle="fur_cream", mark=("fullmoon", "sparkle", 1.2), eye_k=1.1),
+        pattern="gradient", muzzle="fur_cream", eye_k=1.1),
     "Plum": dict(rarity="Rare", fur="velvet_lilac", second="velvet_lilac", eyes="eye_mint", pattern="solid",
-        muzzle="coat_lilac_light", mark=("heart", "fur_bubblegum", 1.4), tip="fur_bubblegum",
+        muzzle="coat_lilac_light", tip="fur_bubblegum",
         nose="nose_bubblegum", eye_k=1.1),
     "Seashell": dict(rarity="Rare", fur="pearl", second="fur_rose", eyes="eye_sky", pattern="stripes", muzzle=None,
         curl=True, tip="fur_rose", nose="nose_bubblegum", eye_k=1.1),
@@ -372,15 +368,15 @@ NEW_COATS = {
     "Cherry": dict(rarity="Rare", fur="bowl_red", second="bowl_red", eyes="eye_gold", pattern="solid",
         muzzle="spa_cream", ears="leaf_green", tip="leaf_green", nose="nose_dark", eye_k=1.1),
     "Snowdrop": dict(rarity="Rare", fur="spa_tile", second="spa_tile", eyes="eye_green", pattern="solid",
-        muzzle=None, fold_ears=True, mark=("drop", "spa_mint", 1.4), tip="spa_mint", nose="nose_bubblegum",
+        muzzle=None, fold_ears=True, tip="spa_mint", nose="nose_bubblegum",
         eye_k=1.1),
     "Peacock": dict(rarity="Rare", fur="fur_emerald", second="galaxy_blue", third="eye_gold", eyes="eye_gold",
         pattern="spots", muzzle=None, rosettes=True, tip="galaxy_blue", nose="nose_dark", eye_k=1.1),
     "Lemondrop": dict(rarity="Rare", fur="pastel_butter", second="pastel_butter", eyes="eye_green",
-        pattern="solid", muzzle="fur_white", mark=("drop", "fur_golden", 1.4), socks="fur_white", tip="fur_golden",
+        pattern="solid", muzzle="fur_white", socks="fur_white", tip="fur_golden",
         eye_k=1.1),
     "Bubblegum": dict(rarity="Rare", fur="fur_bubblegum", second="fur_bubblegum", eyes="eye_sky", pattern="solid",
-        muzzle="spa_cream", mark=("fullmoon", "pastel_sky", 1.3), tip="pastel_sky", nose="nose_bubblegum",
+        muzzle="spa_cream", tip="pastel_sky", nose="nose_bubblegum",
         eye_k=1.1),
     "Opal": dict(rarity="Rare", fur="coat_lilac_light", second="spa_mint", third="pastel_sky", eyes="eye_violet",
         pattern="patches", muzzle=None, tip="spa_bubblegum", nose="nose_bubblegum", eye_k=1.1),
@@ -388,27 +384,25 @@ NEW_COATS = {
         pattern="gradient", muzzle="spa_cream", curl=True, tip="spa_mint", eye_k=1.1),
     # Two Epic coats: a pattern over a colour fade and eyes that glow softly.
     "Galaxy": dict(rarity="Epic", fur="fur_indigo", second="aurora_violet", third="fur_bubblegum", eyes="eye_sky",
-        pattern="gradient", muzzle=None, sparkle=True, glow_eyes=True, mark=("star", "sparkle", 1.4),
+        pattern="gradient", muzzle=None, sparkle=True, glow_eyes=True,
         tip="fur_bubblegum", nose="nose_dark", eye_k=1.1),
     "Candyfloss": dict(rarity="Epic", fur="spa_bubblegum", second="pastel_sky", third="pastel_lilac",
-        eyes="eye_sky", pattern="gradient", muzzle=None, fluffy=True, glow_eyes=True, curl=True,
-        mark=("bigheart", "fur_white", 1.2), tip="pastel_sky", nose="nose_bubblegum", eye_k=1.1),
+        eyes="eye_sky", pattern="gradient", muzzle=None, fluffy=True, glow_eyes=True, curl=True, tip="pastel_sky", nose="nose_bubblegum", eye_k=1.1),
     # Six Legendary coats: each has its own shape detail (a crest, a thick tail, ear tufts, a ruff, long fur, folded
     # ears) and specks or lit eyes; the small effect round each one is Motion-FX's.
     # a comet: ink fading to deep blue and sky, a pale crest from brow to tail, a thick pale tail, a big star
     "Comet": dict(rarity="Legendary", fur="fur_ink", second="galaxy_blue", third="spa_sky", eyes="eye_sky",
         pattern="gradient", muzzle=None, nose="nose_dark", mane=("sparkle", "pastel_butter", "spa_sky"),
-        mane_tall=0.1, tail_thick=0.3, tip="sparkle", sparkle=True, glow_eyes=True, mark=("bigstar", "sparkle"),
+        mane_tall=0.1, tail_thick=0.3, tip="sparkle", sparkle=True, glow_eyes=True,
         eye_k=1.1),
     # a glacier: mist blue fading to pearl, long fur, ear tufts, pearl paws and an ice drop on the brow
     "Glacier": dict(rarity="Legendary", fur="fur_mist", second="pearl", third="spa_sky", eyes="eye_blue",
         pattern="gradient", muzzle="pearl", nose="nose_dark", fluffy=True, ear_tufts=True, socks="pearl",
-        tip="spa_sky", tail_thick=0.3, mark=("drop", "fur_white", 1.5), eye_k=1.1),
+        tip="spa_sky", tail_thick=0.3, eye_k=1.1),
     # an ember: ash black fading to rust and amber, a crest of flame, ear tufts, lit gold eyes
     "Ember": dict(rarity="Legendary", fur="fur_ash", second="fur_rust_red", third="eye_amber", eyes="eye_gold",
         pattern="gradient", muzzle=None, nose="nose_dark", mane=("eye_amber", "bowl_red", "fur_golden"),
-        mane_tall=0.12, ear_tufts=True, tip="eye_amber", sparkle=True, glow_eyes=True,
-        mark=("drop", ("bowl_red", "eye_amber", "sparkle"), 1.5), eye_k=1.1),
+        mane_tall=0.12, ear_tufts=True, tip="eye_amber", sparkle=True, glow_eyes=True, eye_k=1.1),
     # a rainbow: sky blue fading to lilac and pink, a tall rainbow crest, a thick tail, a butter tail tip
     "Rainbow": dict(rarity="Legendary", fur="spa_sky", second="pastel_lilac", third="spa_bubblegum", eyes="eye_gold",
         pattern="gradient", muzzle="fur_white", nose="nose_bubblegum", tail_thick=0.3, tip="pastel_butter",
@@ -417,12 +411,30 @@ NEW_COATS = {
     # a thunder cloud: charcoal with gunmetal stripes, a pale ruff, ear tufts, a gold bolt and lit gold eyes
     "Thunder": dict(rarity="Legendary", fur="fur_charcoal", second="fur_gunmetal", eyes="eye_gold",
         pattern="stripes", muzzle=None, nose="nose_dark", ruff="fur_silver", ear_tufts=True, tail_thick=0.3,
-        tip="coat_star", socks="coat_star", glow_eyes=True, mark=("bolt", "coat_star", 1.5), eye_k=1.1),
+        tip="coat_star", socks="coat_star", glow_eyes=True, eye_k=1.1),
     # a lullaby: lilac silver fading to sky, long fur, folded ears, sleepy eyes, a moon on the brow, a curled tail
     "Lullaby": dict(rarity="Legendary", fur="fur_lilac_silver", second="pastel_sky", third="pastel_butter",
         eyes="eye_violet", pattern="gradient", muzzle=None, nose="nose_bubblegum", fluffy=True, fold_ears=True,
-        lids=True, moon=True, curl=True, tip="pastel_butter", eye_k=1.1),
+        lids=True, curl=True, tip="pastel_butter", eye_k=1.1),
 }
+# #1942: the pieces an Index cat wears (props.py draws them): 1 is one piece, 2 a head piece and a back piece. No Index
+# cat has a mark on its brow: a Rare cat is told by one small piece, an Epic cat by a lit head piece, a Legendary cat by
+# a lit head piece and a lit back piece. The budgets below and in dirt.py and loaf.py read this.
+WEARS = {"Blueberry": 1, "Mintleaf": 1, "Rosebud": 1, "Frosty": 1, "Sapphire": 1, "Amber": 1, "Plum": 1,
+         "Snowdrop": 1, "Lemondrop": 1, "Bubblegum": 1,
+         "Toffee": 1, "Marble": 1, "Mossy": 1, "Sprinkles": 1, "Bluebell": 1, "Copper": 1, "Coral": 1, "Seashell": 1,
+         "Jellybean": 1, "Cherry": 1, "Peacock": 1, "Opal": 1, "Sorbet": 1,
+         "Tigerlily": 1, "Splash": 1, "Maple": 1, "Galaxy": 1, "Candyfloss": 1, "Toadstool": 1, "Peppermint": 1,
+         "Firefly": 1, "LilacCloud": 1, "Aurora": 1, "Mocha": 1, "Seafoam": 1,
+         "Starcoat": 2, "Sunbeam": 2, "Cosmo": 2, "HarvestMoon": 2, "Pharaoh": 2, "Wisp": 2, "Comet": 2,
+         "Glacier": 2, "Ember": 2, "Rainbow": 2, "Thunder": 2, "Lullaby": 2}
+WEAR_BUDGET = {0: 0, 1: 500, 2: 1100}       # triangles a cat's pieces add to its budget
+
+
+def wear_budget(name):
+    return 1100 if name in SPECIAL_CATS else WEAR_BUDGET[WEARS.get(name, 0)]
+
+
 STARRY = ("Mythical", "Secret", "Special")     # the rarities whose sparkle is the dense star field, on the face too
 
 
@@ -1036,7 +1048,8 @@ def _coat_extras(b, spec, c, centre, size, sides=True, front=True, top=True):
         if sides:
             specks += [(-hx - so, y0 + 0.1, z0 + 0.08), (hx + so, y0 - 0.08, z0 - 0.08), (hx + so, y0 + 0.26, z0 + 0.12)]
         if top:
-            specks += [(0.16, y0 + 0.22, tz + to), (-0.18, y0 - 0.16, tz + to)]
+            dx, dy = spec.get("speck_shift", (0.0, 0.0))   # a pet whose wings meet a top speck moves it aside
+            specks += [(0.16, y0 + 0.22, tz + to), (-0.18 + dx, y0 - 0.16 + dy, tz + to)]
         if spec["rarity"] in STARRY:                # a denser star field on the heroes
             if sides:
                 specks += [(-hx - so, y0 - 0.2, z0 + 0.13), (hx + so, y0 + 0.1, z0 + 0.17)]
@@ -1681,6 +1694,7 @@ ASSETS = {}
 BUILT_BODIES = ("walk", "sit")      # Clean a Cat builds A and B only
 for _n in (*ROSTER, *EXTRA_CATS, *NEW_COATS, *SPECIAL_CATS):
     for _body in BUILT_BODIES:
-        ASSETS[f"CleanACat_Cat_{_n}{SUFFIX[_body]}"] = (lambda mat, n=_n, bd=_body: build_cat(n, mat, body=bd), 1500)
+        ASSETS[f"CleanACat_Cat_{_n}{SUFFIX[_body]}"] = (lambda mat, n=_n, bd=_body: build_cat(n, mat, body=bd),
+                                                        1500 + WEAR_BUDGET[WEARS.get(_n, 0)])
 for _n in SPECIAL_CATS:
     ASSETS[f"CleanACat_Cat_{_n}_Sit{LITE}"] = (lambda mat, n=_n: build_cat_lite(n, mat), 1500)

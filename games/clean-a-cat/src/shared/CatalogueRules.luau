@@ -41,6 +41,7 @@ export type Perk = {
 	refill: number?, -- seconds sooner a new customer walks in after one is taken (BuildRules.refillSeconds)
 	jar: number?, -- share faster the tip jar fills (BuildRules.jar)
 	group: string?, -- tiers of one slot: only the best built counts and shows
+	onTop: boolean?, -- with bigSteps its tips are added after BIG_TIPS_CAP, so the buy is never swallowed (perks)
 	rank: number?, -- the tier's place in its group, 1 first
 	say: string, -- the Build window's short line ("+2% tips", "Looks nice")
 }
@@ -101,6 +102,27 @@ CatalogueRules.PERKS = table.freeze({
 		say = "Customers come sooner and wait 10% longer",
 	}) :: Perk,
 	SunDeck = table.freeze({ jar = 0.25, say = "Tip jar fills 25% faster" }) :: Perk, -- switch sunDeck
+	-- the seats outside (switch waitSeats; Design-Agent on issue 1864): 2, 3 and 4 seats for waiting owners, tips
+	-- from the second on. With bigSteps every one gives 10% or more (BIG_PERKS) on top of BIG_TIPS_CAP (onTop).
+	WaitSeats1 = table.freeze({
+		group = "WaitSeats",
+		rank = 1,
+		say = "2 seats for waiting owners",
+	}) :: Perk,
+	WaitSeats2 = table.freeze({
+		tips = 0.05,
+		onTop = true,
+		group = "WaitSeats",
+		rank = 2,
+		say = "3 seats, +5% tips",
+	}) :: Perk,
+	WaitSeats3 = table.freeze({
+		tips = 0.1,
+		onTop = true,
+		group = "WaitSeats",
+		rank = 3,
+		say = "4 seats, +10% tips",
+	}) :: Perk,
 }) :: { [string]: Perk }
 
 -- (switch bigSteps) the builds whose bonus changes, whole; every other build keeps its PERKS entry
@@ -121,6 +143,28 @@ CatalogueRules.BIG_PERKS = table.freeze({
 	-- (issue 1715, Derek 2026-12-04: "remove all "looks nice" only builds or make them actually do stuff") the one
 	-- build that only looked nice now does something, and no line says "Looks nice" with bigSteps on
 	RugSet = table.freeze({ patience = 0.1, say = "Heart bars last 10% longer" }) :: Perk,
+	-- the seats outside (switch waitSeats; Design-Agent 2026-12-06): +10%, +15% and +20% tips, on top of the cap
+	WaitSeats1 = table.freeze({
+		tips = 0.1,
+		onTop = true,
+		group = "WaitSeats",
+		rank = 1,
+		say = "2 seats, +10% tips",
+	}) :: Perk,
+	WaitSeats2 = table.freeze({
+		tips = 0.15,
+		onTop = true,
+		group = "WaitSeats",
+		rank = 2,
+		say = "3 seats, +15% tips",
+	}) :: Perk,
+	WaitSeats3 = table.freeze({
+		tips = 0.2,
+		onTop = true,
+		group = "WaitSeats",
+		rank = 3,
+		say = "4 seats, +20% tips",
+	}) :: Perk,
 }) :: { [string]: Perk }
 
 -- What build `id` adds, with the switch bigSteps (`big`) or without; nil for an id that is no catalogue build.
@@ -167,6 +211,10 @@ CatalogueRules.PLACES = table.freeze({
 	}) :: Place,
 	CafeCorner = table.freeze({ model = "CleanACat_Build_CafeCorner", spots = { "SpotCafe" } }) :: Place,
 	SunDeck = table.freeze({ model = "CleanACat_Build_SunDeck", spots = { "SpotSunDeck" } }) :: Place,
+	-- pivoted at the base's middle, front along the spot's look; each has Seat1.. attachments (WaitAreaRules)
+	WaitSeats1 = table.freeze({ model = "CleanACat_Build_WaitSeats1", spots = { "SpotWaitSeats" } }) :: Place,
+	WaitSeats2 = table.freeze({ model = "CleanACat_Build_WaitSeats2", spots = { "SpotWaitSeats" } }) :: Place,
+	WaitSeats3 = table.freeze({ model = "CleanACat_Build_WaitSeats3", spots = { "SpotWaitSeats" } }) :: Place,
 	Rinser1 = rinser(1),
 	Rinser2 = rinser(2),
 	Rinser3 = rinser(3),
@@ -220,19 +268,23 @@ function CatalogueRules.perks(
 	cat: CatFacts?,
 	big: boolean?
 ): (number, number)
-	local tips, patience, wet = 0, 0, 0
+	local tips, patience, wet, top = 0, 0, 0, 0
 	for _, id in CatalogueRules.counted(stations, shown) do
 		local perk = CatalogueRules.perk(id, big) :: Perk
-		tips += perk.tips or 0
+		if big and perk.onTop then
+			top += perk.tips or 0
+		else
+			tips += perk.tips or 0
+		end
 		patience += perk.patience or 0
 		if cat and cat.wet then
 			wet += perk.wetTips or 0
 		end
 	end
 	if big then
-		-- BIG_TIPS_CAP is the sum of the Counter and the decor; the Towel Rack's tips on a wet cat come on top, so
-		-- that buy is never swallowed either
-		return math.min(tips, CatalogueRules.BIG_TIPS_CAP) + wet,
+		-- BIG_TIPS_CAP is the sum of the Counter and the decor; the Towel Rack's tips on a wet cat and the waiting
+		-- seats' tips (onTop) come on top, so those buys are never swallowed either
+		return math.min(tips, CatalogueRules.BIG_TIPS_CAP) + wet + top,
 			math.min(patience, CatalogueRules.BIG_PATIENCE_CAP)
 	end
 	tips += wet
@@ -299,19 +351,28 @@ end
 export type Placement = { key: string, model: string, spot: string, tub: boolean? }
 
 -- Every model to stand in the plot now: one per spot of each counted id, keyed "<id>_<spot>" so a tier swap is a
--- new key (the old tier goes, the new one comes). A spot that needs a station (a tub) counts only once it is built.
+-- new key (the old tier goes, the new one comes). A spot that needs a station (a tub) counts only once it is built,
+-- and only while that station stands there: `stands` (nil for always) is false for a tub the plot does not draw
+-- (spaTidy's extra tubs, SpaLayout.tidyHides), so no Hand Jug hangs in the air over an empty spot (issue 1933).
+-- `hidden` (nil for none) is true for a build that still counts but has no model in the world (a parked build with
+-- buildPark on, BuildLineRules.hidden).
 function CatalogueRules.placements(
 	stations: { [string]: boolean },
-	shown: (id: string) -> boolean
+	shown: (id: string) -> boolean,
+	stands: ((station: string) -> boolean)?,
+	hidden: ((id: string) -> boolean)?
 ): { Placement }
 	local out: { Placement } = {}
 	for _, id in CatalogueRules.counted(stations, shown) do
 		local place = CatalogueRules.PLACES[id]
-		if place then
+		if place and not (hidden and hidden(id)) then
 			local needs = place.needs
 			for _, spot in place.spots do
 				local station: string? = if needs then needs[spot] else nil
-				if station == nil or stations[station] == true then
+				if
+					station == nil
+					or (stations[station] == true and (stands == nil or stands(station)))
+				then
 					table.insert(
 						out,
 						{ key = `{id}_{spot}`, model = place.model, spot = spot, tub = place.tub }

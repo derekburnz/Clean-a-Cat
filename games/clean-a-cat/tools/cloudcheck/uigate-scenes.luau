@@ -1201,6 +1201,39 @@ local SCENES = {
 			UI.open("Helpers")
 		end,
 	},
+	-- (helperTen, issue 1886) The Helpers window with ten levels: the widest Level up price (150,000), a top level
+	-- helper and one mid way, with the stats lines and the pet boxes on, as dev has them.
+	{
+		"HelpersTen",
+		function()
+			hud(true)
+			UI.setCoins(1240000)
+			flag("helpersWindow", true)
+			flag("workers", true)
+			flag("pets", true)
+			flag("helperPets", true)
+			flag("helperStats", true)
+			flag("helperTen", true)
+			local HelperViewRules = UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
+			local values = {
+				WorkerLevel_Jo = 9,
+				WorkerMode_Jo = "leaving",
+				WorkerLevel_Sam = 10,
+				WorkerLevel_Lou = 5,
+			}
+			UI.setPets({
+				{ id = 1, kind = "Angler", star = 2, slot = "Jo1" },
+			}, { Jo = true, Sam = true, Lou = true })
+			UI.setHelpers(
+				HelperViewRules.rows(function(name)
+					return values[name]
+				end, { Jo = "Captain Bubbles" }),
+				true,
+				true
+			)
+			UI.open("Helpers")
+		end,
+	},
 	-- The Helpers window with the HUD behind it (issues 873 and 929, switch helperPets): a pet box starts each hired
 	-- row (Jo's Angler, Sam's paw), the buttons stand 16 px apart, and the X clears the coin pill.
 	{
@@ -2611,6 +2644,123 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- buildLines (issue 1864): one row a line with its dots, the Second Tub built so the Rinser is open, and the
+	-- Spa Sign and the Cat Hotel locked behind the Counter and the Third Tub (dark, a lock and that build's picture)
+	{
+		"BuildLines",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"buildTabPics",
+					"buildRead",
+					"buildPrice",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"tierSlots",
+					"bigSteps",
+					"doorSign",
+					"rinser",
+					"catHotel",
+					"expansionDoor",
+					"buildLines",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local BuildTabRules = UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{},
+				{ SecondTub = true, Rinser1 = true },
+				1000,
+				isOn
+			)
+			for _, row in builds do
+				if BuildTabRules.DECOR_IDS[row.id] then
+					row.group = "decor"
+				end
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
+	-- buildPark (issue 1939): the same window for a save that built two parked builds: they are not rows, and one
+	-- line under the rows says the bonuses it keeps
+	{
+		"BuildOld",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"buildTabPics",
+					"buildRead",
+					"buildPrice",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"tierSlots",
+					"bigSteps",
+					"doorSign",
+					"rinser",
+					"catHotel",
+					"expansionDoor",
+					"buildLines",
+					"towelRack",
+					"buildPark",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local BuildTabRules = UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{},
+				{ SecondTub = true, Rinser1 = true, TowelRack = true, FrontGarden = true },
+				1000,
+				isOn
+			)
+			for _, row in builds do
+				if BuildTabRules.DECOR_IDS[row.id] then
+					row.group = "decor"
+				end
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuildOld(BuildViewRules.oldBuilds({ TowelRack = true, FrontGarden = true }, isOn))
+			UI.setBuild(
+				{ builds[1] }, -- one row, so the line under the rows is in view
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
 	{
 		"BuildTabsUpgrades",
 		function()
@@ -2774,6 +2924,40 @@ local SCENES = {
 			flag("checkinPlus", true)
 			flag("checkinShow", true)
 			UI.setCheckin(5, 4, true)
+			UI.open("Checkin")
+		end,
+	},
+	-- (checkinBest, issue 1937) the newest list on the same card: supplies and saved Finish nows, day 3 waiting
+	{
+		"CheckinBest",
+		function()
+			flag("checkinCard", true)
+			flag("checkinShow", true)
+			flag("checkinBest", true)
+			UI.setCheckin(3, 2, true)
+			UI.open("Checkin")
+		end,
+	},
+	-- (checkinToday, issue 1937) today's yellow tile with its tag, the Next tile and the dimmed days taken
+	{
+		"CheckinToday",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			flag("checkinShow", true)
+			flag("checkinToday", true)
+			UI.setCheckin(3, 2, true)
+			UI.open("Checkin")
+		end,
+	},
+	{
+		"CheckinTodayWait",
+		function()
+			flag("checkinCard", true)
+			flag("checkinPlus", true)
+			flag("checkinShow", true)
+			flag("checkinToday", true)
+			UI.setCheckin(nil, 3, true)
 			UI.open("Checkin")
 		end,
 	},
@@ -3005,6 +3189,45 @@ local SCENES = {
 				{},
 				500
 			)
+		end,
+	},
+	-- supplyStack (issue 1884): every supply ready at once, so the Supplies button wears four small pictures
+	{
+		"HudSuppliesStack",
+		function()
+			allButtons(true)
+			flag("spaSupplies", true)
+			flag("supplyStack", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 3, SilkRibbon = 2, CatnipBomb = 1 },
+				{ "BubbleShampoo", "SpeedySoap", "SilkRibbon", "CatnipBomb" },
+				{},
+				500
+			)
+			-- the Supplies button is in the More tray
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+				.openTray()
+		end,
+	},
+	-- and the window with three of the four rows ticked
+	{
+		"SuppliesStack",
+		function()
+			flag("spaSupplies", true)
+			flag("supplyShop", true)
+			flag("supplyRow", true)
+			flag("supplyStack", true)
+			UI.setSupplies(
+				{ BubbleShampoo = 7, SpeedySoap = 99, SilkRibbon = 5, CatnipBomb = 0 },
+				{ "BubbleShampoo", "SpeedySoap", "SilkRibbon" },
+				{
+					{ rarity = "Rare", percent = 71.4 },
+					{ rarity = "Epic", percent = 21.4 },
+					{ rarity = "Legendary", percent = 7.2 },
+				},
+				999999
+			)
+			UI.open("Supplies")
 		end,
 	},
 	-- The pets window (issue 526, switch petsWindow): three Clover ready to fuse, a 2 star Angler with Jo, Sam not hired.
@@ -3994,6 +4217,68 @@ for _, name in { "Shop", "Quests", "Crate", "Build" } do
 	end
 end
 
+-- cheerClear (issue 1931): the wash bar's cheer as dark ink on a white pill, at "Almost!" and when full.
+for _, case in { { "Almost", 0.85 }, { "Full", 1 } } do
+	table.insert(SCENES, {
+		`HudMeterCheer{case[1]}`,
+		function()
+			hud(true)
+			flag("cheerClear", true)
+			UI.setCoins(999999)
+			UI.setWashStage("dirty")
+			UI.setWashMeter(case[2], "scrub")
+		end,
+	})
+end
+
+-- petOneLine (issue 1936): a pet tile with its bonus said once.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "PetsBreakdown" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"PetsOneLine",
+			function()
+				flag("petOneLine", true)
+				open()
+			end,
+		})
+	end
+end
+
+-- redStrike (issue 1859): the sale shop with a red bar through each old price.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "ShopSaleRevamp" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"ShopSaleRedStrike",
+			function()
+				flag("redStrike", true)
+				open()
+			end,
+		})
+	end
+end
+
+-- calmWords (issue 1859): every coloured button's words with a thin dark shade of the button's own colour round
+-- them, as dev draws them (menuContrast3 on).
+for _, name in { "Shop", "Quests", "Crate", "Build", "Pets", "Supplies" } do
+	for _, scene in table.clone(SCENES) do
+		if scene[1] == name then
+			local open = scene[2]
+			table.insert(SCENES, {
+				name .. "CalmWords",
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("greenWords", true)
+					flag("calmWords", true)
+					open()
+				end,
+			})
+		end
+	end
+end
+
 -- crateMenu (issue 1518): no crate in the spa. The Pets window with its crates row over the pets, and the HUD with
 -- the "!" on Pets (in the More tray with hudTidy, so More shows its dot).
 for _, scene in table.clone(SCENES) do
@@ -4010,6 +4295,23 @@ for _, scene in table.clone(SCENES) do
 		})
 	end
 end
+-- crateOpenNow (issue 1941): the crates row with Open and the round "i"
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Pets" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"PetsCrateOpenNow",
+			function()
+				flag("pets", true)
+				flag("crateMenu", true)
+				flag("crateOpenNow", true)
+				UI.setPetCrates("normal", 2)
+				open()
+			end,
+		})
+	end
+end
+
 -- crateBuyRow (issue 1801): the Robux crate rows with the crate's picture and its count, with no crate and with one
 -- held (the tallest the window gets); and the Pets window's crates row with no crate held, the way to those rows.
 for _, name in { "CrateShop", "CrateShopHeld" } do
@@ -4582,6 +4884,27 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- guideGo and guideClaim (issues 1894 and 1895): the guide step's one button, gold Go while the step is open and
+-- green Claim once it is done.
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "QuestTracker" or scene[1] == "HudCompactQuestTracker" then
+		local open = scene[2]
+		local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
+		for _, case in { { "Go", 1, 2, false }, { "Claim", 11, 0, true } } do
+			table.insert(SCENES, {
+				`Guide{case[1]}{scene[1]}`,
+				function()
+					open()
+					flag("guideQuest", true)
+					flag("guideGo", true)
+					flag("guideClaim", true)
+					UI.setGuide(GuideViewRules.line(case[2], case[3], false, case[4]))
+				end,
+			})
+		end
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -4906,6 +5229,8 @@ function Scenes.close()
 	end, function() end)
 	flag("dailyThree", false)
 	flag("guideQuest", false)
+	flag("guideGo", false)
+	flag("guideClaim", false)
 	flag("hudRoom", false)
 	flag("petCard", false)
 	-- the live events a scene started end with it, so the banner does not follow into the next scene
@@ -4935,6 +5260,13 @@ function Scenes.close()
 	UI.setIndexMilestones({}, {})
 	flag("oddsCorner", false)
 	flag("greenWords", false)
+	flag("calmWords", false)
+	flag("redStrike", false)
+	flag("checkinToday", false)
+	flag("crateOpenNow", false)
+	flag("busyRows", false)
+	flag("petOneLine", false)
+	flag("cheerClear", false)
 	flag("plainWords", false)
 	flag("moreCats", false)
 	UI.setQuests({}, false, false)

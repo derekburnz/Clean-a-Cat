@@ -15,6 +15,10 @@
 -- waits WAIT_SECONDS (a wash given up) walks off happy anyway, and at most MAX_WAITING wait at once; the oldest goes
 -- first. With the switch off nothing is copied and CatWalkOut walks the cat to the line's front as before.
 --
+-- (switch waitLeft, issue 1867) On the big spa's plot the owner does not step aside into the line: they walk to a
+-- waiting spot left of the entrance (shared/WaitAreaRules: back from the counter, along the front, in), up to
+-- WaitAreaRules.SPOTS of them, and when their cat is done they walk to the entrance and meet it there.
+--
 -- (switch flatCustomers, issue 1579 step two) A flat customer is not cloned as it stands, mid pose: the owner is a
 -- second, fresh build of the same customer (CustomerLineController.twinOf), drawn by Spa/FlatFigures like the ones in
 -- the line. So it is told where its ground is and never moved, it walks on its own legs, and it leaves through
@@ -24,6 +28,7 @@
 --   OwnerPickup.FLAG
 --   OwnerPickup.expect(place)            the customer at line place `place` is about to hand over their cat
 --   OwnerPickup.meet(cat, kind?) -> bool walks `cat` (the tub cat) to its waiting owner; false when none waits
+--   OwnerPickup.back()                   (switch catBack) the cat taken last was put back: its owner is in the line again
 --   OwnerPickup.waitingCount() -> number
 --   OwnerPickup.asideAt(start, index) -> CFrame   pure: where the `index`th waiting owner stands, from their spot
 local CollectionService = game:GetService("CollectionService")
@@ -34,9 +39,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
 
 local Client = script.Parent.Parent :: Instance
 local EffectsFolder = Client:WaitForChild("Effects")
@@ -62,13 +69,27 @@ local CUSTOMERS_FOLDER = "Customers"
 local PLACE_ATTRIBUTE = "LinePlace"
 local FILL_ATTRIBUTE = "HeartFill"
 
-type Owner = { copy: Model, kind: string?, since: number, index: number }
+type Owner = {
+	copy: Model,
+	kind: string?,
+	since: number,
+	index: number,
+	spot: number?, -- (waitLeft) the waiting spot they hold
+	stop: (() -> ())?, -- (waitLeft) ends the walk they are on
+}
 
 local waiting: { Owner } = {}
 local player = Players.LocalPlayer
 
 local function isOn(): boolean
 	return LiveFlags.isOn(OwnerPickup.FLAG)
+end
+
+-- (waitLeft) Is the waiting area there: the switch on and the player on the big spa's plot, which has its spots?
+local function waitArea(): boolean
+	return LiveFlags.isOn(WaitAreaRules.FLAG)
+		and SpaLayout.onPlot(player)
+		and SpaLayout.plotSpot(WaitAreaRules.spotName(1)) ~= nil
 end
 
 function OwnerPickup.waitingCount(): number
@@ -81,6 +102,52 @@ function OwnerPickup.asideAt(start: CFrame, index: number): CFrame
 	local out = start * CFrame.Angles(0, CustomerLeave.SIDE * math.pi / 2, 0)
 	local far = OwnerPickup.STEP_ASIDE + OwnerPickup.SPACING * (math.max(index, 1) - 1)
 	return start + out.LookVector * far
+end
+
+-- (switch waitSeats) The seats of the WaitSeats build standing in this player's plot: each seat's place in order
+-- (Seat1 first) and the frame they face along, or none when the switch is off or nothing is built.
+local function seatPlaces(): ({ Vector3 }, CFrame?)
+	local none: { Vector3 } = {}
+	if not LiveFlags.isOn(WaitAreaRules.SEATS_FLAG) then
+		return none, nil
+	end
+	local slot = SpaLayout.slotOf(player)
+	local plot = if slot then SpaLayout.plotModel(slot) else nil
+	local placed = if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil
+	if placed == nil then
+		return none, nil
+	end
+	for _, build in placed:GetChildren() do
+		if
+			build:IsA("Model")
+			and string.sub(build.Name, 1, #WaitAreaRules.SEATS_MODEL)
+				== WaitAreaRules.SEATS_MODEL
+		then
+			local found: { { index: number, at: Vector3 } } = {}
+			for _, child in build:GetDescendants() do
+				local index = if child:IsA("Attachment")
+					then WaitAreaRules.seatIndex(child.Name)
+					else nil
+				if index then
+					table.insert(found, { index = index, at = (child :: Attachment).WorldPosition })
+				end
+			end
+			if #found > 0 then
+				table.sort(
+					found,
+					function(a: { index: number, at: Vector3 }, b: { index: number, at: Vector3 })
+						return a.index < b.index
+					end
+				)
+				local seats: { Vector3 } = {}
+				for _, seat in found do
+					table.insert(seats, seat.at)
+				end
+				return seats, (build :: Model):GetPivot()
+			end
+		end
+	end
+	return none, nil
 end
 
 local function folder(): Folder
@@ -184,8 +251,29 @@ local function leave(owner: Owner)
 	if at then
 		table.remove(waiting, at)
 	end
+	local stop = owner.stop
+	if stop then
+		stop() -- (waitLeft) a walk to the waiting spot ends here: walkOff moves them from now on
+	end
 	if owner.copy.Parent ~= nil then
 		walkOff(owner.copy)
+	end
+end
+
+-- (switch catBack, issue 1930) The cat taken last went back on the counter: its owner, the one who came to wait last,
+-- is in the line again as the server's own figure, so the copy goes at once (no happy walk: nothing was washed).
+function OwnerPickup.back()
+	local owner = waiting[#waiting]
+	if owner == nil then
+		return
+	end
+	table.remove(waiting)
+	local stop = owner.stop
+	if stop then
+		stop()
+	end
+	if owner.copy.Parent ~= nil then
+		owner.copy:Destroy()
 	end
 end
 
@@ -219,16 +307,88 @@ local function stepAside(copy: Model, from: CFrame, to: CFrame)
 	end)
 end
 
+-- (waitLeft) Walks the copy from `from` through `points` and leaves it on `final`, facing as `final` does; on the way
+-- it faces along each leg. Returns a function that ends the walk where it is. Reduced Motion: there at once.
+local function walkTo(copy: Model, from: CFrame, points: { Vector3 }, final: CFrame): () -> ()
+	if Effects.reducedMotion() then
+		put(copy, final)
+		return function() end
+	end
+	local start = Vector3.new(from.Position.X, final.Position.Y, from.Position.Z)
+	local seconds = WaitAreaRules.seconds(start, points)
+	local began = os.clock()
+	local connection: RBXScriptConnection? = nil
+	local function stop()
+		local running = connection
+		if running then
+			running:Disconnect()
+			connection = nil
+		end
+	end
+	connection = RunService.PreRender:Connect(function()
+		local t = os.clock() - began
+		if copy.Parent == nil or t >= seconds then
+			stop()
+			if copy.Parent ~= nil then
+				put(copy, final)
+			end
+			return
+		end
+		local spot, facing = WaitAreaRules.at(start, points, t)
+		put(
+			copy,
+			if facing then CFrame.lookAt(spot, spot + facing) else CFrame.new(spot) * final.Rotation
+		)
+	end)
+	return stop
+end
+
 local function arrive(owner: Owner, start: CFrame, copy: Model)
 	copy:PivotTo(start)
 	copy.Parent = folder()
 	FlatFigures.adopt(copy) -- (flatCustomers) drawn whole where it stands; from here on it is only told its ground
 	table.insert(waiting, owner)
-	while #waiting > OwnerPickup.MAX_WAITING do
+	local area = waitArea()
+	-- (waitSeats) with seats built the owners wait at them: one place each, and never fewer than without
+	local seats: { Vector3 }, seatFacing: CFrame? = {}, nil
+	if area then
+		seats, seatFacing = seatPlaces()
+	end
+	local most = if not area
+		then OwnerPickup.MAX_WAITING
+		elseif #seats > 0 then WaitAreaRules.most(#seats)
+		else WaitAreaRules.SPOTS
+	while #waiting > most do
 		leave(waiting[1])
 	end
 	owner.index = #waiting
-	stepAside(copy, start, OwnerPickup.asideAt(start, owner.index))
+	if area then
+		local taken: { [number]: boolean } = {}
+		for _, other in waiting do
+			if other ~= owner and other.spot then
+				taken[other.spot] = true
+			end
+		end
+		local spot = WaitAreaRules.freeSpot(taken, most) or most
+		owner.spot = spot
+		local goal = SpaLayout.spot(WaitAreaRules.spotName(spot), player)
+		if seatFacing then
+			local floor = goal.Position.Y
+			local places = WaitAreaRules.seatSpots(seats, seatFacing.LookVector, floor)
+			local at = places[math.min(spot, #places)]
+			goal = CFrame.lookAt(at, at + seatFacing.LookVector * Vector3.new(1, 0, 1))
+			-- for a sitting pose (Motion-FX): the seat this owner stands at, nil for one who stands beside the seats
+			copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, seats[spot])
+		end
+		owner.stop = walkTo(
+			copy,
+			start,
+			WaitAreaRules.path(start.Position, start.LookVector, goal.Position),
+			goal
+		)
+	else
+		stepAside(copy, start, OwnerPickup.asideAt(start, owner.index))
+	end
 	task.delay(OwnerPickup.WAIT_SECONDS, function()
 		if table.find(waiting, owner) then
 			leave(owner)
@@ -392,6 +552,16 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 		table.remove(waiting, at) -- no other cat walks to them
 	end
 	local stand = owner.copy:GetPivot()
+	if owner.spot ~= nil and waitArea() then
+		-- (waitLeft) they come to the entrance for their cat: the cat walks out through the door as it always did
+		local stop = owner.stop
+		if stop then
+			stop()
+		end
+		local from = FlatFigures.groundOf(owner.copy) or stand
+		stand = SpaLayout.spot(WaitAreaRules.PICKUP_SPOT, player)
+		owner.stop = walkTo(owner.copy, from, { stand.Position }, stand)
+	end
 	local floor = SpaLayout.spot("SpotQueue1", player).Position.Y
 	local meetAt = stand.Position + stand.LookVector * OwnerPickup.MEET_GAP
 	local to =
@@ -399,6 +569,11 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 	CatWalkOut.play(cat, to, function()
 		if owner.copy.Parent == nil then
 			return
+		end
+		local stop = owner.stop
+		if stop and owner.spot ~= nil then
+			stop() -- (waitLeft) the cat is here: they stand at the entrance now
+			put(owner.copy, stand)
 		end
 		Effects.burst("bowHearts", stand.Position + Vector3.new(0, 3, 0))
 		seatCat(owner.copy, owner.kind or kind)

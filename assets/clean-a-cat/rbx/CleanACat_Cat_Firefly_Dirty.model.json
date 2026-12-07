@@ -8,6 +8,11 @@
   },
   "Rarity": "Epic",
   "Cat": "Firefly",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Dirty": true,
   "MudCount": 20,
   "TangleCount": 6,
@@ -197,7 +202,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
+           1.0315,
            0.0
           ],
           "orientation": [
@@ -228,19 +233,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.47,
            0.39,
            -0.24
           ],
           "orientation": [
            [
-            0.866,
-            -0.5,
+            0.2588,
+            -0.9659,
             0.0
            ],
            [
-            0.5,
-            0.866,
+            0.9659,
+            0.2588,
             0.0
            ],
            [
@@ -3457,6 +3462,344 @@
       }
      },
      "name": "CleanACat_Cat_Firefly_Dirty_Tangle04"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Firefly_Dirty/37"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Firefly_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1522,
+           1.802,
+           -0.8243
+          ],
+          "orientation": [
+           [
+            -0.9597,
+            0.0262,
+            0.2797
+           ],
+           [
+            0.2809,
+            0.0895,
+            0.9556
+           ],
+           [
+            0.0,
+            0.9956,
+            -0.0932
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0543,
+         0.0543,
+         0.4664
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.1214,
+           0.4329,
+           -1.0011
+          ],
+          "orientation": [
+           [
+            -0.9597,
+            0.2809,
+            0.0
+           ],
+           [
+            0.0262,
+            0.0895,
+            0.9956
+           ],
+           [
+            0.2797,
+            0.9556,
+            -0.0932
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Firefly_Dirty/37",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Firefly_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.1522,
+           1.802,
+           -0.8243
+          ],
+          "orientation": [
+           [
+            -0.9597,
+            -0.0262,
+            -0.2797
+           ],
+           [
+            -0.2809,
+            0.0895,
+            0.9556
+           ],
+           [
+            0.0,
+            0.9956,
+            -0.0932
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0543,
+         0.0543,
+         0.4664
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Firefly_Dirty/38"
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Firefly_Dirty_Glow",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.2283,
+             2.0791,
+             -0.8461
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.1848,
+           0.1848,
+           0.1848
+          ],
+          "Color": [
+           0.949,
+           0.7098,
+           0.2275
+          ],
+          "Material": "Neon",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "Shape": "Ball",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             -0.2283,
+             -0.0543,
+             0.0435
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Firefly_Dirty/38",
+          "Follows": "Head"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Firefly_Dirty_Glow",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.2283,
+             2.0791,
+             -0.8461
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.1848,
+           0.1848,
+           0.1848
+          ],
+          "Color": [
+           0.949,
+           0.7098,
+           0.2275
+          ],
+          "Material": "Neon",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "Shape": "Ball"
+         },
+         "attributes": {
+          "Follows": "Head"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.0,
+           2.0248,
+           -0.8026
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Firefly_Dirty_Glow"
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.85,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Firefly_Dirty_Prop"
     }
    ],
    "properties": {
@@ -4116,6 +4459,123 @@
       }
      },
      "name": "CleanACat_Cat_Firefly_Dirty_Tangle02"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Firefly_Dirty/39"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Firefly_Dirty_Tail_Bulb_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.3266,
+           0.8883
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.418,
+         0.418,
+         0.418
+        ],
+        "Color": [
+         0.949,
+         0.7098,
+         0.2275
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Ball",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           -0.0591,
+           -0.0104
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Firefly_Dirty/39",
+        "Follows": "Tail"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         1.2675,
+         0.8778
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Firefly_Dirty_Tail_Bulb_Glow"
     }
    ],
    "properties": {

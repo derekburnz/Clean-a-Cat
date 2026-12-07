@@ -249,6 +249,96 @@ return function()
 			expect(found).to.equal(true)
 		end)
 	end)
+	describe("SupplyRules with supplyStack (issue 1884)", function()
+		it(
+			"reads a ready mix from one string: known items only, each once, in the items' order",
+			function()
+				expect(#SupplyRules.readyList("")).to.equal(0)
+				expect(#SupplyRules.readyList(nil)).to.equal(0)
+				expect(#SupplyRules.readyList(7)).to.equal(0)
+				expect(table.concat(SupplyRules.readyList("SpeedySoap"), ",")).to.equal(
+					"SpeedySoap"
+				)
+				expect(
+					table.concat(
+						SupplyRules.readyList(
+							"CatnipBomb,Gold,BubbleShampoo,,CatnipBomb,SpeedySoap"
+						),
+						","
+					)
+				).to.equal("BubbleShampoo,SpeedySoap,CatnipBomb")
+			end
+		)
+
+		it("readies each item by itself, beside the others", function()
+			local save = saveWith(0, { BubbleShampoo = 2, SpeedySoap = 1, SilkRibbon = 3 })
+			expect(SupplyRules.readyOne(save, "SilkRibbon", true)).to.equal(true)
+			expect(SupplyRules.readyOne(save, "BubbleShampoo", true)).to.equal(true)
+			expect(SupplyRules.readyOne(save, "BubbleShampoo", true)).to.equal(false) -- already on
+			expect(SupplyRules.readyOne(save, "CatnipBomb", true)).to.equal(false) -- none held
+			expect(SupplyRules.readyOne(save, "Gold", true)).to.equal(false)
+			expect(table.concat(SupplyRules.readiedAll(save), ",")).to.equal(
+				"BubbleShampoo,SilkRibbon"
+			)
+			expect(SupplyRules.isReady(save, "SilkRibbon", true)).to.equal(true)
+			expect(SupplyRules.isReady(save, "SpeedySoap", true)).to.equal(false)
+			expect(SupplyRules.readyText(save, true)).to.equal("BubbleShampoo,SilkRibbon")
+			-- one tick off leaves the other on
+			expect(SupplyRules.readyOne(save, "BubbleShampoo", false)).to.equal(true)
+			expect(SupplyRules.readyOne(save, "BubbleShampoo", false)).to.equal(false)
+			expect(SupplyRules.readyText(save, true)).to.equal("SilkRibbon")
+			-- an ask with no item still puts every one away
+			expect(SupplyRules.readyOne(save, "SpeedySoap", true)).to.equal(true)
+			expect(SupplyRules.ready(save, nil)).to.equal(true)
+			expect(SupplyRules.readyText(save, true)).to.equal(nil)
+			expect(save.supplyReady).to.equal("")
+		end)
+
+		it("stays ready wash after wash, and only the one that ran out goes away", function()
+			local save = saveWith(0, { BubbleShampoo = 1, SilkRibbon = 2 })
+			SupplyRules.readyOne(save, "BubbleShampoo", true)
+			SupplyRules.readyOne(save, "SilkRibbon", true)
+			expect(SupplyRules.use(save, "SilkRibbon")).to.equal(true)
+			expect(SupplyRules.readyText(save, true)).to.equal("BubbleShampoo,SilkRibbon")
+			expect(SupplyRules.use(save, "BubbleShampoo")).to.equal(true) -- its last use
+			expect(SupplyRules.readyText(save, true)).to.equal("SilkRibbon")
+			expect(save.supplyReady).to.equal("SilkRibbon")
+			expect(SupplyRules.use(save, "SilkRibbon")).to.equal(true)
+			expect(save.supplyReady).to.equal("")
+		end)
+
+		it("never calls an item with no uses left ready, in a mix either", function()
+			local save = saveWith(0, { SpeedySoap = 1 }, "BubbleShampoo,SpeedySoap")
+			expect(table.concat(SupplyRules.readiedAll(save), ",")).to.equal("SpeedySoap")
+			expect(SupplyRules.isReady(save, "BubbleShampoo", true)).to.equal(false)
+		end)
+
+		it("adds the two coin bonuses, each on its own part, never one on the other", function()
+			-- a wash that pays 200 with a bow of 40 in it: shampoo +25% of 200, the ribbon the bow again
+			local shampoo = SupplyRules.coinsExtra(200, SupplyRules.SHAMPOO)
+			local ribbon = SupplyRules.bowExtra(40, SupplyRules.RIBBON)
+			expect(shampoo).to.equal(50)
+			expect(ribbon).to.equal(40)
+			expect(SupplyRules.coinsExtra(200, SupplyRules.RIBBON)).to.equal(0)
+			expect(SupplyRules.bowExtra(40, SupplyRules.SHAMPOO)).to.equal(0)
+			expect(shampoo + ribbon).to.equal(90) -- not (200 + 40) * 1.25
+		end)
+
+		it(
+			"with the switch off one item is ready: of a stored mix the first, and a new pick takes its place",
+			function()
+				local save =
+					saveWith(0, { BubbleShampoo = 2, SpeedySoap = 2 }, "BubbleShampoo,SpeedySoap")
+				expect(SupplyRules.readied(save)).to.equal("BubbleShampoo")
+				expect(SupplyRules.readyText(save, false)).to.equal("BubbleShampoo")
+				expect(SupplyRules.isReady(save, "SpeedySoap", false)).to.equal(false)
+				expect(SupplyRules.isReady(save, "SpeedySoap", true)).to.equal(true)
+				expect(SupplyRules.ready(save, "SpeedySoap")).to.equal(true)
+				expect(save.supplyReady).to.equal("SpeedySoap")
+			end
+		)
+	end)
+
 	describe("SupplyRules with supplyShop", function()
 		it("costs three times as much and sells the Silk Ribbon", function()
 			local save = { coins = 5000, supplies = {}, supplyReady = "" }

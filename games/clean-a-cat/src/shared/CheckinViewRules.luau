@@ -4,6 +4,7 @@
 -- on this card, 0 to 7). Seven tiles, one per day played, not days in a row: no streak, nothing is lost by missing a
 -- day, and the words never say "don't lose it". Pure, so tests/specs/CheckinViewRules.spec.luau covers it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
+local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
 -- A reward's words, with the good crate under its current name (switch oddsLook)
 local function textOf(reward: CheckinRules.Reward): string
@@ -47,18 +48,36 @@ function CheckinViewRules.week(raw: unknown): number
 	return if type(raw) == "number" and raw == raw and raw >= 1 then raw else 1
 end
 
--- A day that pays only coins (no crate, bow, next bow or Lucky Hour)?
+-- A day that pays only coins (no crate, bow, next bow, Lucky Hour, supplies or saved Finish now)?
 local function coinsOnly(reward: CheckinRules.Reward): boolean
 	return reward.coins ~= nil
 		and not reward.crate
 		and not reward.bow
 		and not reward.nextBow
 		and not reward.lucky
+		and not reward.supplies
+		and not reward.credit
 end
+
+-- (checkinBest) each supply's picture (UI/HUD/Icons)
+CheckinViewRules.SUPPLY_ICONS = table.freeze({
+	BubbleShampoo = "SupplyShampoo",
+	SpeedySoap = "SupplySoap",
+	SilkRibbon = "SupplyRibbon",
+	CatnipBomb = "SupplyBomb",
+}) :: { [string]: string }
+CheckinViewRules.CREDIT_ICON = "Build"
 
 function CheckinViewRules.icon(reward: CheckinRules.Reward): string
 	if reward.bow or reward.nextBow then
 		return "Bow"
+	end
+	if reward.credit then
+		return CheckinViewRules.CREDIT_ICON
+	end
+	local first = if reward.supplies then reward.supplies[1] else nil
+	if first then
+		return CheckinViewRules.SUPPLY_ICONS[first.item] or "Gift"
 	end
 	if reward.crate then
 		return "Gift"
@@ -77,13 +96,36 @@ function CheckinViewRules.what(reward: CheckinRules.Reward, week: number?): stri
 	if reward.crate and coins > 0 then
 		return `{textOf(reward)} +{coins}`
 	end
-	return textOf(reward)
+	return reward.short or textOf(reward) -- (checkinBest) the short words where the full ones do not fit a tile
 end
 
 -- Switch checkinShow (issue 1737, Derek 2026-12-04: "not really obvious as to what they are giving/doing make them
 -- better with a better explanation and make them look OP"): bigger pictures on a glow, the picture stays after the
 -- day is taken with a small tick in the corner, a plain line under each gift, and day 7 drawn as the big prize.
 CheckinViewRules.SHOW_FLAG = "checkinShow"
+
+-- (checkinBest) each supply's short name on a tile, for one and for more
+CheckinViewRules.SUPPLY_WORDS = table.freeze({
+	BubbleShampoo = { "Shampoo", "Shampoo" },
+	SpeedySoap = { "Soap", "Soap" },
+	SilkRibbon = { "Ribbon", "Ribbons" },
+	CatnipBomb = { "Bomb", "Bombs" },
+}) :: { [string]: { string } }
+
+-- (checkinBest) "5 Shampoo, 5 Soap": each supply of a day with its count, short enough for two lines of a tile
+local function supplyWords(supplies: { CheckinRules.Supply }): string
+	local parts: { string } = {}
+	for _, supply in supplies do
+		local words = CheckinViewRules.SUPPLY_WORDS[supply.item]
+		local info = SupplyRules.info(supply.item)
+		local name = if words
+			then words[if supply.uses > 1 then 2 else 1]
+			elseif info then info.name
+			else supply.item
+		table.insert(parts, `{supply.uses} {name}`)
+	end
+	return table.concat(parts, ", ")
+end
 
 -- One plain line on what `reward` does at week count `week`, true to what the server gives.
 function CheckinViewRules.does(reward: CheckinRules.Reward, week: number?): string
@@ -92,6 +134,17 @@ function CheckinViewRules.does(reward: CheckinRules.Reward, week: number?): stri
 	end
 	if reward.bow or reward.nextBow then
 		return "A new bow for your cats"
+	end
+	if reward.credit then
+		-- (checkinBest) how long a build it finishes, and the supplies that come with it
+		local covers = CheckinRules.creditText(reward.credit)
+		if reward.supplies then
+			return `Skips {covers or "a build"}, {supplyWords(reward.supplies)}`
+		end
+		return if covers then `Skips a {covers} build` else "Skips any build"
+	end
+	if reward.supplies then
+		return supplyWords(reward.supplies)
 	end
 	if reward.crate then
 		local count = reward.crates or 1
@@ -117,11 +170,12 @@ function CheckinViewRules.tiles(
 	ready: number?,
 	days: number,
 	plus: boolean?,
-	week: number?
+	week: number?,
+	best: boolean?
 ): { Tile }
 	local fresh = ready == 1
 	local out: { Tile } = {}
-	for day, reward in CheckinRules.rewards(plus == true) do
+	for day, reward in CheckinRules.rewards(plus == true, best) do
 		table.insert(out, {
 			day = day,
 			icon = CheckinViewRules.icon(reward),
@@ -138,14 +192,23 @@ function CheckinViewRules.tiles(
 	return out
 end
 
--- The claim button's words for day `day`, or nil when nothing waits (the button hides). `plus` and `week` as tiles.
-function CheckinViewRules.claimText(ready: number?, plus: boolean?, week: number?): string?
+-- The claim button's words for day `day`, or nil when nothing waits (the button hides). `plus`, `week` and `best` as
+-- tiles.
+function CheckinViewRules.claimText(
+	ready: number?,
+	plus: boolean?,
+	week: number?,
+	best: boolean?
+): string?
 	if ready == nil then
 		return nil
 	end
-	local reward = CheckinRules.rewards(plus == true)[ready]
+	local reward = CheckinRules.rewards(plus == true, best)[ready]
 	if reward == nil then
 		return nil
+	end
+	if reward.supplies or reward.credit then
+		return "Claim your gift" -- (checkinBest) the tile says what it is; its words are too long for the button
 	end
 	if coinsOnly(reward) then
 		return `Claim {CheckinRules.coinsFor(reward, week or 1)} coins`

@@ -117,5 +117,117 @@ return function()
 			-- its bottom edge never dips into the bar: at least half its own height up
 			expect(over > 0.5 and lift > 0.5).to.equal(true)
 		end)
+
+		it(
+			"shows the whole tag with room, the gem alone when cats are close on screen, nothing when closer",
+			function()
+				local full, gem = RarityMarkRules.ROOM_FULL, RarityMarkRules.ROOM_GEM
+				-- whole tags never touch: the room is the tag's width and a gap; gems alone the same
+				expect(full >= RarityMarkRules.SIZE.X + RarityMarkRules.GAP).to.equal(true)
+				expect(gem >= RarityMarkRules.GEM + 2 * RarityMarkRules.GEM_EDGE).to.equal(true)
+				expect(gem < full).to.equal(true)
+				expect(RarityMarkRules.mode(nil)).to.equal("full") -- one cat alone
+				expect(RarityMarkRules.mode(nil, "none")).to.equal("full")
+				expect(RarityMarkRules.mode(full, "full")).to.equal("full")
+				expect(RarityMarkRules.mode(full - 1, "full")).to.equal("gem")
+				expect(RarityMarkRules.mode(gem, "gem")).to.equal("gem")
+				expect(RarityMarkRules.mode(gem - 1, "gem")).to.equal("none")
+				expect(RarityMarkRules.mode(0, "full")).to.equal("none")
+				-- growing back needs a little more room, so a tag at the edge does not flicker
+				local slack = RarityMarkRules.ROOM_SLACK
+				expect(RarityMarkRules.mode(full, "gem")).to.equal("gem")
+				expect(RarityMarkRules.mode(full + slack, "gem")).to.equal("full")
+				expect(RarityMarkRules.mode(gem, "none")).to.equal("none")
+				expect(RarityMarkRules.mode(gem + slack, "none")).to.equal("gem")
+				expect(RarityMarkRules.mode(full + slack, "none")).to.equal("full")
+				expect(RarityMarkRules.mode(full + slack)).to.equal("full")
+				expect(RarityMarkRules.mode(0 / 0, "gem")).to.equal("gem") -- a bad number changes nothing
+				expect(RarityMarkRules.mode(0 / 0)).to.equal("full")
+			end
+		)
+
+		it(
+			"is the face in its ring alone with rarityRing, smaller where cats are close (issue 1923)",
+			function()
+				local LiveFlagsNow = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(LiveFlagsNow.OFF_BY_DEFAULT[RarityMarkRules.RING_FLAG]).to.equal(true)
+				local side = RarityMarkRules.FACE + 2 * RarityMarkRules.RING
+				expect(RarityMarkRules.size(true)).to.equal(Vector2.new(side, side))
+				expect(RarityMarkRules.size(false)).to.equal(RarityMarkRules.SIZE)
+				expect(RarityMarkRules.size(nil)).to.equal(RarityMarkRules.SIZE)
+				expect(RarityMarkRules.SMALL_FACE >= 24).to.equal(true)
+				-- what shows, by mode
+				expect(RarityMarkRules.tall("full", true)).to.equal(side)
+				expect(RarityMarkRules.tall("gem", true)).to.equal(
+					RarityMarkRules.SMALL_FACE + 2 * RarityMarkRules.RING
+				)
+				expect(RarityMarkRules.tall("none", true)).to.equal(0)
+				expect(RarityMarkRules.tall("full", false)).to.equal(RarityMarkRules.SIZE.Y)
+				expect(RarityMarkRules.tall(nil, false)).to.equal(0)
+				-- the rooms are the ring tag's: whole faces never touch, small ones neither
+				expect(RarityMarkRules.mode(side + RarityMarkRules.GAP, "full", true)).to.equal(
+					"full"
+				)
+				expect(RarityMarkRules.mode(side, "full", true)).to.equal("gem")
+				expect(RarityMarkRules.mode(RarityMarkRules.RING_ROOM_SMALL, "gem", true)).to.equal(
+					"gem"
+				)
+				expect(RarityMarkRules.mode(RarityMarkRules.RING_ROOM_SMALL - 1, "gem", true)).to.equal(
+					"none"
+				)
+				-- its bottom still rests GAP px over the slim bar's top
+				local studs, lift = RarityMarkRules.offset(1, true, true)
+				local oldStuds, oldLift = RarityMarkRules.offset(1, true, false)
+				expect(studs).to.equal(oldStuds)
+				expect((lift - 0.5) * side).to.be.near(
+					(oldLift - 0.5) * RarityMarkRules.SIZE.Y,
+					1e-9
+				)
+			end
+		)
+
+		it("tells the Take pill where the top of the bar and the tag is (issue 1922)", function()
+			local gap = RarityMarkRules.GAP
+			for _, slim in { true, false } do
+				for place = 1, 6 do
+					-- no tag: just over the heart bar, where the tag's own bottom would rest
+					local bare = RarityMarkRules.over(place, slim, nil, false)
+					local studs, lift = RarityMarkRules.offset(place, slim, false)
+					expect(bare.X).to.equal(studs)
+					expect(bare.Y).to.be.near((lift - 0.5) * RarityMarkRules.SIZE.Y, 1e-9)
+					-- with a tag: over all of it that shows, with a gap, in every mode and both looks
+					for _, ring in { true, false } do
+						for _, mode in { "full", "gem", "none" } do
+							local over = RarityMarkRules.over(place, slim, mode :: any, ring)
+							local tall = RarityMarkRules.tall(mode :: any, ring)
+							expect(over.X).to.equal(studs)
+							expect(over.Y).to.be.near(
+								bare.Y + (if tall > 0 then tall + gap else 0),
+								1e-9
+							)
+							expect(over.Y >= bare.Y).to.equal(true)
+						end
+					end
+				end
+			end
+		end)
+
+		it("measures the room as the least distance between two counter cats on screen", function()
+			expect(RarityMarkRules.room({})).to.equal(nil)
+			expect(RarityMarkRules.room({ Vector2.new(10, 10) })).to.equal(nil)
+			local points = {
+				Vector2.new(0, 0),
+				Vector2.new(100, 0),
+				Vector2.new(130, 40),
+				Vector2.new(400, 0),
+			}
+			expect(RarityMarkRules.room(points)).to.be.near(50, 1e-9)
+			-- the iPhone 14 capture: six cats about 30 px apart is too close for whole tags and for gems
+			local six = {}
+			for i = 1, 6 do
+				table.insert(six, Vector2.new(300 + 30 * i, 200))
+			end
+			expect(RarityMarkRules.mode(RarityMarkRules.room(six), "full")).to.equal("none")
+		end)
 	end)
 end

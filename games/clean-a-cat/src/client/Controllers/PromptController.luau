@@ -48,6 +48,10 @@ local SIDE = 0.6 -- the pill's own widths right of the thing's edge, so it never
 -- two (Derek 2026-11-30: "the take my cat buttons don't line up properly with cats").
 local ABOVE_ATTRIBUTE = "PillAbove" -- PromptController.ABOVE_ATTRIBUTE
 local ABOVE = 0.7 -- the pill's own heights over the top edge
+-- (issue 1922, Derek 2026-12-06: "cat take bubble now overlaps patience bar") A prompt with this attribute (a Vector2:
+-- studs over its adornee's middle, then px over that) has its pill's bottom edge rest there, centred: CarryController
+-- gives a counter cat's Take pill the top of that cat's heart bar and tag, so the pill stands over them.
+local OVER_ATTRIBUTE = "PillOver" -- PromptController.OVER_ATTRIBUTE
 -- (switch takePill, issue 1574) A prompt with this attribute true is the take step: a deep green pill with white words,
 -- so the next thing to do stands out from the cream pills. CarryController sets it and shortens the words to "Take".
 local TAKE_ATTRIBUTE = "PillTake" -- PromptController.TAKE_ATTRIBUTE
@@ -66,6 +70,9 @@ local THEME_TOP = Color3.fromHex("FFE9A8") -- the Shop button's top (HUD/SideBut
 local THEME_BOTTOM = Color3.fromHex("FFC94D") -- and its bottom
 local THEME_EDGE = 3 -- px: the HUD buttons' ink edge
 local THEME_ICON = "Paw" -- the cat's paw (UI/HUD/Icons)
+-- (switch catBack, issue 1930) A prompt with this attribute (the name of a UI/HUD/Icons picture) has that picture in a
+-- white round badge in front of its words, so the step reads without them. Not on the take pill, which has its own.
+local ICON_ATTRIBUTE = "PillIcon" -- PromptController.ICON_ATTRIBUTE
 local SETTLE_SECONDS = 0.1 -- how often overlapping pills are sorted out
 local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonA] = "A",
@@ -82,6 +89,7 @@ local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 local PromptController = {}
 
 PromptController.ABOVE_ATTRIBUTE = ABOVE_ATTRIBUTE
+PromptController.OVER_ATTRIBUTE = OVER_ATTRIBUTE
 PromptController.TAKE_ATTRIBUTE = TAKE_ATTRIBUTE
 
 local player = Players.LocalPlayer
@@ -146,6 +154,12 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	-- (takePill) the take pill is a little smaller (words and sides; the height stays the 44 px tap) with a hand
 	-- picture in front, so it reads as "take" without words (Review-QA on 1582, Derek's images rule)
 	local take = prompt:GetAttribute(TAKE_ATTRIBUTE) == true and LiveFlags.isOn(TAKE_FLAG)
+	local iconName = prompt:GetAttribute(ICON_ATTRIBUTE)
+	local icon: string? = if not take
+			and type(iconName) == "string"
+			and Icons.IMAGES[iconName] ~= nil
+		then iconName
+		else nil
 	local textSize = if take then TAKE_TEXT else TEXT
 	local side = if take then TAKE_PAD else PAD
 	local words =
@@ -154,6 +168,7 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		+ math.ceil(words.X)
 		+ (if key then KEY + GAP else 0)
 		+ (if take then TAKE_HAND + TAKE_GAP else 0)
+		+ (if icon then TAKE_HAND + 4 + GAP else 0)
 		+ (if take and LiveFlags.isOn(THEME_FLAG) then 4 else 0) -- (takeTheme) the badge is 4 px wider than the hand
 
 	local gui = Instance.new("BillboardGui")
@@ -167,10 +182,21 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	-- and then clear of it; a board row's pill also steps up or down by its PillStep (BoardProp, issue 574)
 	local step = prompt:GetAttribute("PillStep")
 	gui.SizeOffset = Vector2.new(SIDE, if type(step) == "number" and step == step then step else 0)
-	if prompt:GetAttribute(ABOVE_ATTRIBUTE) == true then
-		gui.ExtentsOffset = Vector3.new(0, 1, 0) -- (counterPills) over the thing's top, centred on it
-		gui.SizeOffset = Vector2.new(0, ABOVE)
+	local function stand()
+		local over = prompt:GetAttribute(OVER_ATTRIBUTE)
+		if typeof(over) == "Vector2" and over.X == over.X and over.Y == over.Y then
+			-- (issue 1922) its bottom edge on the top of the cat's heart bar and tag
+			gui.ExtentsOffset = Vector3.zero
+			gui.StudsOffsetWorldSpace = Vector3.new(0, over.X, 0)
+			gui.SizeOffset = Vector2.new(0, 0.5 + over.Y / HEIGHT)
+		elseif prompt:GetAttribute(ABOVE_ATTRIBUTE) == true then
+			gui.StudsOffsetWorldSpace = Vector3.zero
+			gui.ExtentsOffset = Vector3.new(0, 1, 0) -- (counterPills) over the thing's top, centred on it
+			gui.SizeOffset = Vector2.new(0, ABOVE)
+		end
 	end
+	stand()
+	local onOver = prompt:GetAttributeChangedSignal(OVER_ATTRIBUTE):Connect(stand)
 
 	local pill = Instance.new("TextButton")
 	pill.Name = "Pill"
@@ -253,6 +279,23 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		hand.Size = UDim2.fromOffset(TAKE_HAND, TAKE_HAND)
 		hand.Parent = pill
 		Icons.draw(TAKE_ICON, hand)
+	elseif icon then
+		local badge = Instance.new("Frame")
+		badge.Name = "Icon"
+		badge.LayoutOrder = 0
+		badge.BackgroundColor3 = Kit.WHITE
+		badge.Size = UDim2.fromOffset(TAKE_HAND + 4, TAKE_HAND + 4)
+		Kit.corner(badge, UDim.new(0.5, 0))
+		Kit.stroke(badge, 2)
+		badge.Parent = pill
+		local picture = Instance.new("Frame")
+		picture.Name = "Picture"
+		picture.BackgroundTransparency = 1
+		picture.AnchorPoint = Vector2.new(0.5, 0.5)
+		picture.Position = UDim2.fromScale(0.5, 0.5)
+		picture.Size = UDim2.fromOffset(TAKE_HAND - 4, TAKE_HAND - 4)
+		picture.Parent = badge
+		Icons.draw(icon, picture)
 	end
 	pill.Parent = gui
 	pill.Activated:Connect(function()
@@ -285,6 +328,7 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	gui.Destroying:Connect(function()
 		onEnabled:Disconnect()
 		onMoved:Disconnect()
+		onOver:Disconnect()
 		if drawn[prompt] == gui then
 			drawn[prompt] = nil
 		end
@@ -300,7 +344,9 @@ local function measure(gui: BillboardGui, camera: Camera): (Vector2?, Vector3?)
 		then camera.CFrame.UpVector
 		else camera.CFrame.RightVector
 	local at: Vector3
-	if adornee and adornee:IsA("BasePart") then
+	if adornee and adornee:IsA("BasePart") and gui.StudsOffsetWorldSpace ~= Vector3.zero then
+		at = (adornee :: BasePart).Position + gui.StudsOffsetWorldSpace -- (issue 1922) a pill over a cat's bar
+	elseif adornee and adornee:IsA("BasePart") then
 		local part = adornee :: BasePart
 		local frame, size = part.CFrame, part.Size
 		local extent = math.abs(right:Dot(frame.RightVector)) * size.X / 2

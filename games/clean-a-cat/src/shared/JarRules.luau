@@ -131,4 +131,16 @@ function JarRules.payout(tips: Tips, away: number): (number, number)
 	return held + tips.coins + bonus, bonus
 end
 
+-- (issue 1921, Derek 2026-12-06: "the bar looks buggy / overflowing") The fill bar over the jar is a round ended bar
+-- inside a round ended track. A fill narrower than the track is tall cannot be round inside it and pokes out of the
+-- track's end, so a jar with anything in it shows at least `least` (the track's height over its width) and an empty
+-- one shows no fill at all. Returns the fill's share of the track, 0 for none, never over 1.
+function JarRules.barShare(share: unknown, least: number): number
+	if type(share) ~= "number" or share ~= share or share <= 0 then
+		return 0
+	end
+	local floor = if least == least then math.clamp(least, 0, 1) else 0
+	return math.clamp(share, floor, 1)
+end
+
 return table.freeze(JarRules)

@@ -90,8 +90,17 @@ ShopViewRules.INFO = table.freeze({
 }) :: { [string]: Info }
 
 -- The info card for a pass, or nil when its one line says enough.
-function ShopViewRules.infoOf(key: string): Info?
-	return ShopViewRules.INFO[key]
+-- `isOn` (LiveFlags.isOn): with spongeBig the Golden Sponge's lines carry its new number.
+function ShopViewRules.infoOf(key: string, isOn: ((flag: string) -> boolean)?): Info?
+	local info = ShopViewRules.INFO[key]
+	if info == nil or key ~= "GoldenSponge" then
+		return info
+	end
+	local lines: { string } = {}
+	for index, line in info.lines do
+		lines[index] = Passes.spongeText(line, isOn)
+	end
+	return { lines = lines }
 end
 
 -- The passes that can be the featured card, best first: what a new player feels at once (Growth: "passes ordered by
@@ -125,7 +134,9 @@ function ShopViewRules.cards(
 			table.insert(out, {
 				key = key,
 				name = info.name,
-				text = look.short or info.text,
+				text = if key == "GoldenSponge"
+					then Passes.spongeText(look.short or info.text, flags)
+					else Passes.coinsText(look.short or info.text, flags), -- (coinsAll) 2x and 3x: "every cat"
 				icon = look.icon,
 				badge = look.badge,
 				price = robux,
@@ -167,8 +178,11 @@ function ShopViewRules.arrange(cards: { Card }): (Card?, { Card })
 end
 
 -- A card's one line with shopRevamp.
-function ShopViewRules.lineOf(card: Card): string
-	return ShopViewRules.LINE[card.key] or card.text
+function ShopViewRules.lineOf(card: Card, isOn: ((flag: string) -> boolean)?): string
+	local line = ShopViewRules.LINE[card.key] or card.text
+	return if card.key == "GoldenSponge"
+		then Passes.spongeText(line, isOn)
+		else Passes.coinsText(line, isOn)
 end
 
 -- The price on a card's button, in words every font draws: "199 Robux" (Roblox's private-use Robux sign is not in

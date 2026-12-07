@@ -136,5 +136,24 @@ return function()
 				expect(JarRules.ready("9", 1, false)).to.equal(nil)
 			end
 		)
+		it(
+			"keeps the fill bar round inside its track: a least width, none when empty (issue 1921)",
+			function()
+				local least = 0.16
+				expect(JarRules.barShare(0, least)).to.equal(0)
+				expect(JarRules.barShare(-1, least)).to.equal(0)
+				expect(JarRules.barShare(0 / 0, least)).to.equal(0)
+				expect(JarRules.barShare(nil, least)).to.equal(0)
+				expect(JarRules.barShare(0.01, least)).to.equal(least)
+				expect(JarRules.barShare(0.2, least)).to.equal(0.2)
+				expect(JarRules.barShare(0.6, least)).to.equal(0.6)
+				expect(JarRules.barShare(1, least)).to.equal(1)
+				-- never past the track, whatever comes in
+				expect(JarRules.barShare(7, least)).to.equal(1)
+				expect(JarRules.barShare(1 / 0, least)).to.equal(1)
+				expect(JarRules.barShare(0.5, 3)).to.equal(1)
+				expect(JarRules.barShare(0.5, 0 / 0)).to.equal(0.5)
+			end
+		)
 	end)
 end

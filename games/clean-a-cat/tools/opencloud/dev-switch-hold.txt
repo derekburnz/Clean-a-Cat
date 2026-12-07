@@ -22,10 +22,6 @@ toolCursor       # set false in dev by hand before issue 1436; listed so the UI 
 starterNoClock   # the Starter Pack keeps its countdown at launch: it is per player and time limited (Derek, 2026-12-02)
 splitStarterClock # the split test of starterNoClock; not run while the countdown is the decision (Derek, 2026-12-02)
 openingReplay    # a testing tool: the owner gets the opening again on every join, over a spa that is already open. Set false in dev by hand 2026-12-04; Settings, Reset my game shows the opening on a clean spa instead
-newCoats         # half a feature (issues 1770 and 1887): the eight coats' models are in but their Index portraits are not uploaded yet, so the Index would show stand-in pictures; Gameplay takes this line out when Model-Agent's portraits are in UI/Portraits
-tubTapFar        # not seen in Studio yet (issue 1877): it turns the wash tub and with it the cat, the wash camera and the bows; Gameplay turns it on in dev after Sync-Agent has run a whole wash and a first join with it on
-bowTableSeen     # not seen in Studio yet (issue 1868): the table's new place is worked out from the wash camera and was checked by numbers only; Gameplay turns it on in dev after Sync-Agent's captures on a phone and a tablet size
-pickTool         # not seen in Studio yet (issue 1752): it holds every hand step of a wash until a tool is tapped, so it stays off in dev until Sync-Agent has run a whole wash with it on in Studio, on a phone size too; Gameplay turns it on in dev after that pass
 
 # Split tests (Derek, 2026-12-03: "turn off all A/B or split testing not needed for now we will only use that to fix /
 # look into issues down the line"). All set false in dev by hand that day, so every account sees the same game. The
@@ -35,3 +31,6 @@ holdout          # the first-week holdout, part of the split tests
 splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
+waitLeft         # not seen in Studio yet (issue 1867): the waiting row and the jar's new place are Model-Agent's measured spots, but the owners' walk there and to the door is not seen; Gameplay turns it on in dev after Sync-Agent's capture of one take and one pickup
+waitSeats        # the seat builds stand in the waiting place that waitLeft makes; held with it until Sync-Agent has seen owners walk there and sit (issues 1867 and 1864)
+catVariants      # the 60 new cats (issue 1887) have no portraits yet: Model-Agent renders them, then the group upload. Until then every card and Index tile would show the stand-in face. Off the list once Portraits.luau has their ids

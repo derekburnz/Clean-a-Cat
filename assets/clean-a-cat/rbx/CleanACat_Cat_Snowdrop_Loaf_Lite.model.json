@@ -10,6 +10,11 @@
   "Cat": "Snowdrop",
   "Lite": true,
   "Sleeping": true,
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true
  },
  "children": [
@@ -183,8 +188,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.547,
-           0.0
+           1.0147,
+           0.1166
           ],
           "orientation": [
            [
@@ -214,7 +219,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.52,
            0.39,
            -0.24
           ],
@@ -240,55 +245,6 @@
        }
       }
      ]
-    },
-    {
-     "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.9394,
-         -1.041
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.6861,
-          0.6861,
-          0.2419
-         ],
-         [
-          -0.1711,
-          -0.1711,
-          0.9703
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.14,
-       0.14,
-       0.04
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
     },
     {
      "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_Head",
@@ -1290,6 +1246,394 @@
       }
      },
      "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Snowdrop_Loaf_Lite/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4565,
+           1.2976,
+           -0.8849
+          ],
+          "orientation": [
+           [
+            0.9511,
+            -0.309,
+            0.0
+           ],
+           [
+            0.2998,
+            0.9228,
+            0.2419
+           ],
+           [
+            -0.0748,
+            -0.2301,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1217,
+         0.3826,
+         0.1739
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.6931,
+           -0.6557,
+           0.3939
+          ],
+          "orientation": [
+           [
+            0.9511,
+            0.2998,
+            -0.0748
+           ],
+           [
+            -0.309,
+            0.9228,
+            -0.2301
+           ],
+           [
+            0.0,
+            0.2419,
+            0.9703
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Snowdrop_Loaf_Lite/6",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.337,
+           1.3741,
+           -0.96
+          ],
+          "orientation": [
+           [
+            -0.9985,
+            0.0,
+            -0.054
+           ],
+           [
+            -0.0524,
+            0.2419,
+            0.9689
+           ],
+           [
+            0.0131,
+            0.9703,
+            -0.2416
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0543,
+         0.0543,
+         0.4028
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.25,
+           1.5825,
+           -1.0455
+          ],
+          "orientation": [
+           [
+            -0.4961,
+            -0.3028,
+            -0.8137
+           ],
+           [
+            -0.8425,
+            0.3946,
+            0.3668
+           ],
+           [
+            0.21,
+            0.8675,
+            -0.4509
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0543,
+         0.0489,
+         0.187
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1522,
+           1.5851,
+           -1.0798
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.9703,
+            0.2419
+           ],
+           [
+            0.0,
+            -0.2419,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1522,
+         0.1522,
+         0.1522
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Ball"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1522,
+           1.5007,
+           -1.0588
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ],
+           [
+            0.2419,
+            0.0,
+            -0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.1739,
+         0.1739
+        ],
+        "Color": [
+         1.0,
+         1.0,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1522,
+           1.3953,
+           -1.0325
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ],
+           [
+            0.2419,
+            0.0,
+            -0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.2609,
+         0.2609
+        ],
+        "Color": [
+         1.0,
+         1.0,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Snowdrop_Loaf_Lite_Prop"
     }
    ],
    "properties": {
@@ -1325,7 +1669,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Snowdrop_Loaf_Lite/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Snowdrop_Loaf_Lite/7"
    },
    "children": [
     {
@@ -1403,7 +1747,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Snowdrop_Loaf_Lite/6"
+      "Rojo_Id": "CleanACat_Cat_Snowdrop_Loaf_Lite/7"
      }
     },
     {
@@ -1489,7 +1833,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Snowdrop_Loaf_Lite/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Snowdrop_Loaf_Lite/8"
    },
    "children": [
     {
@@ -1567,7 +1911,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Snowdrop_Loaf_Lite/7"
+      "Rojo_Id": "CleanACat_Cat_Snowdrop_Loaf_Lite/8"
      }
     },
     {

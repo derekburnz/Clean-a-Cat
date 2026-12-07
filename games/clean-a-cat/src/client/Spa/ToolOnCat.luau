@@ -23,6 +23,8 @@ local Workspace = game:GetService("Workspace")
 
 local ClawSnipRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClawSnipRules"))
+local LaterStepRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LaterStepRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local ToolOnCat = {}
@@ -56,6 +58,7 @@ local TILT = math.rad(40)
 -- (switch rinseSlow, issue 1273; Derek 2026-11-29: "actually turn the rinser the proper way up") the shower's grip
 -- runs down the screen toward the player's thumb, its head up top spraying down into the fur, not hanging upside down.
 local UPRIGHT_FLAG = "rinseSlow"
+local PERFUME_BOTTLE = "CleanACat_Tool_Perfume"
 
 -- The tool each wash step shows. A later step (step) wins over the stage it runs in, as in ScrubController.
 -- Owned upgrades show their own model (Bubble Soap's sponge, the Pro Brush's fluffy brush).
@@ -68,6 +71,11 @@ function ToolOnCat.modelFor(stage: string?, step: string?, owns: (string) -> boo
 		end)
 	elseif step == "rinse" then
 		return "CleanACat_Tool_Shower" -- (washMeter) spray the foam off
+	elseif step == LaterStepRules.PERFUME then
+		-- (rareSteps, issue 1928) Model-Agent's perfume bottle, aimed by its Nozzle; before the model is in the game
+		-- the step shows no tool, as it did, and never the brush of the stage it runs in
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		return if assets and assets:FindFirstChild(PERFUME_BOTTLE) then PERFUME_BOTTLE else nil
 	elseif step == "smell" then
 		-- (switch foamStep, issue 888) "Foam up the cat" with Model-Agent's soap bar, once it is in the game
 		local assets = ReplicatedStorage:FindFirstChild("Assets")

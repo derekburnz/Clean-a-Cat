@@ -60,6 +60,18 @@ local function owns(id: string): boolean
 	return player:GetAttribute(ToolRules.ATTRIBUTE_PREFIX .. id) == true
 end
 
+local busyIds: { [string]: boolean } = {} -- (busyRows) the build rows whose tap offers the second builder
+
+-- (busyOffer, busyBuy) The Second Builder offer: the pass's own purchase prompt, or the Shop at its card.
+local function offerBuilder()
+	if LiveFlags.isOn(BuildViewRules.BUSY_BUY_FLAG) then
+		Remotes.event("RequestPass"):FireServer(BuildViewRules.BUSY_PASS)
+		return
+	end
+	UI.open(ShopViewRules.WINDOW)
+	UI.showShopInfo(BuildViewRules.BUSY_PASS)
+end
+
 local function draw()
 	local builders = if player:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "SecondBuilder") == true
 		then 2
@@ -77,7 +89,14 @@ local function draw()
 	else
 		order = nil
 	end
+	busyIds = {}
+	for _, row in rows do
+		if row.busy then
+			busyIds[row.id] = true
+		end
+	end
 	UI.setBuildOffer(BuildViewRules.busyOffer(rows, builders, LiveFlags.isOn))
+	UI.setBuildOld(BuildViewRules.oldBuilds(built, LiveFlags.isOn))
 	UI.setBuild(
 		BuildViewRules.markShort(rows, coins),
 		BuildViewRules.markShort(
@@ -254,6 +273,10 @@ function BuildWindowController.Start()
 		if not LiveFlags.isOn(BuildViewRules.FLAG) then
 			return
 		end
+		if kind == "build" and busyIds[id] and LiveFlags.isOn(BuildViewRules.BUSY_ROWS_FLAG) then
+			offerBuilder() -- (busyRows, issue 1934) the one builder is busy: the tap offers the second builder
+			return
+		end
 		if kind == "build" then
 			Remotes.event("RequestBuild"):FireServer(id)
 		elseif kind == "tool" then
@@ -270,12 +293,7 @@ function BuildWindowController.Start()
 		-- (busyBuy, issue 1863, Derek 2026-12-06: "if someone clicks the 2 builders prompt them to buy it no need for
 		-- this little explanation pop up window") the tap asks the server for the pass's own purchase prompt, as the
 		-- coin offer does; Roblox's prompt shows the price and is the only confirm
-		if LiveFlags.isOn(BuildViewRules.BUSY_BUY_FLAG) then
-			Remotes.event("RequestPass"):FireServer(BuildViewRules.BUSY_PASS)
-			return
-		end
-		UI.open(ShopViewRules.WINDOW)
-		UI.showShopInfo(BuildViewRules.BUSY_PASS)
+		offerBuilder()
 	end)
 	UI.onOpened(function(name: string)
 		if name == BuildViewRules.WINDOW then
@@ -294,8 +312,14 @@ function BuildWindowController.Start()
 	for _, name in names do
 		player:GetAttributeChangedSignal(name):Connect(draw)
 	end
-	local flags =
-		{ BuildViewRules.FLAG, BuildViewRules.BUSY_FLAG, BowRules.FLAG, "toolsBoard", "builds" }
+	local flags = {
+		BuildViewRules.FLAG,
+		BuildViewRules.BUSY_FLAG,
+		BowRules.FLAG,
+		"toolsBoard",
+		"builds",
+		"buildPark", -- BuildLineRules.PARK_FLAG: the parked builds leave the menu, and their one line shows
+	}
 	for _, flag in BuildRules.itemFlags() do
 		table.insert(flags, flag)
 	end

@@ -828,13 +828,26 @@ end
 -- (equipBest, issue 1585) fn(moves) on the Pets window's Equip Best: { { id, slot } }, best slot first.
 -- (spaSupplies, issue 1616) the Supplies window: the uses held per item, the ready one, the bomb's chances and the
 -- coins; the Supplies button wears the ready item's picture
-function UI.setSupplies(held: { [string]: number }, ready: string?, odds: { any }, coins: number)
-	SupplyWindow.show(held, ready, odds, coins)
-	local picture = if ready then SupplyViewRules.PICTURES[ready] else nil
-	SideButtons.setBadge(SupplyWindow.WINDOW, picture, true)
+function UI.setSupplies(
+	held: { [string]: number },
+	ready: (string | { string })?,
+	odds: { any },
+	coins: number
+)
+	-- one ready item, or with supplyStack (issue 1884) every ready one: up to four small pictures on the button
+	local list: { string } = if type(ready) == "table" then ready elseif ready then { ready } else {}
+	SupplyWindow.show(held, list, odds, coins)
+	local pictures: { string } = {}
+	for _, item in list do
+		local picture = SupplyViewRules.PICTURES[item]
+		if picture then
+			table.insert(pictures, picture)
+		end
+	end
+	SideButtons.setBadges(SupplyWindow.WINDOW, pictures, true)
 end
 
-function UI.onSupplyReady(fn: (item: string?) -> ())
+function UI.onSupplyReady(fn: (item: string?, on: boolean?) -> ())
 	SupplyWindow.onReady(fn)
 end
 
@@ -870,6 +883,11 @@ end
 -- The Build window's rows (BuildWindowController, BuildViewRules.builds and .upgrades).
 function UI.setBuild(builds: { BuildViewRules.Row }, upgrades: { BuildViewRules.Row })
 	BuildWindow.set(builds, upgrades)
+end
+
+-- (buildPark, issue 1939) The Build window's "Old builds: ..." line; nil for none.
+function UI.setBuildOld(text: string?)
+	BuildWindow.setOld(text)
 end
 
 -- The builds for the build tracker (switch buildTrack, issue 1511): the running ones (BuildRules.cleanBuilds), the
@@ -997,6 +1015,22 @@ function UI.setGuide(line: any)
 	HUD.setGuide(line)
 end
 
+-- (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the guide step's Claim or Go.
+function UI.onGuidePress(fn: (kind: string, id: string?) -> ())
+	HUD.onGuidePress(fn)
+end
+
+-- (guideGo) Opens `window` when its HUD button is on screen for the player to find again; false when it is not.
+function UI.openIfShown(window: string): boolean
+	local button = SideButtons.find(window)
+	local frame: Frame? = windows[window]
+	if button == nil or not button.Visible or SideButtons.isAside() or frame == nil then
+		return false
+	end
+	UI.open(window)
+	return true
+end
+
 function UI.onQuestChances(fn: (kind: string) -> ())
 	QuestBook.onChances(fn)
 end
@@ -1090,6 +1124,11 @@ end
 
 function UI.onPetCrate(fn: (kind: string) -> ())
 	PetsWindow.onCrate(fn)
+end
+
+-- (crateOpenNow, issue 1941) fn(kind) on the Pets window's crates row Open, shown instead of Look inside.
+function UI.onPetCrateOpen(fn: (kind: string) -> ())
+	PetsWindow.onCrateOpen(fn)
 end
 
 -- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week".

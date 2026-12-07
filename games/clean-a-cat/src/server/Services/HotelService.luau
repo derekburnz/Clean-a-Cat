@@ -269,7 +269,10 @@ local function onBook(player: Player, rawRoom: unknown, rawHours: unknown)
 	guests[player] = nil
 	settle(player)
 	redraw(player)
-	NetService.notice(player, `{CatRules.displayName(guest.kind)} is asleep in room {room}`)
+	-- (fewToasts, issue 1882) the cat is in its bed in front of the player and on the room's card: no toast as well
+	if not LiveFlags.isOn("fewToasts") then
+		NetService.notice(player, `{CatRules.displayName(guest.kind)} is asleep in room {room}`)
+	end
 	Telemetry.event(player, "hotel_booked", hours, { guest.rarity })
 end
 

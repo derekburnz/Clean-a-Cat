@@ -33,6 +33,9 @@ Remotes.ClientToServer = {
 	-- customer's cat goes back on the counter at the front of the line (CounterRules.swapIn)
 	"RequestPlaceCat", -- ()  1 a second (burst 2); the cat is in their arms (CarryCat "arms") and the character within
 	-- CarryRules.PLACE_REACH studs of their tub: the cat is in the tub and CatReady follows
+	"RequestCatBack", -- ()  1 each 2 seconds; switch catBack on, the cat in their arms (CarryCat "arms"), a customer
+	-- served before (stars > 0) and the character within CarryRules.TAKE_REACH studs of the counter's first place: the
+	-- cat goes back to the counter place it came from (CounterRules.backIn) and the cat at the door is CarryCat "door"
 	-- Tools board (ToolService, behind toolsBoard).
 	"RequestBuyTool", -- (toolId: one of ToolRules.IDS)  1 a second; switch on, save loaded, near the board (or anywhere
 	-- with buildWindow), enough coins, not owned
@@ -47,6 +50,8 @@ Remotes.ClientToServer = {
 	-- Crates and pets (PetService, behind pets). Every pet id must be one of the player's own.
 	"RequestClaimIndex", -- (key: a milestone key such as "Common.half" or "Index.all")  2 a second; switches catIndex and
 	-- indexMilestones on, save loaded, the save's own stamps reach it and it is not claimed: pays it once (IndexService)
+	"RequestGuideClaim", -- ()  4 a second (burst 6); switches guideQuest and guideClaim on, save loaded, the save's own
+	-- current guide step is done (GuideRules.ready): pays its coins once and the next step starts (GuideService)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3
@@ -104,8 +109,9 @@ Remotes.ClientToServer = {
 	-- player started wash step or spa task `id` (letters only, 2 to 24 long, at most 40 a save), for the first meeting
 	-- pointer; pays and unlocks nothing (MetService, MetRules)
 	-- Spa supplies (SupplyService, switch spaSupplies, issue 1615; SupplyRules). Each needs the save loaded.
-	"RequestReadySupply", -- (item: one of SupplyRules.ITEMS, or nil)  3 a second; readies an item the save has uses
-	-- of, or puts the ready one away for nil; spends nothing
+	"RequestReadySupply", -- (item: one of SupplyRules.ITEMS, or nil; on: boolean?)  3 a second; readies an item the
+	-- save has uses of, or puts the ready one away for nil; spends nothing. With supplyStack `on` false puts only
+	-- that item away and anything else readies it beside the others; `on` is not read with that switch off
 	"RequestBuySupply", -- (item: one of SupplyRules.ITEMS that has a pack)  1 a second (burst 2); enough coins and
 	-- room under SupplyRules.MAX: takes the pack's price and adds its uses
 	"RequestFreeReward", -- (key: "like" | "play")  1 a second; switches on, save loaded, that row not paid yet; like:

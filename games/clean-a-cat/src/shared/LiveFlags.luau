@@ -409,6 +409,8 @@ LiveFlags.KEYS = {
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
 	"helperPuff", -- with helperMud, each step of a helper's wash that takes mud off the cat drops a few mud chunks from where it went, and the last step sparkles; only within 120 studs of the camera (Effects/HelperPuff, issue 1763, the puff half); client only; off by default
 	"tipToss", -- each time the tip jar's coins go up, a gold coin is tossed in a spinning arc from the front of the line into the jar, landing with a sparkle and a soft coin pop; Reduced Motion: the sparkle and pop only; the coins are the server's as before (Effects/TipToss, issue 1714, the toss half); first session; client only; off by default
+	"helperTubLife", -- with tubLife on, a hired helper's wash stand comes alive while the helper washes: water runs from above the rim with a ripple, a few clear bubbles rise and pop, and the foam drifts in slow circles and bobs higher; between washes the water and bubbles go and the foam only breathes (Effects/TubLife, issue 1932); client only; off by default
+	"stepCues", -- a little pink mist puffs where the finger holds on each perfume spritz (rareSteps), and a wrong tool tap at the side table (pickTool) plays the soft "not yet" sound (Effects/StepCues, Presets perfumeMist; issues 1721 and 1752); client only; off by default
 	"pickupPointer", -- the guide to the cat waiting to be taken (doorLead) is a small bouncing pointer just over the cat, the game's Pointer icon pointing down, with nothing on the floor; it hides while the player is within 7 studs of the cat; Reduced Motion: it holds still (Effects/PickupPointer, CarryController, issue 1902); first session; client only; off by default
 	"petReveal", -- the crate's pet reveal card is light cream with its rim, rays and glow in the pet's rarity colour, and opens a crate: the crate shakes harder and harder (longer for a rarer pet), a burst in the rarity colour (bigger for rarer) blows it open, the pet pops in and the rarity word slams in from 1.6 times its size; Reduced Motion: a short crossfade; "Nice!" and the tap to close work from the first frame (Effects/CrateReveal, UI/RewardPop, issue 1889); client only; off by default
 	"jarFullFx", -- while the tip jar is full (the Player attribute JarFill at 1, Gameplay's jarFill) it gives a small wobble about its base every 2.4 s with a sparkle over its lid, until it is collected; Reduced Motion: the sparkle only (Effects/JarFull, issue 1870, the shake and sparkle part); client only; off by default
@@ -461,10 +463,37 @@ LiveFlags.KEYS = {
 	"jarFill", -- The tip jar fills from hand washes (about 5 cats), shows a small bar, has no popup and pays a bonus when collected full (issue 1870)
 	"rarityMark", -- Each cat on the counter carries a small tag: its own face and a gem in its rarity's colour and shape (issue 1724)
 	"clawOne", -- (with clawClear; issue 1881, Derek 2026-12-06) the claw step draws no yellow ring and only the next claw to trim glows, the glow moving on after each snip; any long claw can still be tapped (ClawSnipRules.ONE_FLAG, ScrubController); client only; off by default
-	"fewToasts", -- (issue 1882, Derek 2026-12-06) no "New in the Cat Index" toast when a cat is washed for the first time: the wash result and the Index button already say it; a special visitor's cat and a Resident stamp keep their toast (IndexService); server; off by default
+	"fewToasts", -- (issue 1882, Derek 2026-12-06) no "New in the Cat Index" toast when a cat is washed for the first time: the wash result and the Index button already say it; a special visitor's cat and a Resident stamp keep their toast (IndexService); also no toast for supplies just bought (the row's count shows it, SupplyService) or a cat put to bed in the Cat Hotel (the room shows it, HotelService); server; off by default
 	"crateWeek", -- (with crateBanner; issue 1891, Derek 2026-12-06) the weekly crate banner in the Quests window's tab row says "Week 1/3" instead of "1/3", so it reads as the weekly crate on both tabs (UI/QuestBook); client only; off by default
 	"supplyShop", -- (with spaSupplies; issue 1884, Derek 2026-12-06) supply packs cost three times as much (Bubble Shampoo 10 for 360, Speedy Soap 10 for 300, Catnip Bubble Bomb 3 for 1800), the Silk Ribbon is sold 5 for 300, and Use always shows, saying "Out of stock" with none left (SupplyRules.info, SupplyService, UI/SupplyWindow); server and client; off by default
 	"crateBuyTidy", -- (with crateShop; issue 1859, Derek 2026-12-06) each Robux row of the crate window is one button with the crate picture inside its left end and "5 crates: 99 Robux" in plain ink words with no outline, so rows no longer sit off centre or touch and no button colour shows through letters (UI/CrateWindow); client only; off by default
+	"waitLeft", -- Owners of cats being washed wait left of the entrance and meet their cat at the door; the tip jar moves to the counter's far end (issue 1867)
+	"coinJar", -- The tip jar is the jar of coins: its coins rise in layers as it fills (issue 1867)
+	"helperTen", -- Helpers level up to 10: levels 1 to 4 as bigSteps, then to 40% faster and a 55% share, costing 6,000 to 150,000 coins a level (issue 1886)
+	"supplyStack", -- (with spaSupplies; issue 1884, Derek 2026-12-06) any mix of supplies can be ready at once, one of each kind; a hand wash spends one use of every ready supply and gets every effect, the coin bonuses add and never multiply; each row has its own Use and tick and the Supplies button wears up to four small pictures (SupplyRules.readyList, SupplyService, SpaService, UI/SupplyWindow); server and client; off by default
+	"buildLines", -- (issue 1864, Derek 2026-12-06) the builds are a few short lines: one row a line showing its next step, a step needs the one before, a row can be locked behind another line's step (dark with a lock), first steps build in a minute at most, and five loose builds leave the menu (BuildLineRules, BuildRules.item, BuildViewRules, UI/BuildWindow); server and client; off by default
+	"waitSeats", -- (with buildCatalogue and waitLeft; issues 1867 and 1864) the Waiting Chairs, Waiting Bench and Covered Bench builds left of the entrance: 2, 3 and 4 seats, the second adds 5% tips and the third 10%, and waiting owners go to a seat (BuildRules, CatalogueRules, WaitAreaRules, Spa/OwnerPickup); server and client; off by default
+	"guideGo", -- (issue 1894, Derek 2026-12-06: "if any person is lost on a next goal should be able to click go") the Next goal card gets a gold Go button: it opens the window where the step is done (Build, Helpers, Pets, Crate, Cat Index) when that HUD button is on screen, else the floor arrow points at the place (the next cat in line for a wash step) for 12 s; it buys nothing and moves nobody (GuideViewRules.go, QuestTracker, GuideController); needs guideQuest; off by default
+	"guideClaim", -- (issue 1895, Derek 2026-12-06: "goals to be changed to claim for rewards by player ... so they can spam click through ones they might have done") a guide step done waits for the player to tap a green Claim on the Next goal card in place of paying by itself with a toast, and a step the save has already done shows Claim at once and pays (RequestGuideClaim, no arguments, 4 a second; GuideRules.ready and claim, GuideService; the server checks the save and pays once); needs guideQuest; off by default
+	"pawSmall", -- (issue 1878, Derek 2026-12-06: "the paws showing tutorials are not even doing it in the right areas and are too big") the wash hint hand and the tool it holds are drawn at two thirds of their size, and the rub and brush motion stays on the cat: its circles and strokes are 130 px wide in place of 220, which carried the paw onto the tub wall on a phone; the tap and bow drag hints use the same smaller hand (HUD/ShowHow); client only; off by default
+	"calmWords", -- (issue 1859, Derek 2026-12-06 on the decisions page: "Its the background coming through gaps in letters for example O has a gap in middle ... its not just store its everywhere") the white words on every coloured button get a thinner outline (2 px) in a dark shade of the button's own colour in place of the thick ink one, so the hole of an O, b or 4 is calm; white and grey buttons keep the ink; what greenWords did for green, for every colour (UI/ButtonInk.edgeOf); needs menuContrast3; client only; off by default
+	"redStrike", -- (issue 1859, Derek 2026-12-06: "for the store where you have prices crossed out use a red line to cross it out shows easier") in the shop a crossed out old price gets a red bar with a white rim over it, 4 px thick and tilted, in place of the thin line in the words' own pale colour; the prices themselves do not change (UI/ShopWindow priceButton; needs launchSale and shopRevamp to show); client only; off by default
+	"tipHintOff", -- (issue 1927, Derek 2026-12-06: "random collect the tip text on screen now and paw when finishing or almost done remove that") the first-time pointer no longer names the tip jar as a task: no "Collect the tip" words and no hand over the jar (FirstTaskController); client only; off by default
+	"petOneLine", -- (issue 1936, Derek 2026-12-06: "since these are the same for pets no need to show 2 different symbols only show the coins +") a pet tile shows its bonus once, the coin and the percent, and leaves out the helper line that said the same number (UI/PetsWindow); client only; off by default
+	"cheerClear", -- (issue 1931, Derek 2026-12-06: "the text for almost on the bar is hard to read") the wash bar's cheers ("Keep going!", "Almost!", the step's last word) are dark ink on a white pill in place of pale gold outlined words on the bar's colour (HUD/WashMeter); client only; off by default
+	"busyRows", -- (issue 1934, Derek 2026-12-06: "no need to put the wait for wood spa sign to finish on each one just have it bring them to the second builder store page if they try to start something while there worker is already working") with one builder, a build row that only waits on the busy builder keeps its price and Build button in place of "Wait for the ... to finish", and a tap on it gives the Second Builder offer (the purchase prompt with busyBuy, else the Shop card) and asks for no build; a player with two builders still reads the wait line (BuildViewRules.builds, BuildWindowController); client only, the server still refuses a build while the builder is busy; off by default
+	"crateOpenNow", -- (with crateMenu; issue 1941, Derek 2026-12-06) with a crate held the Pets window crates row button says Open and opens one crate at once, and the chance list moves to a round "i" beside it; with no crate held the row is unchanged so chances show before any buy (UI/PetsWindow, CrateController); client only; off by default
+	"fingerHint", -- (with showHand; issue 1925, Derek 2026-12-06) the wash and task hint is one small pointing finger with its tip on the spot in place of the paw and its tool, and a ring opens under the tip while it presses so a tap, a hold and a rub read apart (UI/HUD/ShowHow); client only; off by default
+	"specialGoal", -- (with specialVisitors and the goals; issue 1940, Derek 2026-12-06) while the current goal is Wash a special visitor's cat a special visitor is due within 30 seconds of play, not 8 to 15 minutes, so the goal never sits with nobody to wash (SpecialRules.soon, SpaService); server; off by default
+	"rarityRing", -- (with rarityMark; issue 1923, Derek 2026-12-06: the coloured circle or the symbol, not both) the tag over a counter cat is the cat's face in its rarity's coloured ring and no gem; where cats are close on screen a smaller face shows (RarityMarkRules.ring, UI/RarityTag); client; off by default
+	"spongeBig", -- (with passes; issue 1938, Derek 2026-12-06) the Golden Sponge adds 200% of a hand wash's coins, not 20%, and the pay passes' shares add and never multiply: the sponge alone 3 times, with 2x Coins 4 times, with 3x Coins 5 times; the shop, info and Starter Pack cards say +200% (Passes.handExtra, Passes.spongeText, SpaService); the pass's store page text is the owner's to change with it; server and client; off by default
+	"catBack", -- issue 1930: a cat in the player's arms can go back on the counter ("Put back" where it was taken from). It stands at its place again with its own heart bar, and its place is kept while it is carried, so a take and a put back never bring a new cat. Off: a cat taken is always washed
+	"checkinBest", -- issue 1937 (Derek 2026-12-06: no next bow, fewer plain coin days): with checkinCard, the seven days are Design's newest list: Cute crate, 5 Bubble Shampoo and 5 Speedy Soap, a saved Finish now (up to 1 h), 2 crates, Lucky Hour, a saved Finish now (up to 4 h) with 3 Catnip Bubble Bombs, and the Star crate with 1,000 coins times the week count. It takes the place of the checkinPlus list. Off: the list before
+	"buildPark", -- issue 1939 (Derek 2026-12-06: old builds float or stand in the wrong spot after the spa rework): the parked builds (Warm Towel Rack, Front Garden, Grooming Room, Cat Cafe Corner, Rooftop Sun Deck) have no model in the spa and are not in the Build menu. A save that built one keeps it and its bonus, and the Build window says so in one line (Old builds: ...). Off: a built one stands where it did
+	"coinsAll", -- (with passes; issue 1938, Design-Agent's point 3) 2x Coins and 3x Coins also cover the helpers' washes: a helper's pay is doubled, or tripled with 3x. Never the tip jar and never the Golden Sponge. The shop and Starter Pack cards say every cat where they said by hand (Passes.helperExtra, Passes.coinsText, WorkerService). The passes' store page text is the owner's to change with it. Off: hand washes only
+	"catVariants", -- (issue 1887, Derek 2026-12-06: at least 24 cat variants for common, uncommon and rare, 12 for epic, legendary and special) Model-Agent's 60 new cats join the line, the chance board and the Cat Index, and two join the special visitors: with moreCats and newCoats the counts are 24, 24, 24, 12, 12 and 12 special. The chances per rarity do not change; the Index totals and milestone numbers grow. Their models wait in the server's stash (catStash). Held off in dev until their portraits are uploaded (CatRules.VARIANT_ROSTER, VARIANT_SPECIALS, AssetStashRules)
+	"checkinToday", -- (with checkinCard; issue 1937, Derek 2026-12-06) on the check in card today is a yellow tile with a thick gold edge and a Today tag, the day after has a lilac edge and a Next tag, and taken days are dimmed, so the three cannot be mixed up (UI/CheckinCard); client only; off by default
+	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -845,6 +874,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	builderRounds = true,
 	helperPuff = true,
 	tipToss = true,
+	helperTubLife = true,
+	stepCues = true,
 	pickupPointer = true,
 	petReveal = true,
 	jarFullFx = true,
@@ -901,6 +932,33 @@ LiveFlags.OFF_BY_DEFAULT = {
 	crateWeek = true,
 	supplyShop = true,
 	crateBuyTidy = true,
+	waitLeft = true,
+	coinJar = true,
+	helperTen = true,
+	supplyStack = true,
+	buildLines = true,
+	waitSeats = true,
+	guideGo = true,
+	guideClaim = true,
+	pawSmall = true,
+	calmWords = true,
+	redStrike = true,
+	tipHintOff = true,
+	petOneLine = true,
+	cheerClear = true,
+	busyRows = true,
+	crateOpenNow = true,
+	fingerHint = true,
+	specialGoal = true,
+	rarityRing = true,
+	spongeBig = true,
+	catBack = true,
+	checkinBest = true,
+	buildPark = true,
+	coinsAll = true,
+	catVariants = true,
+	checkinToday = true,
+	ownerSit = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

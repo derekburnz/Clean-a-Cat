@@ -8,6 +8,7 @@
   },
   "Rarity": "Rare",
   "Cat": "Amber",
+  "PropSlot": "Back",
   "Dirty": true,
   "MudCount": 20,
   "TangleCount": 6,
@@ -161,7 +162,7 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       0.0,
+       -0.0225,
        0.62,
        0.4335
       ],
@@ -185,7 +186,7 @@
      }
     },
     "Size": [
-     0.82,
+     0.865,
      0.62,
      0.342
     ],
@@ -490,104 +491,6 @@
        0.9373,
        0.851,
        0.7059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Amber_Dirty_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.42,
-         -0.932
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.18,
-       0.18,
-       0.04
-      ],
-      "Color": [
-       1.0,
-       0.9569,
-       0.6902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Amber_Dirty_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.42,
-         -0.935
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.18,
-       0.18,
-       0.04
-      ],
-      "Color": [
-       1.0,
-       0.9569,
-       0.6902
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -2484,7 +2387,7 @@
           "position": [
            -0.1801,
            1.5577,
-           -0.8632
+           -0.8472
           ],
           "orientation": [
            [
@@ -2508,7 +2411,7 @@
         "Size": [
          0.2727,
          0.1254,
-         0.2385
+         0.2065
         ],
         "Color": [
          0.4941,
@@ -2527,7 +2430,7 @@
           "position": [
            0.0909,
            -0.0467,
-           -0.0028
+           -0.0013
           ],
           "orientation": [
            [
@@ -2611,7 +2514,7 @@
           "position": [
            0.0017,
            1.4483,
-           -0.9104
+           -0.8929
           ],
           "orientation": [
            [
@@ -2635,7 +2538,7 @@
         "Size": [
          0.2727,
          0.0933,
-         0.1552
+         0.1202
         ],
         "Color": [
          0.4941,
@@ -2658,7 +2561,7 @@
         "position": [
          -0.0892,
          1.511,
-         -0.866
+         -0.8485
         ],
         "orientation": [
          [
@@ -6133,7 +6036,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.241,
+         -0.2633,
          0.8377,
          0.1183
         ],
@@ -6157,7 +6060,7 @@
        }
       },
       "Size": [
-       0.3988,
+       0.4434,
        0.2454,
        0.4318
       ],
@@ -6176,7 +6079,7 @@
       "PivotOffset": {
        "CFrame": {
         "position": [
-         0.0,
+         0.0223,
          -0.0967,
          0.0
         ],
@@ -6211,7 +6114,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.3692,
+         -0.3558,
          0.6183,
          0.0751
         ],
@@ -6235,7 +6138,7 @@
        }
       },
       "Size": [
-       0.1351,
+       0.1084,
        0.1933,
        0.1727
       ],
@@ -6794,7 +6697,7 @@
        "CFrame": {
         "position": [
          0.175,
-         0.8809,
+         0.8708,
          0.1183
         ],
         "orientation": [
@@ -6818,7 +6721,7 @@
       },
       "Size": [
        0.26,
-       0.1386,
+       0.1184,
        0.2591
       ],
       "Color": [
@@ -6837,7 +6740,7 @@
        "CFrame": {
         "position": [
          0.0,
-         0.0,
+         0.0101,
          0.0
         ],
         "orientation": [
@@ -7964,6 +7867,343 @@
     }
    },
    "name": "CleanACat_Cat_Amber_Dirty_Tangle06"
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Amber_Dirty/37"
+   },
+   "children": [
+    {
+     "name": "CleanACat_Cat_Amber_Dirty_Prop",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.6327,
+         -0.025
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.89,
+       0.7154,
+       0.17
+      ],
+      "Color": [
+       0.2431,
+       0.1647,
+       0.1333
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         0.0,
+         -0.6327,
+         0.025
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Cat_Amber_Dirty/37",
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Amber_Dirty_Prop",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.52,
+         -0.255
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3,
+       0.11,
+       0.34
+      ],
+      "Color": [
+       0.2431,
+       0.1647,
+       0.1333
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Amber_Dirty_Prop",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.45,
+         -0.465
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.09,
+       0.34,
+       0.34
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "Metal",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Amber_Dirty/38"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Amber_Dirty_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.45,
+           -0.5
+          ],
+          "orientation": [
+           [
+            0.7071,
+            -0.7071,
+            0.0
+           ],
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.15,
+         0.15,
+         0.07
+        ],
+        "Color": [
+         0.949,
+         0.6941,
+         0.2039
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.0,
+           0.035
+          ],
+          "orientation": [
+           [
+            0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            -0.7071,
+            0.7071,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Amber_Dirty/38",
+        "Follows": "Body"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.45,
+         -0.465
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Amber_Dirty_Glow"
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "name": "CleanACat_Cat_Amber_Dirty_Prop"
   }
  ],
  "properties": {

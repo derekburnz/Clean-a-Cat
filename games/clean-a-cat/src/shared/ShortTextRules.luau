@@ -24,6 +24,10 @@ local DROP: { [string]: boolean } = {
 	["One more pet for you and each helper"] = true,
 	["A golden pet that shines"] = true,
 }
+-- (coinsAll) and the same cards' words with that switch on
+for _, words in Passes.ALL_WORDS do
+	DROP[words] = true
+end
 for key, info in Passes.INFO do
 	-- the passes' long descriptions: the picture shows x2, +1 or the helper. Not the Golden Sponge's, whose name does
 	-- not say what it does: it is cut to its number below (Review-QA on PR 1106)
@@ -35,11 +39,12 @@ end
 -- Lines cut short: a Lua pattern over the whole line and its short form.
 local CUT: { { string } } = {
 	-- the Golden Sponge's card is the one whose title does not say what it does: keep its number
-	{ "^Gold sponge, %+20%% on hand washes$", "+20%% on hand washes" },
-	{ "^Gold bubbles, %+20%% on hand washes$", "+20%% on hand washes" },
+	-- (its number is +20%, or +200% with spongeBig: Passes.spongeText)
+	{ "^Gold sponge, (%+%d+%%) on hand washes$", "%1 on hand washes" },
+	{ "^Gold bubbles, (%+%d+%%) on hand washes$", "%1 on hand washes" },
 	{
-		"^The best sponge with gold bubbles, and %+20%% on every cat you wash by hand$",
-		"+20%% on hand washes",
+		"^The best sponge with gold bubbles, and (%+%d+%%) on every cat you wash by hand$",
+		"%1 on hand washes",
 	},
 	{ "^Hire at their pad · (.+ coins)$", "%1" },
 	{ "^Comes with the Extra Worker pass$", "Extra Worker pass" },

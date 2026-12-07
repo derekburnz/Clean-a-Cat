@@ -43,7 +43,8 @@ local function refresh()
 		checkin = LiveFlags.isOn(CheckinRules.FLAG),
 		ready = number(player:GetAttribute(CheckinRules.READY_ATTRIBUTE)),
 		days = number(player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE)) or 0,
-		plus = LiveFlags.isOn(CheckinRules.PLUS_FLAG),
+		plus = CheckinRules.plusOn(LiveFlags.isOn),
+		best = LiveFlags.isOn(CheckinRules.BEST_FLAG),
 		week = number(player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE)),
 	}
 	UI.setLeaveLines(LeaveLineRules.top(state), LeaveLineRules.bottom(state))
@@ -99,6 +100,7 @@ function LeaveLinesController.Start()
 			WorkerRules.FLAG,
 			CheckinRules.FLAG,
 			CheckinRules.PLUS_FLAG,
+			CheckinRules.BEST_FLAG,
 			LeaveLineRules.SCREEN_FLAG,
 		}
 	do

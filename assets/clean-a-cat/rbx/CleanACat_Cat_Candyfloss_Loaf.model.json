@@ -8,6 +8,11 @@
   },
   "Rarity": "Epic",
   "Cat": "Candyfloss",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -429,8 +434,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.011
+           1.2726,
+           0.6036
           ],
           "orientation": [
            [
@@ -460,7 +465,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.42,
            0.39,
            -0.229
           ],
@@ -532,153 +537,6 @@
       "CanCollide": false,
       "CanTouch": false,
       "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Candyfloss_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -0.078,
-         0.5659,
-         -1.1796
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.5,
-          0.5,
-          0.7071
-         ],
-         [
-          -0.5,
-          -0.5,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.12,
-       0.04
-      ],
-      "Color": [
-       0.9686,
-       0.9451,
-       0.902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Candyfloss_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.078,
-         0.5637,
-         -1.1818
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.5,
-          0.5,
-          0.7071
-         ],
-         [
-          -0.5,
-          -0.5,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.12,
-       0.04
-      ],
-      "Color": [
-       0.9686,
-       0.9451,
-       0.902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Candyfloss_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.5065,
-         -1.1287
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.5,
-          0.5,
-          0.7071
-         ],
-         [
-          -0.5,
-          -0.5,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.156,
-       0.156,
-       0.04
-      ],
-      "Color": [
-       0.9686,
-       0.9451,
-       0.902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
@@ -2026,6 +1884,345 @@
       }
      },
      "name": "CleanACat_Cat_Candyfloss_Loaf_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Candyfloss_Loaf/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Candyfloss_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3804,
+           1.073,
+           -1.4069
+          ],
+          "orientation": [
+           [
+            0.2756,
+            -0.9613,
+            0.0
+           ],
+           [
+            -0.6797,
+            -0.1949,
+            0.7071
+           ],
+           [
+            -0.6797,
+            -0.1949,
+            -0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.4565,
+         0.4565
+        ],
+        "Color": [
+         1.0,
+         0.5255,
+         0.6745
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.5222,
+           0.246,
+           -1.1313
+          ],
+          "orientation": [
+           [
+            0.2756,
+            -0.6797,
+            -0.6797
+           ],
+           [
+            -0.9613,
+            -0.1949,
+            -0.1949
+           ],
+           [
+            0.0,
+            0.7071,
+            -0.7071
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Candyfloss_Loaf/6",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Candyfloss_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3424,
+           0.9231,
+           -1.2571
+          ],
+          "orientation": [
+           [
+            -0.9843,
+            0.0,
+            0.1767
+           ],
+           [
+            0.1249,
+            0.7071,
+            0.696
+           ],
+           [
+            -0.1249,
+            0.7071,
+            -0.696
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0489,
+         0.0435,
+         0.4307
+        ],
+        "Color": [
+         1.0,
+         1.0,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Candyfloss_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3804,
+           1.073,
+           -1.4069
+          ],
+          "orientation": [
+           [
+            0.2756,
+            -0.9613,
+            0.0
+           ],
+           [
+            -0.6797,
+            -0.1949,
+            0.7071
+           ],
+           [
+            -0.6797,
+            -0.1949,
+            -0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1661,
+         0.3261,
+         0.3261
+        ],
+        "Color": [
+         1.0,
+         1.0,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Candyfloss_Loaf_Prop"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Candyfloss_Loaf/7"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Candyfloss_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3949,
+           1.0373,
+           -1.4426
+          ],
+          "orientation": [
+           [
+            0.2756,
+            -0.9613,
+            0.0
+           ],
+           [
+            -0.6797,
+            -0.1949,
+            0.7071
+           ],
+           [
+            -0.6797,
+            -0.1949,
+            -0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1211,
+         0.1848,
+         0.1848
+        ],
+        "Color": [
+         1.0,
+         0.4196,
+         0.5059
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.0525,
+           0.0,
+           0.0
+          ],
+          "orientation": [
+           [
+            0.2756,
+            -0.6797,
+            -0.6797
+           ],
+           [
+            -0.9613,
+            -0.1949,
+            -0.1949
+           ],
+           [
+            0.0,
+            0.7071,
+            -0.7071
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Candyfloss_Loaf/7",
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.3804,
+         1.073,
+         -1.4069
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Candyfloss_Loaf_Glow"
     }
    ],
    "properties": {
@@ -2061,7 +2258,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Candyfloss_Loaf/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Candyfloss_Loaf/8"
    },
    "children": [
     {
@@ -2139,7 +2336,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Candyfloss_Loaf/6"
+      "Rojo_Id": "CleanACat_Cat_Candyfloss_Loaf/8"
      }
     },
     {
@@ -2225,7 +2422,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Candyfloss_Loaf/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Candyfloss_Loaf/9"
    },
    "children": [
     {
@@ -2303,7 +2500,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Candyfloss_Loaf/7"
+      "Rojo_Id": "CleanACat_Cat_Candyfloss_Loaf/9"
      }
     },
     {

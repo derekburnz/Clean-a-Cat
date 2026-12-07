@@ -174,5 +174,24 @@ return function()
 				expect(LaterStepRules.barOrder({ "dirty", "bath", "clean" }, true)[3]).to.equal(3)
 			end
 		)
+
+		it(
+			"shows the shower only while the bath's foam is rinsed off, on no other step (issue 1924)",
+			function()
+				expect(LaterStepRules.toolStep("smell", true)).to.equal("rinse")
+				expect(LaterStepRules.toolStep("smell", false)).to.equal("smell")
+				expect(LaterStepRules.toolStep("smell", nil)).to.equal("smell")
+				-- every other step keeps its own tool, even with the bath's mark left on
+				local steps: { string } =
+					{ "claws", LaterStepRules.PERFUME, "bow", "photo", "mud", "tangles", "wet" }
+				for _, step in steps do
+					expect(LaterStepRules.toolStep(step, true)).to.equal(step)
+					expect(LaterStepRules.toolStep(step, false)).to.equal(step)
+				end
+				-- the brush and the sponge are stages with no step: nothing, so the stage's tool shows
+				expect(LaterStepRules.toolStep(nil, true)).to.equal(nil)
+				expect(LaterStepRules.toolStep(nil, false)).to.equal(nil)
+			end
+		)
 	end)
 end

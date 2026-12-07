@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Blueberry",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Dirty": true,
   "MudCount": 20,
   "TangleCount": 6,
@@ -393,7 +398,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.608,
+           0.6555,
            0.0
           ],
           "orientation": [
@@ -424,7 +429,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.3234,
+           -0.3709,
            0.3325,
            -0.1995
           ],
@@ -490,251 +495,6 @@
        0.7255,
        0.6392,
        0.8706
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.4915,
-         -0.5909
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0617,
-       0.2099,
-       0.038
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.4915,
-         -0.5938
-        ],
-        "orientation": [
-         [
-          0.309,
-          -0.9511,
-          0.0
-         ],
-         [
-          0.9511,
-          0.309,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0618,
-       0.21,
-       0.038
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.4915,
-         -0.5966
-        ],
-        "orientation": [
-         [
-          0.309,
-          0.9511,
-          0.0
-         ],
-         [
-          -0.9511,
-          0.309,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0618,
-       0.21,
-       0.038
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.4915,
-         -0.5994
-        ],
-        "orientation": [
-         [
-          0.809,
-          -0.5878,
-          0.0
-         ],
-         [
-          0.5878,
-          0.809,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0617,
-       0.21,
-       0.038
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.4915,
-         -0.6023
-        ],
-        "orientation": [
-         [
-          0.809,
-          0.5878,
-          0.0
-         ],
-         [
-          -0.5878,
-          0.809,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0617,
-       0.21,
-       0.038
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -2018,7 +1778,7 @@
           "position": [
            0.2838,
            1.653,
-           -0.2895
+           -0.2736
           ],
           "orientation": [
            [
@@ -2042,7 +1802,7 @@
         "Size": [
          0.1026,
          0.1083,
-         0.0604
+         0.0285
         ],
         "Color": [
          0.8784,
@@ -2679,8 +2439,8 @@
          "CFrame": {
           "position": [
            -0.1294,
-           1.565,
-           -0.5281
+           1.5647,
+           -0.5072
           ],
           "orientation": [
            [
@@ -2703,8 +2463,8 @@
         },
         "Size": [
          0.2622,
-         0.1218,
-         0.2452
+         0.1214,
+         0.2034
         ],
         "Color": [
          0.4196,
@@ -2722,7 +2482,7 @@
          "CFrame": {
           "position": [
            0.0874,
-           -0.0434,
+           -0.0432,
            -0.0006
           ],
           "orientation": [
@@ -2758,7 +2518,7 @@
           "position": [
            0.0017,
            1.4589,
-           -0.5727
+           -0.5518
           ],
           "orientation": [
            [
@@ -2782,7 +2542,7 @@
         "Size": [
          0.1748,
          0.0903,
-         0.1587
+         0.1169
         ],
         "Color": [
          0.4196,
@@ -2854,7 +2614,7 @@
         "position": [
          -0.042,
          1.5215,
-         -0.5287
+         -0.5078
         ],
         "orientation": [
          [
@@ -3535,7 +3295,7 @@
          "CFrame": {
           "position": [
            -0.437,
-           1.259,
+           1.2587,
            -0.3415
           ],
           "orientation": [
@@ -3613,7 +3373,7 @@
          "CFrame": {
           "position": [
            -0.4484,
-           1.1925,
+           1.1922,
            -0.4223
           ],
           "orientation": [
@@ -3662,7 +3422,7 @@
          "CFrame": {
           "position": [
            -0.4484,
-           1.1925,
+           1.1922,
            -0.3415
           ],
           "orientation": [
@@ -3711,7 +3471,7 @@
          "CFrame": {
           "position": [
            -0.4484,
-           1.1925,
+           1.1922,
            -0.2608
           ],
           "orientation": [
@@ -3758,7 +3518,7 @@
        "OptionalCFrame": {
         "position": [
          -0.437,
-         1.2352,
+         1.235,
          -0.3415
         ],
         "orientation": [
@@ -3798,7 +3558,7 @@
          "CFrame": {
           "position": [
            0.437,
-           1.259,
+           1.2587,
            -0.3415
           ],
           "orientation": [
@@ -3876,7 +3636,7 @@
          "CFrame": {
           "position": [
            0.4484,
-           1.1925,
+           1.1922,
            -0.2608
           ],
           "orientation": [
@@ -3925,7 +3685,7 @@
          "CFrame": {
           "position": [
            0.4484,
-           1.1925,
+           1.1922,
            -0.3415
           ],
           "orientation": [
@@ -3974,7 +3734,7 @@
          "CFrame": {
           "position": [
            0.4484,
-           1.1925,
+           1.1922,
            -0.4223
           ],
           "orientation": [
@@ -4021,7 +3781,7 @@
        "OptionalCFrame": {
         "position": [
          0.437,
-         1.2352,
+         1.235,
          -0.3415
         ],
         "orientation": [
@@ -4323,7 +4083,7 @@
          "CFrame": {
           "position": [
            -0.421,
-           1.0838,
+           1.0835,
            -0.3871
           ],
           "orientation": [
@@ -4412,7 +4172,7 @@
          "CFrame": {
           "position": [
            -0.414,
-           1.1641,
+           1.1639,
            -0.2942
           ],
           "orientation": [
@@ -4470,7 +4230,7 @@
        "OptionalCFrame": {
         "position": [
          -0.437,
-         1.0823,
+         1.082,
          -0.3852
         ],
         "orientation": [
@@ -4509,7 +4269,7 @@
          "CFrame": {
           "position": [
            0.421,
-           1.0826,
+           1.0823,
            -0.3828
           ],
           "orientation": [
@@ -4598,7 +4358,7 @@
          "CFrame": {
           "position": [
            0.414,
-           1.1993,
+           1.199,
            -0.4211
           ],
           "orientation": [
@@ -4656,7 +4416,7 @@
        "OptionalCFrame": {
         "position": [
          0.437,
-         1.0823,
+         1.082,
          -0.3852
         ],
         "orientation": [
@@ -4696,7 +4456,7 @@
           "position": [
            0.0019,
            1.5819,
-           -0.0025
+           -0.0023
           ],
           "orientation": [
            [
@@ -4785,7 +4545,7 @@
           "position": [
            0.0261,
            1.5757,
-           0.1032
+           0.1034
           ],
           "orientation": [
            [
@@ -4843,7 +4603,7 @@
         "position": [
          0.0,
          1.596,
-         -0.0016
+         -0.0014
         ],
         "orientation": [
          [
@@ -4866,6 +4626,341 @@
       }
      },
      "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Fluff03"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Blueberry_Dirty_Sit/53"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.304,
+           1.7005,
+           -0.4465
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.285,
+         0.285,
+         0.285
+        ],
+        "Color": [
+         0.1765,
+         0.1373,
+         0.4314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Ball",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.304,
+           -0.7315,
+           0.3515
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Blueberry_Dirty_Sit/53",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.304,
+           1.8477,
+           -0.4465
+          ],
+          "orientation": [
+           [
+            0.7071,
+            0.0,
+            0.7071
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.7071,
+            0.0,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.076,
+         0.0285,
+         0.076
+        ],
+        "Color": [
+         0.6588,
+         0.8471,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1045,
+           1.672,
+           -0.4085
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.209,
+         0.209,
+         0.209
+        ],
+        "Color": [
+         0.5569,
+         0.4863,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Ball"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1045,
+           1.7812,
+           -0.4085
+          ],
+          "orientation": [
+           [
+            0.7071,
+            0.0,
+            0.7071
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.7071,
+            0.0,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.057,
+         0.0285,
+         0.057
+        ],
+        "Color": [
+         0.6588,
+         0.8471,
+         0.9412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.323,
+           1.653,
+           -0.2565
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1995,
+         0.0855,
+         0.342
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.969,
+         -0.095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Blueberry_Dirty_Sit_Prop"
     }
    ],
    "properties": {

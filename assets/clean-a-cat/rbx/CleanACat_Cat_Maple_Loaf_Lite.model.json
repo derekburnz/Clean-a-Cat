@@ -10,6 +10,11 @@
   "Cat": "Maple",
   "Lite": true,
   "Sleeping": true,
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true
  },
  "children": [
@@ -330,8 +335,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.011
+           1.0557,
+           0.1047
           ],
           "orientation": [
            [
@@ -361,19 +366,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.42,
            0.39,
            -0.229
           ],
           "orientation": [
            [
-            0.866,
-            -0.5,
+            0.7071,
+            -0.7071,
             0.0
            ],
            [
-            0.5,
-            0.866,
+            0.7071,
+            0.7071,
             0.0
            ],
            [
@@ -476,55 +481,6 @@
        0.9725,
        0.8941,
        0.7451
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Maple_Loaf_Lite_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.0238,
-         -1.062
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.6861,
-          0.6861,
-          0.2419
-         ],
-         [
-          -0.1711,
-          -0.1711,
-          0.9703
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.165,
-       0.165,
-       0.04
-      ],
-      "Color": [
-       0.949,
-       0.7569,
-       0.3059
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -1535,6 +1491,707 @@
       }
      },
      "name": "CleanACat_Cat_Maple_Loaf_Lite_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Maple_Loaf_Lite/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3587,
+           1.4533,
+           -1.0021
+          ],
+          "orientation": [
+           [
+            0.6861,
+            -0.6861,
+            -0.2419
+           ],
+           [
+            0.7275,
+            0.6447,
+            0.2347
+           ],
+           [
+            -0.0051,
+            -0.337,
+            0.9415
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1826,
+         0.1826,
+         0.0739
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.885,
+           -0.5535,
+           0.5428
+          ],
+          "orientation": [
+           [
+            0.6861,
+            0.7275,
+            -0.0051
+           ],
+           [
+            -0.6861,
+            0.6447,
+            -0.337
+           ],
+           [
+            -0.2419,
+            0.2347,
+            0.9415
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Maple_Loaf_Lite/6",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3587,
+           1.564,
+           -1.0297
+          ],
+          "orientation": [
+           [
+            0.6861,
+            -0.6861,
+            -0.2419
+           ],
+           [
+            0.7275,
+            0.6447,
+            0.2347
+           ],
+           [
+            -0.0051,
+            -0.337,
+            0.9415
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2022,
+         0.2022,
+         0.0543
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4916,
+           1.4771,
+           -0.9739
+          ],
+          "orientation": [
+           [
+            0.6861,
+            -0.6861,
+            -0.2419
+           ],
+           [
+            0.7275,
+            0.6447,
+            0.2347
+           ],
+           [
+            -0.0051,
+            -0.337,
+            0.9415
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.163,
+         0.163,
+         0.0609
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2258,
+           1.4611,
+           -1.0382
+          ],
+          "orientation": [
+           [
+            0.6861,
+            -0.6861,
+            -0.2419
+           ],
+           [
+            0.7275,
+            0.6447,
+            0.2347
+           ],
+           [
+            -0.0051,
+            -0.337,
+            0.9415
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.163,
+         0.163,
+         0.0674
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3587,
+           1.2951,
+           -0.9627
+          ],
+          "orientation": [
+           [
+            0.9703,
+            0.0,
+            -0.2419
+           ],
+           [
+            0.0585,
+            0.9703,
+            0.2347
+           ],
+           [
+            0.2347,
+            -0.2419,
+            0.9415
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0326,
+         0.1304,
+         0.0435
+        ],
+        "Color": [
+         0.4784,
+         0.3098,
+         0.1804
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0978,
+           1.4859,
+           -0.9206
+          ],
+          "orientation": [
+           [
+            0.6645,
+            -0.6645,
+            0.342
+           ],
+           [
+            0.6276,
+            0.7446,
+            0.2273
+           ],
+           [
+            -0.4057,
+            0.0636,
+            0.9118
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1483,
+         0.1483,
+         0.0543
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1922,
+           1.408,
+           -0.9366
+          ],
+          "orientation": [
+           [
+            0.6645,
+            -0.6645,
+            0.342
+           ],
+           [
+            0.6276,
+            0.7446,
+            0.2273
+           ],
+           [
+            -0.4057,
+            0.0636,
+            0.9118
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1196,
+         0.1196,
+         0.0609
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0034,
+           1.4246,
+           -0.8699
+          ],
+          "orientation": [
+           [
+            0.6645,
+            -0.6645,
+            0.342
+           ],
+           [
+            0.6276,
+            0.7446,
+            0.2273
+           ],
+           [
+            -0.4057,
+            0.0636,
+            0.9118
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1196,
+         0.1196,
+         0.0674
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0978,
+           1.4047,
+           -0.9004
+          ],
+          "orientation": [
+           [
+            0.6645,
+            -0.6645,
+            0.342
+           ],
+           [
+            0.6276,
+            0.7446,
+            0.2273
+           ],
+           [
+            -0.4057,
+            0.0636,
+            0.9118
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1339,
+         0.1339,
+         0.0739
+        ],
+        "Color": [
+         0.851,
+         0.298,
+         0.2314
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0978,
+           1.2887,
+           -0.8715
+          ],
+          "orientation": [
+           [
+            0.9397,
+            0.0,
+            0.342
+           ],
+           [
+            -0.0827,
+            0.9703,
+            0.2273
+           ],
+           [
+            -0.3319,
+            -0.2419,
+            0.9118
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0239,
+         0.0957,
+         0.0435
+        ],
+        "Color": [
+         0.4784,
+         0.3098,
+         0.1804
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Maple_Loaf_Lite_Prop"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Maple_Loaf_Lite/7"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Maple_Loaf_Lite_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2065,
+           1.2213,
+           -1.0115
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.9703,
+            0.2419
+           ],
+           [
+            0.0,
+            -0.2419,
+            0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1413,
+         0.1413,
+         0.1413
+        ],
+        "Color": [
+         0.949,
+         0.6941,
+         0.2039
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Ball",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.0326,
+           0.0109
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.9703,
+            -0.2419
+           ],
+           [
+            0.0,
+            0.2419,
+            0.9703
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Maple_Loaf_Lite/7",
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.2065,
+         1.2555,
+         -1.0088
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Maple_Loaf_Lite_Glow"
     }
    ],
    "properties": {
@@ -1570,7 +2227,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Maple_Loaf_Lite/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Maple_Loaf_Lite/8"
    },
    "children": [
     {
@@ -1648,7 +2305,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Maple_Loaf_Lite/6"
+      "Rojo_Id": "CleanACat_Cat_Maple_Loaf_Lite/8"
      }
     },
     {
@@ -1734,7 +2391,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Maple_Loaf_Lite/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Maple_Loaf_Lite/9"
    },
    "children": [
     {
@@ -1812,7 +2469,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Maple_Loaf_Lite/7"
+      "Rojo_Id": "CleanACat_Cat_Maple_Loaf_Lite/9"
      }
     },
     {

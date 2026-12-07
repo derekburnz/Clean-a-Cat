@@ -4,9 +4,11 @@
 -- right corner with the rarity's shape in white. A fixed screen size, drawn on top, only within CounterCardRules.FAR.
 -- Pictures only; nothing on it is pressable.
 --
---   local tag = RarityTag.new(adornee, parent, kind, rarity, dirt)
+--   local tag = RarityTag.new(adornee, parent, kind, rarity, dirt, ring)   `ring` (rarityRing): no gem
 --   tag.place(place, slim)   its counter place and whether the heart bar under it is the slim one
 --   tag.face(dirt)           the cat's dirt level changed: its face is drawn again
+--   tag.mode(mode)           how much shows: "full", "gem" (the gem alone, or with `ring` a smaller face, when cats
+--                            are close on screen) or "none"
 --   tag.pulse()              one soft pulse (a Rare or better cat set on the counter); none with Reduced Motion
 --   tag.destroy()
 --
@@ -31,6 +33,7 @@ RarityTag.NAME = "RarityTag"
 export type Tag = {
 	place: (place: unknown, slim: boolean?) -> (),
 	face: (dirt: number?) -> (),
+	mode: (mode: RarityMarkRules.Mode) -> (),
 	pulse: () -> (),
 	destroy: () -> (),
 }
@@ -75,12 +78,14 @@ function RarityTag.new(
 	parent: Instance,
 	kind: string,
 	rarity: string,
-	dirt: number?
+	dirt: number?,
+	ring: boolean?
 ): Tag
 	local colour = Kit.RARITY[rarity] or Kit.RARITY.Common
 	local gui = Instance.new("BillboardGui")
 	gui.Name = RarityTag.NAME
-	gui.Size = UDim2.fromOffset(RarityMarkRules.SIZE.X, RarityMarkRules.SIZE.Y) -- px, the same near and far
+	local whole = RarityMarkRules.size(ring)
+	gui.Size = UDim2.fromOffset(whole.X, whole.Y) -- px, the same near and far
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = CounterCardRules.FAR
@@ -100,33 +105,42 @@ function RarityTag.new(
 	local face = Instance.new("Frame")
 	face.Name = "Face"
 	face.Size = UDim2.fromOffset(RarityMarkRules.FACE, RarityMarkRules.FACE)
+	if ring then
+		-- (rarityRing) the face alone, its ring just inside the tag's edge, standing on the tag's bottom edge
+		face.AnchorPoint = Vector2.new(0.5, 1)
+		face.Position = UDim2.new(0.5, 0, 1, -RarityMarkRules.RING)
+	end
 	face.BackgroundColor3 = Kit.CREAM
 	Kit.corner(face, UDim.new(0.5, 0))
-	local ring = Kit.stroke(face, RarityMarkRules.RING)
-	ring.Color = colour
+	local edge = Kit.stroke(face, RarityMarkRules.RING)
+	edge.Color = colour
 	face.Parent = body
 	Portraits.draw(kind, rarity, face, true, dirt)
 
-	-- the gem: the rarity's colour and shape, on the face's lower right corner
-	local gem = Instance.new("Frame")
-	gem.Name = "Gem"
-	gem.AnchorPoint = Vector2.new(1, 1)
-	gem.Position = UDim2.fromScale(1, 1)
-	gem.Size = UDim2.fromOffset(RarityMarkRules.GEM, RarityMarkRules.GEM)
-	gem.BackgroundColor3 = colour
-	gem.ZIndex = 3
-	Kit.corner(gem, UDim.new(0.5, 0))
-	Kit.stroke(gem, RarityMarkRules.GEM_EDGE)
-	Kit.rim(gem, rarity, Kit.INK) -- Special keeps its gold rim
-	gem.Parent = body
-	drawShape(gem, RarityMarkRules.shape(rarity))
-	for _, d in gem:GetDescendants() do
-		if d:IsA("GuiObject") then
-			(d :: GuiObject).ZIndex = 4
+	-- the gem: the rarity's colour and shape, on the face's lower right corner; none with rarityRing (issue 1923)
+	local gem: Frame? = nil
+	if not ring then
+		local made = Instance.new("Frame")
+		made.Name = "Gem"
+		made.AnchorPoint = Vector2.new(1, 1)
+		made.Position = UDim2.fromScale(1, 1)
+		made.Size = UDim2.fromOffset(RarityMarkRules.GEM, RarityMarkRules.GEM)
+		made.BackgroundColor3 = colour
+		made.ZIndex = 3
+		Kit.corner(made, UDim.new(0.5, 0))
+		Kit.stroke(made, RarityMarkRules.GEM_EDGE)
+		Kit.rim(made, rarity, Kit.INK) -- Special keeps its gold rim
+		made.Parent = body
+		drawShape(made, RarityMarkRules.shape(rarity))
+		for _, d in made:GetDescendants() do
+			if d:IsA("GuiObject") then
+				(d :: GuiObject).ZIndex = 4
+			end
 		end
+		gem = made
 	end
 
-	local studs, lift = RarityMarkRules.offset(nil, false)
+	local studs, lift = RarityMarkRules.offset(nil, false, ring)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, studs, 0)
 	gui.SizeOffset = Vector2.new(0, lift)
 	gui.Parent = parent
@@ -134,12 +148,30 @@ function RarityTag.new(
 	local tag = {}
 	local pulsing: RBXScriptConnection? = nil
 	function tag.place(place: unknown, slim: boolean?)
-		local up, over = RarityMarkRules.offset(place, slim)
+		local up, over = RarityMarkRules.offset(place, slim, ring)
 		gui.StudsOffsetWorldSpace = Vector3.new(0, up, 0)
 		gui.SizeOffset = Vector2.new(0, over)
 	end
 	function tag.face(level: number?)
 		Portraits.draw(kind, rarity, face, true, level)
+	end
+	local showing: RarityMarkRules.Mode = "full"
+	function tag.mode(mode: RarityMarkRules.Mode)
+		if mode == showing then
+			return
+		end
+		showing = mode
+		body.Visible = mode ~= "none"
+		if gem then
+			face.Visible = mode == "full"
+			-- alone, the gem sits in the middle just over the heart bar
+			gem.AnchorPoint = if mode == "gem" then Vector2.new(0.5, 1) else Vector2.new(1, 1)
+			gem.Position = if mode == "gem" then UDim2.fromScale(0.5, 1) else UDim2.fromScale(1, 1)
+		else
+			-- (rarityRing) close together the face is smaller, still on the tag's bottom edge
+			local side = if mode == "gem" then RarityMarkRules.SMALL_FACE else RarityMarkRules.FACE
+			face.Size = UDim2.fromOffset(side, side)
+		end
 	end
 	function tag.pulse()
 		if Comfort.reducedMotion() or pulsing then

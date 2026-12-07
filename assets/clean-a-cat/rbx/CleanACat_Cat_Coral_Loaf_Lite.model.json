@@ -10,6 +10,11 @@
   "Cat": "Coral",
   "Lite": true,
   "Sleeping": true,
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true
  },
  "children": [
@@ -624,8 +629,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.0
+           0.9698,
+           0.0722
           ],
           "orientation": [
            [
@@ -1731,6 +1736,435 @@
       }
      },
      "name": "CleanACat_Cat_Coral_Loaf_Lite_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Coral_Loaf_Lite/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Coral_Loaf_Lite_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3722,
+           1.2486,
+           -0.9731
+          ],
+          "orientation": [
+           [
+            0.2777,
+            -0.8626,
+            -0.4227
+           ],
+           [
+            0.2186,
+            -0.3718,
+            0.9022
+           ],
+           [
+            -0.9355,
+            -0.343,
+            0.0853
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.1878,
+         0.2584
+        ],
+        "Color": [
+         0.8824,
+         0.549,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.8791,
+           0.3387,
+           -0.3885
+          ],
+          "orientation": [
+           [
+            0.2777,
+            0.2186,
+            -0.9355
+           ],
+           [
+            -0.8626,
+            -0.3718,
+            -0.343
+           ],
+           [
+            -0.4227,
+            0.9022,
+            0.0853
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Coral_Loaf_Lite/6",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Coral_Loaf_Lite_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2629,
+           1.4818,
+           -0.9511
+          ],
+          "orientation": [
+           [
+            -0.2777,
+            -0.8626,
+            0.4227
+           ],
+           [
+            -0.2186,
+            -0.3718,
+            -0.9022
+           ],
+           [
+            0.9355,
+            -0.343,
+            -0.0853
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0761,
+         0.1878,
+         0.2584
+        ],
+        "Color": [
+         0.8824,
+         0.549,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Coral_Loaf_Lite_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2303,
+           1.2945,
+           -1.0045
+          ],
+          "orientation": [
+           [
+            0.2777,
+            -0.6686,
+            0.6898
+           ],
+           [
+            0.2186,
+            0.7432,
+            0.6324
+           ],
+           [
+            -0.9355,
+            -0.0249,
+            0.3525
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0749,
+         0.1878,
+         0.2584
+        ],
+        "Color": [
+         0.8824,
+         0.549,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Coral_Loaf_Lite_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4086,
+           1.458,
+           -0.9134
+          ],
+          "orientation": [
+           [
+            -0.2777,
+            -0.6686,
+            -0.6898
+           ],
+           [
+            -0.2186,
+            0.7432,
+            -0.6324
+           ],
+           [
+            0.9355,
+            -0.0249,
+            -0.3525
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0749,
+         0.1878,
+         0.2584
+        ],
+        "Color": [
+         0.8824,
+         0.549,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Coral_Loaf_Lite_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4503,
+           1.3689,
+           -0.9218
+          ],
+          "orientation": [
+           [
+            0.2777,
+            0.1355,
+            -0.9511
+           ],
+           [
+            0.2186,
+            -0.973,
+            -0.0748
+           ],
+           [
+            -0.9355,
+            -0.1871,
+            -0.2998
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0738,
+         0.1878,
+         0.2584
+        ],
+        "Color": [
+         0.8824,
+         0.549,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Coral_Loaf_Lite_Prop",
+       "className": "WedgePart",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2045,
+           1.3496,
+           -0.9993
+          ],
+          "orientation": [
+           [
+            -0.2777,
+            0.1355,
+            0.9511
+           ],
+           [
+            -0.2186,
+            -0.973,
+            0.0748
+           ],
+           [
+            0.9355,
+            -0.1871,
+            0.2998
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0738,
+         0.1878,
+         0.2584
+        ],
+        "Color": [
+         0.8824,
+         0.549,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Coral_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3351,
+           1.376,
+           -0.9892
+          ],
+          "orientation": [
+           [
+            0.2777,
+            -0.9511,
+            -0.1355
+           ],
+           [
+            0.2186,
+            -0.0748,
+            0.973
+           ],
+           [
+            -0.9355,
+            -0.2998,
+            0.1871
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0435,
+         0.1522,
+         0.1522
+        ],
+        "Color": [
+         0.949,
+         0.7216,
+         0.5412
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Coral_Loaf_Lite_Prop"
     }
    ],
    "properties": {
@@ -1766,7 +2200,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Coral_Loaf_Lite/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Coral_Loaf_Lite/7"
    },
    "children": [
     {
@@ -1844,7 +2278,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Coral_Loaf_Lite/6"
+      "Rojo_Id": "CleanACat_Cat_Coral_Loaf_Lite/7"
      }
     },
     {
@@ -1930,7 +2364,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Coral_Loaf_Lite/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Coral_Loaf_Lite/8"
    },
    "children": [
     {
@@ -2008,7 +2442,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Coral_Loaf_Lite/7"
+      "Rojo_Id": "CleanACat_Cat_Coral_Loaf_Lite/8"
      }
     },
     {

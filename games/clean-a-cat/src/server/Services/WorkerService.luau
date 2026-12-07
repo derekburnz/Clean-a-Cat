@@ -23,6 +23,7 @@ local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
+local Passes = require(Shared:WaitForChild("Passes"))
 local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -483,6 +484,10 @@ local function finish(player: Player, id: string, job: Job)
 	-- the worker's pets add to their pay, all together at most +30% (switch pets, tuning worker.petCap)
 	local boost = PetService.workerBoost(player, id)
 	local coins = math.floor(WorkerRules.pay(job.kind, job.dirt, job.level) * (1 + boost) + 0.5)
+	-- (switch coinsAll, issue 1938) 2x and 3x Coins cover the helpers' washes too
+	coins += Passes.helperExtra(coins, function(key: string): boolean
+		return PassService.owns(player, key)
+	end, LiveFlags.isOn(Passes.FLAG) and LiveFlags.isOn(Passes.ALL_FLAG))
 	save.coins += coins
 	WalletService.show(player)
 	IndexService.stamp(player, job.kind, "washed")

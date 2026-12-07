@@ -20,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildLineRules = require(Shared:WaitForChild("BuildLineRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
@@ -98,8 +99,14 @@ local function refresh(player: Player)
 		clear(player)
 		return
 	end
+	local tidy = LiveFlags.isOn(SpaLayout.TIDY_FLAG)
+	local park = LiveFlags.isOn(BuildLineRules.PARK_FLAG)
 	local want = CatalogueRules.placements(save.stations, function(id: string): boolean
 		return BuildRules.shown(id, LiveFlags.isOn)
+	end, function(station: string): boolean
+		return not SpaLayout.tidyHides(station, tidy) -- (issue 1933) no tub drawn there, so nothing of a tub's
+	end, function(id: string): boolean
+		return BuildLineRules.hidden(id, park) -- (buildPark, issue 1939) a parked build has no model
 	end)
 	local folder: Folder? = folders[player]
 	if folder and folder.Parent ~= plot then
@@ -121,14 +128,19 @@ local function refresh(player: Player)
 	for _, entry in want do
 		keep[entry.key] = true
 		local spot = plot:FindFirstChild(entry.spot, true)
-		if spot == nil or not spot:IsA("Attachment") then
+		local at: CFrame
+		if spot ~= nil and spot:IsA("Attachment") then
+			-- a tub's piece stands as the tub does: the first tub turns with spawnView (SpaLayout.slotTubSpot)
+			at = if not entry.tub
+				then (spot :: Attachment).WorldCFrame
+				elseif entry.spot == "SpotTub" then SpaLayout.slotTubSpot(slot :: number)
+				else SpaLayout.slotSpot(entry.spot, slot :: number)
+		elseif SpaLayout.plotSpot(entry.spot) ~= nil then
+			-- a spot the layout's tables hold and the plot model does not (SpotWaitSeats)
+			at = SpaLayout.slotSpot(entry.spot, slot :: number)
+		else
 			continue -- this plot has no such spot
 		end
-		-- a tub's piece stands as the tub does: the first tub turns with spawnView (SpaLayout.slotTubSpot)
-		local at = if not entry.tub
-			then (spot :: Attachment).WorldCFrame
-			elseif entry.spot == "SpotTub" then SpaLayout.slotTubSpot(slot :: number)
-			else SpaLayout.slotSpot(entry.spot, slot :: number)
 		local standing = inFolder:FindFirstChild(entry.key)
 		if standing then
 			if

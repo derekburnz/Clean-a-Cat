@@ -127,4 +127,103 @@ return function()
 			expect(#line).to.equal(1)
 		end)
 	end)
+
+	describe("putting a cat back (switch catBack, issue 1930)", function()
+		it("puts the line back as it was before a take from behind the front", function()
+			-- at the door Siamese; on the counter Tux, Ginger, Marble. The player takes Ginger (entry 2).
+			local line = { "Tux", "Ginger", "Marble" }
+			local orders = { { id = "t" }, { id = "g" }, { id = "m" } }
+			local front = { id = "s" }
+			local kind, order =
+				CounterRules.swapIn(line, orders, 2, { kind = "Siamese", order = front })
+			expect(table.concat(line, ",")).to.equal("Siamese,Tux,Marble")
+			-- and puts it back
+			local doorKind, doorOrder = CounterRules.backIn(
+				line,
+				orders,
+				{ kind = kind :: string, order = order :: any },
+				2,
+				front
+			)
+			expect(doorKind).to.equal("Siamese")
+			expect(doorOrder).to.equal(front)
+			expect(table.concat(line, ",")).to.equal("Tux,Ginger,Marble")
+			expect(orders[1].id).to.equal("t")
+			expect(orders[2].id).to.equal("g")
+			expect(orders[3].id).to.equal("m")
+			expect(#orders).to.equal(3)
+		end)
+
+		it("puts the last cat of the line back at the end", function()
+			local line = { "Siamese", "Tux" }
+			local front = { id = "s" }
+			local orders = { front, { id = "t" } }
+			local kind = CounterRules.backIn(
+				line,
+				orders,
+				{ kind = "Marble", order = { id = "m" } },
+				2,
+				front
+			)
+			expect(kind).to.equal("Siamese")
+			expect(table.concat(line, ",")).to.equal("Tux,Marble")
+			expect(orders[2].id).to.equal("m")
+		end)
+
+		it("changes nothing when the front is no longer the cat that stood at the door", function()
+			local line = { "Tux", "Marble" }
+			local orders = { { id = "t" }, { id = "m" } }
+			local held = { kind = "Ginger", order = { id = "g" } }
+			-- a helper took it meanwhile, or its customer left
+			expect(CounterRules.backIn(line, orders, held, 2, { id = "s" })).to.equal(nil)
+			-- the take was of the front cat itself: nothing was swapped
+			expect(CounterRules.backIn(line, orders, held, nil, nil)).to.equal(nil)
+			-- a line out of step with its orders
+			expect(CounterRules.backIn(line, { orders[1] }, held, 1, orders[1])).to.equal(nil)
+			expect(table.concat(line, ",")).to.equal("Tux,Marble")
+			expect(#orders).to.equal(2)
+		end)
+
+		it("gives no new customer and changes no order in 20 takes and put backs", function()
+			local line = { "Tux", "Ginger", "Marble" }
+			local orders =
+				{ { id = "t", since = 5 }, { id = "g", since = 6 }, { id = "m", since = 7 } }
+			local front = { id = "s", since = 9 }
+			local doorKind: string? = "Siamese"
+			for turn = 1, 20 do
+				local entry = turn % 3 + 1
+				local kind, order = CounterRules.swapIn(
+					line,
+					orders,
+					entry,
+					{ kind = doorKind :: string, order = front }
+				)
+				-- carried: the line holds as many as before, so with its place kept nobody may join
+				expect(#line).to.equal(3)
+				expect(CounterRules.waiting(4, "arms", true)).to.equal(3)
+				doorKind = CounterRules.backIn(
+					line,
+					orders,
+					{ kind = kind :: string, order = order :: any },
+					entry,
+					front
+				)
+				expect(doorKind).to.equal("Siamese")
+			end
+			expect(table.concat(line, ",")).to.equal("Tux,Ginger,Marble")
+			expect(orders[1].id .. orders[2].id .. orders[3].id).to.equal("tgm")
+			-- each heart bar started when it did: a put back gains no time
+			expect(orders[1].since + orders[2].since + orders[3].since).to.equal(18)
+		end)
+
+		it("keeps the place of a cat in the arms only with the switch", function()
+			expect(CounterRules.waiting(4, nil, true)).to.equal(4)
+			expect(CounterRules.waiting(4, "door", false)).to.equal(3)
+			expect(CounterRules.waiting(4, "door", true)).to.equal(3)
+			expect(CounterRules.waiting(4, "arms", false)).to.equal(4)
+			expect(CounterRules.waiting(4, "arms", nil)).to.equal(4)
+			expect(CounterRules.waiting(4, "arms", true)).to.equal(3)
+			expect(CounterRules.waiting(0, "arms", true)).to.equal(0)
+		end)
+	end)
 end

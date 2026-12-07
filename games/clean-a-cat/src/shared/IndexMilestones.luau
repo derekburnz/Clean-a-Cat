@@ -193,7 +193,7 @@ function IndexMilestones.list(roster: Roster, special: boolean?): { Milestone }
 			end
 		end
 	end
-	local visitors = CatRules.SPECIAL_CATS
+	local visitors = CatRules.specialCats()
 	if more and #visitors > 0 then
 		for _, one in IndexMilestones.SPECIAL_STEPS do
 			table.insert(out, {
@@ -267,7 +267,7 @@ function IndexMilestones.have(
 ): (number, number)
 	local cats: { string } = if group == IndexMilestones.WHOLE
 		then all(roster)
-		elseif group == IndexMilestones.SPECIAL then CatRules.SPECIAL_CATS
+		elseif group == IndexMilestones.SPECIAL then CatRules.specialCats()
 		else roster[group] or {}
 	return IndexRules.washedCount(index, cats), #cats
 end
