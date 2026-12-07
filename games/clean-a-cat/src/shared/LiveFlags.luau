@@ -503,6 +503,7 @@ LiveFlags.KEYS = {
 	"hotelRooms", -- (issue 1860, Derek 2026-12-06: "the rooms in the cat menu are shown pretty poorly make it way more obvious") the Cat Hotel window as pictures where the bigger hotel is: one big card a room with the cat's face, the time left over a bar that fills, or its coins over a green Claim (the whole card is the tap), a "+" for a free room and a lock with the build's price for one not built; a waiting guest's four stays are four buttons with a clock and the length, a coin and the pay and the best reward's picture with its percent; a round odds button swaps the rooms for every stay's full list with its percents; Claim all shows with more than one room ready (HotelViewRules.roomCards and stayCards, UI/HotelRooms, UI/HotelWindow); needs hotelBig; client only; off by default
 	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
 	"goSmall", -- (with guideGo; issue 1984, Derek 2026-12-07) the goal card Go button is a small pale button at the right end of its row in place of a full width gold bar; Claim keeps the full width (UI/HUD/QuestTracker); client only; off by default
+	"builtGone", -- (with buildTabs; issue 1990, Derek 2026-12-07) a finished build or upgrade is no longer a row in the Build window, and a tab with nothing left shows one card with a tick and All caught up, more coming soon (UI/BuildWindow); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -977,6 +978,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	hotelRooms = true,
 	ownerSit = true,
 	goSmall = true,
+	builtGone = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

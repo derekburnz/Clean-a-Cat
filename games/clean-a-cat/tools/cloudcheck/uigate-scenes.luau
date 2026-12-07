@@ -1123,7 +1123,8 @@ local SCENES = {
 					["2"] = {
 						kind = "Cotton",
 						rarity = "Common",
-						hours = 0.5, minutes = 30,
+						hours = 0.5,
+						minutes = 30,
 						endsAt = t + 12 * 60,
 					},
 				},
@@ -1165,10 +1166,34 @@ local SCENES = {
 				open = true,
 				rooms = 4,
 				stays = {
-					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
-					["2"] = { kind = "Starcoat", rarity = "Legendary", hours = 8, minutes = 480, endsAt = t - 5 },
-					["3"] = { kind = "Tux", rarity = "Uncommon", hours = 0.5, minutes = 30, endsAt = t + 20 * 60 },
-					["4"] = { kind = "Inky", rarity = "Common", hours = 8, minutes = 480, endsAt = t + 7 * 3600 },
+					["1"] = {
+						kind = "Marble",
+						rarity = "Rare",
+						hours = 1,
+						minutes = 60,
+						endsAt = t - 10,
+					},
+					["2"] = {
+						kind = "Starcoat",
+						rarity = "Legendary",
+						hours = 8,
+						minutes = 480,
+						endsAt = t - 5,
+					},
+					["3"] = {
+						kind = "Tux",
+						rarity = "Uncommon",
+						hours = 0.5,
+						minutes = 30,
+						endsAt = t + 20 * 60,
+					},
+					["4"] = {
+						kind = "Inky",
+						rarity = "Common",
+						hours = 8,
+						minutes = 480,
+						endsAt = t + 7 * 3600,
+					},
 				},
 				now = t,
 			}, 0)
@@ -1186,14 +1211,27 @@ local SCENES = {
 			flag("crateTypes", true)
 			flag("hotelRooms", true)
 			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms").showOdds(false)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms")
+				.showOdds(false)
 			local t = os.time()
 			UI.setHotel({
 				open = true,
 				rooms = 3,
 				stays = {
-					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
-					["2"] = { kind = "Cotton", rarity = "Common", hours = 0.5, minutes = 30, endsAt = t + 12 * 60 },
+					["1"] = {
+						kind = "Marble",
+						rarity = "Rare",
+						hours = 1,
+						minutes = 60,
+						endsAt = t - 10,
+					},
+					["2"] = {
+						kind = "Cotton",
+						rarity = "Common",
+						hours = 0.5,
+						minutes = 30,
+						endsAt = t + 12 * 60,
+					},
 				},
 				guest = { kind = "LilacCloud", rarity = "Epic" },
 				now = t,
@@ -1210,16 +1248,41 @@ local SCENES = {
 			flag("crateTypes", true)
 			flag("hotelRooms", true)
 			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms").showOdds(false)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms")
+				.showOdds(false)
 			local t = os.time()
 			UI.setHotel({
 				open = true,
 				rooms = 4,
 				stays = {
-					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
-					["2"] = { kind = "Starcoat", rarity = "Legendary", hours = 8, minutes = 480, endsAt = t - 5 },
-					["3"] = { kind = "Tux", rarity = "Uncommon", hours = 0.5, minutes = 30, endsAt = t + 20 * 60 },
-					["4"] = { kind = "Inky", rarity = "Common", hours = 8, minutes = 480, endsAt = t + 7 * 3600 },
+					["1"] = {
+						kind = "Marble",
+						rarity = "Rare",
+						hours = 1,
+						minutes = 60,
+						endsAt = t - 10,
+					},
+					["2"] = {
+						kind = "Starcoat",
+						rarity = "Legendary",
+						hours = 8,
+						minutes = 480,
+						endsAt = t - 5,
+					},
+					["3"] = {
+						kind = "Tux",
+						rarity = "Uncommon",
+						hours = 0.5,
+						minutes = 30,
+						endsAt = t + 20 * 60,
+					},
+					["4"] = {
+						kind = "Inky",
+						rarity = "Common",
+						hours = 8,
+						minutes = 480,
+						endsAt = t + 7 * 3600,
+					},
 				},
 				now = t,
 			}, 0)
@@ -1240,7 +1303,13 @@ local SCENES = {
 				open = true,
 				rooms = 4,
 				stays = {
-					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
+					["1"] = {
+						kind = "Marble",
+						rarity = "Rare",
+						hours = 1,
+						minutes = 60,
+						endsAt = t - 10,
+					},
 				},
 				guest = { kind = "Starcoat", rarity = "Legendary" },
 				now = t,
@@ -1257,7 +1326,8 @@ local SCENES = {
 			-- after this one would see them too
 			flag("hotelBig", false)
 			flag("hotelRooms", false)
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms").showOdds(false)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms")
+				.showOdds(false)
 			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", nil)
 			local t = os.time()
 			UI.setHotel({
@@ -2813,6 +2883,50 @@ local SCENES = {
 					return id == "BubbleSoap"
 				end, "Ribbon")
 			)
+			UI.open("Build")
+		end,
+	},
+	-- builtGone (issue 1990): finished rows leave the list; then a tab with everything built shows one card
+	{
+		"BuildGone",
+		function()
+			for _, name in
+				{ "buildWindow", "buildTabs", "builds", "tubBuilds", "dirtLevels", "builtGone" }
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuild(builds, {})
+			UI.open("Build")
+		end,
+	},
+	{
+		"BuildCaughtUp",
+		function()
+			for _, name in
+				{ "buildWindow", "buildTabs", "builds", "tubBuilds", "dirtLevels", "builtGone" }
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn)
+			for _, row in builds do
+				row.state, row.say, row.action = "done", "Built", nil
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuild(builds, {})
 			UI.open("Build")
 		end,
 	},
@@ -5538,6 +5652,7 @@ function Scenes.close()
 	flag("guideQuest", false)
 	flag("guideGo", false)
 	flag("goSmall", false)
+	flag("builtGone", false)
 	flag("guideClaim", false)
 	flag("hudRoom", false)
 	flag("petCard", false)

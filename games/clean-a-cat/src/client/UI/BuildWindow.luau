@@ -129,6 +129,16 @@ local function frame(name: string, parent: Instance): Frame
 	return f
 end
 
+-- (switch builtGone, issue 1990, Derek 2026-12-07: "instead of showing built like this when done just clear it from
+-- the list when fully completed and if all upgrades/builds of a section are done just have text that is like all
+-- caught up") with the tabs on, a finished row is not listed, and a tab with nothing left shows one card.
+local GONE_FLAG = "builtGone"
+local CAUGHT_UP = "All caught up! More coming soon."
+
+local function gone(row: BuildViewRules.Row): boolean
+	return row.state == "done" and LiveFlags.isOn(GONE_FLAG) and LiveFlags.isOn(BuildTabRules.FLAG)
+end
+
 local function words(name: string, parent: Instance, size: number): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
@@ -673,8 +683,34 @@ function redraw()
 			drawOfferPill(p.tabsRow, s, tabsTall - EDGE_ROOM * 2, width - s.pad * 2 - tabsWide)
 		end
 		if shownTab then
+			local listed = 0
 			for _, row in shownTab.rows do
-				addRow(row)
+				if not gone(row) then
+					listed += 1
+					addRow(row)
+				end
+			end
+			if listed == 0 and #shownTab.rows > 0 then
+				-- (builtGone) everything here is built: a tick and one friendly line
+				order += 1
+				local card = frame("CaughtUp", p.scroller)
+				card.LayoutOrder = order
+				card.BackgroundTransparency = 0
+				card.BackgroundColor3 = Kit.WHITE
+				card.Size = UDim2.new(1, 0, 0, s.rowH)
+				Kit.corner(card, UDim.new(0, 16))
+				Kit.stroke(card, 2)
+				local tick = frame("Tick", card)
+				tick.AnchorPoint = Vector2.new(0, 0.5)
+				tick.Position = UDim2.new(0, s.pad, 0.5, 0)
+				tick.Size = UDim2.fromOffset(s.rowH * 0.5, s.rowH * 0.5)
+				Icons.draw("Check", tick)
+				local say = words("Say", card, s.head)
+				say.Position = UDim2.fromOffset(s.pad * 2 + s.rowH * 0.5, 0)
+				say.Size = UDim2.new(1, -(s.pad * 3 + s.rowH * 0.5), 1, 0)
+				say.TextWrapped = true
+				say.Text = CAUGHT_UP
+				add(s.rowH)
 			end
 		end
 	elseif #buildRows > 0 then
@@ -733,6 +769,9 @@ end
 -- Changes only the words of rows already drawn; false when one is missing and the window must draw again.
 local function retext(rows: { BuildViewRules.Row }): boolean
 	for _, row in rows do
+		if gone(row) then
+			continue -- (builtGone) not listed, so nothing to change
+		end
 		local key = `{row.kind}_{row.id}`
 		local say: TextLabel? = drawnSays[key]
 		if say == nil or say.Parent == nil then
