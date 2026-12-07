@@ -26,7 +26,7 @@ export type IndexEntry = { washed: boolean }
 -- The special cats to seat, in seat order: those `index` has washed, at most `seats` of them.
 function VipRules.residents(index: { [string]: IndexEntry }, seats: number): { string }
 	local out: { string } = {}
-	for _, kind in CatRules.SPECIAL_CATS do
+	for _, kind in CatRules.specialCats() do
 		if #out >= seats then
 			break
 		end

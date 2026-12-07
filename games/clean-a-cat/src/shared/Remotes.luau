@@ -33,6 +33,9 @@ Remotes.ClientToServer = {
 	-- customer's cat goes back on the counter at the front of the line (CounterRules.swapIn)
 	"RequestPlaceCat", -- ()  1 a second (burst 2); the cat is in their arms (CarryCat "arms") and the character within
 	-- CarryRules.PLACE_REACH studs of their tub: the cat is in the tub and CatReady follows
+	"RequestCatBack", -- ()  1 each 2 seconds; switch catBack on, the cat in their arms (CarryCat "arms"), a customer
+	-- served before (stars > 0) and the character within CarryRules.TAKE_REACH studs of the counter's first place: the
+	-- cat goes back to the counter place it came from (CounterRules.backIn) and the cat at the door is CarryCat "door"
 	-- Tools board (ToolService, behind toolsBoard).
 	"RequestBuyTool", -- (toolId: one of ToolRules.IDS)  1 a second; switch on, save loaded, near the board (or anywhere
 	-- with buildWindow), enough coins, not owned

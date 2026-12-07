@@ -5,6 +5,7 @@
 -- missing (so the saving is always true); one green "Get pack" button with the pack's price. The countdown is calm:
 -- days, hours and minutes on the HUD (never seconds), seconds only inside the window, and nothing changes near the
 -- end; with starterNoClock no time shows at all. No words say "hurry", "limited" or "72 hours". Pure, so tests/specs/StarterViewRules.spec.luau covers it.
+local Passes = require(script.Parent:WaitForChild("Passes"))
 local StarterRules = require(script.Parent:WaitForChild("StarterRules"))
 
 local StarterViewRules = {}
@@ -81,7 +82,9 @@ function StarterViewRules.items(
 			table.insert(out, {
 				key = key,
 				name = look.name,
-				what = look.what,
+				what = if key == "GoldenSponge"
+					then Passes.spongeText(look.what, isOn)
+					else Passes.coinsText(look.what, isOn), -- (coinsAll) 2x Coins: "every cat"
 				icon = look.icon,
 				badge = look.badge,
 				price = whole(price(key)),

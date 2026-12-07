@@ -7,6 +7,8 @@
 -- checkinCard. The card itself is Design's (UI); it reads the Player attributes below and asks RequestCheckin.
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local FinishRules = require(script.Parent:WaitForChild("FinishRules"))
+local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
 local CheckinRules = {}
 
@@ -16,6 +18,7 @@ CheckinRules.FIRST_AT = 225 -- seconds of play before the very first card (about
 CheckinRules.READY_ATTRIBUTE = "CheckinReady" -- Player attribute: the card's day (1 to 7) waiting, nil when none
 CheckinRules.DAYS_ATTRIBUTE = "CheckinDays" -- Player attribute: days already taken on this card (0 to 7)
 
+export type Supply = { item: string, uses: number }
 export type Reward = {
 	coins: number?, -- coins straight to the wallet
 	crate: string?, -- a crate kind (CrateRules.KINDS)
@@ -25,7 +28,10 @@ export type Reward = {
 	worth: number?,
 	lucky: number?, -- (checkinPlus) seconds of play of Lucky Hour: double coins from washes
 	scaled: boolean?, -- (checkinPlus) the coins times the week count (weekTimes)
+	supplies: { Supply }?, -- (checkinBest) spa supplies (SupplyRules items), each with its uses
+	credit: number?, -- (checkinBest) a saved Finish now of this tier (FinishRules.TIERS); `worth` coins with finishNow off
 	text: string, -- what the card says
+	short: string?, -- (checkinBest) the words on the card's small tile when `text` is too long for it
 }
 
 CheckinRules.REWARDS = table.freeze({
@@ -62,6 +68,52 @@ CheckinRules.PLUS_REWARDS = table.freeze({
 	table.freeze({ crate = "star", coins = 1000, scaled = true, text = "Star crate" } :: Reward),
 }) :: { Reward }
 
+-- (switch checkinBest, issue 1937) Derek, 2026-12-06: "make the rewards better don't do next bow for cats becauese
+-- they might already be maxed, coins amounts are usually bad since coins are easy to get". Design-Agent's list
+-- (features/checkin-best.md): no bow and no plain coin day; crates, supplies, saved Finish nows and Lucky Hour, and
+-- on day 7 the Star crate with the only coins, which still grow with the week count. It takes the place of the
+-- checkinPlus list while on, and works as checkinPlus does (the week count, Lucky Hour) whether that switch is on or
+-- not. A saved Finish now of tier 2 covers a build with up to an hour left, tier 3 up to four hours (FinishRules).
+CheckinRules.BEST_FLAG = "checkinBest"
+CheckinRules.BEST_REWARDS = table.freeze({
+	table.freeze({ crate = "good", text = "Good crate" } :: Reward),
+	table.freeze({
+		supplies = {
+			{ item = SupplyRules.SHAMPOO, uses = 5 },
+			{ item = SupplyRules.SOAP, uses = 5 },
+		},
+		text = "5 Bubble Shampoo + 5 Speedy Soap",
+		short = "10 supplies",
+	} :: Reward),
+	table.freeze({ credit = 2, worth = 300, text = "Finish now" } :: Reward),
+	table.freeze({ crate = "normal", crates = 2, text = "2 crates" } :: Reward),
+	table.freeze({ lucky = 15 * 60, text = "Lucky Hour" } :: Reward),
+	table.freeze({
+		credit = 3,
+		worth = 600,
+		supplies = { { item = SupplyRules.BOMB, uses = 3 } },
+		text = "Finish now + 3 Catnip Bubble Bombs",
+		short = "Finish +3",
+	} :: Reward),
+	table.freeze({ crate = "star", coins = 1000, scaled = true, text = "Star crate" } :: Reward),
+}) :: { Reward }
+
+-- Whether the card works as checkinPlus does (the week count, Lucky Hour): with checkinPlus or checkinBest on.
+function CheckinRules.plusOn(isOn: (flag: string) -> boolean): boolean
+	return isOn(CheckinRules.PLUS_FLAG) or isOn(CheckinRules.BEST_FLAG)
+end
+
+-- (checkinBest) How long a build a saved Finish now of tier `tier` covers, as the card says it: "1 h", "4 h", "2 min";
+-- nil for a tier that is not one, and for the last tier, which covers any build.
+function CheckinRules.creditText(tier: number?): string?
+	local info = if tier then FinishRules.TIERS[tier] else nil
+	if info == nil or info.upTo == math.huge then
+		return nil
+	end
+	local minutes = math.floor(info.upTo / 60 + 0.5)
+	return if minutes >= 60 then `{math.floor(minutes / 60 + 0.5)} h` else `{minutes} min`
+end
+
 -- The week count for a save that finished `weeks` cards: 1, then WEEK_STEP more a card, at most WEEK_MAX.
 function CheckinRules.weekTimes(weeks: number?): number
 	local done = if type(weeks) == "number" and weeks == weeks
@@ -97,8 +149,12 @@ function CheckinRules.textFor(
 	return CheckinRules.nameOf(reward, isOn)
 end
 
--- The reward list in play: Design's new one with checkinPlus on (`plus`), else the first one.
-function CheckinRules.rewards(plus: boolean): { Reward }
+-- The reward list in play: the newest one with checkinBest on (`best`), Design's second with checkinPlus on (`plus`),
+-- else the first one.
+function CheckinRules.rewards(plus: boolean, best: boolean?): { Reward }
+	if best then
+		return CheckinRules.BEST_REWARDS
+	end
 	return if plus then CheckinRules.PLUS_REWARDS else CheckinRules.REWARDS
 end
 
@@ -142,7 +198,8 @@ function CheckinRules.claim(
 	checkin: CheckIn,
 	today: number,
 	played: number,
-	plus: boolean?
+	plus: boolean?,
+	best: boolean?
 ): (number?, Reward?)
 	local day = CheckinRules.ready(checkin, today, played)
 	if day == nil then
@@ -150,8 +207,8 @@ function CheckinRules.claim(
 	end
 	checkin.days = day
 	checkin.lastDay = today
-	local list = CheckinRules.rewards(plus == true)
-	if plus and day == CheckinRules.DAYS then
+	local list = CheckinRules.rewards(plus == true, best)
+	if (plus or best) and day == CheckinRules.DAYS then
 		checkin.weeks = (checkin.weeks or 0) + 1 -- the card is done: the next one pays more
 	end
 	return day, list[day]

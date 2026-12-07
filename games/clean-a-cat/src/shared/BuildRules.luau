@@ -625,9 +625,9 @@ end
 -- The ids the board shows and the server takes: IDS less those the switches `isOn` leave out (shown).
 function BuildRules.offered(isOn: IsOn): { string }
 	local out: { string } = {}
-	local lines = isOn(BuildLineRules.FLAG)
+	local lines = isOn(BuildLineRules.FLAG) or isOn(BuildLineRules.PARK_FLAG)
 	for _, id in BuildRules.IDS do
-		-- (buildLines) a parked build is not offered; `shown` still counts one a save built
+		-- (buildLines, buildPark) a parked build is not offered; `shown` still counts one a save built
 		if BuildRules.shown(id, isOn) and not (lines and BuildLineRules.parked(id)) then
 			table.insert(out, id)
 		end

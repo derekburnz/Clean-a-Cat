@@ -63,6 +63,7 @@ export type State = {
 	ready: number?, -- the check in day waiting to be taken now (CheckinReady), nil when none
 	days: number, -- check in days already taken (CheckinDays)
 	plus: boolean?, -- Design's new check in rewards are in play (switch checkinPlus, issue 1286)
+	best: boolean?, -- and the newest list (switch checkinBest, issue 1937)
 	week: number?, -- their week count (CheckinWeek), 1 when nil
 }
 
@@ -87,7 +88,7 @@ function LeaveLineRules.bottom(state: State, isOn: ((flag: string) -> boolean)?)
 		return nil -- nothing taken yet: the first gift comes after a few minutes of play, not tomorrow
 	end
 	local nextDay = CheckinRules.nextDay({ days = days, lastDay = 0 })
-	local reward = CheckinRules.rewards(state.plus == true)[nextDay]
+	local reward = CheckinRules.rewards(state.plus == true, state.best)[nextDay]
 	if reward == nil then
 		return nil
 	end

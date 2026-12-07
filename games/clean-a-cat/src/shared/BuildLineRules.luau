@@ -116,6 +116,18 @@ function BuildLineRules.parked(id: string): boolean
 	return BuildLineRules.PARKED[id] == true
 end
 
+-- Switch buildPark (issue 1939; Derek on dev, 2026-12-06: "lots of old builds are now just floating / in wrong spot
+-- after spa/cat hotel reworks"; Design-Agent's list at the end of spa-lines.md). With it on the parked builds also
+-- leave the world: their models are not placed, in any save, and they are not in the menu whether buildLines is on or
+-- not. A save that built one keeps it in the save and keeps its bonus, which the Build window says in one line
+-- (BuildViewRules.oldBuilds), so nothing bought is lost and it can come back later.
+BuildLineRules.PARK_FLAG = "buildPark"
+
+-- Whether build `id` is out of the world: a parked one with buildPark `on`.
+function BuildLineRules.hidden(id: string, on: boolean): boolean
+	return on and BuildLineRules.parked(id)
+end
+
 -- How long build `id` takes: `base` (its own time), held to the most its place on its line allows. A build on no
 -- line keeps its time.
 function BuildLineRules.seconds(id: string, base: number): number

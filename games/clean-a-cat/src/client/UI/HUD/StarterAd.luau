@@ -301,14 +301,32 @@ end
 local function place(p: Parts, scale: number)
 	if topRow then
 		-- the coin pill's real left edge, measured: its holder sizes to nothing, the pill and its outline hang out of it
+		-- The friend chip under it counts the same way where it comes down beside the card: as the invite button
+		-- ("Invite a friend · +10%") it is wider than the tracker, and on a 667 px phone it covered the "i" (Studio
+		-- check of 2026-12-06).
 		local root = p.holder.Parent
-		local coins = root and root:FindFirstChild("Coins")
 		local coinReach = EDGE * scale
-		if root and root:IsA("GuiObject") and coins then
+		if root and root:IsA("GuiObject") then
 			local right = root.AbsolutePosition.X + root.AbsoluteSize.X
-			for _, item in coins:GetDescendants() do
-				if item:IsA("GuiObject") and item.Visible and item.AbsoluteSize.X > 0 then
-					coinReach = math.max(coinReach, right - item.AbsolutePosition.X)
+			local cardBottom = p.card.AbsolutePosition.Y + p.card.AbsoluteSize.Y
+			for _, name in { "Coins", "Friends" } do
+				local pill = root:FindFirstChild(name)
+				if pill == nil or (pill:IsA("GuiObject") and not pill.Visible) then
+					continue
+				end
+				for _, item in pill:GetDescendants() do
+					if
+						item:IsA("GuiObject")
+						and item.Visible
+						and item.AbsoluteSize.X > 0
+						and (
+							name == "Coins"
+							or p.card.AbsoluteSize.Y <= 0
+							or item.AbsolutePosition.Y < cardBottom
+						)
+					then
+						coinReach = math.max(coinReach, right - item.AbsolutePosition.X)
+					end
 				end
 			end
 		end
@@ -1282,6 +1300,11 @@ function StarterAd.build(root: Instance, open: () -> ())
 			since = 0
 			if covering or LiveFlags.isOn(StarterViewRules.CLEAR_FLAG) then
 				checkClear()
+			end
+			-- in the top row the card stands left of the coin pill and the friend chip, whose widths change
+			local p = parts
+			if p and topRow and p.holder.Visible then
+				place(p, (Kit.screenScale()))
 			end
 		end
 	end)

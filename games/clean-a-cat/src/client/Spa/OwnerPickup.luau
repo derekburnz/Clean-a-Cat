@@ -28,6 +28,7 @@
 --   OwnerPickup.FLAG
 --   OwnerPickup.expect(place)            the customer at line place `place` is about to hand over their cat
 --   OwnerPickup.meet(cat, kind?) -> bool walks `cat` (the tub cat) to its waiting owner; false when none waits
+--   OwnerPickup.back()                   (switch catBack) the cat taken last was put back: its owner is in the line again
 --   OwnerPickup.waitingCount() -> number
 --   OwnerPickup.asideAt(start, index) -> CFrame   pure: where the `index`th waiting owner stands, from their spot
 local CollectionService = game:GetService("CollectionService")
@@ -256,6 +257,23 @@ local function leave(owner: Owner)
 	end
 	if owner.copy.Parent ~= nil then
 		walkOff(owner.copy)
+	end
+end
+
+-- (switch catBack, issue 1930) The cat taken last went back on the counter: its owner, the one who came to wait last,
+-- is in the line again as the server's own figure, so the copy goes at once (no happy walk: nothing was washed).
+function OwnerPickup.back()
+	local owner = waiting[#waiting]
+	if owner == nil then
+		return
+	end
+	table.remove(waiting)
+	local stop = owner.stop
+	if stop then
+		stop()
+	end
+	if owner.copy.Parent ~= nil then
+		owner.copy:Destroy()
 	end
 end
 

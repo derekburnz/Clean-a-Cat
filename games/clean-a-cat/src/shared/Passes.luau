@@ -108,6 +108,49 @@ Passes.DOUBLE_TIMES = 2
 Passes.TRIPLE_TIMES = 3 -- 3x Coins, in place of DOUBLE_TIMES (never both)
 Passes.LADDER_FLAG = "coinLadder"
 Passes.SPONGE_TIMES = 1.2
+-- Switch spongeBig (issue 1938, Derek 2026-12-06: "make the golden sponge pass much better should be +200% coins for
+-- every cat you wash by hand to entice people who actually play the game and wash to buy it over buying 2x coins";
+-- Design-Agent's numbers on the issue). With it on the Golden Sponge adds 200% of a hand wash's coins, and the pay
+-- passes' shares ADD, never multiply: the sponge alone pays 3 times, with 2x Coins 4 times, with 3x Coins 5 times
+-- (multiplied they would be 6 and 9 times, which breaks the coin prices of every late build). Helpers get no sponge.
+Passes.SPONGE_BIG_FLAG = "spongeBig"
+Passes.SPONGE_BIG = 2 -- the share of a hand wash's coins the sponge adds: +200%
+Passes.SPONGE_SAYS = "+20%" -- what the cards say of the sponge today
+Passes.SPONGE_BIG_SAYS = "+200%" -- and with the switch on
+
+-- Switch coinsAll (issue 1938, Derek 2026-12-06 wants the Golden Sponge to be the pass for players who wash and 2x
+-- Coins the pass for everything; Design-Agent's point 3 on the issue). With it on 2x Coins and 3x Coins also cover the
+-- helpers' washes: a helper's pay is doubled, or tripled. Never the tip jar, which has its own boosts, and never the
+-- Golden Sponge, which stays a hand wash pass. The cards say "every cat" where they said "by hand" (ALL_WORDS).
+Passes.ALL_FLAG = "coinsAll"
+Passes.ALL_WORDS = table.freeze({
+	["Every cat you wash by hand pays double"] = "Every cat washed in your spa pays double",
+	["Every cat you wash by hand pays triple, in place of double"] = "Every cat washed in your spa pays triple, in place of double",
+	["Double coins on cats you wash by hand"] = "Double coins on every cat in your spa",
+	["Triple coins on hand washes, in place of 2x"] = "Triple coins on every cat, in place of 2x",
+}) :: { [string]: string }
+
+-- A card's words about 2x or 3x Coins as the switch has them (`isOn` is LiveFlags.isOn; nil is off). Any other words
+-- come back unchanged.
+function Passes.coinsText(text: string, isOn: ((flag: string) -> boolean)?): string
+	if isOn == nil or not isOn(Passes.ALL_FLAG) then
+		return text
+	end
+	return Passes.ALL_WORDS[text] or text
+end
+
+-- (coinsAll) The extra coins 2x or 3x Coins add to a helper's wash that paid `coins`: as much again, or twice as much
+-- again with 3x. 0 with neither pass or with the switch off (`all` false).
+function Passes.helperExtra(coins: number, owns: (key: string) -> boolean, all: boolean?): number
+	if not all or coins ~= coins or coins <= 0 then
+		return 0
+	end
+	local share = if owns("TripleCoins")
+		then Passes.TRIPLE_TIMES - 1
+		elseif owns("DoubleCoins") then Passes.DOUBLE_TIMES - 1
+		else 0
+	return math.floor(coins * share + 0.5)
+end
 
 -- The pass id for `key`, or nil while it is not created (0) or unknown.
 function Passes.id(key: string): number?
@@ -156,8 +199,20 @@ Passes.SHOP_CARDS = 5
 
 -- The extra coins the pay passes add to a hand wash that paid `coins`: 2x Coins doubles it (3x Coins triples it in
 -- its place) and the Golden Sponge adds 20%, one on top of the other (2x and the sponge give 2.4 times, 3x and the
--- sponge 3.6). 0 with none.
-function Passes.handExtra(coins: number, owns: (key: string) -> boolean): number
+-- sponge 3.6). 0 with none. `big` (switch spongeBig): the sponge adds SPONGE_BIG and the shares add.
+function Passes.handExtra(coins: number, owns: (key: string) -> boolean, big: boolean?): number
+	if big then
+		local share = 0
+		if owns("TripleCoins") then
+			share += Passes.TRIPLE_TIMES - 1
+		elseif owns("DoubleCoins") then
+			share += Passes.DOUBLE_TIMES - 1
+		end
+		if owns("GoldenSponge") then
+			share += Passes.SPONGE_BIG
+		end
+		return math.max(0, math.floor(coins * share + 0.5))
+	end
 	local times = 1
 	if owns("TripleCoins") then
 		times *= Passes.TRIPLE_TIMES
@@ -168,6 +223,17 @@ function Passes.handExtra(coins: number, owns: (key: string) -> boolean): number
 		times *= Passes.SPONGE_TIMES
 	end
 	return math.max(0, math.floor(coins * times + 0.5) - coins)
+end
+
+-- A card's words about the Golden Sponge, with its number as the switch has it: "+20%" reads "+200%" with spongeBig
+-- on (`isOn` is LiveFlags.isOn; nil is off). Any other words come back unchanged.
+function Passes.spongeText(text: string, isOn: ((flag: string) -> boolean)?): string
+	if isOn == nil or not isOn(Passes.SPONGE_BIG_FLAG) then
+		return text
+	end
+	local from = string.gsub(Passes.SPONGE_SAYS, "%p", "%%%0")
+	local to = string.gsub(Passes.SPONGE_BIG_SAYS, "%%", "%%%%")
+	return (string.gsub(text, from, to))
 end
 
 -- Every recap line handLine can give, for the client's check of a recap.

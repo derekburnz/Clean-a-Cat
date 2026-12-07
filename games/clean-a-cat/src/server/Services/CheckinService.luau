@@ -30,7 +30,12 @@ local CHECK_SECONDS = 5 -- how often the waiting day is looked at again (the fir
 local CheckinService = {}
 
 local function plusOn(): boolean
-	return LiveFlags.isOn(CheckinRules.FLAG) and LiveFlags.isOn(CheckinRules.PLUS_FLAG)
+	return LiveFlags.isOn(CheckinRules.FLAG) and CheckinRules.plusOn(LiveFlags.isOn)
+end
+
+-- (switch checkinBest, issue 1937) the newest list: supplies and saved Finish nows, no bow
+local function bestOn(): boolean
+	return LiveFlags.isOn(CheckinRules.FLAG) and LiveFlags.isOn(CheckinRules.BEST_FLAG)
 end
 
 -- (checkinPlus) Is Lucky Hour running for `player`: their wash pay doubles (SpaService)?
@@ -112,6 +117,42 @@ function CheckinService.give(
 	if reward.lucky then
 		save.checkin.lucky = (save.checkin.lucky or 0) + reward.lucky
 	end
+	-- (checkinBest) spa supplies: what does not fit is paid in coins by SupplyService; with spaSupplies off, all of
+	-- it at each use's worth
+	if reward.supplies then
+		local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
+		local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
+		for _, supply in reward.supplies do
+			local added, paid = SupplyService.give(player, supply.item, supply.uses)
+			if added > 0 then
+				Telemetry.event(player, "supply_earned", added, { supply.item, from })
+			end
+			if paid > 0 then
+				-- SupplyService put these in the wallet already
+				Telemetry.economy(
+					player,
+					"coins",
+					"source",
+					paid,
+					save.coins,
+					"Gameplay",
+					"supply_over"
+				)
+			elseif added <= 0 then
+				local info = SupplyRules.info(supply.item)
+				coins += if info then info.worth * supply.uses else 0
+			end
+		end
+	end
+	-- (checkinBest) a saved Finish now; with finishNow off, its worth in coins
+	if reward.credit then
+		local BuildService = require(script.Parent:WaitForChild("BuildService")) :: any
+		if BuildService.giveCredit(player, reward.credit) then
+			Telemetry.event(player, "finish_credit_earned", reward.credit, { from })
+		else
+			coins += reward.worth or 0
+		end
+	end
 	if coins > 0 then
 		save.coins += coins
 		WalletService.show(player)
@@ -128,22 +169,25 @@ local function onClaim(player: Player)
 		return
 	end
 	local plus = plusOn()
+	local best = bestOn()
 	local times = CheckinRules.weekTimes(save.checkin.weeks) -- this card's count, before day 7 moves it on
 	local day, reward = CheckinRules.claim(
 		save.checkin,
 		SaveSchema.day(save, os.time()),
 		Telemetry.played(player) or save.playSeconds,
-		plus
+		plus,
+		best
 	)
 	if day == nil or reward == nil then
 		return
 	end
 	CheckinService.give(player, save, reward, if plus then times else 1)
 	show(player)
-	-- (switch spaSupplies, issue 1615) day 5 gives a Catnip Bubble Bomb on top; nothing with the switch off
+	-- (switch spaSupplies, issue 1615) day 5 gives a Catnip Bubble Bomb on top; nothing with the switch off, and
+	-- nothing with checkinBest, whose days pay what their cards show
 	local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 	local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
-	local supply: string? = if day == SupplyRules.CHECKIN_DAY
+	local supply: string? = if day == SupplyRules.CHECKIN_DAY and not best
 		then SupplyService.reward(player, "checkin")
 		else nil
 	NetService.notice(
@@ -182,13 +226,14 @@ function CheckinService.Start()
 				show(player)
 			end
 		end)
-	ReplicatedStorage
-		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinRules.PLUS_FLAG)
-		:Connect(function()
-			for _, player in Players:GetPlayers() do
-				show(player)
-			end
-		end)
+	for _, flag in { CheckinRules.PLUS_FLAG, CheckinRules.BEST_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for _, player in Players:GetPlayers() do
+					show(player)
+				end
+			end)
+	end
 	task.spawn(function()
 		local last = os.clock()
 		while true do

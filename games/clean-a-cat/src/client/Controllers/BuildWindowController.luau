@@ -96,6 +96,7 @@ local function draw()
 		end
 	end
 	UI.setBuildOffer(BuildViewRules.busyOffer(rows, builders, LiveFlags.isOn))
+	UI.setBuildOld(BuildViewRules.oldBuilds(built, LiveFlags.isOn))
 	UI.setBuild(
 		BuildViewRules.markShort(rows, coins),
 		BuildViewRules.markShort(
@@ -311,8 +312,14 @@ function BuildWindowController.Start()
 	for _, name in names do
 		player:GetAttributeChangedSignal(name):Connect(draw)
 	end
-	local flags =
-		{ BuildViewRules.FLAG, BuildViewRules.BUSY_FLAG, BowRules.FLAG, "toolsBoard", "builds" }
+	local flags = {
+		BuildViewRules.FLAG,
+		BuildViewRules.BUSY_FLAG,
+		BowRules.FLAG,
+		"toolsBoard",
+		"builds",
+		"buildPark", -- BuildLineRules.PARK_FLAG: the parked builds leave the menu, and their one line shows
+	}
 	for _, flag in BuildRules.itemFlags() do
 		table.insert(flags, flag)
 	end

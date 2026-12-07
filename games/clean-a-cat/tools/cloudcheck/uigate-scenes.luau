@@ -2701,6 +2701,66 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- buildPark (issue 1939): the same window for a save that built two parked builds: they are not rows, and one
+	-- line under the rows says the bonuses it keeps
+	{
+		"BuildOld",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"buildTabPics",
+					"buildRead",
+					"buildPrice",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"tierSlots",
+					"bigSteps",
+					"doorSign",
+					"rinser",
+					"catHotel",
+					"expansionDoor",
+					"buildLines",
+					"towelRack",
+					"buildPark",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local BuildTabRules = UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds(
+				{},
+				{ SecondTub = true, Rinser1 = true, TowelRack = true, FrontGarden = true },
+				1000,
+				isOn
+			)
+			for _, row in builds do
+				if BuildTabRules.DECOR_IDS[row.id] then
+					row.group = "decor"
+				end
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuildOld(BuildViewRules.oldBuilds({ TowelRack = true, FrontGarden = true }, isOn))
+			UI.setBuild(
+				{ builds[1] }, -- one row, so the line under the rows is in view
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
 	{
 		"BuildTabsUpgrades",
 		function()
@@ -2864,6 +2924,17 @@ local SCENES = {
 			flag("checkinPlus", true)
 			flag("checkinShow", true)
 			UI.setCheckin(5, 4, true)
+			UI.open("Checkin")
+		end,
+	},
+	-- (checkinBest, issue 1937) the newest list on the same card: supplies and saved Finish nows, day 3 waiting
+	{
+		"CheckinBest",
+		function()
+			flag("checkinCard", true)
+			flag("checkinShow", true)
+			flag("checkinBest", true)
+			UI.setCheckin(3, 2, true)
 			UI.open("Checkin")
 		end,
 	},

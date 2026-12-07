@@ -156,4 +156,40 @@ return function()
 			expect(tiles[6].last).to.equal(false)
 		end)
 	end)
+
+	describe("checkinBest (issue 1937)", function()
+		it("draws the newest list, each day with a picture and a plain line", function()
+			local tiles = CheckinViewRules.tiles(3, 2, true, 1, true)
+			expect(#tiles).to.equal(7)
+			expect(tiles[1].icon).to.equal("Gift")
+			expect(tiles[2].icon).to.equal("SupplyShampoo")
+			expect(tiles[2].what).to.equal("10 supplies")
+			expect(tiles[2].name).to.equal("10 supplies")
+			expect(tiles[2].does).to.equal("5 Shampoo, 5 Soap")
+			expect(tiles[3].icon).to.equal("Build")
+			expect(tiles[3].what).to.equal("Finish now")
+			expect(tiles[3].does).to.equal("Skips a 1 h build")
+			expect(tiles[3].today).to.equal(true)
+			expect(tiles[5].does).to.equal("Double coins for 15 min")
+			expect(tiles[6].icon).to.equal("Build")
+			expect(tiles[6].what).to.equal("Finish +3")
+			expect(tiles[6].does).to.equal("Skips 4 h, 3 Bombs")
+			expect(tiles[7].name).to.equal("Star crate")
+			for _, tile in tiles do
+				expect(tile.icon ~= "Bow").to.equal(true)
+			end
+		end)
+
+		it("keeps the button's words short for the long days", function()
+			expect(CheckinViewRules.claimText(2, true, 1, true)).to.equal("Claim your gift")
+			expect(CheckinViewRules.claimText(3, true, 1, true)).to.equal("Claim your gift")
+			expect(CheckinViewRules.claimText(6, true, 1, true)).to.equal("Claim your gift")
+			expect(CheckinViewRules.claimText(5, true, 1, true)).to.equal("Claim the Lucky Hour")
+			expect(CheckinViewRules.claimText(7, true, 2, true)).to.equal(
+				"Claim the star crate + 2000 coins"
+			)
+			-- and the list before is as it was
+			expect(CheckinViewRules.claimText(4, true, 1, false)).to.equal("Claim the next bow")
+		end)
+	end)
 end

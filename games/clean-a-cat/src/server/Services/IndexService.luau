@@ -104,7 +104,7 @@ function IndexService.stamp(player: Player, cat: string, stamp: IndexRules.Stamp
 	local cats = allCats()
 	local shown = CatRules.displayName(cat)
 	-- a special visitor's cat has its own page and never counts toward the main set (issue 524)
-	local set = if CatRules.isSpecial(cat) then CatRules.SPECIAL_CATS else cats
+	local set = if CatRules.isSpecial(cat) then CatRules.specialCats() else cats
 	local count = `({IndexRules.washedCount(index, set)} of {#set})`
 	-- (fewToasts, issue 1882, Derek 2026-12-06: "reduce these little popups especially remove the new cat name as it
 	-- just adds bloat") no toast for a new cat in the Index: the wash result's New! chip and the Index button's

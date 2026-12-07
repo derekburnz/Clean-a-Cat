@@ -515,7 +515,10 @@ end
 -- price button. Its tap area keeps MIN_TAP real px.
 local INFO_DOT = 30 -- design px
 local function infoDot(card: ShopViewRules.Card, parent: Instance)
-	if not LiveFlags.isOn(ShopViewRules.INFO_FLAG) or ShopViewRules.infoOf(card.key) == nil then
+	if
+		not LiveFlags.isOn(ShopViewRules.INFO_FLAG)
+		or ShopViewRules.infoOf(card.key, LiveFlags.isOn) == nil
+	then
 		return
 	end
 	local reach = tapSize(INFO_DOT + 8)
@@ -559,7 +562,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		old:Destroy()
 	end
 	local key = infoKey
-	local info = if key then ShopViewRules.infoOf(key) else nil
+	local info = if key then ShopViewRules.infoOf(key, LiveFlags.isOn) else nil
 	if key == nil or info == nil or not LiveFlags.isOn(ShopViewRules.INFO_FLAG) then
 		infoKey = nil
 		return
@@ -658,7 +661,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		line.FontFace = Kit.BODY_FACE
 		line.Size = UDim2.new(1, 0, 0, r.line + 4)
 		Kit.shrinkToFit(line, r.line)
-		line.Text = ShopViewRules.lineOf(featured)
+		line.Text = ShopViewRules.lineOf(featured, LiveFlags.isOn)
 		local buy = priceButton(featured, c, buyH, r.buyText, featureW - 24)
 		buy.LayoutOrder = 4
 		infoDot(featured, pic) -- the card itself has a list layout; the picture's corner is free
@@ -690,7 +693,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		local textNeed = math.max(
 			measure(card.name, r.name),
 			-- the line is drawn in the body face, which runs about a fifth wider than the measured title font
-			math.ceil(measure(ShopViewRules.lineOf(card), r.line) * 1.2)
+			math.ceil(measure(ShopViewRules.lineOf(card, LiveFlags.isOn), r.line) * 1.2)
 		) + 6
 		local picSize =
 			math.floor(math.clamp(cellW - 16 - 8 - textNeed, (cellH - 16) * 0.6, cellH - 16))
@@ -711,7 +714,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		line.FontFace = Kit.BODY_FACE
 		line.TextXAlignment = Enum.TextXAlignment.Left
 		line.Size = UDim2.new(1, 0, 0, r.line + 4)
-		line.Text = ShopViewRules.lineOf(card)
+		line.Text = ShopViewRules.lineOf(card, LiveFlags.isOn)
 		Kit.shrinkToFit(line, r.line)
 		local buy = priceButton(card, right, buyH, r.buyText, cellW - 16 - (picSize + 8))
 		buy.LayoutOrder = 3

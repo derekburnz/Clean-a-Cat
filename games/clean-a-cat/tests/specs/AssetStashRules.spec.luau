@@ -20,9 +20,19 @@ return function()
 				"CleanACat_Build_FrontGarden"
 			)
 		end)
-		it("knows the 20 moreCats kinds and the 8 newCoats ones", function()
-			expect(#AssetStashRules.CAT_KINDS).to.equal(28)
+		it("knows the 20 moreCats kinds, the 8 newCoats ones and the 60 of catVariants", function()
+			expect(#AssetStashRules.CAT_KINDS).to.equal(88)
 			expect(AssetStashRules.isCatKind("Wisp")).to.equal(true)
+			-- catVariants' 60 (issue 1887): every one of them, the two special cats too
+			local CatRules = require(game:GetService("ReplicatedStorage").Shared.CatRules)
+			for _, names in CatRules.VARIANT_ROSTER do
+				for _, name in names do
+					expect(AssetStashRules.isCatKind(name)).to.equal(true)
+				end
+			end
+			for _, name in CatRules.VARIANT_SPECIALS do
+				expect(AssetStashRules.isCatKind(name)).to.equal(true)
+			end
 			expect(AssetStashRules.groupOf("CleanACat_Cat_HarvestMoon_Dirty_Sit")).to.equal(
 				"HarvestMoon"
 			)

@@ -53,9 +53,26 @@ function SpecialRules.dueAt(
 	return played + (least + random() * (most - least)) / times
 end
 
+-- (switch specialGoal, issue 1940; Derek 2026-12-06: "the wash a special visitors cat goal doesn't seem to work")
+-- The goal counts a visitor's cat washed by hand while it is the current goal, and a visitor comes only every 8 to
+-- 15 minutes of play, so the goal sat there with nobody to wash. While that goal is the current one a visitor is due
+-- within GOAL_SOON seconds of play instead (one at a time, as ever).
+SpecialRules.GOAL_FLAG = "specialGoal"
+SpecialRules.GOAL_STEP = "special1" -- GuideRules' step "Wash a special visitor's cat"
+SpecialRules.GOAL_SOON = 30
+
+-- When the next visitor is due with the goal `wanted` (the current goal asks for one): never later than GOAL_SOON
+-- from `played`, never later than `due` already was.
+function SpecialRules.soon(due: number, played: number, wanted: boolean): number
+	if not wanted or due ~= due or played ~= played then
+		return due
+	end
+	return math.min(due, played + SpecialRules.GOAL_SOON)
+end
+
 -- Which special cat a visitor brings.
 function SpecialRules.pickCat(random: () -> number): string
-	local cats = CatRules.SPECIAL_CATS
+	local cats = CatRules.specialCats() -- (catVariants) with its two while that switch is on
 	return cats[math.clamp(math.floor(random() * #cats) + 1, 1, #cats)]
 end
 
@@ -66,7 +83,7 @@ end
 
 -- The visitor's look for a special cat, by its place in SPECIAL_CATS, so a cat always comes with the same person.
 function SpecialRules.lookFor(cat: string): string
-	local at = table.find(CatRules.SPECIAL_CATS, cat) or 1
+	local at = table.find(CatRules.specialsFor(true), cat) or 1
 	return SpecialRules.LOOKS[(at - 1) % #SpecialRules.LOOKS + 1]
 end
 

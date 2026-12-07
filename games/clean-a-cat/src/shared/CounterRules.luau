@@ -89,6 +89,47 @@ function CounterRules.swapIn<K, O>(
 	return kind, order
 end
 
+-- Switch catBack (issue 1930, Derek 2026-12-06: "there should be some sort of way to drop cat instead of finishing it
+-- incase someone grabbed the wrong one but don't have it be able to abuse this by rotating customers fast for better
+-- cats"; Design-Agent's rule). A cat in the player's arms can go back to the counter (RequestCatBack). It goes back
+-- to the place it was taken from with its own order, so its heart bar is where it would have been (it never stopped
+-- and gains no time: Design's features/cat-back.md), and the cat that stood at the front before the take stands there
+-- again: the line is as it was. Its place is kept while it is in the arms (the line is one shorter), so nobody new is
+-- called by a take and a put back, and no cat is rolled again.
+CounterRules.BACK_FLAG = "catBack"
+
+-- Puts the held cat (`held`) back into `line` and `orders` at entry `entry`, the entry it was taken from, and takes
+-- the front entry out again: the cat that went to the front at the take (`front`, its order as swapIn put it there).
+-- Returns that cat's kind and order, for the caller to hold at the door as before. Nil, nil with nothing changed
+-- when the take was of the front cat itself (`entry` or `front` nil) or the front is no longer that cat (a helper
+-- took it, or it left): then the held cat is simply the one at the door again.
+function CounterRules.backIn<K, O>(
+	line: { K },
+	orders: { O },
+	held: { kind: K, order: O },
+	entry: number?,
+	front: O?
+): (K?, O?)
+	if entry == nil or front == nil or entry < 1 or #orders ~= #line or orders[1] ~= front then
+		return nil, nil
+	end
+	local kind = table.remove(line, 1)
+	local order = table.remove(orders, 1)
+	local at = math.clamp(math.floor(entry), 1, #line + 1)
+	table.insert(line, at, held.kind)
+	table.insert(orders, at, held.order)
+	return kind, order
+end
+
+-- How many customers may wait with `size` places while the next cat is `where` ("door", "arms" or nil): the cat at
+-- the door has the first place, and with `back` (catBack) a cat in the arms keeps its place too.
+function CounterRules.waiting(size: number, where: string?, back: boolean?): number
+	if where == "door" or (back and where == "arms") then
+		return math.max(size - 1, 0)
+	end
+	return size
+end
+
 -- When a cat's crate goes down and when it can be taken: `arriveAt` is when its customer reaches their counter place,
 -- nil when they stand there already (then both are `now`, so the cat already sits there and no crate shows).
 function CounterRules.settleTimes(arriveAt: number?, now: number): (number, number)

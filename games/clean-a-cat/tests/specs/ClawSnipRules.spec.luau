@@ -181,5 +181,24 @@ return function()
 			expect(asked[2]).to.equal("CleanACat_Tool_ClipperSoft")
 			expect(#asked).to.equal(2)
 		end)
+
+		it(
+			"holds the clipper a little toward the camera, in front of the paw (issue 1935)",
+			function()
+				local tip = Vector3.new(4, 2, -3)
+				local eye = Vector3.new(4, 3.2, -1.4) -- about the close-up's distance
+				local held = ClawSnipRules.held(tip, eye)
+				-- on the line from the claw to the camera, NEAR studs along it: the same place on screen
+				expect((held - tip).Magnitude).to.be.near(ClawSnipRules.NEAR, 1e-6)
+				expect((held - tip).Unit:Dot((eye - tip).Unit)).to.be.near(1, 1e-6)
+				-- far enough to clear a paw, never as far as the close-up camera stands
+				expect(ClawSnipRules.NEAR >= 0.3).to.equal(true)
+				expect(ClawSnipRules.NEAR < ClawSnipRules.CLOSE_DISTANCE / 2).to.equal(true)
+				-- a camera right on the paw: half the way at most; no camera distance at all: the tip itself
+				local close = ClawSnipRules.held(tip, tip + Vector3.new(0, 0.2, 0))
+				expect((close - tip).Magnitude).to.be.near(0.1, 1e-6)
+				expect(ClawSnipRules.held(tip, tip)).to.equal(tip)
+			end
+		)
 	end)
 end

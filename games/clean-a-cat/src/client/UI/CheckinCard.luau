@@ -397,18 +397,19 @@ local function redraw()
 	p.daysLayout.Padding = UDim.new(0, s.gap)
 	clearDays(p.days)
 	-- (checkinPlus) the rewards the server gives now, at this card's week count
-	local plus = LiveFlags.isOn(CheckinRules.PLUS_FLAG)
+	local best = LiveFlags.isOn(CheckinRules.BEST_FLAG) -- (checkinBest) the newest list, as the server gives it
+	local plus = CheckinRules.plusOn(LiveFlags.isOn)
 	local week =
 		CheckinViewRules.week(Players.LocalPlayer:GetAttribute(CheckinRules.WEEK_ATTRIBUTE))
 	-- (checkinToday) the day after today's, or the day that waits for the next day played
 	local after = if ready then ready + 1 else taken + 1
 	local nextDay: number? = if after <= CheckinRules.DAYS then after else nil
-	for _, tile in CheckinViewRules.tiles(ready, taken, plus, week) do
+	for _, tile in CheckinViewRules.tiles(ready, taken, plus, week, best) do
 		drawTile(tile, p.days, s, tileW, nextDay)
 	end
 	p.days.Size = UDim2.new(1, 0, 0, s.tileH + 6) -- the glow's 5 px outside the tile
 
-	local claimText = CheckinViewRules.claimText(ready, plus, week)
+	local claimText = CheckinViewRules.claimText(ready, plus, week, best)
 	local claimH = tapSize(s.foot)
 	p.foot.Size = UDim2.new(1, 0, 0, claimH)
 	p.claim.Visible = claimText ~= nil
@@ -507,6 +508,9 @@ function CheckinCard.build(root: Instance): Frame
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinRules.PLUS_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TODAY_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinRules.BEST_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinViewRules.SHOW_FLAG)

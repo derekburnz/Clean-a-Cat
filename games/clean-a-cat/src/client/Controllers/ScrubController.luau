@@ -2053,6 +2053,7 @@ local function nextLater(v: Visit, cat: Cat)
 	endStroke()
 	v.hold = nil
 	local step = table.remove(v.later, 1)
+	v.rinsing = false -- the bath's rinse is over with the bath (issue 1924: the shower stayed for the brush)
 	-- each step at its own station when it stands in the plot (Model-Agent's CatSeat), else in the tub
 	seatAt(v, cat, if step then CatRules.NEED_STATION[step] else nil)
 	if step == "smell" then
@@ -2454,7 +2455,10 @@ local function snipClaw(v: Visit, cat: Cat, paw: Paw, index: number)
 			else Vector3.new(size.X, size.Y, size.Z * 0.35)
 		TweenService:Create(part, SNIP, { Size = short, Transparency = 1 }):Play()
 	end
-	ToolOnCat.show(ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade), tip, Vector3.yAxis, false)
+	-- (issue 1935) held a little toward the camera, so its jaws are in front of the paw and not inside it
+	local snipCamera = Workspace.CurrentCamera
+	local heldAt = if snipCamera then ClawSnipRules.held(tip, snipCamera.CFrame.Position) else tip
+	ToolOnCat.show(ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade), heldAt, Vector3.yAxis, false)
 	ToolOnCat.snip()
 	Moments.ClawSnipped:Fire(cat.model, tip)
 	for other in paw.claws do
@@ -2834,7 +2838,7 @@ local function onPointer(input: InputObject)
 	if result then
 		local headModel = if cat.head then cat.head.Parent else nil
 		ToolOnCat.show(
-			ToolOnCat.modelFor(v.stage, if v.rinsing then "rinse" else v.step, ownsUpgrade),
+			ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
 			result.Position,
 			result.Normal,
 			headModel ~= nil and result.Instance:IsDescendantOf(headModel)

@@ -26,7 +26,7 @@ function IndexViewRules.cards(
 	local cards: { Card } = {}
 	-- The special visitors' cats have their own page (the Special tab); "All" stays the customers' set.
 	if filter == CatRules.SPECIAL then
-		for _, cat in CatRules.SPECIAL_CATS do
+		for _, cat in CatRules.specialCats() do
 			local entry = entries[cat]
 			local washed = entry ~= nil and entry.washed
 			table.insert(cards, {
@@ -72,7 +72,8 @@ end
 
 -- (washed, total) of the special visitors' cats, for the Special page.
 function IndexViewRules.specialProgress(entries: { [string]: IndexRules.Entry }): (number, number)
-	return IndexRules.washedCount(entries, CatRules.SPECIAL_CATS), #CatRules.SPECIAL_CATS
+	local cats = CatRules.specialCats()
+	return IndexRules.washedCount(entries, cats), #cats
 end
 
 -- (washed, total) for the "Wash all 10" bar.

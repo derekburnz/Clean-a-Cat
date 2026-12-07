@@ -37,6 +37,24 @@ RarityMarkRules.ROOM_FULL = RarityMarkRules.SIZE.X + RarityMarkRules.GAP -- px b
 RarityMarkRules.ROOM_GEM = RarityMarkRules.GEM + 2 * RarityMarkRules.GEM_EDGE + RarityMarkRules.GAP -- for gems only
 RarityMarkRules.ROOM_SLACK = 4 -- px more than that to grow back, so a tag at the edge does not flicker
 RarityMarkRules.ROOM_SECONDS = 0.2 -- how often the room is measured
+-- (switch rarityRing, issue 1923; Derek 2026-12-06: "no need for both the circle with colored background and symbol
+-- juts choose one or the other"; Design-Agent's pick: keep the coloured circle round the face, drop the badge). With
+-- it on the tag is the face in its ring and nothing else, and where the cats are close on screen a smaller face
+-- stands in for the gem. The rarity's shape stays where there is no coloured circle (lists and chips).
+RarityMarkRules.RING_FLAG = "rarityRing"
+RarityMarkRules.SMALL_FACE = 26 -- px: the face where cats are close on screen
+RarityMarkRules.RING_SIZE = Vector2.new(
+	RarityMarkRules.FACE + 2 * RarityMarkRules.RING,
+	RarityMarkRules.FACE + 2 * RarityMarkRules.RING
+)
+RarityMarkRules.RING_ROOM_FULL = RarityMarkRules.RING_SIZE.X + RarityMarkRules.GAP
+RarityMarkRules.RING_ROOM_SMALL = RarityMarkRules.SMALL_FACE
+	+ 2 * RarityMarkRules.RING
+	+ RarityMarkRules.GAP
+-- (issue 1922, Derek 2026-12-06: "cat take bubble now overlaps patience bar") On a counter cat's model (set on this
+-- device by CounterCardController): Vector2(studs over the card's adornee, px over that) where the top of the cat's
+-- heart bar and tag is, so the Take pill rests its bottom there and never covers them.
+RarityMarkRules.OVER_ATTRIBUTE = "CardTop"
 
 export type Shape = "dot" | "leaf" | "diamond" | "star" | "crown" | "sparkle"
 export type Mode = "full" | "gem" | "none"
@@ -95,22 +113,47 @@ end
 -- How much of each tag shows with `room` px on screen between the two counter cats nearest each other: "full" (face
 -- and gem), "gem" (the gem alone, centred) or "none". `room` nil is one cat alone: the whole tag. `was` is what
 -- shows now; growing back needs ROOM_SLACK px more than shrinking did.
-function RarityMarkRules.mode(room: number?, was: Mode?): Mode
+-- With `ring` (rarityRing) "gem" is the smaller face, and the rooms are the ring tag's.
+function RarityMarkRules.mode(room: number?, was: Mode?, ring: boolean?): Mode
 	if room == nil then
 		return "full"
 	end
 	if room ~= room then
 		return was or "full"
 	end
+	local full = if ring then RarityMarkRules.RING_ROOM_FULL else RarityMarkRules.ROOM_FULL
+	local small = if ring then RarityMarkRules.RING_ROOM_SMALL else RarityMarkRules.ROOM_GEM
 	local slackFull = if was == "full" then 0 else RarityMarkRules.ROOM_SLACK
-	if room >= RarityMarkRules.ROOM_FULL + slackFull then
+	if room >= full + slackFull then
 		return "full"
 	end
 	local slackGem = if was == "none" then RarityMarkRules.ROOM_SLACK else 0
-	if room >= RarityMarkRules.ROOM_GEM + slackGem then
+	if room >= small + slackGem then
 		return "gem"
 	end
 	return "none"
+end
+
+-- Is the tag the face in its ring alone, for `isOn`?
+function RarityMarkRules.ring(isOn: (string) -> boolean): boolean
+	return isOn(RarityMarkRules.RING_FLAG)
+end
+
+-- The whole tag's size in px: the face and its ring with `ring`, else with the gem's corner too.
+function RarityMarkRules.size(ring: boolean?): Vector2
+	return if ring then RarityMarkRules.RING_SIZE else RarityMarkRules.SIZE
+end
+
+-- How many px tall the part of the tag that shows in `mode` is, up from the tag's bottom edge: 0 for none.
+function RarityMarkRules.tall(mode: Mode?, ring: boolean?): number
+	if mode == "none" or mode == nil then
+		return 0
+	elseif mode == "gem" then
+		return if ring
+			then RarityMarkRules.SMALL_FACE + 2 * RarityMarkRules.RING
+			else RarityMarkRules.GEM + 2 * RarityMarkRules.GEM_EDGE
+	end
+	return RarityMarkRules.size(ring).Y
 end
 
 -- The least distance in px between any two of `points` (the counter cats on screen), or nil with fewer than two.
@@ -138,8 +181,8 @@ end
 -- Where the tag sits for the cat at counter `place`: studs over the cat's pivot, and how many of its own heights it
 -- is moved up on screen (BillboardGui.SizeOffset.Y), so its bottom rests GAP px over the top of the heart bar and
 -- every second place's tag rides up with its bar. `slim` is the slim heart bar (counterSlim), sized in studs plus px.
-function RarityMarkRules.offset(place: unknown, slim: boolean?): (number, number)
-	local height = RarityMarkRules.SIZE.Y
+function RarityMarkRules.offset(place: unknown, slim: boolean?, ring: boolean?): (number, number)
+	local height = RarityMarkRules.size(ring).Y
 	if slim then
 		-- the bar is SLIM_SIZE.Y studs plus SLIM_PX.Y px tall, and lifted slimLift of that on screen
 		local lift = CounterCardRules.slimLift(place)
@@ -149,6 +192,26 @@ function RarityMarkRules.offset(place: unknown, slim: boolean?): (number, number
 	end
 	return CounterCardRules.up(place, false),
 		0.5 + (CounterCardRules.SIZE.Y / 2 + RarityMarkRules.GAP) / height
+end
+
+-- (issue 1922) Where the top of everything over the cat at counter `place` is: studs over the cat's pivot and px
+-- over that, with GAP px of air. `mode` is how much of the tag shows (nil for no tag at all). The Take pill rests
+-- its bottom edge there.
+function RarityMarkRules.over(place: unknown, slim: boolean?, mode: Mode?, ring: boolean?): Vector2
+	local studs: number, px: number
+	if slim then
+		local lift = CounterCardRules.slimLift(place)
+		studs = CounterCardRules.SLIM_UP + CounterCardRules.SLIM_SIZE.Y * (0.5 + lift)
+		px = CounterCardRules.SLIM_PX.Y * (0.5 + lift) + RarityMarkRules.GAP
+	else
+		studs = CounterCardRules.up(place, false)
+		px = CounterCardRules.SIZE.Y / 2 + RarityMarkRules.GAP
+	end
+	local tag = RarityMarkRules.tall(mode, ring)
+	if tag > 0 then
+		px += tag + RarityMarkRules.GAP
+	end
+	return Vector2.new(studs, px)
 end
 
 return table.freeze(RarityMarkRules)

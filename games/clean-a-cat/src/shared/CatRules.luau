@@ -130,6 +130,74 @@ CatRules.NEW_ROSTER = table.freeze({
 	Legendary = table.freeze({ "HarvestMoon", "Pharaoh", "Wisp" }),
 }) :: { [string]: { string } }
 
+-- (switch catVariants, issue 1887) Derek on dev, 2026-12-06: "try to have at least 24 cat variants for common,
+-- uncommon and rare, and 12 for epic, legendary, and 12 for special". Model-Agent's 60 cats (PR 1917) to Design-Agent's
+-- names and rarities: with moreCats and newCoats on as well the line has 24, 24, 24, 12 and 12, and the special
+-- visitors 12 (VARIANT_SPECIALS). The odds stay per rarity, so the chance board's percents do not change; only the
+-- Index totals and its milestone numbers grow. They join only while the switch is on and their dirty models are in.
+CatRules.VARIANT_FLAG = "catVariants"
+CatRules.VARIANT_ROSTER = table.freeze({
+	Common = table.freeze({
+		"Oatmeal",
+		"Dusty",
+		"Marshmallow",
+		"Cocoa",
+		"Freckle",
+		"Noodle",
+		"Button",
+		"Mittens",
+		"Sooty",
+		"Ginger",
+		"Pickle",
+		"Waffle",
+		"Bean",
+		"Socks",
+		"Pebble",
+	}),
+	Uncommon = table.freeze({
+		"Caramel",
+		"Zigzag",
+		"Hazel",
+		"Checkers",
+		"Sandy",
+		"Bandit",
+		"Cinnamon",
+		"Ripple",
+		"Honeycomb",
+		"Stormy",
+		"Butterscotch",
+		"Fudge",
+		"Dapple",
+		"Truffle",
+		"Nutmeg",
+		"Saffron",
+		"Marmalade",
+	}),
+	Rare = table.freeze({
+		"Blueberry",
+		"Lavender",
+		"Mintleaf",
+		"Rosebud",
+		"Frosty",
+		"Coral",
+		"Sapphire",
+		"Amber",
+		"Plum",
+		"Seashell",
+		"Jellybean",
+		"Cherry",
+		"Snowdrop",
+		"Peacock",
+		"Lemondrop",
+		"Bubblegum",
+		"Opal",
+		"Sorbet",
+	}),
+	Epic = table.freeze({ "Galaxy", "Candyfloss" }),
+	Legendary = table.freeze({ "Comet", "Glacier", "Ember", "Rainbow", "Thunder", "Lullaby" }),
+}) :: { [string]: { string } }
+CatRules.VARIANT_SPECIALS = table.freeze({ "Clockwork", "Lantern" }) :: { string }
+
 -- ROSTER with `layers` added in order, rarity by rarity.
 local function joined(layers: { { [string]: { string } } }): { [string]: { string } }
 	local all: { [string]: { string } } = {}
@@ -145,16 +213,39 @@ local function joined(layers: { { [string]: { string } } }): { [string]: { strin
 	end
 	return table.freeze(all)
 end
-local FULL_ROSTER = joined({ CatRules.MORE_ROSTER })
-local NEW_ONLY_ROSTER = joined({ CatRules.NEW_ROSTER })
-local EVERY_ROSTER = joined({ CatRules.MORE_ROSTER, CatRules.NEW_ROSTER }) -- every cat a line can bring
+-- every cat a line can bring
+local EVERY_ROSTER = joined({ CatRules.MORE_ROSTER, CatRules.NEW_ROSTER, CatRules.VARIANT_ROSTER })
+local rosters: { [string]: { [string]: { string } } } = {} -- by which layers are in ("mnv")
 
--- The roster with moreCats' cats (`more`) and newCoats' (`new`), or without. Pure; each answer is one frozen table.
-function CatRules.rosterFor(more: boolean, new: boolean?): { [string]: { string } }
-	if new == true then
-		return if more then EVERY_ROSTER else NEW_ONLY_ROSTER
+-- The roster with moreCats' cats (`more`), newCoats' (`new`) and catVariants' (`variants`), or without. Pure; each
+-- answer is one frozen table, the same one for the same switches.
+function CatRules.rosterFor(
+	more: boolean,
+	new: boolean?,
+	variants: boolean?
+): { [string]: { string } }
+	local key = (if more then "m" else "")
+		.. (if new == true then "n" else "")
+		.. (if variants == true then "v" else "")
+	if key == "" then
+		return CatRules.ROSTER
 	end
-	return if more then FULL_ROSTER else CatRules.ROSTER
+	local found = rosters[key]
+	if found == nil then
+		local layers: { { [string]: { string } } } = {}
+		if more then
+			table.insert(layers, CatRules.MORE_ROSTER)
+		end
+		if new == true then
+			table.insert(layers, CatRules.NEW_ROSTER)
+		end
+		if variants == true then
+			table.insert(layers, CatRules.VARIANT_ROSTER)
+		end
+		found = joined(layers)
+		rosters[key] = found
+	end
+	return found
 end
 
 local ready: { [string]: boolean } = {} -- by switch: that roster's dirty models were all seen in Assets
@@ -187,7 +278,9 @@ end
 function CatRules.roster(): { [string]: { string } }
 	return CatRules.rosterFor(
 		LiveFlags.isOn(CatRules.MORE_FLAG) and modelsIn(CatRules.MORE_FLAG, CatRules.MORE_ROSTER),
-		LiveFlags.isOn(CatRules.NEW_FLAG) and modelsIn(CatRules.NEW_FLAG, CatRules.NEW_ROSTER)
+		LiveFlags.isOn(CatRules.NEW_FLAG) and modelsIn(CatRules.NEW_FLAG, CatRules.NEW_ROSTER),
+		LiveFlags.isOn(CatRules.VARIANT_FLAG)
+			and modelsIn(CatRules.VARIANT_FLAG, CatRules.VARIANT_ROSTER)
 	)
 end
 
@@ -208,6 +301,30 @@ CatRules.SPECIAL_CATS = table.freeze({
 	"Djinn",
 	"WhiteTiger",
 }) :: { string }
+-- Every special cat there is, catVariants' two last: a name on it is a special cat whichever way the switch stands.
+local EVERY_SPECIAL: { string } = table.clone(CatRules.SPECIAL_CATS)
+for _, name in CatRules.VARIANT_SPECIALS do
+	table.insert(EVERY_SPECIAL, name)
+end
+table.freeze(EVERY_SPECIAL)
+
+-- The special cats with catVariants' two (`variants`), or without. Pure.
+function CatRules.specialsFor(variants: boolean?): { string }
+	return if variants == true then EVERY_SPECIAL else CatRules.SPECIAL_CATS
+end
+
+-- The special cats in play now: a visitor brings one of these, and the Index's Special page and the VIP Room count
+-- these. catVariants' two join while the switch is on and their models are in.
+function CatRules.specialCats(): { string }
+	return CatRules.specialsFor(
+		LiveFlags.isOn(CatRules.VARIANT_FLAG)
+			and modelsIn(
+				CatRules.VARIANT_FLAG .. "Special",
+				{ Special = CatRules.VARIANT_SPECIALS }
+			)
+	)
+end
+
 CatRules.ALL_RARITIES =
 	table.freeze({ "Common", "Uncommon", "Rare", "Epic", "Legendary", "Special" }) :: { Rarity }
 
@@ -255,7 +372,7 @@ function CatRules.rarityOf(name: string): Rarity?
 			return rarity
 		end
 	end
-	if table.find(CatRules.SPECIAL_CATS, name) then
+	if table.find(EVERY_SPECIAL, name) then
 		return CatRules.SPECIAL
 	end
 	return nil
@@ -269,7 +386,7 @@ end
 
 -- Whether `name` is a special visitor's cat.
 function CatRules.isSpecial(name: string): boolean
-	return table.find(CatRules.SPECIAL_CATS, name) ~= nil
+	return table.find(EVERY_SPECIAL, name) ~= nil
 end
 
 -- How rare `rarity` is, 1 for Common up to SPECIAL; nil for anything else.

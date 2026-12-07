@@ -484,6 +484,14 @@ LiveFlags.KEYS = {
 	"busyRows", -- (issue 1934, Derek 2026-12-06: "no need to put the wait for wood spa sign to finish on each one just have it bring them to the second builder store page if they try to start something while there worker is already working") with one builder, a build row that only waits on the busy builder keeps its price and Build button in place of "Wait for the ... to finish", and a tap on it gives the Second Builder offer (the purchase prompt with busyBuy, else the Shop card) and asks for no build; a player with two builders still reads the wait line (BuildViewRules.builds, BuildWindowController); client only, the server still refuses a build while the builder is busy; off by default
 	"crateOpenNow", -- (with crateMenu; issue 1941, Derek 2026-12-06) with a crate held the Pets window crates row button says Open and opens one crate at once, and the chance list moves to a round "i" beside it; with no crate held the row is unchanged so chances show before any buy (UI/PetsWindow, CrateController); client only; off by default
 	"fingerHint", -- (with showHand; issue 1925, Derek 2026-12-06) the wash and task hint is one small pointing finger with its tip on the spot in place of the paw and its tool, and a ring opens under the tip while it presses so a tap, a hold and a rub read apart (UI/HUD/ShowHow); client only; off by default
+	"specialGoal", -- (with specialVisitors and the goals; issue 1940, Derek 2026-12-06) while the current goal is Wash a special visitor's cat a special visitor is due within 30 seconds of play, not 8 to 15 minutes, so the goal never sits with nobody to wash (SpecialRules.soon, SpaService); server; off by default
+	"rarityRing", -- (with rarityMark; issue 1923, Derek 2026-12-06: the coloured circle or the symbol, not both) the tag over a counter cat is the cat's face in its rarity's coloured ring and no gem; where cats are close on screen a smaller face shows (RarityMarkRules.ring, UI/RarityTag); client; off by default
+	"spongeBig", -- (with passes; issue 1938, Derek 2026-12-06) the Golden Sponge adds 200% of a hand wash's coins, not 20%, and the pay passes' shares add and never multiply: the sponge alone 3 times, with 2x Coins 4 times, with 3x Coins 5 times; the shop, info and Starter Pack cards say +200% (Passes.handExtra, Passes.spongeText, SpaService); the pass's store page text is the owner's to change with it; server and client; off by default
+	"catBack", -- issue 1930: a cat in the player's arms can go back on the counter ("Put back" where it was taken from). It stands at its place again with its own heart bar, and its place is kept while it is carried, so a take and a put back never bring a new cat. Off: a cat taken is always washed
+	"checkinBest", -- issue 1937 (Derek 2026-12-06: no next bow, fewer plain coin days): with checkinCard, the seven days are Design's newest list: Cute crate, 5 Bubble Shampoo and 5 Speedy Soap, a saved Finish now (up to 1 h), 2 crates, Lucky Hour, a saved Finish now (up to 4 h) with 3 Catnip Bubble Bombs, and the Star crate with 1,000 coins times the week count. It takes the place of the checkinPlus list. Off: the list before
+	"buildPark", -- issue 1939 (Derek 2026-12-06: old builds float or stand in the wrong spot after the spa rework): the parked builds (Warm Towel Rack, Front Garden, Grooming Room, Cat Cafe Corner, Rooftop Sun Deck) have no model in the spa and are not in the Build menu. A save that built one keeps it and its bonus, and the Build window says so in one line (Old builds: ...). Off: a built one stands where it did
+	"coinsAll", -- (with passes; issue 1938, Design-Agent's point 3) 2x Coins and 3x Coins also cover the helpers' washes: a helper's pay is doubled, or tripled with 3x. Never the tip jar and never the Golden Sponge. The shop and Starter Pack cards say every cat where they said by hand (Passes.helperExtra, Passes.coinsText, WorkerService). The passes' store page text is the owner's to change with it. Off: hand washes only
+	"catVariants", -- (issue 1887, Derek 2026-12-06: at least 24 cat variants for common, uncommon and rare, 12 for epic, legendary and special) Model-Agent's 60 new cats join the line, the chance board and the Cat Index, and two join the special visitors: with moreCats and newCoats the counts are 24, 24, 24, 12, 12 and 12 special. The chances per rarity do not change; the Index totals and milestone numbers grow. Their models wait in the server's stash (catStash). Held off in dev until their portraits are uploaded (CatRules.VARIANT_ROSTER, VARIANT_SPECIALS, AssetStashRules)
 	"checkinToday", -- (with checkinCard; issue 1937, Derek 2026-12-06) on the check in card today is a yellow tile with a thick gold edge and a Today tag, the day after has a lilac edge and a Next tag, and taken days are dimmed, so the three cannot be mixed up (UI/CheckinCard); client only; off by default
 }
 
@@ -940,6 +948,14 @@ LiveFlags.OFF_BY_DEFAULT = {
 	busyRows = true,
 	crateOpenNow = true,
 	fingerHint = true,
+	specialGoal = true,
+	rarityRing = true,
+	spongeBig = true,
+	catBack = true,
+	checkinBest = true,
+	buildPark = true,
+	coinsAll = true,
+	catVariants = true,
 	checkinToday = true,
 } :: { [string]: boolean }
 
