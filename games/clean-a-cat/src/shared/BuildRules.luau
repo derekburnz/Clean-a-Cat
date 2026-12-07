@@ -20,6 +20,7 @@
 -- A finished build is saved as save.stations[id] = true. These ids are the only station keys in the save; the
 -- tub and the hand brush are there from the start (CatRules.STARTING_STATIONS) and never saved.
 
+local ArrivalRules = require(script.Parent:WaitForChild("ArrivalRules"))
 local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local WashDraft = require(script.Parent:WaitForChild("WashDraft"))
@@ -734,6 +735,15 @@ function BuildRules.refillSeconds(stations: { [string]: boolean }, isOn: IsOn): 
 		BuildRules.REFILL_START - BuildRules.tubsBuilt(stations, isOn) - sooner,
 		BuildRules.REFILL_MIN
 	)
+end
+
+-- (switch arrivalClock, issue 2000) Seconds between two arrivals with these builds: ArrivalRules' START less one per
+-- built tub and less the Cafe Corner's, never under its MIN. The same builds as refillSeconds, on the slower clock.
+function BuildRules.arrivalSeconds(stations: { [string]: boolean }, isOn: IsOn): number
+	local sooner = CatalogueRules.extras(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end)
+	return ArrivalRules.seconds(BuildRules.tubsBuilt(stations, isOn) + sooner)
 end
 
 -- Whether the tubBuilds VIP Room is built: it brings special visitors more often.

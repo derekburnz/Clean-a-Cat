@@ -495,6 +495,12 @@ LiveFlags.KEYS = {
 	"checkinToday", -- (with checkinCard; issue 1937, Derek 2026-12-06) on the check in card today is a yellow tile with a thick gold edge and a Today tag, the day after has a lilac edge and a Next tag, and taken days are dimmed, so the three cannot be mixed up (UI/CheckinCard); client only; off by default
 	"catPass", -- the CatPass (issue 1883): quests, Next goals and hand washes give paw points, 30 levels a season, a free reward on each; CatPassService and the CatPass window
 	"passWear", -- CatPass outfits and spa themes show in the game (issue 1883, claim issue 1979; Derek 2026-12-06: "cat outfits for pets and spa themes ... make sure they work properly"): a claimed outfit was only saved as owned; now the outfit a player picks is worn by all their pets on every screen (CleanACat_Outfit_<id> on the head or neck) and the theme they pick stands in their spa (CleanACat_Theme_<id> at SpotWallpaper); a claimed one goes on by itself while nothing of its kind is on, and the CatPass window lists what is owned to change it or take it off (PassWearRules, PassWearService, Spa/PetOutfit, PetController); needs catPass; server and client; off by default
+	"dropButton", -- a Drop button at the bottom middle of the screen while a cat is carried (issue 1981, Derek 2026-12-07: "the q to put back thing is really buggy and should just be a like 'drop' button on the bottom of screen (don't have it for tutorial steps)"): it takes the place of the "Put back" pill at the counter, shows wherever the player stands once the tutorial is done, and the server takes the put back from anywhere (the cat goes to its own kept place with its own heart bar); the Q key and gamepad Y press it (HUD/DropButton, CarryController, SpaService onCatBack); needs catBack; server and client; off by default
+	"backStands", -- (issue 2000; Sync-Agent's Studio check 2026-12-07) after a put back the cat's owner stands at their counter place at once with the cat on the counter; before, they were sent to the street and walked in again with a crate like a new customer, which looked like a new customer after every put back (FigureService.back and redrawInPlace); needs catBack and lineReuse; server only; off by default
+	"toolAuto", -- wash steps pick the right tool by themselves (issue 1999, Derek 2026-12-07: "certain things like the trimming claws should auto equip the proper tool don't make them select tools from the bottom of screen also thats just adding too much friction"): with pickTool on, each hand step's tool leaves the side table for the hand by itself the moment its step starts; the tools still sit on the table and the step's one still pops, nothing waits for a tap, no paw points and the row of tools at the bottom never shows (Spa/PickTool); every hand step has one tool, so there was never a real choice; needs pickTool; client only; off by default
+	"trailDoor", -- (issue 2004, first minute; Sync-Agent's launch path run 2026-12-07) in the walk-in spa the floor trail goes through the doorway whenever the front wall is between the player and the spot it leads to: the guide line bends at the door and the green arrows lead to the door first; before, it ran straight into the shop's front window and a new player who followed it was stuck at the wall (Spa/FloorTrail, WalkRules.doorVia, SpaLayout.DOOR_SPOT); needs spaInside; client only; off by default
+	"firstCalm", -- (issue 2005, first minute; Sync-Agent's launch path run 2026-12-07) until the first cat is washed the HUD shows only what the step needs: of the side buttons only Settings stays (Shop, Build, the rest, the More button and its red badge wait), and the Next goal card with its Go button and both event lines wait too; the server marks the player with the attribute FirstCatWashed at load and checks every second (the kitten is washed and named, or the spa has a star, or 10 minutes of play), so a returning player has everything at once (SettledRules, SettledService, FirstCalmController, UI.setFirstCalm); no remote, nothing saved; off by default
+	"arrivalClock", -- customers arrive on a clock (issue 2000, Derek 2026-12-07: "limited by the time it takes customers to appear not by space on the counter ... should still fill up entire counter slowly but surely if there is space just not instant appearances after putting back"): after a visit's first customer, the next walks in only 12 seconds after the counter was first seen with a free place since the last arrival, one second less for each built tub and the Cat Cafe Corner, never under 8; an empty counter waits too, and a counter that is full again stops the count; before, a free place filled after 6 seconds (2 with every tub) and an empty counter at once; a new spa's first customers are as they were (ArrivalRules, BuildRules.arrivalSeconds, SpaService mayJoin); server only; off by default
 	"catPassPaid", -- the CatPass paid track (issue 1883): one developer product a season, one more fixed reward on every level; needs catPass
 	"crateTypes", -- crate types, first part (issue 1892): the normal crate becomes the Bubble Crate with kinder odds 42, 28, 18, 9, 3, Pearl and Halo, and a luck counter (the 10th crate in a row with no Epic or better gives one)
 	"spaInside", -- (issue 1890, Derek 2026-12-06) the walk-in spa: Model-Agent's deeper room on the deeper street, the counter moved inside with a drop off end and a pickup end, the owners waiting on the lobby's seats or standing places, and customers walking in and out through the one door (SpaLayout.INSIDE_SPOTS, PlotService, WalkRules.doorVia, CustomerWalkController, WaitAreaRules); needs bigSpa and buildLines; the room is chosen when the plots are placed, so it takes effect on the next server; server and client; off by default
@@ -507,6 +513,11 @@ LiveFlags.KEYS = {
 	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
 	"hotelRing", -- (with hotelBig) the ring sign over each hotel room fills clockwise with small glowing pieces as the stay runs, and a done stay's ring is all lit, glows and bobs gently until the cat is collected; a free room shows no ring; Reduced Motion: no bob (Effects/HotelRing, issue 1860); client only; off by default
 	"hotelRoll", -- (with hotelBig) at checkout the guest's suitcase hops out of the room and pops open, then a board over it spins the stay's reward pictures past and stops on the one the server rolled, with a burst in its colour and the coins it paid; a tap skips; Claim all shows the first room only; Reduced Motion: one card with the reward (Effects/HotelRoll, issue 1860); client only; off by default
+	"goSmall", -- (with guideGo; issue 1984, Derek 2026-12-07) the goal card Go button is a small pale button at the right end of its row in place of a full width gold bar; Claim keeps the full width (UI/HUD/QuestTracker); client only; off by default
+	"builtGone", -- (with buildTabs; issue 1990, Derek 2026-12-07) a finished build or upgrade is no longer a row in the Build window, and a tab with nothing left shows one card with a tick and All caught up, more coming soon (UI/BuildWindow); client only; off by default
+	"starterTidy", -- (with starterPack; issue 1995, Derek 2026-12-07) in the Starter Pack window the plus between cards is drawn as two centred bars in place of a text glyph that sat off centre, and the fine print line Nothing random, all are yours to keep is gone (UI/StarterWindow); client only; off by default
+	"toastNear", -- (with toastTop; issue 1997, Derek 2026-12-07) the notice bubble sits about a quarter of the way down the screen, nearer the middle and easier to see, in place of right under the top bar (UI/ToastCard); client only; off by default
+	"inkHoles", -- (issue 1986, Derek 2026-12-07) each menu button caption (Shop, Build, Helpers and the rest) has the same word in ink with a thick ink outline right behind it, so the holes in letters such as o, p and d are ink and the world never shows through (UI/HUD/SideButtons); client only; off by default
 	"cardAfterCrate", -- a counter cat's card (its picture and heart bar) shows only once the cat is out of its crate and sitting on the counter, never while its customer walks in carrying it; a safety net shows it 20 s past the cat's ready time if no crate scene ran (CounterCardController, Effects/CounterCrate, issue 1998); first session; client only; off by default
 	"passLayout", -- the CatPass window's layout from Design's numbers: the second row is named Paid, the two rows stand 12 design px apart, each card's picture is centred in its top 60% with the words or the Claim pill in the bottom 40%, and a reward whose picture is not in the game yet shows its kind's picture (UI/CatPassLayout, CatPassWindow, issue 1983); client only; off by default
 }
@@ -975,6 +986,12 @@ LiveFlags.OFF_BY_DEFAULT = {
 	checkinToday = true,
 	catPass = true,
 	catPassPaid = true,
+	arrivalClock = true,
+	trailDoor = true,
+	firstCalm = true,
+	toolAuto = true,
+	backStands = true,
+	dropButton = true,
 	passWear = true,
 	crateTypes = true,
 	spaInside = true,
@@ -987,6 +1004,11 @@ LiveFlags.OFF_BY_DEFAULT = {
 	ownerSit = true,
 	hotelRing = true,
 	hotelRoll = true,
+	goSmall = true,
+	builtGone = true,
+	starterTidy = true,
+	toastNear = true,
+	inkHoles = true,
 	cardAfterCrate = true,
 	passLayout = true,
 } :: { [string]: boolean }

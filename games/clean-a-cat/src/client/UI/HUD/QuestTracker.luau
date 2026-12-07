@@ -9,6 +9,7 @@
 --   QuestTracker.build(root)          makes it once
 --   QuestTracker.set(entries)         the server's cleaned quests (QuestViewRules.clean)
 --   QuestTracker.setFocus(on)         true while the wash screen hides the coins: it steps away too
+--   QuestTracker.setCalm(on)          (firstCalm, issue 2005) true until the first cat is washed: it waits
 --   QuestTracker.isShown()            true while it shows
 --   QuestTracker.reserved()           design px from the top of the card's place to the first thing under it: the
 --                                     Starter Pack ad starts below this (0 while hidden)
@@ -77,6 +78,11 @@ local pressListeners: { (kind: string, id: string?) -> () } = {}
 local ACT = 44 -- real px: the guide step's button is a full touch target on every screen
 local ACT_LEAST = 36 -- design px: its least height on a big screen
 local ACT_SMALL = 0.85 -- text of the button, of the row's text size
+-- (switch goSmall, issue 1984, Derek 2026-12-07: "the goal go button is wayyy to big it should be there for people to
+-- click if lost not the main thing you should see") Go is a small pale button at the right end of its row, under the
+-- goal's words; the green Claim keeps the full width, since a reward waiting is the main thing.
+local GO_SMALL_FLAG = "goSmall"
+local GO_SHARE = 0.4 -- of the card's width
 
 function QuestTracker.onGuidePress(fn: (kind: string, id: string?) -> ())
 	table.insert(pressListeners, fn)
@@ -116,6 +122,7 @@ end
 -- over its first line (Sync on 1250: the Settings card's X on desktop). UI.syncControls calls setCovered.
 QuestTracker.CLEAR_FLAG = "trackerClear"
 local covered = false
+local calm = false -- (switch firstCalm, issue 2005) true until the first cat is washed: the card waits
 
 local function flagsOn(): boolean
 	return LiveFlags.isOn(QuestViewRules.TRACKER_FLAG)
@@ -132,7 +139,7 @@ function QuestTracker.isShown(): boolean
 	if covered and LiveFlags.isOn(QuestTracker.CLEAR_FLAG) then
 		return false
 	end
-	if focus then
+	if focus or calm then
 		return false
 	end
 	return guiding() or (flagsOn() and QuestViewRules.tracker(entries).mode ~= "none")
@@ -186,17 +193,20 @@ local function redraw()
 	local step = if guiding() then guide else nil
 	p.reward.Visible = step ~= nil
 	local kind = actKind(step)
-	p.act.Visible = kind ~= nil
+	local actRow = p.act.Parent :: Frame
+	actRow.Visible = kind ~= nil
 	-- a full touch target on every screen: the card is drawn smaller on a phone, so the button grows in design px
-	p.act.Size =
+	actRow.Size =
 		UDim2.new(1, 0, 0, math.max(ACT_LEAST, math.ceil(ACT / math.max(p.scale.Scale, 0.01))))
+	local goSmall = kind == "go" and LiveFlags.isOn(GO_SMALL_FLAG)
+	p.act.Size = UDim2.fromScale(if goSmall then GO_SHARE else 1, 1)
 	if kind == "claim" then
 		p.act.Text = GuideViewRules.CLAIM
 		p.act.BackgroundColor3 = Kit.tick()
 		p.act.TextColor3 = Kit.WHITE
 	elseif kind == "go" then
 		p.act.Text = GuideViewRules.GO
-		p.act.BackgroundColor3 = Kit.GOLD
+		p.act.BackgroundColor3 = if goSmall then Kit.GOLD_TEXT else Kit.GOLD
 		p.act.TextColor3 = Kit.INK
 	end
 	for _, row in p.rows do
@@ -298,6 +308,14 @@ end
 function QuestTracker.setCovered(on: boolean)
 	if covered ~= on then
 		covered = on
+		redraw()
+	end
+end
+
+-- (firstCalm) true until the first cat is washed: the goal card and its Go button wait
+function QuestTracker.setCalm(on: boolean)
+	if calm ~= on then
+		calm = on
 		redraw()
 	end
 end
@@ -427,7 +445,15 @@ function QuestTracker.build(root: Instance)
 	-- (guideClaim, guideGo) the guide step's one button: green Claim when the step is done, else gold Go
 	local act = Instance.new("TextButton")
 	act.Name = "GuideAct"
-	act.LayoutOrder = MAX_ROWS + 2
+	local actRow = Instance.new("Frame") -- holds the button, so Go can sit small at the right end (goSmall)
+	actRow.Name = "GuideActRow"
+	actRow.BackgroundTransparency = 1
+	actRow.LayoutOrder = MAX_ROWS + 2
+	actRow.Size = UDim2.new(1, 0, 0, ACT_LEAST)
+	actRow.Visible = false
+	actRow.Parent = card
+	act.AnchorPoint = Vector2.new(1, 0)
+	act.Position = UDim2.fromScale(1, 0)
 	act.AutoButtonColor = true
 	act.BackgroundColor3 = Kit.GOLD
 	act.BorderSizePixel = 0
@@ -435,12 +461,11 @@ function QuestTracker.build(root: Instance)
 	act.TextSize = math.floor(TEXT / ACT_SMALL)
 	act.TextColor3 = Kit.INK
 	act.Text = GuideViewRules.GO
-	act.Size = UDim2.new(1, 0, 0, ACT_LEAST)
-	act.Visible = false
+	act.Size = UDim2.fromScale(1, 1)
 	Kit.corner(act, UDim.new(0, 14))
 	Kit.stroke(act, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	Kit.minText(act)
-	act.Parent = card
+	act.Parent = actRow
 	act.Activated:Connect(function()
 		local step = if guiding() then guide else nil
 		local kind = actKind(step)
@@ -473,6 +498,7 @@ function QuestTracker.build(root: Instance)
 			GuideRules.FLAG,
 			GuideRules.CLAIM_FLAG,
 			GuideViewRules.GO_FLAG,
+			GO_SMALL_FLAG,
 			QuestTracker.ROOM_FLAG,
 		}
 	do
