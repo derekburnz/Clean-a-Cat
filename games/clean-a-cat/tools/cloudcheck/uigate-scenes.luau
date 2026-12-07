@@ -4965,6 +4965,20 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- builderAd (issue 1991): the 2 builders offer as a gold card at the right end of the tabs row
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "BuildBusyOffer" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"BuildBuilderAd",
+			function()
+				flag("builderAd", true)
+				open()
+			end,
+		})
+	end
+end
+
 -- crateRow (issue 1985): the weekly crate as one card after the week's quests, and Today with no crate
 for _, scene in table.clone(SCENES) do
 	if scene[1] == "Quests" then
@@ -5719,6 +5733,7 @@ function Scenes.close()
 	flag("guideQuest", false)
 	flag("guideGo", false)
 	flag("goSmall", false)
+	flag("builderAd", false)
 	flag("goalPics", false)
 	flag("crateRow", false)
 	flag("inkHoles", false)

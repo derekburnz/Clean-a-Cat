@@ -467,6 +467,11 @@ local function drawOffer(holder: Frame, s: Sizes): number
 	return height
 end
 
+-- (switch builderAd, issue 1991, Derek 2026-12-07: "make this 2 builders look more like a sale ... make it look like
+-- an advertisement for a pass not a tab of the build menu") the pill stops looking like a fourth tab: it is a gold
+-- card with square shoulders, pushed to the far right end of the row, away from the tabs.
+local AD_FLAG = "builderAd"
+
 -- (busyOffer) The small pill at the end of the tabs row: the two builders' picture and "2 builders".
 local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 	local button = Instance.new("TextButton")
@@ -490,12 +495,20 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 			button.Text = priced
 		end
 	end
-	button.BackgroundColor3 = OFFER_FILL
+	local ad = LiveFlags.isOn(AD_FLAG)
+	button.BackgroundColor3 = if ad then Kit.GOLD else OFFER_FILL
 	button.TextColor3 = Kit.INK
 	button:SetAttribute("Says", `{BuildViewRules.BUSY_NAME}. {BuildViewRules.BUSY_SAY}`)
 	Kit.minText(button)
-	Kit.corner(button, UDim.new(0.5, 0))
-	local edge = Kit.stroke(button, 3)
+	Kit.corner(button, if ad then UDim.new(0, 12) else UDim.new(0.5, 0))
+	if ad then
+		-- the room left over goes between the tabs and the card, so the card sits at the row's right end
+		local wide = math.ceil(measure(button.Text, s.tabText)) + height - 10 + 12 + 18
+		local push = frame("OfferPush", row)
+		push.LayoutOrder = 98
+		push.Size = UDim2.fromOffset(math.max(0, room - wide - s.gap), 1)
+	end
+	local edge = Kit.stroke(button, if ad then 4 else 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	edge.Color = Kit.INK
 	local iconSize = height - 10
