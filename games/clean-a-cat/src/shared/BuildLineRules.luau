@@ -26,6 +26,7 @@ export type Line = {
 	ids: { string }, -- BuildRules ids, first step first
 	opens: string?, -- the build that opens the row: its first step needs it
 	own: boolean?, -- each step is a thing of its own (the decor): the row keeps the step's own name
+	tiers: { number }?, -- (spaTiers) the spa tier each step opens at, where the line has its own (SpaTierRules.opensAt)
 }
 
 -- In the Build window's order: the rows open at the start first.
@@ -66,6 +67,9 @@ BuildLineRules.LINES = table.freeze({
 		name = "Tub look upgrade",
 		ids = table.freeze({ "TubLook1", "TubLook2", "TubLook3", "TubLook4" }),
 		opens = "ThirdTub",
+		-- Design-Agent, 2026-12-07: Wood (800) and Porcelain (4,000) at tier 2, Marble (12,000) and Gold (40,000)
+		-- at tier 3. By the general rule the whole row would wait for tier 3, behind a 20,000 coin tier up.
+		tiers = table.freeze({ 2, 2, 3, 3 }),
 	}),
 	table.freeze({
 		key = "Sign",

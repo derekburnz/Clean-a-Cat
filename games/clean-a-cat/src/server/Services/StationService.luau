@@ -26,6 +26,7 @@ local GardenRules = require(Shared:WaitForChild("GardenRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TubLookRules = require(Shared:WaitForChild("TubLookRules"))
 local VipRules = require(Shared:WaitForChild("VipRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -514,6 +515,15 @@ local function drawInto(
 			continue
 		end
 		local assetName = if built then entry.asset else SpaLayout.PAD_ASSET
+		-- (switch tubLook) a built tub is made of the spa's tub look: tin until the Tub look line's first step
+		if built and entry.asset == TubLookRules.BASE_ASSET and isOn(TubLookRules.FLAG) then
+			assetName = TubLookRules.asset(
+				TubLookRules.look(save.stations),
+				function(name: string): boolean
+					return (assets :: Instance):FindFirstChild(name) ~= nil
+				end
+			)
+		end
 		local asset = (assets :: Instance):FindFirstChild(assetName)
 		if asset == nil or not asset:IsA("Model") then
 			if not warned[assetName] then

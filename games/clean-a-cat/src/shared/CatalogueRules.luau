@@ -61,19 +61,6 @@ local TUB_NEEDS = table.freeze({
 	SpotStation3 = "ThirdTub",
 	SpotStation4 = "FourthTub",
 })
--- The tub look (switch tubLook): one model at every tub, standing as the tub does, so each material shows on every
--- tub at once. Model-Agent's CleanACat_Build_TubLook<tier> is built like the Rinser's: pivot at the tub's base,
--- front along the spot's look. Until those models are in the game the tubs keep their own look and the line still
--- pays (CatalogueService places nothing it cannot find).
-local function tubLook(tier: number): Place
-	return table.freeze({
-		model = `CleanACat_Build_TubLook{tier}`,
-		spots = TUB_SPOTS,
-		needs = TUB_NEEDS,
-		tub = true,
-	}) :: Place
-end
-
 local function rinser(tier: number): Place
 	return table.freeze({
 		model = `CleanACat_Build_Rinser{tier}`,
@@ -139,7 +126,7 @@ CatalogueRules.PERKS = table.freeze({
 	}) :: Perk,
 	-- the tub look (switch tubLook; Design-Agent's Tub look line on issues 1864 and 1890): the tubs start tin, and
 	-- each material pays more coins for every wash, at every tub. Every step is already 10% or more, so bigSteps
-	-- leaves them as they are.
+	-- leaves them as they are. No PLACES entry: the tubs themselves change (TubLookRules), nothing is put beside them.
 	TubLook1 = table.freeze({
 		pay = 0.1,
 		group = "TubLook",
@@ -260,10 +247,6 @@ CatalogueRules.PLACES = table.freeze({
 	Rinser2 = rinser(2),
 	Rinser3 = rinser(3),
 	Rinser4 = rinser(4),
-	TubLook1 = tubLook(1),
-	TubLook2 = tubLook(2),
-	TubLook3 = tubLook(3),
-	TubLook4 = tubLook(4),
 }) :: { [string]: Place }
 
 -- The ids that count now: built (`stations`) and in the game (`shown`), with only the best tier of each group.

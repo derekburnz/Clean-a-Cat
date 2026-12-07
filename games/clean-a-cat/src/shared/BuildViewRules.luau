@@ -195,6 +195,7 @@ local PERK_BITS: { { key: string, icon: string } } = {
 	{ key = "tips", icon = "Coins" },
 	{ key = "wetTips", icon = "Coins" },
 	{ key = "rarePay", icon = "Coins" },
+	{ key = "pay", icon = "Coins" }, -- (tubLook) every cat's coins
 	{ key = "patience", icon = "Heart" },
 	{ key = "rarer", icon = "Sparkle" },
 	{ key = "speed", icon = "Wet" },

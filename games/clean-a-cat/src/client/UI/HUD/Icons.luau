@@ -128,6 +128,11 @@ Icons.IMAGES = {
 	ShopBuildRinser2 = "rbxassetid://118580889490527",
 	ShopBuildRinser3 = "rbxassetid://91288173877791",
 	ShopBuildRinser4 = "rbxassetid://86167192586381",
+	-- the tub look (switch tubLook; Review-QA's id list of 2026-12-07, gate PR 1943): wood, porcelain, marble, gold
+	ShopBuildTubLook1 = "rbxassetid://84347953960441",
+	ShopBuildTubLook2 = "rbxassetid://98285400734172",
+	ShopBuildTubLook3 = "rbxassetid://102543636277159",
+	ShopBuildTubLook4 = "rbxassetid://88186612383513",
 	ShopBuildTowelRack = "rbxassetid://105197892347977",
 	ShopBuildCafeCorner = "rbxassetid://114146956431280",
 	ShopBuildGroomingRoom = "rbxassetid://122784039223041",
@@ -462,6 +467,31 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	ShopBuildRinser4 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	-- the tub look (switch tubLook): the hammer if a picture fails to load
+	ShopBuildTubLook1 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildTubLook2 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildTubLook3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildTubLook4 = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),
 		round = true,

@@ -3199,6 +3199,70 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- tubLook (issue 1864): a tier 2 spa with the Third Tub and Wood Tubs built. The Tub look row offers Porcelain
+	-- Tubs with its picture and the coins it adds to every wash; Marble waits behind the tier 3 badge after it.
+	{
+		"BuildTubLook",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"buildTabPics",
+					"buildRead",
+					"buildPrice",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"tierSlots",
+					"bigSteps",
+					"doorSign",
+					"rinser",
+					"waitSeats",
+					"catHotel",
+					"expansionDoor",
+					"buildLines",
+					"spaTiers",
+					"tubLook",
+					"buildBits",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local BuildTabRules = UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds({}, {
+				SecondTub = true,
+				Counter1 = true,
+				WaitSeats1 = true,
+				SpaTier2 = true,
+				ThirdTub = true,
+				TubLook1 = true,
+			}, 5000, isOn)
+			for _, row in builds do
+				if BuildTabRules.DECOR_IDS[row.id] then
+					row.group = "decor"
+				end
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuildOld(nil)
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
 	-- counterSteps (issues 1864 and 1890): the Counter row says the cats its next step lets wait. Named to run after
 	-- every other Build scene (scenes run in name order in one state), so its switch reaches none of them.
 	{
@@ -5990,6 +6054,8 @@ function Scenes.close()
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
 	end
 	UI.setPetsAway({}) -- (PetsAsleep) the Zzz marks show only in their own scene
+	flag("tubLook", false) -- (BuildTubLook) the Tub look row shows only in its own scene
+	flag("buildBits", false)
 	flag("spaTiers", false) -- (BuildSpaTiers) the tier row and tier locks show only in their own scene
 	flag("waitSeats", false)
 	flag("buildTabs", false)
