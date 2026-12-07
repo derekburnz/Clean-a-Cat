@@ -156,4 +156,29 @@ return function()
 			end
 		)
 	end)
+
+	describe("JarRules the tap box (issue 1870)", function()
+		it("rises over the jar and keeps its footprint and its base", function()
+			local middle = Vector3.new(20.9, 4.4, -0.6)
+			local size = Vector3.new(2.6, 2.6, 2.6)
+			local at, grown = JarRules.tapBox(middle, size)
+			expect(grown.X).to.equal(size.X)
+			expect(grown.Z).to.equal(size.Z)
+			expect(grown.Y).to.equal(size.Y + JarRules.TAP_LIFT)
+			-- the base stays on the counter top and the top rises by the whole lift
+			local function near(a: number, b: number): boolean
+				return math.abs(a - b) < 1e-6
+			end
+			expect(near(at.Y - grown.Y / 2, middle.Y - size.Y / 2)).to.equal(true)
+			expect(near(at.Y + grown.Y / 2, middle.Y + size.Y / 2 + JarRules.TAP_LIFT)).to.equal(
+				true
+			)
+			expect(at.X).to.equal(middle.X)
+			expect(at.Z).to.equal(middle.Z)
+		end)
+
+		it("clears a counter lip", function()
+			expect(JarRules.TAP_LIFT >= 1.5).to.equal(true)
+		end)
+	end)
 end

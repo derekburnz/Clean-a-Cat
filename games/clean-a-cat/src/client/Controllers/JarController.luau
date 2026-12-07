@@ -71,6 +71,10 @@ local function pin(): { top: Vector3, frame: CFrame, size: Vector3 }
 		frame, size =
 			CFrame.new(spot.Position.X, box.Position.Y, spot.Position.Z), extents + HIT_GROW
 	end
+	-- (issue 1870) the box rises over the jar, clear of the counter's front and lip, so a tap from the lobby side
+	-- reaches it (JarRules.tapBox)
+	local middle, grown = JarRules.tapBox(frame.Position, size)
+	frame, size = CFrame.new(middle), grown
 	local made = { top = JarBar.top(), frame = frame, size = size }
 	pinned = made
 	return made
