@@ -134,7 +134,7 @@ return function()
 				end
 			end
 			expect(coinLevels).to.equal(19)
-			-- the same things as the first order: three outfits, two themes, five pairs of Finish now, the pet
+			-- the same things to own as the first order: three outfits, two themes and the pet
 			local old = CatPassRules.rewards(SEASON, CatPassRules.PAID, false)
 			local function things(track: { CatPassRules.Reward }): string
 				local names: { string } = {}

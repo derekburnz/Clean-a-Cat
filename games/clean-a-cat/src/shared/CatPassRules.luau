@@ -235,8 +235,9 @@ end
 -- numbers on the issue, 2026-12-07) The paid track with its best things near the start: an outfit at levels 1, 8
 -- and 20 (the Flower crown first), two Finish now at 2, 6, 12, 22 and 27, a spa theme at 4 and 15, the season pet at
 -- 2 stars with its gold frame at 30, and coins on every other level, PAID_COINS_FIRST at level 3 rising evenly to
--- PAID_COINS_LAST at level 29. The same nine things as before and nothing random; only where they sit and the
--- coins change. (Assumption: the Finish now sizes rise as before, 1 h at 2 and 6, then 4 h.)
+-- PAID_COINS_LAST at level 29. The same three outfits, two themes and pet as before, Finish now on five levels
+-- where there were three, and nothing random. (Assumption: the Finish now sizes rise as before, 1 h at 2 and 6,
+-- then 4 h.)
 CatPassRules.PAID_EARLY_FLAG = "passPaidEarly"
 CatPassRules.PAID_COINS_FIRST = 1000
 CatPassRules.PAID_COINS_LAST = 10000
