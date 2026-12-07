@@ -801,7 +801,12 @@
    "CleanACat_Area_SpaPlot_Decor",
    "CleanACat_Area_SpaPlot_WallArt",
    "CleanACat_Area_SpaPlot_Glow",
-   "CleanACat_Area_SpaPlot_Flowers"
+   "CleanACat_Area_SpaPlot_Show_Tier2_Floor_Decor",
+   "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Decor",
+   "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Flowers",
+   "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Glow",
+   "CleanACat_Area_SpaPlot_Show_Tier3_Walls_WallArt",
+   "CleanACat_Area_SpaPlot_Show_Tier3_Walls_Decor"
   ],
   "triangles": 3708,
   "budget": 25000,
@@ -824,7 +829,7 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 5
+    "back to back": 6
    },
    "checks": {
     "budget": "3708/25000 tris",
@@ -856,7 +861,12 @@
    "CleanACat_Area_SpaPlotBig_Decor",
    "CleanACat_Area_SpaPlotBig_WallArt",
    "CleanACat_Area_SpaPlotBig_Glow",
-   "CleanACat_Area_SpaPlotBig_Flowers",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Floor_Decor",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Decor",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Flowers",
+   "CleanACat_Area_SpaPlotBig_Show_Tier2_Outside_Glow",
+   "CleanACat_Area_SpaPlotBig_Show_Tier3_Walls_WallArt",
+   "CleanACat_Area_SpaPlotBig_Show_Tier3_Walls_Decor",
    "CleanACat_Area_SpaPlotBig_Counter",
    "CleanACat_Area_SpaPlotBig_Counter_Decor",
    "CleanACat_Area_SpaPlotBig_Counter_Barrier",
@@ -890,7 +900,7 @@
    ],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 5
+    "back to back": 6
    },
    "checks": {
     "budget": "4280/25000 tris",
@@ -922,7 +932,12 @@
    "CleanACat_Area_SpaPlotInside_Decor",
    "CleanACat_Area_SpaPlotInside_WallArt",
    "CleanACat_Area_SpaPlotInside_Glow",
-   "CleanACat_Area_SpaPlotInside_Flowers",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Floor_Decor",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Decor",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
+   "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Glow",
+   "CleanACat_Area_SpaPlotInside_Show_Tier3_Walls_WallArt",
+   "CleanACat_Area_SpaPlotInside_Show_Tier3_Walls_Decor",
    "CleanACat_Area_SpaPlotInside_Counter",
    "CleanACat_Area_SpaPlotInside_Counter_Decor",
    "CleanACat_Area_SpaPlotInside_Counter_Barrier",
@@ -969,7 +984,7 @@
    ],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 12
+    "back to back": 13
    },
    "checks": {
     "budget": "5268/27000 tris",

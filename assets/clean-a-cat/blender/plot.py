@@ -512,7 +512,7 @@ RELIEF = 0.045                    # the most a walk-through detail stands over t
 SHELF_MIN = 8.2                   # the lowest a walk-through shelf hangs over the floor: over a resting camera
 
 
-def _wall_art(b):
+def _wall_art(b, show=None):
     """The solid back plate of everything that hangs flat on a wall inside: the mirror's frame, the tool board, the
     three picture frames, the poster, the clock, the strays sign and the towels on their rail. Its own object,
     `_WallArt` (#670).
@@ -536,6 +536,9 @@ def _wall_art(b):
     underside would fill its view from there."""
     F = FLOOR
     rim = PLATE - 0.02                                             # a frame, just behind the face it frames
+    if not show:                                       # the clock is the one wall piece a new spa has (#1993)
+        _wall_disc(b, 14.5, F + 9.5, 1.2, PLATE, "spa_mint", segments=16)
+        return
     _wall_disc(b, 0.0, F + 6.3, 1.75, rim, "gold_mid")                                           # the mirror's frame
     _wall_disc(b, 0.0, F + 6.3, 1.48, PLATE, "pastel_sky", k=1)    # and its pale glass (never see-through: #176)
     _wall_box(b, "back", 14.5, F + 5.9, (5.0, 3.0), rim, "wood_light", bevel=False)              # the tool board
@@ -547,7 +550,6 @@ def _wall_art(b):
         _wall_box(b, "left", y, z, (1.8, 2.2), PLATE, sw, k=1, bevel=False)                      # and their cards
     _wall_box(b, "right", 2.0, F + 7.0, (4.0, 3.0), rim, "spa_sky", bevel=False)                 # the paw poster
     _wall_box(b, "right", 2.0, F + 7.0, (3.4, 2.4), PLATE, "offwhite", k=1, bevel=False)         # and its white card
-    _wall_disc(b, 14.5, F + 9.5, 1.2, PLATE, "spa_mint", segments=16)                            # the clock
     bx = (BACK_DOOR[0] + BACK_DOOR[1]) / 2
     _wall_box(b, "back", bx, F + DOOR_H + 1.3, (3.6, 1.4), PLATE, "cardboard", bevel=False)      # the strays sign
     # a rail of three towels on the right wall, between the chance board and the stations: the towels are their
@@ -567,7 +569,7 @@ def _jar(b, wall, along, z, w, h, swatch, k):
     _wall_box(b, wall, along, z + h + 0.06, (w + 0.08, 0.12), w + 0.06, "spa_cream", k=k + 1, bevel=False)
 
 
-def _wall_decor(b):
+def _wall_decor(b, show=None):
     """#214: things to look at on the walls, none of them near the floor or behind the cat in the tub as the play
     camera sees it. Back wall: a round mirror under a shelf (right of the tub), a tool board under the clock and
     the strays sign over the back door. Left wall: three framed cats over the stray box. Right wall: a paw poster
@@ -577,6 +579,11 @@ def _wall_decor(b):
     x0, x1 = ROOM_X
     y1 = ROOM_Y[1]
     low, mid, top = PLATE + 0.015, PLATE + 0.03, PLATE + RELIEF
+    if not show:                                       # the clock's hands, on its mint face
+        cx, cz = 14.5, F + 9.5
+        _wall_box(b, "back", cx, cz + 0.25, (0.12, 0.6), low, "fur_charcoal", k=1, bevel=False)
+        _wall_box(b, "back", cx + 0.2, cz + 0.01, (0.5, 0.1), mid, "fur_charcoal", k=2, bevel=False)    # not in line with the other hand's end
+        return
     # the mirror's two glints
     mx, mz = 0.0, F + 6.3
     tilt = Matrix.Rotation(math.radians(35), 3, "Y")
@@ -597,10 +604,6 @@ def _wall_decor(b):
     _wall_box(b, "back", tx + 0.42, tz + 0.0, (0.5, 0.9), mid, "offwhite", k=5, bevel=False)
     _wall_box(b, "back", tx + 1.5, tz, (1.1, 0.8), mid, "pastel_butter", k=6, bevel=False)          # a sponge
     _wall_box(b, "back", tx + 1.5, tz + 0.5, (1.14, 0.24), top, "spa_mint", k=7, bevel=False)
-    # the clock's hands, on its mint face
-    cx, cz = 14.5, F + 9.5
-    _wall_box(b, "back", cx, cz + 0.25, (0.12, 0.6), low, "fur_charcoal", k=1, bevel=False)
-    _wall_box(b, "back", cx + 0.2, cz + 0.01, (0.5, 0.1), mid, "fur_charcoal", k=2, bevel=False)    # not in line with the other hand's end
     # the three framed cats on the left wall, over the stray box: a cat's face on each frame's card. A face is a
     # flat lens whose middle is just behind the card's face
     turn = Matrix.Rotation(math.radians(45), 3, "X")
@@ -626,54 +629,23 @@ def _wall_decor(b):
                  scale=(1, (mid - lens) / 0.15, 1))
 
 
+# What a new spa has only for show is in objects of its own (#1993, Derek 2026-12-07: "the spa/hotel should be
+# relatively plain and blank when you first start and you should upgrade it overtime"), named for the spa tier that
+# brings them (#1989, Design-Agent): `_Show_Tier2_Floor_Decor` the tub rug and the plants, `_Show_Tier2_Outside_Decor`
+# the flower box, the pots and the lamp posts (with `_Show_Tier2_Outside_Flowers` and `_Show_Tier2_Outside_Glow`),
+# `_Show_Tier3_Walls_WallArt` the wall pieces' solid plates and `_Show_Tier3_Walls_Decor` their relief and the towel shelf.
+# The game leaves out the ones whose tier is not built. What stays in `_Decor`, `_WallArt` and `_Glow` does a job:
+# the pendant lamps, the yard fence and the clock.
 def _decor(b):
-    """Inside: the tub rug, a towel shelf, two plants, three pendant lamps and the wall decor of #214. Outside:
-    the flower box under the window, two pots at the entrance, two lamp posts and the yard fence. None of it
-    collides. The wall pieces' back plates are `_wall_art`, which does (#670)."""
+    """The three pendant lamps' cords and shades, the clock's hands and the yard fence. None of it collides."""
     F = FLOOR
     x0, x1 = ROOM_X
     y0, y1 = ROOM_Y
-    tx, ty, _, _ = SPOTS["SpotTub"]
-    b.cyl_base((tx, ty - 0.6, F + 0.03), 3.4, 0.035, "spa_bubblegum", segments=16, bevel=False, scale=(1.3, 1, 1))
-    # a towel shelf on the left wall, between the window seat and the stray box
-    # (#670: the boards, the towels and the jars all reach into the wall and hang above SHELF_MIN, see `_wall_art`)
-    for z in (SHELF_MIN + 0.1, SHELF_MIN + 2.1):
-        _wall_box(b, "left", -4.0, F + z, (6.0, 0.2), 1.3, "wood_light", bevel=False)
-        for k, (yy, sw) in enumerate(((-6.0, "spa_sky"), (-4.9, "spa_bubblegum"), (-3.8, "spa_mint"))):
-            if z > SHELF_MIN + 1 and k == 2:
-                continue
-            hh = 0.5 + 0.12 * (k % 2)
-            _wall_box(b, "left", yy, F + z + 0.1 + hh / 2, (0.9, hh), 1.15, sw, k=1)
-        if z > SHELF_MIN + 1:
-            for k, yy in enumerate((-2.6, -1.9)):
-                _jar(b, "left", yy, F + z + 0.1, 0.44, 0.62 - 0.1 * k, "spa_sky" if k else "spa_bubblegum", 2)
     _wall_decor(b)
-    # Plants in two corners: the back right one, and a smaller one in the front right corner beside the chance board.
-    # The front one stood by the left wall in front of the window seat until the Studio playtest (#298): there it
-    # filled the follow camera on the walk back from the Bubble Bath.
-    plants = [(x1 - 1.4, y1 - 1.4, 1.0), (x1 - 1.25, ROOM_Y[0] + 1.25, 0.85)]
-    if DISPLAY:                                        # the display window's seat fills the front right corner
-        plants.pop()
-    for x, y, k in plants:
-        b.cyl_base((x, y, F - 0.006), 0.7 * k, 1.4 * k, "terracotta", segments=10, bevel=False, radius2=0.85 * k)
-        b.sphere((x, y, F + 2.2 * k), 1.1 * k, "leaf_green", segments=8, rings=6)
-        b.sphere((x + 0.3 * k, y - 0.2 * k, F + 3.0 * k), 0.7 * k, "leaf_dark", segments=8, rings=5)
     # pendant lamp cords and shades (the bulbs glow, in _glow)
     for x, y in LAMPS:
         b.box((x, y, F + WALL_H - 1.0), (0.1, 0.1, 2.0), "fur_charcoal", bevel=False)     # a block: #1490
         b.cyl_base((x, y, F + WALL_H - 2.6), 0.9, 0.6, "spa_mint", segments=12, bevel=False, radius2=0.35)
-    # outside: the flower box under the window, pots by the entrance, lamp posts on the apron
-    yo = y0 - WALL_T
-    a, c = DISPLAY if DISPLAY else WINDOW              # the flower box: under the glazed window, never where
-    if not COUNTER or DISPLAY:                         # customers stand at the counter
-        b.box_base(((a + c) / 2, yo - 0.7, F - 0.01), (c - a - 1.0, 1.2, 1.3), "wood_light", bevel=False)
-    # the pots: one each side of the entrance; with a counter the left one stands past the counter's far end
-    for x in ((WINDOW[0] - 1.7) if COUNTER else (ENTRANCE[0] - 1.4), ENTRANCE[1] + 1.4):
-        b.cyl_base((x, yo - 1.2, F - 0.01), 0.75, 1.5, "terracotta", segments=10, bevel=False, radius2=0.9)
-        b.sphere((x, yo - 1.2, F + 2.3), 1.15, "leaf_green", segments=8, rings=6)
-    for x in (PLOT_X[0] + 1.6, PLOT_X[1] - 1.6):
-        b.box_base((x, PLOT_Y[0] + 1.6, F - 0.01), (0.4, 0.4, 7.0), "fur_charcoal", bevel=False)   # a block: #1490
-        b.box((x, PLOT_Y[0] + 1.6, F + 7.1), (0.9, 0.9, 0.25), "fur_charcoal", bevel=False)
     # a low white fence round the yard: posts and two rails, inside the plot edge so neighbours never overlap
     fy0, fy1 = y1 + WALL_T + 0.6, PLOT_Y[1] - 0.5
     fx = PLOT_X[1] - 0.5
@@ -691,17 +663,77 @@ def _decor(b):
         b.box((0, fy1, F + z), (2 * fx - 0.02, 0.12, 0.22), "offwhite", bevel=False)
 
 
+def _show_floor(b):
+    """Tier 2's floor pieces: the round rug under the tub and the plants."""
+    F = FLOOR
+    x0, x1 = ROOM_X
+    y0, y1 = ROOM_Y
+    tx, ty, _, _ = SPOTS["SpotTub"]
+    b.cyl_base((tx, ty - 0.6, F + 0.03), 3.4, 0.035, "spa_bubblegum", segments=16, bevel=False, scale=(1.3, 1, 1))
+    # Plants in two corners: the back right one, and a smaller one in the front right corner beside the chance board.
+    # The front one stood by the left wall in front of the window seat until the Studio playtest (#298): there it
+    # filled the follow camera on the walk back from the Bubble Bath.
+    plants = [(x1 - 1.4, y1 - 1.4, 1.0), (x1 - 1.25, ROOM_Y[0] + 1.25, 0.85)]
+    if DISPLAY:                                        # the display window's seat fills the front right corner
+        plants.pop()
+    for x, y, k in plants:
+        b.cyl_base((x, y, F - 0.006), 0.7 * k, 1.4 * k, "terracotta", segments=10, bevel=False, radius2=0.85 * k)
+        b.sphere((x, y, F + 2.2 * k), 1.1 * k, "leaf_green", segments=8, rings=6)
+        b.sphere((x + 0.3 * k, y - 0.2 * k, F + 3.0 * k), 0.7 * k, "leaf_dark", segments=8, rings=5)
+
+
+def _show_walls_decor(b):
+    """Tier 3's wall pieces, the walk-through part: the towel shelf and the relief on the plates of `_wall_art`."""
+    F = FLOOR
+    # a towel shelf on the left wall, between the window seat and the stray box
+    # (#670: the boards, the towels and the jars all reach into the wall and hang above SHELF_MIN, see `_wall_art`)
+    for z in (SHELF_MIN + 0.1, SHELF_MIN + 2.1):
+        _wall_box(b, "left", -4.0, F + z, (6.0, 0.2), 1.3, "wood_light", bevel=False)
+        for k, (yy, sw) in enumerate(((-6.0, "spa_sky"), (-4.9, "spa_bubblegum"), (-3.8, "spa_mint"))):
+            if z > SHELF_MIN + 1 and k == 2:
+                continue
+            hh = 0.5 + 0.12 * (k % 2)
+            _wall_box(b, "left", yy, F + z + 0.1 + hh / 2, (0.9, hh), 1.15, sw, k=1)
+        if z > SHELF_MIN + 1:
+            for k, yy in enumerate((-2.6, -1.9)):
+                _jar(b, "left", yy, F + z + 0.1, 0.44, 0.62 - 0.1 * k, "spa_sky" if k else "spa_bubblegum", 2)
+    _wall_decor(b, show=True)
+
+
+def _show_outside(b):
+    """Tier 2's outside pieces: the flower box under the window, the pots at the entrance and two lamp posts."""
+    F = FLOOR
+    x0, x1 = ROOM_X
+    y0, y1 = ROOM_Y
+    # outside: the flower box under the window, pots by the entrance, lamp posts on the apron
+    yo = y0 - WALL_T
+    a, c = DISPLAY if DISPLAY else WINDOW              # the flower box: under the glazed window, never where
+    if not COUNTER or DISPLAY:                         # customers stand at the counter
+        b.box_base(((a + c) / 2, yo - 0.7, F - 0.01), (c - a - 1.0, 1.2, 1.3), "wood_light", bevel=False)
+    # the pots: one each side of the entrance; with a counter the left one stands past the counter's far end
+    for x in ((WINDOW[0] - 1.7) if COUNTER else (ENTRANCE[0] - 1.4), ENTRANCE[1] + 1.4):
+        b.cyl_base((x, yo - 1.2, F - 0.01), 0.75, 1.5, "terracotta", segments=10, bevel=False, radius2=0.9)
+        b.sphere((x, yo - 1.2, F + 2.3), 1.15, "leaf_green", segments=8, rings=6)
+    for x in (PLOT_X[0] + 1.6, PLOT_X[1] - 1.6):
+        b.box_base((x, PLOT_Y[0] + 1.6, F - 0.01), (0.4, 0.4, 7.0), "fur_charcoal", bevel=False)   # a block: #1490
+        b.box((x, PLOT_Y[0] + 1.6, F + 7.1), (0.9, 0.9, 0.25), "fur_charcoal", bevel=False)
+
+
+def _show_outside_glow(b):
+    """The lamp posts' warm bulbs (Neon), blocks as the pendant bulbs are (#1490)."""
+    for x in (PLOT_X[0] + 1.6, PLOT_X[1] - 1.6):
+        b.box((x, PLOT_Y[0] + 1.6, FLOOR + 7.6), (0.6, 0.6, 0.75), "lamp_warm", bevel=False)
+
+
 LAMPS = ((-5.0, -2.0), (10.0, -1.0), (-10.0, 4.0))   # pendant lamps over the tub, the stations and the stray side
 
 
 def _glow(b):
-    """The warm bulbs: under the pendant shades and on the lamp posts (Neon). Each is a block: a bulb this small
-    under its shade drew a ball's 430 triangles for nothing (#1490)."""
+    """The warm bulbs under the pendant shades (Neon). Each is a block: a bulb this small under its shade drew a
+    ball's 430 triangles for nothing (#1490)."""
     F = FLOOR
     for x, y in LAMPS:
         b.box((x, y, F + WALL_H - 2.65), (0.54, 0.54, 0.54), "lamp_warm", bevel=False)
-    for x in (PLOT_X[0] + 1.6, PLOT_X[1] - 1.6):
-        b.box((x, PLOT_Y[0] + 1.6, F + 7.6), (0.6, 0.6, 0.75), "lamp_warm", bevel=False)
 
 
 def _flowers(b):
@@ -729,7 +761,10 @@ def build_plot(mat):
     name = NAME
     parts = [("", lambda b: (_floor(b), _yard(b))), ("_Wall", _walls), ("_WindowSeat", _window_seat),
              ("_Glass", _glass), ("_Roof", _roof), ("_Canopy", _canopy), ("_Trim", _trim), ("_Bands", _bands),
-             ("_Tiles", _tiles), ("_Decor", _decor), ("_WallArt", _wall_art), ("_Glow", _glow), ("_Flowers", _flowers)]
+             ("_Tiles", _tiles), ("_Decor", _decor), ("_WallArt", _wall_art), ("_Glow", _glow),
+             ("_Show_Tier2_Floor_Decor", _show_floor), ("_Show_Tier2_Outside_Decor", _show_outside),
+             ("_Show_Tier2_Outside_Flowers", _flowers), ("_Show_Tier2_Outside_Glow", _show_outside_glow),
+             ("_Show_Tier3_Walls_WallArt", lambda b: _wall_art(b, show=True)), ("_Show_Tier3_Walls_Decor", _show_walls_decor)]
     if COUNTER and LOBBY:                              # the walk-in counter, a place at a time (#2000)
         parts += [("_Counter", _counter_piece(0)), ("_Counter_Decor", _counter_decor),
                   ("_Counter_Barrier", _counter_piece_barrier(0))]
