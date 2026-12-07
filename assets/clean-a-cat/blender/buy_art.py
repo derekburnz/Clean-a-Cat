@@ -31,6 +31,7 @@ from mathutils import Matrix, Vector
 
 import common
 import shop_art
+import themes
 from shop_art import WHITE, STAR, sparkle, word
 
 AZ = math.radians(shop_art.VIEW[0])
@@ -236,6 +237,13 @@ CRATE_KINDS = {"Bubble": "CleanACat_Prop_CrateBubble", "Garden": "CleanACat_Prop
                "Gift": "CleanACat_Prop_GiftCrate"}
 
 
+def spa_theme(name):
+    """A CatPass spa theme (#1883): a posy of the theme, since the theme itself is as wide as the room."""
+    def make(mat, _makers):
+        return _move(themes.build_card(name, mat), turn=-14)
+    return make
+
+
 # tier: the stopwatch's colour, how far round the hand is, and the time left the tier covers
 FINISH = {1: ("spa_mint", 60, "5m"), 2: ("pastel_sky", 130, "30m"), 3: ("pastel_lilac", 200, "2h"),
           4: ("spa_bubblegum", 270, "8h"), 5: ("gold_mid", 340, "8h+")}
@@ -409,6 +417,7 @@ SHOTS = {
     "shop_Crate1": crates(1),
     "shop_Crate5": crates(5),
     **{"shop_Crate" + k: crate_kind(m) for k, m in CRATE_KINDS.items()},
+    **{"shop_Theme" + k: spa_theme(k) for k in themes.THEMES},
     **{f"shop_Finish{t}": finish(t) for t in FINISH},
     # the Build catalogue's rows (builds.py, switch buildCatalogue)
     "shop_Build_FrontGarden": station("CleanACat_Build_FrontGarden"),
@@ -448,4 +457,5 @@ VIEWS = {
     "shop_Build_SunDeck": (28, 42),
     **{f"shop_Build_WaitSeats{t}": (24, 22) for t in (1, 2, 3)},
     **{f"shop_Build_TubLook{t}": (18, 26) for t in (1, 2, 3, 4)},
+    **{"shop_Theme" + k: (20, 14) for k in themes.THEMES},
 }
