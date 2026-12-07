@@ -133,5 +133,4 @@ All of these are filed on GitHub, quoting Derek's words, and none has started. E
 - `Review QA Agent.md`: the role file. The library copy is the current one.
 - Old dated handoffs: removed 2026-12-05, in git history.
 - `reports/policy-review-1448.md`: still needed for 1448.
-- `cat-cafe-ideas-2026-11-30.md`: ideas mined from Cat Cafe. Several are already filed or done, and the advent item is parked by Derek.
 - Already in the library: `image-gate.md` and `unpublished-queue.md`.

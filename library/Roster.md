@@ -15,8 +15,6 @@ This file is the roster, the coordinator's routing table and the reasons behind 
 | Growth-Agent | Sonnet 5.5 (Opus 5.5 medium for a big read such as a go or no-go) | Stats, funnels, benchmarks, store copy, icon tests and the social video plan | scheduled reads or on demand | Research-Agent, Monetization-Agent, Social-Video-Agent | `docs/growth/` |
 | Sync-Agent | Sonnet 5.5 | Studio placement and publishing on the owner's PC through Remote Control, plus library and memory sync | on demand | none | nothing in the game repo; the library repo |
 
-Design-Agent is active again as of 2026-12-02 (Derek brought it back after it was gone from the project for a day).
-
 A helper agent is not a thread. It is a mode of its parent thread with its own short starting file, used when the parent takes that kind of task or spins up a subagent for it. Split a helper out into its own thread only if the owner says so.
 
 Derek is on the Ultra plan; the table shows the models to use now, including the 2026-12-07 usage cut. The bracketed model and the downgrade list below apply only on a smaller plan. This table is the one source of truth: each role file's **Model:** line must match it.
@@ -47,14 +45,13 @@ A Sonnet or Haiku thread that hits breakage it cannot explain (a CI or publish f
 
 | Ask | Thread | Start or wake |
 |---|---|---|
-| "I have no idea what to make", comparing ideas, the first one-page design | Planning-Agent | start for planning, stop after |
 | New feature, bug, remote, save, Config, world placement | Gameplay-Engineer | always on |
 | HUD, screen, menu, button wiring | Gameplay-Engineer (UI-Engineer mode) | always on |
 | Publish, restart, CI failure, switches, Open Cloud, uploads | Gameplay-Engineer (Tools-Agent mode) | always on; the only thread that dispatches publish, restart or upload workflows |
 | What to build next, numbers, economy, pricing and policy, tutorial flow, specs, UI looks, decisions | Design-Agent | always on |
 | Review a PR, merge order, security review | Review-QA-Agent | always on |
-| Test plan, bug tickets, a playtest | Review-QA-Agent | wake for QA |
-| A Studio run or recording on the owner's PC | Sync-Agent (asked by whichever thread needs it) | wake on request |
+| Test plan, bug tickets, a playtest checklist for Derek | Review-QA-Agent | wake for QA |
+| Studio placement, publishing or a recording on the owner's PC | Sync-Agent (playtests are Derek's) | wake on request |
 | Particles, glows, world effects, character motion, trailer, page video cut | Motion-FX-Agent | start when a polish issue exists |
 | Sounds, music, audio uploads | Motion-FX-Agent (Sound-Agent mode) | wake for audio |
 | New 3D model, area, icon, thumbnail, store picture | Model-Agent | wake per batch |
@@ -71,8 +68,7 @@ When an ask spans threads, send it to the first step of the pipeline (design, th
 5. **Research, monetization and social video under Growth.** All read the same stats. Pricing and policy calls still go to Design-Agent.
 6. **Model-Agent stays separate.** Blender work is heavy, needs its own context and runs in bursts.
 7. **Design stays apart from Gameplay.** Spec first, build second, so a builder never grades its own spec.
-8. **Planning is its own short-lived thread.** It needs the strongest model and no game repo. Once the design is agreed its work is done, and the cheaper Design-Agent keeps the design current.
-9. **Sync-Agent is the only Studio driver.** Two Remote Control sessions on one Studio collide.
+8. **Sync-Agent is the only Studio driver.** Two Remote Control sessions on one Studio collide.
 
 ## Brief that starts (or restarts) a thread
 > You are **[Thread-Name]** in the [Game Name] project. Model: [from the roster].
