@@ -1629,6 +1629,23 @@ local function hasVisitor(player: Player): boolean
 	return false
 end
 
+-- (switch specialGoal, issue 1940) Whether the save's current goal is "Wash a special visitor's cat".
+local function goalWantsVisitor(save: SaveSchema.Save): boolean
+	if not LiveFlags.isOn(SpecialRules.GOAL_FLAG) then
+		return false
+	end
+	-- required here, not at the top: this module is near Luau's limit of top-level locals
+	local GuideRules = require(Shared:WaitForChild("GuideRules"))
+	local guide = save.guide
+	if not LiveFlags.isOn(GuideRules.FLAG) or type(guide) ~= "table" then
+		return false
+	end
+	local step = GuideRules.stepAt(guide.at, LiveFlags.isOn(GuideRules.SMALL_FLAG))
+	return step ~= nil
+		and step.id == SpecialRules.GOAL_STEP
+		and GuideRules.available(step, LiveFlags.isOn)
+end
+
 -- Once a second (switch specialVisitors): a visitor is due after a while of play, one per spa at a time. The first of
 -- a save comes at about 4:00; the rest 8 to 15 minutes of play after the last one left or was washed.
 local function tickVisitors()
@@ -1656,6 +1673,12 @@ local function tickVisitors()
 				EventService.value("visitors") -- (liveEvents) a live event's visitors effect
 			)
 			visitorDue[player] = due
+		end
+		-- (specialGoal) the current goal asks for a visitor: one is on the way soon
+		local soon = SpecialRules.soon(due :: number, now, goalWantsVisitor(save))
+		if soon ~= due then
+			due = soon
+			visitorDue[player] = soon
 		end
 		if now >= (due :: number) then
 			visitorDue[player] = nil

@@ -37,6 +37,44 @@ return function()
 			expect(SpecialRules.dueAt(10, 0, false, always(0), true)).to.equal(240)
 		end)
 
+		it("brings one soon while the goal asks for a visitor (specialGoal, issue 1940)", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)
+			expect(LiveFlags.OFF_BY_DEFAULT[SpecialRules.GOAL_FLAG]).to.equal(true)
+			-- the goal it names is a real one, and it counts special washes
+			local found = false
+			for _, step in GuideRules.STEPS do
+				if step.id == SpecialRules.GOAL_STEP then
+					found = true
+					expect(step.counts).to.equal("special")
+				end
+			end
+			expect(found).to.equal(true)
+			local soon = SpecialRules.GOAL_SOON
+			-- due in ten minutes, the goal wants one: within GOAL_SOON of play now
+			expect(SpecialRules.soon(1000 + 600, 1000, true)).to.equal(1000 + soon)
+			-- already nearer than that: unchanged, and a later look never pushes it back
+			expect(SpecialRules.soon(1000 + 10, 1000, true)).to.equal(1010)
+			expect(SpecialRules.soon(1000 + soon, 1005, true)).to.equal(1000 + soon)
+			-- the goal is another one: the usual wait
+			expect(SpecialRules.soon(1600, 1000, false)).to.equal(1600)
+			expect(SpecialRules.soon(1600, 0 / 0, true)).to.equal(1600)
+			-- and one hand wash of a visitor's cat finishes the goal
+			local guide = GuideRules.new()
+			for at, step in GuideRules.STEPS do
+				if step.id == SpecialRules.GOAL_STEP then
+					guide.at = at
+				end
+			end
+			local function on(_flag: string): boolean
+				return true
+			end
+			expect(GuideRules.count(guide, { wash = 1, any = 1, special = 0 }, on)).to.equal(false)
+			expect(GuideRules.count(guide, { wash = 1, any = 1, special = 1 }, on)).to.equal(true)
+			local done = GuideRules.settle(guide, {}, on, false)
+			expect(done[1].id).to.equal(SpecialRules.GOAL_STEP)
+		end)
+
 		it("always gives the first visitor's crate, then about one in twenty", function()
 			expect(SpecialRules.dropsCrate(false, always(0.99))).to.equal(true)
 			expect(SpecialRules.dropsCrate(true, always(0.04))).to.equal(true)
