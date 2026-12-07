@@ -191,9 +191,9 @@ local function freeTrack(season: Season): { Reward }
 	track[5] = credit(2, 1)
 	track[17] = credit(3, 1)
 	track[23] = credit(3, 1)
-	track[6] = own("outfit", "BowTie", "Bow tie", "Bow")
-	track[18] = own("outfit", "SailorHat", "Sailor hat", "Pets")
-	track[29] = own("outfit", "Crown", "Crown", "Pets")
+	track[6] = own("outfit", "BowTie", "Bow tie", "OutfitBowTie")
+	track[18] = own("outfit", "SailorHat", "Sailor hat", "OutfitSailorHat")
+	track[29] = own("outfit", "Crown", "Crown", "OutfitCrown")
 	track[10] = own("theme", "Mint", "Mint walls", "ThemeMint")
 	track[12] = crate("good", "Royal Crate")
 	track[24] = crate("good", "Royal Crate")
@@ -212,9 +212,9 @@ local function paidTrack(season: Season): { Reward }
 	for level = 1, CatPassRules.LEVELS do
 		track[level] = coins(CatPassRules.coinsAt(level) * 2)
 	end
-	track[5] = own("outfit", "FlowerCrown", "Flower crown", "Pets")
-	track[15] = own("outfit", "Scarf", "Scarf", "Pets")
-	track[25] = own("outfit", "TopHat", "Top hat", "Pets")
+	track[5] = own("outfit", "FlowerCrown", "Flower crown", "OutfitFlowerCrown")
+	track[15] = own("outfit", "Scarf", "Scarf", "OutfitScarf")
+	track[25] = own("outfit", "TopHat", "Top hat", "OutfitTopHat")
 	track[10] = own("theme", "Peach", "Peach walls", "ThemePeach")
 	track[20] = own("theme", "Lilac", "Lilac walls", "ThemeLilac")
 	track[7] = credit(2, 2)
@@ -244,9 +244,9 @@ CatPassRules.PAID_COINS_LAST = 10000
 
 local function paidEarlyTrack(season: Season): { Reward }
 	local set: { [number]: Reward } = {
-		[1] = own("outfit", "FlowerCrown", "Flower crown", "Pets"),
-		[8] = own("outfit", "Scarf", "Scarf", "Pets"),
-		[20] = own("outfit", "TopHat", "Top hat", "Pets"),
+		[1] = own("outfit", "FlowerCrown", "Flower crown", "OutfitFlowerCrown"),
+		[8] = own("outfit", "Scarf", "Scarf", "OutfitScarf"),
+		[20] = own("outfit", "TopHat", "Top hat", "OutfitTopHat"),
 		[4] = own("theme", "Peach", "Peach walls", "ThemePeach"),
 		[15] = own("theme", "Lilac", "Lilac walls", "ThemeLilac"),
 		[2] = credit(2, 2),

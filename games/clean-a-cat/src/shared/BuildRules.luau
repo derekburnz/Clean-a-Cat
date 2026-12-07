@@ -24,6 +24,7 @@ local ArrivalRules = require(script.Parent:WaitForChild("ArrivalRules"))
 local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local SpaLayout = require(script.Parent:WaitForChild("SpaLayout"))
+local SpaTierRules = require(script.Parent:WaitForChild("SpaTierRules"))
 local WashDraft = require(script.Parent:WaitForChild("WashDraft"))
 
 local BuildRules = {}
@@ -39,6 +40,8 @@ export type Item = {
 	alsoFlag: string?, -- a second switch that must be on as well
 	hiddenWhen: { string }?, -- while every one of these switches is on, the item is gone (shown)
 	windowOnly: boolean?, -- not a row on the builder board: started from the Build window or its own place (boardOffered)
+	needs: { string }?, -- (spaTiers) a tier up: every one of these must be built first
+	tier: number?, -- (spaTiers) the spa tier this build waits for (SpaTierRules.opensAt), when the switch is on
 }
 
 BuildRules.TUBS_FLAG = "tubBuilds"
@@ -97,7 +100,25 @@ local function catalogue(
 	}) :: Item
 end
 
+-- A spa tier up (switch spaTiers, issue 1989; SpaTierRules has the rule and Derek's words): one build that needs a
+-- list of builds, started from the Build window. It needs buildLines too, as the tiers are sections of its lines.
+local function tierUp(up: SpaTierRules.Tier): Item
+	return table.freeze({
+		name = up.name,
+		slot = "room",
+		price = up.price,
+		seconds = up.seconds,
+		payBonus = 0,
+		flag = SpaTierRules.FLAG,
+		alsoFlag = BuildLineRules.FLAG,
+		windowOnly = true,
+		needs = up.needs,
+	}) :: Item
+end
+
 BuildRules.ITEMS = table.freeze({
+	SpaTier2 = tierUp(SpaTierRules.TIERS[1]),
+	SpaTier3 = tierUp(SpaTierRules.TIERS[2]),
 	BrushTable = table.freeze({
 		name = "Brush Table",
 		slot = "station",
@@ -264,6 +285,8 @@ local BIG_ITEMS = (
 
 -- board order; every id is a key of ITEMS
 BuildRules.IDS = table.freeze({
+	"SpaTier2", -- (spaTiers) the tier ups lead the Build window
+	"SpaTier3",
 	"SecondTub",
 	"ThirdTub",
 	"FourthTub",
@@ -398,13 +421,39 @@ end
 
 -- (switch buildLines, issue 1864) an item as its line makes it: the time held to its step's most and what it needs
 -- first (BuildLineRules). One frozen copy for each item and need, made the first time it is asked for.
+-- (switch spaTiers, issue 1989) with it on, a row opens with the spa's tier and not behind another line's build, the
+-- item carries the tier it waits for, and a tier up keeps of its needs only the builds that are in the game.
 local lined: { [Item]: { [string]: Item } } = {}
 local function onLine(id: string, item: Item, isOn: IsOn): Item
-	local seconds = BuildLineRules.seconds(id, item.seconds)
-	local requires = BuildLineRules.requires(id, item.requires, function(other: string): boolean
+	local function inGame(other: string): boolean
 		return BuildRules.shown(other, isOn)
-	end)
-	if seconds == item.seconds and requires == item.requires then
+	end
+	local tiers = isOn(SpaTierRules.FLAG)
+	local seconds = BuildLineRules.seconds(id, item.seconds)
+	local requires = BuildLineRules.requires(id, item.requires, inGame, tiers)
+	local tier: number? = nil
+	local needs: { string }? = item.needs
+	local needsKey = ""
+	if tiers then
+		local opensAt = SpaTierRules.opensAt(id)
+		tier = if opensAt > SpaTierRules.FIRST then opensAt else nil
+		local up = SpaTierRules.up(id)
+		if up then
+			-- every need in the game, built or not: canStart reads the save
+			local kept = SpaTierRules.missing(up, {}, inGame)
+			needs = kept
+			needsKey = table.concat(kept, ",")
+			-- a tier up needs the one before it
+			local before = SpaTierRules.next(up.tier - 2)
+			requires = if before and inGame(before.id) then before.id else nil
+		end
+	end
+	if
+		seconds == item.seconds
+		and requires == item.requires
+		and tier == item.tier
+		and needs == item.needs
+	then
 		return item
 	end
 	local byNeed = lined[item]
@@ -412,12 +461,14 @@ local function onLine(id: string, item: Item, isOn: IsOn): Item
 		byNeed = {}
 		lined[item] = byNeed
 	end
-	local key = requires or ""
+	local key = `{requires or ""}|{tier or 0}|{needsKey}`
 	local made = byNeed[key]
 	if made == nil then
 		local copy = table.clone(item)
 		copy.seconds = seconds
 		copy.requires = requires
+		copy.tier = tier
+		copy.needs = if needs then table.freeze(table.clone(needs)) else nil
 		made = table.freeze(copy) :: Item
 		byNeed[key] = made
 	end
@@ -443,6 +494,12 @@ function BuildRules.shown(id: string, isOn: IsOn): boolean
 		or (item.alsoFlag ~= nil and not isOn(item.alsoFlag))
 	then
 		return false
+	end
+	-- (spaTiers) a tier up is in the game only while its section's tub is (its first need): the tiers are sections of
+	-- the tub game's lines, and with no tub to build there is no section to finish
+	local needs = item.needs
+	if needs then
+		return needs[1] ~= nil and BuildRules.shown(needs[1], isOn)
 	end
 	local hidden = item.hiddenWhen
 	if hidden then
@@ -552,6 +609,18 @@ function BuildRules.canStart(
 	if before and not state.stations[before] then
 		local first = BuildRules.ITEMS[before]
 		return false, `Build the {if first then first.name else before} first`
+	end
+	-- (spaTiers) a tier up waits for every build of its list, and a later section's build for the spa's tier
+	local needs: { string } = item.needs or {}
+	for _, need in needs do
+		if not state.stations[need] then
+			local first = BuildRules.ITEMS[need]
+			return false, `Build the {if first then first.name else need} first`
+		end
+	end
+	local tier = item.tier
+	if tier and SpaTierRules.tier(state.stations) < tier then
+		return false, `Reach Spa Tier {tier} first`
 	end
 	if not (state.coins >= item.price) then
 		return false, `Needs {item.price} coins`

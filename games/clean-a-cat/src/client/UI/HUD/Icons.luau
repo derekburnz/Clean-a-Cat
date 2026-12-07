@@ -150,6 +150,16 @@ Icons.IMAGES = {
 	QuestStars = "rbxassetid://89813104783902", -- three stars
 	QuestEarly = "rbxassetid://114406984035500", -- a cat and a clock with time left
 	QuestSpecial = "rbxassetid://131557553685975", -- a cat in a crown
+	-- two goal pictures and the six CatPass outfits (Model-Agent's PR 2012; group upload of 2026-12-07, Review-QA's
+	-- third id list; GuideRules and CatPassRules name them)
+	QuestFuse = "rbxassetid://97039910392586", -- three pets becoming one with a star
+	QuestJoPet = "rbxassetid://132349098356933", -- Jo with a pet beside her
+	OutfitBowTie = "rbxassetid://134647464428361",
+	OutfitCrown = "rbxassetid://126042113275277",
+	OutfitFlowerCrown = "rbxassetid://136780672100108",
+	OutfitSailorHat = "rbxassetid://77770101682238",
+	OutfitScarf = "rbxassetid://105603857302896",
+	OutfitTopHat = "rbxassetid://110183630410985",
 } :: { [string]: string }
 
 local INK = Color3.fromHex("45226B")
@@ -182,6 +192,20 @@ local STAND_INS: { [string]: StandIn } = {
 	QuestStars = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	QuestEarly = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	QuestSpecial = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- the two goal pictures and the CatPass outfits, if a picture fails to load
+	QuestFuse = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	QuestJoPet = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitBowTie = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitCrown = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitFlowerCrown = {
+		glyph = "🌸",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	OutfitSailorHat = { glyph = "⚓", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitScarf = { glyph = "🧣", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitTopHat = { glyph = "🎩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Camera = { glyph = "📷", fill = Color3.fromHex("8FD3FE"), round = false },
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

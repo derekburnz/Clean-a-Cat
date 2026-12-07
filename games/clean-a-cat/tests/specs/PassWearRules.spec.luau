@@ -204,7 +204,7 @@ return function()
 				local mint = page[1].bottom :: CatPassViewRules.Cell
 				local peach = page[2].bottom :: CatPassViewRules.Cell
 				expect(bow.words).to.equal("Bow tie")
-				expect(bow.icon).to.equal("Bow") -- the track's own picture
+				expect(bow.icon).to.equal("OutfitBowTie") -- the track's own picture
 				expect(CatPassViewRules.wearOf(bow, wear)).to.equal(CatPassViewRules.WORN)
 				expect(sailor.state).to.equal(CatPassViewRules.SHUT)
 				expect(CatPassViewRules.wearOf(sailor, wear)).to.equal(nil)

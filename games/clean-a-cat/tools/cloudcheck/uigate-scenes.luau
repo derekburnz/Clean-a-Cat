@@ -3073,6 +3073,62 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- spaTiers (issue 1989): the tier row leads with its badge, a lock and the pictures of the builds it still waits
+	-- for (the Second Tub is built: the Counter and the seats are left), and every later section's row is dark with
+	-- a lock and its tier's badge. Scenes.close turns the switch off again.
+	{
+		"BuildSpaTiers",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"buildTabPics",
+					"buildRead",
+					"buildPrice",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"tierSlots",
+					"bigSteps",
+					"doorSign",
+					"rinser",
+					"waitSeats",
+					"catHotel",
+					"expansionDoor",
+					"buildLines",
+					"spaTiers",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local BuildTabRules = UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn)
+			for _, row in builds do
+				if BuildTabRules.DECOR_IDS[row.id] then
+					row.group = "decor"
+				end
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuildOld(nil)
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
 	-- counterSteps (issues 1864 and 1890): the Counter row says the cats its next step lets wait. Named to run after
 	-- every other Build scene (scenes run in name order in one state), so its switch reaches none of them.
 	{
@@ -5844,6 +5900,8 @@ function Scenes.close()
 	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petCard") then
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
 	end
+	flag("spaTiers", false) -- (BuildSpaTiers) the tier row and tier locks show only in their own scene
+	flag("waitSeats", false)
 	flag("buildTabs", false)
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)
