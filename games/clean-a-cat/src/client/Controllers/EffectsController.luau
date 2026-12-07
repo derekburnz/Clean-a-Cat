@@ -345,6 +345,14 @@ function EffectsController.Start()
 			return LiveFlags.isOn(StepCues.FLAG)
 		end)
 	end
+	-- (switch ownerSit, issue 1890) a waiting owner sits on their seat and stands up to leave
+	do
+		local OwnerSit =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("OwnerSit")) :: any
+		OwnerSit.start(function(): boolean
+			return LiveFlags.isOn(OwnerSit.FLAG)
+		end)
+	end
 	-- (switch jarFullFx, issue 1870) a full tip jar wobbles and sparkles until it is collected
 	do
 		local JarFull =
