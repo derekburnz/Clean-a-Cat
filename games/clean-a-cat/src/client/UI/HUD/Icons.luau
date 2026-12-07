@@ -41,6 +41,8 @@ Icons.IMAGES = {
 	Check = "rbxassetid://74659087291165",
 	Crown = "rbxassetid://104854723012308",
 	Lock = "rbxassetid://113173528545537",
+	Calendar = "rbxassetid://114801365400867", -- the CatPass's days left (group upload 2026-12-07, gate PR 1943)
+	Leaf = "rbxassetid://126530559715010", -- the Uncommon mark's leaf (issue 1724; group upload 2026-12-07, gate PR 2003)
 	Mud = "rbxassetid://137792046843119",
 	Tangles = "rbxassetid://115237769890322",
 	Wet = "rbxassetid://94261429421876",
@@ -195,6 +197,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Crown = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Lock = { glyph = "🔒", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Calendar = { glyph = "📅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the CatPass's days left
+	Leaf = { glyph = "🍃", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Uncommon mark
 	Mud = { glyph = "🟤", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Tangles = { glyph = "🧶", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Wet = { glyph = "💧", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
