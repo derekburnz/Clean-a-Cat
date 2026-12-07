@@ -321,7 +321,7 @@ local function giveReward(
 	stay: HotelRules.Stay,
 	coins: number
 ): (string, string, number)
-	local types = LiveFlags.isOn(CrateRules.TYPES_FLAG)
+	local types = HotelRules.typesHere(LiveFlags.isOn)
 	local reward = HotelRules.rollReward(HotelRules.minutesOf(stay), random:NextNumber(), types)
 	local extra = HotelRules.rewardCoins(reward, coins)
 	if extra > 0 then

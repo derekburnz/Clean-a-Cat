@@ -685,6 +685,44 @@ function BuildRules.benchSize(stations: { [string]: boolean }, isOn: IsOn): numb
 	)
 end
 
+-- (switch counterSteps, issues 1864 and 1890; Derek 2026-12-06: "linear upgrades as in you start with 3 front desk
+-- spots and can upgrade to 4 then 5 etc"; Design-Agent's Counter line in spa-lines.md: worn counter 3 places, then 4,
+-- 5, 6 and 6.) With buildLines the counter's places follow the Counter line in place of benchSix's flat 6.
+BuildRules.COUNTER_STEPS_FLAG = "counterSteps"
+local COUNTER_LINE = "Counter"
+
+function BuildRules.counterStepsOn(isOn: IsOn): boolean
+	return isOn(BuildRules.COUNTER_STEPS_FLAG) and isOn(BuildLineRules.FLAG)
+end
+
+-- (counterSteps) The cats that can wait on the counter once the tutorial is over: 3 plus one for each Counter step
+-- built and in the game, at most BENCH_MAX.
+function BuildRules.counterPlaces(stations: { [string]: boolean }, isOn: IsOn): number
+	local steps = 0
+	for _, line in BuildLineRules.LINES do
+		if line.key == COUNTER_LINE then
+			for _, id in line.ids do
+				if stations[id] and BuildRules.shown(id, isOn) then
+					steps += 1
+				end
+			end
+		end
+	end
+	return math.min(BuildRules.BENCH_START + steps, BuildRules.BENCH_MAX)
+end
+
+-- (counterSteps) The places the counter has once step `id` of the Counter line is built, or nil for a build that
+-- adds none (another line's, or the last counter, which keeps 6).
+function BuildRules.counterStepPlaces(id: string): number?
+	local line, step = BuildLineRules.lineOf(id)
+	if line == nil or step == nil or line.key ~= COUNTER_LINE then
+		return nil
+	end
+	local places = math.min(BuildRules.BENCH_START + step, BuildRules.BENCH_MAX)
+	local before = math.min(BuildRules.BENCH_START + step - 1, BuildRules.BENCH_MAX)
+	return if places > before then places else nil
+end
+
 -- Seconds before a new customer walks in after one is taken: 6 less one per built tub, and less the Cafe Corner's
 -- (switch cafeCorner), never under REFILL_MIN.
 BuildRules.REFILL_MIN = 2

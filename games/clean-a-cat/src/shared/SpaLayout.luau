@@ -568,10 +568,13 @@ local function spotIn(name: string, slot: number?): CFrame
 	local onPlot = slot ~= nil and placed()
 	local shift = SpaLayout.tidyShift(name, onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG))
 		-- (switch waitLeft, issue 1867) the tip jar on the counter's far end
+		-- not in the walk-in room, whose jar already stands by the pickup end (Sync-Agent in Studio, 2026-12-07:
+		-- the shift put it about 19 studs away, at the drop off end)
 		+ WaitAreaRules.jarShift(
 			name,
 			onPlot and LiveFlags.isOn(WaitAreaRules.FLAG),
-			SpaLayout.big()
+			SpaLayout.big(),
+			SpaLayout.inside()
 		)
 	if onPlot then
 		local attachment = placedAttachment(name, slot :: number)

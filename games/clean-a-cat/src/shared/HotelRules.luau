@@ -20,6 +20,7 @@
 -- too; with catHotel on and noVipRoom off there is no Garden at all (the hotel holds the back door).
 -- Pure, so tests/specs/HotelRules.spec.luau covers it; HotelService and StationService use it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local SpaLayout = require(script.Parent:WaitForChild("SpaLayout"))
 
 local HotelRules = {}
@@ -33,6 +34,9 @@ HotelRules.MAX_ROOMS = 4
 
 -- Model-Agent's looks (#1050, PR 1079): the hotel pivots at the back door's spot, as the door looks do.
 HotelRules.AREA_ASSET = "CleanACat_Area_Hotel"
+-- (hotelBig, issue 1860) Model-Agent's bigger hotel: the same pivot and spot names, 5.6 studs deeper into the yard,
+-- with rooms 5 and 6 as two roped alcoves for later. It stands where HotelRules.bigHere says, once it is in Assets.
+HotelRules.BIG_AREA_ASSET = "CleanACat_Area_HotelBig"
 HotelRules.AREA_NAME = "Hotel" -- in the plot's stations folder
 HotelRules.DOOR_BUILDING_ASSET = "CleanACat_Area_BackDoorBuilding" -- the door while CatHotel builds
 HotelRules.SUITCASE_ASSET = "CleanACat_Prop_Suitcase"
@@ -151,6 +155,23 @@ HotelRules.TYPED_CRATES = table.freeze({ crateGarden = true, crateRoyal = true }
 	[string]: boolean,
 }
 
+-- Whether a stay can roll the Garden and Royal crates here: crateTypes on, and each of them a crate this server can
+-- really give (CrateRules.cleanKind). Until both kinds exist their share is the Bubble Crate's, on the list and in
+-- the roll alike: a reward on the list that the server could not give would make the shown chances untrue (found
+-- 2026-12-07: with crateTypes on, a rolled Garden or Royal crate gave nothing, as neither kind is a crate yet).
+function HotelRules.typesHere(isOn: (flag: string) -> boolean): boolean
+	if not isOn(CrateRules.TYPES_FLAG) then
+		return false
+	end
+	for reward in HotelRules.TYPED_CRATES do
+		local kind = HotelRules.REWARD_CRATES[reward]
+		if kind == nil or CrateRules.cleanKind(kind) == nil then
+			return false
+		end
+	end
+	return true
+end
+
 export type Stay = {
 	kind: string,
 	rarity: string,
@@ -173,6 +194,15 @@ end
 -- Whether build `id` is one of the hotel's (opening it, rooms 3 and 4): started and finished at the hotel too.
 function HotelRules.isBuild(id: string): boolean
 	return id == HotelRules.ID or id == HotelRules.ROOM_BUILDS[3] or id == HotelRules.ROOM_BUILDS[4]
+end
+
+-- (hotelBig) The hotel's model to place: the bigger one where `big` (HotelRules.bigHere) and `has` finds it in
+-- Assets, else the first hotel. A server that publishes before the bigger model lands keeps the first one.
+function HotelRules.areaAsset(big: boolean, has: (name: string) -> boolean): string
+	if big and has(HotelRules.BIG_AREA_ASSET) then
+		return HotelRules.BIG_AREA_ASSET
+	end
+	return HotelRules.AREA_ASSET
 end
 
 -- How many rooms take guests: 2, then 3 with HotelRoom3 built, 4 with HotelRoom4 too.
