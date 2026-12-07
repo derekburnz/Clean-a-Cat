@@ -259,6 +259,29 @@ local function drawItem(
 	end
 end
 
+-- (switch starterTidy, issue 1995, Derek 2026-12-07: "the +'s inside the bubbles are a little off centered" and
+-- "remove this text nothing random not needed remember no bloat text") the plus is drawn as two bars, so it sits
+-- dead centre whatever the font does with the glyph, and the fine print line under the cards is gone.
+local TIDY_FLAG = "starterTidy"
+
+local function bar(
+	name: string,
+	parent: Frame,
+	wide: number,
+	tall: number,
+	colour: Color3,
+	z: number
+)
+	local b = frame(name, parent)
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position = UDim2.fromScale(0.5, 0.5)
+	b.Size = UDim2.fromOffset(wide, tall)
+	b.BackgroundTransparency = 0
+	b.BackgroundColor3 = colour
+	b.ZIndex = z
+	Kit.corner(b, UDim.new(0.5, 0))
+end
+
 local function drawPlus(order: number, s: Sizes, parent: Frame)
 	local plus = frame(`Plus{order}`, parent)
 	plus.LayoutOrder = order
@@ -268,6 +291,17 @@ local function drawPlus(order: number, s: Sizes, parent: Frame)
 	gradient(plus, PLUS_TOP, PLUS_BOTTOM)
 	Kit.corner(plus, UDim.new(0.5, 0))
 	Kit.stroke(plus, 4)
+	if LiveFlags.isOn(TIDY_FLAG) then
+		-- even numbers of pixels, so both bars share one centre
+		local long = math.floor(s.plus * 0.5 / 2) * 2
+		local thick = math.max(4, math.floor(s.plus * 0.16 / 2) * 2)
+		local edge = 4
+		bar("InkAcross", plus, long + edge, thick + edge, Kit.INK, 1)
+		bar("InkDown", plus, thick + edge, long + edge, Kit.INK, 1)
+		bar("Across", plus, long, thick, Kit.WHITE, 2)
+		bar("Down", plus, thick, long, Kit.WHITE, 2)
+		return
+	end
 	local mark = Kit.outlined("Mark", plus)
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
 	mark.Position = UDim2.fromScale(0.5, 0.5)
@@ -345,7 +379,7 @@ local function redraw()
 	p.save.Size = UDim2.fromOffset(0, s.save + 10)
 	p.buyRow.Size = UDim2.new(1, 0, 0, s.buyH + 8)
 
-	p.fine.Visible = s.fine > 0
+	p.fine.Visible = s.fine > 0 and not LiveFlags.isOn(TIDY_FLAG)
 	p.fine.TextSize = math.max(s.fine, 14)
 	p.fine.Size = UDim2.new(1, 0, 0, s.fine + 6)
 	p.fine.Text = StarterViewRules.fine(withPet)
