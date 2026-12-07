@@ -525,6 +525,8 @@ LiveFlags.KEYS = {
 	"inkHoles", -- (issue 1986, Derek 2026-12-07) each menu button caption (Shop, Build, Helpers and the rest) has the same word in ink with a thick ink outline right behind it, so the holes in letters such as o, p and d are ink and the world never shows through (UI/HUD/SideButtons); client only; off by default
 	"cardAfterCrate", -- a counter cat's card (its picture and heart bar) shows only once the cat is out of its crate and sitting on the counter, never while its customer walks in carrying it; a safety net shows it 20 s past the cat's ready time if no crate scene ran (CounterCardController, Effects/CounterCrate, issue 1998); first session; client only; off by default
 	"passLayout", -- the CatPass window's layout from Design's numbers: the second row is named Paid, the two rows stand 12 design px apart, each card's picture is centred in its top 60% with the words or the Claim pill in the bottom 40%, and a reward whose picture is not in the game yet shows its kind's picture (UI/CatPassLayout, CatPassWindow, issue 1983); client only; off by default
+	"tubLookFx", -- when the tubs change material (TubLook, the build menu's tub steps), every tub in the owner's plot gives a dust puff at its base, a ring of sparkles round its rim in the new look's colour and the build chime once the new tub is in; Reduced Motion: one sparkle (Effects/LaunchFx, issue 1864); client only; off by default
+	"hotelPetZ", -- a pet asleep in a hotel room has a small "z z Z" rising over it; Reduced Motion: the Z's hold still (Effects/LaunchFx, issue 2001); client only; off by default
 	"crateRow", -- (with questTabs; issue 1985, Derek 2026-12-07) the weekly crate leaves the tab row and the top of the Quests window and is one full card on the This week tab only, first in that list; Today shows no crate (UI/QuestBook); client only; off by default
 	"goalPics", -- (with guideQuest; issue 2002, Derek 2026-12-07) each Next goal shows the thing itself with pictures the game already has: a cat in a bath for wash goals, the helper face for hire and level goals, the build picture for build goals (GuideViewRules.pictureOf, UI/HUD/QuestTracker); client only; off by default
 	"builderAd", -- (with busyOffer and buildTabs; issue 1991, Derek 2026-12-07) the 2 builders offer in the Build window is a gold card with square shoulders at the far right end of the row, away from the tabs, so it reads as a pass offer and not a fourth tab (UI/BuildWindow); client only; off by default
@@ -1025,6 +1027,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	inkHoles = true,
 	cardAfterCrate = true,
 	passLayout = true,
+	tubLookFx = true,
+	hotelPetZ = true,
 	crateRow = true,
 	goalPics = true,
 	builderAd = true,
