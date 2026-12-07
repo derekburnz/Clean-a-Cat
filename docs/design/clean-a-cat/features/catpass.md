@@ -50,7 +50,7 @@ Order changed on 2026-12-07 (issue 1983, Derek: "show good rewards early on in t
 | Level | Extra reward |
 |---|---|
 | 1, 8, 20 | A pet outfit only the paid track has (level 1: the Flower crown) |
-| 2, 6, 12, 22, 27 | Two Finish now credits |
+| 2, 6, 12, 22, 27 | Two Finish now credits: the 1 hour size at 2 and 6, the 4 hour size at 12, 22 and 27 (switch `passPaidEarly`) |
 | 4, 15 | A spa theme only the paid track has |
 | 30 | The season's pet at 2 stars and a gold frame for it in the Pets window |
 | Every other level | Coins: 1,000 at level 3, rising to 10,000 at level 29 |
