@@ -508,6 +508,7 @@ LiveFlags.KEYS = {
 	"toastNear", -- (with toastTop; issue 1997, Derek 2026-12-07) the notice bubble sits about a quarter of the way down the screen, nearer the middle and easier to see, in place of right under the top bar (UI/ToastCard); client only; off by default
 	"inkHoles", -- (issue 1986, Derek 2026-12-07) each menu button caption (Shop, Build, Helpers and the rest) has the same word in ink with a thick ink outline right behind it, so the holes in letters such as o, p and d are ink and the world never shows through (UI/HUD/SideButtons); client only; off by default
 	"crateRow", -- (with questTabs; issue 1985, Derek 2026-12-07) the weekly crate leaves the tab row and the top of the Quests window and is one full card on the This week tab only, first in that list; Today shows no crate (UI/QuestBook); client only; off by default
+	"goalPics", -- (with guideQuest; issue 2002, Derek 2026-12-07) each Next goal shows the thing itself with pictures the game already has: a cat in a bath for wash goals, the helper face for hire and level goals, the build picture for build goals (GuideViewRules.pictureOf, UI/HUD/QuestTracker); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -987,6 +988,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	toastNear = true,
 	inkHoles = true,
 	crateRow = true,
+	goalPics = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

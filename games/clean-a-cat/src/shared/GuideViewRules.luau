@@ -58,6 +58,33 @@ function GuideViewRules.go(id: string?): Go
 	return (if id then GO[id] else nil) or LINE
 end
 
+-- (switch goalPics, issue 2002, Derek 2026-12-07: "improve some of the next goal icons like wash 2 cats could be a tub
+-- with a cat not a sponge") each goal's picture shows the thing itself, from pictures the game already has: a cat in
+-- a bath for the wash goals, the helper's own face, the build's own picture.
+GuideViewRules.PICS_FLAG = "goalPics"
+local PICS: { [string]: string } = {
+	wash3 = "QuestWash",
+	wash10 = "QuestWash",
+	wash50 = "QuestWash",
+	washMore = "QuestWash",
+	bows3 = "QuestBow",
+	dirty1 = "QuestMuddy",
+	special1 = "QuestSpecial",
+	hireJo = "StaffJo",
+	joLevel2 = "StaffJo",
+	hireSam = "StaffSam",
+	secondTub = "ShopBuildSecondTub",
+	thirdTub = "ShopBuildThirdTub",
+	fourthTub = "ShopBuildFourthTub",
+	garden = "ShopBuildGarden",
+}
+
+-- The Icons name to draw for `line`: its own picture, or with goalPics on the better one for its step.
+function GuideViewRules.pictureOf(line: Line, isOn: (flag: string) -> boolean): string
+	local better = if line.id then PICS[line.id] else nil
+	return if better and isOn(GuideViewRules.PICS_FLAG) then better else line.picture
+end
+
 -- `small` is whether the switch guideSmall is on (GuideRules.SMALL_FLAG): the step's smaller goal and pay.
 function GuideViewRules.line(at: unknown, count: unknown, small: boolean?, ready: unknown?): Line?
 	local current = GuideRules.stepAt(at, small)
