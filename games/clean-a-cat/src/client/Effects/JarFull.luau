@@ -4,6 +4,9 @@
 -- attribute JarFill (JarRules.FILL_ATTRIBUTE, Gameplay-Engineer's switch jarFill; nil while that is off). While
 -- JarFill >= 1 the jar in the owner's plot gives a little wobble about its base every CYCLE seconds with a sparkle over its lid,
 -- until the player collects it. Reduced Motion: the sparkle only.
+-- Collect: when the server pays the jar (Moments.JarCollected(jarPosition, bonus)) a sparkle bursts over the jar with
+-- the coin pop, and a full jar's bonus gets a second, bigger burst a beat later with the gift chime. Gameplay's
+-- "+N" popup shows the coins.
 -- Client only and cosmetic: it moves the jar on this device only and always puts it back where the server drew it.
 --
 --   JarFull.full(fill) -> boolean         pure: whether the jar is full
@@ -24,6 +27,7 @@ JarFull.WOBBLE = 0.5 -- seconds a wobble lasts
 JarFull.TILT = 7 -- degrees at its start
 JarFull.HZ = 7
 JarFull.RANGE = 90 -- studs from the camera
+JarFull.BONUS_BEAT = 0.25 -- seconds from the collect to the bonus burst
 
 function JarFull.full(fill: unknown): boolean
 	return type(fill) == "number" and fill == fill and fill >= 1
@@ -45,6 +49,29 @@ function JarFull.start(isOn: () -> boolean)
 	local Shared = ReplicatedStorage:WaitForChild("Shared")
 	local SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any
 	local Effects = require(script.Parent) :: any
+	local Audio = require(script.Parent.Parent:WaitForChild("Audio")) :: any
+	local Moments = require(Shared:WaitForChild("Moments")) :: any
+	if Moments.JarCollected then
+		Moments.JarCollected:Connect(function(at: unknown, bonus: unknown)
+			if not isOn() or typeof(at) ~= "Vector3" then
+				return
+			end
+			local top = (at :: Vector3) + Vector3.new(0, 1.2, 0)
+			Effects.burst("revealSparkle", top)
+			pcall(function()
+				Audio.play("coinPop")
+			end)
+			if bonus == true then
+				task.delay(JarFull.BONUS_BEAT, function()
+					Effects.burst("revealSparkle", top + Vector3.new(0, 0.4, 0))
+					Effects.burst("revealSparkle", top + Vector3.new(0, 0.8, 0))
+					pcall(function()
+						Audio.play("giftClaim")
+					end)
+				end)
+			end
+		end)
+	end
 
 	local jar: Model? = nil
 	local home: CFrame? = nil -- where the server drew it
