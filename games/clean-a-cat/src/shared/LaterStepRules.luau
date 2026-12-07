@@ -144,6 +144,16 @@ function LaterStepRules.sudsGone(travel: number, count: number, full: number?): 
 	return math.clamp(math.floor(travel / (full or WashDraft.SWIRL_TRAVEL) * count), 0, count)
 end
 
+-- The step whose tool shows on the cat (ToolOnCat.modelFor): the shower ("rinse") only while the Bubble Bath's foam
+-- is being sprayed off, else the step itself. `rinsing` is the bath's own mark; it must never carry the shower into
+-- a later step (issue 1924, Derek 2026-12-06: Brush the fur showed the shower head after a bath).
+function LaterStepRules.toolStep(step: string?, rinsing: boolean?): string?
+	if step == "smell" and rinsing == true then
+		return "rinse"
+	end
+	return step
+end
+
 -- True once a press held from `since` has lasted `hold` seconds (WashDraft.CLAW_HOLD when nil) at `now`.
 function LaterStepRules.held(since: number, now: number, hold: number?): boolean
 	return now - since >= (hold or WashDraft.CLAW_HOLD)
