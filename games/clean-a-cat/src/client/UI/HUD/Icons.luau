@@ -66,6 +66,10 @@ Icons.IMAGES = {
 	CrateGift = "rbxassetid://74587881089553",
 	CrateRoyal = "rbxassetid://136379330031671",
 	CrateStar = "rbxassetid://133692314302823",
+	-- the CatPass spa themes (issues 1883 and 1983; group upload 2026-12-07, gate PR 1943)
+	ThemeMint = "rbxassetid://76681052876828",
+	ThemePeach = "rbxassetid://129881349592412",
+	ThemeLilac = "rbxassetid://116001501750680",
 	-- two helpers side by side (CleanACat_Icon_Hud_HelpersTeam, Model-Agent, issue 1110, Derek 2026-11-27 on the apron:
 	-- "this icon sucks remake it"; image gate passed). Was the staff apron 75869829179271, before that Jo's head
 	-- Redrawn with no blush and no bun (issue 1140, PR 1157); was 97491083681037.
@@ -219,6 +223,9 @@ local STAND_INS: { [string]: StandIn } = {
 	CrateGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateRoyal = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateStar = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ThemeMint = { glyph = "🏠", fill = Color3.fromHex("BFF0DA"), round = true },
+	ThemePeach = { glyph = "🏠", fill = Color3.fromHex("FFD9C2"), round = true },
+	ThemeLilac = { glyph = "🏠", fill = Color3.fromHex("E3D5FF"), round = true },
 	Helpers = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pointer = { glyph = "👈", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the tutorial's arrow
 	Helper = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
