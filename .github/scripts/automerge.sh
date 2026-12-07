@@ -7,6 +7,16 @@
 #     that lands meanwhile makes GitHub refuse and that push's own checks come back here).
 # A conflict with main, or GitHub refusing the merge, drops the label with a comment so the owning thread finishes
 # by hand. Checks still running or failed: nothing happens; the next finished check run comes back here.
+#
+# Upload gate (the owner, 2026-12-07: "yes ship it"): a pull request with no `automerge` label merges the same way,
+# with nobody pressing anything, when it is an upload gate pull request. That means all of these hold:
+#   - it comes from a branch of this repo (never a fork) and was opened by the repo's owner account;
+#   - it changes one file only, .github/upload-allow.txt, and only adds lines to it (no line is removed or changed);
+#   - every line of that file at its newest commit is a comment or "sha256, two spaces, a path under assets/";
+#   - no added sha256 is on .github/upload-blocked.txt as main has it.
+# It still waits for the required checks, and `on-hold` or a draft still stops it. The merge leaves a comment that
+# says why it merged. The repo variable UPLOAD_GATE_AUTOMERGE set to "false" turns this off. What it means: a
+# picture can then be uploaded with no last look from the owner, only Review-QA's look and the checks.
 # A merge made with the workflow token starts no push workflows, so after merging this starts check.yml on main
 # and, when the repo variable AUTO_PUBLISH is "true", publish.yml.
 #
@@ -27,12 +37,65 @@ if [ -z "$PR" ]; then
 	fi
 fi
 
-pr=$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,baseRefName,headRefOid,mergeable,labels)
+pr=$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,baseRefName,headRefOid,mergeable,labels,author,isCrossRepository)
 has_label() { jq -e --arg l "$1" 'any(.labels[]; .name == $l)' <<<"$pr" >/dev/null; }
 
-if [ "$(jq -r .state <<<"$pr")" != OPEN ] || ! has_label "$LABEL"; then
-	echo "PR #$PR is not open or has no $LABEL label."
+ALLOW=.github/upload-allow.txt
+BLOCKED=.github/upload-blocked.txt
+# One file of the repo at a commit or branch, as text. Fails when the file is not there.
+file_at() { gh api "repos/$REPO/contents/$1?ref=$2" -H "Accept: application/vnd.github.raw"; }
+
+# True when this pull request is an upload gate pull request (the rules are at the top of this file). Every `no`
+# says which rule failed, so the job log shows why a pull request was left alone.
+upload_gate() {
+	no() {
+		echo "Not an upload gate pull request: $1"
+		return 1
+	}
+	[ "${UPLOAD_GATE_AUTOMERGE:-}" != false ] || no "the repo variable UPLOAD_GATE_AUTOMERGE is false." || return 1
+	[ "$(jq -r .isCrossRepository <<<"$pr")" = false ] || no "it comes from a fork." || return 1
+	[ "$(jq -r .author.login <<<"$pr")" = "${GITHUB_REPOSITORY_OWNER:?}" ] ||
+		no "it was not opened by $GITHUB_REPOSITORY_OWNER." || return 1
+
+	local files
+	files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100")
+	[ "$(jq -r 'length' <<<"$files")" = 1 ] || no "it changes more than one file." || return 1
+	[ "$(jq -r '.[0] | "\(.filename) \(.status) \(.deletions)"' <<<"$files")" = "$ALLOW modified 0" ] ||
+		no "its one file is not $ALLOW with lines only added." || return 1
+
+	local head_sha new old added
+	head_sha=$(jq -r .headRefOid <<<"$pr")
+	new=$(file_at "$ALLOW" "$head_sha") || no "$ALLOW could not be read at $head_sha." || return 1
+	old=$(file_at "$ALLOW" main) || no "$ALLOW could not be read on main." || return 1
+	if grep -vE '^(#.*|[0-9a-f]{64}  assets/[A-Za-z0-9_./-]+|)$' <<<"$new" | grep -q .; then
+		no "a line of $ALLOW is not a comment or \"sha256  assets/...\"." || return 1
+	fi
+	if grep -q '\.\./' <<<"$new"; then
+		no "a path in $ALLOW climbs out of its folder." || return 1
+	fi
+	# Lines the pull request adds: in its copy and not in main's. Each must be a new approval, never on the block list.
+	added=$(grep -vxFf <(printf '%s\n' "$old") <<<"$new" | grep -oE '^[0-9a-f]{64}' || true)
+	[ -n "$added" ] || no "it adds no line main does not have." || return 1
+	local blocked
+	blocked=$(file_at "$BLOCKED" main) || no "$BLOCKED could not be read on main." || return 1
+	if grep -qFf <(printf '%s\n' "$added") <<<"$blocked"; then
+		no "an added sha256 is on $BLOCKED." || return 1
+	fi
+	return 0
+}
+
+if [ "$(jq -r .state <<<"$pr")" != OPEN ]; then
+	echo "PR #$PR is not open."
 	exit 0
+fi
+GATE=false
+if ! has_label "$LABEL"; then
+	if ! upload_gate; then
+		echo "PR #$PR has no $LABEL label."
+		exit 0
+	fi
+	GATE=true
+	echo "PR #$PR is an upload gate pull request: it merges with no label once the checks pass."
 fi
 if has_label on-hold || [ "$(jq -r .isDraft <<<"$pr")" = true ] || [ "$(jq -r .baseRefName <<<"$pr")" != main ]; then
 	echo "PR #$PR is on hold, a draft or not based on main; automerge leaves it."
@@ -41,6 +104,16 @@ fi
 
 # REST calls for the label and the comment: `gh pr edit` also reads project cards, which the workflow token cannot.
 drop() {
+	if [ "$GATE" = true ]; then
+		gh api "repos/$REPO/issues/$PR/comments" -f body="$1
+
+This upload gate pull request was not merged. Fix it and push, or merge it by hand.
+
+---
+_Posted by the automerge workflow (.github/scripts/automerge.sh)_" >/dev/null || true
+		echo "Left the upload gate pull request: $1"
+		return 0
+	fi
 	gh api -X DELETE "repos/$REPO/issues/$PR/labels/$LABEL" >/dev/null || true
 	gh api "repos/$REPO/issues/$PR/comments" -f body="$1
 
@@ -74,6 +147,14 @@ done
 if gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$head" >/dev/null; then
 	echo "Merged PR #$PR at $head."
 	gh workflow run check.yml --repo "$REPO" --ref main || true
+	if [ "$GATE" = true ]; then
+		gh api "repos/$REPO/issues/$PR/comments" -f body="Merged by the upload gate rule: this pull request only added lines to \`$ALLOW\`, came from a branch of this repo and its required checks passed on $head. Nobody pressed merge (the owner's standing OK, 2026-12-07).
+
+---
+_Posted by the automerge workflow (.github/scripts/automerge.sh)_" >/dev/null || true
+		# The allow list is not part of the game, so there is nothing to publish.
+		exit 0
+	fi
 	if [ "${AUTO_PUBLISH:-}" = true ]; then
 		gh workflow run publish.yml --repo "$REPO" --ref main -f version_type=Published ||
 			echo "::warning::Could not start publish.yml; run it by hand."

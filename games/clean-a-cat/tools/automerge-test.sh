@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# Tests for .github/scripts/automerge.sh, above all its upload gate rule.
+#
+# The upload gate rule merges a pull request with nobody pressing anything, so a hole in it could let a change
+# through unseen. This script runs automerge.sh against a pretend `gh` (no network, no token) with one pull request
+# per case, and checks it merges only the cases it should: a pull request that only adds good lines to
+# .github/upload-allow.txt, from this repo's own branch, with green checks. Run by the `quick` job and by prepush.sh.
+set -euo pipefail
+ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+SCRIPT="$ROOT/.github/scripts/automerge.sh"
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+M="$WORK/m"
+mkdir -p "$WORK/bin"
+
+# The pretend gh: it answers each call automerge.sh makes from the case's files and notes a merge in calls.log.
+cat >"$WORK/bin/gh" <<'GH'
+#!/usr/bin/env bash
+args="$*"
+echo "gh $args" >>"$MOCK/calls.log"
+case "$args" in
+"pr view "*) cat "$MOCK/pr.json" ;;
+"pr list "*) echo 7 ;;
+"api repos/o/r/pulls/7/files"*) cat "$MOCK/files.json" ;;
+"api repos/o/r/contents/.github/upload-allow.txt?ref=main"*) cat "$MOCK/allow-main.txt" ;;
+"api repos/o/r/contents/.github/upload-allow.txt?ref=abc"*) cat "$MOCK/allow-head.txt" ;;
+"api repos/o/r/contents/.github/upload-blocked.txt?ref=main"*) cat "$MOCK/blocked.txt" ;;
+"api repos/o/r/commits/abc/check-runs"*) cat "$MOCK/runs.json" ;;
+"api -X PUT repos/o/r/pulls/7/merge"*) echo MERGED >>"$MOCK/calls.log" ;;
+"api repos/o/r/issues/7/comments"* | "api -X DELETE"* | "workflow run"*) : ;;
+*)
+	echo "automerge-test: a gh call the test does not know: gh $args" >&2
+	exit 9
+	;;
+esac
+GH
+chmod +x "$WORK/bin/gh"
+
+A=$(printf '1%.0s' {1..64})
+B=$(printf '2%.0s' {1..64})
+X=$(printf '9%.0s' {1..64})
+
+# A fresh good upload gate pull request: one line added to the allow list, green checks, no label.
+fresh() {
+	rm -rf "$M"
+	mkdir "$M"
+	echo '{"state":"OPEN","isDraft":false,"baseRefName":"main","headRefOid":"abc","mergeable":"MERGEABLE","labels":[],"author":{"login":"o"},"isCrossRepository":false}' >"$M/pr.json"
+	echo '[{"filename":".github/upload-allow.txt","status":"modified","deletions":0}]' >"$M/files.json"
+	printf '# head\n%s  assets/a/one.png\n' "$A" >"$M/allow-main.txt"
+	printf '# head\n%s  assets/a/one.png\n%s  assets/a/two.png\n' "$A" "$B" >"$M/allow-head.txt"
+	printf '# blocked\n%s  bad.png (removed)\n' "$X" >"$M/blocked.txt"
+	{
+		echo '{"name":"Rojo sourcemap, luau-lsp, Selene, StyLua","status":"completed","conclusion":"success","started_at":"1"}'
+		echo '{"name":"Unit tests, strict types, UI gate","status":"completed","conclusion":"success","started_at":"1"}'
+	} >"$M/runs.json"
+}
+
+wrong=0
+tried=0
+# expect <yes|no> <name>: runs automerge.sh on the case in $M and checks whether it merged (and never publishes
+# for an upload gate merge: the allow list is not part of the game).
+expect() {
+	local want=$1 name=$2 got=no out
+	tried=$((tried + 1))
+	out=$(MOCK="$M" PATH="$WORK/bin:$PATH" GITHUB_REPOSITORY=o/r GITHUB_REPOSITORY_OWNER=o HEAD_BRANCH=gate \
+		GH_TOKEN=x UPLOAD_GATE_AUTOMERGE="${GATE_VAR:-}" AUTO_PUBLISH=true bash "$SCRIPT" 2>&1) || {
+		echo "automerge-test: \"$name\" ended with an error: $out" >&2
+		wrong=$((wrong + 1))
+		return 0
+	}
+	if grep -q '^MERGED' "$M/calls.log"; then got=yes; fi
+	if [ "$got" != "$want" ]; then
+		echo "automerge-test: \"$name\" merged=$got, wanted $want. Output: $out" >&2
+		wrong=$((wrong + 1))
+	fi
+	if [ "${LABELED:-}" != yes ] && grep -q 'workflow run publish' "$M/calls.log"; then
+		echo "automerge-test: \"$name\" started a publish for an upload gate merge" >&2
+		wrong=$((wrong + 1))
+	fi
+}
+
+fresh
+expect yes "a good upload gate pull request"
+fresh
+GATE_VAR=false expect no "the repo variable turns the rule off"
+fresh
+sed -i 's/"isCrossRepository":false/"isCrossRepository":true/' "$M/pr.json"
+expect no "from a fork"
+fresh
+sed -i 's/"login":"o"/"login":"someone-else"/' "$M/pr.json"
+expect no "opened by another account"
+fresh
+echo '[{"filename":".github/upload-allow.txt","status":"modified","deletions":0},{"filename":"x.luau","status":"modified","deletions":0}]' >"$M/files.json"
+expect no "a second file changed"
+fresh
+echo '[{"filename":".github/upload-allow.txt","status":"modified","deletions":1}]' >"$M/files.json"
+expect no "a line removed or changed"
+fresh
+echo '[{"filename":".github/workflows/x.yml","status":"added","deletions":0}]' >"$M/files.json"
+expect no "another file than the allow list"
+fresh
+echo '[{"filename":".github/upload-allow.txt","status":"renamed","deletions":0}]' >"$M/files.json"
+expect no "the allow list renamed"
+fresh
+printf 'not a line of the list\n' >>"$M/allow-head.txt"
+expect no "a line that is not sha256 and a path"
+fresh
+printf '%s  assets/../.github/x.png\n' "$B" >>"$M/allow-head.txt"
+expect no "a path that climbs out of assets"
+fresh
+printf '%s  games/x.png\n' "$B" >>"$M/allow-head.txt"
+expect no "a path outside assets"
+fresh
+printf '%s  assets/a/bad.png\n' "$X" >>"$M/allow-head.txt"
+expect no "a sha256 on the block list"
+fresh
+cp "$M/allow-main.txt" "$M/allow-head.txt"
+expect no "nothing added"
+fresh
+sed -i 's/"labels":\[\]/"labels":[{"name":"on-hold"}]/' "$M/pr.json"
+expect no "labeled on-hold"
+fresh
+sed -i 's/"isDraft":false/"isDraft":true/' "$M/pr.json"
+expect no "a draft"
+fresh
+sed -i 's/"baseRefName":"main"/"baseRefName":"other"/' "$M/pr.json"
+expect no "not based on main"
+fresh
+sed -i '2s/"conclusion":"success"/"conclusion":"failure"/' "$M/runs.json"
+expect no "a required check failed"
+fresh
+sed -i '2d' "$M/runs.json"
+expect no "a required check has not run"
+fresh
+sed -i 's/MERGEABLE/CONFLICTING/' "$M/pr.json"
+expect no "a conflict with main"
+fresh
+sed -i 's/"state":"OPEN"/"state":"MERGED"/' "$M/pr.json"
+expect no "already merged"
+# The label path is as before: any reviewed pull request with the label and green checks merges and publishes.
+fresh
+sed -i 's/"labels":\[\]/"labels":[{"name":"automerge"}]/' "$M/pr.json"
+echo '[{"filename":"x.luau","status":"modified","deletions":3}]' >"$M/files.json"
+LABELED=yes expect yes "the automerge label on any pull request"
+fresh
+echo '[{"filename":"x.luau","status":"modified","deletions":3}]' >"$M/files.json"
+expect no "no label and not an upload gate pull request"
+
+if [ "$wrong" != 0 ]; then
+	echo "automerge-test: $wrong of $tried cases came out wrong" >&2
+	exit 1
+fi
+echo "automerge-test: $tried cases, all as expected"
