@@ -73,6 +73,19 @@ PETS = {
     "Blaze":   dict(rarity="Legendary", fur="pastel_butter", second="fur_apricot", third="fur_strawberry",
                     eyes="eye_gold", pattern="gradient", sparkle=True, speck_out=(0.045, 0.03), muzzle=None, nose="nose_bubblegum", fluffy=True,
                     tail_thick=0.3, socks="fur_apricot", tip="fur_strawberry", scale=1.12, eye_k=1.1),
+    # #1892 (the owner's playtest on 2026-12-06: "add more rarer pets to crates"; Design's names). The Bubble Crate's
+    # second Epic and second Legendary.
+    # a pearl diver's find: pearl fading to pale sky and lilac, a scallop shell crown round a big lit pearl, shell
+    # wings with a lit pearl on every rib and a lit pearl on its tail
+    "Pearl":   dict(rarity="Epic", fur="pearl", second="pastel_sky", third="coat_lilac", eyes="eye_violet",
+                    pattern="gradient", sparkle=True, muzzle=None, nose="nose_bubblegum", socks="fur_rose",
+                    tip="fur_rose", tail_thick=0.3, scale=1.08, eye_k=1.1),
+    # a little angel: long cotton white fur fading to butter, a lit gold halo over its head, wide white feather
+    # wings with lit gold tips and a lit star on its tail
+    "Halo":    dict(rarity="Legendary", fur="coat_cotton", second="coat_star_light", third="pastel_butter",
+                    eyes="eye_sky", pattern="gradient", sparkle=True, speck_out=(0.045, 0.03), muzzle=None,
+                    nose="nose_bubblegum", fluffy=True, tail_thick=0.3, socks="gold_light", tip="gold_light",
+                    scale=1.12, eye_k=1.1),
 }
 
 # The gift stand's pet (gift.py, #502): no crate holds it. Gameplay-Engineer named it after the roster's Starcoat, so
@@ -466,15 +479,85 @@ def gold_wings(ctx):
     T.bar(tuple(tip - dv * 0.04), tuple(tip + dv * 0.1), 0.08, 0.05, STAR, up=tuple(a_))
 
 
+def shell_crown(ctx):
+    """Pearl (Epic): an open scallop shell on its head, five ribs fanned out behind a big lit pearl (the object
+    `_Glow`). Ours, not from the library."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, -0.04, 0.2))
+    P.box((0, 0.04, 0.04), (0.46, 0.24, 0.1), "fur_rose")                               # the lower shell
+    for k in range(5):
+        Rm = _ry(-48 + 24 * k)
+        h = 0.46 - 0.05 * abs(k - 2)
+        P.box(tuple(Vector((0, 0.11 + 0.006 * k, 0.05)) + Rm @ Vector((0, 0, h / 2))), (0.16, 0.06, h),
+              ("fur_rose", "apron_pink")[k % 2], rot=Rm)
+    G.ico((0, -0.04, 0.2), 0.13, "pearl")
+
+
+def shell_wings(ctx):
+    """Pearl's back piece: two scallop shell wings fanned from the shoulders, four ribs each in two pinks with a lit
+    pearl on every rib's tip (`_Wings_Glow`), and a lit pearl on the tail (`_Tail_Pearl_Glow`, riding the Tail)."""
+    U = ctx.pen("up")
+    G = ctx.piece("Wings_Glow", "up", (0, 0.05, 0.05))
+    lean = _rx(-24)
+    U.box((0, 0.05, 0.05), (0.28, 0.12, 0.14), "fur_rose")
+    for sx in (-1, 1):
+        for k in range(4):
+            ang = math.radians(72 - 21 * k)
+            L = 0.6 + 0.12 * math.sin(k / 3 * math.pi)
+            root = Vector((sx * 0.08, 0.05 + 0.006 * k, 0.06))
+            dv = lean @ Vector((sx * math.cos(ang), 0, math.sin(ang)))
+            U.bar(tuple(root), tuple(root + dv * L), 0.2, 0.036, ("fur_rose", "apron_pink")[k % 2], up=(0, 1, 0))
+            G.ico(tuple(root + dv * (L + 0.02)), 0.065, "pearl")
+    tip, dv, th, _a, _b = _tail_axes(ctx)
+    T = ctx.piece("Tail_Pearl_Glow", "tail", tuple(tip))
+    T.ico(tuple(tip + dv * 0.05), th * 0.6, "pearl")
+
+
+def halo_ring(ctx):
+    """Halo (Legendary): a lit gold ring over its head (the object `_Glow`), held on a thin gold stem behind the
+    ears so nothing hangs in the air, and a small gold star on the crown in front of the stem."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, 0, 0.4))
+    P.box((0, 0.22, 0.03), (0.2, 0.1, 0.08), "gold_light")
+    P.box((0, 0.26, 0.21), (0.05, 0.05, 0.4), GOLD)
+    P.star((0, 0.16, 0.14), 0.11, 0.05, 0.05, "gold_light", rot=_rx(90))
+    G.ring((0, 0, 0.4), 0.29, 0.07, 0.06, NEON_GOLD, segments=12)
+
+
+def feather_wings(ctx):
+    """Halo's back piece: two wide wings of white feathers fanned from the shoulders, pearl towards the tips and lit
+    gold at the very ends (`_Wings_Glow`), and a lit star on the tail's tip (`_Tail_Star_Glow`, riding the Tail)."""
+    U = ctx.pen("up")
+    G = ctx.piece("Wings_Glow", "up", (0, 0.05, 0.05))
+    lean = _rx(-24)
+    U.box((0, 0.05, 0.05), (0.28, 0.12, 0.14), "coat_cotton")
+    for sx in (-1, 1):
+        for k in range(6):
+            ang = math.radians(74 - 16 * k)
+            L = 0.86 + 0.16 * math.sin(k / 5 * math.pi) + 0.05 * k
+            root = Vector((sx * 0.08, 0.05 + 0.006 * k, 0.06))
+            dv = lean @ Vector((sx * math.cos(ang), 0, math.sin(ang)))
+            U.bar(tuple(root), tuple(root + dv * L * 0.66), 0.2, 0.036, "coat_cotton", up=(0, 1, 0))
+            U.bar(tuple(root + dv * L * 0.54), tuple(root + dv * L * 0.94), 0.16, 0.042, "pearl", up=(0, 1, 0))
+            G.bar(tuple(root + dv * L * 0.88), tuple(root + dv * L * 1.08), 0.1, 0.048, NEON_GOLD, up=(0, 1, 0))
+    tip, dv, th, a_, _b = _tail_axes(ctx)
+    T = ctx.piece("Tail_Star_Glow", "tail", tuple(tip))
+    T.star(tuple(tip + dv * 0.14), 0.2, 0.085, 0.08, STAR, rot=_rx(78))
+    T.bar(tuple(tip - dv * 0.04), tuple(tip + dv * 0.1), 0.08, 0.05, NEON_GOLD, up=tuple(a_))
+
+
 HEAD = {"Midas": gold_crown, "Starcoat": present_bow, "Clover": clover_crown, "Ghost": ghost_flames, "Ooze": slime_cap, "Glitch": pixel_crown,
-        "Angler": angler_lure, "Nebula": orbit_ring, "Dragon": petal_horns, "Blaze": flame_fan}
+        "Angler": angler_lure, "Nebula": orbit_ring, "Dragon": petal_horns, "Blaze": flame_fan,
+        "Pearl": shell_crown, "Halo": halo_ring}
 BACK = {"Midas": gold_wings, "Starcoat": present_pack, "Ooze": slime_jar, "Glitch": error_sprite, "Angler": fin_sail, "Nebula": star_trail,
-        "Dragon": blossom_wings, "Blaze": sun_wings}
+        "Dragon": blossom_wings, "Blaze": sun_wings, "Pearl": shell_wings, "Halo": feather_wings}
 EXTRA = {"Midas": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Star_Glow": "Tail"}, "Clover": {"Glow": "Prop"}, "Ghost": {"Glow": "Prop"},
          "Ooze": {"Glow": "Prop", "Jar_Glow": "Prop2"}, "Glitch": {"Glow": "Prop", "Sprite_Glow": "Prop2"},
          "Angler": {"Glow": "Prop", "Sail_Glow": "Prop2"}, "Nebula": {"Glow": "Prop", "Stars_Glow": "Prop2"},
          "Dragon": {"Glow": "Prop", "Spines_Glow": "Prop2", "Tail_Gem_Glow": "Tail"},
-         "Blaze": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Plume_Glow": "Tail"}}
+         "Blaze": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Plume_Glow": "Tail"},
+         "Pearl": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Pearl_Glow": "Tail"},
+         "Halo": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Star_Glow": "Tail"}}
 for _n in ALL:                                          # the pets' pieces are props.py pieces under key(name)
     assert key(_n) not in props.PROPS and key(_n) not in cats.ROSTER and key(_n) not in cats.SPECIAL_CATS, _n
     props.PROPS[key(_n)] = ("Head", HEAD[_n])
