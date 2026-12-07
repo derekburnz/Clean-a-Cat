@@ -73,8 +73,11 @@ Switch `hotelPets`, off by default, needs `hotelBig`. With it on, a room's guest
 - Who can go: any pet the player owns that is not in a slot (the player's or a helper's). A pet in the hotel cannot be put in a slot or fused until it is back.
 - Nothing is lost: the pet comes back at checkout, always. Closing the game does not end or lose a stay.
 - Picking: tap a free room, the pet list opens with the spare pets only, tap a pet, tap a stay length. Pictures and digits; the pay shows before the stay starts.
-- Stay lengths and base pay are the ones above: 10 minutes 150, 30 minutes 400, 1 hour 750, 8 hours 4,000.
-- Pay = base pay x rarity x stars, rounded to the nearest 10.
+- Stay lengths are the ones above. A pet stay's base pay is a quarter of a cat stay's, rounded to the nearest 10: 10 minutes 40, 30 minutes 100, 1 hour 190, 8 hours 1,000. Why: a spare pet is free to send and never runs out, so the hotel stays a side income.
+- Pay = pet base pay x rarity x stars. The checkout roll is unchanged.
+- No spare pet: the player can book a guest cat as before, and it pays the pet base x 0.6 (the Common pet rate), so a spare pet is never worse than none. Once the player has a spare pet the list shows pets only. The desk never shows a dead end and never points at crates.
+- The base is rounded to 10, the product is not (a Legendary 3 star pet on 10 minutes pays 96).
+- Guard rail (tested): against the hand rate of 1,764 coins an hour (tuning section 7), four rooms of x1 pets rebooked on the shortest stay pay at most 0.55 of it (960), and on 8 hour stays at most 0.3 (500). No room pays over 2.4 times its pet base. Four Legendary 3 star pets rebooked every 10 minutes (about 2,300 an hour) may pass the hand rate; accepted, it takes the rarest pets and a tap every 10 minutes.
 
 | Rarity | x | | Stars | x |
 |---|---|---|---|---|
