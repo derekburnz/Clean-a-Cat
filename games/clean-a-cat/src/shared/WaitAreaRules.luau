@@ -101,9 +101,10 @@ function WaitAreaRules.freeSpot(taken: { [number]: boolean }, most: number?): nu
 	return nil
 end
 
--- How far the tip jar's spot moves for the switch reader `isOn` on a plot that is `big`.
-function WaitAreaRules.jarShift(name: string, on: boolean, big: boolean): Vector3
-	if on and big and name == WaitAreaRules.JAR_SPOT then
+-- How far the tip jar's spot moves with the switch `on`, on a plot that is `big`. Never in the walk-in room
+-- (`inside`): its jar is placed by the pickup end already, where the owner pays.
+function WaitAreaRules.jarShift(name: string, on: boolean, big: boolean, inside: boolean?): Vector3
+	if on and big and not inside and name == WaitAreaRules.JAR_SPOT then
 		return WaitAreaRules.JAR_SHIFT
 	end
 	return Vector3.zero
