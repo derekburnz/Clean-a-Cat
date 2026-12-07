@@ -243,6 +243,20 @@ local function lastEnds(orders: { Order }): number?
 	return if last and LiveFlags.isOn(HeartRules.SPACING_FLAG) then last.since + last.lasts else nil
 end
 
+-- The start of a bar of `lasts` seconds joining the line `orders` at `now`: now with barSpacing off; with it on, a
+-- stagger after the bar at the back (HeartRules.spacedSince), or with barSpread (issue 2000) only as late as keeps
+-- its end a stagger clear of every other bar's end (HeartRules.spreadSince).
+local function barStart(now: number, lasts: number, orders: { Order }): number
+	if LiveFlags.isOn(HeartRules.SPACING_FLAG) and LiveFlags.isOn(HeartRules.SPREAD_FLAG) then
+		local ends: { number } = {}
+		for _, order in orders do
+			table.insert(ends, order.since + order.lasts)
+		end
+		return HeartRules.spreadSince(now, lasts, ends)
+	end
+	return HeartRules.spacedSince(now, lasts, lastEnds(orders))
+end
+
 -- A new customer's order for a cat of `kind`, joining the line now at `place`, behind `orders`. Its bar ends a
 -- stagger after the one ahead (HeartRules.spacedSince), so customers who join together do not leave together.
 local function newOrder(player: Player, kind: string, place: number, orders: { Order }): Order
@@ -253,7 +267,7 @@ local function newOrder(player: Player, kind: string, place: number, orders: { O
 	return {
 		needs = rollNeeds(kind, dirt),
 		dirt = dirt,
-		since = HeartRules.spacedSince(Workspace:GetServerTimeNow(), lasts, lastEnds(orders)),
+		since = barStart(Workspace:GetServerTimeNow(), lasts, orders),
 		lasts = lasts,
 		tutorial = fresh and place <= HeartRules.TUTORIAL_STARS_CUSTOMERS,
 	}
@@ -367,7 +381,7 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 			table.insert(o, {
 				needs = rollNeeds(visitor, DirtRules.SPECIAL_LEVEL),
 				dirt = DirtRules.SPECIAL_LEVEL,
-				since = HeartRules.spacedSince(Workspace:GetServerTimeNow(), lasts, lastEnds(o)),
+				since = barStart(Workspace:GetServerTimeNow(), lasts, o),
 				lasts = lasts,
 				tutorial = false,
 				special = true,
@@ -727,7 +741,7 @@ local function restoreBench(player: Player, save: SaveSchema.Save)
 		table.insert(orders, {
 			needs = entry.needs,
 			dirt = entry.dirt,
-			since = HeartRules.spacedSince(now, lasts, lastEnds(orders)),
+			since = barStart(now, lasts, orders),
 			lasts = lasts,
 			tutorial = false,
 		})
@@ -1699,10 +1713,16 @@ local function tickHearts()
 		end
 		local leaving: number? = nil
 		local aheadEnds: number? = nil
+		local ahead: { number } = {} -- (barSpread) the ends of the bars ahead, as set in this pass
+		local spread = LiveFlags.isOn(HeartRules.SPACING_FLAG)
+			and LiveFlags.isOn(HeartRules.SPREAD_FLAG)
 		for place, order in orders do
 			if paused then
 				-- held full until the first serve, each a stagger after the one ahead for when they start
-				order.since = HeartRules.spacedSince(now, order.lasts, aheadEnds)
+				order.since = if spread
+					then HeartRules.spreadSince(now, order.lasts, ahead)
+					else HeartRules.spacedSince(now, order.lasts, aheadEnds)
+				table.insert(ahead, order.since + order.lasts)
 				aheadEnds = if LiveFlags.isOn(HeartRules.SPACING_FLAG)
 					then order.since + order.lasts
 					else nil
