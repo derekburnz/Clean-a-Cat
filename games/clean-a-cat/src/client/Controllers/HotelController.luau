@@ -8,10 +8,16 @@
 -- The card's stay buttons ask BookStay(room, length) and its Collect buttons CollectRoom(room?). `length` is hours,
 -- or minutes with hotelBig on, exactly as the server reads it. The server checks the room, the length, the guest, the
 -- distance and the time, and pays; nothing here decides anything.
+--
+-- (switch hotelPets, issue 2001) With the switch on the rooms take the player's own spare pets instead of guest
+-- cats. The desk then shows one spare pet (the one that pays best first); a tap on its face shows the next. The pet
+-- shown is this controller's pick, kept by its id; BookStay sends that id as its third argument and the server
+-- reads the pet from the save, so a made up id books nothing. The Pets window learns which pets are asleep here.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -29,6 +35,9 @@ local TICK_SECONDS = 1 -- the bubbles' times change once a minute at most; read 
 local player = Players.LocalPlayer
 local state: HotelViewRules.State = HotelViewRules.EMPTY
 local skew = 0 -- server time minus os.time()
+local pets: { CrateRules.Pet } = {} -- (hotelPets) the player's pets, from the Pets event
+local pick: number? = nil -- (hotelPets) the id of the pet the desk shows; nil is the best paying spare pet
+local shown: HotelViewRules.State = HotelViewRules.EMPTY -- what the window and the desk show: `state`, with the pet
 
 type Bed = { spot: Instance, bubble: HotelBubble.Bubble, prompt: ProximityPrompt }
 local desk: ProximityPrompt? = nil
@@ -40,6 +49,38 @@ end
 
 local function now(): number
 	return os.time() + skew
+end
+
+-- The state the player sees: the server's own, or with hotelPets on the same with the picked spare pet at the desk.
+local function show()
+	local petsOn = HotelRules.petsHere(LiveFlags.isOn)
+	shown = if petsOn then HotelViewRules.withPets(state, pets, pick) else state
+	UI.setHotel(shown, skew)
+	UI.setPetsAway(if petsOn then HotelRules.away(state.stays) else {})
+end
+
+-- The Pets event's list, safe whatever arrives.
+local function cleanPets(raw: unknown): { CrateRules.Pet }
+	local out: { CrateRules.Pet } = {}
+	if type(raw) ~= "table" then
+		return out
+	end
+	for _, entry in raw :: { any } do
+		if
+			type(entry) == "table"
+			and type(entry.id) == "number"
+			and type(entry.kind) == "string"
+			and type(entry.star) == "number"
+		then
+			table.insert(out, {
+				id = entry.id,
+				kind = entry.kind,
+				star = entry.star,
+				slot = if type(entry.slot) == "string" then entry.slot else nil,
+			})
+		end
+	end
+	return out
 end
 
 -- The hotel model in the player's own plot, once the server has placed it.
@@ -113,7 +154,7 @@ local function refresh()
 	if made then
 		made.ActionText = if readyCount > 0
 			then "Collect all"
-			elseif HotelViewRules.bookRoom(state) then "Book a stay"
+			elseif HotelViewRules.bookRoom(shown) then "Book a stay"
 			else HotelViewRules.PROMPT
 	end
 
@@ -158,18 +199,39 @@ function HotelController.Start()
 		if state.now > 0 then
 			skew = state.now - os.time()
 		end
-		UI.setHotel(state, skew)
+		show()
 		refresh()
+	end)
+	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
+		pets = cleanPets(raw)
+		show()
+		refresh()
+	end)
+	UI.onHotelNextPet(function()
+		if not HotelRules.petsHere(LiveFlags.isOn) then
+			return
+		end
+		pick = HotelViewRules.stepPet(state, pets, shown.guest and shown.guest.pet, 1)
+		show()
 	end)
 	UI.onHotelBook(function(room: number, length: number)
 		if not on() then
 			return
 		end
-		Remotes.event(HotelRules.BOOK_REMOTE):FireServer(room, length)
+		local guest = shown.guest
+		Remotes.event(HotelRules.BOOK_REMOTE)
+			:FireServer(room, length, if guest then guest.pet else nil)
 	end)
 	UI.onHotelCollect(collect)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelRules.FLAG)
 		:Connect(refresh)
+	for _, flag in { HotelRules.PETS_FLAG, HotelRules.BIG_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				show()
+				refresh()
+			end)
+	end
 	-- the times over the beds, and a hotel model that arrives after the state
 	task.spawn(function()
 		while true do

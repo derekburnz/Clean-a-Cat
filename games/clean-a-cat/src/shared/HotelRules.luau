@@ -252,7 +252,9 @@ export type Stay = {
 	pet: number?, -- (hotelPets) the id of the player's own pet asleep here; `kind` is then the pet's kind
 	star: number?, -- (hotelPets) that pet's stars when it went to bed: the stay pays by them
 }
-export type Guest = { kind: string, rarity: string }
+-- `pet` and `star` (hotelPets): the guest is the player's own pet of that id, picked on the client; the server
+-- takes the id on BookStay and reads the pet from the save.
+export type Guest = { kind: string, rarity: string, pet: number?, star: number? }
 export type Save = {
 	stations: { [string]: boolean },
 	expansionUnlocked: boolean,

@@ -89,7 +89,7 @@ return function()
 
 		it("books a free open room and pays each stay once", function()
 			local stays: { [string]: HotelRules.Stay } = {}
-			local guest = { kind = "Muffin", rarity = "Common" }
+			local guest: HotelRules.Guest = { kind = "Muffin", rarity = "Common" }
 			-- the lengths are minutes: the hour stays without hotelBig
 			expect((HotelRules.canBook(stays, 2, 3, 60, guest))).to.equal(false) -- room 3 not open
 			expect((HotelRules.canBook(stays, 2, 1, 120, guest))).to.equal(false) -- 2 hours is not a stay
@@ -198,7 +198,7 @@ return function()
 
 		it("books in minutes and keeps the length in the save", function()
 			local stays: { [string]: HotelRules.Stay } = {}
-			local guest = { kind = "Muffin", rarity = "Common" }
+			local guest: HotelRules.Guest = { kind = "Muffin", rarity = "Common" }
 			expect((HotelRules.canBook(stays, 2, 1, 10, guest, true))).to.equal(true)
 			expect((HotelRules.canBook(stays, 2, 1, 4 * 60, guest, true))).to.equal(false) -- gone
 			expect((HotelRules.canBook(stays, 2, 1, 45, guest, true))).to.equal(false)

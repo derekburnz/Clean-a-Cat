@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 
@@ -282,6 +283,132 @@ return function()
 			view.stays["2"] =
 				{ kind = "Cotton", rarity = "Common", hours = 1, minutes = 60, endsAt = 10 } :: any
 			expect(HotelViewRules.claimAllText(view, 20, true)).to.equal("Claim all · 1500 coins")
+		end)
+	end)
+
+	describe("HotelViewRules hotelPets (issue 2001)", function()
+		-- Blaze is Legendary, Dragon Epic, Clover Common; pet 4 is in a slot and pet 5 asleep in room 1
+		local function pets(): { CrateRules.Pet }
+			return {
+				{ id = 1, kind = "Clover", star = 1 },
+				{ id = 2, kind = "Dragon", star = 1 },
+				{ id = 3, kind = "Blaze", star = 2 },
+				{ id = 4, kind = "Blaze", star = 3, slot = "player" },
+				{ id = 5, kind = "Dragon", star = 3 },
+			}
+		end
+		local function hotel(): HotelViewRules.State
+			return HotelViewRules.clean({
+				open = true,
+				rooms = 2,
+				stays = {
+					["1"] = {
+						kind = "Dragon",
+						rarity = "Epic",
+						hours = 1,
+						minutes = 60,
+						endsAt = 5000,
+						pet = 5,
+						star = 3,
+					},
+				},
+				now = 900,
+			})
+		end
+
+		it("puts the best paying spare pet at the desk, or the one picked", function()
+			local base = hotel()
+			local view = HotelViewRules.withPets(base, pets(), nil)
+			expect(base.petMode).to.equal(nil) -- the server's state is left as it was
+			expect(view.petMode).to.equal(true)
+			expect(view.spare).to.equal(3)
+			local guest = view.guest :: HotelRules.Guest
+			expect(guest.pet).to.equal(3)
+			expect(guest.kind).to.equal("Blaze")
+			expect(guest.rarity).to.equal("Legendary")
+			expect(guest.star).to.equal(2)
+			expect(HotelViewRules.guestLine(view)).to.equal("Blaze can stay here")
+			expect(HotelViewRules.canStepPet(view)).to.equal(true)
+
+			local picked = HotelViewRules.withPets(base, pets(), 1).guest :: HotelRules.Guest
+			expect(picked.pet).to.equal(1)
+			-- a pick that is in a slot, asleep or gone falls back to the best
+			for _, id in { 4, 5, 99 } do
+				local back = HotelViewRules.withPets(base, pets(), id).guest :: HotelRules.Guest
+				expect(back.pet).to.equal(3)
+			end
+		end)
+
+		it("steps through the spare pets and goes round", function()
+			local base = hotel()
+			-- best pay first: Blaze 2 star (3), Dragon (2), Clover (1)
+			expect(HotelViewRules.stepPet(base, pets(), nil, 1)).to.equal(2)
+			expect(HotelViewRules.stepPet(base, pets(), 3, 1)).to.equal(2)
+			expect(HotelViewRules.stepPet(base, pets(), 2, 1)).to.equal(1)
+			expect(HotelViewRules.stepPet(base, pets(), 1, 1)).to.equal(3)
+			expect(HotelViewRules.stepPet(base, pets(), 3, -1)).to.equal(1)
+			expect(HotelViewRules.stepPet(base, {}, nil, 1)).to.equal(nil)
+		end)
+
+		it("says so with no spare pet, and hides the next pet tap with one", function()
+			local none = HotelViewRules.withPets(hotel(), {}, nil)
+			expect(none.guest).to.equal(nil)
+			expect(none.spare).to.equal(0)
+			expect(HotelViewRules.bookRoom(none)).to.equal(nil)
+			expect(HotelViewRules.guestLine(none)).to.equal(HotelViewRules.NO_PETS_LINE)
+			expect(HotelViewRules.canStepPet(none)).to.equal(false)
+
+			local one =
+				HotelViewRules.withPets(hotel(), { { id = 1, kind = "Clover", star = 1 } }, nil)
+			expect(HotelViewRules.bookRoom(one)).to.equal(2)
+			expect(HotelViewRules.canStepPet(one)).to.equal(false)
+
+			-- a full hotel says so before anything about pets, and offers no tap
+			local full = hotel()
+			full.rooms = 1
+			local view = HotelViewRules.withPets(full, pets(), nil)
+			expect(HotelViewRules.guestLine(view)).to.equal("Every room has a guest")
+			expect(HotelViewRules.canStepPet(view)).to.equal(false)
+			-- and the cats' own line is as it was without the switch
+			expect(HotelViewRules.guestLine(full)).to.equal("Every room has a guest")
+		end)
+
+		it("shows a pet's own pay on the stay buttons, and a cat's as before", function()
+			local view = HotelViewRules.withPets(hotel(), pets(), nil)
+			for index, card in HotelViewRules.stayCards(view.guest, true) do
+				local minutes = HotelRules.MINUTES[index]
+				expect(card.minutes).to.equal(minutes)
+				expect(HotelViewRules.payFor(view.guest, minutes, true)).to.equal(
+					HotelRules.petPay(minutes, "Legendary", 2)
+				)
+			end
+			for index, option in HotelViewRules.options(view.guest, true, true) do
+				expect(option.pay).to.equal(
+					HotelRules.petPay(HotelRules.MINUTES[index], "Legendary", 2)
+				)
+			end
+			local cat: HotelRules.Guest = { kind = "Marble", rarity = "Rare" }
+			expect(HotelViewRules.payFor(cat, 60, true)).to.equal(
+				HotelRules.payMinutes(60, "Rare", true)
+			)
+			expect(HotelViewRules.payFor(nil, 60, true)).to.equal(
+				HotelRules.payMinutes(60, "Common", true)
+			)
+		end)
+
+		it("shows a sleeping pet in its room with the coins it will pay", function()
+			local base = hotel()
+			local rows = HotelViewRules.rooms(base, 6000, true)
+			expect(rows[1].status).to.equal("ready")
+			expect(rows[1].kind).to.equal("Dragon")
+			expect(rows[1].coins).to.equal(HotelRules.petPay(60, "Epic", 3))
+		end)
+
+		it("counts the pets of a tile asleep in the hotel", function()
+			local away = HotelRules.away(hotel().stays)
+			expect(HotelViewRules.asleep({ 2, 5 }, away)).to.equal(1)
+			expect(HotelViewRules.asleep({ 1, 2, 3 }, away)).to.equal(0)
+			expect(HotelViewRules.asleep({}, away)).to.equal(0)
 		end)
 	end)
 end
