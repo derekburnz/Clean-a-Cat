@@ -259,9 +259,8 @@ function HotelRules.rollList(minutes: number, types: boolean?): { Chance }
 	for _, reward in HotelRules.REWARDS do
 		local percent = chances[reward] or 0
 		if percent > 0 then
-			if not types and HotelRules.TYPED_CRATES[reward] then
-				bubble += percent -- folded into the Bubble Crate below, so the shown list stays true
-			elseif reward == "crateBubble" then
+			if reward == "crateBubble" or (not types and HotelRules.TYPED_CRATES[reward]) then
+				-- the typed crates fold into the Bubble Crate below, so the shown list stays true
 				bubble += percent
 			else
 				table.insert(out, { reward = reward, percent = percent })
