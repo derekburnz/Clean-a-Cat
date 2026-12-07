@@ -45,13 +45,17 @@ A full day gives 160 points, a full week of weekly quests 300. A player who play
 ## Paid track (catPassPaid)
 The same 30 levels, with one more reward on each. Every paid reward is fixed. Nothing random is on the paid track, so no paid random item is added and the maturity answers do not change.
 
+Order changed on 2026-12-07 (issue 1983, Derek: "show good rewards early on in the paid pass ... to help entice ppl to buy it"). The first card a player sees on the Paid row is an outfit, and no two coin cards sit side by side in the first eight levels.
+
 | Level | Extra reward |
 |---|---|
-| Every level not listed below | Coins, twice the free track's amount at that level |
-| 5, 15, 25 | A pet outfit only the paid track has |
-| 10, 20 | A spa theme only the paid track has |
-| 7, 17, 27 | Two Finish now credits |
+| 1, 8, 20 | A pet outfit only the paid track has (level 1: the Flower crown) |
+| 2, 6, 12, 22, 27 | Two Finish now credits |
+| 4, 15 | A spa theme only the paid track has |
 | 30 | The season's pet at 2 stars and a gold frame for it in the Pets window |
+| Every other level | Coins: 1,000 at level 3, rising to 10,000 at level 29 |
+
+The same things as before, moved forward, with two more Finish now cards in place of two coin cards. Nothing random is added.
 
 - Sold as one developer product for each season, saved on the player. A developer product is a Robux item that can be bought more than once, which a game pass cannot.
 - Buying late gives every paid reward already passed.
@@ -70,6 +74,15 @@ The same 30 levels, with one more reward on each. Every paid reward is fixed. No
 - Each level is a big picture with its number. A full level shows a green Claim. Claimed shows a tick.
 - A bar on top: points in this level, with the paw picture and digits.
 - "Claim all" when more than one waits.
+
+### Window fixes (issue 1983, Derek 2026-12-07)
+Gameplay-Engineer builds these; the window files are on that branch.
+- The lower row is named "Paid", not "Plus".
+- The two rows never touch: 12 design px of clear space between the Free cards and the Paid cards, and each card keeps its own outline all the way round.
+- Each picture sits in the middle of its card, left to right, in the top 60% of the card; the words sit in the bottom 40%. Same picture size on both rows.
+- Price and Buy: one Buy button in the window with Roblox's own price, read from the product, never a typed number. It shows while `catPassPaid` is on and the product has a price. If the product is on sale, the regular price sits before it, crossed out with a red line (the `redStrike` look). No "percent off" badge unless both prices come from Roblox.
+- Every reward has its own picture. Until a picture exists the card shows the kind's picture (outfit, theme, crate), never an empty card.
+- Rewards a player can wear or use open from the window: the equip page of `passWear`.
 
 ## Save and server
 - New save part `catPass`: season number, points, levels claimed on each track, whether the paid track is owned, and today's counts for the limits. This needs a "Claim work" issue for the save (rule 15).
