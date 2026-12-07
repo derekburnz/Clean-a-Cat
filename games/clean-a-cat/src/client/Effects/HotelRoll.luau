@@ -196,7 +196,9 @@ function HotelRoll.start(isOn: () -> boolean)
 		for _, chance in HotelRules.rollList(minutes, LiveFlags.isOn("crateTypes")) do
 			table.insert(list, chance.reward)
 		end
-		local row = if reduced then { reward } else HotelRoll.reel(list, reward, HotelRoll.ROUNDS)
+		local row: { string } = if reduced
+			then { reward }
+			else HotelRoll.reel(list, reward, HotelRoll.ROUNDS)
 		local colour = HotelRoll.COLOURS[reward] or HotelRoll.COLOURS.none
 		playing = true
 
