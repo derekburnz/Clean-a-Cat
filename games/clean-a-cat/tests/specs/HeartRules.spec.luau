@@ -71,6 +71,36 @@ return function()
 			)
 		end)
 
+		it("spreads bars only where two would end together (barSpread, issue 2000)", function()
+			local gap = HeartRules.RELEASE_STAGGER
+			expect(HeartRules.spreadSince(100, 150, {})).to.equal(100) -- the front starts now
+			-- three bars rolled in the same second end a stagger apart, as with spacedSince
+			local first = HeartRules.spreadSince(100, 150, {})
+			local second = HeartRules.spreadSince(100, 150, { first + 150 })
+			local third = HeartRules.spreadSince(100, 150, { first + 150, second + 150 })
+			expect(second - first).to.equal(gap)
+			expect(third - second).to.equal(gap)
+			-- a short bar behind a long one starts now: it ends long before it, so nobody leaves together
+			expect(HeartRules.spreadSince(100, 60, { 100 + 240 })).to.equal(100)
+			expect(HeartRules.left(100, 60, 130)).to.equal(0.5) -- and it drains from the first second
+			-- a long bar behind a short one starts now too
+			expect(HeartRules.spreadSince(100, 240, { 100 + 60 })).to.equal(100)
+			-- an end just inside the stagger of another, before or after it, moves to a stagger past it
+			expect(HeartRules.spreadSince(100, 150, { 260 })).to.equal(260 + gap - 150)
+			expect(HeartRules.spreadSince(100, 150, { 240 })).to.equal(240 + gap - 150)
+			-- exactly a stagger apart is clear
+			expect(HeartRules.spreadSince(100, 150, { 250 + gap })).to.equal(100)
+			expect(HeartRules.spreadSince(100, 150, { 250 - gap })).to.equal(100)
+			-- never before now, and never later than a stagger a bar in the line
+			local ends = { 250, 250 + gap, 250 + 2 * gap, 250 + 3 * gap, 250 + 4 * gap }
+			local late = HeartRules.spreadSince(100, 150, ends)
+			expect(late).to.equal(100 + 5 * gap)
+			-- whatever order the line's bars come in
+			expect(HeartRules.spreadSince(100, 150, { 250 + 2 * gap, 250, 250 + gap })).to.equal(
+				100 + 3 * gap
+			)
+		end)
+
 		it("gives the early bonus only in the first tenth of the bar", function()
 			expect(HeartRules.early(0, 150, 15)).to.equal(true)
 			expect(HeartRules.early(0, 150, 16)).to.equal(false)

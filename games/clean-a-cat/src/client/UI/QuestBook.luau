@@ -325,6 +325,12 @@ local function drawQuest(
 	Kit.corner(fill, UDim.new(0.5, 0))
 end
 
+-- (cratePics, issue 1937) The weekly crate's picture: its crate type's own, or the gift box while there is none.
+local function weekCratePic(): string
+	local pic = CrateRules.icon(QuestRules.weekCrate(LiveFlags.isOn))
+	return if pic == CrateRules.PLAIN_ICON then "Gift" else pic
+end
+
 local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { QuestViewRules.Entry })
 	local box, edge = card("Crate", parent, order, s.crateH)
 	box.BackgroundColor3 = Kit.WHITE
@@ -338,7 +344,7 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 	gift.AnchorPoint = Vector2.new(0, 0.5)
 	gift.Position = UDim2.new(0, inset, 0.5, 0)
 	gift.Size = UDim2.fromOffset(s.crateIcon, s.crateIcon)
-	Icons.draw("Gift", gift, crateTaken)
+	Icons.draw(weekCratePic(), gift, crateTaken)
 
 	local buttonW = 0
 	if crateTaken then
@@ -483,7 +489,7 @@ local function drawCrateBanner(
 	gift.AnchorPoint = Vector2.new(0, 0.5)
 	gift.Position = UDim2.new(0, 6, 0.5, 0)
 	gift.Size = UDim2.fromOffset(pic, pic)
-	Icons.draw("Gift", gift, crateTaken)
+	Icons.draw(weekCratePic(), gift, crateTaken)
 	if not crateTaken and canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) then
 		-- the chances stay one tap away, before anything is won (rule 9)
 		local chances = OddsBadge.attach(gift, pic, "See the chances in the crate")

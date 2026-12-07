@@ -23,6 +23,7 @@
 local ArrivalRules = require(script.Parent:WaitForChild("ArrivalRules"))
 local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
+local SpaLayout = require(script.Parent:WaitForChild("SpaLayout"))
 local WashDraft = require(script.Parent:WaitForChild("WashDraft"))
 
 local BuildRules = {}
@@ -623,13 +624,30 @@ function BuildRules.itemFlags(): { string }
 	return out
 end
 
+-- (switch hotelWing, issue 1987; Design-Agent 2026-12-07: "Park the Garden row on plots that have the wing, and
+-- saves that already built it keep both perks") The hotel wing covers the side yard on the big and walk-in plots,
+-- so there the Garden is parked as buildLines' loose builds are: not offered, and a save that built it keeps its
+-- bonus (`shown` still counts it). `roomy` is SpaLayout.big() when nil.
+BuildRules.WING_FLAG = "hotelWing"
+
+function BuildRules.wingParks(id: string, isOn: IsOn, roomy: boolean?): boolean
+	if id ~= "Garden" or not isOn(BuildRules.WING_FLAG) then
+		return false
+	end
+	return if roomy == nil then SpaLayout.big() else roomy
+end
+
 -- The ids the board shows and the server takes: IDS less those the switches `isOn` leave out (shown).
 function BuildRules.offered(isOn: IsOn): { string }
 	local out: { string } = {}
 	local lines = isOn(BuildLineRules.FLAG) or isOn(BuildLineRules.PARK_FLAG)
 	for _, id in BuildRules.IDS do
 		-- (buildLines, buildPark) a parked build is not offered; `shown` still counts one a save built
-		if BuildRules.shown(id, isOn) and not (lines and BuildLineRules.parked(id)) then
+		if
+			BuildRules.shown(id, isOn)
+			and not (lines and BuildLineRules.parked(id))
+			and not BuildRules.wingParks(id, isOn)
+		then
 			table.insert(out, id)
 		end
 	end

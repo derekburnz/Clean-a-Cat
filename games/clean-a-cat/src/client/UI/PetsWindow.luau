@@ -142,6 +142,7 @@ type Parts = {
 	cratesLine: TextLabel,
 	cratesButton: TextButton,
 	cratesInfo: TextButton,
+	cratePic: Frame, -- (cratePics) the crates row's picture
 	best: TextButton,
 	bestPush: Frame,
 	bestPic: Frame,
@@ -957,6 +958,12 @@ function PetsWindow.redraw()
 				else LiveFlags.isOn(CrateViewRules.BUY_FLAG)
 		)
 	p.crates.Visible = cratesOn
+	-- (cratePics, issue 1937) the held crate type's own picture
+	local crateIcon = CrateRules.icon(crateKind)
+	if p.cratePic:GetAttribute("Shows") ~= crateIcon then
+		p.cratePic:SetAttribute("Shows", crateIcon)
+		Icons.draw(crateIcon, p.cratePic)
+	end
 	local cratesH = math.max(CRATES_H, math.ceil(44 / scale) + 10) -- Look inside stays a 44 real px tap
 	p.crates.Size = UDim2.new(1, -8, 0, cratesH)
 	p.cratesLine.TextSize = s.say
@@ -1157,6 +1164,7 @@ function PetsWindow.build(root: Instance): Frame
 	cratePic.Position = UDim2.new(0, 8, 0.5, 0)
 	cratePic.Size = UDim2.fromOffset(CRATES_H - 14, CRATES_H - 14)
 	Icons.draw("Crate", cratePic)
+	cratePic:SetAttribute("Shows", "Crate")
 	local cratesButton = Window.button("LookInside", "Look inside", crates, CRATE_TOP, CRATE_BOTTOM)
 	cratesButton.AnchorPoint = Vector2.new(1, 0.5)
 	cratesButton.Position = UDim2.new(1, -6, 0.5, 0)
@@ -1299,6 +1307,7 @@ function PetsWindow.build(root: Instance): Frame
 		cratesLine = cratesLine,
 		cratesButton = cratesButton,
 		cratesInfo = cratesInfo,
+		cratePic = cratePic,
 		best = best,
 		bestPush = bestPush,
 		bestPic = bestPic,
