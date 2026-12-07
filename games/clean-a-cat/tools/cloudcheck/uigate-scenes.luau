@@ -1105,7 +1105,8 @@ local SCENES = {
 		end,
 	},
 	-- (hotelBig, issue 1860) the four lengths in minutes, each card with the best reward it can bring and every
-	-- chance it has; with crateTypes on, so the Garden and Royal crates are in the lists.
+	-- chance it has; with crateTypes on, which shows the Garden and Royal crates once those crate kinds exist (HotelRules.typesHere); until then
+	-- their share is the Bubble Crate's.
 	{
 		"HotelBig",
 		function()

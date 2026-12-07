@@ -22,7 +22,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
-local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -366,7 +365,7 @@ local function redraw()
 	local info = view.tap
 	p.info.Size = UDim2.fromOffset(info, info)
 	p.info.BackgroundColor3 = if oddsOpen then Kit.GOLD else Kit.WHITE
-	local stays = HotelViewRules.stayCards(guest, isOn(CrateRules.TYPES_FLAG))
+	local stays = HotelViewRules.stayCards(guest, HotelRules.typesHere(isOn))
 	local stayW =
 		math.floor((inner - face - GAP - info - GAP - (#stays - 1) * GAP - 2 * EDGE) / #stays)
 	for index, stay in p.stays do
@@ -495,7 +494,7 @@ function HotelRooms.build(body: Instance, hooks: Hooks)
 			end
 			local option = HotelViewRules.stayCards(
 				view.state.guest,
-				LiveFlags.isOn(CrateRules.TYPES_FLAG)
+				HotelRules.typesHere(LiveFlags.isOn)
 			)[index]
 			if option then
 				hooks.book(option.minutes)

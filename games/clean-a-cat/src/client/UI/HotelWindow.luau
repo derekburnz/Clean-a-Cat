@@ -17,7 +17,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
-local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -258,7 +257,7 @@ local function redraw()
 	local big = HotelRules.bigHere(LiveFlags.isOn)
 	-- the best line repeats the list's first entry, so a short screen keeps the list and drops the line
 	local showBest = big and s.fine > 0
-	local options = HotelViewRules.options(guest, big, LiveFlags.isOn(CrateRules.TYPES_FLAG))
+	local options = HotelViewRules.options(guest, big, HotelRules.typesHere(LiveFlags.isOn))
 	-- a big card is as tall as its longest list needs, so no chance is cut off and no card is taller than it has to
 	-- be: the length, the coins, the best line, then one line a chance, plus the card's own padding and gaps
 	local stayH = math.max(s.stayH, tap)
@@ -510,7 +509,7 @@ function HotelWindow.build(root: Instance): Frame
 			local option = HotelViewRules.options(
 				state.guest,
 				HotelRules.bigHere(LiveFlags.isOn),
-				LiveFlags.isOn(CrateRules.TYPES_FLAG)
+				HotelRules.typesHere(LiveFlags.isOn)
 			)[index]
 			if room == nil or option == nil then
 				return
