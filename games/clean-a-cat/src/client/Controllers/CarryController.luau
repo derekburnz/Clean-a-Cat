@@ -36,6 +36,7 @@ local HelperTubLabel = require(Client:WaitForChild("Spa"):WaitForChild("HelperTu
 local OwnerPickup = require(Client:WaitForChild("Spa"):WaitForChild("OwnerPickup"))
 local PickupPointer = require(Client:WaitForChild("Effects"):WaitForChild("PickupPointer"))
 local PromptFocus = require(Client:WaitForChild("Spa"):WaitForChild("PromptFocus"))
+local UI = require(Client:WaitForChild("UI"))
 local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 
 local CarryController = {}
@@ -126,6 +127,13 @@ local BACK_OUT = 1.8 -- studs from the counter cat's spot toward the spa's insid
 local BACK_DOWN = 1.2 -- and studs under it, so the pill is under that cat's heart bar and tag, not on them
 local BACK_AGAIN_SECONDS = 2.5 -- an ask the server did not take: the pill comes again
 local backPrompt: BasePart? = nil
+-- (switch dropButton, issue 1981; Derek 2026-12-07: "the q to put back thing is really buggy and should just be a
+-- like 'drop' button on the bottom of screen (don't have it for tutorial steps)") the HUD's Drop button in place of
+-- that pill. What was wrong with the pill: it stood only at the counter place the cat came from, so it was out of
+-- sight from the tub; it went quiet whenever the tub's own pill was in reach; a touch screen had no Q key and a
+-- small pill to hit; and at a far counter place the server, which measured from the front place, refused the ask
+-- with no sign. The button shows wherever the player stands, after the tutorial (TutorialDone).
+local DROP_FLAG = "dropButton"
 -- (catBack) the links that keep "Put back" quiet while the tub's own pill is in range, so only one pill shows at the
 -- tub (Sync-Agent saw both there, 2026-12-07)
 local backLinks: { RBXScriptConnection } = {}
@@ -154,6 +162,7 @@ local function clearBack()
 	if anchor then
 		anchor:Destroy()
 	end
+	UI.setDrop(false) -- (dropButton)
 end
 
 -- (catBack) The pill of the step the player is on ("Put in the tub"), when it is in the world.
@@ -821,6 +830,11 @@ local function offerBack()
 	then
 		return
 	end
+	if LiveFlags.isOn(DROP_FLAG) then
+		-- (dropButton) the HUD's button, and no pill in the world; never during the tutorial's steps
+		UI.setDrop(player:GetAttribute(TUTORIAL_DONE) == true and not placing)
+		return
+	end
 	local at = from.Position
 	if LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big() then
 		-- on the counter: a little toward the spa's inside and down, in front of the cat that sits there now
@@ -1013,6 +1027,36 @@ end
 
 function CarryController.Start()
 	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(update)
+	-- (dropButton) the HUD's Drop: the same ask as the pill's, once, and the button comes again if the server did
+	-- not take it
+	UI.onDrop(function()
+		if
+			not LiveFlags.isOn(DROP_FLAG)
+			or placing
+			or held == nil
+			or where() ~= CarryRules.ARMS
+		then
+			return
+		end
+		clearBack()
+		Remotes.event("RequestCatBack"):FireServer()
+		local mine = turn
+		task.delay(BACK_AGAIN_SECONDS, function()
+			if turn == mine and where() == CarryRules.ARMS and not placing then
+				offerBack()
+			end
+		end)
+	end)
+	local function reoffer()
+		if where() == CarryRules.ARMS and held ~= nil and not placing then
+			offerBack()
+		end
+	end
+	player:GetAttributeChangedSignal(TUTORIAL_DONE):Connect(reoffer)
+	for _, flag in { DROP_FLAG, CounterRules.BACK_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(reoffer)
+	end
 	-- (leadFirstOnly) the tutorial ending mid carry takes a trail away at once
 	local function unguide()
 		if not guiding() then

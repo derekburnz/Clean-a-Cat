@@ -159,6 +159,11 @@ local building: { [string]: boolean } = {}
 local lines: { [Player]: LineLooks.Line } = {}
 -- (switch catBack) the customer each player served last and their look, until the next serve or a put back
 local lastServed: { [Player]: { kind: string, look: number } } = {}
+-- (switch backStands, issue 2000; Sync-Agent's Studio check, 2026-12-07: "after every put back, the owner is sent out
+-- to the street and walks back in with a crate, just like a new customer") the look that came back with a put back,
+-- until the next redraw: that customer is drawn at their place at once
+local BACK_STANDS_FLAG = "backStands"
+local returned: { [Player]: number } = {}
 -- The look numbers of the townsfolk last put in each player's plot, front first, so the next draw knows who moved.
 local shown: { [Player]: { number } } = {}
 -- Each player's newest in-place redraw (lineReuse): a redraw whose figure loading yielded stops if a newer one began,
@@ -925,6 +930,9 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 	end
 	local walkIn = now + (if stepping then STEP_UP_DELAY else 0)
 	local arrivals = 0
+	-- (backStands) the look that came back with a put back; cleared when this redraw has drawn it, so a newer
+	-- redraw that takes over while a figure loads still knows it
+	local standing = returned[player]
 	local kept: { [Instance]: boolean } = {}
 	local stepUps: { { figure: Instance, index: number, mat: CFrame } } = {}
 	local newcomers: { Instance } = {}
@@ -939,7 +947,16 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 			end
 			continue
 		end
-		local made = townsfolkFor(look, kind, lineSpotOf(WalkRules.STREET_PLACE, slot), index, slot)
+		-- (switch backStands, issue 2000) the customer whose cat was put back stands at their place at once, their
+		-- cat on the counter: no walk in from the street and no crate, which read as a new customer every time
+		local stands = standing ~= nil and look == standing
+		local made = townsfolkFor(
+			look,
+			kind,
+			if stands then mat else lineSpotOf(WalkRules.STREET_PLACE, slot),
+			index,
+			slot
+		)
 		if redraws[player] ~= mine then
 			if made then
 				made:Destroy()
@@ -952,16 +969,20 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 		if made then
 			setPlace(made, index, slot)
 			made:SetAttribute(LOOK_ATTRIBUTE, look)
-			sendWalk(
-				made,
-				lineSpotOf(WalkRules.STREET_PLACE, slot),
-				mat,
-				walkIn + arrivals * WalkRules.FILE_GAP,
-				slot
-			)
-			made:SetAttribute(WalkRules.FILE_ATTRIBUTE, true)
-			settleCat(made, mat, walkIn + arrivals * WalkRules.FILE_GAP, slot)
-			arrivals += 1
+			if stands then
+				settleCat(made, mat, nil, slot) -- drawn at their place, as buildTownsfolk draws one who was there
+			else
+				sendWalk(
+					made,
+					lineSpotOf(WalkRules.STREET_PLACE, slot),
+					mat,
+					walkIn + arrivals * WalkRules.FILE_GAP,
+					slot
+				)
+				made:SetAttribute(WalkRules.FILE_ATTRIBUTE, true)
+				settleCat(made, mat, walkIn + arrivals * WalkRules.FILE_GAP, slot)
+				arrivals += 1
+			end
 			kept[made] = true
 			table.insert(newcomers, made)
 		end
@@ -970,6 +991,9 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 	-- device gets the whole change in the same frame and the line never counts one short or one over. The newcomers are
 	-- parented first: a device applies the changes in the order they were made, and a new figure is many parts, so a
 	-- removal sent ahead of it showed the line one short for a frame on a worker take (Review-QA's recheck on 2a34a8e).
+	if returned[player] == standing then
+		returned[player] = nil
+	end
 	for _, made in newcomers do
 		made.Parent = folder
 	end
@@ -1148,6 +1172,9 @@ function FigureService.back(player: Player, kind: string, index: number)
 	local line = LineLooks.back(lines[player], kind, was.look, index)
 	if line then
 		lines[player] = line
+		if LiveFlags.isOn(BACK_STANDS_FLAG) then
+			returned[player] = was.look
+		end
 	end
 end
 
@@ -1407,6 +1434,7 @@ function FigureService.Start()
 		clear(player)
 		lines[player] = nil
 		lastServed[player] = nil
+		returned[player] = nil
 		shown[player] = nil
 		redraws[player] = nil
 		for slot, entry in dirtBySlot do

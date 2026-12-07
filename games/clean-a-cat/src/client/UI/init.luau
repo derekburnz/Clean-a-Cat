@@ -70,6 +70,7 @@ local CatPassWindow = require(script:WaitForChild("CatPassWindow"))
 local CheckinCard = require(script:WaitForChild("CheckinCard"))
 local Comfort = require(script:WaitForChild("Comfort"))
 local CrateWindow = require(script:WaitForChild("CrateWindow"))
+local DropButton = require(script:WaitForChild("HUD"):WaitForChild("DropButton"))
 local EventBanner = require(script:WaitForChild("EventBanner"))
 local FeedbackCard = require(script:WaitForChild("FeedbackCard"))
 local GiftCard = require(script:WaitForChild("GiftCard"))
@@ -119,6 +120,7 @@ local BUBBLE_OVER_STRIP = 10 -- real px between the compact recap strip and Suds
 local windows: { [string]: Frame } = {}
 local settingsListeners: { (SettingsRules.Settings) -> () } = {}
 local walkListeners: { () -> () } = {}
+local dropListeners: { () -> () } = {}
 local buildTrackListeners: { (key: string, ready: boolean) -> () } = {}
 local toastLabel: TextLabel? = nil
 local revealRecap: RBXScriptConnection? = nil -- shows the recap again when the window over it closes
@@ -127,6 +129,7 @@ local toastToken = 0
 local washFocus = false -- UI.setWashFocus (issue 856)
 local refitScreen: (() -> ())? = nil -- Init's fitScreen, run again when washFocus changes
 local windowOpen = false -- any window shown (syncControls), for windowClear (issue 1038)
+local firstCalm = false -- UI.setFirstCalm (switch firstCalm, issue 2005): true until the first cat is washed
 local controlsHidden = false -- true while this module has Roblox's touch controls hidden
 
 local function corner(parent: Instance, radius: number)
@@ -383,6 +386,12 @@ function UI.init()
 			listener()
 		end
 	end)
+	-- (switch dropButton, issue 1981) the Drop button at the bottom middle while a cat is carried
+	DropButton.build(playerGui, function()
+		for _, listener in dropListeners do
+			listener()
+		end
+	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
@@ -441,10 +450,12 @@ function UI.init()
 	-- the live events banner under the coin pill (switch liveEvents, issue 1399), out of the way of an open window
 	-- (hudRoom, issue 1598) and out of the way of the recap card in the middle, whose X sits where its lines are
 	EventBanner.build(root, HUD.topRight, function(): boolean
-		return UI.anyWindowOpen() or (LiveFlags.isOn("hudRoom") and Recap.cardShown())
+		return UI.anyWindowOpen() or (LiveFlags.isOn("hudRoom") and Recap.cardShown()) or firstCalm
 	end)
 	-- the day events line at the top middle and its card (switch dayEvents, issue 1576)
-	require(script:WaitForChild("DayBanner")).build(root, UI.anyWindowOpen, function(): boolean
+	require(script:WaitForChild("DayBanner")).build(root, function(): boolean
+		return UI.anyWindowOpen() or firstCalm -- (firstCalm) no event line before the first wash
+	end, function(): boolean
 		return popShown -- a reward card (the pet card) is up: a "started!" note waits for it to close
 	end)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
@@ -513,6 +524,31 @@ end
 
 function UI.onWalk(fn: () -> ())
 	table.insert(walkListeners, fn)
+end
+
+-- (switch dropButton, issue 1981) Shows or hides the Drop button (CarryController, while a cat is in the arms);
+-- UI.onDrop(fn) runs fn when it is pressed.
+-- (switch firstCalm, issue 2005; SettledRules) true until the first cat is washed: the side buttons but Settings,
+-- the More badge, the goal card and both event lines wait. FirstCalmController sets it from the server's mark.
+function UI.setFirstCalm(on: boolean)
+	if firstCalm == on then
+		return
+	end
+	firstCalm = on
+	SideButtons.setCalm(on)
+	HUD.setCalm(on)
+	local refit = refitScreen
+	if refit then
+		refit()
+	end
+end
+
+function UI.setDrop(shown: boolean)
+	DropButton.set(shown)
+end
+
+function UI.onDrop(fn: () -> ())
+	table.insert(dropListeners, fn)
 end
 
 -- The wash step's tool under the finger (switch toolCursor): `at` is where the finger is (nil when it lifts), and
