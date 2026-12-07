@@ -35,6 +35,13 @@ local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local BIG_TOP, BIG_EDGE = Color3.fromHex("FFF6D6"), Color3.fromHex("F0CF6B")
 local GOT_FILL, GOT_EDGE = Color3.fromHex("F1FBF4"), Color3.fromHex("9ED9B2")
 local TODAY_EDGE = Color3.fromHex("4FCF93")
+-- (switch checkinToday, issue 1937, Derek 2026-12-06: "make it more obvious what day your on / what is your next day
+-- reward the ui coloring kinda blends together too much") today's tile is yellow with a thick gold edge and a gold
+-- "Today" tag in place of "Day N"; the day after it has a lilac edge and a "Next" tag; taken days are dimmed.
+local TODAY_FLAG = "checkinToday"
+local NOW_FILL, NOW_EDGE = Color3.fromHex("FFE98F"), Color3.fromHex("E8A21A")
+local NEXT_EDGE, NEXT_FILL = Color3.fromHex("9B6BE0"), Color3.fromHex("EADDFB")
+local DONE_FILL = Color3.fromHex("E9E4DC")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window's default is 33)
 local MIN_TAP = 44 -- real px
@@ -147,8 +154,16 @@ local function tapSize(size: number): number
 	return math.max(size, math.ceil(MIN_TAP / scale))
 end
 
-local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, width: number)
+local function drawTile(
+	tile: CheckinViewRules.Tile,
+	parent: Frame,
+	s: Sizes,
+	width: number,
+	nextDay: number?
+)
 	local show = LiveFlags.isOn(CheckinViewRules.SHOW_FLAG)
+	local clear = LiveFlags.isOn(TODAY_FLAG)
+	local isNext = clear and tile.day == nextDay
 	local card = frame(`Day{tile.day}`, parent)
 	card.LayoutOrder = tile.day
 	card.Size = UDim2.fromOffset(width, s.tileH)
@@ -172,11 +187,33 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 		tint.Rotation = 90
 		tint.Color = ColorSequence.new(Kit.GOLD_TEXT, Kit.WHITE)
 		tint.Parent = card
-	elseif tile.big and not tile.got then
+	elseif tile.big and not tile.got and not (clear and tile.today) then
 		local tint = Instance.new("UIGradient")
 		tint.Rotation = 90
 		tint.Color = ColorSequence.new(BIG_TOP, Kit.WHITE)
 		tint.Parent = card
+	end
+	if clear then
+		-- (checkinToday) three looks that cannot be mixed up: today, next, taken
+		local tint = card:FindFirstChildOfClass("UIGradient")
+		if tile.today then
+			if tint then
+				tint:Destroy()
+			end
+			card.BackgroundColor3 = NOW_FILL
+			edge.Color = NOW_EDGE
+			edge.Thickness = 6
+		elseif tile.got then
+			if tint then
+				tint:Destroy()
+			end
+			card.BackgroundColor3 = DONE_FILL
+			edge.Color = Kit.line()
+			edge.Thickness = 2
+		elseif isNext then
+			edge.Color = NEXT_EDGE
+			edge.Thickness = 4
+		end
 	end
 
 	-- the words and the icon in a column of their own, so the tick can sit over them
@@ -196,6 +233,17 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 	n.TextColor3 = Kit.INK_SOFT
 	n.Size = UDim2.new(1, 0, 0, s.n + 4)
 	n.Text = `Day {tile.day}`
+	if clear and (tile.today or isNext) then
+		-- (checkinToday) the tag: a filled pill with ink words where "Day N" was
+		n.Text = if tile.today then "Today" else "Next"
+		n.TextColor3 = Kit.INK
+		n.BackgroundTransparency = 0
+		n.BackgroundColor3 = if tile.today then NOW_EDGE else NEXT_FILL
+		n.Size = UDim2.new(0.86, 0, 0, s.n + 6)
+		Kit.corner(n, UDim.new(0.5, 0))
+	elseif clear and tile.got then
+		n.TextTransparency = 0.45
+	end
 
 	local iconSize = if tile.big then s.bigIcon else s.icon
 	if show then
@@ -216,7 +264,7 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 		glow.ZIndex = 0
 		Kit.corner(glow, UDim.new(0.5, 0))
 	end
-	Icons.draw(tile.icon, icon, tile.got and not show)
+	Icons.draw(tile.icon, icon, tile.got and (clear or not show))
 
 	local what = words("What", column, s.what)
 	what.LayoutOrder = 3
@@ -225,7 +273,7 @@ local function drawTile(tile: CheckinViewRules.Tile, parent: Frame, s: Sizes, wi
 	-- did not fit, and Roblox leaves out a wrapped line that does not fit, so "Lucky Hour" read "Lucky" (issue 1365)
 	what.Size = UDim2.new(1, 0, 0, math.ceil(s.what * 2.5))
 	what.TextYAlignment = Enum.TextYAlignment.Top
-	what.TextTransparency = if tile.got and not show then 0.45 else 0
+	what.TextTransparency = if tile.got and (clear or not show) then 0.45 else 0
 	what.Text = tile.what
 	if show then
 		-- the gift's name on one line, then one plain line on what it does
@@ -352,8 +400,11 @@ local function redraw()
 	local plus = LiveFlags.isOn(CheckinRules.PLUS_FLAG)
 	local week =
 		CheckinViewRules.week(Players.LocalPlayer:GetAttribute(CheckinRules.WEEK_ATTRIBUTE))
+	-- (checkinToday) the day after today's, or the day that waits for the next day played
+	local after = if ready then ready + 1 else taken + 1
+	local nextDay: number? = if after <= CheckinRules.DAYS then after else nil
 	for _, tile in CheckinViewRules.tiles(ready, taken, plus, week) do
-		drawTile(tile, p.days, s, tileW)
+		drawTile(tile, p.days, s, tileW, nextDay)
 	end
 	p.days.Size = UDim2.new(1, 0, 0, s.tileH + 6) -- the glow's 5 px outside the tile
 
@@ -454,6 +505,8 @@ function CheckinCard.build(root: Instance): Frame
 	-- (checkinPlus) the switch or the week count changing redraws the tiles and the button
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinRules.PLUS_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TODAY_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinViewRules.SHOW_FLAG)

@@ -57,3 +57,26 @@ Why one page: a spec nobody reads to the end gets built wrong. One page forces t
 
 ## Vertical slice exit test
 The slice is done when a new player completes one full loop in under 10 minutes, their data saves and there are no blocker bugs. Build that before any second system.
+
+## Economy, quest and retention questions (tool pick 7, Derek 2026-12-05)
+Answer these in the spec of any feature that pays, costs, sets a goal or asks a player to come back. One line each; "not touched" is a fine answer.
+
+Economy
+1. What does it pay or cost, in which currency, and how many minutes of play is that at this point in the game?
+2. Where do the coins come from (source) and where do they go (sink)? Does the feature leave more coins than there are things to buy?
+3. Is every step up 10% or more (Derek's bigSteps rule), and can a cap swallow something the player bought?
+4. Can it be farmed: repeated, rerolled, swapped or left idle for more than playing by hand gives? (Helper guard rail: helpers never beat hand washing.)
+5. If Robux can buy it, or buy the currency that buys it: are the odds shown first, is there a PolicyService gate, and is the paid item better value than its free twin without making the free one useless?
+
+Quests and goals
+6. Can the goal be done in one sitting by a new player, and does the game point at the next step?
+7. Does progress count things done before the goal was shown, or say clearly that it does not?
+8. Is the reward something this player can still use (not a maxed bow, not coins when coins are plentiful)?
+
+Coming back
+9. What is the reason to come back in 5 minutes, tomorrow and next week? Name the one this feature serves.
+10. Does missing a day lose anything? It must not: days played, never streaks that break.
+11. What does the first session see of it? Anything in the first session ships behind an off switch.
+
+Measure
+12. Which analytics event shows whether it worked, and what number after a week means keep or remove?
