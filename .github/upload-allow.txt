@@ -697,3 +697,6 @@ e3dd2ef75a962b9ca6f5337e523a595f5dc815baf59088d33f538170d2fe82d8  assets/clean-a
 f297f52917b48d31cffeefce88c050c10859e3518d736e12b820fd19d656d588  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_OutfitSailorHat.png
 88c3ce2c86701393b3c222e040817339f68e85b920f27dca1c96eda674f81f64  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_OutfitScarf.png
 5ca586349f5b8c02cc1de085c070647990df511d895cb0a72da73515b8e26c1a  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_OutfitTopHat.png
+# 2026-12-07 Review-QA: PR 2021 spa tier build pictures (image gate passed)
+512e524a865697df48b6a6f8473d056ece3c9db0b7ce26ebed7a3d35fa088ea4  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_Build_SpaTier2.png
+73e4e36a09f8328e73f02f57145c0828df0fe88163a7e3fe18daa25cd9e3e9ee  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_Build_SpaTier3.png
