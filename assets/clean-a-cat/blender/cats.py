@@ -1048,7 +1048,8 @@ def _coat_extras(b, spec, c, centre, size, sides=True, front=True, top=True):
         if sides:
             specks += [(-hx - so, y0 + 0.1, z0 + 0.08), (hx + so, y0 - 0.08, z0 - 0.08), (hx + so, y0 + 0.26, z0 + 0.12)]
         if top:
-            specks += [(0.16, y0 + 0.22, tz + to), (-0.18, y0 - 0.16, tz + to)]
+            dx, dy = spec.get("speck_shift", (0.0, 0.0))   # a pet whose wings meet a top speck moves it aside
+            specks += [(0.16, y0 + 0.22, tz + to), (-0.18 + dx, y0 - 0.16 + dy, tz + to)]
         if spec["rarity"] in STARRY:                # a denser star field on the heroes
             if sides:
                 specks += [(-hx - so, y0 - 0.2, z0 + 0.13), (hx + so, y0 + 0.1, z0 + 0.17)]

@@ -1,0 +1,163 @@
+"""CatPass outfits (issue #1883): six small things a pet wears, won on the CatPass track.
+
+A pet already wears its own piece on its head, so an outfit is a separate model the game parents to the pet, the
+way a bow is parented to a cat (`props.build_bow`). Each is one Part model with one Attachment at its pivot:
+
+  CleanACat_Outfit_BowTie       Neck, free track: a bubblegum bow tie with a cream knot on a mint collar band
+  CleanACat_Outfit_SailorHat    Head, free track: a white sailor cap with a sky band and a sky bow at the back
+  CleanACat_Outfit_Crown        Head, free track: a small gold crown of five points with a sky gem
+  CleanACat_Outfit_FlowerCrown  Head, paid track: a ring of five blossoms in five colours on a leaf green band
+  CleanACat_Outfit_Scarf        Neck, paid track: a knitted lilac scarf with cream stripes and a tail down one side
+  CleanACat_Outfit_TopHat       Head, paid track: a berry top hat with a gold band and a cream star
+
+  Attachment `OutfitSlot`    the pivot: where the game puts the outfit. A Head outfit's pivot sits on the crown,
+                             like a bow's `BowSlot`, with its front toward -Y (the model's front, -Z in Roblox).
+                             A Neck outfit's pivot is the middle of the neck, the band closing round it.
+  Attributes                 `Outfit` true, `OutfitId` (the name after the prefix), `Wear` ("Head" or "Neck"),
+                             `Paid` true on a paid track outfit.
+
+Nothing collides (the game switches collision off), nothing hangs in the air, and each reads at the size a pet is
+shown in the window (about a third of a cat). Sizes are in cat studs before the pet's scale, as the bows are.
+"""
+
+import math
+
+from mathutils import Matrix, Vector
+
+from common import Builder
+
+PREFIX = "CleanACat_Outfit_"
+BUDGET = 1500
+NECK_R = 0.34                  # the collar's radius: a pet's neck at PetScale
+GOLD, GOLD_LIGHT, NEON_SKY = "gold_mid", "gold_light", "eye_sky"
+
+
+def _rz(deg):
+    return Matrix.Rotation(math.radians(deg), 3, "Z")
+
+
+def _ry(deg):
+    return Matrix.Rotation(math.radians(deg), 3, "Y")
+
+
+STAND = (math.radians(90), "X")        # a ring stood up round a neck that runs front to back
+
+
+def _collar(b, sw, r=NECK_R, t=0.07, h=0.17):
+    """A band round the neck at the pivot: a ring standing in the XZ plane, the neck running through it."""
+    b.ring((0, 0, 0), r, t, h, sw, segments=12, bevel=False, rot=STAND)
+
+
+def _bow(b, sw, knot_sw, c, k=1.0, lean=0.0):
+    """A bow at c with its loops out to the sides: two squashed balls, a knot and two short tails."""
+    c = Vector(c)
+    R = _ry(lean)
+    for sx in (1, -1):
+        b.sphere(tuple(c + R @ Vector((sx * 0.21 * k, 0, 0))), 0.19 * k, sw, segments=8, rings=4,
+                 scale=(1.0, 0.55, 0.78), rot=R @ _ry(-14 * sx))
+        b.box(tuple(c + R @ Vector((sx * 0.1 * k, 0.04 * k, -0.17 * k))), (0.09 * k, 0.05 * k, 0.22 * k), sw,
+              rot=R @ _rz(18 * sx))
+    b.box(tuple(c + R @ Vector((0, -0.01 * k, 0))), (0.14 * k, 0.15 * k, 0.15 * k), knot_sw, rot=R)
+
+
+def bow_tie(b):
+    """A bubblegum bow tie with a cream knot on a mint collar band, the bow under the chin (-Y)."""
+    _collar(b, "spa_mint")
+    _bow(b, "spa_bubblegum", "spa_cream", (0, 0.0, -NECK_R - 0.02), k=0.85)
+
+
+def sailor_hat(b):
+    """A white sailor cap: a round crown with a turned up brim, a sky band and a sky bow at the back."""
+    b.cyl((0, 0, 0.19), 0.34, 0.34, "offwhite", segments=12, radius2=0.3)               # the crown
+    b.cyl((0, 0, 0.06), 0.44, 0.1, "offwhite", segments=12, radius2=0.4)                # the brim, turned up
+    b.ring((0, 0, 0.1), 0.45, 0.05, 0.12, "pastel_sky", segments=12, bevel=False)       # the band round the brim
+    b.cyl((0, 0, 0.37), 0.29, 0.06, "offwhite", segments=12)                            # the flat top
+    b.ring((0, 0, 0.17), 0.355, 0.05, 0.12, "pastel_sky", segments=12, bevel=False)     # a band on the crown
+    _bow(b, "pastel_sky", "spa_sky", (0, 0.36, 0.17), k=0.6)                            # at the back
+    b.sphere((0, 0, 0.42), 0.09, "pastel_sky", segments=6, rings=4)                     # the button on top
+
+
+def crown(b):
+    """A small gold crown: a band, five points with a ball on each and a sky gem on the front."""
+    r = 0.3
+    b.ring((0, 0, 0.07), r, 0.06, 0.14, GOLD, segments=12, bevel=False)
+    for k in range(5):
+        a = math.radians(72 * k - 90)
+        at = Vector((r * math.cos(a), r * math.sin(a), 0.11))
+        b.pyramid(tuple(at), 0.13, 0.22, GOLD, rot=_rz(math.degrees(a) + 45))
+        b.sphere(tuple(at + Vector((0, 0, 0.19))), 0.05, GOLD_LIGHT, segments=6, rings=4)
+    b.sphere((0, -r - 0.03, 0.07), 0.06, NEON_SKY, segments=8, rings=5)                 # the gem on the front
+
+
+def flower_crown(b):
+    """A ring of five blossoms in five colours on a leaf green band."""
+    r = 0.31
+    b.ring((0, 0, 0.05), r, 0.055, 0.11, "leaf_green", segments=12, bevel=False)
+    sws = ("spa_bubblegum", "pastel_butter", "pastel_lilac", "pastel_sky", "spa_cream")
+    for k in range(5):
+        a = math.radians(72 * k - 90)
+        c = Vector((r * math.cos(a), r * math.sin(a), 0.11))
+        for p in range(5):                                                              # the petals
+            pa = math.radians(72 * p + 36)
+            b.sphere(tuple(c + Vector((0.09 * math.cos(pa), 0.09 * math.sin(pa), 0.01 * p))), 0.07, sws[k],
+                     segments=6, rings=4, scale=(1, 1, 0.6))
+        b.sphere(tuple(c + Vector((0, 0, 0.04))), 0.055, "fur_golden", segments=6, rings=4, scale=(1, 1, 0.7))
+    for k in range(5):                                                                  # leaves between them
+        a = math.radians(72 * k - 54)
+        b.sphere((r * math.cos(a), r * math.sin(a), 0.1), 0.1, "leaf_dark", segments=6, rings=4,
+                 scale=(1.2, 0.4, 0.35), rot=_rz(math.degrees(a)))
+
+
+def scarf(b):
+    """A knitted lilac scarf: a thick band round the neck with cream stripes, a knot on one side and a tail hanging
+    from it with a fringe at the end."""
+    b.ring((0, 0, 0.0), NECK_R, 0.11, 0.26, "pastel_lilac", segments=12, bevel=False, rot=STAND)
+    for y in (-0.07, 0.07):                                                             # the knitted stripes
+        b.ring((0, y, 0), NECK_R + 0.012, 0.085, 0.06, "spa_cream", segments=12, bevel=False, rot=STAND)
+    knot = Vector((NECK_R - 0.03, -0.03, -0.18))
+    b.box(tuple(knot), (0.22, 0.22, 0.2), "velvet_lilac")                               # the knot
+    for k, (dy, w) in enumerate(((-0.22, 0.2), (-0.42, 0.2))):                          # the tail, in two lengths
+        b.box(tuple(knot + Vector((0.01 * k, dy, 0.0))), (w, 0.22, 0.14), ("pastel_lilac", "spa_cream")[k])
+    for k in range(4):                                                                  # the fringe, off the end
+        b.box(tuple(knot + Vector((-0.07 + 0.047 * k, -0.57, 0.0))), (0.035, 0.14, 0.12), "spa_cream", bevel=False)
+
+
+def top_hat(b):
+    """A berry top hat: a tall round crown on a wide brim, a gold band and a cream star on the front."""
+    b.cyl((0, 0, 0.03), 0.46, 0.08, "royal_berry", segments=14)                         # the brim
+    b.cyl((0, 0, 0.3), 0.3, 0.52, "royal_berry", segments=14)                           # the crown
+    b.ring((0, 0, 0.14), 0.315, 0.05, 0.13, GOLD, segments=14, bevel=False)             # the band
+    b.cyl((0, 0, 0.56), 0.27, 0.05, "fur_rust_red", segments=14)                        # the flat top
+    b.star((0, -0.3, 0.33), 0.11, 0.05, 0.05, "spa_cream", rot=(math.radians(90), "X"))
+
+
+# name: (how it is drawn, Head or Neck, paid track, spare)
+OUTFITS = {
+    "BowTie": (bow_tie, "Neck", False, None),
+    "SailorHat": (sailor_hat, "Head", False, None),
+    "Crown": (crown, "Head", False, None),
+    "FlowerCrown": (flower_crown, "Head", True, None),
+    "Scarf": (scarf, "Neck", True, None),
+    "TopHat": (top_hat, "Head", True, None),
+}
+
+
+def build_outfit(name, mat):
+    draw = OUTFITS[name][0]
+    b = Builder()
+    draw(b)
+    return [b.finalize(PREFIX + name, mat)]
+
+
+def outfit_rbx_extras(name):
+    def make():
+        _draw, wear, paid, _spare = OUTFITS[name]
+        attributes = {"Outfit": True, "OutfitId": name, "Wear": wear}
+        if paid:
+            attributes["Paid"] = True
+        return {"attachments": [(PREFIX + name, "OutfitSlot", Matrix.Identity(4))], "attributes": attributes}
+    return make
+
+
+ASSETS = {PREFIX + n: (lambda mat, n=n: build_outfit(n, mat), BUDGET) for n in OUTFITS}
+EXTRAS = {PREFIX + n: outfit_rbx_extras(n) for n in OUTFITS}
