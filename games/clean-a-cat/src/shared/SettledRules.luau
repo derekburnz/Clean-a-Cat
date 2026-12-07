@@ -25,4 +25,34 @@ function SettledRules.settled(played: number, firstWash: boolean): boolean
 	return CalmRules.settled(played, firstWash)
 end
 
+-- (switch firstCalm, issue 2005; Sync-Agent's launch path run, 2026-12-07: "Before the first wash, a new player
+-- already sees the Next goal card with a big Go button, an event pill, a red badge on More, plus Shop, Build and
+-- Settings. That is too much for the first minute, and little kids play.") Until the first cat is washed the HUD
+-- shows only what the step needs: the server marks the player (WASHED_ATTRIBUTE) and the client holds back the side
+-- buttons but Settings, the goal card and the event lines while the mark is not true. A save that never washes a
+-- cat still gets everything after CalmRules.CAP of play, so nothing is held for ever.
+SettledRules.CALM_FLAG = "firstCalm"
+SettledRules.WASHED_ATTRIBUTE = "FirstCatWashed" -- Player attribute: true once washed (or the cap passed), else false
+SettledRules.CALM_KEEPS = table.freeze({ Settings = true }) :: { [string]: boolean } -- side buttons that stay
+
+-- Whether the first cat counts as washed: the kitten is done (`sudsDone`), the spa has a star, or `played` seconds
+-- of play passed the cap.
+function SettledRules.washed(sudsDone: boolean, stars: number, played: number): boolean
+	if sudsDone or (stars == stars and stars > 0) then
+		return true
+	end
+	return played == played and played >= CalmRules.CAP
+end
+
+-- Whether the HUD is held back now: the switch is on and the server's mark `washed` is not true yet. Before the
+-- save has loaded the mark is nil, and the HUD is held then too, so a new player never sees it flash by.
+function SettledRules.calm(isOn: (flag: string) -> boolean, washed: unknown): boolean
+	return isOn(SettledRules.CALM_FLAG) and washed ~= true
+end
+
+-- Whether side button `window` shows while the HUD is held back.
+function SettledRules.calmKeeps(window: string): boolean
+	return SettledRules.CALM_KEEPS[window] == true
+end
+
 return table.freeze(SettledRules)

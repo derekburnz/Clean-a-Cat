@@ -9,6 +9,7 @@
 --   QuestTracker.build(root)          makes it once
 --   QuestTracker.set(entries)         the server's cleaned quests (QuestViewRules.clean)
 --   QuestTracker.setFocus(on)         true while the wash screen hides the coins: it steps away too
+--   QuestTracker.setCalm(on)          (firstCalm, issue 2005) true until the first cat is washed: it waits
 --   QuestTracker.isShown()            true while it shows
 --   QuestTracker.reserved()           design px from the top of the card's place to the first thing under it: the
 --                                     Starter Pack ad starts below this (0 while hidden)
@@ -121,6 +122,7 @@ end
 -- over its first line (Sync on 1250: the Settings card's X on desktop). UI.syncControls calls setCovered.
 QuestTracker.CLEAR_FLAG = "trackerClear"
 local covered = false
+local calm = false -- (switch firstCalm, issue 2005) true until the first cat is washed: the card waits
 
 local function flagsOn(): boolean
 	return LiveFlags.isOn(QuestViewRules.TRACKER_FLAG)
@@ -137,7 +139,7 @@ function QuestTracker.isShown(): boolean
 	if covered and LiveFlags.isOn(QuestTracker.CLEAR_FLAG) then
 		return false
 	end
-	if focus then
+	if focus or calm then
 		return false
 	end
 	return guiding() or (flagsOn() and QuestViewRules.tracker(entries).mode ~= "none")
@@ -306,6 +308,14 @@ end
 function QuestTracker.setCovered(on: boolean)
 	if covered ~= on then
 		covered = on
+		redraw()
+	end
+end
+
+-- (firstCalm) true until the first cat is washed: the goal card and its Go button wait
+function QuestTracker.setCalm(on: boolean)
+	if calm ~= on then
+		calm = on
 		redraw()
 	end
 end
