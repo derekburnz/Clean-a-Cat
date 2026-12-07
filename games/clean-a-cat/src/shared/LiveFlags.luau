@@ -506,6 +506,7 @@ LiveFlags.KEYS = {
 	"builtGone", -- (with buildTabs; issue 1990, Derek 2026-12-07) a finished build or upgrade is no longer a row in the Build window, and a tab with nothing left shows one card with a tick and All caught up, more coming soon (UI/BuildWindow); client only; off by default
 	"starterTidy", -- (with starterPack; issue 1995, Derek 2026-12-07) in the Starter Pack window the plus between cards is drawn as two centred bars in place of a text glyph that sat off centre, and the fine print line Nothing random, all are yours to keep is gone (UI/StarterWindow); client only; off by default
 	"toastNear", -- (with toastTop; issue 1997, Derek 2026-12-07) the notice bubble sits about a quarter of the way down the screen, nearer the middle and easier to see, in place of right under the top bar (UI/ToastCard); client only; off by default
+	"inkHoles", -- (issue 1986, Derek 2026-12-07) each menu button caption (Shop, Build, Helpers and the rest) has the same word in ink with a thick ink outline right behind it, so the holes in letters such as o, p and d are ink and the world never shows through (UI/HUD/SideButtons); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -983,6 +984,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	builtGone = true,
 	starterTidy = true,
 	toastNear = true,
+	inkHoles = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

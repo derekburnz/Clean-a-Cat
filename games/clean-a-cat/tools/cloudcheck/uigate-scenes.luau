@@ -3992,6 +3992,14 @@ local SCENES = {
 			UI.toast("859 more coins to hire Sam", "warning")
 		end,
 	},
+	-- (inkHoles, issue 1986) the menu buttons' captions with their ink backing
+	{
+		"HudInkHoles",
+		function()
+			allButtons(true)
+			flag("inkHoles", true)
+		end,
+	},
 	-- (toastNear, issue 1997) the same bubble a quarter of the way down the screen
 	{
 		"ToastNear",
@@ -5687,6 +5695,7 @@ function Scenes.close()
 	flag("guideQuest", false)
 	flag("guideGo", false)
 	flag("goSmall", false)
+	flag("inkHoles", false)
 	flag("toastNear", false)
 	flag("starterTidy", false)
 	flag("builtGone", false)
