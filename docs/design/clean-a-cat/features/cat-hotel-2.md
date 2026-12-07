@@ -64,3 +64,29 @@ A tap skips it. With reduced motion it is one card with the reward and no spin. 
 - Stays stay free.
 
 Template: no.
+
+## Spare pets stay at the hotel (issue 2001), the lean version
+Derek, 2026-12-07: "maybe make hotel where you send your spare pets instead of random cats", "make rewards based on their rarity and time", "and also their star level from fusing".
+
+Switch `hotelPets`, off by default, needs `hotelBig`. With it on, a room's guest is one of the player's own pets in place of a random cat.
+
+- Who can go: any pet the player owns that is not in a slot (the player's or a helper's). A pet in the hotel cannot be put in a slot or fused until it is back.
+- Nothing is lost: the pet comes back at checkout, always. Closing the game does not end or lose a stay.
+- Picking: tap a free room, the pet list opens with the spare pets only, tap a pet, tap a stay length. Pictures and digits; the pay shows before the stay starts.
+- Stay lengths and base pay are the ones above: 10 minutes 150, 30 minutes 400, 1 hour 750, 8 hours 4,000.
+- Pay = base pay x rarity x stars, rounded to the nearest 10.
+
+| Rarity | x | | Stars | x |
+|---|---|---|---|---|
+| Common | 0.6 | | 1 | 1 |
+| Uncommon | 0.8 | | 2 | 1.25 |
+| Rare | 1 | | 3 | 1.5 |
+| Epic | 1.3 | | | |
+| Legendary | 1.6 | | | |
+
+- The most a room can pay is 2.4 times the base (a 3 star Legendary): 9,600 coins for 8 hours. The least is 0.6 times. Guard rail: with every room full of 3 star Legendaries the hotel still pays less an hour than washing by hand at the same point of the game; Gameplay-Engineer checks this in the spec test with the helper guard rail numbers.
+- The reward roll at checkout stays as written above, with its chances shown. A rarer pet does not change the roll's chances at launch, so there is one chance list to show.
+- Passes that change coins do not apply to hotel pay.
+- Server decides everything: which pet, that it is spare, the times and the pay. One remote to start a stay (room, pet id, length) and the existing checkout.
+
+Template: no.

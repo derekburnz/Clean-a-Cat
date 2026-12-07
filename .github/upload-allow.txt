@@ -688,3 +688,12 @@ d870999307a1e05dad83bdb4b74e19fadc1e0bb19d2e87deb70c8b5bf91d2d3c  assets/clean-a
 4f1b1596cf3175783768b10234075a83b78493260ae7fa189b2686b6c0ebad74  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_Zigzag_Dirty2.png
 46c60556a8b44b0d67ca74cd83658cc9538b51d0f1fe8fb4e5e6aa7248cc9c7d  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_Zigzag_Dirty3.png
 cbf7c7b8487e32a62a052e6b225e8006cccaa282acab1d2fc8a8599211e2c42d  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_Zigzag_Dirty4.png
+# 2026-12-07 Review-QA: PR 2012 outfit shop pictures and two goal icons (image gate passed)
+69cc69448d8bc923cc41e7ec4683fb66d808336837bc4a34f5301935d6423015  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_QuestFuse.png
+711ac7943df6548031923a0ac3a98e75b86d48f38df9f257058156d457b76b3e  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_QuestJoPet.png
+0e9ea7a678f4d79f368e342e9f22a04a53aea4471b57447023650be64f14164b  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_OutfitBowTie.png
+38f871d7fb8583964a4c9279eacae7943ff3b08472bc28d8778caf45003ee742  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_OutfitCrown.png
+e3dd2ef75a962b9ca6f5337e523a595f5dc815baf59088d33f538170d2fe82d8  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_OutfitFlowerCrown.png
+f297f52917b48d31cffeefce88c050c10859e3518d736e12b820fd19d656d588  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_OutfitSailorHat.png
+88c3ce2c86701393b3c222e040817339f68e85b920f27dca1c96eda674f81f64  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_OutfitScarf.png
+5ca586349f5b8c02cc1de085c070647990df511d895cb0a72da73515b8e26c1a  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_OutfitTopHat.png
