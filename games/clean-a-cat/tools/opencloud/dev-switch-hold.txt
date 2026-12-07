@@ -34,3 +34,5 @@ coinOffer        # the launch coin offer waits for its 10 Robux price to be set 
 waitLeft         # not seen in Studio yet (issue 1867): the waiting row and the jar's new place are Model-Agent's measured spots, but the owners' walk there and to the door is not seen; Gameplay turns it on in dev after Sync-Agent's capture of one take and one pickup
 waitSeats        # the seat builds stand in the waiting place that waitLeft makes; held with it until Sync-Agent has seen owners walk there and sit (issues 1867 and 1864)
 catVariants      # the 60 new cats (issue 1887) have no portraits yet: Model-Agent renders them, then the group upload. Until then every card and Index tile would show the stand-in face. Off the list once Portraits.luau has their ids
+catPassPaid      # the CatPass paid track waits for Derek's developer product (issue 1918) and Review-QA's check of the price and store text (issue 1883)
+catPass          # the CatPass server half is in (issue 1883) but its window is not: with it on, points and level notices would come with nowhere to claim. Off the list in the pull request that adds the window

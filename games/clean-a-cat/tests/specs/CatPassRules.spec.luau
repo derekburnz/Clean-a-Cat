@@ -1,0 +1,367 @@
+--!strict
+return function()
+	local CatPassRules = require(game:GetService("ReplicatedStorage").Shared.CatPassRules)
+	local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
+	local FinishRules = require(game:GetService("ReplicatedStorage").Shared.FinishRules)
+	local SupplyRules = require(game:GetService("ReplicatedStorage").Shared.SupplyRules)
+
+	local SEASON = CatPassRules.SEASONS[1]
+	local NOW = SEASON.startsAt + 3600
+
+	local function fresh(): CatPassRules.Pass
+		local pass = CatPassRules.clean(nil)
+		CatPassRules.roll(pass, NOW)
+		return pass
+	end
+
+	describe("CatPassRules seasons", function()
+		it("has seasons in order that never overlap, each four weeks or longer", function()
+			local last = 0
+			for index, season in CatPassRules.SEASONS do
+				expect(season.number).to.equal(index)
+				expect(season.startsAt >= last).to.equal(true)
+				expect(season.endsAt - season.startsAt >= 28 * 86400).to.equal(true)
+				last = season.endsAt
+			end
+		end)
+
+		it("finds the season running, and none before or after", function()
+			expect(CatPassRules.seasonAt(SEASON.startsAt - 1)).to.equal(nil)
+			expect(CatPassRules.seasonAt(SEASON.startsAt)).to.equal(SEASON)
+			expect(CatPassRules.seasonAt(SEASON.endsAt - 1)).to.equal(SEASON)
+			local after = CatPassRules.seasonAt(SEASON.endsAt)
+			expect(after == nil or after.number == 2).to.equal(true)
+		end)
+
+		it("counts the days left as a plain number, the last day as 1", function()
+			expect(CatPassRules.daysLeft(SEASON, SEASON.endsAt - 1)).to.equal(1)
+			expect(CatPassRules.daysLeft(SEASON, SEASON.endsAt - 86400)).to.equal(1)
+			expect(CatPassRules.daysLeft(SEASON, SEASON.endsAt - 86401)).to.equal(2)
+			expect(CatPassRules.daysLeft(SEASON, SEASON.endsAt + 5)).to.equal(0)
+		end)
+
+		it("has a pet that is a pet, and a product of its own, for every season", function()
+			local products: { [string]: boolean } = {}
+			for _, season in CatPassRules.SEASONS do
+				expect(CrateRules.rarityOf(season.pet)).to.equal("Epic")
+				expect(products[season.product]).to.equal(nil)
+				products[season.product] = true
+			end
+		end)
+	end)
+
+	describe("CatPassRules rewards", function()
+		it("has a reward with words and a picture on every level of both tracks", function()
+			for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+				local rewards = CatPassRules.rewards(SEASON, track)
+				for level = 1, CatPassRules.LEVELS do
+					local reward = rewards[level]
+					expect(reward).to.be.ok()
+					expect(#reward.text > 0).to.equal(true)
+					expect(#reward.icon > 0).to.equal(true)
+				end
+				expect(rewards[CatPassRules.LEVELS + 1]).to.equal(nil)
+			end
+		end)
+
+		it("puts nothing random on the paid track", function()
+			for _, reward in CatPassRules.rewards(SEASON, CatPassRules.PAID) do
+				expect(reward.kind ~= "crate").to.equal(true)
+				expect(reward.crate).to.equal(nil)
+			end
+		end)
+
+		it("follows the spec's free track", function()
+			local free = CatPassRules.rewards(SEASON, CatPassRules.FREE)
+			expect(free[1].coins).to.equal(200)
+			expect(free[28].coins).to.equal(5000)
+			for _, level in { 1, 4, 7, 11, 13, 16, 19, 22, 25, 28 } do
+				expect(free[level].kind).to.equal("coins")
+			end
+			for _, level in { 2, 8, 14, 20, 26 } do
+				expect(free[level].kind).to.equal("supply")
+				expect(free[level].count).to.equal(5)
+			end
+			for _, level in { 3, 9, 15, 21, 27 } do
+				expect(free[level].crate).to.equal("normal")
+			end
+			for _, level in { 5, 17, 23 } do
+				expect(free[level].kind).to.equal("credit")
+			end
+			for _, level in { 6, 18, 29 } do
+				expect(free[level].kind).to.equal("outfit")
+			end
+			expect(free[10].kind).to.equal("theme")
+			expect(free[12].crate).to.equal("good")
+			expect(free[24].crate).to.equal("good")
+			expect(free[30].kind).to.equal("pet")
+			expect(free[30].item).to.equal(SEASON.pet)
+		end)
+
+		it("follows the spec's paid track", function()
+			local paid = CatPassRules.rewards(SEASON, CatPassRules.PAID)
+			for _, level in { 5, 15, 25 } do
+				expect(paid[level].kind).to.equal("outfit")
+			end
+			for _, level in { 10, 20 } do
+				expect(paid[level].kind).to.equal("theme")
+			end
+			for _, level in { 7, 17, 27 } do
+				expect(paid[level].kind).to.equal("credit")
+				expect(paid[level].count).to.equal(2)
+			end
+			expect(paid[30].kind).to.equal("pet")
+			expect(paid[30].star).to.equal(2)
+			expect((paid[30].also :: CatPassRules.Reward).kind).to.equal("frame")
+			expect(paid[1].coins).to.equal(400)
+			expect(paid[2].coins).to.equal(400) -- twice the coin level below it
+			expect(paid[28].coins).to.equal(10000)
+			expect(paid[29].coins).to.equal(10000)
+		end)
+
+		it("names only supplies, crates and Finish now tiers the game has", function()
+			for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+				for _, reward in CatPassRules.rewards(SEASON, track) do
+					if reward.kind == "supply" then
+						expect(SupplyRules.info(reward.item :: string)).to.be.ok()
+					elseif reward.kind == "crate" then
+						expect(CrateRules.cleanKind(reward.crate)).to.equal(reward.crate)
+					elseif reward.kind == "credit" then
+						expect(FinishRules.TIERS[reward.tier :: number]).to.be.ok()
+						expect((reward.worth or 0) > 0).to.equal(true)
+					end
+				end
+			end
+		end)
+
+		it("gives every outfit, theme and frame a key of its own", function()
+			local seen: { [string]: boolean } = {}
+			for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+				for _, reward in CatPassRules.rewards(SEASON, track) do
+					for _, one in { reward, reward.also :: any } do
+						if one.kind == "outfit" or one.kind == "theme" or one.kind == "frame" then
+							local key = CatPassRules.itemKey(one)
+							expect(seen[key]).to.equal(nil)
+							seen[key] = true
+						end
+					end
+				end
+			end
+		end)
+	end)
+
+	describe("CatPassRules points", function()
+		it("gives the spec's points inside each day's limit", function()
+			local pass = fresh()
+			expect(CatPassRules.add(pass, "daily", 1, 10, 1)).to.equal(30)
+			expect(CatPassRules.add(pass, "daily", 5, 10, 1)).to.equal(60) -- two more fit
+			expect(CatPassRules.add(pass, "daily", 1, 10, 1)).to.equal(0)
+			expect(CatPassRules.add(pass, "goal", 1, 10, 1)).to.equal(10)
+			expect(CatPassRules.add(pass, "goal", 3, 10, 1)).to.equal(20)
+			for _ = 1, 20 do
+				expect(CatPassRules.add(pass, "wash", 1, 10, 1)).to.equal(2)
+			end
+			expect(CatPassRules.add(pass, "wash", 1, 10, 1)).to.equal(0)
+			expect(pass.points).to.equal(160) -- the spec's full day
+		end)
+
+		it("starts the day's counts again on a new day, and keeps the points", function()
+			local pass = fresh()
+			CatPassRules.add(pass, "daily", 3, 10, 1)
+			expect(CatPassRules.add(pass, "daily", 1, 11, 1)).to.equal(30)
+			expect(pass.points).to.equal(120)
+		end)
+
+		it("limits weekly quests by the week, not the day", function()
+			local pass = fresh()
+			expect(CatPassRules.add(pass, "weekly", 3, 10, 1)).to.equal(180)
+			expect(CatPassRules.add(pass, "weekly", 3, 11, 1)).to.equal(120) -- 5 a week
+			expect(CatPassRules.add(pass, "weekly", 1, 12, 1)).to.equal(0)
+			expect(CatPassRules.add(pass, "weekly", 1, 17, 2)).to.equal(60)
+		end)
+
+		it("gives nothing for a source it does not know, or a bad count", function()
+			local pass = fresh()
+			expect(CatPassRules.add(pass, "robux", 1, 10, 1)).to.equal(0)
+			expect(CatPassRules.add(pass, "wash", 0, 10, 1)).to.equal(0)
+			expect(CatPassRules.add(pass, "wash", -4, 10, 1)).to.equal(0)
+			expect(CatPassRules.add(pass, "wash", 0 / 0, 10, 1)).to.equal(0)
+			expect(pass.points).to.equal(0)
+		end)
+
+		it("stops at the last level", function()
+			local pass = fresh()
+			pass.points = CatPassRules.MAX_POINTS - 10
+			expect(CatPassRules.add(pass, "daily", 1, 10, 1)).to.equal(10)
+			expect(pass.points).to.equal(CatPassRules.MAX_POINTS)
+			expect(CatPassRules.level(pass.points)).to.equal(30)
+			expect(CatPassRules.inLevel(pass.points)).to.equal(100)
+		end)
+
+		it("reaches level 30 in 15 full days with the weekly quests, as the spec says", function()
+			local pass = fresh()
+			for day = 1, 15 do
+				local week = (day - 1) // 4 + 1 -- 15 days of play spread over the 4 weeks
+				CatPassRules.add(pass, "daily", 3, day, week)
+				CatPassRules.add(pass, "goal", 3, day, week)
+				CatPassRules.add(pass, "wash", 20, day, week)
+				CatPassRules.add(pass, "weekly", 3, day, week)
+			end
+			expect(CatPassRules.level(pass.points)).to.equal(30)
+		end)
+
+		it("reads the level and the points inside it", function()
+			expect(CatPassRules.level(0)).to.equal(0)
+			expect(CatPassRules.level(99)).to.equal(0)
+			expect(CatPassRules.level(100)).to.equal(1)
+			expect(CatPassRules.level(999999)).to.equal(30)
+			expect(CatPassRules.inLevel(250)).to.equal(50)
+		end)
+	end)
+
+	describe("CatPassRules claims", function()
+		it("claims a reached level once, and never one not reached", function()
+			local pass = fresh()
+			pass.points = 250
+			expect(CatPassRules.canClaim(pass, "free", 3)).to.equal(false)
+			expect(CatPassRules.claim(pass, SEASON, "free", 3)).to.equal(nil)
+			local reward = CatPassRules.claim(pass, SEASON, "free", 2)
+			expect(reward).to.equal(CatPassRules.rewards(SEASON, "free")[2])
+			expect(CatPassRules.claim(pass, SEASON, "free", 2)).to.equal(nil)
+			expect(pass.free["2"]).to.equal(true)
+		end)
+
+		it(
+			"refuses a track it does not know and a level that is not a whole number in range",
+			function()
+				local pass = fresh()
+				pass.points = CatPassRules.MAX_POINTS
+				expect(CatPassRules.canClaim(pass, "gold", 1)).to.equal(false)
+				expect(CatPassRules.canClaim(pass, "free", 0)).to.equal(false)
+				expect(CatPassRules.canClaim(pass, "free", 1.5)).to.equal(false)
+				expect(CatPassRules.canClaim(pass, "free", 31)).to.equal(false)
+				expect(CatPassRules.canClaim(pass, "free", 30)).to.equal(true)
+			end
+		)
+
+		it("keeps the paid track shut until it is bought", function()
+			local pass = fresh()
+			pass.points = 300
+			expect(CatPassRules.canClaim(pass, "paid", 1)).to.equal(false)
+			expect(#CatPassRules.waiting(pass)).to.equal(3)
+			pass.owned = true
+			expect(CatPassRules.canClaim(pass, "paid", 1)).to.equal(true)
+			expect(#CatPassRules.waiting(pass)).to.equal(6)
+		end)
+
+		it("lists what waits lowest level first, free before paid", function()
+			local pass = fresh()
+			pass.points = 200
+			pass.owned = true
+			pass.free["1"] = true
+			local waiting = CatPassRules.waiting(pass)
+			expect(#waiting).to.equal(3)
+			expect(waiting[1].track).to.equal("paid")
+			expect(waiting[1].level).to.equal(1)
+			expect(waiting[2].track).to.equal("free")
+			expect(waiting[2].level).to.equal(2)
+		end)
+
+		it("gives every paid reward already reached the moment the track is bought", function()
+			local pass = fresh()
+			pass.points = 520
+			local rewards = CatPassRules.buy(pass, SEASON) :: { CatPassRules.Reward }
+			expect(#rewards).to.equal(5)
+			expect(rewards[5]).to.equal(CatPassRules.rewards(SEASON, "paid")[5])
+			expect(pass.owned).to.equal(true)
+			for level = 1, 5 do
+				expect(pass.paid[tostring(level)]).to.equal(true)
+				expect(CatPassRules.canClaim(pass, "paid", level)).to.equal(false)
+			end
+			-- a later level is claimed by the player's tap
+			pass.points = 600
+			expect(CatPassRules.canClaim(pass, "paid", 6)).to.equal(true)
+			-- and a second receipt gives nothing twice
+			expect(CatPassRules.buy(pass, SEASON)).to.equal(nil)
+		end)
+
+		it("does not buy for a save in another season", function()
+			local pass = CatPassRules.clean(nil)
+			expect(CatPassRules.buy(pass, SEASON)).to.equal(nil)
+			expect(pass.owned).to.equal(false)
+		end)
+	end)
+
+	describe("CatPassRules seasons changing", function()
+		it("starts a save's first season with nothing owed", function()
+			local pass = CatPassRules.clean(nil)
+			expect(#CatPassRules.roll(pass, NOW)).to.equal(0)
+			expect(pass.season).to.equal(SEASON.number)
+			expect(#CatPassRules.roll(pass, NOW + 60)).to.equal(0)
+		end)
+
+		it(
+			"gives what was earned and not claimed when the season is over, then starts again",
+			function()
+				local pass = fresh()
+				pass.points = 320
+				pass.free["1"] = true
+				pass.items["outfit:BowTie"] = true
+				local owed = CatPassRules.roll(pass, SEASON.endsAt + 10)
+				expect(#owed).to.equal(2) -- free levels 2 and 3; the paid track was never bought
+				expect(owed[1]).to.equal(CatPassRules.rewards(SEASON, "free")[2])
+				expect(pass.points).to.equal(0)
+				expect(next(pass.free)).to.equal(nil)
+				expect(pass.owned).to.equal(false)
+				expect(pass.items["outfit:BowTie"]).to.equal(true) -- owned for good
+				expect(#CatPassRules.roll(pass, SEASON.endsAt + 20)).to.equal(0)
+			end
+		)
+
+		it("gives the paid rewards owed too when the track was bought", function()
+			local pass = fresh()
+			pass.points = 200
+			pass.owned = true
+			pass.paid["1"] = true
+			local owed = CatPassRules.roll(pass, SEASON.endsAt + 10)
+			expect(#owed).to.equal(3) -- free 1, free 2, paid 2
+		end)
+	end)
+
+	describe("CatPassRules save", function()
+		it("cleans a damaged record into a safe one", function()
+			local pass = CatPassRules.clean({
+				season = "x",
+				points = 1e12,
+				free = { ["1"] = true, ["2"] = "yes", [3] = true },
+				paid = 7,
+				owned = 1,
+				today = { daily = 99, wash = -2, robux = 5 },
+				weekly = 0 / 0,
+				items = { ["outfit:BowTie"] = true },
+			})
+			expect(pass.season).to.equal(0)
+			expect(pass.points).to.equal(CatPassRules.MAX_POINTS)
+			expect(pass.free["1"]).to.equal(true)
+			expect(pass.free["2"]).to.equal(nil)
+			expect(next(pass.paid)).to.equal(nil)
+			expect(pass.owned).to.equal(false)
+			expect(pass.today.daily).to.equal(3)
+			expect(pass.today.wash).to.equal(nil)
+			expect(pass.today.robux).to.equal(nil)
+			expect(pass.weekly).to.equal(0)
+			expect(pass.items["outfit:BowTie"]).to.equal(true)
+		end)
+
+		it("sends the window a copy, never the save's own tables", function()
+			local pass = fresh()
+			pass.points = 150
+			local state = CatPassRules.state(pass, SEASON, NOW, false)
+			expect(state.level).to.equal(1)
+			expect(state.inLevel).to.equal(50)
+			expect(state.free ~= pass.free).to.equal(true)
+			expect(state.daysLeft).to.equal(CatPassRules.daysLeft(SEASON, NOW))
+			expect(state.paidOn).to.equal(false)
+		end)
+	end)
+end

@@ -146,6 +146,9 @@ export type Save = {
 	-- purchase completes or Roblox says so on a join, and never taken back, so a slow ownership check loses nothing
 	guide: { at: number, count: number }?, -- where the save is in the guide quest (GuideRules.Guide, switch guideQuest,
 	-- issue 1581). Not in a new save; nil until the switch is first on for it. Read with GuideRules.clean.
+	catPass: { [string]: any }?, -- the CatPass: season, points, levels claimed on each track, the paid track owned,
+	-- today's counts and the things owned for good (CatPassRules.Pass, switch catPass, issue 1883). Not in a new save;
+	-- nil until the switch is first on for it. Read with CatPassRules.clean.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))

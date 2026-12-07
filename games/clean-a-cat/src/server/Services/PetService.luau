@@ -82,6 +82,24 @@ function PetService.give(player: Player, kind: string, count: number): boolean
 	return true
 end
 
+-- Adds one pet of `kind` at `star` to the player's pen: a fixed pet from no crate (the CatPass season pet). False
+-- for a kind that is not a pet, or with no save.
+function PetService.givePet(player: Player, kind: string, star: number): boolean
+	local save = DataService.get(player)
+	if save == nil or CrateRules.rarityOf(kind) == nil then
+		return false
+	end
+	table.insert(save.pets, {
+		id = save.nextPetId,
+		kind = kind,
+		star = math.clamp(math.floor(star), 1, CrateRules.MAX_STAR),
+		slot = nil,
+	})
+	save.nextPetId += 1
+	PetService.show(player)
+	return true
+end
+
 -- How much the player's own pets add to their tips (switch pets): 0.05 is +5%.
 function PetService.playerBoost(player: Player): number
 	local save = DataService.get(player)

@@ -26,6 +26,9 @@ local OPEN_CHECK_SECONDS = 5 -- how often a closed book looks at the play time a
 
 local QuestService = {}
 
+-- Fires when a wash finished quests: (player, daily quests done, weekly quests done). For the CatPass points.
+QuestService.done = (require(Shared:WaitForChild("Signal")) :: any).new()
+
 local random = Random.new()
 local function nextNumber(): number
 	return random:NextNumber()
@@ -107,6 +110,13 @@ local function onWashed(player: Player, facts: QuestRules.Facts)
 	end
 	if #done > 0 then
 		WalletService.show(player)
+		local daily = 0
+		for _, q in done do
+			if table.find(save.quests.daily, q.id) then
+				daily += 1
+			end
+		end
+		QuestService.done:Fire(player, daily, #done - daily)
 	end
 	local crateGiven = crate and PetService.give(player, QuestRules.WEEK_CRATE, 1)
 	if crateGiven then
