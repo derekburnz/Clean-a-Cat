@@ -1108,6 +1108,11 @@ function UI.onPetCrate(fn: (kind: string) -> ())
 	PetsWindow.onCrate(fn)
 end
 
+-- (crateOpenNow, issue 1941) fn(kind) on the Pets window's crates row Open, shown instead of Look inside.
+function UI.onPetCrateOpen(fn: (kind: string) -> ())
+	PetsWindow.onCrateOpen(fn)
+end
+
 -- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week".
 function UI.questTab(key: "today" | "week")
 	QuestBook.pickTab(key)

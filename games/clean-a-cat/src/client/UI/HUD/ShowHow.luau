@@ -74,6 +74,13 @@ local SMALL_FLAG = "pawSmall"
 local SMALL = 2 / 3 -- of the hand's and the tool's usual size
 local SMALL_CAT = 130 -- design px: the motion's scale with pawSmall
 local SMALL_TAP = 80 -- design px: a tap's little wobble with pawSmall (120 without)
+-- (switch fingerHint, issue 1925, Derek 2026-12-06: "can use a simple pointing finger instead ... show the finger
+-- clicking down also if its something that needs to be clicked down / held") the paw and its tool give way to one
+-- small pointing finger whose tip sits on the spot, and a ring opens under the tip while it presses: a blink of the
+-- ring for a tap, a ring that stays for a hold, a ring that travels for a rub or a drag.
+local FINGER_FLAG = "fingerHint"
+local FINGER = 52 -- design px: the finger's box
+local RING = 34 -- design px: the press ring at rest; it grows by half as the finger pushes in
 local TOOL = 72 -- design px: the tool beside it
 local CAT_SIZE = 220 -- design px: the cat's size on screen in the wash view, the motion's scale
 local SEE_THROUGH = 0.25 -- the finger is drawn this see-through at its strongest
@@ -338,9 +345,19 @@ local function step(dt: number)
 	-- (showHand) the hand in the dot's place: turned from pointing left to pointing up, so the left edge's middle (the
 	-- fingertip) is the top middle and sits on the spot; a press pushes it in and shrinks it a touch
 	local handOn = LiveFlags.isOn(HAND_FLAG)
-	p.dot.Visible = not handOn
+	local fingerOn = handOn and LiveFlags.isOn(FINGER_FLAG)
+	p.dot.Visible = not handOn or fingerOn
 	p.hand.Visible = handOn
-	local pictureOn = handOn and LiveFlags.isOn(PICTURE_FLAG)
+	if fingerOn then
+		-- (fingerHint) the dot is the press ring under the fingertip: clear at rest, solid while pushed in
+		local ring = RING * scale * (1 + 0.5 * pressed)
+		p.dot.Size = UDim2.fromOffset(ring, ring)
+		p.dot.BackgroundTransparency = 1 - 0.55 * pressed * fade
+		if stroke then
+			stroke.Transparency = 1 - pressed * fade
+		end
+	end
+	local pictureOn = handOn and not fingerOn and LiveFlags.isOn(PICTURE_FLAG)
 	local handName = if pictureOn then "Hand" else "Pointer"
 	if handName ~= drawnHand then
 		drawnHand = handName
@@ -349,17 +366,21 @@ local function step(dt: number)
 		p.hand.ZIndex = if pictureOn then 2 else 1 -- in front of the tool
 	end
 	-- the tool's size: none for a tap or a drag, smaller than the hand with handPicture
-	local tool = if motion == "tap" or motion == "drag"
+	local tool = if motion == "tap"
+			or motion == "drag"
+			or fingerOn
 		then 0
 		else (if pictureOn then PICTURE_TOOL else TOOL) * scale * (if small then SMALL else 1)
 	-- (pawCarry) the hand holds the tool rather than the tool floating beside it
 	local carry = handOn and tool > 0 and icon ~= nil and LiveFlags.isOn(CARRY_FLAG)
 	local dip = HAND_DIP * scale * pressed
 	if handOn then
-		local side = (if pictureOn then PICTURE_HAND else HAND)
-			* scale
-			* (1 - 0.12 * pressed)
-			* (if small then SMALL else 1)
+		local side = if fingerOn
+			then FINGER * scale * (1 - 0.12 * pressed)
+			else (if pictureOn then PICTURE_HAND else HAND)
+				* scale
+				* (1 - 0.12 * pressed)
+				* (if small then SMALL else 1)
 		p.hand.Size = UDim2.fromOffset(side, side)
 		local grip = if carry then tool * (0.5 - CARRY_GRIP) else 0
 		p.hand.Position = UDim2.fromOffset(0, side / 2 + dip + grip)
