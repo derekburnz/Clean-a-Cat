@@ -83,6 +83,11 @@ SOFT = (0.1, 3)                                # bevel width and segments: round
 X = (math.radians(90), "X")                    # stands a flat shape up so it faces the camera (-Y)
 
 
+def _lean(deg):
+    """A flat shape stood up and turned by `deg` in the picture's own plane."""
+    return Matrix.Rotation(math.radians(90), 3, "X") @ Matrix.Rotation(math.radians(deg), 3, "Z")
+
+
 def _ink_mat():
     """The outline's own colour as a flat, unlit material, for a detail drawn in ink (the book cat's eyes)."""
     m = bpy.data.materials.get("_HudInk")
@@ -465,6 +470,30 @@ def pointer(mat):
     b.prism((-0.5, 0, 0), [(x + 0.5, z) for x, z in pts], 0.6, "fur_golden", bevel=True, rot=X)
     b.cyl((0.6, -0.31, 0.22), 0.13, 0.04, "foam", segments=12, bevel=False, rot=X, scale=(2.6, 1, 1))   # a glint
     return _fin(b, "Pointer", mat)
+
+
+def leaf(mat):
+    """The Uncommon rarity gem's shape (#1851, from the rarityMark spec #1724): one plain white leaf leaning up to
+    the right, widest near its base, with a short stalk and a midrib. White, because it is drawn inside a green
+    gem; flat on and thick, so it still reads as a leaf at about 16 px."""
+    b = Builder()
+    lean = 38
+    pts = []
+    for sy in (1, -1):                                     # the two edges, base to tip and back
+        for k in range(19):
+            t = -1.0 + 2.0 * k / 18 if sy > 0 else 1.0 - 2.0 * k / 18
+            w = 0.66 * (1.0 - t * t) ** 0.62 * (1.0 - 0.12 * t)
+            pts.append((t * 1.15, sy * w))
+    b.prism((0, 0, 0), pts, 0.62, "offwhite", bevel=True, rot=_lean(lean))
+    R = _lean(lean)
+
+    def at(u, v, d=0.0):
+        p = R @ Vector((u, d, v))
+        return (p.x, p.y, p.z)
+
+    b.box(at(0.1, 0.0, -0.32), (1.75, 0.05, 0.1), "spa_tile", bevel=False, rot=R)        # the midrib
+    b.box(at(-1.32, 0.0, 0.0), (0.46, 0.15, 0.15), "offwhite", bevel=False, rot=R)       # the stalk
+    return _fin(b, "Leaf", mat)
 
 
 def star(mat):
@@ -1073,6 +1102,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "TapDot": (tap_dot, (-10.0, 6.0)),
     "RingPuff": (ring_puff, (0.0, 0.0)),             # the hand pictures were removed 2026-11-27
     "PawHand": (paw_hand, (-10.0, 6.0)),             # the show-how hint's paw (#1704), in place of a hand
+    "Leaf": (leaf, TINY_VIEW, TINY_OUTLINE),          # the Uncommon rarity gem (#1851)
     "Crown": (crown, TINY_VIEW, TINY_OUTLINE),       # the tiny pictures (#255)
     "Lock": (lock, TINY_VIEW, TINY_OUTLINE),
     "Mud": (mud, TINY_VIEW, TINY_OUTLINE),
