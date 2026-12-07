@@ -6,7 +6,7 @@ Derek, 2026-12-07: get a version that plays from start to finish live first, and
 Do new players who find the game on their own stay, come back and like it? The answer comes from three numbers: average session, D1 return and the like ratio. Everything else explains the why.
 
 ## Gate: ready to soft launch
-1. Every open `launch-blocker` issue is closed. On 2026-12-07 those are 1981, 1982, 1983, 1998, 1999 and 2000.
+1. Every issue with the `launch-blocker` label is closed. Check the live list with the label search on the Issues page (`is:open label:launch-blocker`), not a copied list. There were 19 open on 2026-12-07.
 2. A fresh save on a phone plays start to finish with no help. That means the first wash, the first customer, the first build, the first crate, a goal claimed and a CatPass level, and a rejoin keeps all of it. Use the timed 10 minute run (go-live checklist 0.7) and the dry run (issue 1450). Any first-minute ticket blocks.
 3. Only switches that are on in dev and that Derek has played go on live (go-live checklist section 3). Anything half done or on hold stays off.
 4. Everything sold has a picture. Crates show their odds before purchase and use the PolicyService gate. `catPassPaid` stays off until its product exists and the receipt fix is on live.
