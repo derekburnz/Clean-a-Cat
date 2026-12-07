@@ -430,10 +430,11 @@ local function drawHotel(
 		return
 	end
 	-- (hotelBig, issue 1860) the bigger hotel on a plot with the yard for it, once its model is in Assets
+	-- (hotelWing, issue 1987) or the wing, the whole back of the building, where it stands
 	local areaName = HotelRules.areaAsset(HotelRules.bigHere(isOn), function(name: string): boolean
 		local found = assets:FindFirstChild(name)
 		return found ~= nil and found:IsA("Model")
-	end)
+	end, HotelRules.wingHere(isOn))
 	local area = assets:FindFirstChild(areaName)
 	if area == nil or not area:IsA("Model") then
 		missing(areaName)
@@ -574,9 +575,13 @@ local function drawInto(
 		if hotel then
 			-- (catHotel) the hotel holds the back door: the Garden stands in the side yard, the VIP Room's old site,
 			-- only with noVipRoom on (Review-QA on #1103) and once the plot has that spot
+			-- (hotelWing) the wing covers the side yard, so no side Garden is drawn where it stands
+			local wing = (assets :: Instance):FindFirstChild(HotelRules.WING_AREA_ASSET)
+			local wingStands = HotelRules.wingHere(isOn) and wing ~= nil and wing:IsA("Model")
 			if
 				HotelRules.gardenAtSide(isOn)
 				and SpaLayout.PLOT_SPOTS[HotelRules.GARDEN_SPOT] ~= nil
+				and not wingStands
 			then
 				drawGarden(
 					folder,

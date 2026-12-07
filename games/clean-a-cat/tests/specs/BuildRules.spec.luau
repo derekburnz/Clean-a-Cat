@@ -40,6 +40,32 @@ return function()
 		end)
 	end)
 
+	describe("BuildRules.wingParks (hotelWing, issue 1987)", function()
+		local function only(...: string): (flag: string) -> boolean
+			local on: { [string]: boolean } = {}
+			for _, flag in { ... } do
+				on[flag] = true
+			end
+			return function(flag: string): boolean
+				return on[flag] == true
+			end
+		end
+
+		it("parks the Garden only with the switch on, on a plot the wing fits", function()
+			expect(BuildRules.wingParks("Garden", only("hotelWing"), true)).to.equal(true)
+			expect(BuildRules.wingParks("Garden", only("hotelWing"), false)).to.equal(false)
+			expect(BuildRules.wingParks("Garden", only(), true)).to.equal(false)
+			expect(BuildRules.wingParks("SecondTub", only("hotelWing"), true)).to.equal(false)
+			expect(BuildRules.wingParks("CatHotel", only("hotelWing"), true)).to.equal(false)
+		end)
+
+		it("leaves a built Garden's place in `shown`, so its bonus stays", function()
+			local with = only("hotelWing", "tubBuilds")
+			local without = only("tubBuilds")
+			expect(BuildRules.shown("Garden", with)).to.equal(BuildRules.shown("Garden", without))
+		end)
+	end)
+
 	describe("BuildRules tables", function()
 		it("lists every id in ITEMS with a real slot and a requirement that exists", function()
 			for _, id in BuildRules.IDS do

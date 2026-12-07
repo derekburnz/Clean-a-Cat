@@ -31,5 +31,4 @@ holdout          # the first-week holdout, part of the split tests
 splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
-catVariants      # the 60 new cats (issue 1887) have no portraits yet: Model-Agent renders them, then the group upload. Until then every card and Index tile would show the stand-in face. Off the list once Portraits.luau has their ids
 catPassPaid      # the CatPass paid track waits for Derek's developer product (issue 1918) and Review-QA's check of the price and store text (issue 1883)

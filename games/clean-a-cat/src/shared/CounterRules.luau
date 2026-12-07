@@ -169,4 +169,32 @@ function CounterRules.settled(readyAt: unknown, now: number): boolean
 	return type(readyAt) ~= "number" or now >= readyAt
 end
 
+-- (switch counterGrow, issues 2000 and 1982; Derek on dev, 2026-12-07: "locked counter places are obvious") In the
+-- walk-in spa the counter is built of one piece a place (Model-Agent): child Models whose names end
+-- "_CounterPlace<i>" (body, top and front panels), "_CounterPlace<i>_Barrier" and the mat "_CounterMat<i>". A place
+-- the spa has not bought yet is not there at all: the server takes its three pieces out of the plot and puts them
+-- back when the Counter step is built, so the counter is as long as the line it can hold. The pickup end
+-- ("_Counter", "_Counter_Barrier") always stands.
+CounterRules.GROW_FLAG = "counterGrow"
+
+-- The counter place a plot piece called `name` belongs to, or nil for any other piece.
+function CounterRules.pieceOf(name: string): number?
+	local place = string.match(name, "_CounterPlace(%d+)$")
+		or string.match(name, "_CounterPlace(%d+)_Barrier$")
+		or string.match(name, "_CounterMat(%d+)$")
+	local number = if place then tonumber(place) else nil
+	if number == nil or number < 1 or number ~= math.floor(number) then
+		return nil
+	end
+	return number
+end
+
+-- Whether the piece of `place` stands when the counter has `places` places. A count that is not a number shows all.
+function CounterRules.pieceShown(place: number, places: number?): boolean
+	if places == nil or places ~= places then
+		return true
+	end
+	return place <= places
+end
+
 return table.freeze(CounterRules)

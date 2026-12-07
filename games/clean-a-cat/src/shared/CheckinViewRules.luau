@@ -4,6 +4,7 @@
 -- on this card, 0 to 7). Seven tiles, one per day played, not days in a row: no streak, nothing is lost by missing a
 -- day, and the words never say "don't lose it". Pure, so tests/specs/CheckinViewRules.spec.luau covers it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
 -- A reward's words, with the good crate under its current name (switch oddsLook)
@@ -80,7 +81,9 @@ function CheckinViewRules.icon(reward: CheckinRules.Reward): string
 		return CheckinViewRules.SUPPLY_ICONS[first.item] or "Gift"
 	end
 	if reward.crate then
-		return "Gift"
+		-- (cratePics, issue 1937) the crate type's own picture; the gift box while there is none
+		local pic = CrateRules.icon(reward.crate)
+		return if pic == CrateRules.PLAIN_ICON then "Gift" else pic
 	end
 	return "Coins"
 end
