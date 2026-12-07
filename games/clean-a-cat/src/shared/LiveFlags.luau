@@ -505,6 +505,8 @@ LiveFlags.KEYS = {
 	"buildBits", -- (issue 1864, Design's spa-lines.md "The menu row": "The number change in pictures and digits, not words: a seat picture with 2 → 3, a coin with +5%"; Derek 2026-12-06: "less text more symbols/icons and numbers/percents") a Build row's "what it does" line is small pictures with digits in place of the sentence: the step's picture with its count before and after (tubs 1 → 2, seats 2 → 3, counter places 3 → 4 with counterSteps, hotel rooms 2 → 3) and one picture a bonus (a coin "+10%", a heart, a sparkle, a drop); a bow says its coins the same way; a build with no number keeps its words (BuildViewRules.bitsOf, UI/BuildWindow); needs buildRead; client only; off by default
 	"crateKinds", -- crate types, second part (issue 1892, Derek 2026-12-06: "different types of crates ... more variety of pets / what they can do"): the Garden Crate (kind garden; ten new pets that make washes quicker: 3, 5, 8, 12 and 16% by rarity, a hand wash beside the player and that helper's washes beside a helper; chances 42, 28, 18, 9, 3) and the Royal Crate (the good crate under its new name; eight new pets that bring rarer cats wherever they sit: 2, 4, 6 and 10%; no Commons, chances 40, 35, 18, 7), both with the luck counter; these pets give no tips; the weekly quest crate becomes a Garden Crate and a Cat Hotel stay can roll both; no new way to buy a crate: everything that gave the good crate (check in, the play gift, the Cat Index, CatPass) gives the Royal Crate, its chance list on the same crate window before any buy (CrateRules.typed and POWERS, PerkRules.POWER, PetService, WorkerService, QuestService, HotelRules.typesHere); needs crateTypes, pets and petPerks; server and client; off by default
 	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
+	"hotelRing", -- (with hotelBig) the ring sign over each hotel room fills clockwise with small glowing pieces as the stay runs, and a done stay's ring is all lit, glows and bobs gently until the cat is collected; a free room shows no ring; Reduced Motion: no bob (Effects/HotelRing, issue 1860); client only; off by default
+	"hotelRoll", -- (with hotelBig) at checkout the guest's suitcase hops out of the room and pops open, then a board over it spins the stay's reward pictures past and stops on the one the server rolled, with a burst in its colour and the coins it paid; a tap skips; Claim all shows the first room only; Reduced Motion: one card with the reward (Effects/HotelRoll, issue 1860); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -981,6 +983,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	buildBits = true,
 	crateKinds = true,
 	ownerSit = true,
+	hotelRing = true,
+	hotelRoll = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
