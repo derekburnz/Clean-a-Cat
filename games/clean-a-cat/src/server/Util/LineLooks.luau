@@ -47,6 +47,22 @@ function LineLooks.served(line: Line?, kind: string): Line?
 	}
 end
 
+-- (switch catBack) A customer who was served comes back with their cat of `kind` and their own `look`, at place
+-- `index` of the line as shown (1 is the front; past the end is the end). Nil without a line.
+function LineLooks.back(line: Line?, kind: string, look: number, index: number): Line?
+	if line == nil or index ~= index then
+		return nil
+	end
+	local kinds, looks = table.clone(line.kinds), table.clone(line.looks)
+	local at = math.clamp(math.floor(index), 1, #kinds + 1)
+	if #looks < at - 1 then
+		return nil -- the looks are out of step with the cats: the next show starts them afresh
+	end
+	table.insert(kinds, at, kind)
+	table.insert(looks, at, look)
+	return { kinds = kinds, looks = looks, nextLook = line.nextLook }
+end
+
 -- The customer at `index` was picked to go next: they move to the front with their look, the rest keep their order.
 -- Nil when the index is not a place behind the front.
 function LineLooks.picked(line: Line?, index: number): Line?

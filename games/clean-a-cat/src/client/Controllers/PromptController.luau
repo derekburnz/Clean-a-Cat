@@ -70,6 +70,9 @@ local THEME_TOP = Color3.fromHex("FFE9A8") -- the Shop button's top (HUD/SideBut
 local THEME_BOTTOM = Color3.fromHex("FFC94D") -- and its bottom
 local THEME_EDGE = 3 -- px: the HUD buttons' ink edge
 local THEME_ICON = "Paw" -- the cat's paw (UI/HUD/Icons)
+-- (switch catBack, issue 1930) A prompt with this attribute (the name of a UI/HUD/Icons picture) has that picture in a
+-- white round badge in front of its words, so the step reads without them. Not on the take pill, which has its own.
+local ICON_ATTRIBUTE = "PillIcon" -- PromptController.ICON_ATTRIBUTE
 local SETTLE_SECONDS = 0.1 -- how often overlapping pills are sorted out
 local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonA] = "A",
@@ -151,6 +154,12 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	-- (takePill) the take pill is a little smaller (words and sides; the height stays the 44 px tap) with a hand
 	-- picture in front, so it reads as "take" without words (Review-QA on 1582, Derek's images rule)
 	local take = prompt:GetAttribute(TAKE_ATTRIBUTE) == true and LiveFlags.isOn(TAKE_FLAG)
+	local iconName = prompt:GetAttribute(ICON_ATTRIBUTE)
+	local icon: string? = if not take
+			and type(iconName) == "string"
+			and Icons.IMAGES[iconName] ~= nil
+		then iconName
+		else nil
 	local textSize = if take then TAKE_TEXT else TEXT
 	local side = if take then TAKE_PAD else PAD
 	local words =
@@ -159,6 +168,7 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		+ math.ceil(words.X)
 		+ (if key then KEY + GAP else 0)
 		+ (if take then TAKE_HAND + TAKE_GAP else 0)
+		+ (if icon then TAKE_HAND + 4 + GAP else 0)
 		+ (if take and LiveFlags.isOn(THEME_FLAG) then 4 else 0) -- (takeTheme) the badge is 4 px wider than the hand
 
 	local gui = Instance.new("BillboardGui")
@@ -269,6 +279,23 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		hand.Size = UDim2.fromOffset(TAKE_HAND, TAKE_HAND)
 		hand.Parent = pill
 		Icons.draw(TAKE_ICON, hand)
+	elseif icon then
+		local badge = Instance.new("Frame")
+		badge.Name = "Icon"
+		badge.LayoutOrder = 0
+		badge.BackgroundColor3 = Kit.WHITE
+		badge.Size = UDim2.fromOffset(TAKE_HAND + 4, TAKE_HAND + 4)
+		Kit.corner(badge, UDim.new(0.5, 0))
+		Kit.stroke(badge, 2)
+		badge.Parent = pill
+		local picture = Instance.new("Frame")
+		picture.Name = "Picture"
+		picture.BackgroundTransparency = 1
+		picture.AnchorPoint = Vector2.new(0.5, 0.5)
+		picture.Position = UDim2.fromScale(0.5, 0.5)
+		picture.Size = UDim2.fromOffset(TAKE_HAND - 4, TAKE_HAND - 4)
+		picture.Parent = badge
+		Icons.draw(icon, picture)
 	end
 	pill.Parent = gui
 	pill.Activated:Connect(function()

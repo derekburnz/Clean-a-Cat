@@ -118,6 +118,16 @@ local askedPlace = false
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
 local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) a prompt on each cat on the counter
 local takenFrom: CFrame? = nil -- (switch counterLine) where the cat asked for sat, for the lift
+-- (switch catBack, issue 1930) "Put back": while the cat is in the player's arms, a second pill where it was taken
+-- from puts it back on the counter (RequestCatBack). It has its own key, so it shows beside the tub's pill.
+local BACK_ICON = "Crate" -- the pet carrier (UI/HUD/Icons), in front of the words
+local PILL_ICON = "PillIcon" -- PromptController.ICON_ATTRIBUTE
+local BACK_OUT = 1.8 -- studs from the counter cat's spot toward the spa's inside, clear of the cat now sitting there
+local BACK_DOWN = 1.2 -- and studs under it, so the pill is under that cat's heart bar and tag, not on them
+local BACK_AGAIN_SECONDS = 2.5 -- an ask the server did not take: the pill comes again
+local backPrompt: BasePart? = nil
+local backAt: CFrame? = nil -- where the cat in the arms was lifted from
+local was: string? = nil -- where the cat was at the last change
 
 local function where(): string?
 	local value = player:GetAttribute(CarryRules.ATTRIBUTE)
@@ -131,8 +141,17 @@ local function clearCounter()
 	table.clear(counterPrompts)
 end
 
+local function clearBack()
+	local anchor = backPrompt
+	backPrompt = nil
+	if anchor then
+		anchor:Destroy()
+	end
+end
+
 local function clearPrompt()
 	clearCounter()
+	clearBack()
 	local anchor = prompt
 	prompt = nil
 	if anchor then
@@ -705,6 +724,9 @@ local function lift(kind: string, from: CFrame?, reach: boolean)
 	local model = copy :: Model
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if from then
+		if reach then
+			backAt = from -- (catBack) a take: where it can be put back
+		end
 		model:PivotTo(from)
 	elseif model.Parent == nil and root and root:IsA("BasePart") then
 		model:PivotTo((root :: BasePart).CFrame) -- a new copy with no spot (after a reset): it starts at the player
@@ -755,6 +777,68 @@ local function putIn()
 	end, if scrub then scrub.seatScale() else nil)
 end
 
+-- (switch catBack) Offers "Put back" where the cat in the arms came from. Only after a first customer was served (the
+-- server's rule: a new spa's first cat cannot go back), and never while the cat hops into the tub.
+local function offerBack()
+	clearBack()
+	local from = backAt
+	if
+		from == nil
+		or not LiveFlags.isOn(CounterRules.BACK_FLAG)
+		or player:GetAttribute(SERVED_ATTRIBUTE) ~= true
+		or where() ~= CarryRules.ARMS
+	then
+		return
+	end
+	local at = from.Position
+	if LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big() then
+		-- on the counter: a little toward the spa's inside and down, in front of the cat that sits there now
+		local stand = SpaLayout.spot("SpotCounter1", player).Position
+		local sits = SpaLayout.spot("SpotCounterCat1", player).Position
+		local inward = (sits - stand) * Vector3.new(1, 0, 1)
+		if inward.Magnitude > 0.01 then
+			at += inward.Unit * BACK_OUT - Vector3.new(0, BACK_DOWN, 0)
+		end
+	end
+	local anchor = Instance.new("Part")
+	anchor.Name = "CleanACat_BackPrompt"
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(1, 1, 1)
+	anchor.CFrame = CFrame.new(at)
+	local p = Instance.new("ProximityPrompt")
+	p.Name = "CleanACat_CatBack"
+	p.ActionText = "Put back"
+	p.HoldDuration = 0
+	p.RequiresLineOfSight = false
+	p.MaxActivationDistance = PROMPT_REACH
+	p.KeyboardKeyCode = Enum.KeyCode.Q -- its own key: Roblox shows one prompt a key, and the tub's has E
+	p.GamepadKeyCode = Enum.KeyCode.ButtonY
+	p:SetAttribute(PILL_ICON, BACK_ICON)
+	p:SetAttribute(PILL_ABOVE, true)
+	p.Triggered:Connect(function(_who: Player)
+		if placing or held == nil or where() ~= CarryRules.ARMS then
+			return
+		end
+		clearBack()
+		-- asked once, with no resend: an ask that lands late must never take the cat back out of a walk to the tub
+		Remotes.event("RequestCatBack"):FireServer()
+		local mine = turn
+		task.delay(BACK_AGAIN_SECONDS, function()
+			if turn == mine and where() == CarryRules.ARMS and not placing then
+				offerBack()
+			end
+		end)
+	end)
+	p.Parent = anchor
+	anchor.Parent = Workspace
+	backPrompt = anchor
+	PromptFocus.claim(p) -- (promptFocus) with the tub's pill, the only two in reach while the cat is in the arms
+end
+
 function leadToTub()
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
 	if not trailShown and guiding() then
@@ -762,6 +846,7 @@ function leadToTub()
 		FloorTrail.show(SpaLayout.tubSpot().Position)
 	end
 	promptAt(seat, Vector3.new(4, 3, 4), "Put in tub", putIn, true)
+	offerBack()
 end
 
 -- The cat is in the tub (the attribute cleared): the copy goes, and ScrubController's cat takes its place. The wash
@@ -810,7 +895,16 @@ end
 local function update()
 	turn += 1
 	local now = where()
+	local before = was
+	was = now
 	if now == CarryRules.DOOR then
+		if before == CarryRules.ARMS then
+			-- (switch catBack) the cat went back on the counter: the tub's and the put back pills go, the copy in the
+			-- arms goes with offerTake, and the owner who had come to wait is in the line again
+			clearPrompt()
+			OwnerPickup.back()
+		end
+		backAt = nil
 		offerTake()
 		-- (tipTake) a cat tapped while the next cat waited on a tip; still walking up, the walk's end takes it
 		if pendingPlace ~= nil and not walking then

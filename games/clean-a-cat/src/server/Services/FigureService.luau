@@ -157,6 +157,8 @@ local building: { [string]: boolean } = {}
 -- Each player's door line as last drawn, with every customer's look, so a look moves up the line with its owner and
 -- goes to the front with them when picked (#206). A look number n is LOOKS[n % #LOOKS + 1].
 local lines: { [Player]: LineLooks.Line } = {}
+-- (switch catBack) the customer each player served last and their look, until the next serve or a put back
+local lastServed: { [Player]: { kind: string, look: number } } = {}
 -- The look numbers of the townsfolk last put in each player's plot, front first, so the next draw knows who moved.
 local shown: { [Player]: { number } } = {}
 -- Each player's newest in-place redraw (lineReuse): a redraw whose figure loading yielded stops if a newer one began,
@@ -1094,9 +1096,32 @@ end
 -- Called by SpaService when the front customer hands over their cat (`kind`), before the line is refilled and
 -- resent: that customer and their look leave, and everyone behind keeps theirs as they move up.
 function FigureService.served(player: Player, kind: string)
-	local line = LineLooks.served(lines[player], kind)
+	local before = lines[player]
+	local line = LineLooks.served(before, kind)
 	if line then
+		-- (switch catBack) who it was, should the player put the cat back (FigureService.back)
+		local look: number? = if before then before.looks[1] else nil
+		if look ~= nil then
+			lastServed[player] = { kind = kind, look = look }
+		else
+			lastServed[player] = nil
+		end
 		lines[player] = line -- a new table, so a draw still building the old line sees it is stale
+	end
+end
+
+-- (switch catBack, issue 1930) Called by SpaService when the player put the cat of `kind` back at place `index` of
+-- the line as shown, before it resends the line: the customer who was served last comes back there with their own
+-- look. When it was somebody else's cat (nothing remembered) the next showQueue gives them a new look.
+function FigureService.back(player: Player, kind: string, index: number)
+	local was = lastServed[player]
+	lastServed[player] = nil
+	if was == nil or was.kind ~= kind then
+		return
+	end
+	local line = LineLooks.back(lines[player], kind, was.look, index)
+	if line then
+		lines[player] = line
 	end
 end
 
@@ -1355,6 +1380,7 @@ function FigureService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		clear(player)
 		lines[player] = nil
+		lastServed[player] = nil
 		shown[player] = nil
 		redraws[player] = nil
 		for slot, entry in dirtBySlot do

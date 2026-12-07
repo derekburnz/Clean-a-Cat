@@ -130,6 +130,9 @@ local random = Random.new()
 -- Where each player's customer cat is while it is carried in (switch customerCarry): "door" with the front customer,
 -- "arms" while carried; nil once it is in the tub, or for a cat that is never carried.
 local carrying: { [Player]: CarryRules.Where } = {}
+-- (switch catBack, issue 1930) while a cat taken from a counter place behind the front is in the arms: the entry it
+-- was taken from, its own order, and the order of the cat that went from the door to the front of the line
+local takenFrom: { [Player]: { entry: number, order: any, front: any } } = {}
 local washHeld: { [Player]: number } = {} -- (switch washPause) server time of the last tick that held the bars
 -- (washPause's cap) per player: the cat whose wash holds the bars, when its hold first began, how long it has held them
 -- in all, and the server time of the player's last wash input
@@ -278,8 +281,11 @@ end
 -- past the last mat would wait unseen with their heart bar running down (bug hunt B3, issue 595). The bench's size
 -- the player sees (BenchSize) stays benchSize.
 local function waitingSize(player: Player): number
-	local size = benchSize(player)
-	return if carrying[player] == "door" then math.max(size - 1, 0) else size
+	-- (switch catBack) a cat in the arms keeps its place too, so a take and a put back call nobody new; not for a new
+	-- spa's first customer, who cannot be put back (onCatBack), so the first minute is as it was
+	local save = DataService.get(player)
+	local back = LiveFlags.isOn(CounterRules.BACK_FLAG) and save ~= nil and save.stars > 0
+	return CounterRules.waiting(benchSize(player), carrying[player], back)
 end
 
 -- (switch benchGrow) Whether a customer may join now: always when the line is empty, else one each
@@ -470,6 +476,7 @@ local function newCat(player: Player): SpaRules.Cat
 	if player:GetAttribute(SupplyRules.SPEED_ATTRIBUTE) ~= nil then
 		player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, nil)
 	end
+	takenFrom[player] = nil
 	local where = carrying[player]
 	if where then
 		-- a customer still holding a cat that is being replaced hands it over and leaves (Review-QA's nit on #408)
@@ -873,7 +880,19 @@ local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number)
 	cat.heartLeft = order.heartLeft or HeartRules.left(order.since, order.lasts, now) -- (fiveStars)
 	-- the figures follow: the one taken goes first (with their look), so served takes them and not the one put back
 	FigureService.picked(player, place)
+	takenFrom[player] = { entry = entry, order = order, front = back }
 	return true
+end
+
+-- Where the cat at shown `place` of the player's line waits: on the counter (`counter`, on their own plot) or with
+-- its customer in the door line.
+local function takeSpot(player: Player, place: number, counter: boolean): Vector3
+	local slot = SpaLayout.slotOf(player)
+	return if counter
+			and slot
+			and SpaLayout.onPlot(player)
+		then FigureService.counterCatSpot(place, slot).Position
+		else SpaLayout.lineSpot("SpotQueue", place, player).Position
 end
 
 -- The player takes a cat (switch customerCarry): it is in their arms, and that customer leaves the line. Only while
@@ -895,19 +914,14 @@ local function onTakeCat(player: Player, rawPlace: unknown)
 	if place == nil or (place > 1 and not counter) then
 		return
 	end
-	local slot = SpaLayout.slotOf(player)
-	local spot = if counter
-			and slot
-			and SpaLayout.onPlot(player)
-		then FigureService.counterCatSpot(place, slot).Position
-		else SpaLayout.lineSpot("SpotQueue", place, player).Position
-	if not standsNear(player, spot, CarryRules.TAKE_REACH) then
+	if not standsNear(player, takeSpot(player, place, counter), CarryRules.TAKE_REACH) then
 		return
 	end
 	-- (switch counterCrate) not while its crate is still being set down and the cat walks out
 	if counter and not FigureService.counterSettled(player, place) then
 		return
 	end
+	takenFrom[player] = nil
 	if place > 1 and not takeFromCounter(player, cat, place) then
 		return
 	end
@@ -930,8 +944,72 @@ local function onPlaceCat(player: Player)
 		return
 	end
 	carrying[player] = nil
+	takenFrom[player] = nil
 	sayCarry(player, nil)
 	sendCat(player, cat)
+	if LiveFlags.isOn(CounterRules.BACK_FLAG) then
+		sendQueue(player) -- its place in the line is free now (CounterRules.waiting)
+	end
+end
+
+-- (switch catBack, issue 1930) The player puts the cat in their arms back on the counter: the wrong one was taken.
+-- Only while it is in their arms, after their first customer, and they stand by the front of the line. The line is
+-- as it was before the take (CounterRules.backIn): the cat is back at its place with its own heart bar, which ran
+-- on in the arms, and the customer who stood at the door holds theirs there again. Nobody new was called meanwhile
+-- (waitingSize) and no cat is rolled again, so a take and a put back never bring a better cat.
+local function onCatBack(player: Player)
+	local cat = cats[player]
+	local save = DataService.get(player)
+	if
+		not (
+			LiveFlags.isOn(FLAG)
+			and LiveFlags.isOn(CarryRules.FLAG)
+			and LiveFlags.isOn(CounterRules.BACK_FLAG)
+		)
+		or carrying[player] ~= CarryRules.ARMS
+		or cat == nil
+		or cat.kind == nil
+		or save == nil
+		or save.stars <= 0
+	then
+		return
+	end
+	local counter = LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big()
+	if not standsNear(player, takeSpot(player, 1, counter), CarryRules.TAKE_REACH) then
+		return
+	end
+	local kind = cat.kind :: string
+	local was = takenFrom[player]
+	takenFrom[player] = nil
+	local shown = 1 -- where the cat stands in the line as shown once it is back
+	if was then
+		local now = Workspace:GetServerTimeNow()
+		local own: Order = was.order -- its heart bar never stopped: `since` is as it was
+		own.early, own.heartLeft = nil, nil
+		own.reservedUntil = os.clock() + WorkerRules.RESERVE_SECONDS -- workers leave it for a moment, as for a pick
+		local frontKind, front: Order? = CounterRules.backIn(
+			queueFor(player, true),
+			ordersFor(player),
+			{ kind = kind, order = own },
+			was.entry,
+			was.front
+		)
+		if frontKind ~= nil and front ~= nil then
+			-- the customer who stood at the door holds their cat there again
+			shown = was.entry + 1
+			cat.kind = frontKind
+			cat.needs = front.needs :: any
+			cat.dirt = front.dirt
+			cat.tutorial = front.tutorial
+			cat.special = front.special
+			cat.early = front.early == true or HeartRules.early(front.since, front.lasts, now)
+			cat.heartLeft = front.heartLeft or HeartRules.left(front.since, front.lasts, now)
+		end
+	end
+	FigureService.back(player, kind, shown)
+	carrying[player] = "door" -- CarryRules.DOOR
+	sayCarry(player, cat.kind)
+	sendQueue(player)
 end
 
 -- The carry switched off while a cat is out of the tub: it goes straight into the tub, as before the switch, and a
@@ -939,6 +1017,7 @@ end
 local function dropCarry(player: Player)
 	local where = carrying[player]
 	local cat = cats[player]
+	takenFrom[player] = nil
 	if where == nil then
 		return
 	end
@@ -1919,6 +1998,7 @@ function SpaService.Start()
 	NetService.on("RequestPlaceKitten", { perSecond = 1 }, onPlaceKitten)
 	NetService.on("RequestTakeCat", { perSecond = 1, burst = 2 }, onTakeCat)
 	NetService.on("RequestPlaceCat", { perSecond = 1, burst = 2 }, onPlaceCat)
+	NetService.on("RequestCatBack", { perSecond = 0.5, burst = 1 }, onCatBack)
 	NetService.on("ReportToolPick", { perSecond = 2, burst = 4 }, onToolPick)
 	-- (washPause's cap) the player touched their wash: only the time is kept, for their own cat in their own tub
 	NetService.on("ReportWashBusy", { perSecond = 1 }, function(player: Player, rawId: unknown)
@@ -1950,6 +2030,7 @@ function SpaService.Start()
 		:Connect(function()
 			if not LiveFlags.isOn(FLAG) then
 				table.clear(cats)
+				table.clear(takenFrom)
 				for player in table.clone(carrying) do
 					carrying[player] = nil
 					sayCarry(player, nil)
@@ -2023,6 +2104,7 @@ function SpaService.Start()
 		loadDone[player] = nil
 		isOwner[player] = nil
 		carrying[player] = nil
+		takenFrom[player] = nil
 		visitorDue[player] = nil
 		visitorPending[player] = nil
 		visitedThisSession[player] = nil
