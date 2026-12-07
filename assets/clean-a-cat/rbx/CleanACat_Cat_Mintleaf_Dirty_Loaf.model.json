@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Mintleaf",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -235,8 +240,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
-           0.0
+           1.1742,
+           0.4942
           ],
           "orientation": [
            [
@@ -268,7 +273,7 @@
           "position": [
            -0.37,
            0.39,
-           -0.24
+           -0.39
           ],
           "orientation": [
            [
@@ -332,202 +337,6 @@
        1.0,
        0.9647,
        0.9255
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Mintleaf_Dirty_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.568,
-         -1.1818
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.5,
-          0.5,
-          0.7071
-         ],
-         [
-          -0.5,
-          -0.5,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.165,
-       0.165,
-       0.04
-      ],
-      "Color": [
-       0.1804,
-       0.6196,
-       0.4196
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Mintleaf_Dirty_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -0.105,
-         0.5287,
-         -1.1468
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.5,
-          0.5,
-          0.7071
-         ],
-         [
-          -0.5,
-          -0.5,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.12,
-       0.04
-      ],
-      "Color": [
-       0.1804,
-       0.6196,
-       0.4196
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Mintleaf_Dirty_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.105,
-         0.5266,
-         -1.1489
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.5,
-          0.5,
-          0.7071
-         ],
-         [
-          -0.5,
-          -0.5,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.12,
-       0.04
-      ],
-      "Color": [
-       0.1804,
-       0.6196,
-       0.4196
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Mintleaf_Dirty_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.4502,
-         -1.0768
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.7071,
-          0.7071
-         ],
-         [
-          0.0,
-          -0.7071,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.045,
-       0.105,
-       0.04
-      ],
-      "Color": [
-       0.1804,
-       0.6196,
-       0.4196
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -2423,8 +2232,8 @@
          "CFrame": {
           "position": [
            -0.1801,
-           0.6822,
-           -1.1986
+           0.6935,
+           -1.1873
           ],
           "orientation": [
            [
@@ -2448,7 +2257,7 @@
         "Size": [
          0.2727,
          0.1254,
-         0.2385
+         0.2065
         ],
         "Color": [
          0.4941,
@@ -2467,7 +2276,7 @@
           "position": [
            0.0909,
            -0.0447,
-           -0.0043
+           -0.0013
           ],
           "orientation": [
            [
@@ -2501,8 +2310,8 @@
          "CFrame": {
           "position": [
            -0.1801,
-           0.5719,
-           -1.1542
+           0.5843,
+           -1.1418
           ],
           "orientation": [
            [
@@ -2526,7 +2335,7 @@
         "Size": [
          0.0909,
          0.0933,
-         0.1539
+         0.1189
         ],
         "Color": [
          0.4941,
@@ -2550,8 +2359,8 @@
          "CFrame": {
           "position": [
            0.0017,
-           0.5704,
-           -1.1557
+           0.5838,
+           -1.1423
           ],
           "orientation": [
            [
@@ -2575,7 +2384,7 @@
         "Size": [
          0.2727,
          0.0933,
-         0.1582
+         0.1202
         ],
         "Color": [
          0.4941,
@@ -2646,8 +2455,8 @@
        "OptionalCFrame": {
         "position": [
          -0.0892,
-         0.6475,
-         -1.17
+         0.661,
+         -1.1566
         ],
         "orientation": [
          [
@@ -3838,6 +3647,244 @@
       }
      },
      "name": "CleanACat_Cat_Mintleaf_Dirty_Loaf_Tangle03"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mintleaf_Dirty_Loaf/25"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Mintleaf_Dirty_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1739,
+           1.1091,
+           -1.2325
+          ],
+          "orientation": [
+           [
+            0.866,
+            -0.5,
+            0.0
+           ],
+           [
+            0.3536,
+            0.6124,
+            0.7071
+           ],
+           [
+            -0.3536,
+            -0.6124,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.4348,
+         0.2174,
+         0.1522
+        ],
+        "Color": [
+         0.1804,
+         0.6196,
+         0.4196
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.6674,
+           -0.8081,
+           0.2852
+          ],
+          "orientation": [
+           [
+            0.866,
+            0.3536,
+            -0.3536
+           ],
+           [
+            -0.5,
+            0.6124,
+            -0.6124
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Mintleaf_Dirty_Loaf/25",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Mintleaf_Dirty_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.9784,
+           -1.1018
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.7071,
+            0.7071
+           ],
+           [
+            0.0,
+            -0.7071,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0652,
+         0.2609,
+         0.0652
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Mintleaf_Dirty_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.1739,
+           1.1398,
+           -1.2632
+          ],
+          "orientation": [
+           [
+            0.866,
+            0.5,
+            0.0
+           ],
+           [
+            -0.3536,
+            0.6124,
+            0.7071
+           ],
+           [
+            0.3536,
+            -0.6124,
+            0.7071
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.4348,
+         0.2174,
+         0.1522
+        ],
+        "Color": [
+         0.1804,
+         0.6196,
+         0.4196
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Mintleaf_Dirty_Loaf_Prop"
     }
    ],
    "properties": {
@@ -5982,7 +6029,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mintleaf_Dirty_Loaf/25"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mintleaf_Dirty_Loaf/26"
    },
    "children": [
     {
@@ -6060,7 +6107,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Mintleaf_Dirty_Loaf/25"
+      "Rojo_Id": "CleanACat_Cat_Mintleaf_Dirty_Loaf/26"
      }
     },
     {
@@ -6146,7 +6193,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mintleaf_Dirty_Loaf/26"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mintleaf_Dirty_Loaf/27"
    },
    "children": [
     {
@@ -6224,7 +6271,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Mintleaf_Dirty_Loaf/26"
+      "Rojo_Id": "CleanACat_Cat_Mintleaf_Dirty_Loaf/27"
      }
     },
     {
@@ -6328,7 +6375,7 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mintleaf_Dirty_Loaf/27",
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Mintleaf_Dirty_Loaf/28",
       "DirtLevel": 2
      },
      "children": [
@@ -6407,7 +6454,7 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Cat_Mintleaf_Dirty_Loaf/27"
+        "Rojo_Id": "CleanACat_Cat_Mintleaf_Dirty_Loaf/28"
        }
       }
      ],

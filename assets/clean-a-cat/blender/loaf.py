@@ -213,6 +213,10 @@ def build_loaf(name, mat, dirty, suffix="_Loaf"):
     return out, nest, attributes
 
 
+WORN = ("_Prop", "_Prop2", "_Glow")          # the objects of a worn piece (props.py)
+WORN_MIN = 0.05
+
+
 def build_sleep(name, mat):
     """A customer cat asleep (#1050, the Cat Hotel's guests), `CleanACat_Cat_<Name>_Loaf_Lite`: the loaf (legs tucked
     under, chin on its paws) with both eyes shut, built light as cats.build_cat_lite builds the VIP residents, since
@@ -225,9 +229,10 @@ def build_sleep(name, mat):
         if obj.endswith(cats.LITE_EYES):
             return False
         a, b, _c = common.prim_size(kind, matrix, extra)
-        return math.sqrt(a * b) < cats.LITE_MIN
+        return math.sqrt(a * b) < (WORN_MIN if worn and obj.endswith(WORN) else cats.LITE_MIN)
 
-    common.LITE, cats.SLEEP = small, True
+    worn = name in cats.WEARS                   # an Index cat's pieces (#1942) keep their thin stalks and strings,
+    common.LITE, cats.SLEEP = small, True       # or what those hold up would hang in the air
     try:
         objs, nest, attributes = build_loaf(name, mat, False, suffix=cats.SLEEP_SUFFIX)
     finally:
@@ -245,6 +250,6 @@ for _n in (*cats.ROSTER, *cats.NEW_COATS):
     ASSETS[f"CleanACat_Cat_{_n}{cats.SLEEP_SUFFIX}"] = (lambda mat, n=_n: build_sleep(n, mat), 1500)
 for _n in NAMES:
     ASSETS[f"CleanACat_Cat_{_n}_Loaf"] = (lambda mat, n=_n: build_loaf(n, mat, False),
-                                          1500 + (1100 if _n in cats.SPECIAL_CATS else 0))
+                                          1500 + cats.wear_budget(_n))
     ASSETS[f"CleanACat_Cat_{_n}_Dirty_Loaf"] = (lambda mat, n=_n: build_loaf(n, mat, True),
-                                                2600 + (1100 if _n in cats.SPECIAL_CATS else 0))
+                                                2600 + cats.wear_budget(_n))

@@ -8,6 +8,12 @@
   },
   "Rarity": "Legendary",
   "Cat": "Thunder",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
+  "PropSlot2": "Back",
   "Loaf": true,
   "CarryScale": {
    "Float64": 1.4
@@ -380,8 +386,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.8,
-           0.0
+           1.1776,
+           0.3776
           ],
           "orientation": [
            [
@@ -411,19 +417,19 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
-           0.39,
-           -0.24
+           -0.52,
+           0.34,
+           -0.39
           ],
           "orientation": [
            [
-            0.866,
-            -0.5,
+            0.5,
+            -0.866,
             0.0
            ],
            [
-            0.5,
             0.866,
+            0.5,
             0.0
            ],
            [
@@ -581,153 +587,6 @@
       "CanCollide": false,
       "CanTouch": false,
       "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Thunder_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -0.0525,
-         0.5945,
-         -1.2083
-        ],
-        "orientation": [
-         [
-          0.8829,
-          0.4695,
-          0.0
-         ],
-         [
-          -0.332,
-          0.6243,
-          0.7071
-         ],
-         [
-          0.332,
-          -0.6243,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0825,
-       0.195,
-       0.04
-      ],
-      "Color": [
-       0.9608,
-       0.7765,
-       0.2902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Thunder_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.534,
-         -1.1521
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.7071,
-          0.7071
-         ],
-         [
-          0.0,
-          -0.7071,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.195,
-       0.0675,
-       0.04
-      ],
-      "Color": [
-       0.9608,
-       0.7765,
-       0.2902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Thunder_Loaf_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0525,
-         0.4736,
-         -1.0958
-        ],
-        "orientation": [
-         [
-          0.8829,
-          0.4695,
-          0.0
-         ],
-         [
-          -0.332,
-          0.6243,
-          0.7071
-         ],
-         [
-          0.332,
-          -0.6243,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0825,
-       0.195,
-       0.04
-      ],
-      "Color": [
-       0.9608,
-       0.7765,
-       0.2902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
@@ -2271,6 +2130,534 @@
       }
      },
      "name": "CleanACat_Cat_Thunder_Loaf_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Thunder_Loaf/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Thunder_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           1.0707,
+           -1.1018
+          ],
+          "orientation": [
+           [
+            0.9563,
+            -0.0558,
+            0.287
+           ],
+           [
+            -0.2067,
+            0.5651,
+            0.7987
+           ],
+           [
+            -0.2067,
+            -0.8231,
+            0.5289
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.5435,
+         0.4348,
+         0.5435
+        ],
+        "Color": [
+         0.4118,
+         0.451,
+         0.4902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.0643,
+           -0.9373,
+           0.0321
+          ],
+          "orientation": [
+           [
+            0.9563,
+            -0.2067,
+            -0.2067
+           ],
+           [
+            -0.0558,
+            0.5651,
+            -0.8231
+           ],
+           [
+            0.287,
+            0.7987,
+            0.5289
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Thunder_Loaf/6",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Thunder_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2391,
+           1.0476,
+           -1.0326
+          ],
+          "orientation": [
+           [
+            0.9563,
+            -0.0558,
+            0.287
+           ],
+           [
+            -0.2067,
+            0.5651,
+            0.7987
+           ],
+           [
+            -0.2067,
+            -0.8231,
+            0.5289
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3913,
+         0.313,
+         0.3913
+        ],
+        "Color": [
+         0.4314,
+         0.4941,
+         0.5961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Thunder_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2391,
+           1.0399,
+           -1.0403
+          ],
+          "orientation": [
+           [
+            0.9563,
+            -0.0558,
+            0.287
+           ],
+           [
+            -0.2067,
+            0.5651,
+            0.7987
+           ],
+           [
+            -0.2067,
+            -0.8231,
+            0.5289
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3696,
+         0.2957,
+         0.3696
+        ],
+        "Color": [
+         0.4314,
+         0.4941,
+         0.5961
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Thunder_Loaf_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.0543,
+           1.1475,
+           -0.9635
+          ],
+          "orientation": [
+           [
+            0.9563,
+            -0.0558,
+            0.287
+           ],
+           [
+            -0.2067,
+            0.5651,
+            0.7987
+           ],
+           [
+            -0.2067,
+            -0.8231,
+            0.5289
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3696,
+         0.2957,
+         0.3696
+        ],
+        "Color": [
+         0.6471,
+         0.6471,
+         0.6667
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ],
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Thunder_Loaf_Prop"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Thunder_Loaf/7"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Thunder_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0054,
+           0.7863,
+           -1.3093
+          ],
+          "orientation": [
+           [
+            0.824,
+            0.1143,
+            0.5549
+           ],
+           [
+            0.4006,
+            0.575,
+            -0.7134
+           ],
+           [
+            -0.4006,
+            0.8101,
+            0.428
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0815,
+         0.0674,
+         0.2155
+        ],
+        "Color": [
+         0.949,
+         0.7098,
+         0.2275
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0509,
+           0.0044,
+           -0.0864
+          ],
+          "orientation": [
+           [
+            0.824,
+            0.4006,
+            -0.4006
+           ],
+           [
+            0.1143,
+            0.575,
+            0.8101
+           ],
+           [
+            0.5549,
+            -0.7134,
+            0.428
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Thunder_Loaf/7",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Thunder_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.0109,
+           0.94,
+           -1.4015
+          ],
+          "orientation": [
+           [
+            0.7593,
+            0.138,
+            0.636
+           ],
+           [
+            0.4602,
+            0.5772,
+            -0.6746
+           ],
+           [
+            -0.4602,
+            0.8049,
+            0.3748
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0815,
+         0.0543,
+         0.2051
+        ],
+        "Color": [
+         0.949,
+         0.7098,
+         0.2275
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Thunder_Loaf_Glow",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.867,
+           -1.3593
+          ],
+          "orientation": [
+           [
+            0.0995,
+            0.0,
+            -0.995
+           ],
+           [
+            -0.7036,
+            0.7071,
+            -0.0704
+           ],
+           [
+            0.7036,
+            0.7071,
+            0.0704
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0815,
+         0.0609,
+         0.1092
+        ],
+        "Color": [
+         0.949,
+         0.7098,
+         0.2275
+        ],
+        "Material": "Neon",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.8708,
+         -1.3631
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Thunder_Loaf_Glow"
     }
    ],
    "properties": {
@@ -2306,7 +2693,630 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Thunder_Loaf/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Thunder_Loaf/8"
+   },
+   "children": [
+    {
+     "name": "CleanACat_Cat_Thunder_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.74,
+         0.211
+        ],
+        "orientation": [
+         [
+          0.9563,
+          -0.0558,
+          0.287
+         ],
+         [
+          0.0,
+          0.9816,
+          0.1908
+         ],
+         [
+          -0.2924,
+          -0.1825,
+          0.9387
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.38,
+       0.285,
+       0.342
+      ],
+      "Color": [
+       0.4118,
+       0.451,
+       0.4902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         0.0617,
+         -0.9529,
+         -0.3908
+        ],
+        "orientation": [
+         [
+          0.9563,
+          0.0,
+          -0.2924
+         ],
+         [
+          -0.0558,
+          0.9816,
+          -0.1825
+         ],
+         [
+          0.287,
+          0.1908,
+          0.9387
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Cat_Thunder_Loaf/8",
+      "Follows": "Body"
+     },
+     "children": [
+      {
+       "name": "Mesh",
+       "className": "SpecialMesh",
+       "properties": {
+        "MeshType": "Sphere"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CleanACat_Cat_Thunder_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.14,
+         0.7,
+         0.211
+        ],
+        "orientation": [
+         [
+          0.9563,
+          -0.0558,
+          0.287
+         ],
+         [
+          0.0,
+          0.9816,
+          0.1908
+         ],
+         [
+          -0.2924,
+          -0.1825,
+          0.9387
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.21,
+       0.252
+      ],
+      "Color": [
+       0.4118,
+       0.451,
+       0.4902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "children": [
+      {
+       "name": "Mesh",
+       "className": "SpecialMesh",
+       "properties": {
+        "MeshType": "Sphere"
+       }
+      }
+     ],
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Thunder_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.15,
+         0.7,
+         0.211
+        ],
+        "orientation": [
+         [
+          0.9563,
+          -0.0558,
+          0.287
+         ],
+         [
+          0.0,
+          0.9816,
+          0.1908
+         ],
+         [
+          -0.2924,
+          -0.1825,
+          0.9387
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.195,
+       0.234
+      ],
+      "Color": [
+       0.4118,
+       0.451,
+       0.4902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "children": [
+      {
+       "name": "Mesh",
+       "className": "SpecialMesh",
+       "properties": {
+        "MeshType": "Sphere"
+       }
+      }
+     ],
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Thunder_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.26,
+         0.94,
+         0.231
+        ],
+        "orientation": [
+         [
+          -0.7526,
+          -0.0617,
+          0.6556
+         ],
+         [
+          0.6585,
+          -0.0705,
+          0.7493
+         ],
+         [
+          0.0,
+          0.9956,
+          0.0937
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1,
+       0.05,
+       0.4271
+      ],
+      "Color": [
+       0.9608,
+       0.7765,
+       0.2902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Thunder_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.365,
+         1.07,
+         0.256
+        ],
+        "orientation": [
+         [
+          0.6508,
+          0.0819,
+          -0.7548
+         ],
+         [
+          -0.7593,
+          0.0702,
+          -0.647
+         ],
+         [
+          0.0,
+          0.9942,
+          0.1078
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1,
+       0.056,
+       0.0927
+      ],
+      "Color": [
+       0.9608,
+       0.7765,
+       0.2902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Thunder_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.26,
+         0.94,
+         0.231
+        ],
+        "orientation": [
+         [
+          -0.7526,
+          0.0617,
+          -0.6556
+         ],
+         [
+          -0.6585,
+          -0.0705,
+          0.7493
+         ],
+         [
+          0.0,
+          0.9956,
+          0.0937
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1,
+       0.05,
+       0.4271
+      ],
+      "Color": [
+       0.9608,
+       0.7765,
+       0.2902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Thunder_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.365,
+         1.07,
+         0.256
+        ],
+        "orientation": [
+         [
+          0.6508,
+          -0.0819,
+          0.7548
+         ],
+         [
+          0.7593,
+          0.0702,
+          -0.647
+         ],
+         [
+          0.0,
+          0.9942,
+          0.1078
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1,
+       0.056,
+       0.0927
+      ],
+      "Color": [
+       0.9608,
+       0.7765,
+       0.2902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       0.0,
+       -0.27,
+       0.0
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "name": "CleanACat_Cat_Thunder_Loaf_Prop2"
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Thunder_Loaf/9"
+   },
+   "children": [
+    {
+     "name": "CleanACat_Cat_Thunder_Loaf_Bolts_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.475,
+         1.19,
+         0.286
+        ],
+        "orientation": [
+         [
+          -0.719,
+          -0.0827,
+          0.6901
+         ],
+         [
+          0.695,
+          -0.0855,
+          0.7139
+         ],
+         [
+          0.0,
+          0.9929,
+          0.119
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1,
+       0.062,
+       0.4202
+      ],
+      "Color": [
+       0.949,
+       0.7098,
+       0.2275
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         0.1678,
+         -0.0138,
+         -0.5152
+        ],
+        "orientation": [
+         [
+          -0.719,
+          0.695,
+          0.0
+         ],
+         [
+          -0.0827,
+          -0.0855,
+          0.9929
+         ],
+         [
+          0.6901,
+          0.7139,
+          0.119
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Cat_Thunder_Loaf/9",
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Thunder_Loaf_Bolts_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.475,
+         1.19,
+         0.286
+        ],
+        "orientation": [
+         [
+          -0.719,
+          0.0827,
+          -0.6901
+         ],
+         [
+          -0.695,
+          -0.0855,
+          0.7139
+         ],
+         [
+          0.0,
+          0.9929,
+          0.119
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1,
+       0.062,
+       0.4202
+      ],
+      "Color": [
+       0.949,
+       0.7098,
+       0.2275
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       0.0,
+       0.94,
+       0.211
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "name": "CleanACat_Cat_Thunder_Loaf_Bolts_Glow"
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Thunder_Loaf/10"
    },
    "children": [
     {
@@ -2384,7 +3394,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Thunder_Loaf/6"
+      "Rojo_Id": "CleanACat_Cat_Thunder_Loaf/10"
      }
     },
     {
@@ -2470,7 +3480,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Thunder_Loaf/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Thunder_Loaf/11"
    },
    "children": [
     {
@@ -2548,7 +3558,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Thunder_Loaf/7"
+      "Rojo_Id": "CleanACat_Cat_Thunder_Loaf/11"
      }
     },
     {

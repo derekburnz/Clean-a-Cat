@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Snowdrop",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Dirty": true,
   "MudCount": 20,
   "TangleCount": 6,
@@ -344,7 +349,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.4718,
+           0.8265,
            0.0
           ],
           "orientation": [
@@ -375,7 +380,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.3234,
+           -0.4659,
            0.3325,
            -0.1995
           ],
@@ -401,153 +406,6 @@
        }
       }
      ]
-    },
-    {
-     "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.4516,
-         -0.5909
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.133,
-       0.133,
-       0.038
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.538,
-         -0.5938
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0864,
-       0.0864,
-       0.038
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Head",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.5979,
-         -0.5966
-        ],
-        "orientation": [
-         [
-          0.7071,
-          -0.7071,
-          0.0
-         ],
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.0465,
-       0.0465,
-       0.038
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
     },
     {
      "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Head",
@@ -2386,7 +2244,7 @@
           "position": [
            -0.1294,
            1.5647,
-           -0.5252
+           -0.5072
           ],
           "orientation": [
            [
@@ -2410,7 +2268,7 @@
         "Size": [
          0.2622,
          0.1214,
-         0.2395
+         0.2034
         ],
         "Color": [
          0.4941,
@@ -2429,7 +2287,7 @@
           "position": [
            0.0874,
            -0.0432,
-           0.0
+           -0.0006
           ],
           "orientation": [
            [
@@ -2464,7 +2322,7 @@
           "position": [
            0.0017,
            1.4589,
-           -0.5684
+           -0.5518
           ],
           "orientation": [
            [
@@ -2488,7 +2346,7 @@
         "Size": [
          0.1748,
          0.0903,
-         0.1501
+         0.1169
         ],
         "Color": [
          0.4941,
@@ -2560,7 +2418,7 @@
         "position": [
          -0.042,
          1.5215,
-         -0.5252
+         -0.5078
         ],
         "orientation": [
          [
@@ -3241,7 +3099,7 @@
          "CFrame": {
           "position": [
            -0.437,
-           1.2762,
+           1.2587,
            -0.3415
           ],
           "orientation": [
@@ -3319,7 +3177,7 @@
          "CFrame": {
           "position": [
            -0.4484,
-           1.2097,
+           1.1922,
            -0.4223
           ],
           "orientation": [
@@ -3368,7 +3226,7 @@
          "CFrame": {
           "position": [
            -0.4484,
-           1.2097,
+           1.1922,
            -0.3415
           ],
           "orientation": [
@@ -3417,7 +3275,7 @@
          "CFrame": {
           "position": [
            -0.4484,
-           1.2097,
+           1.1922,
            -0.2608
           ],
           "orientation": [
@@ -3464,7 +3322,7 @@
        "OptionalCFrame": {
         "position": [
          -0.437,
-         1.2524,
+         1.235,
          -0.3415
         ],
         "orientation": [
@@ -3504,7 +3362,7 @@
          "CFrame": {
           "position": [
            0.437,
-           1.2762,
+           1.2587,
            -0.3415
           ],
           "orientation": [
@@ -3582,7 +3440,7 @@
          "CFrame": {
           "position": [
            0.4484,
-           1.2097,
+           1.1922,
            -0.2608
           ],
           "orientation": [
@@ -3631,7 +3489,7 @@
          "CFrame": {
           "position": [
            0.4484,
-           1.2097,
+           1.1922,
            -0.3415
           ],
           "orientation": [
@@ -3680,7 +3538,7 @@
          "CFrame": {
           "position": [
            0.4484,
-           1.2097,
+           1.1922,
            -0.4223
           ],
           "orientation": [
@@ -3727,7 +3585,7 @@
        "OptionalCFrame": {
         "position": [
          0.437,
-         1.2524,
+         1.235,
          -0.3415
         ],
         "orientation": [
@@ -4029,7 +3887,7 @@
          "CFrame": {
           "position": [
            -0.421,
-           1.1009,
+           1.0835,
            -0.3871
           ],
           "orientation": [
@@ -4118,7 +3976,7 @@
          "CFrame": {
           "position": [
            -0.414,
-           1.1813,
+           1.1639,
            -0.2942
           ],
           "orientation": [
@@ -4176,7 +4034,7 @@
        "OptionalCFrame": {
         "position": [
          -0.437,
-         1.0995,
+         1.082,
          -0.3852
         ],
         "orientation": [
@@ -4215,7 +4073,7 @@
          "CFrame": {
           "position": [
            0.421,
-           1.0997,
+           1.0823,
            -0.3828
           ],
           "orientation": [
@@ -4304,7 +4162,7 @@
          "CFrame": {
           "position": [
            0.414,
-           1.2165,
+           1.199,
            -0.4211
           ],
           "orientation": [
@@ -4362,7 +4220,7 @@
        "OptionalCFrame": {
         "position": [
          0.437,
-         1.0995,
+         1.082,
          -0.3852
         ],
         "orientation": [
@@ -4402,7 +4260,7 @@
           "position": [
            0.0019,
            1.5819,
-           -0.0145
+           -0.0023
           ],
           "orientation": [
            [
@@ -4491,7 +4349,7 @@
           "position": [
            0.0261,
            1.5757,
-           0.0912
+           0.1034
           ],
           "orientation": [
            [
@@ -4549,7 +4407,7 @@
         "position": [
          0.0,
          1.596,
-         -0.0136
+         -0.0014
         ],
         "orientation": [
          [
@@ -4572,6 +4430,447 @@
       }
      },
      "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Fluff03"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Snowdrop_Dirty_Sit/53"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.399,
+           1.6815,
+           -0.38
+          ],
+          "orientation": [
+           [
+            0.9511,
+            -0.309,
+            0.0
+           ],
+           [
+            0.309,
+            0.9511,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1064,
+         0.3344,
+         0.152
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.5996,
+           -0.5543,
+           0.285
+          ],
+          "orientation": [
+           [
+            0.9511,
+            0.309,
+            0.0
+           ],
+           [
+            -0.309,
+            0.9511,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Snowdrop_Dirty_Sit/53",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2945,
+           1.7622,
+           -0.4275
+          ],
+          "orientation": [
+           [
+            -0.9985,
+            0.0,
+            -0.054
+           ],
+           [
+            -0.054,
+            0.0,
+            0.9985
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0475,
+         0.0475,
+         0.352
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2185,
+           1.957,
+           -0.456
+          ],
+          "orientation": [
+           [
+            -0.4961,
+            -0.3028,
+            -0.8137
+           ],
+           [
+            -0.8682,
+            0.173,
+            0.465
+           ],
+           [
+            0.0,
+            0.9372,
+            -0.3487
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0475,
+         0.0428,
+         0.1634
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.133,
+           1.9665,
+           -0.4845
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.133,
+         0.133,
+         0.133
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Ball"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.133,
+           1.9063,
+           -0.4845
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            -1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0633,
+         0.1393,
+         0.1393
+        ],
+        "Color": [
+         1.0,
+         1.0,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.133,
+           1.843,
+           -0.4845
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            -1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0633,
+         0.19,
+         0.19
+        ],
+        "Color": [
+         1.0,
+         1.0,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.133,
+           1.7797,
+           -0.4845
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            -1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0633,
+         0.2407,
+         0.2407
+        ],
+        "Color": [
+         1.0,
+         1.0,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.969,
+         -0.095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Snowdrop_Dirty_Sit_Prop"
     }
    ],
    "properties": {
