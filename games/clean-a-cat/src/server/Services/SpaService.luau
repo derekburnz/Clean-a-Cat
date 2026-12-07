@@ -117,6 +117,7 @@ type Order = {
 local queueOrders: { [Player]: { Order } } = {}
 -- (switch benchGrow) os.clock() when the next customer may join a line that is short of its bench size
 local refillAt: { [Player]: number } = {}
+local DROP_FLAG = "dropButton" -- (issue 1981) the HUD's Drop button puts a carried cat back from anywhere
 local arrivals: { [Player]: ArrivalRules.Clock } = {} -- (switch arrivalClock, issue 2000) each player's arrival clock
 -- The save's play time when it loaded and the os.clock() then, for the heart bars' first minutes.
 local playBase: { [Player]: { play: number, at: number } } = {}
@@ -1004,7 +1005,12 @@ local function onCatBack(player: Player)
 		return
 	end
 	local counter = LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big()
-	if not standsNear(player, takeSpot(player, 1, counter), CarryRules.TAKE_REACH) then
+	-- (switch dropButton, issue 1981) the HUD's Drop button works wherever the player stands: the cat goes back to
+	-- its own kept place with its own bar, so where they stand gains nothing. Without it, only by the front place.
+	if
+		not LiveFlags.isOn(DROP_FLAG)
+		and not standsNear(player, takeSpot(player, 1, counter), CarryRules.TAKE_REACH)
+	then
 		return
 	end
 	local kind = cat.kind :: string

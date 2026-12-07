@@ -70,6 +70,7 @@ local CatPassWindow = require(script:WaitForChild("CatPassWindow"))
 local CheckinCard = require(script:WaitForChild("CheckinCard"))
 local Comfort = require(script:WaitForChild("Comfort"))
 local CrateWindow = require(script:WaitForChild("CrateWindow"))
+local DropButton = require(script:WaitForChild("HUD"):WaitForChild("DropButton"))
 local EventBanner = require(script:WaitForChild("EventBanner"))
 local FeedbackCard = require(script:WaitForChild("FeedbackCard"))
 local GiftCard = require(script:WaitForChild("GiftCard"))
@@ -119,6 +120,7 @@ local BUBBLE_OVER_STRIP = 10 -- real px between the compact recap strip and Suds
 local windows: { [string]: Frame } = {}
 local settingsListeners: { (SettingsRules.Settings) -> () } = {}
 local walkListeners: { () -> () } = {}
+local dropListeners: { () -> () } = {}
 local buildTrackListeners: { (key: string, ready: boolean) -> () } = {}
 local toastLabel: TextLabel? = nil
 local revealRecap: RBXScriptConnection? = nil -- shows the recap again when the window over it closes
@@ -383,6 +385,12 @@ function UI.init()
 			listener()
 		end
 	end)
+	-- (switch dropButton, issue 1981) the Drop button at the bottom middle while a cat is carried
+	DropButton.build(playerGui, function()
+		for _, listener in dropListeners do
+			listener()
+		end
+	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
@@ -513,6 +521,16 @@ end
 
 function UI.onWalk(fn: () -> ())
 	table.insert(walkListeners, fn)
+end
+
+-- (switch dropButton, issue 1981) Shows or hides the Drop button (CarryController, while a cat is in the arms);
+-- UI.onDrop(fn) runs fn when it is pressed.
+function UI.setDrop(shown: boolean)
+	DropButton.set(shown)
+end
+
+function UI.onDrop(fn: () -> ())
+	table.insert(dropListeners, fn)
 end
 
 -- The wash step's tool under the finger (switch toolCursor): `at` is where the finger is (nil when it lifts), and
