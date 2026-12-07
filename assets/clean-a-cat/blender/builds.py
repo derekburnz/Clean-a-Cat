@@ -191,12 +191,13 @@ def _letters(r, swatch, z_face, depth):
 
 
 def build_sign(tier, mat):
-    """Tier 1 wood, 2 neon, 3 gold. Roblox axes: the wall's face at z=0, the board in front of it (-Z), its
+    """Tier 0 worn (#1864: the Sign line starts with a worn one before wood), 1 wood, 2 neon, 3 gold. Roblox axes: the wall's face at z=0, the board in front of it (-Z), its
     bottom at y=0, centred on x."""
     name = SIGN % tier
     b, g, bulbs = RB(), RB(), RB()
     z0 = -ST                                               # the board's front face
-    board, frame, letters = {1: ("wood_light", "caramel_wood", "spa_cream"),
+    board, frame, letters = {0: ("fur_dusty", "fur_bramble", "spa_tile"),
+                             1: ("wood_light", "caramel_wood", "spa_cream"),
                              2: ("fur_ink", "spa_mint", "spa_bubblegum"),
                              3: ("gold_mid", "gold_dark", "pearl")}[tier]
     b.span((-SW / 2, 0.0, z0), (SW / 2, SH, -0.01), board)
@@ -204,9 +205,16 @@ def build_sign(tier, mat):
     for y0, y1 in ((-fr, 0.0), (SH, SH + fr)):             # top and bottom of the frame
         (g if tier == 2 else b).span((-SW / 2 - fr, y0, z0 - 0.06), (SW / 2 + fr, y1, -0.01), frame)
     for x0, x1 in ((-SW / 2 - fr, -SW / 2), (SW / 2, SW / 2 + fr)):
+        if tier == 0 and x0 > 0:                           # the worn sign has lost one end of its frame
+            continue
         (g if tier == 2 else b).span((x0, 0.0, z0 - 0.06), (x1, SH, -0.01), frame)
     _letters(g if tier == 2 else b, letters, z0, 0.08)
-    if tier == 1:                                          # a brass screw in each corner of the board
+    if tier == 0:                                          # two mismatched planks nailed over the frame's cracks
+        for x, y, w in ((-SW / 2 + 1.5, SH + fr / 2, 1.5), (SW / 2 - 2.2, -fr / 2, 1.9)):
+            b.box((x, y, z0 - 0.085), (w, 0.26, 0.06), "fur_hazel")
+            for sx in (1, -1):
+                b.box((x + sx * (w / 2 - 0.14), y, z0 - 0.125), (0.08, 0.08, 0.04), "fur_charcoal")
+    elif tier == 1:                                        # a brass screw in each corner of the board
         for sx in (1, -1):
             for y in (0.17, SH - 0.17):
                 b.box((sx * (SW / 2 - 0.2), y, z0 - 0.025), (0.12, 0.12, 0.05), "brass")
@@ -970,7 +978,7 @@ def grooming_rbx_extras():
 ASSETS = {GARDEN: (build_front_garden, 5000)}
 for _t in (1, 2, 3, 4):
     ASSETS[COUNTER % _t] = (lambda mat, t=_t: build_counter(t, mat), 1500)
-for _t in (1, 2, 3):
+for _t in (0, 1, 2, 3):
     ASSETS[SIGN % _t] = (lambda mat, t=_t: build_sign(t, mat), 3000)
 ASSETS.update({PLANT: (build_potted_plant, 800), PAPER: (build_wallpaper, 6000), TANK: (build_fish_tank, 2500),
                CHANDELIER: (build_chandelier, 2500), RUG: (build_rug, 800)})
