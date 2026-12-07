@@ -162,6 +162,7 @@ local function openNow(): boolean
 end
 local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
 local CRATES_H = 56 -- design px: the crates row
+local FACES_FLAG = "petFaces"
 local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
 local picked = CrateRules.PLAYER_SLOT
@@ -617,7 +618,20 @@ local function drawSlot(
 	whoIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	whoIcon.Position = UDim2.fromScale(0.5, 0.5)
 	whoIcon.Size = UDim2.fromScale(0.7, 0.7)
-	Icons.draw(if row.locked then "Lock" elseif row.helper then "Helper" else "Paw", whoIcon)
+	-- (switch petFaces, issue 1996, Derek 2026-12-07: "in pets the helpers all look the same for symbol/icon but
+	-- should be different") a helper's row shows that helper's own face, as the Helpers window does
+	local own = if row.helper then `Staff{row.helper}` else nil
+	if own and not row.locked and Icons.IMAGES[own] and LiveFlags.isOn(FACES_FLAG) then
+		whoIcon.Size = UDim2.fromScale(0.86, 0.86)
+		Icons.draw(own, whoIcon)
+		for _, piece in whoIcon:GetDescendants() do
+			if piece:IsA("ImageLabel") and piece:FindFirstChildOfClass("UICorner") == nil then
+				Kit.corner(piece, UDim.new(0.5, 0)) -- the square picture stays inside the ring
+			end
+		end
+	else
+		Icons.draw(if row.locked then "Lock" elseif row.helper then "Helper" else "Paw", whoIcon)
+	end
 
 	local text = frame("Text", card)
 	text.Position = UDim2.fromOffset(s.who + 12, 0)
