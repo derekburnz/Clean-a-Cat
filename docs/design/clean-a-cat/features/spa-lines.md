@@ -139,6 +139,7 @@ Rule: a build stays only if it is a step on one of the eight lines or a room. Ev
 | VIP Room | Keep | Its door stays where it is |
 | Second Builder | Keep | Not a world model |
 | Warm Towel Rack | Park | The two racks in note 59 stand on the open floor |
+| Garden, on a plot with the hotel wing (switch `hotelWing`) | Park | The wing covers the side yard. The row is hidden there; a save that already built it keeps both perks |
 | Front Garden | Park | Clashes with the new door and the customers' walk |
 | Grooming Room, Cat Cafe Corner, Rooftop Sun Deck | Park | No line; after launch |
 | Bubble Bath, Pawdicure | Park | Already marked for later |
