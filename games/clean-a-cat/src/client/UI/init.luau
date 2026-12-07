@@ -601,8 +601,9 @@ function UI.setHotel(state: any, skew: number)
 	HotelWindow.set(state, skew)
 end
 
--- fn(room, hours) when a stay is picked on the hotel's card; fn(room) for one ready room, fn(nil) for Collect all.
-function UI.onHotelBook(fn: (room: number, hours: number) -> ())
+-- fn(room, length) when a stay is picked on the hotel's card: hours, or minutes with hotelBig on, as the server
+-- reads it. fn(room) for one ready room, fn(nil) for Collect all.
+function UI.onHotelBook(fn: (room: number, length: number) -> ())
 	HotelWindow.onBook(fn)
 end
 

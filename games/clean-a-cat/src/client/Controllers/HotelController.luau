@@ -5,8 +5,9 @@
 --     over, else "Front desk"; a tap opens the hotel's card (UI/HotelWindow), never anything by itself;
 --   * a bubble over each bed (UI/HotelBubble): the time left while a guest sleeps, gold with its coins once ready;
 --   * a "Check out" prompt on each ready bed, which collects that room.
--- The card's stay buttons ask BookStay(room, hours) and its Collect buttons CollectRoom(room?). The server checks the
--- room, the hours, the guest, the distance and the time, and pays; nothing here decides anything.
+-- The card's stay buttons ask BookStay(room, length) and its Collect buttons CollectRoom(room?). `length` is hours,
+-- or minutes with hotelBig on, exactly as the server reads it. The server checks the room, the length, the guest, the
+-- distance and the time, and pays; nothing here decides anything.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -159,11 +160,11 @@ function HotelController.Start()
 		UI.setHotel(state, skew)
 		refresh()
 	end)
-	UI.onHotelBook(function(room: number, hours: number)
+	UI.onHotelBook(function(room: number, length: number)
 		if not on() then
 			return
 		end
-		Remotes.event(HotelRules.BOOK_REMOTE):FireServer(room, hours)
+		Remotes.event(HotelRules.BOOK_REMOTE):FireServer(room, length)
 	end)
 	UI.onHotelCollect(collect)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelRules.FLAG)

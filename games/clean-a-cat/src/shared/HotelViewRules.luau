@@ -27,6 +27,18 @@ HotelViewRules.GIFT_WORDS = table.freeze({
 	crate = "Crate",
 }) :: { [string]: string }
 
+-- (hotelBig, issue 1860) What each rolled reward is called on the stay's card. Said as the thing the player gets,
+-- not as a rule, because the words are read by children: "Coins twice", not "a 2x coin multiplier".
+HotelViewRules.REWARD_WORDS = table.freeze({
+	payFive = "Coins five times",
+	crateRoyal = "Royal Crate",
+	crateGarden = "Garden Crate",
+	crateBubble = "Bubble Crate",
+	supply3 = "3 spa supplies",
+	payTwice = "Coins twice",
+	none = "Just the coins",
+}) :: { [string]: string }
+
 export type State = {
 	open: boolean,
 	rooms: number,
@@ -40,7 +52,16 @@ export type Option = {
 	label: string, -- "4 hours"
 	pay: number, -- coins for this guest
 	chances: string, -- "Bonus coins 75% · Bow 18% · Crate 7%"
+	-- (hotelBig, issue 1860) the four lengths in minutes. `minutes` is what the booking asks the server for, `best`
+	-- the best reward the length can roll ("Royal Crate") for the card's one line, and `rolls` every reward it can
+	-- roll with its percent, for the card's list. All nil with the switch off.
+	minutes: number?,
+	best: string?,
+	rolls: { Chance }?,
 }
+
+-- (hotelBig) One reward a stay can roll, with its percent and the words the card shows.
+export type Chance = { reward: string, percent: number, words: string }
 
 export type Room = {
 	room: number,
@@ -93,6 +114,51 @@ function HotelViewRules.hoursText(hours: number): string
 	return if hours == 1 then "1 hour" else `{hours} hours`
 end
 
+-- (hotelBig) "10 minutes", "1 hour", "8 hours": whole hours as hours, the rest as minutes, so the shortest stays
+-- read as the short stays they are.
+function HotelViewRules.minutesText(minutes: number): string
+	if minutes >= 60 and minutes % 60 == 0 then
+		return HotelViewRules.hoursText(minutes // 60)
+	end
+	return if minutes == 1 then "1 minute" else `{minutes} minutes`
+end
+
+-- (hotelBig) Every reward a stay of `minutes` can roll, rarest first, each with its percent and its words. `types`
+-- is the crateTypes switch: without it the Garden and Royal crates fold into the Bubble Crate (HotelRules.rollList),
+-- so the list stays true to what this server can actually give.
+function HotelViewRules.rolls(minutes: number, types: boolean?): { Chance }
+	local out: { Chance } = {}
+	for _, chance in HotelRules.rollList(minutes, types) do
+		table.insert(out, {
+			reward = chance.reward,
+			percent = chance.percent,
+			words = HotelViewRules.REWARD_WORDS[chance.reward] or chance.reward,
+		})
+	end
+	return out
+end
+
+-- (hotelBig) The card's chance list, one reward a line, in the order rolls gives them: "Coins twice 15%". One a
+-- line, because four cards across leave no room to read two chances side by side on a phone.
+function HotelViewRules.rollLines(rolls: { Chance }): string
+	local parts: { string } = {}
+	for _, chance in rolls do
+		table.insert(parts, `{chance.words} {chance.percent}%`)
+	end
+	return table.concat(parts, "\n")
+end
+
+-- (hotelBig) The best reward a stay of `minutes` can roll, for the card's single line: the rarest one that is an
+-- extra, so "Just the coins" is never called the best thing a stay can bring. Nil when it can bring nothing extra.
+function HotelViewRules.bestRoll(minutes: number, types: boolean?): string?
+	for _, chance in HotelViewRules.rolls(minutes, types) do
+		if chance.reward ~= "none" then
+			return chance.words
+		end
+	end
+	return nil
+end
+
 -- Time left, calm: "3h 12m", "12m", "under 1m". Never seconds.
 function HotelViewRules.leftText(seconds: number): string
 	if seconds < 60 then
@@ -119,10 +185,29 @@ function HotelViewRules.chancesText(hours: number): string
 	return if #parts > 0 then `{first}\n{table.concat(parts, " · ")}` else first
 end
 
--- The three stays for `guest` (or for a Common guest when none waits, so the card still shows the pay).
-function HotelViewRules.options(guest: HotelRules.Guest?): { Option }
+-- The three stays for `guest` (or for a Common guest when none waits, so the card still shows the pay). With
+-- `big` (switch hotelBig) the four lengths in minutes instead, each with its own reward list; `types` is crateTypes.
+function HotelViewRules.options(
+	guest: HotelRules.Guest?,
+	big: boolean?,
+	types: boolean?
+): { Option }
 	local rarity = if guest then guest.rarity else "Common"
 	local out: { Option } = {}
+	if big then
+		for _, minutes in HotelRules.MINUTES do
+			table.insert(out, {
+				hours = minutes / 60,
+				minutes = minutes,
+				label = HotelViewRules.minutesText(minutes),
+				pay = HotelRules.payMinutes(minutes, rarity, true),
+				chances = "",
+				best = HotelViewRules.bestRoll(minutes, types),
+				rolls = HotelViewRules.rolls(minutes, types),
+			})
+		end
+		return out
+	end
 	for _, hours in HotelRules.HOURS do
 		table.insert(out, {
 			hours = hours,

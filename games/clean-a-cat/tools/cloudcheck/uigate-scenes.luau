@@ -1104,6 +1104,49 @@ local SCENES = {
 			UI.open("Hotel")
 		end,
 	},
+	-- (hotelBig, issue 1860) the four lengths in minutes, each card with the best reward it can bring and every
+	-- chance it has; with crateTypes on, so the Garden and Royal crates are in the lists.
+	{
+		"HotelBig",
+		function()
+			flag("catHotel", true)
+			flag("hotelBig", true)
+			flag("crateTypes", true)
+			local t = os.time()
+			UI.setHotel({
+				open = true,
+				rooms = 3,
+				stays = {
+					["2"] = {
+						kind = "Cotton",
+						rarity = "Common",
+						minutes = 30,
+						endsAt = t + 12 * 60,
+					},
+				},
+				guest = { kind = "LilacCloud", rarity = "Epic" },
+				now = t,
+			}, 0)
+			UI.open("Hotel")
+		end,
+	},
+	-- the same four cards with no crateTypes: the typed crates fold into the Bubble Crate, so the list stays true
+	{
+		"HotelBigPlain",
+		function()
+			flag("catHotel", true)
+			flag("hotelBig", true)
+			local t = os.time()
+			UI.setHotel({
+				open = true,
+				rooms = 4,
+				stays = {},
+				guest = { kind = "Marble", rarity = "Legendary" },
+				now = t,
+			}, 0)
+			UI.open("Hotel")
+		end,
+	},
 	{
 		"HotelFull",
 		function()
