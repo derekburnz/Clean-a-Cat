@@ -500,6 +500,8 @@ LiveFlags.KEYS = {
 	"bowClear", -- (issue 1958, Sync-Agent on dev 2026-12-07: "the step list covers the bow on Epic cats") the wash step list's card stands down for the bow step, whose bow and yellow outline are drawn on the cat behind the card's corner on a big cat, and the step pips take its place on the top line (HUD, StepList); needs washChecklist; client only; off by default
 	"hotelBig", -- (issue 1860, Derek 2026-12-06) the Cat Hotel rework: stays of 10 and 30 minutes, 1 hour and 8 hours paying 150, 400, 750 and 4,000 coins before the rarity, the 4 hour stay gone, and every checkout rolling one reward on top of the coins (the stay's coins again or five times, 3 uses of a supply, a Bubble, Garden or Royal crate, or nothing extra), with the list and its percents shown on each stay's button before it is picked (HotelRules, HotelService, UI/HotelWindow); stays cost nothing and cannot be hurried with Robux, so no paid random item; Garden and Royal crates need crateTypes and fold into the Bubble Crate without it; needs catHotel; server and client; read the coin rate a day after it goes on; off by default
 	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
+	"hotelRing", -- (with hotelBig) the ring sign over each hotel room fills clockwise with small glowing pieces as the stay runs, and a done stay's ring is all lit, glows and bobs gently until the cat is collected; a free room shows no ring; Reduced Motion: no bob (Effects/HotelRing, issue 1860); client only; off by default
+	"hotelRoll", -- (with hotelBig) at checkout the guest's suitcase hops out of the room and pops open, then a board over it spins the stay's reward pictures past and stops on the one the server rolled, with a burst in its colour and the coins it paid; a tap skips; Claim all shows the first room only; Reduced Motion: one card with the reward (Effects/HotelRoll, issue 1860); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -971,6 +973,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	bowClear = true,
 	hotelBig = true,
 	ownerSit = true,
+	hotelRing = true,
+	hotelRoll = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
