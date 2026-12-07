@@ -668,14 +668,74 @@ def snow_standard(ctx):
     G.box(tuple(c + lean @ Vector((0, -0.01, 0))), (0.11, 0.09, 0.11), NEON_SKY, rot=lean @ _ry(45))
 
 
+# Clockwork (#1887) ---------------------------------------------------------------------------------------------
+def clock_hat(ctx):
+    """Clockwork: a dark top hat with a gold band and a gold gear on its front, a lit sky gem at the gear's heart.
+    Ours, not from the library."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, -0.3, 0.27))
+    P.cyl((0, 0, 0.03), 0.36, 0.06, "fur_seal", segments=10)             # the brim
+    P.cyl((0, 0, 0.23), 0.25, 0.36, "fur_seal", segments=10)             # the crown
+    P.cyl((0, 0, 0.11), 0.265, 0.09, GOLD, segments=10)                  # its band
+    P.cyl((0, -0.27, 0.29), 0.11, 0.05, GOLD, rot=_rx(90), segments=8)   # the gear
+    for k in range(4):                                                   # its eight teeth, as four bars
+        P.box((0, -0.27, 0.29), (0.3, 0.03 - 0.005 * k, 0.055), GOLD, rot=_ry(45 * k))
+    G.box((0, -0.3, 0.29), (0.08, 0.05, 0.08), NEON_SKY, rot=_ry(45))
+
+
+def wind_key(ctx):
+    """Clockwork's back piece: a big gold wind-up key standing in a brass socket behind the shoulders, a lit sky
+    gem through the middle of each of its two round wings."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.14
+    G = ctx.piece("Key_Glow", "up", (0, y0, 0.56))
+    U.cyl((0, y0, 0.05), 0.15, 0.1, "brass", segments=8)
+    U.box((0, y0, 0.27), (0.08, 0.08, 0.38), GOLD)
+    U.box((0, y0, 0.47), (0.2, 0.09, 0.09), GOLD)
+    for sx in (-1, 1):
+        U.cyl((sx * 0.2, y0, 0.56), 0.15, 0.07, GOLD, rot=_rx(90), segments=8)
+        G.box((sx * 0.2, y0, 0.56), (0.1, 0.11, 0.1), NEON_SKY, rot=_ry(45))
+
+
+# Lantern (#1887) -----------------------------------------------------------------------------------------------
+def lantern_top(ctx):
+    """Lantern: a round red paper lantern on its head between gold caps, a lit gold band round its middle and a
+    gold loop on top. Ours, not from the library."""
+    P = ctx.pen("head")
+    G = ctx.piece("Glow", "head", (0, 0, 0.25))
+    P.cyl((0, 0, 0.03), 0.2, 0.06, GOLD, segments=8)
+    P.cyl((0, 0, 0.12), 0.27, 0.14, "bowl_red", segments=8)
+    P.cyl((0, 0, 0.25), 0.31, 0.14, "bowl_red", segments=8)
+    P.cyl((0, 0, 0.38), 0.27, 0.14, "bowl_red", segments=8)
+    P.cyl((0, 0, 0.47), 0.2, 0.06, GOLD, segments=8)
+    P.box((0, 0, 0.54), (0.06, 0.06, 0.1), GOLD)
+    G.cyl((0, 0, 0.25), 0.325, 0.06, NEON_GOLD, segments=8)
+
+
+def lantern_pole(ctx):
+    """Lantern's back piece: a dark pole on a gold foot behind the shoulders with a small red lantern hanging from
+    its arm, a lit gold band round the lantern."""
+    U = ctx.pen("up")
+    y0 = 0.3 if ctx.body == "walk" else 0.14
+    G = ctx.piece("Lamp_Glow", "up", (0.22, y0, 0.45))
+    U.box((0, y0, 0.06), (0.26, 0.14, 0.14), GOLD)
+    U.box((0, y0, 0.4), (0.06, 0.06, 0.62), "fur_seal")
+    U.box((0.11, y0, 0.665), (0.3, 0.05, 0.05), "fur_seal")
+    U.box((0.22, y0, 0.62), (0.03, 0.03, 0.1), GOLD)
+    U.cyl((0.22, y0, 0.56), 0.07, 0.04, GOLD, segments=8)
+    U.cyl((0.22, y0, 0.45), 0.11, 0.2, "bowl_red", segments=8)
+    U.cyl((0.22, y0, 0.34), 0.07, 0.04, GOLD, segments=8)
+    G.cyl((0.22, y0, 0.45), 0.12, 0.07, NEON_GOLD, segments=8)
+
+
 PROPS = {"Stardust": ("Head", star_tiara), "Sherbet": ("Head", sundae_top), "Rosette": ("Head", rose_crown),
          "Prism": ("Head", crystal_horn), "Jade": ("Head", lotus_horns), "Bathtile": ("Head", shower_cap),
          "Phoenix": ("Head", flame_crest), "Moonstag": ("Head", moon_antlers), "Djinn": ("Head", djinn_turban),
-         "WhiteTiger": ("Head", frost_circlet)}
+         "WhiteTiger": ("Head", frost_circlet), "Clockwork": ("Head", clock_hat), "Lantern": ("Head", lantern_top)}
 PROPS2 = {"Stardust": ("Back", comet_back), "Sherbet": ("Back", heart_wings), "Rosette": ("Back", rose_fan),
           "Prism": ("Back", rainbow_arc), "Jade": ("Back", dragon_back), "Bathtile": ("Back", bubble_trail),
           "Phoenix": ("Back", fire_wings), "Moonstag": ("Back", spirit_grove), "Djinn": ("Back", magic_lamp),
-          "WhiteTiger": ("Back", snow_standard)}
+          "WhiteTiger": ("Back", snow_standard), "Clockwork": ("Back", wind_key), "Lantern": ("Back", lantern_pole)}
 # Extra objects a piece draws (Ctx.piece): cat -> {suffix: the object it hangs from, or "Tail"}.
 PIECES = {"Stardust": {"Glow": "Prop", "Comet_Glow": "Prop2", "Tail_Star": "Tail", "Tail_Star_Glow": "Tail"},
           "Sherbet": {"Cherry_Glow": "Prop", "Wings_Glow": "Prop2"},
@@ -684,7 +744,8 @@ PIECES = {"Stardust": {"Glow": "Prop", "Comet_Glow": "Prop2", "Tail_Star": "Tail
           "Jade": {"Glow": "Prop", "Spines_Glow": "Prop2", "Wings_Glow": "Prop2", "Tail_Pearl_Glow": "Tail"},
           "Bathtile": {"Duck_Glow": "Prop", "Bubbles_Glow": "Prop2"},
           "Phoenix": {"Glow": "Prop", "Wings_Glow": "Prop2"}, "Moonstag": {"Glow": "Prop", "Grove_Glow": "Prop2"},
-          "Djinn": {"Glow": "Prop"}, "WhiteTiger": {"Gem_Glow": "Prop", "Flake_Glow": "Prop2"}}
+          "Djinn": {"Glow": "Prop"}, "WhiteTiger": {"Gem_Glow": "Prop", "Flake_Glow": "Prop2"},
+          "Clockwork": {"Glow": "Prop", "Key_Glow": "Prop2"}, "Lantern": {"Glow": "Prop", "Lamp_Glow": "Prop2"}}
 SPECIAL_BUDGET = 2100       # a special cat with two pieces (a roster cat has 1,500)
 
 
@@ -758,6 +819,8 @@ BOW_OWN = {
     "WhiteTiger": (-0.15, 0.0, 0.05, 60.0),   # leaned out past the circlet's spike
     "Phoenix": (-0.15, 0.0, 0.0, 45.0),       # leaned out past the crest
     "Moonstag": (-0.15, 0.0, 0.05, 30.0),     # leaned out past the antler's base
+    "Clockwork": (-0.15, 0.1, -0.1, 90.0),    # on its side against the hat's brim, at the head's corner
+    "Lantern": (-0.15, 0.1, -0.1, 90.0),      # on its side against the lantern, at the head's corner
 }
 
 

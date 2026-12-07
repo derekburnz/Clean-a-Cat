@@ -18,7 +18,7 @@ its own, different in shape and colour at card size and never only by a small ta
                       of each and its number), three potted plants, a papered corner with a roll, the fish tank
                       with its front water taken off, the chandelier, the rug with a tub on it, each Spa Sign
                       over a stretch of shop front, each Rinser on its tub, the Towel Rack, the Cafe Corner,
-                      the Grooming Room and the Sun Deck
+                      the Grooming Room, the Sun Deck and the three Waiting Seats builds
 
 No hands, no money signs (Review-QA's image gate). ui_compose.py trims each to 512 px and adds the ink outline.
 """
@@ -70,6 +70,20 @@ def _twinkles(objs, mat, spots, name="CleanACat_Twinkles"):
 def station(name, turn=0.0):
     def make(mat, makers):
         return _move(_model(makers, mat, name), turn=turn)
+    return make
+
+
+def tub_look(name):
+    """One tub in its look (#1864), without the loose soap bubbles: one of them hangs apart from the tub and would
+    be a stray blob on the card."""
+    def make(mat, makers):
+        keep = []
+        for ob in _model(makers, mat, name):
+            if ob.name.endswith("_Bubbles"):
+                bpy.data.objects.remove(ob, do_unlink=True)
+            else:
+                keep.append(ob)
+        return keep
     return make
 
 
@@ -394,6 +408,12 @@ SHOTS = {
     "shop_Build_CafeCorner": station("CleanACat_Build_CafeCorner"),
     "shop_Build_GroomingRoom": station("CleanACat_Build_GroomingRoom"),
     "shop_Build_SunDeck": station("CleanACat_Build_SunDeck"),
+    # the waiting seats' three builds (#1867, the Seats line of #1864): two chairs, a bench for three, a covered
+    # bench for four
+    **{f"shop_Build_WaitSeats{t}": station(f"CleanACat_Build_WaitSeats{t}") for t in (1, 2, 3)},
+    # the Tub look line's four steps (#1864): wood, porcelain (the tub as it was), marble, gold
+    **{f"shop_Build_TubLook{t}": tub_look("CleanACat_Station_Tub" + k)
+       for t, k in ((1, "_Wood"), (2, ""), (3, "_Marble"), (4, "_Gold"))},
 }
 
 # a view of its own where the shop's low one hides the thing: (azimuth, elevation) in degrees
@@ -410,4 +430,6 @@ VIEWS = {
     **{f"shop_Build_Rinser{t}": (24, 22) for t in (1, 2, 3, 4)},
     "shop_Build_TowelRack": (24, 16), "shop_Build_CafeCorner": (24, 26), "shop_Build_GroomingRoom": (24, 24),
     "shop_Build_SunDeck": (28, 42),
+    **{f"shop_Build_WaitSeats{t}": (24, 22) for t in (1, 2, 3)},
+    **{f"shop_Build_TubLook{t}": (18, 26) for t in (1, 2, 3, 4)},
 }
