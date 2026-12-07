@@ -318,7 +318,6 @@ end
 -- nothing can be rolled that was not shown.
 local function giveReward(
 	player: Player,
-	save: any,
 	stay: HotelRules.Stay,
 	coins: number
 ): (string, string, number)
@@ -368,7 +367,7 @@ local function onCollect(player: Player, rawRoom: unknown)
 		-- an if-statement, not an if-expression: an expression would keep only the first of the three
 		local gift, giftText, extra
 		if big then
-			gift, giftText, extra = giveReward(player, save, stay, coins)
+			gift, giftText, extra = giveReward(player, stay, coins)
 		else
 			gift, giftText, extra = giveGift(player, save, stay, coins)
 		end
