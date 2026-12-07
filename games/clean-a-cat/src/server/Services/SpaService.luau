@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrivalRules = require(Shared:WaitForChild("ArrivalRules"))
 local BenchSave = require(Shared:WaitForChild("BenchSave"))
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
@@ -116,6 +117,8 @@ type Order = {
 local queueOrders: { [Player]: { Order } } = {}
 -- (switch benchGrow) os.clock() when the next customer may join a line that is short of its bench size
 local refillAt: { [Player]: number } = {}
+local DROP_FLAG = "dropButton" -- (issue 1981) the HUD's Drop button puts a carried cat back from anywhere
+local arrivals: { [Player]: ArrivalRules.Clock } = {} -- (switch arrivalClock, issue 2000) each player's arrival clock
 -- The save's play time when it loaded and the os.clock() then, for the heart bars' first minutes.
 local playBase: { [Player]: { play: number, at: number } } = {}
 -- Whether the last heart tick was still in the first minutes (no cat leaves), to see the moment they end.
@@ -294,9 +297,27 @@ local function waitingSize(player: Player): number
 end
 
 -- (switch benchGrow) Whether a customer may join now: always when the line is empty, else one each
--- bench.refillSeconds (6 less one per built tub) after the line came up short.
+-- bench.refillSeconds (6 less one per built tub) after the line came up short. With arrivalClock (issue 2000) the
+-- arrival clock decides instead (ArrivalRules): slower, and an empty line waits too.
 local function mayJoin(player: Player, length: number): boolean
 	local save = DataService.get(player)
+	if LiveFlags.isOn(ArrivalRules.FLAG) then
+		-- (arrivalClock, issue 2000) arrivals come on the clock: never the moment a place empties, an empty counter
+		-- included. A new spa's first customers are as they were, so the first minute does not change.
+		if save == nil or save.stars <= 0 then
+			return true
+		end
+		local clock = arrivals[player]
+		if clock == nil then
+			clock = ArrivalRules.new()
+			arrivals[player] = clock
+		end
+		return ArrivalRules.may(
+			clock :: ArrivalRules.Clock,
+			os.clock(),
+			BuildRules.arrivalSeconds(save.stations, LiveFlags.isOn)
+		)
+	end
 	if not SpaRules.benchOn(LiveFlags.isOn) or length == 0 or save == nil or save.stars <= 0 then
 		return true
 	end
@@ -367,6 +388,10 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 		local kind = rollCustomer(player)
 		table.insert(q, kind)
 		table.insert(o, newOrder(player, kind, #q, o))
+	end
+	local clock = arrivals[player]
+	if clock and not keepOnly and #q >= size then
+		ArrivalRules.full(clock) -- (arrivalClock) no free place: the count toward the next arrival stops
 	end
 	return q
 end
@@ -980,7 +1005,12 @@ local function onCatBack(player: Player)
 		return
 	end
 	local counter = LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big()
-	if not standsNear(player, takeSpot(player, 1, counter), CarryRules.TAKE_REACH) then
+	-- (switch dropButton, issue 1981) the HUD's Drop button works wherever the player stands: the cat goes back to
+	-- its own kept place with its own bar, so where they stand gains nothing. Without it, only by the front place.
+	if
+		not LiveFlags.isOn(DROP_FLAG)
+		and not standsNear(player, takeSpot(player, 1, counter), CarryRules.TAKE_REACH)
+	then
 		return
 	end
 	local kind = cat.kind :: string
@@ -1861,7 +1891,11 @@ function SpaService.Start()
 				end
 			end
 			if
-				(SpaRules.benchOn(LiveFlags.isOn) or LiveFlags.isOn(SpaRules.TUTORIAL_BENCH_FLAG))
+				(
+					SpaRules.benchOn(LiveFlags.isOn)
+					or LiveFlags.isOn(SpaRules.TUTORIAL_BENCH_FLAG)
+					or LiveFlags.isOn(ArrivalRules.FLAG) -- (arrivalClock) the clock is looked at every second
+				)
 				and LiveFlags.isOn(FLAG)
 				and LiveFlags.isOn(CUSTOMERS_FLAG)
 			then
@@ -1877,7 +1911,12 @@ function SpaService.Start()
 						if player:GetAttribute(SpaRules.BENCH_ATTRIBUTE) ~= size then
 							player:SetAttribute(SpaRules.BENCH_ATTRIBUTE, size)
 						end
-						if before < waitingSize(player) and #queueFor(player) ~= before then
+						local room = waitingSize(player)
+						local clock = arrivals[player]
+						if clock and before >= room then
+							ArrivalRules.full(clock) -- (arrivalClock) full: no count runs toward the next arrival
+						end
+						if before < room and #queueFor(player) ~= before then
 							sendQueue(player)
 						end
 					end
@@ -2101,6 +2140,7 @@ function SpaService.Start()
 		lastSeq[player] = nil
 		queues[player] = nil
 		refillAt[player] = nil
+		arrivals[player] = nil
 		queueOrders[player] = nil
 		playBase[player] = nil
 		noLeaveWas[player] = nil

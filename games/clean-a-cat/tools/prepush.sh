@@ -131,6 +131,7 @@ if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.j
 fi
 bash "$GAME/tools/check-parts-test.sh"
 bash "$GAME/tools/check-sizes-test.sh"
+bash "$GAME/tools/automerge-test.sh"
 echo "== strict types"
 node analyze.mjs --tests
 echo "== unit tests"

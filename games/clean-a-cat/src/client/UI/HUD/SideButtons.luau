@@ -20,6 +20,7 @@ local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local SettledRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettledRules"))
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
@@ -238,6 +239,7 @@ local ALERT_RED = Color3.fromHex("E83A3A") -- the "!" badge (crateMenu), the lau
 local trayOpen = false
 local buttons: { Button } = {}
 local aside = false
+local calm = false -- (firstCalm, issue 2005) before the first wash only SettledRules.CALM_KEEPS show
 -- Motion-FX's arrive motion (issue 528) for a button that unlocks while the player is here: buttons already there
 -- when the row first shows arrive quietly; a later one plays once, as soon as the row is on screen.
 local seen: { [string]: boolean } = {}
@@ -250,6 +252,9 @@ local function tidy(): boolean
 end
 
 local function shown(spec: Spec): boolean
+	if calm and not SettledRules.calmKeeps(spec.window) then
+		return false -- (firstCalm) held back until the first cat is washed
+	end
 	local attribute = spec.attribute
 	if attribute then
 		local value = Players.LocalPlayer:GetAttribute(attribute)
@@ -291,6 +296,9 @@ local function place(spec: Spec): string
 	end
 	if spec.window == "Settings" and LiveFlags.isOn(SETTINGS_MAIN_FLAG) then
 		return "main"
+	end
+	if calm and SettledRules.calmKeeps(spec.window) then
+		return "main" -- (firstCalm) the one button left stands by itself: no More button for it
 	end
 	return spec.tidy or "main"
 end
@@ -483,7 +491,7 @@ local function redraw()
 		-- the open tray reaches the starter pack's side ad on a phone (six tray buttons with spaSupplies), so the ad
 		-- steps aside while the tray is open and comes back when it closes (issue 1598, dev-state gate HudTidyMore)
 		if starterAd then
-			starterAd.setAside(aside or t.Visible)
+			starterAd.setAside(aside or calm or t.Visible)
 		end
 		TipLine.setAside(t.Visible) -- (tipTray) the tutorial's tip pill sat over the tray's top row
 		-- beside the grid, level with its top line
@@ -603,10 +611,22 @@ end
 
 function SideButtons.setAside(on: boolean)
 	if starterAd then
-		starterAd.setAside(on)
+		starterAd.setAside(on or calm)
 	end
 	if aside ~= on then
 		aside = on
+		redraw()
+	end
+end
+
+-- (switch firstCalm, issue 2005) While `on`, only the buttons SettledRules.CALM_KEEPS names show (Settings): Shop,
+-- Build and the rest, the More button and its badge wait until the first cat is washed.
+function SideButtons.setCalm(on: boolean)
+	if calm ~= on then
+		calm = on
+		if starterAd then
+			starterAd.setAside(aside or calm) -- the pack's ad waits with the buttons
+		end
 		redraw()
 	end
 end

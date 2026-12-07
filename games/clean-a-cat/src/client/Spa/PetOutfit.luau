@@ -3,7 +3,7 @@
 -- the client only. Model-Agent's CleanACat_Outfit_<id> is one model with the Attachment OutfitSlot at its pivot and
 -- the attribute Wear ("Head" or "Neck"). It goes into the pet's head joint (the child Model named ..._Head), so
 -- Effects/PetGait's rig, which moves every part of a joint together, carries it as the head nods, and the pet's own
--- ScaleTo sizes it with the pet.
+-- ScaleTo sizes it with the pet. A Head outfit takes out the pet's own head prop (the Model ..._Prop in the head joint).
 --
 --   PetOutfit.put(pet, id) -> Model?   the outfit now on `pet`, or nil when the outfit or the pet's head is missing.
 --                                      Call it on a pet as it was cloned: before it is scaled, moved or posed.
@@ -64,6 +64,14 @@ function PetOutfit.put(pet: Model, id: string): Model?
 	end
 	local wear = outfit:GetAttribute("Wear")
 	local neckWear = wear == PassWearRules.WEAR_NECK
+	if not neckWear then
+		-- (Model-Agent, 2026-12-07) a Head outfit takes the place of the pet's own head prop, which is tall and
+		-- wide: a hat on top of it would float or poke through. The prop on the back (..._Prop2) stays.
+		local prop = jointOf(headJoint, "Prop")
+		if prop then
+			prop:Destroy()
+		end
+	end
 	local pivot = pet:GetPivot()
 	-- the pet's own slot where Model-Agent gave it one, else the place measured from its parts
 	local own = slotIn(pet, if neckWear then PassWearRules.NECK_SLOT else PassWearRules.HEAD_SLOT)

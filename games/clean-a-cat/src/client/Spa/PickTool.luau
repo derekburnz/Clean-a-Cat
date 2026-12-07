@@ -46,6 +46,12 @@ local Icons =
 local PickTool = {}
 
 PickTool.FLAG = PickToolRules.FLAG
+-- (switch toolAuto, issue 1999; Derek, 2026-12-07: "certain things like the trimming claws should auto equip the
+-- proper tool don't make them select tools from the bottom of screen also thats just adding too much friction")
+-- Every hand step has one tool, so there is never a real choice: with this switch each step's tool leaves the table
+-- for the hand by itself the moment its step starts. The tools still sit on the table and the step's one still pops,
+-- so what is in the hand is plain; nothing waits for a tap, no paw points and no row shows at the bottom.
+local AUTO_FLAG = "toolAuto"
 
 -- The wash as ScrubController sees it. The one table is filled in again each frame, never kept.
 export type State = {
@@ -574,6 +580,8 @@ local function rowFor(state: State, now: number): PickToolRules.Row?
 	}
 end
 
+local choose: (step: unknown) -> ()
+
 local function step()
 	local get = source
 	local state = if get and PickTool.on() then get() else nil
@@ -611,6 +619,12 @@ local function step()
 		if (want ~= nil) ~= (was ~= nil) then
 			PickTool.waitingChanged:Fire(want ~= nil)
 		end
+		if want and LiveFlags.isOn(AUTO_FLAG) then
+			-- (toolAuto, issue 1999) the step's tool goes into the hand by itself, at once: the same pick a tap on
+			-- it makes (it pops off the table, the wash goes on), with nothing to tap and no row at the bottom
+			useRow = false
+			choose(want)
+		end
 	end
 
 	local fits = draw(state, now, want ~= nil)
@@ -630,7 +644,8 @@ local function step()
 			useRow = false
 		end
 	end
-	setRow(rowFor(state, now))
+	-- (toolAuto) no row at the bottom: nothing is ever picked by hand
+	setRow(if LiveFlags.isOn(AUTO_FLAG) then nil else rowFor(state, now))
 
 	-- on show somewhere the player can take it: the row whenever the HUD draws it, a gamepad's trigger, or the table
 	-- while it is a fair target
@@ -656,7 +671,7 @@ local function onFrame()
 	pcall(teardown)
 end
 
-local function choose(step: unknown)
+function choose(step: unknown)
 	local want = waitStep
 	if want == nil or type(step) ~= "string" then
 		return
