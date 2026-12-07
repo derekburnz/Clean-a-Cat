@@ -504,6 +504,11 @@ LiveFlags.KEYS = {
 	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
 	"hotelRing", -- (with hotelBig) the ring sign over each hotel room fills clockwise with small glowing pieces as the stay runs, and a done stay's ring is all lit, glows and bobs gently until the cat is collected; a free room shows no ring; Reduced Motion: no bob (Effects/HotelRing, issue 1860); client only; off by default
 	"hotelRoll", -- (with hotelBig) at checkout the guest's suitcase hops out of the room and pops open, then a board over it spins the stay's reward pictures past and stops on the one the server rolled, with a burst in its colour and the coins it paid; a tap skips; Claim all shows the first room only; Reduced Motion: one card with the reward (Effects/HotelRoll, issue 1860); client only; off by default
+	"goSmall", -- (with guideGo; issue 1984, Derek 2026-12-07) the goal card Go button is a small pale button at the right end of its row in place of a full width gold bar; Claim keeps the full width (UI/HUD/QuestTracker); client only; off by default
+	"builtGone", -- (with buildTabs; issue 1990, Derek 2026-12-07) a finished build or upgrade is no longer a row in the Build window, and a tab with nothing left shows one card with a tick and All caught up, more coming soon (UI/BuildWindow); client only; off by default
+	"starterTidy", -- (with starterPack; issue 1995, Derek 2026-12-07) in the Starter Pack window the plus between cards is drawn as two centred bars in place of a text glyph that sat off centre, and the fine print line Nothing random, all are yours to keep is gone (UI/StarterWindow); client only; off by default
+	"toastNear", -- (with toastTop; issue 1997, Derek 2026-12-07) the notice bubble sits about a quarter of the way down the screen, nearer the middle and easier to see, in place of right under the top bar (UI/ToastCard); client only; off by default
+	"inkHoles", -- (issue 1986, Derek 2026-12-07) each menu button caption (Shop, Build, Helpers and the rest) has the same word in ink with a thick ink outline right behind it, so the holes in letters such as o, p and d are ink and the world never shows through (UI/HUD/SideButtons); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -979,6 +984,11 @@ LiveFlags.OFF_BY_DEFAULT = {
 	ownerSit = true,
 	hotelRing = true,
 	hotelRoll = true,
+	goSmall = true,
+	builtGone = true,
+	starterTidy = true,
+	toastNear = true,
+	inkHoles = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
