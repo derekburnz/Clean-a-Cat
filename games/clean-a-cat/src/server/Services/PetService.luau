@@ -43,6 +43,13 @@ local function second(player: Player): boolean
 	return PassService.owns(player, SECOND_PASS)
 end
 
+-- fn(player) after each PetService.show: the player's pets or slots may have changed (HotelService's desk follows
+-- the last spare pet, switch hotelPets).
+local showHooks: { (player: Player) -> () } = {}
+function PetService.onShow(fn: (player: Player) -> ())
+	table.insert(showHooks, fn)
+end
+
 -- Every crate count, every slot's pet, and the pen for the owner.
 function PetService.show(player: Player)
 	local save = DataService.get(player)
@@ -74,6 +81,9 @@ function PetService.show(player: Player)
 	end
 	-- the pets in the pen play in the finished Garden (GardenRules, issue 515)
 	StationService.refreshGarden(player)
+	for _, hook in showHooks do
+		task.spawn(hook, player)
+	end
 end
 
 -- Adds `count` crates of `kind` to the player's save (quests, the check in card, a special visitor) and shows them.

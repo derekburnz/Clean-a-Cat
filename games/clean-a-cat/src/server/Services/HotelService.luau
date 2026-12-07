@@ -74,6 +74,17 @@ local function staysOf(save: any): { [string]: HotelRules.Stay }
 	return stays
 end
 
+-- (switch hotelPets, issue 2001) are the rooms for the player's own pets here?
+local function petsOn(): boolean
+	return HotelRules.petsHere(LiveFlags.isOn)
+end
+
+-- (hotelPets) Does `save` send its own pets now: the switch, and a spare pet to send? Without a spare pet a guest
+-- cat waits at the desk as before, and its stay pays as a Common pet's (HotelRules.leanPay).
+local function petsOnly(save: any): boolean
+	return HotelRules.petsOnly(petsOn(), save.pets, staysOf(save))
+end
+
 local function isOpen(save: any): boolean
 	return HotelRules.open(save.stations, save.expansionUnlocked == true)
 end
@@ -174,7 +185,8 @@ local function drawGuests(player: Player, hotel: Model)
 			cat.Parent = hotel
 		end
 	end
-	local guest = guests[player]
+	-- (hotelPets) nobody waits at the desk while the player has a spare pet to send
+	local guest = if petsOnly(save) then nil else guests[player]
 	local desk = hotel:FindFirstChild(HotelRules.DESK_SPOT, true)
 	if guest and desk and desk:IsA("Attachment") then
 		local at = (desk :: Attachment).WorldCFrame
@@ -222,14 +234,10 @@ local function send(player: Player)
 		open = open,
 		rooms = if open then HotelRules.rooms(save.stations) else 0,
 		stays = if open then staysOf(save) else {},
-		guest = if open then guests[player] else nil,
+		guest = if open and not petsOnly(save) then guests[player] else nil,
+		lean = petsOn(), -- (hotelPets) a guest cat's stay pays as a Common pet's: the stay buttons show that pay
 		now = os.time(),
 	})
-end
-
--- (switch hotelPets, issue 2001) do the rooms take the player's own pets here, with no guest at the desk?
-local function petsOn(): boolean
-	return HotelRules.petsHere(LiveFlags.isOn)
 end
 
 -- Brings the save and the desk up to date: a save whose door was unlocked before catHotel has the hotel built, a built
@@ -254,14 +262,8 @@ local function settle(player: Player): boolean
 		return changed
 	end
 	local stays = staysOf(save)
-	if petsOn() then
-		-- (hotelPets) the player's pets are the guests: nobody waits at the desk
-		if guests[player] ~= nil then
-			guests[player] = nil
-			changed = true
-		end
-		return changed
-	end
+	-- (hotelPets) a guest is kept ready even while the player sends pets: it shows and can be booked only while
+	-- they have no spare pet (petsOnly), and is there the moment the last spare pet goes to bed
 	if guests[player] == nil and HotelRules.freeRoom(stays, HotelRules.rooms(save.stations)) then
 		guests[player] = HotelRules.rollGuest(function()
 			return random:NextNumber()
@@ -310,6 +312,7 @@ local function bookPet(player: Player, save: any, room: number, minutes: number,
 	end
 	local stay = HotelRules.bookPet(stays, room, minutes, pet, os.time())
 	PetService.show(player) -- the pen and the garden: the pet is in its room now
+	settle(player) -- with the last spare pet in bed a guest cat waits at the desk
 	redraw(player)
 	if not LiveFlags.isOn("fewToasts") then
 		NetService.notice(player, `{pet.kind} is asleep in room {room}`)
@@ -331,7 +334,9 @@ local function onBook(player: Player, rawRoom: unknown, rawLength: unknown, rawP
 	if room == nil or minutes == nil or save == nil or not isOpen(save) or not near(player) then
 		return
 	end
-	if petsOn() then
+	-- (hotelPets) with a spare pet the rooms take pets only; with none the guest cat is booked as before, lean
+	local lean = petsOn()
+	if lean and (rawPet ~= nil or petsOnly(save)) then
 		bookPet(player, save, room, minutes, rawPet)
 		return
 	end
@@ -343,7 +348,7 @@ local function onBook(player: Player, rawRoom: unknown, rawLength: unknown, rawP
 		NetService.notice(player, reason or "Can't book that room", "warning")
 		return
 	end
-	HotelRules.book(stays, room, minutes, guest, os.time(), big)
+	HotelRules.book(stays, room, minutes, guest, os.time(), big, lean)
 	guests[player] = nil
 	settle(player)
 	redraw(player)
@@ -351,7 +356,12 @@ local function onBook(player: Player, rawRoom: unknown, rawLength: unknown, rawP
 	if not LiveFlags.isOn("fewToasts") then
 		NetService.notice(player, `{CatRules.displayName(guest.kind)} is asleep in room {room}`)
 	end
-	Telemetry.event(player, "hotel_booked", minutes, { guest.rarity })
+	Telemetry.event(
+		player,
+		"hotel_booked",
+		minutes,
+		{ guest.rarity, if lean then "lean" else "cat" }
+	)
 end
 
 -- The gift for a stay that paid `coins`: what it is, the words for the popup, and the extra coins (bonus or fallback).
@@ -514,6 +524,13 @@ function HotelService.Start()
 				end
 			end)
 	end
+	-- (hotelPets) a pet got, fused or put in a slot: the desk's guest comes or goes with the last spare pet
+	PetService.onShow(function(player: Player)
+		if on() and petsOn() then
+			settle(player)
+			redraw(player)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		guests[player] = nil
 		readyShown[player] = nil

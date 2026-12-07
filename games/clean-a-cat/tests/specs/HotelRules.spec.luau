@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -321,7 +322,6 @@ return function()
 		end)
 
 		it("offers the Garden and Royal crates only when the server can give them", function()
-			local CrateRules = require(Shared:WaitForChild("CrateRules"))
 			local function on(_flag: string): boolean
 				return true
 			end
@@ -525,7 +525,6 @@ return function()
 		)
 
 		it("keeps a pet that is asleep out of the slots, the fuse and the garden", function()
-			local CrateRules = require(Shared:WaitForChild("CrateRules"))
 			local GardenRules = require(Shared:WaitForChild("GardenRules"))
 			local save: any = {
 				workers = {},
@@ -559,6 +558,48 @@ return function()
 			expect(CrateRules.place(save, 1, nil, false, away)).to.equal(true)
 			local fused = CrateRules.fuse(save, { 1, 2, 3 }, away)
 			expect(fused ~= nil).to.equal(true)
+		end)
+
+		it("keeps guest cats for a player with no spare pet, paid as a Common pet", function()
+			-- Design-Agent, 2026-12-07: no dead end at the desk; 24, 60, 114 and 600 coins
+			expect(HotelRules.leanPay(10)).to.equal(24)
+			expect(HotelRules.leanPay(30)).to.equal(60)
+			expect(HotelRules.leanPay(60)).to.equal(114)
+			expect(HotelRules.leanPay(8 * 60)).to.equal(600)
+			-- pets only with the switch and a spare pet
+			local stays: { [string]: HotelRules.Stay } = {}
+			local pen: { CrateRules.Pet } = { { id = 1, kind = "Clover", star = 1 } }
+			local slotted: { CrateRules.Pet } =
+				{ { id = 1, kind = "Clover", star = 1, slot = "player" } }
+			expect(HotelRules.petsOnly(true, pen, stays)).to.equal(true)
+			expect(HotelRules.petsOnly(false, pen, stays)).to.equal(false)
+			expect(HotelRules.petsOnly(true, {}, stays)).to.equal(false)
+			expect(HotelRules.petsOnly(true, slotted, stays)).to.equal(false)
+			-- the last spare pet in bed: guest cats again
+			HotelRules.bookPet(stays, 1, 10, pen[1], 1000)
+			expect(HotelRules.petsOnly(true, pen, stays)).to.equal(false)
+
+			-- a lean stay pays the Common pet's coins whatever the cat, and keeps its mark through a save
+			local guest: HotelRules.Guest = { kind = "Marble", rarity = "Rare" }
+			local stay = HotelRules.book(stays, 2, 60, guest, 1000, true, true)
+			expect(stay.lean).to.equal(true)
+			expect(HotelRules.payStay(stay, true)).to.equal(114)
+			local kept = HotelRules.cleanStays(stays)["2"]
+			expect(kept.lean).to.equal(true)
+			expect(HotelRules.payStay(kept, true)).to.equal(114)
+			-- owning a spare pet is never worse than having none: the lowest pet pays the same
+			for _, minutes in HotelRules.MINUTES do
+				expect(HotelRules.petPay(minutes, "Common", 1) >= HotelRules.leanPay(minutes)).to.equal(
+					true
+				)
+			end
+			-- a stay booked without the mark pays as a cat's always did, and a pet's stay never carries it
+			local full = HotelRules.book(stays, 3, 60, guest, 1000, true)
+			expect(full.lean).to.equal(nil)
+			expect(HotelRules.payStay(full, true)).to.equal(HotelRules.payMinutes(60, "Rare", true))
+			local raw: any = table.clone(stays["1"])
+			raw.lean = true
+			expect(HotelRules.cleanStays({ ["1"] = raw })["1"].lean).to.equal(nil)
 		end)
 
 		it("keeps a well formed pet stay through a save and drops a broken one", function()

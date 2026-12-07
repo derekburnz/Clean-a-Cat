@@ -13,6 +13,8 @@
 -- cats. The desk then shows one spare pet (the one that pays best first); a tap on its face shows the next. The pet
 -- shown is this controller's pick, kept by its id; BookStay sends that id as its third argument and the server
 -- reads the pet from the save, so a made up id books nothing. The Pets window learns which pets are asleep here.
+-- With no spare pet the server's guest cat waits at the desk as before, and its stay pays as a Common pet's
+-- (HotelRules.leanPay), so the desk is never a dead end.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

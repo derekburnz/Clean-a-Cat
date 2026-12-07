@@ -350,18 +350,56 @@ return function()
 			expect(HotelViewRules.stepPet(base, {}, nil, 1)).to.equal(nil)
 		end)
 
-		it("says so with no spare pet, and hides the next pet tap with one", function()
-			local none = HotelViewRules.withPets(hotel(), {}, nil)
-			expect(none.guest).to.equal(nil)
+		it("keeps the guest cat with no spare pet, paid lean", function()
+			-- the server sends its guest cat and says its stay is lean
+			local raw: any = {
+				open = true,
+				rooms = 2,
+				stays = {},
+				guest = { kind = "Marble", rarity = "Rare" },
+				lean = true,
+				now = 900,
+			}
+			local none = HotelViewRules.withPets(HotelViewRules.clean(raw), {}, nil)
+			expect(none.petMode).to.equal(nil)
 			expect(none.spare).to.equal(0)
-			expect(HotelViewRules.bookRoom(none)).to.equal(nil)
-			expect(HotelViewRules.guestLine(none)).to.equal(HotelViewRules.NO_PETS_LINE)
+			local cat = none.guest :: HotelRules.Guest
+			expect(cat.kind).to.equal("Marble")
+			expect(cat.pet).to.equal(nil)
+			expect(cat.lean).to.equal(true)
+			expect(HotelViewRules.bookRoom(none)).to.equal(1)
+			expect(HotelViewRules.guestLine(none)).to.equal("Marble would like a room")
 			expect(HotelViewRules.canStepPet(none)).to.equal(false)
+			-- the stay buttons show the Common pet's pay, whatever the cat: 24, 60, 114, 600
+			local pays = { 24, 60, 114, 600 }
+			for index, card in HotelViewRules.stayCards(none.guest, true) do
+				expect(card.pay).to.equal(pays[index])
+			end
+			for index, option in HotelViewRules.options(none.guest, true, true) do
+				expect(option.pay).to.equal(pays[index])
+			end
+			-- a pet in a slot is not spare, so the cat stays; a pet in the pen takes the desk
+			local slotted: { CrateRules.Pet } =
+				{ { id = 1, kind = "Clover", star = 1, slot = "player" } }
+			expect(HotelViewRules.withPets(HotelViewRules.clean(raw), slotted, nil).petMode).to.equal(
+				nil
+			)
+			local one = HotelViewRules.withPets(
+				HotelViewRules.clean(raw),
+				{ { id = 1, kind = "Clover", star = 1 } },
+				nil
+			)
+			expect(one.petMode).to.equal(true)
+			expect((one.guest :: HotelRules.Guest).pet).to.equal(1)
+			expect(HotelViewRules.canStepPet(one)).to.equal(false) -- one pet: nothing to step to
 
-			local one =
-				HotelViewRules.withPets(hotel(), { { id = 1, kind = "Clover", star = 1 } }, nil)
-			expect(HotelViewRules.bookRoom(one)).to.equal(2)
-			expect(HotelViewRules.canStepPet(one)).to.equal(false)
+			-- without the switch the server sends no `lean`, and a cat's pay is its own
+			raw.lean = nil
+			local plain = HotelViewRules.clean(raw).guest :: HotelRules.Guest
+			expect(plain.lean).to.equal(nil)
+			expect(HotelViewRules.payFor(plain, 60, true)).to.equal(
+				HotelRules.payMinutes(60, "Rare", true)
+			)
 
 			-- a full hotel says so before anything about pets, and offers no tap
 			local full = hotel()
@@ -369,8 +407,6 @@ return function()
 			local view = HotelViewRules.withPets(full, pets(), nil)
 			expect(HotelViewRules.guestLine(view)).to.equal("Every room has a guest")
 			expect(HotelViewRules.canStepPet(view)).to.equal(false)
-			-- and the cats' own line is as it was without the switch
-			expect(HotelViewRules.guestLine(full)).to.equal("Every room has a guest")
 		end)
 
 		it("shows a pet's own pay on the stay buttons, and a cat's as before", function()

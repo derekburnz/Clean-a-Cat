@@ -184,6 +184,23 @@ function HotelRules.petPay(minutes: number, rarity: string, star: number): numbe
 	return math.floor(base * byRarity * byStar + 0.5)
 end
 
+-- (hotelPets; Design-Agent, 2026-12-07) What a guest cat's stay pays while the rooms are for pets and the player has
+-- no spare pet: the Common one star pet's pay, whatever the cat (10 minutes 24, 30 minutes 60, 1 hour 114, 8 hours
+-- 600). So the desk is never a dead end, and owning a spare pet is never worse than having none.
+function HotelRules.leanPay(minutes: number): number
+	return HotelRules.petPay(minutes, "Common", 1)
+end
+
+-- (hotelPets) Do the rooms take the player's own pets now? The switch here (`petsOn` is petsHere) and a spare pet to
+-- send. With the switch and no spare pet a guest cat comes as before and its stay is lean.
+function HotelRules.petsOnly(
+	petsOn: boolean,
+	pets: { CrateRules.Pet },
+	stays: { [string]: Stay }
+): boolean
+	return petsOn and #HotelRules.spare(pets, stays) > 0
+end
+
 -- One reward a checkout can roll. "none" is no extra, and every other one is paid at checkout.
 HotelRules.REWARDS = table.freeze({
 	"payFive",
@@ -251,10 +268,12 @@ export type Stay = {
 	endsAt: number,
 	pet: number?, -- (hotelPets) the id of the player's own pet asleep here; `kind` is then the pet's kind
 	star: number?, -- (hotelPets) that pet's stars when it went to bed: the stay pays by them
+	lean: boolean?, -- (hotelPets) a guest cat booked while the player had no spare pet: paid as a Common pet (leanPay)
 }
 -- `pet` and `star` (hotelPets): the guest is the player's own pet of that id, picked on the client; the server
--- takes the id on BookStay and reads the pet from the save.
-export type Guest = { kind: string, rarity: string, pet: number?, star: number? }
+-- takes the id on BookStay and reads the pet from the save. `lean` (hotelPets, on the client): a guest cat while the
+-- rooms are for pets and the player has none to spare; its stay pays leanPay, which the stay buttons show.
+export type Guest = { kind: string, rarity: string, pet: number?, star: number?, lean: boolean? }
 export type Save = {
 	stations: { [string]: boolean },
 	expansionUnlocked: boolean,
@@ -360,6 +379,10 @@ function HotelRules.payStay(stay: Stay, big: boolean?): number
 	-- (hotelPets) a pet's stay pays by its rarity and stars whatever the switches say now: it was booked that way
 	if stay.pet ~= nil then
 		return HotelRules.petPay(minutes, stay.rarity, stay.star or 1)
+	end
+	-- (hotelPets) a guest cat booked with no spare pet: the Common pet's pay, as it was booked
+	if stay.lean and HotelRules.MINUTE_PAY[minutes] ~= nil then
+		return HotelRules.leanPay(minutes)
 	end
 	if big and HotelRules.MINUTE_PAY[minutes] ~= nil then
 		return HotelRules.payMinutes(minutes, stay.rarity, true)
@@ -487,6 +510,7 @@ local function cleanStay(raw: unknown): Stay?
 		endsAt = endsAt,
 		pet = if isPet then petId :: number else nil,
 		star = if isPet then star :: number else nil,
+		lean = if not isPet and stay.lean == true then true else nil,
 	}
 end
 
@@ -592,14 +616,16 @@ function HotelRules.canBook(
 end
 
 -- Books `guest` into `room` for `minutes` from `now`. Gives the stay. With `big` the stay also carries its minutes,
--- so a length under an hour is kept; without it the stay is written exactly as it was before the switch.
+-- so a length under an hour is kept; without it the stay is written exactly as it was before the switch. `lean`
+-- (hotelPets): the stay is marked to pay as a Common pet's (leanPay).
 function HotelRules.book(
 	stays: { [string]: Stay },
 	room: number,
 	minutes: number,
 	guest: Guest,
 	now: number,
-	big: boolean?
+	big: boolean?,
+	lean: boolean?
 ): Stay
 	local stay: Stay = {
 		kind = guest.kind,
@@ -607,6 +633,7 @@ function HotelRules.book(
 		hours = minutes / 60,
 		minutes = if big then minutes else nil,
 		endsAt = now + minutes * 60,
+		lean = if lean then true else nil,
 	}
 	stays[tostring(room)] = stay
 	return stay
