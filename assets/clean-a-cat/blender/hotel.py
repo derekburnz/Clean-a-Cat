@@ -58,6 +58,7 @@ RY0, RY1 = WALL_T / 2, 12.4       # from the spa wall's back face to the back wa
 RWT = 0.4                         # wall thickness: thick enough to collide
 WALL_SINK = 0.03
 EAVES, RISE = 12.6, 2.2
+FRONT_Z0 = 12.0                   # where the front wall over the door starts (the bigger hotel: the door head)
 BAND = 4.6                        # the sky lower wall
 FLOOR_UP = 0.08                   # the floor over the spa's: above the yard's grass (0.04)
 SINK = 0.02
@@ -139,7 +140,7 @@ def _shell(b, art):
         lining(sx * (xa + xb) / 2, BAND + 0.002, xb - xa, EAVES - BAND - 0.002, 0.115, HIGH, k=1)
         lining(sx * (xa + xb) / 2, BAND - 0.02, xb - xa - 0.3, 0.24, 0.22, RAIL, k=2, to=b)
     lining(0, DOOR_H + 0.62, DOOR_W + 1.04, EAVES - DOOR_H - 0.62, 0.11, HIGH, k=3)
-    b.box_base((0, y0 + t / 2 + 0.13, DOOR_H + 0.62), (2 * xin, t, EAVES - DOOR_H - 0.62), HIGH, bevel=False)
+    b.box_base((0, y0 + t / 2 + 0.13, FRONT_Z0), (2 * xin, t, EAVES - FRONT_Z0), HIGH, bevel=False)
     tri = [(-RX, -RISE / 3), (RX, -RISE / 3), (0.0, 2 * RISE / 3)]
     for y in (y0 + t / 2 + 0.13, y1 - t / 2):
         b.prism((0, y, EAVES + RISE / 3), tri, t - 0.02, HIGH, rot=_STAND)
@@ -316,7 +317,7 @@ BIG_RY1 = 18.0
 BIG_ROOM_Y0 = 13.9
 BIG = {
     "NAME": BIG_NAME, "RY1": BIG_RY1, "ROOM_Y0": BIG_ROOM_Y0, "BED_Y": 15.85, "EAVES": 15.4,
-    "ARCH_Z": 5.6, "PART_H": 3.8,
+    "ARCH_Z": 5.6, "PART_H": 3.8, "FRONT_Z0": DOOR_H + 0.62,
 }
 SIDE_ROOMS = ((5, 6.6, 10.1), (6, 10.1, 13.6))        # room, y from, y to: the two alcoves on the left wall,
 #                                                       which share the partition between them
