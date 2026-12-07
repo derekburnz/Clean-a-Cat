@@ -10,6 +10,11 @@
   "Cat": "Bluebell",
   "Lite": true,
   "Sleeping": true,
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Loaf": true
  },
  "children": [
@@ -232,8 +237,8 @@
          "CFrame": {
           "position": [
            0.0,
-           0.547,
-           0.0
+           0.9995,
+           0.1128
           ],
           "orientation": [
            [
@@ -263,7 +268,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.52,
            0.39,
            -0.24
           ],
@@ -1339,6 +1344,438 @@
       }
      },
      "name": "CleanACat_Cat_Bluebell_Loaf_Lite_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Bluebell_Loaf_Lite/6"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Bluebell_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1413,
+           1.4269,
+           -1.0404
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ],
+           [
+            0.2419,
+            0.0,
+            -0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.2391,
+         0.2391
+        ],
+        "Color": [
+         0.2314,
+         0.298,
+         0.549
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           1.0009,
+           0.1413,
+           -0.5135
+          ],
+          "orientation": [
+           [
+            0.0,
+            -0.9703,
+            0.2419
+           ],
+           [
+            -1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            -0.2419,
+            -0.9703
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Bluebell_Loaf_Lite/6",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Bluebell_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.337,
+           1.3741,
+           -0.96
+          ],
+          "orientation": [
+           [
+            -0.9985,
+            0.0,
+            -0.054
+           ],
+           [
+            -0.0524,
+            0.2419,
+            0.9689
+           ],
+           [
+            0.0131,
+            0.9703,
+            -0.2416
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0543,
+         0.0543,
+         0.4028
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Bluebell_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2446,
+           1.5825,
+           -1.0455
+          ],
+          "orientation": [
+           [
+            -0.4706,
+            -0.2937,
+            -0.8321
+           ],
+           [
+            -0.8561,
+            0.3801,
+            0.3501
+           ],
+           [
+            0.2135,
+            0.8771,
+            -0.4303
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0543,
+         0.0489,
+         0.196
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Bluebell_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1413,
+           1.5324,
+           -1.0667
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ],
+           [
+            0.2419,
+            0.0,
+            -0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1087,
+         0.1522,
+         0.1522
+        ],
+        "Color": [
+         0.2314,
+         0.298,
+         0.549
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Bluebell_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4348,
+           1.4796,
+           -1.0087
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ],
+           [
+            0.2419,
+            0.0,
+            -0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.087,
+         0.1196,
+         0.1196
+        ],
+        "Color": [
+         0.3725,
+         0.6588,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Bluebell_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4348,
+           1.3952,
+           -0.9877
+          ],
+          "orientation": [
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.9703,
+            0.0,
+            -0.2419
+           ],
+           [
+            0.2419,
+            0.0,
+            -0.9703
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.087,
+         0.1848,
+         0.1848
+        ],
+        "Color": [
+         0.3725,
+         0.6588,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Bluebell_Loaf_Lite_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3804,
+           1.4928,
+           -1.0008
+          ],
+          "orientation": [
+           [
+            -0.5145,
+            0.1449,
+            0.8452
+           ],
+           [
+            0.832,
+            0.3228,
+            0.4511
+           ],
+           [
+            -0.2074,
+            0.9353,
+            -0.2867
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0435,
+         0.0435,
+         0.1286
+        ],
+        "Color": [
+         0.2431,
+         0.498,
+         0.3059
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.58,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Bluebell_Loaf_Lite_Prop"
     }
    ],
    "properties": {
@@ -1374,7 +1811,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Bluebell_Loaf_Lite/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Bluebell_Loaf_Lite/7"
    },
    "children": [
     {
@@ -1452,7 +1889,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Bluebell_Loaf_Lite/6"
+      "Rojo_Id": "CleanACat_Cat_Bluebell_Loaf_Lite/7"
      }
     },
     {
@@ -1538,7 +1975,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Bluebell_Loaf_Lite/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Bluebell_Loaf_Lite/8"
    },
    "children": [
     {
@@ -1616,7 +2053,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Bluebell_Loaf_Lite/7"
+      "Rojo_Id": "CleanACat_Cat_Bluebell_Loaf_Lite/8"
      }
     },
     {

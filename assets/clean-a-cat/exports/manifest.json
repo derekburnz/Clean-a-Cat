@@ -7323,19 +7323,20 @@
    "CleanACat_Cat_Bluebell_LegF1",
    "CleanACat_Cat_Bluebell_LegF2",
    "CleanACat_Cat_Bluebell_LegB1",
-   "CleanACat_Cat_Bluebell_LegB2"
+   "CleanACat_Cat_Bluebell_LegB2",
+   "CleanACat_Cat_Bluebell_Prop"
   ],
-  "triangles": 716,
-  "budget": 1500,
-  "parts": 34,
+  "triangles": 792,
+  "budget": 2000,
+  "parts": 43,
   "size_studs": {
-   "x": 1.0,
+   "x": 1.03,
    "y": 1.97,
-   "z": 1.73
+   "z": 2.07
   },
   "size_roblox": [
-   1.0,
-   1.73,
+   1.03,
+   2.07,
    1.97
   ],
   "pivot": "base center (floor contact)",
@@ -7428,18 +7429,17 @@
    "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "716/1500 tris",
+    "budget": "792/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "426 faces on swatch centers",
+    "uv": "472 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.00",
+    "centered": "footprint center x=-0.01 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Bluebell.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Bluebell_Dirty",
@@ -7482,19 +7482,20 @@
    "CleanACat_Cat_Bluebell_Dirty_Tangle03",
    "CleanACat_Cat_Bluebell_Dirty_Tangle04",
    "CleanACat_Cat_Bluebell_Dirty_Tangle05",
-   "CleanACat_Cat_Bluebell_Dirty_Tangle06"
+   "CleanACat_Cat_Bluebell_Dirty_Tangle06",
+   "CleanACat_Cat_Bluebell_Dirty_Prop"
   ],
-  "triangles": 1842,
-  "budget": 3200,
-  "parts": 104,
+  "triangles": 1918,
+  "budget": 3700,
+  "parts": 113,
   "size_studs": {
    "x": 1.13,
    "y": 2.03,
-   "z": 1.73
+   "z": 2.07
   },
   "size_roblox": [
    1.13,
-   1.73,
+   2.07,
    2.03
   ],
   "pivot": "base center (floor contact)",
@@ -7626,18 +7627,17 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "1842/3200 tris",
+    "budget": "1918/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1105 faces on swatch centers",
+    "uv": "1151 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Bluebell_Dirty.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Bluebell_Dirty_Loaf",
@@ -7669,22 +7669,23 @@
    "CleanACat_Cat_Bluebell_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Bluebell_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Bluebell_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Bluebell_Dirty_Loaf_Prop",
    "CleanACat_Cat_Bluebell_Dirty_Loaf_Paws",
    "CleanACat_Cat_Bluebell_Dirty_Loaf_Tail",
    "CleanACat_Cat_Bluebell_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1342,
-  "budget": 2600,
-  "parts": 87,
+  "triangles": 1418,
+  "budget": 3100,
+  "parts": 96,
   "size_studs": {
    "x": 1.17,
-   "y": 2.07,
+   "y": 2.35,
    "z": 1.28
   },
   "size_roblox": [
    1.17,
    1.28,
-   2.07
+   2.35
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -7706,6 +7707,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -7780,18 +7782,17 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1342/2600 tris",
+    "budget": "1418/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "776 faces on swatch centers",
+    "uv": "822 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.02 y=-0.36",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Bluebell_Dirty_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Bluebell_Dirty_Sit",
@@ -7850,19 +7851,20 @@
    "CleanACat_Cat_Bluebell_Dirty_Sit_Claw05",
    "CleanACat_Cat_Bluebell_Dirty_Sit_Claw06",
    "CleanACat_Cat_Bluebell_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Bluebell_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Bluebell_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Bluebell_Dirty_Sit_Prop"
   ],
-  "triangles": 2798,
-  "budget": 3200,
-  "parts": 144,
+  "triangles": 2874,
+  "budget": 3700,
+  "parts": 153,
   "size_studs": {
    "x": 1.3,
    "y": 1.24,
-   "z": 1.73
+   "z": 2.03
   },
   "size_roblox": [
    1.3,
-   1.73,
+   2.03,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -7997,18 +7999,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2798/3200 tris",
+    "budget": "2874/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1733 faces on swatch centers",
+    "uv": "1779 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Bluebell_Dirty_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Bluebell_Loaf",
@@ -8021,21 +8022,22 @@
    "CleanACat_Cat_Bluebell_Loaf_Eye2",
    "CleanACat_Cat_Bluebell_Loaf_EarL",
    "CleanACat_Cat_Bluebell_Loaf_EarR",
+   "CleanACat_Cat_Bluebell_Loaf_Prop",
    "CleanACat_Cat_Bluebell_Loaf_Paws",
    "CleanACat_Cat_Bluebell_Loaf_Tail"
   ],
-  "triangles": 560,
-  "budget": 1500,
-  "parts": 29,
+  "triangles": 636,
+  "budget": 2000,
+  "parts": 38,
   "size_studs": {
    "x": 1.11,
-   "y": 2.02,
+   "y": 2.34,
    "z": 1.2
   },
   "size_roblox": [
    1.11,
    1.2,
-   2.02
+   2.34
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -8048,7 +8050,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -8116,18 +8120,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "560/1500 tris",
+    "budget": "636/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "328 faces on swatch centers",
+    "uv": "374 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.05 y=-0.37",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Bluebell_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Bluebell_Loaf_Lite",
@@ -8140,21 +8143,22 @@
    "CleanACat_Cat_Bluebell_Loaf_Lite_Eye2",
    "CleanACat_Cat_Bluebell_Loaf_Lite_EarL",
    "CleanACat_Cat_Bluebell_Loaf_Lite_EarR",
+   "CleanACat_Cat_Bluebell_Loaf_Lite_Prop",
    "CleanACat_Cat_Bluebell_Loaf_Lite_Paws",
    "CleanACat_Cat_Bluebell_Loaf_Lite_Tail"
   ],
-  "triangles": 524,
+  "triangles": 600,
   "budget": 1500,
-  "parts": 24,
+  "parts": 31,
   "size_studs": {
    "x": 1.11,
-   "y": 1.87,
-   "z": 1.41
+   "y": 1.97,
+   "z": 1.65
   },
   "size_roblox": [
    1.11,
-   1.41,
-   1.87
+   1.65,
+   1.97
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -8166,7 +8170,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -8234,18 +8240,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "524/1500 tris",
+    "budget": "600/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "310 faces on swatch centers",
+    "uv": "356 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.13",
+    "centered": "footprint center x=-0.05 y=-0.18",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Bluebell_Loaf_Lite.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Bluebell_Sit",
@@ -8260,19 +8265,20 @@
    "CleanACat_Cat_Bluebell_Sit_EarR",
    "CleanACat_Cat_Bluebell_Sit_Tail",
    "CleanACat_Cat_Bluebell_Sit_LegF1",
-   "CleanACat_Cat_Bluebell_Sit_LegF2"
+   "CleanACat_Cat_Bluebell_Sit_LegF2",
+   "CleanACat_Cat_Bluebell_Sit_Prop"
   ],
-  "triangles": 716,
-  "budget": 1500,
-  "parts": 34,
+  "triangles": 792,
+  "budget": 2000,
+  "parts": 43,
   "size_studs": {
-   "x": 1.24,
+   "x": 1.27,
    "y": 1.24,
-   "z": 1.72
+   "z": 2.02
   },
   "size_roblox": [
-   1.24,
-   1.72,
+   1.27,
+   2.02,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -8357,18 +8363,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "716/1500 tris",
+    "budget": "792/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "426 faces on swatch centers",
+    "uv": "472 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.18 y=-0.02",
+    "centered": "footprint center x=0.17 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Bluebell_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Bramble",
@@ -9447,11 +9452,12 @@
    "CleanACat_Cat_Copper_LegF1",
    "CleanACat_Cat_Copper_LegF2",
    "CleanACat_Cat_Copper_LegB1",
-   "CleanACat_Cat_Copper_LegB2"
+   "CleanACat_Cat_Copper_LegB2",
+   "CleanACat_Cat_Copper_Prop"
   ],
-  "triangles": 944,
-  "budget": 1500,
-  "parts": 45,
+  "triangles": 1044,
+  "budget": 2000,
+  "parts": 49,
   "size_studs": {
    "x": 1.0,
    "y": 1.97,
@@ -9556,18 +9562,17 @@
    "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "944/1500 tris",
+    "budget": "1044/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "552 faces on swatch centers",
+    "uv": "610 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Copper.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Copper_Dirty",
@@ -9610,11 +9615,12 @@
    "CleanACat_Cat_Copper_Dirty_Tangle03",
    "CleanACat_Cat_Copper_Dirty_Tangle04",
    "CleanACat_Cat_Copper_Dirty_Tangle05",
-   "CleanACat_Cat_Copper_Dirty_Tangle06"
+   "CleanACat_Cat_Copper_Dirty_Tangle06",
+   "CleanACat_Cat_Copper_Dirty_Prop"
   ],
-  "triangles": 2070,
-  "budget": 3200,
-  "parts": 115,
+  "triangles": 2170,
+  "budget": 3700,
+  "parts": 119,
   "size_studs": {
    "x": 1.13,
    "y": 1.97,
@@ -9758,18 +9764,17 @@
     "back to back": 16
    },
    "checks": {
-    "budget": "2070/3200 tris",
+    "budget": "2170/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1231 faces on swatch centers",
+    "uv": "1289 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Copper_Dirty.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Copper_Dirty_Loaf",
@@ -9801,13 +9806,14 @@
    "CleanACat_Cat_Copper_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Copper_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Copper_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Copper_Dirty_Loaf_Prop",
    "CleanACat_Cat_Copper_Dirty_Loaf_Paws",
    "CleanACat_Cat_Copper_Dirty_Loaf_Tail",
    "CleanACat_Cat_Copper_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1438,
-  "budget": 2600,
-  "parts": 95,
+  "triangles": 1538,
+  "budget": 3100,
+  "parts": 99,
   "size_studs": {
    "x": 1.17,
    "y": 2.07,
@@ -9838,6 +9844,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Body",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -9916,18 +9923,17 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1438/2600 tris",
+    "budget": "1538/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "824 faces on swatch centers",
+    "uv": "882 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.02 y=-0.23",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Copper_Dirty_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Copper_Dirty_Sit",
@@ -9986,11 +9992,12 @@
    "CleanACat_Cat_Copper_Dirty_Sit_Claw05",
    "CleanACat_Cat_Copper_Dirty_Sit_Claw06",
    "CleanACat_Cat_Copper_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Copper_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Copper_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Copper_Dirty_Sit_Prop"
   ],
-  "triangles": 3000,
-  "budget": 3200,
-  "parts": 156,
+  "triangles": 3088,
+  "budget": 3700,
+  "parts": 159,
   "size_studs": {
    "x": 1.34,
    "y": 1.24,
@@ -10135,18 +10142,17 @@
     "back to back": 20
    },
    "checks": {
-    "budget": "3000/3200 tris",
+    "budget": "3088/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1841 faces on swatch centers",
+    "uv": "1893 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.00 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.17 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Copper_Dirty_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Copper_Loaf",
@@ -10159,12 +10165,13 @@
    "CleanACat_Cat_Copper_Loaf_Eye2",
    "CleanACat_Cat_Copper_Loaf_EarL",
    "CleanACat_Cat_Copper_Loaf_EarR",
+   "CleanACat_Cat_Copper_Loaf_Prop",
    "CleanACat_Cat_Copper_Loaf_Paws",
    "CleanACat_Cat_Copper_Loaf_Tail"
   ],
-  "triangles": 656,
-  "budget": 1500,
-  "parts": 37,
+  "triangles": 756,
+  "budget": 2000,
+  "parts": 41,
   "size_studs": {
    "x": 1.11,
    "y": 2.02,
@@ -10186,7 +10193,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Body"
+   }
   },
   "coat": {
    "fur": {
@@ -10258,18 +10267,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "656/1500 tris",
+    "budget": "756/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "376 faces on swatch centers",
+    "uv": "434 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.05 y=-0.21",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Copper_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Copper_Loaf_Lite",
@@ -10282,12 +10290,13 @@
    "CleanACat_Cat_Copper_Loaf_Lite_Eye2",
    "CleanACat_Cat_Copper_Loaf_Lite_EarL",
    "CleanACat_Cat_Copper_Loaf_Lite_EarR",
+   "CleanACat_Cat_Copper_Loaf_Lite_Prop",
    "CleanACat_Cat_Copper_Loaf_Lite_Paws",
    "CleanACat_Cat_Copper_Loaf_Lite_Tail"
   ],
-  "triangles": 596,
+  "triangles": 696,
   "budget": 1500,
-  "parts": 30,
+  "parts": 34,
   "size_studs": {
    "x": 1.11,
    "y": 1.87,
@@ -10308,7 +10317,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Body"
+   }
   },
   "coat": {
    "fur": {
@@ -10380,18 +10391,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "596/1500 tris",
+    "budget": "696/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "346 faces on swatch centers",
+    "uv": "404 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.05 y=-0.13",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Copper_Loaf_Lite.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Copper_Sit",
@@ -10406,11 +10416,12 @@
    "CleanACat_Cat_Copper_Sit_EarR",
    "CleanACat_Cat_Copper_Sit_Tail",
    "CleanACat_Cat_Copper_Sit_LegF1",
-   "CleanACat_Cat_Copper_Sit_LegF2"
+   "CleanACat_Cat_Copper_Sit_LegF2",
+   "CleanACat_Cat_Copper_Sit_Prop"
   ],
-  "triangles": 940,
-  "budget": 1500,
-  "parts": 47,
+  "triangles": 1028,
+  "budget": 2000,
+  "parts": 50,
   "size_studs": {
    "x": 1.28,
    "y": 1.24,
@@ -10507,18 +10518,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "940/1500 tris",
+    "budget": "1028/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "550 faces on swatch centers",
+    "uv": "602 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.20 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Copper_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Cosmo",
@@ -19274,11 +19284,12 @@
    "CleanACat_Cat_Marble_LegF1",
    "CleanACat_Cat_Marble_LegF2",
    "CleanACat_Cat_Marble_LegB1",
-   "CleanACat_Cat_Marble_LegB2"
+   "CleanACat_Cat_Marble_LegB2",
+   "CleanACat_Cat_Marble_Prop"
   ],
-  "triangles": 848,
-  "budget": 1500,
-  "parts": 50,
+  "triangles": 896,
+  "budget": 2000,
+  "parts": 54,
   "size_studs": {
    "x": 1.0,
    "y": 1.97,
@@ -19379,18 +19390,17 @@
    "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "848/1500 tris",
+    "budget": "896/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "496 faces on swatch centers",
+    "uv": "520 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Marble.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Marble_Dirty",
@@ -19433,11 +19443,12 @@
    "CleanACat_Cat_Marble_Dirty_Tangle03",
    "CleanACat_Cat_Marble_Dirty_Tangle04",
    "CleanACat_Cat_Marble_Dirty_Tangle05",
-   "CleanACat_Cat_Marble_Dirty_Tangle06"
+   "CleanACat_Cat_Marble_Dirty_Tangle06",
+   "CleanACat_Cat_Marble_Dirty_Prop"
   ],
-  "triangles": 1974,
-  "budget": 3200,
-  "parts": 120,
+  "triangles": 2022,
+  "budget": 3700,
+  "parts": 124,
   "size_studs": {
    "x": 1.13,
    "y": 2.03,
@@ -19577,18 +19588,17 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "1974/3200 tris",
+    "budget": "2022/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1175 faces on swatch centers",
+    "uv": "1199 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Marble_Dirty.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Marble_Dirty_Loaf",
@@ -19620,13 +19630,14 @@
    "CleanACat_Cat_Marble_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Marble_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Marble_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Marble_Dirty_Loaf_Prop",
    "CleanACat_Cat_Marble_Dirty_Loaf_Paws",
    "CleanACat_Cat_Marble_Dirty_Loaf_Tail",
    "CleanACat_Cat_Marble_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1474,
-  "budget": 2600,
-  "parts": 103,
+  "triangles": 1522,
+  "budget": 3100,
+  "parts": 107,
   "size_studs": {
    "x": 1.17,
    "y": 2.07,
@@ -19657,6 +19668,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Body",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -19731,18 +19743,17 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1474/2600 tris",
+    "budget": "1522/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "846 faces on swatch centers",
+    "uv": "870 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.02 y=-0.23",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Marble_Dirty_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Marble_Dirty_Sit",
@@ -19801,11 +19812,12 @@
    "CleanACat_Cat_Marble_Dirty_Sit_Claw05",
    "CleanACat_Cat_Marble_Dirty_Sit_Claw06",
    "CleanACat_Cat_Marble_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Marble_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Marble_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Marble_Dirty_Sit_Prop"
   ],
-  "triangles": 2930,
-  "budget": 3200,
-  "parts": 160,
+  "triangles": 2966,
+  "budget": 3700,
+  "parts": 163,
   "size_studs": {
    "x": 1.3,
    "y": 1.24,
@@ -19948,18 +19960,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2930/3200 tris",
+    "budget": "2966/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1803 faces on swatch centers",
+    "uv": "1821 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Marble_Dirty_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Marble_Loaf",
@@ -19972,12 +19983,13 @@
    "CleanACat_Cat_Marble_Loaf_Eye2",
    "CleanACat_Cat_Marble_Loaf_EarL",
    "CleanACat_Cat_Marble_Loaf_EarR",
+   "CleanACat_Cat_Marble_Loaf_Prop",
    "CleanACat_Cat_Marble_Loaf_Paws",
    "CleanACat_Cat_Marble_Loaf_Tail"
   ],
-  "triangles": 692,
-  "budget": 1500,
-  "parts": 45,
+  "triangles": 740,
+  "budget": 2000,
+  "parts": 49,
   "size_studs": {
    "x": 1.11,
    "y": 2.02,
@@ -19999,7 +20011,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Body"
+   }
   },
   "coat": {
    "fur": {
@@ -20067,18 +20081,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "692/1500 tris",
+    "budget": "740/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "398 faces on swatch centers",
+    "uv": "422 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.05 y=-0.21",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Marble_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Marble_Loaf_Lite",
@@ -20091,12 +20104,13 @@
    "CleanACat_Cat_Marble_Loaf_Lite_Eye2",
    "CleanACat_Cat_Marble_Loaf_Lite_EarL",
    "CleanACat_Cat_Marble_Loaf_Lite_EarR",
+   "CleanACat_Cat_Marble_Loaf_Lite_Prop",
    "CleanACat_Cat_Marble_Loaf_Lite_Paws",
    "CleanACat_Cat_Marble_Loaf_Lite_Tail"
   ],
-  "triangles": 620,
+  "triangles": 668,
   "budget": 1500,
-  "parts": 32,
+  "parts": 36,
   "size_studs": {
    "x": 1.11,
    "y": 1.87,
@@ -20117,7 +20131,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Body"
+   }
   },
   "coat": {
    "fur": {
@@ -20185,18 +20201,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "620/1500 tris",
+    "budget": "668/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "358 faces on swatch centers",
+    "uv": "382 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.05 y=-0.13",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Marble_Loaf_Lite.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Marble_Sit",
@@ -20211,11 +20226,12 @@
    "CleanACat_Cat_Marble_Sit_EarR",
    "CleanACat_Cat_Marble_Sit_Tail",
    "CleanACat_Cat_Marble_Sit_LegF1",
-   "CleanACat_Cat_Marble_Sit_LegF2"
+   "CleanACat_Cat_Marble_Sit_LegF2",
+   "CleanACat_Cat_Marble_Sit_Prop"
   ],
-  "triangles": 848,
-  "budget": 1500,
-  "parts": 50,
+  "triangles": 884,
+  "budget": 2000,
+  "parts": 53,
   "size_studs": {
    "x": 1.24,
    "y": 1.24,
@@ -20308,18 +20324,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "848/1500 tris",
+    "budget": "884/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "496 faces on swatch centers",
+    "uv": "514 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.18 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Marble_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Misty",
@@ -23670,19 +23685,20 @@
    "CleanACat_Cat_Mossy_LegF1",
    "CleanACat_Cat_Mossy_LegF2",
    "CleanACat_Cat_Mossy_LegB1",
-   "CleanACat_Cat_Mossy_LegB2"
+   "CleanACat_Cat_Mossy_LegB2",
+   "CleanACat_Cat_Mossy_Prop"
   ],
-  "triangles": 848,
-  "budget": 1500,
-  "parts": 50,
+  "triangles": 1024,
+  "budget": 2000,
+  "parts": 55,
   "size_studs": {
-   "x": 1.0,
+   "x": 1.07,
    "y": 1.97,
-   "z": 1.97
+   "z": 2.05
   },
   "size_roblox": [
-   1.0,
-   1.97,
+   1.07,
+   2.05,
    1.97
   ],
   "pivot": "base center (floor contact)",
@@ -23775,18 +23791,17 @@
    "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "848/1500 tris",
+    "budget": "1024/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "496 faces on swatch centers",
+    "uv": "614 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.00",
+    "centered": "footprint center x=-0.03 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Mossy.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Mossy_Dirty",
@@ -23829,19 +23844,20 @@
    "CleanACat_Cat_Mossy_Dirty_Tangle03",
    "CleanACat_Cat_Mossy_Dirty_Tangle04",
    "CleanACat_Cat_Mossy_Dirty_Tangle05",
-   "CleanACat_Cat_Mossy_Dirty_Tangle06"
+   "CleanACat_Cat_Mossy_Dirty_Tangle06",
+   "CleanACat_Cat_Mossy_Dirty_Prop"
   ],
-  "triangles": 1974,
-  "budget": 3200,
-  "parts": 120,
+  "triangles": 2150,
+  "budget": 3700,
+  "parts": 125,
   "size_studs": {
    "x": 1.13,
    "y": 2.03,
-   "z": 1.97
+   "z": 2.05
   },
   "size_roblox": [
    1.13,
-   1.97,
+   2.05,
    2.03
   ],
   "pivot": "base center (floor contact)",
@@ -23973,18 +23989,17 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "1974/3200 tris",
+    "budget": "2150/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1175 faces on swatch centers",
+    "uv": "1293 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.03",
+    "centered": "footprint center x=-0.00 y=0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Mossy_Dirty.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Mossy_Dirty_Loaf",
@@ -24016,22 +24031,23 @@
    "CleanACat_Cat_Mossy_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Mossy_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Mossy_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Mossy_Dirty_Loaf_Prop",
    "CleanACat_Cat_Mossy_Dirty_Loaf_Paws",
    "CleanACat_Cat_Mossy_Dirty_Loaf_Tail",
    "CleanACat_Cat_Mossy_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1474,
-  "budget": 2600,
-  "parts": 103,
+  "triangles": 1650,
+  "budget": 3100,
+  "parts": 108,
   "size_studs": {
    "x": 1.17,
-   "y": 2.07,
+   "y": 2.25,
    "z": 1.28
   },
   "size_roblox": [
    1.17,
    1.28,
-   2.07
+   2.25
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -24053,6 +24069,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -24127,18 +24144,17 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1474/2600 tris",
+    "budget": "1650/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "846 faces on swatch centers",
+    "uv": "964 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.02 y=-0.31",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Mossy_Dirty_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Mossy_Dirty_Sit",
@@ -24197,19 +24213,20 @@
    "CleanACat_Cat_Mossy_Dirty_Sit_Claw05",
    "CleanACat_Cat_Mossy_Dirty_Sit_Claw06",
    "CleanACat_Cat_Mossy_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Mossy_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Mossy_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Mossy_Dirty_Sit_Prop"
   ],
-  "triangles": 2930,
-  "budget": 3200,
-  "parts": 160,
+  "triangles": 3106,
+  "budget": 3700,
+  "parts": 165,
   "size_studs": {
    "x": 1.3,
    "y": 1.24,
-   "z": 1.97
+   "z": 2.01
   },
   "size_roblox": [
    1.3,
-   1.97,
+   2.01,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -24344,18 +24361,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2930/3200 tris",
+    "budget": "3106/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1803 faces on swatch centers",
+    "uv": "1921 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Mossy_Dirty_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Mossy_Loaf",
@@ -24368,21 +24384,22 @@
    "CleanACat_Cat_Mossy_Loaf_Eye2",
    "CleanACat_Cat_Mossy_Loaf_EarL",
    "CleanACat_Cat_Mossy_Loaf_EarR",
+   "CleanACat_Cat_Mossy_Loaf_Prop",
    "CleanACat_Cat_Mossy_Loaf_Paws",
    "CleanACat_Cat_Mossy_Loaf_Tail"
   ],
-  "triangles": 692,
-  "budget": 1500,
-  "parts": 45,
+  "triangles": 868,
+  "budget": 2000,
+  "parts": 50,
   "size_studs": {
    "x": 1.11,
-   "y": 2.02,
+   "y": 2.24,
    "z": 1.26
   },
   "size_roblox": [
    1.11,
    1.26,
-   2.02
+   2.24
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -24395,7 +24412,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -24463,18 +24482,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "692/1500 tris",
+    "budget": "868/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "398 faces on swatch centers",
+    "uv": "516 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.05 y=-0.32",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Mossy_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Mossy_Loaf_Lite",
@@ -24487,21 +24505,22 @@
    "CleanACat_Cat_Mossy_Loaf_Lite_Eye2",
    "CleanACat_Cat_Mossy_Loaf_Lite_EarL",
    "CleanACat_Cat_Mossy_Loaf_Lite_EarR",
+   "CleanACat_Cat_Mossy_Loaf_Lite_Prop",
    "CleanACat_Cat_Mossy_Loaf_Lite_Paws",
    "CleanACat_Cat_Mossy_Loaf_Lite_Tail"
   ],
-  "triangles": 620,
+  "triangles": 796,
   "budget": 1500,
-  "parts": 32,
+  "parts": 37,
   "size_studs": {
    "x": 1.11,
-   "y": 1.87,
-   "z": 1.52
+   "y": 1.89,
+   "z": 1.64
   },
   "size_roblox": [
    1.11,
-   1.52,
-   1.87
+   1.64,
+   1.89
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -24513,7 +24532,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -24581,18 +24602,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "620/1500 tris",
+    "budget": "796/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "358 faces on swatch centers",
+    "uv": "476 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.13",
+    "centered": "footprint center x=-0.05 y=-0.14",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Mossy_Loaf_Lite.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Mossy_Sit",
@@ -24607,19 +24627,20 @@
    "CleanACat_Cat_Mossy_Sit_EarR",
    "CleanACat_Cat_Mossy_Sit_Tail",
    "CleanACat_Cat_Mossy_Sit_LegF1",
-   "CleanACat_Cat_Mossy_Sit_LegF2"
+   "CleanACat_Cat_Mossy_Sit_LegF2",
+   "CleanACat_Cat_Mossy_Sit_Prop"
   ],
-  "triangles": 848,
-  "budget": 1500,
-  "parts": 50,
+  "triangles": 1024,
+  "budget": 2000,
+  "parts": 55,
   "size_studs": {
-   "x": 1.24,
+   "x": 1.3,
    "y": 1.24,
-   "z": 1.96
+   "z": 1.99
   },
   "size_roblox": [
-   1.24,
-   1.96,
+   1.3,
+   1.99,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -24704,18 +24725,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "848/1500 tris",
+    "budget": "1024/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "496 faces on swatch centers",
+    "uv": "614 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.18 y=-0.02",
+    "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Mossy_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Muffin",
@@ -37932,19 +37952,20 @@
    "CleanACat_Cat_Sprinkles_LegF1",
    "CleanACat_Cat_Sprinkles_LegF2",
    "CleanACat_Cat_Sprinkles_LegB1",
-   "CleanACat_Cat_Sprinkles_LegB2"
+   "CleanACat_Cat_Sprinkles_LegB2",
+   "CleanACat_Cat_Sprinkles_Prop"
   ],
-  "triangles": 848,
-  "budget": 1500,
-  "parts": 45,
+  "triangles": 972,
+  "budget": 2000,
+  "parts": 48,
   "size_studs": {
    "x": 1.0,
    "y": 1.97,
-   "z": 1.86
+   "z": 2.06
   },
   "size_roblox": [
    1.0,
-   1.86,
+   2.06,
    1.97
   ],
   "pivot": "base center (floor contact)",
@@ -38041,18 +38062,17 @@
    "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "848/1500 tris",
+    "budget": "972/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "492 faces on swatch centers",
+    "uv": "570 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Sprinkles.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Sprinkles_Dirty",
@@ -38095,19 +38115,20 @@
    "CleanACat_Cat_Sprinkles_Dirty_Tangle03",
    "CleanACat_Cat_Sprinkles_Dirty_Tangle04",
    "CleanACat_Cat_Sprinkles_Dirty_Tangle05",
-   "CleanACat_Cat_Sprinkles_Dirty_Tangle06"
+   "CleanACat_Cat_Sprinkles_Dirty_Tangle06",
+   "CleanACat_Cat_Sprinkles_Dirty_Prop"
   ],
-  "triangles": 1974,
-  "budget": 3200,
-  "parts": 115,
+  "triangles": 2098,
+  "budget": 3700,
+  "parts": 118,
   "size_studs": {
    "x": 1.13,
    "y": 2.03,
-   "z": 1.86
+   "z": 2.06
   },
   "size_roblox": [
    1.13,
-   1.86,
+   2.06,
    2.03
   ],
   "pivot": "base center (floor contact)",
@@ -38243,18 +38264,17 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "1974/3200 tris",
+    "budget": "2098/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1171 faces on swatch centers",
+    "uv": "1249 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Sprinkles_Dirty.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Sprinkles_Dirty_Loaf",
@@ -38286,22 +38306,23 @@
    "CleanACat_Cat_Sprinkles_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Sprinkles_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Sprinkles_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Sprinkles_Dirty_Loaf_Prop",
    "CleanACat_Cat_Sprinkles_Dirty_Loaf_Paws",
    "CleanACat_Cat_Sprinkles_Dirty_Loaf_Tail",
    "CleanACat_Cat_Sprinkles_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1474,
-  "budget": 2600,
-  "parts": 98,
+  "triangles": 1598,
+  "budget": 3100,
+  "parts": 101,
   "size_studs": {
    "x": 1.17,
-   "y": 2.07,
+   "y": 2.18,
    "z": 1.28
   },
   "size_roblox": [
    1.17,
    1.28,
-   2.07
+   2.18
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -38323,6 +38344,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -38401,18 +38423,17 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1474/2600 tris",
+    "budget": "1598/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "842 faces on swatch centers",
+    "uv": "920 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.02 y=-0.28",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Sprinkles_Dirty_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Sprinkles_Dirty_Sit",
@@ -38471,19 +38492,20 @@
    "CleanACat_Cat_Sprinkles_Dirty_Sit_Claw05",
    "CleanACat_Cat_Sprinkles_Dirty_Sit_Claw06",
    "CleanACat_Cat_Sprinkles_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Sprinkles_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Sprinkles_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Sprinkles_Dirty_Sit_Prop"
   ],
-  "triangles": 2978,
-  "budget": 3200,
-  "parts": 159,
+  "triangles": 3102,
+  "budget": 3700,
+  "parts": 162,
   "size_studs": {
    "x": 1.3,
    "y": 1.24,
-   "z": 1.86
+   "z": 2.02
   },
   "size_roblox": [
    1.3,
-   1.86,
+   2.02,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -38622,18 +38644,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2978/3200 tris",
+    "budget": "3102/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1823 faces on swatch centers",
+    "uv": "1901 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Sprinkles_Dirty_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Sprinkles_Loaf",
@@ -38646,21 +38667,22 @@
    "CleanACat_Cat_Sprinkles_Loaf_Eye2",
    "CleanACat_Cat_Sprinkles_Loaf_EarL",
    "CleanACat_Cat_Sprinkles_Loaf_EarR",
+   "CleanACat_Cat_Sprinkles_Loaf_Prop",
    "CleanACat_Cat_Sprinkles_Loaf_Paws",
    "CleanACat_Cat_Sprinkles_Loaf_Tail"
   ],
-  "triangles": 692,
-  "budget": 1500,
-  "parts": 40,
+  "triangles": 816,
+  "budget": 2000,
+  "parts": 43,
   "size_studs": {
    "x": 1.11,
-   "y": 2.02,
-   "z": 1.2
+   "y": 2.17,
+   "z": 1.24
   },
   "size_roblox": [
    1.11,
-   1.2,
-   2.02
+   1.24,
+   2.17
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -38673,7 +38695,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -38745,18 +38769,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "692/1500 tris",
+    "budget": "816/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "394 faces on swatch centers",
+    "uv": "472 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.05 y=-0.28",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Sprinkles_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Sprinkles_Loaf_Lite",
@@ -38769,20 +38792,21 @@
    "CleanACat_Cat_Sprinkles_Loaf_Lite_Eye2",
    "CleanACat_Cat_Sprinkles_Loaf_Lite_EarL",
    "CleanACat_Cat_Sprinkles_Loaf_Lite_EarR",
+   "CleanACat_Cat_Sprinkles_Loaf_Lite_Prop",
    "CleanACat_Cat_Sprinkles_Loaf_Lite_Paws",
    "CleanACat_Cat_Sprinkles_Loaf_Lite_Tail"
   ],
-  "triangles": 524,
+  "triangles": 648,
   "budget": 1500,
-  "parts": 24,
+  "parts": 27,
   "size_studs": {
    "x": 1.11,
    "y": 1.87,
-   "z": 1.52
+   "z": 1.69
   },
   "size_roblox": [
    1.11,
-   1.52,
+   1.69,
    1.87
   ],
   "pivot": "base center (floor contact)",
@@ -38795,7 +38819,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -38867,18 +38893,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "524/1500 tris",
+    "budget": "648/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "310 faces on swatch centers",
+    "uv": "388 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.05 y=-0.13",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Sprinkles_Loaf_Lite.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Sprinkles_Sit",
@@ -38893,19 +38918,20 @@
    "CleanACat_Cat_Sprinkles_Sit_EarR",
    "CleanACat_Cat_Sprinkles_Sit_Tail",
    "CleanACat_Cat_Sprinkles_Sit_LegF1",
-   "CleanACat_Cat_Sprinkles_Sit_LegF2"
+   "CleanACat_Cat_Sprinkles_Sit_LegF2",
+   "CleanACat_Cat_Sprinkles_Sit_Prop"
   ],
-  "triangles": 896,
-  "budget": 1500,
-  "parts": 49,
+  "triangles": 1020,
+  "budget": 2000,
+  "parts": 52,
   "size_studs": {
    "x": 1.24,
    "y": 1.24,
-   "z": 1.85
+   "z": 2.0
   },
   "size_roblox": [
    1.24,
-   1.85,
+   2.0,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -38994,18 +39020,17 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "896/1500 tris",
+    "budget": "1020/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "516 faces on swatch centers",
+    "uv": "594 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.18 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Sprinkles_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Starcoat",
@@ -44477,18 +44502,19 @@
    "CleanACat_Cat_Toffee_LegF1",
    "CleanACat_Cat_Toffee_LegF2",
    "CleanACat_Cat_Toffee_LegB1",
-   "CleanACat_Cat_Toffee_LegB2"
+   "CleanACat_Cat_Toffee_LegB2",
+   "CleanACat_Cat_Toffee_Prop"
   ],
-  "triangles": 728,
-  "budget": 1500,
-  "parts": 40,
+  "triangles": 824,
+  "budget": 2000,
+  "parts": 48,
   "size_studs": {
-   "x": 1.0,
+   "x": 1.15,
    "y": 1.97,
    "z": 1.97
   },
   "size_roblox": [
-   1.0,
+   1.15,
    1.97,
    1.97
   ],
@@ -44575,21 +44601,24 @@
   "gates": {
    "pass": true,
    "failed": [],
-   "warnings": [],
-   "qa_accepted": {},
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1
+   },
    "checks": {
-    "budget": "728/1500 tris",
+    "budget": "824/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "436 faces on swatch centers",
+    "uv": "496 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.00",
+    "centered": "footprint center x=-0.07 y=-0.01",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Toffee.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Toffee_Dirty",
@@ -44632,20 +44661,21 @@
    "CleanACat_Cat_Toffee_Dirty_Tangle03",
    "CleanACat_Cat_Toffee_Dirty_Tangle04",
    "CleanACat_Cat_Toffee_Dirty_Tangle05",
-   "CleanACat_Cat_Toffee_Dirty_Tangle06"
+   "CleanACat_Cat_Toffee_Dirty_Tangle06",
+   "CleanACat_Cat_Toffee_Dirty_Prop"
   ],
-  "triangles": 1854,
-  "budget": 3200,
-  "parts": 110,
+  "triangles": 1950,
+  "budget": 3700,
+  "parts": 118,
   "size_studs": {
-   "x": 1.13,
-   "y": 2.03,
+   "x": 1.21,
+   "y": 2.04,
    "z": 1.97
   },
   "size_roblox": [
-   1.13,
+   1.21,
    1.97,
-   2.03
+   2.04
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -44769,21 +44799,20 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 2,
-    "back to back": 15
+    "back to back": 16
    },
    "checks": {
-    "budget": "1854/3200 tris",
+    "budget": "1950/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1115 faces on swatch centers",
+    "uv": "1175 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.03",
+    "centered": "footprint center x=-0.04 y=0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Toffee_Dirty.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Toffee_Dirty_Loaf",
@@ -44815,22 +44844,23 @@
    "CleanACat_Cat_Toffee_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Toffee_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Toffee_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Toffee_Dirty_Loaf_Prop",
    "CleanACat_Cat_Toffee_Dirty_Loaf_Paws",
    "CleanACat_Cat_Toffee_Dirty_Loaf_Tail",
    "CleanACat_Cat_Toffee_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1354,
-  "budget": 2600,
-  "parts": 93,
+  "triangles": 1450,
+  "budget": 3100,
+  "parts": 101,
   "size_studs": {
-   "x": 1.17,
-   "y": 2.07,
+   "x": 1.21,
+   "y": 2.22,
    "z": 1.28
   },
   "size_roblox": [
-   1.17,
+   1.21,
    1.28,
-   2.07
+   2.22
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -44852,6 +44882,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -44919,21 +44950,20 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 17
+    "back to back": 18
    },
    "checks": {
-    "budget": "1354/2600 tris",
+    "budget": "1450/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "786 faces on swatch centers",
+    "uv": "846 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.04 y=-0.30",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Toffee_Dirty_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Toffee_Dirty_Sit",
@@ -44992,18 +45022,19 @@
    "CleanACat_Cat_Toffee_Dirty_Sit_Claw05",
    "CleanACat_Cat_Toffee_Dirty_Sit_Claw06",
    "CleanACat_Cat_Toffee_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Toffee_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Toffee_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Toffee_Dirty_Sit_Prop"
   ],
-  "triangles": 2810,
-  "budget": 3200,
-  "parts": 150,
+  "triangles": 2906,
+  "budget": 3700,
+  "parts": 158,
   "size_studs": {
-   "x": 1.3,
+   "x": 1.37,
    "y": 1.24,
    "z": 1.97
   },
   "size_roblox": [
-   1.3,
+   1.37,
    1.97,
    1.24
   ],
@@ -45135,18 +45166,17 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2810/3200 tris",
+    "budget": "2906/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1743 faces on swatch centers",
+    "uv": "1803 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
-    "centered": "footprint center x=0.15 y=-0.02",
+    "centered": "footprint center x=0.12 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Toffee_Dirty_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Toffee_Loaf",
@@ -45159,21 +45189,22 @@
    "CleanACat_Cat_Toffee_Loaf_Eye2",
    "CleanACat_Cat_Toffee_Loaf_EarL",
    "CleanACat_Cat_Toffee_Loaf_EarR",
+   "CleanACat_Cat_Toffee_Loaf_Prop",
    "CleanACat_Cat_Toffee_Loaf_Paws",
    "CleanACat_Cat_Toffee_Loaf_Tail"
   ],
-  "triangles": 572,
-  "budget": 1500,
-  "parts": 35,
+  "triangles": 668,
+  "budget": 2000,
+  "parts": 43,
   "size_studs": {
-   "x": 1.11,
-   "y": 2.02,
+   "x": 1.15,
+   "y": 2.22,
    "z": 1.26
   },
   "size_roblox": [
-   1.11,
+   1.15,
    1.26,
-   2.02
+   2.22
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -45186,7 +45217,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -45248,20 +45281,21 @@
    "warnings": [
     "centered"
    ],
-   "qa_accepted": {},
+   "qa_accepted": {
+    "back to back": 1
+   },
    "checks": {
-    "budget": "572/1500 tris",
+    "budget": "668/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "338 faces on swatch centers",
+    "uv": "398 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.07 y=-0.30",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Toffee_Loaf.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Toffee_Loaf_Lite",
@@ -45274,21 +45308,22 @@
    "CleanACat_Cat_Toffee_Loaf_Lite_Eye2",
    "CleanACat_Cat_Toffee_Loaf_Lite_EarL",
    "CleanACat_Cat_Toffee_Loaf_Lite_EarR",
+   "CleanACat_Cat_Toffee_Loaf_Lite_Prop",
    "CleanACat_Cat_Toffee_Loaf_Lite_Paws",
    "CleanACat_Cat_Toffee_Loaf_Lite_Tail"
   ],
-  "triangles": 500,
+  "triangles": 596,
   "budget": 1500,
-  "parts": 22,
+  "parts": 28,
   "size_studs": {
-   "x": 1.11,
-   "y": 1.87,
+   "x": 1.15,
+   "y": 1.98,
    "z": 1.52
   },
   "size_roblox": [
-   1.11,
+   1.15,
    1.52,
-   1.87
+   1.98
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -45300,7 +45335,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -45362,20 +45399,21 @@
    "warnings": [
     "centered"
    ],
-   "qa_accepted": {},
+   "qa_accepted": {
+    "back to back": 1
+   },
    "checks": {
-    "budget": "500/1500 tris",
+    "budget": "596/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "298 faces on swatch centers",
+    "uv": "358 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.13",
+    "centered": "footprint center x=-0.07 y=-0.19",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Toffee_Loaf_Lite.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Toffee_Sit",
@@ -45390,18 +45428,19 @@
    "CleanACat_Cat_Toffee_Sit_EarR",
    "CleanACat_Cat_Toffee_Sit_Tail",
    "CleanACat_Cat_Toffee_Sit_LegF1",
-   "CleanACat_Cat_Toffee_Sit_LegF2"
+   "CleanACat_Cat_Toffee_Sit_LegF2",
+   "CleanACat_Cat_Toffee_Sit_Prop"
   ],
-  "triangles": 728,
-  "budget": 1500,
-  "parts": 40,
+  "triangles": 824,
+  "budget": 2000,
+  "parts": 48,
   "size_studs": {
-   "x": 1.24,
+   "x": 1.37,
    "y": 1.24,
    "z": 1.96
   },
   "size_roblox": [
-   1.24,
+   1.37,
    1.96,
    1.24
   ],
@@ -45481,20 +45520,21 @@
    "warnings": [
     "centered"
    ],
-   "qa_accepted": {},
+   "qa_accepted": {
+    "back to back": 1
+   },
    "checks": {
-    "budget": "728/1500 tris",
+    "budget": "824/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "436 faces on swatch centers",
+    "uv": "496 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.18 y=-0.02",
+    "centered": "footprint center x=0.12 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Toffee_Sit.png"
+  }
  },
  {
   "name": "CleanACat_Cat_Tux",
@@ -84842,19 +84882,20 @@
    "CleanACat_Cat_Cherry_LegF1",
    "CleanACat_Cat_Cherry_LegF2",
    "CleanACat_Cat_Cherry_LegB1",
-   "CleanACat_Cat_Cherry_LegB2"
+   "CleanACat_Cat_Cherry_LegB2",
+   "CleanACat_Cat_Cherry_Prop"
   ],
-  "triangles": 740,
-  "budget": 1500,
-  "parts": 36,
+  "triangles": 812,
+  "budget": 2000,
+  "parts": 39,
   "size_studs": {
    "x": 1.0,
    "y": 1.97,
-   "z": 1.86
+   "z": 2.11
   },
   "size_roblox": [
    1.0,
-   1.86,
+   2.11,
    1.97
   ],
   "pivot": "base center (floor contact)",
@@ -84951,10 +84992,10 @@
    "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "740/1500 tris",
+    "budget": "812/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "438 faces on swatch centers",
+    "uv": "482 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
@@ -85004,19 +85045,20 @@
    "CleanACat_Cat_Cherry_Dirty_Tangle03",
    "CleanACat_Cat_Cherry_Dirty_Tangle04",
    "CleanACat_Cat_Cherry_Dirty_Tangle05",
-   "CleanACat_Cat_Cherry_Dirty_Tangle06"
+   "CleanACat_Cat_Cherry_Dirty_Tangle06",
+   "CleanACat_Cat_Cherry_Dirty_Prop"
   ],
-  "triangles": 1866,
-  "budget": 3200,
-  "parts": 106,
+  "triangles": 1938,
+  "budget": 3700,
+  "parts": 109,
   "size_studs": {
    "x": 1.13,
    "y": 2.03,
-   "z": 1.86
+   "z": 2.11
   },
   "size_roblox": [
    1.13,
-   1.86,
+   2.11,
    2.03
   ],
   "pivot": "base center (floor contact)",
@@ -85152,10 +85194,10 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "1866/3200 tris",
+    "budget": "1938/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1117 faces on swatch centers",
+    "uv": "1161 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
@@ -85194,22 +85236,23 @@
    "CleanACat_Cat_Cherry_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Cherry_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Cherry_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Cherry_Dirty_Loaf_Prop",
    "CleanACat_Cat_Cherry_Dirty_Loaf_Paws",
    "CleanACat_Cat_Cherry_Dirty_Loaf_Tail",
    "CleanACat_Cat_Cherry_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1366,
-  "budget": 2600,
-  "parts": 89,
+  "triangles": 1438,
+  "budget": 3100,
+  "parts": 92,
   "size_studs": {
    "x": 1.17,
-   "y": 2.07,
-   "z": 1.28
+   "y": 2.21,
+   "z": 1.29
   },
   "size_roblox": [
    1.17,
-   1.28,
-   2.07
+   1.29,
+   2.21
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -85231,6 +85274,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -85309,13 +85353,13 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1366/2600 tris",
+    "budget": "1438/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "788 faces on swatch centers",
+    "uv": "832 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.02 y=-0.30",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -85378,19 +85422,20 @@
    "CleanACat_Cat_Cherry_Dirty_Sit_Claw05",
    "CleanACat_Cat_Cherry_Dirty_Sit_Claw06",
    "CleanACat_Cat_Cherry_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Cherry_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Cherry_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Cherry_Dirty_Sit_Prop"
   ],
-  "triangles": 2822,
-  "budget": 3200,
-  "parts": 146,
+  "triangles": 2894,
+  "budget": 3700,
+  "parts": 149,
   "size_studs": {
    "x": 1.3,
    "y": 1.24,
-   "z": 1.86
+   "z": 2.06
   },
   "size_roblox": [
    1.3,
-   1.86,
+   2.06,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -85529,10 +85574,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2822/3200 tris",
+    "budget": "2894/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1745 faces on swatch centers",
+    "uv": "1789 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
@@ -85552,21 +85597,22 @@
    "CleanACat_Cat_Cherry_Loaf_Eye2",
    "CleanACat_Cat_Cherry_Loaf_EarL",
    "CleanACat_Cat_Cherry_Loaf_EarR",
+   "CleanACat_Cat_Cherry_Loaf_Prop",
    "CleanACat_Cat_Cherry_Loaf_Paws",
    "CleanACat_Cat_Cherry_Loaf_Tail"
   ],
-  "triangles": 584,
-  "budget": 1500,
-  "parts": 31,
+  "triangles": 656,
+  "budget": 2000,
+  "parts": 34,
   "size_studs": {
    "x": 1.11,
-   "y": 2.02,
-   "z": 1.2
+   "y": 2.21,
+   "z": 1.29
   },
   "size_roblox": [
    1.11,
-   1.2,
-   2.02
+   1.29,
+   2.21
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -85579,7 +85625,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -85651,13 +85699,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "584/1500 tris",
+    "budget": "656/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "340 faces on swatch centers",
+    "uv": "384 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.05 y=-0.30",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -85674,20 +85722,21 @@
    "CleanACat_Cat_Cherry_Loaf_Lite_Eye2",
    "CleanACat_Cat_Cherry_Loaf_Lite_EarL",
    "CleanACat_Cat_Cherry_Loaf_Lite_EarR",
+   "CleanACat_Cat_Cherry_Loaf_Lite_Prop",
    "CleanACat_Cat_Cherry_Loaf_Lite_Paws",
    "CleanACat_Cat_Cherry_Loaf_Lite_Tail"
   ],
-  "triangles": 524,
+  "triangles": 596,
   "budget": 1500,
-  "parts": 24,
+  "parts": 27,
   "size_studs": {
    "x": 1.11,
    "y": 1.87,
-   "z": 1.52
+   "z": 1.74
   },
   "size_roblox": [
    1.11,
-   1.52,
+   1.74,
    1.87
   ],
   "pivot": "base center (floor contact)",
@@ -85700,7 +85749,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -85772,10 +85823,10 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "524/1500 tris",
+    "budget": "596/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "310 faces on swatch centers",
+    "uv": "354 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.05 y=-0.13",
@@ -85797,19 +85848,20 @@
    "CleanACat_Cat_Cherry_Sit_EarR",
    "CleanACat_Cat_Cherry_Sit_Tail",
    "CleanACat_Cat_Cherry_Sit_LegF1",
-   "CleanACat_Cat_Cherry_Sit_LegF2"
+   "CleanACat_Cat_Cherry_Sit_LegF2",
+   "CleanACat_Cat_Cherry_Sit_Prop"
   ],
-  "triangles": 740,
-  "budget": 1500,
-  "parts": 36,
+  "triangles": 812,
+  "budget": 2000,
+  "parts": 39,
   "size_studs": {
    "x": 1.24,
    "y": 1.24,
-   "z": 1.85
+   "z": 2.05
   },
   "size_roblox": [
    1.24,
-   1.85,
+   2.05,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -85898,10 +85950,10 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "740/1500 tris",
+    "budget": "812/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "438 faces on swatch centers",
+    "uv": "482 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.18 y=-0.02",
@@ -85925,19 +85977,20 @@
    "CleanACat_Cat_Coral_LegF1",
    "CleanACat_Cat_Coral_LegF2",
    "CleanACat_Cat_Coral_LegB1",
-   "CleanACat_Cat_Coral_LegB2"
+   "CleanACat_Cat_Coral_LegB2",
+   "CleanACat_Cat_Coral_Prop"
   ],
-  "triangles": 836,
-  "budget": 1500,
-  "parts": 44,
+  "triangles": 904,
+  "budget": 2000,
+  "parts": 55,
   "size_studs": {
-   "x": 1.0,
+   "x": 1.07,
    "y": 1.97,
-   "z": 1.86
+   "z": 2.04
   },
   "size_roblox": [
-   1.0,
-   1.86,
+   1.07,
+   2.04,
    1.97
   ],
   "pivot": "base center (floor contact)",
@@ -86034,13 +86087,13 @@
    "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "836/1500 tris",
+    "budget": "904/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "486 faces on swatch centers",
+    "uv": "536 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.00",
+    "centered": "footprint center x=-0.04 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -86087,19 +86140,20 @@
    "CleanACat_Cat_Coral_Dirty_Tangle03",
    "CleanACat_Cat_Coral_Dirty_Tangle04",
    "CleanACat_Cat_Coral_Dirty_Tangle05",
-   "CleanACat_Cat_Coral_Dirty_Tangle06"
+   "CleanACat_Cat_Coral_Dirty_Tangle06",
+   "CleanACat_Cat_Coral_Dirty_Prop"
   ],
-  "triangles": 1962,
-  "budget": 3200,
-  "parts": 114,
+  "triangles": 2030,
+  "budget": 3700,
+  "parts": 125,
   "size_studs": {
-   "x": 1.13,
+   "x": 1.14,
    "y": 2.03,
-   "z": 1.86
+   "z": 2.04
   },
   "size_roblox": [
-   1.13,
-   1.86,
+   1.14,
+   2.04,
    2.03
   ],
   "pivot": "base center (floor contact)",
@@ -86235,13 +86289,13 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "1962/3200 tris",
+    "budget": "2030/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1165 faces on swatch centers",
+    "uv": "1215 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.03",
+    "centered": "footprint center x=-0.00 y=0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -86277,22 +86331,23 @@
    "CleanACat_Cat_Coral_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Coral_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Coral_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Coral_Dirty_Loaf_Prop",
    "CleanACat_Cat_Coral_Dirty_Loaf_Paws",
    "CleanACat_Cat_Coral_Dirty_Loaf_Tail",
    "CleanACat_Cat_Coral_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1462,
-  "budget": 2600,
-  "parts": 97,
+  "triangles": 1530,
+  "budget": 3100,
+  "parts": 108,
   "size_studs": {
    "x": 1.17,
-   "y": 2.07,
+   "y": 2.21,
    "z": 1.28
   },
   "size_roblox": [
    1.17,
    1.28,
-   2.07
+   2.21
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -86314,6 +86369,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -86392,13 +86448,13 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1462/2600 tris",
+    "budget": "1530/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "836 faces on swatch centers",
+    "uv": "886 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.02 y=-0.29",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -86461,19 +86517,20 @@
    "CleanACat_Cat_Coral_Dirty_Sit_Claw05",
    "CleanACat_Cat_Coral_Dirty_Sit_Claw06",
    "CleanACat_Cat_Coral_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Coral_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Coral_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Coral_Dirty_Sit_Prop"
   ],
-  "triangles": 2918,
-  "budget": 3200,
-  "parts": 154,
+  "triangles": 2986,
+  "budget": 3700,
+  "parts": 165,
   "size_studs": {
-   "x": 1.3,
+   "x": 1.31,
    "y": 1.24,
-   "z": 1.86
+   "z": 2.0
   },
   "size_roblox": [
-   1.3,
-   1.86,
+   1.31,
+   2.0,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -86612,10 +86669,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2918/3200 tris",
+    "budget": "2986/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1793 faces on swatch centers",
+    "uv": "1843 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
@@ -86635,21 +86692,22 @@
    "CleanACat_Cat_Coral_Loaf_Eye2",
    "CleanACat_Cat_Coral_Loaf_EarL",
    "CleanACat_Cat_Coral_Loaf_EarR",
+   "CleanACat_Cat_Coral_Loaf_Prop",
    "CleanACat_Cat_Coral_Loaf_Paws",
    "CleanACat_Cat_Coral_Loaf_Tail"
   ],
-  "triangles": 680,
-  "budget": 1500,
-  "parts": 39,
+  "triangles": 748,
+  "budget": 2000,
+  "parts": 50,
   "size_studs": {
    "x": 1.11,
-   "y": 2.02,
+   "y": 2.2,
    "z": 1.2
   },
   "size_roblox": [
    1.11,
    1.2,
-   2.02
+   2.2
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -86662,7 +86720,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -86734,13 +86794,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "680/1500 tris",
+    "budget": "748/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "388 faces on swatch centers",
+    "uv": "438 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.05 y=-0.30",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -86757,21 +86817,22 @@
    "CleanACat_Cat_Coral_Loaf_Lite_Eye2",
    "CleanACat_Cat_Coral_Loaf_Lite_EarL",
    "CleanACat_Cat_Coral_Loaf_Lite_EarR",
+   "CleanACat_Cat_Coral_Loaf_Lite_Prop",
    "CleanACat_Cat_Coral_Loaf_Lite_Paws",
    "CleanACat_Cat_Coral_Loaf_Lite_Tail"
   ],
-  "triangles": 620,
+  "triangles": 688,
   "budget": 1500,
-  "parts": 32,
+  "parts": 39,
   "size_studs": {
    "x": 1.11,
-   "y": 1.87,
-   "z": 1.52
+   "y": 1.89,
+   "z": 1.64
   },
   "size_roblox": [
    1.11,
-   1.52,
-   1.87
+   1.64,
+   1.89
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -86783,7 +86844,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -86855,13 +86918,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "620/1500 tris",
+    "budget": "688/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "358 faces on swatch centers",
+    "uv": "408 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.13",
+    "centered": "footprint center x=-0.05 y=-0.14",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -86880,19 +86943,20 @@
    "CleanACat_Cat_Coral_Sit_EarR",
    "CleanACat_Cat_Coral_Sit_Tail",
    "CleanACat_Cat_Coral_Sit_LegF1",
-   "CleanACat_Cat_Coral_Sit_LegF2"
+   "CleanACat_Cat_Coral_Sit_LegF2",
+   "CleanACat_Cat_Coral_Sit_Prop"
   ],
-  "triangles": 836,
-  "budget": 1500,
-  "parts": 44,
+  "triangles": 904,
+  "budget": 2000,
+  "parts": 55,
   "size_studs": {
-   "x": 1.24,
+   "x": 1.3,
    "y": 1.24,
-   "z": 1.85
+   "z": 1.99
   },
   "size_roblox": [
-   1.24,
-   1.85,
+   1.3,
+   1.99,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -86981,13 +87045,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "836/1500 tris",
+    "budget": "904/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "486 faces on swatch centers",
+    "uv": "536 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.18 y=-0.02",
+    "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -89240,19 +89304,20 @@
    "CleanACat_Cat_Jellybean_LegF1",
    "CleanACat_Cat_Jellybean_LegF2",
    "CleanACat_Cat_Jellybean_LegB1",
-   "CleanACat_Cat_Jellybean_LegB2"
+   "CleanACat_Cat_Jellybean_LegB2",
+   "CleanACat_Cat_Jellybean_Prop"
   ],
-  "triangles": 848,
-  "budget": 1500,
-  "parts": 45,
+  "triangles": 992,
+  "budget": 2000,
+  "parts": 48,
   "size_studs": {
    "x": 1.0,
    "y": 1.97,
-   "z": 1.86
+   "z": 1.9
   },
   "size_roblox": [
    1.0,
-   1.86,
+   1.9,
    1.97
   ],
   "pivot": "base center (floor contact)",
@@ -89349,10 +89414,10 @@
    "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "848/1500 tris",
+    "budget": "992/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "492 faces on swatch centers",
+    "uv": "588 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
@@ -89402,19 +89467,20 @@
    "CleanACat_Cat_Jellybean_Dirty_Tangle03",
    "CleanACat_Cat_Jellybean_Dirty_Tangle04",
    "CleanACat_Cat_Jellybean_Dirty_Tangle05",
-   "CleanACat_Cat_Jellybean_Dirty_Tangle06"
+   "CleanACat_Cat_Jellybean_Dirty_Tangle06",
+   "CleanACat_Cat_Jellybean_Dirty_Prop"
   ],
-  "triangles": 1974,
-  "budget": 3200,
-  "parts": 115,
+  "triangles": 2118,
+  "budget": 3700,
+  "parts": 118,
   "size_studs": {
    "x": 1.13,
    "y": 2.03,
-   "z": 1.86
+   "z": 1.9
   },
   "size_roblox": [
    1.13,
-   1.86,
+   1.9,
    2.03
   ],
   "pivot": "base center (floor contact)",
@@ -89550,10 +89616,10 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "1974/3200 tris",
+    "budget": "2118/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1171 faces on swatch centers",
+    "uv": "1267 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
@@ -89592,22 +89658,23 @@
    "CleanACat_Cat_Jellybean_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Jellybean_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Jellybean_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Jellybean_Dirty_Loaf_Prop",
    "CleanACat_Cat_Jellybean_Dirty_Loaf_Paws",
    "CleanACat_Cat_Jellybean_Dirty_Loaf_Tail",
    "CleanACat_Cat_Jellybean_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1474,
-  "budget": 2600,
-  "parts": 98,
+  "triangles": 1618,
+  "budget": 3100,
+  "parts": 101,
   "size_studs": {
    "x": 1.17,
-   "y": 2.07,
+   "y": 2.22,
    "z": 1.28
   },
   "size_roblox": [
    1.17,
    1.28,
-   2.07
+   2.22
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -89629,6 +89696,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -89707,13 +89775,13 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1474/2600 tris",
+    "budget": "1618/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "842 faces on swatch centers",
+    "uv": "938 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.02 y=-0.30",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -89776,19 +89844,20 @@
    "CleanACat_Cat_Jellybean_Dirty_Sit_Claw05",
    "CleanACat_Cat_Jellybean_Dirty_Sit_Claw06",
    "CleanACat_Cat_Jellybean_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Jellybean_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Jellybean_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Jellybean_Dirty_Sit_Prop"
   ],
-  "triangles": 2978,
-  "budget": 3200,
-  "parts": 159,
+  "triangles": 3122,
+  "budget": 3700,
+  "parts": 162,
   "size_studs": {
    "x": 1.3,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.88
   },
   "size_roblox": [
    1.3,
-   1.86,
+   1.88,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -89927,10 +89996,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2978/3200 tris",
+    "budget": "3122/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1823 faces on swatch centers",
+    "uv": "1919 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
@@ -89950,21 +90019,22 @@
    "CleanACat_Cat_Jellybean_Loaf_Eye2",
    "CleanACat_Cat_Jellybean_Loaf_EarL",
    "CleanACat_Cat_Jellybean_Loaf_EarR",
+   "CleanACat_Cat_Jellybean_Loaf_Prop",
    "CleanACat_Cat_Jellybean_Loaf_Paws",
    "CleanACat_Cat_Jellybean_Loaf_Tail"
   ],
-  "triangles": 692,
-  "budget": 1500,
-  "parts": 40,
+  "triangles": 836,
+  "budget": 2000,
+  "parts": 43,
   "size_studs": {
    "x": 1.11,
-   "y": 2.02,
+   "y": 2.21,
    "z": 1.2
   },
   "size_roblox": [
    1.11,
    1.2,
-   2.02
+   2.21
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -89977,7 +90047,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -90049,13 +90121,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "692/1500 tris",
+    "budget": "836/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "394 faces on swatch centers",
+    "uv": "490 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.05 y=-0.30",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -90072,21 +90144,22 @@
    "CleanACat_Cat_Jellybean_Loaf_Lite_Eye2",
    "CleanACat_Cat_Jellybean_Loaf_Lite_EarL",
    "CleanACat_Cat_Jellybean_Loaf_Lite_EarR",
+   "CleanACat_Cat_Jellybean_Loaf_Lite_Prop",
    "CleanACat_Cat_Jellybean_Loaf_Lite_Paws",
    "CleanACat_Cat_Jellybean_Loaf_Lite_Tail"
   ],
-  "triangles": 524,
+  "triangles": 668,
   "budget": 1500,
-  "parts": 24,
+  "parts": 27,
   "size_studs": {
    "x": 1.11,
-   "y": 1.87,
+   "y": 1.91,
    "z": 1.52
   },
   "size_roblox": [
    1.11,
    1.52,
-   1.87
+   1.91
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -90098,7 +90171,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -90170,13 +90245,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "524/1500 tris",
+    "budget": "668/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "310 faces on swatch centers",
+    "uv": "406 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.13",
+    "centered": "footprint center x=-0.05 y=-0.15",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -90195,19 +90270,20 @@
    "CleanACat_Cat_Jellybean_Sit_EarR",
    "CleanACat_Cat_Jellybean_Sit_Tail",
    "CleanACat_Cat_Jellybean_Sit_LegF1",
-   "CleanACat_Cat_Jellybean_Sit_LegF2"
+   "CleanACat_Cat_Jellybean_Sit_LegF2",
+   "CleanACat_Cat_Jellybean_Sit_Prop"
   ],
-  "triangles": 896,
-  "budget": 1500,
-  "parts": 49,
+  "triangles": 1040,
+  "budget": 2000,
+  "parts": 52,
   "size_studs": {
    "x": 1.24,
    "y": 1.24,
-   "z": 1.85
+   "z": 1.87
   },
   "size_roblox": [
    1.24,
-   1.85,
+   1.87,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -90296,10 +90372,10 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "896/1500 tris",
+    "budget": "1040/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "516 faces on swatch centers",
+    "uv": "612 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.18 y=-0.02",
@@ -93624,11 +93700,13 @@
    "CleanACat_Cat_Opal_LegF1",
    "CleanACat_Cat_Opal_LegF2",
    "CleanACat_Cat_Opal_LegB1",
-   "CleanACat_Cat_Opal_LegB2"
+   "CleanACat_Cat_Opal_LegB2",
+   "CleanACat_Cat_Opal_Prop",
+   "CleanACat_Cat_Opal_Glow"
   ],
-  "triangles": 788,
-  "budget": 1500,
-  "parts": 40,
+  "triangles": 860,
+  "budget": 2000,
+  "parts": 44,
   "size_studs": {
    "x": 1.0,
    "y": 1.97,
@@ -93733,10 +93811,10 @@
    "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "788/1500 tris",
+    "budget": "860/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "462 faces on swatch centers",
+    "uv": "514 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
@@ -93786,11 +93864,13 @@
    "CleanACat_Cat_Opal_Dirty_Tangle03",
    "CleanACat_Cat_Opal_Dirty_Tangle04",
    "CleanACat_Cat_Opal_Dirty_Tangle05",
-   "CleanACat_Cat_Opal_Dirty_Tangle06"
+   "CleanACat_Cat_Opal_Dirty_Tangle06",
+   "CleanACat_Cat_Opal_Dirty_Prop",
+   "CleanACat_Cat_Opal_Dirty_Glow"
   ],
-  "triangles": 1902,
-  "budget": 3200,
-  "parts": 109,
+  "triangles": 1974,
+  "budget": 3700,
+  "parts": 113,
   "size_studs": {
    "x": 1.13,
    "y": 2.03,
@@ -93934,10 +94014,10 @@
     "back to back": 14
    },
    "checks": {
-    "budget": "1902/3200 tris",
+    "budget": "1974/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1135 faces on swatch centers",
+    "uv": "1187 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
@@ -93976,13 +94056,15 @@
    "CleanACat_Cat_Opal_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Opal_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Opal_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Opal_Dirty_Loaf_Prop",
+   "CleanACat_Cat_Opal_Dirty_Loaf_Glow",
    "CleanACat_Cat_Opal_Dirty_Loaf_Paws",
    "CleanACat_Cat_Opal_Dirty_Loaf_Tail",
    "CleanACat_Cat_Opal_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1402,
-  "budget": 2600,
-  "parts": 92,
+  "triangles": 1474,
+  "budget": 3100,
+  "parts": 96,
   "size_studs": {
    "x": 1.17,
    "y": 2.07,
@@ -94013,6 +94095,8 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Body",
+    "Glow": "Body",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -94091,10 +94175,10 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1402/2600 tris",
+    "budget": "1474/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "806 faces on swatch centers",
+    "uv": "858 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.02 y=-0.23",
@@ -94160,11 +94244,13 @@
    "CleanACat_Cat_Opal_Dirty_Sit_Claw05",
    "CleanACat_Cat_Opal_Dirty_Sit_Claw06",
    "CleanACat_Cat_Opal_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Opal_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Opal_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Opal_Dirty_Sit_Prop",
+   "CleanACat_Cat_Opal_Dirty_Sit_Glow"
   ],
-  "triangles": 2858,
-  "budget": 3200,
-  "parts": 149,
+  "triangles": 2918,
+  "budget": 3700,
+  "parts": 152,
   "size_studs": {
    "x": 1.3,
    "y": 1.24,
@@ -94311,10 +94397,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2858/3200 tris",
+    "budget": "2918/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1763 faces on swatch centers",
+    "uv": "1809 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
@@ -94334,12 +94420,14 @@
    "CleanACat_Cat_Opal_Loaf_Eye2",
    "CleanACat_Cat_Opal_Loaf_EarL",
    "CleanACat_Cat_Opal_Loaf_EarR",
+   "CleanACat_Cat_Opal_Loaf_Prop",
+   "CleanACat_Cat_Opal_Loaf_Glow",
    "CleanACat_Cat_Opal_Loaf_Paws",
    "CleanACat_Cat_Opal_Loaf_Tail"
   ],
-  "triangles": 632,
-  "budget": 1500,
-  "parts": 35,
+  "triangles": 704,
+  "budget": 2000,
+  "parts": 39,
   "size_studs": {
    "x": 1.11,
    "y": 2.02,
@@ -94361,7 +94449,10 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Body",
+    "Glow": "Body"
+   }
   },
   "coat": {
    "fur": {
@@ -94433,10 +94524,10 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "632/1500 tris",
+    "budget": "704/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "364 faces on swatch centers",
+    "uv": "416 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.05 y=-0.21",
@@ -94456,12 +94547,14 @@
    "CleanACat_Cat_Opal_Loaf_Lite_Eye2",
    "CleanACat_Cat_Opal_Loaf_Lite_EarL",
    "CleanACat_Cat_Opal_Loaf_Lite_EarR",
+   "CleanACat_Cat_Opal_Loaf_Lite_Prop",
+   "CleanACat_Cat_Opal_Loaf_Lite_Glow",
    "CleanACat_Cat_Opal_Loaf_Lite_Paws",
    "CleanACat_Cat_Opal_Loaf_Lite_Tail"
   ],
-  "triangles": 572,
+  "triangles": 644,
   "budget": 1500,
-  "parts": 28,
+  "parts": 32,
   "size_studs": {
    "x": 1.11,
    "y": 1.88,
@@ -94482,7 +94575,10 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Body",
+    "Glow": "Body"
+   }
   },
   "coat": {
    "fur": {
@@ -94554,10 +94650,10 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "572/1500 tris",
+    "budget": "644/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "334 faces on swatch centers",
+    "uv": "386 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.05 y=-0.13",
@@ -94579,11 +94675,13 @@
    "CleanACat_Cat_Opal_Sit_EarR",
    "CleanACat_Cat_Opal_Sit_Tail",
    "CleanACat_Cat_Opal_Sit_LegF1",
-   "CleanACat_Cat_Opal_Sit_LegF2"
+   "CleanACat_Cat_Opal_Sit_LegF2",
+   "CleanACat_Cat_Opal_Sit_Prop",
+   "CleanACat_Cat_Opal_Sit_Glow"
   ],
-  "triangles": 776,
-  "budget": 1500,
-  "parts": 39,
+  "triangles": 836,
+  "budget": 2000,
+  "parts": 42,
   "size_studs": {
    "x": 1.24,
    "y": 1.24,
@@ -94680,10 +94778,10 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "776/1500 tris",
+    "budget": "836/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "456 faces on swatch centers",
+    "uv": "502 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.18 y=-0.02",
@@ -94707,19 +94805,20 @@
    "CleanACat_Cat_Peacock_LegF1",
    "CleanACat_Cat_Peacock_LegF2",
    "CleanACat_Cat_Peacock_LegB1",
-   "CleanACat_Cat_Peacock_LegB2"
+   "CleanACat_Cat_Peacock_LegB2",
+   "CleanACat_Cat_Peacock_Prop"
   ],
-  "triangles": 1076,
-  "budget": 1500,
-  "parts": 64,
+  "triangles": 1280,
+  "budget": 2000,
+  "parts": 73,
   "size_studs": {
    "x": 1.0,
    "y": 1.97,
-   "z": 1.86
+   "z": 2.15
   },
   "size_roblox": [
    1.0,
-   1.86,
+   2.15,
    1.97
   ],
   "pivot": "base center (floor contact)",
@@ -94818,10 +94917,10 @@
     "back to back": 2
    },
    "checks": {
-    "budget": "1076/1500 tris",
+    "budget": "1280/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "606 faces on swatch centers",
+    "uv": "744 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
@@ -94871,19 +94970,20 @@
    "CleanACat_Cat_Peacock_Dirty_Tangle03",
    "CleanACat_Cat_Peacock_Dirty_Tangle04",
    "CleanACat_Cat_Peacock_Dirty_Tangle05",
-   "CleanACat_Cat_Peacock_Dirty_Tangle06"
+   "CleanACat_Cat_Peacock_Dirty_Tangle06",
+   "CleanACat_Cat_Peacock_Dirty_Prop"
   ],
-  "triangles": 2202,
-  "budget": 3200,
-  "parts": 134,
+  "triangles": 2406,
+  "budget": 3700,
+  "parts": 143,
   "size_studs": {
    "x": 1.13,
    "y": 2.03,
-   "z": 1.86
+   "z": 2.15
   },
   "size_roblox": [
    1.13,
-   1.86,
+   2.15,
    2.03
   ],
   "pivot": "base center (floor contact)",
@@ -95019,10 +95119,10 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "2202/3200 tris",
+    "budget": "2406/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1285 faces on swatch centers",
+    "uv": "1423 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
@@ -95061,22 +95161,23 @@
    "CleanACat_Cat_Peacock_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Peacock_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Peacock_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Peacock_Dirty_Loaf_Prop",
    "CleanACat_Cat_Peacock_Dirty_Loaf_Paws",
    "CleanACat_Cat_Peacock_Dirty_Loaf_Tail",
    "CleanACat_Cat_Peacock_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1702,
-  "budget": 2600,
-  "parts": 117,
+  "triangles": 1906,
+  "budget": 3100,
+  "parts": 126,
   "size_studs": {
    "x": 1.17,
-   "y": 2.07,
-   "z": 1.28
+   "y": 2.25,
+   "z": 1.32
   },
   "size_roblox": [
    1.17,
-   1.28,
-   2.07
+   1.32,
+   2.25
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -95098,6 +95199,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -95176,13 +95278,13 @@
     "back to back": 18
    },
    "checks": {
-    "budget": "1702/2600 tris",
+    "budget": "1906/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "956 faces on swatch centers",
+    "uv": "1094 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.02 y=-0.31",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -95245,19 +95347,20 @@
    "CleanACat_Cat_Peacock_Dirty_Sit_Claw05",
    "CleanACat_Cat_Peacock_Dirty_Sit_Claw06",
    "CleanACat_Cat_Peacock_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Peacock_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Peacock_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Peacock_Dirty_Sit_Prop"
   ],
-  "triangles": 2990,
-  "budget": 3200,
-  "parts": 160,
+  "triangles": 3194,
+  "budget": 3700,
+  "parts": 169,
   "size_studs": {
    "x": 1.3,
    "y": 1.24,
-   "z": 1.86
+   "z": 2.1
   },
   "size_roblox": [
    1.3,
-   1.86,
+   2.1,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -95396,10 +95499,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2990/3200 tris",
+    "budget": "3194/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1829 faces on swatch centers",
+    "uv": "1967 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
@@ -95419,21 +95522,22 @@
    "CleanACat_Cat_Peacock_Loaf_Eye2",
    "CleanACat_Cat_Peacock_Loaf_EarL",
    "CleanACat_Cat_Peacock_Loaf_EarR",
+   "CleanACat_Cat_Peacock_Loaf_Prop",
    "CleanACat_Cat_Peacock_Loaf_Paws",
    "CleanACat_Cat_Peacock_Loaf_Tail"
   ],
-  "triangles": 920,
-  "budget": 1500,
-  "parts": 59,
+  "triangles": 1124,
+  "budget": 2000,
+  "parts": 68,
   "size_studs": {
    "x": 1.11,
-   "y": 2.02,
-   "z": 1.2
+   "y": 2.24,
+   "z": 1.32
   },
   "size_roblox": [
    1.11,
-   1.2,
-   2.02
+   1.32,
+   2.24
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -95446,7 +95550,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -95520,13 +95626,13 @@
     "back to back": 1
    },
    "checks": {
-    "budget": "920/1500 tris",
+    "budget": "1124/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "508 faces on swatch centers",
+    "uv": "646 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.05 y=-0.32",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -95543,20 +95649,21 @@
    "CleanACat_Cat_Peacock_Loaf_Lite_Eye2",
    "CleanACat_Cat_Peacock_Loaf_Lite_EarL",
    "CleanACat_Cat_Peacock_Loaf_Lite_EarR",
+   "CleanACat_Cat_Peacock_Loaf_Lite_Prop",
    "CleanACat_Cat_Peacock_Loaf_Lite_Paws",
    "CleanACat_Cat_Peacock_Loaf_Lite_Tail"
   ],
-  "triangles": 680,
+  "triangles": 884,
   "budget": 1500,
-  "parts": 37,
+  "parts": 46,
   "size_studs": {
    "x": 1.11,
    "y": 1.87,
-   "z": 1.52
+   "z": 1.78
   },
   "size_roblox": [
    1.11,
-   1.52,
+   1.78,
    1.87
   ],
   "pivot": "base center (floor contact)",
@@ -95569,7 +95676,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -95643,10 +95752,10 @@
     "back to back": 1
    },
    "checks": {
-    "budget": "680/1500 tris",
+    "budget": "884/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "388 faces on swatch centers",
+    "uv": "526 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=-0.05 y=-0.13",
@@ -95668,19 +95777,20 @@
    "CleanACat_Cat_Peacock_Sit_EarR",
    "CleanACat_Cat_Peacock_Sit_Tail",
    "CleanACat_Cat_Peacock_Sit_LegF1",
-   "CleanACat_Cat_Peacock_Sit_LegF2"
+   "CleanACat_Cat_Peacock_Sit_LegF2",
+   "CleanACat_Cat_Peacock_Sit_Prop"
   ],
-  "triangles": 908,
-  "budget": 1500,
-  "parts": 50,
+  "triangles": 1112,
+  "budget": 2000,
+  "parts": 59,
   "size_studs": {
    "x": 1.24,
    "y": 1.24,
-   "z": 1.85
+   "z": 2.09
   },
   "size_roblox": [
    1.24,
-   1.85,
+   2.09,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -95769,10 +95879,10 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "908/1500 tris",
+    "budget": "1112/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "522 faces on swatch centers",
+    "uv": "660 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.18 y=-0.02",
@@ -99093,19 +99203,20 @@
    "CleanACat_Cat_Seashell_LegF1",
    "CleanACat_Cat_Seashell_LegF2",
    "CleanACat_Cat_Seashell_LegB1",
-   "CleanACat_Cat_Seashell_LegB2"
+   "CleanACat_Cat_Seashell_LegB2",
+   "CleanACat_Cat_Seashell_Prop"
   ],
-  "triangles": 920,
-  "budget": 1500,
-  "parts": 43,
+  "triangles": 1112,
+  "budget": 2000,
+  "parts": 47,
   "size_studs": {
-   "x": 1.0,
+   "x": 1.17,
    "y": 1.97,
-   "z": 1.86
+   "z": 1.88
   },
   "size_roblox": [
-   1.0,
-   1.86,
+   1.17,
+   1.88,
    1.97
   ],
   "pivot": "base center (floor contact)",
@@ -99195,16 +99306,18 @@
   "gates": {
    "pass": true,
    "failed": [],
-   "warnings": [],
+   "warnings": [
+    "centered"
+   ],
    "qa_accepted": {},
    "checks": {
-    "budget": "920/1500 tris",
+    "budget": "1112/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "540 faces on swatch centers",
+    "uv": "668 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.00",
+    "centered": "footprint center x=-0.09 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -99251,19 +99364,20 @@
    "CleanACat_Cat_Seashell_Dirty_Tangle03",
    "CleanACat_Cat_Seashell_Dirty_Tangle04",
    "CleanACat_Cat_Seashell_Dirty_Tangle05",
-   "CleanACat_Cat_Seashell_Dirty_Tangle06"
+   "CleanACat_Cat_Seashell_Dirty_Tangle06",
+   "CleanACat_Cat_Seashell_Dirty_Prop"
   ],
-  "triangles": 2046,
-  "budget": 3200,
-  "parts": 113,
+  "triangles": 2238,
+  "budget": 3700,
+  "parts": 117,
   "size_studs": {
-   "x": 1.13,
+   "x": 1.24,
    "y": 1.97,
-   "z": 1.86
+   "z": 1.88
   },
   "size_roblox": [
-   1.13,
-   1.86,
+   1.24,
+   1.88,
    1.97
   ],
   "pivot": "base center (floor contact)",
@@ -99389,19 +99503,21 @@
   "gates": {
    "pass": true,
    "failed": [],
-   "warnings": [],
+   "warnings": [
+    "centered"
+   ],
    "qa_accepted": {
     "shared corners": 2,
     "back to back": 16
    },
    "checks": {
-    "budget": "2046/3200 tris",
+    "budget": "2238/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1219 faces on swatch centers",
+    "uv": "1347 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.00",
+    "centered": "footprint center x=-0.06 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -99437,22 +99553,23 @@
    "CleanACat_Cat_Seashell_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Seashell_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Seashell_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Seashell_Dirty_Loaf_Prop",
    "CleanACat_Cat_Seashell_Dirty_Loaf_Paws",
    "CleanACat_Cat_Seashell_Dirty_Loaf_Tail",
    "CleanACat_Cat_Seashell_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1414,
-  "budget": 2600,
-  "parts": 93,
+  "triangles": 1606,
+  "budget": 3100,
+  "parts": 97,
   "size_studs": {
-   "x": 1.17,
-   "y": 2.07,
+   "x": 1.24,
+   "y": 2.19,
    "z": 1.28
   },
   "size_roblox": [
-   1.17,
+   1.24,
    1.28,
-   2.07
+   2.19
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -99474,6 +99591,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -99548,13 +99666,13 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1414/2600 tris",
+    "budget": "1606/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "812 faces on swatch centers",
+    "uv": "940 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.06 y=-0.29",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -99617,18 +99735,19 @@
    "CleanACat_Cat_Seashell_Dirty_Sit_Claw05",
    "CleanACat_Cat_Seashell_Dirty_Sit_Claw06",
    "CleanACat_Cat_Seashell_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Seashell_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Seashell_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Seashell_Dirty_Sit_Prop"
   ],
-  "triangles": 2976,
-  "budget": 3200,
-  "parts": 154,
+  "triangles": 3168,
+  "budget": 3700,
+  "parts": 158,
   "size_studs": {
-   "x": 1.34,
+   "x": 1.43,
    "y": 1.24,
    "z": 1.85
   },
   "size_roblox": [
-   1.34,
+   1.43,
    1.85,
    1.24
   ],
@@ -99762,13 +99881,13 @@
     "back to back": 20
    },
    "checks": {
-    "budget": "2976/3200 tris",
+    "budget": "3168/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1829 faces on swatch centers",
+    "uv": "1957 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.17 y=-0.02",
+    "centered": "footprint center x=0.13 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -99785,21 +99904,22 @@
    "CleanACat_Cat_Seashell_Loaf_Eye2",
    "CleanACat_Cat_Seashell_Loaf_EarL",
    "CleanACat_Cat_Seashell_Loaf_EarR",
+   "CleanACat_Cat_Seashell_Loaf_Prop",
    "CleanACat_Cat_Seashell_Loaf_Paws",
    "CleanACat_Cat_Seashell_Loaf_Tail"
   ],
-  "triangles": 632,
-  "budget": 1500,
-  "parts": 35,
+  "triangles": 824,
+  "budget": 2000,
+  "parts": 39,
   "size_studs": {
-   "x": 1.11,
-   "y": 2.02,
+   "x": 1.17,
+   "y": 2.19,
    "z": 1.2
   },
   "size_roblox": [
-   1.11,
+   1.17,
    1.2,
-   2.02
+   2.19
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -99812,7 +99932,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -99880,13 +100002,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "632/1500 tris",
+    "budget": "824/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "364 faces on swatch centers",
+    "uv": "492 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.09 y=-0.29",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -99903,21 +100025,22 @@
    "CleanACat_Cat_Seashell_Loaf_Lite_Eye2",
    "CleanACat_Cat_Seashell_Loaf_Lite_EarL",
    "CleanACat_Cat_Seashell_Loaf_Lite_EarR",
+   "CleanACat_Cat_Seashell_Loaf_Lite_Prop",
    "CleanACat_Cat_Seashell_Loaf_Lite_Paws",
    "CleanACat_Cat_Seashell_Loaf_Lite_Tail"
   ],
-  "triangles": 572,
+  "triangles": 764,
   "budget": 1500,
-  "parts": 28,
+  "parts": 32,
   "size_studs": {
-   "x": 1.11,
-   "y": 1.87,
+   "x": 1.17,
+   "y": 1.9,
    "z": 1.52
   },
   "size_roblox": [
-   1.11,
+   1.17,
    1.52,
-   1.87
+   1.9
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -99929,7 +100052,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -99997,13 +100122,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "572/1500 tris",
+    "budget": "764/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "334 faces on swatch centers",
+    "uv": "462 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.13",
+    "centered": "footprint center x=-0.09 y=-0.15",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -100022,18 +100147,19 @@
    "CleanACat_Cat_Seashell_Sit_EarR",
    "CleanACat_Cat_Seashell_Sit_Tail",
    "CleanACat_Cat_Seashell_Sit_LegF1",
-   "CleanACat_Cat_Seashell_Sit_LegF2"
+   "CleanACat_Cat_Seashell_Sit_LegF2",
+   "CleanACat_Cat_Seashell_Sit_Prop"
   ],
-  "triangles": 916,
-  "budget": 1500,
-  "parts": 45,
+  "triangles": 1108,
+  "budget": 2000,
+  "parts": 49,
   "size_studs": {
-   "x": 1.28,
+   "x": 1.43,
    "y": 1.24,
    "z": 1.85
   },
   "size_roblox": [
-   1.28,
+   1.43,
    1.85,
    1.24
   ],
@@ -100119,13 +100245,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "916/1500 tris",
+    "budget": "1108/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "538 faces on swatch centers",
+    "uv": "666 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.20 y=-0.02",
+    "centered": "footprint center x=0.13 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -101213,20 +101339,21 @@
    "CleanACat_Cat_Sorbet_LegF1",
    "CleanACat_Cat_Sorbet_LegF2",
    "CleanACat_Cat_Sorbet_LegB1",
-   "CleanACat_Cat_Sorbet_LegB2"
+   "CleanACat_Cat_Sorbet_LegB2",
+   "CleanACat_Cat_Sorbet_Prop"
   ],
-  "triangles": 908,
-  "budget": 1500,
-  "parts": 42,
+  "triangles": 976,
+  "budget": 2000,
+  "parts": 47,
   "size_studs": {
-   "x": 1.03,
-   "y": 1.97,
-   "z": 1.86
+   "x": 1.18,
+   "y": 1.98,
+   "z": 2.02
   },
   "size_roblox": [
-   1.03,
-   1.86,
-   1.97
+   1.18,
+   2.02,
+   1.98
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -101323,16 +101450,18 @@
   "gates": {
    "pass": true,
    "failed": [],
-   "warnings": [],
+   "warnings": [
+    "centered"
+   ],
    "qa_accepted": {},
    "checks": {
-    "budget": "908/1500 tris",
+    "budget": "976/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "534 faces on swatch centers",
+    "uv": "580 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.00",
+    "centered": "footprint center x=-0.07 y=-0.01",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -101379,20 +101508,21 @@
    "CleanACat_Cat_Sorbet_Dirty_Tangle03",
    "CleanACat_Cat_Sorbet_Dirty_Tangle04",
    "CleanACat_Cat_Sorbet_Dirty_Tangle05",
-   "CleanACat_Cat_Sorbet_Dirty_Tangle06"
+   "CleanACat_Cat_Sorbet_Dirty_Tangle06",
+   "CleanACat_Cat_Sorbet_Dirty_Prop"
   ],
-  "triangles": 2034,
-  "budget": 3200,
-  "parts": 112,
+  "triangles": 2102,
+  "budget": 3700,
+  "parts": 117,
   "size_studs": {
-   "x": 1.13,
-   "y": 1.97,
-   "z": 1.86
+   "x": 1.22,
+   "y": 1.98,
+   "z": 2.02
   },
   "size_roblox": [
-   1.13,
-   1.86,
-   1.97
+   1.22,
+   2.02,
+   1.98
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -101531,13 +101661,13 @@
     "back to back": 14
    },
    "checks": {
-    "budget": "2034/3200 tris",
+    "budget": "2102/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1213 faces on swatch centers",
+    "uv": "1259 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.00",
+    "centered": "footprint center x=-0.05 y=-0.01",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -101573,22 +101703,23 @@
    "CleanACat_Cat_Sorbet_Dirty_Loaf_Tangle03",
    "CleanACat_Cat_Sorbet_Dirty_Loaf_Tangle04",
    "CleanACat_Cat_Sorbet_Dirty_Loaf_Tangle05",
+   "CleanACat_Cat_Sorbet_Dirty_Loaf_Prop",
    "CleanACat_Cat_Sorbet_Dirty_Loaf_Paws",
    "CleanACat_Cat_Sorbet_Dirty_Loaf_Tail",
    "CleanACat_Cat_Sorbet_Dirty_Loaf_Mud15"
   ],
-  "triangles": 1402,
-  "budget": 2600,
-  "parts": 92,
+  "triangles": 1470,
+  "budget": 3100,
+  "parts": 97,
   "size_studs": {
-   "x": 1.17,
-   "y": 2.07,
+   "x": 1.22,
+   "y": 2.37,
    "z": 1.28
   },
   "size_roblox": [
-   1.17,
+   1.22,
    1.28,
-   2.07
+   2.37
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -101610,6 +101741,7 @@
     "Mud04": "Head",
     "Mud05": "Head",
     "Mud06": "Head",
+    "Prop": "Head",
     "Mud15": "Tail",
     "Tangle02": "Head",
     "Tangle03": "Head"
@@ -101692,13 +101824,13 @@
     "back to back": 17
    },
    "checks": {
-    "budget": "1402/2600 tris",
+    "budget": "1470/3100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "806 faces on swatch centers",
+    "uv": "852 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.02 y=-0.23",
+    "centered": "footprint center x=-0.05 y=-0.37",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -101761,20 +101893,21 @@
    "CleanACat_Cat_Sorbet_Dirty_Sit_Claw05",
    "CleanACat_Cat_Sorbet_Dirty_Sit_Claw06",
    "CleanACat_Cat_Sorbet_Dirty_Sit_Claw07",
-   "CleanACat_Cat_Sorbet_Dirty_Sit_Claw08"
+   "CleanACat_Cat_Sorbet_Dirty_Sit_Claw08",
+   "CleanACat_Cat_Sorbet_Dirty_Sit_Prop"
   ],
-  "triangles": 2962,
-  "budget": 3200,
-  "parts": 152,
+  "triangles": 3030,
+  "budget": 3700,
+  "parts": 157,
   "size_studs": {
-   "x": 1.34,
-   "y": 1.24,
-   "z": 1.85
+   "x": 1.42,
+   "y": 1.25,
+   "z": 1.97
   },
   "size_roblox": [
-   1.34,
-   1.85,
-   1.24
+   1.42,
+   1.97,
+   1.25
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -101914,13 +102047,13 @@
     "back to back": 20
    },
    "checks": {
-    "budget": "2962/3200 tris",
+    "budget": "3030/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1827 faces on swatch centers",
+    "uv": "1873 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.17 y=-0.02",
+    "centered": "footprint center x=0.13 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -101937,21 +102070,22 @@
    "CleanACat_Cat_Sorbet_Loaf_Eye2",
    "CleanACat_Cat_Sorbet_Loaf_EarL",
    "CleanACat_Cat_Sorbet_Loaf_EarR",
+   "CleanACat_Cat_Sorbet_Loaf_Prop",
    "CleanACat_Cat_Sorbet_Loaf_Paws",
    "CleanACat_Cat_Sorbet_Loaf_Tail"
   ],
-  "triangles": 620,
-  "budget": 1500,
-  "parts": 34,
+  "triangles": 688,
+  "budget": 2000,
+  "parts": 39,
   "size_studs": {
-   "x": 1.12,
-   "y": 2.02,
+   "x": 1.18,
+   "y": 2.36,
    "z": 1.25
   },
   "size_roblox": [
-   1.12,
+   1.18,
    1.25,
-   2.02
+   2.36
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -101964,7 +102098,9 @@
     "Loaf": true,
     "CarryScale": 1.4
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -102040,13 +102176,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "620/1500 tris",
+    "budget": "688/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "358 faces on swatch centers",
+    "uv": "404 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.21",
+    "centered": "footprint center x=-0.07 y=-0.38",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -102063,21 +102199,22 @@
    "CleanACat_Cat_Sorbet_Loaf_Lite_Eye2",
    "CleanACat_Cat_Sorbet_Loaf_Lite_EarL",
    "CleanACat_Cat_Sorbet_Loaf_Lite_EarR",
+   "CleanACat_Cat_Sorbet_Loaf_Lite_Prop",
    "CleanACat_Cat_Sorbet_Loaf_Lite_Paws",
    "CleanACat_Cat_Sorbet_Loaf_Lite_Tail"
   ],
-  "triangles": 560,
+  "triangles": 628,
   "budget": 1500,
-  "parts": 27,
+  "parts": 31,
   "size_studs": {
-   "x": 1.12,
-   "y": 1.87,
-   "z": 1.52
+   "x": 1.18,
+   "y": 2.03,
+   "z": 1.62
   },
   "size_roblox": [
-   1.12,
-   1.52,
-   1.87
+   1.18,
+   1.62,
+   2.03
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -102089,7 +102226,9 @@
    "attributes": {
     "Loaf": true
    },
-   "rides": {}
+   "rides": {
+    "Prop": "Head"
+   }
   },
   "coat": {
    "fur": {
@@ -102165,13 +102304,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "560/1500 tris",
+    "budget": "628/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "328 faces on swatch centers",
+    "uv": "374 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.05 y=-0.13",
+    "centered": "footprint center x=-0.07 y=-0.21",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -102190,20 +102329,21 @@
    "CleanACat_Cat_Sorbet_Sit_EarR",
    "CleanACat_Cat_Sorbet_Sit_Tail",
    "CleanACat_Cat_Sorbet_Sit_LegF1",
-   "CleanACat_Cat_Sorbet_Sit_LegF2"
+   "CleanACat_Cat_Sorbet_Sit_LegF2",
+   "CleanACat_Cat_Sorbet_Sit_Prop"
   ],
-  "triangles": 880,
-  "budget": 1500,
-  "parts": 42,
+  "triangles": 948,
+  "budget": 2000,
+  "parts": 47,
   "size_studs": {
-   "x": 1.29,
-   "y": 1.24,
-   "z": 1.85
+   "x": 1.42,
+   "y": 1.25,
+   "z": 1.97
   },
   "size_roblox": [
-   1.29,
-   1.85,
-   1.24
+   1.42,
+   1.97,
+   1.25
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -102295,13 +102435,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "880/1500 tris",
+    "budget": "948/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "520 faces on swatch centers",
+    "uv": "566 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.19 y=-0.02",
+    "centered": "footprint center x=0.13 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }

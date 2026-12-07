@@ -783,20 +783,21 @@ def _tail_gem(ctx, suffix, sw, r=0.8):
     T.ico(tuple(_off_floor(ctx, tip + d * 0.06, th * r)), th * r, sw)
 
 
-def _neck(ctx, band, w=0.17):
+def _neck(ctx, band, w=0.17, out=0.11):
     """A band round the neck, drawn in the Body's space like the mascot's collar: (the pen, the spot under the chin
-    a charm hangs at)."""
+    a charm hangs at). `out` is how much wider than the body the band is: more on a coat with stripes or spots, whose
+    mud stands further off the fur."""
     M = Pen(ctx.main, -ctx.origin, I3, 1.0)
     d = ctx.d
     if ctx.body == "walk":
         (cx, cy, cz), (sx, sy, sz) = d["body"]
         front = cy - sy / 2
-        M.box((cx, front + 0.33, cz), (sx + 0.11, w, sz + 0.11), band)
+        M.box((cx, front + 0.33, cz + (out - 0.11) / 2), (sx + out, w, sz + out), band)
         M.box((cx, front + 0.1, cz - 0.1), (0.3, 0.34, 0.11), band)                 # the tab a charm hangs from
         return M, Vector((cx, front - 0.11, cz - 0.17))
     (cx, cy, cz), (sx, sy, sz) = d["chest"]
     z = d["neck"][2] - 0.2
-    M.box((cx, cy + 0.01, z), (sx + 0.11, sy + 0.11, w), band)
+    M.box((cx, cy + 0.01, z), (sx + out, sy + out, w), band)
     return M, Vector((cx, cy - sy / 2 - 0.13, z - 0.15))
 
 
@@ -912,6 +913,133 @@ def party_hat(ctx):
     P.cyl(tuple(c + _v(0, 0, 0.04)), 0.225, 0.08, "bow_pink", segments=10)
     P.cyl(tuple(c + _v(0, 0, 0.27)), 0.125, 0.07, "bow_pink", segments=10)
     P.ico(tuple(c + _v(0, 0, 0.58)), 0.085, "milk")
+
+
+# Rare, second set (#1942): the Rare cats that never had a brow mark get one small piece too -------------------------
+def toffee_sweet(ctx):
+    """Toffee: a wrapped toffee on the head's front corner, a brown sweet with a gold twist of paper each end."""
+    P = ctx.pen("head")
+    c = FR + _v(0.02, 0.0, 0.09)
+    R = _rz(-24)
+    P.box(tuple(c), (0.24, 0.16, 0.15), "fur_toffee", rot=R, bevel=True)
+    P.box(tuple(c + _v(0, 0, 0.078)), (0.1, 0.165, 0.02), "coat_star", rot=R)
+    for sx in (-1, 1):
+        P.cyl(tuple(c + R @ _v(sx * 0.2, 0, 0)), 0.02, 0.16, "coat_star", r2=0.1, rot=R @ _ry(sx * 90), segments=6)
+
+
+def bandana(ctx, sw="bow_sky", dot="milk"):
+    """Marble: a blue bandana round the neck, its point hanging on the chest with a white dot."""
+    M, at = _neck(ctx, sw, w=0.16, out=0.15)
+    M.box(tuple(at + _v(0, 0.02, 0.02)), (0.26, 0.07, 0.26), sw, rot=_ry(45))
+    M.box(tuple(at + _v(0, -0.02, 0.02)), (0.08, 0.05, 0.08), dot, rot=_ry(45))
+
+
+def moss_tuft(ctx):
+    """Mossy: a tuft of fern on the head's front corner, three fronds and a small red toadstool."""
+    P = ctx.pen("head")
+    c = FR + _v(0.0, 0.03, 0.0)
+    for k, (ang, L, sw) in enumerate(((-28, 0.34, "leaf_green"), (4, 0.42, "leaf_dark"), (34, 0.3, "leaf_green"))):
+        R = _ry(ang)
+        P.sphere(tuple(c + _v(0.03 * k - 0.03, 0.02 * k, 0.0) + R @ _v(0, 0, L / 2)), L / 2, sw, scale=(0.4, 0.22, 1), rot=R,
+                 segments=6, rings=4)
+    s = c + _v(0.17, -0.04, 0.0)
+    P.cyl(tuple(s + _v(0, 0, 0.05)), 0.04, 0.12, "fur_vanilla", segments=6)
+    P.sphere(tuple(s + _v(0, 0, 0.12)), 0.1, "bowl_red", scale=(1, 1, 0.65), segments=8, rings=4)
+
+
+def cherry_top(ctx):
+    """Sprinkles: a dab of cream on the crown with a red cherry on top, a green stalk on the cherry."""
+    P = ctx.pen("head")
+    c = _v(-0.08, -0.06, 0.0)
+    P.sphere(tuple(c + _v(0, 0, 0.04)), 0.2, "fur_vanilla", scale=(1, 1, 0.5), segments=8, rings=4)
+    P.sphere(tuple(c + _v(0, 0, 0.2)), 0.12, "bowl_red", segments=8, rings=5)
+    P.bar(tuple(c + _v(0, 0, 0.3)), tuple(c + _v(0.07, 0.0, 0.42)), 0.035, 0.035, "leaf_dark", up=(0, 1, 0))
+
+
+def bell_flower(ctx):
+    """Bluebell: a bluebell on the head's front corner, a green stem bent over with two blue bells."""
+    P = ctx.pen("head")
+    a, b, c = FR + _v(0, 0.02, -0.01), FR + _v(0.02, 0.02, 0.36), FR + _v(0.17, -0.04, 0.42)
+    P.bar(tuple(a), tuple(b), 0.05, 0.05, "leaf_dark", up=(0, 1, 0))
+    P.bar(tuple(b - _v(0, 0, 0.02)), tuple(c), 0.05, 0.045, "leaf_dark", up=(0, 1, 0))
+    P.cyl(tuple(c + _v(0.02, 0, -0.13)), 0.05, 0.2, "galaxy_blue", r2=0.13, rot=_rx(180), segments=6)
+    P.cyl(tuple(b + _v(-0.1, -0.02, -0.12)), 0.04, 0.16, "eye_blue", r2=0.1, rot=_rx(180), segments=6)
+    P.bar(tuple(b - _v(0, 0, 0.1)), tuple(b + _v(-0.1, -0.02, -0.04)), 0.04, 0.04, "leaf_dark", up=(0, 1, 0))
+
+
+def bell_collar(ctx):
+    """Copper: a green collar with a round brass bell under the chin."""
+    M, at = _neck(ctx, "fur_emerald", out=0.15)
+    M.sphere(tuple(at), 0.16, "brass", segments=8, rings=5)
+    M.box(tuple(at + _v(0, -0.13, -0.05)), (0.04, 0.07, 0.1), "fur_seal")
+
+
+def starfish(ctx):
+    """Coral: an orange starfish on the head's front corner, leaning back, with a pale middle."""
+    P = ctx.pen("head")
+    c = FR + _v(0.02, 0.02, 0.17)
+    R = _rz(-18) @ _rx(64)
+    P.star(tuple(c), 0.25, 0.115, 0.07, "fur_marmalade", rot=R)
+    P.cyl(tuple(c + R @ _v(0, 0, 0.03)), 0.07, 0.04, "fur_apricot", rot=R, segments=8)
+
+
+def conch(ctx):
+    """Seashell: a small spiral shell on the head's front corner, peach whorls narrowing to a point."""
+    P = ctx.pen("head")
+    c = FR + _v(0.02, 0.0, 0.1)
+    R = _rz(-25) @ _ry(-68)
+    for k, (f, r, sw) in enumerate(((0.0, 0.14, "fur_peach"), (0.13, 0.11, "apron_pink"), (0.24, 0.08, "fur_peach"),
+                                    (0.33, 0.05, "apron_pink"))):
+        P.sphere(tuple(c + R @ _v(0, 0, f)), r, sw, scale=(1, 1, 0.8), rot=R, segments=8, rings=4)
+
+
+def jelly_beans(ctx):
+    """Jellybean: three jelly beans on the head's front corner, mint, pink and butter."""
+    P = ctx.pen("head")
+    for k, (dx, dy, dz, ang, sw) in enumerate(((0.0, 0.0, 0.07, 20, "bow_mint"), (0.19, 0.06, 0.06, -35, "bow_pink"),
+                                               (0.08, 0.02, 0.2, 70, "coat_star"))):
+        P.sphere(tuple(FR + _v(dx, dy, dz)), 0.085, sw, scale=(1.6, 1, 1), rot=_rz(ang), segments=8, rings=4)
+
+
+def cherry_stalk(ctx):
+    """Cherry: the cherry's own stalk on the crown, a bent brown stalk with one green leaf."""
+    P = ctx.pen("head")
+    a, b, c = _v(-0.02, -0.05, -0.01), _v(0.0, -0.05, 0.3), _v(-0.12, -0.05, 0.46)
+    P.bar(tuple(a), tuple(b), 0.06, 0.06, "fur_brown", up=(0, 1, 0))
+    P.bar(tuple(b - _v(0, 0, 0.02)), tuple(c), 0.055, 0.05, "fur_brown", up=(0, 1, 0))
+    P.sphere(tuple(b + _v(0.17, 0, 0.06)), 0.2, "leaf_green", scale=(1, 0.35, 0.45), rot=_ry(-24), segments=8, rings=4)
+
+
+def peacock_crest(ctx):
+    """Peacock: a peacock's crest on the crown, three thin stalks fanned out with a blue and gold eye on each."""
+    P = ctx.pen("head")
+    y = -0.06
+    for k, (ang, L) in enumerate(((0, 0.38), (-30, 0.32), (30, 0.32))):
+        R = _ry(ang)
+        root = _v(0, y + 0.006 * k, -0.01)
+        top = root + R @ _v(0, 0, L)
+        P.bar(tuple(root), tuple(top), 0.035, 0.035, "fur_emerald", up=(0, 1, 0))
+        P.cyl(tuple(top + R @ _v(0, 0, 0.06)), 0.085, 0.05 + 0.004 * k, "galaxy_blue", rot=_rx(90), segments=8)
+        P.cyl(tuple(top + R @ _v(0, 0, 0.06)), 0.045, 0.065 + 0.004 * k, "coat_star", rot=_rx(90), segments=8)
+
+
+def opal_pendant(ctx):
+    """Opal: a lilac collar with a lit mint opal in a pearl setting under the chin."""
+    M, at = _neck(ctx, "velvet_lilac")
+    G = _model_pen(ctx, "Glow", at)
+    M.cyl(tuple(at), 0.17, 0.09, "pearl", rot=_rx(90), segments=8)
+    G.ico(tuple(at + _v(0, -0.04, 0)), 0.1, NEON_MINT, scale=(1, 0.6, 1))
+
+
+def parasol(ctx):
+    """Sorbet: a paper parasol on the head's front corner, a mint canopy with a pink rim on a white stick."""
+    P = ctx.pen("head")
+    R = _rz(-20) @ _ry(-16)
+    a = FR + _v(0.04, 0.02, -0.02)
+    top = a + R @ _v(0, 0, 0.42)
+    P.bar(tuple(a), tuple(top), 0.04, 0.04, "milk", up=(0, 1, 0))
+    P.cyl(tuple(a + R @ _v(0, 0, 0.36)), 0.27, 0.13, "bow_mint", r2=0.02, rot=R, segments=8)
+    P.cyl(tuple(a + R @ _v(0, 0, 0.292)), 0.275, 0.025, "bow_pink", rot=R, segments=8)
 
 
 # Epic: a head piece with a lit part, most with a tail piece ------------------------------------------------------
@@ -1453,6 +1581,19 @@ _wear("Plum", beret, bow=(-0.1, 0.0, 0.0, 60.0))
 _wear("Snowdrop", snowdrop_flower, bow=(-0.15, 0.0, 0.0, 30.0))
 _wear("Lemondrop", lemon_slice, bow=(-0.15, 0.0, 0.0, 30.0))
 _wear("Bubblegum", party_hat, bow=(-0.15, 0.15, 0.0, 30.0))
+_wear("Toffee", toffee_sweet, bow=(-0.05, 0.0, 0.0, 30.0))
+_wear("Marble", back=bandana)
+_wear("Mossy", moss_tuft, bow=(-0.05, 0.0, 0.0, 30.0))
+_wear("Sprinkles", cherry_top, bow=(-0.1, 0.0, 0.0, 45.0))
+_wear("Bluebell", bell_flower, bow=(-0.15, 0.0, 0.0, 30.0))
+_wear("Copper", back=bell_collar)
+_wear("Coral", starfish)
+_wear("Seashell", conch)
+_wear("Jellybean", jelly_beans, bow=(-0.1, 0.0, 0.0, 30.0))
+_wear("Cherry", cherry_stalk, bow=(0.0, 0.1, 0.0, 30.0))
+_wear("Peacock", peacock_crest, bow=(0.0, 0.1, 0.0, 30.0))
+_wear("Opal", back=opal_pendant, pieces={"Glow": "Prop"})
+_wear("Sorbet", parasol, bow=(-0.1, 0.0, 0.0, 30.0))
 _wear("Tigerlily", tiger_lily, pieces={"Glow": "Prop", "Tail_Band": "Tail"}, bow=(-0.15, 0.0, 0.0, 30.0))
 _wear("Splash", splash_crown, pieces={"Glow": "Prop", "Tail_Drop_Glow": "Tail"}, bow=(-0.15, 0.15, 0.05, 45.0))
 _wear("Maple", maple_leaves, pieces={"Glow": "Prop", "Tail_Leaf": "Tail"}, bow=(-0.05, 0.0, 0.0, 45.0))

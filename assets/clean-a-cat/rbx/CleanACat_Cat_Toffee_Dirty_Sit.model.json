@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Toffee",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Dirty": true,
   "MudCount": 20,
   "TangleCount": 6,
@@ -375,7 +380,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.3234,
+           -0.3709,
            0.3325,
            -0.1995
           ],
@@ -4817,6 +4822,492 @@
       }
      },
      "name": "CleanACat_Cat_Toffee_Dirty_Sit_Fluff03"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Toffee_Dirty_Sit/53"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Toffee_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.285,
+           1.6815,
+           -0.4465
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.4067,
+            0.0,
+            0.9135
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.228,
+         0.1425,
+         0.152
+        ],
+        "Color": [
+         0.549,
+         0.3725,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.1174,
+           -0.7125,
+           0.437
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            0.4067
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            -0.4067,
+            0.0,
+            0.9135
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Toffee_Dirty_Sit/53",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.285,
+           1.7644,
+           -0.4465
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.4067,
+            0.0,
+            0.9135
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.095,
+         0.0366,
+         0.1568
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4123,
+           1.6815,
+           -0.3898
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.4067,
+            0.0,
+            0.9135
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0507,
+         0.0633,
+         0.0633
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4586,
+           1.6815,
+           -0.3692
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.4067,
+            0.0,
+            0.9135
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0507,
+         0.114,
+         0.114
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.5049,
+           1.6815,
+           -0.3486
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.4067,
+            0.0,
+            0.9135
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0507,
+         0.1647,
+         0.1647
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1577,
+           1.6815,
+           -0.5032
+          ],
+          "orientation": [
+           [
+            -0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.4067,
+            0.0,
+            0.9135
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0507,
+         0.0633,
+         0.0633
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1114,
+           1.6815,
+           -0.5238
+          ],
+          "orientation": [
+           [
+            -0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.4067,
+            0.0,
+            0.9135
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0507,
+         0.114,
+         0.114
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Toffee_Dirty_Sit_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0651,
+           1.6815,
+           -0.5444
+          ],
+          "orientation": [
+           [
+            -0.9135,
+            0.0,
+            -0.4067
+           ],
+           [
+            0.0,
+            -1.0,
+            0.0
+           ],
+           [
+            -0.4067,
+            0.0,
+            0.9135
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0507,
+         0.1647,
+         0.1647
+        ],
+        "Color": [
+         0.9608,
+         0.7765,
+         0.2902
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.969,
+         -0.095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Toffee_Dirty_Sit_Prop"
     }
    ],
    "properties": {
