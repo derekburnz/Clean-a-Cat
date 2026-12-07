@@ -808,7 +808,12 @@ local function serverLine()
 				end
 			end
 			ok(worst <= SLACK, `owner: {worstPart} moved {string.format("%.2f", worst)} studs against the waiting owner`)
-			ok(near(owner:GetPivot(), OwnerPickup.asideAt(stood, 1)), "owner: the waiting owner did not step aside off the line")
+			if OwnerPickup.waitsLeft() then
+				-- (waitLeft) they walk to the waiting area instead of stepping aside: off the line either way
+				ok((owner:GetPivot().Position - stood.Position).Magnitude > 1, "owner: the waiting owner did not leave the line for the waiting area")
+			else
+				ok(near(owner:GetPivot(), OwnerPickup.asideAt(stood, 1)), "owner: the waiting owner did not step aside off the line")
+			end
 		end
 	end
 	watch(12, "serve, step up")

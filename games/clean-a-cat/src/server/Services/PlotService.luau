@@ -257,8 +257,32 @@ local function place()
 			`[PlotService] wideStreet is on but {SpaLayout.WIDE_STREET_ASSET} is missing; placing the big street`
 		)
 	end
+	-- (switch spaInside, issue 1890) the walk-in room on the deeper street, when it is on, the big spa is placed and
+	-- both its models are in the game. It is a big plot in every other way, so BIG_ATTRIBUTE stays true with it.
+	local insidePlot = if assets and useBig
+		then assets:FindFirstChild(SpaLayout.INSIDE_ASSET)
+		else nil
+	local insideStreet = if assets and useBig
+		then assets:FindFirstChild(SpaLayout.INSIDE_STREET_ASSET)
+		else nil
+	local useInside = useBig
+		and LiveFlags.isOn(SpaLayout.INSIDE_FLAG)
+		and insidePlot ~= nil
+		and insidePlot:IsA("Model")
+		and insideStreet ~= nil
+		and insideStreet:IsA("Model")
+	if useBig and LiveFlags.isOn(SpaLayout.INSIDE_FLAG) and not useInside then
+		warn(
+			`[PlotService] spaInside is on but {SpaLayout.INSIDE_ASSET} or {SpaLayout.INSIDE_STREET_ASSET} is missing; placing the big spa`
+		)
+	end
 	local asset = if assets
-		then assets:FindFirstChild(if useBig then SpaLayout.BIG_ASSET else SpaLayout.ASSET)
+		then assets:FindFirstChild(
+			if useInside
+				then SpaLayout.INSIDE_ASSET
+				elseif useBig then SpaLayout.BIG_ASSET
+				else SpaLayout.ASSET
+		)
 		else nil
 	if asset == nil or not asset:IsA("Model") or street or not LiveFlags.isOn(SpaLayout.FLAG) then
 		if asset == nil then
@@ -270,12 +294,14 @@ local function place()
 	end
 	-- said before anything is placed, so every spot and pivot below (and on every client) follows the same street
 	ReplicatedStorage:SetAttribute(SpaLayout.BIG_ATTRIBUTE, useBig)
-	ReplicatedStorage:SetAttribute(SpaLayout.WIDE_ATTRIBUTE, useWide)
+	ReplicatedStorage:SetAttribute(SpaLayout.WIDE_ATTRIBUTE, useWide or useInside)
+	ReplicatedStorage:SetAttribute(SpaLayout.INSIDE_ATTRIBUTE, useInside)
 	local folder = Instance.new("Folder")
 	folder.Name = SpaLayout.PLOTS_FOLDER
 	local streetAsset = (assets :: Instance):FindFirstChild(
-		if useWide
-			then SpaLayout.WIDE_STREET_ASSET
+		if useInside
+			then SpaLayout.INSIDE_STREET_ASSET
+			elseif useWide then SpaLayout.WIDE_STREET_ASSET
 			elseif useBig then SpaLayout.BIG_STREET_ASSET
 			else SpaLayout.STREET_ASSET
 	)
@@ -308,6 +334,7 @@ local function remove()
 	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, false)
 	ReplicatedStorage:SetAttribute(SpaLayout.BIG_ATTRIBUTE, false)
 	ReplicatedStorage:SetAttribute(SpaLayout.WIDE_ATTRIBUTE, false)
+	ReplicatedStorage:SetAttribute(SpaLayout.INSIDE_ATTRIBUTE, false)
 	local folder = street
 	street = nil
 	if folder then

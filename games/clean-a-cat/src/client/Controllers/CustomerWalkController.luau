@@ -57,7 +57,19 @@ type Walk = {
 	catWas: CFrame?, -- (counterSeat) where the figure's counter cat sat as the walk began
 	bow: WalkRules.Bow?, -- (walkAround) the bow round the customers standing on the walk's line
 	bowed: boolean, -- (walkAround) the line was looked at, as the walk set off
+	via: Vector3?, -- (spaInside) the doorway this walk goes through: two straight legs, and never a bow
 }
+
+-- Where `walk` is at `share` of its path: along its two legs through the doorway (spaInside), else the straight
+-- line, bowed round the line (walkAround) when it has a bow.
+local function pathAt(walk: Walk, share: number): Vector3
+	local via = walk.via
+	if via then
+		local from, to, leg = WalkRules.viaLeg(walk.from.Position, via, walk.to.Position, share)
+		return from:Lerp(to, leg)
+	end
+	return WalkRules.along(walk.from.Position, walk.to.Position, walk.bow, share)
+end
 
 local walks: { [Model]: Walk } = {}
 local watched: { [Model]: boolean } = {} -- figures whose WalkAt is listened to
@@ -205,17 +217,24 @@ local function begin(instance: Instance)
 	local mat = to :: CFrame
 	local from = FlatFigures.groundOf(figure) or figure:GetPivot()
 	local speed = figure:GetAttribute("WalkSpeed")
-	local distance = Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
+	-- (spaInside, issue 1890) a walk in or out of the walk-in spa goes through the doorway: two legs, so the pace
+	-- follows the whole path and the first turn is to the doorway, not through the wall
+	local sent = figure:GetAttribute(WalkRules.VIA_ATTRIBUTE)
+	local via: Vector3? = if typeof(sent) == "Vector3" then sent :: Vector3 else nil
+	local heads = if via then via :: Vector3 else mat.Position
+	local distance = if via
+		then WalkRules.viaDistance(from.Position, via :: Vector3, mat.Position)
+		else Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
 	local facing = mat.Rotation
-	if WalkRules.facesTravel(from.Position, mat.Position, mat.LookVector) then
-		local ahead = Vector3.new(mat.X, from.Y, mat.Z)
+	if WalkRules.facesTravel(from.Position, heads, mat.LookVector) then
+		local ahead = Vector3.new(heads.X, from.Y, heads.Z)
 		facing = CFrame.lookAt(from.Position, ahead).Rotation
 	end
 	-- (walkTurn, issue 1507) every real walk faces its travel, as Cat Cafe's Mover does; read once, as the walk starts
 	local turned = LiveFlags.isOn(WalkRules.TURN_FLAG)
 	local travel: CFrame? = nil
-	if turned and WalkRules.turnsToWalk(from.Position, mat.Position) then
-		travel = CFrame.lookAt(from.Position, Vector3.new(mat.X, from.Y, mat.Z)).Rotation
+	if turned and WalkRules.turnsToWalk(from.Position, heads) then
+		travel = CFrame.lookAt(from.Position, Vector3.new(heads.X, from.Y, heads.Z)).Rotation
 	end
 	local box, size = figure:GetBoundingBox()
 	local walk: Walk = {
@@ -235,6 +254,7 @@ local function begin(instance: Instance)
 		file = figure:GetAttribute(WalkRules.FILE_ATTRIBUTE) == true,
 		flat = flat,
 		bowed = false,
+		via = via,
 	}
 	if LiveFlags.isOn(SEAT_FLAG) then
 		-- only a cat that sits on the counter now: one set down later in the walk slides from where it is then
@@ -335,7 +355,7 @@ local function stepWalks(dt: number)
 		if not walk.bowed then
 			-- looked at once, as they set off: the others are on their spots or on their way to them by now
 			walk.bowed = true
-			if aroundOn then
+			if aroundOn and walk.via == nil then
 				walk.bow = WalkRules.bow(
 					walk.from.Position,
 					walk.to.Position,
@@ -345,7 +365,7 @@ local function stepWalks(dt: number)
 			end
 		end
 		local bow = walk.bow
-		local position = WalkRules.along(walk.from.Position, walk.to.Position, bow, share)
+		local position = pathAt(walk, share)
 		if floorOn then
 			if clock - walk.rayAt >= FLOOR_EVERY then
 				walk.rayAt = clock
@@ -359,15 +379,11 @@ local function stepWalks(dt: number)
 		if walk.turned then
 			local into, out = WalkRules.turns(elapsed, walk.duration)
 			local travel = walk.travel
-			if bow and travel then
-				-- (walkAround) on a bow they face the way the path goes just ahead, not the straight line's way
-				local ahead = WalkRules.along(
-					walk.from.Position,
-					walk.to.Position,
-					bow,
-					math.min(share + 0.02, 1)
-				)
-				local here = WalkRules.along(walk.from.Position, walk.to.Position, bow, share)
+			if (bow or walk.via) and travel then
+				-- (walkAround, spaInside) on a bow or through a doorway they face the way the path goes just ahead,
+				-- not the straight line's way
+				local ahead = pathAt(walk, math.min(share + 0.02, 1))
+				local here = pathAt(walk, share)
 				local heading = Vector3.new(ahead.X - here.X, 0, ahead.Z - here.Z)
 				if heading.Magnitude > 1e-3 then
 					travel = CFrame.lookAt(Vector3.zero, heading).Rotation

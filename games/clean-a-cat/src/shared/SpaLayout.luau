@@ -63,6 +63,22 @@ SpaLayout.WIDE_ATTRIBUTE = "SpaWide" -- ReplicatedStorage attribute: true while 
 SpaLayout.WIDE_STREET_ASSET = "CleanACat_Area_StreetWide"
 SpaLayout.WIDE_BACKDROP_ASSET = "CleanACat_Area_BackdropWide"
 SpaLayout.WIDE_PLOT_SPACING = 84
+-- (switch spaInside, issue 1890) Derek, 2026-12-06: "expanding the entire spa area is a good idea and customers can
+-- actually walk into the shop (instead of doing it from outside) then have a counter inside for drop off and pickup of
+-- cats and chairs they can sit at". Design-Agent's spec is docs/design/clean-a-cat/features/spa-lines.md. The room is
+-- the big spa made deeper, with the counter moved inside: Model-Agent's CleanACat_Area_SpaPlotInside on the deeper
+-- street, every spot of the big plot 16 studs further back and the lobby, the counter and the seats in front of them.
+-- The inside plots are big plots as far as everything else goes (BIG_ATTRIBUTE is true with them), so the counter
+-- line, the workers and the carry work unchanged; only the spots move. It needs `buildLines` for the seat builds.
+SpaLayout.INSIDE_FLAG = "spaInside"
+SpaLayout.INSIDE_ATTRIBUTE = "SpaInside" -- ReplicatedStorage attribute: true while the walk-in plots are the placed ones
+SpaLayout.INSIDE_ASSET = "CleanACat_Area_SpaPlotInside"
+SpaLayout.INSIDE_STREET_ASSET = "CleanACat_Area_StreetWideDeep"
+SpaLayout.INSIDE_BACKDROP_ASSET = "CleanACat_Area_BackdropWideDeep"
+-- The doorway's floor in the walk-in room: the only way through the front wall, so every walk in or out goes through
+-- it (WalkRules.doorVia). Not an Attachment in the model: INSIDE_SPOTS holds it.
+SpaLayout.DOOR_SPOT = "SpotDoorWay"
+
 -- The small spa's props the big one does without: its counter mats are part of the plot, so no mats in the street
 SpaLayout.BIG_SKIPS_PROPS =
 	table.freeze({ QueueMat1 = true, QueueMat2 = true, QueueMat3 = true }) :: { [string]: boolean }
@@ -263,14 +279,107 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotCounterCrate6 = at(19.4, 3.3, -16.62, TURNED),
 }) :: { [string]: Spot }
 
+-- (switch spaInside) The walk-in room's spots that differ from the big plot's, from Model-Agent's
+-- CleanACat_Area_SpaPlotInside (same pivot). The whole spa stands 16 studs further back than the big plot's, which
+-- leaves the lobby between the front wall and the counter; the counter, its cats and the tip jar are inside it. Every
+-- spot here matches an Attachment of that name in the model, which wins while the plot is placed; SpotDoorWay is not
+-- in the model (it is the doorway's floor, where a walk in or out turns).
+SpaLayout.INSIDE_SPOTS = table.freeze({
+	-- the wash floor, behind the counter
+	SpotTub = at(5, 0.5, 17, 0),
+	SpotRinser = at(5, 0.5, 17, 0), -- fixed to the wall beside the first tub (issue 1939)
+	SpotSpawn = at(5, 0.5, 7.5, TURNED),
+	SpotStation2 = at(-7, 0.5, 18, 0),
+	SpotStation3 = at(-13.5, 0.5, 18, 0),
+	SpotStation4 = at(21.2, 0.5, 17, math.pi / 2),
+	SpotStation5 = at(21.2, 0.5, 9.4, math.pi / 2),
+	Tools = at(-1, 0.5, 18, 0),
+	SpotWorkerJo = at(-17.5, 0.5, 28.5, 0),
+	SpotWorkerSam = at(6.3, 0.5, 28.5, 0),
+	SpotWorkerLou = at(-0.2, 0.5, 28.5, 0),
+	SpotStray = at(22.4, 0.5, 29.6, math.pi / 2),
+	SpotTowelRack = at(-24, 0.5, 16.9, -math.pi / 2),
+	SpotGrooming = at(21.2, 0.5, 22.5, math.pi / 2),
+	-- the back doors
+	SpotVipDoor = at(-7, 0.5, 32.5, 0),
+	SpotGardenDoor = at(12, 0.5, 32.5, 0),
+	SpotGardenSide = at(-7, 0.5, 32.5, 0),
+	SpotPlant3 = at(18.5, 0.5, 30.4, 0),
+	SpotBuilder = at(-22.5, 0.5, 21, -math.pi / 2),
+	-- the counter: the customer stands in the lobby facing the wash floor, their cat on the top in front of them
+	SpotCounter1 = at(3.4, 0.5, -3.4, TURNED),
+	SpotCounter2 = at(6.6, 0.5, -3.4, TURNED),
+	SpotCounter3 = at(9.8, 0.5, -3.4, TURNED),
+	SpotCounter4 = at(13, 0.5, -3.4, TURNED),
+	SpotCounter5 = at(16.2, 0.5, -3.4, TURNED),
+	SpotCounter6 = at(19.4, 0.5, -3.4, TURNED),
+	SpotCounterCat1 = at(3.4, 3.38, 1.1, TURNED),
+	SpotCounterCat2 = at(6.6, 3.38, 1.1, TURNED),
+	SpotCounterCat3 = at(9.8, 3.38, 1.1, TURNED),
+	SpotCounterCat4 = at(13, 3.38, 1.1, TURNED),
+	SpotCounterCat5 = at(16.2, 3.38, 1.1, TURNED),
+	SpotCounterCat6 = at(19.4, 3.38, 1.1, TURNED),
+	SpotCounterCrate1 = at(3.4, 3.3, -0.62, TURNED),
+	SpotCounterCrate2 = at(6.6, 3.3, -0.62, TURNED),
+	SpotCounterCrate3 = at(9.8, 3.3, -0.62, TURNED),
+	SpotCounterCrate4 = at(13, 3.3, -0.62, TURNED),
+	SpotCounterCrate5 = at(16.2, 3.3, -0.62, TURNED),
+	SpotCounterCrate6 = at(19.4, 3.3, -0.62, TURNED),
+	SpotCounterTier = at(11.2, 0.5, 0, 0), -- where the counter build's own model stands (the Counter line)
+	SpotDropOffSign = at(11.4, 8.7, 0.35, 0), -- the picture over the drop off end: a cat with a down arrow
+	SpotPickup = at(-0.4, 0.5, -3.4, TURNED), -- the pickup end, where an owner meets their clean cat
+	SpotPickupCat = at(-0.4, 3.38, 1.1, 0),
+	SpotPickupSign = at(-0.4, 8.7, 0.35, 0),
+	SpotTipJar = at(1.5, 3.3, 1, 0),
+	SpotWallpaper = at(0, 0.5, 0, 0),
+	-- the lobby: the seats face the wash floor, the standing places are by the door, the decor is around them
+	SpotWaitSeats = at(12, 0.5, -14.3, TURNED),
+	SpotLobbyWait1 = at(-12, 0.5, -9.5, TURNED),
+	SpotLobbyWait2 = at(-15, 0.5, -9.5, TURNED),
+	SpotLobbyWait3 = at(-18, 0.5, -9.5, TURNED),
+	SpotRug = at(12, 0.5, -7.2, 0),
+	SpotFishTank = at(24, 3.9, -8, math.pi / 2),
+	SpotChandelier = at(-2, 12.47, 19.5, 0),
+	SpotPlant1 = at(0.7, 0.5, -14.4, 0),
+	SpotPlant2 = at(22.4, 0.5, -14.4, 0),
+	SpotCafe = at(24.6, 0.5, -20.3, 0),
+	SpotCafeCat = at(24.25, 2.8, -20.3, math.pi / 2),
+	SpotCafeSeat = at(22.75, 0.5, -20.3, -math.pi / 2),
+	SpotGift = at(-22.4, 0.5, -9.5, -math.pi / 2),
+	SpotBoard = at(-23.1, 0.5, -3.5, -math.pi / 2),
+	-- the front wall and the street outside it
+	SpotDoorWay = at(-5, 0.5, -17, TURNED), -- not in the model: the doorway's floor, the only way in or out
+	SpotDoorSign = at(-5, 10.12, -17, 0),
+	SpotSign = at(-17.7, 8.7, -17, 0),
+	SpotFrontGarden = at(-17.7, 0.5, -17, 0),
+	SpotSunDeck = at(-5, 13.27, -11, 0),
+	SpotMascot = at(-10.25, 0.5, -14.3, math.rad(230)),
+	SpotWindow1 = at(-21.7, 3.03, -14.2, 0),
+	SpotWindow2 = at(-19.1, 3.03, -14.2, 0),
+	SpotWindow3 = at(-16.5, 3.03, -14.2, 0),
+	SpotWindow4 = at(-13.9, 3.03, -14.2, 0),
+}) :: { [string]: Spot }
+
 -- Are the big plots the placed ones (switch bigSpa, as PlotService placed them)?
 function SpaLayout.big(): boolean
 	return ReplicatedStorage:GetAttribute(SpaLayout.BIG_ATTRIBUTE) == true
 end
 
--- The plot's own spot `name` from the tables, for the big plot when `big`: the big plot's where it differs, else the
--- small plot's. Nil for a name neither has (the big plot has no SpotBench4 to 6).
-function SpaLayout.plotSpotFor(name: string, big: boolean): Spot?
+-- Are the walk-in plots the placed ones (switch spaInside, as PlotService placed them)? Always with the big spa.
+function SpaLayout.inside(): boolean
+	return ReplicatedStorage:GetAttribute(SpaLayout.INSIDE_ATTRIBUTE) == true
+end
+
+-- The plot's own spot `name` from the tables, for the big plot when `big` and the walk-in room when `inside`: the
+-- room's where it differs, then the big plot's, else the small plot's. Nil for a name none has (the big plot has no
+-- SpotBench4 to 6).
+function SpaLayout.plotSpotFor(name: string, big: boolean, inside: boolean?): Spot?
+	if inside then
+		local moved = SpaLayout.INSIDE_SPOTS[name]
+		if moved then
+			return moved
+		end
+	end
 	if big then
 		local moved = SpaLayout.BIG_SPOTS[name]
 		if moved then
@@ -285,7 +394,7 @@ end
 
 -- The plot's own spot `name` from the tables, for the street placed now.
 function SpaLayout.plotSpot(name: string): Spot?
-	return SpaLayout.plotSpotFor(name, SpaLayout.big())
+	return SpaLayout.plotSpotFor(name, SpaLayout.big(), SpaLayout.inside())
 end
 
 -- Is the wide street the placed one (switch wideStreet, as PlotService placed it)? Only ever with the big spa.
@@ -459,10 +568,13 @@ local function spotIn(name: string, slot: number?): CFrame
 	local onPlot = slot ~= nil and placed()
 	local shift = SpaLayout.tidyShift(name, onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG))
 		-- (switch waitLeft, issue 1867) the tip jar on the counter's far end
+		-- not in the walk-in room, whose jar already stands by the pickup end (Sync-Agent in Studio, 2026-12-07:
+		-- the shift put it about 19 studs away, at the drop off end)
 		+ WaitAreaRules.jarShift(
 			name,
 			onPlot and LiveFlags.isOn(WaitAreaRules.FLAG),
-			SpaLayout.big()
+			SpaLayout.big(),
+			SpaLayout.inside()
 		)
 	if onPlot then
 		local attachment = placedAttachment(name, slot :: number)
@@ -585,8 +697,8 @@ function SpaLayout.counterSpot(prefix: string, index: number, slot: number): CFr
 	if attachment then
 		return attachment.WorldCFrame
 	end
-	-- the big plot's table (its Attachments may not have replicated yet); the small plot has no counter
-	local spot = if SpaLayout.big() then SpaLayout.BIG_SPOTS[`{prefix}{index}`] else nil
+	-- the plot's own table (its Attachments may not have replicated yet); the small plot has no counter
+	local spot = if SpaLayout.big() then SpaLayout.plotSpot(`{prefix}{index}`) else nil
 	if spot then
 		return CFrame.new(SpaLayout.slotPivot(slot) + spot.position) * CFrame.Angles(0, spot.yaw, 0)
 	end

@@ -143,10 +143,13 @@ local PLAIN: { [string]: string } = { VipRoom = "Build", Ribbon = "Bow" }
 -- (buildRead, issue 1508; Derek 2026-12-02: "its also hard to tell what they give as bonuses / do so make that a text
 -- section") What a row's build, tool or bow does, in plain words, for its own line. Client only; off by default.
 BuildViewRules.READ_FLAG = "buildRead"
+local TUB_DOES = "One more cat waits, +2 coins a cat"
+-- (counterSteps) the tub's line once the counter's places come from the Counter steps
+BuildViewRules.TUB_STEPS_DOES = "One more tub, +2 coins a cat"
 local DOES: { [string]: string } = {
-	SecondTub = "One more cat waits, +2 coins a cat",
-	ThirdTub = "One more cat waits, +2 coins a cat",
-	FourthTub = "One more cat waits, +2 coins a cat",
+	SecondTub = TUB_DOES,
+	ThirdTub = TUB_DOES,
+	FourthTub = TUB_DOES,
 	VipRoom = "Special visitors come more often",
 	Garden = "Tip jar holds 12 hours and fills faster",
 	CatHotel = "Cats stay and pay while you are away",
@@ -155,6 +158,11 @@ local DOES: { [string]: string } = {
 	BubbleSoap = "A bigger sponge: scrub faster",
 	ProBrush = "Brush tangles out faster",
 }
+
+-- (counterSteps) What a Counter step's places read as on its row.
+function BuildViewRules.placesSay(places: number): string
+	return `{places} cats can wait`
+end
 
 -- The "what it does" line for `row`, or nil when there is nothing to say: a catalogue build's perk ("+2% tips"), a
 -- build's or tool's own line, or a bow's coins ("+3 coins on every cat you wash").
@@ -201,11 +209,16 @@ function BuildViewRules.toolIcon(id: string): string
 	return `ShopTool{id}`
 end
 
+-- (buildTrack, issue 1957) What a row whose build is ready but not tapped yet says. The same words as the pill, so
+-- the row and the pill agree; the pill is the only thing that finishes it, because nothing finishes by itself.
+BuildViewRules.READY_SAY = "Tap to finish"
+
 function BuildViewRules.bowIcon(tier: string): string
 	return PLAIN[tier] or `ShopBow{tier}`
 end
 
--- "buy": the button shows; "running": counting down; "locked": waits for something else; "done": built or owned
+-- "buy": the button shows; "running": counting down; "ready": its time is up and it waits for the player's tap on
+-- its green pill (buildTrack); "locked": waits for something else; "done": built or owned
 export type Row = {
 	kind: string, -- "build", "tool" or "bow"
 	id: string, -- a BuildRules id, a ToolRules id or a BowRules tier
@@ -314,9 +327,11 @@ function BuildViewRules.builds(
 	built: { [string]: boolean },
 	now: number,
 	isOn: IsOn,
-	builders: number?
+	builders: number?,
+	ready: { [string]: boolean }?
 ): { Row }
 	local out: { Row } = {}
+	local readyNow: { [string]: boolean } = ready or {}
 	if not isOn(BuildViewRules.BUILDS_FLAG) then
 		return out
 	end
@@ -331,6 +346,7 @@ function BuildViewRules.builds(
 		offeredNow[id] = true
 	end
 	local lines = isOn(BuildLineRules.FLAG)
+	local counterSteps = BuildRules.counterStepsOn(isOn)
 	local function inGame(id: string): boolean
 		return offeredNow[id] == true
 	end
@@ -358,6 +374,10 @@ function BuildViewRules.builds(
 			local before = item.requires
 			if built[id] then
 				row.state, row.say = "done", "Built"
+			elseif readyNow[id] then
+				-- (buildTrack, issue 1957) its time is up and it left its slot, so it is in neither list: without
+				-- this the row fell back to "buy" and showed a price for a build already paid for
+				row.state, row.say = "ready", BuildViewRules.READY_SAY
 			elseif running and running.item == id then
 				row.state, row.say =
 					"running", `Ready in {BuildViewRules.time(running.endsAt - now)}`
@@ -383,9 +403,21 @@ function BuildViewRules.builds(
 			-- the Build catalogue (issue 1374): what the build adds, "+2% tips" or "Looks nice"
 			-- (switch bigSteps, issue 1594) with the bigger numbers when the switch is on
 			local perk = CatalogueRules.perk(id, isOn(CatalogueRules.BIG_FLAG))
-			row.does = if perk then perk.say else nil
-			if perk and (row.state == "buy" or row.state == "done") then
-				row.say = `{row.say} · {perk.say}`
+			local does: string? = if perk then perk.say else nil
+			-- (counterSteps) a Counter step says the cats it lets wait first: "4 cats can wait · +10% tips"
+			local places = if counterSteps then BuildRules.counterStepPlaces(id) else nil
+			if places then
+				local wait = BuildViewRules.placesSay(places)
+				does = if does then `{wait} · {does}` else wait
+			end
+			-- (counterSteps) a tub adds no place on the counter now, so its line stops saying it does
+			if counterSteps and does == nil and DOES[id] == TUB_DOES then
+				row.does = BuildViewRules.TUB_STEPS_DOES
+			else
+				row.does = does
+			end
+			if does and (row.state == "buy" or row.state == "done") then
+				row.say = `{row.say} · {does}`
 			end
 			if lines then
 				local line = BuildLineRules.lineOf(id)
@@ -413,10 +445,10 @@ function BuildViewRules.builds(
 				local have = BuildViewRules.chainHave(named, built)
 				row.name = if have == 0 then item.name else named.name
 				if row.state == "done" then
-					row.say = `Tier {have}, the best · {if perk then perk.say else "Built"}`
+					row.say = `Tier {have}, the best · {does or "Built"}`
 				elseif row.state == "buy" and have > 0 then
 					row.say = `Tier {have} to {have + 1} · {row.say}`
-				elseif row.state == "running" then
+				elseif row.state == "running" or row.state == "ready" then
 					row.say = `Tier {have + 1}: {row.say}`
 				end
 			elseif named then
@@ -427,7 +459,7 @@ function BuildViewRules.builds(
 					row.say = `{have} {named.unit}, the most`
 				elseif row.state == "buy" then
 					row.say = `{have} to {have + 1} {named.unit} · {row.say}`
-				elseif row.state == "running" then
+				elseif row.state == "running" or row.state == "ready" then
 					row.say = `{have + 1} {named.unit}: {row.say}`
 				end
 			end
@@ -539,7 +571,7 @@ function BuildViewRules.keyOf(row: Row, tiers: boolean?): string
 	return if chain then chain.name else row.id
 end
 
-local ORDER_GROUP: { [string]: number } = { running = 1, buy = 2, locked = 3, done = 4 }
+local ORDER_GROUP: { [string]: number } = { ready = 0, running = 1, buy = 2, locked = 3, done = 4 }
 type Sorted = { key: string, group: number, price: number, at: number }
 type Placed = { row: Row, place: number, at: number }
 

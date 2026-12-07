@@ -160,7 +160,10 @@ return function()
 		end)
 
 		it("writes the bigger words and price on the Build window's rows", function()
-			local rows = BuildViewRules.builds({}, {}, 0, allOn)
+			-- every switch but counterSteps, which puts the counter's places in front of these words
+			local rows = BuildViewRules.builds({}, {}, 0, function(flag: string): boolean
+				return flag ~= BuildRules.COUNTER_STEPS_FLAG
+			end)
 			local found = false
 			for _, row in rows do
 				if row.id == "Counter1" then
@@ -180,7 +183,10 @@ return function()
 				end
 			end
 			expect(found).to.equal(true)
-			for _, row in BuildViewRules.builds({}, {}, 0, allButBig) do
+			local function small(flag: string): boolean
+				return flag ~= FLAG and flag ~= BuildRules.COUNTER_STEPS_FLAG
+			end
+			for _, row in BuildViewRules.builds({}, {}, 0, small) do
 				if row.id == "Counter1" then
 					expect(row.price).to.equal(300)
 					expect(BuildViewRules.doesOf(row)).to.equal("+2% tips")

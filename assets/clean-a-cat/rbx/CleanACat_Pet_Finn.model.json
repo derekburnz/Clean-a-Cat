@@ -1,10 +1,10 @@
 {
  "className": "Model",
  "attributes": {
-  "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/0",
+  "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/0",
   "PartBuilt": true,
   "Pet": true,
-  "PetId": "Koi",
+  "PetId": "Finn",
   "Rarity": "Rare",
   "PetScale": {
    "Float64": 0.7
@@ -14,7 +14,7 @@
  },
  "children": [
   {
-   "name": "CleanACat_Pet_Koi_Body",
+   "name": "CleanACat_Pet_Finn_Body",
    "className": "Part",
    "properties": {
     "CFrame": {
@@ -88,7 +88,7 @@
     }
    },
    "attributes": {
-    "Rojo_Id": "CleanACat_Pet_Koi/0"
+    "Rojo_Id": "CleanACat_Pet_Finn/0"
    },
    "children": [
     {
@@ -126,7 +126,7 @@
    ]
   },
   {
-   "name": "CleanACat_Pet_Koi_Body",
+   "name": "CleanACat_Pet_Finn_Body",
    "className": "Part",
    "properties": {
     "CFrame": {
@@ -175,7 +175,7 @@
    }
   },
   {
-   "name": "CleanACat_Pet_Koi_Body",
+   "name": "CleanACat_Pet_Finn_Body",
    "className": "Part",
    "properties": {
     "CFrame": {
@@ -224,7 +224,7 @@
    }
   },
   {
-   "name": "CleanACat_Pet_Koi_Body",
+   "name": "CleanACat_Pet_Finn_Body",
    "className": "Part",
    "properties": {
     "CFrame": {
@@ -273,7 +273,7 @@
    }
   },
   {
-   "name": "CleanACat_Pet_Koi_Body",
+   "name": "CleanACat_Pet_Finn_Body",
    "className": "Part",
    "properties": {
     "CFrame": {
@@ -324,11 +324,11 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/1"
+    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/1"
    },
    "children": [
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -402,11 +402,11 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Pet_Koi/1"
+      "Rojo_Id": "CleanACat_Pet_Finn/1"
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -455,7 +455,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -504,7 +504,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -553,7 +553,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -602,7 +602,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -651,7 +651,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -700,7 +700,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -749,7 +749,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -798,7 +798,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -848,7 +848,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Head",
+     "name": "CleanACat_Pet_Finn_Head",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -900,11 +900,11 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/2"
+      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/2"
      },
      "children": [
       {
-       "name": "CleanACat_Pet_Koi_Eye1",
+       "name": "CleanACat_Pet_Finn_Eye1",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -978,11 +978,11 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Pet_Koi/2"
+        "Rojo_Id": "CleanACat_Pet_Finn/2"
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Eye1",
+       "name": "CleanACat_Pet_Finn_Eye1",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1031,7 +1031,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Eye1",
+       "name": "CleanACat_Pet_Finn_Eye1",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1108,16 +1108,16 @@
        }
       }
      },
-     "name": "CleanACat_Pet_Koi_Eye1"
+     "name": "CleanACat_Pet_Finn_Eye1"
     },
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/3"
+      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/3"
      },
      "children": [
       {
-       "name": "CleanACat_Pet_Koi_Eye2",
+       "name": "CleanACat_Pet_Finn_Eye2",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1191,11 +1191,11 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Pet_Koi/3"
+        "Rojo_Id": "CleanACat_Pet_Finn/3"
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Eye2",
+       "name": "CleanACat_Pet_Finn_Eye2",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1244,7 +1244,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Eye2",
+       "name": "CleanACat_Pet_Finn_Eye2",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1321,16 +1321,16 @@
        }
       }
      },
-     "name": "CleanACat_Pet_Koi_Eye2"
+     "name": "CleanACat_Pet_Finn_Eye2"
     },
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/4"
+      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/4"
      },
      "children": [
       {
-       "name": "CleanACat_Pet_Koi_EarL",
+       "name": "CleanACat_Pet_Finn_EarL",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1404,11 +1404,11 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Pet_Koi/4"
+        "Rojo_Id": "CleanACat_Pet_Finn/4"
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_EarL",
+       "name": "CleanACat_Pet_Finn_EarL",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1457,7 +1457,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_EarL",
+       "name": "CleanACat_Pet_Finn_EarL",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1506,7 +1506,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_EarL",
+       "name": "CleanACat_Pet_Finn_EarL",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1583,16 +1583,16 @@
        }
       }
      },
-     "name": "CleanACat_Pet_Koi_EarL"
+     "name": "CleanACat_Pet_Finn_EarL"
     },
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/5"
+      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/5"
      },
      "children": [
       {
-       "name": "CleanACat_Pet_Koi_EarR",
+       "name": "CleanACat_Pet_Finn_EarR",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1666,11 +1666,11 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Pet_Koi/5"
+        "Rojo_Id": "CleanACat_Pet_Finn/5"
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_EarR",
+       "name": "CleanACat_Pet_Finn_EarR",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1719,7 +1719,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_EarR",
+       "name": "CleanACat_Pet_Finn_EarR",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1768,7 +1768,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_EarR",
+       "name": "CleanACat_Pet_Finn_EarR",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1845,16 +1845,16 @@
        }
       }
      },
-     "name": "CleanACat_Pet_Koi_EarR"
+     "name": "CleanACat_Pet_Finn_EarR"
     },
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/11"
+      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/11"
      },
      "children": [
       {
-       "name": "CleanACat_Pet_Koi_Prop",
+       "name": "CleanACat_Pet_Finn_Prop",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1929,12 +1929,12 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Pet_Koi/11",
+        "Rojo_Id": "CleanACat_Pet_Finn/11",
         "Follows": "Head"
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Prop",
+       "name": "CleanACat_Pet_Finn_Prop",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -1987,7 +1987,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Prop",
+       "name": "CleanACat_Pet_Finn_Prop",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -2048,7 +2048,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Prop",
+       "name": "CleanACat_Pet_Finn_Prop",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -2109,7 +2109,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Prop",
+       "name": "CleanACat_Pet_Finn_Prop",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -2170,7 +2170,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Prop",
+       "name": "CleanACat_Pet_Finn_Prop",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -2231,7 +2231,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Prop",
+       "name": "CleanACat_Pet_Finn_Prop",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -2294,11 +2294,11 @@
       {
        "className": "Model",
        "attributes": {
-        "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/12"
+        "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/12"
        },
        "children": [
         {
-         "name": "CleanACat_Pet_Koi_Glow",
+         "name": "CleanACat_Pet_Finn_Glow",
          "className": "Part",
          "properties": {
           "CFrame": {
@@ -2372,7 +2372,7 @@
           }
          },
          "attributes": {
-          "Rojo_Id": "CleanACat_Pet_Koi/12",
+          "Rojo_Id": "CleanACat_Pet_Finn/12",
           "Follows": "Head"
          },
          "children": [
@@ -2414,7 +2414,7 @@
          }
         }
        },
-       "name": "CleanACat_Pet_Koi_Glow"
+       "name": "CleanACat_Pet_Finn_Glow"
       }
      ],
      "properties": {
@@ -2445,7 +2445,7 @@
        }
       }
      },
-     "name": "CleanACat_Pet_Koi_Prop"
+     "name": "CleanACat_Pet_Finn_Prop"
     }
    ],
    "properties": {
@@ -2476,16 +2476,16 @@
      }
     }
    },
-   "name": "CleanACat_Pet_Koi_Head"
+   "name": "CleanACat_Pet_Finn_Head"
   },
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/6"
    },
    "children": [
     {
-     "name": "CleanACat_Pet_Koi_Tail",
+     "name": "CleanACat_Pet_Finn_Tail",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -2559,11 +2559,11 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Pet_Koi/6"
+      "Rojo_Id": "CleanACat_Pet_Finn/6"
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Tail",
+     "name": "CleanACat_Pet_Finn_Tail",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -2614,11 +2614,11 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/15"
+      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/15"
      },
      "children": [
       {
-       "name": "CleanACat_Pet_Koi_Tail_Fin_Glow",
+       "name": "CleanACat_Pet_Finn_Tail_Fin_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -2692,12 +2692,12 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Pet_Koi/15",
+        "Rojo_Id": "CleanACat_Pet_Finn/15",
         "Follows": "Tail"
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Tail_Fin_Glow",
+       "name": "CleanACat_Pet_Finn_Tail_Fin_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -2749,7 +2749,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Tail_Fin_Glow",
+       "name": "CleanACat_Pet_Finn_Tail_Fin_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -2829,7 +2829,7 @@
        }
       }
      },
-     "name": "CleanACat_Pet_Koi_Tail_Fin_Glow"
+     "name": "CleanACat_Pet_Finn_Tail_Fin_Glow"
     }
    ],
    "properties": {
@@ -2860,16 +2860,16 @@
      }
     }
    },
-   "name": "CleanACat_Pet_Koi_Tail"
+   "name": "CleanACat_Pet_Finn_Tail"
   },
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/7"
    },
    "children": [
     {
-     "name": "CleanACat_Pet_Koi_LegF1",
+     "name": "CleanACat_Pet_Finn_LegF1",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -2943,11 +2943,11 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Pet_Koi/7"
+      "Rojo_Id": "CleanACat_Pet_Finn/7"
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_LegF1",
+     "name": "CleanACat_Pet_Finn_LegF1",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3024,16 +3024,16 @@
      }
     }
    },
-   "name": "CleanACat_Pet_Koi_LegF1"
+   "name": "CleanACat_Pet_Finn_LegF1"
   },
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/8"
+    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/8"
    },
    "children": [
     {
-     "name": "CleanACat_Pet_Koi_LegF2",
+     "name": "CleanACat_Pet_Finn_LegF2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3107,11 +3107,11 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Pet_Koi/8"
+      "Rojo_Id": "CleanACat_Pet_Finn/8"
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_LegF2",
+     "name": "CleanACat_Pet_Finn_LegF2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3188,16 +3188,16 @@
      }
     }
    },
-   "name": "CleanACat_Pet_Koi_LegF2"
+   "name": "CleanACat_Pet_Finn_LegF2"
   },
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/9"
+    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/9"
    },
    "children": [
     {
-     "name": "CleanACat_Pet_Koi_LegB1",
+     "name": "CleanACat_Pet_Finn_LegB1",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3271,11 +3271,11 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Pet_Koi/9"
+      "Rojo_Id": "CleanACat_Pet_Finn/9"
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_LegB1",
+     "name": "CleanACat_Pet_Finn_LegB1",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3352,16 +3352,16 @@
      }
     }
    },
-   "name": "CleanACat_Pet_Koi_LegB1"
+   "name": "CleanACat_Pet_Finn_LegB1"
   },
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/10"
+    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/10"
    },
    "children": [
     {
-     "name": "CleanACat_Pet_Koi_LegB2",
+     "name": "CleanACat_Pet_Finn_LegB2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3435,11 +3435,11 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Pet_Koi/10"
+      "Rojo_Id": "CleanACat_Pet_Finn/10"
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_LegB2",
+     "name": "CleanACat_Pet_Finn_LegB2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3516,16 +3516,16 @@
      }
     }
    },
-   "name": "CleanACat_Pet_Koi_LegB2"
+   "name": "CleanACat_Pet_Finn_LegB2"
   },
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/13"
+    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/13"
    },
    "children": [
     {
-     "name": "CleanACat_Pet_Koi_Prop2",
+     "name": "CleanACat_Pet_Finn_Prop2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3599,12 +3599,12 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Pet_Koi/13",
+      "Rojo_Id": "CleanACat_Pet_Finn/13",
       "Follows": "Body"
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Prop2",
+     "name": "CleanACat_Pet_Finn_Prop2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3656,7 +3656,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Prop2",
+     "name": "CleanACat_Pet_Finn_Prop2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3708,7 +3708,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Prop2",
+     "name": "CleanACat_Pet_Finn_Prop2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3760,7 +3760,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Prop2",
+     "name": "CleanACat_Pet_Finn_Prop2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3812,7 +3812,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Prop2",
+     "name": "CleanACat_Pet_Finn_Prop2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3864,7 +3864,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Prop2",
+     "name": "CleanACat_Pet_Finn_Prop2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -3918,11 +3918,11 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/14"
+      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/14"
      },
      "children": [
       {
-       "name": "CleanACat_Pet_Koi_Fin_Glow",
+       "name": "CleanACat_Pet_Finn_Fin_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -3997,12 +3997,12 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Pet_Koi/14",
+        "Rojo_Id": "CleanACat_Pet_Finn/14",
         "Follows": "Body"
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Fin_Glow",
+       "name": "CleanACat_Pet_Finn_Fin_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -4055,7 +4055,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Fin_Glow",
+       "name": "CleanACat_Pet_Finn_Fin_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -4108,7 +4108,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Fin_Glow",
+       "name": "CleanACat_Pet_Finn_Fin_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -4161,7 +4161,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Fin_Glow",
+       "name": "CleanACat_Pet_Finn_Fin_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -4214,7 +4214,7 @@
        }
       },
       {
-       "name": "CleanACat_Pet_Koi_Fin_Glow",
+       "name": "CleanACat_Pet_Finn_Fin_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -4295,7 +4295,7 @@
        }
       }
      },
-     "name": "CleanACat_Pet_Koi_Fin_Glow"
+     "name": "CleanACat_Pet_Finn_Fin_Glow"
     }
    ],
    "properties": {
@@ -4326,17 +4326,17 @@
      }
     }
    },
-   "name": "CleanACat_Pet_Koi_Prop2"
+   "name": "CleanACat_Pet_Finn_Prop2"
   },
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/16",
+    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/16",
     "StarLevel": 2
    },
    "children": [
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4410,12 +4410,12 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Pet_Koi/16",
+      "Rojo_Id": "CleanACat_Pet_Finn/16",
       "Follows": "Body"
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4467,7 +4467,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4519,7 +4519,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4571,7 +4571,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4623,7 +4623,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4675,7 +4675,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4727,7 +4727,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4779,7 +4779,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4831,7 +4831,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4883,7 +4883,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4935,7 +4935,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -4987,7 +4987,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5039,7 +5039,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5091,7 +5091,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5143,7 +5143,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5195,7 +5195,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5247,7 +5247,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5299,7 +5299,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5351,7 +5351,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5403,7 +5403,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star2",
+     "name": "CleanACat_Pet_Finn_Star2",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5483,17 +5483,17 @@
      }
     }
    },
-   "name": "CleanACat_Pet_Koi_Star2"
+   "name": "CleanACat_Pet_Finn_Star2"
   },
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/17",
+    "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/17",
     "StarLevel": 3
    },
    "children": [
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5567,12 +5567,12 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Pet_Koi/17",
+      "Rojo_Id": "CleanACat_Pet_Finn/17",
       "Follows": "Body"
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -5624,7 +5624,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5676,7 +5676,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5728,7 +5728,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5780,7 +5780,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5832,7 +5832,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5884,7 +5884,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5936,7 +5936,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -5988,7 +5988,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -6040,7 +6040,7 @@
      }
     },
     {
-     "name": "CleanACat_Pet_Koi_Star3",
+     "name": "CleanACat_Pet_Finn_Star3",
      "className": "WedgePart",
      "properties": {
       "CFrame": {
@@ -6094,12 +6094,12 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Koi/18",
+      "Rojo_Target_PrimaryPart": "CleanACat_Pet_Finn/18",
       "StarLevel": 3
      },
      "children": [
       {
-       "name": "CleanACat_Pet_Koi_Star3_Glow",
+       "name": "CleanACat_Pet_Finn_Star3_Glow",
        "className": "Part",
        "properties": {
         "CFrame": {
@@ -6173,7 +6173,7 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Pet_Koi/18",
+        "Rojo_Id": "CleanACat_Pet_Finn/18",
         "Follows": "Body"
        }
       }
@@ -6206,7 +6206,7 @@
        }
       }
      },
-     "name": "CleanACat_Pet_Koi_Star3_Glow"
+     "name": "CleanACat_Pet_Finn_Star3_Glow"
     }
    ],
    "properties": {
@@ -6237,7 +6237,7 @@
      }
     }
    },
-   "name": "CleanACat_Pet_Koi_Star3"
+   "name": "CleanACat_Pet_Finn_Star3"
   }
  ],
  "properties": {

@@ -140,6 +140,11 @@ return function()
 			expect(WaitAreaRules.jarShift("SpotTipJar", false, true)).to.equal(Vector3.zero)
 			expect(WaitAreaRules.jarShift("SpotTipJar", true, false)).to.equal(Vector3.zero)
 			expect(WaitAreaRules.jarShift("SpotTub", true, true)).to.equal(Vector3.zero)
+			-- the walk-in room's jar stands by the pickup end already
+			expect(WaitAreaRules.jarShift("SpotTipJar", true, true, true)).to.equal(Vector3.zero)
+			expect(WaitAreaRules.jarShift("SpotTipJar", true, true, false)).to.equal(
+				WaitAreaRules.JAR_SHIFT
+			)
 			-- the far end: past the sixth counter cat
 			local jar = (SpaLayout.plotSpotFor("SpotTipJar", true) :: any).position
 			local sixth = (SpaLayout.plotSpotFor("SpotCounterCat6", true) :: any).position
@@ -200,6 +205,24 @@ return function()
 			local spot, facing = WaitAreaRules.at(start, {}, 1)
 			expect((spot - start).Magnitude).to.equal(0)
 			expect(facing).to.equal(nil)
+		end)
+	end)
+
+	describe("WaitAreaRules spaInside (issue 1890)", function()
+		it("waits in the lobby in the walk-in room, and outside without it", function()
+			expect(WaitAreaRules.spotName(1, true)).to.equal(`{WaitAreaRules.INSIDE_PREFIX}1`)
+			expect(WaitAreaRules.spotName(WaitAreaRules.SPOTS, true)).to.equal(
+				`{WaitAreaRules.INSIDE_PREFIX}{WaitAreaRules.SPOTS}`
+			)
+			expect(WaitAreaRules.spotName(2, false)).to.equal(`{WaitAreaRules.SPOT_PREFIX}2`)
+			expect(WaitAreaRules.spotName(2)).to.equal(`{WaitAreaRules.SPOT_PREFIX}2`)
+		end)
+
+		it("keeps the same number of places inside, however it is asked", function()
+			expect(WaitAreaRules.spotName(0, true)).to.equal(`{WaitAreaRules.INSIDE_PREFIX}1`)
+			expect(WaitAreaRules.spotName(WaitAreaRules.SPOTS + 4, true)).to.equal(
+				`{WaitAreaRules.INSIDE_PREFIX}{WaitAreaRules.SPOTS}`
+			)
 		end)
 	end)
 end

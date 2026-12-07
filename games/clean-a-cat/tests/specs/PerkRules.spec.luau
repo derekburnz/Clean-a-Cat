@@ -25,6 +25,7 @@ return function()
 		Nebula = { 0.12, 0, 0.1, 0, 0 },
 		Dragon = { 0.16, 0.05, 0, 0, 0.05 },
 		Midas = { 0.16, 0.05, 0, 0, 0 },
+		Pompom = { 0.16, 0, 0, 0.05, 0 },
 		Blaze = { 0.2, 0.1, 0, 0, 0.1 },
 	}
 
@@ -59,7 +60,7 @@ return function()
 			for kind in CrateRules.GIFT_PETS do
 				expect(PerkRules.PETS[kind]).to.be.ok()
 			end
-			expect(count).to.equal(10)
+			expect(count).to.equal(11)
 		end)
 
 		it("keeps every pet's tips exactly as before, so no pet gives less", function()

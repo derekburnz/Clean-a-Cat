@@ -11,7 +11,7 @@ Derek's words (2026-12-06):
 Three crates, each with its own pets and its own kind of bonus, better chances for Epic and Legendary, and a luck counter that shows when an Epic is sure.
 
 ## Switch
-`crateTypes`, off by default (rule 16).
+`crateTypes` (odds, luck counter, new pets) and `crateKinds` (the three crates and what their pets do), both off by default (rule 16).
 
 ## The three crates
 | Crate | Was | Pets do | Common | Uncommon | Rare | Epic | Legendary |
@@ -34,11 +34,12 @@ Inside a rarity every pet has the same chance. The gift crate and the check in s
 |---|---|---|---|---|---|---|
 | Tips (coins) | as today | as today | as today | as today | as today | as today |
 | Speed (wash steps and helper washes quicker) | 3% | 5% | 8% | 12% | 16% | 30% |
-| Luck (share moved from Common cats to rarer ones) | none | 2% | 4% | 6% | 10% | 15% |
+| Luck (share moved from Common cats to rarer ones) | none | 2% | 4% | 6% | 10% | the rare cats limit the game already has: 20%, or 30% with `bigSteps` |
 
 - Stars multiply a bonus as they do today.
 - Luck changes which cats visit, so the cat chance board shows the numbers with the player's pets counted in.
-- A pet card shows its bonus as one picture and one number: coin, clock or clover.
+- A pet card shows its bonus as one picture and one number, with the pictures those perks already use: coin for tips, sponge for wash speed, sparkle for rare cats.
+- A Speed pet speeds whoever it sits beside: the player's own hand washes, or that one helper's washes. A Luck pet counts from any slot. Speed and Luck pets give no tips.
 
 ## Pets
 Names are ours and may change with the models.
@@ -46,7 +47,7 @@ Names are ours and may change with the models.
 | Crate | Common | Uncommon | Rare | Epic | Legendary |
 |---|---|---|---|---|---|
 | Bubble | Clover, Ghost | Ooze, Glitch | Angler, Nebula | Dragon, Pearl (new) | Blaze, Halo (new) |
-| Garden (all new) | Sprout, Twig | Petal, Bumble | Fern, Koi | Thorn, Lotus | Bloom, Solstice |
+| Garden (all new) | Sprout, Twig | Petal, Bumble | Fern, Finn | Thorn, Lotus | Bloom, Solstice |
 | Royal (all new) | none | Page, Duchess | Knight, Jester | Prince, Princess | King, Queen |
 
 20 new pets. Order for Model-Agent: Pearl and Halo first (they fix the Bubble Crate at once), then Garden, then Royal. A crate type ships when its pets are in.
@@ -54,13 +55,15 @@ Names are ours and may change with the models.
 ## Where crates come from
 | Crate | Earned | Bought |
 |---|---|---|
-| Bubble | Quests, Next goals, CatPass, Cat Hotel stays | Coins and Robux, as today |
-| Garden | The weekly quest crate, CatPass, long Cat Hotel stays | Coins |
-| Royal | Check in day 7, CatPass level 12 and 24, the 8 hour Cat Hotel stay | Robux, as the good crate today |
+| Bubble | Quests, Next goals, CatPass, Cat Hotel stays | Robux, as today |
+| Garden | The weekly quest crate, CatPass, long Cat Hotel stays | Not sold at launch |
+| Royal | Everywhere the good crate comes from today (check in day 2, the play gift, the Cat Index crate), CatPass level 12 and 24, the 8 hour Cat Hotel stay | Robux, as the good crate today |
 
 - Any crate bought with Robux, or with coins that Robux can buy, shows its full chance list before the purchase and goes through the PolicyService gate (`CrateShopService.readPolicy`).
 - The quest book's crate banner shows which crate it is with its own picture.
-- No Robux price changes here. Coin prices: Bubble as today, Garden twice the Bubble price.
+- No Robux price changes here. No crate is sold for coins: the Garden Crate is earned only, so there is no new paid random path. A coin price can come later behind its own switch.
+- Check in day 7 stays the Star crate with its own list.
+- Cat Hotel stays roll Garden and Royal crates only with `hotelBig` and `crateKinds` both on.
 
 ## Save and server
 - Saved pets keep their kinds. Crates a save already holds: normal becomes Bubble, good becomes Royal.
@@ -71,5 +74,6 @@ Names are ours and may change with the models.
 - Three types at launch, not more.
 - The luck counter is 10 crates.
 - Royal Crate has no Commons.
+- 2026-12-07, with the build (Gameplay-Engineer's questions): the Garden Crate is not sold, Luck keeps the game's own rare cats limit, and day 7 of check in stays the Star crate.
 
 Template: no.

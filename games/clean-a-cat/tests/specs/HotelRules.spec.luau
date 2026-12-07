@@ -90,13 +90,16 @@ return function()
 		it("books a free open room and pays each stay once", function()
 			local stays: { [string]: HotelRules.Stay } = {}
 			local guest = { kind = "Muffin", rarity = "Common" }
-			expect((HotelRules.canBook(stays, 2, 3, 1, guest))).to.equal(false) -- room 3 not open
-			expect((HotelRules.canBook(stays, 2, 1, 2, guest))).to.equal(false) -- 2 hours is not a stay
-			expect((HotelRules.canBook(stays, 2, 1, 1, nil))).to.equal(false) -- no guest
-			expect((HotelRules.canBook(stays, 2, 1, 4, guest))).to.equal(true)
-			HotelRules.book(stays, 1, 4, guest, 1000)
+			-- the lengths are minutes: the hour stays without hotelBig
+			expect((HotelRules.canBook(stays, 2, 3, 60, guest))).to.equal(false) -- room 3 not open
+			expect((HotelRules.canBook(stays, 2, 1, 120, guest))).to.equal(false) -- 2 hours is not a stay
+			expect((HotelRules.canBook(stays, 2, 1, 60, nil))).to.equal(false) -- no guest
+			expect((HotelRules.canBook(stays, 2, 1, 4 * 60, guest))).to.equal(true)
+			HotelRules.book(stays, 1, 4 * 60, guest, 1000)
 			expect(stays["1"].endsAt).to.equal(1000 + 4 * 3600)
-			expect((HotelRules.canBook(stays, 2, 1, 1, guest))).to.equal(false) -- taken
+			expect(stays["1"].hours).to.equal(4)
+			expect(stays["1"].minutes).to.equal(nil) -- the save is written as it was before hotelBig
+			expect((HotelRules.canBook(stays, 2, 1, 60, guest))).to.equal(false) -- taken
 			expect(HotelRules.freeRoom(stays, 2)).to.equal(2)
 			expect(#HotelRules.checkOut(stays, nil, 1000 + 3600)).to.equal(0) -- still asleep
 			local out = HotelRules.checkOut(stays, nil, 1000 + 4 * 3600)
@@ -157,5 +160,206 @@ return function()
 				end
 			end
 		)
+	end)
+
+	describe("HotelRules hotelBig (issue 1860)", function()
+		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+
+		it("is behind its own switch, off by default", function()
+			expect(table.find(LiveFlags.KEYS, HotelRules.BIG_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[HotelRules.BIG_FLAG]).to.equal(true)
+		end)
+
+		it("offers the four new stays and keeps the hour stays without the switch", function()
+			expect(HotelRules.lengths(true)).to.equal(HotelRules.MINUTES)
+			local hours = HotelRules.lengths(false)
+			expect(#hours).to.equal(#HotelRules.HOURS)
+			for index, minutes in hours do
+				expect(minutes).to.equal(HotelRules.HOURS[index] * 60)
+			end
+			-- the 4 hour stay goes with the switch on
+			expect(table.find(HotelRules.lengths(true), 4 * 60)).to.equal(nil)
+		end)
+
+		it("pays far more than the old stays, and the rarity still multiplies", function()
+			expect(HotelRules.payMinutes(10, "Common", true)).to.equal(150)
+			expect(HotelRules.payMinutes(30, "Common", true)).to.equal(400)
+			expect(HotelRules.payMinutes(60, "Common", true)).to.equal(750)
+			expect(HotelRules.payMinutes(8 * 60, "Common", true)).to.equal(4000)
+			expect(HotelRules.payMinutes(60, "Legendary", true)).to.equal(2250)
+			-- every new stay pays more than the hour stay did (Derek: "way more coins")
+			for _, minutes in HotelRules.MINUTES do
+				expect(HotelRules.payMinutes(minutes, "Common", true) > 60).to.equal(true)
+			end
+			-- a length that is not on offer pays nothing
+			expect(HotelRules.payMinutes(45, "Common", true)).to.equal(0)
+			expect(HotelRules.payMinutes(10, "Common", false)).to.equal(0)
+		end)
+
+		it("books in minutes and keeps the length in the save", function()
+			local stays: { [string]: HotelRules.Stay } = {}
+			local guest = { kind = "Muffin", rarity = "Common" }
+			expect((HotelRules.canBook(stays, 2, 1, 10, guest, true))).to.equal(true)
+			expect((HotelRules.canBook(stays, 2, 1, 4 * 60, guest, true))).to.equal(false) -- gone
+			expect((HotelRules.canBook(stays, 2, 1, 45, guest, true))).to.equal(false)
+			local stay = HotelRules.book(stays, 1, 10, guest, 1000, true)
+			expect(stay.minutes).to.equal(10)
+			expect(stay.endsAt).to.equal(1000 + 600)
+			expect(HotelRules.minutesOf(stay)).to.equal(10)
+			expect(HotelRules.payStay(stay, true)).to.equal(150)
+			-- a stay from before the switch keeps its own pay, whichever way the switch stands
+			local old: HotelRules.Stay =
+				{ kind = "Muffin", rarity = "Common", hours = 4, endsAt = 1 }
+			expect(HotelRules.minutesOf(old)).to.equal(240)
+			expect(HotelRules.payStay(old, true)).to.equal(200)
+			expect(HotelRules.payStay(old, false)).to.equal(200)
+		end)
+
+		it("keeps a stay of the new lengths through a save and back", function()
+			local clean = HotelRules.cleanStays({
+				["1"] = { kind = "Muffin", hours = 1 / 6, minutes = 10, endsAt = 50 },
+				["2"] = { kind = "Muffin", hours = 1, endsAt = 50 },
+				["3"] = { kind = "Muffin", hours = 1 / 6, minutes = 45, endsAt = 50 },
+			})
+			expect(clean["1"].minutes).to.equal(10)
+			expect(clean["2"].minutes).to.equal(nil)
+			expect(clean["3"]).to.equal(nil) -- a length nobody offers
+			-- and such a stay is not parked as a stranger
+			expect(
+				HotelRules.isStranger(
+					"1",
+					{ kind = "Muffin", hours = 1 / 6, minutes = 10, endsAt = 50 }
+				)
+			).to.equal(false)
+			expect(
+				HotelRules.isStranger(
+					"1",
+					{ kind = "Muffin", hours = 1 / 6, minutes = 45, endsAt = 50 }
+				)
+			).to.equal(true)
+		end)
+
+		it("shows a list that sums to 100 for every stay, better the longer it is", function()
+			for _, minutes in HotelRules.MINUTES do
+				local total = 0
+				for _, entry in HotelRules.rollList(minutes, true) do
+					total += entry.percent
+				end
+				expect(total).to.equal(100)
+			end
+			local function chance(minutes: number, reward: string): number
+				for _, entry in HotelRules.rollList(minutes, true) do
+					if entry.reward == reward then
+						return entry.percent
+					end
+				end
+				return 0
+			end
+			-- nothing extra gets rarer and the coins again gets commoner as the stay grows
+			local last = 101
+			for _, minutes in HotelRules.MINUTES do
+				local none = chance(minutes, "none")
+				expect(none < last).to.equal(true)
+				last = none
+			end
+			expect(chance(8 * 60, "payFive")).to.equal(2)
+			expect(chance(10, "payFive")).to.equal(0)
+			expect(chance(10, "crateBubble")).to.equal(0)
+		end)
+
+		it("folds the typed crates into the Bubble Crate while crateTypes is off", function()
+			for _, minutes in HotelRules.MINUTES do
+				local total, bubble = 0, 0
+				for _, entry in HotelRules.rollList(minutes, false) do
+					total += entry.percent
+					if entry.reward == "crateBubble" then
+						bubble = entry.percent
+					end
+					expect(HotelRules.TYPED_CRATES[entry.reward]).to.equal(nil)
+				end
+				expect(total).to.equal(100)
+				local typed = 0
+				for _, entry in HotelRules.rollList(minutes, true) do
+					if HotelRules.TYPED_CRATES[entry.reward] or entry.reward == "crateBubble" then
+						typed += entry.percent
+					end
+				end
+				expect(bubble).to.equal(typed)
+			end
+		end)
+
+		it("rolls the list it shows, and nothing else", function()
+			for _, minutes in HotelRules.MINUTES do
+				for _, types in { false, true } do
+					local shown: { [string]: boolean } = { none = true }
+					for _, entry in HotelRules.rollList(minutes, types) do
+						shown[entry.reward] = true
+					end
+					for step = 0, 99 do
+						local reward = HotelRules.rollReward(minutes, step / 100, types)
+						expect(shown[reward]).to.equal(true)
+					end
+					-- the first and the last of the list, and a pick past the end
+					expect(HotelRules.rollReward(minutes, 0, types)).to.equal(
+						HotelRules.rollList(minutes, types)[1].reward
+					)
+					expect(HotelRules.rollReward(minutes, 1, types)).to.equal("none")
+					expect(HotelRules.rollReward(minutes, 0 / 0, types)).to.equal(
+						HotelRules.rollList(minutes, types)[1].reward
+					)
+				end
+			end
+			expect(HotelRules.rollReward(45, 0.5, true)).to.equal("none") -- no list, no reward
+		end)
+
+		it("pays the coins rewards on top of the stay's coins", function()
+			expect(HotelRules.rewardCoins("payTwice", 750)).to.equal(750)
+			expect(HotelRules.rewardCoins("payFive", 4000)).to.equal(16000)
+			expect(HotelRules.rewardCoins("none", 750)).to.equal(0)
+			expect(HotelRules.rewardCoins("crateRoyal", 750)).to.equal(0)
+			expect(HotelRules.rewardCoins("payTwice", 0)).to.equal(1)
+		end)
+
+		it("offers the Garden and Royal crates only when the server can give them", function()
+			local CrateRules = require(Shared:WaitForChild("CrateRules"))
+			local function on(_flag: string): boolean
+				return true
+			end
+			local function off(_flag: string): boolean
+				return false
+			end
+			expect(HotelRules.typesHere(off)).to.equal(false)
+			-- every typed reward's crate must be a real crate kind before a stay may show or roll it
+			local real = true
+			for reward in HotelRules.TYPED_CRATES do
+				local kind = HotelRules.REWARD_CRATES[reward]
+				if kind == nil or CrateRules.cleanKind(kind) == nil then
+					real = false
+				end
+			end
+			expect(HotelRules.typesHere(on)).to.equal(real)
+			-- and whatever it says, every crate on the list it gives is one the server can give
+			for _, minutes in HotelRules.MINUTES do
+				for _, chance in HotelRules.rollList(minutes, HotelRules.typesHere(on)) do
+					local kind = HotelRules.REWARD_CRATES[chance.reward]
+					if kind then
+						expect(CrateRules.cleanKind(kind)).to.be.ok()
+					end
+				end
+			end
+		end)
+
+		it("places the bigger hotel only where it is on and its model has landed", function()
+			local function all(_name: string): boolean
+				return true
+			end
+			local function none(_name: string): boolean
+				return false
+			end
+			expect(HotelRules.areaAsset(true, all)).to.equal(HotelRules.BIG_AREA_ASSET)
+			expect(HotelRules.areaAsset(true, none)).to.equal(HotelRules.AREA_ASSET)
+			expect(HotelRules.areaAsset(false, all)).to.equal(HotelRules.AREA_ASSET)
+			expect(HotelRules.BIG_AREA_ASSET).never.to.equal(HotelRules.AREA_ASSET)
+		end)
 	end)
 end

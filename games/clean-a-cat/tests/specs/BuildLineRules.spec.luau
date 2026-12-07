@@ -320,4 +320,84 @@ return function()
 			expect(find(rows, "FrontGarden")).to.be.ok()
 		end)
 	end)
+
+	describe("counterSteps (issues 1864 and 1890)", function()
+		local withSteps = table.clone(withLines)
+		table.insert(withSteps, BuildRules.COUNTER_STEPS_FLAG)
+		local STEPS = flags(withSteps)
+
+		it("is off by default and needs buildLines", function()
+			expect(BuildRules.COUNTER_STEPS_FLAG).to.equal("counterSteps")
+			expect(LiveFlags.OFF_BY_DEFAULT[BuildRules.COUNTER_STEPS_FLAG]).to.equal(true)
+			expect(BuildRules.counterStepsOn(STEPS)).to.equal(true)
+			expect(BuildRules.counterStepsOn(ON)).to.equal(false)
+			local alone = table.clone(GAME)
+			table.insert(alone, BuildRules.COUNTER_STEPS_FLAG)
+			expect(BuildRules.counterStepsOn(flags(alone))).to.equal(false)
+		end)
+
+		it("gives the counter 3 places and one more a Counter step, never more than 6", function()
+			local stations: { [string]: boolean } = {}
+			expect(BuildRules.counterPlaces(stations, STEPS)).to.equal(3)
+			stations.Counter1 = true
+			expect(BuildRules.counterPlaces(stations, STEPS)).to.equal(4)
+			stations.Counter2 = true
+			expect(BuildRules.counterPlaces(stations, STEPS)).to.equal(5)
+			stations.Counter3 = true
+			expect(BuildRules.counterPlaces(stations, STEPS)).to.equal(6)
+			stations.Counter4 = true
+			expect(BuildRules.counterPlaces(stations, STEPS)).to.equal(6)
+			-- tubs and other lines add no place
+			expect(BuildRules.counterPlaces({ SecondTub = true, SpaSign1 = true }, STEPS)).to.equal(
+				3
+			)
+		end)
+
+		it("knows what each step gives: 4, 5, 6, and nothing more for the last", function()
+			expect(BuildRules.counterStepPlaces("Counter1")).to.equal(4)
+			expect(BuildRules.counterStepPlaces("Counter2")).to.equal(5)
+			expect(BuildRules.counterStepPlaces("Counter3")).to.equal(6)
+			expect(BuildRules.counterStepPlaces("Counter4")).to.equal(nil)
+			expect(BuildRules.counterStepPlaces("SecondTub")).to.equal(nil)
+			expect(BuildRules.counterStepPlaces("Nope")).to.equal(nil)
+		end)
+
+		it(
+			"says the cats that can wait on a Counter step's row, and takes them out again",
+			function()
+				local rows = BuildViewRules.builds({}, {}, 0, STEPS)
+				local first = find(rows, "Counter1") :: BuildViewRules.Row
+				local perk = (CatalogueRules.perk("Counter1") :: CatalogueRules.Perk).say
+				expect(first.does).to.equal(`4 cats can wait · {perk}`)
+				expect(string.find(first.say, "4 cats can wait", 1, true)).to.be.ok()
+				local rest = BuildViewRules.restOf(first, BuildViewRules.doesOf(first))
+				expect(string.find(rest, "cats can wait", 1, true)).to.equal(nil)
+				expect(string.find(rest, perk, 1, true)).to.equal(nil)
+				-- the last step keeps 6, so it says only its tips
+				rows = BuildViewRules.builds(
+					{},
+					{ Counter1 = true, Counter2 = true, Counter3 = true },
+					0,
+					STEPS
+				)
+				local last = find(rows, "Counter4") :: BuildViewRules.Row
+				expect(string.find(last.say, "cats can wait", 1, true)).to.equal(nil)
+				-- another line's row never says it, and a tub no longer says a cat waits for it
+				local tub = find(rows, "SecondTub") :: BuildViewRules.Row
+				expect(string.find(tub.say, "cats can wait", 1, true)).to.equal(nil)
+				expect(BuildViewRules.doesOf(tub)).to.equal(BuildViewRules.TUB_STEPS_DOES)
+				expect(string.find(BuildViewRules.TUB_STEPS_DOES, "waits", 1, true)).to.equal(nil)
+			end
+		)
+
+		it("leaves the row as it was with the switch off", function()
+			local with =
+				find(BuildViewRules.builds({}, {}, 0, ON), "Counter1") :: BuildViewRules.Row
+			expect(string.find(with.say, "cats can wait", 1, true)).to.equal(nil)
+			expect(with.does).to.equal((CatalogueRules.perk("Counter1") :: CatalogueRules.Perk).say)
+			local tub =
+				find(BuildViewRules.builds({}, {}, 0, ON), "SecondTub") :: BuildViewRules.Row
+			expect(BuildViewRules.doesOf(tub)).to.equal("One more cat waits, +2 coins a cat")
+		end)
+	end)
 end

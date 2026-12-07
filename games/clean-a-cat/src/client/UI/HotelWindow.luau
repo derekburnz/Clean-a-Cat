@@ -19,7 +19,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local HotelRooms = require(script.Parent:WaitForChild("HotelRooms"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -33,6 +35,13 @@ local READY = Color3.fromHex("FFE98F") -- a room whose guest is ready to check o
 local ASLEEP = Color3.fromHex("DDEBFF")
 local PAY_INK = Color3.fromHex("2E7D32") -- coins on white: 5.1 to 1
 local SCREEN_MARGIN = 64
+local SCROLL_BAR = 6
+-- (hotelBig) On a short screen the stay cards show one row and the top of the next, so a child can see there is
+-- more to swipe to, and the rooms and Collect all still fit under them.
+local STAY_PEEK = 34 -- enough of the next card for its name to show
+local STAY_CHROME = 60
+local STAY_EDGE = 4 -- room inside the holder for the cards' outline, which its edge would cut off
+local LINE_GAP = 3 -- a wrapped line sits this much below the one above it, on top of the text size
 local MIN_TAP = 44 -- real px
 local TICK_SECONDS = 1 -- the rooms' times change once a minute at most; read each second while open
 
@@ -49,6 +58,7 @@ local SIZES = {
 		stayH = 112,
 		stayLabel = 26,
 		stayPay = 22,
+		stayBest = 17,
 		stayOdds = 15,
 		roomH = 78,
 		roomName = 20,
@@ -69,6 +79,7 @@ local SIZES = {
 		stayH = 92,
 		stayLabel = 22,
 		stayPay = 19,
+		stayBest = 15,
 		stayOdds = 14,
 		roomH = 60,
 		roomName = 18,
@@ -80,7 +91,13 @@ local SIZES = {
 }
 type Sizes = typeof(SIZES.full)
 
-type Stay = { button: TextButton, label: TextLabel, pay: TextLabel, odds: TextLabel }
+type Stay = {
+	button: TextButton,
+	label: TextLabel,
+	pay: TextLabel,
+	best: TextLabel, -- (hotelBig) the best reward this length can roll
+	odds: TextLabel,
+}
 type RoomTile = { button: TextButton, name: TextLabel, line: TextLabel }
 type Parts = {
 	window: Window.Window,
@@ -89,7 +106,10 @@ type Parts = {
 	guestRow: Frame,
 	face: Frame,
 	guest: TextLabel,
-	stayRow: Frame,
+	stayPlain: Frame, -- the three hour stays' row, as it always was
+	stayRow: ScrollingFrame, -- (hotelBig) the four cards' holder, which scrolls
+	stayPad: UIPadding,
+	stayGrid: UIGridLayout,
 	stays: { Stay },
 	roomRow: Frame,
 	rooms: { RoomTile },
@@ -101,7 +121,8 @@ local parts: Parts? = nil
 local state: HotelViewRules.State = HotelViewRules.EMPTY
 local skew = 0 -- server time minus os.time()
 local drawnGuest = "" -- the guest whose portrait shows
-local bookListeners: { (room: number, hours: number) -> () } = {}
+-- the second number is hours with the switch off and minutes with hotelBig on, the same way the server reads it
+local bookListeners: { (room: number, length: number) -> () } = {}
 local collectListeners: { (room: number?) -> () } = {}
 
 local function frame(name: string, parent: Instance): Frame
@@ -136,6 +157,17 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
+-- (hotelBig) The stay row lays its cards out in a grid, so four cards wrap onto two rows where one row of four
+-- would leave each card too narrow to read a chance on one line.
+local function grid(parent: Instance, gap: number): UIGridLayout
+	local layout = Instance.new("UIGridLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.CellPadding = UDim2.fromOffset(gap, gap)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Parent = parent
+	return layout
+end
+
 local function card(name: string, parent: Instance): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
@@ -156,6 +188,12 @@ local function screenWidth(scale: number): number
 	return width / scale
 end
 
+local function screenHeight(scale: number): number
+	local camera = Workspace.CurrentCamera
+	local height = if camera then camera.ViewportSize.Y else 720
+	return height / scale
+end
+
 local function now(): number
 	return os.time() + skew
 end
@@ -165,7 +203,7 @@ local function redraw()
 	if p == nil then
 		return
 	end
-	local scale, short = Kit.screenScale()
+	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, nil)
@@ -175,6 +213,29 @@ local function redraw()
 	p.stack.Padding = UDim.new(0, s.gap)
 	local inner = width - 2 * s.pad
 	local tap = math.ceil(MIN_TAP / scale)
+
+	-- (switch hotelRooms, issue 1860) the window as pictures: UI/HotelRooms draws the desk and one big card a room in
+	-- place of everything below
+	local cards = HotelViewRules.roomsOn(LiveFlags.isOn)
+	HotelRooms.draw({
+		on = cards,
+		state = state,
+		now = now(),
+		inner = inner,
+		short = short,
+		tiny = tiny,
+		tap = tap,
+		gap = s.gap,
+	})
+	p.guestRow.Visible = not cards
+	p.roomRow.Visible = not cards
+	if cards then
+		p.stayPlain.Visible = false
+		p.stayRow.Visible = false
+		p.collect.Visible = false
+		p.fine.Visible = false
+		return
+	end
 
 	-- the guest at the desk
 	local guest = state.guest
@@ -192,15 +253,92 @@ local function redraw()
 	p.guest.Text = HotelViewRules.guestLine(state)
 
 	-- the three stays
-	local options = HotelViewRules.options(guest)
-	local stayW = math.floor((inner - 2 * 10) / 3)
-	p.stayRow.Size = UDim2.new(1, 0, 0, math.max(s.stayH, tap))
+	-- (hotelBig) four lengths in minutes, each with its own reward list, instead of the three hour stays
+	local big = HotelRules.bigHere(LiveFlags.isOn)
+	-- the best line repeats the list's first entry, so a short screen keeps the list and drops the line
+	local showBest = big and s.fine > 0
+	local options = HotelViewRules.options(guest, big, HotelRules.typesHere(LiveFlags.isOn))
+	-- a big card is as tall as its longest list needs, so no chance is cut off and no card is taller than it has to
+	-- be: the length, the coins, the best line, then one line a chance, plus the card's own padding and gaps
+	local stayH = math.max(s.stayH, tap)
+	if big then
+		local lines = 0
+		for _, option in options do
+			local rolls = option.rolls
+			lines = math.max(lines, if rolls then #rolls else 0)
+		end
+		stayH = math.max(
+			s.stayLabel
+				+ 4
+				+ s.stayPay
+				+ 4
+				+ (if showBest then s.stayBest + 4 else 0)
+				+ (s.stayOdds + LINE_GAP) * lines
+				+ 4
+				+ 12
+				+ 6,
+			tap
+		)
+	end
+	-- two cards a row with the four lengths, on every screen: four across leaves no card wide enough to read
+	-- "3 spa supplies 10%" on one line, even on a desktop, and a wrapped chance runs over the one under it
+	local across = if big then 2 else math.max(#options, 1)
+	across = math.min(across, math.max(#options, 1))
+	local down = math.ceil(math.max(#options, 1) / across)
+	-- the holder's own edge is only there for cards that can scroll under it; the three hour stays never do, and
+	-- 8 px of it pushed Collect all off a phone
+	-- the holder keeps this much room around its cards, or its edge cuts their outline
+	local edge = STAY_EDGE
+	p.stayPlain.Visible = not big
+	p.stayRow.Visible = big
+	local holder: Instance = if big then p.stayRow else p.stayPlain
+	p.stayPlain.Size = UDim2.new(1, 0, 0, stayH)
+	local plainW = math.floor((inner - (#options - 1) * 10) / math.max(#options, 1))
+	local pad = UDim.new(0, edge)
+	p.stayPad.PaddingLeft, p.stayPad.PaddingRight = pad, pad
+	p.stayPad.PaddingTop, p.stayPad.PaddingBottom = pad, pad
+	local tall = down * stayH + (down - 1) * 10 + 2 * edge
+	-- the cards scroll only when they do not fit: on a short screen the rooms and Collect all stay on the screen
+	-- what the window needs under the stays: the band, the padding, the guest, the rooms, Collect all and the gaps
+	local others = s.band
+		+ 2 * s.pad
+		+ 4
+		+ math.max(s.face, s.guest)
+		+ math.max(s.roomH, tap)
+		+ math.max(s.button, tap)
+		+ (if s.fine > 0 then s.fine + 6 else 0)
+		+ 4 * s.gap
+	-- STAY_CHROME: what the sum above does not see, the card's own outline, the badge over the band and the shift
+	-- under the top bar. Found by the gate, not worked out: Collect all stood 13.4 px past a small phone's edge with
+	-- none of it and 5 px past the smallest phone's with 28.
+	local spare = screenHeight(scale) - SCREEN_MARGIN - STAY_CHROME - others
+	-- when the cards do not all fit, the cut is always the same: one row and the next card's name under it, so it
+	-- reads as "there is more here" and not as a card that lost its bottom half. A screen too short even for that
+	-- cuts where it must, and the cards still scroll.
+	local cut = stayH + 10 + STAY_PEEK + 2 * edge
+	-- never less than a finger needs, and never asked to be more than the three hour row was, which fits everywhere
+	-- (a strip a few px under a finger's height is still easy to swipe, and it keeps Collect all on a small phone)
+	local least = math.min(tall, tap, s.stayH + 2 * edge)
+	least = math.min(least, math.max(spare, least * 0.8))
+	local room = if down > 1 and tall > spare
+		then math.clamp(math.min(cut, tall), least, math.max(spare, least))
+		else tall
+	local bar = if room < tall then SCROLL_BAR else 0
+	local stayW = math.floor((inner - bar - 2 * edge - (across - 1) * 10) / across)
+	p.stayGrid.CellSize = UDim2.fromOffset(stayW, stayH)
+	p.stayRow.CanvasSize = UDim2.fromOffset(0, tall)
+	p.stayRow.ScrollingEnabled = room < tall
+	p.stayRow.Size = UDim2.new(1, 0, 0, room)
 	for index, stay in p.stays do
 		local option = options[index]
 		stay.button.Visible = option ~= nil
+		if stay.button.Parent ~= holder then
+			stay.button.Parent = holder
+		end
 		if option then
 			local can = bookRoom ~= nil
-			stay.button.Size = UDim2.fromOffset(stayW, math.max(s.stayH, tap))
+			-- the grid sizes the big cards; the plain row's cards size themselves, as they always did
+			stay.button.Size = UDim2.fromOffset(plainW, stayH)
 			stay.button.BackgroundColor3 = if can then Kit.WHITE else OFF
 			stay.button.AutoButtonColor = can
 			stay.button.Active = can
@@ -214,14 +352,24 @@ local function redraw()
 			stay.pay.TextSize = s.stayPay
 			stay.pay.Size = UDim2.new(1, 0, 0, s.stayPay + 4)
 			stay.pay.Text = `{option.pay} coins`
+			-- the best thing this length can bring, then every chance it has: the odds always show, because the
+			-- reward is random (rule 9's spirit, and the hotel never costs Robux)
+			local best = if showBest then option.best else nil
+			stay.best.Visible = best ~= nil
+			stay.best.TextSize = s.stayBest
+			stay.best.Size = UDim2.new(1, 0, 0, if best then s.stayBest + 4 else 0)
+			stay.best.Text = if best then `Best: {best}` else ""
+			local rolls = option.rolls
 			stay.odds.TextSize = s.stayOdds
-			stay.odds.Size = UDim2.new(1, 0, 0, s.stayOdds * 2 + 4)
-			stay.odds.Text = option.chances
+			local lines = if rolls then #rolls else 2
+			local step = s.stayOdds + (if rolls then LINE_GAP else 0)
+			stay.odds.Size = UDim2.new(1, 0, 0, step * lines + 4)
+			stay.odds.Text = if rolls then HotelViewRules.rollLines(rolls) else option.chances
 		end
 	end
 
 	-- the four rooms
-	local rooms = HotelViewRules.rooms(state, now())
+	local rooms = HotelViewRules.rooms(state, now(), big)
 	local roomW = math.floor((inner - 3 * 10) / 4)
 	p.roomRow.Size = UDim2.new(1, 0, 0, math.max(s.roomH, tap))
 	for index, tile in p.rooms do
@@ -244,13 +392,14 @@ local function redraw()
 	end
 
 	-- Collect all
-	local collect = HotelViewRules.collectText(state, now())
+	local collect = HotelViewRules.collectText(state, now(), big)
 	p.collect.Visible = collect ~= nil
 	p.collect.Text = collect or ""
 	p.collect.TextSize = s.text
 	p.collect.Size = UDim2.new(1, 0, 0, math.max(s.button, tap))
 
 	p.fine.Visible = s.fine > 0
+	p.fine.Text = if big then HotelViewRules.FINE_BIG else HotelViewRules.FINE
 	p.fine.TextSize = math.max(s.fine, 14)
 	p.fine.Size = UDim2.new(1, 0, 0, s.fine + 6)
 end
@@ -267,7 +416,7 @@ function HotelWindow.set(newState: HotelViewRules.State, newSkew: number)
 	end
 end
 
-function HotelWindow.onBook(fn: (room: number, hours: number) -> ())
+function HotelWindow.onBook(fn: (room: number, length: number) -> ())
 	table.insert(bookListeners, fn)
 end
 
@@ -306,12 +455,32 @@ function HotelWindow.build(root: Instance): Frame
 	guest.TextWrapped = true
 
 	-- the three stays
-	local stayRow = frame("Stays", window.body)
+	-- the three hour stays keep the plain row they always had: with the switch off nothing about it changes
+	local stayPlain = frame("StaysPlain", window.body)
+	stayPlain.LayoutOrder = 2
+	list(stayPlain, true, 10)
+	-- (hotelBig) the stays scroll when four cards with their chance lists are taller than the screen leaves room
+	-- for. On a tall screen the holder is as tall as its cards, so no bar shows and nothing moves.
+	local stayRow = Instance.new("ScrollingFrame")
+	stayRow.Name = "Stays"
 	stayRow.LayoutOrder = 2
-	list(stayRow, true, 10)
+	stayRow.BackgroundTransparency = 1
+	stayRow.BorderSizePixel = 0
+	stayRow.ScrollingDirection = Enum.ScrollingDirection.Y
+	stayRow.ScrollBarThickness = SCROLL_BAR
+	stayRow.ScrollBarImageColor3 = Kit.LINE_STRONG
+	stayRow.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	stayRow.Parent = window.body
+	-- the cards' own outline would be cut by the holder's edge without this room around them
+	local stayPad = Instance.new("UIPadding")
+	stayPad.PaddingLeft, stayPad.PaddingRight = UDim.new(0, STAY_EDGE), UDim.new(0, STAY_EDGE)
+	stayPad.PaddingTop, stayPad.PaddingBottom = UDim.new(0, STAY_EDGE), UDim.new(0, STAY_EDGE)
+	stayPad.Parent = stayRow
+	local stayGrid = grid(stayRow, 10)
 	local stays: { Stay } = {}
-	for index, hours in HotelRules.HOURS do
-		local button = card(`Stay{hours}`, stayRow)
+	-- (hotelBig) four cards are made, and the three hour stays hide the fourth with the switch off
+	for index = 1, math.max(#HotelRules.HOURS, #HotelRules.MINUTES) do
+		local button = card(`Stay{index}`, stayRow)
 		button.LayoutOrder = index
 		local fill = Instance.new("UIGradient")
 		fill.Rotation = 90
@@ -328,21 +497,29 @@ function HotelWindow.build(root: Instance): Frame
 		local pay = words("Pay", button, 22)
 		pay.LayoutOrder = 2
 		pay.TextColor3 = PAY_INK
+		local best = words("Best", button, 17)
+		best.LayoutOrder = 3
+		best.TextWrapped = true
 		local odds = words("Odds", button, 15)
-		odds.LayoutOrder = 3
+		odds.LayoutOrder = 4
 		odds.FontFace = Kit.BODY_FACE
 		odds.TextWrapped = true
 		button.Activated:Connect(function()
 			local room = HotelViewRules.bookRoom(state)
-			if room == nil then
+			local option = HotelViewRules.options(
+				state.guest,
+				HotelRules.bigHere(LiveFlags.isOn),
+				HotelRules.typesHere(LiveFlags.isOn)
+			)[index]
+			if room == nil or option == nil then
 				return
 			end
 			window.layer.Visible = false
 			for _, listener in bookListeners do
-				task.spawn(listener, room, hours)
+				task.spawn(listener, room, option.minutes or option.hours)
 			end
 		end)
-		table.insert(stays, { button = button, label = label, pay = pay, odds = odds })
+		table.insert(stays, { button = button, label = label, pay = pay, best = best, odds = odds })
 	end
 
 	-- the four rooms
@@ -367,13 +544,28 @@ function HotelWindow.build(root: Instance): Frame
 		line.FontFace = Kit.BODY_FACE
 		line.TextWrapped = true
 		button.Activated:Connect(function()
-			local rows = HotelViewRules.rooms(state, now())
+			local rows = HotelViewRules.rooms(state, now(), HotelRules.bigHere(LiveFlags.isOn))
 			if rows[room] and rows[room].status == "ready" then
 				collect(room)
 			end
 		end)
 		table.insert(rooms, { button = button, name = name, line = line })
 	end
+
+	-- (hotelRooms) the picture cards, hidden until the switch is on
+	HotelRooms.build(window.body, {
+		book = function(minutes: number)
+			local room = HotelViewRules.bookRoom(state)
+			if room == nil then
+				return
+			end
+			window.layer.Visible = false
+			for _, listener in bookListeners do
+				task.spawn(listener, room, minutes)
+			end
+		end,
+		collect = collect,
+	})
 
 	local collectAll = Window.button("Collect", "", window.body, GREEN_TOP, GREEN_BOTTOM)
 	collectAll.LayoutOrder = 4
@@ -395,7 +587,10 @@ function HotelWindow.build(root: Instance): Frame
 		guestRow = guestRow,
 		face = face,
 		guest = guest,
+		stayPlain = stayPlain,
 		stayRow = stayRow,
+		stayPad = stayPad,
+		stayGrid = stayGrid,
 		stays = stays,
 		roomRow = roomRow,
 		rooms = rooms,
@@ -403,6 +598,9 @@ function HotelWindow.build(root: Instance): Frame
 		fine = fine,
 	}
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not window.layer.Visible then
+			HotelRooms.closed() -- the chance lists never stay open for the next visit
+		end
 		if window.layer.Visible then
 			redraw()
 			task.spawn(function()

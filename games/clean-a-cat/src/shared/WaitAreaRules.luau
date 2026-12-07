@@ -21,6 +21,10 @@ local WaitAreaRules = {}
 
 WaitAreaRules.FLAG = "waitLeft"
 WaitAreaRules.SPOT_PREFIX = "SpotWait"
+-- (switch spaInside, issue 1890) In the walk-in room the owners wait inside, so the standing places are the lobby's
+-- (SpotLobbyWait1 to SPOTS, by the door, facing the wash floor) and the seats stand along the front wall. Everything
+-- else about the wait is the same: the walk there, the seats, the pickup end and the tip jar.
+WaitAreaRules.INSIDE_PREFIX = "SpotLobbyWait"
 WaitAreaRules.SPOTS = 3 -- waiting spots, and so the most owners who wait at once
 WaitAreaRules.PICKUP_SPOT = "SpotPickup" -- outside the entrance, facing in: where an owner meets their clean cat
 WaitAreaRules.BACK = 2.6 -- studs an owner steps back from the counter before walking along the front
@@ -80,9 +84,10 @@ function WaitAreaRules.seatSpots(seats: { Vector3 }, front: Vector3, floor: numb
 end
 
 -- The name of waiting spot `index` (1 first); past the last it is the last.
-function WaitAreaRules.spotName(index: number): string
+function WaitAreaRules.spotName(index: number, inside: boolean?): string
 	local whole = if index == index then math.floor(index) else 1
-	return `{WaitAreaRules.SPOT_PREFIX}{math.clamp(whole, 1, WaitAreaRules.SPOTS)}`
+	local prefix = if inside then WaitAreaRules.INSIDE_PREFIX else WaitAreaRules.SPOT_PREFIX
+	return `{prefix}{math.clamp(whole, 1, WaitAreaRules.SPOTS)}`
 end
 
 -- The lowest waiting spot nobody holds, from the spots `taken` (index = true); nil when all are held. `most` is how
@@ -96,9 +101,10 @@ function WaitAreaRules.freeSpot(taken: { [number]: boolean }, most: number?): nu
 	return nil
 end
 
--- How far the tip jar's spot moves for the switch reader `isOn` on a plot that is `big`.
-function WaitAreaRules.jarShift(name: string, on: boolean, big: boolean): Vector3
-	if on and big and name == WaitAreaRules.JAR_SPOT then
+-- How far the tip jar's spot moves with the switch `on`, on a plot that is `big`. Never in the walk-in room
+-- (`inside`): its jar is placed by the pickup end already, where the owner pays.
+function WaitAreaRules.jarShift(name: string, on: boolean, big: boolean, inside: boolean?): Vector3
+	if on and big and not inside and name == WaitAreaRules.JAR_SPOT then
 		return WaitAreaRules.JAR_SHIFT
 	end
 	return Vector3.zero

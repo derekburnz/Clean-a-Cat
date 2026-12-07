@@ -201,6 +201,57 @@ end
 -- (walkAround) The way out for a leaving customer standing at `at`: `side` (the quarter turn they take today) while
 -- nobody stands within CLEAR of the first OUT_REACH studs that way, else `back` (straight away from the counter,
 -- where no line stands). Both are flat unit vectors.
+-- (switch spaInside, issue 1890) The walk-in spa has one door, so a walk from the street to a counter place inside
+-- (or back out) goes through it: the server puts the doorway on the figure as VIA_ATTRIBUTE and the walk is then two
+-- straight legs, from the start to the doorway and on to the end, over the time the whole path takes. A walk with a
+-- doorway on it is never bowed round the line: the doorway is only as wide as the door.
+WalkRules.VIA_ATTRIBUTE = "WalkVia" -- Vector3: a point the walk goes through, or no attribute for a straight walk
+
+-- The doorway for a walk from `from` to `to`, or nil when both ends are on the same side of the wall the door is in.
+-- `door` is the doorway's floor and `through` the way the door faces (its wall's normal, flattened here).
+function WalkRules.doorVia(from: Vector3, to: Vector3, door: Vector3, through: Vector3): Vector3?
+	local flat = Vector3.new(through.X, 0, through.Z)
+	if flat.Magnitude < 1e-4 then
+		return nil
+	end
+	local normal = flat.Unit
+	local before = (from - door):Dot(normal)
+	local after = (to - door):Dot(normal)
+	if before * after >= 0 then
+		return nil -- the same side of the wall, or one end in the doorway itself
+	end
+	return door
+end
+
+-- How far a walk from `from` through `via` to `to` is, on the flat.
+function WalkRules.viaDistance(from: Vector3, via: Vector3, to: Vector3): number
+	local function flat(a: Vector3, b: Vector3): number
+		return Vector3.new(b.X - a.X, 0, b.Z - a.Z).Magnitude
+	end
+	return flat(from, via) + flat(via, to)
+end
+
+-- The leg of that walk being walked at `share` of the whole path (0 to 1): its two ends, and how far along it is.
+-- The whole path is walked at one pace, so the share of the time matches the share of the distance.
+function WalkRules.viaLeg(
+	from: Vector3,
+	via: Vector3,
+	to: Vector3,
+	share: number
+): (Vector3, Vector3, number)
+	local first = Vector3.new(via.X - from.X, 0, via.Z - from.Z).Magnitude
+	local second = Vector3.new(to.X - via.X, 0, to.Z - via.Z).Magnitude
+	local total = first + second
+	if total <= 0 then
+		return from, to, 1
+	end
+	local walked = math.clamp(share, 0, 1) * total
+	if walked <= first then
+		return from, via, if first > 0 then walked / first else 1
+	end
+	return via, to, if second > 0 then (walked - first) / second else 1
+end
+
 WalkRules.OUT_REACH = 8 -- studs of the way out that are looked at: the leave fades by then
 
 function WalkRules.wayOut(at: Vector3, side: Vector3, back: Vector3, others: { Vector3 }): Vector3

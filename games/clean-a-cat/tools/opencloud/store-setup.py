@@ -57,6 +57,8 @@ PRODUCTS = [
     ("CrateFive", "5 Crates", 199, "Five crates with a random pet each. The odds are shown in the game before you buy."),
     # the words are set only when the product is made; with starterBuilder and starterPet on (issue 1097, 1090)
     ("StarterPack", "Spa Starter Pack", 199, "Midas the golden pet, Second pet slot, 2x Coins and Second Builder."),
+    # the CatPass paid track, one product a season (issue 1883; 199, Derek 2026-12-06; issue 1918)
+    ("CatPass1", "CatPass Season 1", 199, "The paid track of CatPass season 1: one more reward on every level you reach. Every reward is shown in the game before you buy. Nothing in it is random."),
 ]
 # The picture Roblox shows in the buy prompt for each pass and product (issue 1122, Model-Agent's PR 1126): 512 px PNGs
 # in ICON_DIR, set by the icons action after main's upload approval list has them (approved()).

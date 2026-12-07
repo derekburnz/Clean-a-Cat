@@ -107,7 +107,7 @@ PETS = {
                     pattern="gradient", muzzle=None, nose="nose_dark", socks="fur_moss", tip="spa_mint", eye_k=1.12),
     # a pond fish of a cat: cotton white with marmalade patches, a lily pad and a lit lotus bud on its head, a
     # marmalade fin down its back with lit pearls and a fan fin on its tail
-    "Koi":     dict(rarity="Rare", fur="coat_cotton", second="fur_marmalade", third="fur_ginger", eyes="eye_sky",
+    "Finn":    dict(rarity="Rare", fur="coat_cotton", second="fur_marmalade", third="fur_ginger", eyes="eye_sky",
                     pattern="patches", muzzle=None, nose="nose_bubblegum", tip="fur_marmalade", eye_k=1.12),
     # the rose bush's guard: emerald fading to berry, a bramble crown with pearl thorns and a red rose, wings of
     # thorned leaves with lit berries, a lit rose bud on its tail
@@ -760,7 +760,7 @@ def fern_sprays(ctx):
 
 
 def lily_pad(ctx):
-    """Koi (Rare): a lily pad lying on its head, tipped a little to one side, with a pink lotus bud standing on it
+    """Finn (Rare): a lily pad lying on its head, tipped a little to one side, with a pink lotus bud standing on it
     that is lit at its tip (the object `_Glow`)."""
     P = ctx.pen("head")
     G = ctx.piece("Glow", "head", (0.04, 0, 0.3))
@@ -774,7 +774,7 @@ def lily_pad(ctx):
 
 
 def koi_fin(ctx):
-    """Koi's back piece: a marmalade and cream fin down its back, tallest in the middle, lit sky pearls along both
+    """Finn's back piece: a marmalade and cream fin down its back, tallest in the middle, lit sky pearls along both
     flanks (`_Fin_Glow`), and a fan fin of three blades on the tail's tip (`_Tail_Fin_Glow`, riding the Tail)."""
     P = ctx.pen("back")
     G = ctx.piece("Fin_Glow", "back", (0, 0, 0.1))
@@ -1252,14 +1252,14 @@ def pompom_bow(ctx):
 
 HEAD = {"Pompom": pompom_top, "Page": page_cap, "Duchess": duchess_tiara, "Knight": knight_helm, "Jester": jester_hat,
         "Prince": prince_crown, "Princess": princess_tiara, "King": king_crown, "Queen": queen_crown,
-        "Fern": fern_crown, "Koi": lily_pad, "Thorn": thorn_crown, "Lotus": lotus_crown, "Bloom": bloom_wheel,
+        "Fern": fern_crown, "Finn": lily_pad, "Thorn": thorn_crown, "Lotus": lotus_crown, "Bloom": bloom_wheel,
         "Solstice": sun_moon, "Sprout": sprout_leaves, "Twig": twig_antlers, "Petal": blossom_band, "Bumble": bee_feelers,
         "Midas": gold_crown, "Starcoat": present_bow, "Clover": clover_crown, "Ghost": ghost_flames, "Ooze": slime_cap, "Glitch": pixel_crown,
         "Angler": angler_lure, "Nebula": orbit_ring, "Dragon": petal_horns, "Blaze": flame_fan,
         "Pearl": shell_crown, "Halo": halo_ring}
 BACK = {"Pompom": pompom_bow, "Page": scroll_pack, "Duchess": satin_bow, "Knight": knight_shield, "Jester": jester_ruff,
         "Prince": prince_cape, "Princess": gown_bow, "King": king_mantle, "Queen": queen_mantle,
-        "Fern": fern_sprays, "Koi": koi_fin, "Thorn": bramble_wings, "Lotus": lotus_wings,
+        "Fern": fern_sprays, "Finn": koi_fin, "Thorn": bramble_wings, "Lotus": lotus_wings,
         "Bloom": butterfly_wings, "Solstice": light_wings, "Petal": petal_cape, "Bumble": bee_wings, "Midas": gold_wings, "Starcoat": present_pack, "Ooze": slime_jar, "Glitch": error_sprite, "Angler": fin_sail, "Nebula": star_trail,
         "Dragon": blossom_wings, "Blaze": sun_wings, "Pearl": shell_wings, "Halo": feather_wings}
 EXTRA = {"Pompom": {"Glow": "Prop", "Bow_Glow": "Prop2", "Tail_Pom_Glow": "Tail"},
@@ -1271,7 +1271,7 @@ EXTRA = {"Pompom": {"Glow": "Prop", "Bow_Glow": "Prop2", "Tail_Pom_Glow": "Tail"
          "King": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Orb_Glow": "Tail"},
          "Queen": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Heart_Glow": "Tail"},
          "Fern": {"Glow": "Prop", "Sprays_Glow": "Prop2", "Tail_Bud_Glow": "Tail"},
-         "Koi": {"Glow": "Prop", "Fin_Glow": "Prop2", "Tail_Fin_Glow": "Tail"},
+         "Finn": {"Glow": "Prop", "Fin_Glow": "Prop2", "Tail_Fin_Glow": "Tail"},
          "Thorn": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Bud_Glow": "Tail"},
          "Lotus": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Lotus_Glow": "Tail"},
          "Bloom": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Bloom_Glow": "Tail"},

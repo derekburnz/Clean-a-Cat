@@ -1,0 +1,313 @@
+--!strict
+-- CatPassService: the CatPass (CatPassRules, issue 1883). The save's part (save.catPass) is brought to the season
+-- running now on load and every minute; a daily or weekly quest done (QuestService.done), a Next goal paid
+-- (GuideService.paid) and a cat washed by hand (SpaService.washed) add paw points inside the day's and week's limits.
+-- No client message gives points. The client asks for one thing, a claim (CLAIM_REMOTE: track and level), and the
+-- server checks the level is reached and not claimed before it gives the reward. The paid track (switch catPassPaid)
+-- is one developer product a season: BUY_REMOTE opens Roblox's prompt, and the receipt's grant marks the track owned
+-- and gives every paid reward already reached at that moment. A season that ended gives what was earned and not
+-- claimed by itself. The window's state goes to the client as STATE_REMOTE, and the Player attribute
+-- WAITING_ATTRIBUTE counts the rewards that wait, for the HUD button's "!".
+-- Behind the LiveFlags switch catPass.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+local Guard = require(Shared:WaitForChild("Guard"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestRules = require(Shared:WaitForChild("QuestRules"))
+local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+
+local BuildService = require(script.Parent:WaitForChild("BuildService")) :: any
+local DataService = require(script.Parent:WaitForChild("DataService"))
+local GuideService = require(script.Parent:WaitForChild("GuideService"))
+local NetService = require(script.Parent:WaitForChild("NetService"))
+local PetService = require(script.Parent:WaitForChild("PetService"))
+local PurchaseService = require(script.Parent:WaitForChild("PurchaseService"))
+local QuestService = require(script.Parent:WaitForChild("QuestService"))
+local SpaService = require(script.Parent:WaitForChild("SpaService"))
+local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
+local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+local WalletService = require(script.Parent:WaitForChild("WalletService"))
+
+local CHECK_SECONDS = 60 -- how often a new day or a season's end is looked for
+
+local CatPassService = {}
+
+local function on(): boolean
+	return LiveFlags.isOn(CatPassRules.FLAG)
+end
+
+-- Whether the paid track sells now: its switch on and the season's product created and priced.
+local function paidOn(season: CatPassRules.Season): boolean
+	return on()
+		and LiveFlags.isOn(CatPassRules.PAID_FLAG)
+		and PurchaseService.priced(season.product)
+		and CatPassRules.sells(season, os.time()) -- not in a season's last minutes (issue 1968)
+end
+
+-- Gives `reward` into the save; returns the coins it paid, to be shown once by the caller. `from` is for analytics.
+local function give(
+	player: Player,
+	save: SaveSchema.Save,
+	pass: CatPassRules.Pass,
+	reward: CatPassRules.Reward,
+	from: string
+): number
+	local coins = 0
+	local count = math.max(1, reward.count or 1)
+	local kind = reward.kind
+	if kind == "coins" then
+		coins += reward.coins or 0
+	elseif kind == "supply" and reward.item then
+		-- what does not fit is paid in coins by SupplyService; with spaSupplies off, all of it at its worth
+		local added, paid = SupplyService.give(player, reward.item, count)
+		if added > 0 then
+			Telemetry.event(player, "supply_earned", added, { reward.item, from })
+		end
+		if added <= 0 and paid <= 0 then
+			coins += reward.worth or 0
+		end
+	elseif kind == "crate" and reward.crate then
+		if PetService.give(player, reward.crate, count) then
+			Telemetry.event(player, "crate_earned", count, { from })
+		end
+	elseif kind == "credit" and reward.tier then
+		-- a saved Finish now; with finishNow off, its worth in coins
+		for _ = 1, count do
+			if BuildService.giveCredit(player, reward.tier) then
+				Telemetry.event(player, "finish_credit_earned", reward.tier, { from })
+			else
+				coins += (reward.worth or 0) // count
+			end
+		end
+	elseif kind == "pet" and reward.item then
+		PetService.givePet(player, reward.item, reward.star or 1)
+	elseif kind == "outfit" or kind == "theme" or kind == "frame" then
+		pass.items[CatPassRules.itemKey(reward)] = true
+	end
+	if coins > 0 then
+		save.coins += coins
+		Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", from)
+	end
+	if reward.also then
+		coins += give(player, save, pass, reward.also, from)
+	end
+	return coins
+end
+
+local function giveAll(
+	player: Player,
+	save: SaveSchema.Save,
+	pass: CatPassRules.Pass,
+	rewards: { CatPassRules.Reward },
+	from: string
+)
+	local coins = 0
+	for _, reward in rewards do
+		coins += give(player, save, pass, reward, from)
+	end
+	if coins > 0 then
+		WalletService.show(player)
+	end
+end
+
+local function show(player: Player, pass: CatPassRules.Pass?, season: CatPassRules.Season?)
+	if pass == nil or season == nil then
+		if player:GetAttribute(CatPassRules.WAITING_ATTRIBUTE) ~= nil then
+			player:SetAttribute(CatPassRules.WAITING_ATTRIBUTE, nil)
+		end
+		NetService.fire(player, CatPassRules.STATE_REMOTE, nil)
+		return
+	end
+	local waiting = #CatPassRules.waiting(pass)
+	local shown = if waiting > 0 then waiting else nil
+	if player:GetAttribute(CatPassRules.WAITING_ATTRIBUTE) ~= shown then
+		player:SetAttribute(CatPassRules.WAITING_ATTRIBUTE, shown)
+	end
+	NetService.fire(
+		player,
+		CatPassRules.STATE_REMOTE,
+		CatPassRules.state(pass, season, os.time(), paidOn(season))
+	)
+end
+
+-- The player's pass at the season running now, or nil with the switch off or between seasons. A season that ended
+-- pays what it still owed first.
+local function current(
+	player: Player,
+	save: SaveSchema.Save
+): (CatPassRules.Pass?, CatPassRules.Season?)
+	if not on() then
+		return nil, nil
+	end
+	local pass = CatPassRules.clean((save :: any).catPass)
+	local data = save :: any
+	data.catPass = pass
+	local owed = CatPassRules.roll(pass, os.time())
+	if #owed > 0 then
+		giveAll(player, save, pass, owed, "catpass_season_end")
+		NetService.notice(player, `CatPass: {#owed} rewards from last season are yours!`)
+		Telemetry.event(player, "catpass_season_end", #owed)
+	end
+	local season = CatPassRules.seasonAt(os.time())
+	if season == nil or pass.season ~= season.number then
+		return nil, nil
+	end
+	return pass, season
+end
+
+local function refresh(player: Player)
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local pass, season = current(player, save)
+	show(player, pass, season)
+end
+
+local function refreshAll()
+	for _, player in Players:GetPlayers() do
+		refresh(player)
+	end
+end
+
+-- Counts `count` of `source` for the player, and says so when a level fills.
+local function add(player: Player, source: string, count: number)
+	local save = DataService.get(player)
+	if save == nil or count <= 0 then
+		return
+	end
+	local pass, season = current(player, save)
+	if pass == nil or season == nil then
+		return
+	end
+	local before = CatPassRules.level(pass.points)
+	local now = os.time()
+	local added =
+		CatPassRules.add(pass, source, count, SaveSchema.day(save, now), QuestRules.week(now))
+	if added <= 0 then
+		return
+	end
+	local level = CatPassRules.level(pass.points)
+	if level > before then
+		NetService.notice(player, `CatPass level {level}! A reward waits.`, "info", "Paw")
+		Telemetry.event(player, "catpass_level", level)
+	end
+	show(player, pass, season)
+end
+
+local function onClaim(player: Player, rawTrack: unknown, rawLevel: unknown, ...: unknown)
+	if select("#", ...) > 0 or not on() then
+		return
+	end
+	local track = Guard.id(rawTrack)
+	local level = Guard.int(rawLevel, 1, CatPassRules.LEVELS)
+	local save = DataService.get(player)
+	if track == nil or level == nil or save == nil then
+		return
+	end
+	local pass, season = current(player, save)
+	if pass == nil or season == nil then
+		return
+	end
+	local reward = CatPassRules.claim(pass, season, track, level)
+	if reward == nil then
+		return
+	end
+	giveAll(player, save, pass, { reward }, "catpass")
+	Telemetry.event(player, "catpass_claim", level, { track })
+	NetService.notice(player, `{reward.text}!`, "info", reward.icon)
+	show(player, pass, season)
+end
+
+local function onBuy(player: Player, ...: unknown)
+	if select("#", ...) > 0 or not on() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local pass, season = current(player, save)
+	if pass == nil or season == nil or pass.owned or not paidOn(season) then
+		return
+	end
+	PurchaseService.prompt(player, season.product)
+end
+
+-- The receipt's grant for `season`'s paid track. The switches are not asked: a purchase Roblox took is always
+-- honoured, and always true (issue 1968: a receipt that came after its season used to be refused for ever, so the
+-- player was charged and got nothing). CatPassRules.honour says where the paid track goes: its own season, the
+-- season running now, or a credit for the next one.
+local function grantPaid(season: CatPassRules.Season): PurchaseService.Grant
+	return function(player: Player, save: SaveSchema.Save, _receipt: { [string]: any }): boolean
+		local pass = CatPassRules.clean((save :: any).catPass)
+		local data = save :: any
+		data.catPass = pass
+		local now = os.time()
+		-- before the roll, so a save still in the receipt's season keeps the points it earned there
+		local rewards, how = CatPassRules.honour(pass, season, now)
+		if #rewards > 0 then
+			giveAll(player, save, pass, rewards, "catpass_paid")
+		end
+		local owed = CatPassRules.roll(pass, now)
+		if #owed > 0 then
+			giveAll(player, save, pass, owed, "catpass_season_end")
+		end
+		Telemetry.event(player, "catpass_paid", #rewards, { how })
+		if how ~= "season" then
+			warn(`CatPassService: a season {season.number} receipt was honoured as "{how}"`)
+		end
+		if #rewards > 0 then
+			NetService.notice(player, `CatPass: {#rewards} more rewards are yours!`, "info", "Paw")
+		elseif pass.credit then
+			NetService.notice(player, "Your CatPass is saved for the next season", "info", "Paw")
+		end
+		local current = CatPassRules.seasonAt(now)
+		if current then
+			show(player, pass, current)
+		end
+		return true
+	end
+end
+
+function CatPassService.Init(_services: { [string]: any })
+	-- in Init, so every grant is in before PurchaseService.Start takes receipts
+	for _, season in CatPassRules.SEASONS do
+		PurchaseService.register(season.product, grantPaid(season))
+	end
+end
+
+function CatPassService.Start()
+	NetService.on(CatPassRules.CLAIM_REMOTE, { perSecond = 4, burst = 8 }, onClaim)
+	NetService.on(CatPassRules.BUY_REMOTE, { perSecond = 1, burst = 2 }, onBuy)
+	QuestService.done:Connect(function(player: Player, daily: number, weekly: number)
+		add(player, "daily", daily)
+		add(player, "weekly", weekly)
+	end)
+	GuideService.paid:Connect(function(player: Player)
+		add(player, "goal", 1)
+	end)
+	SpaService.washed:Connect(function(player: Player)
+		add(player, "wash", 1)
+	end)
+	DataService.onLoaded:Connect(function(player: Player)
+		refresh(player)
+	end)
+	for _, flag in { CatPassRules.FLAG, CatPassRules.PAID_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshAll)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(CHECK_SECONDS)
+			if on() then
+				refreshAll()
+			end
+		end
+	end)
+end
+
+return CatPassService

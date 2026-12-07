@@ -120,7 +120,14 @@ function CrateWindowController.Start()
 		Players.LocalPlayer
 			:GetAttributeChangedSignal(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind)
 			:Connect(refresh)
+		-- (crateTypes) the luck counter's line
+		Players.LocalPlayer
+			:GetAttributeChangedSignal(CrateRules.LUCK_ATTRIBUTE_PREFIX .. kind)
+			:Connect(refresh)
 	end
+	-- (crateTypes) the switch changes the Bubble Crate's chance list, name and luck line
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateRules.TYPES_FLAG)
+		:Connect(refresh)
 	-- the server sends the whole list once the save loads and again after each change (WorkerController reads it too)
 	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
 		owned = CrateViewRules.ownedKinds(cleanPets(raw))

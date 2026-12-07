@@ -78,6 +78,7 @@ Products.IDS_BY_GAME = table.freeze({
 		CrateOne = 3736696263,
 		CrateFive = 3736696269,
 		StarterPack = 3736696279,
+		CatPass1 = 0,
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		FinishTier1 = 0,
@@ -88,6 +89,7 @@ Products.IDS_BY_GAME = table.freeze({
 		CrateOne = 0,
 		CrateFive = 0,
 		StarterPack = 0,
+		CatPass1 = 0,
 	}),
 }) :: { [number]: { [string]: number } }
 
@@ -101,6 +103,7 @@ Products.NONE = table.freeze({
 	CrateOne = 0, -- one normal crate (CrateRules.SHOP, issue 514; 49 Robux): a paid random item, odds shown first
 	CrateFive = 0, -- five normal crates (199)
 	StarterPack = 0, -- the starter pack: Golden Sponge, Second pet slot and 2x Coins (StarterRules, issue 519; 199, Derek 2026-11-26)
+	CatPass1 = 0, -- the CatPass paid track, season 1 (CatPassRules, issue 1883; 199, Derek 2026-12-06; issue 1918)
 }) :: { [string]: number }
 
 -- key -> product id in the experience this runs in.
