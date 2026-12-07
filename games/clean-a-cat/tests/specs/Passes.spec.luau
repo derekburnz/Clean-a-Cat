@@ -255,6 +255,36 @@ return function()
 				expect(Passes.coinsText(Passes.INFO.GoldenSponge.text, on)).to.equal(
 					Passes.INFO.GoldenSponge.text
 				)
+				-- every card that says it follows the switch, and the short text still drops the line
+				local ShopViewRules =
+					require(game:GetService("ReplicatedStorage").Shared.ShopViewRules)
+				local StarterViewRules =
+					require(game:GetService("ReplicatedStorage").Shared.StarterViewRules)
+				local ShortTextRules =
+					require(game:GetService("ReplicatedStorage").Shared.ShortTextRules)
+				local function price(_key: string): number
+					return 99
+				end
+				local seen = 0
+				for _, card in ShopViewRules.cards(price, owning({}), on) do
+					if card.key == "DoubleCoins" then
+						seen += 1
+						expect(card.text).to.equal("Double coins on every cat in your spa")
+						expect(ShortTextRules.apply(card.text)).to.equal(
+							ShortTextRules.apply("Double coins on cats you wash by hand")
+						)
+					end
+				end
+				for _, card in ShopViewRules.cards(price, owning({}), off) do
+					if card.key == "DoubleCoins" then
+						seen += 1
+						expect(card.text).to.equal("Double coins on cats you wash by hand")
+					end
+				end
+				expect(seen).to.equal(2)
+				for _, item in StarterViewRules.items(price, on) do
+					expect(string.find(item.what, "by hand", 1, true)).to.equal(nil)
+				end
 			end
 		)
 	end)
