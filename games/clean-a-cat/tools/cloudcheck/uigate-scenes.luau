@@ -5194,6 +5194,24 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- goSmall (issue 1984): Go as a small pale button at the right end of its row
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "QuestTracker" or scene[1] == "HudCompactQuestTracker" then
+		local open = scene[2]
+		local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
+		table.insert(SCENES, {
+			`GuideGoSmall{scene[1]}`,
+			function()
+				open()
+				flag("guideQuest", true)
+				flag("guideGo", true)
+				flag("goSmall", true)
+				UI.setGuide(GuideViewRules.line(1, 2, false, false))
+			end,
+		})
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -5519,6 +5537,7 @@ function Scenes.close()
 	flag("dailyThree", false)
 	flag("guideQuest", false)
 	flag("guideGo", false)
+	flag("goSmall", false)
 	flag("guideClaim", false)
 	flag("hudRoom", false)
 	flag("petCard", false)
