@@ -21,7 +21,7 @@ local JarFull = {}
 
 JarFull.FLAG = "jarFullFx"
 JarFull.FILL = "JarFill" -- JarRules.FILL_ATTRIBUTE: 0 to 1, full at 1
-JarFull.JAR = "CleanACat_Prop_TipJar"
+JarFull.JAR = "TipJar" -- SpaLayout's prop name, as JarBar finds it
 JarFull.CYCLE = 2.4 -- seconds from one wobble to the next
 JarFull.WOBBLE = 0.5 -- seconds a wobble lasts
 JarFull.TILT = 7 -- degrees at its start
@@ -86,10 +86,8 @@ function JarFull.start(isOn: () -> boolean)
 	end
 
 	local function find(): Model?
-		local slot = SpaLayout.slotOf(player)
-		local plot = if slot then SpaLayout.plotModel(slot) else nil
-		local found = if plot then plot:FindFirstChild(JarFull.JAR, true) else nil
-		return if found and found:IsA("Model") then found :: Model else nil
+		-- the plot's Props folder names it TipJar whichever asset it was drawn from (issue 1870 dev check)
+		return SpaLayout.prop(JarFull.JAR)
 	end
 
 	RunService.PreRender:Connect(function()
