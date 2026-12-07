@@ -377,16 +377,23 @@ def _roof(b):
 
 
 def _canopy(b):
-    """A striped awning over the whole shop front, out over the apron."""
+    """A striped awning over the shop front, out over the apron, in two runs with a gap over the entrance: the Spa
+    Sign hangs on the wall there (SpotDoorSign), under where the awning's lip was, and the play camera looks down
+    from above, so the lip hid the game's name (Derek, 2026-12-07, #1988)."""
     x0, x1 = ROOM_X
     y = ROOM_Y[0] - WALL_T
-    n = 2 * round((x1 - x0 + 2 * WALL_T) / 6.3)        # stripes about 3.2 wide: 12 on the small plot
-    w = (x1 - x0 + 2 * WALL_T) / n
-    for i in range(n):
-        x = x0 - WALL_T + w * (i + 0.5)
-        rot = Matrix.Rotation(math.radians(18), 3, "X")          # the outer edge lower
-        b.box((x, y - 1.6, FLOOR + 10.6), (w + 0.01 * (i % 2), 3.4, 0.25 + 0.08 * (i % 2)),
-              "spa_mint" if i % 2 else "offwhite", bevel=False, rot=rot)
+    cx = (ENTRANCE[0] + ENTRANCE[1]) / 2
+    gap = 5.8                                          # the sign is 10.6 wide with a 0.16 frame: 0.34 clear each side
+    k = 0
+    for a, c in ((x0 - WALL_T, cx - gap), (cx + gap, x1 + WALL_T)):
+        n = max(1, round((c - a) / 3.17))              # stripes about 3.2 wide
+        w = (c - a) / n
+        for i in range(n):
+            x = a + w * (i + 0.5)
+            rot = Matrix.Rotation(math.radians(18), 3, "X")      # the outer edge lower
+            b.box((x, y - 1.6, FLOOR + 10.6), (w + 0.01 * (k % 2), 3.4, 0.25 + 0.08 * (k % 2)),
+                  "spa_mint" if k % 2 else "offwhite", bevel=False, rot=rot)
+            k += 1
 
 
 def _yard(b):

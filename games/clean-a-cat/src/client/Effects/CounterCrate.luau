@@ -83,6 +83,13 @@ CounterCrate.REACH_ATTRIBUTE = "CounterReachAt" -- local, on the figure: Custome
 -- local, on the figure: true while the carrier on their arm is hidden (set down, or none until a leave), so
 -- CustomerMotion lets the empty hand hang straight (Gameplay's CarryArmOut, issues 871 and 874)
 CounterCrate.EMPTY_HAND_ATTRIBUTE = "CarrierHidden"
+-- (switch cardAfterCrate, issue 1998) local, on the counter cat: true once it is out of its crate and sitting on the
+-- counter, so CounterCardController shows its picture and heart bar only then (Derek, 2026-12-07: "make it so the cat
+-- icon/patience bar doesn't actually show up until it gets out of the crate on the counter not when the customer is
+-- just walking across with it")
+CounterCrate.OUT_ATTRIBUTE = "CounterCatOut"
+CounterCrate.CARD_FLAG = "cardAfterCrate"
+CounterCrate.CARD_LATEST = 20 -- seconds past CounterReadyAt: the card shows by then even if no crate scene ran here
 -- WalkRules.TO_ATTRIBUTE (copied): the mat the customer's walk ends on. Issue 871: a newcomer's CounterCat rode along
 -- at counter height while they were still walking in (Sync, main 792d2dd: 5 to 6.5 studs off the carrier, over the
 -- street), so the counter cat stays hidden until the customer stands on their mat, and a set-down that came due on the
@@ -148,6 +155,20 @@ function CounterCrate.at(t: number, total: number, trot: boolean?): (number, num
 		share(t, CounterCrate.DOOR, scale),
 		share(t, if trot then CounterCrate.WALK_TROT else CounterCrate.WALK, scale),
 		share(t, if trot then CounterCrate.FADE_TROT else CounterCrate.FADE, scale)
+end
+
+-- (cardAfterCrate) Whether a counter cat's card may show: always with the switch off; with it on, once the cat is out
+-- of its crate (`out`), or CARD_LATEST seconds past its ready time as a safety net.
+function CounterCrate.cardShows(
+	flagOn: boolean,
+	out: boolean,
+	readyAt: number?,
+	now: number
+): boolean
+	if not flagOn or out then
+		return true
+	end
+	return readyAt ~= nil and now >= readyAt + CounterCrate.CARD_LATEST
 end
 
 -- Whether a customer at `position` still has to walk to `mat` (where their WalkTo mat is), on the flat.
@@ -364,6 +385,7 @@ local function settle(entry: Entry)
 	clean(entry)
 	entry.phase = "after"
 	show(entry.cat)
+	entry.cat:SetAttribute(CounterCrate.OUT_ATTRIBUTE, true)
 	local carrier = carrierOf(entry.figure)
 	if carrier and carrier:FindFirstChild(CounterCrate.PACKED_NAME) == nil then
 		hide(carrier)
@@ -642,6 +664,7 @@ local function step()
 					entry.walker = nil
 				end
 				show(cat)
+				cat:SetAttribute(CounterCrate.OUT_ATTRIBUTE, true)
 			end
 		end
 		local parts = entry.crateParts

@@ -727,34 +727,36 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_Hotel.png"
  },
  {
-  "name": "CleanACat_Area_HotelBig",
+  "name": "CleanACat_Area_HotelWing",
   "category": "Area",
   "module": "hotel",
   "objects": [
-   "CleanACat_Area_HotelBig",
-   "CleanACat_Area_HotelBig_WallArt",
-   "CleanACat_Area_HotelBig_Decor",
-   "CleanACat_Area_HotelBig_Lamp_Decor",
-   "CleanACat_Area_HotelBig_Bulbs",
-   "CleanACat_Area_HotelBig_Room3Lock_Decor",
-   "CleanACat_Area_HotelBig_Room4Lock_Decor",
-   "CleanACat_Area_HotelBig_Room3Build_Decor",
-   "CleanACat_Area_HotelBig_Room4Build_Decor",
-   "CleanACat_Area_HotelBig_Room5Lock_Decor",
-   "CleanACat_Area_HotelBig_Room6Lock_Decor"
+   "CleanACat_Area_HotelWing",
+   "CleanACat_Area_HotelWing_WallArt",
+   "CleanACat_Area_HotelWing_Decor",
+   "CleanACat_Area_HotelWing_Lamp_Decor",
+   "CleanACat_Area_HotelWing_Bulbs",
+   "CleanACat_Area_HotelWing_Room3Lock_Decor",
+   "CleanACat_Area_HotelWing_Room4Lock_Decor",
+   "CleanACat_Area_HotelWing_Room5Lock_Decor",
+   "CleanACat_Area_HotelWing_Room6Lock_Decor",
+   "CleanACat_Area_HotelWing_Room7Lock_Decor",
+   "CleanACat_Area_HotelWing_Room8Lock_Decor",
+   "CleanACat_Area_HotelWing_Room3Build_Decor",
+   "CleanACat_Area_HotelWing_Room4Build_Decor"
   ],
-  "triangles": 10108,
+  "triangles": 10780,
   "budget": 14000,
-  "parts": 379,
+  "parts": 493,
   "size_studs": {
-   "x": 18.71,
-   "y": 19.4,
-   "z": 18.37
+   "x": 51.04,
+   "y": 14.55,
+   "z": 14.07
   },
   "size_roblox": [
-   18.71,
-   18.37,
-   19.4
+   51.04,
+   14.07,
+   14.55
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -766,18 +768,17 @@
     "centered"
    ],
    "qa_accepted": {
-    "shared corners": 1,
     "back to back": 4,
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "10108/14000 tris",
+    "budget": "10780/14000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "6354 faces on swatch centers",
+    "uv": "6460 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.32 (want 0)",
-    "centered": "footprint center x=0.00 y=9.05",
+    "centered": "footprint center x=12.00 y=6.63",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -802,9 +803,9 @@
    "CleanACat_Area_SpaPlot_Glow",
    "CleanACat_Area_SpaPlot_Flowers"
   ],
-  "triangles": 3744,
+  "triangles": 3708,
   "budget": 25000,
-  "parts": 223,
+  "parts": 220,
   "size_studs": {
    "x": 44.0,
    "y": 48.0,
@@ -826,18 +827,17 @@
     "back to back": 5
    },
    "checks": {
-    "budget": "3744/25000 tris",
+    "budget": "3708/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2128 faces on swatch centers",
+    "uv": "2110 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaPlot.png"
+  }
  },
  {
   "name": "CleanACat_Area_SpaPlotBig",
@@ -867,9 +867,9 @@
    "CleanACat_Area_SpaPlotBig_CounterMat5",
    "CleanACat_Area_SpaPlotBig_CounterMat6"
   ],
-  "triangles": 4328,
+  "triangles": 4280,
   "budget": 25000,
-  "parts": 270,
+  "parts": 266,
   "size_studs": {
    "x": 56.0,
    "y": 54.0,
@@ -893,18 +893,17 @@
     "back to back": 5
    },
    "checks": {
-    "budget": "4328/25000 tris",
+    "budget": "4280/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2442 faces on swatch centers",
+    "uv": "2418 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=3.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaPlotBig.png"
+  }
  },
  {
   "name": "CleanACat_Area_SpaPlotInside",
@@ -935,9 +934,9 @@
    "CleanACat_Area_SpaPlotInside_CounterMat6",
    "CleanACat_Area_SpaPlotInside_PickupMat"
   ],
-  "triangles": 4968,
+  "triangles": 4920,
   "budget": 27000,
-  "parts": 322,
+  "parts": 318,
   "size_studs": {
    "x": 56.0,
    "y": 70.0,
@@ -961,10 +960,10 @@
     "back to back": 6
    },
    "checks": {
-    "budget": "4968/27000 tris",
+    "budget": "4920/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2782 faces on swatch centers",
+    "uv": "2758 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=11.00",

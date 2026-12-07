@@ -363,6 +363,8 @@ function HotelRoll.start(isOn: () -> boolean)
 				end
 				-- 3. it stops on the reward
 				land()
+				-- a tap that skipped the spin still leaves the result up: only a second tap closes it early
+				skipped = false
 				local hold = os.clock()
 				while not skipped and os.clock() - hold < HotelRoll.HOLD do
 					RunService.PreRender:Wait()
