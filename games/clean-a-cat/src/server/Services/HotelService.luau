@@ -251,7 +251,7 @@ end
 
 -- (switch hotelBig, issue 1860) are the new stays and the checkout roll on?
 local function bigOn(): boolean
-	return LiveFlags.isOn(HotelRules.BIG_FLAG)
+	return HotelRules.bigHere(LiveFlags.isOn)
 end
 
 local function onBook(player: Player, rawRoom: unknown, rawLength: unknown)

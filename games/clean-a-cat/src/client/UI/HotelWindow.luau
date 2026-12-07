@@ -228,7 +228,7 @@ local function redraw()
 
 	-- the three stays
 	-- (hotelBig) four lengths in minutes, each with its own reward list, instead of the three hour stays
-	local big = LiveFlags.isOn(HotelRules.BIG_FLAG)
+	local big = HotelRules.bigHere(LiveFlags.isOn)
 	-- the best line repeats the list's first entry, so a short screen keeps the list and drops the line
 	local showBest = big and s.fine > 0
 	local options = HotelViewRules.options(guest, big, LiveFlags.isOn(CrateRules.TYPES_FLAG))
@@ -452,7 +452,7 @@ function HotelWindow.build(root: Instance): Frame
 			local room = HotelViewRules.bookRoom(state)
 			local option = HotelViewRules.options(
 				state.guest,
-				LiveFlags.isOn(HotelRules.BIG_FLAG),
+				HotelRules.bigHere(LiveFlags.isOn),
 				LiveFlags.isOn(CrateRules.TYPES_FLAG)
 			)[index]
 			if room == nil or option == nil then

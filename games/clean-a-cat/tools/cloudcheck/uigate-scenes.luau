@@ -1112,6 +1112,8 @@ local SCENES = {
 			flag("catHotel", true)
 			flag("hotelBig", true)
 			flag("crateTypes", true)
+			-- the bigger hotel only fits the big and walk-in plots (HotelRules.bigHere)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
 			local t = os.time()
 			UI.setHotel({
 				open = true,
@@ -1136,6 +1138,7 @@ local SCENES = {
 		function()
 			flag("catHotel", true)
 			flag("hotelBig", true)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
 			local t = os.time()
 			UI.setHotel({
 				open = true,

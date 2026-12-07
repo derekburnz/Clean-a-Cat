@@ -20,6 +20,7 @@
 -- too; with catHotel on and noVipRoom off there is no Garden at all (the hotel holds the back door).
 -- Pure, so tests/specs/HotelRules.spec.luau covers it; HotelService and StationService use it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local SpaLayout = require(script.Parent:WaitForChild("SpaLayout"))
 
 local HotelRules = {}
 
@@ -93,6 +94,14 @@ HotelRules.GIFT_CRATE = "normal" -- CrateRules kind
 -- A stay keeps its length in minutes, so a new stay carries `minutes` and `hours` both: an older server reads the
 -- hours it knows, or parks the stay (isStranger, SaveKeep) when the length is one it has never heard of.
 HotelRules.BIG_FLAG = "hotelBig"
+
+-- (hotelBig) Are the new lengths and the checkout roll on here? The switch alone is not enough: the bigger hotel
+-- model grows backwards to y 18.0 and the small plot reaches only 13.5 (Model-Agent, 2026-12-07), so the small plot
+-- keeps the three hour stays whatever the switch says. The big and walk-in plots have the yard for it, and
+-- SpaLayout.big() is true for both.
+function HotelRules.bigHere(isOn: (flag: string) -> boolean): boolean
+	return isOn(HotelRules.BIG_FLAG) and SpaLayout.big()
+end
 HotelRules.MINUTES = table.freeze({ 10, 30, 60, 8 * 60 }) :: { number }
 HotelRules.MINUTE_PAY = table.freeze({
 	[10] = 150,
