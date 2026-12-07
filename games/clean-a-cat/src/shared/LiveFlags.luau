@@ -502,6 +502,8 @@ LiveFlags.KEYS = {
 	"counterSteps", -- (issues 1864 and 1890, Derek 2026-12-06: "you start with 3 front desk spots and can upgrade to 4 then 5 etc") once the tutorial is over the counter holds 3 waiting cats and one more for each Counter step built (4, 5, 6, and the last step stays at 6) in place of benchSix's flat 6, and a Counter step's row says the cats it lets wait ("4 cats can wait"); a line longer than the counter is not cut, it only takes nobody new until it is short enough (BuildRules.counterPlaces, SpaService, BuildViewRules); needs buildLines and benchSix or benchGrow; server and client; off by default
 	"hotelRooms", -- (issue 1860, Derek 2026-12-06: "the rooms in the cat menu are shown pretty poorly make it way more obvious") the Cat Hotel window as pictures where the bigger hotel is: one big card a room with the cat's face, the time left over a bar that fills, or its coins over a green Claim (the whole card is the tap), a "+" for a free room and a lock with the build's price for one not built; a waiting guest's four stays are four buttons with a clock and the length, a coin and the pay and the best reward's picture with its percent; a round odds button swaps the rooms for every stay's full list with its percents; Claim all shows with more than one room ready (HotelViewRules.roomCards and stayCards, UI/HotelRooms, UI/HotelWindow); needs hotelBig; client only; off by default
 	"ownerSit", -- a waiting owner who has stopped in front of their seat (waitSeats, spaInside) sits down on it: the body eases back and down onto the seat, both legs swing forward and the hands rest on the lap, and the look round goes on; they stand up as they set off to pick up their cat; Reduced Motion: no ease (Effects/OwnerSit, CustomerFigure, issue 1890); client only; off by default
+	"hotelRing", -- (with hotelBig) the ring sign over each hotel room fills clockwise with small glowing pieces as the stay runs, and a done stay's ring is all lit, glows and bobs gently until the cat is collected; a free room shows no ring; Reduced Motion: no bob (Effects/HotelRing, issue 1860); client only; off by default
+	"hotelRoll", -- (with hotelBig) at checkout the guest's suitcase hops out of the room and pops open, then a board over it spins the stay's reward pictures past and stops on the one the server rolled, with a burst in its colour and the coins it paid; a tap skips; Claim all shows the first room only; Reduced Motion: one card with the reward (Effects/HotelRoll, issue 1860); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -975,6 +977,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	counterSteps = true,
 	hotelRooms = true,
 	ownerSit = true,
+	hotelRing = true,
+	hotelRoll = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
