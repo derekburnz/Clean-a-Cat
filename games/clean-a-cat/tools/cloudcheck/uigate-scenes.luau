@@ -4072,6 +4072,23 @@ for _, scene in table.clone(SCENES) do
 		})
 	end
 end
+-- crateOpenNow (issue 1941): the crates row with Open and the round "i"
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Pets" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"PetsCrateOpenNow",
+			function()
+				flag("pets", true)
+				flag("crateMenu", true)
+				flag("crateOpenNow", true)
+				UI.setPetCrates("normal", 2)
+				open()
+			end,
+		})
+	end
+end
+
 -- crateBuyRow (issue 1801): the Robux crate rows with the crate's picture and its count, with no crate and with one
 -- held (the tallest the window gets); and the Pets window's crates row with no crate held, the way to those rows.
 for _, name in { "CrateShop", "CrateShopHeld" } do
@@ -5022,6 +5039,7 @@ function Scenes.close()
 	flag("greenWords", false)
 	flag("calmWords", false)
 	flag("redStrike", false)
+	flag("crateOpenNow", false)
 	flag("busyRows", false)
 	flag("petOneLine", false)
 	flag("cheerClear", false)

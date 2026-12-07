@@ -467,6 +467,7 @@ LiveFlags.KEYS = {
 	"petOneLine", -- (issue 1936, Derek 2026-12-06: "since these are the same for pets no need to show 2 different symbols only show the coins +") a pet tile shows its bonus once, the coin and the percent, and leaves out the helper line that said the same number (UI/PetsWindow); client only; off by default
 	"cheerClear", -- (issue 1931, Derek 2026-12-06: "the text for almost on the bar is hard to read") the wash bar's cheers ("Keep going!", "Almost!", the step's last word) are dark ink on a white pill in place of pale gold outlined words on the bar's colour (HUD/WashMeter); client only; off by default
 	"busyRows", -- (issue 1934, Derek 2026-12-06: "no need to put the wait for wood spa sign to finish on each one just have it bring them to the second builder store page if they try to start something while there worker is already working") with one builder, a build row that only waits on the busy builder keeps its price and Build button in place of "Wait for the ... to finish", and a tap on it gives the Second Builder offer (the purchase prompt with busyBuy, else the Shop card) and asks for no build; a player with two builders still reads the wait line (BuildViewRules.builds, BuildWindowController); client only, the server still refuses a build while the builder is busy; off by default
+	"crateOpenNow", -- (with crateMenu; issue 1941, Derek 2026-12-06) with a crate held the Pets window crates row button says Open and opens one crate at once, and the chance list moves to a round "i" beside it; with no crate held the row is unchanged so chances show before any buy (UI/PetsWindow, CrateController); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -905,6 +906,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	petOneLine = true,
 	cheerClear = true,
 	busyRows = true,
+	crateOpenNow = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
