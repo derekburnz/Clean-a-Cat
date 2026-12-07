@@ -4965,6 +4965,29 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- crateRow (issue 1985): the weekly crate as one card after the week's quests, and Today with no crate
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" then
+		local open = scene[2]
+		for _, which in { "today", "week" } do
+			table.insert(SCENES, {
+				`QuestsCrateRow_{which}`,
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("questTabs", true)
+					flag("dailyThree", true)
+					flag("crateBanner", true)
+					flag("crateWeek", true)
+					flag("crateRow", true)
+					open()
+					UI.questTab(which :: any)
+				end,
+			})
+		end
+	end
+end
+
 -- dailyThree (issue 1580): the Today tab with the three daily quests a new day draws, one done, as dev shows it.
 table.insert(SCENES, {
 	"QuestsTabsThree",
@@ -5695,6 +5718,7 @@ function Scenes.close()
 	flag("guideQuest", false)
 	flag("guideGo", false)
 	flag("goSmall", false)
+	flag("crateRow", false)
 	flag("inkHoles", false)
 	flag("toastNear", false)
 	flag("starterTidy", false)
