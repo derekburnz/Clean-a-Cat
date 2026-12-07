@@ -133,6 +133,9 @@ Icons.IMAGES = {
 	ShopBuildTubLook2 = "rbxassetid://98285400734172",
 	ShopBuildTubLook3 = "rbxassetid://102543636277159",
 	ShopBuildTubLook4 = "rbxassetid://88186612383513",
+	-- the spa tier ups (switch spaTiers; Review-QA's fourth id list of 2026-12-07): the spa front at that tier
+	ShopBuildSpaTier2 = "rbxassetid://120590146035413",
+	ShopBuildSpaTier3 = "rbxassetid://127321651874421",
 	ShopBuildTowelRack = "rbxassetid://105197892347977",
 	ShopBuildCafeCorner = "rbxassetid://114146956431280",
 	ShopBuildGroomingRoom = "rbxassetid://122784039223041",
@@ -493,6 +496,19 @@ local STAND_INS: { [string]: StandIn } = {
 	},
 	ShopBuildTubLook4 = {
 		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	-- the spa tier ups (switch spaTiers): the star if a picture fails to load
+	ShopBuildSpaTier2 = {
+		glyph = "⭐",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSpaTier3 = {
+		glyph = "⭐",
 		fill = Color3.fromHex("FFFFFF"),
 		round = true,
 		bare = true,
