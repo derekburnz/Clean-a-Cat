@@ -376,4 +376,41 @@ return function()
 			end)
 		end)
 	end)
+
+	-- (buildTrack, issue 1957) a build whose time is up has left its slot and is not built yet, so it is in neither
+	-- list. Before this it fell through to "buy" and showed its price again, for a build already paid for.
+	describe("a build waiting for its tap", function()
+		it("says Tap to finish, with no price and no button", function()
+			local row =
+				find(BuildViewRules.builds({}, {}, 0, TUBS, 1, { SecondTub = true }), "SecondTub")
+			expect(row.state).to.equal("ready")
+			expect(row.say).to.equal(BuildViewRules.READY_SAY)
+			expect(row.price).to.equal(nil)
+			expect(row.action).to.equal(nil)
+		end)
+
+		it("still offers it as a buy when nothing waits", function()
+			local row = find(BuildViewRules.builds({}, {}, 0, TUBS, 1, {}), "SecondTub")
+			expect(row.state).to.equal("buy")
+			expect(row.action).to.equal("Build")
+		end)
+
+		it("stays Built once it is built", function()
+			local rows = BuildViewRules.builds(
+				{},
+				{ SecondTub = true },
+				0,
+				TUBS,
+				1,
+				{ SecondTub = true }
+			)
+			expect(find(rows, "SecondTub").state).to.equal("done")
+		end)
+
+		it("comes before a running build in the order", function()
+			local rows = BuildViewRules.builds({}, {}, 0, TUBS, 1, { SecondTub = true })
+			local places = BuildViewRules.order(rows, TUBS)
+			expect(places[1]).to.equal(BuildViewRules.keyOf(find(rows, "SecondTub"), false))
+		end)
+	end)
 end

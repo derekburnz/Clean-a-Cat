@@ -357,6 +357,25 @@ local function lineSpotOf(index: number, slot: number): CFrame
 	return cframe + (cframe.Position - SpaLayout.slotSpot(before, slot).Position) * past
 end
 
+-- (switch spaInside, issue 1890) The doorway a walk from `from` to `to` in plot `slot` goes through, or nil when
+-- both ends are the same side of the walk-in room's front wall (and always without that room).
+local function doorVia(from: CFrame, to: CFrame, slot: number): Vector3?
+	if not SpaLayout.inside() then
+		return nil
+	end
+	local door = SpaLayout.slotSpot(SpaLayout.DOOR_SPOT, slot)
+	return WalkRules.doorVia(from.Position, to.Position, door.Position, door.LookVector)
+end
+
+-- Sends a figure on a walk from where it stands (`from`) to `to`, setting off at `at`: through the doorway when the
+-- walk-in room's front wall is between them. The start time is set last, because a client starts the walk when it
+-- changes.
+local function sendWalk(figure: Instance, from: CFrame, to: CFrame, at: number, slot: number)
+	figure:SetAttribute(WalkRules.TO_ATTRIBUTE, to)
+	figure:SetAttribute(WalkRules.VIA_ATTRIBUTE, doorVia(from, to, slot))
+	figure:SetAttribute(WalkRules.AT_ATTRIBUTE, at)
+end
+
 -- Where the customer at place `index` of plot `slot` stands: on the mats, or with benchGrow places 4 to 6 on
 -- SpotBench<index> (SpaLayout.benchSpot for a slot).
 local function queueSpot(index: number, slot: number): CFrame
@@ -799,8 +818,7 @@ local function buildTownsfolk(
 			setPlace(figure, index, slot)
 			figure:SetAttribute(LOOK_ATTRIBUTE, lookNumbers[index] or index)
 			if start ~= mat then
-				figure:SetAttribute(WalkRules.TO_ATTRIBUTE, mat)
-				figure:SetAttribute(WalkRules.AT_ATTRIBUTE, setOff)
+				sendWalk(figure, start, mat, setOff, slot)
 				if newcomer then
 					figure:SetAttribute(WalkRules.FILE_ATTRIBUTE, true)
 				end
@@ -934,8 +952,13 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 		if made then
 			setPlace(made, index, slot)
 			made:SetAttribute(LOOK_ATTRIBUTE, look)
-			made:SetAttribute(WalkRules.TO_ATTRIBUTE, mat)
-			made:SetAttribute(WalkRules.AT_ATTRIBUTE, walkIn + arrivals * WalkRules.FILE_GAP)
+			sendWalk(
+				made,
+				lineSpotOf(WalkRules.STREET_PLACE, slot),
+				mat,
+				walkIn + arrivals * WalkRules.FILE_GAP,
+				slot
+			)
 			made:SetAttribute(WalkRules.FILE_ATTRIBUTE, true)
 			settleCat(made, mat, walkIn + arrivals * WalkRules.FILE_GAP, slot)
 			arrivals += 1
@@ -989,9 +1012,12 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 			end
 		end
 		step.figure:SetAttribute(WalkRules.FILE_ATTRIBUTE, nil)
-		step.figure:SetAttribute(WalkRules.TO_ATTRIBUTE, step.mat)
-		-- set last: a client starts the walk when the start time changes
-		step.figure:SetAttribute(WalkRules.AT_ATTRIBUTE, now + STEP_UP_DELAY)
+		-- the start time is set last: a client starts the walk when it changes
+		-- a step up along the counter never crosses the front wall, but it is sent like every other walk
+		local standing = if step.figure:IsA("Model")
+			then (step.figure :: Model):GetPivot()
+			else step.mat
+		sendWalk(step.figure, standing, step.mat, now + STEP_UP_DELAY, slot)
 	end
 	shown[player] = drawn
 end

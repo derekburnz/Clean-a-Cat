@@ -64,8 +64,67 @@ end
 -- Pets that come from no crate, with their rarity: the gift stand's pet (GiftRules, issue 521). Never rolled; boosts and
 -- shows like any pet of that rarity.
 -- The starter pack's golden pet (StarterRules.PET, issue 1090) is one too.
-CrateRules.GIFT_PETS =
-	table.freeze({ Starcoat = "Uncommon", Midas = "Epic" }) :: { [string]: string }
+-- The CatPass season pets (CatPassRules.SEASONS, issue 1883) are too: Pompom is season 1's.
+CrateRules.GIFT_PETS = table.freeze({ Starcoat = "Uncommon", Midas = "Epic", Pompom = "Epic" }) :: {
+	[string]: string,
+}
+
+-- (switch crateTypes, issue 1892; Design-Agent's spec features/crate-types.md; Derek, 2026-12-06: "nobody wants to
+-- rarely see a legendary or epic when spinning ... you wan't to give them some hope") The first crate type: the
+-- normal crate becomes the Bubble Crate, with kinder odds (TYPE_CHANCES) and two more pets, Pearl (Epic) and Halo
+-- (Legendary), and a luck counter: the LUCK_COUNT-th crate of a type in a row with no Epic or better gives one
+-- (LUCK_EPIC and LUCK_LEGENDARY), said on its chance list. The Garden and Royal crates follow when their pets exist.
+-- The switch is read here (typesOn), so the list shown and the roll always agree. Every other crate keeps its list.
+CrateRules.TYPES_FLAG = "crateTypes"
+CrateRules.TYPE_PETS = table.freeze({
+	normal = table.freeze({
+		Common = table.freeze({ "Clover", "Ghost" }),
+		Uncommon = table.freeze({ "Ooze", "Glitch" }),
+		Rare = table.freeze({ "Angler", "Nebula" }),
+		Epic = table.freeze({ "Dragon", "Pearl" }),
+		Legendary = table.freeze({ "Blaze", "Halo" }),
+	}),
+}) :: { [string]: { [string]: { string } } }
+CrateRules.TYPE_CHANCES = table.freeze({
+	normal = table.freeze({ Common = 42, Uncommon = 28, Rare = 18, Epic = 9, Legendary = 3 }),
+}) :: { [string]: { [string]: number } }
+CrateRules.TYPE_NAMES = table.freeze({ normal = "Bubble Crate" }) :: { [string]: string }
+-- The pets only a crate type has, with their rarity: known to every server, so a pet won while the switch was on
+-- keeps its rarity and boost when it goes off.
+CrateRules.TYPE_ONLY_PETS =
+	table.freeze({ Pearl = "Epic", Halo = "Legendary" }) :: { [string]: string }
+CrateRules.LUCK_COUNT = 10
+CrateRules.LUCK_EPIC = 75
+CrateRules.LUCK_LEGENDARY = 25
+CrateRules.LUCK_ATTRIBUTE_PREFIX = "CrateLuck_" -- Player attribute CrateLuck_<kind>: crates until the sure Epic, 1 to 10
+
+-- Whether crate types are in play: `on` when given (a test), the switch otherwise.
+function CrateRules.typesOn(on: boolean?): boolean
+	if on ~= nil then
+		return on
+	end
+	return LiveFlags.isOn(CrateRules.TYPES_FLAG)
+end
+
+-- Whether crate `kind` has a luck counter now.
+function CrateRules.hasLuck(kind: string, on: boolean?): boolean
+	return CrateRules.typesOn(on) and CrateRules.TYPE_CHANCES[kind] ~= nil
+end
+
+-- Crates of `kind` until the sure Epic or better, from the save's count of crates opened since the last one (1 to
+-- LUCK_COUNT).
+function CrateRules.luckLeft(count: number?): number
+	local opened = math.clamp(math.floor(count or 0), 0, CrateRules.LUCK_COUNT - 1)
+	return CrateRules.LUCK_COUNT - opened
+end
+
+-- The line the chance list adds for a crate with a luck counter, so the chances shown stay true.
+function CrateRules.luckLine(kind: string, on: boolean?): string?
+	if not CrateRules.hasLuck(kind, on) then
+		return nil
+	end
+	return `Every {CrateRules.LUCK_COUNT}th crate in a row with no Epic or better gives an Epic ({CrateRules.LUCK_EPIC}%) or a Legendary ({CrateRules.LUCK_LEGENDARY}%).`
+end
 
 -- Percent per rarity for each crate kind; each sums to 100 (tuning crate.chance and crate.good).
 CrateRules.CHANCES = table.freeze({
@@ -158,6 +217,9 @@ end
 for pet, rarity in CrateRules.GIFT_PETS do
 	PET_RARITY[pet] = rarity
 end
+for pet, rarity in CrateRules.TYPE_ONLY_PETS do
+	PET_RARITY[pet] = rarity
+end
 
 function CrateRules.rarityOf(pet: string): string?
 	return PET_RARITY[pet]
@@ -172,9 +234,15 @@ end
 
 -- The chance list of crate `kind`: every pet with its percent and its boost at star 1, rarest last. The roll uses this
 -- very list.
-function CrateRules.odds(kind: string): { Odds }
+function CrateRules.odds(kind: string, types: boolean?): { Odds }
 	local clean = CrateRules.cleanKind(kind) or "normal"
-	local chances = CrateRules.CHANCES[clean]
+	local typed = CrateRules.typesOn(types) and CrateRules.TYPE_CHANCES[clean] ~= nil
+	local chances = if typed then CrateRules.TYPE_CHANCES[clean] else CrateRules.CHANCES[clean]
+	-- typed, not an if-expression: CI's checker cannot loop over the union of the two tables' types
+	local petsOf: { [string]: { string } } = CrateRules.PETS
+	if typed then
+		petsOf = CrateRules.TYPE_PETS[clean]
+	end
 	local out: { Odds } = {}
 	local perPet = CrateRules.PET_CHANCES[clean]
 	if perPet then
@@ -204,7 +272,7 @@ function CrateRules.odds(kind: string): { Odds }
 		return out
 	end
 	for _, rarity in CatRules.RARITIES do
-		local pets = CrateRules.PETS[rarity]
+		local pets = petsOf[rarity]
 		for _, pet in pets do
 			table.insert(out, {
 				pet = pet,
@@ -217,9 +285,22 @@ function CrateRules.odds(kind: string): { Odds }
 	return out
 end
 
--- A pet from crate `kind`. `random()` returns a number in [0, 1).
-function CrateRules.roll(kind: string, random: () -> number): string
-	local list = CrateRules.odds(kind)
+-- A pet from crate `kind`. `random()` returns a number in [0, 1). `sure`: the luck counter's crate, an Epic or
+-- better, LUCK_EPIC to LUCK_LEGENDARY, each rarity's pets even.
+function CrateRules.roll(
+	kind: string,
+	random: () -> number,
+	sure: boolean?,
+	types: boolean?
+): string
+	if sure then
+		local clean = CrateRules.cleanKind(kind) or "normal"
+		local pets = CrateRules.TYPE_PETS[clean] or CrateRules.PETS
+		local legendary = random() * 100 >= CrateRules.LUCK_EPIC
+		local names = pets[if legendary then "Legendary" else "Epic"]
+		return names[math.clamp(math.floor(random() * #names) + 1, 1, #names)]
+	end
+	local list = CrateRules.odds(kind, types)
 	local pick = random() * 100
 	local total = 0
 	for _, entry in list do
@@ -279,6 +360,7 @@ type Save = {
 	pets: { Pet },
 	nextPetId: number,
 	workers: { [string]: any },
+	crateLuck: { [string]: number }?,
 }
 
 local function find(save: Save, id: number): (Pet?, number?)
@@ -292,14 +374,28 @@ end
 
 -- Opens one crate of `kind` from `save`: the pet goes into the save (into the player's slot when it is empty). Nil when
 -- the save holds no such crate.
-function CrateRules.open(save: Save, kind: string, random: () -> number): Pet?
+-- (crateTypes) A crate with a luck counter counts in save.crateLuck the crates opened since its last Epic or better.
+function CrateRules.open(save: Save, kind: string, random: () -> number, types: boolean?): Pet?
 	local clean = CrateRules.cleanKind(kind)
 	if clean == nil or (save.crates[clean] or 0) < 1 then
 		return nil
 	end
 	save.crates[clean] -= 1
-	local pet: Pet =
-		{ id = save.nextPetId, kind = CrateRules.roll(clean, random), star = 1, slot = nil }
+	local luck = CrateRules.hasLuck(clean, types)
+	local count = 0
+	if luck then
+		local held = save.crateLuck
+		count = if held then CrateRules.LUCK_COUNT - CrateRules.luckLeft(held[clean]) else 0
+	end
+	local sure = luck and count >= CrateRules.LUCK_COUNT - 1
+	local kindRolled = CrateRules.roll(clean, random, sure, types)
+	if luck then
+		local rarity = PET_RARITY[kindRolled]
+		local held: { [string]: number } = save.crateLuck or {}
+		held[clean] = if rarity == "Epic" or rarity == "Legendary" then 0 else count + 1
+		save.crateLuck = held
+	end
+	local pet: Pet = { id = save.nextPetId, kind = kindRolled, star = 1, slot = nil }
 	save.nextPetId += 1
 	local playerSlotTaken = false
 	for _, other in save.pets do

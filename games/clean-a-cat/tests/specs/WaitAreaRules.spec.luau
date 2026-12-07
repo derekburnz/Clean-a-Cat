@@ -202,4 +202,22 @@ return function()
 			expect(facing).to.equal(nil)
 		end)
 	end)
+
+	describe("WaitAreaRules spaInside (issue 1890)", function()
+		it("waits in the lobby in the walk-in room, and outside without it", function()
+			expect(WaitAreaRules.spotName(1, true)).to.equal(`{WaitAreaRules.INSIDE_PREFIX}1`)
+			expect(WaitAreaRules.spotName(WaitAreaRules.SPOTS, true)).to.equal(
+				`{WaitAreaRules.INSIDE_PREFIX}{WaitAreaRules.SPOTS}`
+			)
+			expect(WaitAreaRules.spotName(2, false)).to.equal(`{WaitAreaRules.SPOT_PREFIX}2`)
+			expect(WaitAreaRules.spotName(2)).to.equal(`{WaitAreaRules.SPOT_PREFIX}2`)
+		end)
+
+		it("keeps the same number of places inside, however it is asked", function()
+			expect(WaitAreaRules.spotName(0, true)).to.equal(`{WaitAreaRules.INSIDE_PREFIX}1`)
+			expect(WaitAreaRules.spotName(WaitAreaRules.SPOTS + 4, true)).to.equal(
+				`{WaitAreaRules.INSIDE_PREFIX}{WaitAreaRules.SPOTS}`
+			)
+		end)
+	end)
 end

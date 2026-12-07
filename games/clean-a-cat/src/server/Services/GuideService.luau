@@ -25,6 +25,9 @@ local CHECK_SECONDS = 2 -- how often the state steps are looked at (a hire, a bu
 
 local GuideService = {}
 
+-- Fires each time a guide step (a Next goal) is paid: (player). For the CatPass points.
+GuideService.paid = (require(Shared:WaitForChild("Signal")) :: any).new()
+
 local function show(player: Player, guide: GuideRules.Guide?)
 	local at = if guide then guide.at else nil
 	local count = if guide then guide.count else nil
@@ -48,6 +51,7 @@ local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
 	save.coins += step.coins
 	Telemetry.economy(player, "coins", "source", step.coins, save.coins, "Gameplay", "guide_reward")
 	Telemetry.event(player, "guide_done", 1, { step.id })
+	GuideService.paid:Fire(player)
 end
 
 -- Brings the player's guide up to date, with one wash's `facts` counted first when given, and pays what is done.

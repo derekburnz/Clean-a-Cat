@@ -20,6 +20,7 @@
 -- too; with catHotel on and noVipRoom off there is no Garden at all (the hotel holds the back door).
 -- Pure, so tests/specs/HotelRules.spec.luau covers it; HotelService and StationService use it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local SpaLayout = require(script.Parent:WaitForChild("SpaLayout"))
 
 local HotelRules = {}
 
@@ -78,7 +79,85 @@ HotelRules.GIFT_CHANCES = table.freeze({
 HotelRules.BONUS_SHARE = 0.25 -- hotel.bonusCoins: the coins gift is this share of the stay's pay
 HotelRules.GIFT_CRATE = "normal" -- CrateRules kind
 
-export type Stay = { kind: string, rarity: string, hours: number, endsAt: number }
+-- (switch hotelBig, issue 1860) Derek, 2026-12-06: "cat hotel needs a complete rework much bigger its way too
+-- cramped and a much cooler design, way more coins with chance of rare loot/rewards shown better ... have a
+-- animation/vfx scene with a roll for what you get when you claim them, the longer the stay the better the rewards
+-- chances don't make low amount of coins like 60/200/360 also maybe don't make the stays so long make it like 10
+-- minutes, 30minutes, 1h, 8h". Design-Agent's spec is docs/design/clean-a-cat/features/cat-hotel-2.md. With the
+-- switch on:
+--   * the stays are 10 and 30 minutes, 1 hour and 8 hours, paying 150, 400, 750 and 4,000 coins before the rarity
+--     (MINUTE_PAY); the 4 hour stay goes;
+--   * every checkout rolls one reward on top of the coins (ROLL_CHANCES), the longer the stay the better the list;
+--   * the list a stay can win is shown with pictures and percents on its button before it is picked, and the shown
+--     list is the rolled one (rollList).
+-- A stay costs nothing and cannot be bought or hurried with Robux, so this is not a paid random item.
+-- A stay keeps its length in minutes, so a new stay carries `minutes` and `hours` both: an older server reads the
+-- hours it knows, or parks the stay (isStranger, SaveKeep) when the length is one it has never heard of.
+HotelRules.BIG_FLAG = "hotelBig"
+
+-- (hotelBig) Are the new lengths and the checkout roll on here? The switch alone is not enough: the bigger hotel
+-- model grows backwards to y 18.0 and the small plot reaches only 13.5 (Model-Agent, 2026-12-07), so the small plot
+-- keeps the three hour stays whatever the switch says. The big and walk-in plots have the yard for it, and
+-- SpaLayout.big() is true for both.
+function HotelRules.bigHere(isOn: (flag: string) -> boolean): boolean
+	return isOn(HotelRules.BIG_FLAG) and SpaLayout.big()
+end
+HotelRules.MINUTES = table.freeze({ 10, 30, 60, 8 * 60 }) :: { number }
+HotelRules.MINUTE_PAY = table.freeze({
+	[10] = 150,
+	[30] = 400,
+	[60] = 750,
+	[8 * 60] = 4000,
+}) :: { [number]: number }
+
+-- One reward a checkout can roll. "none" is no extra, and every other one is paid at checkout.
+HotelRules.REWARDS = table.freeze({
+	"payFive",
+	"crateRoyal",
+	"crateGarden",
+	"crateBubble",
+	"supply3",
+	"payTwice",
+	"none",
+}) :: { string }
+-- Percents per stay length (minutes), each row summing to 100. Rarest first, as REWARDS is: the roll walks this
+-- order, so a longer stay's better rewards are read first.
+local function row(chances: { [string]: number }): { [string]: number }
+	return table.freeze(chances) :: any
+end
+HotelRules.ROLL_CHANCES = table.freeze({
+	[10] = row({ payTwice = 15, supply3 = 5, none = 80 }),
+	[30] = row({ payTwice = 20, supply3 = 10, crateBubble = 5, none = 65 }),
+	[60] = row({ payTwice = 25, supply3 = 12, crateBubble = 10, crateGarden = 3, none = 50 }),
+	[8 * 60] = row({
+		payTwice = 30,
+		crateBubble = 20,
+		crateGarden = 12,
+		crateRoyal = 6,
+		payFive = 2,
+		none = 30,
+	}),
+}) :: { [number]: { [string]: number } }
+HotelRules.PAY_TWICE = 2 -- the coins again reward pays the stay's coins this many times in all
+HotelRules.PAY_FIVE = 5
+HotelRules.SUPPLY_USES = 3 -- uses of one spa supply
+HotelRules.REWARD_CRATES = table.freeze({
+	crateBubble = "normal",
+	crateGarden = "garden",
+	crateRoyal = "royal",
+}) :: { [string]: string }
+-- The crate kinds that need crateTypes: without it their share goes to the Bubble Crate, which every server has.
+HotelRules.TYPED_CRATES = table.freeze({ crateGarden = true, crateRoyal = true }) :: {
+	[string]: boolean,
+}
+
+export type Stay = {
+	kind: string,
+	rarity: string,
+	hours: number,
+	minutes: number?, -- (hotelBig) the stay's length in minutes; without it the length is `hours` hours
+	endsAt: number,
+}
 export type Guest = { kind: string, rarity: string }
 export type Save = {
 	stations: { [string]: boolean },
@@ -134,6 +213,114 @@ function HotelRules.bonus(coins: number): number
 	return math.max(1, math.floor(coins * HotelRules.BONUS_SHARE + 0.5))
 end
 
+-- (hotelBig) How long stay `stay` is in minutes: its own minutes, else the hours it was booked for.
+function HotelRules.minutesOf(stay: Stay): number
+	local minutes = stay.minutes
+	if type(minutes) == "number" and minutes == minutes and minutes > 0 then
+		return minutes
+	end
+	return stay.hours * 60
+end
+
+-- (hotelBig) The stay lengths the player may pick now, in minutes, shortest first.
+function HotelRules.lengths(big: boolean?): { number }
+	if big then
+		return HotelRules.MINUTES
+	end
+	local out: { number } = {}
+	for _, hours in HotelRules.HOURS do
+		table.insert(out, hours * 60)
+	end
+	return out
+end
+
+-- (hotelBig) The coins a stay of `minutes` pays a guest of `rarity`, before any reward. 0 for a length that is not
+-- offered now, which is how the server turns a made up length away.
+function HotelRules.payMinutes(minutes: number, rarity: string, big: boolean?): number
+	local base = if big then HotelRules.MINUTE_PAY[minutes] else HotelRules.STAY_PAY[minutes / 60]
+	if base == nil then
+		return 0
+	end
+	return math.floor(base * (HotelRules.RARITY_TIMES[rarity] or 1) + 0.5)
+end
+
+-- (hotelBig) What a stay of `minutes` pays, whatever rules it was booked under: the new coins while the switch is on
+-- and the stay's own length is one of the new ones, else the old pay for the hours it holds.
+function HotelRules.payStay(stay: Stay, big: boolean?): number
+	local minutes = HotelRules.minutesOf(stay)
+	if big and HotelRules.MINUTE_PAY[minutes] ~= nil then
+		return HotelRules.payMinutes(minutes, stay.rarity, true)
+	end
+	return HotelRules.pay(stay.hours, stay.rarity)
+end
+
+-- (hotelBig) The rewards a stay of `minutes` can roll, rarest first, each with its percent: the list the stay's
+-- button shows and the very list the roll walks. Without `types` (switch crateTypes) the Garden and Royal crates'
+-- share goes to the Bubble Crate, which every server has. "none" comes last and is no extra.
+export type Chance = { reward: string, percent: number }
+function HotelRules.rollList(minutes: number, types: boolean?): { Chance }
+	local chances = HotelRules.ROLL_CHANCES[minutes]
+	if chances == nil then
+		return {}
+	end
+	local bubble = 0
+	local out: { Chance } = {}
+	for _, reward in HotelRules.REWARDS do
+		local percent = chances[reward] or 0
+		if percent > 0 then
+			if reward == "crateBubble" or (not types and HotelRules.TYPED_CRATES[reward]) then
+				-- the typed crates fold into the Bubble Crate below, so the shown list stays true
+				bubble += percent
+			else
+				table.insert(out, { reward = reward, percent = percent })
+			end
+		end
+	end
+	if bubble > 0 then
+		-- the crate sits where the Bubble Crate sits in REWARDS: after the typed crates, before the supply
+		local at = #out + 1
+		for index, entry in out do
+			if
+				entry.reward == "supply3"
+				or entry.reward == "payTwice"
+				or entry.reward == "none"
+			then
+				at = index
+				break
+			end
+		end
+		table.insert(out, at, { reward = "crateBubble", percent = bubble })
+	end
+	return out
+end
+
+-- (hotelBig) The reward a checkout of a stay of `minutes` rolls, from `pick` in [0, 1). Walks rollList, so what was
+-- shown is what is rolled; "none" for a length with no list.
+function HotelRules.rollReward(minutes: number, pick: number, types: boolean?): string
+	local at = math.clamp(if pick == pick then pick else 0, 0, 1) * 100
+	local total = 0
+	for _, entry in HotelRules.rollList(minutes, types) do
+		total += entry.percent
+		if at < total then
+			return entry.reward
+		end
+	end
+	return "none"
+end
+
+-- (hotelBig) The coins reward `reward` pays on top of a stay that paid `coins`: the stay's coins again, or four
+-- times more for the rarest reward. 0 for a reward that pays no coins.
+function HotelRules.rewardCoins(reward: string, coins: number): number
+	local times = if reward == "payTwice"
+		then HotelRules.PAY_TWICE - 1
+		elseif reward == "payFive" then HotelRules.PAY_FIVE - 1
+		else 0
+	if times <= 0 then
+		return 0
+	end
+	return math.max(1, math.floor(coins * times + 0.5))
+end
+
 -- A guest for the desk: a customer's cat at the player's star tier, never a special visitor. `random()` in [0, 1).
 function HotelRules.rollGuest(random: () -> number, tier: number?): Guest
 	local kind = CatRules.roll(random, false, tier)
@@ -149,7 +336,15 @@ local function cleanStay(raw: unknown): Stay?
 	if type(kind) ~= "string" or CatRules.rarityOf(kind) == nil or CatRules.isSpecial(kind) then
 		return nil
 	end
-	if type(hours) ~= "number" or HotelRules.STAY_PAY[hours] == nil then
+	-- (hotelBig) a stay of the new lengths carries its minutes; one from before carries hours only
+	local minutes = stay.minutes
+	local knownMinutes = type(minutes) == "number"
+		and minutes == minutes
+		and HotelRules.MINUTE_PAY[minutes] ~= nil
+	if type(hours) ~= "number" or hours ~= hours or hours <= 0 then
+		return nil
+	end
+	if not knownMinutes and HotelRules.STAY_PAY[hours] == nil then
 		return nil
 	end
 	if type(endsAt) ~= "number" or endsAt ~= endsAt or endsAt <= 0 then
@@ -159,6 +354,7 @@ local function cleanStay(raw: unknown): Stay?
 		kind = kind,
 		rarity = CatRules.rarityOf(kind) :: string,
 		hours = hours,
+		minutes = if knownMinutes then minutes :: number else nil,
 		endsAt = endsAt,
 	}
 end
@@ -195,8 +391,13 @@ function HotelRules.isStranger(room: string, raw: unknown): boolean
 		return false
 	end
 	local number = tonumber(room)
+	-- (hotelBig) a length this server knows, by its minutes or by its hours, is not a stranger
+	local minutes = stay.minutes
+	local knownMinutes = type(minutes) == "number"
+		and minutes == minutes
+		and HotelRules.MINUTE_PAY[minutes] ~= nil
 	return CatRules.rarityOf(kind) == nil
-		or HotelRules.STAY_PAY[hours] == nil
+		or (HotelRules.STAY_PAY[hours] == nil and not knownMinutes)
 		or (number ~= nil and number > HotelRules.MAX_ROOMS)
 end
 
@@ -219,13 +420,15 @@ function HotelRules.freeRoom(stays: { [string]: Stay }, rooms: number): number?
 	return nil
 end
 
--- Whether `guest` may go to bed in `room` for `hours` now, and the words when not.
+-- Whether `guest` may go to bed in `room` for `minutes` now, and the words when not. The lengths on offer are the
+-- new ones with `big` (switch hotelBig) and the hour stays without it, so a made up length is always turned away.
 function HotelRules.canBook(
 	stays: { [string]: Stay },
 	rooms: number,
 	room: number,
-	hours: number,
-	guest: Guest?
+	minutes: number,
+	guest: Guest?,
+	big: boolean?
 ): (boolean, string?)
 	if guest == nil then
 		return false, "No guest is waiting"
@@ -236,25 +439,28 @@ function HotelRules.canBook(
 	if stays[tostring(room)] ~= nil then
 		return false, "That room has a guest"
 	end
-	if HotelRules.STAY_PAY[hours] == nil then
-		return false, "Pick 1, 4 or 8 hours"
+	if table.find(HotelRules.lengths(big), minutes) == nil then
+		return false, "Pick one of the stays shown"
 	end
 	return true, nil
 end
 
--- Books `guest` into `room` for `hours` from `now`. Gives the stay.
+-- Books `guest` into `room` for `minutes` from `now`. Gives the stay. With `big` the stay also carries its minutes,
+-- so a length under an hour is kept; without it the stay is written exactly as it was before the switch.
 function HotelRules.book(
 	stays: { [string]: Stay },
 	room: number,
-	hours: number,
+	minutes: number,
 	guest: Guest,
-	now: number
+	now: number,
+	big: boolean?
 ): Stay
 	local stay: Stay = {
 		kind = guest.kind,
 		rarity = guest.rarity,
-		hours = hours,
-		endsAt = now + hours * 3600,
+		hours = minutes / 60,
+		minutes = if big then minutes else nil,
+		endsAt = now + minutes * 60,
 	}
 	stays[tostring(room)] = stay
 	return stay

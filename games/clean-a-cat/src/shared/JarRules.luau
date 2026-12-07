@@ -143,4 +143,19 @@ function JarRules.barShare(share: unknown, least: number): number
 	return math.clamp(share, floor, 1)
 end
 
+-- (issue 1870, Sync-Agent on dev 2026-12-07: "the tip jar can't be tapped from the front because the counter blocks
+-- the tap") The jar stands on the counter top, so from the lobby side the counter's own front and its lip are between
+-- the camera and the jar and the tap's ray never reaches it. The tap's box keeps the jar's footprint and grows
+-- upward by LIFT, into open air over the counter, where nothing can be in the way: a tap just over the jar still
+-- reads as tapping the jar. Takes the box round the jar (its middle and size) and gives the tap box's middle and
+-- size.
+JarRules.TAP_LIFT = 2.2 -- studs the tap box rises over the jar: a counter lip is about 1.5 studs
+function JarRules.tapBox(middle: Vector3, size: Vector3): (Vector3, Vector3)
+	local lift = if JarRules.TAP_LIFT == JarRules.TAP_LIFT
+		then math.max(JarRules.TAP_LIFT, 0)
+		else 0
+	local grown = Vector3.new(size.X, size.Y + lift, size.Z)
+	return middle + Vector3.new(0, lift / 2, 0), grown
+end
+
 return table.freeze(JarRules)

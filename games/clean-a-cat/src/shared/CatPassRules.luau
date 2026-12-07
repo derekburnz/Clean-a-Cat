@@ -1,0 +1,486 @@
+--!strict
+-- CatPassRules: the CatPass (switch catPass, issue 1883; Design-Agent's spec docs/design/clean-a-cat/features/
+-- catpass.md; Derek, 2026-12-06: "make a CatPass (kinda like a battlepass from other games) and have it give good
+-- rewards ... have a paid track and a free track"). Quests, Next goals and hand washes give paw points, 100 points
+-- fill a level, and each of the 30 levels gives a reward the player can see:
+--   * points have a limit for each day and week (POINTS), so nobody has to grind, and a missed day locks nothing;
+--   * the free track is everyone's; the paid track (switch catPassPaid, one developer product a season) adds one
+--     more fixed reward on every level. Nothing on the paid track is random;
+--   * buying the paid track late gives every paid reward already reached, at once (buy);
+--   * when a season ends, every reward earned and not claimed is given by itself (roll);
+--   * no level is ever sold.
+-- The save keeps it all in save.catPass (Pass). Pure, so tests/specs/CatPassRules.spec.luau covers it;
+-- CatPassService counts, pays and takes the claims.
+local CatPassRules = {}
+
+CatPassRules.FLAG = "catPass"
+CatPassRules.PAID_FLAG = "catPassPaid"
+CatPassRules.CLAIM_REMOTE = "RequestCatPassClaim" -- client to server: track ("free" or "paid"), level
+CatPassRules.BUY_REMOTE = "RequestCatPassBuy" -- client to server: no arguments; the server prompts the product
+CatPassRules.STATE_REMOTE = "CatPass" -- server to client: the State below, or nil while there is no season
+CatPassRules.WAITING_ATTRIBUTE = "CatPassWaiting" -- Player attribute: how many rewards wait for a Claim (nil for 0)
+
+CatPassRules.LEVELS = 30
+CatPassRules.LEVEL_POINTS = 100
+CatPassRules.MAX_POINTS = CatPassRules.LEVELS * CatPassRules.LEVEL_POINTS
+
+CatPassRules.FREE = "free"
+CatPassRules.PAID = "paid"
+
+export type Source = {
+	points: number,
+	limit: number, -- how many count in one day (or one week when `weekly`)
+	weekly: boolean,
+}
+
+-- What gives points (the spec's table). A full day is 160 points, a week of weekly quests up to 300.
+CatPassRules.POINTS = table.freeze({
+	daily = table.freeze({ points = 30, limit = 3, weekly = false }), -- a daily quest done
+	goal = table.freeze({ points = 10, limit = 3, weekly = false }), -- a Next goal paid
+	wash = table.freeze({ points = 2, limit = 20, weekly = false }), -- a cat washed by hand
+	weekly = table.freeze({ points = 60, limit = 5, weekly = true }), -- a weekly quest done
+}) :: { [string]: Source }
+
+export type Season = {
+	number: number,
+	startsAt: number, -- os.time(), UTC
+	endsAt: number,
+	pet: string, -- the season's pet (CrateRules.GIFT_PETS), level 30
+	product: string, -- the paid track's key in shared/Products
+}
+
+local DAY = 86400
+
+-- Every season, oldest first. One table for the server and the client, so both agree on the dates.
+-- Season 1 starts at 2026-12-07 00:00 UTC so it runs on dev before launch, and ends at 2027-01-07 00:00 UTC: four
+-- weeks from the planned launch day (2026-12-10). A season with none after it ends the pass until one is added.
+CatPassRules.SEASONS = table.freeze({
+	table.freeze({
+		number = 1,
+		startsAt = 1796601600,
+		endsAt = 1796601600 + 31 * DAY,
+		pet = "Pompom",
+		product = "CatPass1",
+	}),
+}) :: { Season }
+
+-- The season running at `now`, or nil between seasons.
+function CatPassRules.seasonAt(now: number): Season?
+	for _, season in CatPassRules.SEASONS do
+		if now >= season.startsAt and now < season.endsAt then
+			return season
+		end
+	end
+	return nil
+end
+
+function CatPassRules.season(number: number): Season?
+	for _, season in CatPassRules.SEASONS do
+		if season.number == number then
+			return season
+		end
+	end
+	return nil
+end
+
+-- Whole days left of `season` at `now`, the last day counting as 1; 0 when it is over. A plain number for the
+-- window's calendar picture: no clock.
+function CatPassRules.daysLeft(season: Season, now: number): number
+	return math.max(0, math.ceil((season.endsAt - now) / DAY))
+end
+
+-- What one level gives on one track.
+export type Reward = {
+	kind: string, -- "coins", "supply", "crate", "credit", "outfit", "theme", "pet" or "frame"
+	coins: number?,
+	item: string?, -- a SupplyRules item, an outfit or theme key, the pet's kind
+	count: number?, -- uses of a supply, crates, credits; 1 when nil
+	crate: string?, -- a CrateRules kind
+	tier: number?, -- a Finish now tier (FinishRules.TIERS)
+	star: number?, -- the pet's star, 1 when nil
+	worth: number?, -- coins paid instead when the reward's feature is switched off
+	text: string, -- the reward's words
+	icon: string, -- a UI Icons key
+	also: Reward?, -- a second reward on the same level (the paid track's level 30)
+}
+
+local function made(reward: Reward): Reward
+	return table.freeze(reward) :: any
+end
+
+local function coins(amount: number): Reward
+	return made({ kind = "coins", coins = amount, text = `{amount} coins`, icon = "Coins" })
+end
+
+local function supply(item: string, name: string, worth: number, icon: string): Reward
+	return made({
+		kind = "supply",
+		item = item,
+		count = 5,
+		worth = worth * 5,
+		text = `5 {name}`,
+		icon = icon,
+	})
+end
+
+local function crate(kind: string, name: string): Reward
+	return made({ kind = "crate", crate = kind, count = 1, text = name, icon = "Crate" })
+end
+
+local CREDIT_WORTH = table.freeze({ 100, 300, 600, 1200, 2000 }) :: { number }
+local CREDIT_WORDS = table.freeze({ "2 min", "1 h", "4 h", "12 h", "any" }) :: { string }
+
+local function credit(tier: number, count: number): Reward
+	return made({
+		kind = "credit",
+		tier = tier,
+		count = count,
+		worth = (CREDIT_WORTH[tier] or 0) * count,
+		text = if count > 1
+			then `{count} Finish now ({CREDIT_WORDS[tier]})`
+			else `Finish now ({CREDIT_WORDS[tier]})`,
+		icon = "Build",
+	})
+end
+
+local function own(kind: string, item: string, text: string, icon: string): Reward
+	return made({ kind = kind, item = item, text = text, icon = icon })
+end
+
+-- The free track's coins by level (the spec: "200 at level 1, rising to 5,000 at level 28").
+local FREE_COINS: { [number]: number } = table.freeze({
+	[1] = 200,
+	[4] = 300,
+	[7] = 500,
+	[11] = 750,
+	[13] = 1000,
+	[16] = 1500,
+	[19] = 2000,
+	[22] = 3000,
+	[25] = 4000,
+	[28] = 5000,
+})
+
+-- The coin amount a level stands for: its own on a free coin level, else the nearest free coin level below it. The
+-- paid track's coin levels pay twice this.
+function CatPassRules.coinsAt(level: number): number
+	for at = math.clamp(math.floor(level), 1, CatPassRules.LEVELS), 1, -1 do
+		local amount = FREE_COINS[at]
+		if amount then
+			return amount
+		end
+	end
+	return 0
+end
+
+local function freeTrack(season: Season): { Reward }
+	local track: { Reward } = {}
+	for level, amount in FREE_COINS do
+		track[level] = coins(amount)
+	end
+	track[2] = supply("BubbleShampoo", "Bubble Shampoo", 12, "SupplyShampoo")
+	track[8] = supply("SpeedySoap", "Speedy Soap", 10, "SupplySoap")
+	track[14] = supply("SilkRibbon", "Silk Ribbon", 15, "SupplyRibbon")
+	track[20] = supply("CatnipBomb", "Bubble Bomb", 200, "SupplyBomb")
+	track[26] = supply("CatnipBomb", "Bubble Bomb", 200, "SupplyBomb")
+	for _, level in { 3, 9, 15, 21, 27 } do
+		track[level] = crate("normal", "Bubble Crate")
+	end
+	track[5] = credit(2, 1)
+	track[17] = credit(3, 1)
+	track[23] = credit(3, 1)
+	track[6] = own("outfit", "BowTie", "Bow tie", "Bow")
+	track[18] = own("outfit", "SailorHat", "Sailor hat", "Pets")
+	track[29] = own("outfit", "Crown", "Crown", "Pets")
+	track[10] = own("theme", "Mint", "Mint walls", "Build")
+	track[12] = crate("good", "Royal Crate")
+	track[24] = crate("good", "Royal Crate")
+	track[30] = made({
+		kind = "pet",
+		item = season.pet,
+		star = 1,
+		text = season.pet,
+		icon = "Pets",
+	})
+	return track
+end
+
+local function paidTrack(season: Season): { Reward }
+	local track: { Reward } = {}
+	for level = 1, CatPassRules.LEVELS do
+		track[level] = coins(CatPassRules.coinsAt(level) * 2)
+	end
+	track[5] = own("outfit", "FlowerCrown", "Flower crown", "Pets")
+	track[15] = own("outfit", "Scarf", "Scarf", "Pets")
+	track[25] = own("outfit", "TopHat", "Top hat", "Pets")
+	track[10] = own("theme", "Peach", "Peach walls", "Build")
+	track[20] = own("theme", "Lilac", "Lilac walls", "Build")
+	track[7] = credit(2, 2)
+	track[17] = credit(3, 2)
+	track[27] = credit(3, 2)
+	track[30] = made({
+		kind = "pet",
+		item = season.pet,
+		star = 2,
+		text = `{season.pet}, 2 stars`,
+		icon = "Pets",
+		also = own("frame", `Gold{season.pet}`, "Gold frame", "Pets"),
+	})
+	return track
+end
+
+local tracks: { [string]: { Reward } } = {}
+
+-- The 30 rewards of `track` ("free" or "paid") in `season`, by level.
+function CatPassRules.rewards(season: Season, track: string): { Reward }
+	local key = `{season.number}.{track}`
+	local found = tracks[key]
+	if found == nil then
+		found = table.freeze(
+			if track == CatPassRules.PAID then paidTrack(season) else freeTrack(season)
+		)
+		tracks[key] = found
+	end
+	return found
+end
+
+-- The save's part.
+export type Pass = {
+	season: number, -- the season the fields below are for, 0 before the first
+	points: number, -- 0 to MAX_POINTS
+	free: { [string]: boolean }, -- free track levels claimed, by level as a string ("1" to "30")
+	paid: { [string]: boolean }, -- paid track levels claimed
+	owned: boolean, -- the paid track is bought for this season
+	day: number, -- the day `today` counts for (SaveSchema.day)
+	today: { [string]: number }, -- how many of each daily source counted today, by POINTS key
+	week: number, -- the week `weekly` counts for (QuestRules.week)
+	weekly: number, -- weekly quests counted this week
+	items: { [string]: boolean }, -- outfits, themes and frames owned for good, by "<kind>:<item>"
+}
+
+local function whole(raw: unknown, low: number, high: number): number
+	if type(raw) ~= "number" or raw ~= raw then
+		return low
+	end
+	return math.clamp(math.floor(raw), low, high)
+end
+
+local function flags(raw: unknown): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	if type(raw) == "table" then
+		for key, value in raw :: { [any]: any } do
+			if type(key) == "string" and value == true then
+				out[key] = true
+			end
+		end
+	end
+	return out
+end
+
+-- A Pass from whatever the save holds (nil before the switch was first on, or a damaged record).
+function CatPassRules.clean(raw: unknown): Pass
+	local data: { [string]: any } = if type(raw) == "table" then raw :: any else {}
+	local today: { [string]: number } = {}
+	if type(data.today) == "table" then
+		for key, source in CatPassRules.POINTS do
+			if not source.weekly then
+				local count = whole(data.today[key], 0, source.limit)
+				if count > 0 then
+					today[key] = count
+				end
+			end
+		end
+	end
+	return {
+		season = whole(data.season, 0, 100000),
+		points = whole(data.points, 0, CatPassRules.MAX_POINTS),
+		free = flags(data.free),
+		paid = flags(data.paid),
+		owned = data.owned == true,
+		day = whole(data.day, 0, math.huge),
+		today = today,
+		week = whole(data.week, 0, math.huge),
+		weekly = whole(data.weekly, 0, CatPassRules.POINTS.weekly.limit),
+		items = flags(data.items),
+	}
+end
+
+-- The level `points` have reached, 0 to LEVELS.
+function CatPassRules.level(points: number): number
+	return math.clamp(points // CatPassRules.LEVEL_POINTS, 0, CatPassRules.LEVELS)
+end
+
+-- The points inside the level being filled, 0 to LEVEL_POINTS (full at the last level).
+function CatPassRules.inLevel(points: number): number
+	if points >= CatPassRules.MAX_POINTS then
+		return CatPassRules.LEVEL_POINTS
+	end
+	return math.max(0, points) % CatPassRules.LEVEL_POINTS
+end
+
+-- Counts `count` of `source` (a POINTS key) on `day` in `week`, inside the day's or week's limit. Returns the
+-- points added (0 at the limit, at the last level, or for a source it does not know).
+function CatPassRules.add(
+	pass: Pass,
+	source: string,
+	count: number,
+	day: number,
+	week: number
+): number
+	local info = CatPassRules.POINTS[source]
+	if info == nil or count <= 0 or count ~= count then
+		return 0
+	end
+	if pass.day ~= day then
+		pass.day = day
+		pass.today = {}
+	end
+	if pass.week ~= week then
+		pass.week = week
+		pass.weekly = 0
+	end
+	local had = if info.weekly then pass.weekly else (pass.today[source] or 0)
+	local counted = math.clamp(math.floor(count), 0, info.limit - had)
+	if counted <= 0 then
+		return 0
+	end
+	if info.weekly then
+		pass.weekly = had + counted
+	else
+		pass.today[source] = had + counted
+	end
+	local before = pass.points
+	pass.points = math.min(CatPassRules.MAX_POINTS, before + counted * info.points)
+	return pass.points - before
+end
+
+local function claimedOn(pass: Pass, track: string): { [string]: boolean }
+	return if track == CatPassRules.PAID then pass.paid else pass.free
+end
+
+-- Whether `level` of `track` can be claimed now: reached, not claimed, and for the paid track bought. The paid
+-- switch is not asked: with it off nothing sells, but what a player bought stays theirs to claim.
+function CatPassRules.canClaim(pass: Pass, track: string, level: number): boolean
+	if track ~= CatPassRules.FREE and track ~= CatPassRules.PAID then
+		return false
+	end
+	if level ~= math.floor(level) or level < 1 or level > CatPassRules.level(pass.points) then
+		return false
+	end
+	if track == CatPassRules.PAID and not pass.owned then
+		return false
+	end
+	return claimedOn(pass, track)[tostring(level)] ~= true
+end
+
+export type Waiting = { track: string, level: number }
+
+-- Every reward that waits for a Claim, lowest level first, free before paid on a level.
+function CatPassRules.waiting(pass: Pass): { Waiting }
+	local out: { Waiting } = {}
+	for level = 1, CatPassRules.level(pass.points) do
+		for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+			if CatPassRules.canClaim(pass, track, level) then
+				table.insert(out, { track = track, level = level })
+			end
+		end
+	end
+	return out
+end
+
+-- Claims `level` of `track`: marks it and returns its reward, or nil when it cannot be claimed.
+function CatPassRules.claim(pass: Pass, season: Season, track: string, level: number): Reward?
+	if pass.season ~= season.number or not CatPassRules.canClaim(pass, track, level) then
+		return nil
+	end
+	claimedOn(pass, track)[tostring(level)] = true
+	return CatPassRules.rewards(season, track)[level]
+end
+
+-- The paid track bought: owned from now, and every paid reward already reached is marked and returned, so the
+-- server gives them with the receipt and not on a later tap. Nil when it was owned already (nothing to give twice).
+function CatPassRules.buy(pass: Pass, season: Season): { Reward }?
+	if pass.season ~= season.number or pass.owned then
+		return nil
+	end
+	pass.owned = true
+	local out: { Reward } = {}
+	local rewards = CatPassRules.rewards(season, CatPassRules.PAID)
+	for level = 1, CatPassRules.level(pass.points) do
+		local key = tostring(level)
+		if not pass.paid[key] then
+			pass.paid[key] = true
+			table.insert(out, rewards[level])
+		end
+	end
+	return out
+end
+
+-- Brings `pass` to the season running at `now`. When the save's season is over (or it has none yet), every reward
+-- it earned and did not claim is marked and returned to be given, and the points, claims and paid track start again
+-- for the season running now (or wait at season 0 between seasons). The things owned for good (`items`) stay.
+-- Returns the rewards to give; an empty list when nothing changed hands.
+function CatPassRules.roll(pass: Pass, now: number): { Reward }
+	local current = CatPassRules.seasonAt(now)
+	local number = if current then current.number else 0
+	if pass.season == number then
+		return {}
+	end
+	local out: { Reward } = {}
+	local old = CatPassRules.season(pass.season)
+	if old then
+		for level = 1, CatPassRules.level(pass.points) do
+			local key = tostring(level)
+			if not pass.free[key] then
+				table.insert(out, CatPassRules.rewards(old, CatPassRules.FREE)[level])
+			end
+			if pass.owned and not pass.paid[key] then
+				table.insert(out, CatPassRules.rewards(old, CatPassRules.PAID)[level])
+			end
+		end
+	end
+	pass.season = number
+	pass.points = 0
+	pass.free = {}
+	pass.paid = {}
+	pass.owned = false
+	pass.day = 0
+	pass.today = {}
+	pass.week = 0
+	pass.weekly = 0
+	return out
+end
+
+-- The key an outfit, theme or frame is kept under in Pass.items.
+function CatPassRules.itemKey(reward: Reward): string
+	return `{reward.kind}:{reward.item or ""}`
+end
+
+-- What the client is sent (STATE_REMOTE): everything the window draws.
+export type State = {
+	season: number,
+	daysLeft: number,
+	points: number,
+	level: number,
+	inLevel: number,
+	free: { [string]: boolean },
+	paid: { [string]: boolean },
+	owned: boolean,
+	paidOn: boolean, -- the paid track is switched on and its product can be bought
+}
+
+function CatPassRules.state(pass: Pass, season: Season, now: number, paidOn: boolean): State
+	return {
+		season = season.number,
+		daysLeft = CatPassRules.daysLeft(season, now),
+		points = pass.points,
+		level = CatPassRules.level(pass.points),
+		inLevel = CatPassRules.inLevel(pass.points),
+		free = table.clone(pass.free),
+		paid = table.clone(pass.paid),
+		owned = pass.owned,
+		paidOn = paidOn,
+	}
+end
+
+return CatPassRules

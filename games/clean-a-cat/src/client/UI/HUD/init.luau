@@ -50,6 +50,11 @@ HUD.FLAG = "gameHud"
 -- proper tool no need for a selector menu"). The top line says the step and the tick list shows the rest; on a short
 -- screen, with no tick list, the step pips come back to show the progress the tray's ticks showed.
 HUD.AUTO_TOOL_FLAG = "autoTool"
+-- (switch bowClear, issue 1958) the step list's card stands down for the bow step, whose bow and outline are drawn
+-- on the cat where the card sits
+HUD.BOW_CLEAR_FLAG = "bowClear"
+local BOW_CLEAR_FLAG = HUD.BOW_CLEAR_FLAG
+local BOW_STAGE = "fluffed" -- the bow step's stage (HUD.STEPS)
 
 local FONT = Kit.FONT
 local WHITE = Kit.WHITE
@@ -358,7 +363,12 @@ local function redraw()
 	-- The tick list (switch washChecklist) shows this cat's steps at the left and takes the pips' place; the top line
 	-- keeps its words. Parent, not Visible: a hidden child still counts in the list's gaps in some layouts.
 	local listSteps: { StepList.Step } = {}
-	if washing then
+	-- (switch bowClear, issue 1958; Sync-Agent on dev 2026-12-07: "the step list covers the bow on Epic cats") The bow
+	-- step draws the bow and its yellow outline on the cat, and on a big cat they sit behind the card's corner. The
+	-- card stands down for that one step, and the pips take its place on the top line, so nothing hides the outline
+	-- the player must drag to.
+	local bowStep = stage == BOW_STAGE and LiveFlags.isOn(BOW_CLEAR_FLAG)
+	if washing and not bowStep then
 		for _, index in shown do
 			table.insert(listSteps, { icon = HUD.STEPS[index].icon, say = sayOf(HUD.STEPS[index]) })
 		end

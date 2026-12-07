@@ -126,6 +126,9 @@ local BACK_OUT = 1.8 -- studs from the counter cat's spot toward the spa's insid
 local BACK_DOWN = 1.2 -- and studs under it, so the pill is under that cat's heart bar and tag, not on them
 local BACK_AGAIN_SECONDS = 2.5 -- an ask the server did not take: the pill comes again
 local backPrompt: BasePart? = nil
+-- (catBack) the links that keep "Put back" quiet while the tub's own pill is in range, so only one pill shows at the
+-- tub (Sync-Agent saw both there, 2026-12-07)
+local backLinks: { RBXScriptConnection } = {}
 local backAt: CFrame? = nil -- where the cat in the arms was lifted from
 local was: string? = nil -- where the cat was at the last change
 
@@ -142,11 +145,39 @@ local function clearCounter()
 end
 
 local function clearBack()
+	for _, link in backLinks do
+		link:Disconnect()
+	end
+	table.clear(backLinks)
 	local anchor = backPrompt
 	backPrompt = nil
 	if anchor then
 		anchor:Destroy()
 	end
+end
+
+-- (catBack) The pill of the step the player is on ("Put in the tub"), when it is in the world.
+local function carryPrompt(): ProximityPrompt?
+	local anchor = prompt
+	if anchor == nil then
+		return nil
+	end
+	local found = anchor:FindFirstChildWhichIsA("ProximityPrompt")
+	if found and found:IsA("ProximityPrompt") then
+		return found :: ProximityPrompt
+	end
+	return nil
+end
+
+-- (catBack) Is the player near enough to use that pill? Both pills showing at the tub reads as two jobs, and a kid
+-- taps either one, so "Put back" stands down while the tub's pill is in range.
+local function carryNear(): boolean
+	local anchor = prompt
+	local root = if player.Character then player.Character.PrimaryPart else nil
+	if anchor == nil or root == nil then
+		return false
+	end
+	return (anchor.Position - root.Position).Magnitude <= PROMPT_REACH
 end
 
 local function clearPrompt()
@@ -819,6 +850,23 @@ local function offerBack()
 	p.GamepadKeyCode = Enum.KeyCode.ButtonY
 	p:SetAttribute(PILL_ICON, BACK_ICON)
 	p:SetAttribute(PILL_ABOVE, true)
+	-- quiet while the tub's pill is in range, and it follows the player as they walk away from it
+	p.Enabled = not carryNear()
+	local step = carryPrompt()
+	if step then
+		table.insert(
+			backLinks,
+			step.PromptShown:Connect(function()
+				p.Enabled = false
+			end)
+		)
+		table.insert(
+			backLinks,
+			step.PromptHidden:Connect(function()
+				p.Enabled = true
+			end)
+		)
+	end
 	p.Triggered:Connect(function(_who: Player)
 		if placing or held == nil or where() ~= CarryRules.ARMS then
 			return

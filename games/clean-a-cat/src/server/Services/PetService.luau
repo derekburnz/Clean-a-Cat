@@ -50,6 +50,11 @@ function PetService.show(player: Player)
 	end
 	for _, kind in CrateRules.KINDS do
 		player:SetAttribute(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind, save.crates[kind] or 0)
+		-- (crateTypes) crates until the luck counter's sure Epic or better
+		local luck = if CrateRules.hasLuck(kind)
+			then CrateRules.luckLeft((save.crateLuck or {})[kind])
+			else nil
+		player:SetAttribute(CrateRules.LUCK_ATTRIBUTE_PREFIX .. kind, luck)
 	end
 	local inSlot: { [string]: string } = {}
 	for _, pet in save.pets do
@@ -78,6 +83,24 @@ function PetService.give(player: Player, kind: string, count: number): boolean
 		return false
 	end
 	save.crates[clean] = (save.crates[clean] or 0) + count
+	PetService.show(player)
+	return true
+end
+
+-- Adds one pet of `kind` at `star` to the player's pen: a fixed pet from no crate (the CatPass season pet). False
+-- for a kind that is not a pet, or with no save.
+function PetService.givePet(player: Player, kind: string, star: number): boolean
+	local save = DataService.get(player)
+	if save == nil or CrateRules.rarityOf(kind) == nil then
+		return false
+	end
+	table.insert(save.pets, {
+		id = save.nextPetId,
+		kind = kind,
+		star = math.clamp(math.floor(star), 1, CrateRules.MAX_STAR),
+		slot = nil,
+	})
+	save.nextPetId += 1
 	PetService.show(player)
 	return true
 end
@@ -198,6 +221,13 @@ end
 function PetService.Init(_services: { [string]: any }) end
 
 function PetService.Start()
+	-- (crateTypes) the luck counter's attribute comes and goes with the switch
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateRules.TYPES_FLAG)
+		:Connect(function()
+			for _, player in Players:GetPlayers() do
+				PetService.show(player)
+			end
+		end)
 	NetService.on("RequestOpenCrate", { perSecond = 1, burst = 2 }, onOpen)
 	NetService.on("RequestPlacePet", { perSecond = 2, burst = 4 }, onPlace)
 	NetService.on("RequestFusePets", { perSecond = 1, burst = 2 }, onFuse)

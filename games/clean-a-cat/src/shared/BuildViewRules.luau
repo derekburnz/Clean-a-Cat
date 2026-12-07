@@ -201,11 +201,16 @@ function BuildViewRules.toolIcon(id: string): string
 	return `ShopTool{id}`
 end
 
+-- (buildTrack, issue 1957) What a row whose build is ready but not tapped yet says. The same words as the pill, so
+-- the row and the pill agree; the pill is the only thing that finishes it, because nothing finishes by itself.
+BuildViewRules.READY_SAY = "Tap to finish"
+
 function BuildViewRules.bowIcon(tier: string): string
 	return PLAIN[tier] or `ShopBow{tier}`
 end
 
--- "buy": the button shows; "running": counting down; "locked": waits for something else; "done": built or owned
+-- "buy": the button shows; "running": counting down; "ready": its time is up and it waits for the player's tap on
+-- its green pill (buildTrack); "locked": waits for something else; "done": built or owned
 export type Row = {
 	kind: string, -- "build", "tool" or "bow"
 	id: string, -- a BuildRules id, a ToolRules id or a BowRules tier
@@ -314,9 +319,11 @@ function BuildViewRules.builds(
 	built: { [string]: boolean },
 	now: number,
 	isOn: IsOn,
-	builders: number?
+	builders: number?,
+	ready: { [string]: boolean }?
 ): { Row }
 	local out: { Row } = {}
+	local readyNow: { [string]: boolean } = ready or {}
 	if not isOn(BuildViewRules.BUILDS_FLAG) then
 		return out
 	end
@@ -358,6 +365,10 @@ function BuildViewRules.builds(
 			local before = item.requires
 			if built[id] then
 				row.state, row.say = "done", "Built"
+			elseif readyNow[id] then
+				-- (buildTrack, issue 1957) its time is up and it left its slot, so it is in neither list: without
+				-- this the row fell back to "buy" and showed a price for a build already paid for
+				row.state, row.say = "ready", BuildViewRules.READY_SAY
 			elseif running and running.item == id then
 				row.state, row.say =
 					"running", `Ready in {BuildViewRules.time(running.endsAt - now)}`
@@ -416,7 +427,7 @@ function BuildViewRules.builds(
 					row.say = `Tier {have}, the best · {if perk then perk.say else "Built"}`
 				elseif row.state == "buy" and have > 0 then
 					row.say = `Tier {have} to {have + 1} · {row.say}`
-				elseif row.state == "running" then
+				elseif row.state == "running" or row.state == "ready" then
 					row.say = `Tier {have + 1}: {row.say}`
 				end
 			elseif named then
@@ -427,7 +438,7 @@ function BuildViewRules.builds(
 					row.say = `{have} {named.unit}, the most`
 				elseif row.state == "buy" then
 					row.say = `{have} to {have + 1} {named.unit} · {row.say}`
-				elseif row.state == "running" then
+				elseif row.state == "running" or row.state == "ready" then
 					row.say = `{have + 1} {named.unit}: {row.say}`
 				end
 			end
@@ -539,7 +550,7 @@ function BuildViewRules.keyOf(row: Row, tiers: boolean?): string
 	return if chain then chain.name else row.id
 end
 
-local ORDER_GROUP: { [string]: number } = { running = 1, buy = 2, locked = 3, done = 4 }
+local ORDER_GROUP: { [string]: number } = { ready = 0, running = 1, buy = 2, locked = 3, done = 4 }
 type Sorted = { key: string, group: number, price: number, at: number }
 type Placed = { row: Row, place: number, at: number }
 

@@ -41,8 +41,15 @@ local function place()
 	local assets = ReplicatedStorage:WaitForChild("Assets", ASSET_WAIT_SECONDS)
 	-- (switch bigSpa) the wider street's own backdrop while the big spa is placed, else the small one's
 	-- (switch wideStreet) the longer street's own backdrop while it is placed, the big one's while that is missing
-	local wide = if SpaLayout.wide() and assets
-		then assets:FindFirstChild(SpaLayout.WIDE_BACKDROP_ASSET)
+	-- (switch spaInside) the deeper street's own backdrop while the walk-in room is placed
+	local deep = if SpaLayout.inside() and assets
+		then assets:FindFirstChild(SpaLayout.INSIDE_BACKDROP_ASSET)
+		else nil
+	local wide = if deep
+		then deep
+		elseif SpaLayout.wide() and assets then assets:FindFirstChild(
+			SpaLayout.WIDE_BACKDROP_ASSET
+		)
 		else nil
 	local big = if wide
 		then wide

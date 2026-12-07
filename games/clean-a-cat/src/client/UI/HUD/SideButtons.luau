@@ -120,6 +120,18 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("A9DCFB"),
 	},
 	{
+		-- (catPass, issue 1883) the CatPass: its "!" shows while a level's reward waits (CatPassController)
+		window = "CatPass",
+		tidy = "more",
+		tidyOrder = 7,
+		flag = "catPass",
+		attribute = "CatPassSeason", -- CatPassController sets it while a season runs
+		icon = "Paw",
+		caption = "CatPass",
+		top = Color3.fromHex("E4F7D8"),
+		bottom = Color3.fromHex("BDE8A2"),
+	},
+	{
 		window = "Shop",
 		tidy = "main",
 		tidyOrder = 1,
