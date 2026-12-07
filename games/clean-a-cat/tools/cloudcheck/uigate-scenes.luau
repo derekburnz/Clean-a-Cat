@@ -3992,6 +3992,18 @@ local SCENES = {
 			UI.toast("859 more coins to hire Sam", "warning")
 		end,
 	},
+	-- (toastNear, issue 1997) the same bubble a quarter of the way down the screen
+	{
+		"ToastNear",
+		function()
+			allButtons(true)
+			flag("toastCards", true)
+			flag("toastMiddle", true)
+			flag("toastTop", true)
+			flag("toastNear", true)
+			UI.toast("3415 more coins", "warning")
+		end,
+	},
 	{
 		"ToastTopLong",
 		function()
@@ -5675,6 +5687,7 @@ function Scenes.close()
 	flag("guideQuest", false)
 	flag("guideGo", false)
 	flag("goSmall", false)
+	flag("toastNear", false)
 	flag("starterTidy", false)
 	flag("builtGone", false)
 	flag("guideClaim", false)

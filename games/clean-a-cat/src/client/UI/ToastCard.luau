@@ -63,6 +63,11 @@ local TOP_NAMES = { "WashMeter" } -- top middle pieces the bubble drops below, f
 -- bubble. With the switch on the bubble drops below the tip's pill while the tip shows.
 ToastCard.TIP_FLAG = "toastUnderTip"
 local TOP_GAP = 8 -- px from the root's top: the same line as the coin pill
+-- (switch toastNear, issue 1997, Derek 2026-12-07: "make these popups closer to the middle of your screen so easier
+-- to see") with toastTop the bubble's top sits NEAR_Y down the screen: clear of the top row, above the player's head,
+-- and still pushed below anything in its column.
+ToastCard.NEAR_FLAG = "toastNear"
+local NEAR_Y = 0.24 -- of the screen's height: the bubble's top
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 -- The card's type for a notice (ToastRules, pure and covered by its spec).
@@ -280,7 +285,12 @@ function ToastCard.style(
 				0.5,
 				0,
 				0,
-				topBelow(root, pieces, middleX - width / 2, middleX + width / 2, height)
+				math.max(
+					topBelow(root, pieces, middleX - width / 2, middleX + width / 2, height),
+					if LiveFlags.isOn(ToastCard.NEAR_FLAG) and root
+						then math.floor(root.AbsoluteSize.Y * NEAR_Y)
+						else 0
+				)
 			)
 		else
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
