@@ -2997,11 +2997,75 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- buildBits (issue 1864): each row's "what it does" line as pictures with digits: the Counter row a paw with
+	-- "4 → 5" and a coin with its tips, a tub its picture with "1 → 2" and a coin "+2", the bow a coin "+2 → +4".
+	-- BuildOld, the next scene, turns the switch off again.
+	{
+		"BuildBits",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"buildTabPics",
+					"buildRead",
+					"buildPrice",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"tierSlots",
+					"bigSteps",
+					"doorSign",
+					"rinser",
+					"catHotel",
+					"expansionDoor",
+					"buildLines",
+					"counterSteps",
+					"buildBits",
+				}
+			do
+				flag(name, true)
+			end
+			flag("buildPark", false)
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local BuildTabRules = UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds({}, { Counter1 = true }, 1000, isOn)
+			for _, row in builds do
+				if BuildTabRules.DECOR_IDS[row.id] then
+					row.group = "decor"
+				end
+			end
+			for index, row in builds do
+				if row.id == "Counter2" then -- the Counter row first, so it is in view
+					table.insert(builds, 1, table.remove(builds, index) :: any)
+					break
+				end
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuildOld(nil)
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
 	-- buildPark (issue 1939): the same window for a save that built two parked builds: they are not rows, and one
 	-- line under the rows says the bonuses it keeps
 	{
 		"BuildOld",
 		function()
+			flag("buildBits", false)
 			for _, name in
 				{
 					"buildWindow",
