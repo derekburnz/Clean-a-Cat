@@ -392,7 +392,33 @@ def street_wide_rbx_extras():
         return street_rbx_extras()
 
 
+# -- the deep street (#1890) ----------------------------------------------------------------------------------------------
+# The walk-in plot (plot.INSIDE) is 16 studs deeper than the bigger plot, so `CleanACat_Area_StreetWideDeep` is
+# StreetWide with the plots' back edge 16 further back: the hedge, the trees and the wall behind the plots move with
+# it, and the gardens between the plots run the plot's whole depth. The front edge, pavement, road and houses are
+# where StreetWide's are, and the pivot, PlotSlot1 to PlotSlot6 and PlotSpacing (84) work the same.
+DEEP_NAME = "CleanACat_Area_StreetWideDeep"
+DEEP_BACK = BIG_BACK + 16.0       # plot.INSIDE's PLOT_Y end
+DEEP = dict(_numbers(WIDE_PITCH, BIG_FRONT, DEEP_BACK), NAME=DEEP_NAME, GRID0=5.0, PLOT_W=BIG_PITCH)
+
+
+class deep_layout(big_layout):
+    """`with deep_layout():` builds with the deep street's numbers."""
+
+    LAYOUT = DEEP
+
+
+def build_street_deep(mat):
+    with deep_layout():
+        return build_street(mat)
+
+
+def street_deep_rbx_extras():
+    with deep_layout():
+        return street_rbx_extras()
+
+
 ASSETS = {"CleanACat_Area_Street": (build_street, 20000), BIG_NAME: (build_street_big, 24000),
-          WIDE_NAME: (build_street_wide, 40000)}
+          WIDE_NAME: (build_street_wide, 40000), DEEP_NAME: (build_street_deep, 40000)}
 EXTRAS = {"CleanACat_Area_Street": street_rbx_extras, BIG_NAME: street_big_rbx_extras,
-          WIDE_NAME: street_wide_rbx_extras}
+          WIDE_NAME: street_wide_rbx_extras, DEEP_NAME: street_deep_rbx_extras}
