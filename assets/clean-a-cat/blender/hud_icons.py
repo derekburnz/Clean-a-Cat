@@ -612,6 +612,26 @@ def pets(mat):
     return _fin(b, "Pets", mat, ink=k)
 
 
+def calendar(mat):
+    """The CatPass days left picture (#1883): a little wall calendar, a bubblegum top bar with two gold rings and a
+    cream page with four rows of day squares, the middle one of the second row sky blue for today. No words, so a
+    player who cannot read still sees a calendar."""
+    b = Builder()
+    w, h = 2.2, 2.0
+    b.box((0, 0, 0), (w, 0.22, h), "spa_cream")                                          # the page
+    b.box((0, -0.12, h / 2 - 0.3), (w, 0.08, 0.6), "spa_bubblegum", bevel=False)          # the top bar
+    for sx in (-1, 1):                                                                   # the two rings
+        b.ring((sx * 0.5, -0.02, h / 2 + 0.06), 0.16, 0.06, 0.1, "gold_mid", segments=10, bevel=False,
+               rot=(math.radians(90), "X"))
+    for row in range(3):
+        for col in range(4):
+            x = -0.72 + col * 0.48
+            z = 0.22 - row * 0.44
+            today = row == 1 and col == 2
+            b.box((x, -0.13, z), (0.3, 0.07, 0.3), "pastel_sky" if today else "pastel_lilac", bevel=False)
+    return _fin(b, "Calendar", mat)
+
+
 def crate(mat):
     """The pet crate (crates.py, simplified): wooden slats in a lilac frame, a lilac lid with two cat ears and a
     gold paw latch on the front."""
@@ -1046,6 +1066,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Shop": (shop, (-22.0, 14.0)),
     "Pets": (pets, (-14.0, 8.0)),
     "Crate": (crate, (-28.0, 20.0)),
+    "Calendar": (calendar, (-12.0, 8.0)),            # the CatPass days left (#1883)
     "Bow": (bow, (-10.0, 6.0)),
     "Helpers": (helpers, (-18.0, 10.0)),
     "HeartOutline": (heart_outline, (-14.0, 8.0)),   # the like how-to's pictures (#869), no hands
