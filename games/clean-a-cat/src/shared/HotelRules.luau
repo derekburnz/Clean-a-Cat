@@ -148,7 +148,7 @@ HotelRules.SUPPLY_USES = 3 -- uses of one spa supply
 HotelRules.REWARD_CRATES = table.freeze({
 	crateBubble = "normal",
 	crateGarden = "garden",
-	crateRoyal = "royal",
+	crateRoyal = "good", -- CrateRules.ROYAL_KIND: the Royal Crate is the good crate under its new name
 }) :: { [string]: string }
 -- The crate kinds that need crateTypes: without it their share goes to the Bubble Crate, which every server has.
 HotelRules.TYPED_CRATES = table.freeze({ crateGarden = true, crateRoyal = true }) :: {
@@ -160,7 +160,8 @@ HotelRules.TYPED_CRATES = table.freeze({ crateGarden = true, crateRoyal = true }
 -- the roll alike: a reward on the list that the server could not give would make the shown chances untrue (found
 -- 2026-12-07: with crateTypes on, a rolled Garden or Royal crate gave nothing, as neither kind is a crate yet).
 function HotelRules.typesHere(isOn: (flag: string) -> boolean): boolean
-	if not isOn(CrateRules.TYPES_FLAG) then
+	-- (switch crateKinds) the two crates are in play only with their own switch on top of crateTypes
+	if not (isOn(CrateRules.TYPES_FLAG) and isOn(CrateRules.KINDS_FLAG)) then
 		return false
 	end
 	for reward in HotelRules.TYPED_CRATES do

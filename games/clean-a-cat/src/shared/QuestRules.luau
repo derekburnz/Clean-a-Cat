@@ -99,6 +99,15 @@ function QuestRules.week(now: number): number
 	return (now // 86400 + 3) // 7 -- 1 January 1970 was a Thursday
 end
 
+-- (switch crateKinds, issue 1892) With the Garden and Royal crates in play (crateTypes and crateKinds, the names
+-- CrateRules.TYPES_FLAG and KINDS_FLAG hold) the weekly crate is a Garden Crate; else the normal crate it always was.
+QuestRules.WEEK_CRATE_KINDS = "garden"
+function QuestRules.weekCrate(isOn: IsOn): string
+	return if isOn("crateTypes") and isOn("crateKinds")
+		then QuestRules.WEEK_CRATE_KINDS
+		else QuestRules.WEEK_CRATE
+end
+
 -- How many daily quests a new day draws under the switches `isOn`.
 function QuestRules.dailyCount(isOn: IsOn): number
 	return if isOn(QuestRules.THREE_FLAG)
@@ -183,7 +192,7 @@ end
 -- marked claimed) and whether the weekly crate is now earned (once a week, when every weekly quest in play is done).
 -- The one notice for one wash's finished quests (and the weekly crate), so a cat that finishes several shows them
 -- all at once instead of each toast replacing the last (Sync-Agent's B5). nil when nothing finished.
-function QuestRules.noticeText(done: { Quest }, crate: boolean): string?
+function QuestRules.noticeText(done: { Quest }, crate: boolean, crateName: string?): string?
 	local text: string? = nil
 	if #done == 1 then
 		text = `Quest done: {done[1].text}! +{done[1].coins} coins`
@@ -195,7 +204,8 @@ function QuestRules.noticeText(done: { Quest }, crate: boolean): string?
 		text = `{#done} quests done! +{coins} coins`
 	end
 	if crate then
-		local line = "Every weekly quest done! A crate is yours"
+		-- `crateName` (crateKinds): "A Garden Crate is yours"
+		local line = `Every weekly quest done! A {crateName or "crate"} is yours`
 		text = if text then `{text}. {line}` else line
 	end
 	return text

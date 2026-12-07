@@ -898,6 +898,38 @@ local SCENES = {
 			UI.showCrate("normal", 1, CrateViewRules.rows("normal", { Clover = true }))
 		end,
 	},
+	-- (crateKinds, issue 1892) The Garden Crate: ten pets whose row says a faster wash in place of tips, one held,
+	-- the luck counter under the count. Then the Royal Crate (the good crate): eight pets that bring rare cats.
+	-- CrateTypes, the next scene, turns crateKinds off again.
+	{
+		"CrateKindGarden",
+		function()
+			flag("crateWindow", true)
+			flag("crateTypes", true)
+			flag("crateKinds", true)
+			flag("petLines", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CrateLuck_garden", 10)
+			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
+			UI.setCrateShop({})
+			UI.showCrate(
+				"garden",
+				1,
+				CrateViewRules.rows("garden", { Sprout = true, Solstice = true })
+			)
+		end,
+	},
+	{
+		"CrateKindRoyal",
+		function()
+			flag("crateWindow", true)
+			flag("crateTypes", true)
+			flag("crateKinds", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CrateLuck_good", 1)
+			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
+			UI.setCrateShop({})
+			UI.showCrate("good", 2, CrateViewRules.rows("good", { Princess = true }))
+		end,
+	},
 	-- (crateTypes, issue 1892) The Bubble Crate: ten pets, the luck counter's line under the count and its rule on
 	-- the chance list, with Open crate and the Robux rows, the tallest it gets.
 	{
@@ -906,6 +938,7 @@ local SCENES = {
 			flag("crateWindow", true)
 			flag("crateShop", true)
 			flag("crateTypes", true)
+			flag("crateKinds", false)
 			game:GetService("Players").LocalPlayer:SetAttribute("CrateLuck_normal", 4)
 			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
 			local prices: { [string]: number } = { CrateOne = 99, CrateFive = 399 }
@@ -2463,6 +2496,36 @@ local SCENES = {
 				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
 				{ id = 5, kind = "Ooze", star = 1, slot = "Sam1" },
 				{ id = 8, kind = "Ghost", star = 1 },
+			}, { Jo = true, Sam = true })
+			UI.open("Pets")
+		end,
+	},
+	-- (crateKinds, issue 1892) Garden and Royal pets in the Pets window: each tile and slot row says the pet's one
+	-- power ("+12% wash", "+10% rare") in place of tips, beside the player and beside a helper. The same switches as
+	-- PetsSlotPics, so nothing new stays on after it.
+	{
+		"PetsPower",
+		function()
+			for _, name in
+				{
+					"petsWindow",
+					"petLines",
+					"petSingles",
+					"petBreakdown",
+					"petPerks",
+					"bonusPics",
+					"slotPics",
+				}
+			do
+				flag(name, true)
+			end
+			UI.setPets({
+				{ id = 1, kind = "Solstice", star = 2, slot = "player" },
+				{ id = 2, kind = "Sprout", star = 1 },
+				{ id = 4, kind = "Lotus", star = 1, slot = "Jo1" },
+				{ id = 5, kind = "Queen", star = 1, slot = "Sam1" },
+				{ id = 8, kind = "Duchess", star = 3 },
+				{ id = 9, kind = "Clover", star = 1 },
 			}, { Jo = true, Sam = true })
 			UI.open("Pets")
 		end,

@@ -159,11 +159,12 @@ function QuestViewRules.crateCount(weekly: { Entry }, taken: boolean): (number, 
 end
 
 -- The weekly crate's line under its title.
-function QuestViewRules.crateLine(taken: boolean): string
+function QuestViewRules.crateLine(taken: boolean, name: string?): string
 	if taken then
 		return "Yours this week! A new one next week."
 	end
-	return "A crate for finishing every weekly quest"
+	-- `name` (crateKinds): "A Garden Crate for finishing every weekly quest"
+	return `A {name or "crate"} for finishing every weekly quest`
 end
 
 function QuestViewRules.doneCount(weekly: { Entry }): number

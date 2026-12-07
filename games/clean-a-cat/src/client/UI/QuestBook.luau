@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
@@ -349,7 +350,7 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		local chances = OddsBadge.attach(gift, s.crateIcon, "See the chances in the crate")
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do
-				task.spawn(listener, QuestRules.WEEK_CRATE)
+				task.spawn(listener, QuestRules.weekCrate(LiveFlags.isOn))
 			end
 		end)
 	elseif canSeeChances then
@@ -375,7 +376,7 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		Icons.draw(Icons.oddsIcon(), dice)
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do
-				task.spawn(listener, QuestRules.WEEK_CRATE)
+				task.spawn(listener, QuestRules.weekCrate(LiveFlags.isOn))
 			end
 		end)
 	end
@@ -399,7 +400,11 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		line.TextXAlignment = Enum.TextXAlignment.Left
 		line.Size = UDim2.new(1, 0, 0, s.crateLine + 4)
 		Kit.shrinkToFit(line, s.crateLine)
-		line.Text = QuestViewRules.crateLine(crateTaken)
+		local kind = QuestRules.weekCrate(LiveFlags.isOn)
+		line.Text = QuestViewRules.crateLine(
+			crateTaken,
+			if kind == QuestRules.WEEK_CRATE then nil else CrateRules.nameOf(kind)
+		)
 	end
 	if LiveFlags.isOn(QuestViewRules.TABS_FLAG) then
 		-- (questTabs) one clear bar with the count in words, in place of the pips
@@ -480,7 +485,7 @@ local function drawCrateBanner(
 		local chances = OddsBadge.attach(gift, pic, "See the chances in the crate")
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do
-				task.spawn(listener, QuestRules.WEEK_CRATE)
+				task.spawn(listener, QuestRules.weekCrate(LiveFlags.isOn))
 			end
 		end)
 	end

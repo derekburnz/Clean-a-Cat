@@ -288,6 +288,10 @@ end
 -- A pet's "what it gives" line for its tile, and whether it takes two lines: over the helper cap "+40% tips" then
 -- "+30% pay"; on a tile too narrow for "+18% tips or pay" (the smallest phones) "+18%" then "tips or pay".
 local function effectLines(group: CrateViewRules.Group, s: Sizes, cellW: number): (string, boolean)
+	local power = CrateViewRules.powerLines(group.kind, group.star)
+	if power then
+		return power, false -- (crateKinds) a Garden or Royal pet's one thing: "+8% faster wash"
+	end
 	local text = CrateViewRules.effectText(CrateRules.boost(group.kind, group.star), LiveFlags.isOn)
 	if string.find(text, ", ", 1, true) then
 		return (string.gsub(text, ", ", "\n")), true
@@ -342,7 +346,14 @@ local function shortLines(groups: { CrateViewRules.Group }, s: Sizes, cellW: num
 	end
 	local size = math.max(s.effect, TEXT_FLOOR)
 	for _, group in groups do
-		for _, text in { CrateViewRules.tileLines(CrateRules.boost(group.kind, group.star)) } do
+		local power = CrateViewRules.powerLines(group.kind, group.star)
+		-- typed, not an if-expression: CI's checker cannot loop over the union of the two tables' types
+		local lines: { string } =
+			{ CrateViewRules.tileLines(CrateRules.boost(group.kind, group.star)) }
+		if power then
+			lines = { power }
+		end
+		for _, text in lines do
 			if not BodyTextRules.fits(text, size, cellW - 8) then
 				return true
 			end
@@ -403,6 +414,11 @@ local function drawTile(
 		local lines: { string } = if helperLine and not LiveFlags.isOn(ONE_LINE_FLAG)
 			then { mine, theirs }
 			else { mine }
+		-- (crateKinds) a Garden or Royal pet does one thing wherever it sits: one line, its power
+		local power, powerShort = CrateViewRules.powerLines(group.kind, group.star)
+		if power and powerShort then
+			lines = { if fewWords then powerShort else power }
+		end
 		for index, text in lines do
 			local gives = words(if index == 1 then "Gives" else "GivesHelper", body, s.effect)
 			gives.LayoutOrder = if index == 1 then 4 else 7 -- (petPerks) the other perks go between, at 5 and 6

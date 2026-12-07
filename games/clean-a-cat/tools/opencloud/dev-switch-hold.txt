@@ -33,3 +33,4 @@ splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
 catVariants      # the 60 new cats (issue 1887) have no portraits yet: Model-Agent renders them, then the group upload. Until then every card and Index tile would show the stand-in face. Off the list once Portraits.luau has their ids
 catPassPaid      # the CatPass paid track waits for Derek's developer product (issue 1918) and Review-QA's check of the price and store text (issue 1883)
+crateKinds       # the Garden and Royal crates (issue 1892) wait for the Garden pet model CleanACat_Pet_Finn, which is still named Koi on main (Model-Agent's next pull request). Off the list once that model is on main

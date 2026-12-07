@@ -88,14 +88,53 @@ PerkRules.BIG_CAPS = table.freeze({
 	helperSpeed = 0.2,
 }) :: { [string]: number }
 
+-- (switch crateKinds, issue 1892; Design-Agent's table in features/crate-types.md) A Garden or Royal pet has one
+-- power in place of tips (CrateRules.POWERS), by its rarity, the same with bigSteps on or off:
+--   speed  beside the player their hand washes go this much faster (the `speed` perk); beside a helper that
+--          helper's washes do (workerSpeed)
+--   luck   rarer cats visit (the `rarer` perk), wherever the pet sits
+-- Stars multiply it as they do every line. With the switch on the two speed caps make room for the spec's 30%.
+PerkRules.POWER = table.freeze({
+	speed = table.freeze({
+		Common = 0.03,
+		Uncommon = 0.05,
+		Rare = 0.08,
+		Epic = 0.12,
+		Legendary = 0.16,
+	}),
+	luck = table.freeze({ Uncommon = 0.02, Rare = 0.04, Epic = 0.06, Legendary = 0.1 }),
+}) :: { [string]: { [string]: number } }
+PerkRules.POWER_PERK = table.freeze({ speed = "speed", luck = "rarer" }) :: { [string]: string }
+PerkRules.POWER_SPEED_CAP = 0.3
+
+-- A power pet's perk and its share at one star: ("speed", 0.08). Nil for a pet that gives tips.
+function PerkRules.power(kind: string): (string?, number)
+	local power = CrateRules.POWERS[kind]
+	local rarity = CrateRules.rarityOf(kind)
+	if power == nil or rarity == nil then
+		return nil, 0
+	end
+	return PerkRules.POWER_PERK[power], PerkRules.POWER[power][rarity] or 0
+end
+
 -- A pet's extra perks at one star, as the switch makes them; nil for a kind with no entry.
 function PerkRules.petExtra(kind: string, big: boolean?): { [string]: number }?
+	local perk, share = PerkRules.power(kind)
+	if perk then
+		return { [perk] = share }
+	end
 	return (if CrateRules.bigOn(big) then PerkRules.BIG_PETS else PerkRules.PETS)[kind]
 end
 
--- The most `perk` gives from pets and the Cat Index together, as the switch makes it.
-function PerkRules.cap(perk: string, big: boolean?): number
-	return (if CrateRules.bigOn(big) then PerkRules.BIG_CAPS else PerkRules.CAPS)[perk] or 0
+-- The most `perk` gives from pets and the Cat Index together, as the switch makes it. (crateKinds) The two speeds
+-- may reach POWER_SPEED_CAP; `kinds` is for tests.
+function PerkRules.cap(perk: string, big: boolean?, kinds: boolean?): number
+	local cap = (if CrateRules.bigOn(big) then PerkRules.BIG_CAPS else PerkRules.CAPS)[perk] or 0
+	local power = if kinds ~= nil then kinds else CrateRules.kindsOn()
+	if (perk == "speed" or perk == "helperSpeed") and power then
+		cap = math.max(cap, PerkRules.POWER_SPEED_CAP)
+	end
+	return cap
 end
 
 -- Player attribute: the share faster the player's hand wash steps go (the capped `speed`), nil with none. The
@@ -124,11 +163,14 @@ end
 
 -- The perks of every pet in `slots` (the player's own slots) added together, with `more` on top (the Cat Index's
 -- permanent bonuses), each extra kind at most its cap. Tips are the plain sum: their rules are CrateRules'.
+-- (crateKinds) `every` is every slot that counts now (the helpers' too): a luck pet brings rarer cats from any of
+-- them, so a Royal pet put beside a helper still does its one thing.
 function PerkRules.total(
 	pets: { CrateRules.Pet },
 	slots: { string },
 	more: Perks?,
-	big: boolean?
+	big: boolean?,
+	every: { string }?
 ): Perks
 	local out = PerkRules.none()
 	local into = out :: any
@@ -139,6 +181,13 @@ function PerkRules.total(
 			for _, perk in PerkRules.EXTRA do
 				into[perk] += one[perk]
 			end
+		elseif
+			pet.slot ~= nil
+			and every ~= nil
+			and table.find(every, pet.slot)
+			and CrateRules.POWERS[pet.kind] == "luck"
+		then
+			out.rarer += PerkRules.ofPet(pet.kind, pet.star, big).rarer
 		end
 	end
 	if more then
@@ -155,6 +204,22 @@ function PerkRules.total(
 		into[perk] = math.min(into[perk], PerkRules.cap(perk, big))
 	end
 	return out
+end
+
+-- (crateKinds) How much faster the helper with `slots` washes for the speed pets beside them: their shares added.
+-- PerkRules.helperSeconds caps it together with the player's own helper speed.
+function PerkRules.workerSpeed(pets: { CrateRules.Pet }, slots: { string }): number
+	local total = 0
+	for _, pet in pets do
+		if
+			pet.slot ~= nil
+			and table.find(slots, pet.slot)
+			and CrateRules.POWERS[pet.kind] == "speed"
+		then
+			total += PerkRules.ofPet(pet.kind, pet.star).speed
+		end
+	end
+	return total
 end
 
 -- A share as its line writes it: whole percents plain ("5%"), anything else to one decimal place ("7.5%").

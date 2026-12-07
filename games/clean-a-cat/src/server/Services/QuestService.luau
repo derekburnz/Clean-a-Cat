@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -118,11 +119,16 @@ local function onWashed(player: Player, facts: QuestRules.Facts)
 		end
 		QuestService.done:Fire(player, daily, #done - daily)
 	end
-	local crateGiven = crate and PetService.give(player, QuestRules.WEEK_CRATE, 1)
+	local crateKind = QuestRules.weekCrate(LiveFlags.isOn) -- (crateKinds) a Garden Crate with the switch on
+	local crateGiven = crate and PetService.give(player, crateKind, 1)
 	if crateGiven then
 		Telemetry.event(player, "crate_earned", 1, { "quest" })
 	end
-	local text = QuestRules.noticeText(done, crateGiven)
+	local text = QuestRules.noticeText(
+		done,
+		crateGiven,
+		if crateKind == QuestRules.WEEK_CRATE then nil else CrateRules.nameOf(crateKind)
+	)
 	-- (switch spaSupplies, issue 1615) spa supplies on top: Bubble Shampoo for the day's last daily quest, Speedy
 	-- Soap when every weekly quest is done. Nothing with the switch off.
 	local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
