@@ -29,7 +29,9 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TrailRules = require(Shared:WaitForChild("TrailRules"))
+local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local Icons =
@@ -41,6 +43,12 @@ local FloorTrail = {}
 FloorTrail.FLAG = "tutorialTrail"
 FloorTrail.LINE_FLAG = "trailLine"
 FloorTrail.GOAL_FLAG = "goalArrow"
+-- (switch trailDoor, issue 2004; Sync-Agent's launch path run, 2026-12-07: "the yellow floor line from the kitten
+-- pickup to the first tub runs into the shop's front window instead of through the door ... a new player who follows
+-- it walks into the wall and gets stuck") In the walk-in spa the trail goes through the doorway whenever the front
+-- wall is between the player and the spot: the line bends at the door, and the arrows lead to the door first. The
+-- same rule the customers walk by (WalkRules.doorVia).
+FloorTrail.DOOR_FLAG = "trailDoor"
 FloorTrail.GOAL_SIZE = 110 -- px: the goal arrow's box (the plain arrow is 72)
 FloorTrail.GOAL_HEIGHT = 5 -- studs over the spot: just over a tub or a cat, not high in the air
 FloorTrail.GOAL_BOB = 1.2 -- studs
@@ -66,6 +74,8 @@ local phase = 0
 local clock = 0
 local stepping: RBXScriptConnection? = nil
 local line: TrailLine.Handle? = nil -- the guide line drawn now (trailLine)
+local bent: TrailLine.LineHandle? = nil -- (trailDoor) the guide line through the doorway, in place of `line`
+local bentAt = 0 -- os.clock() of its last draw
 local shownPlain = false -- shown with `plain` (no goal marks), kept for a re-show on a switch change
 local goal = false -- the spot is marked the goalArrow way (big arrow, bigger ring, both looks)
 local arrowHidden = false -- (onePointer) the pill pointer points at the pill here, so the arrow over the spot hides
@@ -121,6 +131,20 @@ local function feet(): (Vector3?, number)
 	return rootPart.Position, rootPart.Position.Y - rootPart.Size.Y / 2 - legs + 0.05
 end
 
+-- (trailDoor) The doorway the way from `from` to `to` goes through, or nil: the same side of the walk-in spa's
+-- front wall, another spa than the walk-in one, or the switch off.
+local function doorway(from: Vector3, to: Vector3): Vector3?
+	if not LiveFlags.isOn(FloorTrail.DOOR_FLAG) or not SpaLayout.inside() then
+		return nil
+	end
+	local slot = SpaLayout.slotOf(Players.LocalPlayer)
+	if slot == nil then
+		return nil
+	end
+	local door = SpaLayout.slotSpot(SpaLayout.DOOR_SPOT, slot)
+	return WalkRules.doorVia(from, to, door.Position, door.LookVector)
+end
+
 -- The ring on the floor round the spot and the arrow bobbing over it.
 local function drawSpot(target: Vector3, floorY: number, still: boolean)
 	local r = ring
@@ -150,8 +174,10 @@ local function draw(dt: number)
 		clock += dt
 	end
 	local from, floorY = feet()
+	-- (trailDoor) to the doorway first while the front wall is in the way
+	local lead = if from then doorway(from, target) or target else target
 	local marks = if from
-		then TrailRules.marks(from, target, floorY, if still then 0.5 else phase)
+		then TrailRules.marks(from, lead, floorY, if still then 0.5 else phase)
 		else {}
 	for index = 1, TrailRules.MAX_MARKS do
 		local arrow = arrows[index]
@@ -176,12 +202,21 @@ local function draw(dt: number)
 	drawSpot(target, floorY, still)
 end
 
+local function dropBent()
+	local drawn = bent
+	bent = nil
+	if drawn then
+		drawn.destroy()
+	end
+end
+
 local function dropLine()
 	local drawn = line
 	line = nil
 	if drawn then
 		drawn.destroy()
 	end
+	dropBent()
 end
 
 -- The guide line, redrawn from the feet each frame; gone while the player is near the spot. With goalArrow the
@@ -206,6 +241,28 @@ local function drawLine(dt: number)
 		dropLine()
 		return
 	end
+	local door = doorway(a, b)
+	if door then
+		-- (trailDoor) two legs: to the doorway and on to the spot
+		local straight = line
+		line = nil
+		if straight then
+			straight.destroy()
+		end
+		local now = os.clock()
+		local path: TrailLine.LineHandle
+		if bent then
+			path = bent
+		else
+			path = TrailLine.new()
+			bent = path
+			bentAt = now
+		end
+		path.draw({ a, Vector3.new(door.X, floorY, door.Z), b }, math.min(now - bentAt, 0.1))
+		bentAt = now
+		return
+	end
+	dropBent()
 	local drawn = line
 	if drawn then
 		drawn.update(a, b)
