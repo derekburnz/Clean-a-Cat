@@ -328,6 +328,94 @@ return function()
 		end)
 	end)
 
+	-- (issue 1968) Roblox has taken the Robux by the time a receipt arrives, so it is always honoured
+	describe("CatPassRules late receipts", function()
+		local AFTER = SEASON.endsAt + 30
+		local GONE: CatPassRules.Season = {
+			number = 99,
+			startsAt = 1,
+			endsAt = 2,
+			pet = SEASON.pet,
+			product = "CatPass99",
+		}
+
+		it("buys for its own season as before", function()
+			local pass = fresh()
+			pass.points = 250
+			local rewards, how = CatPassRules.honour(pass, SEASON, NOW)
+			expect(how).to.equal("season")
+			expect(#rewards).to.equal(2)
+			expect(pass.owned).to.equal(true)
+			expect(pass.credit).to.equal(false)
+		end)
+
+		it("still counts the season's points when the receipt lands just after it ended", function()
+			local pass = fresh()
+			pass.points = 320
+			pass.free["1"] = true
+			local rewards, how = CatPassRules.honour(pass, SEASON, AFTER)
+			expect(how).to.equal("season")
+			expect(#rewards).to.equal(3) -- paid levels 1 to 3, bought with the points the season had
+			local owed = CatPassRules.roll(pass, AFTER)
+			expect(#owed).to.equal(2) -- free 2 and 3 only: no paid reward is given twice
+			expect(pass.credit).to.equal(false)
+		end)
+
+		it("gives the season running now when the save has moved on", function()
+			local pass = fresh()
+			pass.points = 150
+			local rewards, how = CatPassRules.honour(pass, GONE, NOW)
+			expect(how).to.equal("now")
+			expect(#rewards).to.equal(1)
+			expect(pass.owned).to.equal(true)
+		end)
+
+		it(
+			"keeps a credit when no season can take it, and the next season owns its paid track",
+			function()
+				-- the save rolled out of the season before the receipt came, and no season runs
+				local pass = fresh()
+				CatPassRules.roll(pass, AFTER)
+				expect(pass.season).to.equal(0)
+				local rewards, how = CatPassRules.honour(pass, SEASON, AFTER)
+				expect(how).to.equal("credit")
+				expect(#rewards).to.equal(0)
+				expect(pass.credit).to.equal(true)
+				-- it waits between seasons, and survives the save
+				expect(#CatPassRules.roll(pass, AFTER + 60)).to.equal(0)
+				local saved = CatPassRules.clean(pass)
+				expect(saved.credit).to.equal(true)
+				expect(saved.owned).to.equal(false)
+				-- the next season the save enters is owned from the start, and the credit is spent
+				saved.season = 0
+				CatPassRules.roll(saved, NOW)
+				expect(saved.season).to.equal(SEASON.number)
+				expect(saved.owned).to.equal(true)
+				expect(saved.credit).to.equal(false)
+			end
+		)
+
+		it(
+			"turns a second receipt for an owned season into a credit, never into nothing",
+			function()
+				local pass = fresh()
+				pass.owned = true
+				local _, how = CatPassRules.honour(pass, SEASON, NOW)
+				expect(how).to.equal("credit")
+				expect(pass.credit).to.equal(true)
+			end
+		)
+
+		it("stops selling in the season's last minutes", function()
+			expect(CatPassRules.sells(SEASON, NOW)).to.equal(true)
+			expect(CatPassRules.sells(SEASON, SEASON.startsAt - 1)).to.equal(false)
+			local stop = SEASON.endsAt - CatPassRules.SELL_STOP_SECONDS
+			expect(CatPassRules.sells(SEASON, stop - 1)).to.equal(true)
+			expect(CatPassRules.sells(SEASON, stop)).to.equal(false)
+			expect(CatPassRules.sells(SEASON, SEASON.endsAt)).to.equal(false)
+		end)
+	end)
+
 	describe("CatPassRules save", function()
 		it("cleans a damaged record into a safe one", function()
 			local pass = CatPassRules.clean({
