@@ -3,6 +3,7 @@ return function()
 	local CatPassRules = require(game:GetService("ReplicatedStorage").Shared.CatPassRules)
 	local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
 	local FinishRules = require(game:GetService("ReplicatedStorage").Shared.FinishRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 	local SupplyRules = require(game:GetService("ReplicatedStorage").Shared.SupplyRules)
 
 	local SEASON = CatPassRules.SEASONS[1]
@@ -96,6 +97,64 @@ return function()
 			expect(free[24].crate).to.equal("good")
 			expect(free[30].kind).to.equal("pet")
 			expect(free[30].item).to.equal(SEASON.pet)
+		end)
+
+		it("puts the paid track's best things early with passPaidEarly (issue 1983)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[CatPassRules.PAID_EARLY_FLAG]).to.equal(true)
+			local paid = CatPassRules.rewards(SEASON, CatPassRules.PAID, true)
+			expect(#paid).to.equal(CatPassRules.LEVELS)
+			expect(paid[1].item).to.equal("FlowerCrown")
+			for _, level in { 1, 8, 20 } do
+				expect(paid[level].kind).to.equal("outfit")
+			end
+			for _, level in { 4, 15 } do
+				expect(paid[level].kind).to.equal("theme")
+			end
+			for _, level in { 2, 6, 12, 22, 27 } do
+				expect(paid[level].kind).to.equal("credit")
+				expect(paid[level].count).to.equal(2)
+			end
+			expect(paid[30].kind).to.equal("pet")
+			expect(paid[30].star).to.equal(2)
+			expect((paid[30].also :: CatPassRules.Reward).kind).to.equal("frame")
+			-- every other level is coins, 1,000 at level 3 rising to 10,000 at level 29, never falling
+			expect(paid[3].coins).to.equal(1000)
+			expect(paid[29].coins).to.equal(10000)
+			local last = 0
+			local coinLevels = 0
+			for level = 1, CatPassRules.LEVELS do
+				local reward = paid[level]
+				expect(reward.kind == "crate").to.equal(false) -- nothing random
+				if reward.kind == "coins" then
+					coinLevels += 1
+					local amount = reward.coins :: number
+					expect(amount >= last).to.equal(true)
+					expect(amount % 100).to.equal(0)
+					last = amount
+				end
+			end
+			expect(coinLevels).to.equal(19)
+			-- the same things as the first order: three outfits, two themes, five pairs of Finish now, the pet
+			local old = CatPassRules.rewards(SEASON, CatPassRules.PAID, false)
+			local function things(track: { CatPassRules.Reward }): string
+				local names: { string } = {}
+				for _, reward in track do
+					if
+						reward.kind == "outfit"
+						or reward.kind == "theme"
+						or reward.kind == "pet"
+					then
+						table.insert(names, `{reward.kind}:{reward.item}`)
+					end
+				end
+				table.sort(names)
+				return table.concat(names, ",")
+			end
+			expect(things(paid)).to.equal(things(old))
+			-- the free track is the same either way
+			expect(CatPassRules.rewards(SEASON, CatPassRules.FREE, true)).to.equal(
+				CatPassRules.rewards(SEASON, CatPassRules.FREE, false)
+			)
 		end)
 
 		it("follows the spec's paid track", function()
