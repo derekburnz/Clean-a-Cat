@@ -377,4 +377,184 @@ return function()
 			expect(HotelRules.BIG_AREA_ASSET).never.to.equal(HotelRules.AREA_ASSET)
 		end)
 	end)
+
+	-- Switch hotelPets (issue 2001): the rooms take the player's spare pets. Design-Agent's numbers, 2026-12-07.
+	describe("HotelRules with the player's pets", function()
+		local function pets(): { any }
+			return {
+				{ id = 1, kind = "Clover", star = 1 }, -- Common, in the pen
+				{ id = 2, kind = "Blaze", star = 3 }, -- Legendary, in the pen
+				{ id = 3, kind = "Dragon", star = 2, slot = "player" }, -- Epic, helping
+				{ id = 4, kind = "Angler", star = 1 }, -- Rare, in the pen
+			}
+		end
+
+		it("is a switch that is off by default and needs the bigger hotel", function()
+			expect(table.find(LiveFlags.KEYS, HotelRules.PETS_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[HotelRules.PETS_FLAG]).to.equal(true)
+			local function none(_flag: string): boolean
+				return false
+			end
+			expect(HotelRules.petsHere(none)).to.equal(false)
+			-- the switch alone is not enough: hotelBig carries the lengths a pet's pay is built on
+			local function petsOnly(flag: string): boolean
+				return flag == HotelRules.PETS_FLAG
+			end
+			expect(HotelRules.petsHere(petsOnly)).to.equal(false)
+		end)
+
+		it("pays base times rarity times stars, 2.4 times base at the most", function()
+			expect(HotelRules.petPay(10, "Rare", 1)).to.equal(150)
+			expect(HotelRules.petPay(30, "Rare", 1)).to.equal(400)
+			expect(HotelRules.petPay(60, "Rare", 1)).to.equal(750)
+			expect(HotelRules.petPay(480, "Rare", 1)).to.equal(4000)
+			expect(HotelRules.petPay(60, "Common", 1)).to.equal(450)
+			expect(HotelRules.petPay(60, "Uncommon", 1)).to.equal(600)
+			expect(HotelRules.petPay(60, "Epic", 1)).to.equal(975)
+			expect(HotelRules.petPay(60, "Legendary", 1)).to.equal(1200)
+			expect(HotelRules.petPay(60, "Rare", 2)).to.equal(938)
+			expect(HotelRules.petPay(60, "Rare", 3)).to.equal(1125)
+			expect(HotelRules.petPay(480, "Legendary", 3)).to.equal(9600)
+			-- nothing pays more than 2.4 times its base
+			for _, minutes in HotelRules.MINUTES do
+				for rarity in HotelRules.PET_RARITY_TIMES do
+					for star = 1, #HotelRules.PET_STAR_TIMES do
+						local most = HotelRules.MINUTE_PAY[minutes] * 2.4
+						expect(HotelRules.petPay(minutes, rarity, star) <= most + 0.5).to.equal(
+							true
+						)
+					end
+				end
+			end
+			-- a length that is not offered pays nothing; an unknown rarity or star count pays as the lowest
+			expect(HotelRules.petPay(240, "Rare", 1)).to.equal(0)
+			expect(HotelRules.petPay(60, "Mythic", 1)).to.equal(450)
+			expect(HotelRules.petPay(60, "Rare", 9)).to.equal(750)
+		end)
+
+		it("lists the spare pets: in the pen and not asleep, best pay first", function()
+			local stays: { [string]: HotelRules.Stay } = {}
+			local ids: { number } = {}
+			for _, pet in HotelRules.spare(pets(), stays) do
+				table.insert(ids, pet.id)
+			end
+			expect(table.concat(ids, ",")).to.equal("2,4,1")
+			HotelRules.bookPet(stays, 1, 60, pets()[2], 1000)
+			ids = {}
+			for _, pet in HotelRules.spare(pets(), stays) do
+				table.insert(ids, pet.id)
+			end
+			expect(table.concat(ids, ",")).to.equal("4,1")
+			expect(HotelRules.away(stays)[2]).to.equal(true)
+			expect(HotelRules.away(stays)[4]).to.equal(nil)
+		end)
+
+		it("books only a pet the player has, in the pen, awake, into a free open room", function()
+			local stays: { [string]: HotelRules.Stay } = {}
+			local own = pets()
+			expect(HotelRules.canBookPet(stays, 2, 1, 60, own, 1)).to.equal(true)
+			local ok, why = HotelRules.canBookPet(stays, 2, 1, 60, own, 99)
+			expect(ok).to.equal(false)
+			expect(why).to.equal("Pick one of your pets")
+			ok, why = HotelRules.canBookPet(stays, 2, 1, 60, own, 3)
+			expect(ok).to.equal(false)
+			expect(why).to.equal("That pet is helping in the spa")
+			ok = HotelRules.canBookPet(stays, 2, 3, 60, own, 1)
+			expect(ok).to.equal(false) -- room 3 is not built
+			ok = HotelRules.canBookPet(stays, 2, 1, 240, own, 1)
+			expect(ok).to.equal(false) -- only the new lengths
+			ok = HotelRules.canBookPet(stays, 2, 1.5, 60, own, 1)
+			expect(ok).to.equal(false)
+			local stay = HotelRules.bookPet(stays, 1, 60, own[1], 1000)
+			expect(stay.pet).to.equal(1)
+			expect(stay.kind).to.equal("Clover")
+			expect(stay.rarity).to.equal("Common")
+			expect(stay.star).to.equal(1)
+			expect(stay.minutes).to.equal(60)
+			expect(stay.endsAt).to.equal(1000 + 3600)
+			-- the same pet cannot sleep twice, and a full room takes nobody
+			ok, why = HotelRules.canBookPet(stays, 2, 2, 60, own, 1)
+			expect(ok).to.equal(false)
+			expect(why).to.equal("That pet is already asleep")
+			ok = HotelRules.canBookPet(stays, 2, 1, 60, own, 4)
+			expect(ok).to.equal(false)
+		end)
+
+		it(
+			"pays a pet's stay by its own rarity and stars, whatever the switches say later",
+			function()
+				local stays: { [string]: HotelRules.Stay } = {}
+				local stay = HotelRules.bookPet(stays, 1, 480, pets()[2], 0)
+				expect(HotelRules.payStay(stay, true)).to.equal(9600)
+				expect(HotelRules.payStay(stay, false)).to.equal(9600)
+				-- checkout frees the pet
+				expect(#HotelRules.checkOut(stays, nil, 480 * 60 - 1)).to.equal(0)
+				expect(HotelRules.away(stays)[2]).to.equal(true)
+				local out = HotelRules.checkOut(stays, nil, 480 * 60)
+				expect(#out).to.equal(1)
+				expect(out[1].stay.pet).to.equal(2)
+				expect(HotelRules.away(stays)[2]).to.equal(nil)
+			end
+		)
+
+		it("keeps a well formed pet stay through a save and drops a broken one", function()
+			local good = {
+				kind = "Blaze",
+				rarity = "Legendary",
+				hours = 1,
+				minutes = 60,
+				endsAt = 500,
+				pet = 2,
+				star = 3,
+			}
+			local cleaned = HotelRules.cleanStays({ ["1"] = good })
+			expect(cleaned["1"].pet).to.equal(2)
+			expect(cleaned["1"].star).to.equal(3)
+			expect(cleaned["1"].rarity).to.equal("Legendary")
+			expect(HotelRules.isStranger("1", good)).to.equal(false)
+			-- the rarity is read from the pet's kind, never trusted from the save
+			local lied = table.clone(good)
+			lied.rarity = "Common"
+			expect(HotelRules.cleanStays({ ["1"] = lied })["1"].rarity).to.equal("Legendary")
+			local function broken(change: (stay: any) -> ()): any
+				local stay = table.clone(good)
+				change(stay)
+				return stay
+			end
+			local bad = {
+				broken(function(stay)
+					stay.pet = "2"
+				end),
+				broken(function(stay)
+					stay.pet = 0
+				end),
+				broken(function(stay)
+					stay.pet = 1.5
+				end),
+				broken(function(stay)
+					stay.star = 4
+				end),
+				broken(function(stay)
+					stay.star = nil
+				end),
+				broken(function(stay)
+					stay.minutes = nil
+				end),
+				broken(function(stay)
+					stay.kind = "NoSuchPet"
+				end),
+			}
+			for _, stay in bad do
+				expect(HotelRules.cleanStays({ ["1"] = stay })["1"]).to.equal(nil)
+			end
+			-- a pet a newer server has is a stranger: parked, never lost (saveKeep)
+			expect(HotelRules.isStranger("1", bad[7])).to.equal(true)
+			expect(HotelRules.isStranger("1", bad[4])).to.equal(true)
+			-- a cat's stay still cleans as before, with no pet on it
+			local cat = HotelRules.cleanStays({ ["2"] = { kind = "Mochi", hours = 1, endsAt = 9 } })
+			for _, stay in cat do
+				expect(stay.pet).to.equal(nil)
+			end
+		end)
+	end)
 end
