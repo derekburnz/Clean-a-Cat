@@ -898,6 +898,27 @@ local SCENES = {
 			UI.showCrate("normal", 1, CrateViewRules.rows("normal", { Clover = true }))
 		end,
 	},
+	-- (crateTypes, issue 1892) The Bubble Crate: ten pets, the luck counter's line under the count and its rule on
+	-- the chance list, with Open crate and the Robux rows, the tallest it gets.
+	{
+		"CrateTypes",
+		function()
+			flag("crateWindow", true)
+			flag("crateShop", true)
+			flag("crateTypes", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CrateLuck_normal", 4)
+			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
+			local prices: { [string]: number } = { CrateOne = 99, CrateFive = 399 }
+			UI.setCrateShop(CrateViewRules.shopRows("normal", true, function(key: string): unknown
+				return prices[key]
+			end))
+			UI.showCrate(
+				"normal",
+				3,
+				CrateViewRules.rows("normal", { Clover = true, Pearl = true })
+			)
+		end,
+	},
 	{
 		"CrateGood",
 		function()

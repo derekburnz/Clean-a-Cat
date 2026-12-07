@@ -17,11 +17,13 @@
 -- any tap, and Roblox's own prompt is the confirm. Open crate closes the window, so the player sees the lid open in
 -- the world; a buy leaves it open, so the count goes up in front of them. UI never fires remotes:
 -- CrateWindowController sends the open and the buy, and the server rolls.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
@@ -46,6 +48,9 @@ local BUY_PIC_TINY = 22 -- real px: on the very shortest screens, where Open cra
 local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 4 -- design px below the middle on a short screen (Window's default is 33)
+local SHORT_LINES = 4 -- lines of pets a short screen shows before the list scrolls (crateTypes' ten pets are five)
+local GRID_EDGE = 4 -- design px kept clear inside the pet list, for the rows' outlines
+local SCROLL_BAR = 8 -- design px: the pet list's scroll bar, beside the rows
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -114,6 +119,8 @@ type Parts = {
 	right: Frame,
 	rightList: UIListLayout,
 	grid: Frame,
+	scroll: ScrollingFrame,
+	scrollLayout: UIGridLayout,
 	gridLayout: UIGridLayout,
 	sum: TextLabel,
 }
@@ -219,7 +226,7 @@ local perkListeners: { (text: string) -> () } = {}
 
 local function drawRow(
 	row: CrateViewRules.Row,
-	grid: Frame,
+	grid: GuiObject,
 	order: number,
 	s: Sizes,
 	cellW: number,
@@ -535,7 +542,7 @@ local function drawBuy(
 	end)
 end
 
-local function clearGrid(grid: Frame)
+local function clearGrid(grid: GuiObject)
 	for _, child in grid:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -575,6 +582,15 @@ local function redraw()
 	p.have.TextSize = s.have
 	p.have.Size = UDim2.new(1, 0, 0, s.have + 6) -- AutomaticSize grows it when larger text wraps
 	p.have.Text = CrateViewRules.haveLine(shownKind, held)
+	-- (crateTypes) the luck counter under the count: "Epic or better in 4"
+	local luck = CrateViewRules.luckText(
+		shownKind,
+		Players.LocalPlayer:GetAttribute(CrateRules.LUCK_ATTRIBUTE_PREFIX .. shownKind)
+	)
+	if luck then
+		-- on a short screen it joins the count on one line, so the box stays short enough for the Robux rows
+		p.have.Text ..= if short then ` \u{00B7} {luck}` else `\n{luck}`
+	end
 	p.open.Visible = held > 0
 	p.open.Size = UDim2.new(1, 0, 0, s.open)
 	p.open.TextSize = s.openText
@@ -596,11 +612,27 @@ local function redraw()
 	-- every pet with its chance, two to a line
 	local rightW = width - 2 * s.pad - s.boxW - s.gap
 	p.right.Size = UDim2.fromOffset(rightW, 0)
-	local cellW = math.floor((rightW - s.rowGap) / 2)
-	p.gridLayout.CellSize = UDim2.fromOffset(cellW, s.rowH)
+	-- (crateTypes, issue 1892) on a short screen a list longer than SHORT_LINES lines (one less with the luck
+	-- counter's longer rule under it) scrolls in its own frame, so the window stays on a phone's screen; the bar at
+	-- its right shows there is more. That frame keeps GRID_EDGE clear on every side inside it, so no row's outline is
+	-- cut by its edge. Every other list draws as before.
+	local lines = math.ceil(#rows / 2)
+	local luck = CrateRules.luckLine(shownKind) ~= nil -- its rule makes the line under the list longer
+	local shown = if short
+		then math.min(lines, if luck then SHORT_LINES - 1 else SHORT_LINES)
+		else lines
+	local scrolls = shown < lines
+	local holder: GuiObject = if scrolls then p.scroll else p.grid
+	local layout = if scrolls then p.scrollLayout else p.gridLayout
+	p.grid.Visible, p.scroll.Visible = not scrolls, scrolls
+	local cellW = if scrolls
+		then math.floor((rightW - 2 * GRID_EDGE - SCROLL_BAR - s.rowGap) / 2)
+		else math.floor((rightW - s.rowGap) / 2)
+	layout.CellSize = UDim2.fromOffset(cellW, s.rowH)
 	local rowGap = if tiny then 2 else s.rowGap
-	p.gridLayout.CellPadding = UDim2.fromOffset(s.rowGap, rowGap)
+	layout.CellPadding = UDim2.fromOffset(s.rowGap, rowGap)
 	clearGrid(p.grid)
+	clearGrid(p.scroll)
 	-- (crateRowFit) one look for the whole list: gems for every row as soon as one row's pill cannot fit
 	local gems = false
 	if LiveFlags.isOn(CrateViewRules.ROW_FIT_FLAG) then
@@ -609,12 +641,15 @@ local function redraw()
 		end
 	end
 	for index, row in rows do
-		drawRow(row, p.grid, index, s, cellW, gems)
+		drawRow(row, holder, index, s, cellW, gems)
 	end
-	local lines = math.ceil(#rows / 2)
 	p.grid.Size = UDim2.new(1, 0, 0, lines * s.rowH + math.max(lines - 1, 0) * rowGap)
+	p.scroll.Size =
+		UDim2.new(1, 0, 0, shown * s.rowH + math.max(shown - 1, 0) * rowGap + 2 * GRID_EDGE)
+	p.scroll.CanvasSize =
+		UDim2.fromOffset(0, lines * s.rowH + math.max(lines - 1, 0) * rowGap + 2 * GRID_EDGE)
 	p.sum.TextSize = s.sum
-	p.sum.Text = PlainWordsRules.now(CrateViewRules.SUM_LINE)
+	p.sum.Text = PlainWordsRules.now(CrateViewRules.sumLine(shownKind))
 	p.sum.Parent = if sumInBox then p.box else p.right
 	p.sum.LayoutOrder = if sumInBox then 5 else 2
 	p.sum.TextXAlignment = if sumInBox then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
@@ -728,6 +763,26 @@ function CrateWindow.build(root: Instance): Frame
 	local rightList = list(right, false, 8)
 	local grid = frame("Pets", right)
 	grid.LayoutOrder = 1
+	-- (crateTypes) the list's scrolling holder, shown in the grid's place only when the list scrolls
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "PetsScroll"
+	scroll.LayoutOrder = 1
+	scroll.Visible = false
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.ScrollBarThickness = SCROLL_BAR
+	scroll.ScrollBarImageColor3 = Kit.LINE_STRONG
+	scroll.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	local scrollPad = Instance.new("UIPadding")
+	scrollPad.PaddingLeft, scrollPad.PaddingRight = UDim.new(0, GRID_EDGE), UDim.new(0, GRID_EDGE)
+	scrollPad.PaddingTop, scrollPad.PaddingBottom = UDim.new(0, GRID_EDGE), UDim.new(0, GRID_EDGE)
+	scrollPad.Parent = scroll
+	local scrollLayout = Instance.new("UIGridLayout")
+	scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	scrollLayout.FillDirection = Enum.FillDirection.Horizontal
+	scrollLayout.Parent = scroll
+	scroll.Parent = right
 	local gridLayout = Instance.new("UIGridLayout")
 	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	gridLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -758,6 +813,8 @@ function CrateWindow.build(root: Instance): Frame
 		right = right,
 		rightList = rightList,
 		grid = grid,
+		scroll = scroll,
+		scrollLayout = scrollLayout,
 		gridLayout = gridLayout,
 		sum = sum,
 	}

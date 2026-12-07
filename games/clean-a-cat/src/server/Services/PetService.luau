@@ -50,6 +50,11 @@ function PetService.show(player: Player)
 	end
 	for _, kind in CrateRules.KINDS do
 		player:SetAttribute(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind, save.crates[kind] or 0)
+		-- (crateTypes) crates until the luck counter's sure Epic or better
+		local luck = if CrateRules.hasLuck(kind)
+			then CrateRules.luckLeft((save.crateLuck or {})[kind])
+			else nil
+		player:SetAttribute(CrateRules.LUCK_ATTRIBUTE_PREFIX .. kind, luck)
 	end
 	local inSlot: { [string]: string } = {}
 	for _, pet in save.pets do
@@ -216,6 +221,13 @@ end
 function PetService.Init(_services: { [string]: any }) end
 
 function PetService.Start()
+	-- (crateTypes) the luck counter's attribute comes and goes with the switch
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateRules.TYPES_FLAG)
+		:Connect(function()
+			for _, player in Players:GetPlayers() do
+				PetService.show(player)
+			end
+		end)
 	NetService.on("RequestOpenCrate", { perSecond = 1, burst = 2 }, onOpen)
 	NetService.on("RequestPlacePet", { perSecond = 2, burst = 4 }, onPlace)
 	NetService.on("RequestFusePets", { perSecond = 1, burst = 2 }, onFuse)

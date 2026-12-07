@@ -246,7 +246,27 @@ function CrateViewRules.title(kind: string): string
 	if kind == "star" then
 		return "Star crate" -- the check in card's day 7 crate (switch checkinPlus, issue 1286)
 	end
+	if kind == "normal" and CrateRules.typesOn() then
+		return CrateRules.TYPE_NAMES.normal -- (crateTypes, issue 1892) the Bubble Crate
+	end
 	return if kind == "good" then CrateRules.goodName() else "Crate"
+end
+
+-- (crateTypes) The luck counter's line under the crate, short enough for one line on a phone: "Epic in 4", "Next is
+-- Epic!" (the chance list says the rule in full: Epic or better). Nil
+-- for a crate with no counter or a count not known yet.
+function CrateViewRules.luckText(kind: string, left: unknown): string?
+	if not CrateRules.hasLuck(kind) or type(left) ~= "number" then
+		return nil
+	end
+	local n = math.clamp(math.floor(left), 1, CrateRules.LUCK_COUNT)
+	return if n == 1 then "Next is Epic!" else `Epic in {n}`
+end
+
+-- The chance list's closing line for `kind`: the sum line, with the luck counter's rule where there is one.
+function CrateViewRules.sumLine(kind: string): string
+	local luck = CrateRules.luckLine(kind)
+	return if luck then `{CrateViewRules.SUM_LINE} {luck}` else CrateViewRules.SUM_LINE
 end
 
 -- The line under the crate: how many of this kind the player holds. The good crate is the day 2 gift.

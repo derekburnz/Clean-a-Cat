@@ -9,6 +9,7 @@ type Save = {
 	pets: { CrateRules.Pet },
 	nextPetId: number,
 	workers: { [string]: any },
+	crateLuck: { [string]: number }?,
 }
 
 local function newSave(): Save
