@@ -5,14 +5,12 @@ description: How a thread hands a reviewed pull request to GitHub auto-merge ins
 
 # Merge and publish
 
-GitHub Actions takes the waiting out of the pipeline. The workflows live in the repo, so they work the same from a cloud thread, the owner's PC or the owner's phone.
-
 ## 1. Queue a merge with GitHub auto-merge
 
 Rule: a pull request merges once a separate reviewer has passed its exact head and the required check is green. Nobody waits on CI by hand. Auto-merge waits for main's required check (the ruleset in `docs/setup-guide.md` step 9): `Rojo sourcemap, luau-lsp, Selene, StyLua`.
 
 1. Queue only a pull request you would merge by hand right now apart from CI: the reviewer's findings are addressed, its test plan is written, it targets `main`, it is not a draft and it has no `on-hold` label.
-2. Turn auto-merge on with a merge commit (never squash or rebase, so history stays one shape). With the GitHub tools: enable auto-merge with merge method MERGE. From a shell: `gh pr merge <n> --auto --merge`.
+2. Turn auto-merge on with a merge commit (never squash or rebase, so history stays one shape). From a cloud thread: `gh api -X PUT repos/derekburnz/Clean-a-Cat/pulls/<n>/ccr/auto_merge -f merge_method=MERGE` (`gh pr` uses GraphQL, which is refused).
 3. End your turn. A failed check leaves auto-merge on: push the fix and it merges once the new run passes. A push after the review needs the reviewer to confirm the new head first (a push that only merges main in is "same code" and needs only a quick confirmation). A merge conflict blocks auto-merge: merge main in by hand, resolve and push. Never force-push.
 4. When GitHub refuses because the pull request is already green ("clean status"), merge it directly with a merge commit, or add the `automerge` label: the `automerge` workflow merges it once both required checks pass on its newest commit, and drops the label with a comment on a conflict.
 5. A green pull request that stays "blocked" with required checks "expected" usually has a cancelled run as its newest. Turn auto-merge off and on again to start a fresh run.
@@ -68,7 +66,7 @@ When the owner does ask:
 
 ## 5. Other Open Cloud jobs
 
-The starter repo also ships:
+Also in the repo:
 - `upload-asset.yml`: uploads pictures (Image or Decal) or sounds (Audio) from the repo, one file or a batch, from any branch, and prints each `rbxassetid`. The owner of the upload is the group in `ROBLOX_GROUP_ID`, else the user in `ROBLOX_OWNER_USER_ID`. Every run makes new assets, so upload once and commit the id. Audio counts against the owner's monthly allowance.
 - `asset-permissions.yml`: `list` prints every `rbxassetid` the shipped code uses; `grant` gives the experience Use permission on each, so assets owned by a person keep working in a group-owned game. Run `grant` after new ids land.
 - `repo-labels.yml`: creates the labels in `.github/labels.json` whenever that file changes on main.
