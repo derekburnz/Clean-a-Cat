@@ -44,6 +44,7 @@ local function paidOn(season: CatPassRules.Season): boolean
 	return on()
 		and LiveFlags.isOn(CatPassRules.PAID_FLAG)
 		and PurchaseService.priced(season.product)
+		and CatPassRules.sells(season, os.time()) -- not in a season's last minutes (issue 1968)
 end
 
 -- Gives `reward` into the save; returns the coins it paid, to be shown once by the caller. `from` is for analytics.
@@ -237,34 +238,37 @@ local function onBuy(player: Player, ...: unknown)
 end
 
 -- The receipt's grant for `season`'s paid track. The switches are not asked: a purchase Roblox took is always
--- honoured. False (Roblox sends the receipt again) only when the save is not in that season.
+-- honoured, and always true (issue 1968: a receipt that came after its season used to be refused for ever, so the
+-- player was charged and got nothing). CatPassRules.honour says where the paid track goes: its own season, the
+-- season running now, or a credit for the next one.
 local function grantPaid(season: CatPassRules.Season): PurchaseService.Grant
 	return function(player: Player, save: SaveSchema.Save, _receipt: { [string]: any }): boolean
 		local pass = CatPassRules.clean((save :: any).catPass)
 		local data = save :: any
 		data.catPass = pass
-		local owed = CatPassRules.roll(pass, os.time())
+		local now = os.time()
+		-- before the roll, so a save still in the receipt's season keeps the points it earned there
+		local rewards, how = CatPassRules.honour(pass, season, now)
+		if #rewards > 0 then
+			giveAll(player, save, pass, rewards, "catpass_paid")
+		end
+		local owed = CatPassRules.roll(pass, now)
 		if #owed > 0 then
 			giveAll(player, save, pass, owed, "catpass_season_end")
 		end
-		if pass.season ~= season.number then
-			warn(`CatPassService: a season {season.number} receipt came in season {pass.season}`)
-			return false
+		Telemetry.event(player, "catpass_paid", #rewards, { how })
+		if how ~= "season" then
+			warn(`CatPassService: a season {season.number} receipt was honoured as "{how}"`)
 		end
-		local rewards = CatPassRules.buy(pass, season)
-		if rewards then
-			giveAll(player, save, pass, rewards, "catpass_paid")
-			Telemetry.event(player, "catpass_paid", #rewards)
-			if #rewards > 0 then
-				NetService.notice(
-					player,
-					`CatPass: {#rewards} more rewards are yours!`,
-					"info",
-					"Paw"
-				)
-			end
+		if #rewards > 0 then
+			NetService.notice(player, `CatPass: {#rewards} more rewards are yours!`, "info", "Paw")
+		elseif pass.credit then
+			NetService.notice(player, "Your CatPass is saved for the next season", "info", "Paw")
 		end
-		show(player, pass, season)
+		local current = CatPassRules.seasonAt(now)
+		if current then
+			show(player, pass, current)
+		end
 		return true
 	end
 end
