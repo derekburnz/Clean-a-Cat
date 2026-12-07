@@ -4878,6 +4878,7 @@ for _, scene in table.clone(SCENES) do
 				flag("pets", true)
 				flag("crateMenu", true)
 				flag("crateOpenNow", true)
+				flag("petFaces", true)
 				UI.setPetCrates("normal", 2)
 				open()
 			end,
@@ -5187,6 +5188,43 @@ for _, scene in table.clone(SCENES) do
 				UI.questTab("today")
 			end,
 		})
+	end
+end
+
+-- builderAd (issue 1991): the 2 builders offer as a gold card at the right end of the tabs row
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "BuildBusyOffer" then
+		local open = scene[2]
+		table.insert(SCENES, {
+			"BuildBuilderAd",
+			function()
+				flag("builderAd", true)
+				open()
+			end,
+		})
+	end
+end
+
+-- crateRow (issue 1985): the weekly crate as one card after the week's quests, and Today with no crate
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" then
+		local open = scene[2]
+		for _, which in { "today", "week" } do
+			table.insert(SCENES, {
+				`QuestsCrateRow_{which}`,
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("questTabs", true)
+					flag("dailyThree", true)
+					flag("crateBanner", true)
+					flag("crateWeek", true)
+					flag("crateRow", true)
+					open()
+					UI.questTab(which :: any)
+				end,
+			})
+		end
 	end
 end
 
@@ -5588,6 +5626,7 @@ for _, scene in table.clone(SCENES) do
 				flag("guideQuest", true)
 				flag("guideGo", true)
 				flag("goSmall", true)
+				flag("goalPics", true)
 				UI.setGuide(GuideViewRules.line(1, 2, false, false))
 			end,
 		})
@@ -5947,6 +5986,10 @@ function Scenes.close()
 	flag("guideQuest", false)
 	flag("guideGo", false)
 	flag("goSmall", false)
+	flag("petFaces", false)
+	flag("builderAd", false)
+	flag("goalPics", false)
+	flag("crateRow", false)
 	flag("inkHoles", false)
 	flag("toastNear", false)
 	flag("starterTidy", false)

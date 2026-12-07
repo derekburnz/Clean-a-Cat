@@ -6,6 +6,41 @@ local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 
 return function()
+	describe("GuideViewRules.pictureOf (goalPics, issue 2002)", function()
+		local function on(): boolean
+			return true
+		end
+		local function off(): boolean
+			return false
+		end
+
+		it("keeps the step's own picture with the switch off", function()
+			local line = GuideViewRules.line(1, 0)
+			assert(line, "a line")
+			expect(GuideViewRules.pictureOf(line, off)).to.equal(GuideRules.STEPS[1].picture)
+		end)
+
+		it("shows a cat in a bath for a wash goal and the helper's face for a hire", function()
+			local wash = GuideViewRules.line(1, 0)
+			local hire = GuideViewRules.line(2, 0)
+			assert(wash and hire, "two lines")
+			expect(GuideViewRules.pictureOf(wash, on)).to.equal("QuestWash")
+			expect(GuideViewRules.pictureOf(hire, on)).to.equal("StaffJo")
+		end)
+
+		it("keeps the picture of a step with no better one", function()
+			for at, step in GuideRules.STEPS do
+				local line = GuideViewRules.line(at, 0)
+				assert(line, "a line")
+				local picture = GuideViewRules.pictureOf(line, on)
+				expect(type(picture)).to.equal("string")
+				if step.id == "crate1" then
+					expect(picture).to.equal(step.picture)
+				end
+			end
+		end)
+	end)
+
 	describe("GuideViewRules.line", function()
 		it("shows the first step with its count, picture and coins", function()
 			local line = GuideViewRules.line(1, 0)
