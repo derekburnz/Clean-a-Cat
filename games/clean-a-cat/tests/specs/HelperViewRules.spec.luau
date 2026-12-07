@@ -148,5 +148,43 @@ return function()
 				"Next: +20% speed, 37% coins"
 			)
 		end)
+
+		it("goes to level 10 with helperTen on (issue 1886)", function()
+			local function tenOn(_flag: string): boolean
+				return true
+			end
+			local rows = HelperViewRules.rows(
+				reader({ WorkerLevel_Jo = 9, WorkerLevel_Sam = 10, WorkerLevel_Lou = 4 }),
+				{},
+				tenOn
+			)
+			expect(rows[1].level).to.equal(9)
+			expect(rows[1].nextCost).to.equal(150000)
+			expect(rows[2].level).to.equal(10)
+			expect(rows[2].nextCost).to.equal(nil)
+			expect(rows[3].nextCost).to.equal(6000) -- level 4 is not the top any more
+			expect(HelperViewRules.say(rows[2], false, true)).to.equal("Level 10, the top")
+			expect(HelperViewRules.statText(rows[2], nil, false, true)).to.equal(
+				"Lv 10 (top) · +40% speed, 55% coins"
+			)
+			expect(HelperViewRules.nextText(rows[2], nil, false, true)).to.equal(nil)
+			expect(HelperViewRules.statText(rows[1], nil, false, true)).to.equal(
+				"Lv 9 · +36% speed, 52% coins"
+			)
+			expect(HelperViewRules.nextText(rows[1], nil, false, true)).to.equal(
+				"Next: +40% speed, 55% coins"
+			)
+			-- bigSteps given as on changes nothing while helperTen is on
+			expect(HelperViewRules.statText(rows[3], nil, true, true)).to.equal(
+				"Lv 4 · +20% speed, 37% coins"
+			)
+			-- and with the switch off a saved level 9 is the old top again
+			local function tenOff(_flag: string): boolean
+				return false
+			end
+			rows = HelperViewRules.rows(reader({ WorkerLevel_Jo = 9 }), {}, tenOff)
+			expect(rows[1].level).to.equal(WorkerRules.MAX_LEVEL)
+			expect(rows[1].nextCost).to.equal(nil)
+		end)
 	end)
 end

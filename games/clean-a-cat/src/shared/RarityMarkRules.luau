@@ -30,8 +30,16 @@ RarityMarkRules.SIZE = Vector2.new(
 RarityMarkRules.GAP = 3 -- px between the heart bar's top and the tag's bottom
 RarityMarkRules.PULSE_SCALE = 1.15
 RarityMarkRules.PULSE_SECONDS = 0.3
+-- The tag is a fixed size on screen, so from far off on a phone six tags over six cats ran into each other (Studio
+-- check of 2026-12-06, iPhone 14). How much of the tag shows goes by the room on screen between two counter cats:
+-- the whole tag, only its gem, or nothing.
+RarityMarkRules.ROOM_FULL = RarityMarkRules.SIZE.X + RarityMarkRules.GAP -- px between two cats for whole tags
+RarityMarkRules.ROOM_GEM = RarityMarkRules.GEM + 2 * RarityMarkRules.GEM_EDGE + RarityMarkRules.GAP -- for gems only
+RarityMarkRules.ROOM_SLACK = 4 -- px more than that to grow back, so a tag at the edge does not flicker
+RarityMarkRules.ROOM_SECONDS = 0.2 -- how often the room is measured
 
 export type Shape = "dot" | "leaf" | "diamond" | "star" | "crown" | "sparkle"
+export type Mode = "full" | "gem" | "none"
 
 -- The gem's shape by rarity. A rarity not listed (a new one) is a dot.
 local SHAPES: { [string]: Shape } = {
@@ -82,6 +90,41 @@ function RarityMarkRules.pulse(t: number, reduced: boolean?): number
 	return 1
 		+ (RarityMarkRules.PULSE_SCALE - 1)
 			* math.sin(math.pi * t / RarityMarkRules.PULSE_SECONDS)
+end
+
+-- How much of each tag shows with `room` px on screen between the two counter cats nearest each other: "full" (face
+-- and gem), "gem" (the gem alone, centred) or "none". `room` nil is one cat alone: the whole tag. `was` is what
+-- shows now; growing back needs ROOM_SLACK px more than shrinking did.
+function RarityMarkRules.mode(room: number?, was: Mode?): Mode
+	if room == nil then
+		return "full"
+	end
+	if room ~= room then
+		return was or "full"
+	end
+	local slackFull = if was == "full" then 0 else RarityMarkRules.ROOM_SLACK
+	if room >= RarityMarkRules.ROOM_FULL + slackFull then
+		return "full"
+	end
+	local slackGem = if was == "none" then RarityMarkRules.ROOM_SLACK else 0
+	if room >= RarityMarkRules.ROOM_GEM + slackGem then
+		return "gem"
+	end
+	return "none"
+end
+
+-- The least distance in px between any two of `points` (the counter cats on screen), or nil with fewer than two.
+function RarityMarkRules.room(points: { Vector2 }): number?
+	local least: number? = nil
+	for i = 1, #points do
+		for j = i + 1, #points do
+			local d = (points[i] - points[j]).Magnitude
+			if d == d and (least == nil or d < least) then
+				least = d
+			end
+		end
+	end
+	return least
 end
 
 -- The dirt level for the portrait: a whole level 1 to 4, or nil (the clean picture) for anything else.

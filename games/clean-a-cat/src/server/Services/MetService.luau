@@ -69,7 +69,9 @@ local function quiet(player: Player, save: any)
 	then
 		return
 	end
-	JoinQuiet.fillMet(metOf(save))
+	if JoinQuiet.fillMet(metOf(save)) then
+		mirror(player) -- at once, not on the loop's next second
+	end
 end
 
 function MetService.Init(_services: { [string]: any }) end
@@ -79,6 +81,15 @@ function MetService.Start()
 	DataService.onLoaded:Connect(function(player: Player, save: any)
 		task.spawn(quiet, player, save)
 	end)
+	-- a save can load before this service starts (the services start side by side), and then onLoaded has already
+	-- fired for it: those are done here (issue 1911). No yield between the Connect above and this loop, so a save
+	-- is seen by exactly one of the two.
+	for _, player in Players:GetPlayers() do
+		local save = DataService.get(player)
+		if save then
+			task.spawn(quiet, player, save)
+		end
+	end
 	task.spawn(function()
 		while true do
 			-- the save loads a moment after the player joins, and the switch can change: looked at each second

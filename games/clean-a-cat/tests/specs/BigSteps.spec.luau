@@ -89,10 +89,14 @@ return function()
 				return true
 			end
 			-- uncapped sums of what counts (the best tier of each group), on a wet cat
-			local tips, patience, rarer, wet = 0, 0, 0, 0
+			local tips, patience, rarer, wet, top = 0, 0, 0, 0, 0
 			for _, id in CatalogueRules.counted(all, shown) do
 				local perk = CatalogueRules.perk(id, true) :: CatalogueRules.Perk
-				tips += perk.tips or 0
+				if perk.onTop then
+					top += perk.tips or 0
+				else
+					tips += perk.tips or 0
+				end
 				wet += perk.wetTips or 0
 				patience += perk.patience or 0
 				rarer += perk.rarer or 0
@@ -103,9 +107,11 @@ return function()
 			local gotTips, gotPatience = CatalogueRules.perks(all, shown, { wet = true }, true)
 			-- the Towel Rack's tips on a wet cat come on top of the cap, so it is never swallowed either
 			expect(wet > 0).to.equal(true)
-			expect(near(gotTips, tips + wet)).to.equal(true)
+			-- and so do the waiting seats' tips (onTop): the best seat's 20%
+			expect(near(top, 0.2)).to.equal(true)
+			expect(near(gotTips, tips + wet + top)).to.equal(true)
 			local dryTips = CatalogueRules.perks(all, shown, { wet = false }, true)
-			expect(near(dryTips, tips)).to.equal(true)
+			expect(near(dryTips, tips + top)).to.equal(true)
 			expect(near(gotPatience, patience)).to.equal(true)
 			expect(near(CatalogueRules.rarer(all, shown, true), 0.3)).to.equal(true)
 			expect(near(CatalogueRules.speed(all, shown, true), CatalogueRules.SPEED_CAP)).to.equal(
@@ -344,7 +350,11 @@ return function()
 				end
 			end
 			local attributes = reader({ WorkerLevel_Jo = 5, WorkerLevel_Sam = 2 })
-			local rows = HelperViewRules.rows(attributes, {}, allOn)
+			-- helperTen off: with it on bigSteps is not used for helpers (WorkerRules.spec has that)
+			local function bigNotTen(flag: string): boolean
+				return flag ~= WorkerRules.TEN_FLAG
+			end
+			local rows = HelperViewRules.rows(attributes, {}, bigNotTen)
 			expect(rows[1].level).to.equal(4)
 			expect(rows[1].nextCost).to.equal(nil)
 			expect(HelperViewRules.say(rows[1], true)).to.equal("Level 4, the top")
@@ -356,7 +366,9 @@ return function()
 			local second = select(1, HelperViewRules.stats(2, true))
 			expect(second).to.equal(10)
 			-- and with the switch off, as before
-			rows = HelperViewRules.rows(attributes, {}, allButBig)
+			rows = HelperViewRules.rows(attributes, {}, function(flag: string): boolean
+				return allButBig(flag) and bigNotTen(flag)
+			end)
 			expect(rows[1].level).to.equal(5)
 			expect(HelperViewRules.say(rows[1], false)).to.equal("Level 5, the top")
 			expect(rows[2].nextCost).to.equal(WorkerRules.LEVEL_COST[3])

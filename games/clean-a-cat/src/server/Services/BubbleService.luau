@@ -76,8 +76,15 @@ function BubbleService.Start()
 		mirror(player)
 		task.spawn(quiet, player, save)
 	end)
+	-- a save can load before this service starts (the services start side by side), and then onLoaded has already
+	-- fired for it: those are done here (issue 1911). No yield between the Connect above and this loop, so a save
+	-- is seen by exactly one of the two.
 	for _, player in Players:GetPlayers() do
 		mirror(player)
+		local save = DataService.get(player)
+		if save then
+			task.spawn(quiet, player, save)
+		end
 	end
 end
 

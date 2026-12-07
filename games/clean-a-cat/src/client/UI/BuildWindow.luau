@@ -116,6 +116,9 @@ local LIT_GOLD = Color3.fromHex("FFD84D") -- the tutorial ring's gold (Spotlight
 local LIT_FILL = Color3.fromHex("FFF6CC")
 local pinFit: ((width: number) -> number)? = nil -- (buildPin) HUD/BuildTracker's strip: its height for a width
 
+local PIP, PIP_GAP = 10, 4 -- (buildLines) design px: a line's dot and the gap between two
+local LOCK_FILL = Color3.fromHex("CFC6D6") -- (buildLines) a locked row's card
+
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
 	f.Name = name
@@ -248,10 +251,54 @@ local function drawRow(
 	art.Position = UDim2.fromScale(0.5, 0.5)
 	art.Size = UDim2.fromScale(0.9, 0.9)
 	Icons.draw(row.icon, art)
+	-- (buildLines, issue 1864) the line's dots along the picture's lower edge: green for a step built
+	local pipsOf = row.pipsOf or 0
+	if pipsOf > 1 then
+		local dots = frame("Pips", icon)
+		dots.AnchorPoint = Vector2.new(0.5, 0.5)
+		dots.Position = UDim2.fromScale(0.5, 1)
+		dots.Size = UDim2.fromOffset(pipsOf * PIP + (pipsOf - 1) * PIP_GAP, PIP)
+		dots.ZIndex = icon.ZIndex + 3
+		for index = 1, pipsOf do
+			local dot = frame(`Pip{index}`, dots)
+			dot.Position = UDim2.fromOffset((index - 1) * (PIP + PIP_GAP), 0)
+			dot.Size = UDim2.fromOffset(PIP, PIP)
+			dot.BackgroundTransparency = 0
+			dot.BackgroundColor3 = if index <= (row.pips or 0) then Kit.TICK_STRONG else Kit.WHITE
+			dot.ZIndex = dots.ZIndex
+			Kit.corner(dot, UDim.new(0.5, 0))
+			Kit.stroke(dot, 2)
+		end
+	end
 
 	local used = 0
 	local action = row.action
-	if row.state == "buy" and action then
+	local lockIcon = row.lockIcon
+	if row.state == "locked" and lockIcon then
+		-- (buildLines) a row locked behind another build: dark, with a lock and the picture of what opens it
+		card.BackgroundColor3 = LOCK_FILL
+		card.BackgroundTransparency = 0
+		local side = math.min(s.icon, buttonH)
+		local key = frame("Opens", card)
+		key.AnchorPoint = Vector2.new(1, 0.5)
+		key.Position = UDim2.fromScale(1, 0.5)
+		key.Size = UDim2.fromOffset(side, side)
+		key.BackgroundTransparency = 0
+		key.BackgroundColor3 = ICON_FILL
+		Kit.corner(key, UDim.new(0, 12))
+		Kit.stroke(key, 3)
+		local keyArt = frame("Art", key)
+		keyArt.AnchorPoint = Vector2.new(0.5, 0.5)
+		keyArt.Position = UDim2.fromScale(0.5, 0.5)
+		keyArt.Size = UDim2.fromScale(0.88, 0.88)
+		Icons.draw(lockIcon, keyArt)
+		local lock = frame("Lock", card)
+		lock.AnchorPoint = Vector2.new(1, 0.5)
+		lock.Position = UDim2.new(1, -(side + 8), 0.5, 0)
+		lock.Size = UDim2.fromOffset(side * 0.7, side * 0.7)
+		Icons.draw("Lock", lock)
+		used = side + 8 + side * 0.7 + 8
+	elseif row.state == "buy" and action then
 		local width = math.ceil(measure(action, s.buttonText)) + BUTTON_PAD
 		width = math.max(width, buttonH + 24)
 		local button = if row.short

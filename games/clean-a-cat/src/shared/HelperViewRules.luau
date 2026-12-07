@@ -43,12 +43,13 @@ function HelperViewRules.rows(
 	local out: { Row } = {}
 	-- (switch bigSteps) read from `isOn` when given, as every other switch here; else WorkerRules reads it
 	local big: boolean? = if isOn then isOn(WorkerRules.BIG_FLAG) else nil
+	local ten: boolean? = if isOn then isOn(WorkerRules.TEN_FLAG) else nil -- (switch helperTen) the same way
 	for _, id in WorkerRules.IDS do
 		local info = WorkerRules.WORKERS[id]
 		local rawLevel = attribute(HelperViewRules.LEVEL_PREFIX .. id)
 		local hired = rawLevel ~= nil
 		-- (switch bigSteps) the level they work at: a saved level 5 is the top level 4 with the switch on
-		local level = if hired then WorkerRules.levelNow(rawLevel, big) else nil
+		local level = if hired then WorkerRules.levelNow(rawLevel, big, ten) else nil
 		local mode = if hired
 			then WorkerRules.cleanMode(attribute(HelperViewRules.MODE_PREFIX .. id))
 				or WorkerRules.DEFAULT_MODE
@@ -59,7 +60,7 @@ function HelperViewRules.rows(
 			name = if type(shown) == "string" and shown ~= "" then shown else info.name,
 			hired = hired,
 			level = level,
-			nextCost = if level then WorkerRules.levelCost({ level = level }, big) else nil,
+			nextCost = if level then WorkerRules.levelCost({ level = level }, big, ten) else nil,
 			mode = mode,
 			modeName = if mode then WorkerRules.MODE_NAMES[mode] else nil,
 			price = if hired then nil else WorkerRules.priceOf(id, isOn),
@@ -81,9 +82,9 @@ function HelperViewRules.anyHired(attribute: (name: string) -> unknown): boolean
 end
 
 -- The small line under a helper's name.
-function HelperViewRules.say(row: Row, big: boolean?): string
+function HelperViewRules.say(row: Row, big: boolean?, ten: boolean?): string
 	if row.hired then
-		return if row.level == WorkerRules.maxLevel(big)
+		return if row.level == WorkerRules.maxLevel(big, ten)
 			then `Level {row.level}, the top`
 			else `Level {row.level}`
 	elseif row.pass then
@@ -113,17 +114,17 @@ end
 
 -- What a helper at `level` gives: how much faster than level 1 they wash (percent) and their share of a cat's coins
 -- (percent), from WorkerRules.washSeconds and WorkerRules.pay.
-function HelperViewRules.stats(level: number, big: boolean?): (number, number)
+function HelperViewRules.stats(level: number, big: boolean?, ten: boolean?): (number, number)
 	local at = WorkerRules.cleanLevel(level)
-	local faster = math.floor(WorkerRules.faster(at, big) * 100 + 0.5)
-	local share = math.floor(WorkerRules.share(at, big) * 100 + 0.5)
+	local faster = math.floor(WorkerRules.faster(at, big, ten) * 100 + 0.5)
+	local share = math.floor(WorkerRules.share(at, big, ten) * 100 + 0.5)
 	return faster, share
 end
 
 -- `fit` 1 says both stats, 2 the speed only (the coins when there is no speed yet), 3 the bare number: a narrow row
 -- (a phone with bigger text) takes the first that fits.
-local function statWords(level: number, fit: number?, big: boolean?): string
-	local faster, share = HelperViewRules.stats(level, big)
+local function statWords(level: number, fit: number?, big: boolean?, ten: boolean?): string
+	local faster, share = HelperViewRules.stats(level, big, ten)
 	local step = fit or 1
 	if step >= 3 then
 		return if faster > 0 then `+{faster}%` else `{share}%`
@@ -134,26 +135,26 @@ local function statWords(level: number, fit: number?, big: boolean?): string
 end
 
 -- (helperStats) The line under a hired helper's name: their level and what it gives. `big` is the bigSteps switch as
--- the rows were made with (HelperViewRules.rows); nil lets WorkerRules read it.
-function HelperViewRules.statText(row: Row, fit: number?, big: boolean?): string?
+-- the rows were made with (HelperViewRules.rows); nil lets WorkerRules read it. `ten` is helperTen the same way.
+function HelperViewRules.statText(row: Row, fit: number?, big: boolean?, ten: boolean?): string?
 	local level = row.level
 	if not row.hired or level == nil then
 		return nil
 	end
-	local top = if level >= WorkerRules.maxLevel(big) then " (top)" else ""
+	local top = if level >= WorkerRules.maxLevel(big, ten) then " (top)" else ""
 	if (fit or 1) >= 3 then
 		return `Lv {level}{top}`
 	end
-	return `Lv {level}{top} · {statWords(level, fit, big)}`
+	return `Lv {level}{top} · {statWords(level, fit, big, ten)}`
 end
 
 -- (helperStats) What the next level adds, shown in green under the stats, or nil at the top level.
-function HelperViewRules.nextText(row: Row, fit: number?, big: boolean?): string?
+function HelperViewRules.nextText(row: Row, fit: number?, big: boolean?, ten: boolean?): string?
 	local level = row.level
-	if not row.hired or level == nil or level >= WorkerRules.maxLevel(big) then
+	if not row.hired or level == nil or level >= WorkerRules.maxLevel(big, ten) then
 		return nil
 	end
-	return `Next: {statWords(level + 1, fit, big)}`
+	return `Next: {statWords(level + 1, fit, big, ten)}`
 end
 
 -- (helperStats) The notice when `name` reaches `level`.

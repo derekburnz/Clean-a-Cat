@@ -121,14 +121,19 @@ local function refresh(player: Player)
 	for _, entry in want do
 		keep[entry.key] = true
 		local spot = plot:FindFirstChild(entry.spot, true)
-		if spot == nil or not spot:IsA("Attachment") then
+		local at: CFrame
+		if spot ~= nil and spot:IsA("Attachment") then
+			-- a tub's piece stands as the tub does: the first tub turns with spawnView (SpaLayout.slotTubSpot)
+			at = if not entry.tub
+				then (spot :: Attachment).WorldCFrame
+				elseif entry.spot == "SpotTub" then SpaLayout.slotTubSpot(slot :: number)
+				else SpaLayout.slotSpot(entry.spot, slot :: number)
+		elseif SpaLayout.plotSpot(entry.spot) ~= nil then
+			-- a spot the layout's tables hold and the plot model does not (SpotWaitSeats)
+			at = SpaLayout.slotSpot(entry.spot, slot :: number)
+		else
 			continue -- this plot has no such spot
 		end
-		-- a tub's piece stands as the tub does: the first tub turns with spawnView (SpaLayout.slotTubSpot)
-		local at = if not entry.tub
-			then (spot :: Attachment).WorldCFrame
-			elseif entry.spot == "SpotTub" then SpaLayout.slotTubSpot(slot :: number)
-			else SpaLayout.slotSpot(entry.spot, slot :: number)
 		local standing = inFolder:FindFirstChild(entry.key)
 		if standing then
 			if

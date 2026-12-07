@@ -123,7 +123,9 @@ return function()
 			expect(WorkerRules.nextMode("dirtiest")).to.equal("first")
 			expect(WorkerRules.nextMode("nope")).to.equal("leaving")
 			expect(WorkerRules.cleanMode("fastest")).to.equal(nil)
-			expect(WorkerRules.cleanLevel(9)).to.equal(WorkerRules.MAX_LEVEL)
+			-- a saved level is kept up to the highest any switch allows, and worked at the top the switches allow now
+			expect(WorkerRules.cleanLevel(99)).to.equal(WorkerRules.TEN_MAX_LEVEL)
+			expect(WorkerRules.levelNow(9, false, false)).to.equal(WorkerRules.MAX_LEVEL)
 			expect(WorkerRules.cleanLevel(0 / 0)).to.equal(1)
 		end)
 
@@ -139,6 +141,116 @@ return function()
 				expect(workerRate < playerRate).to.equal(true)
 			end
 		)
+
+		-- (switch helperTen, issue 1886)
+		it("(helperTen) is off by default and has ten levels", function()
+			local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+			expect(LiveFlags.OFF_BY_DEFAULT[WorkerRules.TEN_FLAG]).to.equal(true)
+			expect(WorkerRules.maxLevel(false, true)).to.equal(10)
+			expect(WorkerRules.maxLevel(true, true)).to.equal(10) -- bigSteps is not used with it
+			expect(#WorkerRules.TEN_FASTER).to.equal(10)
+			expect(#WorkerRules.TEN_SHARE).to.equal(10)
+			expect(WorkerRules.maxLevel(true, false)).to.equal(WorkerRules.BIG_MAX_LEVEL)
+			expect(WorkerRules.maxLevel(false, false)).to.equal(WorkerRules.MAX_LEVEL)
+		end)
+
+		it("(helperTen) keeps levels 1 to 4 exactly as bigSteps has them", function()
+			for level = 1, WorkerRules.BIG_MAX_LEVEL do
+				expect(WorkerRules.faster(level, false, true)).to.be.near(
+					WorkerRules.faster(level, true, false),
+					1e-9
+				)
+				expect(WorkerRules.share(level, false, true)).to.be.near(
+					WorkerRules.share(level, true, false),
+					1e-9
+				)
+				if level > 1 then
+					expect(WorkerRules.levelCosts(false, true)[level]).to.equal(
+						WorkerRules.levelCosts(true, false)[level]
+					)
+				end
+			end
+		end)
+
+		it(
+			"(helperTen) never makes a level slower or poorer than the one before, up to Design's top",
+			function()
+				for level = 2, WorkerRules.TEN_MAX_LEVEL do
+					expect(
+						WorkerRules.faster(level, false, true)
+							> WorkerRules.faster(level - 1, false, true)
+					).to.equal(true)
+					expect(
+						WorkerRules.share(level, false, true)
+							> WorkerRules.share(level - 1, false, true)
+					).to.equal(true)
+					expect(
+						WorkerRules.levelCosts(false, true)[level]
+							> (WorkerRules.levelCosts(false, true)[level - 1] or 0)
+					).to.equal(true)
+				end
+				expect(WorkerRules.faster(10, false, true)).to.be.near(0.4, 1e-9)
+				expect(WorkerRules.share(10, false, true)).to.be.near(0.55, 1e-9)
+				local late = 0
+				for level = 5, 10 do
+					late += WorkerRules.levelCosts(false, true)[level]
+				end
+				expect(late).to.equal(333000)
+			end
+		)
+
+		it(
+			"(helperTen) keeps a helper's old level 5 and gives away nothing with the switch off",
+			function()
+				expect(WorkerRules.levelNow(5, false, true)).to.equal(5)
+				expect(WorkerRules.levelNow(5, true, true)).to.equal(5)
+				-- level 5 with the switch on is better than the old top, never worse
+				expect(WorkerRules.faster(5, false, true) >= WorkerRules.faster(5, false, false)).to.equal(
+					true
+				)
+				expect(WorkerRules.share(5, false, true) >= WorkerRules.share(5, false, false)).to.equal(
+					true
+				)
+				-- a level 8 helper after the switch goes off works at the old top, and keeps level 8 in the save
+				expect(WorkerRules.levelNow(8, true, false)).to.equal(WorkerRules.BIG_MAX_LEVEL)
+				expect(WorkerRules.faster(8, true, false)).to.be.near(0.2, 1e-9)
+				expect(WorkerRules.share(8, false, false)).to.be.near(
+					WorkerRules.share(5, false, false),
+					1e-9
+				)
+				expect(WorkerRules.levelCost({ level = 8 }, true, false)).to.equal(nil)
+				expect(WorkerRules.cleanLevel(8)).to.equal(8)
+			end
+		)
+
+		it("(helperTen) levels a helper up to 10 and stops there", function()
+			local save = newSave(10 ^ 7)
+			WorkerRules.hire(save, "Jo", 5)
+			local spent = 0
+			for _ = 2, 10 do
+				local cost = WorkerRules.levelUp(save, "Jo", false, true)
+				expect(cost > 0).to.equal(true)
+				spent += cost
+			end
+			expect(save.workers.Jo.level).to.equal(10)
+			expect(spent).to.equal(300 + 900 + 2500 + 333000)
+			local cost, reason = WorkerRules.levelUp(save, "Jo", false, true)
+			expect(cost).to.equal(0)
+			expect(type(reason)).to.equal("string")
+			expect(save.workers.Jo.level).to.equal(10)
+		end)
+
+		it("(helperTen) keeps the guard rail at every level", function()
+			-- the same rail as above: three helpers at any level earn less than the player's own washing
+			local playerRate = (10 * 1.25 * 1.1 + 4) / 36
+			local common = CatRules.ROSTER.Common[1]
+			for level = 1, WorkerRules.TEN_MAX_LEVEL do
+				local workerRate = 3
+					* WorkerRules.pay(common, 2, level, false, true)
+					/ WorkerRules.washSeconds(2, level, false, true)
+				expect(workerRate < playerRate).to.equal(true)
+			end
+		end)
 
 		it(
 			"shows a pad hire's mode and level at once, and nothing for workers not hired",

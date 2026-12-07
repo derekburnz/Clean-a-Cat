@@ -823,4 +823,4 @@ ASSETS = {}
 for _n in (*cats.ROSTER, *cats.EXTRA_CATS, *cats.NEW_COATS, *cats.SPECIAL_CATS):
     for _body in cats.BUILT_BODIES:   # 3,200: the long claws (#23) put the fluffiest coat a little over 3,000
         ASSETS[f"CleanACat_Cat_{_n}_Dirty{cats.SUFFIX[_body]}"] = (
-            lambda mat, n=_n, bd=_body: build_dirty(n, mat, bd), 3200 + (1100 if _n in cats.SPECIAL_CATS else 0))
+            lambda mat, n=_n, bd=_body: build_dirty(n, mat, bd), 3200 + cats.wear_budget(_n))

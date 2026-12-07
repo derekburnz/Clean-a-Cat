@@ -7,7 +7,12 @@
    "Float64": 1.0
   },
   "Rarity": "Rare",
-  "Cat": "Cherry"
+  "Cat": "Cherry",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head"
  },
  "children": [
   {
@@ -229,7 +234,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
+           0.967,
            0.0
           ],
           "orientation": [
@@ -262,7 +267,7 @@
           "position": [
            -0.37,
            0.39,
-           -0.24
+           -0.34
           ],
           "orientation": [
            [
@@ -1679,6 +1684,235 @@
       }
      },
      "name": "CleanACat_Cat_Cherry_EarR"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Cherry/11"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Cherry_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.1848,
+           1.9813,
+           -0.5743
+          ],
+          "orientation": [
+           [
+            0.9135,
+            0.4067,
+            0.0
+           ],
+           [
+            -0.4067,
+            0.9135,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.4348,
+         0.1957,
+         0.1522
+        ],
+        "Color": [
+         0.3725,
+         0.7216,
+         0.3529
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.629,
+           -0.9583,
+           0.2743
+          ],
+          "orientation": [
+           [
+            0.9135,
+            -0.4067,
+            0.0
+           ],
+           [
+            0.4067,
+            0.9135,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Cherry/11",
+        "Follows": "Head"
+       },
+       "children": [
+        {
+         "name": "Mesh",
+         "className": "SpecialMesh",
+         "properties": {
+          "MeshType": "Sphere"
+         }
+        }
+       ]
+      },
+      {
+       "name": "CleanACat_Cat_Cherry_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0109,
+           1.7476,
+           -0.5743
+          ],
+          "orientation": [
+           [
+            -0.9979,
+            0.0,
+            -0.0644
+           ],
+           [
+            -0.0644,
+            0.0,
+            0.9979
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0652,
+         0.0652,
+         0.3377
+        ],
+        "Color": [
+         0.4784,
+         0.3098,
+         0.1804
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Cherry_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0652,
+           1.9922,
+           -0.5743
+          ],
+          "orientation": [
+           [
+            -0.8321,
+            0.0,
+            0.5547
+           ],
+           [
+            0.5547,
+            0.0,
+            0.8321
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0598,
+         0.0543,
+         0.2351
+        ],
+        "Color": [
+         0.4784,
+         0.3098,
+         0.1804
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.85,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Cherry_Prop"
     }
    ],
    "properties": {

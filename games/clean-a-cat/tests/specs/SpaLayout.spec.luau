@@ -280,4 +280,41 @@ return function()
 			expect(SpaLayout.tubTurn(only(SpaLayout.TAP_FLAG))).to.equal(0)
 		end)
 	end)
+
+	describe("SpaLayout.propAsset (coinJar, issue 1867)", function()
+		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+		local function on(_flag: string): boolean
+			return true
+		end
+		local function off(_flag: string): boolean
+			return false
+		end
+		local function has(_asset: string): boolean
+			return true
+		end
+		local function hasNot(_asset: string): boolean
+			return false
+		end
+
+		it("is behind its own switch, off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.COIN_JAR_FLAG]).to.equal(true)
+		end)
+
+		it("places the jar of coins only with the switch on and the asset there", function()
+			local old = "CleanACat_Prop_TipJar"
+			expect(SpaLayout.propAsset("TipJar", old, on, has)).to.equal(SpaLayout.COIN_JAR_ASSET)
+			expect(SpaLayout.propAsset("TipJar", old, off, has)).to.equal(old)
+			expect(SpaLayout.propAsset("TipJar", old, on, hasNot)).to.equal(old)
+		end)
+
+		it("leaves every other prop alone", function()
+			for _, entry in SpaLayout.PROPS do
+				if entry.name ~= "TipJar" then
+					expect(SpaLayout.propAsset(entry.name, entry.asset, on, has)).to.equal(
+						entry.asset
+					)
+				end
+			end
+		end)
+	end)
 end

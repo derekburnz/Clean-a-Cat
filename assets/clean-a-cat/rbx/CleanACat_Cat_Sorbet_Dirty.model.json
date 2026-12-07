@@ -8,6 +8,11 @@
   },
   "Rarity": "Rare",
   "Cat": "Sorbet",
+  "HeadPiece": true,
+  "BowScale": {
+   "Float64": 1.0
+  },
+  "PropSlot": "Head",
   "Dirty": true,
   "MudCount": 20,
   "TangleCount": 6,
@@ -344,7 +349,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.68,
+           0.8783,
            0.011
           ],
           "orientation": [
@@ -375,7 +380,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.37,
+           -0.47,
            0.39,
            -0.229
           ],
@@ -3653,6 +3658,334 @@
       }
      },
      "name": "CleanACat_Cat_Sorbet_Dirty_Tangle04"
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Sorbet_Dirty/37"
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Sorbet_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3935,
+           1.8991,
+           -0.7158
+          ],
+          "orientation": [
+           [
+            0.259,
+            -0.9033,
+            -0.342
+           ],
+           [
+            0.9613,
+            0.2756,
+            0.0
+           ],
+           [
+            0.0943,
+            -0.3288,
+            0.9397
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0471,
+         0.4964,
+         0.4964
+        ],
+        "Color": [
+         0.3725,
+         0.8235,
+         0.6588
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -1.0712,
+           -0.0704,
+           0.5253
+          ],
+          "orientation": [
+           [
+            0.259,
+            0.9613,
+            0.0943
+           ],
+           [
+            -0.9033,
+            0.2756,
+            -0.3288
+           ],
+           [
+            -0.342,
+            0.0,
+            0.9397
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Sorbet_Dirty/37",
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Sorbet_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3635,
+           1.7877,
+           -0.7267
+          ],
+          "orientation": [
+           [
+            -0.9656,
+            -0.0245,
+            0.259
+           ],
+           [
+            0.2602,
+            -0.091,
+            0.9613
+           ],
+           [
+            0.0,
+            0.9955,
+            0.0943
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0435,
+         0.0435,
+         0.4565
+        ],
+        "Color": [
+         1.0,
+         1.0,
+         1.0
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Sorbet_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4057,
+           1.9444,
+           -0.7114
+          ],
+          "orientation": [
+           [
+            0.259,
+            -0.9033,
+            -0.342
+           ],
+           [
+            0.9613,
+            0.2756,
+            0.0
+           ],
+           [
+            0.0943,
+            -0.3288,
+            0.9397
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0471,
+         0.3152,
+         0.3152
+        ],
+        "Color": [
+         0.3725,
+         0.8235,
+         0.6588
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Sorbet_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.4179,
+           1.9897,
+           -0.7069
+          ],
+          "orientation": [
+           [
+            0.259,
+            -0.9033,
+            -0.342
+           ],
+           [
+            0.9613,
+            0.2756,
+            0.0
+           ],
+           [
+            0.0943,
+            -0.3288,
+            0.9397
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0471,
+         0.1341,
+         0.1341
+        ],
+        "Color": [
+         0.3725,
+         0.8235,
+         0.6588
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Sorbet_Dirty_Prop",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3866,
+           1.8734,
+           -0.7183
+          ],
+          "orientation": [
+           [
+            0.259,
+            -0.9033,
+            -0.342
+           ],
+           [
+            0.9613,
+            0.2756,
+            0.0
+           ],
+           [
+            0.0943,
+            -0.3288,
+            0.9397
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.0272,
+         0.5978,
+         0.5978
+        ],
+        "Color": [
+         1.0,
+         0.5255,
+         0.6745
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder"
+       },
+       "attributes": {
+        "Follows": "Head"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0,
+         0.85,
+         -0.3
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Sorbet_Dirty_Prop"
     }
    ],
    "properties": {

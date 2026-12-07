@@ -3,9 +3,12 @@
 -- from its button in the side menu, never by itself.
 --
 --   SupplyWindow.build(root)                       makes the window once and returns its layer ("Supplies")
---   SupplyWindow.show(held, ready, odds, coins)    the uses held per item, the ready item (or nil), the Catnip
---                                                  Bubble Bomb's chances and the player's coins
---   SupplyWindow.onReady(fn)                       fn(item or nil) when Use or Ready is pressed (nil puts it away)
+--   SupplyWindow.show(held, ready, odds, coins)    the uses held per item, the ready items (one at most, or with
+--                                                  supplyStack any mix), the Catnip Bubble Bomb's chances and the
+--                                                  player's coins
+--   SupplyWindow.onReady(fn)                       fn(item or nil, on) when Use or Ready is pressed (nil puts it
+--                                                  away; with supplyStack fn(item, true or false) for that row's
+--                                                  own tick)
 --   SupplyWindow.onBuy(fn)                         fn(item) when a pack's Buy is pressed
 --
 -- One row per item: its picture with "x7" on it, its name and what one use does, then Use (Ready, green, once it is
@@ -98,10 +101,10 @@ type Parts = {
 
 local parts: Parts? = nil
 local shownHeld: { [string]: number } = {}
-local shownReady: string? = nil
+local shownReady: { string } = {}
 local shownOdds: { SupplyViewRules.Odd } = {}
 local shownCoins = 0
-local readyListeners: { (item: string?) -> () } = {}
+local readyListeners: { (item: string?, on: boolean?) -> () } = {}
 local buyListeners: { (item: string) -> () } = {}
 local emptyListeners: { (item: string) -> () } = {}
 
@@ -181,7 +184,7 @@ local function redraw()
 		local shop = LiveFlags.isOn(SupplyRules.SHOP_FLAG)
 		local info = SupplyRules.info(row.item, shop) :: SupplyRules.Info
 		local held = shownHeld[row.item] or 0
-		local isReady = shownReady == row.item and held > 0
+		local isReady = table.find(shownReady, row.item) ~= nil and held > 0
 		-- on a short screen the bomb's chances take the place of its words, so the window fits a phone held sideways
 		local oddsInline = short and row.odds ~= nil
 		local tall = rowH + (if row.odds and not oddsInline then ODDS + 4 else 0)
@@ -306,7 +309,7 @@ end
 
 function SupplyWindow.show(
 	held: { [string]: number },
-	ready: string?,
+	ready: { string },
 	odds: { SupplyViewRules.Odd },
 	coins: number
 )
@@ -314,7 +317,7 @@ function SupplyWindow.show(
 	redraw()
 end
 
-function SupplyWindow.onReady(fn: (item: string?) -> ())
+function SupplyWindow.onReady(fn: (item: string?, on: boolean?) -> ())
 	table.insert(readyListeners, fn)
 end
 
@@ -378,9 +381,17 @@ local function makeRow(item: string, order: number, parent: Instance): Row
 			end
 			return
 		end
-		local next: string? = if shownReady == item then nil else item
+		local isReady = table.find(shownReady, item) ~= nil
+		if LiveFlags.isOn(SupplyRules.STACK_FLAG) then
+			-- (supplyStack) each row has its own tick: on or off beside the others
+			for _, listener in readyListeners do
+				task.spawn(listener, item, not isReady)
+			end
+			return
+		end
+		local next: string? = if isReady then nil else item
 		for _, listener in readyListeners do
-			task.spawn(listener, next)
+			task.spawn(listener, next, nil)
 		end
 	end)
 
