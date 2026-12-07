@@ -66,6 +66,7 @@ local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 local BuildTracker = require(script:WaitForChild("HUD"):WaitForChild("BuildTracker"))
 local BuildWindow = require(script:WaitForChild("BuildWindow"))
 local CatIndex = require(script:WaitForChild("CatIndex"))
+local CatPassWindow = require(script:WaitForChild("CatPassWindow"))
 local CheckinCard = require(script:WaitForChild("CheckinCard"))
 local Comfort = require(script:WaitForChild("Comfort"))
 local CrateWindow = require(script:WaitForChild("CrateWindow"))
@@ -415,6 +416,7 @@ function UI.init()
 	windows.Crate = CrateWindow.build(root) -- the crate's chance list and Open crate (switch crateWindow, issue 526)
 	windows.Checkin = CheckinCard.build(root) -- the seven day check in card (switch checkinCard, issue 517)
 	windows.Quests = QuestBook.build(root) -- the quest book (switch quests, issue 516)
+	windows.CatPass = CatPassWindow.build(root) -- the CatPass (switch catPass, issue 1883)
 	windows.Shop = ShopWindow.build(root) -- the shop's game passes (switch passes, issues 518 and 526)
 	windows.Starter = StarterWindow.build(root) -- the Spa Starter Pack (switch starterPack with passes, issue 519)
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
@@ -599,8 +601,9 @@ function UI.setHotel(state: any, skew: number)
 	HotelWindow.set(state, skew)
 end
 
--- fn(room, hours) when a stay is picked on the hotel's card; fn(room) for one ready room, fn(nil) for Collect all.
-function UI.onHotelBook(fn: (room: number, hours: number) -> ())
+-- fn(room, length) when a stay is picked on the hotel's card: hours, or minutes with hotelBig on, as the server
+-- reads it. fn(room) for one ready room, fn(nil) for Collect all.
+function UI.onHotelBook(fn: (room: number, length: number) -> ())
 	HotelWindow.onBook(fn)
 end
 
@@ -1001,6 +1004,29 @@ end
 
 function UI.onCheckinChances(fn: (kind: string) -> ())
 	CheckinCard.onChances(fn)
+end
+
+-- The CatPass window (switch catPass, issue 1883): the server's state (nil between seasons), the paid track's Robux
+-- price (nil while it does not sell) and whether a crate's chance list can open. The listeners are the window's
+-- taps; CatPassController sends them on.
+function UI.setCatPass(state: any, price: number?, chances: boolean)
+	CatPassWindow.set(state, price, chances)
+end
+
+function UI.onCatPassClaim(fn: (track: string, level: number) -> ())
+	CatPassWindow.onClaim(fn)
+end
+
+function UI.onCatPassClaimAll(fn: () -> ())
+	CatPassWindow.onClaimAll(fn)
+end
+
+function UI.onCatPassBuy(fn: () -> ())
+	CatPassWindow.onBuy(fn)
+end
+
+function UI.onCatPassChances(fn: (kind: string) -> ())
+	CatPassWindow.onChances(fn)
 end
 
 -- The quest book: the server's quests (QuestViewRules.clean), the weekly crate taken, and whether its chance list

@@ -131,6 +131,7 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 		`{if kind == "good"
 			then CrateRules.goodName()
 			elseif kind == "star" then "Star crate"
+			elseif kind == "normal" and CrateRules.typesOn() then CrateRules.TYPE_NAMES.normal
 			else "Crate"} x{count}: what's inside`,
 	}
 	for _, entry in CrateRules.odds(kind) do
@@ -142,6 +143,10 @@ local function oddsBoard(parent: BasePart, kind: string, count: number)
 		)
 	end
 	table.insert(lines, PlainWordsRules.now(CrateRules.ODDS_NOTE))
+	local luck = CrateRules.luckLine(kind) -- (crateTypes) the luck counter's rule, so the chances shown stay true
+	if luck then
+		table.insert(lines, luck)
+	end
 	for index, line in lines do
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.new(1, -12, 0, if index == #lines then 34 else 20)

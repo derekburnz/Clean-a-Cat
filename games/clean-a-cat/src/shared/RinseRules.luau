@@ -56,6 +56,27 @@ function RinseRules.order(dists: { number }): { number }
 	return idx
 end
 
+-- The reach one spray really has, given every leftover puff's distance from the aim: the reach it was asked for, or
+-- just far enough to take in the nearest puff when not one is in reach. A puff can sit where the aim never gets
+-- close enough (under a belly, on a tail, on a cat bigger than usual), and then the rinse bar sticks one puff short
+-- of full and the step never ends (Sync-Agent saw 92% on a special visitor, 2026-12-07). Widening only when nothing
+-- at all is in reach leaves a rinse that works exactly as it was.
+function RinseRules.reachFor(reach: number, dists: { number }): number
+	if reach ~= reach or reach < 0 then
+		return 0
+	end
+	local nearest = math.huge
+	for _, dist in dists do
+		if dist == dist and dist < nearest then
+			nearest = dist
+		end
+	end
+	if nearest == math.huge or nearest <= reach then
+		return reach
+	end
+	return nearest
+end
+
 -- Seconds after the bar fills that the `rank`th leftover puff (1 first) pops.
 function RinseRules.delay(rank: number): number
 	return math.max(rank - 1, 0) * RinseRules.STAGGER

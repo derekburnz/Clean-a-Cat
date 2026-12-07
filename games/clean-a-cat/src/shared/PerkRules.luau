@@ -52,6 +52,7 @@ PerkRules.PETS = table.freeze({
 	Nebula = table.freeze({ patience = 0.1 }),
 	Dragon = table.freeze({ rarer = 0.05, helperSpeed = 0.05 }),
 	Midas = table.freeze({ rarer = 0.05 }),
+	Pompom = table.freeze({ speed = 0.05 }), -- the CatPass season 1 pet (issue 1883)
 	Blaze = table.freeze({ rarer = 0.1, helperSpeed = 0.1 }),
 }) :: { [string]: { [string]: number } }
 
@@ -77,6 +78,7 @@ PerkRules.BIG_PETS = table.freeze({
 	Nebula = table.freeze({ patience = 0.15 }),
 	Dragon = table.freeze({ rarer = 0.1, helperSpeed = 0.1 }),
 	Midas = table.freeze({ rarer = 0.1 }),
+	Pompom = table.freeze({ speed = 0.1 }),
 	Blaze = table.freeze({ rarer = 0.15, helperSpeed = 0.15 }),
 }) :: { [string]: { [string]: number } }
 PerkRules.BIG_CAPS = table.freeze({

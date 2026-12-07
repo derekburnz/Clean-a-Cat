@@ -31,6 +31,7 @@ holdout          # the first-week holdout, part of the split tests
 splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
-waitLeft         # not seen in Studio yet (issue 1867): the waiting row and the jar's new place are Model-Agent's measured spots, but the owners' walk there and to the door is not seen; Gameplay turns it on in dev after Sync-Agent's capture of one take and one pickup
-waitSeats        # the seat builds stand in the waiting place that waitLeft makes; held with it until Sync-Agent has seen owners walk there and sit (issues 1867 and 1864)
 catVariants      # the 60 new cats (issue 1887) have no portraits yet: Model-Agent renders them, then the group upload. Until then every card and Index tile would show the stand-in face. Off the list once Portraits.luau has their ids
+catPassPaid      # the CatPass paid track waits for Derek's developer product (issue 1918) and Review-QA's check of the price and store text (issue 1883)
+spaInside        # the walk-in room (issue 1890) is whole now: the room places, customers walk in through the door, WaitSeats stands inside and ownerSit sits the owners (PR 1967, 2026-12-07). It stays off here so it is turned on deliberately, not by a publish: Gameplay runs the flags workflow for it, Sync-Agent sees a drop off, a sit and a pickup on dev, and then this line goes
+waitSeats        # the chairs sit about 9 studs from the door, so the owner pickup jump (issue 1867) shows up worst with them on. The walk is fixed in this pull request, but Sync-Agent asked for the hold until they have seen the owner walk the whole way on a build that has the fix (2026-12-07). Gameplay turns it on by hand for that test, then this line goes

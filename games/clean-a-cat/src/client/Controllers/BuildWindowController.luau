@@ -42,6 +42,9 @@ local builds: { [string]: BuildRules.Build } = {}
 local built: { [string]: boolean } = {}
 local clockOffset = 0
 local ticking = false
+-- (buildTrack, issue 1957) the ids of the builds whose time is up and that wait for a tap on their pill: the rows
+-- need them too, or a build already paid for shows its price again
+local readyNow: { [string]: boolean } = {}
 -- (switch buildOrder, issue 1648) the build rows' places, taken when the window opens (cheapest first) and kept
 -- while it shows, so no row moves under a finger; nil while it is closed
 local order: { string }? = nil
@@ -79,8 +82,14 @@ local function draw()
 	local bowTier = player:GetAttribute(BowRules.ATTRIBUTE)
 	local rawCoins = player:GetAttribute(Wallet.ATTRIBUTE)
 	local coins = if type(rawCoins) == "number" then rawCoins else 0
-	local rows =
-		BuildViewRules.builds(builds, built, os.time() + clockOffset, LiveFlags.isOn, builders)
+	local rows = BuildViewRules.builds(
+		builds,
+		built,
+		os.time() + clockOffset,
+		LiveFlags.isOn,
+		builders,
+		readyNow
+	)
 	if LiveFlags.isOn(BuildViewRules.ORDER_FLAG) then
 		local kept: { string }? = if UI.isOpen(BuildViewRules.WINDOW) then order else nil
 		local places: { string } = kept or BuildViewRules.order(rows, LiveFlags.isOn)
@@ -215,17 +224,20 @@ local function onBuilds(
 	if type(rawNow) == "number" and rawNow == rawNow then
 		clockOffset = rawNow - os.time()
 	end
-	draw()
-	tick()
-	-- the tracker pills (switch buildTrack, issue 1511): the item ids waiting for a tap come fifth
+	-- the tracker pills (switch buildTrack, issue 1511): the item ids waiting for a tap come fifth. Read before the
+	-- draw, because the rows show a waiting build as "Tap to finish" and not as one still to buy (issue 1957).
 	local ready: { string } = {}
+	table.clear(readyNow)
 	if type(rawReady) == "table" then
 		for _, id in rawReady :: { unknown } do
 			if type(id) == "string" and BuildRules.ITEMS[id] and #ready < 8 then
 				table.insert(ready, id)
+				readyNow[id] = true
 			end
 		end
 	end
+	draw()
+	tick()
 	UI.setBuildTrack(builds, clockOffset, ready)
 end
 

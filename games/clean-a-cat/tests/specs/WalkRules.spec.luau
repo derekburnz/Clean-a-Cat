@@ -222,4 +222,60 @@ return function()
 			expect(WalkRules.wayOut(AT, SIDE, BACK, { Vector3.new(6, 9, 1.5) })).to.equal(BACK)
 		end)
 	end)
+
+	describe("WalkRules spaInside (issue 1890)", function()
+		-- the walk-in room's doorway in plot 1: the front wall runs across x at z -27, the door facing in (+Z)
+		local DOOR = Vector3.new(-10, 0.5, -27)
+		local THROUGH = Vector3.new(0, 0, 1)
+		local STREET = Vector3.new(-10, 0.5, -40) -- the pavement, outside
+		local PLACE = Vector3.new(-1.6, 0.5, -13.4) -- a counter place, inside
+
+		local function near(a: number, b: number): boolean
+			return math.abs(a - b) < 1e-4
+		end
+
+		it("sends a walk through the door when the wall is between its ends", function()
+			expect(WalkRules.doorVia(STREET, PLACE, DOOR, THROUGH)).to.equal(DOOR)
+			expect(WalkRules.doorVia(PLACE, STREET, DOOR, THROUGH)).to.equal(DOOR)
+		end)
+
+		it("leaves a walk that stays one side of the wall straight", function()
+			local lobby = Vector3.new(-22, 0.5, -19.5)
+			expect(WalkRules.doorVia(lobby, PLACE, DOOR, THROUGH)).to.equal(nil)
+			expect(WalkRules.doorVia(STREET, Vector3.new(0, 0.5, -37), DOOR, THROUGH)).to.equal(nil)
+			-- an end in the doorway itself, and a door with no facing
+			expect(WalkRules.doorVia(DOOR, PLACE, DOOR, THROUGH)).to.equal(nil)
+			expect(WalkRules.doorVia(STREET, PLACE, DOOR, Vector3.zero)).to.equal(nil)
+		end)
+
+		it("measures the whole path, both legs, on the flat", function()
+			local from = Vector3.new(0, 0.5, -30)
+			local via = Vector3.new(0, 9, -27) -- height is not walked
+			local to = Vector3.new(4, 0.5, -27)
+			expect(near(WalkRules.viaDistance(from, via, to), 7)).to.equal(true)
+		end)
+
+		it("walks the legs in order, at one pace", function()
+			local from = Vector3.new(0, 0.5, -33) -- 6 studs to the door
+			local via = Vector3.new(0, 0.5, -27)
+			local to = Vector3.new(2, 0.5, -27) -- 2 studs on: 8 in all
+			local function at(share: number): Vector3
+				local a, b, leg = WalkRules.viaLeg(from, via, to, share)
+				return a:Lerp(b, leg)
+			end
+			expect(at(0)).to.equal(from)
+			expect(at(1)).to.equal(to)
+			expect(near(at(0.75).Z, -27)).to.equal(true) -- 6 of 8: the doorway
+			expect(near(at(0.375).Z, -30)).to.equal(true) -- half the first leg
+			expect(near(at(0.875).X, 1)).to.equal(true) -- half the second
+		end)
+
+		it("walks straight when the two ends are the doorway itself", function()
+			local spot = Vector3.new(1, 0.5, -27)
+			local a, b, leg = WalkRules.viaLeg(spot, spot, spot, 0.5)
+			expect(a).to.equal(spot)
+			expect(b).to.equal(spot)
+			expect(leg).to.equal(1)
+		end)
+	end)
 end

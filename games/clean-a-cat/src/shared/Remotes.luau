@@ -52,6 +52,12 @@ Remotes.ClientToServer = {
 	-- indexMilestones on, save loaded, the save's own stamps reach it and it is not claimed: pays it once (IndexService)
 	"RequestGuideClaim", -- ()  4 a second (burst 6); switches guideQuest and guideClaim on, save loaded, the save's own
 	-- current guide step is done (GuideRules.ready): pays its coins once and the next step starts (GuideService)
+	-- CatPass (CatPassService, behind catPass).
+	"RequestCatPassClaim", -- (track: "free" | "paid", level: int 1..30)  4 a second (burst 8); switch on, save loaded, a
+	-- season running, the save's own points reach that level, it is not claimed, and for "paid" the save owns the
+	-- paid track: gives that level's reward once
+	"RequestCatPassBuy", -- ()  1 a second; switches catPass and catPassPaid on, save loaded, a season running, its
+	-- product created and priced, the paid track not owned: opens Roblox's purchase prompt (PurchaseService grants it)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3
@@ -191,6 +197,8 @@ Remotes.ServerToClient = {
 	"PhotoPaid", -- (catId: number, coins: number, total: number, recap: RecapRules.Recap?)  the photo paid; total is the save's coins; recap for a customer, or the kitten's score card (mascot), while recapCard is on
 	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean)  the open
 	-- quests, today's daily ones first, and whether this week's crate is taken (switch quests)
+	"CatPass", -- (state: CatPassRules.State?)  the player's CatPass: season, days left, points, level, the levels
+	-- claimed on each track, whether the paid track is owned and sells; nil with the switch off or between seasons
 	"CrateOpened", -- (kind: string, pet: { id, kind, star })  the crate the player tapped and the pet in it (switch pets)
 	"JarCollected", -- (coins: number, bonus: number)  the player's full tip jar was collected: all it paid, and how
 	-- many of those coins are the full jar's bonus (switch jarFill, issue 1870); a "+N" over the jar, no toast

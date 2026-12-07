@@ -2176,26 +2176,26 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		soak = if last then math.clamp(now - last, 0, RINSE_GAP) else 0
 		sprayedAt[v] = now
 		rinseHold = { v = v, cat = cat, point = point, normal = normal }
-		local within = 0
+		-- the foam left on the cat and how far each puff is from the aim
+		local near: { Model } = {}
+		local dists: { number } = {}
 		for _, puff in v.suds do
-			if
-				not v.popped[puff]
-				and puff.Parent
-				and (puff:GetPivot().Position - point).Magnitude <= reach
-			then
+			if not v.popped[puff] and puff.Parent then
+				table.insert(near, puff)
+				table.insert(dists, (puff:GetPivot().Position - point).Magnitude)
+			end
+		end
+		-- a puff the aim can never get close enough to would strand the bar one puff short of full, so when not one
+		-- puff is in reach the spray reaches the nearest (RinseRules.reachFor, Sync-Agent's 92% rinse)
+		reach = RinseRules.reachFor(reach, dists)
+		local within = 0
+		for _, dist in dists do
+			if dist <= reach then
 				within += 1
 			end
 		end
 		if localRinse then
 			-- weighted by distance from the aim, so the far puffs in reach barely shrink
-			local near: { Model } = {}
-			local dists: { number } = {}
-			for _, puff in v.suds do
-				if not v.popped[puff] and puff.Parent then
-					table.insert(near, puff)
-					table.insert(dists, (puff:GetPivot().Position - point).Magnitude)
-				end
-			end
 			local shares = RinseRules.shares(dists, reach)
 			for i, puff in near do
 				shareOf[puff] = shares[i]

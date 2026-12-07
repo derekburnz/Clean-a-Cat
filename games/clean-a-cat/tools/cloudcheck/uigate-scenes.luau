@@ -898,6 +898,27 @@ local SCENES = {
 			UI.showCrate("normal", 1, CrateViewRules.rows("normal", { Clover = true }))
 		end,
 	},
+	-- (crateTypes, issue 1892) The Bubble Crate: ten pets, the luck counter's line under the count and its rule on
+	-- the chance list, with Open crate and the Robux rows, the tallest it gets.
+	{
+		"CrateTypes",
+		function()
+			flag("crateWindow", true)
+			flag("crateShop", true)
+			flag("crateTypes", true)
+			game:GetService("Players").LocalPlayer:SetAttribute("CrateLuck_normal", 4)
+			local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
+			local prices: { [string]: number } = { CrateOne = 99, CrateFive = 399 }
+			UI.setCrateShop(CrateViewRules.shopRows("normal", true, function(key: string): unknown
+				return prices[key]
+			end))
+			UI.showCrate(
+				"normal",
+				3,
+				CrateViewRules.rows("normal", { Clover = true, Pearl = true })
+			)
+		end,
+	},
 	{
 		"CrateGood",
 		function()
@@ -1083,10 +1104,84 @@ local SCENES = {
 			UI.open("Hotel")
 		end,
 	},
+	-- (hotelBig, issue 1860) the four lengths in minutes, each card with the best reward it can bring and every
+	-- chance it has; with crateTypes on, so the Garden and Royal crates are in the lists.
+	{
+		"HotelBig",
+		function()
+			flag("catHotel", true)
+			flag("hotelBig", true)
+			flag("crateTypes", true)
+			-- the bigger hotel only fits the big and walk-in plots (HotelRules.bigHere)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
+			local t = os.time()
+			UI.setHotel({
+				open = true,
+				rooms = 3,
+				stays = {
+					["2"] = {
+						kind = "Cotton",
+						rarity = "Common",
+						hours = 0.5, minutes = 30,
+						endsAt = t + 12 * 60,
+					},
+				},
+				guest = { kind = "LilacCloud", rarity = "Epic" },
+				now = t,
+			}, 0)
+			UI.open("Hotel")
+		end,
+	},
+	-- the same four cards with no crateTypes: the typed crates fold into the Bubble Crate, so the list stays true
+	{
+		"HotelBigPlain",
+		function()
+			flag("catHotel", true)
+			flag("hotelBig", true)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
+			local t = os.time()
+			UI.setHotel({
+				open = true,
+				rooms = 4,
+				stays = {},
+				guest = { kind = "Marble", rarity = "Legendary" },
+				now = t,
+			}, 0)
+			UI.open("Hotel")
+		end,
+	},
+	-- (hotelBig) every room full with no guest and two ready: the four cards, the rooms and Collect all at once, the
+	-- tallest the card gets. The scenes run in name order in one state, so this is also what HotelFull showed by
+	-- accident before it turned the switch off itself.
+	{
+		"HotelBigFull",
+		function()
+			flag("catHotel", true)
+			flag("hotelBig", true)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
+			local t = os.time()
+			UI.setHotel({
+				open = true,
+				rooms = 4,
+				stays = {
+					["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
+					["2"] = { kind = "Starcoat", rarity = "Legendary", hours = 8, minutes = 480, endsAt = t - 5 },
+					["3"] = { kind = "Tux", rarity = "Uncommon", hours = 0.5, minutes = 30, endsAt = t + 20 * 60 },
+					["4"] = { kind = "Inky", rarity = "Common", hours = 8, minutes = 480, endsAt = t + 7 * 3600 },
+				},
+				now = t,
+			}, 0)
+			UI.open("Hotel")
+		end,
+	},
 	{
 		"HotelFull",
 		function()
 			flag("catHotel", true)
+			-- the three hour stays: the scenes before this one leave the switch and the big plot on, and every scene
+			-- after this one would see them too
+			flag("hotelBig", false)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", nil)
 			local t = os.time()
 			UI.setHotel({
 				open = true,
@@ -4402,6 +4497,62 @@ table.insert(SCENES, {
 		ReplicatedStorage:SetAttribute("DayEventEnds", now + 80 * 60)
 		ReplicatedStorage:SetAttribute("DayEventNext", "LuckyDay")
 		ReplicatedStorage:SetAttribute("DayEventNextAt", now + 140 * 60)
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
+	end,
+})
+-- (catPass, issue 1883) The CatPass window: level 4 being filled, level 1 claimed, levels 2 and 3 waiting, a crate
+-- with its chance badge in view, and the paid track not bought with its button and real price.
+local function catPassState(points: number, owned: boolean, paidOn: boolean): { [string]: any }
+	return {
+		season = 1,
+		daysLeft = 23,
+		points = points,
+		level = points // 100,
+		inLevel = points % 100,
+		free = { ["1"] = true },
+		paid = if owned then { ["1"] = true, ["2"] = true } else {},
+		owned = owned,
+		paidOn = paidOn,
+	}
+end
+table.insert(SCENES, {
+	"CatPass",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		UI.setCatPass(catPassState(340, false, true), 199, true)
+		UI.open("CatPass")
+	end,
+})
+-- The paid track bought: its level 3 waits beside the free ones, with Claim all, and no buy button.
+table.insert(SCENES, {
+	"CatPassPaid",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		UI.setCatPass(catPassState(340, true, true), nil, true)
+		UI.open("CatPass")
+	end,
+})
+-- Between seasons: the window says a new CatPass starts soon.
+table.insert(SCENES, {
+	"CatPassNone",
+	function()
+		flag("catPass", true)
+		UI.setCatPass(nil, nil, false)
+		UI.open("CatPass")
+	end,
+})
+-- The More tray with the CatPass button and its "!" while a reward waits.
+table.insert(SCENES, {
+	"MoreTrayCatPass",
+	function()
+		allButtons(true)
+		flag("moreArrow", true)
+		flag("spaSupplies", true)
+		flag("catPass", true)
+		game:GetService("Players").LocalPlayer:SetAttribute("CatPassSeason", 1)
+		UI.setSideAlert("CatPass", true)
 		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons").openTray()
 	end,
 })

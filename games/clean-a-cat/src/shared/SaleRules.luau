@@ -35,6 +35,7 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 	CrateOne = 49,
 	CrateFive = 199,
 	StarterPack = 199,
+	CatPass1 = 199, -- the CatPass paid track, season 1 (Derek, 2026-12-06; issue 1883)
 }) :: { [string]: number }
 
 -- The sale price of a regular price: half, rounded down, at least 1 Robux.
