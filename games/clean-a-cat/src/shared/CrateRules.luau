@@ -574,10 +574,20 @@ function CrateRules.open(
 end
 
 -- Puts pet `id` in `slot` (nil sends it to the pen). A pet already there goes to the pen. False when the pet or the
--- slot is not the save's (`second`: the Second pet slot pass counts).
-function CrateRules.place(save: Save, id: number, slot: string?, second: boolean?): boolean
+-- slot is not the save's (`second`: the Second pet slot pass counts). `away` (switch hotelPets, HotelRules.away): the
+-- ids of the pets asleep in the Cat Hotel, which take no slot until they check out.
+function CrateRules.place(
+	save: Save,
+	id: number,
+	slot: string?,
+	second: boolean?,
+	away: { [number]: boolean }?
+): boolean
 	local pet = find(save, id)
 	if pet == nil or (slot ~= nil and table.find(CrateRules.slots(save, second), slot) == nil) then
+		return false
+	end
+	if slot ~= nil and away and away[id] then
 		return false
 	end
 	if slot ~= nil then
@@ -593,7 +603,9 @@ end
 
 -- Fuses the three pets `ids` (the same pet at the same star, below the top, all different and all the save's) into
 -- the first of them a star higher; the other two are gone. Returns the fused pet, or nil and nothing changes.
-function CrateRules.fuse(save: Save, ids: { number }): Pet?
+-- `away` (switch hotelPets, HotelRules.away): a pet asleep in the Cat Hotel is never fused, so a stay always has
+-- its pet to give back.
+function CrateRules.fuse(save: Save, ids: { number }, away: { [number]: boolean }?): Pet?
 	if #ids ~= CrateRules.FUSE_COUNT then
 		return nil
 	end
@@ -601,6 +613,9 @@ function CrateRules.fuse(save: Save, ids: { number }): Pet?
 	for index, id in ids do
 		if table.find(ids, id) ~= index then
 			return nil -- the same pet twice
+		end
+		if away and away[id] then
+			return nil
 		end
 		local pet = find(save, id)
 		if pet == nil then

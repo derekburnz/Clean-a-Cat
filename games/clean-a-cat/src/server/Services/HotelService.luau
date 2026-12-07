@@ -43,6 +43,8 @@ local WalletService = require(script.Parent:WaitForChild("WalletService"))
 
 local HotelService = {}
 
+local MAX_PET_ID = 1_000_000_000 -- as PetService: the largest pet id a remote may name
+
 local SLEEP_SUFFIX = "_Loaf_Lite" -- Model-Agent's sleeping twins (PR 1087)
 local SUITCASE_OFFSET = CFrame.new(1.6, 0, 0.4) -- beside the waiting guest, from the desk spot
 local GUEST_PREFIX = "HotelGuest" -- the guest models' names in the hotel: HotelGuestDesk, HotelGuest1 to 4
@@ -144,7 +146,22 @@ local function drawGuests(player: Player, hotel: Model)
 		if not ready then
 			table.insert(names, 1, `CleanACat_Cat_{stay.kind}{SLEEP_SUFFIX}`)
 		end
+		local isPet = stay.pet ~= nil
+		if isPet then
+			-- (hotelPets) the player's own pet: its pet model, which has one pose
+			names = { `CleanACat_Pet_{stay.kind}` }
+		end
 		local cat = catModel(assets :: Instance, names)
+		if cat and isPet then
+			-- the pet at its stars, as the garden draws it
+			for _, piece in cat:GetDescendants() do
+				local level = piece:GetAttribute("StarLevel")
+				if piece:IsA("Model") and type(level) == "number" and level > (stay.star or 1) then
+					piece:Destroy()
+				end
+			end
+			cat:SetAttribute(HotelRules.PET_GUEST_ATTRIBUTE, stay.pet)
+		end
 		if cat then
 			cat.Name = GUEST_PREFIX .. key
 			cat:SetAttribute(HotelRules.GUEST_ATTRIBUTE, stay.kind)
@@ -210,6 +227,11 @@ local function send(player: Player)
 	})
 end
 
+-- (switch hotelPets, issue 2001) do the rooms take the player's own pets here, with no guest at the desk?
+local function petsOn(): boolean
+	return HotelRules.petsHere(LiveFlags.isOn)
+end
+
 -- Brings the save and the desk up to date: a save whose door was unlocked before catHotel has the hotel built, a built
 -- hotel keeps the door open when the switch goes off, and a free room gets a guest. True when anything changed.
 local function settle(player: Player): boolean
@@ -232,6 +254,14 @@ local function settle(player: Player): boolean
 		return changed
 	end
 	local stays = staysOf(save)
+	if petsOn() then
+		-- (hotelPets) the player's pets are the guests: nobody waits at the desk
+		if guests[player] ~= nil then
+			guests[player] = nil
+			changed = true
+		end
+		return changed
+	end
 	if guests[player] == nil and HotelRules.freeRoom(stays, HotelRules.rooms(save.stations)) then
 		guests[player] = HotelRules.rollGuest(function()
 			return random:NextNumber()
@@ -254,7 +284,40 @@ local function bigOn(): boolean
 	return HotelRules.bigHere(LiveFlags.isOn)
 end
 
-local function onBook(player: Player, rawRoom: unknown, rawLength: unknown)
+-- (hotelPets) Puts the player's own pet `rawPet` to bed in `room` for `minutes`. The pet stays in the save's pets: the
+-- stay names its id, and while it does the pet takes no slot and is not fused (HotelRules.away).
+local function bookPet(player: Player, save: any, room: number, minutes: number, rawPet: unknown)
+	local id = Guard.int(rawPet, 1, MAX_PET_ID)
+	if id == nil then
+		return
+	end
+	local stays = staysOf(save)
+	local ok, reason =
+		HotelRules.canBookPet(stays, HotelRules.rooms(save.stations), room, minutes, save.pets, id)
+	if not ok then
+		NetService.notice(player, reason or "Can't book that room", "warning")
+		return
+	end
+	local pet: CrateRules.Pet? = nil
+	for _, own in save.pets do
+		if own.id == id then
+			pet = own
+			break
+		end
+	end
+	if pet == nil then
+		return
+	end
+	local stay = HotelRules.bookPet(stays, room, minutes, pet, os.time())
+	PetService.show(player) -- the pen and the garden: the pet is in its room now
+	redraw(player)
+	if not LiveFlags.isOn("fewToasts") then
+		NetService.notice(player, `{pet.kind} is asleep in room {room}`)
+	end
+	Telemetry.event(player, "hotel_booked", minutes, { stay.rarity, "pet" })
+end
+
+local function onBook(player: Player, rawRoom: unknown, rawLength: unknown, rawPet: unknown)
 	if not on() then
 		return
 	end
@@ -266,6 +329,10 @@ local function onBook(player: Player, rawRoom: unknown, rawLength: unknown)
 	local minutes = if asked == nil then nil elseif big then asked else asked * 60
 	local save = DataService.get(player)
 	if room == nil or minutes == nil or save == nil or not isOpen(save) or not near(player) then
+		return
+	end
+	if petsOn() then
+		bookPet(player, save, room, minutes, rawPet)
 		return
 	end
 	local stays = staysOf(save)
@@ -375,7 +442,7 @@ local function onCollect(player: Player, rawRoom: unknown)
 		NetService.fire(player, "HotelPaid", entry.room, coins + extra, gift, giftText, stay.kind)
 		NetService.notice(
 			player,
-			`{CatRules.displayName(stay.kind)} checked out: {coins} coins and {giftText}`,
+			`{if stay.pet then stay.kind else CatRules.displayName(stay.kind)} checked out: {coins} coins and {giftText}`,
 			"info",
 			stay.kind
 		)
@@ -396,6 +463,13 @@ local function onCollect(player: Player, rawRoom: unknown)
 		)
 	end
 	WalletService.show(player)
+	-- (hotelPets) a pet that checked out is back in the pen and the garden
+	for _, entry in out do
+		if entry.stay.pet ~= nil then
+			PetService.show(player)
+			break
+		end
+	end
 	settle(player)
 	redraw(player)
 end
@@ -427,6 +501,16 @@ function HotelService.Start()
 				for _, player in Players:GetPlayers() do
 					settle(player)
 					send(player)
+				end
+			end)
+	end
+	-- (hotelPets) the desk's guest comes or goes with the switch, so the desk is drawn again
+	for _, flag in { HotelRules.PETS_FLAG, HotelRules.BIG_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for _, player in Players:GetPlayers() do
+					settle(player)
+					redraw(player)
 				end
 			end)
 	end

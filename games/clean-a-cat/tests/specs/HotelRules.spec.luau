@@ -524,6 +524,43 @@ return function()
 			end
 		)
 
+		it("keeps a pet that is asleep out of the slots, the fuse and the garden", function()
+			local CrateRules = require(Shared:WaitForChild("CrateRules"))
+			local GardenRules = require(Shared:WaitForChild("GardenRules"))
+			local save: any = {
+				workers = {},
+				pets = {
+					{ id = 1, kind = "Clover", star = 1 },
+					{ id = 2, kind = "Clover", star = 1 },
+					{ id = 3, kind = "Clover", star = 1 },
+					{ id = 4, kind = "Ghost", star = 1 },
+				},
+			}
+			local stays: { [string]: HotelRules.Stay } = {}
+			HotelRules.bookPet(stays, 1, 60, save.pets[1], 0)
+			local away = HotelRules.away(stays)
+			-- no slot while asleep; the pen is where it already is
+			expect(CrateRules.place(save, 1, CrateRules.PLAYER_SLOT, false, away)).to.equal(false)
+			expect(save.pets[1].slot).to.equal(nil)
+			expect(CrateRules.place(save, 1, nil, false, away)).to.equal(true)
+			expect(CrateRules.place(save, 4, CrateRules.PLAYER_SLOT, false, away)).to.equal(true)
+			-- never fused away while a stay names it, in any place of the three
+			expect(CrateRules.fuse(save, { 1, 2, 3 }, away)).to.equal(nil)
+			expect(CrateRules.fuse(save, { 2, 3, 1 }, away)).to.equal(nil)
+			expect(#save.pets).to.equal(4)
+			-- not in the garden either
+			local seated = GardenRules.pets(save.pets, 8, away)
+			expect(#seated).to.equal(2) -- pets 2 and 3: pet 1 is asleep and pet 4 is in a slot
+			expect(#GardenRules.pets(save.pets, 8)).to.equal(3)
+			-- after checkout everything is as before
+			HotelRules.checkOut(stays, nil, 3600)
+			away = HotelRules.away(stays)
+			expect(CrateRules.place(save, 1, CrateRules.PLAYER_SLOT, false, away)).to.equal(true)
+			expect(CrateRules.place(save, 1, nil, false, away)).to.equal(true)
+			local fused = CrateRules.fuse(save, { 1, 2, 3 }, away)
+			expect(fused ~= nil).to.equal(true)
+		end)
+
 		it("keeps a well formed pet stay through a save and drops a broken one", function()
 			local good = {
 				kind = "Blaze",

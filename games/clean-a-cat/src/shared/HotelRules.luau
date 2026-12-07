@@ -61,6 +61,7 @@ HotelRules.NO_VIP_FLAG = "noVipRoom" -- the VIP Room taken out (issue 1063): its
 -- Attributes the server keeps for the client.
 HotelRules.GUEST_ATTRIBUTE = "HotelGuest" -- on the guest model, and on the stay's sleeping cat: the cat's kind
 HotelRules.ROOM_ATTRIBUTE = "HotelRoom" -- on a sleeping guest model: its room
+HotelRules.PET_GUEST_ATTRIBUTE = "HotelPet" -- (hotelPets) on a guest model that is the player's own pet: its id
 HotelRules.ENDS_ATTRIBUTE = "EndsAt" -- on a sleeping guest model: os.time() the stay ends
 HotelRules.BUILDING_ATTRIBUTE = "HotelBuilding" -- Player attribute: true while the CatHotel build runs
 

@@ -273,8 +273,21 @@ local function seatGardenPet(garden: Model, assets: Instance, pet: GardenRules.S
 	model.Parent = garden
 end
 
--- The pets in the finished garden, drawn again from `pets` (the save's).
-local function drawGardenPets(garden: Model, assets: Instance, pets: any)
+-- (switch hotelPets) The ids of the save's pets asleep in the Cat Hotel: they are in their rooms, not the garden.
+local function petsAway(save: any): { [number]: boolean }
+	local hotel = save.hotel
+	return HotelRules.away(
+		HotelRules.cleanStays(if type(hotel) == "table" then hotel.stays else nil)
+	)
+end
+
+-- The pets in the finished garden, drawn again from `pets` (the save's), less those `away`.
+local function drawGardenPets(
+	garden: Model,
+	assets: Instance,
+	pets: any,
+	away: { [number]: boolean }?
+)
 	for _, child in garden:GetChildren() do
 		if child:GetAttribute(GardenRules.PET_ATTRIBUTE) ~= nil then
 			child:Destroy()
@@ -284,7 +297,7 @@ local function drawGardenPets(garden: Model, assets: Instance, pets: any)
 		return
 	end
 	local spots = GardenRules.spotCount(garden:GetAttribute(GardenRules.SPOTS_ATTRIBUTE))
-	for spot, pet in GardenRules.pets(pets, spots) do
+	for spot, pet in GardenRules.pets(pets, spots, away) do
 		seatGardenPet(garden, assets, pet, spot)
 	end
 end
@@ -337,7 +350,7 @@ local function drawGarden(
 			label(model, item.name, `{item.price} coins`)
 		end
 	elseif isOn(CrateRules.FLAG) then
-		drawGardenPets(model, assets, save.pets)
+		drawGardenPets(model, assets, save.pets, petsAway(save))
 	end
 	model.Parent = folder
 end
@@ -650,7 +663,8 @@ function StationService.refreshGarden(player: Player)
 	drawGardenPets(
 		garden :: Model,
 		assets :: Instance,
-		if LiveFlags.isOn(CrateRules.FLAG) then save.pets else nil
+		if LiveFlags.isOn(CrateRules.FLAG) then save.pets else nil,
+		petsAway(save)
 	)
 end
 

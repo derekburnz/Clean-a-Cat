@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
+local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
@@ -198,6 +199,14 @@ local function onOpen(player: Player, rawKind: unknown)
 	LikeAskService.moment(player, "crate")
 end
 
+-- (switch hotelPets) The ids of the save's pets asleep in the Cat Hotel: away until checkout, so not placed or fused.
+local function petsAway(save: any): { [number]: boolean }
+	local hotel = save.hotel
+	return HotelRules.away(
+		HotelRules.cleanStays(if type(hotel) == "table" then hotel.stays else nil)
+	)
+end
+
 local function onPlace(player: Player, rawId: unknown, rawSlot: unknown)
 	local id = Guard.int(rawId, 1, MAX_PET_ID)
 	local save = DataService.get(player)
@@ -212,7 +221,12 @@ local function onPlace(player: Player, rawId: unknown, rawSlot: unknown)
 		end
 		slot = text
 	end
-	if CrateRules.place(save, id, slot, second(player)) then
+	local away = petsAway(save)
+	if slot ~= nil and away[id] then
+		NetService.notice(player, "That pet is asleep in the Cat Hotel", "warning")
+		return
+	end
+	if CrateRules.place(save, id, slot, second(player), away) then
 		PetService.show(player)
 	end
 end
@@ -226,7 +240,12 @@ local function onFuse(player: Player, rawA: unknown, rawB: unknown, rawC: unknow
 	if not LiveFlags.isOn(CrateRules.FLAG) or save == nil or a == nil or b == nil or c == nil then
 		return
 	end
-	local fused = CrateRules.fuse(save, { a, b, c })
+	local away = petsAway(save)
+	if away[a] or away[b] or away[c] then
+		NetService.notice(player, "A pet asleep in the Cat Hotel can't be fused yet", "warning")
+		return
+	end
+	local fused = CrateRules.fuse(save, { a, b, c }, away)
 	if fused == nil then
 		NetService.notice(player, "Fuse three of the same pet at the same star", "warning")
 		return
