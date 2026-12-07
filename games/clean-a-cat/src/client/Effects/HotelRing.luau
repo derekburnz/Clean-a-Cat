@@ -210,10 +210,9 @@ function HotelRing.start(isOn: () -> boolean)
 
 	task.spawn(function()
 		while true do
-			local ok, err = pcall(fill)
-			if not ok then
+			xpcall(fill, function(err: unknown)
 				warn("HotelRing:", err)
-			end
+			end)
 			task.wait(HotelRing.TICK)
 		end
 	end)

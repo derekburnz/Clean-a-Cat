@@ -345,10 +345,9 @@ function HotelRoll.start(isOn: () -> boolean)
 			end
 		end
 		task.spawn(function()
-			local ok, err = pcall(run)
-			if not ok then
+			xpcall(run, function(err: unknown)
 				warn("HotelRoll:", err)
-			end
+			end)
 			gui:Destroy()
 			anchor:Destroy()
 			playing = false
@@ -368,19 +367,21 @@ function HotelRoll.start(isOn: () -> boolean)
 				return
 			end
 			local reward = rawGift :: string
-			if HotelRoll.COLOURS[reward] == nil then
+			local known: Color3? = HotelRoll.COLOURS[reward]
+			if known == nil then
 				return
 			end
 			-- Claim all pays several rooms at once: one scene at a time, the first one
 			if playing then
 				return
 			end
-			local ok, err =
-				pcall(play, math.floor(rawRoom :: number), math.floor(rawCoins :: number), reward)
-			if not ok then
+			local room, coins = math.floor(rawRoom :: number), math.floor(rawCoins :: number)
+			xpcall(function()
+				play(room, coins, reward)
+			end, function(err: unknown)
 				playing = false
 				warn("HotelRoll:", err)
-			end
+			end)
 		end)
 end
 
