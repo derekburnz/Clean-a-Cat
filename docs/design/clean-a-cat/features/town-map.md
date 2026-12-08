@@ -63,6 +63,7 @@ Three boards side by side, each with a big picture over it, top 10 by display na
 - The first place on each all time board wears a small gold crown over their head in game, the same crown on every board they lead.
 - The server keeps them in OrderedDataStores, writes at most once a minute a player, reads every 2 minutes. Display names only, which Roblox already filters. No user id is shown.
 - The map card shows the top three faces of each board.
+- As built (issue 2049): Washers counts hand washes from the day `townBoards` goes on (older washes were never stored). Best spa is coins earned over the last 5 minutes as coins a minute (spends not taken off), so one big reward does not top the board. Stores are named `CleanACat_Board_v1_<board>_all` and `_w<week>`; old weeks are simply never read again. The map card's faces are not built yet (UI follow up).
 
 ## Travelling Stall (`townStall`)
 A cart with a striped roof and a cat seller. Derek asked for a limited stock item or pet. For a young audience the stock is limited per player, not shared, so children never race each other for one pet.
