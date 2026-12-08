@@ -21,7 +21,7 @@ Upload rules:
 - FAIL: real-money symbols ($, €, £ and the like) on any picture. Our coins carry a paw or a star.
 
 ## Store page set batch 1 (issue 1066), 2026-11-27 8:50 AM ET: PASS
-Model-Agent/store-art/page-set-2026-11-27/: home-1 to home-4, detail-1, detail-2, icon-a-plain, icon-a-with-title. No hands, no words but the title, no money signs, no fur clumps or puffs (mud patches only). Notes: home-2's title sits in the bottom tenth where the player count can cover it (lift it); the icon's title is small at 150 px (Derek's pick). Store art is dragged in by Derek, no upload run.
+work/store-art/page-set-2026-11-27/ (shared folder): home-1 to home-4, detail-1, detail-2, icon-a-plain, icon-a-with-title. No hands, no words but the title, no money signs, no fur clumps or puffs (mud patches only). Notes: home-2's title sits in the bottom tenth where the player count can cover it (lift it); the icon's title is small at 150 px (Derek's pick). Store art is dragged in by Derek, no upload run.
 
 ## PR 1093 (issue 1090), 2026-11-27 9:00 AM ET: PASS
 CleanACat_UI_Shop_StarterPet.png 8601ae110b326f9f22038fd363cc364b5fc28b27325827f635242a608813aa2c and CleanACat_UI_Portrait_Pet_Midas.png 5c9c75d36195280178fd55a6541232bc411fc6e3ccb774489cbcddacded30a86: golden crowned cat, plus-shaped sparkles, no words or hands, clear at 48 and 24 px.

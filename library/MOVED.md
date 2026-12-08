@@ -32,3 +32,20 @@ The seven role threads were replaced by one task thread per issue. Start at `AGE
 | `library/Sync-Agent/` | `library/areas/sync/` (handoff is `status.md`, studio-session-handoff is `studio-pc.md`) |
 
 Old role files and handoffs were removed; their lasting rules and traps are in each area's `CONTEXT.md`, and git history keeps the originals.
+
+## Shared project folder (2026-12-08, issue 2102)
+
+The shared folder `/mnt/project-files/` was reorganized by purpose. See `library/coordinator/shared-folder-CLAUDE.md`. Old names in the memory copies under `library/memory/` mean the folders below.
+
+| Old shared-folder path | New path |
+|---|---|
+| `<Role>-Agent/` or `<area>/` role files, handoffs, dated notes, studio reports, patches | `archive/<area>/` (same inner path) |
+| `Design-Agent/decisions-needed/` | `decisions/` (`index.html`, `answers/`) |
+| `Coordinator/references/` | `references/` |
+| `Design-Agent/playtest-notes-<date>/` | `inbox/playtest-notes-<date>/` |
+| issue folders such as `Design-Agent/build-nudge-1744/`, `Model-Agent/cats-1887/` | `work/<issue>-<name>/` (`work/1744-build-nudge/`, `work/1887-cats/`) |
+| `Model-Agent/store-art/`, `Growth-Agent/store-page-uploads/`, `Model-Agent/group-brand-2026-11-30/`, `Growth-Agent/group-brand-2026-11-30/` | `work/store-art/`, `work/store-page-uploads/`, `work/group-brand/model/`, `work/group-brand/growth/` |
+| `Motion-FX-Agent/page-video-*` | `work/1798-page-video/` (`final/`, `drafts-*`, `takes-*`) |
+| `Motion-FX-Agent/video-tools/`, `Growth-Agent/story-kit/`, `*/tools/`, `Sync-Agent/studio-tools/` | `tools/video/`, `tools/story-kit/`, `tools/<area>/`, `tools/studio/` |
+| `Growth-Agent/playbooks/`, `Design-Agent/specs-2026-12-08/` | `notes/growth-playbooks/`, `notes/specs-2026-12-08/` |
+| `review-qa/upload-ids-*.txt`, `Review-QA-Agent/upload-ids-*` | `archive/review-qa/upload-ids-*.txt` |

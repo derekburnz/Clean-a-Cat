@@ -20,7 +20,7 @@ The library was its own repo, `derekburnz/Clean-a-Cat-Library`, until 2026-12-08
 2. `library/_shared/rules.md`: rules every thread follows (owner, GitHub, prepush, switches, publish).
 3. Your area's `CONTEXT.md` from the table below. It names the skills and extra files for each kind of work in that area; read only the ones your issue needs.
 
-Every path is from this repo's root: library files start with `library/`, game files with `games/`, `docs/`, `assets/` or `.github/`. Skills are `.claude/skills/<name>/SKILL.md`. About 22 skills are listed to every thread; the rest are set to `name-only` in `.claude/settings.json` (`skillOverrides`): only their name is listed, and they load when a CONTEXT file or a person names them (`/name`). Some skills also load by themselves for the files you touch (`paths:` in their frontmatter). Videos and big pictures of the library are on a release, not in git: `library/MEDIA.md`.
+Every path is from this repo's root: library files start with `library/`, game files with `games/`, `docs/`, `assets/` or `.github/`. Skills are `.claude/skills/<name>/SKILL.md`. About 22 skills are listed to every thread; the rest are set to `name-only` in `.claude/settings.json` (`skillOverrides`): only their name is listed, and they load when a CONTEXT file or a person names them (`/name`). Some skills also load by themselves for the files you touch (`paths:` in their frontmatter). Videos and big pictures of the library are on a release, not in git: `library/MEDIA.md`. The cloud shared folder (pictures, videos, decisions page, references) is laid out in `library/coordinator/shared-folder-CLAUDE.md`.
 
 ## Route by the issue's label
 

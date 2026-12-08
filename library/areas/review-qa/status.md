@@ -19,7 +19,7 @@ Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA th
 - **Swing pieces (PR 2079):** the rest pivot is read once; if the server ever moves a Swing piece at runtime, re-read it.
 
 ## 3. Upload ids (group owned), in the shared folder
-`Review-QA-Agent/upload-ids-2026-12-07c.txt`, `-07d`, `-08a` (10 helper looks) and `-08b` (town map 129763686996195, plus 19 town pins, Winter Bells shop pictures, Jingle portrait and HUD bell). Check `Icons.IMAGES` against these when a PR wires them.
+`archive/review-qa/upload-ids-2026-12-07c.txt` (shared folder), `-07d`, `-08a` (10 helper looks) and `-08b` (town map 129763686996195, plus 19 town pins, Winter Bells shop pictures, Jingle portrait and HUD bell). Check `Icons.IMAGES` against these when a PR wires them.
 
 ## 4. How I work (now in `CONTEXT.md`; kept here until the next update)
 - **Read:** `git fetch origin main pull/N/head:prN`, `git diff --stat $(git merge-base origin/main prN) prN` first, then the diff. `git merge-tree --write-tree origin/main prN` for conflicts.
