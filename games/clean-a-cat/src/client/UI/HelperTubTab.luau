@@ -32,8 +32,26 @@ local MEASURE_SLACK = 1.08
 
 -- Design px: full, then short (a design height under 560).
 local SIZES = {
-	full = { picW = 96, picH = 78, line = 22, text = 20, icon = 26, button = 60, buttonW = 360, gap = 10 },
-	short = { picW = 76, picH = 60, line = 19, text = 19, icon = 22, button = 60, buttonW = 360, gap = 6 },
+	full = {
+		picW = 96,
+		picH = 78,
+		line = 22,
+		text = 20,
+		icon = 26,
+		button = 60,
+		buttonW = 360,
+		gap = 10,
+	},
+	short = {
+		picW = 76,
+		picH = 60,
+		line = 19,
+		text = 19,
+		icon = 22,
+		button = 60,
+		buttonW = 360,
+		gap = 6,
+	},
 }
 export type Size = typeof(SIZES.full)
 
@@ -84,7 +102,13 @@ local function strip(name: string, parent: Instance, height: number, gap: number
 	return row
 end
 
-local function picture(name: string, icon: string, parent: Instance, side: number, order: number): Frame
+local function picture(
+	name: string,
+	icon: string,
+	parent: Instance,
+	side: number,
+	order: number
+): Frame
 	local box = frame(name, parent)
 	box.LayoutOrder = order
 	box.Size = UDim2.fromOffset(side, side)
@@ -150,7 +174,14 @@ local function says(card: HelperTabRules.Card): string
 	return `{card.name} tubs{bonus}, {card.state}`
 end
 
-local function drawCard(card: HelperTabRules.Card, index: number, parent: Instance, s: Size, w: number, h: number)
+local function drawCard(
+	card: HelperTabRules.Card,
+	index: number,
+	parent: Instance,
+	s: Size,
+	w: number,
+	h: number
+)
 	local box = frame(`Card{index}`, parent)
 	box.LayoutOrder = index
 	box.Size = UDim2.fromOffset(w, h)
@@ -219,7 +250,13 @@ local function gradient(parent: Instance, top: Color3, bottom: Color3)
 end
 
 -- The bar in place of the button while a step is being built (or waits for its tap): filled by the time gone.
-local function drawBar(button: HelperTabRules.Button, parent: Instance, s: Size, height: number, order: number)
+local function drawBar(
+	button: HelperTabRules.Button,
+	parent: Instance,
+	s: Size,
+	height: number,
+	order: number
+)
 	local bar = frame("Progress", parent)
 	bar.LayoutOrder = order
 	bar.Size = UDim2.fromOffset(s.buttonW, height)
@@ -228,7 +265,9 @@ local function drawBar(button: HelperTabRules.Button, parent: Instance, s: Size,
 	Kit.corner(bar, UDim.new(0.5, 0))
 	Kit.stroke(bar, 3)
 	local total = math.max(1, button.seconds or 1)
-	local gone = if button.state == "ready" then 1 else math.clamp(1 - (button.left or 0) / total, 0, 1)
+	local gone = if button.state == "ready"
+		then 1
+		else math.clamp(1 - (button.left or 0) / total, 0, 1)
 	local fill = frame("Fill", bar)
 	fill.Size = UDim2.fromScale(math.max(gone, 0.08), 1)
 	fill.BackgroundTransparency = 0
@@ -241,7 +280,9 @@ local function drawBar(button: HelperTabRules.Button, parent: Instance, s: Size,
 		"Left",
 		over,
 		s.text,
-		if button.state == "ready" then BuildViewRules.READY_SAY else BuildViewRules.time(button.left or 0)
+		if button.state == "ready"
+			then BuildViewRules.READY_SAY
+			else BuildViewRules.time(button.left or 0)
 	)
 	left.LayoutOrder = 2
 	left.ZIndex = 2
@@ -281,7 +322,11 @@ local function drawButton(
 	face.Selectable = green
 	face.BackgroundColor3 = Kit.WHITE
 	face.BorderSizePixel = 0
-	gradient(face, if green then GREEN_TOP else GREY_TOP, if green then GREEN_BOTTOM else GREY_BOTTOM)
+	gradient(
+		face,
+		if green then GREEN_TOP else GREY_TOP,
+		if green then GREEN_BOTTOM else GREY_BOTTOM
+	)
 	Kit.corner(face, UDim.new(0, 18))
 	local edge = Kit.stroke(face, 4)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -307,7 +352,10 @@ local function drawButton(
 		words("Name", inside, s.text + 2, name).LayoutOrder = 1
 		picture("Coin", "Coins", inside, s.icon, 2)
 		words("Price", inside, s.text + 2, price).LayoutOrder = 3
-		width = math.max(width, math.ceil(measure(name, s.text + 2) + measure(price, s.text + 2)) + s.icon + 64)
+		width = math.max(
+			width,
+			math.ceil(measure(name, s.text + 2) + measure(price, s.text + 2)) + s.icon + 64
+		)
 		face:SetAttribute("Says", `{name}, {price} coins`)
 	end
 	face.Size = UDim2.fromOffset(width, height)

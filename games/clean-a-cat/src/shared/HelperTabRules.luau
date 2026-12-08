@@ -123,7 +123,10 @@ local function buttonOf(
 	if row.state == "done" then
 		button.state = "done"
 	elseif row.state == "buy" then
-		button.state = if row.busy == true then "busy" elseif row.short == true then "short" else "go"
+		button.state = if row.busy == true
+			then "busy"
+			elseif row.short == true then "short"
+			else "go"
 	elseif row.state == "running" then
 		button.state = "running"
 		for _, build in builds do
@@ -200,7 +203,11 @@ function HelperTabRules.view(
 		elseif tiersOn and item and item.tier and spaTier < item.tier then
 			card.state, card.lockTier = "lockedTier", item.tier
 			nextFound = true
-		elseif requires and not built[requires] and not table.find(HelperTabRules.IDS, requires) then
+		elseif
+			requires
+			and not built[requires]
+			and not table.find(HelperTabRules.IDS, requires)
+		then
 			card.state, card.lockIcon = "lockedBuild", BuildViewRules.buildIcon(requires)
 			nextFound = true
 		elseif not nextFound then

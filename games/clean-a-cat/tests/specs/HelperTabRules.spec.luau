@@ -105,14 +105,17 @@ return function()
 			expect(v.cards[5].price).to.equal(40000)
 		end)
 
-		it("makes the button green with the coins and a free builder, and gives the tab its dot", function()
-			local v = view(with({}), THIRD, 1000)
-			expect(states(v)).to.equal("now,next,later,later,later")
-			expect(v.button.state).to.equal("go")
-			expect(v.button.id).to.equal("TubLook1")
-			expect(v.button.price).to.equal(800)
-			expect(v.dot).to.equal(true)
-		end)
+		it(
+			"makes the button green with the coins and a free builder, and gives the tab its dot",
+			function()
+				local v = view(with({}), THIRD, 1000)
+				expect(states(v)).to.equal("now,next,later,later,later")
+				expect(v.button.state).to.equal("go")
+				expect(v.button.id).to.equal("TubLook1")
+				expect(v.button.price).to.equal(800)
+				expect(v.dot).to.equal(true)
+			end
+		)
 
 		it("greys the button when the player is short, with no dot", function()
 			local v = view(with({}), THIRD, 799)
@@ -138,7 +141,8 @@ return function()
 		it("shows the step being built with its time left and a bar for a button", function()
 			local built = table.clone(THIRD)
 			built.TubLook1 = true
-			local v = view(with({}), built, 100000, { station = { item = "TubLook2", endsAt = 1120 } })
+			local v =
+				view(with({}), built, 100000, { station = { item = "TubLook2", endsAt = 1120 } })
 			expect(v.cards[3].state).to.equal("running")
 			expect(v.cards[3].left).to.equal(120)
 			expect(v.button.state).to.equal("running")
@@ -156,7 +160,8 @@ return function()
 			)
 			expect(v.button.state).to.equal("busy")
 			expect(v.dot).to.equal(false)
-			local old = view(with({}), THIRD, 100000, { room = { item = "FrontGarden", endsAt = 2000 } }, 1)
+			local old =
+				view(with({}), THIRD, 100000, { room = { item = "FrontGarden", endsAt = 2000 } }, 1)
 			expect(old.button.state).to.equal("busy")
 		end)
 

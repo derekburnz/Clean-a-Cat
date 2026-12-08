@@ -542,7 +542,8 @@ local function drawTabs(row: Frame, height: number, view: HelperTabRules.View): 
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		edge.Color = Kit.INK
 		local side = Instance.new("UIPadding")
-		side.PaddingLeft, side.PaddingRight = UDim.new(0, picSize + 14), UDim.new(0, if dot then 32 else 22)
+		side.PaddingLeft, side.PaddingRight =
+			UDim.new(0, picSize + 14), UDim.new(0, if dot then 32 else 22)
 		side.Parent = button
 		local pic = frame("Picture", button)
 		pic.AnchorPoint = Vector2.new(0, 0.5)
@@ -555,7 +556,10 @@ local function drawTabs(row: Frame, height: number, view: HelperTabRules.View): 
 		art.AnchorPoint = Vector2.new(0.5, 0.5)
 		art.Position = UDim2.fromScale(0.5, 0.5)
 		art.Size = UDim2.fromScale(0.86, 0.86)
-		Icons.draw(if name == HelperTabRules.TUB then view.tabIcon else HelperTabRules.HELPERS_ICON, art)
+		Icons.draw(
+			if name == HelperTabRules.TUB then view.tabIcon else HelperTabRules.HELPERS_ICON,
+			art
+		)
 		if dot then
 			local mark = frame("Dot", button)
 			mark.AnchorPoint = Vector2.new(0.5, 0.5)
