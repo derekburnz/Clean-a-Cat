@@ -602,22 +602,34 @@ local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
 		order,
 		scale
 	)
+	-- a fixed width pill with no padding: the picture at its left, the word beside it
 	local high = math.max(TAB_H, math.ceil(MIN_TAP / scale))
 	local pic = high - 14
-	local pad = pill:FindFirstChildOfClass("UIPadding") :: UIPadding?
+	local label = pill.Text
+	local textW = measureTab(label)
+	local pad = pill:FindFirstChildOfClass("UIPadding")
 	if pad then
-		pad.PaddingLeft = UDim.new(0, 18 + pic)
+		pad:Destroy()
 	end
+	pill.AutomaticSize = Enum.AutomaticSize.None
+	pill.Size = UDim2.fromOffset(14 + pic + 6 + textW + 18 + TAB_SLACK, high)
+	pill.Text = ""
 	local icon = frame("Pic", pill)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
-	icon.Position = UDim2.new(0, -pic - 2, 0.5, 0)
+	icon.Position = UDim2.new(0, 14, 0.5, 0)
 	icon.Size = UDim2.fromOffset(pic, pic)
 	Icons.draw(if isAwards then "Star" else "Paw", icon)
+	local word = words("Label", pill, 20)
+	word.Position = UDim2.fromOffset(14 + pic + 6, 0)
+	word.Size = UDim2.new(0, textW + TAB_SLACK, 1, 0)
+	word.TextXAlignment = Enum.TextXAlignment.Left
+	word.TextColor3 = pill.TextColor3
+	word.Text = label
 	local waiting = QuestTabs.waiting(key)
 	if waiting > 0 then
 		local d = frame("Dot", pill)
 		d.AnchorPoint = Vector2.new(0.5, 0.5)
-		d.Position = UDim2.new(1, 18, 0, 2)
+		d.Position = UDim2.new(1, -4, 0, 2)
 		d.Size = UDim2.fromOffset(22, 22)
 		d.BackgroundTransparency = 0
 		d.BackgroundColor3 = Color3.fromHex("E5484D")
