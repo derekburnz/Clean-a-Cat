@@ -12,6 +12,14 @@
 --   HelpersWindow.onPass(fn)           fn() when Lou's See the pass is pressed
 --   HelpersWindow.setPets(pets)        the player's pets (CrateRules.Pet list), for the pet box on each hired row
 --   HelpersWindow.onPet(fn)            fn(id) when a helper's pet box is pressed (UI opens Pets with their slot picked)
+--   HelpersWindow.setTub(view)         (helperTabs) the Your tub tab (HelperTabRules.view), nil while there is none
+--   HelpersWindow.onTub(fn)            (helperTabs) fn(id) when the Your tub tab's green button is pressed
+--   HelpersWindow.choose(name)         (helperTabs) the tab to show (the UI gate's scenes use it)
+--
+-- With helperTabs on (issue 2218, features/helper-tabs.md) and the Tub look line in the game: two tabs, Helpers and
+-- Your tub, in their own row under the band, or inside the band on a short screen (the band grows 10 px, not a row,
+-- so three helper rows still fit). The window opens on Helpers every time. Your tub is UI/HelperTubTab. Switch off:
+-- no strip and the window exactly as before.
 --
 -- One row per helper: their round picture, name and level, then Takes: <which waiting cat first> (tap to change),
 -- and Level up with its coins; a pencil on the picture renames them. With the switch helperPets (issue 929) a hired
@@ -20,6 +28,7 @@
 -- the tubs (hiring stays there, so the player sees where they will work); Lou says he comes with his pass. The
 -- buttons ask; the row changes only when the server's WorkerLevel_<id> and WorkerMode_<id> come back. UI never
 -- fires remotes: HelpersController asks the server.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
@@ -27,11 +36,14 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local HelperLookRules = require(Shared:WaitForChild("HelperLookRules"))
+local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -49,6 +61,13 @@ local MIN_TAP = 44 -- real px
 local BUTTON_PAD = 28 -- design px of face beside a button's words
 local BUTTON_GAP = 14 -- design px between a row's buttons, so Takes and Level up never read as one (issue 929)
 local NAME_ROOM = 150 -- design px a name keeps at most before the buttons take two lines each
+-- (helperTabs) the tab strip, as the Build window's tabs: the chosen one filled, a dot when there is something to buy
+local TAB_ON = Color3.fromHex("45226B")
+local DOT = Color3.fromHex("3DBF3F")
+local TAB_HIGH = 52 -- design px: the strip's own row on a tall screen
+local TAB_TEXT = 20 -- design px
+local TAB_GAP = 10 -- design px between the tabs
+local BAND_GROW = 10 -- design px the band grows on a short screen to hold the tabs
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -90,6 +109,9 @@ type Parts = {
 	pad: UIPadding,
 	stack: UIListLayout,
 	rowsFrame: Frame,
+	tabsRow: Frame, -- (helperTabs) the strip's own row, on a tall screen
+	bandTabs: Frame, -- (helperTabs) the strip inside the band, on a short screen
+	tubFrame: Frame, -- (helperTabs) the Your tub tab
 }
 
 local parts: Parts? = nil
@@ -104,6 +126,10 @@ local passListeners: { () -> () } = {}
 local petListeners: { (id: string) -> () } = {}
 local hireListeners: { (id: string) -> () } = {}
 local pets: { CrateRules.Pet } = {}
+local tubView: HelperTabRules.View? = nil
+local tubListeners: { (id: string) -> () } = {}
+local chosenTab: string = HelperTabRules.opening()
+local focusTub = false -- (helperTabs) the Your tub tab was just picked: the controller's focus goes to its button
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -483,7 +509,88 @@ local function drawRow(
 	end
 end
 
-local function redraw()
+local redraw: () -> ()
+
+-- (helperTabs) The two tabs into `row`, each `height` design px tall, as the Build window's tabs: a round picture and
+-- the word, the chosen one filled, the dot on Your tub when its next step can be bought now.
+local function drawTabs(row: Frame, height: number, view: HelperTabRules.View): number
+	for _, child in row:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local picSize = height - 12
+	local used = 0
+	for index, name in HelperTabRules.ORDER do
+		local on = name == chosenTab
+		local dot = name == HelperTabRules.TUB and view.dot
+		local button = Instance.new("TextButton")
+		button.Name = `Tab{index}`
+		button.LayoutOrder = index
+		button.AutoButtonColor = true
+		button.AutomaticSize = Enum.AutomaticSize.X
+		button.Size = UDim2.fromOffset(0, height)
+		button.Font = Kit.FONT
+		button.TextSize = TAB_TEXT
+		button.Text = name
+		button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
+		button.TextColor3 = if on then Kit.WHITE else Kit.INK
+		button:SetAttribute("Says", if dot then `{name}, something to buy` else name)
+		Kit.minText(button)
+		Kit.corner(button, UDim.new(0.5, 0))
+		local edge = Kit.stroke(button, 3)
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color = Kit.INK
+		local side = Instance.new("UIPadding")
+		side.PaddingLeft, side.PaddingRight =
+			UDim.new(0, picSize + 14), UDim.new(0, if dot then 32 else 22)
+		side.Parent = button
+		local pic = frame("Picture", button)
+		pic.AnchorPoint = Vector2.new(0, 0.5)
+		pic.Position = UDim2.new(0, -(picSize + 8), 0.5, 0)
+		pic.Size = UDim2.fromOffset(picSize, picSize)
+		pic.BackgroundTransparency = 0
+		pic.BackgroundColor3 = Kit.WHITE
+		Kit.corner(pic, UDim.new(0.5, 0))
+		local art = frame("Art", pic)
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.Position = UDim2.fromScale(0.5, 0.5)
+		art.Size = UDim2.fromScale(0.86, 0.86)
+		Icons.draw(
+			if name == HelperTabRules.TUB then view.tabIcon else HelperTabRules.HELPERS_ICON,
+			art
+		)
+		if dot then
+			local mark = frame("Dot", button)
+			mark.AnchorPoint = Vector2.new(0.5, 0.5)
+			mark.Position = UDim2.new(1, 10, 0.5, 0)
+			mark.Size = UDim2.fromOffset(14, 14)
+			mark.BackgroundTransparency = 0
+			mark.BackgroundColor3 = DOT
+			Kit.corner(mark, UDim.new(0.5, 0))
+		end
+		button.Activated:Connect(function()
+			if chosenTab ~= name then
+				chosenTab = name
+				focusTub = name == HelperTabRules.TUB
+				redraw()
+			end
+		end)
+		button.Parent = row
+		used += math.ceil(measure(name, TAB_TEXT)) + picSize + 14 + (if dot then 32 else 22) + TAB_GAP
+	end
+	return used
+end
+
+local function tubPressed(id: string)
+	-- the same spot as the Build window's Build buttons: a double tap across the two never buys twice
+	if not BuyGuard.take("build:build") then
+		return
+	end
+	tell(tubListeners, id)
+end
+
+function redraw()
 	local p = parts
 	if p == nil then
 		return
@@ -491,15 +598,50 @@ local function redraw()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
-	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
+	local view = tubView
+	local tabbed = view ~= nil and HelperTabRules.shows(LiveFlags.isOn)
+	chosenTab = HelperTabRules.pick(chosenTab, tabbed)
+	local band = if tabbed and short then s.band + BAND_GROW else s.band
+	Window.fit(p.window, width, band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, UDim.new(0, s.pad - 4), pad
 	p.stack.Padding = UDim.new(0, s.gap)
+	p.tabsRow.Visible = tabbed and not short
+	p.bandTabs.Visible = tabbed and short
+	local onTub = tabbed and chosenTab == HelperTabRules.TUB
+	p.rowsFrame.Visible = not onTub
+	p.tubFrame.Visible = onTub
+	if view and tabbed then
+		local tap = math.ceil(MIN_TAP / scale)
+		if short then
+			-- inside the band, right of the title
+			local height = math.max(band - BAND_GROW, tap)
+			local title = p.window.title
+			local x = title.Position.X.Offset + measure(title.Text, s.title) + 16
+			p.bandTabs.Position = UDim2.new(0, x, 0.5, 0)
+			p.bandTabs.Size = UDim2.fromOffset(0, height)
+			drawTabs(p.bandTabs, height, view)
+		else
+			local height = math.max(TAB_HIGH, tap)
+			p.tabsRow.Size = UDim2.new(1, 0, 0, height + 8)
+			drawTabs(p.tabsRow, height, view)
+		end
+	end
 	for _, child in p.rowsFrame:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
+	end
+	if onTub and view then
+		local green = HelperTubTab.draw(view, p.tubFrame, short, width - 2 * s.pad - 8, tubPressed)
+		-- (helperTabs) a controller's focus lands on the green button as the tab opens; the content swaps at once,
+		-- with no slide, so Reduced Motion needs nothing more
+		if focusTub and green and Comfort.input() == Enum.PreferredInput.Gamepad then
+			GuiService.SelectedObject = green
+		end
+		focusTub = false
+		return
 	end
 	for index, row in rows do
 		drawRow(row, index, s, p.rowsFrame, width - 2 * s.pad - 20)
@@ -550,6 +692,25 @@ function HelpersWindow.onPet(fn: (id: string) -> ())
 	table.insert(petListeners, fn)
 end
 
+-- (helperTabs) The Your tub tab: HelperTabRules.view, or nil while the Build state has not come (no strip then).
+function HelpersWindow.setTub(view: HelperTabRules.View?)
+	tubView = view
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
+function HelpersWindow.onTub(fn: (id: string) -> ())
+	table.insert(tubListeners, fn)
+end
+
+-- (helperTabs) Shows tab `name` (Helpers or Your tub); the UI gate's scenes use it after the window opens.
+function HelpersWindow.choose(name: string)
+	chosenTab = name
+	redraw()
+end
+
 function HelpersWindow.build(root: Instance): Frame
 	local window = Window.new(HelperViewRules.WINDOW, "Helpers", "Helpers", root)
 	window.close.Activated:Connect(function()
@@ -557,6 +718,7 @@ function HelpersWindow.build(root: Instance): Frame
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
+			chosenTab = HelperTabRules.opening() -- (helperTabs) every open starts on Helpers
 			redraw()
 		end
 	end)
@@ -564,7 +726,34 @@ function HelpersWindow.build(root: Instance): Frame
 	local pad = Instance.new("UIPadding")
 	pad.Name = "Pad"
 	pad.Parent = window.body
+	-- (helperTabs) the strip's row, the helpers' rows and the Your tub tab, top down; with the switch off only the
+	-- rows show, where they always were
+	local bodyList = Instance.new("UIListLayout")
+	bodyList.SortOrder = Enum.SortOrder.LayoutOrder
+	bodyList.Parent = window.body
+	local tabsRow = frame("Tabs", window.body)
+	tabsRow.LayoutOrder = 0
+	tabsRow.Visible = false
+	local tabsList = Instance.new("UIListLayout")
+	tabsList.FillDirection = Enum.FillDirection.Horizontal
+	tabsList.VerticalAlignment = Enum.VerticalAlignment.Top
+	tabsList.SortOrder = Enum.SortOrder.LayoutOrder
+	tabsList.Padding = UDim.new(0, TAB_GAP)
+	tabsList.Parent = tabsRow
+	local bandTabs = frame("Tabs", window.band)
+	bandTabs.AnchorPoint = Vector2.new(0, 0.5)
+	bandTabs.AutomaticSize = Enum.AutomaticSize.X
+	bandTabs.Visible = false
+	local bandList = tabsList:Clone() :: UIListLayout
+	bandList.VerticalAlignment = Enum.VerticalAlignment.Center
+	bandList.Parent = bandTabs
+	local tubFrame = frame("Tub", window.body)
+	tubFrame.LayoutOrder = 2
+	tubFrame.AutomaticSize = Enum.AutomaticSize.Y
+	tubFrame.Size = UDim2.fromScale(1, 0)
+	tubFrame.Visible = false
 	local rowsFrame = frame("Rows", window.body)
+	rowsFrame.LayoutOrder = 1
 	rowsFrame.AutomaticSize = Enum.AutomaticSize.Y
 	rowsFrame.Size = UDim2.fromScale(1, 0)
 	local stack = Instance.new("UIListLayout")
@@ -572,7 +761,21 @@ function HelpersWindow.build(root: Instance): Frame
 	stack.Padding = UDim.new(0, 10)
 	stack.Parent = rowsFrame
 
-	parts = { window = window, pad = pad, stack = stack, rowsFrame = rowsFrame }
+	parts = {
+		window = window,
+		pad = pad,
+		stack = stack,
+		rowsFrame = rowsFrame,
+		tabsRow = tabsRow,
+		bandTabs = bandTabs,
+		tubFrame = tubFrame,
+	}
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperTabRules.FLAG)
+		:Connect(function()
+			if window.layer.Visible then
+				redraw()
+			end
+		end)
 	for _, flag in { HelperViewRules.FLAG, WorkerRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()

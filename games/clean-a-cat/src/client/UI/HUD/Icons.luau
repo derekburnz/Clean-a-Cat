@@ -152,6 +152,7 @@ Icons.IMAGES = {
 	ShopBuildRinser3 = "rbxassetid://91288173877791",
 	ShopBuildRinser4 = "rbxassetid://86167192586381",
 	-- the tub look (switch tubLook; Review-QA's id list of 2026-12-07, gate PR 1943): wood, porcelain, marble, gold
+	ShopBuildTubLook0 = "rbxassetid://120798843135856", -- the tin tubs (helperTabs' first card, issue 2218; PR 2221)
 	ShopBuildTubLook1 = "rbxassetid://84347953960441",
 	ShopBuildTubLook2 = "rbxassetid://98285400734172",
 	ShopBuildTubLook3 = "rbxassetid://102543636277159",
@@ -562,6 +563,12 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	-- the tub look (switch tubLook): the hammer if a picture fails to load
+	ShopBuildTubLook0 = {
+		glyph = "🛁",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	ShopBuildTubLook1 = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),

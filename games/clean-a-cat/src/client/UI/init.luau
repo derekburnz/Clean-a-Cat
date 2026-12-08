@@ -1184,6 +1184,17 @@ function UI.onBuildPress(fn: (kind: string, id: string) -> ())
 	BuildWindow.onPress(fn)
 end
 
+-- (helperTabs, issue 2218) The Helpers window's Your tub tab (BuildWindowController, HelperTabRules.view); nil while
+-- there is none.
+function UI.setHelperTub(view: any)
+	HelpersWindow.setTub(view)
+end
+
+-- (helperTabs) fn(id) when the Your tub tab's green button is pressed: the Tub look step to build.
+function UI.onHelperTubPress(fn: (id: string) -> ())
+	HelpersWindow.onTub(fn)
+end
+
 -- The two lines shown around Roblox's leave screen (LeaveLinesController, LeaveLineRules); nil leaves one out.
 function UI.setLeaveLines(top: string?, bottom: string?)
 	LeaveLines.set(top, bottom)
