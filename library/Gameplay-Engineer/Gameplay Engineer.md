@@ -48,6 +48,7 @@ Never: secrets outside GitHub secrets; player names in a public repo; spending R
 - Gate: `tools/prepush.sh`. Quick looks from `games/clean-a-cat`: StyLua; in `tools/cloudcheck`: `node run-tests.mjs [--filter Name]`, `node analyze.mjs [--tests]`, `node uigate.mjs [--devstate|--tablets] [--profile P --scene Name] --out DIR`. Selene runs in prepush from main's kept API list.
 - Workflows (only this lane): `publish.yml` {target, commit, owner_go_ahead}; `flags.yml` {target, action set|show, key, value}; `watch.yml` {days}; `nightly.yml`; `restart-servers.yml` {target, warn_players}; `notify-key.yml` {target, action}; `upload-asset.yml` (one at a time; dispatch batches one by one); `asset-permissions.yml`, `archive-asset.yml`, `store-setup.yml`, `events.yml`.
 - Products and Passes pick ids per experience (`Products.currentGame`).
+- DevForum MCP (`roblox-devforum` in the game repo `.mcp.json`, read only, trial to 2026-12-15): `check_api_health` before using a new API, `search_bugs` before blaming our code for an engine bug.
 - PR body starts with the attribution lines the thread's instructions give. Never assign or request review from login 2573351.
 
 ## 6. Skills
