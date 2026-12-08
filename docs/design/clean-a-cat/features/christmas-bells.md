@@ -6,7 +6,7 @@ Derek's words (2026-12-08):
 > maybe have a temporary currency with a christmas event and make it so you can earn a Christmas themed currency like bells by doing lots of tasks you already would do in game to buy christmas themed cosmetics with small buffs that you can buy from a Christmas themed shop and equip cosmetics onto your pets / cosmetics to change the way spa looks etc... something that can be grinded towards and come back the next day for not just the game
 
 ## Dates
-- Opens Sat 2026-12-12 20:00 UTC (3 PM ET), two days after the planned launch, so the launch can be checked first. Closes Mon 2027-01-04 00:00 UTC. About 23 days.
+- Opens Thu 2026-12-10 00:00 UTC (7 PM ET on Dec 9), so the event is already running at launch (Derek 2026-12-08). Closes Mon 2027-01-04 00:00 UTC. 25 days.
 - The dates live in one config row; the server's clock decides. If launch moves, the start moves with it by changing that row.
 
 ## Bells
@@ -61,7 +61,7 @@ The event pet:
 |---|---|---|
 | Jingle, an Epic pet: a white cat with a red knit jumper and a gold bell that rings when it hops | 2,000 | its perk is an Epic crate pet's, no more |
 
-- Total for everything: 9,100 bells. A full day gives 400 (the bar and the gift) and the three presents cover about 1,100 of the cheapest items, so a player who plays every day buys it all in about 20 of the 23 days: a real grind with the event pet as the top goal. A player who plays half the days (about 4,400 bells) still gets Jingle and a few looks.
+- Total for everything: 9,100 bells. A full day gives 400 (the bar and the gift) and the three presents cover about 1,100 of the cheapest items, so a player who plays every day buys it all in about 20 of the 25 days: a real grind with the event pet as the top goal. A player who plays half the days (about 4,400 bells) still gets Jingle and a few looks.
 - Buffs are small and kept after the event. All Christmas buffs together are at most +5% wash coins, +4% tips, +2% helper speed, +2% patience, +2% rare customers, and they count inside the existing caps (pets and Index, tuning sections 10 and 16), so the guard rails hold.
 - An outfit is worn by choice: owning gives the buff, wearing is only the look, so a child can keep any look they like.
 
