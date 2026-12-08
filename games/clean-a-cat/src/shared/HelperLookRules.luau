@@ -46,13 +46,13 @@ function HelperLookRules.cleanSmock(raw: unknown): string?
 end
 
 -- The look worker `id` shows: their saved look with the switch on, else their own.
-function HelperLookRules.lookOf(worker: { look: string? }?, id: string, on: boolean): string
+function HelperLookRules.lookOf(worker: any, id: string, on: boolean): string
 	local saved = if on and worker then HelperLookRules.cleanLook(worker.look) else nil
 	return saved or id
 end
 
 -- The smock colour name worker shows: their saved one with the switch on, else the default.
-function HelperLookRules.smockOf(worker: { smock: string? }?, on: boolean): string
+function HelperLookRules.smockOf(worker: any, on: boolean): string
 	local saved = if on and worker then HelperLookRules.cleanSmock(worker.smock) else nil
 	return saved or HelperLookRules.DEFAULT_SMOCK
 end
