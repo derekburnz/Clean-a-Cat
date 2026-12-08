@@ -79,6 +79,9 @@ Products.IDS_BY_GAME = table.freeze({
 		CrateFive = 3736696269,
 		StarterPack = 3736696279,
 		CatPass1 = 3741400661, -- made by store-setup.yml on 2026-12-08 (issue 1918)
+		GachaOne = 0, -- (issue 2194) not made yet
+		GachaFive = 0,
+		GachaTen = 0,
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		FinishTier1 = 0,
@@ -90,6 +93,9 @@ Products.IDS_BY_GAME = table.freeze({
 		CrateFive = 0,
 		StarterPack = 0,
 		CatPass1 = 0,
+		GachaOne = 0,
+		GachaFive = 0,
+		GachaTen = 0,
 	}),
 }) :: { [number]: { [string]: number } }
 
@@ -104,6 +110,9 @@ Products.NONE = table.freeze({
 	CrateFive = 0, -- five normal crates (199)
 	StarterPack = 0, -- the starter pack: Golden Sponge, Second pet slot and 2x Coins (StarterRules, issue 519; 199, Derek 2026-11-26)
 	CatPass1 = 0, -- the CatPass paid track, season 1 (CatPassRules, issue 1883; 199, Derek 2026-12-06; issue 1918)
+	GachaOne = 0, -- one snow globe roll (EventGachaRules, issue 2194; 49): a paid random item, odds shown first
+	GachaFive = 0, -- five rolls (229)
+	GachaTen = 0, -- ten rolls (449)
 }) :: { [string]: number }
 
 -- key -> product id in the experience this runs in.

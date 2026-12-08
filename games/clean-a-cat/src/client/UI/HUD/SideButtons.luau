@@ -67,6 +67,7 @@ type Spec = {
 	also: string?, -- a second switch it needs (the starter pack gives passes, so it needs passes too)
 	anyOf: { string }?, -- also waits for at least one of these Player attributes to be set (a helper hired)
 	anyFlag: { string }?, -- also needs at least one of these switches on (what the window lists), else it opens empty
+	noneFlag: string?, -- hidden while this switch is on (its window moved elsewhere)
 	tidy: string?, -- with hudTidy on: "main" (the 2 by 2 grid), "more" (the More tray) or "ad" (HUD/StarterAd)
 	tidyOrder: number?, -- its place in the grid or the tray
 	quick: string?, -- with hudQuick on: "left" (the quick menu), "top" (a top bar pill) or "ad"; nil: from a window's tabs
@@ -163,6 +164,20 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("A9DCFB"),
 	},
 	{
+		-- (cosmeticsMenu, issue 2195) the Looks window: every pet outfit and spa look, owned or locked. A slot of its
+		-- own in the HUD layout of issue 2193 replaces the tray place.
+		window = "Cosmetics",
+		tidy = "more",
+		tidyOrder = 8,
+		flag = "cosmeticsMenu",
+		also = TIDY_FLAG, -- in the tidy tray only, so the old row never grows
+		anyFlag = { "passWear" }, -- the outfits and looks owned come from the wear path
+		icon = "Bow",
+		caption = "Looks",
+		top = Color3.fromHex("FFE3EE"),
+		bottom = Color3.fromHex("FFC4D8"),
+	},
+	{
 		-- (catPass, issue 1883) the CatPass: its "!" shows while a level's reward waits (CatPassController)
 		window = "CatPass",
 		tidy = "more",
@@ -182,6 +197,7 @@ SideButtons.BUTTONS = {
 		tidyOrder = 8,
 		flag = "achievements",
 		attribute = "AchievementsOpen", -- AchievementRules.OPEN_ATTRIBUTE: AchievementService sets it at 1:00:00 of play
+		noneFlag = "questPassAwards", -- (issue 2215) the trophies live in Quests > Awards instead
 		icon = "Crown",
 		caption = "Trophies",
 		top = Color3.fromHex("FFF1C2"),
@@ -409,6 +425,10 @@ local function shown(spec: Spec): boolean
 			return false
 		end
 	end
+	local noneFlag = spec.noneFlag
+	if noneFlag and LiveFlags.isOn(noneFlag) then
+		return false
+	end
 	return LiveFlags.isOn(HUD_FLAG) and LiveFlags.isOn(spec.flag)
 end
 
@@ -470,6 +490,10 @@ function SideButtons.onChanged(fn: () -> ())
 		local also = spec.also
 		if also and not table.find(names, also) then
 			table.insert(names, also)
+		end
+		local noneFlag = spec.noneFlag
+		if noneFlag and not table.find(names, noneFlag) then
+			table.insert(names, noneFlag)
 		end
 		local anyFlag: { string } = spec.anyFlag or {}
 		for _, name in anyFlag do
