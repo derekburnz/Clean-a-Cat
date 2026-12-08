@@ -122,7 +122,7 @@ local function keepOut()
 		if save == nil or save.visiting or slot == nil then
 			continue
 		end
-		local pivot = CFrame.new(SpaLayout.slotPivot(slot))
+		local pivot = SpaLayout.slotFrame(slot)
 		for _, visitor in Players:GetPlayers() do
 			if visitor == owner then
 				continue

@@ -1,0 +1,208 @@
+--!strict
+-- ChristmasRules: the Winter Bells event (issue 2051, Design-Agent's christmas-bells spec; Derek 2026-12-08: "a
+-- temporary currency with a christmas event ... earn a Christmas themed currency like bells by doing lots of tasks you
+-- already would do in game to buy christmas themed cosmetics with small buffs"). Behind the switch christmasEvent,
+-- off by default, and only between START and FINISH on the server's clock.
+-- Bells are earned only by playing (EARN), at most DAILY_CAP a UTC day, plus GIFT once a UTC day at the Event Booth.
+-- They are never sold. The shop (ITEMS) sells for bells only, nothing random. On days PRESENT_DAYS of play in the
+-- event a free present waits at the booth. After FINISH, left over bells turn into coins at COINS_PER_BELL, once.
+-- Pure, so tests/specs/ChristmasRules.spec.luau covers it.
+local ChristmasRules = {}
+
+ChristmasRules.FLAG = "christmasEvent"
+ChristmasRules.BOOTH_FLAG = "eventBooth"
+-- The one config row for the dates (spec: if launch moves, the start moves with it here).
+ChristmasRules.START = 1797105600 -- Sat 2026-12-12 20:00 UTC
+ChristmasRules.FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC
+ChristmasRules.FINISH_TEXT = "Ends Jan 4"
+
+-- Workspace attribute: true while the event runs (switch on and inside the dates), for the town's dressing and
+-- Motion-FX's snow. Player attribute BELLS_ATTRIBUTE: the player's bells; EARNED_ATTRIBUTE: bells earned today.
+ChristmasRules.ON_ATTRIBUTE = "ChristmasOn"
+ChristmasRules.BELLS_ATTRIBUTE = "Bells"
+ChristmasRules.EARNED_ATTRIBUTE = "BellsToday"
+ChristmasRules.GIFT_ATTRIBUTE = "BellGiftReady" -- true while today's booth gift waits
+ChristmasRules.PRESENT_ATTRIBUTE = "BellPresentReady" -- true while a day 7, 14 or 21 present waits
+
+ChristmasRules.EARN = table.freeze({
+	wash = 3, -- a cat washed by hand (helpers' washes pay none)
+	daily = 20, -- a daily quest done
+	weekly = 60, -- a weekly quest done
+	goal = 10, -- a Next goal claimed
+	hotel = 10, -- a hotel stay collected
+}) :: { [string]: number }
+ChristmasRules.DAILY_CAP = 350
+ChristmasRules.GIFT = 50
+ChristmasRules.PRESENT_DAYS = table.freeze({ 7, 14, 21 }) :: { number }
+ChristmasRules.PRESENT_CHOICES = 3 -- a present is one of the cheapest this many items not owned
+ChristmasRules.COINS_PER_BELL = 10
+
+export type Item = {
+	id: string,
+	kind: "outfit" | "theme" | "pet",
+	price: number,
+	buff: string?, -- the perk it adds while owned: a PerkRules key (tips, rarer, patience, helperSpeed) or washCoins
+	amount: number?, -- the buff, as a fraction (0.01 is +1%)
+}
+
+local function item(
+	id: string,
+	kind: "outfit" | "theme" | "pet",
+	price: number,
+	buff: string?,
+	amount: number?
+): Item
+	return table.freeze({
+		id = id,
+		kind = kind,
+		price = price,
+		buff = buff,
+		amount = amount,
+	}) :: Item
+end
+
+-- The shop, in its order. Ids name the models: CleanACat_Outfit_<id>, CleanACat_Theme_<id>, CleanACat_Pet_<id>.
+ChristmasRules.ITEMS = table.freeze({
+	item("SantaHat", "outfit", 400, "washCoins", 0.01),
+	item("KnitScarf", "outfit", 400, "washCoins", 0.01),
+	item("ReindeerAntlers", "outfit", 700, "helperSpeed", 0.02),
+	item("ElfHat", "outfit", 900, "patience", 0.02),
+	item("SnowflakeCollar", "outfit", 1000, "rarer", 0.02),
+	item("Wreath", "theme", 300, "tips", 0.01),
+	item("StringLights", "theme", 600, "tips", 0.01),
+	item("SnowyRoof", "theme", 800, "washCoins", 0.01),
+	item("LitTree", "theme", 1000, "tips", 0.02),
+	item("GingerbreadCounter", "theme", 1000, "washCoins", 0.02),
+	item("Jingle", "pet", 2000, nil, nil),
+}) :: { Item }
+
+-- What one bells day holds in the save (bellsDay): the UTC day number, bells earned that day, whether its gift was
+-- taken, how many event days were played and how many presents were given.
+export type Day = { day: number, earned: number, gift: boolean, played: number, presents: number }
+
+local DAY = 86400
+
+function ChristmasRules.dayOf(now: number): number
+	return now // DAY
+end
+
+-- Whether the event runs at `now` with the switch `on`.
+function ChristmasRules.running(on: boolean, now: number): boolean
+	return on and now >= ChristmasRules.START and now < ChristmasRules.FINISH
+end
+
+-- Whether the event has ended at `now` (for the bells to coins turn).
+function ChristmasRules.ended(now: number): boolean
+	return now >= ChristmasRules.FINISH
+end
+
+-- The item with id `id`, or nil.
+function ChristmasRules.itemOf(id: unknown): Item?
+	if type(id) ~= "string" then
+		return nil
+	end
+	for _, entry in ChristmasRules.ITEMS do
+		if entry.id == id then
+			return entry
+		end
+	end
+	return nil
+end
+
+-- A save's bells day, cleaned, moved to today: a new day keeps played and presents, counts today as played and
+-- starts earned and gift again.
+function ChristmasRules.today(raw: unknown, now: number): Day
+	local today = ChristmasRules.dayOf(now)
+	local old: { [string]: any } = if type(raw) == "table" then raw :: any else {}
+	local played = if type(old.played) == "number" then math.max(0, math.floor(old.played)) else 0
+	local presents = if type(old.presents) == "number"
+		then math.max(0, math.floor(old.presents))
+		else 0
+	if old.day == today then
+		return {
+			day = today,
+			earned = if type(old.earned) == "number" then math.max(0, old.earned) else 0,
+			gift = old.gift == true,
+			played = math.max(1, played),
+			presents = presents,
+		}
+	end
+	return { day = today, earned = 0, gift = false, played = played + 1, presents = presents }
+end
+
+-- Bells `wanted` from a task, after today's cap: what may be added now.
+function ChristmasRules.capped(day: Day, wanted: number): number
+	return math.max(0, math.min(wanted, ChristmasRules.DAILY_CAP - day.earned))
+end
+
+-- How many presents a bells day has earned in all (days 7, 14 and 21 of play), less those given: waiting ones.
+function ChristmasRules.presentsWaiting(day: Day): number
+	local earned = 0
+	for _, at in ChristmasRules.PRESENT_DAYS do
+		if day.played >= at then
+			earned += 1
+		end
+	end
+	return math.max(0, earned - day.presents)
+end
+
+-- The items a present may be: the cheapest PRESENT_CHOICES the player does not own, in shop order for a tie.
+function ChristmasRules.presentChoices(owned: { string }): { Item }
+	local left = {}
+	for _, entry in ChristmasRules.ITEMS do
+		if not table.find(owned, entry.id) then
+			table.insert(left, entry)
+		end
+	end
+	table.sort(left, function(a: Item, b: Item)
+		if a.price ~= b.price then
+			return a.price < b.price
+		end
+		return (table.find(ChristmasRules.ITEMS, a) or 0)
+			< (table.find(ChristmasRules.ITEMS, b) or 0)
+	end)
+	local out = {}
+	for i = 1, math.min(ChristmasRules.PRESENT_CHOICES, #left) do
+		table.insert(out, left[i])
+	end
+	return out
+end
+
+-- A clean owned list: known item ids, once each.
+function ChristmasRules.cleanOwned(raw: unknown): { string }
+	local out = {}
+	if type(raw) == "table" then
+		for _, id in raw :: { unknown } do
+			local entry = ChristmasRules.itemOf(id)
+			if entry and not table.find(out, entry.id) then
+				table.insert(out, entry.id)
+			end
+		end
+	end
+	return out
+end
+
+-- Whether a buy of `id` may go ahead: the event running, a known item not owned, and bells enough.
+function ChristmasRules.canBuy(
+	running: boolean,
+	id: unknown,
+	owned: { string },
+	bells: number
+): boolean
+	local entry = ChristmasRules.itemOf(id)
+	return running and entry ~= nil and not table.find(owned, entry.id) and bells >= entry.price
+end
+
+-- The buffs owned items add, by PerkRules key, as fractions.
+function ChristmasRules.buffs(owned: { string }): { [string]: number }
+	local out: { [string]: number } = {}
+	for _, id in owned do
+		local entry = ChristmasRules.itemOf(id)
+		if entry and entry.buff and entry.amount then
+			out[entry.buff] = (out[entry.buff] or 0) + entry.amount
+		end
+	end
+	return out
+end
+
+return table.freeze(ChristmasRules)
