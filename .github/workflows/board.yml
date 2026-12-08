@@ -1,0 +1,77 @@
+# The street board's words (issue 1767, switch streetBoard): what's new and players' ideas that shipped, in the
+# DataStore entry the game reads each 10 minutes. Script: games/clean-a-cat/tools/opencloud/board.sh.
+# Dev by default. The live board changes only on the owner's word, written on the run, like the other live tools.
+# Pictures are our own icon names (Icons.IMAGES) and words are the team's, at most 24 letters; never a player name.
+# Template: yes.
+name: board
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "dev: the dev copy. live: the real game, only on the owner's word"
+        type: choice
+        options: [dev, live]
+        default: dev
+      action:
+        description: "show | add-news (icon, name, date) | add-idea (icon, name) | set-next (icon, date; boardNext) | remove (name)"
+        type: choice
+        options: [show, add-news, add-idea, set-next, remove]
+        default: show
+      icon:
+        description: "add-news, add-idea, set-next: an icon name from src/client/UI/HUD/Icons.luau (Icons.IMAGES)"
+        type: string
+        default: ""
+      name:
+        description: "add-news, add-idea, remove: the short name, at most 24 letters"
+        type: string
+        default: ""
+      date:
+        description: "add-news, set-next: YYYY-MM-DD"
+        type: string
+        default: ""
+      owner_go_ahead:
+        description: "Live only: Derek's own words that say this may happen. A live change with this empty stops before it changes anything; show needs none"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: board
+  cancel-in-progress: false
+
+env:
+  GAME_DIR: games/clean-a-cat
+  UNIVERSE_ID: ${{ inputs.target == 'live' && (vars.ROBLOX_UNIVERSE_ID || '10778773655') || (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') }}
+  LIVE_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
+
+jobs:
+  board:
+    name: Street board
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ROBLOX_PUBLISH_KEY: ${{ inputs.target == 'live' && (secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) || (secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) }}
+      ACTION: ${{ inputs.action }}
+      ICON: ${{ inputs.icon }}
+      NAME: ${{ inputs.name }}
+      DATE: ${{ inputs.date }}
+      OWNER_GO_AHEAD: ${{ inputs.owner_go_ahead }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read or change the board
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          if [ "${{ inputs.target }}" = live ] && [ "$ACTION" != show ]; then
+            echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$OWNER_GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          case "$ACTION" in
+          show) bash tools/opencloud/board.sh show ;;
+          add-news) bash tools/opencloud/board.sh add-news "$ICON" "$NAME" "$DATE" ;;
+          add-idea) bash tools/opencloud/board.sh add-idea "$ICON" "$NAME" ;;
+          set-next) bash tools/opencloud/board.sh set-next "$ICON" "$DATE" ;;
+          remove) bash tools/opencloud/board.sh remove "$NAME" ;;
+          esac

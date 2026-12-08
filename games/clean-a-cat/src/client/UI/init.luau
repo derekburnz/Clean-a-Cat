@@ -431,6 +431,8 @@ function UI.init()
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
+	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
+	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
 	SettingsCard.onFeedback(function()
 		FeedbackCard.reset()
 		UI.open(FeedbackCard.WINDOW)
@@ -1139,6 +1141,11 @@ end
 -- (storeTabs) fn(kind, key) when a store card that opens another window is tapped.
 function UI.onStoreOther(fn: (kind: string, key: string) -> ())
 	ShopWindow.onOther(fn)
+end
+
+-- (streetBoard, issue 1767) the street board's words for its window (BoardController).
+function UI.setBoard(board: any)
+	require(script:WaitForChild("BoardWindow")).set(board)
 end
 
 -- (storeTabs) shows the store's tab `id`.
