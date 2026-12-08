@@ -33,4 +33,4 @@ splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
 townRing         # the town ring waits for Model-Agent's CleanACat_Area_TownRing (issue 2048) and a Studio look before dev players stand on it (issue 2047)
-christmasEvent   # Winter Bells waits until its prices pass Review-QA in code and its HUD and booth are in (issue 2051)
+christmasEvent   # Winter Bells waits until Review-QA passes its HUD and booth (issue 2051) and Jingle is a pet kind givePet takes
