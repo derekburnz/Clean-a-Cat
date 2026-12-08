@@ -337,8 +337,8 @@ local function redraw()
 		or (
 			if polish
 				then FriendViewRules.shortText(friendsHere, inviting)
-			elseif inviting then FriendViewRules.inviteText(friendsHere)
-			else FriendViewRules.chipText(friendsHere)
+				elseif inviting then FriendViewRules.inviteText(friendsHere)
+				else FriendViewRules.chipText(friendsHere)
 		)
 	local fade = if awayLine then awaySeen else 0
 	home.friends = on() and friendText ~= nil and not focus
