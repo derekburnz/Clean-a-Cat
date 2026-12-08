@@ -537,6 +537,7 @@ LiveFlags.KEYS = {
 	"storeTabs", -- (with passes; issue 1769, Design-Agent's store-tabs spec) the Shop is round picture tabs on the left (Featured, Passes, Boosts, Crates, and CatPass with catPass on) and the tab's cards on the right, two a row on a phone and three wider; it opens on Featured every time (the Starter Pack while its clock runs, the passes on sale, then the two best passes); an owned pass says Yours and moves to the end; a crate card opens the crate window, where its chances show before its buy row, and the CatPass card opens the CatPass window; no price changes and nothing new is sold (StoreTabRules, UI/ShopWindow, ShopController); client only; off by default
 	"streetBoard", -- (issue 1767, Design-Agent's street-board spec) one board on the street at the street model's IdeasBoardSpot: What's new (the newest three updates, each a picture, a short name and a date in digits, the newest tagged New for 7 days) and Thank you for your ideas (up to six shipped ideas, a picture and a short name each, never a player name); a hand prompt opens its window with up to twelve of each; the words come from the DataStore entry Board_v1 that tools/opencloud/board.sh writes, read each 10 minutes (BoardRules, BoardService, BoardController, UI/BoardView, UI/BoardWindow); server and client; off by default
 	"boardNext", -- (with streetBoard; issue 1767 and 1809, after launch) the board's middle line: a calendar picture, New on Sat and a peek picture for the next update, hidden once its day has passed; no countdown (BoardRules.nextLine, UI/BoardView); client only; off by default
+	"feedbackStand", -- (with feedback; issue 1766) a feedback stand (Model-Agent's CleanACat_Prop_FeedbackStand) in each spa at the plot's Attachment SpotFeedback, none where a plot has no spot; its pad's hand prompt Tell us opens the same Send feedback card as Settings, with the same checks and limits; walking onto the pad opens nothing (FeedbackStandService, FeedbackStandController); server and client; off by default
 	"buildDay", -- (with dayEvents; issue 1994, Derek 2026-12-07) Speedy Build Day joins the day events, so the set has five: while it runs, build timers go 5 times as fast, worked out when a build starts from the schedule ahead so nothing is saved or moved (DayRules.finishAt, DayService.buildEnds, BuildService); the day line shows it with the hammer; server and client; off by default
 }
 
@@ -1047,6 +1048,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	storeTabs = true,
 	streetBoard = true,
 	boardNext = true,
+	feedbackStand = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

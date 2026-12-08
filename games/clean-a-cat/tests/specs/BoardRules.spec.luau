@@ -52,14 +52,11 @@ return function()
 			function()
 				local news = {}
 				for index = 1, 15 do
-					table.insert(
-						news,
-						{
-							icon = if index == 2 then "Mystery" else "Star",
-							name = `U{index}`,
-							date = string.format("2026-11-%02d", index),
-						}
-					)
+					table.insert(news, {
+						icon = if index == 2 then "Mystery" else "Star",
+						name = `U{index}`,
+						date = string.format("2026-11-%02d", index),
+					})
 				end
 				local board = BoardRules.clean({ news = news })
 				expect(#board.news).to.equal(BoardRules.WINDOW_MAX)

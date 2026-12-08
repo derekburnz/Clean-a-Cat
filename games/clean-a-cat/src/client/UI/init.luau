@@ -434,8 +434,7 @@ function UI.init()
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
 	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
 	SettingsCard.onFeedback(function()
-		FeedbackCard.reset()
-		UI.open(FeedbackCard.WINDOW)
+		UI.openFeedback()
 	end)
 	windows.Hotel = HotelWindow.build(root) -- the Cat Hotel's front desk (switch catHotel, issue 1051)
 	windows.Build = BuildWindow.build(root) -- builds and upgrades from the HUD (switch buildWindow, issue 751)
@@ -1141,6 +1140,12 @@ end
 -- (storeTabs) fn(kind, key) when a store card that opens another window is tapped.
 function UI.onStoreOther(fn: (kind: string, key: string) -> ())
 	ShopWindow.onOther(fn)
+end
+
+-- Opens the Send feedback card fresh (Settings' button, and with feedbackStand the stand's prompt, issue 1766).
+function UI.openFeedback()
+	FeedbackCard.reset()
+	UI.open(FeedbackCard.WINDOW)
 end
 
 -- (streetBoard, issue 1767) the street board's words for its window (BoardController).
