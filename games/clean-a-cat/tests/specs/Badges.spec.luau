@@ -6,17 +6,13 @@ return function()
 		local f: { [string]: any } = {
 			washes = 0,
 			openingWashed = false,
-			customers = 0,
 			tier = 1,
 			builds = 0,
 			helpers = 0,
 			pets = 0,
 			tutorialDone = false,
-			indexWashed = 0,
-			indexTotal = 40,
-			legendaryWashed = false,
+			hotelOpen = false,
 			fiveStar = false,
-			catPassLevel = 0,
 		}
 		for key, value in over or {} do
 			f[key] = value
@@ -25,8 +21,10 @@ return function()
 	end
 
 	describe("Badges.LIST", function()
-		it("holds 15 badges, each with a picture name and an id slot in both experiences", function()
-			expect(#Badges.LIST).to.equal(15)
+		it("holds 10 badges in path order, each with a picture name and an id slot in both experiences", function()
+			expect(#Badges.LIST).to.equal(10)
+			expect(Badges.LIST[1].key).to.equal("FirstWash")
+			expect(Badges.LIST[10].key).to.equal("SpaTier3")
 			local seen = {}
 			for _, badge in Badges.LIST do
 				expect(seen[badge.key]).to.equal(nil)
@@ -58,23 +56,15 @@ return function()
 			end
 			expect(has({ washes = 99 }, "Washed100")).to.equal(false)
 			expect(has({ washes = 100 }, "Washed100")).to.equal(true)
-			expect(has({ washes = 1000 }, "Washed1000")).to.equal(true)
 			expect(has({ tier = 2 }, "SpaTier2")).to.equal(true)
 			expect(has({ tier = 2 }, "SpaTier3")).to.equal(false)
-			expect(has({ indexWashed = 19 }, "IndexHalf")).to.equal(false)
-			expect(has({ indexWashed = 20 }, "IndexHalf")).to.equal(true)
-			expect(has({ indexWashed = 39 }, "IndexFull")).to.equal(false)
-			expect(has({ indexWashed = 40 }, "IndexFull")).to.equal(true)
-			expect(has({ indexTotal = 0 }, "IndexFull")).to.equal(false)
-			expect(has({ catPassLevel = 29 }, "CatPass30")).to.equal(false)
-			expect(has({ catPassLevel = 30 }, "CatPass30")).to.equal(true)
-			expect(has({ customers = 1 }, "FirstCustomer")).to.equal(true)
+			expect(has({ tier = 3 }, "SpaTier3")).to.equal(true)
+			expect(has({ hotelOpen = true }, "HotelOpen")).to.equal(true)
 			expect(has({ helpers = 1 }, "FirstHelper")).to.equal(true)
 			expect(has({ pets = 1 }, "FirstPet")).to.equal(true)
 			expect(has({ builds = 1 }, "FirstBuild")).to.equal(true)
 			expect(has({ tutorialDone = true }, "TutorialDone")).to.equal(true)
 			expect(has({ fiveStar = true }, "FiveStarWash")).to.equal(true)
-			expect(has({ legendaryWashed = true }, "FirstLegendary")).to.equal(true)
 		end)
 	end)
 

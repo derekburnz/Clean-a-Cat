@@ -1,5 +1,5 @@
 --!strict
--- Badges (issue 2054): the 15 free Roblox badges a player earns by playing, behind the LiveFlags switch `badges`.
+-- Badges (issue 2054): the 10 free Roblox badges a player earns by playing, behind the LiveFlags switch `badges`.
 -- Pure (no Roblox services besides reading game.GameId), so tests/specs/Badges.spec.luau checks it. BadgeService
 -- (server) reads the save into Facts, asks `due` which badges are earned and awards them.
 --
@@ -9,8 +9,8 @@
 -- its id lands.
 --
 -- Rules every badge follows (issue 2054): earned by playing only, never lost, never sold. Only free badge slots are
--- used (no Robux badge fee). Nothing here is bought: stars come only from customers, washes from hand washes, CatPass
--- levels from paw points (playing), and the paid helper Lou does not count as a first helper.
+-- used (no Robux badge fee). Nothing here is bought: stars come only from customers, washes from hand washes, the
+-- hotel and tiers from coins earned by playing, and the paid helper Lou does not count as a first helper.
 --
 -- Pictures: assets/clean-a-cat/ui/icons/badges/CleanACat_UI_Badge_<Key>.png (PR 2083, 2086).
 
@@ -22,53 +22,37 @@ Badges.FLAG = "badges"
 export type Facts = {
 	washes: number, -- hand washes counted since the switch went on (save.badges.washes)
 	openingWashed: boolean, -- the opening's kitten Suds is washed (save.suds is SudsRules.DONE)
-	customers: number, -- customer stars (save.stars); above 0 once the first customer paid
 	tier: number, -- the spa's star tier, 1 to 3 (CatRules.TIERS, rareMore's offset taken off)
 	builds: number, -- finished stations and rooms (save.stations)
 	helpers: number, -- workers hired for coins (save.workers, Lou left out: he comes with a pass)
 	pets: number, -- pets owned (save.pets)
 	tutorialDone: boolean, -- the first session's tutorial is over: past SpaRules.TUTORIAL_ENDS_AT and a customer served
-	indexWashed: number, -- Cat Index coats with their Washed stamp, on the roster in play
-	indexTotal: number, -- coats on the roster in play
-	legendaryWashed: boolean, -- a Legendary coat has its Washed stamp
+	hotelOpen: boolean, -- the Cat Hotel is built at the back door (HotelRules.open)
 	fiveStar: boolean, -- a wash scored five stars (save.badges.fiveStar)
-	catPassLevel: number, -- the CatPass level reached this season, 0 to CatPassRules.LEVELS
 }
 
 export type Badge = {
 	key: string, -- also the picture's name: CleanACat_UI_Badge_<key>
-	name: string, -- the badge's name on Roblox (issue 2088 uses it)
+	name: string, -- the badge's name on Roblox (tools/opencloud/badges.tsv makes it with this name)
 	rule: (facts: Facts) -> boolean,
 }
 
--- In the order a new player meets them: the first steps, then the spa tiers, then the big milestones.
+-- The player's path, in order (Derek, 2026-12-08: about 10 useful milestones, in order, so the badge page reads as a
+-- funnel of how many players reach each step). badges.tsv numbers the descriptions the same way and the badges are
+-- made in this order, so Roblox lists them top to bottom.
 Badges.LIST = table.freeze({
 	table.freeze({
 		key = "FirstWash",
 		name = "First Wash",
 		rule = function(f: Facts): boolean
-			return f.openingWashed or f.washes >= 1 or f.indexWashed >= 1
-		end,
-	}),
-	table.freeze({
-		key = "FirstCustomer",
-		name = "First Customer",
-		rule = function(f: Facts): boolean
-			return f.customers > 0
+			return f.openingWashed or f.washes >= 1
 		end,
 	}),
 	table.freeze({
 		key = "TutorialDone",
-		name = "Spa Open",
+		name = "Tutorial Done",
 		rule = function(f: Facts): boolean
 			return f.tutorialDone
-		end,
-	}),
-	table.freeze({
-		key = "FirstBuild",
-		name = "First Build",
-		rule = function(f: Facts): boolean
-			return f.builds >= 1
 		end,
 	}),
 	table.freeze({
@@ -79,27 +63,6 @@ Badges.LIST = table.freeze({
 		end,
 	}),
 	table.freeze({
-		key = "FirstPet",
-		name = "First Pet",
-		rule = function(f: Facts): boolean
-			return f.pets >= 1
-		end,
-	}),
-	table.freeze({
-		key = "SpaTier2",
-		name = "Rising Spa",
-		rule = function(f: Facts): boolean
-			return f.tier >= 2
-		end,
-	}),
-	table.freeze({
-		key = "SpaTier3",
-		name = "Star Spa",
-		rule = function(f: Facts): boolean
-			return f.tier >= 3
-		end,
-	}),
-	table.freeze({
 		key = "FiveStarWash",
 		name = "Five Star Wash",
 		rule = function(f: Facts): boolean
@@ -107,10 +70,31 @@ Badges.LIST = table.freeze({
 		end,
 	}),
 	table.freeze({
-		key = "FirstLegendary",
-		name = "Legendary Guest",
+		key = "FirstBuild",
+		name = "First Build",
 		rule = function(f: Facts): boolean
-			return f.legendaryWashed
+			return f.builds >= 1
+		end,
+	}),
+	table.freeze({
+		key = "FirstPet",
+		name = "First Pet",
+		rule = function(f: Facts): boolean
+			return f.pets >= 1
+		end,
+	}),
+	table.freeze({
+		key = "HotelOpen",
+		name = "Cat Hotel Open",
+		rule = function(f: Facts): boolean
+			return f.hotelOpen
+		end,
+	}),
+	table.freeze({
+		key = "SpaTier2",
+		name = "Spa Tier 2",
+		rule = function(f: Facts): boolean
+			return f.tier >= 2
 		end,
 	}),
 	table.freeze({
@@ -121,31 +105,10 @@ Badges.LIST = table.freeze({
 		end,
 	}),
 	table.freeze({
-		key = "Washed1000",
-		name = "1,000 Cats Washed",
+		key = "SpaTier3",
+		name = "Spa Tier 3",
 		rule = function(f: Facts): boolean
-			return f.washes >= 1000
-		end,
-	}),
-	table.freeze({
-		key = "IndexHalf",
-		name = "Half the Index",
-		rule = function(f: Facts): boolean
-			return f.indexTotal > 0 and f.indexWashed * 2 >= f.indexTotal
-		end,
-	}),
-	table.freeze({
-		key = "IndexFull",
-		name = "Full Index",
-		rule = function(f: Facts): boolean
-			return f.indexTotal > 0 and f.indexWashed >= f.indexTotal
-		end,
-	}),
-	table.freeze({
-		key = "CatPass30",
-		name = "CatPass Level 30",
-		rule = function(f: Facts): boolean
-			return f.catPassLevel >= 30
+			return f.tier >= 3
 		end,
 	}),
 }) :: { Badge }
@@ -171,37 +134,27 @@ end
 Badges.IDS_BY_GAME = table.freeze({
 	[Badges.DEV_GAME_ID] = table.freeze({
 		FirstWash = 0,
-		FirstCustomer = 0,
 		TutorialDone = 0,
-		FirstBuild = 0,
 		FirstHelper = 0,
-		FirstPet = 0,
-		SpaTier2 = 0,
-		SpaTier3 = 0,
 		FiveStarWash = 0,
-		FirstLegendary = 0,
+		FirstBuild = 0,
+		FirstPet = 0,
+		HotelOpen = 0,
+		SpaTier2 = 0,
 		Washed100 = 0,
-		Washed1000 = 0,
-		IndexHalf = 0,
-		IndexFull = 0,
-		CatPass30 = 0,
+		SpaTier3 = 0,
 	}),
 	[Badges.LIVE_GAME_ID] = table.freeze({
 		FirstWash = 0,
-		FirstCustomer = 0,
 		TutorialDone = 0,
-		FirstBuild = 0,
 		FirstHelper = 0,
-		FirstPet = 0,
-		SpaTier2 = 0,
-		SpaTier3 = 0,
 		FiveStarWash = 0,
-		FirstLegendary = 0,
+		FirstBuild = 0,
+		FirstPet = 0,
+		HotelOpen = 0,
+		SpaTier2 = 0,
 		Washed100 = 0,
-		Washed1000 = 0,
-		IndexHalf = 0,
-		IndexFull = 0,
-		CatPass30 = 0,
+		SpaTier3 = 0,
 	}),
 }) :: { [number]: { [string]: number } }
 
