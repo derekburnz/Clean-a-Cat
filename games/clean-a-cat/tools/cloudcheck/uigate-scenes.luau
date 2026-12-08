@@ -601,52 +601,6 @@ local SCENES = {
 			UI.open("CatIndex")
 		end,
 	},
-	-- indexTabs (issue 2189): the tabbed Index on the Cats tab. The Common chip with a New! cat, "?" cards and both
-	-- milestone goals (one to claim), then the Rare chip with a "?" card picked so the side panel shows its chance, then
-	-- the 24 variants of catVariants on one chip with the HUD's coin pill behind.
-	{
-		"IndexTabsCats",
-		function()
-			hud(true)
-			UI.setCoins(999999)
-			flag("catIndexWindow", true)
-			flag("indexTabs", true)
-			flag("indexMilestones", true)
-			flag("indexNext", true)
-			local entries = indexMilestoneEntries(4)
-			UI.setIndex(entries, { Muffin = true }, 2)
-			UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
-			UI.open("CatIndex")
-		end,
-	},
-	{
-		"IndexTabsUnknown",
-		function()
-			hud(true)
-			UI.setCoins(999999)
-			flag("catIndexWindow", true)
-			flag("indexTabs", true)
-			UI.setIndex(indexEntries(), {}, 2)
-			UI.open("CatIndex")
-			local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
-			UI.showIndexTab("Cats", "Rare", CatRules.roster().Rare[1])
-		end,
-	},
-	{
-		"IndexTabsVariants",
-		function()
-			hud(true)
-			UI.setCoins(999999)
-			flag("catIndexWindow", true)
-			flag("indexTabs", true)
-			flag("moreCats", true)
-			flag("newCoats", true)
-			flag("catVariants", true)
-			flag("specialVisitors", true)
-			UI.setIndex(indexMilestoneEntries(30), {}, 2)
-			UI.open("CatIndex")
-		end,
-	},
 	-- indexNext (issue 1742): the strip as one banner. A step to claim (numbers, pictures, Claim), the next step not
 	-- reached yet on a rarity page, and a finished section that stays as "N / N".
 	{
@@ -6320,6 +6274,54 @@ table.insert(SCENES, {
 		flag("tutorialTip", true)
 		UI.setTip({ step = 2, total = 3, say = "Carry him to the tub" })
 		UI.setFirstCalm(true)
+	end,
+})
+
+-- (indexTabs, issue 2189) the tabbed Index; at the end so the switches these scenes turn on reach no older scene.
+-- indexTabs (issue 2189): the tabbed Index on the Cats tab. The Common chip with a New! cat, "?" cards and both
+-- milestone goals (one to claim), then the Rare chip with a "?" card picked so the side panel shows its chance, then
+-- the 24 variants of catVariants on one chip with the HUD's coin pill behind.
+table.insert(SCENES, {
+	"IndexTabsCats",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("indexMilestones", true)
+		flag("indexNext", true)
+		local entries = indexMilestoneEntries(4)
+		UI.setIndex(entries, { Muffin = true }, 2)
+		UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+		UI.open("CatIndex")
+	end,
+})
+table.insert(SCENES, {
+	"IndexTabsUnknown",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		UI.setIndex(indexEntries(), {}, 2)
+		UI.open("CatIndex")
+		local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
+		UI.showIndexTab("Cats", "Rare", CatRules.roster().Rare[1])
+	end,
+})
+table.insert(SCENES, {
+	"IndexTabsVariants",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("moreCats", true)
+		flag("newCoats", true)
+		flag("catVariants", true)
+		flag("specialVisitors", true)
+		UI.setIndex(indexMilestoneEntries(30), {}, 2)
+		UI.open("CatIndex")
 	end,
 })
 
