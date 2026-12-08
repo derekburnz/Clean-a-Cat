@@ -6037,6 +6037,50 @@ table.insert(SCENES, {
 		bells(true, false, false)
 	end,
 })
+-- (townStall, issue 2050) the Travelling Stall's card: the next restock as a clock time, then three slots: the pet
+-- bought this window (a tick), a supply bundle the coins cover (price in gold) and a decor piece already in the spa
+-- (a tick, no button).
+table.insert(SCENES, {
+	"Stall",
+	function()
+		flag("townStall", true)
+		allButtons(true)
+		UI.setCoins(4000)
+		UI.setWashStage(nil)
+		local TownStallRules = UIShim.require("ReplicatedStorage.Shared.TownStallRules")
+		UI.setStall({
+			next = "Next 15:00",
+			tiles = {
+				{
+					slot = "pet",
+					pet = "Clover",
+					rarity = "Common",
+					priceText = "2,000",
+					say = "Clover, a Common pet",
+					done = true,
+					afford = true,
+				},
+				{
+					slot = "supply",
+					icon = (TownStallRules.BUNDLES[1] :: any).icon,
+					priceText = "1,500",
+					say = "Wash Kit: 20 Bubble Shampoo, 20 Speedy Soap",
+					done = false,
+					afford = true,
+				},
+				{
+					slot = "decor",
+					icon = "ShopBuildChandelier",
+					priceText = "8,000",
+					say = "Chandelier, built at once",
+					done = true,
+					afford = false,
+				},
+			},
+		})
+		UI.open("Stall")
+	end,
+})
 -- the favourite ask's bubble with "Favorite" in its line and on its button
 table.insert(SCENES, {
 	"FavouriteAskPlain",
