@@ -111,6 +111,7 @@ LiveFlags.KEYS = {
 	"toolOnCat", -- the wash step's real 3D tool (sponge, brush, clipper) on the cat's fur where the player rubs, following the finger (Spa/ToolOnCat); off by default
 	"customerCarry", -- the player takes a customer's cat from them at the door and carries it to the tub; the wash starts once it is in (SpaService, CarryController, CarryRules); off by default
 	"carryShared", -- a cat in someone's arms shows for every other player too, arms and all (Effects, Motion-FX; the server marks the character, CarryRules); off by default
+	"tubFill", -- a soft warm fill light at the wash camera, so a cat in the tub matches its card instead of reading grey in the shade (Effects/WashCamera, issue 2063); client only; off by default
 	"washScene", -- the wash's close-up as its own scene: a tighter shot, a narrower view and the room softly blurred (Effects/WashCamera, Motion-FX #407); off by default
 	"washScreen", -- the wash minigame on its own screen: a clean room around the shot, no Walk button, prompt pills, player list or regular HUD, a bubbly wipe in and out (WashScreenController, issue 856); off by default
 	"smallPrompts", -- every tap prompt (pick him up, open the box, the boards) drawn as a small pill beside its thing instead of Roblox's big black button (Controllers/PromptController); off by default
@@ -553,7 +554,9 @@ LiveFlags.KEYS = {
 	"christmasEvent", -- (issue 2051, Design-Agent's christmas-bells spec) Winter Bells from 2026-12-12 20:00 UTC to 2027-01-04 00:00 UTC on the server clock: bells from hand washes, quests, Next goals and hotel stays (350 a UTC day), a daily booth gift, a shop of outfits, spa looks and Jingle for bells only, presents on days 7, 14 and 21, bells to coins at the end (ChristmasRules, BellService; save fields bells, bellsDay, bellsItems, bellsEnded); the HUD, booth and buffs come in later PRs; held in dev until its prices pass review; off by default
 	"foamSplit", -- the wash scrubs the mud off first with no foam, then a Foam up step of its own with the soap bar (about 3 s of rubbing fills its bar), then the rinse: every customer cat goes scrub, foam up, rinse, claws, brush, bow, picture, Suds the kitten keeps his wash (LaterStepRules.split, ScrubController, issue 2074); the server counts the foam up as a hand step for the wash grade; first session; off by default
 	"washTool", -- (issue 2106, Derek 2026-12-08) during a hand step the step's tool model follows the mouse or the finger, beside the cat too (floating at his depth, tilted toward him), and the plain mouse cursor hides until the tool goes; it comes back over a button, when a tool waits on the table and when the wash ends (WashToolRules, Spa/ToolOnCat, ScrubController); first session; client only; off by default
+	"christmasEvent", -- (issue 2051, Design-Agent's christmas-bells spec) Winter Bells from 2026-12-12 20:00 UTC to 2027-01-04 00:00 UTC on the server clock: bells from hand washes, quests, Next goals and hotel stays (350 a UTC day), a daily booth gift, a shop of outfits, spa looks and Jingle for bells only, presents on days 7, 14 and 21, bells to coins at the end (ChristmasRules, BellService; save fields bells, bellsDay, bellsItems, bellsEnded); the buffs count inside the perk caps; the bell count and day bar sit in the HUD coin pill and a tap there opens the Event Booth window with the gift, presents and shop (BellViewRules, HUD/BellPill, EventBoothWindow, BellController); wearing the items comes in a later PR; held in dev until its prices pass review; off by default
 	"popupHold", -- (with askQueue; issue 2064, Sync-Agent on dev 2026-12-08: the reminder, the gift, the Bubble Soap offer and the special visitor kept covering washes) one hold for every pop-up: nothing pops while the wash is on screen or for 4 s after it (asks wait in the line, notices and Suds's bubble wait, a special visitor's glow and star wait, a helper's +coins is skipped), no ask starts while the big reward popup is up or for 3 s after, the reward popup waits while Suds's bubble is up, and in the first session no ask opens a menu by itself (PopupHoldRules, AskController, UI.setWashFocus); client only; first session, so off by default
+	"badges", -- free Roblox badges earned by playing (issue 2054): 15 profile badges for the first wash, customer, build, helper and pet, the tutorial, spa tiers 2 and 3, a five star wash, a Legendary customer, 100 and 1,000 washes, half and all of the Cat Index and CatPass level 30; never sold, never taken back; awards nothing until issue 2088 fills the ids in Badges.luau (Badges, BadgeService); server only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -635,6 +638,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	toolOnCat = true,
 	customerCarry = true,
 	washScene = true,
+	tubFill = true,
 	washScreen = true,
 	carryShared = true,
 	openingReplay = true,
@@ -1079,6 +1083,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	foamSplit = true,
 	washTool = true,
 	popupHold = true,
+	badges = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
