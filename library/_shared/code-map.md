@@ -15,7 +15,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 - Stations and build pads: `server/Services/StationService.luau`, `shared/SpaLayout.luau`; builds: `shared/BuildRules.luau`, `shared/BuildLineRules.luau`.
 - Plots and visits: `server/Services/PlotService.luau`, `server/Services/VisitService.luau`, `shared/VisitRules.luau`, `client/Controllers/PlotController.luau`.
 - Town ring and one tap travel: `server/Services/TownMapService.luau`, `shared/TownMapRules.luau`, `shared/SpaLayout.luau`, `server/Services/PlotService.luau`.
-- Winter Bells: `server/Services/BellService.luau`, `shared/ChristmasRules.luau`, `shared/BellPillRules.luau`, `client/UI/EventBanner.luau`, `shared/EventRules.luau`, `server/Services/EventService.luau`.
+- Winter Bells: `server/Services/BellService.luau`, `shared/ChristmasRules.luau`, `shared/BellPillRules.luau`, `client/UI/EventBanner.luau`, `shared/EventRules.luau`, `server/Services/EventService.luau`; wearing the outfits and spa looks: `shared/PassWearRules.luau`, `server/Services/PassWearService.luau`, `shared/CatPassViewRules.luau`.
 
 ## Pop-ups and asks
 - The ask queue (one at a time, off while washing): `client/Controllers/AskController.luau`, `shared/AskRules.luau`; callers: `LikeAskController`, `FavouriteAskController`, `NotifyAskController`, `StarterController`, `GiftCardController`, `BubbleController`, `CheckinController` (`HelperPopupController` and `VisitorController` join with PR 2116).
@@ -24,7 +24,8 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 
 ## Items and rewards
 - Crates and odds: `shared/CrateRules.luau`, `shared/CrateViewRules.luau`, `server/Services/CrateShopService.luau`, `client/UI/CrateWindow.luau`, `client/Controllers/CrateController.luau`.
-- Gifts, check in, return gift: `server/Services/GiftService.luau`, `shared/GiftRules.luau`, `server/Services/CheckinService.luau`, `shared/CheckinRules.luau`, `server/Services/ReturnGiftService.luau`, `shared/ReturnGiftRules.luau`.
+- Playtime gift ladder (switch `playGifts`, issue 2060): `shared/PlayGiftRules.luau`, `server/Services/PlayGiftService.luau` (pays through `CheckinService.give`), `client/Controllers/PlayGiftController.luau`, `client/UI/PlayGiftLadder.luau` (the present button and its card).
+- Gifts, check in, return gift: `server/Services/GiftService.luau`, `shared/GiftRules.luau`, `server/Services/CheckinService.luau`, `shared/CheckinRules.luau`, `server/Services/ReturnGiftService.luau`, `shared/ReturnGiftRules.luau`; its Tomorrow card `client/UI/TomorrowCard.luau`, `client/Controllers/TomorrowController.luau`.
 - Pets and the Cat Index: `server/Services/PetService.luau`, `server/Services/IndexService.luau`, `shared/IndexRules.luau`, `client/UI/PetsWindow.luau`, `client/UI/CatIndex.luau`.
 - Badges (profile badges earned by playing, switch `badges`, issue 2054): `shared/Badges.luau` (keys, ids, rules), `server/Services/BadgeService.luau` (awards from the save; counts washes through `Telemetry.onEvent`); pictures in `assets/clean-a-cat/ui/icons/badges/`.
 - CatPass and the starter pack: `server/Services/CatPassService.luau`, `shared/CatPassRules.luau`, `server/Services/StarterService.luau`, `shared/StarterRules.luau`.

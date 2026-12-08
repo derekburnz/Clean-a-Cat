@@ -402,6 +402,7 @@ local function onCollect(player: Player, rawWhat: unknown)
 	end
 	keepReady(save, ready)
 	finishedEarly(player, id)
+	Telemetry.hook(player, "build_collected") -- (returnFunnelV2, issue 2155)
 end
 
 -- The grant for a Finish now of tier `paid`: the build asked for, or any build it covers; nothing to finish keeps

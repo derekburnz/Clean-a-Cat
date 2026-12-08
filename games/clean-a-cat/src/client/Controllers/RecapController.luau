@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Signal"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 -- (issue 1227, Derek 2026-11-30: "after washing suds he should instantly go to his cat bed") With it on, closing
@@ -24,6 +25,9 @@ local PhotoFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChil
 
 local RecapController = {}
 
+-- (issue 2155) Fires each time the player closes a recap card, for wash_v2's recap_closed (FunnelController).
+RecapController.closed = Signal.new() :: Signal.Signal<>
+
 local scrub: any = nil
 local bubbles: any = nil
 local opening: any = nil
@@ -36,6 +40,7 @@ end
 
 local function show(recap: any, nextCat: () -> ())
 	UI.showRecap(recap, function()
+		RecapController.closed:Fire()
 		local function onward()
 			if bubbles then
 				bubbles.afterRecap(nextCat)

@@ -551,12 +551,22 @@ LiveFlags.KEYS = {
 	"townRing", -- (issue 2047, Design-Agent's town-map spec) the six spas on a ring round Bubble Square (Model-Agent's CleanACat_Area_TownRing) instead of the street, each turned to face the fountain; slot 1 stays where it is; every plot spot turns with its plot (SpaLayout.slotFrame); placed when a server starts, like bigSpa; needs the town model, else the street is placed; server and client; off by default
 	"townMap", -- (with townRing; issue 2047) one tap travel: TownTravel(spot) moves the player to a station on the square, home or another spa's front step, refused while carrying a cat and once each 2 s (TownMapRules, TownMapService); a Map button first in the More tray once the tutorial has ended opens the town map card: the six spa roofs with their owners' faces and six station pins, a tap shows that place and a Go button; a Home button at the bottom middle while away; Go and Home dimmed while carrying (UI/TownMapCard, TownMapController); server and client; off by default
 	"returnGift", -- (with pets; issue 2055) once per account, on the first join on a later UTC day than the first, one free Bubble Crate is banked with a "Welcome back" notice (ReturnGiftRules, ReturnGiftService, save field returnGift); the Tomorrow card comes in a later PR; server only so far; off by default
+	"foamSplit", -- the wash scrubs the mud off first with no foam, then a Foam up step of its own with the soap bar (about 3 s of rubbing fills its bar), then the rinse: every customer cat goes scrub, foam up, rinse, claws, brush, bow, picture, Suds the kitten keeps his wash (LaterStepRules.split, ScrubController, issue 2074); the server counts the foam up as a hand step for the wash grade; first session; off by default
 	"christmasEvent", -- (issue 2051, Design-Agent's christmas-bells spec) Winter Bells from 2026-12-12 20:00 UTC to 2027-01-04 00:00 UTC on the server clock: bells from hand washes, quests, Next goals and hotel stays (350 a UTC day), a daily booth gift, a shop of outfits, spa looks and Jingle for bells only, presents on days 7, 14 and 21, bells to coins at the end (ChristmasRules, BellService; save fields bells, bellsDay, bellsItems, bellsEnded); the buffs count inside the perk caps; the bell count and day bar sit in the HUD coin pill and a tap there opens the Event Booth window with the gift, presents and shop (BellViewRules, HUD/BellPill, EventBoothWindow, BellController); wearing the items comes in a later PR; held in dev until its prices pass review; off by default
 	"townBoards", -- (with townRing; issue 2127, town-map spec) the three leaderboards' model (Model-Agent's CleanACat_Prop_Leaderboards) stands at the town's Spot_Leaderboards on Bubble Square; looks only, the boards' ranks come with issue 2049 (TownPropRules, TownMapService); server only; off by default
 	"townStall", -- (with townRing; issue 2127, town-map spec) the travelling stall's model (Model-Agent's CleanACat_Prop_TravelStall) stands at the town's Spot_Stall on Bubble Square; looks only, its stock comes with issue 2050 (TownPropRules, TownMapService); server only; off by default
 	"eventBooth", -- (with townRing; issue 2127, town-map spec) the event booth's model (Model-Agent's CleanACat_Prop_EventBooth) stands at the town's Spot_EventBooth on Bubble Square, where BellService's booth reach already is; looks only, its window comes with issue 2051 (TownPropRules, TownMapService); server only; off by default
 	"popupHold", -- (with askQueue; issue 2064, Sync-Agent on dev 2026-12-08: the reminder, the gift, the Bubble Soap offer and the special visitor kept covering washes) one hold for every pop-up: nothing pops while the wash is on screen or for 4 s after it (asks wait in the line, notices and Suds's bubble wait, a special visitor's glow and star wait, a helper's +coins is skipped), no ask starts while the big reward popup is up or for 3 s after, the reward popup waits while Suds's bubble is up, and in the first session no ask opens a menu by itself (PopupHoldRules, AskController, UI.setWashFocus); client only; first session, so off by default
 	"badges", -- free Roblox badges earned by playing (issue 2054): 15 profile badges for the first wash, customer, build, helper and pet, the tutorial, spa tiers 2 and 3, a five star wash, a Legendary customer, 100 and 1,000 washes, half and all of the Cat Index and CatPass level 30; never sold, never taken back; awards nothing until issue 2088 fills the ids in Badges.luau (Badges, BadgeService); server only; off by default
+	"playGifts", -- (issue 2060) the playtime gift ladder: five gifts a day for time played that day, at 2, 5, 10, 20 and 30 minutes (50 coins, 3 Bubble Shampoo and 3 Speedy Soap, 150 coins, a saved Finish now, a Bubble crate); the server keeps the clock in the save and pays each once, in order, on a tap; a present button on the left with a ring that fills to the next gift and a dot when one waits; its tap opens the ladder as five pictures; nothing opens by itself (PlayGiftRules, PlayGiftService, PlayGiftController, UI/PlayGiftLadder); first session; off by default
+	"onboardingV2", -- the onboarding_v2 funnel (30 first-session steps), stuck and left_at_v2 (FunnelService, issue 2061); off by default
+	"playtimeV2", -- the playtime_v2 funnel, every 15 s to 2 min then every 30 s to 5 min (FunnelService, issue 2061); off by default
+	"washFunnel", -- the wash_v1 funnel tab, one try per customer cat: picked, in_tub, scrubbed, paid (FunnelService, issue 2153); analytics only; off by default
+	"shopFunnel", -- the shop_v1 funnel tab, one try per Shop visit: shop_opened, tab_viewed, item_info, prompt_shown, bought (FunnelService, FunnelController, issue 2153); analytics only; off by default
+	"starterFunnel", -- the starter_v1 funnel tab, once per save: ad_seen, pack_opened, prompt_shown, bought (FunnelService, issue 2153); analytics only; off by default
+	"returnFunnel", -- the return_v1 funnel tab, once per new save: first_session, day_2, checkin_day_2, day_3, day_7 (FunnelService, issue 2153); analytics only; off by default
+	"washFunnelV2", -- the wash_v2 funnel tab, one try per customer cat: picked, in_tub, scrubbed, foamed, rinsed, brushed, bow_tied, photo_taken, paid, recap_closed (FunnelService, FunnelController, issue 2155); analytics only; off by default
+	"returnFunnelV2", -- the return_v2 funnel tab, once per new save: first_session, day_2, checkin_day_2, build_collected, day_3, day_7 (FunnelService, issue 2155); analytics only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1083,8 +1093,18 @@ LiveFlags.OFF_BY_DEFAULT = {
 	townBoards = true,
 	townStall = true,
 	eventBooth = true,
+	foamSplit = true,
 	popupHold = true,
 	badges = true,
+	playGifts = true,
+	onboardingV2 = true,
+	playtimeV2 = true,
+	washFunnel = true,
+	shopFunnel = true,
+	starterFunnel = true,
+	returnFunnel = true,
+	washFunnelV2 = true,
+	returnFunnelV2 = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

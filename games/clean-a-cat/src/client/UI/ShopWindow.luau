@@ -160,6 +160,13 @@ local storeTab = StoreTabRules.FIRST
 local storeExtras: { crates: { any }, starter: { price: number?, name: string }?, catPass: boolean } =
 	{ crates = {}, starter = nil, catPass = false }
 local otherListeners: { (kind: string, key: string) -> () } = {}
+local useListeners: { (use: string) -> () } = {} -- (shopFunnel, issue 2153) "tab" and "info": what a player did in the window
+
+local function used(use: string)
+	for _, fn in useListeners do
+		fn(use)
+	end
+end
 -- (codes) the Codes tab: what is typed, the last answer and the player's used codes (each with its reward's picture)
 local codeText = ""
 local codeAnswer: { ok: boolean, icon: string? }? = nil
@@ -572,6 +579,7 @@ local function infoDot(card: ShopViewRules.Card, parent: Instance)
 	info.Parent = parent
 	info.Activated:Connect(function()
 		infoKey = card.key
+		used("info")
 		redraw()
 	end)
 end
@@ -929,6 +937,7 @@ local function storeTabButton(tab: StoreTabRules.Tab, parent: Instance, st: Stor
 		if storeTab ~= tab.id then
 			storeTab = tab.id
 			infoKey = nil
+			used("tab")
 			redraw()
 		end
 	end)
@@ -1198,6 +1207,11 @@ end
 -- storeTabs: fn(kind, key) when a card that opens another window is tapped ("crate", "starter" or "catpass").
 function ShopWindow.onOther(fn: (kind: string, key: string) -> ())
 	table.insert(otherListeners, fn)
+end
+
+-- (shopFunnel, issue 2153) fn("tab") when a player taps another tab and fn("info") when they open an info card.
+function ShopWindow.onUse(fn: (use: string) -> ())
+	table.insert(useListeners, fn)
 end
 
 -- storeTabs: shows tab `id` (the codes stall opens the store on Codes; the UI gate picks tabs). Unknown ids show

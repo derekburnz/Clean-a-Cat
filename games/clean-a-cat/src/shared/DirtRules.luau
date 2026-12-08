@@ -127,6 +127,17 @@ function DirtRules.steps(needs: { CatRules.Need }): number
 	return count
 end
 
+-- The hand steps the wash grade's clock divides by: every step on the bar but the bow. With `split` (switch foamSplit,
+-- issue 2074) every customer's wash has the bath's Foam up and rinse, so a cat with no smell has one step more, as a
+-- cat with a smell always had; the clock is never asked to cover a step it does not count.
+function DirtRules.timedSteps(needs: { CatRules.Need }, split: boolean): number
+	local count = DirtRules.steps(needs) - 1
+	if split and table.find(needs, "smell") == nil then
+		count += 1
+	end
+	return count
+end
+
 -- Whether a piece whose DirtLevel is `pieceLevel` stays on a cat at `level`: a piece with no level always stays.
 function DirtRules.keeps(pieceLevel: unknown, level: number): boolean
 	return type(pieceLevel) ~= "number" or pieceLevel <= level

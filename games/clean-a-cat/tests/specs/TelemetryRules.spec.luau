@@ -123,4 +123,182 @@ return function()
 			end
 		end)
 	end)
+	describe("TelemetryRules onboarding_v2 (issue 2061)", function()
+		it("has 30 valid steps from joined to helper_hired, each once", function()
+			local steps = TelemetryRules.ONBOARDING_V2_STEPS
+			expect(#steps).to.equal(30)
+			expect(steps[1]).to.equal("joined")
+			expect(steps[30]).to.equal("helper_hired")
+			local seen: { [string]: boolean } = {}
+			for _, name in steps do
+				expect(TelemetryRules.validName(name)).to.equal(true)
+				expect(seen[name]).to.equal(nil)
+				seen[name] = true
+			end
+			for _, name in TelemetryRules.WASH_STEPS do
+				expect(TelemetryRules.v2StepNumber(name)).to.be.a("number")
+			end
+		end)
+
+		it("takes in only a brand new save, then the saves that logged joined", function()
+			local logged: { [string]: boolean } = {}
+			expect(TelemetryRules.inFunnelV2(logged, 1, 0)).to.equal(true)
+			expect(TelemetryRules.inFunnelV2(logged, 1, 40)).to.equal(false)
+			expect(TelemetryRules.inFunnelV2(logged, 5, 40)).to.equal(false)
+			logged["onboarding_v2:1"] = true
+			expect(TelemetryRules.inFunnelV2(logged, 5, 40)).to.equal(true)
+		end)
+
+		it("names the last step reached", function()
+			local step, name = TelemetryRules.lastStepV2({})
+			expect(step).to.equal(0)
+			expect(name).to.equal("none")
+			step, name = TelemetryRules.lastStepV2({
+				["onboarding_v2:1"] = true,
+				["onboarding_v2:4"] = true,
+			})
+			expect(step).to.equal(4)
+			expect(name).to.equal("box_opened")
+		end)
+
+		it("sorts devices into fixed words", function()
+			expect(TelemetryRules.deviceFrom("Touch", 390, false, false)).to.equal("phone")
+			expect(TelemetryRules.deviceFrom("Touch", 820, false, false)).to.equal("tablet")
+			expect(TelemetryRules.deviceFrom("KeyboardAndMouse", 1080, false, false)).to.equal(
+				"computer"
+			)
+			expect(TelemetryRules.deviceFrom("Gamepad", 1080, true, false)).to.equal("console")
+			expect(TelemetryRules.deviceFrom("Touch", 390, false, true)).to.equal("vr")
+			for _, device in { "phone", "tablet", "computer", "console", "vr" } do
+				expect(table.find(TelemetryRules.DEVICES, device)).to.be.a("number")
+			end
+		end)
+
+		it("marks playtime_v2 every 15 s to 2 minutes, then every 30 s to 5 minutes", function()
+			local marks = TelemetryRules.PLAYTIME_V2_MARKS
+			expect(marks[1].name).to.equal("moved")
+			expect(marks[2].seconds).to.equal(15)
+			expect(marks[9].seconds).to.equal(120)
+			expect(marks[10].seconds).to.equal(150)
+			expect(marks[#marks].seconds).to.equal(300)
+			expect(#marks).to.equal(15)
+			local due = TelemetryRules.marksDue(marks, 31, { [2] = true })
+			expect(#due).to.equal(1)
+			expect(due[1]).to.equal(3)
+		end)
+
+		it("calls a player stuck after 30 s with no step, in the first 5 minutes only", function()
+			expect(TelemetryRules.isStuck(60, 29)).to.equal(false)
+			expect(TelemetryRules.isStuck(60, 30)).to.equal(true)
+			expect(TelemetryRules.isStuck(301, 60)).to.equal(false)
+		end)
+
+		it("names the launch funnel tabs with valid, short step names (issue 2153)", function()
+			local tabs = {
+				{ TelemetryRules.WASH, TelemetryRules.WASH_TRY_STEPS },
+				{ TelemetryRules.SHOP, TelemetryRules.SHOP_STEPS },
+				{ TelemetryRules.STARTER, TelemetryRules.STARTER_STEPS },
+				{ TelemetryRules.RETURN, TelemetryRules.RETURN_STEPS },
+			}
+			for _, tab in tabs do
+				expect(TelemetryRules.validName(tab[1] :: string)).to.equal(true)
+				for _, name in tab[2] :: { string } do
+					expect(TelemetryRules.validName(name)).to.equal(true)
+				end
+			end
+			for _, step in TelemetryRules.SHOP_REPORT_STEPS do
+				expect(table.find(TelemetryRules.SHOP_STEPS, step)).to.be.a("number")
+			end
+			for _, detail in TelemetryRules.SHOP_REPORTS do
+				expect(TelemetryRules.SHOP_REPORT_STEPS[detail]).to.be.ok()
+			end
+		end)
+
+		it("counts UTC days from the first join for return_v1", function()
+			local day = TelemetryRules.DAY_SECONDS
+			expect(TelemetryRules.dayOffset(10 * day + 100, 10 * day + 200)).to.equal(0)
+			expect(TelemetryRules.dayOffset(10 * day + 86000, 11 * day + 10)).to.equal(1)
+			expect(TelemetryRules.dayOffset(10 * day, 16 * day + 5)).to.equal(
+				TelemetryRules.RETURN_DAYS.day_7
+			)
+		end)
+
+		it(
+			"logs a funnel try step only when it is later, and later steps only after step 1",
+			function()
+				expect(TelemetryRules.later(0, 1)).to.equal(true)
+				expect(TelemetryRules.later(3, 3)).to.equal(false)
+				expect(TelemetryRules.later(3, 2)).to.equal(false)
+				expect(TelemetryRules.tabEntered({}, "starter_v1", 1)).to.equal(true)
+				expect(TelemetryRules.tabEntered({}, "starter_v1", 2)).to.equal(false)
+				expect(TelemetryRules.tabEntered({ ["starter_v1:1"] = true }, "starter_v1", 2)).to.equal(
+					true
+				)
+			end
+		)
+
+		it("names wash_v2 and return_v2 in order with valid, short names (issue 2155)", function()
+			for _, tab in
+				{
+					{ TelemetryRules.WASH_V2, TelemetryRules.WASH_V2_STEPS },
+					{ TelemetryRules.RETURN_V2, TelemetryRules.RETURN_V2_STEPS },
+				}
+			do
+				expect(TelemetryRules.validName(tab[1] :: string)).to.equal(true)
+				for _, name in tab[2] :: { string } do
+					expect(TelemetryRules.validName(name)).to.equal(true)
+				end
+			end
+			expect(TelemetryRules.WASH_V2).never.to.equal(TelemetryRules.WASH)
+			expect(TelemetryRules.RETURN_V2).never.to.equal(TelemetryRules.RETURN)
+			local wash = TelemetryRules.WASH_V2_STEPS
+			local function at(name: string): number
+				return table.find(wash, name) or 0
+			end
+			-- the server's steps in the order SpaService checks them, the client's between them
+			local order = {
+				"picked",
+				"in_tub",
+				"scrubbed",
+				"foamed",
+				"rinsed",
+				"brushed",
+				"bow_tied",
+				"photo_taken",
+				"paid",
+				"recap_closed",
+			}
+			for index, name in order do
+				expect(at(name)).to.equal(index)
+			end
+			for _, report in TelemetryRules.WASH_V2_REPORTS do
+				local after = TelemetryRules.WASH_V2_CLIENT_AFTER[report]
+				expect(after).to.be.ok()
+				expect(at(after) < at(report)).to.equal(true)
+			end
+			-- return_v2 is return_v1 with build_collected after the day 2 check in
+			local ret = TelemetryRules.RETURN_V2_STEPS
+			expect(#ret).to.equal(#TelemetryRules.RETURN_STEPS + 1)
+			expect(table.find(ret, "build_collected")).to.equal(4)
+			for name in TelemetryRules.RETURN_DAYS do
+				expect(table.find(ret, name)).to.be.a("number")
+			end
+			expect(table.find(TelemetryRules.STARTER_STEPS, "info_viewed")).to.equal(3)
+			expect(table.find(TelemetryRules.CLIENT_STEPS_TABS, "starter_info")).to.be.a("number")
+		end)
+
+		it("finds the last step a once per save tab logged", function()
+			expect(TelemetryRules.lastLogged({}, "starter_v1", 5)).to.equal(0)
+			expect(
+				TelemetryRules.lastLogged(
+					{ ["starter_v1:1"] = true, ["starter_v1:2"] = true },
+					"starter_v1",
+					5
+				)
+			).to.equal(2)
+			expect(TelemetryRules.lastLogged({ ["return_v1:4"] = true }, "starter_v1", 5)).to.equal(
+				0
+			)
+		end)
+	end)
 end

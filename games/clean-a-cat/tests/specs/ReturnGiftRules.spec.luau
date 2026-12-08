@@ -24,5 +24,45 @@ return function()
 			expect(ReturnGiftRules.due(false, nil, 0, 86400)).to.equal(false)
 			expect(ReturnGiftRules.due(true, nil, nil, 86400)).to.equal(false)
 		end)
+		it("wants the Tomorrow card once in the first session, after 8 minutes of play", function()
+			expect(ReturnGiftRules.cardDue(true, 1, 8 * 60)).to.equal(true)
+			expect(ReturnGiftRules.cardDue(true, 1, 8 * 60 - 1)).to.equal(false)
+			expect(ReturnGiftRules.cardDue(true, 2, 20 * 60)).to.equal(false)
+			expect(ReturnGiftRules.cardDue(true, nil, 20 * 60)).to.equal(false)
+			expect(ReturnGiftRules.cardDue(false, 1, 20 * 60)).to.equal(false)
+			expect(ReturnGiftRules.cardDue(true, 1, 0 / 0)).to.equal(false)
+			expect(ReturnGiftRules.CARD_SECONDS).to.equal(12)
+		end)
+
+		it("names tomorrow's Check in day", function()
+			expect(ReturnGiftRules.tomorrowDay(1, 0)).to.equal(2)
+			expect(ReturnGiftRules.tomorrowDay(nil, 1)).to.equal(2)
+			expect(ReturnGiftRules.tomorrowDay(7, 6)).to.equal(1)
+			expect(ReturnGiftRules.tomorrowDay(nil, 7)).to.equal(1)
+		end)
+
+		it("shows at most three pictures, the crate first, each with words", function()
+			local all = function(_flag: string): boolean
+				return true
+			end
+			local pics = ReturnGiftRules.cardPics(all, 1, 0, 1)
+			expect(#pics).to.equal(3)
+			expect(pics[1].icon).to.equal(CrateRules.icon(ReturnGiftRules.KIND, all))
+			expect(pics[3].icon).to.equal(ReturnGiftRules.AWAY_ICON)
+			for _, pic in pics do
+				expect(#pic.words > 0).to.equal(true)
+			end
+			local none = function(_flag: string): boolean
+				return false
+			end
+			local only = ReturnGiftRules.cardPics(none, 1, 0, 1)
+			expect(#only).to.equal(1)
+			expect(only[1].words).to.equal("Free crate")
+		end)
+
+		it("has a place in the ask line", function()
+			local AskRules = require(game:GetService("ReplicatedStorage").Shared.AskRules)
+			expect(AskRules.known(ReturnGiftRules.ASK_ID)).to.equal(true)
+		end)
 	end)
 end

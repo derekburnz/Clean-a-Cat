@@ -57,6 +57,49 @@ return function()
 			expect(PassWearRules.worn(pass, "theme")).to.equal("Mint")
 		end)
 
+		it("knows the Winter Bells outfits and spa looks, and not the event pet", function()
+			expect(PassWearRules.known("outfit", "SantaHat")).to.equal(true)
+			expect(PassWearRules.known("theme", "GingerbreadCounter")).to.equal(true)
+			expect(PassWearRules.known("outfit", "Wreath")).to.equal(false)
+			expect(PassWearRules.known("outfit", "Jingle")).to.equal(false)
+			expect(PassWearRules.asset("outfit", "ElfHat")).to.equal("CleanACat_Outfit_ElfHat")
+			expect(PassWearRules.asset("theme", "LitTree")).to.equal("CleanACat_Theme_LitTree")
+			expect(#PassWearRules.CHRISTMAS.outfit).to.equal(5)
+			expect(#PassWearRules.CHRISTMAS.theme).to.equal(5)
+			expect(PassWearRules.outfitOf("SnowflakeCollar")).to.equal("SnowflakeCollar")
+		end)
+
+		it("puts on a Winter Bells item only through the save's bells items", function()
+			local pass = passWith({ "outfit:BowTie" })
+			expect(PassWearRules.set(pass, "outfit", "SantaHat")).to.equal(false) -- the switch off: no view
+			local view = PassWearRules.withOwned(pass, { "SantaHat", "Wreath", "Jingle" })
+			expect(PassWearRules.set(view, "outfit", "ElfHat")).to.equal(false) -- not bought
+			expect(PassWearRules.set(view, "theme", "SantaHat")).to.equal(false) -- wrong kind
+			expect(PassWearRules.set(view, "outfit", "SantaHat")).to.equal(true)
+			expect(PassWearRules.set(view, "theme", "Wreath")).to.equal(true)
+			-- the pick lands in the pass, and the pass itself never owns a Christmas item
+			expect(pass.wear.outfit).to.equal("SantaHat")
+			expect(pass.items["outfit:SantaHat"]).to.equal(nil)
+			expect(PassWearRules.worn(view, "outfit")).to.equal("SantaHat")
+			expect(PassWearRules.worn(pass, "outfit")).to.equal(nil) -- christmasEvent off: not shown
+			local state = PassWearRules.state(view)
+			expect(table.find(state.owned.outfit, "SantaHat") ~= nil).to.equal(true)
+			expect(table.find(state.owned.outfit, "BowTie") ~= nil).to.equal(true)
+			expect(state.wear.theme).to.equal("Wreath")
+			expect(PassWearRules.set(view, "outfit", PassWearRules.NONE)).to.equal(true)
+			expect(pass.wear.outfit).to.equal(nil)
+		end)
+
+		it("puts a bought item on only while nothing of its kind is on", function()
+			local pass = passWith({ "outfit:BowTie" })
+			local view = PassWearRules.withOwned(pass, { "KnitScarf", "SnowyRoof" })
+			expect(PassWearRules.putOn(view, "theme", "SnowyRoof")).to.equal(true)
+			expect(PassWearRules.putOn(view, "outfit", "KnitScarf")).to.equal(true)
+			expect(PassWearRules.putOn(view, "outfit", "BowTie")).to.equal(false) -- the scarf is on
+			expect(PassWearRules.putOn(view, "pet", "Jingle")).to.equal(false)
+			expect(pass.wear.outfit).to.equal("KnitScarf")
+		end)
+
 		it("takes a kind off, and only when something is on", function()
 			local pass = passWith({ "outfit:BowTie" })
 			expect(PassWearRules.set(pass, "outfit", PassWearRules.NONE)).to.equal(false)
@@ -214,6 +257,32 @@ return function()
 				expect(page[6].top ~= nil).to.equal(true)
 			end
 		)
+
+		it("shows a Winter Bells item on the page only once owned, with its shop picture", function()
+			local page = CatPassViewRules.wardrobe(wear)
+			for _, column in page do
+				for _, cell in { column.top, column.bottom } do
+					if cell then
+						expect(PassWearRules.isChristmas(cell.wearKind or "", cell.wearItem or "")).to.equal(
+							false
+						)
+					end
+				end
+			end
+			local xmas: PassWearRules.State = {
+				owned = { outfit = { "BowTie", "ReindeerAntlers" }, theme = { "StringLights" } },
+				wear = { outfit = "ReindeerAntlers" },
+			}
+			local more = CatPassViewRules.wardrobe(xmas)
+			expect(#more).to.equal(7)
+			local antlers = more[7].top :: CatPassViewRules.Cell
+			expect(antlers.wearItem).to.equal("ReindeerAntlers")
+			expect(antlers.icon).to.equal("BellsReindeerAntlers")
+			expect(CatPassViewRules.wearOf(antlers, xmas)).to.equal(CatPassViewRules.WORN)
+			local lights = more[4].bottom :: CatPassViewRules.Cell
+			expect(lights.wearItem).to.equal("StringLights")
+			expect(CatPassViewRules.wearOf(lights, xmas)).to.equal(CatPassViewRules.OWNED)
+		end)
 
 		it("says On, Wear or Use, and asks for the item or to take it off", function()
 			local columns = CatPassViewRules.columns(stateAt(1000))

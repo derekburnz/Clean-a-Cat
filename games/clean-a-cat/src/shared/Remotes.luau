@@ -86,6 +86,9 @@ Remotes.ClientToServer = {
 	"RequestCheckin", -- ()  1 a second; switch on, save loaded, today's day not taken yet (and for a save that never
 	-- took one, 3:45 of play): gives that day's reward once
 	"ReportTimeZone", -- (hours: int -12..14)  1 a second; switch on, save loaded, no time zone saved yet: saves it once
+	-- Playtime gift ladder (PlayGiftService, behind playGifts, issue 2060).
+	"RequestPlayGift", -- ()  1 a second; switch on, save loaded, the next of today's five gifts reached on the server's
+	-- own clock of today's play (PlayGiftRules.ready): pays it once, in order
 	-- Game passes (PassService, behind passes).
 	"RequestPass", -- (key: one of Passes.KEYS)  1 a second; switch on, save loaded, the pass created and priced, not
 	-- owned yet: opens Roblox's purchase prompt for it (the only way one opens)
@@ -146,9 +149,11 @@ Remotes.ClientToServer = {
 	"BuyBellItem", -- (id: a ChristmasRules item id)  1 a second (burst 3): bells enough and not owned yet
 	"ClaimBellPresent", -- (id: one of ChristmasRules.presentChoices)  1 a second: a waiting day 7, 14 or 21 present
 	-- Funnel (FunnelService, behind onboardingFunnel).
-	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
+	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS, CLIENT_STEPS_V2 or CLIENT_STEPS_TABS) or ("shop", one of TelemetryRules.SHOP_REPORTS) or ("wash_v2", one of TelemetryRules.WASH_V2_REPORTS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side
-	-- events only in the save's first session; nothing else changes
+	-- events only in the save's first session; nothing else changes. (issue 2061) Also ("loaded", device: one of
+	-- TelemetryRules.DEVICES), kept for this session's onboarding_v2 fields only, and (step: one of
+	-- TelemetryRules.CLIENT_STEPS_V2) for onboarding_v2, behind onboardingV2
 	-- Build notification (NotifyService, behind longBuildOffer).
 	"ReportOptIn", -- (result: one of NotifyRules.RESULTS)  1 a second; logged as notify_opt_in, nothing else changes
 	-- Invite chip (VisitService, behind inviteChip, issue 1776).
