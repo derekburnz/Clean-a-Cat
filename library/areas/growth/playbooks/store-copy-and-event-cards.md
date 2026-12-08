@@ -25,7 +25,7 @@ A code is a thank-you, written in the past tense and open to everyone: "Thanks f
 Roblox events show on the game page and can notify players who tap "Notify me".
 - **Title:** the update's name, a few words.
 - **Line:** what the player gets to do, with the start time.
-- **Picture:** one subject, readable at phone size, from the update's real content.
+- **Picture:** every event we create has its own event picture before it goes up, never Roblox's default one (Derek, 2026-12-08). The issue that creates an event names the picture or files a `model` issue for it, and the event is not done until the picture shows on its page. 16:9, 1920 by 1080, under 3 MB, one clear subject in the middle, readable at phone size, nothing that matters in the bottom edge, made from the update's real content. It may be bold and eye-catching, more than a store thumbnail, because the people who see an event already play the game (Derek, 2026-12-08); it still shows only what the event really has, with no counts, prices or "free", and it passes Review-QA's image gate first. Example and script: `../store-page-uploads/4-event-picture/` and `assets/clean-a-cat/blender/event_picture.py`.
 - Create the card well ahead and point the description's update line at it.
 - After an update goes out, the next event's card becomes the thing to promote.
 - Cards are made by hand in Creator Hub unless the owner sets up an approved route. Check the limits on how many can exist at once before creating a second.
