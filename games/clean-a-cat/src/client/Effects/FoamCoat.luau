@@ -199,8 +199,8 @@ local function outside(box: Box, point: Vector3): number
 end
 
 local function inArea(part: Instance, cat: Model): boolean
-	local at = part.Parent
-	while at and at ~= cat do
+	local at: Instance? = part.Parent
+	while at and at ~= (cat :: Instance) do
 		if at:IsA("Model") and type(at:GetAttribute(FoamCoat.ORDER)) == "number" then
 			return true
 		end
@@ -209,19 +209,45 @@ local function inArea(part: Instance, cat: Model): boolean
 	return false
 end
 
--- The head's own parts (ears and face included): no clump but the cap's may touch them.
-local function headBoxes(cat: Model): { Box }
-	local list: { Box } = {}
+-- The head's own parts (ears and face included), and in the cat's own space (he faces -Z) the head's lowest point
+-- and its back: no clump but the cap's may sit in front of the head's back at or above its chin, so nothing shows
+-- over or round the face from the front. Clumps behind the head's back are hidden by it or show over the shoulders.
+type Head = { boxes: { Box }, low: number, back: number }
+local function headOf(cat: Model, pivot: CFrame): Head
+	local head: Head = { boxes = {}, low = math.huge, back = -math.huge }
 	for _, d in cat:GetDescendants() do
 		if d:IsA("Model") and string.match(d.Name, "_Head$") then
 			for _, p in d:GetDescendants() do
 				if p:IsA("BasePart") and not inArea(p, cat) then
-					table.insert(list, boxOf(p :: BasePart, 0.03))
+					local part = p :: BasePart
+					table.insert(head.boxes, boxOf(part, 0.03))
+					local at = pivot:PointToObjectSpace(part.Position)
+					local reach = part.Size.Magnitude / 2
+					head.low = math.min(head.low, at.Y - reach * 0.6)
+					head.back = math.max(head.back, at.Z)
 				end
 			end
 		end
 	end
-	return list
+	return head
+end
+
+-- Whether a clump of radius `r` at `world` stays clear of the face: not in any head part, and not in front of the
+-- head's back at or above its chin.
+local function clearOfFace(head: Head, pivot: CFrame, world: Vector3, r: number): boolean
+	if #head.boxes == 0 then
+		return true
+	end
+	local at = pivot:PointToObjectSpace(world)
+	if at.Y + r * 0.5 > head.low and at.Z < head.back then
+		return false
+	end
+	for _, box in head.boxes do
+		if outside(box, world) < r then
+			return false
+		end
+	end
+	return true
 end
 
 local FACES = table.freeze({
@@ -246,34 +272,61 @@ local function facesOut(kind: string, n: Vector3, fromMiddle: Vector3): boolean
 	return n.Y > 0.7 or n:Dot(fromMiddle) > 1e-3
 end
 
-local function layout(cat: Model): { Spot }
-	local tier = effects().tier()
-	local high = tier ~= "low"
-	local size = cat:GetExtentsSize()
-	local width = math.min(size.X, size.Z)
-	local spacing = width * (if high then FoamCoat.SPACING.high else FoamCoat.SPACING.low)
-	local lump = if high then FoamCoat.LUMP.high else FoamCoat.LUMP.low
-	local rng = Random.new()
-	local areas = areaModels(cat)
+local function slabsOf(cat: Model): { [Model]: BasePart }
 	local slabs: { [Model]: BasePart } = {}
-	local middle = Vector3.zero
-	local bodyCount = 0
-	for _, area in areas do
+	for _, area in areaModels(cat) do
 		local slab = slabOf(area)
 		if slab then
 			slabs[area] = slab
-			if area.Parent == cat then
-				middle += slab.Position
-				bodyCount += 1
-			end
+		end
+	end
+	return slabs
+end
+
+-- The body's width: the narrower side of the body areas' slabs together, in the cat's own space (the cat's whole
+-- box counts the head and tail and made the clumps too big).
+function FoamCoat.bodyWidth(cat: Model, slabs: { [Model]: BasePart }): number
+	local pivot = cat:GetPivot()
+	local lo = Vector3.one * math.huge
+	local hi = -Vector3.one * math.huge
+	for area, slab in slabs do
+		if area.Parent == cat then
+			local at = pivot:PointToObjectSpace(slab.Position)
+			local half = slab.Size / 2
+			lo = lo:Min(at - half)
+			hi = hi:Max(at + half)
+		end
+	end
+	if lo.X > hi.X then
+		local size = cat:GetExtentsSize()
+		return math.min(size.X, size.Z)
+	end
+	return math.min(hi.X - lo.X, hi.Z - lo.Z)
+end
+
+local function layout(cat: Model): { Spot }
+	local tier = effects().tier()
+	local high = tier ~= "low"
+	local lump = if high then FoamCoat.LUMP.high else FoamCoat.LUMP.low
+	local rng = Random.new()
+	local slabs = slabsOf(cat)
+	local middle = Vector3.zero
+	local bodyCount = 0
+	for area, slab in slabs do
+		if area.Parent == cat then
+			middle += slab.Position
+			bodyCount += 1
 		end
 	end
 	middle = if bodyCount > 0 then middle / bodyCount else cat:GetPivot().Position
+	local width = FoamCoat.bodyWidth(cat, slabs)
+	local spacing = width * (if high then FoamCoat.SPACING.high else FoamCoat.SPACING.low)
 	local others: { [BasePart]: Box } = {}
 	for _, slab in slabs do
 		others[slab] = boxOf(slab, -0.04) -- a little inside, so clumps on a shared edge stay
 	end
-	local head = headBoxes(cat)
+	local pivot = cat:GetPivot()
+	local head = headOf(cat, pivot)
 	local spots: { Spot } = {}
 	for area, slab in slabs do
 		local name = area:GetAttribute(FoamCoat.AREA)
@@ -326,12 +379,7 @@ local function layout(cat: Model): { Spot }
 						end
 					end
 					if clear and kind ~= "Cap" then
-						for _, box in head do
-							if outside(box, world) < r then
-								clear = false -- over the face or the ears
-								break
-							end
-						end
+						clear = clearOfFace(head, pivot, world, r) -- over or round the face, or the ears
 					end
 					if not clear then
 						continue
@@ -344,10 +392,9 @@ local function layout(cat: Model): { Spot }
 						local at = here + side * r * 0.7 + axis * r * 0.25
 						table.insert(balls, { at = CFrame.new(at), size = small * 2 })
 					end
-					table.insert(
-						spots,
+					local spot: Spot =
 						{ slab = slab, order = order, balls = balls, parts = {}, shown = false }
-					)
+					table.insert(spots, spot)
 				end
 			end
 		end
@@ -366,7 +413,8 @@ local function layout(cat: Model): { Spot }
 end
 
 local function spotAt(spot: Spot): Vector3
-	return spot.slab.CFrame:PointToWorldSpace(spot.balls[1].at.Position)
+	local at: Vector3 = spot.slab.CFrame:PointToWorldSpace(spot.balls[1].at.Position)
+	return at
 end
 
 local function show(spot: Spot, delay: number)
@@ -525,7 +573,7 @@ local function hidePuff(puff: Instance)
 		end
 	end
 	if puff:IsA("BasePart") then
-		puff.Transparency = 1
+		(puff :: BasePart).Transparency = 1
 	end
 end
 
@@ -595,13 +643,12 @@ function FoamCoat.start(cat: Model)
 		return
 	end
 	forget(cat)
-	local size = cat:GetExtentsSize()
 	local coat: Coat = {
 		spots = layout(cat),
 		shown = 0,
 		seen = 0,
 		peak = 0,
-		width = math.min(size.X, size.Z),
+		width = 1,
 		bubbles = 0,
 		bubbling = false,
 		links = {},
@@ -610,6 +657,7 @@ function FoamCoat.start(cat: Model)
 	if #coat.spots == 0 then
 		return
 	end
+	coat.width = FoamCoat.bodyWidth(cat, slabsOf(cat))
 	coats[cat] = coat
 	table.insert(
 		coat.links,
