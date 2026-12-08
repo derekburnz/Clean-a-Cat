@@ -32,15 +32,18 @@ return function()
 			expect(StuckRules.due(moment({ idle = 0 / 0 }))).to.equal(false)
 		end)
 
-		it("never shows in a wash, over a window, with no goal, a goal to claim, or with the switch off", function()
-			expect(StuckRules.due(moment({ washing = true }))).to.equal(false)
-			expect(StuckRules.due(moment({ busy = true }))).to.equal(false)
-			local noGoal = moment()
-			noGoal.goal = nil
-			expect(StuckRules.due(noGoal)).to.equal(false)
-			expect(StuckRules.due(moment({ ready = true }))).to.equal(false)
-			expect(StuckRules.due(moment({ on = false }))).to.equal(false)
-		end)
+		it(
+			"never shows in a wash, over a window, with no goal, a goal to claim, or with the switch off",
+			function()
+				expect(StuckRules.due(moment({ washing = true }))).to.equal(false)
+				expect(StuckRules.due(moment({ busy = true }))).to.equal(false)
+				local noGoal = moment()
+				noGoal.goal = nil
+				expect(StuckRules.due(noGoal)).to.equal(false)
+				expect(StuckRules.due(moment({ ready = true }))).to.equal(false)
+				expect(StuckRules.due(moment({ on = false }))).to.equal(false)
+			end
+		)
 
 		it("shows the same goal at most once every few minutes, a new goal at once", function()
 			local again = { lastGoal = "secondTub", sinceLast = StuckRules.AGAIN_SECONDS - 1 }
@@ -55,20 +58,31 @@ return function()
 			expect(StuckRules.gone(shown, 1, false)).to.equal(false)
 			expect(StuckRules.gone(shown, StuckRules.SHOW_SECONDS, false)).to.equal(true)
 			expect(StuckRules.gone(shown, 1, true)).to.equal(true)
-			expect(StuckRules.gone(moment({ lastGoal = "secondTub", washing = true }), 1, false)).to.equal(true)
-			expect(StuckRules.gone(moment({ lastGoal = "secondTub", busy = true }), 1, false)).to.equal(true)
+			expect(StuckRules.gone(moment({ lastGoal = "secondTub", washing = true }), 1, false)).to.equal(
+				true
+			)
+			expect(StuckRules.gone(moment({ lastGoal = "secondTub", busy = true }), 1, false)).to.equal(
+				true
+			)
 			expect(StuckRules.gone(moment({ lastGoal = "hireJo" }), 1, false)).to.equal(true)
-			expect(StuckRules.gone(moment({ lastGoal = "secondTub", on = false }), 1, false)).to.equal(true)
+			expect(StuckRules.gone(moment({ lastGoal = "secondTub", on = false }), 1, false)).to.equal(
+				true
+			)
 		end)
 
-		it("bounces between the button and its height, and holds still with Reduced Motion", function()
-			for t = 0, 3, 0.05 do
-				local d = StuckRules.bounce(t, false)
-				expect(d >= 0 and d <= StuckRules.BOUNCE + 1e-6).to.equal(true)
-				expect(StuckRules.bounce(t, true)).to.equal(0)
+		it(
+			"bounces between the button and its height, and holds still with Reduced Motion",
+			function()
+				for t = 0, 3, 0.05 do
+					local d = StuckRules.bounce(t, false)
+					expect(d >= 0 and d <= StuckRules.BOUNCE + 1e-6).to.equal(true)
+					expect(StuckRules.bounce(t, true)).to.equal(0)
+				end
+				expect(
+					StuckRules.bounce(0.5 / StuckRules.BOUNCE_HZ, false) > StuckRules.BOUNCE - 0.01
+				).to.equal(true)
 			end
-			expect(StuckRules.bounce(0.5 / StuckRules.BOUNCE_HZ, false) > StuckRules.BOUNCE - 0.01).to.equal(true)
-		end)
+		)
 
 		it("puts the hand over the button, or under it at the top of the screen", function()
 			local low = { at = Vector2.new(20, 300), size = Vector2.new(80, 80) }

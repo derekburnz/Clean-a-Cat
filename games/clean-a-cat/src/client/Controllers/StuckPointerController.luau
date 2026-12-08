@@ -19,10 +19,10 @@ local StuckRules = require(Shared:WaitForChild("StuckRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
-local UI = require(UIFolder)
 local SideButtons = require(UIFolder:WaitForChild("HUD"):WaitForChild("SideButtons"))
 local StuckPointer = require(UIFolder:WaitForChild("StuckPointer"))
 local TipLine = require(UIFolder:WaitForChild("HUD"):WaitForChild("TipLine"))
+local UI = require(UIFolder)
 
 local StuckPointerController = {}
 

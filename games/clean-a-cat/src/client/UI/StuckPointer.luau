@@ -77,7 +77,9 @@ local function place(t: number)
 	local scale = Kit.screenScale()
 	local viewport = p.layer.AbsoluteSize
 	local button = target
-	local rect: StuckRules.Rect? = if button and button.AbsoluteSize.X > 0 then rectOf(button) else nil
+	local rect: StuckRules.Rect? = if button and button.AbsoluteSize.X > 0
+		then rectOf(button)
+		else nil
 	p.cardScale.Scale = scale
 	p.go.Size = UDim2.new(1, 0, 0, math.max(GO_H, TAP / scale))
 	local cardSize = p.card.AbsoluteSize
@@ -205,7 +207,7 @@ function StuckPointer.build(playerGui: Instance, onGo: () -> ())
 	say.Name = "Say"
 	say.LayoutOrder = 2
 	say.BackgroundTransparency = 1
-	say.Size = UDim2.new(1, 0, 0, 0)
+	say.Size = UDim2.fromScale(1, 0)
 	say.AutomaticSize = Enum.AutomaticSize.Y
 	say.Font = Kit.FONT
 	say.TextSize = 22

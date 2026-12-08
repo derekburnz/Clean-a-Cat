@@ -71,7 +71,12 @@ export type Rect = { at: Vector2, size: Vector2 }
 -- Where the hand goes for a button at `button` (screen px): its middle just over the button's top, pointing down
 -- ("down"). With no room above it (a button at the top of the screen, under Roblox's top bar), it sits under the
 -- button and its caption (`caption` px), pointing up ("up"); beside it, it would cover the next button in the row.
-function StuckRules.handAt(button: Rect, hand: number, margin: number, caption: number): (Vector2, string)
+function StuckRules.handAt(
+	button: Rect,
+	hand: number,
+	margin: number,
+	caption: number
+): (Vector2, string)
 	local midX = button.at.X + button.size.X / 2
 	local overY = button.at.Y - hand / 2
 	if overY - hand / 2 >= margin then
@@ -84,7 +89,11 @@ end
 -- column at the left (the card beside the button, as in the reference, covered the next buttons in our column on a
 -- phone). Always kept `margin` inside the screen.
 function StuckRules.cardAt(card: Vector2, viewport: Vector2, margin: number): Vector2
-	local x = math.clamp(viewport.X / 2 - card.X / 2, margin, math.max(margin, viewport.X - margin - card.X))
+	local x = math.clamp(
+		viewport.X / 2 - card.X / 2,
+		margin,
+		math.max(margin, viewport.X - margin - card.X)
+	)
 	local y = math.clamp(viewport.Y * 0.2, margin, math.max(margin, viewport.Y - margin - card.Y))
 	return Vector2.new(x, y)
 end
