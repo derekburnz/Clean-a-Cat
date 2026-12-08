@@ -30,6 +30,11 @@ local lastTrip: { [Player]: number } = {}
 -- taken away. Redrawn when the town is placed or taken away and when a prop's switch changes.
 local warned: { [string]: boolean } = {}
 
+local function findSpot(name: string): CFrame?
+	local attachment = SpaLayout.townAttachment(name)
+	return if attachment then attachment.WorldCFrame else nil
+end
+
 local function drawProps()
 	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
@@ -62,7 +67,7 @@ local function drawProps()
 			continue
 		end
 		local asset = if assets then assets:FindFirstChild(prop.asset) else nil
-		local spot = SpaLayout.townAttachment(TownPropRules.SPOT_PREFIX .. prop.station)
+		local spot = TownPropRules.spotFrame(prop.station, findSpot)
 		if asset == nil or not asset:IsA("Model") or spot == nil then
 			if not warned[name] then
 				warned[name] = true
@@ -79,7 +84,7 @@ local function drawProps()
 				(item :: BasePart).Anchored = true
 			end
 		end
-		model:PivotTo((spot :: Attachment).WorldCFrame)
+		model:PivotTo(spot)
 		model.Parent = stations
 	end
 end
@@ -96,12 +101,11 @@ local function arrival(player: Player, spot: string): CFrame?
 			* CFrame.new(0, 0, -TownMapRules.FRONT_STEP)
 			* CFrame.Angles(0, math.pi, 0)
 	end
-	local attachment = SpaLayout.townAttachment(TownMapRules.SPOT_PREFIX .. spot)
-	if attachment == nil then
+	local frame = TownPropRules.spotFrame(spot, findSpot)
+	if frame == nil then
 		return nil
 	end
 	-- a few studs toward the fountain (the spot's -Z), turned round to face the station
-	local frame = attachment.WorldCFrame
 	local at = frame.Position + frame.LookVector * TownMapRules.STATION_GAP
 	return CFrame.lookAt(at, Vector3.new(frame.Position.X, at.Y, frame.Position.Z))
 end
@@ -168,6 +172,10 @@ function TownMapService.Start()
 	for _, prop in TownPropRules.PROPS do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.flag)
 			:Connect(redraw)
+		if prop.needs then
+			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.needs)
+				:Connect(redraw)
+		end
 	end
 	redraw()
 end

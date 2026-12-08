@@ -515,6 +515,8 @@ function UI.init()
 	-- (townMap, issue 2047) the town map from the Map button, and the Home button while away; required here to spare a
 	-- local
 	windows.TownMap = require(script:WaitForChild("TownMapCard")).build(root, playerGui)
+	-- (profile, issue 2192) the Profile card from the Profile button in the More tray; required here to spare a local
+	windows.Profile = require(script:WaitForChild("ProfileCard")).build(root)
 	SettingsCard.onFeedback(function()
 		UI.openFeedback()
 	end)
@@ -1184,6 +1186,17 @@ function UI.onBuildPress(fn: (kind: string, id: string) -> ())
 	BuildWindow.onPress(fn)
 end
 
+-- (helperTabs, issue 2218) The Helpers window's Your tub tab (BuildWindowController, HelperTabRules.view); nil while
+-- there is none.
+function UI.setHelperTub(view: any)
+	HelpersWindow.setTub(view)
+end
+
+-- (helperTabs) fn(id) when the Your tub tab's green button is pressed: the Tub look step to build.
+function UI.onHelperTubPress(fn: (id: string) -> ())
+	HelpersWindow.onTub(fn)
+end
+
 -- The two lines shown around Roblox's leave screen (LeaveLinesController, LeaveLineRules); nil leaves one out.
 function UI.setLeaveLines(top: string?, bottom: string?)
 	LeaveLines.set(top, bottom)
@@ -1280,6 +1293,15 @@ function UI.setTownHome(away: boolean)
 		and not SideButtons.isAside()
 		and not UI.anyWindowOpen()
 	require(script:WaitForChild("TownMapCard")).setHome(shown)
+end
+
+-- (profile, issue 2192) the Profile card's numbers from the server (ProfileRules.View), and whether it shows now
+function UI.setProfile(view: any)
+	require(script:WaitForChild("ProfileCard")).set(view)
+end
+
+function UI.profileOpen(): boolean
+	return require(script:WaitForChild("ProfileCard")).isOpen()
 end
 
 -- (townMap) fn(spot) when Go or Home is pressed: a TownMapRules spot. The card closes.
