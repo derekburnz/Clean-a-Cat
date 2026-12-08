@@ -26,6 +26,42 @@ return function()
 			expect(cards[2].owned).to.equal(true)
 		end)
 
+		it("coinSideBySide: both coin cards show, 3x greyed until 2x is owned", function()
+			local function price(key: string): unknown
+				return if key == "DoubleCoins" or key == "TripleCoins" then 99 else nil
+			end
+			local function on(flag: string): boolean
+				return flag == Passes.LADDER_FLAG or flag == Passes.SIDE_FLAG
+			end
+			local fresh = ShopViewRules.cards(price, function(): boolean
+				return false
+			end, on)
+			expect(#fresh).to.equal(2)
+			expect(fresh[1].key).to.equal("DoubleCoins")
+			expect(fresh[1].locked).to.equal(nil)
+			expect(fresh[2].key).to.equal("TripleCoins")
+			expect(fresh[2].locked).to.equal(true)
+			expect(ShopViewRules.NEEDS.TripleCoins).to.equal("DoubleCoins")
+			-- a greyed card is never the featured one
+			local featured = ShopViewRules.arrange({ fresh[2] })
+			expect(featured).to.equal(nil)
+			-- 2x owned: 3x unlocks, price unchanged
+			local after = ShopViewRules.cards(price, function(key: string): boolean
+				return key == "DoubleCoins"
+			end, on)
+			expect(#after).to.equal(2)
+			expect(after[1].owned).to.equal(true)
+			expect(after[2].locked).to.equal(nil)
+			expect(after[2].price).to.equal(99)
+			-- switch off: the old ladder, no 3x card yet
+			local off = ShopViewRules.cards(price, function(): boolean
+				return false
+			end, function(flag: string): boolean
+				return flag == Passes.LADDER_FLAG
+			end)
+			expect(#off).to.equal(1)
+		end)
+
 		it("has a look for every pass", function()
 			local cards = ShopViewRules.cards(function(): unknown
 				return 99

@@ -195,6 +195,36 @@ return function()
 			expect(Passes.offered("Lou", owning({}), off)).to.equal(true)
 		end)
 
+		it("shows 3x Coins greyed beside 2x with coinSideBySide, and the server still refuses it", function()
+			local function on(flag: string): boolean
+				return flag == Passes.LADDER_FLAG or flag == Passes.SIDE_FLAG
+			end
+			local function ladderOnly(flag: string): boolean
+				return flag == Passes.LADDER_FLAG
+			end
+			-- the card shows and is greyed before 2x is owned
+			expect(Passes.shown("TripleCoins", owning({}), on)).to.equal(true)
+			expect(Passes.shown("DoubleCoins", owning({}), on)).to.equal(true)
+			expect(Passes.locked("TripleCoins", owning({}), on)).to.equal(true)
+			-- PassService.onRequest asks Passes.offered: 3x without 2x is refused, side by side or not
+			expect(Passes.offered("TripleCoins", owning({}), on)).to.equal(false)
+			expect(Passes.offered("TripleCoins", owning({}), ladderOnly)).to.equal(false)
+			-- 2x owned: 3x unlocks and is accepted
+			expect(Passes.locked("TripleCoins", owning({ "DoubleCoins" }), on)).to.equal(false)
+			expect(Passes.offered("TripleCoins", owning({ "DoubleCoins" }), on)).to.equal(true)
+			-- 3x owned: it is no longer greyed and 2x steps aside, as 3x pays in its place
+			expect(Passes.locked("TripleCoins", owning({ "TripleCoins" }), on)).to.equal(false)
+			expect(Passes.shown("DoubleCoins", owning({ "TripleCoins" }), on)).to.equal(false)
+			-- without the switch nothing changes: no 3x card before 2x
+			expect(Passes.shown("TripleCoins", owning({}), ladderOnly)).to.equal(false)
+			expect(Passes.locked("TripleCoins", owning({}), ladderOnly)).to.equal(false)
+			-- the switch needs the ladder
+			expect(Passes.shown("TripleCoins", owning({}), function(flag: string): boolean
+				return flag == Passes.SIDE_FLAG
+			end)).to.equal(false)
+			expect(Passes.locked("DoubleCoins", owning({}), on)).to.equal(false)
+		end)
+
 		it("names the recap line from one of its known words", function()
 			expect(Passes.handLine(owning({}))).to.equal(nil)
 			for _, list in
