@@ -6,8 +6,12 @@ The library was its own repo, `derekburnz/Clean-a-Cat-Library`, until 2026-12-08
 
 ## How work runs (since 2026-12-08)
 - **Every piece of work starts as an issue** on this repo, research and library changes included (Derek, 2026-12-08): it tracks progress and shows where work got stuck. Shape: `library/_templates/issue.md`.
-- **Task threads:** one short fresh thread per small issue. The coordinator starts it with a brief (`library/_templates/task-brief.md`). It reads this file, then one area folder, does the issue, gets it merged and ends.
-- **A task thread resolves itself** once its PR has merged, the merge is confirmed and nothing waits on it (Derek, 2026-12-08: he should not have to resolve finished threads by hand). It stays open only while a review, a merge, a dev check or an answer is still owed.
+- **Issues name exact files** (paths, keys, values) so a thread opens only those. An issue marked `Simple: yes` (a text, number, colour or one-file fix) runs on Sonnet 5.5.
+- **Task threads:** one short fresh thread per small issue. The coordinator starts it with a brief (`library/_templates/task-brief.md`). It reads this file, then one area folder, does the issue, opens its PR ready for review and ends. It does not wait for checks, review or the merge: Review-QA finds open PRs itself, reviews and arms auto-merge (Derek, 2026-12-08).
+- **A task thread resolves itself** right after its end report (Derek, 2026-12-08: he should not have to resolve finished threads by hand). If Review-QA asks for changes it messages the thread, which reopens it; the thread fixes, pushes, reports and resolves again.
+- **Messages are few** (Derek, 2026-12-08: thread chatter costs tokens). Mid-task, message the coordinator only when truly blocked, in one short line. Otherwise send one batched end report: the PR, the result in a line, any problems, and any decision Derek must make with your pick. Anything for Derek goes through the coordinator, never to him in a thread. No progress messages.
+- **Never sit in a blocked or waiting state** unless truly blocked on Derek (Derek, 2026-12-08). Review-QA and Sync-Agent go idle when out of work; task threads resolve when done.
+- **Screenshots and captures only when the issue is about looks** (UI, models, effects). Reading pictures costs tokens; a logic fix needs none.
 - **Lasting threads:** Review-QA (`library/areas/review-qa/`) and Sync-Agent (`library/areas/sync/`). The coordinator replaces each with a fresh one about once a day; a fresh one starts cold from its folder's `CONTEXT.md` and `status.md`.
 - **Never two threads in the same area or files at once.** No cap on the number of threads.
 

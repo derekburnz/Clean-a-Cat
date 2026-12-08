@@ -29,6 +29,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 | tools | Opus 5.5 high; Sonnet 5.5 to read logs or re-run jobs |
 | model, store-art pictures | Fable 5.2 medium (Opus 5.5 high if Fable is short) |
 | motion-fx (vfx, animation, sound) | Sonnet 5.5 |
+| any issue marked `Simple: yes` | Sonnet 5.5 medium |
 | growth | Sonnet 5.5; Opus 5.5 medium for a go or no-go or a money read |
 | review-qa (lasting) | Opus 5.5 medium; high for a first security review or saves and purchases |
 | sync (lasting) | Sonnet 5.5 |

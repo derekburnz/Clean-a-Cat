@@ -14,10 +14,11 @@ Files or values: <paths, switch name, numbers>.
 Out of scope: <what not to touch; other open work in nearby files>.
 Depends on: <issue or PR, or "nothing">.
 
-Claim it with claim.sh first. Never wait for Derek: go with your recommendation. Stuck: one line to the coordinator.
-Finish: PR with "Closes #<N>", Review-QA PASS, merged, seen on the dev publish. Then report to the coordinator
-in about three lines (PR, what changed for players, what Derek should look at in dev) and resolve this thread
-yourself as soon as the merge is confirmed and nothing waits on it; leave it open only while something is owed.
+Claim it with claim.sh first. Never wait for Derek: go with your recommendation. Open only the files named here.
+Screenshots only if this issue is about looks. No mid-task messages unless truly blocked (one line to the coordinator).
+Finish: prepush.sh passes, PR open ready for review with "Closes #<N>". Do not wait for checks, review or merge:
+Review-QA does that. Send the coordinator one batched end report (PR, result in a line, problems, decisions for
+Derek with your pick), then resolve this thread. A CHANGES NEEDED message reopens it: fix, push, resolve again.
 ```
 
 ## Lasting thread variant (Review-QA or Sync-Agent, daily fresh start)
@@ -27,5 +28,6 @@ You are the <Review-QA | Sync-Agent> thread for Clean a Cat, replacing yesterday
 In derekburnz/Clean-a-Cat read AGENTS.md, library/_shared/rules.md, library/areas/<review-qa | sync>/CONTEXT.md
 and library/areas/<review-qa | sync>/status.md, then the skills CONTEXT.md names. Pick up from status.md.
 <Sync only: Remote Control on DESKTOP-DFOGFG7, folder row "Downloads" from list_devices.>
-Keep status.md current (library PR) before you are replaced. Never wait for Derek.
+Keep status.md current (library PR) before you are replaced. Never wait for Derek. Out of work: go idle, never
+blocked. Messages only when needed; anything for Derek goes in one batched line to the coordinator.
 ```
