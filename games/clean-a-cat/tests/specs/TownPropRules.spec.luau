@@ -14,6 +14,35 @@ return function()
 			expect(#TownPropRules.PROPS).to.equal(#TownMapRules.STATIONS)
 		end)
 
+		it("stands the feedback mailbox only with feedback on too, beside the Stall's spot until the model has its own", function()
+			local function mailboxOnly(key: string): boolean
+				return key == "feedbackMailbox"
+			end
+			local function both(key: string): boolean
+				return key == "feedbackMailbox" or key == "feedback"
+			end
+			expect(#TownPropRules.wanted(true, mailboxOnly)).to.equal(0)
+			local some = TownPropRules.wanted(true, both)
+			expect(#some).to.equal(1)
+			expect(some[1].station).to.equal("Feedback")
+			local stall = CFrame.new(10, 0, 0) * CFrame.Angles(0, math.pi / 2, 0)
+			local function find(name: string): CFrame?
+				return if name == "Spot_Stall" then stall else nil
+			end
+			local frame = TownPropRules.spotFrame("Feedback", find)
+			expect(frame ~= nil).to.equal(true)
+			expect(((frame :: CFrame).Position - stall.Position).Magnitude).to.be.near(22, 1e-3)
+			expect((frame :: CFrame).LookVector:Dot(stall.LookVector)).to.be.near(1, 1e-3)
+			-- its own Spot_Feedback wins; no Stall spot, no frame
+			local own = CFrame.new(5, 0, 5)
+			expect(TownPropRules.spotFrame("Feedback", function(name: string): CFrame?
+				return if name == "Spot_Feedback" then own else stall
+			end)).to.equal(own)
+			expect(TownPropRules.spotFrame("Feedback", function(_name: string): CFrame?
+				return nil
+			end)).to.equal(nil)
+		end)
+
 		it("stands nothing off the ring and only the props whose switch is on", function()
 			local function all(_key: string): boolean
 				return true
