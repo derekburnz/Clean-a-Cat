@@ -73,7 +73,11 @@ function WashToolRules.follows(kind: string, pressed: boolean, isOn: (string) ->
 	return false
 end
 
-function WashToolRules.hidesCursor(kind: string, showing: boolean, isOn: (string) -> boolean): boolean
+function WashToolRules.hidesCursor(
+	kind: string,
+	showing: boolean,
+	isOn: (string) -> boolean
+): boolean
 	return showing and kind == "mouse" and isOn(WashToolRules.FLAG)
 end
 

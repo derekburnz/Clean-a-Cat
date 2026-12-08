@@ -84,7 +84,9 @@ return function()
 			expect((at :: Vector3).Z).to.be.near(-10, 1e-4)
 			expect((at :: Vector3).X).to.be.near(2, 1e-4)
 			-- a ray that runs away from the cat's sheet never meets it
-			expect(WashToolRules.depth(Vector3.zero, Vector3.new(0, 0, 1), centre, look)).to.equal(nil)
+			expect(WashToolRules.depth(Vector3.zero, Vector3.new(0, 0, 1), centre, look)).to.equal(
+				nil
+			)
 		end)
 
 		it("tilts the floating tool toward the cat and back at the camera", function()

@@ -247,7 +247,9 @@ local function place(copy: Copy, frame: CFrame, mouse: boolean?)
 	end
 	target = frame
 	if mouse ~= nil then -- nil (a snip's clipper on the claw) leaves the cursor as the pointer last set it
-		takeCursor(WashToolRules.hidesCursor(if mouse then "mouse" else "touch", true, LiveFlags.isOn))
+		takeCursor(
+			WashToolRules.hidesCursor(if mouse then "mouse" else "touch", true, LiveFlags.isOn)
+		)
 	end
 	if follow == nil then
 		follow = RunService.RenderStepped:Connect(function(dt: number)
@@ -264,7 +266,13 @@ local function place(copy: Copy, frame: CFrame, mouse: boolean?)
 	end
 end
 
-function ToolOnCat.show(name: string?, at: Vector3, normal: Vector3, faint: boolean?, mouse: boolean?)
+function ToolOnCat.show(
+	name: string?,
+	at: Vector3,
+	normal: Vector3,
+	faint: boolean?,
+	mouse: boolean?
+)
 	if name == nil or not allowed() then
 		ToolOnCat.hide()
 		return
@@ -278,7 +286,13 @@ function ToolOnCat.show(name: string?, at: Vector3, normal: Vector3, faint: bool
 	place(copy, if copy.aimed then aimFrame(at, normal) else surfaceFrame(at, normal), mouse)
 end
 
-function ToolOnCat.float(name: string?, origin: Vector3, direction: Vector3, centre: Vector3, mouse: boolean?)
+function ToolOnCat.float(
+	name: string?,
+	origin: Vector3,
+	direction: Vector3,
+	centre: Vector3,
+	mouse: boolean?
+)
 	local camera = Workspace.CurrentCamera
 	if name == nil or camera == nil or not LiveFlags.isOn(WashToolRules.FLAG) then
 		ToolOnCat.hide()
@@ -393,7 +407,8 @@ local function switched()
 		takeCursor(false)
 	end
 end
-ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ToolOnCat.FLAG):Connect(switched)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ToolOnCat.FLAG)
+	:Connect(switched)
 ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WashToolRules.FLAG)
 	:Connect(switched)
 
