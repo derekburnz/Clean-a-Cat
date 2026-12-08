@@ -865,6 +865,21 @@ def tab_buildings(mat):
     return _fin(b, "TabBuildings", mat)
 
 
+def home(mat):
+    """The town map's Home button (#2126): the player's own spa as a cosy house. Butter walls under a fat bubblegum
+    roof, a mint door with a gold knob and a pink heart beside it, so it reads as "mine" and differs from the
+    TabBuildings house (cream, window, chimney) at 64 px."""
+    b = Builder()
+    b.box((0, 0, 0.8), (2.4, 1.4, 1.6), "pastel_butter")                                        # the walls
+    b.box((0, 0, 0.1), (2.7, 1.6, 0.2), "velvet_lilac")                                  # the step
+    b.prism((0, 0, 1.55), [(-1.7, 0.0), (1.7, 0.0), (0.0, 1.35)], 1.7, "nose_bubblegum", rot=X)   # the roof
+    b.box((-0.85, 0.2, 2.45), (0.4, 0.4, 0.7), "velvet_lilac")                           # the chimney
+    b.box((0, -0.72, 0.62), (0.74, 0.1, 1.24), "bow_mint")                               # the door
+    b.cyl((0.2, -0.78, 0.6), 0.07, 0.08, "gold_mid", segments=10, rot=X)                 # its knob
+    b.prism((-0.8, -0.75, 0.9), [(0.3 * x, 0.3 * y) for x, y in _heart_pts()], 0.08, "shirt_red", bevel=False, rot=X)
+    return _fin(b, "Home", mat)
+
+
 def tab_decor(mat):
     """The build menu's Decor tab (#1716): a potted flower. A mint pot with a cream rim, two fat leaves and one big
     pink flower with a butter middle."""
@@ -1140,6 +1155,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "SupplyRibbon": (supply_ribbon, (-14.0, 8.0)),
     "SupplyBomb": (supply_bomb, (-14.0, 8.0)),
     "TabBuildings": (tab_buildings, (-22.0, 14.0)),  # the build menu's three tabs (#1716)
+    "Home": (home, (-22.0, 14.0)),                    # the town map's Home button (#2126)
     "TabDecor": (tab_decor, (-14.0, 8.0)),
     "TabUpgrades": (tab_upgrades, (-14.0, 8.0)),
     "QuestWash": (quest_wash, (-14.0, 10.0)),        # the quest rows' pictures (#1718)

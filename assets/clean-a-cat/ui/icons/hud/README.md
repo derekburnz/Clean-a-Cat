@@ -120,3 +120,9 @@ Derek, 2026-11-27: "make a better helper icon". The thin apron (`Staff`) was wea
 `CleanACat_Icon_Hud_Bell.png` (#2052): the Christmas event's currency, a gold bell with a red bow and two holly
 leaves, for the bell counter and every bell price. Same build and outline as the small pictures; checked at 28 px.
 Needs the group upload.
+
+## Home (issue 2126)
+
+`CleanACat_Icon_Hud_Home.png`: the town map's Home button, a butter house under a pink roof with a mint door and a red
+heart (`home` in `hud_icons.py`). Checked at 512, 150 and 64 px. Not uploaded yet: after the image gate, the tools thread
+fills `Icons.IMAGES.Home` in `HUD/Icons.luau` (currently `""`, so the house emoji stand-in draws).
