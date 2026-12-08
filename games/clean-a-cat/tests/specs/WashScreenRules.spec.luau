@@ -109,5 +109,55 @@ return function()
 			-- the camera stays inside the room's walls, with a stud to spare past the tub
 			expect(d + 1.5 + 1 < WashScreenRules.HALF).to.equal(true)
 		end)
+		describe("hintAnchor (hintOnCat, issue 2105)", function()
+			local middle = Vector3.new(0, 2, 0)
+			local head = Vector3.new(0, 3, -1.2) -- his face points -Z
+			local toCamera = Vector3.new(0, 0.5, 6) -- the camera stands at +Z
+
+			it("ships behind a switch that starts off", function()
+				expect(table.find(LiveFlags.KEYS, WashScreenRules.HINT_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[WashScreenRules.HINT_FLAG]).to.equal(true)
+			end)
+
+			it("gives each hand step its body area and none to the others", function()
+				expect(WashScreenRules.hintArea("scrub")).to.equal("mud")
+				expect(WashScreenRules.hintArea("lather")).to.equal("body")
+				expect(WashScreenRules.hintArea("rinse")).to.equal("foam")
+				expect(WashScreenRules.hintArea("brush")).to.equal("back")
+				expect(WashScreenRules.hintArea("claws")).to.equal(nil)
+				expect(WashScreenRules.hintArea(nil)).to.equal(nil)
+				expect(WashScreenRules.hintAnchor("claws", {}, middle, 2, head, toCamera)).to.equal(nil)
+			end)
+
+			it("puts the scrub on the mud patch that faces the camera", function()
+				local back = Vector3.new(0, 2, -0.9)
+				local front = Vector3.new(0.4, 1.8, 0.9)
+				local at = WashScreenRules.hintAnchor("scrub", { back, front }, middle, 2, nil, toCamera)
+				expect(at).to.equal(front)
+			end)
+
+			it("never puts the scrub on his face while other mud is left", function()
+				local face = Vector3.new(0, 3, -0.6) -- faces the camera well, but on the face
+				local side = Vector3.new(0.9, 2, 0)
+				local at = WashScreenRules.hintAnchor("scrub", { face, side }, middle, 2, head, toCamera)
+				expect(at).to.equal(side)
+			end)
+
+			it("moves the only mark left off his face", function()
+				local face = Vector3.new(0, 3, -0.9)
+				local at = WashScreenRules.hintAnchor("rinse", { face }, middle, 2, head, toCamera) :: Vector3
+				expect((at - head).Magnitude >= WashScreenRules.FACE_CLEAR - 1e-6).to.equal(true)
+			end)
+
+			it("puts the lather on his middle and the brush a little over it", function()
+				expect(WashScreenRules.hintAnchor("lather", {}, middle, 2, head, toCamera)).to.equal(middle)
+				local brush = WashScreenRules.hintAnchor("brush", {}, middle, 2, head, toCamera) :: Vector3
+				expect(math.abs(brush.Y - (middle.Y + WashScreenRules.BACK_UP * 2)) < 1e-6).to.equal(true)
+			end)
+
+			it("falls back to his body when the rinse has no foam left", function()
+				expect(WashScreenRules.hintAnchor("rinse", {}, middle, 2, head, toCamera)).to.equal(middle)
+			end)
+		end)
 	end)
 end
