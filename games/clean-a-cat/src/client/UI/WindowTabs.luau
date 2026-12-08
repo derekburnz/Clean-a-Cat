@@ -130,8 +130,9 @@ local function tabButton(
 	if check and not lit and check(tab.window) then
 		local alert = Instance.new("TextLabel")
 		alert.Name = "Alert"
-		alert.AnchorPoint = if reach then Vector2.new(1, 0) else Vector2.new(0.5, 0.5)
-		alert.Position = if reach then UDim2.fromScale(1, 0) else UDim2.new(1, -6, 0, 6)
+		alert.AnchorPoint = Vector2.new(0.5, 0.5)
+		-- (windowFit) on the circle's rim at its top right, inside the band
+		alert.Position = if reach then UDim2.fromScale(0.82, 0.18) else UDim2.new(1, -6, 0, 6)
 		alert.Size = if reach
 			then UDim2.fromOffset(math.floor(side * 0.42), math.floor(side * 0.42))
 			else UDim2.fromOffset(24, 24)
