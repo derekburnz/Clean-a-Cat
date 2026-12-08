@@ -36,6 +36,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
 local LineLooks = require(script.Parent.Parent.Util.LineLooks)
@@ -372,13 +373,63 @@ local function doorVia(from: CFrame, to: CFrame, slot: number): Vector3?
 	return WalkRules.doorVia(from.Position, to.Position, door.Position, door.LookVector)
 end
 
+-- (townRing, issue 2127) Where a new customer for plot `slot` starts, and the path's end and the pavement their walk
+-- goes through: on the ring, up the garden path nearest the spa's pavement (TownPropRules.entry); else, or when the
+-- town has no paths, on the pavement itself.
+local function walkInStart(slot: number): (CFrame, Vector3?, Vector3?)
+	local kerb = lineSpotOf(WalkRules.STREET_PLACE, slot)
+	if not SpaLayout.ring() then
+		return kerb, nil, nil
+	end
+	local joins: { [number]: Vector3 } = {}
+	local ins: { [number]: Vector3 } = {}
+	for k = 1, TownPropRules.PATHS do
+		local join = SpaLayout.townAttachment(TownPropRules.PATH_JOIN_PREFIX .. k)
+		local outer = SpaLayout.townAttachment(TownPropRules.PATH_IN_PREFIX .. k)
+		if join and outer then
+			joins[k] = join.WorldPosition
+			ins[k] = outer.WorldPosition
+		end
+	end
+	local entry, join = TownPropRules.entry(kerb.Position, joins, ins)
+	if entry == nil or join == nil then
+		return kerb, nil, nil
+	end
+	local ahead = Vector3.new(join.X - entry.X, 0, join.Z - entry.Z)
+	local start = if ahead.Magnitude > 1e-3
+		then CFrame.lookAt(entry, entry + ahead)
+		else CFrame.new(entry) * kerb.Rotation
+	return start, join, kerb.Position
+end
+
 -- Sends a figure on a walk from where it stands (`from`) to `to`, setting off at `at`: through the doorway when the
--- walk-in room's front wall is between them. The start time is set last, because a client starts the walk when it
--- changes.
-local function sendWalk(figure: Instance, from: CFrame, to: CFrame, at: number, slot: number)
+-- walk-in room's front wall is between them, and (townRing) first down the path to `join` and along the ring to
+-- `kerb` when given. The start time is set last, because a client starts the walk when it changes.
+local function sendWalk(
+	figure: Instance,
+	from: CFrame,
+	to: CFrame,
+	at: number,
+	slot: number,
+	join: Vector3?,
+	kerb: Vector3?
+)
 	figure:SetAttribute(WalkRules.TO_ATTRIBUTE, to)
+	figure:SetAttribute(WalkRules.JOIN_ATTRIBUTE, join)
+	figure:SetAttribute(WalkRules.KERB_ATTRIBUTE, kerb)
 	figure:SetAttribute(WalkRules.VIA_ATTRIBUTE, doorVia(from, to, slot))
 	figure:SetAttribute(WalkRules.AT_ATTRIBUTE, at)
+end
+
+-- The points of the walk `figure` was sent on from `from` to `mat` (WalkRules.route).
+local function routeOf(figure: Instance, from: Vector3, mat: Vector3): { Vector3 }
+	return WalkRules.route(
+		from,
+		WalkRules.point(figure:GetAttribute(WalkRules.JOIN_ATTRIBUTE)),
+		WalkRules.point(figure:GetAttribute(WalkRules.KERB_ATTRIBUTE)),
+		WalkRules.point(figure:GetAttribute(WalkRules.VIA_ATTRIBUTE)),
+		mat
+	)
 end
 
 -- Where the customer at place `index` of plot `slot` stands: on the mats, or with benchGrow places 4 to 6 on
@@ -736,10 +787,13 @@ local function standsAt(figure: Instance, now: number): Vector3
 	end
 	local mat = to :: CFrame
 	local speed = figure:GetAttribute("WalkSpeed")
-	local distance = Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
-	local duration = WalkRules.duration(distance, if type(speed) == "number" then speed else nil)
+	local points = routeOf(figure, from, mat.Position)
+	local duration = WalkRules.duration(
+		WalkRules.routeDistance(points),
+		if type(speed) == "number" then speed else nil
+	)
 	local progress = WalkRules.progress(now - at, duration) or 0
-	return from:Lerp(mat.Position, progress)
+	return WalkRules.routeAt(points, progress)
 end
 
 local function settleCat(
@@ -759,7 +813,10 @@ local function settleCat(
 	if walkAt then
 		local from = start or pivotOf(figure).Position
 		local speed = figure:GetAttribute("WalkSpeed")
-		local distance = Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
+		-- a walk just sent (no `start`) goes its whole route; a step up's new walk is not sent yet: straight
+		local distance = if start
+			then Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
+			else WalkRules.routeDistance(routeOf(figure, from, mat.Position))
 		arriveAt = walkAt
 			+ WalkRules.duration(distance, if type(speed) == "number" then speed else nil)
 	end
@@ -810,8 +867,10 @@ local function buildTownsfolk(
 		local start = mat
 		local newcomer = false
 		local setOff = now
+		local join: Vector3?, kerb: Vector3? = nil, nil
 		if was == 0 then
-			start = lineSpotOf(WalkRules.STREET_PLACE, slot) -- on the pavement, whatever the bench
+			-- on the pavement, whatever the bench; (townRing) up the garden path
+			start, join, kerb = walkInStart(slot)
 			setOff = now + arrivals * WalkRules.FILE_GAP -- new customers come in single file
 			arrivals += 1
 			newcomer = true
@@ -823,7 +882,7 @@ local function buildTownsfolk(
 			setPlace(figure, index, slot)
 			figure:SetAttribute(LOOK_ATTRIBUTE, lookNumbers[index] or index)
 			if start ~= mat then
-				sendWalk(figure, start, mat, setOff, slot)
+				sendWalk(figure, start, mat, setOff, slot, join, kerb)
 				if newcomer then
 					figure:SetAttribute(WalkRules.FILE_ATTRIBUTE, true)
 				end
@@ -950,13 +1009,8 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 		-- (switch backStands, issue 2000) the customer whose cat was put back stands at their place at once, their
 		-- cat on the counter: no walk in from the street and no crate, which read as a new customer every time
 		local stands = standing ~= nil and look == standing
-		local made = townsfolkFor(
-			look,
-			kind,
-			if stands then mat else lineSpotOf(WalkRules.STREET_PLACE, slot),
-			index,
-			slot
-		)
+		local entry, join, kerb = walkInStart(slot)
+		local made = townsfolkFor(look, kind, if stands then mat else entry, index, slot)
 		if redraws[player] ~= mine then
 			if made then
 				made:Destroy()
@@ -972,13 +1026,7 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 			if stands then
 				settleCat(made, mat, nil, slot) -- drawn at their place, as buildTownsfolk draws one who was there
 			else
-				sendWalk(
-					made,
-					lineSpotOf(WalkRules.STREET_PLACE, slot),
-					mat,
-					walkIn + arrivals * WalkRules.FILE_GAP,
-					slot
-				)
+				sendWalk(made, entry, mat, walkIn + arrivals * WalkRules.FILE_GAP, slot, join, kerb)
 				made:SetAttribute(WalkRules.FILE_ATTRIBUTE, true)
 				settleCat(made, mat, walkIn + arrivals * WalkRules.FILE_GAP, slot)
 				arrivals += 1

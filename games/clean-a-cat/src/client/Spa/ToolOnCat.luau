@@ -11,6 +11,11 @@
 --       (Review-QA's rule from the tool icon: never cover the face)
 --   ToolOnCat.hide()                  takes it away (the finger lifted or slid off the cat, the step ended)
 --   ToolOnCat.modelFor(stage, step, owns)  which tool model a wash step shows (nil for a step with no tool)
+--   ToolOnCat.float(name, origin, direction, centre, mouse)  (switch washTool, issue 2106) the pointer is beside the
+--       cat: tool `name` floats where the pointer's ray (`origin`, `direction`) meets the cat's depth, tilted toward
+--       his middle `centre` (WashToolRules); with `mouse` the plain cursor hides while it shows
+--   ToolOnCat.at(name, ray, result, centre, head, kind, pressed)  the pointer's tool: show on the cat, float beside
+--       him (washTool) or hide
 --   ToolOnCat.nozzle()                the shown tool's nozzle (its Attachment "Nozzle") in the world, +Y the way it
 --       sprays, or nil: with switch showerAim the rinse's shower head is held off the fur, above and in front of the
 --       touch, its nozzle aimed at it (issue 899), and the spray can come out of it toward the cat
@@ -19,20 +24,17 @@
 -- toward the player's thumb. It glides to each new touch point instead of jumping between the cat's parts.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local ClawSnipRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClawSnipRules"))
-local LaterStepRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LaterStepRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local WashToolRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashToolRules"))
 
 local ToolOnCat = {}
 
 ToolOnCat.FLAG = "toolOnCat"
-local SOAP_FLAG = "foamStep"
-local SOAP_BAR = "CleanACat_Tool_SoapBar"
-local SPLIT_FLAG = "foamSplit"
+ToolOnCat.WASH_FLAG = WashToolRules.FLAG -- (issue 2106) the tool at the pointer, beside the cat too
 
 local SCALE = 1.1 -- the tools are drawn about twice real size for a hand; this reads on the 1.5 scale cat
 local LIFT = 0.04 -- studs the tool's bottom floats off the fur, so it never sinks into a curve of the coat
@@ -59,39 +61,15 @@ local TILT = math.rad(40)
 -- (switch rinseSlow, issue 1273; Derek 2026-11-29: "actually turn the rinser the proper way up") the shower's grip
 -- runs down the screen toward the player's thumb, its head up top spraying down into the fur, not hanging upside down.
 local UPRIGHT_FLAG = "rinseSlow"
-local PERFUME_BOTTLE = "CleanACat_Tool_Perfume"
 
 -- The tool each wash step shows. A later step (step) wins over the stage it runs in, as in ScrubController.
 -- Owned upgrades show their own model (Bubble Soap's sponge, the Pro Brush's fluffy brush).
 function ToolOnCat.modelFor(stage: string?, step: string?, owns: (string) -> boolean): string?
-	if step == "claws" then
-		-- (switch clipperSoft, issue 1732) the small friendly trimmer, once it is in the game
-		return ClawSnipRules.clipper(LiveFlags.isOn, function(name: string): boolean
-			local assets = ReplicatedStorage:FindFirstChild("Assets")
-			return assets ~= nil and assets:FindFirstChild(name) ~= nil
-		end)
-	elseif step == "rinse" then
-		return "CleanACat_Tool_Shower" -- (washMeter) spray the foam off
-	elseif step == LaterStepRules.PERFUME then
-		-- (rareSteps, issue 1928) Model-Agent's perfume bottle, aimed by its Nozzle; before the model is in the game
-		-- the step shows no tool, as it did, and never the brush of the stage it runs in
+	-- one list for every place a step's tool shows (WashToolRules, with a spec)
+	return WashToolRules.stepTool(stage, step, owns, LiveFlags.isOn, function(name: string): boolean
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
-		return if assets and assets:FindFirstChild(PERFUME_BOTTLE) then PERFUME_BOTTLE else nil
-	elseif step == "smell" then
-		-- (switch foamStep, issue 888) "Foam up the cat" with Model-Agent's soap bar, once it is in the game
-		local assets = ReplicatedStorage:FindFirstChild("Assets")
-		-- (switch foamSplit, issue 2074) Foam up, its own step after the scrub, is the soap bar too
-		local soap = LiveFlags.isOn(SOAP_FLAG) or LiveFlags.isOn(SPLIT_FLAG)
-		if soap and assets and assets:FindFirstChild(SOAP_BAR) then
-			return SOAP_BAR
-		end
-		return "CleanACat_Tool_SpongeBubble" -- the Bubble Bath ("Swirl the suds")
-	elseif stage == "dirty" then
-		return if owns("BubbleSoap") then "CleanACat_Tool_SpongeBubble" else "CleanACat_Tool_Sponge"
-	elseif stage == "clean" then
-		return if owns("ProBrush") then "CleanACat_Tool_BrushFluffy" else "CleanACat_Tool_Brush"
-	end
-	return nil
+		return assets ~= nil and assets:FindFirstChild(name) ~= nil
+	end)
 end
 
 type Copy = { model: Model, offset: CFrame, parts: { BasePart }, faint: boolean, aimed: boolean }
@@ -214,8 +192,22 @@ local function stopFollow()
 	end
 end
 
+-- (switch washTool) the plain mouse cursor is hidden while the tool stands in for it; this module only gives back
+-- what it took, so the cursor always returns when the tool goes
+local cursorTaken = false
+local function takeCursor(take: boolean)
+	if take and not cursorTaken then
+		cursorTaken = true
+		UserInputService.MouseIconEnabled = false
+	elseif not take and cursorTaken then
+		cursorTaken = false
+		UserInputService.MouseIconEnabled = true
+	end
+end
+
 function ToolOnCat.hide()
 	stopFollow()
+	takeCursor(false)
 	local copy = shown
 	shown = nil
 	target = nil
@@ -237,18 +229,12 @@ local function setFaint(copy: Copy, faint: boolean)
 	end
 end
 
-function ToolOnCat.show(name: string?, at: Vector3, normal: Vector3, faint: boolean?)
-	if name == nil or not LiveFlags.isOn(ToolOnCat.FLAG) then
-		ToolOnCat.hide()
-		return
-	end
-	local copy = copyOf(name)
-	if copy == nil then
-		ToolOnCat.hide()
-		return
-	end
-	setFaint(copy, faint == true)
-	local frame = if copy.aimed then aimFrame(at, normal) else surfaceFrame(at, normal)
+-- The tool shows with either switch: toolOnCat (on the fur only) or washTool (at the pointer, on or beside him)
+local function allowed(): boolean
+	return LiveFlags.isOn(ToolOnCat.FLAG) or LiveFlags.isOn(WashToolRules.FLAG)
+end
+
+local function place(copy: Copy, frame: CFrame, mouse: boolean?)
 	local was = shown
 	if was ~= copy then
 		if was then
@@ -260,6 +246,11 @@ function ToolOnCat.show(name: string?, at: Vector3, normal: Vector3, faint: bool
 		copy.model.Parent = Workspace
 	end
 	target = frame
+	if mouse ~= nil then -- nil (a snip's clipper on the claw) leaves the cursor as the pointer last set it
+		takeCursor(
+			WashToolRules.hidesCursor(if mouse then "mouse" else "touch", true, LiveFlags.isOn)
+		)
+	end
 	if follow == nil then
 		follow = RunService.RenderStepped:Connect(function(dt: number)
 			local goal = target
@@ -272,6 +263,76 @@ function ToolOnCat.show(name: string?, at: Vector3, normal: Vector3, faint: bool
 			current = step
 			on.model:PivotTo(step * on.offset)
 		end)
+	end
+end
+
+function ToolOnCat.show(
+	name: string?,
+	at: Vector3,
+	normal: Vector3,
+	faint: boolean?,
+	mouse: boolean?
+)
+	if name == nil or not allowed() then
+		ToolOnCat.hide()
+		return
+	end
+	local copy = copyOf(name)
+	if copy == nil then
+		ToolOnCat.hide()
+		return
+	end
+	setFaint(copy, faint == true)
+	place(copy, if copy.aimed then aimFrame(at, normal) else surfaceFrame(at, normal), mouse)
+end
+
+function ToolOnCat.float(
+	name: string?,
+	origin: Vector3,
+	direction: Vector3,
+	centre: Vector3,
+	mouse: boolean?
+)
+	local camera = Workspace.CurrentCamera
+	if name == nil or camera == nil or not LiveFlags.isOn(WashToolRules.FLAG) then
+		ToolOnCat.hide()
+		return
+	end
+	local look = camera.CFrame.LookVector
+	local at = WashToolRules.depth(origin, direction, centre, look)
+	local copy = if at then copyOf(name) else nil
+	if at == nil or copy == nil then
+		ToolOnCat.hide()
+		return
+	end
+	setFaint(copy, false)
+	local up = WashToolRules.tilt(at, centre, look)
+	-- a shower is held by its nozzle STANDOFF out from the point it sprays: here the nozzle is at the pointer and
+	-- sprays in toward him
+	local frame = if copy.aimed then aimFrame(at - up * STANDOFF, up) else surfaceFrame(at, up)
+	place(copy, frame, mouse)
+end
+
+-- The tool for a pointer during a hand step: on the fur where `result` hit the cat (see-through on his head, any
+-- part under `head`), else (switch washTool) floating beside him at the pointer, else away. `kind` is "mouse",
+-- "touch" or "pad"; `pressed` whether the press is down (WashToolRules.follows).
+function ToolOnCat.at(
+	name: string?,
+	ray: Ray?,
+	result: RaycastResult?,
+	centre: Vector3,
+	head: Instance?,
+	kind: string,
+	pressed: boolean
+)
+	local mouse = kind == "mouse"
+	if result then
+		local faint = head ~= nil and result.Instance:IsDescendantOf(head)
+		ToolOnCat.show(name, result.Position, result.Normal, faint, mouse)
+	elseif ray and WashToolRules.follows(kind, pressed, LiveFlags.isOn) then
+		ToolOnCat.float(name, ray.Origin, ray.Direction, centre, mouse)
+	else
+		ToolOnCat.hide()
 	end
 end
 
@@ -338,12 +399,17 @@ function ToolOnCat.nozzle(): CFrame?
 	return if nozzle and nozzle:IsA("Attachment") then (nozzle :: Attachment).WorldCFrame else nil
 end
 
--- the switch going off mid-drag takes the tool away at once
+-- the switch going off mid-drag takes the tool away at once (and gives the cursor back)
+local function switched()
+	if not allowed() then
+		ToolOnCat.hide()
+	elseif not LiveFlags.isOn(WashToolRules.FLAG) then
+		takeCursor(false)
+	end
+end
 ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ToolOnCat.FLAG)
-	:Connect(function()
-		if not LiveFlags.isOn(ToolOnCat.FLAG) then
-			ToolOnCat.hide()
-		end
-	end)
+	:Connect(switched)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WashToolRules.FLAG)
+	:Connect(switched)
 
 return ToolOnCat

@@ -23,3 +23,9 @@
 # key set twice in a table, and tests/specs/LiveFlags.spec.luau refuses a switch listed twice in KEYS.
 games/clean-a-cat/src/shared/LiveFlags.luau merge=union
 games/clean-a-cat/tools/opencloud/dev-switch-hold.txt merge=union
+
+# The go-live checklist and the code map: each PR appends one line at the end of its list, so two PRs that
+# both append used to conflict at the same spot. "union" keeps both lines. Keep one line per entry so a union
+# merge cannot split a table row. GitHub web merges ignore this: merge main into the branch locally instead.
+docs/growth/go-live-checklist.md merge=union
+library/_shared/code-map.md merge=union

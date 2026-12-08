@@ -57,16 +57,17 @@ type Walk = {
 	catWas: CFrame?, -- (counterSeat) where the figure's counter cat sat as the walk began
 	bow: WalkRules.Bow?, -- (walkAround) the bow round the customers standing on the walk's line
 	bowed: boolean, -- (walkAround) the line was looked at, as the walk set off
-	via: Vector3?, -- (spaInside) the doorway this walk goes through: two straight legs, and never a bow
+	-- (spaInside) the doorway, and (townRing, issue 2127) the garden path's end and the pavement, this walk goes
+	-- through: straight legs through them (WalkRules.route), and never a bow; nil for a straight walk
+	route: { Vector3 }?,
 }
 
--- Where `walk` is at `share` of its path: along its two legs through the doorway (spaInside), else the straight
+-- Where `walk` is at `share` of its path: along its legs through the path, pavement and doorway, else the straight
 -- line, bowed round the line (walkAround) when it has a bow.
 local function pathAt(walk: Walk, share: number): Vector3
-	local via = walk.via
-	if via then
-		local from, to, leg = WalkRules.viaLeg(walk.from.Position, via, walk.to.Position, share)
-		return from:Lerp(to, leg)
+	local route = walk.route
+	if route then
+		return WalkRules.routeAt(route, share)
 	end
 	return WalkRules.along(walk.from.Position, walk.to.Position, walk.bow, share)
 end
@@ -217,13 +218,20 @@ local function begin(instance: Instance)
 	local mat = to :: CFrame
 	local from = FlatFigures.groundOf(figure) or figure:GetPivot()
 	local speed = figure:GetAttribute("WalkSpeed")
-	-- (spaInside, issue 1890) a walk in or out of the walk-in spa goes through the doorway: two legs, so the pace
-	-- follows the whole path and the first turn is to the doorway, not through the wall
-	local sent = figure:GetAttribute(WalkRules.VIA_ATTRIBUTE)
-	local via: Vector3? = if typeof(sent) == "Vector3" then sent :: Vector3 else nil
-	local heads = if via then via :: Vector3 else mat.Position
-	local distance = if via
-		then WalkRules.viaDistance(from.Position, via :: Vector3, mat.Position)
+	-- (spaInside, issue 1890) a walk in or out of the walk-in spa goes through the doorway, and (townRing, issue 2127)
+	-- a new customer in town comes down a garden path and along the ring first: legs, so the pace follows the whole
+	-- path and the first turn is to the first point, not through a wall
+	local points = WalkRules.route(
+		from.Position,
+		WalkRules.point(figure:GetAttribute(WalkRules.JOIN_ATTRIBUTE)),
+		WalkRules.point(figure:GetAttribute(WalkRules.KERB_ATTRIBUTE)),
+		WalkRules.point(figure:GetAttribute(WalkRules.VIA_ATTRIBUTE)),
+		mat.Position
+	)
+	local route: { Vector3 }? = if #points > 2 then points else nil
+	local heads = points[2]
+	local distance = if route
+		then WalkRules.routeDistance(points)
 		else Vector3.new(mat.X - from.X, 0, mat.Z - from.Z).Magnitude
 	local facing = mat.Rotation
 	if WalkRules.facesTravel(from.Position, heads, mat.LookVector) then
@@ -254,7 +262,7 @@ local function begin(instance: Instance)
 		file = figure:GetAttribute(WalkRules.FILE_ATTRIBUTE) == true,
 		flat = flat,
 		bowed = false,
-		via = via,
+		route = route,
 	}
 	if LiveFlags.isOn(SEAT_FLAG) then
 		-- only a cat that sits on the counter now: one set down later in the walk slides from where it is then
@@ -355,7 +363,7 @@ local function stepWalks(dt: number)
 		if not walk.bowed then
 			-- looked at once, as they set off: the others are on their spots or on their way to them by now
 			walk.bowed = true
-			if aroundOn and walk.via == nil then
+			if aroundOn and walk.route == nil then
 				walk.bow = WalkRules.bow(
 					walk.from.Position,
 					walk.to.Position,
@@ -379,8 +387,8 @@ local function stepWalks(dt: number)
 		if walk.turned then
 			local into, out = WalkRules.turns(elapsed, walk.duration)
 			local travel = walk.travel
-			if (bow or walk.via) and travel then
-				-- (walkAround, spaInside) on a bow or through a doorway they face the way the path goes just ahead,
+			if (bow or walk.route) and travel then
+				-- (walkAround, spaInside, townRing) on a bow or through a doorway or a path they face the way the path goes just ahead,
 				-- not the straight line's way
 				local ahead = pathAt(walk, math.min(share + 0.02, 1))
 				local here = pathAt(walk, share)
