@@ -18,6 +18,14 @@
 -- and wash_clean. Steps wait up to DEVICE_WAIT seconds for the device, since it is field 1 and Roblox filters a
 -- funnel on step 1 only. Also playtime_v2 (every session), stuck and left_at_v2 (the first session only). No name or
 -- id is ever sent: the fields are fixed short words.
+--
+-- (switches washFunnel, shopFunnel, starterFunnel and returnFunnel, issue 2153) the launch funnel tabs wash_v1,
+-- shop_v1, starter_v1 and return_v1 (TelemetryRules), built the same way: they hear what the game already logs
+-- (wash_done, purchase_step, pack_offer_shown, shop_opened, pack_bought, checkin_claimed) and the player's CarryCat
+-- attribute, and the client adds wash_scrubbed and the Shop window reports (ReportStep "shop" with opened, tab or
+-- info). wash_v1 and shop_v1 give each try (a cat, a Shop visit) its own session id; starter_v1 and return_v1 log
+-- once per save. return_v1 follows brand new saves only.
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,6 +34,7 @@ local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
@@ -66,6 +75,155 @@ local devices: { [Player]: string } = {} -- the device each client said it plays
 
 local function deviceOf(player: Player): string
 	return devices[player] or "unknown"
+end
+
+-- (issue 2153) the launch funnel tabs: one try per cat (wash_v1) or per Shop visit (shop_v1); a try is its session id
+-- (a random GUID: the user id is never in it) and the last step it logged.
+type Try = { id: string, step: number }
+local washes: { [Player]: Try } = {}
+local shops: { [Player]: Try } = {}
+local newSaves: { [Player]: boolean } = {} -- a brand new save as it loaded (return_v1's cohort)
+
+local function newTry(): Try
+	return { id = HttpService:GenerateGUID(false), step = 0 }
+end
+
+-- Logs `step` for the try when it is later than the last one it logged.
+local function advance(
+	player: Player,
+	attempt: Try,
+	flag: string,
+	funnel: string,
+	steps: { string },
+	step: number,
+	fields: { string }
+)
+	if TelemetryRules.later(attempt.step, step) then
+		if Telemetry.tabTry(player, flag, funnel, steps, attempt.id, step, fields) then
+			attempt.step = step
+		end
+	end
+end
+
+local function washStep(player: Player, name: string)
+	if not LiveFlags.isOn(TelemetryRules.WASH_FLAG) then
+		return
+	end
+	local save = DataService.get(player)
+	local step = table.find(TelemetryRules.WASH_TRY_STEPS, name)
+	if save == nil or step == nil or save.suds == SudsRules.BOX then
+		return -- the kitten's wash is in onboarding_v2
+	end
+	local attempt = washes[player]
+	if attempt == nil then
+		if step ~= 1 then
+			return -- a cat taken before the switch went on: no try to put the step in
+		end
+		attempt = newTry()
+		washes[player] = attempt
+	end
+	local watch = watches[player]
+	advance(
+		player,
+		attempt,
+		TelemetryRules.WASH_FLAG,
+		TelemetryRules.WASH,
+		TelemetryRules.WASH_TRY_STEPS,
+		step,
+		{
+			deviceOf(player),
+			if watch and watch.first then "first_session" else "later_session",
+		}
+	)
+	if step == #TelemetryRules.WASH_TRY_STEPS then
+		washes[player] = nil
+	end
+end
+
+-- A Shop report from the client ("opened", "tab" or "info"), or a purchase step; a visit starts at "opened".
+local function shopStep(player: Player, name: string)
+	if not LiveFlags.isOn(TelemetryRules.SHOP_FLAG) then
+		return
+	end
+	local step = table.find(TelemetryRules.SHOP_STEPS, name)
+	if step == nil then
+		return
+	end
+	local attempt = shops[player]
+	if step == 1 then
+		attempt = newTry()
+		shops[player] = attempt
+	elseif attempt == nil then
+		return -- not in a visit: a prompt from the Starter Pack's own window, a gift and the like
+	end
+	advance(
+		player,
+		attempt,
+		TelemetryRules.SHOP_FLAG,
+		TelemetryRules.SHOP,
+		TelemetryRules.SHOP_STEPS,
+		step,
+		{ deviceOf(player) }
+	)
+	if step == #TelemetryRules.SHOP_STEPS then
+		shops[player] = nil
+	end
+end
+
+local function starterStep(player: Player, name: string)
+	local step = table.find(TelemetryRules.STARTER_STEPS, name)
+	if step then
+		Telemetry.tabOnce(
+			player,
+			TelemetryRules.STARTER_FLAG,
+			TelemetryRules.STARTER,
+			TelemetryRules.STARTER_STEPS,
+			step,
+			{ deviceOf(player) }
+		)
+	end
+end
+
+local function returnStep(player: Player, name: string)
+	local step = table.find(TelemetryRules.RETURN_STEPS, name)
+	if step then
+		Telemetry.tabOnce(
+			player,
+			TelemetryRules.RETURN_FLAG,
+			TelemetryRules.RETURN,
+			TelemetryRules.RETURN_STEPS,
+			step,
+			{ deviceOf(player) }
+		)
+	end
+end
+
+-- return_v1, once a tick: first_session for a new save, then the day steps for the UTC day it is.
+local function checkReturn(player: Player)
+	if not LiveFlags.isOn(TelemetryRules.RETURN_FLAG) then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local joined = save.funnel[`{TelemetryRules.RETURN}:1`] == true
+	if not joined and not newSaves[player] then
+		return -- an older save is not in return_v1
+	end
+	if devices[player] == nil and Telemetry.sessionSeconds(player) < TelemetryRules.DEVICE_WAIT then
+		return -- field 1 is the device: wait for it
+	end
+	if not joined then
+		returnStep(player, "first_session")
+		return -- the day steps follow once step 1 is in the save
+	end
+	local offset = TelemetryRules.dayOffset(save.createdAt, os.time())
+	for name, days in TelemetryRules.RETURN_DAYS do
+		if offset == days then
+			returnStep(player, name)
+		end
+	end
 end
 
 local function v2Key(name: string): string
@@ -186,8 +344,10 @@ local function onCarry(player: Player)
 	local carry = player:GetAttribute(CarryRules.ATTRIBUTE)
 	if carry == CarryRules.ARMS then
 		stepV2(player, "customer_cat_taken")
+		washStep(player, "picked")
 	elseif carry == nil and watch.carry == CarryRules.ARMS then
 		stepV2(player, "customer_cat_in_tub")
+		washStep(player, "in_tub")
 	end
 	watch.carry = carry
 	local kind = player:GetAttribute(CarryRules.KIND_ATTRIBUTE)
@@ -249,9 +409,34 @@ local V1_STEPS: { [string]: string } = {
 	first_build_started = "first_build_started",
 }
 
-local function onEvent(player: Player, name: string, _value: number?, fields: { string }?)
+local function onEvent(player: Player, name: string, value: number?, fields: { string }?)
 	if watches[player] == nil then
 		return
+	end
+	-- (issue 2153) the funnel tabs hear what the game already logs
+	if name == "wash_done" then
+		washStep(player, "paid")
+	elseif name == "purchase_step" and fields and fields[2] ~= "cancelled" then
+		local key, what = fields[1], fields[2]
+		if key == StarterRules.PRODUCT then
+			if what == "prompt" then
+				starterStep(player, "prompt_shown")
+			elseif what == "granted" then
+				starterStep(player, "bought")
+			end
+		elseif what == "prompt" then
+			shopStep(player, "prompt_shown")
+		elseif what == "granted" then
+			shopStep(player, "bought")
+		end
+	elseif name == "pack_offer_shown" then
+		starterStep(player, "ad_seen")
+	elseif name == "shop_opened" and fields and fields[1] == "pack_button" then
+		starterStep(player, "pack_opened")
+	elseif name == "pack_bought" then
+		starterStep(player, "bought")
+	elseif name == "checkin_claimed" and value == 2 then
+		returnStep(player, "checkin_day_2")
 	end
 	local step = EVENT_STEPS[name]
 	if step then
@@ -377,8 +562,21 @@ local function onReportStep(player: Player, rawStep: unknown, rawDetail: unknown
 		onDevice(player, rawDetail)
 		rawDetail = nil -- and loaded itself, as before
 	end
+	if rawStep == "shop" and rawDetail ~= nil then
+		-- (shopFunnel, issue 2153) the client says what it did in the Shop window
+		local detail = Guard.oneOf(rawDetail, TelemetryRules.SHOP_REPORTS)
+		local name = if detail then TelemetryRules.SHOP_REPORT_STEPS[detail] else nil
+		if name then
+			shopStep(player, name)
+		end
+		return
+	end
 	if rawDetail ~= nil then
 		onSideEvent(player, rawStep, rawDetail)
+		return
+	end
+	if rawStep == "wash_scrubbed" then
+		washStep(player, "scrubbed") -- (washFunnel) the server's CatStage left dirty, as the client saw it
 		return
 	end
 	local stepV2Name = Guard.oneOf(rawStep, TelemetryRules.CLIENT_STEPS_V2)
@@ -453,6 +651,7 @@ function FunnelService.Start()
 			loggedV2 = {},
 		}
 		startWatch(player, save)
+		newSaves[player] = save.playSeconds <= 0 -- (returnFunnel) a brand new save
 		if Telemetry.onboarding(player, "joined") then
 			firstSession[player] = true
 		end
@@ -488,6 +687,9 @@ function FunnelService.Start()
 		devices[player] = nil
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
+		washes[player] = nil
+		shops[player] = nil
+		newSaves[player] = nil
 		pending[player] = nil
 		playtimes[player] = nil
 		stopWatch(player)
@@ -514,6 +716,7 @@ function FunnelService.Start()
 					markPlaytimeV2(player, step)
 				end
 				checkV2(player, elapsed)
+				checkReturn(player)
 			end
 		end
 	end)

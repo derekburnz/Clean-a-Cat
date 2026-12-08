@@ -1257,6 +1257,11 @@ function UI.onStoreOther(fn: (kind: string, key: string) -> ())
 	ShopWindow.onOther(fn)
 end
 
+-- (shopFunnel, issue 2153) fn("tab") or fn("info") when a player taps another Shop tab or opens an item's info card.
+function UI.onShopUse(fn: (use: string) -> ())
+	ShopWindow.onUse(fn)
+end
+
 -- Opens the Send feedback card fresh (Settings' button, and with feedbackStand the stand's prompt, issue 1766).
 function UI.openFeedback()
 	FeedbackCard.reset()
