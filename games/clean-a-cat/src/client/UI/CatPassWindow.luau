@@ -63,6 +63,8 @@ local NUM_REACHED, NUM_AHEAD = Color3.fromHex("FFE98F"), Color3.fromHex("ECE2FB"
 -- (christmasEvent) the Christmas look's track: the line under the level numbers, and a tile not reached yet
 local XMAS_RAIL = Color3.fromHex("7A1C24")
 local XMAS_AHEAD = Color3.fromHex("EEF4FF")
+local SCENE_MIN_H = 700 -- (christmasEvent) real px of screen height the winter scene needs: below it (a Fire 7) the
+-- window would shrink until a crate's chance badge is under the 44 px tap size
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen
 local MIN_TAP = 44 -- real px
@@ -94,7 +96,7 @@ local SIZES = {
 		badgeWord = 16,
 		badgeNum = 40,
 		bigW = 164,
-		dot = 32,
+		dot = 36,
 	},
 	short = {
 		width = 900,
@@ -121,7 +123,7 @@ local SIZES = {
 		badgeWord = 14,
 		badgeNum = 30,
 		bigW = 120,
-		dot = 26,
+		dot = 34,
 	},
 }
 type Sizes = typeof(SIZES.full)
@@ -533,7 +535,9 @@ local function redraw()
 	p.level.TextSize = s.headText
 	p.level.Text = CatPassViewRules.levelText(now)
 	-- (christmasEvent) with the winter scene showing, the level is in its badge and the days in its pill
-	local inScene = festive and s.scene > 0
+	local camera = Workspace.CurrentCamera
+	local sceneFits = camera == nil or camera.ViewportSize.Y >= SCENE_MIN_H
+	local inScene = festive and s.scene > 0 and sceneFits
 	p.level.Visible = not inScene
 	p.calendar.Visible = not inScene
 	p.days.Visible = not inScene
@@ -584,7 +588,7 @@ local function redraw()
 		else CatPassViewRules.pointsText(now)
 	local big = if festive then CatPassViewRules.nextBig(now, LiveFlags.isOn) else nil
 	CatPassXmas.apply(p.xmas, festive, {
-		scene = s.scene,
+		scene = if inScene then s.scene else 0,
 		badgeWord = s.badgeWord,
 		badgeNum = s.badgeNum,
 		bigW = s.bigW,

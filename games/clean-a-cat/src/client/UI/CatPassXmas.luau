@@ -389,10 +389,12 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 		look.labelText
 	)
 
+	-- a round dot for one digit and a pill for "9+", the words well inside the round ends
+	local count = CatPassViewRules.countText(look.waiting)
 	parts.dot.Visible = on and look.waiting > 0
-	parts.dot.Size = UDim2.fromOffset(look.dot, look.dot)
-	parts.dotText.TextSize = math.max(math.floor(look.dot * 0.6), 14)
-	parts.dotText.Text = CatPassViewRules.countText(look.waiting)
+	parts.dot.Size = UDim2.fromOffset(look.dot + (#count - 1) * math.floor(look.dot * 0.6), look.dot)
+	parts.dotText.TextSize = math.max(math.floor(look.dot * 0.5), 14)
+	parts.dotText.Text = count
 
 	local showScene = on and look.scene > 0
 	parts.scene.Visible = showScene
