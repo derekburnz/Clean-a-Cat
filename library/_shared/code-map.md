@@ -14,6 +14,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 - Tub look (Wood to Porcelain) and its build: `server/Services/TubLookService.luau`, `shared/TubLookRules.luau`, `client/Effects/TubLife.luau`; the room tub also reacts in `client/Controllers/ScrubController.luau` and `client/Controllers/EffectsController.luau`.
 - Stations and build pads: `server/Services/StationService.luau`, `shared/SpaLayout.luau`; builds: `shared/BuildRules.luau`, `shared/BuildLineRules.luau`.
 - Plots and visits: `server/Services/PlotService.luau`, `server/Services/VisitService.luau`, `shared/VisitRules.luau`, `client/Controllers/PlotController.luau`.
+- Spa hearts, the heart sign at each spa's gate (spaHearts, issue 2187): `shared/SpaHeartRules.luau`, `server/Services/SpaHeartService.luau`, `client/Controllers/SpaHeartController.luau`; not the like ask (`LikeAskService`) or the wash heart bar (`HeartRules`).
 - Town ring and one tap travel: `server/Services/TownMapService.luau`, `shared/TownMapRules.luau`, `shared/SpaLayout.luau`, `server/Services/PlotService.luau`.
 - Winter Bells: `server/Services/BellService.luau`, `shared/ChristmasRules.luau`, `shared/BellPillRules.luau`, `client/UI/EventBanner.luau`, `shared/EventRules.luau`, `server/Services/EventService.luau`; wearing the outfits and spa looks: `shared/PassWearRules.luau`, `server/Services/PassWearService.luau`, `shared/CatPassViewRules.luau`.
 
@@ -41,3 +42,4 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 - Models and pictures are not code: see `assets/clean-a-cat/{blender,exports,rbx,ui}/`; badge and icon pictures are made with Pillow scripts, not Blender (check the folder for the script).
 - Town leaderboards (townBoards, issue 2049): `server/Services/LeaderboardService.luau`, `shared/LeaderboardRules.luau`, `client/Controllers/LeaderboardController.luau`; the props stand by `server/Services/TownMapService.luau` and `shared/TownPropRules.luau`.
 - Rare finds banner (rareShout, issue 2057): `server/Services/RareShoutService.luau` (MessagingService), `shared/RareShoutRules.luau`, `client/Controllers/RareShoutController.luau`; the gold card in `shared/ToastRules.luau` and `client/UI/ToastCard.luau`, the Rare finds switch in `client/UI/Settings.luau`; called from `PetService` (crate) and `SpaService` (hand wash).
+- Friend washes (issue 2059, switch friendWash): `server/Services/FriendWashService.luau`, `shared/FriendWashRules.luau`, `client/Controllers/FriendWashController.luau`.

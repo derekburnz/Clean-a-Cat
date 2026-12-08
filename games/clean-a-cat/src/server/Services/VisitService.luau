@@ -55,6 +55,21 @@ function VisitService.friends(player: Player): number
 	return count
 end
 
+-- Whether Roblox said `a` and `b` are friends this session (false until it has answered). Any switch.
+function VisitService.areFriends(a: Player, b: Player): boolean
+	local mine: { [Player]: boolean } = friendsWith[a] or {}
+	return mine[b] == true
+end
+
+-- Whether `owner` lets visitors into their spa: always while the visiting switch is off (nobody is kept out then).
+function VisitService.open(owner: Player): boolean
+	if not visitingOn() then
+		return true
+	end
+	local save = DataService.get(owner)
+	return save ~= nil and save.visiting
+end
+
 local function showFriends(player: Player)
 	local value = if friendsOn() then VisitService.friends(player) else nil
 	if player:GetAttribute(VisitRules.FRIENDS_ATTRIBUTE) ~= value then
