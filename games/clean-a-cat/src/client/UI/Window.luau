@@ -67,7 +67,7 @@ Window.FIT_FLAG = "windowFit"
 local FIT_OVERHANG = 28 -- design px the X stands above the card with windowFit
 local overhangNow = OVERHANG -- OVERHANG, or FIT_OVERHANG while windowFit is on (keepOnScreen sets it)
 -- (windowFit) the windows whose band shows the coins: where coins are spent
-local SPEND = table.freeze({
+local SPEND: { [string]: boolean } = table.freeze({
 	Shop = true,
 	Supplies = true,
 	Build = true,
