@@ -78,6 +78,11 @@ function HelperLookRules.same(a: Color3, b: Color3): boolean
 		and math.abs(a.B - b.B) <= CLOSE
 end
 
+-- The Icons name of a smock colour's picture (a helper in that smock), drawn on the colour's dot.
+function HelperLookRules.smockPicture(smock: string): string
+	return `StaffSmock{smock}`
+end
+
 -- The Icons name of a look's picture (the Helpers window's own: StaffJo, StaffSam, StaffLou, ...).
 function HelperLookRules.picture(look: string): string
 	return `Staff{look}`

@@ -205,7 +205,21 @@ local function redraw()
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		edge.Color = if smock == shownSmock then NOW_EDGE else Kit.INK
 		button.Parent = p.dots
-		if smock == shownSmock then
+		local smockPic = HelperLookRules.smockPicture(smock)
+		if Icons.IMAGES[smockPic] then
+			-- a helper in that smock, on the colour, so the dot shows what it does
+			local pic = Instance.new("Frame")
+			pic.Name = "Pic"
+			pic.BackgroundTransparency = 1
+			pic.AnchorPoint = Vector2.new(0.5, 0.5)
+			pic.Position = UDim2.fromScale(0.5, 0.5)
+			pic.Size = UDim2.fromScale(0.86, 0.86)
+			pic.Parent = button
+			Icons.draw(smockPic, pic)
+			button.ClipsDescendants = true
+		end
+		if smock == shownSmock and not Icons.IMAGES[smockPic] then
+			-- with a picture the gold edge alone marks it, so the tick never covers the helper
 			local tick = Instance.new("Frame")
 			tick.Name = "Tick"
 			tick.BackgroundTransparency = 1
