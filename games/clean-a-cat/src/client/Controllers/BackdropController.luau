@@ -23,7 +23,9 @@ local backdrop: Model? = nil
 local warned = false
 
 local function placed(): boolean
+	-- (townRing) the street's backdrop is not the town's: the town brings its own ground and hills
 	return ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) == true
+		and not SpaLayout.ring()
 end
 
 local function remove()

@@ -35,6 +35,8 @@ Six for the quest rows (#1718), each showing what the quest asks: QuestWash (a c
 a bow), QuestMuddy (a cat with grey blue smudges and a sponge), QuestStars (three stars), QuestEarly (a cat and a clock with time left) and
 QuestSpecial (a cat in a crown). Each was checked at 24 px.
 
+Bell (#2052) is Winter Bells' currency: a gold bell with a red bow and holly, for the HUD counter and the prices.
+
 HelpersTeam (#1110) is the Helpers button: two staff heads side by side, so it is never one helper. The apron (#929)
 and the other #1110 options were removed on 2026-11-28.
 
@@ -623,6 +625,24 @@ def shop(mat):
     return _fin(b, "Shop", mat)
 
 
+def bell(mat):
+    """Winter Bells (#2052), the event's currency: a fat gold bell, flared at the mouth, its clapper peeping out
+    under it, a red bow and two holly leaves on top. One plain shape that reads at 28 px."""
+    b = Builder()
+    b.sphere((0, 0, 1.62), 0.66, "gold_light", segments=18, rings=10, scale=(1.0, 1.0, 0.9))         # the crown
+    b.cyl((0, 0, 1.0), 1.02, 1.3, "gold_light", segments=18, radius2=0.64)                           # the waist
+    b.cyl((0, 0, 0.36), 1.18, 0.26, "gold_mid", segments=20)                                         # the lip
+    b.sphere((0, -0.2, 0.18), 0.3, "gold_mid", segments=12, rings=8)                                 # the clapper
+    b.sphere((-0.3, -0.6, 1.25), 0.12, "foam", segments=10, rings=6, scale=(1.0, 0.5, 1.8))          # a glint
+    for sx in (-1, 1):                                                                                # the bow
+        b.sphere((sx * 0.42, -0.1, 2.34), 0.36, "shirt_red", segments=12, rings=8, scale=(1, 0.7, 0.72),
+                 rot=(math.radians(sx * -18), "Y"))
+        b.sphere((sx * 0.62, 0.32, 2.12), 0.3, "fur_emerald", segments=10, rings=6, scale=(1.3, 0.55, 0.5),
+                 rot=(math.radians(sx * 24), "Y"))                                                 # holly leaves
+    b.box((0, -0.12, 2.32), (0.3, 0.44, 0.32), "shirt_red")
+    return _fin(b, "Bell", mat)
+
+
 def pets(mat):
     """Pets: a lilac cat's head in a pink collar with a gold bell. A cat that is yours, not a customer's. The eyes
     are drawn flat in the outline's ink."""
@@ -1082,6 +1102,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Paw": (paw, (-14.0, 8.0)),
     "Heart": (heart, (-14.0, 8.0)),
     "Gift": (gift, (-28.0, 22.0)),
+    "Bell": (bell, (-18.0, 14.0)),                   # Winter Bells' currency (#2052)
     "Music": (music, (-14.0, 8.0)),
     "Speaker": (speaker, (-14.0, 8.0)),
     "Shake": (shake, (-14.0, 8.0)),

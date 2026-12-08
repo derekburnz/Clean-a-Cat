@@ -473,6 +473,9 @@ local function onCollect(player: Player, rawRoom: unknown)
 		)
 	end
 	WalletService.show(player)
+	-- (christmasEvent, issue 2051) bells for each stay collected
+	local BellService = require(script.Parent:WaitForChild("BellService")) :: any
+	BellService.earn(player, "hotel", #out)
 	-- (hotelPets) a pet that checked out is back in the pen and the garden
 	for _, entry in out do
 		if entry.stay.pet ~= nil then

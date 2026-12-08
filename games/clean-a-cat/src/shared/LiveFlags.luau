@@ -546,6 +546,11 @@ LiveFlags.KEYS = {
 	"treatsBoard", -- (with checkinCard; issue 1772) the daily treats board on the spa wall: the Check in card's seven days shown in the world on Model-Agent's CleanACat_Prop_TreatsBoard at the plot's TreatsBoardSpot, on each device in its own player's spa only, once the card has started; today tilted with the gold edge, next with the lilac edge, taken days dimmed with the paw stamp, a present over it while a day waits; its hand prompt claims today through the card's RequestCheckin or opens the card; nothing new paid or saved (TreatsBoardRules, TreatsBoardController); client only; off by default
 	"buildDay", -- (with dayEvents; issue 1994, Derek 2026-12-07) Speedy Build Day joins the day events, so the set has five: while it runs, build timers go 5 times as fast, worked out when a build starts from the schedule ahead so nothing is saved or moved (DayRules.finishAt, DayService.buildEnds, BuildService); the day line shows it with the hammer; server and client; off by default
 	"winterFx", -- (with christmasEvent; issue 2053) while the Winter Bells event runs (Workspace ChristmasOn) soft snow falls round the camera, light bulbs marked Twinkle brighten and dim slowly, a rise in the Bells attribute gives a gold and red sparkle burst and the collar jingle at most once each 5 s, the event pet Jingle rings its bell as it trots and pieces marked Swing (the Event Booth's bell) sway gently; Reduced Motion: no falling flakes, steady lights and no sway (Effects/WinterFx); client only; off by default
+	"winterFx", -- (with christmasEvent; issue 2053) while the Winter Bells event runs (Workspace ChristmasOn) soft snow falls round the camera, light bulbs marked Twinkle brighten and dim slowly, a rise in the Bells attribute gives a gold and red sparkle burst and the collar jingle at most once each 5 s, and the event pet Jingle rings its bell as it trots; Reduced Motion: no falling flakes and steady lights (Effects/WinterFx); client only; off by default
+	"townRing", -- (issue 2047, Design-Agent's town-map spec) the six spas on a ring round Bubble Square (Model-Agent's CleanACat_Area_TownRing) instead of the street, each turned to face the fountain; slot 1 stays where it is; every plot spot turns with its plot (SpaLayout.slotFrame); placed when a server starts, like bigSpa; needs the town model, else the street is placed; server and client; off by default
+	"townMap", -- (with townRing; issue 2047) one tap travel: TownTravel(spot) moves the player to a station on the square, home or another spa's front step, refused while carrying a cat and once each 2 s (TownMapRules, TownMapService); the map button and card come with it in a later PR; server only so far; off by default
+	"returnGift", -- (with pets; issue 2055) once per account, on the first join on a later UTC day than the first, one free Bubble Crate is banked with a "Welcome back" notice (ReturnGiftRules, ReturnGiftService, save field returnGift); the Tomorrow card comes in a later PR; server only so far; off by default
+	"christmasEvent", -- (issue 2051, Design-Agent's christmas-bells spec) Winter Bells from 2026-12-12 20:00 UTC to 2027-01-04 00:00 UTC on the server clock: bells from hand washes, quests, Next goals and hotel stays (350 a UTC day), a daily booth gift, a shop of outfits, spa looks and Jingle for bells only, presents on days 7, 14 and 21, bells to coins at the end (ChristmasRules, BellService; save fields bells, bellsDay, bellsItems, bellsEnded); the HUD, booth and buffs come in later PRs; held in dev until its prices pass review; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1063,6 +1068,10 @@ LiveFlags.OFF_BY_DEFAULT = {
 	closedSpa = true,
 	codeStall = true,
 	winterFx = true,
+	townRing = true,
+	townMap = true,
+	returnGift = true,
+	christmasEvent = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -1,0 +1,373 @@
+"""Winter Bells (#2052, Design's christmas-bells.md, Derek 2026-12-08): the town's winter dressing and the five spa
+looks bought with bells.
+
+  CleanACat_Area_TownWinter   placed at the town ring's own pivot (the fountain's middle), shown while the event
+                              runs: a lit tree on the square beside the fountain toward the Event Booth (the main
+                              object, with `_Tree_Glow`: bulbs and the star), snow over the grass, the hills, the
+                              hedges and every tree top (`_Snow_Decor`), and string lights from lamp post to lamp
+                              post round the square and across every walk (`_Lights_Decor`, `_Lights_Glow`). Both
+                              `_Glow` Models have Twinkle = true for Motion-FX's slow twinkle. The paths stay clear.
+
+The spa looks are built in the walk-in plot's frame (CleanACat_Area_SpaPlotInside, pivot at the plot's pivot): the
+game puts a look at the plot's pivot. Root attributes Theme true, ThemeId, Event "Christmas" and Plots (the plots it
+fits). Every `_Glow` child Model has Twinkle = true.
+
+  CleanACat_Theme_Wreath              a holly wreath with a red bow on the front wall right of the entrance, over
+                                      the pot (fits the big and walk-in plots: their fronts are the same)
+  CleanACat_Theme_StringLights        a line of bulbs along the roof's front edge, in front of every tier's front,
+                                      over the awning and the sign (big and walk-in)
+  CleanACat_Theme_SnowyRoof           snow on the flat roof and the parapet, drifts in the corners and icicles along
+                                      the front edge (walk-in); `CleanACat_Theme_SnowyRoof_Big` for the big plot
+  CleanACat_Theme_LitTree             a small lit tree in a pink pot with two presents, in the lobby left of the
+                                      counter's pickup end (walk-in)
+  CleanACat_Theme_GingerbreadCounter  gingerbread fronts with white icing and candy buttons over the counter's lobby
+                                      side panels, one child Model a place: the main object is the pickup place,
+                                      `_Place1` to `_Place6` the others, each with the attribute Place, so the game
+                                      shows a place's front only while that counter place stands (walk-in)
+"""
+
+import math
+
+from mathutils import Matrix, Vector
+
+import gates
+import plot
+import town
+from common import Builder
+from stations import _tris
+
+AREA = "CleanACat_Area_TownWinter"
+PREFIX = "CleanACat_Theme_"
+SNOW = "spa_tile"
+BULBS = ("shirt_red", "gold_light", "fur_emerald", "eye_sky", "neon_pink")
+
+
+def _bar(b, p0, p1, t, sw):
+    """A thin straight block from p0 to p1."""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    q = d.to_track_quat("X", "Z")
+    b.box(tuple((p0 + p1) / 2), (d.length + t * 0.5, t, t), sw, bevel=False, rot=q.to_matrix())
+
+
+def _swag(b, g, a, c, z, sag, n, k0=0, t=0.09, size=0.26):
+    """A sagging cord from a to c (x, y) hung at height z, bulbs under it. Returns the next bulb number."""
+    pts = []
+    for i in range(n + 1):
+        s = i / n
+        pts.append(Vector((a[0] + (c[0] - a[0]) * s, a[1] + (c[1] - a[1]) * s, z - sag * 4 * s * (1 - s))))
+    for i in range(n):
+        _bar(b, pts[i], pts[i + 1], t, "fur_charcoal")
+        m = (pts[i] + pts[i + 1]) / 2
+        zc = m.z - t / 2 - size * 0.6 + 0.03 - 0.004 * (i % 2)     # the bulb's top tucked into the cord
+        g.box((m.x, m.y, zc), (size, size, size * 1.2), BULBS[(k0 + i) % len(BULBS)],
+              bevel=False)
+    return k0 + n
+
+
+# -- the town's winter dressing -----------------------------------------------------------------------------------
+TREE_AT = (21.0, 330.0)            # radius and bearing: between the pool and the Event Booth
+CONES = ((4.6, 0.7, 1.6, 5.6), (3.8, 0.5, 5.2, 4.8), (3.0, 0.4, 8.6, 4.2), (2.1, 0.2, 11.6, 3.8))   # r0, r1, z0, h
+
+
+def big_tree(b, g, x, y, z, k=1.0, presents=True):
+    """A Christmas tree standing at (x, y, z): a cream pot with a gold band, four green cones, bulbs on the cones'
+    skins and a gold star on top (bulbs and star in g). `k` scales it."""
+    b.cyl_base((x, y, z - 0.02), 1.7 * k, 1.1 * k, "spa_cream", segments=12, bevel=False, radius2=1.9 * k)
+    b.cyl_base((x, y, z + 0.75 * k), 1.88 * k, 0.22 * k, "gold_mid", segments=12, bevel=False)
+    b.cyl_base((x, y, z + 1.0 * k), 0.55 * k, 1.0 * k, "dark_wood", segments=8, bevel=False)
+    n = 0
+    for i, (r0, r1, z0, h) in enumerate(CONES):
+        b.cyl_base((x, y, z + z0 * k), r0 * k, h * k, ("leaf_dark", "fur_emerald")[i % 2], segments=12, bevel=False,
+                   radius2=r1 * k)
+        for j in range(9 - 2 * i):                    # bulbs on the cone's skin, a ring round its lower half
+            a = 2 * math.pi * (j + 0.5 * i) / (9 - 2 * i)
+            s = 0.3 + 0.12 * (j % 2)
+            rr = (r0 + (r1 - r0) * s) * k + 0.08 * k
+            g.box((x + rr * math.cos(a), y + rr * math.sin(a), z + (z0 + h * s) * k), (0.36 * k, 0.36 * k, 0.36 * k),
+                  BULBS[n % len(BULBS)], bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
+            n += 1
+    top = z + (CONES[-1][2] + CONES[-1][3]) * k
+    g.star((x, y, top + 0.4 * k), 1.0 * k, 0.45 * k, 0.35 * k, "gold_light", rot=(math.pi / 2, "X"))
+    if presents:
+        for j, (sw, rib, d, ang, s) in enumerate((("spa_bubblegum", "gold_mid", 2.9, 200, 1.1),
+                                                   ("pastel_sky", "offwhite", 2.8, 250, 0.9),
+                                                   ("pastel_butter", "shirt_red", 3.0, 300, 0.8))):
+            a = math.radians(ang)
+            px, py = x + d * k * math.cos(a), y + d * k * math.sin(a)
+            R = Matrix.Rotation(a + 0.3, 3, "Z")
+            b.box_base((px, py, z - 0.02 + 0.003 * j), (s * k, s * k, s * k), sw, bevel=False, rot=R)
+            b.box_base((px, py, z - 0.01 + 0.003 * j), (s * k + 0.04, 0.2 * k, s * k + 0.03), rib, bevel=False, rot=R)
+            b.box_base((px, py, z - 0.005 + 0.003 * j), (0.2 * k, s * k + 0.06, s * k + 0.05), rib, bevel=False, rot=R)
+
+
+def _snow(b):
+    b.cyl_base((0, 0, -0.6), town.MAP_R - 2.0, 0.68, SNOW, segments=64, bevel=False)     # top 0.08 over the grass
+    for k in range(1, town.PLOTS + 1):                                                   # the hills, all white
+        brg = town.plot_bearing(k)
+        for d, r, rad, h in ((-11.0, 280.0, 42.0, 16.0), (9.0, 300.0, 36.0, 12.0)):
+            x, y = town.at(r, brg + d)
+            b.sphere((x, y, -h * 0.25), rad * 1.012, SNOW, segments=16, rings=8, scale=(1.0, 0.8, h / rad))
+    for x, y, top, length, depth, turn in town.PLACED["hedges"]:
+        b.box_base((x, y, top - 0.12), (length + 0.3, depth + 0.3, 0.42), SNOW, bevel=False,
+                   rot=Matrix.Rotation(math.radians(turn), 3, "Z"))
+    for x, y, cz, r in town.PLACED["trees"]:
+        b.sphere((x, y, cz + 0.62 * r), 0.82 * r, SNOW, segments=8, rings=5, scale=(1.0, 1.0, 0.5))
+
+
+def _lights(b, g):
+    """String lights hung at 8.4 from the lamp posts by every walk: across the walk, and along the square's edge to
+    the next walk's lamp."""
+    z = 8.4
+    posts = []
+    for k in range(1, town.PLOTS + 1):
+        brg = town.plot_bearing(k)
+        posts.append([town.at(town.SQUARE_R + 2.0, brg, sx * (town.WALK_W / 2 + 1.5)) for sx in (1, -1)])
+    n = 0
+    for k in range(town.PLOTS):
+        a, c = posts[k]
+        n = _swag(b, g, a, c, z, 1.0, 10, n)
+        nxt = posts[(k + 1) % town.PLOTS]
+        # the post nearer this walk's neighbour: the one of the next pair closest to c
+        far = min(nxt, key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)
+        near = min((a, c), key=lambda p: (p[0] - far[0]) ** 2 + (p[1] - far[1]) ** 2)
+        n = _swag(b, g, near, far, z, 2.0, 18, n)
+
+
+def build_town_winter(mat):
+    town._greens(Builder(), Builder(), Builder())          # where the town put its trees, lamps and hedges
+    t, tg = Builder(), Builder()
+    x, y = town.at(*TREE_AT)
+    big_tree(t, tg, x, y, town.Z_SQUARE)
+    s, lc, lg = Builder(), Builder(), Builder()
+    _snow(s)
+    _lights(lc, lg)
+    return [_tris(t.finalize(AREA, mat, bevel=0)), _tris(tg.finalize(AREA + "_Tree_Glow", mat, bevel=0)),
+            _tris(s.finalize(AREA + "_Snow_Decor", mat, bevel=0)), _tris(lc.finalize(AREA + "_Lights_Decor", mat, bevel=0)),
+            _tris(lg.finalize(AREA + "_Lights_Glow", mat, bevel=0))]
+
+
+def town_winter_rbx_extras():
+    x, y = town.at(*TREE_AT)
+    return {"attributes": {"Event": "Christmas"},
+            "attachments": [(AREA, "Tree", Matrix.Translation((x, y, town.Z_SQUARE)))],
+            "model_attributes": {"_Tree_Glow": {"Twinkle": True}, "_Lights_Glow": {"Twinkle": True}}}
+
+
+# -- the spa looks ------------------------------------------------------------------------------------------------
+def _front():
+    """(the front wall's outer face y, the roof slab's underside z) in the current plot layout."""
+    return plot.ROOM_Y[0] - plot.WALL_T, plot.FLOOR + plot.WALL_H - 0.03
+
+
+WREATH_AT = (10.8, 6.0)            # right of the entrance, over the pot, under the awning
+
+
+def wreath(b, g, x, y, z, k=1.0):
+    """A holly wreath facing -Y with its back on a wall at y: twelve leafy balls on a ring, a red bow at the bottom,
+    red berries round it and a gold hook."""
+    yc = y - 0.25 * k
+    for j in range(12):
+        a = 2 * math.pi * j / 12
+        b.sphere((x + 0.85 * k * math.cos(a), yc + 0.003 * (j % 2), z + 0.85 * k * math.sin(a)), 0.38 * k,
+                 ("leaf_dark", "fur_emerald")[j % 2], segments=8, rings=5, scale=(1.0, 0.7, 1.0))
+    for j in range(6):
+        a = 2 * math.pi * (j + 0.5) / 6 + 0.3
+        b.sphere((x + 0.92 * k * math.cos(a), yc - 0.22 * k, z + 0.92 * k * math.sin(a)), 0.11 * k, "shirt_red",
+                 segments=6, rings=4)
+    for sx in (1, -1):
+        b.sphere((x + sx * 0.32 * k, yc - 0.32 * k, z - 0.9 * k), 0.28 * k, "shirt_red", segments=8, rings=5,
+                 scale=(1.2, 0.5, 0.8))
+        b.box((x + sx * 0.18 * k, yc - 0.3 * k, z - 1.35 * k), (0.16 * k, 0.08 * k, 0.6 * k), "shirt_red", bevel=False,
+              rot=Matrix.Rotation(math.radians(sx * 15), 3, "Y"))
+    b.box((x, yc - 0.36 * k, z - 0.9 * k), (0.22 * k, 0.12 * k, 0.22 * k), "nose_brick", bevel=False)
+    b.box((x, y - 0.06, z + 1.15 * k), (0.12 * k, 0.12, 0.5 * k), "gold_mid", bevel=False)   # the hook
+    g.box((x, yc - 0.42 * k, z - 0.9 * k), (0.1 * k, 0.04 * k, 0.1 * k), "gold_light", bevel=False)   # a glint
+
+
+def build_wreath(mat):
+    y, _ = _front()
+    b, g = Builder(), Builder()
+    wreath(b, g, WREATH_AT[0], y, plot.FLOOR + WREATH_AT[1])
+    return [_tris(b.finalize(PREFIX + "Wreath", mat, bevel=0)), _tris(g.finalize(PREFIX + "Wreath_Glow", mat, bevel=0))]
+
+
+LIGHTS_Y, LIGHTS_Z = -0.8, 0.42    # in front of the front wall's face, and over the roof slab's underside
+
+
+def build_string_lights(mat):
+    y, roof = _front()
+    yl, z = y + LIGHTS_Y, roof + LIGHTS_Z
+    x0 = plot.ROOM_X[0] - plot.WALL_T - 0.3
+    x1 = plot.ROOM_X[1] + plot.WALL_T + 0.3
+    b, g = Builder(), Builder()
+    hooks = 7
+    n = 0
+    for i in range(hooks - 1):
+        a = x0 + (x1 - x0) * i / (hooks - 1)
+        c = x0 + (x1 - x0) * (i + 1) / (hooks - 1)
+        n = _swag(b, g, (a, yl), (c, yl), z, 0.4, 8, n, t=0.08, size=0.24)
+    for i in range(hooks):                             # hooks from the cord back into the roof's edge
+        x = x0 + (x1 - x0) * i / (hooks - 1)
+        b.box((x, (yl + y - 0.45) / 2, z), (0.12, abs(y - 0.45 - yl) + 0.12, 0.12), "fur_charcoal", bevel=False)
+    return [_tris(b.finalize(PREFIX + "StringLights", mat, bevel=0)),
+            _tris(g.finalize(PREFIX + "StringLights_Glow", mat, bevel=0))]
+
+
+def _roof_numbers():
+    x0, x1 = plot.ROOM_X
+    y0, y1 = plot.ROOM_Y
+    w, d = x1 - x0 + 2 * plot.WALL_T + 1.0, y1 - y0 + 2 * plot.WALL_T + 1.0
+    z = plot.FLOOR + plot.WALL_H - 0.03
+    return (x0 + x1) / 2, (y0 + y1) / 2, w, d, z
+
+
+def build_snowy_roof(mat, name):
+    cx, cy, w, d, z = _roof_numbers()
+    b = Builder()
+    top = z + 0.8                                                       # the roof slab's top
+    b.box_base((cx, cy, top - 0.05), (w - 1.3, d - 1.3, 0.45), SNOW, bevel=False)
+    pz = z + 0.78 + 1.0                                                  # the parapet's top
+    for y in (cy - d / 2 + 0.3, cy + d / 2 - 0.3):
+        b.box_base((cx, y, pz - 0.05), (w + 0.16, 0.8, 0.3), SNOW, bevel=False)
+    for x in (cx - w / 2 + 0.3, cx + w / 2 - 0.3):
+        b.box_base((x, cy, pz - 0.08), (0.8, d - 0.9, 0.3), SNOW, bevel=False)
+    for sx in (1, -1):                                                   # drifts against the parapet
+        for sy in (1, -1):
+            b.sphere((cx + sx * (w / 2 - 3.2), cy + sy * (d / 2 - 3.2), top + 0.3), 3.0, SNOW, segments=10, rings=5,
+                     scale=(1.0, 1.0, 0.22))
+        b.sphere((cx + sx * (w / 2 - 2.5), cy, top + 0.28), 2.4, SNOW, segments=10, rings=5, scale=(0.8, 1.6, 0.2))
+    # a snow lip just behind the roof's front edge (a Tier 3 sign band covers it), icicles hanging from it
+    b.box_base((cx, cy - d / 2 + 0.36, z - 0.14), (w - 0.4, 0.68, top + 0.2 - (z - 0.14)), SNOW, bevel=False)
+    n = 22
+    for i in range(n):
+        x = cx - w / 2 + 0.8 + (w - 1.6) * i / (n - 1)
+        h = 0.45 + 0.25 * ((i * 7) % 3)
+        b.pyramid((x, cy - d / 2 + 0.22, z - 0.12), 0.32, h, SNOW, rot=Matrix.Rotation(math.pi, 3, "X"))
+    return [_tris(b.finalize(name, mat, bevel=0))]
+
+
+TREE_SPOT = (9.0, -2.0)            # the walk-in lobby, left of the counter's pickup end (Blender x, y)
+
+
+def build_lit_tree(mat):
+    b, g = Builder(), Builder()
+    big_tree(b, g, TREE_SPOT[0], TREE_SPOT[1], plot.FLOOR, k=0.42)
+    return [_tris(b.finalize(PREFIX + "LitTree", mat, bevel=0)), _tris(g.finalize(PREFIX + "LitTree_Glow", mat, bevel=0))]
+
+
+def gingerbread_front(b, a, c, y, floor):
+    """A gingerbread front from x a to c on a counter's face at y (facing -Y): a caramel slab, white icing zigzags
+    along its top and bottom, and two candy buttons."""
+    w = c - a - 0.3
+    xm = (a + c) / 2
+    b.box((xm, y - 0.05, floor + 1.25), (w, 0.1, 1.8), "caramel_wood", bevel=False)
+    for row, z in enumerate((floor + 2.02, floor + 0.48)):
+        m = int(w // 0.36)
+        for j in range(m):
+            x = xm - (m - 1) * 0.18 + 0.36 * j
+            b.box((x, y - 0.12 - 0.003 * row, z), (0.2, 0.06, 0.2), "offwhite", bevel=False,
+                  rot=Matrix.Rotation(math.radians(45), 3, "Y"))
+    for j, sw in enumerate(("spa_bubblegum", "spa_mint")):
+        b.sphere((xm + (j - 0.5) * 1.2, y - 0.12, floor + 1.25), 0.16, sw, segments=8, rings=5, scale=(1.0, 0.6, 1.0))
+
+
+def build_gingerbread_counter(mat):
+    objs = []
+    y = plot.COUNTER_Y[0] + plot.LOBBY + 0.4 - 0.08                    # the lobby side panel's front face
+    for i in range(0, plot.PLACES + 1):
+        a, c = plot._place_span(i)
+        b = Builder()
+        gingerbread_front(b, a, c, y, plot.FLOOR)
+        objs.append(_tris(b.finalize(PREFIX + "GingerbreadCounter" + (f"_Place{i}" if i else ""), mat, bevel=0)))
+    return objs
+
+
+def _inside(fn):
+    def make(mat):
+        with plot.inside_layout():
+            return fn(mat)
+    return make
+
+
+def _big(fn):
+    def make(mat):
+        with plot.big_layout():
+            return fn(mat)
+    return make
+
+
+LOOKS = {   # id: (builder, plots)
+    "Wreath": (_inside(build_wreath), "Big,Inside"),
+    "StringLights": (_inside(build_string_lights), "Big,Inside"),
+    "SnowyRoof": (_inside(lambda mat: build_snowy_roof(mat, PREFIX + "SnowyRoof")), "Inside"),
+    "SnowyRoof_Big": (_big(lambda mat: build_snowy_roof(mat, PREFIX + "SnowyRoof_Big")), "Big"),
+    "LitTree": (_inside(build_lit_tree), "Inside"),
+    "GingerbreadCounter": (_inside(build_gingerbread_counter), "Inside"),
+}
+
+
+def look_rbx_extras(name):
+    def make():
+        attrs = {"Theme": True, "ThemeId": name.split("_")[0], "Event": "Christmas", "Plots": LOOKS[name][1]}
+        model_attributes = {"_Glow": {"Twinkle": True}}
+        if name == "GingerbreadCounter":
+            model_attributes = {f"_Place{i}": {"Place": i} for i in range(1, plot.PLACES + 1)}
+            attrs["Place"] = 0
+        return {"attributes": attrs, "model_attributes": model_attributes}
+    return make
+
+
+# -- shop picture posies (buy_art), not assets ----------------------------------------------------------------------
+def card_lights(mat):
+    b, g = Builder(), Builder()
+    _swag(b, g, (-3.0, 0.0), (0.0, 0.0), 2.0, 0.5, 6, 0, t=0.1, size=0.3)
+    _swag(b, g, (0.0, 0.0), (3.0, 0.0), 2.0, 0.5, 6, 6, t=0.1, size=0.3)
+    return [b.finalize(PREFIX + "StringLights_Card", mat), g.finalize(PREFIX + "StringLights_Card_Glow", mat)]
+
+
+def card_roof(mat):
+    """A little pink spa with a snowy roof and icicles."""
+    b = Builder()
+    b.box_base((0, 0, 0), (4.4, 3.0, 2.8), "spa_bubblegum", bevel=False)
+    b.box((0, -1.52, 1.0), (1.0, 0.06, 1.8), "spa_mint", bevel=False)
+    b.box_base((0, 0, 2.78), (4.9, 3.5, 0.35), "spa_mint", bevel=False)
+    b.box_base((0, 0, 3.1), (4.7, 3.3, 0.35), SNOW, bevel=False)
+    for sx in (1, -1):
+        b.sphere((sx * 1.4, -0.2, 3.42), 1.0, SNOW, segments=10, rings=5, scale=(1.0, 1.2, 0.3))
+    for i in range(7):
+        b.pyramid((-2.1 + 0.7 * i, -1.7, 2.8), 0.22, 0.35 + 0.12 * (i % 3), SNOW, rot=Matrix.Rotation(math.pi, 3, "X"))
+    return [b.finalize(PREFIX + "SnowyRoof_Card", mat)]
+
+
+def card_gingerbread(mat):
+    """Two places of the counter with their gingerbread fronts."""
+    b = Builder()
+    b.box_base((0, 0.9, 0), (8.4, 1.8, 2.6), "spa_cream", bevel=False)
+    b.box_base((0, 0.7, 2.6), (8.6, 2.4, 0.36), "spa_mint", bevel=False)
+    for a in (-4.2, 0.0):
+        gingerbread_front(b, a, a + 4.2, -0.02, 0.0)
+    return [b.finalize(PREFIX + "GingerbreadCounter_Card", mat)]
+
+
+def card_wreath(mat):
+    b, g = Builder(), Builder()
+    b.box((0, 0.1, 0), (3.2, 0.2, 3.6), "spa_bubblegum", bevel=False)      # a bit of the pink wall behind it
+    wreath(b, g, 0, 0.0, 0.0)
+    return [b.finalize(PREFIX + "Wreath_Card", mat), g.finalize(PREFIX + "Wreath_Card_Glow", mat)]
+
+
+def card_tree(mat):
+    b, g = Builder(), Builder()
+    big_tree(b, g, 0, 0, 0, k=0.42)
+    return [b.finalize(PREFIX + "LitTree_Card", mat), g.finalize(PREFIX + "LitTree_Card_Glow", mat)]
+
+
+CARDS = {"Wreath": card_wreath, "StringLights": card_lights, "SnowyRoof": card_roof, "LitTree": card_tree,
+         "GingerbreadCounter": card_gingerbread}
+
+ASSETS = {AREA: (build_town_winter, 30000)}
+gates.SUPPORTS[AREA] = town.build_town_ring          # the snow caps rest on the town's hedges and trees
+ASSETS.update({PREFIX + n: (fn, 3400 if n == "GingerbreadCounter" else 2600) for n, (fn, _plots) in LOOKS.items()})
+EXTRAS = {AREA: town_winter_rbx_extras}
+EXTRAS.update({PREFIX + n: look_rbx_extras(n) for n in LOOKS})

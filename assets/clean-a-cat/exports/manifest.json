@@ -131191,5 +131191,948 @@
     "qa_warn": "no qa warning outside the accepted kinds"
    }
   }
+ },
+ {
+  "name": "CleanACat_Prop_EventBooth",
+  "category": "Prop",
+  "module": "town_props",
+  "objects": [
+   "CleanACat_Prop_EventBooth",
+   "CleanACat_Prop_EventBooth_Screen",
+   "CleanACat_Prop_EventBooth_Plain_Roof",
+   "CleanACat_Prop_EventBooth_Plain_Decor",
+   "CleanACat_Prop_EventBooth_Christmas_Roof",
+   "CleanACat_Prop_EventBooth_Christmas_Decor",
+   "CleanACat_Prop_EventBooth_Christmas_Glow",
+   "CleanACat_Prop_EventBooth_Christmas_Bell"
+  ],
+  "triangles": 1948,
+  "budget": 2500,
+  "parts": 160,
+  "size_studs": {
+   "x": 9.5,
+   "y": 6.33,
+   "z": 12.62
+  },
+  "size_roblox": [
+   9.5,
+   12.62,
+   6.33
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 2,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1948/2500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1117 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.02 (want 0)",
+    "centered": "footprint center x=0.00 y=0.19",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_Leaderboards",
+  "category": "Prop",
+  "module": "town_props",
+  "objects": [
+   "CleanACat_Prop_Leaderboards",
+   "CleanACat_Prop_Leaderboards_Board1_Screen",
+   "CleanACat_Prop_Leaderboards_Board2",
+   "CleanACat_Prop_Leaderboards_Board2_Screen",
+   "CleanACat_Prop_Leaderboards_Board3",
+   "CleanACat_Prop_Leaderboards_Board3_Screen"
+  ],
+  "triangles": 1272,
+  "budget": 2500,
+  "parts": 76,
+  "size_studs": {
+   "x": 25.88,
+   "y": 3.85,
+   "z": 16.82
+  },
+  "size_roblox": [
+   25.88,
+   16.82,
+   3.85
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 6,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1272/2500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "756 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.05 (want 0)",
+    "centered": "footprint center x=0.00 y=1.42",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_TravelStall",
+  "category": "Prop",
+  "module": "town_props",
+  "objects": [
+   "CleanACat_Prop_TravelStall",
+   "CleanACat_Prop_TravelStall_Screen",
+   "CleanACat_Prop_TravelStall_Glow"
+  ],
+  "triangles": 1388,
+  "budget": 2000,
+  "parts": 76,
+  "size_studs": {
+   "x": 9.79,
+   "y": 5.15,
+   "z": 8.28
+  },
+  "size_roblox": [
+   9.79,
+   8.28,
+   5.15
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1388/2000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "862 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.80 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Area_TownWinter",
+  "category": "Area",
+  "module": "xmas",
+  "objects": [
+   "CleanACat_Area_TownWinter",
+   "CleanACat_Area_TownWinter_Tree_Glow",
+   "CleanACat_Area_TownWinter_Snow_Decor",
+   "CleanACat_Area_TownWinter_Lights_Decor",
+   "CleanACat_Area_TownWinter_Lights_Glow"
+  ],
+  "triangles": 16052,
+  "budget": 30000,
+  "parts": 557,
+  "size_studs": {
+   "x": 716.0,
+   "y": 716.0,
+   "z": 39.9
+  },
+  "size_roblox": [
+   716.0,
+   39.9,
+   716.0
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "back to back": 6,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "16052/30000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "9364 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-20.19 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Outfit_ElfHat",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_ElfHat"
+  ],
+  "triangles": 492,
+  "budget": 1500,
+  "parts": 31,
+  "size_studs": {
+   "x": 0.68,
+   "y": 0.68,
+   "z": 0.88
+  },
+  "size_roblox": [
+   0.68,
+   0.88,
+   0.68
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "492/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "304 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Outfit_KnitScarf",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_KnitScarf"
+  ],
+  "triangles": 468,
+  "budget": 1500,
+  "parts": 43,
+  "size_studs": {
+   "x": 0.77,
+   "y": 0.8,
+   "z": 0.7
+  },
+  "size_roblox": [
+   0.77,
+   0.7,
+   0.8
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "468/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "246 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.35 (want 0)",
+    "centered": "footprint center x=0.03 y=-0.27",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Outfit_ReindeerAntlers",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_ReindeerAntlers"
+  ],
+  "triangles": 696,
+  "budget": 1500,
+  "parts": 21,
+  "size_studs": {
+   "x": 0.94,
+   "y": 0.69,
+   "z": 0.54
+  },
+  "size_roblox": [
+   0.94,
+   0.54,
+   0.69
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "696/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "452 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Outfit_SantaHat",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_SantaHat"
+  ],
+  "triangles": 396,
+  "budget": 1500,
+  "parts": 19,
+  "size_studs": {
+   "x": 0.72,
+   "y": 0.77,
+   "z": 0.73
+  },
+  "size_roblox": [
+   0.72,
+   0.73,
+   0.77
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "396/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "256 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Outfit_SnowflakeCollar",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_SnowflakeCollar"
+  ],
+  "triangles": 340,
+  "budget": 1500,
+  "parts": 31,
+  "size_studs": {
+   "x": 0.68,
+   "y": 0.52,
+   "z": 0.68
+  },
+  "size_roblox": [
+   0.68,
+   0.68,
+   0.52
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "340/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "176 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.34 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.18",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Pet_Jingle",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Jingle_Body",
+   "CleanACat_Pet_Jingle_Head",
+   "CleanACat_Pet_Jingle_Eye1",
+   "CleanACat_Pet_Jingle_Eye2",
+   "CleanACat_Pet_Jingle_EarL",
+   "CleanACat_Pet_Jingle_EarR",
+   "CleanACat_Pet_Jingle_Tail",
+   "CleanACat_Pet_Jingle_LegF1",
+   "CleanACat_Pet_Jingle_LegF2",
+   "CleanACat_Pet_Jingle_LegB1",
+   "CleanACat_Pet_Jingle_LegB2",
+   "CleanACat_Pet_Jingle_Prop",
+   "CleanACat_Pet_Jingle_Glow",
+   "CleanACat_Pet_Jingle_Prop2",
+   "CleanACat_Pet_Jingle_Bell",
+   "CleanACat_Pet_Jingle_Star2",
+   "CleanACat_Pet_Jingle_Star3",
+   "CleanACat_Pet_Jingle_Star3_Glow"
+  ],
+  "triangles": 1608,
+  "budget": 2400,
+  "parts": 94,
+  "size_studs": {
+   "x": 1.24,
+   "y": 2.16,
+   "z": 2.29
+  },
+  "size_roblox": [
+   1.24,
+   2.29,
+   2.16
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1608/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "992 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_GingerbreadCounter",
+  "category": "Theme",
+  "module": "xmas",
+  "objects": [
+   "CleanACat_Theme_GingerbreadCounter",
+   "CleanACat_Theme_GingerbreadCounter_Place1",
+   "CleanACat_Theme_GingerbreadCounter_Place2",
+   "CleanACat_Theme_GingerbreadCounter_Place3",
+   "CleanACat_Theme_GingerbreadCounter_Place4",
+   "CleanACat_Theme_GingerbreadCounter_Place5",
+   "CleanACat_Theme_GingerbreadCounter_Place6"
+  ],
+  "triangles": 2660,
+  "budget": 3400,
+  "parts": 161,
+  "size_studs": {
+   "x": 29.1,
+   "y": 0.21,
+   "z": 1.82
+  },
+  "size_roblox": [
+   29.1,
+   1.82,
+   0.21
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "2660/3400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1442 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.84 (want 0)",
+    "centered": "footprint center x=-9.00 y=-1.49",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_LitTree",
+  "category": "Theme",
+  "module": "xmas",
+  "objects": [
+   "CleanACat_Theme_LitTree",
+   "CleanACat_Theme_LitTree_Glow"
+  ],
+  "triangles": 728,
+  "budget": 2600,
+  "parts": 58,
+  "size_studs": {
+   "x": 3.86,
+   "y": 3.86,
+   "z": 7.08
+  },
+  "size_roblox": [
+   3.86,
+   7.08,
+   3.86
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "728/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "440 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.48 (want 0)",
+    "centered": "footprint center x=9.00 y=-2.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_SnowyRoof",
+  "category": "Theme",
+  "module": "xmas",
+  "objects": [
+   "CleanACat_Theme_SnowyRoof"
+  ],
+  "triangles": 684,
+  "budget": 2600,
+  "parts": 78,
+  "size_studs": {
+   "x": 51.2,
+   "y": 51.2,
+   "z": 2.17
+  },
+  "size_roblox": [
+   51.2,
+   2.17,
+   51.2
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "enclosed parts": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "684/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "446 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=12.33 (want 0)",
+    "centered": "footprint center x=0.00 y=8.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_SnowyRoof_Big",
+  "category": "Theme",
+  "module": "xmas",
+  "objects": [
+   "CleanACat_Theme_SnowyRoof_Big"
+  ],
+  "triangles": 684,
+  "budget": 2600,
+  "parts": 78,
+  "size_studs": {
+   "x": 51.2,
+   "y": 35.2,
+   "z": 2.17
+  },
+  "size_roblox": [
+   51.2,
+   2.17,
+   35.2
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "enclosed parts": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "684/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "446 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=12.33 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_StringLights",
+  "category": "Theme",
+  "module": "xmas",
+  "objects": [
+   "CleanACat_Theme_StringLights",
+   "CleanACat_Theme_StringLights_Glow"
+  ],
+  "triangles": 1236,
+  "budget": 2600,
+  "parts": 103,
+  "size_studs": {
+   "x": 50.72,
+   "y": 0.53,
+   "z": 0.75
+  },
+  "size_roblox": [
+   50.72,
+   0.75,
+   0.53
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1236/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "618 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=12.20 (want 0)",
+    "centered": "footprint center x=0.00 y=-17.65",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_Wreath",
+  "category": "Theme",
+  "module": "xmas",
+  "objects": [
+   "CleanACat_Theme_Wreath",
+   "CleanACat_Theme_Wreath_Glow"
+  ],
+  "triangles": 1172,
+  "budget": 2600,
+  "parts": 25,
+  "size_studs": {
+   "x": 2.42,
+   "y": 0.71,
+   "z": 3.06
+  },
+  "size_roblox": [
+   2.42,
+   3.06,
+   0.71
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1172/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "734 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=4.84 (want 0)",
+    "centered": "footprint center x=10.80 y=-17.35",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_BeaWinter",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_BeaWinter_Body",
+   "CleanACat_NPC_Townsfolk_BeaWinter_Head",
+   "CleanACat_NPC_Townsfolk_BeaWinter_ArmL",
+   "CleanACat_NPC_Townsfolk_BeaWinter_ArmR",
+   "CleanACat_NPC_Townsfolk_BeaWinter_LegL",
+   "CleanACat_NPC_Townsfolk_BeaWinter_LegR"
+  ],
+  "triangles": 1108,
+  "budget": 1600,
+  "parts": 46,
+  "size_studs": {
+   "x": 2.21,
+   "y": 1.56,
+   "z": 5.34
+  },
+  "size_roblox": [
+   2.21,
+   5.34,
+   1.56
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1108/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "632 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_MoWinter",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_MoWinter_Body",
+   "CleanACat_NPC_Townsfolk_MoWinter_Head",
+   "CleanACat_NPC_Townsfolk_MoWinter_ArmL",
+   "CleanACat_NPC_Townsfolk_MoWinter_ArmR",
+   "CleanACat_NPC_Townsfolk_MoWinter_LegL",
+   "CleanACat_NPC_Townsfolk_MoWinter_LegR"
+  ],
+  "triangles": 1070,
+  "budget": 1600,
+  "parts": 42,
+  "size_studs": {
+   "x": 2.27,
+   "y": 1.68,
+   "z": 6.26
+  },
+  "size_roblox": [
+   2.27,
+   6.26,
+   1.68
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 3
+   },
+   "checks": {
+    "budget": "1070/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "617 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_PipWinter",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_PipWinter_Body",
+   "CleanACat_NPC_Townsfolk_PipWinter_Head",
+   "CleanACat_NPC_Townsfolk_PipWinter_ArmL",
+   "CleanACat_NPC_Townsfolk_PipWinter_ArmR",
+   "CleanACat_NPC_Townsfolk_PipWinter_LegL",
+   "CleanACat_NPC_Townsfolk_PipWinter_LegR"
+  ],
+  "triangles": 1108,
+  "budget": 1600,
+  "parts": 40,
+  "size_studs": {
+   "x": 2.18,
+   "y": 1.56,
+   "z": 5.34
+  },
+  "size_roblox": [
+   2.18,
+   5.34,
+   1.56
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 6
+   },
+   "checks": {
+    "budget": "1108/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "634 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_NPC_Townsfolk_TheoWinter",
+  "category": "NPC",
+  "module": "townsfolk",
+  "objects": [
+   "CleanACat_NPC_Townsfolk_TheoWinter_Body",
+   "CleanACat_NPC_Townsfolk_TheoWinter_Head",
+   "CleanACat_NPC_Townsfolk_TheoWinter_ArmL",
+   "CleanACat_NPC_Townsfolk_TheoWinter_ArmR",
+   "CleanACat_NPC_Townsfolk_TheoWinter_LegL",
+   "CleanACat_NPC_Townsfolk_TheoWinter_LegR"
+  ],
+  "triangles": 1106,
+  "budget": 1600,
+  "parts": 45,
+  "size_studs": {
+   "x": 2.24,
+   "y": 1.68,
+   "z": 6.26
+  },
+  "size_roblox": [
+   2.24,
+   6.26,
+   1.68
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 3
+   },
+   "checks": {
+    "budget": "1106/1600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "635 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  }
 ]

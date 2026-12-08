@@ -103,7 +103,7 @@ local function refresh()
 		end
 	end
 	for name, slot in want do
-		local spot = CFrame.new(SpaLayout.slotPivot(slot) + WaitingSignRules.OFFSET)
+		local spot = SpaLayout.slotFrame(slot) * CFrame.new(WaitingSignRules.OFFSET)
 		local sign = holder:FindFirstChild(name)
 		if sign == nil and source then
 			local made = source:Clone() :: Model

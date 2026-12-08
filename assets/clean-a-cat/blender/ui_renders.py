@@ -12,6 +12,8 @@ Python with Pillow) trims them, adds the ink outline and writes the finals and t
   shop_<Item>.png                                the Robux shop's card pictures (shop_art.py, #1030)
   portrait_Pet_<Name>.png                        each crate pet's face with its head piece (#883)
   icon_<Model name without CleanACat_>.png       one three-quarter picture of each model in ICONS
+  pin_Town<Station>.png                          each Bubble Square station for its pin on the town map (#2048):
+                                                 the station by itself from the front right, one look at a time
   icon_Customer_<Name>.png, icon_Visitor_<Name>.png   head and shoulders of each customer and rare visitor look, on
                                                  the stand-in block figure (the game's customers are R15 rigs)
 
@@ -283,6 +285,31 @@ def icon(asset, mat, out, makers):
     return path
 
 
+# The town map's station pins (#2048): (asset, objects left out by name part, view). The event booth has a picture
+# for each look, so the pin can follow the event.
+TOWN_PINS = {
+    "Leaderboards": ("CleanACat_Prop_Leaderboards", (), (22, 14)),
+    "Stall": ("CleanACat_Prop_TravelStall", (), (28, 16)),
+    "EventBooth": ("CleanACat_Prop_EventBooth", ("_Christmas_",), (24, 14)),
+    "EventBoothChristmas": ("CleanACat_Prop_EventBooth", ("_Plain_",), (24, 14)),
+    "Codes": ("CleanACat_Prop_CodeStall", ("_CodesCircle",), (28, 16)),
+    "Board": ("CleanACat_Prop_IdeasBoard", (), (24, 12)),
+    "Gift": (gift.NAME, (), (28, 22)),
+}
+
+
+def town_pin(key, mat, out, makers):
+    asset, leave, view = TOWN_PINS[key]
+    built = gift.build_gift_stand(mat, balloon=False) if asset == gift.NAME else makers[asset][0](mat)
+    objs = built[0] if isinstance(built, tuple) else built
+    objs = [o for o in objs if not o.name.endswith("_Barrier") and not any(w in o.name for w in leave)]
+    bpy.context.view_layer.update()
+    path = os.path.join(out, f"pin_Town{key}.png")
+    shot(objs, path, ICON_RAW, view)
+    _clear()
+    return path
+
+
 def crate_open_icon(mat, out, makers):
     """The pet crate with its lid open (icon_Prop_PetCrateOpen.png): the lid turned LidOpenDegrees on its hinge, as
     the game opens it."""
@@ -328,12 +355,15 @@ def main(argv):
     for key in SHOP_SHOTS:
         if want(key):
             print("ui:", shop_picture(key, mat, out, makers))
-    for name in {**pets.PETS, **pets.STARTER_PETS, **pets.GIFT_PETS, **pets.PASS_PETS}:
+    for name in pets.ALL:
         if want("portrait_Pet_" + name):
             print("ui:", pet_portrait(name, mat, out))
     for asset in ICONS:
         if asset in makers and want("icon_" + asset):
             print("ui:", icon(asset, mat, out, makers))
+    for key in TOWN_PINS:
+        if want("pin_Town" + key):
+            print("ui:", town_pin(key, mat, out, makers))
     if want("icon_Prop_PetCrateOpen"):
         print("ui:", crate_open_icon(mat, out, makers))
     for kind, looks in (("Customer", customers.LOOKS), ("Visitor", busy_spa.VISITORS)):

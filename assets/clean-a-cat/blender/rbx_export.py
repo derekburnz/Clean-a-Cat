@@ -93,7 +93,7 @@ RENAME_BIGGEST = {n: "Handle" for n in ("CleanACat_Tool_Sponge", "CleanACat_Tool
 HANDLE_NEAR = {"CleanACat_Tool_Clipper": (0.0, -0.34, 0.0),
                "CleanACat_Tool_ClipperSoft": (0.0, -0.204, 0.0)}   # the friendly trimmer's hole (#1732, tools.SOFT_K)
 PART_NAMES = {"_SignBoard": "SignBoard", "_Screen": "Screen", "_Fill": "Fill", "_Nozzle": "Nozzle", "_Spout": "Spout",
-              "_Lamp": "Lamp"}
+              "_Lamp": "Lamp", "_Jingle_Bell": "Bell"}   # Jingle's bell: Motion-FX swings the part named Bell
 # CollectionService tags, keyed by object name, or by name suffix when the key starts with "_".
 TAGS = {"_ChanceBoard": ["ChanceBoard"]}
 # Tags on every part of an object, by object name suffix.
