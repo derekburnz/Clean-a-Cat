@@ -1,0 +1,84 @@
+# The store's codes (issue 1769, switch codes) in the DataStore entry the game reads each 5 minutes. Script:
+# games/clean-a-cat/tools/opencloud/codes.sh. Codes are never written in the repo. Dev by default; the live codes
+# change only on the owner's word, written on the run. Rewards are free things only (coins, crates, spa supplies).
+# Template: yes.
+name: codes
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "dev: the dev copy. live: the real game, only on the owner's word"
+        type: choice
+        options: [dev, live]
+        default: dev
+      action:
+        description: "show | add | remove"
+        type: choice
+        options: [show, add, remove]
+        default: show
+      code:
+        description: "add, remove: 3 to 20 capitals and digits"
+        type: string
+        default: ""
+      reward:
+        description: "add: coins | crate | supply"
+        type: choice
+        options: [coins, crate, supply]
+        default: coins
+      what:
+        description: "add: coins: the amount. crate: the crate kind then a space and the count (normal 1). supply: the item then a space and the uses"
+        type: string
+        default: ""
+      last_day:
+        description: "add: the last day it works, YYYY-MM-DD (UTC)"
+        type: string
+        default: ""
+      owner_go_ahead:
+        description: "Live only: Derek's own words that say this may happen"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codes
+  cancel-in-progress: false
+
+env:
+  GAME_DIR: games/clean-a-cat
+  UNIVERSE_ID: ${{ inputs.target == 'live' && (vars.ROBLOX_UNIVERSE_ID || '10778773655') || (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') }}
+  LIVE_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
+
+jobs:
+  codes:
+    name: Store codes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ROBLOX_PUBLISH_KEY: ${{ inputs.target == 'live' && (secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) || (secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) }}
+      ACTION: ${{ inputs.action }}
+      CODE: ${{ inputs.code }}
+      REWARD: ${{ inputs.reward }}
+      WHAT: ${{ inputs.what }}
+      LAST_DAY: ${{ inputs.last_day }}
+      OWNER_GO_AHEAD: ${{ inputs.owner_go_ahead }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read or change the codes
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          if [ "${{ inputs.target }}" = live ] && [ "$ACTION" != show ]; then
+            echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$OWNER_GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          case "$ACTION" in
+          show) bash tools/opencloud/codes.sh show ;;
+          remove) bash tools/opencloud/codes.sh remove "$CODE" ;;
+          add)
+            # WHAT is "amount" for coins, "name count" for a crate or a supply; word splitting is wanted here
+            # shellcheck disable=SC2086
+            bash tools/opencloud/codes.sh add "$CODE" "$REWARD" $WHAT "$LAST_DAY"
+            ;;
+          esac

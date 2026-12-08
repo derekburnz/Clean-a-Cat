@@ -1,0 +1,143 @@
+--!strict
+-- CodeService: codes typed in the store's Codes tab (CodeRules, switch codes, issue 1769). The code list is read from
+-- the DataStore entry CodeRules.STORE / KEY (written by tools/opencloud/codes.sh, never in the repo) when the first
+-- code comes in and each READ_SECONDS after. RedeemCode(text): the text is normalized and compared here only, never
+-- kept or shown to anyone. A known code that has not ended and that this save has not used pays its reward once
+-- (coins, crates or spa supplies, all free things) and goes in the save's codesUsed; every other answer, too fast
+-- included, is the same CodeResult(false). The player's own used codes go with each answer, and once when the save
+-- loads, to that player only, for the tab's list.
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CodeRules = require(Shared:WaitForChild("CodeRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+local DataService = require(script.Parent:WaitForChild("DataService"))
+local NetService = require(script.Parent:WaitForChild("NetService"))
+local PetService = require(script.Parent:WaitForChild("PetService"))
+local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+local WalletService = require(script.Parent:WaitForChild("WalletService"))
+
+local CodeService = {}
+
+local list: { [string]: CodeRules.Code } = {}
+local readAt = -math.huge
+local reading = false
+local tries: { [Player]: { number } } = {}
+
+local function on(): boolean
+	return LiveFlags.isOn(CodeRules.FLAG)
+end
+
+-- Reads the list again when it is older than READ_SECONDS; a failed read keeps the last good list. Yields.
+local function freshList(): { [string]: CodeRules.Code }
+	if reading or os.clock() - readAt < CodeRules.READ_SECONDS then
+		return list
+	end
+	reading = true
+	local ok, raw = pcall(function()
+		return DataStoreService:GetDataStore(CodeRules.STORE):GetAsync(CodeRules.KEY)
+	end)
+	reading = false
+	if ok then
+		list = CodeRules.cleanList(raw)
+		readAt = os.clock()
+	end
+	return list
+end
+
+local function usedList(used: { string }): { CodeRules.Used }
+	local pictures: { CodeRules.Used } = {}
+	for _, code in used do
+		local known = list[code]
+		table.insert(
+			pictures,
+			{ code = code, icon = if known then CodeRules.picture(known.reward) else "Gift" }
+		)
+	end
+	return pictures
+end
+
+-- The answer to one player: ok (nil for the list alone), the reward's picture and their used codes.
+local function answer(player: Player, ok: boolean?, icon: string?, save: any?)
+	local used = if save then CodeRules.cleanUsed(save.codesUsed) else {}
+	NetService.fire(player, CodeRules.RESULT, ok, icon, usedList(used))
+end
+
+-- Pays `reward` into `save`. False when nothing could be paid (a crate kind or supply this server does not know).
+local function pay(player: Player, save: any, reward: CodeRules.Reward): boolean
+	local coins = reward.coins
+	if coins then
+		save.coins += coins
+		WalletService.show(player)
+		Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", "code")
+		return true
+	end
+	local crate = reward.crate
+	if crate then
+		local ok = PetService.give(player, crate, reward.count)
+		if ok then
+			Telemetry.event(player, "crate_earned", reward.count, { "code" })
+		end
+		return ok
+	end
+	local supply = reward.supply
+	if supply then
+		local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
+		local added, paid = SupplyService.give(player, supply, reward.count)
+		return added > 0 or paid > 0
+	end
+	return false
+end
+
+local function onRedeem(player: Player, rawText: unknown)
+	if not on() then
+		return
+	end
+	local allowed, kept = CodeRules.canTry(tries[player] or {}, os.clock())
+	tries[player] = kept
+	local save = DataService.get(player)
+	if not allowed or save == nil then
+		answer(player, false, nil, save)
+		return
+	end
+	local code = CodeRules.normalize(rawText)
+	local codes = if code then freshList() else list
+	local used = CodeRules.cleanUsed((save :: any).codesUsed)
+	local reward = CodeRules.check(codes, used, code, os.time())
+	if player.Parent ~= Players or reward == nil or code == nil then
+		answer(player, false, nil, save)
+		return
+	end
+	-- kept as used before paying, so a second try in the same moment can never pay twice
+	local now = CodeRules.remember(used, code);
+	(save :: any).codesUsed = now
+	if not pay(player, save, reward) then
+		-- nothing was paid (a crate kind or supply this server does not know), so the code stays usable
+		(save :: any).codesUsed = used
+		answer(player, false, nil, save)
+		return
+	end
+	Telemetry.event(player, "code_redeemed", 1, { CodeRules.picture(reward) })
+	answer(player, true, CodeRules.picture(reward), save)
+end
+
+function CodeService.Init(_services: { [string]: any }) end
+
+function CodeService.Start()
+	-- the exact limits (one each 2 seconds, 10 a minute) are CodeRules.canTry's, which answers "no"; this only stops
+	-- a flood before it reaches the handler
+	NetService.on(CodeRules.REMOTE, { perSecond = 1, burst = 3 }, onRedeem)
+	DataService.onLoaded:Connect(function(player: Player, save: any)
+		if on() then
+			answer(player, nil, nil, save)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		tries[player] = nil
+	end)
+end
+
+return CodeService

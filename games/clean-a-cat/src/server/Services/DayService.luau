@@ -26,8 +26,26 @@ local function short(): boolean
 	return LiveFlags.isOn(DayRules.CYCLE_FLAG)
 end
 
+-- True while Speedy Build Day is in the set (switch buildDay, issue 1994).
+local function withBuild(): boolean
+	return LiveFlags.isOn(DayRules.BUILD_FLAG)
+end
+
 function DayService.current(): string?
-	return DayRules.current(Workspace:GetServerTimeNow(), LiveFlags.isOn(DayRules.FLAG), short())
+	return DayRules.current(
+		Workspace:GetServerTimeNow(),
+		LiveFlags.isOn(DayRules.FLAG),
+		short(),
+		withBuild()
+	)
+end
+
+-- (buildDay) When a build of `seconds` started at `now` (os.time()) ends: quicker inside Speedy Build Day windows
+-- ahead, a whole second. Plain `now + seconds` with dayEvents or buildDay off.
+function DayService.buildEnds(now: number, seconds: number): number
+	return math.ceil(
+		DayRules.finishAt(now, seconds, LiveFlags.isOn(DayRules.FLAG), short(), withBuild())
+	)
 end
 
 local function setIf(name: string, value: any)
@@ -38,7 +56,7 @@ end
 
 local function update()
 	local state: DayRules.State? = if LiveFlags.isOn(DayRules.FLAG)
-		then DayRules.at(Workspace:GetServerTimeNow(), short())
+		then DayRules.at(Workspace:GetServerTimeNow(), short(), withBuild())
 		else nil
 	setIf(DayRules.ATTRIBUTE, if state then state.event else nil)
 	setIf(DayRules.ENDS_ATTRIBUTE, if state then state.ends else nil)
@@ -52,6 +70,8 @@ function DayService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.FLAG)
 		:Connect(update)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.CYCLE_FLAG)
+		:Connect(update)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.BUILD_FLAG)
 		:Connect(update)
 	task.spawn(function()
 		while true do

@@ -135,6 +135,34 @@ end
 
 -- (hotelPets, issue 2001) The hotel as HotelController shows it with the switch on: the player's best paying spare
 -- pet at the desk, a pet ready in room 1 and one asleep in room 2.
+-- (storeTabs) the shop's passes, one on the launch sale and one owned, the crate rows and, with `pack`, the Starter Pack.
+local function storeTabsState(pack: boolean)
+	flag("passes", true)
+	flag("launchSale", true)
+	flag("storeTabs", true)
+	flag("catPass", true)
+	local ShopViewRules = UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
+	local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
+	local prices: { [string]: number } = {
+		DoubleCoins = 25,
+		SecondBuilder = 149,
+		GoldenSponge = 49,
+		Lou = 124,
+		SecondPetSlot = 124,
+	}
+	UI.setShop(ShopViewRules.cards(function(key: string): unknown
+		return prices[key]
+	end, function(key: string): boolean
+		return key == "Lou"
+	end, function(name: string): boolean
+		return name == "passes" or (name == "launchSale" and pack)
+	end))
+	local crates = CrateViewRules.shopRows("normal", true, function(key: string): unknown
+		return if key == "CrateOne" then 49 else 199
+	end)
+	UI.setStore(crates, if pack then { price = 199, name = "Spa Starter Pack" } else nil, true)
+end
+
 local function hotelPetsState()
 	local HotelViewRules = UIShim.require("ReplicatedStorage.Shared.HotelViewRules")
 	local t = os.time()
@@ -1080,6 +1108,55 @@ local SCENES = {
 			flag("passes", true)
 			UI.setShop({})
 			UI.open("Shop")
+		end,
+	},
+	-- The store as picture tabs (issue 1769, switch storeTabs): Featured with the Starter Pack's wide card, the sale and
+	-- the best passes; Passes with one owned card at the end ("Yours"); Crates with the Robux rows; CatPass's one card.
+	{
+		"StoreTabsFeatured",
+		function()
+			storeTabsState(true)
+			UI.open("Shop")
+		end,
+	},
+	{
+		"StoreTabsPasses",
+		function()
+			storeTabsState(true)
+			UI.open("Shop")
+			UI.showShopTab("Passes")
+		end,
+	},
+	{
+		"StoreTabsCrates",
+		function()
+			storeTabsState(false)
+			UI.open("Shop")
+			UI.showShopTab("Crates")
+		end,
+	},
+	{
+		"StoreTabsCatPass",
+		function()
+			storeTabsState(false)
+			UI.open("Shop")
+			UI.showShopTab("CatPass")
+		end,
+	},
+	-- The Codes tab (issue 1769, switch codes): a code just paid (the green "Yours" line with its picture) and the
+	-- player's used codes below.
+	{
+		"StoreTabsCodes",
+		function()
+			storeTabsState(false)
+			flag("codes", true)
+			UI.setCodes(true, "Coins", {
+				{ code = "LAUNCH", icon = "Coins" },
+				{ code = "CRATES", icon = "Crate" },
+				{ code = "SOAPDAY", icon = "Gift" },
+			})
+			UI.open("Shop")
+			UI.showShopTab("Codes")
 		end,
 	},
 	-- The starter pack (issue 519, switch starterPack with passes): every price known with the saving, then the pack's
@@ -6232,6 +6309,10 @@ function Scenes.close()
 	UI.setQueue({}, "", {})
 	UI.showIndexDetail(nil)
 	UI.showSettings({ music = 1, sounds = 1, lessShake = false, lessSparkle = false })
+	flag("storeTabs", false)
+	flag("codes", false)
+	UI.setCodes(nil, nil, {})
+	UI.setStore({}, nil, false)
 end
 
 return Scenes

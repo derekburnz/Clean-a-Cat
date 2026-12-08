@@ -61,4 +61,14 @@ return function()
 			end
 		end)
 	end)
+
+	describe("the feedback stand (issue 1766, switch feedbackStand)", function()
+		it("is off by default and names its model, spot and pad", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[FeedbackRules.STAND_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, FeedbackRules.STAND_FLAG) ~= nil).to.equal(true)
+			expect(FeedbackRules.STAND_ASSET).to.equal("CleanACat_Prop_FeedbackStand")
+			expect(FeedbackRules.STAND_SPOT).to.equal("SpotFeedback")
+			expect(FeedbackRules.STAND_PAD).to.equal("Pad")
+		end)
+	end)
 end

@@ -1,0 +1,86 @@
+# Monthly Roblox knowledge refresh (tool pick 9, issue 1803; Derek 2026-12-05). Once a month it checks each copied
+# skill in .claude/skills/THIRD_PARTY.md against its upstream repository and lists the ones with newer commits.
+#
+# It only reads and reports. Nothing is copied: a skill is instructions the agent follows, so a person (Gameplay-
+# Engineer) reads the upstream diff and re-copies by hand, as THIRD_PARTY.md says. Where the result goes: this run's
+# summary, and one issue titled "Monthly skills refresh" (label tools), opened when something is behind or given a
+# comment when it is already open. The run stays green either way, so no red-run email.
+#
+# Template: yes. To run it now: Actions > skills-refresh > Run workflow.
+name: skills-refresh
+
+on:
+  schedule:
+    - cron: "17 14 1 * *" # the 1st of each month, 14:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: skills-refresh
+  cancel-in-progress: false
+
+env:
+  ISSUE_TITLE: Monthly skills refresh
+
+jobs:
+  refresh:
+    name: Check copied skills against upstream
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /.claude/skills/THIRD_PARTY.md
+          sparse-checkout-cone-mode: false
+
+      - name: Compare each upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          report="$RUNNER_TEMP/report.md"
+          : > "$report"
+          # one table row per copy: | folders | [owner/repo](https://github.com/owner/repo) ... | sha (date ...) | ...
+          grep -E '^\| `' .claude/skills/THIRD_PARTY.md | while IFS= read -r row; do
+            repo=$(printf '%s' "$row" | grep -oE 'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' | head -1 | sed 's#https://github.com/##')
+            sha=$(printf '%s' "$row" | awk -F'|' '{print $4}' | grep -oE '^ *[0-9a-f]{7,40}' | tr -d ' ')
+            folders=$(printf '%s' "$row" | awk -F'|' '{print $2}' | tr -d '`' | sed 's/^ *//; s/ *$//')
+            [ -n "$repo" ] && [ -n "$sha" ] || continue
+            ahead=$(gh api "repos/$repo/compare/$sha...HEAD" --jq '.ahead_by' 2>/dev/null || echo "?")
+            if [ "$ahead" = "?" ]; then
+              echo "- $folders ($repo at $sha): could not compare" >> "$report"
+            elif [ "$ahead" != 0 ]; then
+              last=$(gh api "repos/$repo/commits?per_page=1" --jq '.[0].commit.committer.date[0:10]' 2>/dev/null || echo "?")
+              echo "- $folders ($repo): $ahead new commit(s) since $sha, newest $last. Diff: https://github.com/$repo/compare/$sha...HEAD" >> "$report"
+            fi
+          done
+          {
+            echo "### Monthly skills refresh"
+            if [ -s "$report" ]; then cat "$report"; else echo "Every copied skill matches its upstream."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          cp "$report" "$RUNNER_TEMP/keep.md"
+
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          report="$RUNNER_TEMP/keep.md"
+          [ -s "$report" ] || exit 0
+          {
+            echo "Upstream has newer commits for these copied skills. Read each diff, then re-copy by hand as \`.claude/skills/THIRD_PARTY.md\` says (Gameplay-Engineer). Nothing was copied by this run."
+            echo
+            cat "$report"
+            echo
+            echo "Run: ${{ github.server_url }}/$REPO/actions/runs/${{ github.run_id }}"
+          } > "$RUNNER_TEMP/body.md"
+          open=$(gh api "repos/$REPO/issues?state=open&labels=tools&per_page=100" \
+            --jq "[.[] | select(.title == \"$ISSUE_TITLE\")][0].number // empty")
+          if [ -n "$open" ]; then
+            gh api -X POST "repos/$REPO/issues/$open/comments" -F body=@"$RUNNER_TEMP/body.md" >/dev/null
+          else
+            gh api -X POST "repos/$REPO/issues" -f title="$ISSUE_TITLE" -F body=@"$RUNNER_TEMP/body.md" -f 'labels[]=tools' >/dev/null
+          fi

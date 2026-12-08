@@ -8,7 +8,7 @@ local DayViewRules = require(Shared:WaitForChild("DayViewRules"))
 return function()
 	describe("DayViewRules.picture", function()
 		it("gives every event a picture", function()
-			for _, entry in DayRules.EVENTS do
+			for _, entry in DayRules.WITH_BUILD do
 				expect(DayViewRules.picture(entry.id) ~= nil).to.equal(true)
 			end
 		end)
