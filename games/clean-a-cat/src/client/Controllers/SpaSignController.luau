@@ -91,7 +91,9 @@ end
 local function gateScreenOf(slot: number): BasePart?
 	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
-	local gate = if town then town:FindFirstChild(`{SpaLayout.RING_ASSET}_Gate{slot}_Screen`, true) else nil
+	local gate = if town
+		then town:FindFirstChild(`{SpaLayout.RING_ASSET}_Gate{slot}_Screen`, true)
+		else nil
 	local screen = if gate then gate:FindFirstChild(SCREEN_NAME) else nil
 	return if screen and screen:IsA("BasePart") then screen :: BasePart else nil
 end
