@@ -54,6 +54,11 @@ HUD.AUTO_TOOL_FLAG = "autoTool"
 -- (switch bowClear, issue 1958) the step list's card stands down for the bow step, whose bow and outline are drawn
 -- on the cat where the card sits
 HUD.BOW_CLEAR_FLAG = "bowClear"
+-- Switch hudPolish (issue 2310, Derek's phone test 2026-12-08): on a short screen a smaller coin pill, and the friend
+-- chip as a picture and "+10%" left of the pill (FriendViewRules.shortText). Fields, not locals: this module is near
+-- Luau's limit of top-level locals.
+HUD.POLISH_FLAG = "hudPolish"
+HUD.POLISH_COIN = table.freeze({ icon = 36, text = 30 }) -- design px on a short screen (was 48 and 40)
 local BOW_CLEAR_FLAG = HUD.BOW_CLEAR_FLAG
 local BOW_STAGE = "fluffed" -- the bow step's stage (HUD.STEPS)
 
@@ -316,8 +321,13 @@ local function redraw()
 	p.coinPad.PaddingRight = UDim.new(0, if pill then PILL_PAD.X else 0)
 	p.coinPad.PaddingTop = UDim.new(0, if pill then PILL_PAD.Y else 0)
 	p.coinPad.PaddingBottom = UDim.new(0, if pill then PILL_PAD.Y else 0)
-	p.coinIcon.Size = UDim2.fromOffset(s.coinIcon, s.coinIcon)
-	p.coinText.TextSize = s.coinText
+	-- (hudPolish, issue 2310) a smaller coin pill on a phone: Derek, "I don't even think you need as big of text"
+	local polish = LiveFlags.isOn(HUD.POLISH_FLAG)
+	local slim = polish and short
+	p.coinIcon.Size = if slim
+		then UDim2.fromOffset(HUD.POLISH_COIN.icon, HUD.POLISH_COIN.icon)
+		else UDim2.fromOffset(s.coinIcon, s.coinIcon)
+	p.coinText.TextSize = if slim then HUD.POLISH_COIN.text else s.coinText
 	p.coinText.Text = Wallet.format(coinShown or coins)
 	BellPill.fit(s.coinIcon, scale) -- (christmasEvent) the bells inside the pill
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
@@ -325,8 +335,9 @@ local function redraw()
 	local inviting = invite.on and awayLine == nil
 	local friendText = awayLine
 		or (
-			if inviting
-				then FriendViewRules.inviteText(friendsHere)
+			if polish
+				then FriendViewRules.shortText(friendsHere, inviting)
+				elseif inviting then FriendViewRules.inviteText(friendsHere)
 				else FriendViewRules.chipText(friendsHere)
 		)
 	local fade = if awayLine then awaySeen else 0
@@ -337,19 +348,46 @@ local function redraw()
 	p.friendText.TextColor3 = if awayLine then Kit.GAIN_STRONG else Kit.INK
 	p.friendText.TextTransparency = fade
 	p.friendJar.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
-	p.friendFace.Visible = inviting
+	-- (hudPolish) the friends picture always leads the short "+20%", so the chip reads from the picture
+	p.friendFace.Visible = inviting or (polish and awayLine == nil)
 	p.friendTap.Visible = inviting
 	-- a real 44 px tall tap area however small the chip is drawn
 	p.friendTap.Size = UDim2.new(1, 48, 0, math.max(FRIEND_TEXT + 14, math.ceil(44 / scale)))
 	p.friendTap:SetAttribute("Says", friendText or "")
 	p.friendChip.BackgroundTransparency = fade
 	p.friendEdge.Transparency = fade
+	-- (hudPolish) no white chip behind the picture and "+10%": white words with an ink outline, as the coins
+	local bareChip = polish and awayLine == nil
+	if bareChip then
+		p.friendChip.BackgroundTransparency = 1
+		p.friendEdge.Transparency = 1
+		p.friendText.TextColor3 = Kit.WHITE
+	end
+	local wordEdge = p.friendText:FindFirstChild("PolishEdge") :: UIStroke?
+	if wordEdge == nil and bareChip then
+		local made = Kit.stroke(p.friendText, 2)
+		made.Name = "PolishEdge"
+		wordEdge = made
+	end
+	if wordEdge then
+		wordEdge.Enabled = bareChip
+	end
 	p.friends.Position = UDim2.new(
 		1,
 		-EDGE,
 		0,
 		8 - lift + (s.coinIcon + 8 + (if pill then PILL_PAD.Y * 2 + 4 else 0)) * scale
 	)
+	if polish and awayLine == nil then
+		-- (hudPolish) on the coin pill's row, just left of it: the card under the coins keeps its column to itself
+		local chipHigh = (FRIEND_TEXT + 14) * scale
+		p.friends.Position = UDim2.new(
+			1,
+			-EDGE - p.coins.AbsoluteSize.X - 8 * scale,
+			0,
+			8 - lift + math.max(0, (p.coins.AbsoluteSize.Y - chipHigh) / 2)
+		)
+	end
 
 	local shown = shownSteps()
 	local current = if planWait then nil else stepIndex(stage, shown)
@@ -701,6 +739,16 @@ function HUD.build(rootFrame: Frame)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TIDY_FLAG)
 		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.POLISH_FLAG)
+		:Connect(redraw)
+	-- (hudPolish) the friend chip sits left of the coin pill, so it follows the pill's width
+	local coinWide = coinsFrame.AbsoluteSize.X
+	coinsFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if coinsFrame.AbsoluteSize.X ~= coinWide then
+			coinWide = coinsFrame.AbsoluteSize.X
+			redraw()
+		end
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
