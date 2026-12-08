@@ -122,6 +122,20 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("A9DCFB"),
 	},
 	{
+		-- (cosmeticsMenu, issue 2195) the Looks window: every pet outfit and spa look, owned or locked. A slot of its
+		-- own in the HUD layout of issue 2193 replaces the tray place.
+		window = "Cosmetics",
+		tidy = "more",
+		tidyOrder = 8,
+		flag = "cosmeticsMenu",
+		also = TIDY_FLAG, -- in the tidy tray only, so the old row never grows
+		anyFlag = { "passWear" }, -- the outfits and looks owned come from the wear path
+		icon = "Bow",
+		caption = "Looks",
+		top = Color3.fromHex("FFE3EE"),
+		bottom = Color3.fromHex("FFC4D8"),
+	},
+	{
 		-- (catPass, issue 1883) the CatPass: its "!" shows while a level's reward waits (CatPassController)
 		window = "CatPass",
 		tidy = "more",
