@@ -1,8 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local AskRules = require(Shared.AskRules)
-	local PopupHoldRules = require(Shared.PopupHoldRules)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local AskRules = require(Shared:WaitForChild("AskRules"))
+	local PopupHoldRules = require(Shared:WaitForChild("PopupHoldRules"))
 
 	describe("PopupHoldRules", function()
 		it("holds everything during a wash and for a calm moment after it", function()
