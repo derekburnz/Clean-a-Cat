@@ -2462,7 +2462,8 @@ local SCENES = {
 				station = { item = "ThirdTub", endsAt = os.time() + 130 },
 				room = { item = "VipRoom", endsAt = os.time() + 5400 },
 			}, 0)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 		end,
@@ -2471,7 +2472,8 @@ local SCENES = {
 		"PlayGiftsCard",
 		function()
 			allButtons(true)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 			UI.open("PlayGifts")

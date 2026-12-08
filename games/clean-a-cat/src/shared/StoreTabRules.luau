@@ -161,7 +161,12 @@ local function featured(input: Input): { Entry }
 	end
 	-- with the best ones owned, the next passes not owned fill the two places
 	for _, card in input.passes do
-		if not card.owned and not card.locked and not taken[card.key] and best < StoreTabRules.FEATURED_PASSES then
+		if
+			not card.owned
+			and not card.locked
+			and not taken[card.key]
+			and best < StoreTabRules.FEATURED_PASSES
+		then
 			table.insert(out, passEntry(card))
 			taken[card.key] = true
 			best += 1
