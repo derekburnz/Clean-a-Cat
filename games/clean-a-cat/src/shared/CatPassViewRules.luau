@@ -4,6 +4,7 @@
 -- few words. A reward that waits has a green Claim, a claimed one a tick, and a paid one not bought a small lock.
 -- For young players: the days left are a plain number beside a calendar picture (no clock, no "hurry" words), and
 -- the paid track is shown once, quietly, under the free one. Pure, so tests/specs/CatPassViewRules.spec.luau covers it.
+local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
@@ -160,7 +161,11 @@ export type WearColumn = {
 }
 
 -- The picture a reward of this item has on a track, so the page and the track show the same one.
+-- (christmasEvent, issue 2149) a Winter Bells item has the Christmas Shop's picture.
 local function iconOf(kind: string, item: string): string
+	if PassWearRules.isChristmas(kind, item) then
+		return BellViewRules.icon(item)
+	end
 	for _, season in CatPassRules.SEASONS do
 		for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
 			for _, reward in CatPassRules.rewards(season, track) do
@@ -190,9 +195,22 @@ local function wearCell(kind: string, item: string?, wear: PassWearRules.State):
 	}
 end
 
+-- The items of `kind` the page shows: every CatPass one, and (christmasEvent, issue 2149) a Winter Bells one only once
+-- owned, so the page never shows a shut Christmas tile.
+local function shown(kind: string, wear: PassWearRules.State): { string }
+	local out: { string } = {}
+	local owned = wear.owned[kind] or {}
+	for _, item in PassWearRules.ITEMS[kind] do
+		if not PassWearRules.isChristmas(kind, item) or table.find(owned, item) then
+			table.insert(out, item)
+		end
+	end
+	return out
+end
+
 function CatPassViewRules.wardrobe(wear: PassWearRules.State): { WearColumn }
-	local outfits = PassWearRules.ITEMS[PassWearRules.OUTFIT]
-	local themes = PassWearRules.ITEMS[PassWearRules.THEME]
+	local outfits = shown(PassWearRules.OUTFIT, wear)
+	local themes = shown(PassWearRules.THEME, wear)
 	local out: { WearColumn } = {}
 	for index = 1, math.max(#outfits, #themes) do
 		table.insert(out, {

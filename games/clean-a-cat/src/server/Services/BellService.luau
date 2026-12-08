@@ -21,6 +21,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local SpaService = require(script.Parent:WaitForChild("SpaService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -136,6 +137,7 @@ local function onGift(player: Player, ...: unknown)
 end
 
 -- Gives item `entry` to the player: its id in the owned list, and Jingle into the pen. False when it can't be given.
+-- (issue 2149) An outfit or spa look goes to PassWearService, which puts it on while nothing of its kind is on.
 local function give(
 	player: Player,
 	save: any,
@@ -147,6 +149,7 @@ local function give(
 	end
 	table.insert(owned, entry.id)
 	save.bellsItems = owned
+	PassWearService.gotten(player, entry.kind, entry.id)
 	return true
 end
 
