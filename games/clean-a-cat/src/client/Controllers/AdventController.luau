@@ -47,7 +47,12 @@ local function clock(at: number, day: boolean?): string
 		local hours = time:FormatLocalTime("LT", "en-us")
 		return if day then `{time:FormatLocalTime("ddd", "en-us")} {hours}` else hours
 	end)
-	return if ok then text else os.date(if day then "%a %H:%M" else "%H:%M", at)
+	if ok then
+		return text
+	elseif day then
+		return os.date("%a %H:%M", at)
+	end
+	return os.date("%H:%M", at)
 end
 
 export type View = {

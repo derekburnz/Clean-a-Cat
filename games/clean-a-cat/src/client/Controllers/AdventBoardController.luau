@@ -18,10 +18,10 @@ local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
-local UIFolder = script.Parent.Parent:WaitForChild("UI")
-local Comfort = require(UIFolder:WaitForChild("Comfort"))
-local Icons = require(UIFolder:WaitForChild("HUD"):WaitForChild("Icons"))
-local UI = require(UIFolder)
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local Icons =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local AdventBoardController = {}
 
