@@ -79,6 +79,12 @@ function EffectsController.Start()
 
 	-- the draft sky and light, while its switch is on (instant rollback when it goes off)
 	Sky.watch(LiveFlags.ATTRIBUTE_PREFIX .. "skyDraft")
+	-- the town circle's night sky and falling snow, outside the spas only (Effects/TownSky, switch townSky, issue 2174)
+	local TownSky =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("TownSky")) :: any
+	TownSky.start(function(): boolean
+		return LiveFlags.isOn("townSky")
+	end)
 	-- the tub's water, foam and bubbles come alive (Effects/TubLife, switch tubLife, issue 879)
 	local TubLife =
 		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("TubLife")) :: any

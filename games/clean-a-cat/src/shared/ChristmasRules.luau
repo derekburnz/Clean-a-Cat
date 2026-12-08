@@ -223,6 +223,68 @@ function ChristmasRules.cleanOwned(raw: unknown): { string }
 	return out
 end
 
+-- (issue 2235) Where each owned item came from, kept in the save's bellsSource by item id: "bells" (the bells shop or
+-- a bells roll), "present" (a day 7, 14 or 21 present), "shards" (bought with shards from bells rolls), "pass" (the
+-- Christmas Pass's free track, issue 2207) or "robux" (a Robux snow globe roll, shards that came from Robux rolls, or
+-- the Christmas Pass's paid track). Only the server writes it; the client never sends one.
+-- An owned item with no entry counts as "bells": every item owned before this field existed came from bells or a
+-- present, as Robux rolls had not started. An item from Robux keeps its look but adds nothing to the collection luck
+-- (CollectionRules.count), so that luck is never sold. Getting it again from a non-Robux source (a bells roll landing
+-- on it) changes the source to that one (`upgraded`); a Robux source never replaces another one.
+export type Source = string
+ChristmasRules.SOURCES =
+	table.freeze({ "bells", "present", "shards", "pass", "robux" }) :: { Source }
+ChristmasRules.PAID = "robux"
+
+-- A clean source map: known item ids to known sources. Anything else is dropped, so it reads as "bells".
+function ChristmasRules.cleanSources(raw: unknown): { [string]: Source }
+	local out: { [string]: Source } = {}
+	if type(raw) == "table" then
+		for id, source in raw :: { [unknown]: unknown } do
+			local entry = ChristmasRules.itemOf(id)
+			if
+				entry
+				and type(source) == "string"
+				and table.find(ChristmasRules.SOURCES, source)
+			then
+				out[entry.id] = source
+			end
+		end
+	end
+	return out
+end
+
+-- Where owned item `id` came from, by `sources` (a clean map): "bells" when it has no entry.
+function ChristmasRules.sourceOf(sources: { [string]: Source }, id: string): Source
+	return sources[id] or "bells"
+end
+
+-- The items of `owned` that did not come from Robux: the ones the collection counts and whose buffs apply.
+function ChristmasRules.earnedOwned(owned: { string }, sources: { [string]: Source }): { string }
+	local out = {}
+	for _, id in owned do
+		if ChristmasRules.sourceOf(sources, id) ~= ChristmasRules.PAID then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- The source item `id` has after it is got from `source`, `had` being whether it was owned already: a new item takes
+-- `source`; an owned Robux item takes any other source; anything else keeps what it had.
+function ChristmasRules.upgraded(
+	sources: { [string]: Source },
+	id: string,
+	had: boolean,
+	source: Source
+): Source
+	local was = ChristmasRules.sourceOf(sources, id)
+	if not had or (was == ChristmasRules.PAID and source ~= ChristmasRules.PAID) then
+		return source
+	end
+	return was
+end
+
 -- Whether a buy of `id` may go ahead: the event running, a known item not owned, and bells enough.
 function ChristmasRules.canBuy(
 	running: boolean,

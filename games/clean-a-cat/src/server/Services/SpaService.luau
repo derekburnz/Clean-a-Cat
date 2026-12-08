@@ -69,6 +69,7 @@ local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local PlotService = require(script.Parent:WaitForChild("PlotService"))
+local RareShoutService = require(script.Parent:WaitForChild("RareShoutService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -1509,6 +1510,9 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		early = if cat.early == true then 1 else 0,
 		special = if cat.special then 1 else 0,
 	})
+	if not cat.tutorial then
+		RareShoutService.found(player, kind, "cat") -- (rareShout, issue 2057) a Legendary customer: every server sees it
+	end
 	local starsBefore = save.stars
 	save.stars += pay.stars
 	player:SetAttribute(BOARD_LIT, true)

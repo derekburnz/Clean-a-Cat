@@ -66,6 +66,7 @@ Icons.IMAGES = {
 	TownPinCodes = "rbxassetid://92742697052212",
 	TownPinBoard = "rbxassetid://101551842850931",
 	TownPinGift = "rbxassetid://129309061364667",
+	TownPinFeedback = "", -- (feedbackMailbox) no picture yet, so its stand-in (a mailbox) draws
 	Home = "", -- the Home button's house: no render yet, so its stand-in draws
 	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
 	-- of them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
@@ -154,6 +155,7 @@ Icons.IMAGES = {
 	ShopBuildRinser3 = "rbxassetid://91288173877791",
 	ShopBuildRinser4 = "rbxassetid://86167192586381",
 	-- the tub look (switch tubLook; Review-QA's id list of 2026-12-07, gate PR 1943): wood, porcelain, marble, gold
+	ShopBuildTubLook0 = "rbxassetid://120798843135856", -- the tin tubs (helperTabs' first card, issue 2218; PR 2221)
 	ShopBuildTubLook1 = "rbxassetid://84347953960441",
 	ShopBuildTubLook2 = "rbxassetid://98285400734172",
 	ShopBuildTubLook3 = "rbxassetid://102543636277159",
@@ -197,6 +199,8 @@ Icons.IMAGES = {
 	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt). Moon has no render yet.
 	WinterBell = "rbxassetid://138983469521330",
 	Moon = "",
+	GachaGlobe = "", -- (eventGacha, issue 2194) the snow globe, no render yet
+	GachaShard = "", -- (eventGacha) a shard, no render yet
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",
@@ -257,6 +261,8 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	BellsJingle = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	GachaGlobe = { glyph = "🔮", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
+	GachaShard = { glyph = "💎", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
 	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet
@@ -560,6 +566,12 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	-- the tub look (switch tubLook): the hammer if a picture fails to load
+	ShopBuildTubLook0 = {
+		glyph = "🛁",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	ShopBuildTubLook1 = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),
@@ -633,6 +645,7 @@ local STAND_INS: { [string]: StandIn } = {
 	TownPinCodes = { glyph = "🎟️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinBoard = { glyph = "📋", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinFeedback = { glyph = "📮", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (feedbackMailbox) until its own picture lands
 	Hotel = { glyph = "🛏️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Cat Hotel's card (1051)
 }
 Icons.STAND_INS = STAND_INS

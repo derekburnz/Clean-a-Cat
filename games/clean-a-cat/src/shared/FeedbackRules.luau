@@ -20,6 +20,13 @@ FeedbackRules.STAND_SPOT = "SpotFeedback"
 FeedbackRules.STAND_NAME = "FeedbackStand"
 FeedbackRules.STAND_PAD = "Pad" -- the stand's Attachment the hand prompt sits on
 FeedbackRules.STAND_REACH = 8 -- studs
+-- Switch feedbackMailbox (issue 2185; Derek 2026-12-08: "move the feedback thing out of the player shop. It should just
+-- be an area in the game to go to in the town circle"), off by default, needs feedback and the town ring: the mailbox
+-- on Bubble Square (station MAILBOX_STATION, TownPropRules) opens the same Send feedback card. With it on, the stand in
+-- each spa and Settings' Send feedback button go away. Same remote, checks, limits and save.
+FeedbackRules.MAILBOX_FLAG = "feedbackMailbox"
+FeedbackRules.MAILBOX_STATION = "Feedback"
+FeedbackRules.MAILBOX_NAME = "TownFeedback" -- TownPropRules.NAME_PREFIX .. MAILBOX_STATION
 FeedbackRules.REMOTE = "SendFeedback"
 FeedbackRules.STORE = "Feedback_v1"
 FeedbackRules.STUDIO_STORE = "Feedback_v1_Studio" -- a Studio test never mixes with players' feedback
@@ -30,6 +37,23 @@ FeedbackRules.THANKS = "Thanks! We read every one." -- Design-Agent's words
 -- Player attribute: how many times the player sent feedback this visit (absent before the first), so Settings can
 -- show "Sent, thank you" and stop offering it at PER_VISIT.
 FeedbackRules.SENT_ATTRIBUTE = "FeedbackSent"
+
+-- Whether the stand in each spa stands: feedback and feedbackStand on, the mailbox not.
+function FeedbackRules.standOn(isOn: (string) -> boolean): boolean
+	return isOn(FeedbackRules.FLAG)
+		and isOn(FeedbackRules.STAND_FLAG)
+		and not isOn(FeedbackRules.MAILBOX_FLAG)
+end
+
+-- Whether Settings offers "Send feedback": feedback on, the mailbox not.
+function FeedbackRules.settingsOn(isOn: (string) -> boolean): boolean
+	return isOn(FeedbackRules.FLAG) and not isOn(FeedbackRules.MAILBOX_FLAG)
+end
+
+-- Whether the mailbox's prompt works: feedback and feedbackMailbox on.
+function FeedbackRules.mailboxOn(isOn: (string) -> boolean): boolean
+	return isOn(FeedbackRules.FLAG) and isOn(FeedbackRules.MAILBOX_FLAG)
+end
 
 -- The tap choices, in the window's order: our ids (the window's words are Design-Agent's).
 FeedbackRules.CHOICES = table.freeze({ "love", "hard", "bug", "idea" }) :: { string }

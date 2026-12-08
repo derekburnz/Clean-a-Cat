@@ -14,7 +14,7 @@
 -- tests/specs/TownPropRules.spec.luau covers it.
 local TownPropRules = {}
 
-export type Prop = { station: string, asset: string, flag: string }
+export type Prop = { station: string, asset: string, flag: string, needs: string? }
 
 TownPropRules.FOLDER = "Stations" -- Workspace.SpaPlots.Town.Stations
 TownPropRules.NAME_PREFIX = "Town" -- each prop is named Town<station>, so nothing that finds a stand by its
@@ -34,8 +34,34 @@ TownPropRules.PROPS = table.freeze({
 	}),
 	table.freeze({ station = "Codes", asset = "CleanACat_Prop_CodeStall", flag = "codeStall" }),
 	table.freeze({ station = "Board", asset = "CleanACat_Prop_IdeasBoard", flag = "streetBoard" }),
-	table.freeze({ station = "Gift", asset = "CleanACat_Prop_GiftStand", flag = "giftStand" }),
+	table.freeze({ station = "Gift", asset = "CleanACat_Prop_GiftStand", flag = "townGift" }), -- issue 2175
+	-- (issue 2185) the feedback mailbox; Model-Agent's stand until a red mailbox model lands
+	table.freeze({
+		station = "Feedback",
+		asset = "CleanACat_Prop_FeedbackStand",
+		flag = "feedbackMailbox",
+		needs = "feedback",
+	}),
 }) :: { Prop }
+-- A station whose town model has no Spot_<station> Attachment yet stands INWARD studs toward the fountain from
+-- another station's spot (same facing), so it needs no change to the town model; a Spot_<station> added later wins.
+TownPropRules.FALLBACK = table.freeze({
+	Feedback = table.freeze({ from = "Stall", inward = 22 }),
+}) :: { [string]: { from: string, inward: number } }
+
+-- The frame of `station`'s spot: its own Spot_<station> from `find` (name to world frame), else the fallback's.
+function TownPropRules.spotFrame(station: string, find: (string) -> CFrame?): CFrame?
+	local own = find(TownPropRules.SPOT_PREFIX .. station)
+	if own then
+		return own
+	end
+	local fallback = TownPropRules.FALLBACK[station]
+	local base = if fallback then find(TownPropRules.SPOT_PREFIX .. fallback.from) else nil
+	if fallback == nil or base == nil then
+		return nil
+	end
+	return base * CFrame.new(0, 0, -fallback.inward) -- toward the fountain (-Z)
+end
 
 -- The props that stand now: none off the ring, else each whose switch is on.
 function TownPropRules.wanted(ring: boolean, isOn: (string) -> boolean): { Prop }
@@ -44,7 +70,7 @@ function TownPropRules.wanted(ring: boolean, isOn: (string) -> boolean): { Prop 
 		return out
 	end
 	for _, prop in TownPropRules.PROPS do
-		if isOn(prop.flag) then
+		if isOn(prop.flag) and (prop.needs == nil or isOn(prop.needs)) then
 			table.insert(out, prop)
 		end
 	end

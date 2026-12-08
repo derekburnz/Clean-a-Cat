@@ -35,6 +35,8 @@ local CrateShopService = {}
 
 -- true: this player may buy paid random items; false or nil (not read yet, or the read failed): hidden.
 local allowed: { [Player]: boolean } = {}
+-- (issue 2194) other paid random items (the event gacha's Robux rolls) hear when a player's policy is read
+local policyHooks: { (Player) -> () } = {}
 
 local function on(): boolean
 	return LiveFlags.isOn(CrateRules.SHOP_FLAG) and LiveFlags.isOn(CrateRules.FLAG)
@@ -48,6 +50,9 @@ local function mayBuy(player: Player): boolean
 end
 
 local function show(player: Player)
+	for _, hook in policyHooks do
+		task.spawn(hook, player)
+	end
 	local value = if on() and mayBuy(player) then true else nil
 	if player:GetAttribute(CrateRules.SHOP_ATTRIBUTE) ~= value then
 		player:SetAttribute(CrateRules.SHOP_ATTRIBUTE, value)
@@ -105,6 +110,13 @@ local function grant(key: string, count: number): PurchaseService.Grant
 		end)
 		return true
 	end
+end
+
+-- (issue 2194) The same PolicyService gate for any other paid random item: true only after a clear "not
+-- restricted" read for this player. `onPolicy(fn)` calls fn(player) whenever that answer may have changed.
+CrateShopService.mayBuyRandom = mayBuy
+function CrateShopService.onPolicy(fn: (Player) -> ())
+	table.insert(policyHooks, fn)
 end
 
 function CrateShopService.Init(_services: { [string]: any })
