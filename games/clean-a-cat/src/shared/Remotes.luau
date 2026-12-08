@@ -89,6 +89,12 @@ Remotes.ClientToServer = {
 	-- Playtime gift ladder (PlayGiftService, behind playGifts, issue 2060).
 	"RequestPlayGift", -- ()  1 a second; switch on, save loaded, the next of today's five gifts reached on the server's
 	-- own clock of today's play (PlayGiftRules.ready): pays it once, in order
+	-- Tiered achievements (AchievementService, behind achievements, issue 2184).
+	"RequestAchievementClaim", -- (key: one of AchievementRules.TRACKS' keys)  3 a second (burst 6); switch on, save
+	-- loaded, the card open (AchievementsOpen), the track shown and its next tier reached and not claimed: pays that
+	-- one tier once
+	"RequestWearTitle", -- (key: a TitleRules title key, or "" for none)  2 a second (burst 4); switches achievements and
+	-- achievementTitles on, save loaded, the card open, the title owned (its tier claimed): wears it, or none
 	-- Game passes (PassService, behind passes).
 	"RequestPass", -- (key: one of Passes.KEYS)  1 a second; switch on, save loaded, the pass created and priced, not
 	-- owned yet: opens Roblox's purchase prompt for it (the only way one opens)
@@ -198,6 +204,10 @@ Remotes.ClientToServer = {
 	-- the table, true: it was picked up. catId must be the player's cat in the tub with its hand work still on the
 	-- clock. The server measures the wait itself and takes it off the wash's seconds, at most
 	-- PickToolRules.CREDIT_MAX a pick and MAX_PICKS picks a wash; a wait with work reported inside it earns nothing
+	-- Spa hearts (SpaHeartService, behind spaHearts, issue 2187).
+	"LikeSpa", -- (slot: int 1..SpaLayout.PLOT_COUNT)  1 a second, bursts of 2; switch on, plots placed, another player's
+	-- spa with their save loaded, both with real user ids, the character within SpaHeartRules.REACH studs of that spa's
+	-- heart sign, not liked before (SpaHeartRules.canLike): one heart more in the owner's save; no reward
 }
 
 -- Server -> client.
@@ -228,6 +238,9 @@ Remotes.ServerToClient = {
 	"PhotoPaid", -- (catId: number, coins: number, total: number, recap: RecapRules.Recap?)  the photo paid; total is the save's coins; recap for a customer, or the kitten's score card (mascot), while recapCard is on
 	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean)  the open
 	-- quests, today's daily ones first, and whether this week's crate is taken (switch quests)
+	"Achievements", -- (rows: { AchievementRules.Row }, titles: { TitleRules.Entry }?)  the Trophies card's tracks: tier
+	-- claimed, count, next target, ready, reward (switch achievements; sent once the card is open); and with
+	-- achievementTitles the titles, owned or not, and the one worn
 	"CatPass", -- (state: CatPassRules.State?)  the player's CatPass: season, days left, points, level, the levels
 	-- claimed on each track, whether the paid track is owned and sells; nil with the switch off or between seasons
 	"PassWear", -- (state: PassWearRules.State?)  the outfits and themes the save owns and the one of each that is on; nil
@@ -244,6 +257,8 @@ Remotes.ServerToClient = {
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view
 	-- after every spa report, so a client whose step was refused falls back to it instead of getting stuck
+	"SpaHeartLiked", -- (slots: { number })  (spaHearts, issue 2187) the plot slots whose current owner this player has
+	-- liked, to that player alone, whenever it changes; no names or ids
 }
 
 function Remotes.folder(): Folder
