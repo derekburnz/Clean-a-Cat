@@ -78,7 +78,7 @@ Products.IDS_BY_GAME = table.freeze({
 		CrateOne = 3736696263,
 		CrateFive = 3736696269,
 		StarterPack = 3736696279,
-		CatPass1 = 0,
+		CatPass1 = 3741400661, -- made by store-setup.yml on 2026-12-08 (issue 1918)
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		FinishTier1 = 0,

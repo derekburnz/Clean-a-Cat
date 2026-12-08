@@ -31,4 +31,4 @@ holdout          # the first-week holdout, part of the split tests
 splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
-catPassPaid      # the CatPass paid track waits for Derek's developer product (issue 1918) and Review-QA's check of the price and store text (issue 1883)
+catPassPaid      # the CatPass paid track has its dev product (issue 1918, made 2026-12-08) and waits for Review-QA's check of the price and store text (issue 1883)

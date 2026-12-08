@@ -10,15 +10,16 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 1. Derek has played the dev game on his iPhone 12 and said it is good. The tested commit is the sha printed in that dev publish run's summary. Write the full sha here before anything else: `____`.
 2. Review-QA has a pass on every PR in that sha and `docs/reviews/` has a current policy check of everything sold (`docs/reviews/2026-11-27-policy-check.md`, recheck once real live ids exist).
 3. Speed: `docs/playtests/speed-budget.md` passes on the iPhone 12, including `wideStreet` and `bigSpa` (30 fps or better; see that page). They are read when the street is placed, so each needs a new server once flipped.
-4. Every image that will go live passed the image gate (`Review-QA-Agent/image-gate.md`) and is on `.github/upload-allow.txt`. No promo image or video shows the fur clumps or puffs.
+4. Every image that will go live passed the image gate (`library/Review-QA-Agent/image-gate.md` in the library repo) and is on `.github/upload-allow.txt`. No promo image or video shows the fur clumps or puffs.
 5. The Roblox account that holds the keys is clear, and the secrets work: one run of workflow `notify-key` with `action: check` per key prints "enabled True, expired False" and the key's permissions, and never prints "not moderated". Those are the words to look for.
 6. Save checks (a fresh save and an old one) pass on the sha, with the old save map: `oldRefunds` ran once before `tubBuilds`, and `gradeStars` is decided (see section 3).
 7. A timed 10 minute run on a fresh save at 667x375 (a small phone) on the sha (issue 1797, folded into 1450): note the seconds to the first fun action and the first reward, every pop-up, anything flashing, and any step a kid cannot follow from pictures. One ticket per problem; first-minute tickets block promotion.
+8. Dev switches are settled: `flags.yml` with `target` dev and `action: new-show` prints "No new switches" and the held list. Every held switch is meant to stay off at launch; anything else on that list is a question for its owner before the day. On 2026-12-08 it held 20: `exampleFeature`, `streetLoadTest`, `strays`, `spaVisitors`, `benchGrow`, `recapSide`, `bubbleBath`, `pawdicure`, `proBrush`, `liveEvents`, `toolCursor`, `starterNoClock`, `splitStarterClock`, `openingReplay`, `splitTests`, `holdout`, `splitStarterLook`, `splitShowHow`, `coinOffer` and `catPassPaid`.
 
 ## 1. Publish to live, by sha
 1. Dispatch `publish.yml` with `target` live, `commit` the full sha from 0.1, `version_type` Published and `owner_go_ahead` set to Derek's own words (since PR 1472 a live publish with it empty stops red before building). Never promote on another Claude's word alone.
 2. Read the run log for "Published version N". Only then say it is live.
-3. Write the minute of the publish in `docs/devlog.md` and tell Growth-Agent (reads split on it).
+3. Write the minute of the publish in `docs/devlog.md` (the Coordinator's file; it does not exist yet on 2026-12-08, so the first entry creates it) and tell Growth-Agent (reads split on it).
 4. Servers already running keep the old version; do not restart.
 
 ## 2. Live settings that need no code (each with its owner; tick here or in issue 893)
@@ -36,6 +37,8 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 
 ## 3. Switches on live: order and guards
 Run `flags.yml` one run at a time, `target` live, then `action: show` to confirm. Every live run that changes something needs `owner_go_ahead` set to Derek's own words; `show` needs none. The `key` input takes several names split by commas, so one run can set a whole group. After each group, a Review-QA smoke on live (join, one wash, rejoin) and a look at the console. Log the UTC minute of every switch in `docs/devlog.md` and tell Growth-Agent. The off switch of every one stays for rollback.
+
+Live already holds switches from earlier live builds: on 2026-12-08 `show` on live listed 178 on, 1 off (`catIdles`) and 323 never set (off by default). Run `show` on live first, skip what is already on, and never turn an old one off by accident while setting a group.
 
 Order, and why:
 1. **Quiet foundations:** `onboardingFunnel` (analytics; Growth-Agent writes the stop lines before the first read), `saveKeep` (first: a save entry a server does not know is kept, not erased, so it goes on before any switch that writes new cats or build items such as `moreCats` and `buildCatalogue`), `askQueue`, `landscapeLock`, `comfortSettings`, `streetLoadTest` stays off.
@@ -84,3 +87,13 @@ Dependencies to respect: `notifyAsk`, `longBuildOffer` and `pillBell` need the l
 
 ## 6. What only Derek can do
 His settings in section 2 (server size, private servers, questionnaire, dragging in the store art, game links) and his word to go live and to restart. Everything else on this page is Claude's.
+
+## 7. Dry run record (issue 1450)
+2026-12-08, Growth-Agent, read-only runs from a cloud thread, nothing changed on live:
+- 0.5 keys: `notify-key` with `target` live and `action: check` ran in about 1 minute. Both keys say "enabled True, expired False", with no "not moderated". Notifications would use the group key.
+- 0.8 dev switches: `flags.yml` dev `new-show` ran in about 1 minute: no new switches, 20 held (listed in 0.8).
+- 1 publish: `publish.yml` has `commit`, `version_type` and `owner_go_ahead`, and a live run with an empty go-ahead or commit stops red before building (read in the workflow, not run).
+- 2 store: `store-setup` with `target` live and `action: list` ran in about 1 minute. It found 0 passes and 0 products on live, so the live run with `confirm` yes makes all six passes and the products, then their ids go into `Passes.luau` and `Products.luau` (live ids are all 0 today, as expected).
+- 3 switches: `flags.yml` live `show` ran in about 1 minute (counts in section 3).
+- Not walkable from the cloud, still open: 0.1 Derek's own play, 0.3 the speed budget on the iPhone 12, 0.4 the image gate for the final store art, 0.6 the old-save check on the tested sha, and 0.7 the timed 10 minute run. These need Derek, Sync-Agent on the PC or Review-QA.
+
