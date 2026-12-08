@@ -451,4 +451,30 @@ return function()
 			expect((v - Vector3.new(0, 2, -1)).Magnitude < 1e-6).to.equal(true)
 		end)
 	end)
+
+	describe("SpaLayout townWinter (issue 2232)", function()
+		it("ships behind a switch that starts off", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(table.find(LiveFlags.KEYS, SpaLayout.WINTER_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.WINTER_FLAG]).to.equal(true)
+			expect(SpaLayout.WINTER_ASSET).to.equal("CleanACat_Area_TownWinter")
+		end)
+
+		it("dresses only the placed ring, only while the event runs and both switches are on", function()
+			local function all(_key: string): boolean
+				return true
+			end
+			local function noWinter(key: string): boolean
+				return key ~= SpaLayout.WINTER_FLAG
+			end
+			local function noRing(key: string): boolean
+				return key ~= SpaLayout.RING_FLAG
+			end
+			expect(SpaLayout.winterOn(true, all, true)).to.equal(true)
+			expect(SpaLayout.winterOn(false, all, true)).to.equal(false) -- the street
+			expect(SpaLayout.winterOn(true, all, false)).to.equal(false) -- event not running
+			expect(SpaLayout.winterOn(true, noWinter, true)).to.equal(false)
+			expect(SpaLayout.winterOn(true, noRing, true)).to.equal(false)
+		end)
+	end)
 end
