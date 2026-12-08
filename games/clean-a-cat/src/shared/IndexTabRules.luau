@@ -9,6 +9,7 @@
 -- Pure, so tests/specs/IndexTabRules.spec.luau covers it. It reads the stamps IndexService sends (IndexRules entries)
 -- and the chance board's own numbers (IndexViewRules.chanceLine); it never decides a stamp.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
 local IndexViewRules = require(script.Parent:WaitForChild("IndexViewRules"))
 
@@ -63,7 +64,7 @@ export type Cosmetic = {
 -- One crate in play and its chance list (CrateRules.odds), for the Pets tab.
 export type CrateOdds = {
 	name: string, -- "Bubble Crate"
-	odds: { { pet: string, rarity: string, percent: number } },
+	odds: { CrateRules.Odds },
 }
 
 -- A running event's own items, for its chip: { title = "Winter Bells", ids = { "Jingle" } }.
@@ -307,7 +308,8 @@ function IndexTabRules.petPage(
 		end
 	end
 	local items: { Item } = {}
-	for _, pet in lists[picked] or {} do
+	local chosen: { string } = lists[picked] or {}
+	for _, pet in chosen do
 		table.insert(items, item(pet, rarityOf(pet) or "Common"))
 	end
 	local isEvent = picked == IndexTabRules.EVENT
@@ -380,7 +382,8 @@ function IndexTabRules.cosmeticPage(
 		end
 	end
 	local items: { Item } = {}
-	for _, look in lists[picked] or {} do
+	local chosenLooks: { Cosmetic } = lists[picked] or {}
+	for _, look in chosenLooks do
 		local found = owned[`{look.kind}:{look.id}`] == true
 		local say = IndexTabRules.COSMETIC_SAY[look.kind] or look.kind
 		table.insert(items, {

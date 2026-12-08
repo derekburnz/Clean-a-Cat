@@ -230,7 +230,8 @@ end
 local function looks(): { IndexTabRules.Cosmetic }
 	local out: { IndexTabRules.Cosmetic } = {}
 	for _, kind in PassWearRules.KINDS do
-		for _, id in PassWearRules.ITEMS[kind] or {} do
+		local ids: { string } = PassWearRules.ITEMS[kind] or {}
+		for _, id in ids do
 			local shop = ChristmasRules.itemOf(id)
 			local christmas = PassWearRules.isChristmas(kind, id)
 			table.insert(out, {
