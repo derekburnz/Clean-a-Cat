@@ -34,9 +34,9 @@ local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LineRecord = require(Shared:WaitForChild("LineRecord"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
-local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
 local LineLooks = require(script.Parent.Parent.Util.LineLooks)
@@ -788,8 +788,10 @@ local function standsAt(figure: Instance, now: number): Vector3
 	local mat = to :: CFrame
 	local speed = figure:GetAttribute("WalkSpeed")
 	local points = routeOf(figure, from, mat.Position)
-	local duration =
-		WalkRules.duration(WalkRules.routeDistance(points), if type(speed) == "number" then speed else nil)
+	local duration = WalkRules.duration(
+		WalkRules.routeDistance(points),
+		if type(speed) == "number" then speed else nil
+	)
 	local progress = WalkRules.progress(now - at, duration) or 0
 	return WalkRules.routeAt(points, progress)
 end

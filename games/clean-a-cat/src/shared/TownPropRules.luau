@@ -21,9 +21,17 @@ TownPropRules.NAME_PREFIX = "Town" -- each prop is named Town<station>, so nothi
 -- model's name in a spa (the gift stand's glow, the street's board and code stall) takes it for its own
 TownPropRules.SPOT_PREFIX = "Spot_" -- as TownMapRules.SPOT_PREFIX
 TownPropRules.PROPS = table.freeze({
-	table.freeze({ station = "Leaderboards", asset = "CleanACat_Prop_Leaderboards", flag = "townBoards" }),
+	table.freeze({
+		station = "Leaderboards",
+		asset = "CleanACat_Prop_Leaderboards",
+		flag = "townBoards",
+	}),
 	table.freeze({ station = "Stall", asset = "CleanACat_Prop_TravelStall", flag = "townStall" }),
-	table.freeze({ station = "EventBooth", asset = "CleanACat_Prop_EventBooth", flag = "eventBooth" }),
+	table.freeze({
+		station = "EventBooth",
+		asset = "CleanACat_Prop_EventBooth",
+		flag = "eventBooth",
+	}),
 	table.freeze({ station = "Codes", asset = "CleanACat_Prop_CodeStall", flag = "codeStall" }),
 	table.freeze({ station = "Board", asset = "CleanACat_Prop_IdeasBoard", flag = "streetBoard" }),
 	table.freeze({ station = "Gift", asset = "CleanACat_Prop_GiftStand", flag = "giftStand" }),

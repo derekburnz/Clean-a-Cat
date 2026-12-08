@@ -268,7 +268,6 @@ function WalkRules.wayOut(at: Vector3, side: Vector3, back: Vector3, others: { V
 	return side
 end
 
-
 -- (townRing, issue 2127) On the town ring a new customer comes out of the garden path between two spas (the town's
 -- PathIn<k> and PathJoin<k>) and walks along the ring to their spa's pavement before the walk to their place. The
 -- server puts the path's end as JOIN_ATTRIBUTE and the pavement as KERB_ATTRIBUTE on the figure; the walk is then
@@ -279,7 +278,13 @@ WalkRules.KERB_ATTRIBUTE = "WalkKerb" -- Vector3: the spa's pavement, walked aft
 
 -- The points of a walk from `from` to `to` through the attributes' values `join`, `kerb` and `via`, in that order;
 -- a value that is not a Vector3 is left out.
-function WalkRules.route(from: Vector3, join: unknown, kerb: unknown, via: unknown, to: Vector3): { Vector3 }
+function WalkRules.route(
+	from: Vector3,
+	join: unknown,
+	kerb: unknown,
+	via: unknown,
+	to: Vector3
+): { Vector3 }
 	local points = { from }
 	for _, point in { join, kerb, via } do
 		if typeof(point) == "Vector3" then

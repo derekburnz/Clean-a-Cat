@@ -66,7 +66,9 @@ local function drawProps()
 		if asset == nil or not asset:IsA("Model") or spot == nil then
 			if not warned[name] then
 				warned[name] = true
-				warn(`[TownMapService] {prop.flag} is on but {prop.asset} or its spot is missing; no {prop.station} prop`)
+				warn(
+					`[TownMapService] {prop.flag} is on but {prop.asset} or its spot is missing; no {prop.station} prop`
+				)
 			end
 			continue
 		end
@@ -164,7 +166,8 @@ function TownMapService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(redraw)
 	for _, prop in TownPropRules.PROPS do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.flag):Connect(redraw)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.flag)
+			:Connect(redraw)
 	end
 	redraw()
 end
