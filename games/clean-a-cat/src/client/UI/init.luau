@@ -444,7 +444,8 @@ function UI.init()
 		local GiftRules = require(Shared:WaitForChild("GiftRules"))
 		local function has(window: string): () -> boolean
 			return function()
-				return windows[window] ~= nil and SideButtons.allows(window)
+				local frame: Frame? = windows[window]
+				return frame ~= nil and SideButtons.allows(window)
 			end
 		end
 		local function always(): boolean

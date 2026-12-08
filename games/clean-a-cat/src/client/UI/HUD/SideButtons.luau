@@ -562,10 +562,10 @@ local function dress(entry: Button, look: string, size: number)
 		if round then
 			round.CornerRadius = UDim.new(0, 22)
 		end
-		local icon = math.floor(size * QUICK_ICON)
+		local picture = math.floor(size * QUICK_ICON)
 		entry.iconBox.AnchorPoint = Vector2.new(0.5, 0.5)
 		entry.iconBox.Position = UDim2.fromScale(0.5, 0.44)
-		entry.iconBox.Size = UDim2.fromOffset(icon, icon)
+		entry.iconBox.Size = UDim2.fromOffset(picture, picture)
 		caption.AnchorPoint = Vector2.new(0.5, 1)
 		caption.Position = UDim2.new(0.5, 0, 1, 2)
 		caption.TextSize = QUICK_CAPTION
@@ -1211,7 +1211,8 @@ local function tile(spec: Spec, parent: Instance, index: number): Button
 	fill.Visible = LiveFlags.isOn(HOLES_FLAG)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HOLES_FLAG)
 		:Connect(function()
-			fill.Visible = LiveFlags.isOn(HOLES_FLAG) and caption.Visible
+			local words = button:FindFirstChild("Caption") :: TextLabel?
+			fill.Visible = LiveFlags.isOn(HOLES_FLAG) and (words == nil or words.Visible)
 		end)
 	local caption = Kit.outlined("Caption", button)
 	caption.AnchorPoint = Vector2.new(0.5, 0)
