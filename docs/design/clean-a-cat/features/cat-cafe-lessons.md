@@ -23,6 +23,8 @@ Daily check in with no streak (`checkinCard`), quests, away coins, session recap
 | #2059 | Help a friend's spa | playing-together.md |
 | #2060 | Playtime gift ladder from minute 0 | retention-ideas.md idea 1 |
 
+See also [cat-cafe-stations.md](cat-cafe-stations.md) for stations, stands and models (issue 2334).
+
 ## Not taken, and why
 - Trading (TradeService): would change the maturity questionnaire and needs scam guards; not for a young audience before launch.
 - An advent calendar with 24 doors: Winter Bells' daily gift and presents do the same job with less to build.
