@@ -75,10 +75,25 @@ WashDraft.SAY_FOAM = table.freeze({
 	bathHint = "Rub the soap on",
 })
 
+-- (switch foamSplit, issue 2074) Foam up is its own short step after the scrub, in every customer's wash: the bar
+-- fills at FOAM_TRAVEL studs of rubbing, about 3 s at the pace washPace's numbers assume (26 studs is about 4.5 s),
+-- the same for every player and tool. Its picture is the soap bar (Icons SupplySoap) wherever the step shows one.
+WashDraft.SPLIT_FLAG = "foamSplit"
+WashDraft.FOAM_TRAVEL = 17
+WashDraft.FOAM_ICON = "SupplySoap"
+
 -- The Bubble Bath's words for the switch reader `isOn`.
 function WashDraft.bathSay(isOn: (string) -> boolean): { bath: string, bathHint: string }
-	local say = if isOn(WashDraft.FOAM_FLAG) then WashDraft.SAY_FOAM else WashDraft.SAY
+	local say = if isOn(WashDraft.FOAM_FLAG) or isOn(WashDraft.SPLIT_FLAG)
+		then WashDraft.SAY_FOAM
+		else WashDraft.SAY
 	return { bath = say.bath, bathHint = say.bathHint }
+end
+
+-- (foamSplit) The Bubble Bath's picture on the step bar, the tick list and the tool row: the soap bar while the foam
+-- is its own step, else the smell it washes away.
+function WashDraft.bathIcon(isOn: (string) -> boolean): string
+	return if isOn(WashDraft.SPLIT_FLAG) then WashDraft.FOAM_ICON else "Smell"
 end
 
 return table.freeze(WashDraft)

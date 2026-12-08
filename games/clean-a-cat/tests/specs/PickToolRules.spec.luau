@@ -184,4 +184,19 @@ return function()
 			expect(PickToolRules.seconds(100, clock, 0 / 0)).to.equal(100)
 		end)
 	end)
+
+	describe("PickToolRules.icon (foamSplit, issue 2074)", function()
+		it("shows the soap bar for the lather only while the foam is split", function()
+			local function split(flag: string): boolean
+				return flag == PickToolRules.SPLIT_FLAG
+			end
+			local function none(_flag: string): boolean
+				return false
+			end
+			expect(PickToolRules.icon("lather", split)).to.equal(PickToolRules.FOAM_ICON)
+			expect(PickToolRules.icon("lather", none)).to.equal("Smell")
+			expect(PickToolRules.icon("rinse", split)).to.equal("Wet")
+			expect(PickToolRules.icon("nope", split)).to.equal(nil)
+		end)
+	end)
 end

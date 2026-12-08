@@ -191,6 +191,7 @@ type Visit = {
 	locked: { string },
 	later: { string }, -- later steps still to come (LaterStepRules.steps), front first
 	brushLast: boolean, -- (stepOrder) this cat's later steps come before the brush; read once as the cat is armed
+	split: boolean, -- (foamSplit) Foam up is its own step right after the scrub; read once as the cat is armed
 	plan: { string }, -- all of this cat's later steps, as the HUD names them
 	step: string?, -- the later step under way: "smell" (the Bubble Bath) or "claws" (the Pawdicure)
 	suds: { Model }, -- the bath's foam puffs (Model-Agent's CleanACat_Prop_FoamPuff, or PH_Suds balls), cleared in order
@@ -1898,8 +1899,10 @@ local function armLater(v: Visit, cat: Cat)
 	v.picked = nil -- (pickTool) a new cat, or a step put back: its tool is on the table again
 	ringPaw(v, nil)
 	seatAt(v, cat, nil)
-	v.later = LaterStepRules.steps(v.needs, v.locked, LiveFlags.isOn)
-	v.brushLast = LiveFlags.isOn(LaterStepRules.ORDER_FLAG)
+	-- (foamSplit, issue 2074) every customer's wash foams up right after the scrub: the bath first, before the brush
+	v.split = LaterStepRules.splits(v.mascot, LiveFlags.isOn)
+	v.later = LaterStepRules.split(LaterStepRules.steps(v.needs, v.locked, LiveFlags.isOn), v.split)
+	v.brushLast = v.split or LiveFlags.isOn(LaterStepRules.ORDER_FLAG)
 	showClaws(cat, table.find(v.later, "claws") ~= nil)
 	local plan: { string } = {}
 	for _, need in v.later do
@@ -2061,7 +2064,7 @@ local function nextLater(v: Visit, cat: Cat)
 	seatAt(v, cat, if step then CatRules.NEED_STATION[step] else nil)
 	if step == "smell" then
 		v.swirl = 0
-		v.lather = LiveFlags.isOn(LATHER.flag)
+		v.lather = v.split or LiveFlags.isOn(LATHER.flag) -- (foamSplit) Foam up always lathers, then the rinse
 		v.rinsing = false
 		v.rinsed = 0
 		v.popped = {}
@@ -2279,15 +2282,11 @@ local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, tra
 		return
 	end
 	v.swirl += travel
-	local want = math.clamp(
-		math.floor(
-			v.swirl
-				/ WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
-				* LATHER.count
-		),
-		0,
-		LATHER.count
-	)
+	-- (foamSplit) Foam up is short and the same for everyone: about 3 s of rubbing (WashDraft.FOAM_TRAVEL)
+	local full = if v.split
+		then WashDraft.FOAM_TRAVEL
+		else WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
+	local want = math.clamp(math.floor(v.swirl / full * LATHER.count), 0, LATHER.count)
 	if #v.suds < want then
 		local size = cat.model:GetExtentsSize()
 		local reach = math.max(size.X, size.Z) * LATHER.size
@@ -2648,6 +2647,50 @@ function ScrubController.nextBow(): (Vector3?, Vector3?)
 	-- (bowTableSeen, issue 1868) the hint drags to the yellow outline on his head, where the bow really goes
 	local goal = if LiveFlags.isOn("bowTableSeen") then BowGuide.spot(cat.model) else nil
 	return pick.Position, goal or cat.bow.Position
+end
+
+-- (hintOnCat, issue 2105) For the shared hint: the point on the cat the hand step under way works on, in the world,
+-- read from his model now (WashScreenRules.hintAnchor): the mud or foam left that faces the camera, else his body.
+-- nil when no cat is in the view, or the step's hint is not on the fur (the claws, the bow, the photo).
+function ScrubController.hintSpot(): Vector3?
+	local v = visit
+	local cat = if v then v.cat else nil
+	if v == nil or cat == nil or v.steppedOut or cat.model.Parent == nil then
+		return nil
+	end
+	local rules = require(Shared:WaitForChild("WashScreenRules"))
+	local step = ScrubController.handStep(v)
+	local area = rules.hintArea(step)
+	if area == nil then
+		return nil
+	end
+	local spots: { Vector3 } = {}
+	if area == "mud" then
+		for index, piece in cat.mud do
+			if not v.scrub.cleared[index] then
+				local part = piece.parts[1]
+				table.insert(spots, if part and part.Parent then part.Position else piece.position)
+			end
+		end
+	elseif area == "foam" then
+		for _, puff in v.suds do
+			if not v.popped[puff] and puff.Parent then
+				table.insert(spots, puff:GetPivot().Position)
+			end
+		end
+	end
+	local box, size = cat.model:GetBoundingBox()
+	local camera = Workspace.CurrentCamera
+	local toCamera = if camera then camera.CFrame.Position - box.Position else Vector3.zero
+	local head = cat.head
+	return rules.hintAnchor(
+		step,
+		spots,
+		box.Position,
+		size.Y,
+		if head and head.Parent then head.Position else nil,
+		toCamera
+	)
 end
 
 -- A later step's switch went off mid-visit (the rollback, Review-QA on #267): the step is dropped at once. Its suds or
@@ -3731,6 +3774,7 @@ local function buildVisit(folder: Folder): Visit
 		locked = {},
 		later = {},
 		brushLast = false,
+		split = false,
 		plan = {},
 		step = nil,
 		suds = {},
@@ -4102,7 +4146,7 @@ function ScrubController.pickState(): typeof(ScrubController.pick.state)?
 		local steps = ScrubController.pickRules.steps(
 			v.scrub.total > 0,
 			v.plan,
-			LiveFlags.isOn(LATHER.flag) and LiveFlags.isOn(WashMeter.FLAG)
+			(v.split or LiveFlags.isOn(LATHER.flag)) and LiveFlags.isOn(WashMeter.FLAG)
 		)
 		local models: { [string]: string } = {}
 		local names: { string } = {}

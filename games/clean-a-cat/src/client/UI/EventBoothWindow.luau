@@ -1,0 +1,462 @@
+--!strict
+-- EventBoothWindow: the Event Booth's window for Winter Bells (BellViewRules.WINDOW, switch christmasEvent, issue
+-- 2051, Design-Agent's christmas-bells spec). Opened only by a tap on the HUD's bell pill (HUD/BellPill), the event
+-- chip; nothing opens it by itself. Pictures first, from top to bottom:
+--   the day row:  the daily gift (a gift and "+50" with a bell; a tick once taken), the player's bells, and a
+--                 calendar with "Ends Jan 4" (no countdown, no hurry words)
+--   the present:  while a day 7, 14 or 21 present waits, the three items it may be; a tap on one's gift takes it
+--   the shop:     every item as a picture with its buff (a picture and "+2%") and its price in bells. A first tap on
+--                 the price turns it into a green tick, a second buys (a child never buys by one stray tap); an owned
+--                 item shows a tick and no button. Bells only: nothing here costs Robux and nothing is random.
+--
+--   EventBoothWindow.build(root)     makes the window once and returns its layer
+--   EventBoothWindow.set(state)      the State below
+--   EventBoothWindow.onGift(fn)      fn() on the gift
+--   EventBoothWindow.onBuy(fn)       fn(id) on a confirmed buy
+--   EventBoothWindow.onPresent(fn)   fn(id) on a present's pick
+--   EventBoothWindow.arm(id)         shows a price as tapped once (the UI gate's scene)
+-- UI never fires remotes: BellController does.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BellViewRules = require(Shared:WaitForChild("BellViewRules"))
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+
+local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local Window = require(script.Parent:WaitForChild("Window"))
+
+local EventBoothWindow = {}
+
+EventBoothWindow.WINDOW = BellViewRules.WINDOW
+
+export type State = {
+	bells: string, -- "1,240"
+	gift: boolean, -- today's gift waits
+	rows: { BellViewRules.Row },
+	presents: { BellViewRules.Row },
+}
+
+local SCREEN_MARGIN = 64
+local MIN_TAP = 48 -- real px: the 44 px floor and a little for a window that has to shrink
+local ARM_SECONDS = 4 -- a price tapped once stays a tick this long
+local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("8BE38F"), Color3.fromHex("43B54A")
+local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE38A"), Color3.fromHex("FFC94D")
+local GREY_TOP, GREY_BOTTOM = Color3.fromHex("E6E1EA"), Color3.fromHex("C9C2D0")
+local RED_TOP, RED_BOTTOM = Color3.fromHex("FF8A7A"), Color3.fromHex("E8463A")
+local TILE_FILL = Color3.fromHex("FFFFFF")
+local PET_FILL = Color3.fromHex("F3E3FF") -- Jingle is an Epic pet: a lilac tile
+local PRESENT_FILL = Color3.fromHex("FFF1C2")
+
+local SIZES = {
+	full = {
+		width = 760,
+		band = 72,
+		title = 34,
+		badge = 96,
+		pad = 16,
+		day = 76, -- the day row's height
+		text = 26,
+		small = 22,
+		icon = 40,
+		tile = Vector2.new(160, 214),
+		pic = 104,
+		button = 52,
+		shop = 400, -- the shop's scroll height
+		gap = 12,
+	},
+	short = {
+		width = 700,
+		band = 56,
+		title = 28,
+		badge = 80,
+		pad = 8,
+		day = 60,
+		text = 22,
+		small = 19,
+		icon = 28,
+		tile = Vector2.new(128, 176),
+		pic = 64,
+		button = 48,
+		shop = 184, -- one row of tiles, the rest a scroll away
+		gap = 8,
+	},
+}
+type Sizes = typeof(SIZES.full)
+
+local window: Window.Window? = nil
+local content: Frame? = nil
+local state: State = { bells = "0", gift = false, rows = {}, presents = {} }
+local armed: string? = nil
+local armedAt = 0
+local giftListeners: { () -> () } = {}
+local buyListeners: { (id: string) -> () } = {}
+local presentListeners: { (id: string) -> () } = {}
+
+local function fire(list: { any }, ...: any)
+	for _, fn in list do
+		task.spawn(fn, ...)
+	end
+end
+
+local function box(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function row(
+	parent: Instance,
+	horizontal: boolean,
+	gap: number,
+	centre: boolean?
+): UIListLayout
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = if horizontal
+		then Enum.FillDirection.Horizontal
+		else Enum.FillDirection.Vertical
+	layout.HorizontalAlignment = if centre
+		then Enum.HorizontalAlignment.Center
+		else Enum.HorizontalAlignment.Left
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, gap)
+	layout.Parent = parent
+	return layout
+end
+
+local function icon(name: string, size: number, parent: Instance, order: number): Frame
+	local f = box(`Pic_{name}`, parent)
+	f.LayoutOrder = order
+	f.Size = UDim2.fromOffset(size, size)
+	Icons.draw(name, f)
+	return f
+end
+
+local function words(text: string, size: number, parent: Instance, order: number): TextLabel
+	local label = Kit.outlined("Words", parent)
+	label.LayoutOrder = order
+	label.Text = text
+	label.TextSize = size
+	return label
+end
+
+-- A chunky button holding a picture and a few words or a number, `height` tall and as wide as its contents.
+local function picButton(
+	name: string,
+	pic: string,
+	text: string,
+	s: Sizes,
+	parent: Instance,
+	top: Color3,
+	bottom: Color3
+): TextButton
+	local b = Window.button(name, "", parent, top, bottom)
+	b.AutomaticSize = Enum.AutomaticSize.X
+	b.Size = UDim2.fromOffset(s.button, s.button) -- never narrower than tall, so a picture alone is a full tap
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 12)
+	pad.Parent = b
+	row(b, true, 6, true)
+	icon(pic, s.button - 14, b, 1)
+	if text ~= "" then
+		words(text, s.text, b, 2)
+	end
+	return b
+end
+
+local function card(name: string, parent: Instance, fill: Color3, order: number): Frame
+	local f = box(name, parent)
+	f.LayoutOrder = order
+	f.BackgroundTransparency = 0
+	f.BackgroundColor3 = fill
+	Kit.corner(f, UDim.new(0, 18))
+	Kit.stroke(f, 3)
+	return f
+end
+
+local function buffChip(r: BellViewRules.Row, s: Sizes, parent: Instance, order: number)
+	local chip = box("Buff", parent)
+	chip.LayoutOrder = order
+	chip.AutomaticSize = Enum.AutomaticSize.X
+	chip.Size = UDim2.fromOffset(0, s.icon)
+	row(chip, true, 4, true)
+	local buffIcon, buffText = r.buffIcon, r.buffText
+	if buffIcon and buffText then
+		icon(buffIcon, s.icon, chip, 1)
+		local label = words(buffText, s.small, chip, 2)
+		label.TextColor3 = Kit.GAIN_STRONG
+		local room = Instance.new("UIPadding") -- the words' outline and side bearings stay inside the chip
+		room.PaddingLeft, room.PaddingRight = UDim.new(0, 3), UDim.new(0, 4)
+		room.Parent = label
+		label.TextStrokeTransparency = 1
+		local edge = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
+		if edge then
+			edge.Color = Kit.WHITE
+		end
+	else
+		-- Jingle: its perk is an Epic crate pet's, so the tile shows the pet's star instead of a number
+		icon("Star", s.icon, chip, 1)
+	end
+	chip:SetAttribute("Says", if r.buffText then `{r.buffText} {r.say}` else r.say)
+end
+
+-- One shop or present tile: the picture, the buff, then the price button, a tick when owned, or the present's gift.
+local function tile(
+	r: BellViewRules.Row,
+	s: Sizes,
+	parent: Instance,
+	order: number,
+	present: boolean
+)
+	local fill = if present then PRESENT_FILL elseif r.pet then PET_FILL else TILE_FILL
+	local t = card(`Item_{r.id}`, parent, fill, order)
+	t.Size = UDim2.fromOffset(s.tile.X, s.tile.Y)
+	t:SetAttribute("Says", r.say)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	pad.Parent = t
+	local list = row(t, false, 4, true)
+	list.VerticalAlignment = Enum.VerticalAlignment.Top
+	icon(r.icon, s.pic, t, 1)
+	buffChip(r, s, t, 2)
+	if r.owned then
+		icon(BellViewRules.OWNED_ICON, s.button - 8, t, 3)
+		return
+	end
+	if present then
+		local b = picButton("Take", BellViewRules.PRESENT_ICON, "", s, t, GREEN_TOP, GREEN_BOTTOM)
+		b.LayoutOrder = 3
+		b:SetAttribute("Says", `Take {r.say}`)
+		b.Activated:Connect(function()
+			if BuyGuard.take(`bellPresent:{r.id}`) then
+				fire(presentListeners, r.id)
+			end
+		end)
+		return
+	end
+	local sure = armed == r.id and os.clock() - armedAt < ARM_SECONDS
+	local b: TextButton
+	if sure then
+		b = picButton("Sure", BellViewRules.OWNED_ICON, "", s, t, GREEN_TOP, GREEN_BOTTOM)
+		b:SetAttribute("Says", `Buy {r.say} for {r.priceText} bells`)
+	else
+		b = picButton(
+			"Price",
+			BellViewRules.BELL_ICON,
+			r.priceText,
+			s,
+			t,
+			if r.afford then GOLD_TOP else GREY_TOP,
+			if r.afford then GOLD_BOTTOM else GREY_BOTTOM
+		)
+		b:SetAttribute("Says", `{r.priceText} bells`)
+	end
+	b.LayoutOrder = 3
+	b.Activated:Connect(function()
+		if not r.afford then
+			return -- grey: not enough bells yet; the price stays as it is
+		end
+		if armed == r.id and os.clock() - armedAt < ARM_SECONDS then
+			armed = nil
+			if BuyGuard.take(`bellBuy:{r.id}`) then
+				fire(buyListeners, r.id)
+			end
+		else
+			armed, armedAt = r.id, os.clock()
+			local mine = r.id
+			task.delay(ARM_SECONDS, function()
+				if armed == mine then
+					armed = nil
+					EventBoothWindow.refresh()
+				end
+			end)
+		end
+		EventBoothWindow.refresh()
+	end)
+end
+
+-- The day row: the gift, the bells and the end date.
+local function dayRow(s: Sizes, parent: Instance)
+	local r = box("Day", parent)
+	r.LayoutOrder = 1
+	r.Size = UDim2.new(1, 0, 0, s.day)
+	row(r, true, s.gap * 2, true)
+	local gift: TextButton
+	if state.gift then
+		gift = picButton(
+			"Gift",
+			BellViewRules.GIFT_ICON,
+			`+{ChristmasRules.GIFT}`,
+			s,
+			r,
+			RED_TOP,
+			RED_BOTTOM
+		)
+		icon(BellViewRules.BELL_ICON, s.button - 18, gift, 3)
+		gift:SetAttribute("Says", `Take today's gift of {ChristmasRules.GIFT} bells`)
+		gift.Activated:Connect(function()
+			if state.gift and BuyGuard.take("bellGift") then
+				fire(giftListeners)
+			end
+		end)
+	else
+		-- taken today: a gift with a tick, not a button; tomorrow brings the next
+		gift = picButton("GiftTaken", BellViewRules.GIFT_ICON, "", s, r, GREY_TOP, GREY_BOTTOM)
+		gift.Active = false
+		gift.AutoButtonColor = false
+		icon(BellViewRules.OWNED_ICON, s.button - 18, gift, 3)
+		gift:SetAttribute("Says", "Today's gift is taken")
+	end
+	gift.LayoutOrder = 1
+	local have = card("Have", r, Kit.WHITE, 2)
+	have.AutomaticSize = Enum.AutomaticSize.X
+	have.Size = UDim2.fromOffset(0, s.button)
+	local havePad = Instance.new("UIPadding")
+	havePad.PaddingLeft, havePad.PaddingRight = UDim.new(0, 10), UDim.new(0, 14)
+	havePad.Parent = have
+	row(have, true, 6, true)
+	icon(BellViewRules.BELL_ICON, s.button - 12, have, 1)
+	words(state.bells, s.text, have, 2)
+	have:SetAttribute("Says", `{state.bells} bells`)
+	local ends = box("Ends", r)
+	ends.LayoutOrder = 3
+	ends.AutomaticSize = Enum.AutomaticSize.X
+	ends.Size = UDim2.fromOffset(0, s.button)
+	row(ends, true, 6, true)
+	icon(BellViewRules.CALENDAR_ICON, s.icon, ends, 1)
+	words(ChristmasRules.FINISH_TEXT, s.small, ends, 2).TextColor3 = Kit.WHITE
+end
+
+local function grid(name: string, s: Sizes, parent: Instance, order: number): Frame
+	local g = box(name, parent)
+	g.LayoutOrder = order
+	g.AutomaticSize = Enum.AutomaticSize.Y
+	g.Size = UDim2.fromScale(1, 0)
+	local layout = Instance.new("UIGridLayout")
+	layout.CellSize = UDim2.fromOffset(s.tile.X, s.tile.Y)
+	layout.CellPadding = UDim2.fromOffset(s.gap, s.gap)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = g
+	return g
+end
+
+function EventBoothWindow.refresh()
+	local w, holder = window, content
+	if w == nil or holder == nil or not w.layer.Visible then
+		return
+	end
+	local scale, short = Kit.screenScale()
+	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
+	-- every button at least MIN_TAP real px tall, and the rows and tiles grown to hold it
+	local tap = math.max(s.button, math.ceil(MIN_TAP / scale))
+	s.button = tap
+	s.day = tap + (if short then 0 else 8)
+	s.tile = Vector2.new(s.tile.X, 28 + s.pic + s.icon + tap)
+	local camera = Workspace.CurrentCamera
+	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
+	local width = math.min(s.width, screen - SCREEN_MARGIN)
+	Window.fit(w, width, s.band, s.title, s.badge)
+	for _, child in holder:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local pad = holder:FindFirstChildOfClass("UIPadding") :: UIPadding?
+	if pad then
+		pad.PaddingTop = UDim.new(0, s.pad)
+		pad.PaddingBottom = UDim.new(0, s.pad)
+		pad.PaddingLeft = UDim.new(0, s.pad)
+		pad.PaddingRight = UDim.new(0, s.pad)
+	end
+	dayRow(s, holder)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Shop"
+	scroll.LayoutOrder = 2
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 6
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.Size = UDim2.new(1, 0, 0, s.shop)
+	scroll.Parent = holder
+	local inside = box("Inside", scroll)
+	inside.AutomaticSize = Enum.AutomaticSize.Y
+	inside.Size = UDim2.new(1, -10, 0, 0)
+	local insideList = row(inside, false, s.gap, true)
+	insideList.VerticalAlignment = Enum.VerticalAlignment.Top
+	if #state.presents > 0 then
+		-- the present first: it is free, and waits until picked
+		local head = box("PresentHead", inside)
+		head.LayoutOrder = 1
+		head.AutomaticSize = Enum.AutomaticSize.X
+		head.Size = UDim2.fromOffset(0, s.icon + 8)
+		row(head, true, 8, true)
+		icon(BellViewRules.PRESENT_ICON, s.icon + 8, head, 1)
+		words("Free!", s.text, head, 2)
+		local presents = grid("Presents", s, inside, 2)
+		for index, r in state.presents do
+			tile(r, s, presents, index, true)
+		end
+	end
+	local shop = grid("Items", s, inside, 3)
+	for index, r in state.rows do
+		tile(r, s, shop, index, false)
+	end
+end
+
+function EventBoothWindow.set(new: State)
+	state = new
+	EventBoothWindow.refresh()
+end
+
+-- Shows item `id`'s price as tapped once (its tick), as a first tap does: for the UI gate's scene.
+function EventBoothWindow.arm(id: string)
+	armed, armedAt = id, os.clock()
+	EventBoothWindow.refresh()
+end
+
+function EventBoothWindow.onGift(fn: () -> ())
+	table.insert(giftListeners, fn)
+end
+
+function EventBoothWindow.onBuy(fn: (id: string) -> ())
+	table.insert(buyListeners, fn)
+end
+
+function EventBoothWindow.onPresent(fn: (id: string) -> ())
+	table.insert(presentListeners, fn)
+end
+
+function EventBoothWindow.build(root: Instance): Frame
+	local w = Window.new(BellViewRules.WINDOW, BellViewRules.TITLE, BellViewRules.BELL_ICON, root)
+	window = w
+	w.close.Activated:Connect(function()
+		w.layer.Visible = false
+	end)
+	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		armed = nil
+		EventBoothWindow.refresh()
+	end)
+	local holder = box("Booth", w.body)
+	holder.AutomaticSize = Enum.AutomaticSize.Y
+	holder.Size = UDim2.fromScale(1, 0)
+	local pad = Instance.new("UIPadding")
+	pad.Parent = holder
+	row(holder, false, 10, true)
+	content = holder
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(EventBoothWindow.refresh)
+	end
+	return w.layer
+end
+
+return EventBoothWindow

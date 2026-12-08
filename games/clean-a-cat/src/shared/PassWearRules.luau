@@ -10,8 +10,12 @@
 -- The server decides: the client sends a kind and an item (REMOTE), and only an item the save owns is ever put on.
 -- What is on stays on between seasons: it is the save's, not a season's. Pure, so tests/specs/PassWearRules.spec
 -- covers it; CatPassService runs it. Needs catPass.
+-- (christmasEvent, issue 2149) The Winter Bells outfits and spa looks (ChristmasRules.ITEMS of kind outfit or theme)
+-- fill the same two slots. They are owned in the save's bellsItems, not in Pass.items: the server shows them to these
+-- rules through `withOwned`, and only while christmasEvent is on. The window lists one only once it is owned.
 
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
+local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 
 local PassWearRules = {}
 
@@ -23,12 +27,43 @@ PassWearRules.OUTFIT_ATTRIBUTE = "PetOutfit" -- Player attribute: the outfit id 
 PassWearRules.OUTFIT = "outfit"
 PassWearRules.THEME = "theme"
 PassWearRules.KINDS = table.freeze({ "outfit", "theme" }) :: { string }
--- Every outfit and theme the game has, in the order the window shows them: the free track's first.
+-- (christmasEvent) The Winter Bells outfits and looks by kind, in the shop's order.
+local christmas: { [string]: { string } } = { outfit = {}, theme = {} }
+for _, entry in ChristmasRules.ITEMS do
+	local list = christmas[entry.kind]
+	if list then
+		table.insert(list, entry.id)
+	end
+end
+PassWearRules.CHRISTMAS = table.freeze({
+	outfit = table.freeze(christmas.outfit),
+	theme = table.freeze(christmas.theme),
+}) :: { [string]: { string } }
+-- Every outfit and theme the game has, in the order the window shows them: the free track's first, Christmas last.
+local items: { [string]: { string } } = {
+	outfit = { "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" },
+	theme = { "Mint", "Peach", "Lilac" },
+}
+for kind, list in christmas do
+	for _, id in list do
+		table.insert(items[kind], id)
+	end
+end
 PassWearRules.ITEMS = table.freeze({
-	outfit = table.freeze({ "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" }),
-	theme = table.freeze({ "Mint", "Peach", "Lilac" }),
+	outfit = table.freeze(items.outfit),
+	theme = table.freeze(items.theme),
 }) :: { [string]: { string } }
 PassWearRules.NAMES = table.freeze({
+	SantaHat = "Santa hat",
+	KnitScarf = "Knit scarf",
+	ReindeerAntlers = "Reindeer antlers",
+	ElfHat = "Elf hat",
+	SnowflakeCollar = "Snowflake collar",
+	Wreath = "Wreath",
+	StringLights = "String lights",
+	SnowyRoof = "Snowy roof",
+	LitTree = "Lit tree",
+	GingerbreadCounter = "Gingerbread counter",
 	BowTie = "Bow tie",
 	SailorHat = "Sailor hat",
 	Crown = "Crown",
@@ -69,6 +104,30 @@ end
 
 local function key(kind: string, item: string): string
 	return `{kind}:{item}`
+end
+
+-- (christmasEvent) Whether `item` is a Winter Bells outfit or look.
+function PassWearRules.isChristmas(kind: string, item: string): boolean
+	local items = PassWearRules.CHRISTMAS[kind]
+	return items ~= nil and table.find(items, item) ~= nil
+end
+
+-- (christmasEvent) `pass` as these rules should see it with the Winter Bells items `bellsItems` (a cleaned
+-- ChristmasRules owned list) owned too: a copy of its items plus those, and the same wear table, so a `set` on the
+-- view changes `pass`. Pass.items itself never gets a Christmas item, so turning christmasEvent off takes them away.
+function PassWearRules.withOwned(pass: CatPassRules.Pass, bellsItems: { string }): CatPassRules.Pass
+	local items = table.clone(pass.items)
+	for _, id in bellsItems do
+		for _, kind in PassWearRules.KINDS do
+			if PassWearRules.isChristmas(kind, id) then
+				items[key(kind, id)] = true
+			end
+		end
+	end
+	local view = table.clone(pass) :: any
+	view.items = items
+	view.wear = pass.wear
+	return view :: CatPassRules.Pass
 end
 
 -- Whether the save owns `item`.
@@ -120,16 +179,21 @@ function PassWearRules.set(pass: CatPassRules.Pass, kind: string, item: string):
 	return true
 end
 
+-- An item just gotten (a claim, or a Christmas buy or present): it goes on by itself while nothing of its kind is
+-- on. True when it did.
+function PassWearRules.putOn(pass: CatPassRules.Pass, kind: string, item: string?): boolean
+	if item == nil or table.find(PassWearRules.KINDS, kind) == nil then
+		return false
+	end
+	if PassWearRules.worn(pass, kind) ~= nil then
+		return false
+	end
+	return PassWearRules.set(pass, kind, item)
+end
+
 -- A reward just given: an outfit or theme goes on by itself while nothing of its kind is on. True when it did.
 function PassWearRules.onGiven(pass: CatPassRules.Pass, reward: CatPassRules.Reward): boolean
-	local item = reward.item
-	if item == nil or table.find(PassWearRules.KINDS, reward.kind) == nil then
-		return false
-	end
-	if PassWearRules.worn(pass, reward.kind) ~= nil then
-		return false
-	end
-	return PassWearRules.set(pass, reward.kind, item)
+	return PassWearRules.putOn(pass, reward.kind, reward.item)
 end
 
 -- What the client is sent: what is owned and what is on, for each kind.

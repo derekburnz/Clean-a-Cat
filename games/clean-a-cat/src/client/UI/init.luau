@@ -10,6 +10,8 @@
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
 --   UI.setAwayLine(text, seen) "+1,240 while away" under the coin pill on join (switch awayCoins, issue 1568)
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
+--   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
+--                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
 --   UI.setWashStage(stage)    the HUD wash step bar and tool tray for a ScrubController stage; nil hides them
 --   UI.setWashMeter(f, step) the bar that fills while the player works an area step (UI/HUD/WashMeter, switch
 --                             washMeter); f from 0 to 1, nil hides it
@@ -451,6 +453,12 @@ function UI.init()
 	end
 	windows.Helpers = HelpersWindow.build(root) -- the helpers' levels, modes and names (switch helpersWindow, 526)
 	windows.Supplies = SupplyWindow.build(root) -- the spa supplies (switch spaSupplies, issue 1616)
+	-- (christmasEvent, issue 2051) the Event Booth's gift, presents and shop, opened only by a tap on the HUD's bell
+	-- pill; required here to spare a local
+	windows.EventBooth = require(script:WaitForChild("EventBoothWindow")).build(root)
+	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).onPress(function()
+		UI.open("EventBooth")
+	end)
 	SupplyWindow.onEmpty(function()
 		UI.toast("Out of stock", "warning") -- (supplyShop, issue 1884) Use pressed with none left
 	end)
@@ -571,6 +579,11 @@ function UI.setClawSource(source: () -> (Vector3?, number))
 	ShowHow.claws(source)
 end
 
+-- (hintOnCat, issue 2105) The point on the cat the wash step works on (ScrubController.hintSpot), for the hint.
+function UI.setHintSpot(source: () -> Vector3?)
+	ShowHow.spots(source)
+end
+
 -- (stepHint) Where the bow to drag is and where it goes (ScrubController.nextBow), for the hint's drag.
 function UI.setBowSource(source: () -> (Vector3?, Vector3?))
 	ShowHow.bows(source)
@@ -593,6 +606,30 @@ end
 
 function UI.setCoinBump(k: number, shown: number?)
 	HUD.setCoinBump(k, shown)
+end
+
+-- (christmasEvent, issue 2051) Winter Bells: the HUD pill (a BellViewRules.Pill) and the Event Booth window's state
+-- (an EventBoothWindow.State). The window closes by itself if the event stops while it is open.
+function UI.setBells(pill: any, booth: any)
+	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).set(pill)
+	require(script:WaitForChild("EventBoothWindow")).set(booth)
+	local frame = windows.EventBooth
+	if frame and frame.Visible and not pill.shown then
+		frame.Visible = false
+	end
+end
+
+-- (christmasEvent) fn() on the booth's gift, fn(id) on a confirmed buy, fn(id) on a present's pick.
+function UI.onBellGift(fn: () -> ())
+	require(script:WaitForChild("EventBoothWindow")).onGift(fn)
+end
+
+function UI.onBellBuy(fn: (id: string) -> ())
+	require(script:WaitForChild("EventBoothWindow")).onBuy(fn)
+end
+
+function UI.onBellPresent(fn: (id: string) -> ())
+	require(script:WaitForChild("EventBoothWindow")).onPresent(fn)
 end
 
 -- (switch awayCoins, issue 1568) "+1,240 while away" under the coin pill, or nil; `seen` fades it out (0 to 1).

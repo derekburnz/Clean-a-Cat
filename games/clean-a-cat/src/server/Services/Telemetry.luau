@@ -8,6 +8,9 @@
 --   Telemetry.startSession(player, save) / endSession(player)  FunnelService: where this session's play time starts
 --   Telemetry.event(player, "shop_opened", 1, { "phone", "tier_2" })  a custom event, 3 fields at most
 --   Telemetry.economy(player, "coins", "source", 50, balance, "Gameplay", "quest_reward")
+--   Telemetry.onboardingV2(player, "box_opened", "phone")  (switch onboardingV2) a step of ONBOARDING_V2_STEPS
+--   Telemetry.playtimeV2(player, session, 3, "phone", first)  (switch playtimeV2) a mark of PLAYTIME_V2_MARKS
+--   Telemetry.onEvent / onOnboarding / onEconomy(fn)  FunnelService and BadgeService hear what the game logs
 --
 -- Every call is wrapped in pcall: analytics must never break gameplay. A wrong call (a bad name, a 4th field)
 -- warns in Studio and the log and is not sent. In Studio the last LOG_SIZE calls are kept in Telemetry.recent for QA.
@@ -23,6 +26,8 @@ local SplitRules = require(Shared:WaitForChild("SplitRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
 
 local FUNNEL_FLAG = "onboardingFunnel"
+local V2_FLAG = "onboardingV2" -- onboarding_v2, stuck and left_at_v2 (issue 2061)
+local PLAYTIME_V2_FLAG = "playtimeV2" -- playtime_v2 (issue 2061)
 
 local Telemetry = {}
 
@@ -119,11 +124,24 @@ end
 
 -- A step of the first session funnel (TelemetryRules.ONBOARDING_STEPS), once per save, behind the switch
 -- onboardingFunnel. The first time, a milestone_time event follows with the seconds played to reach it.
+type OnboardingListener = (player: Player, stepName: string) -> ()
+local onboardingListeners: { OnboardingListener } = {}
+
+-- (issue 2061) fn(player, stepName) on every onboarding_v1 step a feature reports, switch on or off and before the
+-- once per save check, so onboarding_v2 can reuse a step (first_customer, first_build_started) with no new hook in
+-- the feature. Each runs in its own thread.
+function Telemetry.onOnboarding(fn: OnboardingListener)
+	table.insert(onboardingListeners, fn)
+end
+
 function Telemetry.onboarding(player: Player, stepName: string): boolean
 	local step = TelemetryRules.stepNumber(stepName)
 	if step == nil then
 		warn(`Telemetry: {stepName} is not an onboarding step`)
 		return false
+	end
+	for _, fn in onboardingListeners do
+		task.spawn(fn, player, stepName)
 	end
 	if not LiveFlags.isOn(FUNNEL_FLAG) then
 		return false
@@ -175,6 +193,66 @@ function Telemetry.playtime(
 	return true
 end
 
+-- (switch onboardingV2, issue 2061) A step of onboarding_v2 (TelemetryRules.ONBOARDING_V2_STEPS), once per save, on
+-- Roblox's own onboarding funnel (Creator Hub > Analytics > Funnels > Onboarding). Field 1 is the device
+-- (TelemetryRules.DEVICES); no name or id is ever sent. True when it was sent.
+function Telemetry.onboardingV2(player: Player, stepName: string, device: string): boolean
+	local step = TelemetryRules.v2StepNumber(stepName)
+	if step == nil then
+		warn(`Telemetry: {stepName} is not an onboarding_v2 step`)
+		return false
+	end
+	if not LiveFlags.isOn(V2_FLAG) then
+		return false
+	end
+	local save = DataService.get(player)
+	if save == nil or not TelemetryRules.inFunnelV2(save.funnel, step, save.playSeconds) then
+		return false
+	end
+	local custom = TelemetryRules.fields({
+		if table.find(TelemetryRules.DEVICES, device) then device else "unknown",
+	})
+	if not TelemetryRules.markOnce(save.funnel, `{TelemetryRules.ONBOARDING_V2}:{step}`) then
+		return false
+	end
+	remember(`funnel {TelemetryRules.ONBOARDING_V2} {step} {stepName}`)
+	send(`funnel {TelemetryRules.ONBOARDING_V2}`, function()
+		AnalyticsService:LogOnboardingFunnelStepEvent(player, step, stepName, custom)
+	end)
+	return true
+end
+
+-- (switch playtimeV2, issue 2061) A mark of playtime_v2 (TelemetryRules.PLAYTIME_V2_MARKS), once per session
+-- (FunnelService keeps which). Fields: the device, and whether this is the save's first session.
+function Telemetry.playtimeV2(
+	player: Player,
+	session: string,
+	step: number,
+	device: string,
+	firstSession: boolean
+): boolean
+	local mark = TelemetryRules.PLAYTIME_V2_MARKS[step]
+	if mark == nil or not LiveFlags.isOn(PLAYTIME_V2_FLAG) then
+		return false
+	end
+	local custom = TelemetryRules.fields({
+		if table.find(TelemetryRules.DEVICES, device) then device else "unknown",
+		if firstSession then "first_session" else "later_session",
+	})
+	remember(`funnel {TelemetryRules.PLAYTIME_V2} {step} {mark.name}`)
+	send(`funnel {TelemetryRules.PLAYTIME_V2}`, function()
+		AnalyticsService:LogFunnelStepEvent(
+			player,
+			TelemetryRules.PLAYTIME_V2,
+			session,
+			step,
+			mark.name,
+			custom
+		)
+	end)
+	return true
+end
+
 -- A side event the client reported (TelemetryRules.CLIENT_EVENTS), once per save for each name and detail, behind
 -- onboardingFunnel. Value: the seconds played so far.
 function Telemetry.clientEvent(player: Player, name: string, detail: string)
@@ -216,8 +294,9 @@ end
 
 -- (badges, issue 2054) Functions told of every custom event, so a feature can count something the game already
 -- logs (BadgeService counts wash_done and wash_stars) without a hook in the code that logs it. Each runs in its own
--- thread, so an error there never stops the event.
-type Listener = (player: Player, name: string, value: number?) -> ()
+-- thread, so an error there never stops the event. `fields` are the event's own short words (FunnelService reads
+-- visitor_result's "washed"); a listener must not change them.
+type Listener = (player: Player, name: string, value: number?, fields: { string }?) -> ()
 local listeners: { Listener } = {}
 
 function Telemetry.onEvent(fn: Listener)
@@ -236,12 +315,27 @@ function Telemetry.event(player: Player, name: string, value: number?, fields: {
 		return
 	end
 	for _, fn in listeners do
-		task.spawn(fn, player, name, value)
+		task.spawn(fn, player, name, value, fields)
 	end
 	remember(`event {name} {value or 1}`)
 	send(`event {name}`, function()
 		AnalyticsService:LogCustomEvent(player, name, value or 1, custom)
 	end)
+end
+
+type EconomyListener = (
+	player: Player,
+	currency: string,
+	flow: "source" | "sink",
+	transactionType: string,
+	sku: string
+) -> ()
+local economyListeners: { EconomyListener } = {}
+
+-- (issue 2061) fn(player, currency, flow, transactionType, sku) on every economy event, so onboarding_v2's
+-- first_tool_bought hears a supply bought with coins. Each runs in its own thread.
+function Telemetry.onEconomy(fn: EconomyListener)
+	table.insert(economyListeners, fn)
 end
 
 -- Currency in (a source) or out (a sink). transactionType is an Enum.AnalyticsEconomyTransactionType name, such
@@ -263,6 +357,9 @@ function Telemetry.economy(
 	if custom == nil then
 		warn(`Telemetry: economy {sku}: {reason}`)
 		return
+	end
+	for _, fn in economyListeners do
+		task.spawn(fn, player, currency, flow, transactionType, sku)
 	end
 	remember(`economy {flow} {currency} {amount} {sku}`)
 	send(`economy {sku}`, function()

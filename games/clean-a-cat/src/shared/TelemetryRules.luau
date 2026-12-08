@@ -159,4 +159,149 @@ function TelemetryRules.isDay2(createdAt: number, now: number): boolean
 	return math.floor(now / day) == math.floor(createdAt / day) + 1
 end
 
+-- (switch onboardingV2, issue 2061) onboarding_v2: the first five minutes step by step, from Growth-Agent's funnels
+-- plan (shared folder growth/funnels-plan-2026-12-08.md). One step per thing the player does, in the order the game
+-- leads them, logged once per save with Roblox's own onboarding funnel (LogOnboardingFunnelStepEvent), field 1 the
+-- device. Steps 3, 12, 21 and 23 are things the game does: a player who quits while waiting shows there. Roblox
+-- counts a skipped step as done, so a step a switch takes out (no box, no carry) never shows as a cliff.
+-- onboarding_v1 keeps running beside it until v2 has run a week. Changing a step once live has logged it means a
+-- new name (onboarding_v3).
+TelemetryRules.ONBOARDING_V2 = "onboarding_v2"
+TelemetryRules.ONBOARDING_V2_STEPS = table.freeze({
+	"joined", -- 1 a brand new save loaded
+	"loaded", -- 2 the client can move (client)
+	"box_seen", -- 3 the server holds the kitten for the box: the truck scene plays (SudsBox true)
+	"box_opened", -- 4 the box tapped open (the box_opened event)
+	"suds_picked", -- 5 Suds in the player's arms: the "Wash him" tip showed (client hint_shown wash)
+	"suds_in_tub", -- 6 Suds handed to the tub (SudsBox false to nil)
+	"first_scrub", -- 7 the first rub (client)
+	"first_step_done", -- 8 Suds's second wash step started, so his first is done (save.met)
+	"suds_clean", -- 9 all his scrub steps done (client: the server's CatStage left dirty)
+	"suds_photo", -- 10 his photo taken (onboarding_v1 first_photo while the save's kitten is in the box stage); the
+	-- plan's suds_bow, renamed: Suds never gets a bow (SudsRules.NO_BOWS)
+	"spa_opened", -- 11 he is named and his "Open the spa!" card shows (save.suds DONE, the same second as his photo)
+	"customer_seen", -- 12 the first customer handed a cat over (onboarding_v1 first_customer)
+	"customer_cat_taken", -- 13 took a customer's cat from the counter (CarryCat arms)
+	"customer_cat_in_tub", -- 14 put it in the tub (CarryCat arms to nil)
+	"customer_cat_done", -- 15 its scrub done (client: CatStage left dirty, not the kitten)
+	"first_coins", -- 16 the first customer wash paid: coins and stars (wash_done)
+	"cat_2_done", -- 17 the second customer wash paid
+	"first_tool_bought", -- 18 the first tool, bow or supply bought with coins
+	"index_opened", -- 19 the Cat Index window opened (client)
+	"cat_3_done", -- 20 the third customer wash paid
+	"checkin_seen", -- 21 the check in card showed (client)
+	"checkin_claimed", -- 22 a check in day claimed
+	"visitor_seen", -- 23 a special visitor's cat at the counter (CarryKind a special cat)
+	"visitor_cat_done", -- 24 a special visitor's cat washed (visitor_result washed)
+	"crate_got", -- 25 the first crate earned (crate_earned)
+	"crate_opened", -- 26 a crate opened (crate_opened)
+	"pet_out", -- 27 a pet placed beside someone (a save pet with a slot)
+	"cat_5_done", -- 28 the fifth customer wash paid
+	"first_build_started", -- 29 the first build started (onboarding_v1 first_build_started)
+	"helper_hired", -- 30 the first helper hired
+})
+-- Steps the client reports (ReportStep with no detail) for onboarding_v2 only; wash_clean becomes suds_clean or
+-- customer_cat_done on the server. A lie only moves our own chart.
+TelemetryRules.CLIENT_STEPS_V2 = table.freeze({ "index_opened", "checkin_seen", "wash_clean" })
+-- How many paid customer washes the save has had are counted to here, then no more (cat_5_done is the last).
+TelemetryRules.WASH_STEPS = table.freeze({
+	[1] = "first_coins",
+	[2] = "cat_2_done",
+	[3] = "cat_3_done",
+	[5] = "cat_5_done",
+})
+TelemetryRules.WASH_COUNT_MAX = 5
+
+-- The step's number in onboarding_v2, or nil for a name not in it.
+function TelemetryRules.v2StepNumber(name: string): number?
+	return table.find(TelemetryRules.ONBOARDING_V2_STEPS, name)
+end
+
+-- The same rule as inFunnel for onboarding_v2: joined only for a brand new save, later steps only for a save that
+-- logged it, so a save from before the switch went on never looks like a first session.
+function TelemetryRules.inFunnelV2(
+	logged: { [string]: boolean },
+	step: number,
+	playSeconds: number
+): boolean
+	if step == 1 then
+		return playSeconds <= 0
+	end
+	return logged[`{TelemetryRules.ONBOARDING_V2}:1`] == true
+end
+
+-- The highest onboarding_v2 step this save has logged: its number and name, or 0 and "none".
+function TelemetryRules.lastStepV2(logged: { [string]: boolean }): (number, string)
+	for step = #TelemetryRules.ONBOARDING_V2_STEPS, 1, -1 do
+		if logged[`{TelemetryRules.ONBOARDING_V2}:{step}`] then
+			return step, TelemetryRules.ONBOARDING_V2_STEPS[step]
+		end
+	end
+	return 0, "none"
+end
+
+-- The device a client says it plays on: one of DEVICES. Field 1 of every onboarding_v2 step and of stuck and
+-- left_at_v2. "unknown" when the client never said (an old client, or it left first).
+TelemetryRules.DEVICES = table.freeze({ "phone", "tablet", "computer", "console", "vr", "unknown" })
+TelemetryRules.DEVICE_WAIT = 15 -- seconds the first steps wait for the client's device before going as "unknown"
+TelemetryRules.PHONE_SIDE = 600 -- a touch screen whose short side is under this many pixels is a phone
+
+-- The device from what the client sees: its PreferredInput name ("Touch", "KeyboardAndMouse", "Gamepad"), the
+-- screen's short side in pixels, whether it is a TV (ten foot) interface and whether VR is on.
+function TelemetryRules.deviceFrom(
+	input: string,
+	shortSide: number,
+	tenFoot: boolean,
+	vr: boolean
+): string
+	if vr then
+		return "vr"
+	elseif tenFoot then
+		return "console"
+	elseif input == "Touch" then
+		return if shortSide < TelemetryRules.PHONE_SIDE then "phone" else "tablet"
+	end
+	return "computer"
+end
+
+-- (switch playtimeV2) playtime_v2: the first five minutes of every session, finer than playtime_v1. Step 1 is the
+-- first input, then every 15 s to 2 minutes, then every 30 s to 5 minutes. Once per session.
+TelemetryRules.PLAYTIME_V2 = "playtime_v2"
+local marksV2: { Mark } = { { name = "moved" } }
+for seconds = 15, 120, 15 do
+	table.insert(marksV2, { name = `sec_{seconds}`, seconds = seconds })
+end
+for seconds = 150, 300, 30 do
+	table.insert(marksV2, { name = `sec_{seconds}`, seconds = seconds })
+end
+TelemetryRules.PLAYTIME_V2_MARKS = table.freeze(marksV2)
+
+-- The marks of `list` reached by `elapsed` seconds that `logged` does not have yet, in order (playtimeDue for any
+-- list of marks).
+function TelemetryRules.marksDue(
+	list: { Mark },
+	elapsed: number,
+	logged: { [number]: boolean }
+): { number }
+	local due = {}
+	for step, mark in list do
+		local seconds = mark.seconds
+		if seconds ~= nil and elapsed >= seconds and not logged[step] then
+			table.insert(due, step)
+		end
+	end
+	return due
+end
+
+-- (switch onboardingV2) stuck: in the first STUCK_WINDOW seconds of the save's first session, no new onboarding_v2
+-- step for STUCK_SECONDS. Logged once for each last step, so one stall is one event.
+TelemetryRules.STUCK_SECONDS = 30
+TelemetryRules.STUCK_WINDOW = 300
+
+-- True when a player whose session is `elapsed` seconds old and whose last onboarding_v2 step came `sinceStep`
+-- seconds ago counts as stuck.
+function TelemetryRules.isStuck(elapsed: number, sinceStep: number): boolean
+	return elapsed <= TelemetryRules.STUCK_WINDOW and sinceStep >= TelemetryRules.STUCK_SECONDS
+end
+
 return TelemetryRules

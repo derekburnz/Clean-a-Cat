@@ -34,6 +34,7 @@ local ToolRow = require(script:WaitForChild("ToolRow"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 local WashDraft = require(Shared:WaitForChild("WashDraft"))
 
+local BellPill = require(script:WaitForChild("BellPill"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script:WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -81,6 +82,14 @@ local function sayOf(step: Step): string
 		return "Drag a bow onto the cat"
 	end
 	return step.say
+end
+-- A step's picture now: the Bubble Bath shows the soap bar while Foam up is its own step (switch foamSplit, issue
+-- 2074; WashDraft.bathIcon).
+local function iconOf(step: Step): string
+	if step.stage == "bath" then
+		return WashDraft.bathIcon(LiveFlags.isOn)
+	end
+	return step.icon
 end
 HUD.STEPS = {
 	{ stage = "dirty", icon = "Sponge", say = "Scrub the mud" },
@@ -310,6 +319,7 @@ local function redraw()
 	p.coinIcon.Size = UDim2.fromOffset(s.coinIcon, s.coinIcon)
 	p.coinText.TextSize = s.coinText
 	p.coinText.Text = Wallet.format(coinShown or coins)
+	BellPill.fit(s.coinIcon, scale) -- (christmasEvent) the bells inside the pill
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
 	-- (awayCoins) for its ten seconds the join's "+N while away" is what the tag says; the friends come back after
 	local inviting = invite.on and awayLine == nil
@@ -370,7 +380,10 @@ local function redraw()
 	local bowStep = stage == BOW_STAGE and LiveFlags.isOn(BOW_CLEAR_FLAG)
 	if washing and not bowStep then
 		for _, index in shown do
-			table.insert(listSteps, { icon = HUD.STEPS[index].icon, say = sayOf(HUD.STEPS[index]) })
+			table.insert(
+				listSteps,
+				{ icon = iconOf(HUD.STEPS[index]), say = sayOf(HUD.STEPS[index]) }
+			)
 		end
 	end
 	StepList.set(listSteps, current or 0)
@@ -436,7 +449,7 @@ local function redraw()
 		local fade = at < current
 		if p.faded[index] ~= fade then
 			p.faded[index] = fade
-			Icons.draw(HUD.STEPS[index].icon, iconBox, fade)
+			Icons.draw(iconOf(HUD.STEPS[index]), iconBox, fade)
 		end
 	end
 end
@@ -468,6 +481,8 @@ function HUD.build(rootFrame: Frame)
 	Icons.draw("Coins", coinIcon)
 	local coinText = outlined("Amount", coinsFrame)
 	coinText.LayoutOrder = 2
+	-- (christmasEvent, issue 2051) the Winter Bells count and day bar after the coins, only while the event runs
+	BellPill.build(coinsFrame, 3)
 
 	-- Friend chip, under the coins (switch friendBonus): "2 friends · +20%".
 	local friendsFrame, friendsScale =
@@ -619,7 +634,7 @@ function HUD.build(rootFrame: Frame)
 		iconBox.AnchorPoint = Vector2.new(0.5, 0.5)
 		iconBox.Position = UDim2.fromScale(0.5, 0.5)
 		iconBox.Parent = face
-		Icons.draw(step.icon, iconBox)
+		Icons.draw(iconOf(step), iconBox)
 		faded[index] = false
 		-- a green tick on a finished step's slot, with the tick list's switch on (washChecklist)
 		local slotTick = Instance.new("TextLabel")
@@ -890,7 +905,7 @@ function HUD.toolIcon(): string?
 	end
 	for _, step in HUD.STEPS do
 		if step.stage == now then
-			return step.icon
+			return iconOf(step)
 		end
 	end
 	return nil
