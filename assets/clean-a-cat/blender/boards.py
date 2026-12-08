@@ -29,6 +29,7 @@ import math
 from mathutils import Matrix, Vector
 
 import rbx_export
+import stand_cats
 from common import Builder
 from stations import _tris
 
@@ -221,11 +222,16 @@ def treats_board_rbx_extras():
 # The codes stall (#1769): a small striped booth on the street with a gift tag for a sign and a cat behind the
 # counter. A tap there opens the store on Codes; stepping in alone opens nothing. 3.4 wide, the pivot on the ground at
 # the middle, the front at -Y here. `_Screen` is the tag's cream face (part Screen) and `_CodesCircle` the soft ring
-# on the pavement in front (see-through, the exporter's walk-in circle). The keeper is a few blocks, part of the stall.
+# on the pavement in front (see-through, the exporter's walk-in circle). The keeper (issue 2323) is our own standing
+# cat on a step behind the counter, jointed like any cat (`_Keeper_Head`, `_Keeper_Tail` ...): stand_cats.py.
 STALL = "CleanACat_Prop_CodeStall"
 rbx_export.MODEL_PROPS["_CodeStall"] = {"ModelStreamingMode": "Atomic"}
 STALL_W, STALL_D, STALL_TOP = 3.4, 1.6, 2.4
 RING_Y, RING_R = -2.6, 1.7
+# the keeper (issue 2323): a marmalade cat in a butter smock, the gift tag's colour, a little right of the middle
+KEEPER = dict(rarity="Common", pattern="solid", fur="fur_marmalade", second="fur_marmalade", eyes="eye_mint",
+              muzzle="fur_cream", socks="fur_cream", eye_k=1.08, smock=("pastel_butter", "offwhite"), scale=1.45)
+KEEPER_X = 0.6
 
 
 def build_code_stall(mat):
@@ -242,16 +248,6 @@ def build_code_stall(mat):
         b.box((-(w + 0.6) / 2 + sw * (i + 0.5), -0.1, STALL_TOP + 2.55 + 0.004 * (i % 2)),
               (sw + 0.004 * (i % 2), d + 1.0, 0.2 + 0.03 * (i % 2)), "spa_mint" if i % 2 else "offwhite", bevel=False,
               rot=(math.radians(12), "X"))
-    # the keeper cat behind the counter: chest, head, ears, eyes and nose, looking out over the top
-    kz, ky = STALL_TOP + 0.0, d / 2 + 0.5             # it stands on the ground behind the counter, looking over it
-    b.box_base((0.5, ky, 0.0), (0.9, 0.7, kz + 0.5), "fur_marmalade", bevel=False)
-    b.box_base((0.5, ky - 0.1, kz + 0.45), (1.1, 0.9, 0.85), "fur_marmalade", bevel=False)
-    for sx in (1, -1):
-        b.pyramid((0.5 + sx * 0.36, ky - 0.05, kz + 1.28), 0.36, 0.34, "fur_marmalade")
-        b.box((0.5 + sx * 0.25, ky - 0.56, kz + 0.95), (0.13, 0.04, 0.2), "fur_ink", bevel=False)
-    b.box((0.5, ky - 0.56, kz + 0.76), (0.12, 0.05, 0.08), "nose_bubblegum", bevel=False)
-    for sx in (1, -1):                                                                      # its paws on the counter
-        b.box_base((0.5 + sx * 0.25, d / 2 - 0.1, STALL_TOP + 0.01), (0.26, 0.5, 0.16), "fur_marmalade", bevel=False)
     # the gift tag: a butter tag on a string from the roof's front, a hole at its top and a bow on it
     tz = STALL_TOP + 1.55
     b.box((-0.85, -d / 2 - 0.2, tz + 0.75), (0.05, 0.05, 0.6), "fur_ink", bevel=False)      # the string
@@ -264,7 +260,10 @@ def build_code_stall(mat):
     r = Builder()
     r.cyl_base((0, RING_Y, 0.0), RING_R, 0.08, "pastel_butter", segments=16, bevel=False)
     ring = _tris(r.finalize(STALL + "_CodesCircle", mat, bevel=0))
-    return [main, screen, ring]
+    # the keeper (issue 2323): our own standing cat on a step behind the counter, waving (stand_cats.py)
+    kept, _top = stand_cats.keeper(mat, STALL + "_Keeper", KEEPER, KEEPER_X, -0.05 + (d + 0.3) / 2, STALL_TOP,
+                                   wave=-1, step=("spa_mint", "offwhite"))   # the paw toward the middle, under the tag
+    return [main, screen, ring] + kept
 
 
 def code_stall_rbx_extras():
@@ -273,6 +272,6 @@ def code_stall_rbx_extras():
 
 
 ASSETS = {TOOLS: (build_tools_board, 1800), BUILD: (build_build_board, 900), TREATS: (build_treats_board, 400),
-          STALL: (build_code_stall, 500)}
+          STALL: (build_code_stall, 1800)}
 EXTRAS = {TOOLS: tools_board_rbx_extras, BUILD: build_board_rbx_extras, TREATS: treats_board_rbx_extras,
           STALL: code_stall_rbx_extras}
