@@ -1,0 +1,39 @@
+# Code map: feature to real files
+
+Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped from the code on 2026-12-08. The triager (Sync-Agent) lists issue files from this map and greps to confirm. **A task thread that finds an issue's files were wrong fixes the matching line here in its PR.** Search a name with `grep -rln <Name> games/clean-a-cat/src`.
+
+## The visit and the wash
+- A cat's visit (scrub the mud, brush, bow, photo) on the client: `client/Controllers/ScrubController.luau`; its rules `shared/ScrubRules.luau`, `shared/SpaRules.luau`; the server checks and pays in `server/Services/SpaService.luau`. Switch `scrubPrototype`.
+- The hand wash minigame screen, its steps and the fill bar: `client/Controllers/WashScreenController.luau`, `shared/WashScreenRules.luau`, `shared/WashMeter.luau`, `client/UI/HUD/WashMeter.luau`, `shared/WashPace.luau`, `shared/WashDraft.luau`, `shared/WashSidesRules.luau`, `shared/StepWords.luau` (the step line's words).
+- Wash close-up view and camera: `client/Spa/WashView.luau`, `client/Effects/WashCamera.luau`, `client/Spa/WashQuiet.luau` (quiet while washing).
+- Tool pick up, the tool on the cat, the held tool and the tool row: `client/Spa/PickTool.luau`, `shared/PickToolRules.luau`, `client/Spa/ToolOnCat.luau`, `client/UI/HUD/HeldTool.luau`, `client/UI/HUD/ToolRow.luau`, `client/Controllers/ToolRowController.luau`, `shared/ToolRules.luau`, `server/Services/ToolService.luau`, `client/Effects/PickupPointer.luau`.
+- Foam and rinse: `client/Effects/FoamStick.luau`, `FoamBuild.luau`, `FoamDrop.luau`, `shared/RinseRules.luau`. Wash pops: `client/Controllers/WashPopsController.luau`, `client/Effects/WashPops.luau`.
+- Stars, heart bar and the result card: `shared/FiveStarRules.luau`, `shared/HeartRules.luau`, `shared/RecapRules.luau`, `client/UI/Recap.luau`, `client/Controllers/RecapController.luau`, `client/Controllers/HeartController.luau`; pay in `server/Services/SpaService.luau`.
+
+## Spa, tub and town
+- Tub look (Wood to Porcelain) and its build: `server/Services/TubLookService.luau`, `shared/TubLookRules.luau`, `client/Effects/TubLife.luau`; the room tub also reacts in `client/Controllers/ScrubController.luau` and `client/Controllers/EffectsController.luau`.
+- Stations and build pads: `server/Services/StationService.luau`, `shared/SpaLayout.luau`; builds: `shared/BuildRules.luau`, `shared/BuildLineRules.luau`.
+- Plots and visits: `server/Services/PlotService.luau`, `server/Services/VisitService.luau`, `shared/VisitRules.luau`, `client/Controllers/PlotController.luau`.
+- Town ring and one tap travel: `server/Services/TownMapService.luau`, `shared/TownMapRules.luau`, `shared/SpaLayout.luau`, `server/Services/PlotService.luau`.
+- Winter Bells: `server/Services/BellService.luau`, `shared/ChristmasRules.luau`, `shared/BellPillRules.luau`, `client/UI/EventBanner.luau`, `shared/EventRules.luau`, `server/Services/EventService.luau`.
+
+## Pop-ups and asks
+- The ask queue (one at a time, off while washing): `client/Controllers/AskController.luau`, `shared/AskRules.luau`; callers: `LikeAskController`, `FavouriteAskController`, `NotifyAskController`, `StarterController`, `CoinOfferController`, `HelperPopupController`, `GiftCardController`, `VisitorController`.
+- Quiet HUD in the first session: `client/Controllers/FirstCalmController.luau`, `client/Controllers/PromptController.luau`.
+- HUD, toasts and windows: `client/UI/init.luau`, `client/UI/ToastCard.luau`, `shared/ToastRules.luau`, `client/Controllers/HudController.luau`, `client/Controllers/UIController.luau`.
+
+## Items and rewards
+- Crates and odds: `shared/CrateRules.luau`, `shared/CrateViewRules.luau`, `server/Services/CrateShopService.luau`, `client/UI/CrateWindow.luau`, `client/Controllers/CrateController.luau`.
+- Gifts, check in, return gift: `server/Services/GiftService.luau`, `shared/GiftRules.luau`, `server/Services/CheckinService.luau`, `shared/CheckinRules.luau`, `server/Services/ReturnGiftService.luau`, `shared/ReturnGiftRules.luau`.
+- Pets and the Cat Index: `server/Services/PetService.luau`, `server/Services/IndexService.luau`, `shared/IndexRules.luau`, `client/UI/PetsWindow.luau`, `client/UI/CatIndex.luau`.
+- CatPass and the starter pack: `server/Services/CatPassService.luau`, `shared/CatPassRules.luau`, `server/Services/StarterService.luau`, `shared/StarterRules.luau`.
+
+## People and places in the spa
+- Customers, line and counter: `client/Controllers/CustomerLineController.luau`, `client/Effects/CustomerFigure.luau`, `CustomerMotion.luau`, `shared/CounterRules.luau`, `server/Services/CounterGrowService.luau`, `server/Services/FigureService.luau`.
+- Helpers and workers: `server/Services/WorkerService.luau`, `shared/WorkerRules.luau`, `client/Controllers/HelpersController.luau`, `client/UI/HelpersWindow.luau`. Hotel: `server/Services/HotelService.luau`, `shared/HotelRules.luau`.
+- First session and tutorial: `client/Controllers/OpeningController.luau`, `client/Effects/OpeningScene.luau`, `server/Services/GuideService.luau`, `shared/GuideRules.luau`, `shared/FirstTaskRules.luau`, `server/Services/QuestService.luau`, `shared/QuestRules.luau`.
+
+## Shared plumbing
+- Save fields and saving: `shared/SaveSchema.luau`, `server/Services/DataService.luau`. Remotes: `shared/Remotes.luau`, `server/Services/NetService.luau`. Live switches: `shared/LiveFlags.luau`, `server/Services/LiveFlagService.luau`, `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt`.
+- Funnels and feedback: `server/Services/FunnelService.luau`, `client/Controllers/FunnelController.luau`, `server/Services/FeedbackService.luau`, `client/UI/FeedbackCard.luau`.
+- Models and pictures are not code: see `assets/clean-a-cat/{blender,exports,rbx,ui}/`; badge and icon pictures are made with Pillow scripts, not Blender (check the folder for the script).
