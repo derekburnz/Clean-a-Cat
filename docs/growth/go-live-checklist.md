@@ -84,6 +84,7 @@ Dependencies to respect: `notifyAsk`, `longBuildOffer` and `pillBell` need the l
 ### Switch lines
 (One line per switch, newest last: key, what it needs, when it may go live.)
 - `townBoards` (issue 2049, update of the issue 2127 line): needs `townRing`. The boards now show real top 10s (Washers, Collectors, Best spa; all time and this week) from OrderedDataStores, the player's own place at the foot and a gold crown on each all time leader. Live may go on with or after `townRing`, once Derek has seen the boards fill on dev. Washers counts hand washes from the day the switch is on, so turn it on live early rather than late.
+- `townStall` (issue 2050): needs `townRing`, and `pets`, `spaSupplies` and `buildCatalogue` for its three slots; the stall now sells a pet, a supply bundle and a decor piece built at once, each once per player per 3 hour restock, coins only. Live after Derek has bought one of each on dev and seen the restock time on the card.
 
 ## 4. After each group and at the end
 - Growth-Agent reads first-session drops, funnel steps and the like percentage with its vote count (a small count is a direction only), by device. Day 1 return comes a day later. Thresholds are written before the first read (`library/areas/growth/benchmark-sheet.md`).
