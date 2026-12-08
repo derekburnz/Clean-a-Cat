@@ -158,6 +158,11 @@ Remotes.ClientToServer = {
 	"ReportOptIn", -- (result: one of NotifyRules.RESULTS)  1 a second; logged as notify_opt_in, nothing else changes
 	-- Invite chip (VisitService, behind inviteChip, issue 1776).
 	"ReportInvite", -- (result: one of FriendViewRules.INVITE_RESULTS)  1 a second (burst 2); switch on; logged as invite_shown or invite_opened, nothing else changes
+	-- Friend washes (FriendWashService, behind friendWash, issue 2059).
+	"RequestFriendWash", -- ()  1 a second (burst 2); switch on, both saves loaded, the character within FriendWashRules.REACH
+	-- of another player's tub, Roblox friends, that spa open to visitors, nobody helping there, the helper not helping
+	-- elsewhere and under today's FriendWashRules.DAY_CAP: starts a friend wash of the first customer that player's
+	-- helpers may take; paid on the server only once the helper stayed by the tub until it filled
 	-- Scene skips (SplitService, behind sceneSkip, issue 1398).
 	"ReportSkip", -- (scene: one of SceneSkips.SCENES, seconds: number, step: number)  1 a second (burst 3); switch on;
 	-- logged as scene_skip with the seconds watched; nothing else changes
@@ -193,6 +198,10 @@ Remotes.ClientToServer = {
 	-- the table, true: it was picked up. catId must be the player's cat in the tub with its hand work still on the
 	-- clock. The server measures the wait itself and takes it off the wash's seconds, at most
 	-- PickToolRules.CREDIT_MAX a pick and MAX_PICKS picks a wash; a wait with work reported inside it earns nothing
+	-- Spa hearts (SpaHeartService, behind spaHearts, issue 2187).
+	"LikeSpa", -- (slot: int 1..SpaLayout.PLOT_COUNT)  1 a second, bursts of 2; switch on, plots placed, another player's
+	-- spa with their save loaded, both with real user ids, the character within SpaHeartRules.REACH studs of that spa's
+	-- heart sign, not liked before (SpaHeartRules.canLike): one heart more in the owner's save; no reward
 }
 
 -- Server -> client.
@@ -239,6 +248,8 @@ Remotes.ServerToClient = {
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view
 	-- after every spa report, so a client whose step was refused falls back to it instead of getting stuck
+	"SpaHeartLiked", -- (slots: { number })  (spaHearts, issue 2187) the plot slots whose current owner this player has
+	-- liked, to that player alone, whenever it changes; no names or ids
 }
 
 function Remotes.folder(): Folder

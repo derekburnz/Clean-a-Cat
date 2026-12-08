@@ -5,7 +5,10 @@
 -- (UI/EventBoothWindow): the daily gift, a waiting day 7, 14 or 21 present, and the shop of ChristmasRules.ITEMS,
 -- each a picture, a bell price and its buff as a picture and a number. Bells are never sold, so nothing here shows
 -- Robux. Pure, so tests/specs/BellViewRules.spec.luau covers it.
+-- (collectionBonus, issue 2191) With that switch on an item has no buff of its own: an outfit or look's tile shows
+-- what it adds to the collection bonus (CollectionRules.PER_ITEM, the luck picture), the pet its star as before.
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
 
 local BellViewRules = {}
 
@@ -128,9 +131,20 @@ function BellViewRules.cleanOwned(raw: unknown): { string }
 	return ChristmasRules.cleanOwned(raw)
 end
 
-local function rowOf(item: ChristmasRules.Item, owned: { string }, bells: number): Row
+local function rowOf(
+	item: ChristmasRules.Item,
+	owned: { string },
+	bells: number,
+	collection: boolean?
+): Row
 	local has = table.find(owned, item.id) ~= nil
 	local buff = item.buff
+	local amount = item.amount
+	if collection then
+		local counts = CollectionRules.bellCounts(item.id)
+		buff = if counts then CollectionRules.PERK else nil
+		amount = if counts then CollectionRules.PER_ITEM else nil
+	end
 	return {
 		id = item.id,
 		icon = BellViewRules.icon(item.id),
@@ -138,7 +152,9 @@ local function rowOf(item: ChristmasRules.Item, owned: { string }, bells: number
 		price = item.price,
 		priceText = BellViewRules.format(item.price),
 		buffIcon = if buff then BellViewRules.BUFF_ICON[buff] else nil,
-		buffText = BellViewRules.buffText(item.amount),
+		buffText = if collection and amount
+			then CollectionRules.percent(amount)
+			else BellViewRules.buffText(amount),
 		owned = has,
 		afford = not has and bells >= item.price,
 		pet = item.kind == "pet",
@@ -146,24 +162,25 @@ local function rowOf(item: ChristmasRules.Item, owned: { string }, bells: number
 end
 
 -- The shop's rows in ChristmasRules.ITEMS order, each with whether it is owned and whether the bells cover it.
-function BellViewRules.rows(owned: { string }, bells: unknown): { Row }
+-- `collection` is the switch collectionBonus.
+function BellViewRules.rows(owned: { string }, bells: unknown, collection: boolean?): { Row }
 	local have = if type(bells) == "number" then bells else 0
 	local out = {}
 	for _, item in ChristmasRules.ITEMS do
-		table.insert(out, rowOf(item, owned, have))
+		table.insert(out, rowOf(item, owned, have, collection))
 	end
 	return out
 end
 
 -- The present's choices while one waits (Player attribute BellPresentReady), else none: the cheapest items not
 -- owned, as the server picks them (ChristmasRules.presentChoices). Free, so `afford` is true.
-function BellViewRules.presents(waiting: unknown, owned: { string }): { Row }
+function BellViewRules.presents(waiting: unknown, owned: { string }, collection: boolean?): { Row }
 	local out = {}
 	if waiting ~= true then
 		return out
 	end
 	for _, item in ChristmasRules.presentChoices(owned) do
-		local row = rowOf(item, owned, math.huge)
+		local row = rowOf(item, owned, math.huge, collection)
 		row.afford = true
 		table.insert(out, row)
 	end

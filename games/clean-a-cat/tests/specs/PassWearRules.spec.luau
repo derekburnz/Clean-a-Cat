@@ -258,31 +258,34 @@ return function()
 			end
 		)
 
-		it("shows a Winter Bells item on the page only once owned, with its shop picture", function()
-			local page = CatPassViewRules.wardrobe(wear)
-			for _, column in page do
-				for _, cell in { column.top, column.bottom } do
-					if cell then
-						expect(PassWearRules.isChristmas(cell.wearKind or "", cell.wearItem or "")).to.equal(
-							false
-						)
+		it(
+			"shows a Winter Bells item on the page only once owned, with its shop picture",
+			function()
+				local page = CatPassViewRules.wardrobe(wear)
+				for _, column in page do
+					for _, cell in { column.top, column.bottom } do
+						if cell then
+							expect(
+								PassWearRules.isChristmas(cell.wearKind or "", cell.wearItem or "")
+							).to.equal(false)
+						end
 					end
 				end
+				local xmas: PassWearRules.State = {
+					owned = { outfit = { "BowTie", "ReindeerAntlers" }, theme = { "StringLights" } },
+					wear = { outfit = "ReindeerAntlers" },
+				}
+				local more = CatPassViewRules.wardrobe(xmas)
+				expect(#more).to.equal(7)
+				local antlers = more[7].top :: CatPassViewRules.Cell
+				expect(antlers.wearItem).to.equal("ReindeerAntlers")
+				expect(antlers.icon).to.equal("BellsReindeerAntlers")
+				expect(CatPassViewRules.wearOf(antlers, xmas)).to.equal(CatPassViewRules.WORN)
+				local lights = more[4].bottom :: CatPassViewRules.Cell
+				expect(lights.wearItem).to.equal("StringLights")
+				expect(CatPassViewRules.wearOf(lights, xmas)).to.equal(CatPassViewRules.OWNED)
 			end
-			local xmas: PassWearRules.State = {
-				owned = { outfit = { "BowTie", "ReindeerAntlers" }, theme = { "StringLights" } },
-				wear = { outfit = "ReindeerAntlers" },
-			}
-			local more = CatPassViewRules.wardrobe(xmas)
-			expect(#more).to.equal(7)
-			local antlers = more[7].top :: CatPassViewRules.Cell
-			expect(antlers.wearItem).to.equal("ReindeerAntlers")
-			expect(antlers.icon).to.equal("BellsReindeerAntlers")
-			expect(CatPassViewRules.wearOf(antlers, xmas)).to.equal(CatPassViewRules.WORN)
-			local lights = more[4].bottom :: CatPassViewRules.Cell
-			expect(lights.wearItem).to.equal("StringLights")
-			expect(CatPassViewRules.wearOf(lights, xmas)).to.equal(CatPassViewRules.OWNED)
-		end)
+		)
 
 		it("says On, Wear or Use, and asks for the item or to take it off", function()
 			local columns = CatPassViewRules.columns(stateAt(1000))

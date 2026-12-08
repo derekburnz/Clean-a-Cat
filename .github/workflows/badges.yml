@@ -19,9 +19,9 @@ on:
         options: [dev, live]
         default: dev
       action:
-        description: "list: print the badge ids. create: make the missing badges with today's free slots"
+        description: "list: print the badge ids. create: make the missing badges with today's free slots. describe: update the text of existing badges to match badges.tsv"
         type: choice
-        options: [list, create]
+        options: [list, create, describe]
         default: list
       owner_go_ahead:
         description: "Live create only: Derek's own words that say this may happen"
@@ -63,7 +63,7 @@ jobs:
             echo "::error::start a create on main (it checks main's picture allow list)"
             exit 1
           fi
-          if [ "$TARGET" = live ] && [ "$ACTION" = create ]; then
+          if [ "$TARGET" = live ] && { [ "$ACTION" = create ] || [ "$ACTION" = describe ]; }; then
             if [ -z "$(printf '%s' "$OWNER_GO_AHEAD" | tr -d '[:space:]')" ]; then
               echo "::error::Making live badges needs owner_go_ahead: Derek's own words that say so. Nothing was made."
               exit 1
