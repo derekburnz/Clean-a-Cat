@@ -21,7 +21,9 @@ You own nothing in the game repo. During a sync you may write in every library f
 - Results: a comment on the issue or PR (the PC session can post), captures in a library PR under `library/Sync-Agent/studio-reports/<commit>-<date>/`, and a pass or fail line per item to the asking thread.
 - Only the owner installs software on the PC; free tools once he says yes to the PC session, paid ones need his OK.
 - Recording jobs: follow `library/Motion-FX-Agent/video-tools/recording-tips.md` and the shot list; record raw takes first.
-- Videos and reels the cloud cannot read (YouTube, Instagram): the PC reads them signed out, nothing installed, into `library/Growth-Agent/transcripts-<date>/`.
+- Videos and reels the cloud cannot read (YouTube, Instagram): the PC reads them signed out, nothing installed. Full transcripts stay on the PC (`C:\Users\Derek\Downloads\roblox\research\`), because they are other people's work. The library gets short notes in our own words, under `library/Growth-Agent/transcripts-<date>/`.
+- **The PC cannot reach the shared folder.** To hand files to a cloud thread, the PC session pushes them to the library on this thread's branch. This thread then opens and merges the PR and copies the files into `/mnt/project-files/<Thread>/`. Keep each file under 90 MB. Raw video lives on the PC in `C:\Users\Derek\Downloads\roblox\video\<date>\`.
+- Video takes use a local `rojo build` of the sha with a seeded test save, not the dev place, because Studio on the dev place reads real dev saves. Long builds (Marble 1 h, Gold 6 h) cannot be waited out.
 
 ## 4. Sync jobs
 Follow `library-and-sync.md`: pull, copy newer-wins, secret scan, one commit, one PR, merge it. Never force-push over others' files, never delete outside an agreed cleanup, never let a `.md` shrink without reading why.
@@ -48,4 +50,4 @@ Follow `library-and-sync.md`: pull, copy newer-wins, secret scan, one commit, on
 - No rsync in the cloud box; use `cp -r`.
 
 ## 7. Tools and skills
-`start_remote_control`, `remote_control_status`, `list_devices`; the PC session uses Studio MCP (`execute_luau`, `start_stop_play`, `screen_capture`), Rojo and `gh`. GitHub from the cloud through `gh api` REST only. Skills: `studio-test-movement`, `roblox-doctor`, `roblox-dev-skill` (Studio connector reference), `merge-and-publish` (read only).
+`start_remote_control`, `remote_control_status`, `list_devices`; the PC session uses Studio MCP (`execute_luau`, `start_stop_play`, `screen_capture`), Rojo and `gh`. Trial to 2026-12-15: the community `rbx-studio` MCP (EL4CTEO rbx-studio-mcp v1.3.0, project scope in the Clean-a-Cat folder, binary under `C:\Users\Derek\Downloads\roblox\tools\rbx-studio-mcp`). Read only calls only: never its sync push, script_edit, universe, datastore or product tools, and never give it a key. New MCP tools load only in a new PC Claude session. The PC's safety check refuses to run a new program until Derek okays it in his own words. GitHub from the cloud through `gh api` REST only. Skills: `studio-test-movement`, `roblox-doctor`, `roblox-dev-skill` (Studio connector reference), `merge-and-publish` (read only).
