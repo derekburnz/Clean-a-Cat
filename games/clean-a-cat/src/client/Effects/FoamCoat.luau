@@ -344,7 +344,10 @@ local function layout(cat: Model): { Spot }
 						local at = here + side * r * 0.7 + axis * r * 0.25
 						table.insert(balls, { at = CFrame.new(at), size = small * 2 })
 					end
-					table.insert(spots, { slab = slab, order = order, balls = balls, parts = {}, shown = false })
+					table.insert(
+						spots,
+						{ slab = slab, order = order, balls = balls, parts = {}, shown = false }
+					)
 				end
 			end
 		end
@@ -479,11 +482,13 @@ local function bubble(coat: Coat)
 	):Play()
 	task.delay(FoamCoat.BUBBLE_SECONDS * 0.8, function()
 		if ball.Parent then
-			TweenService:Create(
-				ball,
-				TweenInfo.new(0.2),
-				{ Transparency = 1, Size = Vector3.one * size * 1.5 }
-			):Play()
+			TweenService
+				:Create(
+					ball,
+					TweenInfo.new(0.2),
+					{ Transparency = 1, Size = Vector3.one * size * 1.5 }
+				)
+				:Play()
 		end
 	end)
 	task.delay(FoamCoat.BUBBLE_SECONDS + 0.25, function()
