@@ -18,11 +18,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
+local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
+local QuestTabs = require(script.Parent:WaitForChild("QuestTabs"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local QuestBook = {}
@@ -107,7 +109,8 @@ local entries: { QuestViewRules.Entry } = {}
 local crateTaken = false
 local canSeeChances = false
 local chanceListeners: { (kind: string) -> () } = {}
-local tab: "today" | "week" = "today" -- (questTabs) the tab shown
+type Tab = QuestTabsViewRules.Tab
+local tab: Tab = "today" -- (questTabs) the tab shown; (questPassAwards, issue 2215) also "awards" and "pass"
 local CRATE_TOP_FLAG = "dailyThree" -- Gameplay's switch for issue 1580 (QuestRules.THREE_FLAG): one switch, both halves
 -- (issue 1738, Derek 2026-12-04: "move weekly crate progress to banner to the right of this week not directly at top
 -- its too annoying") with questTabs, the weekly crate is a small banner in the tab row, right of "This week": its
@@ -537,15 +540,19 @@ end
 -- (questTabs) one tab pill: filled with its accent when chosen, else white with an ink edge.
 local function tabPill(
 	parent: Frame,
-	key: "today" | "week",
+	key: Tab,
 	label: string,
 	accent: Color3,
 	order: number,
 	scale: number
-)
+): TextButton
 	local chosen = tab == key
 	local pill = Instance.new("TextButton")
-	pill.Name = if key == "today" then "TabToday" else "TabWeek"
+	pill.Name = if key == "today"
+		then "TabToday"
+		elseif key == "week" then "TabWeek"
+		elseif key == "awards" then "TabAwards"
+		else "TabPass"
 	pill.LayoutOrder = order
 	pill.AutoButtonColor = true
 	pill.AutomaticSize = Enum.AutomaticSize.X
@@ -580,6 +587,49 @@ local function tabPill(
 			redrawNow()
 		end
 	end)
+	return pill
+end
+
+-- (questPassAwards, issue 2215) the Awards and Pass pills: a picture before the word, so they read from the picture
+-- alone, and a red dot with the count while stars or pass rewards wait.
+local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
+	local isAwards = key == "awards"
+	local pill = tabPill(
+		parent,
+		key,
+		if isAwards then QuestTabsViewRules.AWARDS else QuestTabsViewRules.PASS,
+		if isAwards then QuestTabs.AWARDS_ACCENT else QuestTabs.PASS_ACCENT,
+		order,
+		scale
+	)
+	local high = math.max(TAB_H, math.ceil(MIN_TAP / scale))
+	local pic = high - 14
+	local pad = pill:FindFirstChildOfClass("UIPadding") :: UIPadding?
+	if pad then
+		pad.PaddingLeft = UDim.new(0, 18 + pic)
+	end
+	local icon = frame("Pic", pill)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, -pic - 2, 0.5, 0)
+	icon.Size = UDim2.fromOffset(pic, pic)
+	Icons.draw(if isAwards then "Star" else "Paw", icon)
+	local waiting = QuestTabs.waiting(key)
+	if waiting > 0 then
+		local d = frame("Dot", pill)
+		d.AnchorPoint = Vector2.new(0.5, 0.5)
+		d.Position = UDim2.new(1, 18, 0, 2)
+		d.Size = UDim2.fromOffset(22, 22)
+		d.BackgroundTransparency = 0
+		d.BackgroundColor3 = Color3.fromHex("E5484D")
+		d.ZIndex = 5
+		Kit.corner(d, UDim.new(0.5, 0))
+		Kit.stroke(d, 2).Color = Kit.WHITE
+		local n = words("Count", d, 14)
+		n.Size = UDim2.fromScale(1, 1)
+		n.TextColor3 = Kit.WHITE
+		n.ZIndex = 6
+		n.Text = QuestTabsViewRules.dotText(waiting)
+	end
 end
 
 -- (questTabs) The window as two tabs in one column: the tab row, the tab's reset line, then its cards.
@@ -594,9 +644,12 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		pad, pad, UDim.new(0, s.pad - 4), pad
 	local colW = width - 2 * s.pad
 	local daily, weekly = QuestViewRules.split(entries)
-	if #weekly == 0 then
-		tab = "today"
-	end
+	-- (questPassAwards) Awards while the server sent tracks, Pass while a season runs
+	local extra = LiveFlags.isOn(QuestTabsViewRules.FLAG)
+	local shownTabs =
+		QuestTabsViewRules.tabs(extra, #weekly > 0, QuestTabs.hasAwards(), QuestTabs.hasPass())
+	tab = QuestTabsViewRules.pick(shownTabs, tab)
+	local other = tab == "awards" or tab == "pass"
 	clear(p.today)
 	clear(p.week)
 	p.week.Visible = false
@@ -611,8 +664,14 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	if #weekly > 0 then
 		tabPill(tabs, "week", QuestViewRules.WEEK, WEEK_ACCENT, 2, scale)
 	end
-	-- (crateBanner) the weekly crate in the tab row's right end; the reset line then has a line of its own
-	local crateRow = LiveFlags.isOn(CRATE_ROW_FLAG)
+	for index, key in shownTabs do
+		if key == "awards" or key == "pass" then
+			extraPill(tabs, key, 2 + index, scale)
+		end
+	end
+	-- (crateBanner) the weekly crate in the tab row's right end; the reset line then has a line of its own.
+	-- (questPassAwards) with four tabs the row has no room for it: the crate is the This week card (crateRow).
+	local crateRow = LiveFlags.isOn(CRATE_ROW_FLAG) or extra
 	local banner = #weekly > 0 and LiveFlags.isOn(CRATE_BANNER_FLAG) and not crateRow
 	if banner then
 		local push, wide =
@@ -626,7 +685,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		end
 		push.Size = UDim2.fromOffset(math.max(0, colW - 10 - used), 1)
 	end
-	local noteInRow = short and not banner
+	local noteInRow = short and not banner and not extra
 
 	-- on a short screen the reset line sits in the tab row, so the cards keep the room
 	local note = words("Resets", if noteInRow then tabs else p.today, s.count)
@@ -642,10 +701,15 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	end
 	note.Text = if tab == "today"
 		then QuestViewRules.TODAY_NOTE
+		elseif tab == "awards" then QuestTabsViewRules.AWARDS_NOTE
+		elseif tab == "pass" then ""
 		else QuestViewRules.weekLeft(os.time())
 	note.TextColor3 = if tab == "today"
 		then TODAY_ACCENT:Lerp(Kit.INK, 0.5)
+		elseif tab == "awards" then QuestTabs.AWARDS_ACCENT:Lerp(Kit.INK, 0.5)
+		elseif tab == "pass" then QuestTabs.PASS_ACCENT:Lerp(Kit.INK, 0.5)
 		else WEEK_ACCENT:Lerp(Kit.INK, 0.5)
+	note.Visible = note.Text ~= ""
 
 	-- the cards scroll inside the window when they outgrow a short screen (the tab row and reset line stay put)
 	local camera = Workspace.CurrentCamera
@@ -658,12 +722,15 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 			- s.band
 			- s.pad * 2
 			- tabsH
-			- (if noteInRow then 0 else s.count + 6)
+			- (if noteInRow or not note.Visible then 0 else s.count + 6)
 			- 2 * s.rowGap
 	)
 	-- (dailyThree, issue 1580, Derek 2026-12-03: the weekly crate at the top of the menu) the crate card sits over the
 	-- cards on both tabs and never scrolls away, so the week's prize is the first thing in the window
-	local crateTop = #weekly > 0 and LiveFlags.isOn(CRATE_TOP_FLAG) and not banner and not crateRow
+	local crateTop = #weekly > 0
+		and LiveFlags.isOn(CRATE_TOP_FLAG)
+		and not banner
+		and not crateRow
 	local topCrate: Sizes = s
 	if short then
 		topCrate = table.clone(s)
@@ -697,19 +764,23 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	list(cards, false, s.rowGap)
 	local shown = if tab == "today" then #daily else #weekly
 	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
-	local contentH = shown * rowH
-		+ (if tab == "week"
-				and not crateTop
-				and not banner
-			then (if short then s.crateH - 6 else s.crateH) + s.rowGap
-			else 0)
-		+ math.max(shown - 1, 0) * s.rowGap
-		+ 6
+	local contentH = if other
+		then QuestTabs.height(tab, s)
+		else shown * rowH
+			+ (if tab == "week"
+					and not crateTop
+					and not banner
+				then (if short then s.crateH - 6 else s.crateH) + s.rowGap
+				else 0)
+			+ math.max(shown - 1, 0) * s.rowGap
+			+ 6
 	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(contentH, room)))
 	cards.CanvasSize = UDim2.fromOffset(0, contentH)
 	cards.ScrollingEnabled = contentH > room
 	local holder: Frame = cards :: any
-	if tab == "today" then
+	if other then
+		QuestTabs.draw(tab, holder, s)
+	elseif tab == "today" then
 		for index, entry in daily do
 			drawQuest(entry, holder, index, s, TODAY_ACCENT)
 		end
@@ -781,11 +852,35 @@ function QuestBook.set(newEntries: { QuestViewRules.Entry }, taken: boolean, cha
 	end
 end
 
--- (questTabs) Shows tab `key` ("today" or "week"), as a tap on it does.
-function QuestBook.pickTab(key: "today" | "week")
+-- (questTabs) Shows tab `key` ("today" or "week"; with questPassAwards also "awards" or "pass"), as a tap on it does.
+function QuestBook.pickTab(key: Tab)
 	tab = key
 	redraw()
 end
+
+-- (questPassAwards, issue 2215) The Pass tab's CatPass state (nil between seasons) and the Awards tab's tracks and
+-- titles (QuestTabsViewRules.clean reads them); each redraws an open window.
+local function redrawIfOpen()
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
+function QuestBook.setPass(state: any)
+	QuestTabs.setPass(state)
+	redrawIfOpen()
+end
+
+function QuestBook.setAwards(raw: unknown)
+	QuestTabs.setAwards(raw)
+	redrawIfOpen()
+end
+
+-- (questPassAwards) fn() on the Pass tab's Open; fn(trackId) on a track's Claim; fn(titleId) on a title's Wear.
+QuestBook.onOpenPass = QuestTabs.onOpenPass
+QuestBook.onAwardClaim = QuestTabs.onClaim
+QuestBook.onTitleWear = QuestTabs.onWear
 
 function QuestBook.onChances(fn: (kind: string) -> ())
 	table.insert(chanceListeners, fn)
