@@ -214,7 +214,9 @@ function EffectsController.Start()
 	end
 	Moments.ScrubMove:Connect(
 		function(cat: Model, hitPoint: Vector3, normal: Vector3, dragSpeed: number)
-			if scrubOn() and FoamStick.on() then
+			if LiveFlags.isOn("foamSplit") then
+				return -- (switch foamSplit, issue 2074) the scrub only takes the mud off; Foam up comes after it
+			elseif scrubOn() and FoamStick.on() then
 				FoamStick.add(cat, hitPoint, normal)
 			elseif scrubOn() then
 				Effects.stream(foamPreset, hitPoint, dragSpeed)

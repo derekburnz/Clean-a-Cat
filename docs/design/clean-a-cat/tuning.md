@@ -27,6 +27,7 @@ How to read a row: **key** is the config name the engineer uses, **value** is th
 | `wash.brushStrokes` | 8 strokes, 0.45 s apart at least (was 3 and 0.2); Pro Brush 6 (was 2) | Old: about 1 s. New: a 3.2 s floor no fast finger beats, about 4.5 s at a normal stroke. The Pro Brush keeps its share, 2 of 3 is 6 of 8 | 2026-11-26 |
 | `wash.latherTravel` | 26 studs of rubbing (was 12) | Old about 2 s, new about 4.5 s | 2026-11-26 |
 | `wash.rinseReach` | 1.0 sponge reach (was 1.6) | The spray pops a narrower ring, so the rinse is a sweep, about 4 s (was about 2) | 2026-11-26 |
+| `wash.foamUp` (issue 2074, switch `foamSplit`) | the scrub only takes mud off; Foam up is its own step after it for every customer cat, 17 studs of rubbing with the soap bar for a full bar, the same for every player and tool; then the rinse. Order: scrub, foam up, rinse, claws, brush, bow, picture. Suds keeps his wash | About 3 s of rubbing (26 studs is about 4.5 s). The server counts Foam up as a hand step for the wash grade, so the longer wash costs no star | 2026-12-08 |
 | `wash.clawHold` | 0.8 s a paw (was 0.5) | Four paws with the moves between, about 4.5 s (was about 3) | 2026-11-26 |
 
 Each row of chances adds up to 100.
@@ -127,6 +128,8 @@ The Bows card in the Tools window sells the next bow tier from section 5 (the mo
 | `worker.doubleCoins` | 2x Coins, the Golden Sponge and the tub bonus apply only to cats washed by hand, never to worker pay or the tip jar | Keeps the guard rail true for pass owners | 2026-11-25 |
 
 Guard rail check (must stay true, with margin): a player washing Common level 2 cats by hand, with no passes, at today's pace (4 bar steps, about 19 s a cat, rechecked 2026-12-03) at 2 stars makes about 0.93 coins a second ((10 × 1.25 × 1.1 + 4) / 19 s). Three level 5 workers at the pet cap take 75 × 0.8 = 60 s a cat and make 3 × (12.5 × 0.37 × 1.3 / 60 s) ≈ 0.30 coins a second, about 32% of the player (was 61% at the old 36 s wash). Pet and Index helper speed (section 10, up to +20% together) makes it about 0.36, 39%. Any change to `worker.*`, `pet.*`, `pay.*` or `dirt.stepSeconds` re-runs this sum.
+
+Guard rail with `foamSplit` (issue 2074, re-run 2026-12-08 by Gameplay, estimates from the pace numbers, not timed on a phone): the guard rail's Common level 2 cat already has the bath, so its lather only gets shorter (26 studs to 17, about 1.5 s less): about 17.5 s a cat and 1.01 coins a second, so workers are about 30% (36% with helper speed, 43% with `bigSteps`). A level 1 cat now gains Foam up (about 3 s), the rinse (about 4 s) and two shakes (1.4 s): about 8.5 s more. Common level 1 by hand at 2 stars is (10 × 1.1 + 4) / about 19.5 s ≈ 0.77 coins a second; three level 5 workers on level 1 cats make 3 × (10 × 0.37 × 1.3 / 60 s) ≈ 0.24, about 31% (37% with helper speed, 45% with `bigSteps`). Under half in every case, so the rail holds. New hand rate for Design: about 0.77 to 1.0 coins a second for Common cats at 2 stars, with level 1 cats about 25% slower to wash than today.
 
 ## 8. Builds and Finish now
 

@@ -82,6 +82,14 @@ local function sayOf(step: Step): string
 	end
 	return step.say
 end
+-- A step's picture now: the Bubble Bath shows the soap bar while Foam up is its own step (switch foamSplit, issue
+-- 2074; WashDraft.bathIcon).
+local function iconOf(step: Step): string
+	if step.stage == "bath" then
+		return WashDraft.bathIcon(LiveFlags.isOn)
+	end
+	return step.icon
+end
 HUD.STEPS = {
 	{ stage = "dirty", icon = "Sponge", say = "Scrub the mud" },
 	{ stage = "clean", icon = "Brush", say = "Brush the fur" },
@@ -370,7 +378,7 @@ local function redraw()
 	local bowStep = stage == BOW_STAGE and LiveFlags.isOn(BOW_CLEAR_FLAG)
 	if washing and not bowStep then
 		for _, index in shown do
-			table.insert(listSteps, { icon = HUD.STEPS[index].icon, say = sayOf(HUD.STEPS[index]) })
+			table.insert(listSteps, { icon = iconOf(HUD.STEPS[index]), say = sayOf(HUD.STEPS[index]) })
 		end
 	end
 	StepList.set(listSteps, current or 0)
@@ -436,7 +444,7 @@ local function redraw()
 		local fade = at < current
 		if p.faded[index] ~= fade then
 			p.faded[index] = fade
-			Icons.draw(HUD.STEPS[index].icon, iconBox, fade)
+			Icons.draw(iconOf(HUD.STEPS[index]), iconBox, fade)
 		end
 	end
 end
@@ -619,7 +627,7 @@ function HUD.build(rootFrame: Frame)
 		iconBox.AnchorPoint = Vector2.new(0.5, 0.5)
 		iconBox.Position = UDim2.fromScale(0.5, 0.5)
 		iconBox.Parent = face
-		Icons.draw(step.icon, iconBox)
+		Icons.draw(iconOf(step), iconBox)
 		faded[index] = false
 		-- a green tick on a finished step's slot, with the tick list's switch on (washChecklist)
 		local slotTick = Instance.new("TextLabel")
@@ -890,7 +898,7 @@ function HUD.toolIcon(): string?
 	end
 	for _, step in HUD.STEPS do
 		if step.stage == now then
-			return step.icon
+			return iconOf(step)
 		end
 	end
 	return nil

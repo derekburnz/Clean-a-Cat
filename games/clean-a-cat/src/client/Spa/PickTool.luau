@@ -274,7 +274,7 @@ local function makeTool(state: State, step: string, spot: Attachment): Tool
 	else
 		-- no model in the place: the step's picture, so there is always something to tap
 		local gui, holder = board(box, "Picture", PickToolRules.TOOL_SIZE)
-		Icons.draw(PickToolRules.ICON[step] or "Paw", holder)
+		Icons.draw(PickToolRules.icon(step, LiveFlags.isOn) or "Paw", holder)
 		gui.Enabled = true
 	end
 
@@ -569,7 +569,7 @@ local function rowFor(state: State, now: number): PickToolRules.Row?
 	end
 	local icons: { string } = {}
 	for _, name in shown do
-		table.insert(icons, PickToolRules.ICON[name] or "Paw")
+		table.insert(icons, PickToolRules.icon(name, LiveFlags.isOn) or "Paw")
 	end
 	return {
 		icons = icons,
@@ -700,7 +700,7 @@ function choose(step: unknown)
 			if right then
 				local icons: { string } = {}
 				for _, name in shown do
-					table.insert(icons, PickToolRules.ICON[name] or "Paw")
+					table.insert(icons, PickToolRules.icon(name, LiveFlags.isOn) or "Paw")
 				end
 				taken = { icons = icons, index = right, untilAt = now + PickToolRules.POP_SECONDS }
 			end

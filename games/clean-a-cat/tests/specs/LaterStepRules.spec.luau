@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LaterStepRules = require(Shared:WaitForChild("LaterStepRules"))
 local WashDraft = require(Shared:WaitForChild("WashDraft"))
+local WashPace = require(Shared:WaitForChild("WashPace"))
 
 return function()
 	local function on(_flag: string): boolean
@@ -193,5 +194,38 @@ return function()
 				expect(LaterStepRules.toolStep(nil, false)).to.equal(nil)
 			end
 		)
+	end)
+
+	describe("LaterStepRules.split (foamSplit, issue 2074)", function()
+		it("puts the bath first for every customer, once", function()
+			expect(table.concat(LaterStepRules.split({}, true), ",")).to.equal("smell")
+			expect(table.concat(LaterStepRules.split({ "claws" }, true), ",")).to.equal("smell,claws")
+			expect(table.concat(LaterStepRules.split({ "smell", "claws" }, true), ",")).to.equal(
+				"smell,claws"
+			)
+		end)
+
+		it("leaves the steps alone when the wash does not split", function()
+			expect(#LaterStepRules.split({}, false)).to.equal(0)
+			expect(table.concat(LaterStepRules.split({ "claws" }, false), ",")).to.equal("claws")
+		end)
+
+		it("splits only with the switch on and never for the kitten", function()
+			expect(LaterStepRules.splits(false, on)).to.equal(true)
+			expect(LaterStepRules.splits(true, on)).to.equal(false)
+			expect(LaterStepRules.splits(false, off)).to.equal(false)
+		end)
+
+		it("is off by default, foams up in about 3 s and shows the soap bar", function()
+			local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+			expect(LiveFlags.OFF_BY_DEFAULT[LaterStepRules.SPLIT_FLAG]).to.equal(true)
+			expect(WashDraft.SPLIT_FLAG).to.equal(LaterStepRules.SPLIT_FLAG)
+			expect(WashDraft.FOAM_TRAVEL < WashPace.ON.swirlTravel).to.equal(true)
+			expect(WashDraft.bathIcon(on)).to.equal(WashDraft.FOAM_ICON)
+			expect(WashDraft.bathIcon(off)).to.equal("Smell")
+			expect(WashDraft.bathSay(function(flag: string): boolean
+				return flag == WashDraft.SPLIT_FLAG
+			end).bath).to.equal(WashDraft.SAY_FOAM.bath)
+		end)
 	end)
 end

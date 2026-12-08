@@ -27,6 +27,18 @@ PickToolRules.ICON = table.freeze({
 	rinse = "Wet",
 	claws = "Claws",
 }) :: { [string]: string }
+-- (switch foamSplit, issue 2074) the lather is Foam up with the soap bar: its picture is the soap bar's
+-- (WashDraft.FOAM_ICON, spelled out here so this module needs no other)
+PickToolRules.SPLIT_FLAG = "foamSplit"
+PickToolRules.FOAM_ICON = "SupplySoap"
+
+-- A step's picture for the switch reader `isOn`, or nil for a name that is not a step.
+function PickToolRules.icon(step: string, isOn: (flag: string) -> boolean): string?
+	if step == "lather" and isOn(PickToolRules.SPLIT_FLAG) then
+		return PickToolRules.FOAM_ICON
+	end
+	return PickToolRules.ICON[step]
+end
 
 -- The hand step under way: `stage` is the visit's stage, `later` its later step ("smell" or "claws") and `rinsing`
 -- whether the bath is at its rinse (the player's own, with the wash meter). `brushWaits` is true while the brush

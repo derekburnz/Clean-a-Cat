@@ -191,6 +191,7 @@ type Visit = {
 	locked: { string },
 	later: { string }, -- later steps still to come (LaterStepRules.steps), front first
 	brushLast: boolean, -- (stepOrder) this cat's later steps come before the brush; read once as the cat is armed
+	split: boolean, -- (foamSplit) Foam up is its own step right after the scrub; read once as the cat is armed
 	plan: { string }, -- all of this cat's later steps, as the HUD names them
 	step: string?, -- the later step under way: "smell" (the Bubble Bath) or "claws" (the Pawdicure)
 	suds: { Model }, -- the bath's foam puffs (Model-Agent's CleanACat_Prop_FoamPuff, or PH_Suds balls), cleared in order
@@ -1898,8 +1899,10 @@ local function armLater(v: Visit, cat: Cat)
 	v.picked = nil -- (pickTool) a new cat, or a step put back: its tool is on the table again
 	ringPaw(v, nil)
 	seatAt(v, cat, nil)
-	v.later = LaterStepRules.steps(v.needs, v.locked, LiveFlags.isOn)
-	v.brushLast = LiveFlags.isOn(LaterStepRules.ORDER_FLAG)
+	-- (foamSplit, issue 2074) every customer's wash foams up right after the scrub: the bath first, before the brush
+	v.split = LaterStepRules.splits(v.mascot, LiveFlags.isOn)
+	v.later = LaterStepRules.split(LaterStepRules.steps(v.needs, v.locked, LiveFlags.isOn), v.split)
+	v.brushLast = v.split or LiveFlags.isOn(LaterStepRules.ORDER_FLAG)
 	showClaws(cat, table.find(v.later, "claws") ~= nil)
 	local plan: { string } = {}
 	for _, need in v.later do
@@ -2061,7 +2064,7 @@ local function nextLater(v: Visit, cat: Cat)
 	seatAt(v, cat, if step then CatRules.NEED_STATION[step] else nil)
 	if step == "smell" then
 		v.swirl = 0
-		v.lather = LiveFlags.isOn(LATHER.flag)
+		v.lather = v.split or LiveFlags.isOn(LATHER.flag) -- (foamSplit) Foam up always lathers, then the rinse
 		v.rinsing = false
 		v.rinsed = 0
 		v.popped = {}
@@ -2279,12 +2282,12 @@ local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, tra
 		return
 	end
 	v.swirl += travel
+	-- (foamSplit) Foam up is short and the same for everyone: about 3 s of rubbing (WashDraft.FOAM_TRAVEL)
+	local full = if v.split
+		then WashDraft.FOAM_TRAVEL
+		else WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
 	local want = math.clamp(
-		math.floor(
-			v.swirl
-				/ WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
-				* LATHER.count
-		),
+		math.floor(v.swirl / full * LATHER.count),
 		0,
 		LATHER.count
 	)
@@ -3731,6 +3734,7 @@ local function buildVisit(folder: Folder): Visit
 		locked = {},
 		later = {},
 		brushLast = false,
+		split = false,
 		plan = {},
 		step = nil,
 		suds = {},
@@ -4102,7 +4106,7 @@ function ScrubController.pickState(): typeof(ScrubController.pick.state)?
 		local steps = ScrubController.pickRules.steps(
 			v.scrub.total > 0,
 			v.plan,
-			LiveFlags.isOn(LATHER.flag) and LiveFlags.isOn(WashMeter.FLAG)
+			(v.split or LiveFlags.isOn(LATHER.flag)) and LiveFlags.isOn(WashMeter.FLAG)
 		)
 		local models: { [string]: string } = {}
 		local names: { string } = {}

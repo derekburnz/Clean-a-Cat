@@ -36,6 +36,31 @@ LaterStepRules.ORDER_FLAG = "stepOrder"
 -- In a wash's plan (ScrubController.plan) while that order is in use, so the step bar draws the same order.
 LaterStepRules.BRUSH_LAST = "brushLast"
 
+-- (switch foamSplit, issue 2074) Derek on 2026-12-08: "scrubbing mud off and putting foam on the cat should be 2
+-- separate steps". Design-Agent's rules: the scrub only takes the mud off; right after it comes Foam up with the soap
+-- bar, then the rinse, for every customer cat. So the bath ("smell") joins every customer's later steps, first, and
+-- the later steps come before the brush (as stepOrder has them). Suds the kitten keeps his own short wash.
+LaterStepRules.SPLIT_FLAG = "foamSplit"
+
+-- Whether a cat's wash splits the foam out of the scrub: the switch on and not the kitten.
+function LaterStepRules.splits(mascot: boolean, isOn: (flag: string) -> boolean): boolean
+	return not mascot and isOn(LaterStepRules.SPLIT_FLAG)
+end
+
+-- `later` (LaterStepRules.steps) with the bath first when the wash `splits`; else `later` as it is. Never twice.
+function LaterStepRules.split(later: { CatRules.Need }, splits: boolean): { CatRules.Need }
+	if not splits then
+		return later
+	end
+	local out: { CatRules.Need } = { "smell" }
+	for _, need in later do
+		if need ~= "smell" then
+			table.insert(out, need)
+		end
+	end
+	return out
+end
+
 -- The stage a cat is at (SpaRules.Stage) while its later steps run: fluffed, or clean when they come before the brush.
 function LaterStepRules.at(brushLast: boolean): string
 	return if brushLast then "clean" else "fluffed"
