@@ -547,6 +547,7 @@ LiveFlags.KEYS = {
 	"buildDay", -- (with dayEvents; issue 1994, Derek 2026-12-07) Speedy Build Day joins the day events, so the set has five: while it runs, build timers go 5 times as fast, worked out when a build starts from the schedule ahead so nothing is saved or moved (DayRules.finishAt, DayService.buildEnds, BuildService); the day line shows it with the hammer; server and client; off by default
 	"townRing", -- (issue 2047, Design-Agent's town-map spec) the six spas on a ring round Bubble Square (Model-Agent's CleanACat_Area_TownRing) instead of the street, each turned to face the fountain; slot 1 stays where it is; every plot spot turns with its plot (SpaLayout.slotFrame); placed when a server starts, like bigSpa; needs the town model, else the street is placed; server and client; off by default
 	"townMap", -- (with townRing; issue 2047) one tap travel: TownTravel(spot) moves the player to a station on the square, home or another spa's front step, refused while carrying a cat and once each 2 s (TownMapRules, TownMapService); the map button and card come with it in a later PR; server only so far; off by default
+	"returnGift", -- (with pets; issue 2055) once per account, on the first join on a later UTC day than the first, one free Bubble Crate is banked with a "Welcome back" notice (ReturnGiftRules, ReturnGiftService, save field returnGift); the Tomorrow card comes in a later PR; server only so far; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1065,6 +1066,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	codeStall = true,
 	townRing = true,
 	townMap = true,
+	returnGift = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
