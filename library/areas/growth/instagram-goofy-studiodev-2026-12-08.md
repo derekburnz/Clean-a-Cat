@@ -46,7 +46,11 @@ Partly, not mainly. Derek's guess is half right: 1 of the top 3 is a making-of p
 5. Do not copy: the unnamed game teaser, the affiliate ad, the "part 2?" bait.
 
 ## Content plan for our 3 accounts
-Weekly mix (guess to test, 3 posts a week): 1 big-picture gameplay clip, 1 devlog, 1 cat-care feature or update clip. Every post names Clean a Cat in the caption and says where to play. Kids audience: no clickbait, nothing the game does not show. Nothing posts without Derek's go and not before accounts are rebranded (2253 done).
+Rhythm (Derek, 2026-12-08): at least 1 post a day on each account, 7 a week. Weekly mix (guess to test): 3 gameplay clips, 2 devlog, 1 feature or update, 1 community or question post. Every post names Clean a Cat in the caption and says where to play. Kids audience: no clickbait, nothing the game does not show. Nothing posts without Derek's go, and not before accounts are rebranded (2253 done).
+
+Trial reels (Instagram feature that shows a reel to non-followers first, claim from our reels study, not tested): post 2 or 3 versions of the same idea with different openers as trial reels, read views and watch time after a day, and Derek picks which one goes to the main page. Start with the top ideas below, one test a week. Record each result in this folder so the next plan uses real numbers. No A/B split of the game itself (Derek, 2026-12-02); this is only about posts.
+
+Buffer limit: the free plan holds 10 scheduled posts at a time across 3 channels, so 1 a day on 3 accounts cannot be queued far ahead. Plan: schedule about 3 days at a time, refill each 2 to 3 days (one chore thread), or post the same reel to all 3 accounts as one Buffer post where it allows, or Derek posts trial reels by hand in the app. A paid plan is Derek's call. Guess: the same clip can serve all 3 accounts with a different caption.
 
 Post ideas (each uses only what the game really has):
 1. Hook "A cat covered in glitter foam" - the foam, rinse and dry steps in 15 seconds, one picture per step. Gameplay.
