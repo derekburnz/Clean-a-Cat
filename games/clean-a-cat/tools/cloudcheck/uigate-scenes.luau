@@ -1646,6 +1646,42 @@ local SCENES = {
 			UI.open("Helpers")
 		end,
 	},
+	-- (helperLooks, issue 1747) The Helpers window with the outfit button on the hired helper's picture, then the
+	-- look card: nine looks (Jo's own picture, the rest drawn as the stand-in in the gate) with Robin's chosen and the
+	-- sky smock picked.
+	{
+		"HelpersLooks",
+		function()
+			flag("helpersWindow", true)
+			flag("workers", true)
+			flag("staffRename", true)
+			flag("helperLooks", true)
+			local HelperViewRules = UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
+			local values = { WorkerLevel_Jo = 4, WorkerMode_Jo = "leaving" }
+			UI.setHelpers(
+				HelperViewRules.rows(function(name)
+					return values[name]
+				end, { Jo = "Captain Bubbles" }),
+				true,
+				true
+			)
+			UI.open("Helpers")
+		end,
+	},
+	{
+		"HelperLookCard",
+		function()
+			flag("helperLooks", true)
+			UI.showHelperLook(
+				"Jo",
+				"Captain Bubbles",
+				{ "Jo", "Sam", "Lou", "Ash", "Robin", "Noor", "Wren", "Max", "Remy" },
+				"Robin",
+				"Sky",
+				true
+			)
+		end,
+	},
 	-- (helperTen, issue 1886) The Helpers window with ten levels: the widest Level up price (150,000), a top level
 	-- helper and one mid way, with the stats lines and the pet boxes on, as dev has them.
 	{
@@ -6311,6 +6347,7 @@ function Scenes.close()
 	UI.showSettings({ music = 1, sounds = 1, lessShake = false, lessSparkle = false })
 	flag("storeTabs", false)
 	flag("codes", false)
+	flag("helperLooks", false)
 	UI.setCodes(nil, nil, {})
 	UI.setStore({}, nil, false)
 end

@@ -134,6 +134,10 @@ Remotes.ClientToServer = {
 	"RequestRenameStaff", -- (workerId: one of WorkerRules.IDS, text: string of at most 100)  1 a second; switch on, save
 	-- loaded, that worker hired: the cleaned name (StaffNameRules.clean; "" is the default) is saved raw and shown only
 	-- after Roblox's text filter
+	-- Helper looks (WorkerService, behind helperLooks, issue 1747).
+	"SetHelperLook", -- (workerId: one of WorkerRules.IDS, look: one of HelperLookRules.LOOKS, smock: one of
+	-- HelperLookRules.SMOCKS)  1 a second (burst 3); switch on, save loaded, that worker hired: saved on the worker
+	-- (nil for their own look and the mint smock) and their model is swapped
 	-- Funnel (FunnelService, behind onboardingFunnel).
 	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side

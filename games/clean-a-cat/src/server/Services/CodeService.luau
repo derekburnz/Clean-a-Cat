@@ -112,7 +112,7 @@ local function onRedeem(player: Player, rawText: unknown)
 		return
 	end
 	-- kept as used before paying, so a second try in the same moment can never pay twice
-	local now = CodeRules.remember(used, code);
+	local now = CodeRules.remember(CodeRules.prune(used, codes, os.time()), code);
 	(save :: any).codesUsed = now
 	if not pay(player, save, reward) then
 		-- nothing was paid (a crate kind or supply this server does not know), so the code stays usable

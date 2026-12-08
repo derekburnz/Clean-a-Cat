@@ -18,7 +18,7 @@ on:
         options: [show, add, remove]
         default: show
       code:
-        description: "add, remove: 3 to 20 capitals and digits"
+        description: "add, remove: 3 to 20 capitals and digits. Run logs are public in this repo, so add a code only once it is announced"
         type: string
         default: ""
       reward:

@@ -251,6 +251,12 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 assets/clean-a-cat/blender/flat_gate.py
 
+      # Issue 1803 item 16 (a one week trial from 2026-12-08): each spa plot with its street is walked from the spawn on
+      # a 1 stud grid, and every place people stand and every station must be reachable; the self test blocks a line
+      # mat and must see it reported. About 20 seconds each.
+      - name: Map check, every spa walkable
+        run: node mapcheck.mjs && node mapcheck.mjs --selftest
+
       # Every gated UI size is on exactly one machine of the `ui` job below.
       - name: Every gated UI size has a machine
         working-directory: ${{ github.workspace }}

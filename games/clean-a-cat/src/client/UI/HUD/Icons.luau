@@ -80,6 +80,18 @@ Icons.IMAGES = {
 	StaffJo = "rbxassetid://86292066061547",
 	StaffSam = "rbxassetid://137497050009536",
 	StaffLou = "rbxassetid://100672899850632",
+	-- (helperLooks, issue 1747) Model-Agent's six more staff looks and the four smock pictures (PR 2036), group uploads
+	-- from Review-QA's run of 2026-12-08
+	StaffAsh = "rbxassetid://113211965112160",
+	StaffRobin = "rbxassetid://135657163932125",
+	StaffNoor = "rbxassetid://129824895744826",
+	StaffWren = "rbxassetid://85680849160628",
+	StaffMax = "rbxassetid://125676539851475",
+	StaffRemy = "rbxassetid://97560749803430",
+	StaffSmockMint = "rbxassetid://92128490170019",
+	StaffSmockSky = "rbxassetid://125109936802451",
+	StaffSmockButter = "rbxassetid://101863168843687",
+	StaffSmockSage = "rbxassetid://114632986185194",
 	-- the shop's big card pictures (issues 1030 and 1031, Model-Agent): their x2, x3 or +1 is drawn in the picture
 	ShopExtraWorker = "rbxassetid://72323313233502", -- no blush (issue 1140); was 95165289753902
 	-- 2x and 3x remade so the two look apart (issue 1122): two coin stacks, and a chest
@@ -264,6 +276,16 @@ local STAND_INS: { [string]: StandIn } = {
 	StaffJo = { glyph = "👩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	StaffSam = { glyph = "👨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	StaffLou = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffAsh = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffRobin = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffNoor = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffWren = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffMax = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffRemy = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	StaffSmockMint = { glyph = "👕", fill = Color3.fromHex("A8E6CF"), round = true },
+	StaffSmockSky = { glyph = "👕", fill = Color3.fromHex("8FD3FE"), round = true },
+	StaffSmockButter = { glyph = "👕", fill = Color3.fromHex("F6DFA0"), round = true },
+	StaffSmockSage = { glyph = "👕", fill = Color3.fromHex("A4C08F"), round = true },
 	ShopExtraWorker = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins2x = { glyph = "🪙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins3x = { glyph = "💰", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

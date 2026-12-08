@@ -151,6 +151,22 @@ function CodeRules.check(
 	return found.reward
 end
 
+-- `used` without the codes that can no longer pay (ended, or gone from `list`), so USED_MAX only ever counts live
+-- codes and an old one cannot come back by being pushed out. Only with a list read: an empty list keeps all.
+function CodeRules.prune(used: { string }, list: { [string]: Code }, now: number): { string }
+	if next(list) == nil then
+		return used
+	end
+	local out: { string } = {}
+	for _, code in used do
+		local found = list[code]
+		if found and now < found.ends then
+			table.insert(out, code)
+		end
+	end
+	return out
+end
+
 -- `used` with `code` added at the end, the oldest dropped past USED_MAX.
 function CodeRules.remember(used: { string }, code: string): { string }
 	local out = table.clone(used)
