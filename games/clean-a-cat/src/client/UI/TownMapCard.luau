@@ -295,7 +295,7 @@ function redraw()
 			picture("Home", button, 0.62, true) -- nobody's spa: a pale house
 		end
 		if spa.own then
-			local ring = button:FindFirstChildOfClass("UIStroke")
+			local ring = button:FindFirstChildOfClass("UIStroke") :: UIStroke?
 			if ring then
 				ring.Color = GOLD
 				ring.Thickness = 5
