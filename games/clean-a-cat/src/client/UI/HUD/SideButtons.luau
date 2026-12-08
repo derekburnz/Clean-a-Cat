@@ -646,11 +646,11 @@ local function dress(entry: Button, look: string, size: number)
 			local screenScale = Kit.screenScale()
 			caption.TextSize = math.max(POLISH.caption, math.ceil(14 / math.max(screenScale, 0.01)))
 			entry.alert.AnchorPoint = Vector2.new(1, 0)
-			entry.alert.Position = UDim2.new(1, 0, 0, 0)
+			entry.alert.Position = UDim2.fromScale(1, 0)
 			entry.alert.Size = UDim2.fromOffset(POLISH.bareAlert, POLISH.bareAlert)
 			entry.alert.TextSize = 16
 			entry.dot.AnchorPoint = Vector2.new(1, 0)
-			entry.dot.Position = UDim2.new(1, 0, 0, 0)
+			entry.dot.Position = UDim2.fromScale(1, 0)
 			entry.dot.Size = UDim2.fromOffset(14, 14)
 		else
 			caption.TextSize = QUICK_CAPTION
