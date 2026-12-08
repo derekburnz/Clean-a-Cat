@@ -6037,6 +6037,43 @@ table.insert(SCENES, {
 		bells(true, false, false)
 	end,
 })
+-- (cosmeticsMenu, issue 2195) the Looks window: the collection bonus line with its next milestone, both tabs, a
+-- worn outfit, owned ones and locked ones from the CatPass and the Winter Bells shop (with prices).
+local function looks(kind)
+	flag("cosmeticsMenu", true)
+	flag("passWear", true)
+	flag("collectionBonus", true)
+	allButtons(true)
+	UI.setCoins(1234567)
+	UI.setWashStage(nil)
+	local CosmeticsViewRules = UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
+	local wear = {
+		owned = {
+			outfit = { "BowTie", "SantaHat", "ReindeerAntlers" },
+			theme = { "Mint", "SnowyRoof" },
+		},
+		wear = { outfit = "SantaHat", theme = "Mint" },
+	}
+	local tiles = {}
+	for _, tab in CosmeticsViewRules.TABS do
+		tiles[tab.kind] = CosmeticsViewRules.tiles(tab.kind, wear, true)
+	end
+	UI.setCosmetics({ top = CosmeticsViewRules.top(true, 5, wear), tiles = tiles })
+	UI.open("Cosmetics")
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow").showTab(kind)
+end
+table.insert(SCENES, {
+	"LooksOutfits",
+	function()
+		looks("outfit")
+	end,
+})
+table.insert(SCENES, {
+	"LooksSpa",
+	function()
+		looks("theme")
+	end,
+})
 -- the favourite ask's bubble with "Favorite" in its line and on its button
 table.insert(SCENES, {
 	"FavouriteAskPlain",

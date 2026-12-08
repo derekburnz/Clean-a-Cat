@@ -121,6 +121,18 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("A9DCFB"),
 	},
 	{
+		-- (cosmeticsMenu, issue 2195) the Looks window: every pet outfit and spa look, owned or locked
+		window = "Cosmetics",
+		tidy = "more",
+		tidyOrder = 8,
+		flag = "cosmeticsMenu",
+		also = "passWear", -- the outfits and looks owned come from the wear path
+		icon = "Bow",
+		caption = "Looks",
+		top = Color3.fromHex("FFE3EE"),
+		bottom = Color3.fromHex("FFC4D8"),
+	},
+	{
 		-- (catPass, issue 1883) the CatPass: its "!" shows while a level's reward waits (CatPassController)
 		window = "CatPass",
 		tidy = "more",

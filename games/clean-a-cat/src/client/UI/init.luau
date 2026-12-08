@@ -462,6 +462,8 @@ function UI.init()
 	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).onPress(function()
 		UI.open("EventBooth")
 	end)
+	-- (cosmeticsMenu, issue 2195) the Looks window, from its own HUD button; required here to spare a local
+	windows.Cosmetics = require(script:WaitForChild("CosmeticsWindow")).build(root)
 	SupplyWindow.onEmpty(function()
 		UI.toast("Out of stock", "warning") -- (supplyShop, issue 1884) Use pressed with none left
 	end)
@@ -620,6 +622,16 @@ function UI.setBells(pill: any, booth: any)
 	if frame and frame.Visible and not pill.shown then
 		frame.Visible = false
 	end
+end
+
+-- (cosmeticsMenu, issue 2195) the Looks window's state (a CosmeticsWindow.State), and fn(kind, item) on a tap that
+-- asks to wear something (item "none" takes it off).
+function UI.setCosmetics(looks: any)
+	require(script:WaitForChild("CosmeticsWindow")).set(looks)
+end
+
+function UI.onCosmeticsWear(fn: (kind: string, item: string) -> ())
+	require(script:WaitForChild("CosmeticsWindow")).onWear(fn)
 end
 
 -- (christmasEvent) fn() on the booth's gift, fn(id) on a confirmed buy, fn(id) on a present's pick.
