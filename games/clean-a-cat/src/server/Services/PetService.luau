@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
@@ -129,6 +130,21 @@ end
 -- patience, hand speed and helper speed, together with the Cat Index's permanent bonuses (switch indexMilestones
 -- with catIndex, issue 1506), each kind under the cap the two share (PerkRules.total). `tips` is the Index's tip
 -- bonus alone: the pets' own tips are playerBoost, as before. All 0 with the switches off.
+-- (christmasEvent, issue 2051) What the Winter Bells items the player owns add, by perk; empty with the switch off.
+-- Owned items keep their buffs after the event ends (spec), while the switch stays on.
+local function christmasBuffs(save: any): { [string]: number }
+	if not LiveFlags.isOn(ChristmasRules.FLAG) then
+		return {}
+	end
+	return ChristmasRules.buffs(ChristmasRules.cleanOwned(save.bellsItems))
+end
+
+-- (christmasEvent) The share Winter Bells items add to a hand wash's coins (their washCoins buffs).
+function PetService.washCoins(player: Player): number
+	local save = DataService.get(player)
+	return if save then christmasBuffs(save).washCoins or 0 else 0
+end
+
 function PetService.perks(player: Player): PerkRules.Perks
 	local save = DataService.get(player)
 	if save == nil then
@@ -138,6 +154,16 @@ function PetService.perks(player: Player): PerkRules.Perks
 	local index: PerkRules.Perks? = nil
 	if LiveFlags.isOn("catIndex") and LiveFlags.isOn(IndexMilestones.FLAG) then
 		index = IndexMilestones.bonuses(IndexMilestones.clean(save.indexClaims))
+	end
+	-- (christmasEvent) the items' rarer, patience and helper speed join the Index's, under the same caps
+	local xmas = christmasBuffs(save)
+	if next(xmas) ~= nil then
+		local more = table.clone(index or PerkRules.none()) :: any
+		for _, perk in PerkRules.EXTRA do
+			more[perk] += xmas[perk] or 0
+		end
+		more.tips += xmas.tips or 0
+		index = more
 	end
 	if not petsOn and index == nil then
 		return PerkRules.none()

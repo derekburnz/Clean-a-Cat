@@ -1343,8 +1343,12 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		+ PetService.perks(player).tips
 		+ (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn, facts))
 	-- (switch groomingRoom) the Grooming Room adds to a Rare or rarer cat's coins
-	local coinBoost =
-		BuildRules.cataloguePay(save.stations, LiveFlags.isOn, CatRules.rarityOf(cat.kind or ""))
+	-- (christmasEvent, issue 2051) and the Winter Bells items' wash coins buffs
+	local coinBoost = BuildRules.cataloguePay(
+		save.stations,
+		LiveFlags.isOn,
+		CatRules.rarityOf(cat.kind or "")
+	) + PetService.washCoins(player)
 	if tipBoost > 0 or coinBoost > 0 then
 		pay = {
 			coins = math.floor(pay.coins * (1 + coinBoost) + 0.5),
