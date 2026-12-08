@@ -38,7 +38,19 @@ LOOKS = {
     "Jo": dict(UNIFORM, body=ADULT, skin="skin_light", hair="fur_ginger", style="bob"),
     "Sam": dict(UNIFORM, body=TALL, skin="skin_deep", hair="fur_black", style="short", brows=True),
     "Lou": dict(UNIFORM, body=SMALL, skin="skin_tan", hair="choco", style="ponytail", tie=TRIM, brows=True),
+    # #1747: six more looks a player can give any helper (Derek: "for helpers have presets and let people choose
+    # what they want their helpers to look like"). Same uniform, joints and spots; build, skin and hair differ.
+    "Ash": dict(UNIFORM, body=TALL, skin="skin_tan", hair="fur_black", style="bob"),
+    "Robin": dict(UNIFORM, body=ADULT, skin="skin_light", hair="fur_golden", style="ponytail", tie="spa_sky"),
+    "Noor": dict(UNIFORM, body=ADULT, skin="skin_deep", hair="choco", style="puffs", brows=True),
+    "Wren": dict(UNIFORM, body=SMALL, skin="skin_light", hair="fur_silver", style="bun", brows=True),
+    "Max": dict(UNIFORM, body=TALL, skin="skin_tan", hair="fur_russet", style="curls", brows=True),
+    "Remy": dict(UNIFORM, body=SMALL, skin="skin_deep", hair="hair_brown", style="short"),
 }
+HIRED = ("Jo", "Sam", "Lou")       # the helpers a player hires (WorkerRules.IDS); every look can stand in for any of them
+# #1747: the smock colours a player can pick. The game swaps every part of a staff model whose colour is the
+# model's `Smock` attribute. No lilac or gold: those mean a special customer (#479).
+SMOCKS = {"Mint": "spa_mint", "Sky": "spa_sky", "Butter": "pastel_butter", "Sage": "fur_fern"}
 
 for _n in LOOKS:                                        # a walker arrives whole, its arms and legs with it
     rbx_export.MODEL_PROPS["_Staff_" + _n] = {"ModelStreamingMode": "Atomic"}
@@ -62,10 +74,11 @@ def staff_rbx_extras(name):
                             ("_ArmL", "GripL", Matrix.Translation(hand_at(look, 1))),
                             ("_Body", "Overhead", Matrix.Translation((0.0, 0.0, top + 0.6)))],
             "attributes": {"Look": {"String": name}, "Role": "Staff", "Staff": {"Bool": True},
+                           "Smock": {"Color3": list(rbx_export._color(SMOCK))},
                            "WalkSpeed": {"Float64": look["body"]["speed"]},
                            "LegLength": {"Float64": round(f.leg_joint, 3)},
                            "CarryArmDegrees": {"Float64": 0.0}, "Height": {"Float64": round(top, 3)}}}
 
 
-ASSETS = {PREFIX + n: ((lambda mat, n=n: build_staff(n, mat)), 1600) for n in LOOKS}
+ASSETS = {PREFIX + n: ((lambda mat, n=n: build_staff(n, mat)), 1800) for n in LOOKS}   # curls and puffs: 1,768 (#1747)
 EXTRAS = {PREFIX + n: (lambda n=n: staff_rbx_extras(n)) for n in LOOKS}

@@ -31,6 +31,13 @@ LOOKS = {
     "Jo": dict(skin="skin_light", hair="fur_ginger", style="bob", accent="spa_bubblegum", brows=False),
     "Sam": dict(skin="skin_deep", hair="fur_black", style="curls", accent="spa_sky", brows=True),
     "Lou": dict(skin="skin_tan", hair="choco", style="ponytail", accent="pastel_butter", brows=True),
+    # #1747: six more looks to pick from, and the smock in each colour a player can choose (no head: SMOCK_LOOKS)
+    "Ash": dict(skin="skin_tan", hair="fur_black", style="bob", accent="spa_sky", brows=False, clip="spa_sky"),
+    "Robin": dict(skin="skin_light", hair="fur_golden", style="ponytail", accent="spa_sky", brows=False),
+    "Noor": dict(skin="skin_deep", hair="choco", style="puffs", accent="spa_bubblegum", brows=True),
+    "Wren": dict(skin="skin_light", hair="fur_silver", style="bun", accent="spa_mint", brows=True),
+    "Max": dict(skin="skin_tan", hair="fur_russet", style="curls", accent="pastel_butter", brows=True),
+    "Remy": dict(skin="skin_deep", hair="hair_brown", style="crop", accent="spa_sky", brows=False),
     # the builder (npc_builder.py) for the shop's second builder card: the game model's colours, a hard hat,
     # orange dungarees over a cream tee
     "Builder": dict(skin="skin_tan", hair="hair_brown", style="hardhat", accent="pastel_butter", brows=True,
@@ -120,12 +127,28 @@ def _heart(b, center, n, size, swatch):
     _ball(b, c - up * size * 0.2, size * 0.3, swatch, (1.0, 0.45, 1.25), rot @ Matrix.Rotation(0, 3, "Y"), 14, 8)
 
 
+SMOCK_LOOKS = {"Mint": "spa_mint", "Sky": "spa_sky", "Butter": "pastel_butter", "Sage": "fur_fern"}   # spa_staff.SMOCKS
+
+
+def build_smock(colour, mat):
+    """The uniform by itself in one smock colour (#1747): the shoulders, collar and apron of the bust, no head."""
+    b = common.Builder()
+    _body(b, dict(skin=SMOCK_LOOKS[colour], style="bob", top=SMOCK_LOOKS[colour], headless=True))
+    ob = b.finalize("CleanACat_Bust_Smock" + colour, mat, bevel=0)
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    sub = ob.modifiers.new("Smooth", "SUBSURF")
+    sub.levels = sub.render_levels = 2
+    return [ob]
+
+
 def _body(b, look):
     """Shoulders in the mint smock, the collar and the cream bib apron with its paw (the builder: a cream tee and
     orange dungarees with butter buttons)."""
     top = look.get("top", SMOCK)
     _ball(b, (0, 0.08, -0.18), 1.0, top, (1.5, 0.82, 0.92), seg=36, rings=18)        # wide, low: never a capsule
-    _ball(b, (0, 0.0, 0.62), 0.36, look["skin"], (1, 1, 1.1), seg=18, rings=10)           # the neck, mostly hidden
+    if not look.get("headless"):
+        _ball(b, (0, 0.0, 0.62), 0.36, look["skin"], (1, 1, 1.1), seg=18, rings=10)       # the neck, mostly hidden
     if "bib" in look:
         _torus(b, (0, 0.02, 0.7), 0.44, 0.1, top, scale=(1.1, 1.0, 1.0))
         bib = look["bib"]
@@ -140,7 +163,7 @@ def _body(b, look):
         _torus(b, (0, 0.02, 0.66), 0.46, 0.17, look["accent"], scale=(1.12, 1.0, 1.0))
         _ball(b, (0.34, -0.42, 0.42), 0.2, look["accent"], (1, 0.7, 1.5), seg=14, rings=8)
     else:
-        _torus(b, (0, 0.02, 0.7), 0.44, 0.1, SMOCK, scale=(1.1, 1.0, 1.0))
+        _torus(b, (0, 0.02, 0.7), 0.44, 0.1, top, scale=(1.1, 1.0, 1.0))
     _ball(b, (0, -0.66, -0.2), 0.62, CLOTH, (1.0, 0.26, 1.05), seg=28, rings=14)          # the bib
     _paw(b, (0, -0.83, -0.12), Vector((0, -1, 0.12)).normalized(), 0.42, PAW)
 
@@ -178,7 +201,7 @@ def _hair(b, look):
         for sx in (-1, 1):                             # the bob's ends turn in at the jaw
             _ball(b, (sx * 0.96, 0.08, cz - 0.7), 0.26, h, (0.75, 1.35, 0.55), seg=16, rings=8)
         p, n = head_point(0.74, cz + 0.36, 0.14)
-        _heart(b, p, n, 0.46, "nose_bubblegum")
+        _heart(b, p, n, 0.46, look.get("clip", "nose_bubblegum"))
     elif s == "curls":
         # close cut: a snug cap and a crown of soft round curls
         _shell(b, HEAD + Vector((0, 0.04, 0.06)), 1.0, h, (1.05, 0.98, 1.0),
@@ -199,6 +222,21 @@ def _hair(b, look):
         _torus(b, top, 0.17, 0.12, look["accent"], Matrix.Rotation(-0.8, 3, "Y"), seg=18, ring=8)
         _ball(b, top + Vector((0.4, 0.06, -0.12)), 0.42, h, (1.05, 0.95, 1.0), seg=20, rings=12)
         _ball(b, top + Vector((0.5, 0.06, -0.5)), 0.3, h, (1.0, 0.9, 1.0), seg=18, rings=10)
+    elif s in ("puffs", "bun", "crop"):
+        # a snug cap, then two round puffs high at the sides, one bun on the crown, or nothing more (a close crop)
+        _shell(b, HEAD + Vector((0, 0.04, 0.06)), 1.0, h, (1.06, 0.99, 1.01),
+               lambda v: v.z > cz + 0.3 - 0.55 * max(0.0, v.y) and not (v.y < -0.3 and v.z < cz + 0.5))
+        if s == "puffs":
+            for sx in (-1, 1):
+                _ball(b, (sx * 0.86, 0.1, cz + 0.86), 0.5, h, seg=20, rings=12)
+                _torus(b, (sx * 0.66, 0.08, cz + 0.62), 0.2, 0.07, look["accent"],
+                       Matrix.Rotation(sx * 0.7, 3, "Y"), seg=16, ring=8)
+        elif s == "bun":
+            _ball(b, (0, 0.12, cz + 1.12), 0.44, h, seg=20, rings=12)
+            _torus(b, (0, 0.1, cz + 0.86), 0.26, 0.07, look["accent"], seg=16, ring=8)
+            for x in (-0.36, 0.0, 0.36):                # a soft parted fringe
+                p, n = head_point(x, cz + 0.6 - 0.1 * abs(x), 0.05)
+                _ball(b, p, 0.24, h, (1.3, 0.5, 0.6), _facing(n), seg=14, rings=8)
 
 
 def _hard_hat(b, look):
@@ -238,5 +276,5 @@ def build_bust(name, mat):
 
 def bust_focus(name):
     """The (low, high) box a portrait frames: the head whole with its hair, the shoulders cut at the bib's paw."""
-    top = HEAD.z + {"curls": 1.32, "hardhat": 1.3}.get(LOOKS[name]["style"], 1.2)
+    top = HEAD.z + {"curls": 1.32, "hardhat": 1.3, "puffs": 1.5, "bun": 1.7}.get(LOOKS[name]["style"], 1.2)
     return Vector((-1.25, -1.0, -0.35)), Vector((1.25, 1.0, top))
