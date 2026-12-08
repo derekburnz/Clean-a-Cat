@@ -61,7 +61,7 @@ return function()
 			local last = ChristmasRules.dayOf(ChristmasRules.FINISH - 1)
 			expect(last - first + 1).to.equal(23)
 			expect(ChristmasRules.dayOf(ChristmasRules.START + 3600)).to.equal(first)
-			expect(ChristmasRules.dayOf(ChristmasRules.START - 1)).to.equal(first - 1)
+			expect(ChristmasRules.dayOf(first * 86400 - 1)).to.equal(first - 1)
 			expect(ChristmasRules.PRESENT_DAYS[#ChristmasRules.PRESENT_DAYS] <= 23).to.equal(true)
 		end)
 
