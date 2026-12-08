@@ -142,10 +142,16 @@ end
 
 -- (switch spaTiers, issue 1989) A spa tier's badge: a gold disc with the tier's number, filling `parent`.
 local TIER_GOLD = Color3.fromHex("FFC94D")
-local function tierBadge(name: string, tier: number, parent: Instance): Frame
+local function tierBadge(
+	name: string,
+	tier: number,
+	parent: Instance,
+	fill: Color3?,
+	ink: Color3?
+): Frame
 	local badge = frame(name, parent)
 	badge.BackgroundTransparency = 0
-	badge.BackgroundColor3 = TIER_GOLD
+	badge.BackgroundColor3 = fill or TIER_GOLD
 	Kit.corner(badge, UDim.new(0.5, 0))
 	Kit.stroke(badge, 3)
 	local number = Instance.new("TextLabel")
@@ -155,7 +161,7 @@ local function tierBadge(name: string, tier: number, parent: Instance): Frame
 	number.Font = Kit.FONT
 	number.Text = tostring(tier)
 	number.TextScaled = true
-	number.TextColor3 = Kit.INK
+	number.TextColor3 = ink or Kit.INK
 	number.ZIndex = badge.ZIndex + 1
 	number.Parent = badge
 	local pad = Instance.new("UIPadding")
@@ -163,6 +169,10 @@ local function tierBadge(name: string, tier: number, parent: Instance): Frame
 	pad.Parent = number
 	return badge
 end
+
+-- (switch buildPieces, issue 2213) a piece's number: a blue disc with a white digit, as the level's pieces count up
+local PIECE_BLUE = Color3.fromHex("2F6FDB")
+local PIECE_GAP = 8 -- design px between two pieces on a waiting tier up's line
 
 local function words(name: string, parent: Instance, size: number): TextLabel
 	local label = Instance.new("TextLabel")
@@ -318,6 +328,16 @@ local function drawRow(
 		badge.ZIndex = icon.ZIndex + 3
 	end
 
+	-- (buildPieces) a piece of the next spa tier carries its number on its picture's other corner
+	local piece = row.piece
+	if piece then
+		local side = math.max(math.floor(s.icon * 0.42), 20)
+		local badge = tierBadge("Piece", piece, icon, PIECE_BLUE, Kit.WHITE)
+		badge.Position = UDim2.fromOffset(-4, -4)
+		badge.Size = UDim2.fromOffset(side, side)
+		badge.ZIndex = icon.ZIndex + 3
+	end
+
 	local used = 0
 	local action = row.action
 	local lockIcon = row.lockIcon
@@ -330,7 +350,10 @@ local function drawRow(
 		card.BackgroundTransparency = 0
 		local side = math.min(s.icon, buttonH)
 		local right = 0
-		if lockTier then
+		if row.pieces then
+			-- (buildPieces) the pieces show under the name, so the right keeps the lock alone
+			right = 0
+		elseif lockTier then
 			local badge = tierBadge("OpensTier", lockTier, card)
 			badge.AnchorPoint = Vector2.new(1, 0.5)
 			badge.Position = UDim2.fromScale(1, 0.5)
@@ -475,6 +498,45 @@ local function drawRow(
 	Kit.shrinkToFit(say, s.say)
 	say.Text = sayOf(row)
 	drawnSays[card.Name] = say
+	local pieces = row.pieces
+	if pieces and #pieces > 0 then
+		-- (buildPieces) every piece of the tier up, numbered, one picture each, ticked once built
+		if say.Text == "" then
+			say.Visible = false
+		end
+		local side = s.say + 12
+		local line = frame("Pieces", text)
+		line.LayoutOrder = 4
+		line.Size = UDim2.new(1, 0, 0, side + 8)
+		for index, each in pieces do
+			local tile = frame(`Piece{index}`, line)
+			tile.AnchorPoint = Vector2.new(0, 0.5)
+			tile.Position = UDim2.new(0, 6 + (index - 1) * (side + PIECE_GAP), 0.5, 0)
+			tile.Size = UDim2.fromOffset(side, side)
+			tile.BackgroundTransparency = 0
+			tile.BackgroundColor3 = if each.done then DONE_FILL else ICON_FILL
+			Kit.corner(tile, UDim.new(0, 8))
+			Kit.stroke(tile, 2)
+			local art = frame("Art", tile)
+			art.AnchorPoint = Vector2.new(0.5, 0.5)
+			art.Position = UDim2.fromScale(0.5, 0.5)
+			art.Size = UDim2.fromScale(0.86, 0.86)
+			Icons.draw(each.icon, art)
+			local number = tierBadge("Number", each.number, tile, PIECE_BLUE, Kit.WHITE)
+			number.AnchorPoint = Vector2.new(0.5, 0.5)
+			number.Position = UDim2.fromScale(0, 0)
+			number.Size = UDim2.fromOffset(math.floor(side * 0.5), math.floor(side * 0.5))
+			number.ZIndex = tile.ZIndex + 3
+			if each.done then
+				local tick = frame("Done", tile)
+				tick.AnchorPoint = Vector2.new(0.5, 0.5)
+				tick.Position = UDim2.fromScale(1, 1)
+				tick.Size = UDim2.fromOffset(math.floor(side * 0.55), math.floor(side * 0.55))
+				tick.ZIndex = tile.ZIndex + 3
+				Icons.draw("Check", tick)
+			end
+		end
+	end
 	if does then
 		-- (buildRead) what it does, in its own line between the name and the price
 		local doesLine = words("Does", text, s.say + 2)
