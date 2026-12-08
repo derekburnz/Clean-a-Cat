@@ -15,10 +15,11 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
-local UIFolder = (script.Parent.Parent :: Instance):WaitForChild("UI")
-local PlayGiftLadder = require(UIFolder:WaitForChild("PlayGiftLadder"))
-local SideButtons = require(UIFolder:WaitForChild("HUD"):WaitForChild("SideButtons"))
-local UI = require(UIFolder)
+local PlayGiftLadder =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PlayGiftLadder"))
+local SideButtons =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local CHECK_SECONDS = 0.25
 
