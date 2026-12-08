@@ -149,6 +149,7 @@ jobs:
 
       - name: Pick the place (dev unless a hand run says live) and check the key
         env:
+          GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.commit || '' }}
           GO_AHEAD: ${{ github.event_name == 'workflow_dispatch' && inputs.owner_go_ahead || '' }}
         run: |
@@ -168,6 +169,16 @@ jobs:
           if [ "$TARGET" = live ] && [ -z "$COMMIT" ]; then
             echo "::error::A live publish needs commit: the full sha Derek tested on dev (in that dev run's summary)."
             exit 1
+          fi
+          # The full check set (UI gate on every size, line checks, map check) runs nightly, not on each pull request
+          # (issue 2095), so live needs a full pass of this exact commit: the artifact check.yml keeps for it.
+          if [ "$TARGET" = live ]; then
+            full=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=full-check-passed-$COMMIT&per_page=5" --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null || echo 0)
+            if [ "${full:-0}" = 0 ]; then
+              echo "::error::No full check pass for $COMMIT. Run Actions > check > Run workflow with commit $COMMIT (about 10 minutes), then this again. Nothing was built or published."
+              exit 1
+            fi
+            echo "- Full check set passed on this commit (UI gate, line checks)" >> "$GITHUB_STEP_SUMMARY"
           fi
           case "$TARGET" in
           live) universe=$LIVE_UNIVERSE_ID place=$LIVE_PLACE_ID ;;

@@ -3,7 +3,8 @@
 # pull request, against the branch merged with the newest main, so a push that passes here passes there:
 #   1. merges origin/main into the branch (GitHub tests the PR merged with main; stops on a conflict)
 #   2. the gate job: check.sh with the exact tool versions pinned in rokit.toml (rojo, luau-lsp, selene, stylua)
-#   3. the tests: tools/cloudcheck strict types, unit tests, the line checks and the UI gate (every gated size)
+#   3. the tests GitHub runs on a pull request (the quick set, issue 2095): strict types, unit tests, the rule checks.
+#      --full adds what the nightly and pre-live runs add: the map check, the line checks and the UI gate.
 #
 # Works on a cloud thread with no Rokit: missing tools are fetched once from their GitHub release pages at the
 # rokit.toml versions into ~/.cache/cleanacat-tools/<tool>-<version>. On a PC with Rokit, Rokit's own tools are used.
@@ -12,15 +13,17 @@
 #
 #   bash games/clean-a-cat/tools/prepush.sh            # from anywhere in the repo
 #   bash games/clean-a-cat/tools/prepush.sh --no-merge # skip step 1 (only when main was merged a moment ago)
-#   bash games/clean-a-cat/tools/prepush.sh --quick    # skip the UI gate (code that never touches src/client/UI)
+#   bash games/clean-a-cat/tools/prepush.sh --full     # also the map check, line checks and UI gate (UI or motion work)
+#   bash games/clean-a-cat/tools/prepush.sh --quick    # the default since issue 2095; kept so old notes still work
 set -euo pipefail
 
 MERGE=1
-QUICK=0
+FULL=0
 for arg in "$@"; do
 	case "$arg" in
 	--no-merge) MERGE=0 ;;
-	--quick) QUICK=1 ;;
+	--quick) FULL=0 ;;
+	--full) FULL=1 ;;
 	*)
 		echo "unknown option $arg" >&2
 		exit 2
@@ -153,29 +156,29 @@ echo "== unit tests"
 node run-tests.mjs
 # the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
 python3 "$ROOT/assets/clean-a-cat/blender/flat_gate.py"
+if [ "$FULL" = 0 ]; then
+	echo "Pre-push check passed (quick set, as GitHub runs on a pull request; the UI gate and line checks run nightly, or here with --full). Push now, before main moves again."
+	exit 0
+fi
 # (issue 1803 item 16, trial) every spa walkable from its spawn, and the self test that proves it catches a block
 node mapcheck.mjs
 node mapcheck.mjs --selftest
-if [ "$QUICK" = 1 ]; then
-	node linechecks.mjs --quick
-else
-	# GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
-	# machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
-	# printed when it ends), and the gate runs all twelve sizes of the three sets as one run, one size per core.
-	# Same scenes, same sizes, same checks and baseline as GitHub's; about 7 minutes where it took 15 (2026-12-06).
-	LINES_LOG=$(mktemp)
-	node linechecks.mjs >"$LINES_LOG" 2>&1 &
-	LINES_PID=$!
-	echo "== UI gate (the line checks run behind it)"
-	UI_STATUS=0
-	node uigate.mjs --gated --out "${TMPDIR:-/tmp}/uigate" || UI_STATUS=$?
-	LINES_STATUS=0
-	wait "$LINES_PID" || LINES_STATUS=$?
-	cat "$LINES_LOG"
-	rm -f "$LINES_LOG"
-	if [ "$UI_STATUS" != 0 ] || [ "$LINES_STATUS" != 0 ]; then
-		echo "Pre-push check FAILED: UI gate exit $UI_STATUS, line checks exit $LINES_STATUS." >&2
-		exit 1
-	fi
+# GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
+# machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
+# printed when it ends), and the gate runs all twelve sizes of the three sets as one run, one size per core.
+# Same scenes, same sizes, same checks and baseline as GitHub's; about 7 minutes where it took 15 (2026-12-06).
+LINES_LOG=$(mktemp)
+node linechecks.mjs >"$LINES_LOG" 2>&1 &
+LINES_PID=$!
+echo "== UI gate (the line checks run behind it)"
+UI_STATUS=0
+node uigate.mjs --gated --out "${TMPDIR:-/tmp}/uigate" || UI_STATUS=$?
+LINES_STATUS=0
+wait "$LINES_PID" || LINES_STATUS=$?
+cat "$LINES_LOG"
+rm -f "$LINES_LOG"
+if [ "$UI_STATUS" != 0 ] || [ "$LINES_STATUS" != 0 ]; then
+	echo "Pre-push check FAILED: UI gate exit $UI_STATUS, line checks exit $LINES_STATUS." >&2
+	exit 1
 fi
 echo "Pre-push check passed. Push now, before main moves again."

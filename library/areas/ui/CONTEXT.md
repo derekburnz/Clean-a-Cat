@@ -19,7 +19,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 4. Prepush, PR with before and after pictures, Review-QA, merge, seen on dev.
 
 ## Check
-`ui-review` checklist and the five QoL checks in `library/areas/review-qa/CONTEXT.md` pass; UI gate clean in dev state; Review-QA PASS.
+`ui-review` checklist and the five QoL checks in `library/areas/review-qa/CONTEXT.md` pass; UI gate clean in dev state (`prepush.sh --full`: pull requests run only the quick set); Review-QA PASS.
 
 ## Standing rules
 - Pictures for little kids: every bonus, reward and action has a picture, not words alone.
