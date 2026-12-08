@@ -24,7 +24,7 @@ Earned only by playing, never bought:
 | The daily bell gift at the Event Booth (first visit each UTC day) | 50 |
 
 - Hand washes and helper washes: only hand washes pay bells, so a player has to play, and helpers cannot farm them.
-- Daily cap: 300 bells a UTC day from washes, quests, goals and hotel (the gift comes on top). A bell bar under the bell count fills to 300 and shows a moon picture when full, with no words: tomorrow fills it again. About 45 minutes of play fills it.
+- Daily cap: 350 bells a UTC day from washes, quests, goals and hotel (the gift comes on top). A bell bar under the bell count fills to 350 and shows a moon picture when full, with no words: tomorrow fills it again. About 40 minutes of play fills it.
 - Bells are server side only, in the save as `bells` (number) and `bellsDay` (day number and earned today). One new save field set, so a claim on `SaveSchema.luau` comes first.
 
 ## Daily return
@@ -43,7 +43,7 @@ Pet outfits (worn by every pet, through `passWear`'s outfit slot):
 | Knit Scarf | 400 | +1% wash coins |
 | Reindeer Antlers | 700 | +2% helper speed |
 | Elf Hat | 900 | +2% patience |
-| Snowflake Collar | 1,200 | +2% rare customers |
+| Snowflake Collar | 1,000 | +2% rare customers |
 
 Spa looks (each a piece that stands in the spa or changes a part of it, through `passWear`'s theme slot):
 
@@ -53,15 +53,15 @@ Spa looks (each a piece that stands in the spa or changes a part of it, through 
 | String lights on the front | 600 | +1% tips |
 | Snowy roof | 800 | +1% wash coins |
 | Lit tree by the counter | 1,000 | +2% tips |
-| Gingerbread counter | 1,200 | +2% wash coins |
+| Gingerbread counter | 1,000 | +2% wash coins |
 
 The event pet:
 
 | Item | Bells | |
 |---|---|---|
-| Jingle, an Epic pet: a white cat with a red knit jumper and a gold bell that rings when it hops | 2,500 | its perk is an Epic crate pet's, no more |
+| Jingle, an Epic pet: a white cat with a red knit jumper and a gold bell that rings when it hops | 2,000 | its perk is an Epic crate pet's, no more |
 
-- Total for everything: 10,000 bells. A player who plays most days fills about 300 a day plus 50, so about 21 of 23 days buys it all: a real grind with the event pet as the top goal, and a player who plays half the days still gets the pet and a few looks.
+- Total for everything: 9,100 bells. A full day gives 400 (the bar and the gift) and the three presents cover about 1,100 of the cheapest items, so a player who plays every day buys it all in about 20 of the 23 days: a real grind with the event pet as the top goal. A player who plays half the days (about 4,400 bells) still gets Jingle and a few looks.
 - Buffs are small and kept after the event. All Christmas buffs together are at most +5% wash coins, +3% tips, +2% helper speed, +2% patience, +2% rare customers, and they count inside the existing caps (pets and Index, tuning sections 10 and 16), so the guard rails hold.
 - An outfit is worn by choice: owning gives the buff, wearing is only the look, so a child can keep any look they like.
 
@@ -81,8 +81,8 @@ The event pet:
 - Everything is picture first: bell, item, price, buff icon.
 
 ## Economy and retention answers
-- Faucet: bells only, capped per day; coins only at the end (at most about 100,000 for a player who saved everything, less than a day of a mid game spa).
-- Sink: the whole shop, 10,000 bells.
+- Faucet: bells only, capped per day; coins only at the end (at most about 92,000 for a player who saved everything, less than a day of a mid game spa).
+- Sink: the whole shop, 9,100 bells.
 - Why come back: the daily gift, the daily bar and the day 7, 14 and 21 presents.
 - Pressure: none of the hurry kind.
 
