@@ -15,7 +15,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 ## Spa, tub and town
 - Tub look (Wood to Porcelain) and its build: `server/Services/TubLookService.luau`, `shared/TubLookRules.luau`, `client/Effects/TubLife.luau`; the room tub also reacts in `client/Controllers/ScrubController.luau` and `client/Controllers/EffectsController.luau`.
 - Stations and build pads: `server/Services/StationService.luau`, `shared/SpaLayout.luau`; builds: `shared/BuildRules.luau`, `shared/BuildLineRules.luau`.
-- Plots and visits: `server/Services/PlotService.luau`, `server/Services/VisitService.luau`, `shared/VisitRules.luau`, `client/Controllers/PlotController.luau`.
+- Plots and visits: `server/Services/PlotService.luau` (slot picking in `shared/PlotSlotRules.luau`), `server/Services/VisitService.luau`, `shared/VisitRules.luau`, `client/Controllers/PlotController.luau`.
 - Spa hearts, the heart sign at each spa's gate (spaHearts, issue 2187): `shared/SpaHeartRules.luau`, `server/Services/SpaHeartService.luau`, `client/Controllers/SpaHeartController.luau`; not the like ask (`LikeAskService`) or the wash heart bar (`HeartRules`).
 - Town ring and one tap travel: `server/Services/TownMapService.luau`, `shared/TownMapRules.luau`, `shared/SpaLayout.luau`, `server/Services/PlotService.luau`.
 - Winter Bells: `server/Services/BellService.luau`, `shared/ChristmasRules.luau`, `shared/BellPillRules.luau`, `client/UI/EventBanner.luau`, `shared/EventRules.luau`, `server/Services/EventService.luau`; wearing the outfits and spa looks: `shared/PassWearRules.luau`, `server/Services/PassWearService.luau`, `shared/CatPassViewRules.luau`.
