@@ -1,8 +1,9 @@
 # Read what players sent with Send feedback (Settings and the spa feedback stand) from the DataStore Feedback_v1,
 # through Open Cloud, so a thread or Derek reads it without Studio or Creator Hub (issue 2046). Read only: it never
 # changes the game. Script: games/clean-a-cat/tools/opencloud/feedback.sh. The run summary lists each entry (the
-# tap choice, the filtered note, time and build) and the counts per choice. No name or user id is ever kept, so the
-# public log shows none. Every morning it reads yesterday and today so far, live and dev.
+# tap choice, time and build) and the counts per choice. Every morning it reads yesterday and today so far, live and
+# dev. No name or user id is ever kept. Notes show in the log only while this repo is private (rule 13: a filtered
+# note can still hold a username); while it is public, read them in Creator Hub or with feedback.sh on the PC.
 # Template: yes.
 name: feedback
 
@@ -64,6 +65,14 @@ jobs:
             echo "::error::No Open Cloud key secret is set (docs/setup-guide.md step 8)."
             exit 1
           fi
+
+      - name: Notes only while the repo is private
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY" | jq -r '.private // false') || private=false
+          if [ "$private" = true ]; then echo "SHOW_NOTES=1" >> "$GITHUB_ENV"; else echo "SHOW_NOTES=0" >> "$GITHUB_ENV"; fi
+          echo "Repo private: $private"
 
       - name: Read the feedback
         if: github.event_name != 'schedule'

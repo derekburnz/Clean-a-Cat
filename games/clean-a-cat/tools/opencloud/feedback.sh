@@ -12,9 +12,14 @@
 #   days    how many days to read, ending on that day (default 1, at most 31)
 #   studio  read Studio playtests' feedback (Feedback_v1_Studio) instead of the players'
 #
-# Each entry is the tap choice (love, hard, bug or idea), the note when one was kept, the time and the build. The
-# server keeps a note only after Roblox's text filter and never keeps a name or user id, so the public Actions log
-# shows nothing that names a player. Prints one line per entry, then the counts per choice. Needs curl and jq.
+# Each entry is the tap choice (love, hard, bug or idea), the note when one was kept, the time and the build. Prints
+# one line per entry, then the counts per choice. Needs curl and jq.
+#
+# Notes: the server keeps a note only after Roblox's text filter and never keeps a name or user id, but the filter
+# does not stop a child typing a username ("add me bob123"), and every Actions log on a public repo is public
+# (rule 13). So in GitHub Actions a note shows only when SHOW_NOTES=1, which feedback.yml sets only while the repo
+# is private; otherwise each line says "note kept" and the notes are read in Creator Hub > the game > Data Stores,
+# or with this script on the PC, where notes always show.
 set -euo pipefail
 
 : "${ROBLOX_PUBLISH_KEY:?set ROBLOX_PUBLISH_KEY (docs/setup-guide.md step 8)}"
@@ -36,6 +41,11 @@ fi
 	echo "days must be 1 to 31, got: $DAYS" >&2
 	exit 2
 }
+
+notes=1
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${SHOW_NOTES:-0}" != 1 ]; then
+	notes=0
+fi
 
 reply=$(mktemp)
 all=$(mktemp)
@@ -61,6 +71,9 @@ out() {
 }
 
 out "## Player feedback ($STORE, universe $UNIVERSE_ID)"
+if [ "$notes" = 0 ]; then
+	out "Notes are hidden here because this log is public. Read them in Creator Hub > the game > Data Stores > $STORE, or run feedback.sh on the PC."
+fi
 for ((back = DAYS - 1; back >= 0; back--)); do
 	key=$(date -u -d "$DAY - $back day" +%Y-%m-%d) # FeedbackRules.dayKey
 	get "https://apis.roblox.com/cloud/v2/universes/$UNIVERSE_ID/data-stores/$STORE/entries/$key"
@@ -79,7 +92,7 @@ for ((back = DAYS - 1; back >= 0; back--)); do
 	# time UTC, choice, build, note; a note's line breaks and pipes become spaces so one entry stays one line
 	while IFS= read -r line; do
 		out "- $line"
-	done < <(jq -r '.[] | "\((.at // 0) | strftime("%H:%M")) UTC  \(.choice // "?")  build \(.placeVersion // "?")  \(if (.note | type) == "string" then (.note | gsub("[\\r\\n|]"; " ")) else "(no note)" end)"' <<<"$list")
+	done < <(jq -r --argjson show "$notes" '.[] | "\((.at // 0) | strftime("%H:%M")) UTC  \(.choice // "?")  build \(.placeVersion // "?")  \(if (.note | type) != "string" then "(no note)" elif $show == 1 then (.note | gsub("[\\r\\n|]"; " ")) else "(note kept)" end)"' <<<"$list")
 	jq -c --argjson add "$list" '. + $add' "$all" >"$all.next" && mv "$all.next" "$all"
 done
 
