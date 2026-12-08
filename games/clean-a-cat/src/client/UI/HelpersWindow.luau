@@ -744,7 +744,7 @@ function HelpersWindow.build(root: Instance): Frame
 	bandTabs.AnchorPoint = Vector2.new(0, 0.5)
 	bandTabs.AutomaticSize = Enum.AutomaticSize.X
 	bandTabs.Visible = false
-	local bandList = tabsList:Clone()
+	local bandList = tabsList:Clone() :: UIListLayout
 	bandList.VerticalAlignment = Enum.VerticalAlignment.Center
 	bandList.Parent = bandTabs
 	local tubFrame = frame("Tub", window.body)

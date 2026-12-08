@@ -403,15 +403,14 @@ function HelperTubTab.draw(
 	end
 	local s = HelperTubTab.size(short)
 	local scale = Kit.screenScale()
-	local list = parent:FindFirstChildOfClass("UIListLayout")
+	local list = parent:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if list == nil then
 		local made = Instance.new("UIListLayout")
 		made.SortOrder = Enum.SortOrder.LayoutOrder
 		made.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		made.Padding = UDim.new(0, s.gap)
 		made.Parent = parent
-		list = made
-	end
-	if list then
+	else
 		list.Padding = UDim.new(0, s.gap)
 	end
 	local count = #view.cards
