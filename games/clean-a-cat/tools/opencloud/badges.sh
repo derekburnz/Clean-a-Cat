@@ -17,6 +17,9 @@
 #                      the owner each day); with all made a create only reads the list and needs no key
 #
 # Usage:  badges.sh list      the ids of the badges that exist (no key needed), as Luau lines for Badges.luau
+#         badges.sh describe  update the description of each existing badge that differs from badges.tsv (issue 2203;
+#                             after a reorder). Never makes, renames or re-pictures a badge. Needs the badge key;
+#                             legacy-universe.badge:write is enough. Live needs OWNER_GO_AHEAD.
 #         badges.sh create    make the missing ones with today's free slots, then list
 # Pictures: assets/clean-a-cat/ui/icons/badges/CleanACat_UI_Badge_<key>.png, each on .github/upload-allow.txt and
 # not on .github/upload-blocked.txt (checked before anything is made). The list: tools/opencloud/badges.tsv.
@@ -97,14 +100,73 @@ list() {
 	echo "$((total - missing)) of $total made; $missing still to make."
 }
 
+# Roblox's own description of each existing badge, as name<TAB>id<TAB>description lines (no key).
+existing_full() {
+	local cursor="" out=""
+	while :; do
+		get "https://badges.roblox.com/v1/universes/$UNIVERSE_ID/badges?limit=100&sortOrder=Asc&cursor=$cursor"
+		if [ "$status" != 200 ]; then
+			echo "Roblox's badge list answered HTTP $status: $body" >&2
+			return 1
+		fi
+		out+=$(jq -r '.data[] | "\(.name)\t\(.id)\t\(.description // "" | gsub("[\t\n]"; " "))"' <<<"$body")$'\n'
+		cursor=$(jq -r '.nextPageCursor // ""' <<<"$body")
+		[ -n "$cursor" ] || break
+	done
+	printf '%s' "$out" | sed '/^$/d'
+}
+
+# Change only the description of badges that exist, to what badges.tsv says. One try each (a PATCH of the same text is
+# safe to repeat on the next run). A refusal stops the run.
+describe() {
+	if [ -z "${ROBLOX_BADGE_KEY:-}" ]; then
+		echo "set ROBLOX_BADGE_KEY (an Open Cloud key with legacy-universe.badge:write)" >&2
+		exit 1
+	fi
+	if [ "$UNIVERSE_ID" = "$LIVE_UNIVERSE_ID" ] && [ -z "$(printf '%s' "${OWNER_GO_AHEAD:-}" | tr -d '[:space:]')" ]; then
+		echo "Changing live badge descriptions needs OWNER_GO_AHEAD: Derek's own words that say so. Nothing was changed." >&2
+		exit 1
+	fi
+	local have row name want id cur changed=0 same=0 skipped=0
+	have=$(existing_full)
+	for row in "${rows[@]}"; do
+		IFS=$'\t' read -r _ name want <<<"$row"
+		IFS=$'\t' read -r id cur < <(awk -F'\t' -v n="$name" '$1 == n { print $2 "\t" $3; exit }' <<<"$have") || true
+		if [ -z "${id:-}" ]; then
+			skipped=$((skipped + 1))
+			continue
+		fi
+		if [ "$cur" = "$want" ]; then
+			same=$((same + 1))
+			continue
+		fi
+		status=$(curl -sS -o "$reply" -w '%{http_code}' -X PATCH \
+			"https://apis.roblox.com/legacy-badges/v1/badges/$id" \
+			-H "x-api-key: $ROBLOX_BADGE_KEY" -H "Content-Type: application/json" \
+			--data "$(jq -cn --arg d "$want" '{description: $d}')") || status=000
+		if [ "$status" != 200 ]; then
+			echo "Roblox did not update '$name' (HTTP $status): $(cat "$reply")" >&2
+			exit 1
+		fi
+		echo "Updated '$name' (badge $id): $want"
+		changed=$((changed + 1))
+	done
+	echo "$changed description(s) updated, $same already right, $skipped badge(s) not made yet."
+}
+
 case "$action" in
 list)
 	list
 	exit 0
 	;;
+describe)
+	describe
+	list
+	exit 0
+	;;
 create) ;;
 *)
-	echo "usage: badges.sh list | create" >&2
+	echo "usage: badges.sh list | create | describe" >&2
 	exit 64
 	;;
 esac
