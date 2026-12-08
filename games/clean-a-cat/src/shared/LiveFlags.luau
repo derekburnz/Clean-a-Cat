@@ -551,6 +551,7 @@ LiveFlags.KEYS = {
 	"returnGift", -- (with pets; issue 2055) once per account, on the first join on a later UTC day than the first, one free Bubble Crate is banked with a "Welcome back" notice (ReturnGiftRules, ReturnGiftService, save field returnGift); the Tomorrow card comes in a later PR; server only so far; off by default
 	"christmasEvent", -- (issue 2051, Design-Agent's christmas-bells spec) Winter Bells from 2026-12-12 20:00 UTC to 2027-01-04 00:00 UTC on the server clock: bells from hand washes, quests, Next goals and hotel stays (350 a UTC day), a daily booth gift, a shop of outfits, spa looks and Jingle for bells only, presents on days 7, 14 and 21, bells to coins at the end (ChristmasRules, BellService; save fields bells, bellsDay, bellsItems, bellsEnded); the HUD, booth and buffs come in later PRs; held in dev until its prices pass review; off by default
 	"popupHold", -- (with askQueue; issue 2064, Sync-Agent on dev 2026-12-08: the reminder, the gift, the Bubble Soap offer and the special visitor kept covering washes) one hold for every pop-up: nothing pops while the wash is on screen or for 4 s after it (asks wait in the line, notices and Suds's bubble wait, a special visitor's glow and star wait, a helper's +coins is skipped), no ask starts while the big reward popup is up or for 3 s after, the reward popup waits while Suds's bubble is up, and in the first session no ask opens a menu by itself (PopupHoldRules, AskController, UI.setWashFocus); client only; first session, so off by default
+	"badges", -- free Roblox badges earned by playing (issue 2054): 15 profile badges for the first wash, customer, build, helper and pet, the tutorial, spa tiers 2 and 3, a five star wash, a Legendary customer, 100 and 1,000 washes, half and all of the Cat Index and CatPass level 30; never sold, never taken back; awards nothing until issue 2088 fills the ids in Badges.luau (Badges, BadgeService); server only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1073,6 +1074,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	returnGift = true,
 	christmasEvent = true,
 	popupHold = true,
+	badges = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
