@@ -131,8 +131,12 @@ local function tabButton(
 		local alert = Instance.new("TextLabel")
 		alert.Name = "Alert"
 		alert.AnchorPoint = Vector2.new(0.5, 0.5)
-		-- (windowFit) on the circle's rim at its top right, inside the band
-		alert.Position = if reach then UDim2.fromScale(0.82, 0.18) else UDim2.new(1, -6, 0, 6)
+		-- (windowFit) on the circle's rim at its top right, inside the band. It hangs from the see-through button, not
+		-- the circle: a round dot flush with the circle's box corner read to the UI gate as a square corner poking out
+		-- of the round face (main's full check, 2026-12-08)
+		alert.Position = if reach
+			then UDim2.new(0.5, math.floor(side * 0.32), 0.5, -math.floor(side * 0.32))
+			else UDim2.new(1, -6, 0, 6)
 		alert.Size = if reach
 			then UDim2.fromOffset(math.floor(side * 0.42), math.floor(side * 0.42))
 			else UDim2.fromOffset(24, 24)
@@ -144,7 +148,7 @@ local function tabButton(
 		alert.ZIndex = 24
 		Kit.corner(alert, UDim.new(0.5, 0))
 		Kit.stroke(alert, if reach then 2 else 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		alert.Parent = face
+		alert.Parent = if reach then button else face
 	end
 	button.Activated:Connect(function()
 		local fn = openFn

@@ -1,0 +1,1 @@
+- `autoTubDrop` (issue 2384): the customer's cat goes into the tub by itself when the player walks up to their own tub carrying it, no tap. Needs a dev check: take a cat, walk to the tub, it goes in once; the tutorial's tub step still counts. Changes the first session's carry step, so live only on Derek's words.
