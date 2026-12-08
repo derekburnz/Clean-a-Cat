@@ -5,7 +5,7 @@ return function()
 	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 
 	local DAY = 86400
-	local START = ChristmasRules.START -- Sat 2026-12-12 20:00 UTC
+	local START = ChristmasRules.START -- the event start, whatever day it moves to
 	local function dec(day: number, hour: number): number
 		return AdventRules.DECEMBER_1 + (day - 1) * DAY + hour * 3600
 	end
@@ -30,20 +30,26 @@ return function()
 			expect(AdventRules.running(true, false, START + 10)).to.equal(false)
 		end)
 
+		-- the first door is the start's own UTC day: 10 with the Dec 10 00:00 UTC start
+		local FIRST = (START - AdventRules.DECEMBER_1) // DAY + 1
+
 		it("shows the days before the event grey and missed for everyone", function()
 			local at = START + 60
-			for door = 1, 11 do
+			expect(FIRST >= 1 and FIRST < 15).to.equal(true)
+			for door = 1, FIRST - 1 do
 				expect(AdventRules.state(door, {}, at, true)).to.equal("missed")
 				expect(AdventRules.canOpen(door, {}, at, true)).to.equal(nil)
 			end
-			expect(AdventRules.state(12, {}, at, true)).to.equal("today")
-			expect(AdventRules.state(13, {}, at, true)).to.equal("later")
+			expect(AdventRules.state(FIRST, {}, at, true)).to.equal("today")
+			expect(AdventRules.state(FIRST + 1, {}, at, true)).to.equal("later")
 		end)
 
-		it("opens door 12 only from the event's start on 12 December", function()
-			expect(AdventRules.state(12, {}, dec(12, 10), true)).to.equal("later")
-			expect(AdventRules.canOpen(12, {}, dec(12, 10), true)).to.equal(nil)
-			expect(AdventRules.canOpen(12, {}, dec(12, 21), true)).to.equal(12)
+		it("opens the first door only from the event's start", function()
+			expect(AdventRules.state(FIRST, {}, START - 1, true)).to.equal("later")
+			expect(AdventRules.canOpen(FIRST, {}, START - 1, true)).to.equal(nil)
+			expect(AdventRules.canOpen(FIRST, {}, START, true)).to.equal(FIRST)
+			expect(AdventRules.canOpen(FIRST, {}, dec(FIRST, 23), true)).to.equal(FIRST)
+			expect(AdventRules.canOpen(FIRST, {}, dec(FIRST + 1, 0), true)).to.equal(nil)
 		end)
 
 		it("opens a door only on its own UTC day and only once", function()
@@ -102,7 +108,7 @@ return function()
 
 		it("shows the next door's time only while doors are left", function()
 			expect(AdventRules.nextAt(dec(15, 9))).to.equal(dec(16, 0))
-			expect(AdventRules.nextAt(dec(12, 3))).to.equal(START)
+			expect(AdventRules.nextAt(START - 3600)).to.equal(START)
 			expect(AdventRules.nextAt(dec(24, 9))).to.equal(nil)
 		end)
 

@@ -6039,7 +6039,7 @@ table.insert(SCENES, {
 		bells(true, false, false)
 	end,
 })
--- (advent, issue 2178) the advent calendar on 15 December: doors 1 to 11 missed (before the event), 12 and 13 opened,
+-- (advent, issue 2178) the advent calendar on 15 December: the doors before the event missed, 12 and 13 opened,
 -- 14 missed, today's 15 glowing, the rest to come with the big star on 24. Then the booth with its calendar button.
 local function advent(card)
 	flag("christmasEvent", true)
