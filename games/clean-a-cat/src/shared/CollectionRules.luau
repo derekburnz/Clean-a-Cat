@@ -44,7 +44,7 @@ CollectionRules.ICON = "Sparkle" -- the luck picture (BellViewRules.BUFF_ICON.ra
 
 -- The CatPass items that count, by Pass.items key ("outfit:BowTie"): the outfits and looks on any season's free
 -- track. Worked out from the tracks, so a retheme of the free track counts by itself.
-local KINDS = { outfit = true, theme = true }
+local KINDS: { [string]: boolean } = { outfit = true, theme = true }
 local passFree: { [string]: boolean } = {}
 for _, season in CatPassRules.SEASONS do
 	for _, reward in CatPassRules.rewards(season, CatPassRules.FREE, false) do

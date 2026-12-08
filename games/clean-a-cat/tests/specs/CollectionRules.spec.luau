@@ -1,13 +1,12 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local BellViewRules = require(Shared.BellViewRules)
-	local CatPassRules = require(Shared.CatPassRules)
-	local ChristmasRules = require(Shared.ChristmasRules)
-	local CollectionRules = require(Shared.CollectionRules)
-	local IndexMilestones = require(Shared.IndexMilestones)
-	local LiveFlags = require(Shared.LiveFlags)
-	local PerkRules = require(Shared.PerkRules)
+	local BellViewRules = require(game:GetService("ReplicatedStorage").Shared.BellViewRules)
+	local CatPassRules = require(game:GetService("ReplicatedStorage").Shared.CatPassRules)
+	local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+	local CollectionRules = require(game:GetService("ReplicatedStorage").Shared.CollectionRules)
+	local IndexMilestones = require(game:GetService("ReplicatedStorage").Shared.IndexMilestones)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local PerkRules = require(game:GetService("ReplicatedStorage").Shared.PerkRules)
 
 	local function near(a: number, b: number): boolean
 		return math.abs(a - b) < 1e-9
