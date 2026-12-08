@@ -14,6 +14,7 @@
 -- A button shows only while the game HUD (gameHud) and its own window's switch are on, so a switched-off window
 -- never has a way in. While any button shows, the starter Menu hides (UI/init). With a gamepad the row is reached
 -- with Roblox's UI navigation (the Select button); the buttons are linked left and right in order.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -33,6 +34,27 @@ local SideButtons = {}
 local HUD_FLAG = "gameHud"
 local ARRIVE_FLAG = "buttonArrive"
 local TIDY_FLAG = "hudTidy" -- issue 738: a 2 by 2 grid with a More tray, and the starter pack as a side ad
+-- Switch hudQuick (issue 2193, Derek 2026-12-08: "just like a quick menu on the left ... smaller buttons on the top of
+-- the screen just for claiming things that don't really need to be done often"; plan docs/design/clean-a-cat/features/
+-- hud-layout.md, mock assets/clean-a-cat/ui/screens/hud-layout.html): a quick menu of five pictures on the left with
+-- no boxes and the word on the picture (Shop, Build, Cats, Helpers, Claim; 2 across, 3 across on a short screen so it
+-- stays above the thumbstick), and Quests, Daily and the gear as small dark pills in Roblox's own top bar row at the
+-- right (GuiService.TopbarInset). Everything else is reached from a window's picture tabs (UI/WindowTabs): Pets from
+-- Cats, Supplies from Shop, CatPass from Quests. No More arrow, no tray, no Map. Off by default; with it off nothing
+-- here changes.
+local QUICK_FLAG = "hudQuick"
+local QUICK_FULL, QUICK_SHORT = 84, 60 -- design px: 60 is 45 real px at the small phone's 0.75, over the 44 px tap
+local QUICK_GAP = 8 -- design px between pictures
+local QUICK_ROW_GAP = 6 -- design px between rows: the word sits on the picture, so no caption room
+local QUICK_ICON = 0.9 -- of the picture's square
+local QUICK_CAPTION = 19 -- design px
+local PILL_H = 44 -- real px, as tall as Roblox's own top bar buttons
+local PILL_ICON = 32 -- real px
+local PILL_TEXT = 17 -- real px
+local PILL_PAD = 6 -- real px inside the pill, left of the picture
+local PILL_GAP = 8 -- real px between pills, and from the top bar's right end
+local PILL_FILL = Color3.fromRGB(18, 18, 21) -- Roblox's own top bar buttons
+local PILL_SEE = 0.38
 
 type Spec = {
 	window: string,
@@ -45,14 +67,25 @@ type Spec = {
 	also: string?, -- a second switch it needs (the starter pack gives passes, so it needs passes too)
 	anyOf: { string }?, -- also waits for at least one of these Player attributes to be set (a helper hired)
 	anyFlag: { string }?, -- also needs at least one of these switches on (what the window lists), else it opens empty
+	noneFlag: string?, -- hidden while this switch is on (its window moved elsewhere)
 	tidy: string?, -- with hudTidy on: "main" (the 2 by 2 grid), "more" (the More tray) or "ad" (HUD/StarterAd)
 	tidyOrder: number?, -- its place in the grid or the tray
+	quick: string?, -- with hudQuick on: "left" (the quick menu), "top" (a top bar pill) or "ad"; nil: from a window's tabs
+	quickOrder: number?, -- its place in the quick menu or the pills
+	quickCaption: string?, -- its word there ("" for none), when not caption
+	quickIcon: string?, -- its picture there, when not icon
+	quickOnly: boolean?, -- shows only with hudQuick on (Claim)
+	offered: boolean?, -- also waits for SideButtons.setOffered(window, true) (Claim: the play gifts' clock has come)
 }
 
 -- In order, left to right. Tools and Build join when their windows exist.
 SideButtons.BUTTONS = {
 	{
 		window = "CatIndex",
+		quick = "left",
+		quickOrder = 3,
+		quickCaption = "Cats",
+		quickIcon = "Pets",
 		tidy = "more",
 		tidyOrder = 4,
 		flag = "catIndexWindow",
@@ -74,6 +107,8 @@ SideButtons.BUTTONS = {
 	{
 		-- once a helper is hired: their levels, modes and names (issue 526 item 3)
 		window = "Helpers",
+		quick = "left",
+		quickOrder = 4,
 		tidy = "main",
 		tidyOrder = 3,
 		flag = "helpersWindow",
@@ -88,6 +123,8 @@ SideButtons.BUTTONS = {
 	{
 		-- builds and upgrades in one window (issue 751): in the tidy grid only, so the old row never grows
 		window = "Build",
+		quick = "left",
+		quickOrder = 2,
 		flag = "buildWindow",
 		also = TIDY_FLAG,
 		-- issue 1235: with the Builds and Tools boards both off the window has no rows, so no button
@@ -101,6 +138,10 @@ SideButtons.BUTTONS = {
 	},
 	{
 		window = "Checkin",
+		quick = "top",
+		quickOrder = 2,
+		quickCaption = "Daily",
+		quickIcon = "Calendar",
 		tidy = "more",
 		tidyOrder = 2,
 		flag = "checkinCard",
@@ -111,6 +152,8 @@ SideButtons.BUTTONS = {
 	},
 	{
 		window = "Quests",
+		quick = "top",
+		quickOrder = 1,
 		tidy = "more",
 		tidyOrder = 1,
 		flag = "quests",
@@ -154,6 +197,7 @@ SideButtons.BUTTONS = {
 		tidyOrder = 8,
 		flag = "achievements",
 		attribute = "AchievementsOpen", -- AchievementRules.OPEN_ATTRIBUTE: AchievementService sets it at 1:00:00 of play
+		noneFlag = "questPassAwards", -- (issue 2215) the trophies live in Quests > Awards instead
 		icon = "Crown",
 		caption = "Trophies",
 		top = Color3.fromHex("FFF1C2"),
@@ -175,6 +219,8 @@ SideButtons.BUTTONS = {
 	},
 	{
 		window = "Shop",
+		quick = "left",
+		quickOrder = 1,
 		tidy = "main",
 		tidyOrder = 1,
 		flag = "passes",
@@ -196,6 +242,9 @@ SideButtons.BUTTONS = {
 	},
 	{
 		window = "Settings",
+		quick = "top",
+		quickOrder = 3,
+		quickCaption = "",
 		tidy = "more",
 		tidyOrder = 5,
 		flag = "settingsCard",
@@ -205,8 +254,23 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("D9C7F5"),
 	},
 	{
+		-- (hudQuick) Claim: the play gifts card, with the free cat as its second tab (UI/WindowTabs); in its place in
+		-- the quick menu the round present under the buttons does not show (UI/PlayGiftLadder)
+		window = "PlayGifts",
+		quickOnly = true,
+		offered = true,
+		quick = "left",
+		quickOrder = 5,
+		flag = "playGifts",
+		icon = "Gift",
+		caption = "Claim",
+		top = Color3.fromHex("FFF1C2"),
+		bottom = Color3.fromHex("FFD97A"),
+	},
+	{
 		-- last in the row, so it never crowds the first minutes (starterpack.html "hud")
 		window = "Starter",
+		quick = "ad",
 		tidy = "ad",
 		flag = "starterPack",
 		also = "passes",
@@ -264,7 +328,17 @@ local MORE_SPEC: Spec = {
 	bottom = MORE_BOTTOM,
 }
 
-type Button = { spec: Spec, button: TextButton, iconBox: Frame, note: TextLabel, alert: TextLabel }
+type Button = {
+	spec: Spec,
+	button: TextButton,
+	iconBox: Frame,
+	note: TextLabel,
+	alert: TextLabel,
+	caption: TextLabel,
+	fill: TextLabel,
+	dot: Frame, -- (hudQuick) a small red dot standing in for the note chip on a picture or a pill
+	drawn: string, -- the picture drawn in iconBox's Pic now
+}
 
 local row: Frame? = nil
 local rowScale: UIScale? = nil
@@ -279,6 +353,7 @@ local moreDot: Frame? = nil
 local ALERT_RED = Color3.fromHex("E83A3A") -- the "!" badge (crateMenu), the launch sale's red
 local trayOpen = false
 local buttons: { Button } = {}
+local pills: Frame? = nil -- (hudQuick) the top bar pills' holder, in its own ScreenGui over the top bar
 local aside = false
 local calm = false -- (firstCalm, issue 2005) before the first wash only SettledRules.CALM_KEEPS show
 -- Motion-FX's arrive motion (issue 528) for a button that unlocks while the player is here: buttons already there
@@ -288,9 +363,29 @@ local settled = false
 local pending: { [string]: TextButton } = {}
 local starterAd: any = nil -- HUD/StarterAd, set by SideButtons.useAd
 
+-- The button's picture, in its own frame inside the icon box so a mode can swap it (hudQuick's Cats and Daily).
+local function drawIcon(box: Frame, icon: string)
+	local old = box:FindFirstChild("Pic")
+	if old then
+		old:Destroy()
+	end
+	local pic = Instance.new("Frame")
+	pic.Name = "Pic"
+	pic.BackgroundTransparency = 1
+	pic.Size = UDim2.fromScale(1, 1)
+	pic.Parent = box
+	Icons.draw(icon, pic)
+end
+
 local function tidy(): boolean
 	return LiveFlags.isOn(TIDY_FLAG)
 end
+
+local function quickOn(): boolean
+	return LiveFlags.isOn(QUICK_FLAG)
+end
+
+local offered: { [string]: boolean } = {}
 
 local function shown(spec: Spec): boolean
 	if calm and not SettledRules.calmKeeps(spec.window) then
@@ -305,6 +400,9 @@ local function shown(spec: Spec): boolean
 	end
 	local also = spec.also
 	if also and not LiveFlags.isOn(also) then
+		return false
+	end
+	if spec.offered and not offered[spec.window] then
 		return false
 	end
 	local anyFlag = spec.anyFlag
@@ -327,11 +425,21 @@ local function shown(spec: Spec): boolean
 			return false
 		end
 	end
+	local noneFlag = spec.noneFlag
+	if noneFlag and LiveFlags.isOn(noneFlag) then
+		return false
+	end
 	return LiveFlags.isOn(HUD_FLAG) and LiveFlags.isOn(spec.flag)
 end
 
 -- Where a button goes now: "row" (the old single row), "main", "more" or "ad".
 local function place(spec: Spec): string
+	if quickOn() then
+		return spec.quick or "none"
+	end
+	if spec.quickOnly then
+		return "none"
+	end
 	if not tidy() then
 		return "row"
 	end
@@ -356,7 +464,7 @@ end
 function SideButtons.any(): boolean
 	for _, spec in SideButtons.BUTTONS do
 		local at = place(spec)
-		if (at == "row" or at == "main") and shown(spec) then
+		if (at == "row" or at == "main" or at == "left" or at == "top") and shown(spec) then
 			return true
 		end
 	end
@@ -376,12 +484,16 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
-	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG }
+	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG, QUICK_FLAG }
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
 		local also = spec.also
 		if also and not table.find(names, also) then
 			table.insert(names, also)
+		end
+		local noneFlag = spec.noneFlag
+		if noneFlag and not table.find(names, noneFlag) then
+			table.insert(names, noneFlag)
 		end
 		local anyFlag: { string } = spec.anyFlag or {}
 		for _, name in anyFlag do
@@ -412,14 +524,257 @@ local function order(entry: Button): number
 	return entry.spec.tidyOrder or 0
 end
 
+-- A button's look for where it stands: "tile" (the grid, the tray, the old row: a coloured box with the word under
+-- it), "bare" (hudQuick's quick menu: the picture alone, the word on its bottom edge) or "pill" (hudQuick's top bar:
+-- a dark pill with the picture and a short word). `size` is the side of a tile or bare picture in design px.
+local function dress(entry: Button, look: string, size: number)
+	local button = entry.button
+	local spec = entry.spec
+	local quick = look ~= "tile"
+	local word = if quick and spec.quickCaption ~= nil
+		then spec.quickCaption :: string
+		else spec.caption
+	local icon = if quick and spec.quickIcon ~= nil then spec.quickIcon :: string else spec.icon
+	if icon ~= entry.drawn and icon ~= "" then
+		entry.drawn = icon
+		drawIcon(entry.iconBox, icon)
+	end
+	local gradient = button:FindFirstChildOfClass("UIGradient") :: UIGradient?
+	local edge = button:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	local round = button:FindFirstChildOfClass("UICorner") :: UICorner?
+	local caption, fill = entry.caption, entry.fill
+	caption.Text = word
+	fill.Text = word
+	if gradient then
+		gradient.Enabled = look == "tile"
+	end
+	if edge then
+		edge.Enabled = look == "tile"
+	end
+	-- the note chip stays for the tile; a picture or a pill shows a small red dot in its place
+	local noteOn = entry.note.Visible
+	entry.note.TextTransparency = if quick then 1 else 0
+	entry.note.BackgroundTransparency = if quick then 1 else 0
+	local noteEdge = entry.note:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if noteEdge then
+		noteEdge.Enabled = not quick
+	end
+	entry.dot.Visible = quick and noteOn and not entry.alert.Visible
+	if look == "pill" then
+		local text = if word == ""
+			then 0
+			else TextService:GetTextSize(word, PILL_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
+		local width = if word == "" then PILL_H else PILL_PAD + PILL_ICON + 6 + math.ceil(text) + 14
+		button.Size = UDim2.fromOffset(width, PILL_H)
+		button.BackgroundColor3 = PILL_FILL
+		button.BackgroundTransparency = PILL_SEE
+		if round then
+			round.CornerRadius = UDim.new(0.5, 0)
+		end
+		local iconBox = entry.iconBox
+		iconBox.AnchorPoint = if word == "" then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5)
+		iconBox.Position = if word == ""
+			then UDim2.fromScale(0.5, 0.5)
+			else UDim2.new(0, PILL_PAD, 0.5, 0)
+		iconBox.Size = UDim2.fromOffset(PILL_ICON, PILL_ICON)
+		caption.AnchorPoint = Vector2.new(0, 0.5)
+		caption.Position = UDim2.new(0, PILL_PAD + PILL_ICON + 6, 0.5, 0)
+		caption.TextSize = PILL_TEXT
+		caption.Visible = word ~= ""
+		entry.alert.Position = UDim2.new(1, -4, 0, 4)
+		entry.alert.Size = UDim2.fromOffset(20, 20)
+		entry.alert.TextSize = 15
+		entry.dot.Position = UDim2.new(1, -4, 0, 4)
+	elseif look == "bare" then
+		button.Size = UDim2.fromOffset(size, size)
+		button.BackgroundTransparency = 1
+		if round then
+			round.CornerRadius = UDim.new(0, 22)
+		end
+		local picture = math.floor(size * QUICK_ICON)
+		entry.iconBox.AnchorPoint = Vector2.new(0.5, 0.5)
+		entry.iconBox.Position = UDim2.fromScale(0.5, 0.44)
+		entry.iconBox.Size = UDim2.fromOffset(picture, picture)
+		caption.AnchorPoint = Vector2.new(0.5, 1)
+		caption.Position = UDim2.new(0.5, 0, 1, 2)
+		caption.TextSize = QUICK_CAPTION
+		caption.Visible = true
+		entry.alert.Position = UDim2.new(1, -6, 0, 6)
+		entry.alert.Size = UDim2.fromOffset(26, 26)
+		entry.alert.TextSize = 20
+		entry.dot.Position = UDim2.new(1, -6, 0, 6)
+	else
+		button.Size = UDim2.fromOffset(size, size)
+		button.BackgroundTransparency = 0
+		if round then
+			round.CornerRadius = UDim.new(0, 22)
+		end
+		entry.iconBox.AnchorPoint = Vector2.new(0.5, 0.5)
+		entry.iconBox.Position = UDim2.fromScale(0.5, 0.5)
+		caption.AnchorPoint = Vector2.new(0.5, 0)
+		caption.Position = UDim2.new(0.5, 0, 1, -6)
+		caption.TextSize = CAPTION_TEXT
+		caption.Visible = true
+		entry.alert.Position = UDim2.new(1, -6, 0, 6)
+		entry.alert.Size = UDim2.fromOffset(26, 26)
+		entry.alert.TextSize = 20
+	end
+	fill.AnchorPoint = caption.AnchorPoint
+	fill.Position = caption.Position
+	fill.TextSize = caption.TextSize
+	fill.Visible = caption.Visible and LiveFlags.isOn(HOLES_FLAG)
+end
+
+-- (hudQuick) Places the pills at the right end of Roblox's top bar row, centred on its buttons.
+local function placePills()
+	local holder = pills
+	if holder == nil then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	local wide = if camera then camera.ViewportSize.X else 1280
+	local ok, inset = pcall(function()
+		return GuiService.TopbarInset
+	end)
+	local right = wide - PILL_GAP
+	local middle = 29 -- half of Roblox's 58 px top bar
+	if ok and typeof(inset) == "Rect" and inset.Height > 0 then
+		right = inset.Max.X - PILL_GAP
+		middle = inset.Min.Y + inset.Height / 2
+	end
+	holder.Position = UDim2.fromOffset(right, middle)
+end
+
+local function quickOrder(entry: Button): number
+	return entry.spec.quickOrder or 50
+end
+
+-- (hudQuick) The quick menu on the left and the pills on top; nothing else shows, and there is no More button or tray.
+local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short: boolean)
+	scale.Scale = screenScale
+	trayOpen = false
+	local size = if short then QUICK_SHORT else QUICK_FULL
+	local across = if short then 3 else 2 -- a short screen's 3 by 2 stays above the thumbstick
+	for _, line in lines do
+		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+		if list then
+			list.Padding = UDim.new(0, QUICK_GAP)
+		end
+	end
+	local entries = table.clone(buttons)
+	table.sort(entries, function(a, b)
+		return quickOrder(a) < quickOrder(b)
+	end)
+	local visible: { GuiObject } = {}
+	local count = 0
+	local pillCount = 0
+	local holder = pills
+	for _, entry in entries do
+		local at = place(entry.spec)
+		local on = shown(entry.spec) and (at == "left" or at == "top")
+		entry.button.Visible = on
+		if at == "top" and holder then
+			dress(entry, "pill", size)
+			if entry.button.Parent ~= holder then
+				entry.button.Parent = holder
+			end
+			if on then
+				pillCount += 1
+				entry.button.LayoutOrder = pillCount
+			end
+		else
+			dress(entry, "bare", size)
+			if on then
+				count += 1
+				local line = lines[math.min(#lines, (count - 1) // across + 1)]
+				if entry.button.Parent ~= line then
+					entry.button.Parent = line
+				end
+				entry.button.LayoutOrder = count
+			end
+		end
+		if on then
+			table.insert(visible, entry.button)
+			local window = entry.spec.window
+			if not seen[window] then
+				seen[window] = true
+				if settled then
+					pending[window] = entry.button
+				end
+			end
+		end
+	end
+	local m = more
+	if m then
+		m.button.Visible = false
+	end
+	local t = tray
+	if t then
+		t.Visible = false
+	end
+	TipLine.setAside(false)
+	if starterAd then
+		starterAd.setAside(aside or calm)
+	end
+	for index, line in lines do
+		line.Visible = count > (index - 1) * across
+	end
+	local stack = r:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+	if stack then
+		stack.Padding = UDim.new(0, QUICK_ROW_GAP)
+	end
+	local room = captionRoom
+	if room then
+		room.PaddingBottom = UDim.new(0, 0)
+	end
+	local dot = moreDot
+	if dot then
+		dot.Visible = false
+	end
+	if holder then
+		placePills()
+		holder.Visible = pillCount > 0 and not aside
+	end
+	settled = settled or #visible > 0
+	for index, button in visible do
+		button.NextSelectionLeft = visible[index - 1]
+		button.NextSelectionRight = visible[index + 1]
+	end
+	r.Visible = count > 0 and not aside
+	if r.Visible then
+		for window, button in pending do
+			pending[window] = nil
+			if button.Visible and LiveFlags.isOn(ARRIVE_FLAG) then
+				Arrive.play(button)
+			end
+		end
+	end
+end
+
 local function redraw()
 	local r, scale = row, rowScale
 	if r == nil or scale == nil or #lines < 2 then
 		return
 	end
 	local screenScale, short = Kit.screenScale()
+	if quickOn() then
+		redrawQuick(r, scale, screenScale, short)
+		return
+	end
 	scale.Scale = screenScale
 	local size = if short then SIZE_SHORT else SIZE_FULL
+	for _, line in lines do
+		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+		if list then
+			list.Padding = UDim.new(0, GAP)
+		end
+	end
+	lines[1].Visible = true
+	lines[3].Visible = false
+	local holder = pills
+	if holder then
+		holder.Visible = false
+	end
 	local isTidy = tidy()
 	if not isTidy or aside then
 		trayOpen = false
@@ -434,9 +789,12 @@ local function redraw()
 	local extras: { Button } = {}
 	for _, entry in buttons do
 		local at = place(entry.spec)
-		local on = shown(entry.spec) and (at ~= "more" or trayOpen) and at ~= "ad"
+		local on = shown(entry.spec) and (at ~= "more" or trayOpen) and at ~= "ad" and at ~= "none"
 		entry.button.Visible = on
-		entry.button.Size = UDim2.fromOffset(size, size)
+		dress(entry, "tile", size)
+		if at == "none" then
+			continue
+		end
 		entry.iconBox.Size = UDim2.fromOffset(math.min(ICON, size - 10), math.min(ICON, size - 10))
 		if at == "more" then
 			table.insert(extras, entry)
@@ -650,6 +1008,40 @@ function SideButtons.setAlert(window: string, on: boolean)
 	redraw()
 end
 
+-- True while button `window` shows a red "!" or a note: what a window's picture tab mirrors (UI/WindowTabs).
+function SideButtons.waiting(window: string): boolean
+	for _, entry in buttons do
+		if entry.spec.window == window then
+			return entry.alert.Visible or entry.note.Visible
+		end
+	end
+	return false
+end
+
+-- Whether button `window`'s window may be opened now: its switches and attributes, wherever the button stands
+-- (UI/WindowTabs shows a tab for a window that has no button of its own with hudQuick).
+function SideButtons.allows(window: string): boolean
+	for _, spec in SideButtons.BUTTONS do
+		if spec.window == window then
+			return shown(spec)
+		end
+	end
+	return false
+end
+
+-- (hudQuick) Whether an "offered" button may show (Claim: the play gifts' clock has come; PlayGiftController).
+function SideButtons.setOffered(window: string, on: boolean)
+	if (offered[window] == true) ~= on then
+		offered[window] = on
+		redraw()
+	end
+end
+
+-- True while the quick menu layout (switch hudQuick) is on.
+function SideButtons.quick(): boolean
+	return quickOn()
+end
+
 function SideButtons.setAside(on: boolean)
 	if starterAd then
 		starterAd.setAside(on or calm)
@@ -830,7 +1222,7 @@ local function tile(spec: Spec, parent: Instance, index: number): Button
 	iconBox.Position = UDim2.fromScale(0.5, 0.5)
 	iconBox.Parent = button
 	if spec.icon ~= "" then
-		Icons.draw(spec.icon, iconBox)
+		drawIcon(iconBox, spec.icon)
 	end
 	-- (switch inkHoles, issue 1986, Derek 2026-12-07: "lots of the letters in the ui menu have random color showing
 	-- through ... maybe just fill them with black") the same word's thick ink outline sits right behind
@@ -848,7 +1240,8 @@ local function tile(spec: Spec, parent: Instance, index: number): Button
 	fill.Visible = LiveFlags.isOn(HOLES_FLAG)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HOLES_FLAG)
 		:Connect(function()
-			fill.Visible = LiveFlags.isOn(HOLES_FLAG)
+			local words = button:FindFirstChild("Caption") :: TextLabel?
+			fill.Visible = LiveFlags.isOn(HOLES_FLAG) and (words == nil or words.Visible)
 		end)
 	local caption = Kit.outlined("Caption", button)
 	caption.AnchorPoint = Vector2.new(0.5, 0)
@@ -891,9 +1284,31 @@ local function tile(spec: Spec, parent: Instance, index: number): Button
 	Kit.corner(alert, UDim.new(0.5, 0))
 	Kit.stroke(alert, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	alert.Parent = button
+	-- (hudQuick) a small red dot at the top right, for a note on a picture or a pill with no room for the chip
+	local dot = Instance.new("Frame")
+	dot.Name = "NoteDot"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(1, -6, 0, 6)
+	dot.Size = UDim2.fromOffset(16, 16)
+	dot.BackgroundColor3 = ALERT_RED
+	dot.ZIndex = button.ZIndex + 2
+	dot.Visible = false
+	Kit.corner(dot, UDim.new(0.5, 0))
+	Kit.stroke(dot, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	dot.Parent = button
 	button.Parent = parent
 	Motion.press(button) -- trial springs, switch springUi (#183)
-	return { spec = spec, button = button, iconBox = iconBox, note = note, alert = alert }
+	return {
+		spec = spec,
+		button = button,
+		iconBox = iconBox,
+		note = note,
+		alert = alert,
+		caption = caption,
+		fill = fill,
+		dot = dot,
+		drawn = spec.icon,
+	}
 end
 
 -- Three round dots: the More button's picture (a drawn mark, not a model icon).
@@ -962,7 +1377,31 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	pad.Parent = frame
 	captionRoom = pad
 	frame.Parent = root
-	lines = { line("Top", frame, 1), line("Bottom", frame, 2) }
+	lines = { line("Top", frame, 1), line("Bottom", frame, 2), line("Third", frame, 3) }
+	lines[3].Visible = false
+	-- (hudQuick) the pills in Roblox's top bar row: their own ScreenGui that ignores the top inset, as HUD/WalkButton
+	local hudGui = root:FindFirstAncestorOfClass("ScreenGui")
+	local pillGui = Instance.new("ScreenGui")
+	pillGui.Name = "TopPills"
+	pillGui.ResetOnSpawn = false
+	pillGui.IgnoreGuiInset = true
+	pillGui.DisplayOrder = if hudGui then hudGui.DisplayOrder else 0
+	local holder = Instance.new("Frame")
+	holder.Name = "Pills"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(1, 0.5)
+	holder.AutomaticSize = Enum.AutomaticSize.X
+	holder.Size = UDim2.fromOffset(0, PILL_H)
+	holder.Visible = false
+	local pillList = Instance.new("UIListLayout")
+	pillList.FillDirection = Enum.FillDirection.Horizontal
+	pillList.SortOrder = Enum.SortOrder.LayoutOrder
+	pillList.VerticalAlignment = Enum.VerticalAlignment.Center
+	pillList.Padding = UDim.new(0, PILL_GAP)
+	pillList.Parent = holder
+	holder.Parent = pillGui
+	pillGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	pills = holder
 
 	-- the More tray (switch hudTidy): a cream panel beside the grid with the "more" buttons
 	local panel = Instance.new("Frame")
