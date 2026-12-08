@@ -22,6 +22,16 @@
 # It still waits for the required checks, and `on-hold` or a draft still stops it. The merge leaves a comment that
 # says why it merged. The repo variable UPLOAD_GATE_AUTOMERGE set to "false" turns this off. What it means: a
 # picture can then be uploaded with no last look from the owner, only Review-QA's look and the checks.
+# Quick documents path (the owner, 2026-12-08: documents and tiny fixes must not wait in the Review-QA queue): a
+# pull request with no label also merges once the checks pass when all of these hold:
+#   - it comes from a branch of this repo, opened by the owner's account, whose name starts with UPLOAD_GATE_PREFIX;
+#   - every file it changes (old names of renamed files too) is a plain document: under docs/ or library/, a skill's
+#     .md file under .claude/skills/, or README.md (QUICK_RE below). CLAUDE.md, AGENTS.md, CHOICES.md, .claude
+#     settings, hooks and agents, .github and everything in the game still go to Review-QA;
+#   - no path names a store page, price, odds, money or the go-live list (QUICK_SKIP_RE): those stay with Review-QA.
+# Draft and `on-hold` still stop it, a merge leaves a comment, and it starts no publish. The repo variable
+# DOCS_AUTOMERGE set to "false" turns it off (issue 2097).
+#
 # A merge made with the workflow token starts no push workflows, so after merging this starts check.yml on main
 # and, when the repo variable AUTO_PUBLISH is "true", publish.yml.
 #
@@ -49,6 +59,45 @@ ALLOW=.github/upload-allow.txt
 BLOCKED=.github/upload-blocked.txt
 # One file of the repo at a commit or branch, as text. Fails when the file is not there.
 file_at() { gh api "repos/$REPO/contents/$1?ref=$2" -H "Accept: application/vnd.github.raw"; }
+
+# Every file name the pull request changes, old names of renamed files too, one a line. Fails past 3000 files.
+pr_names() {
+	local names="" page out
+	for page in $(seq 1 30); do
+		out=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100&page=$page") || return 1
+		names+=$(jq -r '.[] | .filename, (.previous_filename // empty)' <<<"$out")$'\n'
+		[ "$(jq -r length <<<"$out")" = 100 ] || break
+		[ "$page" != 30 ] || return 1
+	done
+	printf '%s' "$names"
+}
+
+QUICK_RE='^(docs/.+|library/.+|\.claude/skills/[^/]+/[^/]+\.md|\.claude/skills/THIRD_PARTY\.md|README\.md)$'
+QUICK_SKIP_RE='store|price|odds|money|monetiz|robux|go-live'
+# True when this pull request may take the quick documents path (the rules are at the top of this file).
+docs_quick() {
+	no() {
+		echo "Not a quick documents pull request: $1"
+		return 1
+	}
+	[ "${DOCS_AUTOMERGE:-}" != false ] || no "the repo variable DOCS_AUTOMERGE is false." || return 1
+	[ "$(jq -r .isCrossRepository <<<"$pr")" = false ] || no "it comes from a fork." || return 1
+	[ "$(jq -r .author.login <<<"$pr")" = "${GITHUB_REPOSITORY_OWNER:?}" ] ||
+		no "it was not opened by $GITHUB_REPOSITORY_OWNER." || return 1
+	[ -n "${UPLOAD_GATE_PREFIX:-}" ] || no "no branch prefix is set (UPLOAD_GATE_PREFIX)." || return 1
+	[[ "$(jq -r .headRefName <<<"$pr")" == "$UPLOAD_GATE_PREFIX"* ]] ||
+		no "its branch does not start with $UPLOAD_GATE_PREFIX." || return 1
+	local names
+	names=$(pr_names | grep -v '^$') || no "its file list could not be read." || return 1
+	[ -n "$names" ] || no "it changes no file." || return 1
+	if grep -qvE "$QUICK_RE" <<<"$names"; then
+		no "it changes a file outside the plain documents ($(grep -vE "$QUICK_RE" <<<"$names" | head -1))." || return 1
+	fi
+	if grep -qiE "$QUICK_SKIP_RE" <<<"$names"; then
+		no "a path names a store page, price, odds or the go-live list ($(grep -iE "$QUICK_SKIP_RE" <<<"$names" | head -1))." || return 1
+	fi
+	return 0
+}
 
 # True when this pull request is an upload gate pull request (the rules are at the top of this file). Every `no`
 # says which rule failed, so the job log shows why a pull request was left alone.
@@ -98,13 +147,18 @@ if [ "$(jq -r .state <<<"$pr")" != OPEN ]; then
 	exit 0
 fi
 GATE=false
+QUICK=false
 if ! has_label "$LABEL"; then
-	if ! upload_gate; then
+	if upload_gate; then
+		GATE=true
+		echo "PR #$PR is an upload gate pull request: it merges with no label once the checks pass."
+	elif docs_quick; then
+		QUICK=true
+		echo "PR #$PR changes plain documents only: it merges with no label once the checks pass."
+	else
 		echo "PR #$PR has no $LABEL label."
 		exit 0
 	fi
-	GATE=true
-	echo "PR #$PR is an upload gate pull request: it merges with no label once the checks pass."
 fi
 if has_label on-hold || [ "$(jq -r .isDraft <<<"$pr")" = true ] || [ "$(jq -r .baseRefName <<<"$pr")" != main ]; then
 	echo "PR #$PR is on hold, a draft or not based on main; automerge leaves it."
@@ -113,14 +167,14 @@ fi
 
 # REST calls for the label and the comment: `gh pr edit` also reads project cards, which the workflow token cannot.
 drop() {
-	if [ "$GATE" = true ]; then
+	if [ "$GATE" = true ] || [ "$QUICK" = true ]; then
 		gh api "repos/$REPO/issues/$PR/comments" -f body="$1
 
-This upload gate pull request was not merged. Fix it and push, or merge it by hand.
+This pull request was not merged. Fix it and push, or merge it by hand.
 
 ---
 _Posted by the automerge workflow (.github/scripts/automerge.sh)_" >/dev/null || true
-		echo "Left the upload gate pull request: $1"
+		echo "Left the pull request: $1"
 		return 0
 	fi
 	gh api -X DELETE "repos/$REPO/issues/$PR/labels/$LABEL" >/dev/null || true
@@ -140,13 +194,8 @@ fi
 
 # True when every file the pull request changes is a document (.github/scripts/docs-paths.sh).
 pr_docs_only() {
-	local names="" page out
-	for page in $(seq 1 30); do
-		out=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100&page=$page") || return 1
-		names+=$(jq -r '.[] | .filename, (.previous_filename // empty)' <<<"$out")$'\n'
-		[ "$(jq -r length <<<"$out")" = 100 ] || break
-		[ "$page" != 30 ] || return 1
-	done
+	local names
+	names=$(pr_names) || return 1
 	# shellcheck source=docs-paths.sh
 	source "$(dirname "$0")/docs-paths.sh"
 	docs_only <<<"$names"
@@ -176,6 +225,13 @@ if gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$he
 ---
 _Posted by the automerge workflow (.github/scripts/automerge.sh)_" >/dev/null || true
 		# The allow list is not part of the game, so there is nothing to publish.
+		exit 0
+	fi
+	if [ "$QUICK" = true ]; then
+		gh api "repos/$REPO/issues/$PR/comments" -f body="Merged by the quick documents rule: this pull request changed only plain documents (no code, settings, store, price or odds files), came from a branch of this repo and its checks passed. The repo variable \`DOCS_AUTOMERGE\` set to \`false\` turns this off.
+
+---
+_Posted by the automerge workflow (.github/scripts/automerge.sh)_" >/dev/null || true
 		exit 0
 	fi
 	# A pull request that changed only documents (docs-paths.sh: docs/, library/, .claude/, root *.md) has nothing
