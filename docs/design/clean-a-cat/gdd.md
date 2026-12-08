@@ -93,7 +93,7 @@ Rules for the whole session: one ask at a time and at least a minute apart, noth
 
 | What | Kind | Robux | Rule |
 |---|---|---|---|
-| 2x Coins | Game pass | 199 | |
+| 2x Coins | Game pass | 10 | Cheap first buy, never on sale; then 3x Coins 39 (issue 2357, `features/coin-ladder.md`) |
 | Second Builder | Game pass | 299 | Two builds at once |
 | Golden Sponge | Game pass | 99 | |
 | Lou, the extra helper | Game pass | 249 | Comes with his station and works like Jo and Sam |

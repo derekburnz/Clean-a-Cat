@@ -29,6 +29,8 @@ Pivot: the middle of the fountain on the ground. North (Roblox -Z) is the model'
                        facing in. PathJoin1 to PathJoin6: where that path meets the promenade.
   Spot_Feedback        radius 47, bearing 285 (west north west, between the Stall and spa 3's walk), facing the
                        fountain: the feedback mailbox (CleanACat_Prop_FeedbackMailbox, town_props.py).
+  Spot_Advent          radius 50, bearing 314 (north west, between spa 3's walk and the Event Booth), facing the
+                       fountain: the advent board (CleanACat_Prop_AdventBoard, advent.py; issue 2343).
   Fountain             over the tub's water, for the bubbles' effects.
 Child Models `_Gate1_Screen` to `_Gate6_Screen` (#2186): each holds the part Screen, the cream face of spa k's name
 sign at its gate, with the attribute Slot (k); SpaSignController writes the owner's name on it.
@@ -61,6 +63,9 @@ Z_GRASS, Z_PROM, Z_GARDEN, Z_FORE, Z_WALK, Z_SQUARE = -0.03, 0.40, 0.42, 0.44, 0
 STATION_R = 52.0
 FEEDBACK_AT = (47.0, 285.0)      # the feedback mailbox (issue 2185): between the Stall and spa 3's walk, on the
 #                                   ring road's outer edge, clear of both
+ADVENT_AT = (50.0, 314.0)        # the advent board (issue 2343): between spa 3's walk and the Event Booth, 4 studs
+#                                   clear of the walk's paw stripe and of the booth's canopy; from spa 1's gate it
+#                                   shows beside the winter tree, not behind it
 # The town circle (#2173): the island in the middle of the square, the ring road round it and what stands on it.
 ISLAND_R = 22.0
 Z_ISLAND = Z_SQUARE + 0.5         # the island's lawn; its curb stands 0.15 over it
@@ -531,6 +536,7 @@ def town_ring_rbx_extras():
     atts = [_att(f"Plot{k}", RING_R, plot_bearing(k), 0.0) for k in range(1, PLOTS + 1)]
     atts += [_att("Spot_" + s, STATION_R, brg) for s, brg in STATIONS]
     atts.append(_att("Spot_Feedback", *FEEDBACK_AT))
+    atts.append(_att("Spot_Advent", *ADVENT_AT))
     for k in range(1, PLOTS + 1):
         gap = plot_bearing(k) + 30.0
         atts += [_att(f"PathIn{k}", WALL_R - 16.0, gap, Z_GARDEN), _att(f"PathJoin{k}", (PROM[0] + PROM[1]) / 2, gap, Z_PROM)]

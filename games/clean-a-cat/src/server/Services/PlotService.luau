@@ -14,8 +14,9 @@
 -- Under the plots goes Model-Agent's street (SpaLayout.STREET_ASSET, pivot at slot 1's pivot, unrotated). While it
 -- is placed the placeholder floor PH_Floor is put away in ServerStorage, so the two grounds never fight; it comes
 -- back with the room.
--- (switch townWinter, issue 2232) While Winter Bells runs on the town ring, the snowy town circle lies over the town
--- at the ring's pivot and the fountain's bubbles stop (SpaLayout.WINTER_*; refreshWinter).
+-- (switch townWinter, issue 2232) Inside the winter town's own dates (SpaLayout.WINTER_START to WINTER_FINISH, issue
+-- 2331, not the Winter Bells dates) on the town ring, the snowy town circle with its lit tree lies over the town at
+-- the ring's pivot and the fountain's bubbles stop (SpaLayout.WINTER_*; refreshWinter).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -32,6 +33,7 @@ local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
 local SPAWN_NAME = "PH_Spawn" -- the spawn in default.project.json
 local FLOOR_NAME = "PH_Floor" -- the placeholder floor in default.project.json
 local ASSET_WAIT_SECONDS = 10
+local WINTER_CHECK_SECONDS = 60 -- (issue 2331) how often the winter town looks at its dates
 local VIEW_FLAG = SpaLayout.VIEW_FLAG -- moves the spawn beside the turned tub (SpaLayout.spawnSpot, #169)
 
 local PlotService = {}
@@ -251,17 +253,19 @@ local function setBubbles(town: Instance, off: boolean)
 	end
 end
 
--- (switch townWinter, issue 2232) Lays the winter town over the ring or takes it away, as the event and switches say.
+-- (switch townWinter, issue 2232) Lays the winter town over the ring or takes it away, as its dates (issue 2331) and
+-- the switches say, and keeps Workspace's SpaLayout.WINTER_ON_ATTRIBUTE in step for client effects.
 local function refreshWinter()
 	local folder = street
 	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
 	if folder == nil or town == nil then
+		Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, false)
 		return -- no ring placed: nothing to dress (a new street places nothing old)
 	end
 	local want = SpaLayout.winterOn(
 		ReplicatedStorage:GetAttribute(SpaLayout.RING_ATTRIBUTE) == true,
 		LiveFlags.isOn,
-		Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
+		ChristmasRules.now()
 	)
 	local layer: Instance? = folder:FindFirstChild(SpaLayout.WINTER_NAME)
 	if want and layer == nil then
@@ -271,6 +275,7 @@ local function refreshWinter()
 			warn(
 				`[PlotService] townWinter is on but {SpaLayout.WINTER_ASSET} is missing; the plain town stays`
 			)
+			Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, false)
 			return
 		end
 		local winter = (asset :: Model):Clone() :: Model
@@ -284,6 +289,7 @@ local function refreshWinter()
 		layer:Destroy()
 		setBubbles(town, false)
 	end
+	Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, want)
 end
 
 local function place()
@@ -417,6 +423,7 @@ local function remove()
 	if folder then
 		folder:Destroy()
 	end
+	Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, false) -- the winter town went with the street
 	local floor = storedFloor
 	storedFloor = nil
 	if floor then
@@ -522,12 +529,19 @@ function PlotService.Start()
 		:Connect(placeSpawnLocation)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WaitAreaRules.FLAG)
 		:Connect(placeJars)
-	-- (townWinter, issue 2232) the winter town follows the event's own attribute and its switches
-	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(refreshWinter)
+	-- (townWinter, issue 2232) the winter town follows its switches and (issue 2331) its own dates on the event clock:
+	-- a look once a minute catches the start and the end, and the dev test clock's shift redraws it at once
+	Workspace:GetAttributeChangedSignal(ChristmasRules.SHIFT_ATTRIBUTE):Connect(refreshWinter)
 	for _, flag in { SpaLayout.WINTER_FLAG, SpaLayout.RING_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshWinter)
 	end
+	task.spawn(function()
+		while true do
+			task.wait(WINTER_CHECK_SECONDS)
+			refreshWinter()
+		end
+	end)
 	-- the street's size (bigSpa) is chosen once, when it is placed: wait for the switches' first read, or a server
 	-- that placed before it would keep the small spa all its life while the counter line is on (#871)
 	task.spawn(function()
