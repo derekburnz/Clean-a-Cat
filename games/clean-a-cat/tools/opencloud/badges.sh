@@ -12,6 +12,8 @@
 #                      experience added to the key. Created by the group that owns the game.
 #   UNIVERSE_ID        the experience id (not secret); the live one only with OWNER_GO_AHEAD for create
 #   OWNER_GO_AHEAD     live create only: Derek's own words that say so
+#   SCHEDULED          1 on the daily run: no key, or a key Roblox refuses, ends green with a notice (a red run emails
+#                      the owner each day); with all 15 made a create only reads the list and needs no key
 #
 # Usage:  badges.sh list      the ids of the badges that exist (no key needed), as Luau lines for Badges.luau
 #         badges.sh create    make the missing ones with today's free slots, then list
@@ -105,7 +107,27 @@ create) ;;
 	;;
 esac
 
-: "${ROBLOX_BADGE_KEY:?set ROBLOX_BADGE_KEY (an Open Cloud key with legacy-universe.badge:manage-and-spend-robux)}"
+# Nothing to make: just list (no key, no picture check).
+have=$(existing)
+missing=0
+for row in "${rows[@]}"; do
+	IFS=$'\t' read -r _ name _ <<<"$row"
+	awk -F'\t' -v n="$name" '$1 == n { found = 1 } END { exit !found }' <<<"$have" || missing=$((missing + 1))
+done
+if [ "$missing" = 0 ]; then
+	echo "All 15 badges exist; nothing to make."
+	list
+	exit 0
+fi
+
+if [ -z "${ROBLOX_BADGE_KEY:-}" ]; then
+	if [ "${SCHEDULED:-}" = 1 ]; then
+		echo "::notice::No ROBLOX_BADGE_KEY yet (an Open Cloud key with legacy-universe.badge:manage-and-spend-robux); nothing was made."
+		exit 0
+	fi
+	echo "set ROBLOX_BADGE_KEY (an Open Cloud key with legacy-universe.badge:manage-and-spend-robux)" >&2
+	exit 1
+fi
 if [ "$UNIVERSE_ID" = "$LIVE_UNIVERSE_ID" ] && [ -z "$(printf '%s' "${OWNER_GO_AHEAD:-}" | tr -d '[:space:]')" ]; then
 	echo "Making badges in the live game needs OWNER_GO_AHEAD: Derek's own words that say so. Nothing was made." >&2
 	exit 1
@@ -131,8 +153,6 @@ for row in "${rows[@]}"; do
 		exit 1
 	fi
 done
-
-have=$(existing)
 
 # Today's free slots, when Roblox says (a public read). Unknown: try, and stop at the first refusal.
 free=5
@@ -175,7 +195,11 @@ for row in "${rows[@]}"; do
 	case "$status" in
 	401 | 403)
 		echo "The key needs legacy-universe.badge:manage-and-spend-robux with experience $UNIVERSE_ID added." >&2
-		failed=$((failed + 1))
+		if [ "${SCHEDULED:-}" = 1 ]; then
+			echo "::notice::Roblox refused the badge key (HTTP $status); nothing was made. It needs legacy-universe.badge:manage-and-spend-robux."
+		else
+			failed=$((failed + 1))
+		fi
 		break
 		;;
 	esac

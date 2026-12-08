@@ -1,7 +1,9 @@
 # The game's 15 badges (issue 2088) on Roblox. Script: games/clean-a-cat/tools/opencloud/badges.sh, list in
 # tools/opencloud/badges.tsv. A run makes the badges an experience is missing, with their pictures, using only that
 # day's free badge slots (5 a UTC day; expected cost 0, so Roblox refuses rather than charge Robux), then prints every
-# id as Luau lines for src/shared/Badges.luau. Each day at 00:20 UTC it does this for dev by itself until all 15 exist.
+# id as Luau lines for src/shared/Badges.luau. Each day at 00:20 UTC it does this for dev by itself; once all 15 exist
+# that daily run only reads the list (seconds, no key). Without ROBLOX_BADGE_KEY, or with one Roblox refuses, the
+# daily run ends green with a notice, so it never emails the owner red.
 # Live only by hand, on the owner's word written on the run. list reads the ids and needs no key.
 # Template: yes.
 name: badges
@@ -45,7 +47,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      ROBLOX_BADGE_KEY: ${{ inputs.target == 'live' && (secrets.ROBLOX_BADGE_KEY || secrets.ROBLOX_PUBLISH_KEY) || (secrets.ROBLOX_BADGE_KEY || secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY) }}
+      # The daily run uses only the badge key and ends green without it; a hand run falls back to the other keys.
+      ROBLOX_BADGE_KEY: ${{ github.event_name == 'schedule' && secrets.ROBLOX_BADGE_KEY || inputs.target == 'live' && (secrets.ROBLOX_BADGE_KEY || secrets.ROBLOX_PUBLISH_KEY) || (secrets.ROBLOX_BADGE_KEY || secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY) }}
+      SCHEDULED: ${{ github.event_name == 'schedule' && '1' || '' }}
       ACTION: ${{ inputs.action || 'create' }}
       OWNER_GO_AHEAD: ${{ inputs.owner_go_ahead }}
     steps:
