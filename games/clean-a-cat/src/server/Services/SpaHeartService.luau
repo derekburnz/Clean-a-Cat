@@ -100,7 +100,9 @@ end
 local function makeSign(): Model
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local asset = if assets then assets:FindFirstChild(SpaHeartRules.ASSET) else nil
-	local made = if asset and asset:IsA("Model") then (asset :: Model):Clone() else placeholder()
+	local made: Model = if asset and asset:IsA("Model")
+		then (asset :: Model):Clone() :: Model
+		else placeholder()
 	made.Name = SpaHeartRules.NAME
 	for _, part in made:GetDescendants() do
 		if part:IsA("BasePart") then
