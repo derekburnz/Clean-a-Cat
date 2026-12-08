@@ -1,6 +1,10 @@
-"""Issue 2063: a Blender stand-in for the tub shot's light, before and after the fill light. Approximation only."""
+"""Issue 2063: a Blender stand-in for the tub shot's light, before and after the fill light. Approximation only.
+
+    python tubfill_2063.py <repo root> <Cat> <out.png> <fill watts> <world strength> <sun strength>
+    (the PR's pictures: world 2.0, sun 3, fill 0 for before and 2000 for after)
+"""
 import math, sys, os
-BL = "/home/user/Clean-a-Cat/assets/clean-a-cat/blender"
+BL = os.path.join(os.path.abspath(sys.argv[1]), "assets", "clean-a-cat", "blender")
 sys.path.insert(0, BL)
 import numpy as np
 import rbx_render as R
@@ -56,5 +60,5 @@ def render(cat, path, fill_w, world_strength, sun_e, size=420):
     bpy.ops.render.render(write_still=True)
 
 if __name__ == "__main__":
-    cat, path, fill_w, ws, se = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5])
+    cat, path, fill_w, ws, se = sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]), float(sys.argv[6])
     render(cat, path, fill_w, ws, se)

@@ -48,7 +48,8 @@
 -- face measured 155, 139, 139 against his 237, 187, 161). The card pictures are lit from the front. So while the view
 -- is up a soft warm light sits at the camera, with no shadows, and reaches just past the cat: it lights what the
 -- camera sees the way the card's front light does, for every cat and every station, and fades with each ease. The
--- room behind the cat is past its range, so the scene keeps its look. FILL holds its numbers.
+-- room behind the cat is past its range, so the scene keeps its look. FILL holds its numbers. Behind the switch
+-- `tubFill` (FILL_FLAG), off by default, like `washScene` listed in LiveFlags before it counts.
 --   WashCamera.fillBrightness(k) -> number  the fill light's brightness `k` (0 to 1) of the way into the view; pure
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -92,6 +93,7 @@ WashCamera.SCENE = table.freeze({
 	focusRadius = 3, -- studs around the cat kept sharp
 })
 WashCamera.FLAG = "washScene"
+WashCamera.FILL_FLAG = "tubFill" -- the fill light below (issue 2063); off by default
 
 -- The fill light (issue 2063): a PointLight at the camera. The shots sit 6.5 to 9 studs from the cat (the scene's
 -- distance for a 3 to 3.5 stud box, the old close-up 7.5), so `range` reaches the whole cat and his tub and stops
@@ -106,19 +108,22 @@ local BIND_NAME = "CleanACat_WashCamera"
 local BLUR_NAME = "CleanACat_WashSceneBlur"
 local FILL_NAME = "CleanACat_WashFill"
 
-local function sceneOn(): boolean
+local function flagOn(key: string): boolean
 	local shared = ReplicatedStorage:FindFirstChild("Shared")
 	local module = shared and shared:FindFirstChild("LiveFlags")
 	if module and module:IsA("ModuleScript") then
 		local ok, result = pcall(function(): boolean
 			local flags = require(module) :: any
 			-- a key LiveFlags doesn't list as off by default reads as on, so it must be listed first
-			return flags.OFF_BY_DEFAULT[WashCamera.FLAG] == true
-				and flags.isOn(WashCamera.FLAG) == true
+			return flags.OFF_BY_DEFAULT[key] == true and flags.isOn(key) == true
 		end)
 		return ok and result == true
 	end
 	return false
+end
+
+local function sceneOn(): boolean
+	return flagOn(WashCamera.FLAG)
 end
 
 function WashCamera.sceneFill(height: number, distance: number): number
@@ -278,18 +283,27 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 
 	-- the fill light (issue 2063): at the camera, made on this device only, brightening with the way in and dimming
 	-- with the way out; a move between stations keeps it full
-	local fillAt = Instance.new("Attachment")
-	fillAt.Name = FILL_NAME
-	fillAt.WorldPosition = cam.CFrame.Position
-	local fill = Instance.new("PointLight")
-	fill.Brightness = 0
-	fill.Range = WashCamera.FILL.range
-	fill.Color = WashCamera.FILL.color
-	fill.Shadows = false
-	fill.Parent = fillAt
-	fillAt.Parent = Workspace.Terrain
+	local fillHolder: Attachment? = nil
+	local fill: PointLight? = nil
+	if flagOn(WashCamera.FILL_FLAG) then
+		local at = Instance.new("Attachment")
+		at.Name = FILL_NAME
+		at.WorldPosition = cam.CFrame.Position
+		local light = Instance.new("PointLight")
+		light.Brightness = 0
+		light.Range = WashCamera.FILL.range
+		light.Color = WashCamera.FILL.color
+		light.Shadows = false
+		light.Parent = at
+		at.Parent = Workspace.Terrain
+		fillHolder, fill = at, light
+	end
 	local fillFrom, fillTo = 0, 1
-	local fillHolder: Attachment? = fillAt
+	-- the fill's share (0 to 1) now, so a new move eases on from it
+	local function fillShare(): number
+		local light = fill
+		return if light then light.Brightness / WashCamera.FILL.brightness else 0
+	end
 
 	local function unbind()
 		if bound then
@@ -313,6 +327,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 		end
 		local f = fillHolder
 		fillHolder = nil
+		fill = nil
 		if f then
 			f:Destroy()
 		end
@@ -321,9 +336,10 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, function()
 		local k = WashCamera.progress(os.clock() - move.start, moveCut)
 		cam.CFrame = move.from:Lerp(move.to, k)
-		if fillHolder then
-			fillAt.WorldPosition = cam.CFrame.Position
-			fill.Brightness = WashCamera.fillBrightness(fillFrom + (fillTo - fillFrom) * k)
+		local at, light = fillHolder, fill
+		if at and light then
+			at.WorldPosition = cam.CFrame.Position
+			light.Brightness = WashCamera.fillBrightness(fillFrom + (fillTo - fillFrom) * k)
 		end
 		if scene then
 			cam.FieldOfView = fovFrom + (fovTo - fovFrom) * k
@@ -354,7 +370,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 			move = { from = cam.CFrame, to = home, start = os.clock(), leaving = true }
 			moveCut = reduced
 			aim(homeFov, 0)
-			fillFrom, fillTo = fill.Brightness / WashCamera.FILL.brightness, 0
+			fillFrom, fillTo = fillShare(), 0
 		end,
 		destroy = function()
 			if done then
@@ -373,7 +389,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 				move = onward
 				moveCut = if glide == true then Effects.reducedMotion() else reduced
 				aim(fovTo, blurTo)
-				fillFrom, fillTo = fill.Brightness / WashCamera.FILL.brightness, 1
+				fillFrom, fillTo = fillShare(), 1
 			end
 		end,
 	}
