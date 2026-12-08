@@ -15,6 +15,9 @@
 *.rbxl binary
 *.glb binary
 
+# Since issue 2246 a new switch is a file of its own (src/shared/LiveFlagSwitches/<key>.luau) and its go-live line too
+# (docs/growth/go-live/<key>.md), because GitHub's merge ignores "union" and armed pull requests kept re-breaking.
+# The rules below stay for local merges of the closed lists and the hold file.
 # The switch lists. Every feature pull request adds its own line to the same two lists in LiveFlags.luau (and some a
 # line to dev-switch-hold.txt), so two open pull requests conflicted there each time one of them merged, and the second
 # had to merge main by hand, run the pre-push check again and push. "union" keeps both sides' lines instead of
