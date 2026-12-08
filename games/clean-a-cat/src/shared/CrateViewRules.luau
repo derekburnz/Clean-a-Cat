@@ -290,7 +290,12 @@ end
 -- `types` for crateTypes are for tests).
 CrateViewRules.LUCK_FLAG = "crateLuck"
 export type LuckMarks = { filled: number, total: number, sure: boolean, text: string }
-function CrateViewRules.luckMarks(kind: string, left: unknown, on: boolean?, types: boolean?): LuckMarks?
+function CrateViewRules.luckMarks(
+	kind: string,
+	left: unknown,
+	on: boolean?,
+	types: boolean?
+): LuckMarks?
 	local isOn = if on ~= nil then on else LiveFlags.isOn(CrateViewRules.LUCK_FLAG)
 	if not isOn or not CrateRules.hasLuck(kind, types) or type(left) ~= "number" then
 		return nil

@@ -870,7 +870,8 @@ function CrateWindow.build(root: Instance): Frame
 				window.layer.Visible = false
 			end
 		end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateViewRules.LUCK_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateViewRules.LUCK_FLAG)
 		:Connect(function()
 			if window.layer.Visible then
 				redraw()
