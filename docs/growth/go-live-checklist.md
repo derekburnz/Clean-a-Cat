@@ -95,5 +95,6 @@ His settings in section 2 (server size, private servers, questionnaire, dragging
 - 1 publish: `publish.yml` has `commit`, `version_type` and `owner_go_ahead`, and a live run with an empty go-ahead or commit stops red before building (read in the workflow, not run).
 - 2 store: `store-setup` with `target` live and `action: list` ran in about 1 minute. It found 0 passes and 0 products on live, so the live run with `confirm` yes makes all six passes and the products, then their ids go into `Passes.luau` and `Products.luau` (live ids are all 0 today, as expected).
 - 3 switches: `flags.yml` live `show` ran in about 1 minute (counts in section 3).
-- Not walkable from the cloud, still open: 0.1 Derek's own play, 0.3 the speed budget on the iPhone 12, 0.4 the image gate for the final store art, 0.6 the old-save check on the tested sha, and 0.7 the timed 10 minute run. These need Derek, Sync-Agent on the PC or Review-QA.
+- 0.4 image gate: done by Review-QA on 2026-12-08 for the picked store set (2 icons, 4 thumbnails).
+- Left for the launch day itself, by design, since each runs on the exact sha Derek tested: 0.1 Derek's own play, 0.3 the speed budget on the iPhone 12, 0.6 the old-save check and 0.7 the timed 10 minute run (Sync-Agent on the PC). They need Derek or the PC, so a cloud dry run cannot do them; they stay as section 0 steps. Issue 1450 closed with this record.
 
