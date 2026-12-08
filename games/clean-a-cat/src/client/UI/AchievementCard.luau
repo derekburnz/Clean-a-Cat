@@ -155,7 +155,7 @@ local function drawTile(row: AchievementRules.Row, order: number, s: Sizes, pare
 		local amount = words("Coins", right, s.n)
 		amount.AnchorPoint = Vector2.new(0.5, 1)
 		amount.Position = UDim2.fromScale(0.5, 1)
-		amount.Size = UDim2.new(1, 0, 0.42, 0)
+		amount.Size = UDim2.fromScale(1, 0.42)
 		amount.Text = `+{row.coins}`
 	end
 
