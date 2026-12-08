@@ -180,6 +180,21 @@ Icons.IMAGES = {
 	OutfitSailorHat = "rbxassetid://77770101682238",
 	OutfitScarf = "rbxassetid://105603857302896",
 	OutfitTopHat = "rbxassetid://110183630410985",
+	-- (christmasEvent, issue 2051) Winter Bells: the HUD bell and the Christmas shop's pictures (Model-Agent's PR for
+	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt). Moon has no render yet.
+	WinterBell = "rbxassetid://138983469521330",
+	Moon = "",
+	BellsSantaHat = "rbxassetid://133536134954789",
+	BellsKnitScarf = "rbxassetid://96839142388489",
+	BellsReindeerAntlers = "rbxassetid://113148718530460",
+	BellsElfHat = "rbxassetid://96821066411149",
+	BellsSnowflakeCollar = "rbxassetid://74083734791391",
+	BellsWreath = "rbxassetid://80862651098226",
+	BellsStringLights = "rbxassetid://75996220245113",
+	BellsSnowyRoof = "rbxassetid://95451526062205",
+	BellsLitTree = "rbxassetid://139310284101976",
+	BellsGingerbreadCounter = "rbxassetid://137094778928278",
+	BellsJingle = "rbxassetid://76885529263466",
 } :: { [string]: string }
 
 local INK = Color3.fromHex("45226B")
@@ -195,6 +210,20 @@ local STAND_INS: { [string]: StandIn } = {
 	-- (spaSupplies, issue 1616) the four spa supplies until Model-Agent's pictures are uploaded
 	Hand = { glyph = "👆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the show-how hand (handPicture), until its picture lands
 	TipJar = { glyph = "🫙", fill = Color3.fromHex("FFE98F"), round = false }, -- the tip jar (awayCoins line)
+	-- (christmasEvent, issue 2051) Winter Bells, for a picture that will not load
+	WinterBell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Moon = { glyph = "🌙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsSantaHat = { glyph = "🎅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsKnitScarf = { glyph = "🧣", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsReindeerAntlers = { glyph = "🦌", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsElfHat = { glyph = "🧝", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsSnowflakeCollar = { glyph = "❄️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsWreath = { glyph = "💐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsStringLights = { glyph = "💡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsSnowyRoof = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsLitTree = { glyph = "🎄", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsGingerbreadCounter = { glyph = "🍪", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsJingle = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
 	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet

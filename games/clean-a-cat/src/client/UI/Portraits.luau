@@ -268,6 +268,7 @@ Portraits.IMAGES = {
 	Nebula = "rbxassetid://120978306165975", -- face redone, re-uploaded 2026-11-30 (PR 1315)
 	Dragon = "rbxassetid://119730475255717",
 	Blaze = "rbxassetid://133643213662061",
+	Jingle = "rbxassetid://76885529263466", -- (christmasEvent, issue 2051) the Winter Bells pet, group upload 2026-12-08
 	-- the second set of Index portraits (Model-Agent's PR 1942; group upload 2026-12-07, gate PR 1943): the cats new in
 	-- it follow, and the cats above that it redrew have its ids
 	Amber = "rbxassetid://78330697159056",

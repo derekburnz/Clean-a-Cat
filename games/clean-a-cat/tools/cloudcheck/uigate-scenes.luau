@@ -5969,6 +5969,47 @@ for _, name in { "BuildTiers", "FreeGiftsReady" } do
 		end
 	end
 end
+-- (christmasEvent, issue 2051) Winter Bells: the bell count and full day bar (with its moon and the gift's red dot)
+-- inside the coin pill with the longest coins, then the Event Booth window with the gift, a present to pick, a price
+-- tapped once (the tick), owned items and ones the bells do not cover yet.
+local function bells(open, gift, present)
+	flag("christmasEvent", true)
+	allButtons(true)
+	UI.setCoins(1234567)
+	UI.setWashStage(nil)
+	local BellViewRules = UIShim.require("ReplicatedStorage.Shared.BellViewRules")
+	local owned = { "SantaHat", "Wreath" }
+	local pill = BellViewRules.pill(true, true, 12345, 350, gift, present)
+	UI.setBells(pill, {
+		bells = pill.text,
+		gift = gift,
+		rows = BellViewRules.rows(owned, 1000),
+		presents = BellViewRules.presents(present, owned),
+	})
+	if open then
+		UI.open("EventBooth")
+		local booth = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.EventBoothWindow")
+		booth.arm("KnitScarf")
+	end
+end
+table.insert(SCENES, {
+	"BellPill",
+	function()
+		bells(false, true, false)
+	end,
+})
+table.insert(SCENES, {
+	"EventBooth",
+	function()
+		bells(true, true, true)
+	end,
+})
+table.insert(SCENES, {
+	"EventBoothTaken",
+	function()
+		bells(true, false, false)
+	end,
+})
 -- the favourite ask's bubble with "Favorite" in its line and on its button
 table.insert(SCENES, {
 	"FavouriteAskPlain",
@@ -6185,6 +6226,13 @@ function Scenes.close()
 	flag("spaTiers", false) -- (BuildSpaTiers) the tier row and tier locks show only in their own scene
 	flag("waitSeats", false)
 	flag("buildTabs", false)
+	do -- (christmasEvent) the bell pill and the booth show only in their own scenes
+		UI.setBells(
+			{ shown = false, text = "0", fill = 0, full = false, ready = false },
+			{ bells = "0", gift = false, rows = {}, presents = {} }
+		)
+		flag("christmasEvent", false)
+	end
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)
 	UI.setWashMeter(nil, nil)
