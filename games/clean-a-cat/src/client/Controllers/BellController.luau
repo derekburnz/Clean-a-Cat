@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BellViewRules = require(Shared:WaitForChild("BellViewRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
@@ -35,14 +36,16 @@ end
 local function refresh()
 	local now = pill()
 	local bells = player:GetAttribute(ChristmasRules.BELLS_ATTRIBUTE)
+	local collection = LiveFlags.isOn(CollectionRules.FLAG) -- (issue 2191) tiles show the collection share
 	UI.setBells(now, {
 		bells = now.text,
 		gift = now.shown and player:GetAttribute(ChristmasRules.GIFT_ATTRIBUTE) == true,
-		rows = BellViewRules.rows(owned, bells),
+		rows = BellViewRules.rows(owned, bells, collection),
 		presents = if now.shown
 			then BellViewRules.presents(
 				player:GetAttribute(ChristmasRules.PRESENT_ATTRIBUTE),
-				owned
+				owned,
+				collection
 			)
 			else {},
 	})
@@ -86,8 +89,10 @@ function BellController.Start()
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(refresh)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BellViewRules.FLAG)
-		:Connect(refresh)
+	for _, flag in { BellViewRules.FLAG, CollectionRules.FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
+	end
 	refresh()
 end
 

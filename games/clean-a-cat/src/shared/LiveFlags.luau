@@ -572,6 +572,7 @@ LiveFlags.KEYS = {
 	"friendWash", -- (with visiting; issue 2059) a player at a Roblox friend's tub may hold its Help wash prompt and stay by the tub while a paw over it fills: the friend's first customer that helpers may take leaves with a clean cat, the friend gets the wash's coins as usual and the helper the same coins plus 2 Winter Bells during the event, at most 20 friend washes a day per helper (saved); friends only, never strangers or a spa closed to visitors (FriendWashRules, FriendWashService, FriendWashController); off by default
 	"eventGacha", -- (with christmasEvent; issue 2194, event-gacha spec) snow globe rolls at the Event Booth: x1, x5 and x10 for 100, 475 and 900 bells give one of the 11 Winter Bells items each, every chance shown on the card and a full odds page first (EventGachaRules: Rare 75%, Epic 20%, Legendary 5%), a Legendary sure at least once every 20 rolls (save field bellsGacha), a duplicate gives shards and shards buy the featured items Jingle, GingerbreadCounter and LitTree; the fixed price bell shop closes while on; look only, no buffs (EventGachaRules, EventGachaService); off by default
 	"eventGachaRobux", -- (with eventGacha; issue 2194) the same snow globe rolls for Robux (products GachaOne, GachaFive, GachaTen; same odds and pity), a paid random item: shown and sold only where PolicyService says paid random items are not restricted for that player (CrateShopService gate), checked again before the prompt; held off in dev and live until Review-QA and Derek pass the policy check; off by default
+	"collectionBonus", -- every cosmetic nobody pays Robux for (Winter Bells outfits and looks, CatPass free track outfits and looks) adds +0.4% rare cats, more at 3, 7 and 12 owned, inside the PerkRules caps; no item keeps its own buff (CollectionRules, PetService.perks, issue 2191)
 	"spaHearts", -- (issue 2187, Derek 2026-12-08) a small wooden heart sign at each spa's gate, beside its name sign, shows a heart picture and the spa's heart count; another player taps it once to like that spa (one like per player per spa, never their own, checked on the server; a repeat tap shows the filled heart and does nothing); no reward and never sold; the count and liker keys live in the owner's save (spaHearts) and no names or ids go to clients (SpaHeartRules, SpaHeartService, SpaHeartController; remotes LikeSpa and SpaHeartLiked); server and client; off by default
 }
 
@@ -1116,6 +1117,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	friendWash = true,
 	eventGacha = true,
 	eventGachaRobux = true,
+	collectionBonus = true,
 	spaHearts = true,
 } :: { [string]: boolean }
 
