@@ -435,12 +435,16 @@ function UI.init()
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	-- the play gifts card from its HUD button (switch playGifts, issue 2157; PlayGiftController opens it)
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
+	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
+	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
 	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
 	-- (helperLooks, issue 1747) a hired helper's look and smock colour, from their row in Helpers
 	windows.HelperLook = require(script:WaitForChild("HelperLookCard")).build(root)
+	-- (townStall, issue 2050) the Travelling Stall's card, from the stall's hand prompt
+	windows.Stall = require(script:WaitForChild("StallCard")).build(root)
 	-- (townMap, issue 2047) the town map from the Map button, and the Home button while away; required here to spare a
 	-- local
 	windows.TownMap = require(script:WaitForChild("TownMapCard")).build(root, playerGui)
@@ -462,6 +466,8 @@ function UI.init()
 	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).onPress(function()
 		UI.open("EventBooth")
 	end)
+	-- (cosmeticsMenu, issue 2195) the Looks window, from its own HUD button; required here to spare a local
+	windows.Cosmetics = require(script:WaitForChild("CosmeticsWindow")).build(root)
 	SupplyWindow.onEmpty(function()
 		UI.toast("Out of stock", "warning") -- (supplyShop, issue 1884) Use pressed with none left
 	end)
@@ -620,6 +626,16 @@ function UI.setBells(pill: any, booth: any)
 	if frame and frame.Visible and not pill.shown then
 		frame.Visible = false
 	end
+end
+
+-- (cosmeticsMenu, issue 2195) the Looks window's state (a CosmeticsWindow.State), and fn(kind, item) on a tap that
+-- asks to wear something (item "none" takes it off).
+function UI.setCosmetics(looks: any)
+	require(script:WaitForChild("CosmeticsWindow")).set(looks)
+end
+
+function UI.onCosmeticsWear(fn: (kind: string, item: string) -> ())
+	require(script:WaitForChild("CosmeticsWindow")).onWear(fn)
 end
 
 -- (christmasEvent) fn() on the booth's gift, fn(id) on a confirmed buy, fn(id) on a present's pick.
@@ -1285,6 +1301,16 @@ end
 -- (streetBoard, issue 1767) the street board's words for its window (BoardController).
 function UI.setBoard(board: any)
 	require(script:WaitForChild("BoardWindow")).set(board)
+end
+
+-- (townStall, issue 2050) the Travelling Stall card's state (a StallCard.State, TownStallController).
+function UI.setStall(stall: any)
+	require(script:WaitForChild("StallCard")).set(stall)
+end
+
+-- (townStall) fn(slot) when a stall slot's buy is confirmed.
+function UI.onStallBuy(fn: (slot: string) -> ())
+	require(script:WaitForChild("StallCard")).onBuy(fn)
 end
 
 -- (codes, issue 1769) fn(text) when the Codes tab's Redeem is pressed.
