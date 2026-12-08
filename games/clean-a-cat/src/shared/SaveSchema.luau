@@ -37,6 +37,8 @@ export type Worker = {
 	name: string?, -- the name the player typed, raw; filtered again on every load (#487); nil for the default
 	station: string?, -- the plot spot their station stands on, nil until it is placed
 	hiredAt: number, -- os.time()
+	look: string?, -- (helperLooks, issue 1747) one of HelperLookRules.LOOKS; nil for their own look
+	smock: string?, -- (helperLooks) one of HelperLookRules.SMOCKS; nil for the mint smock
 }
 
 -- A pet from a crate (issues 511 and 512). `id` is unique in this save (nextPetId).

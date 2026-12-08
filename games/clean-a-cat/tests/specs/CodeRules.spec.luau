@@ -78,6 +78,17 @@ return function()
 			expect(clean[2]).to.equal("BBB")
 		end)
 
+		it("drops ended and removed codes from the used list, only with a list read", function()
+			local list = CodeRules.cleanList({
+				LIVE = { coins = 5, ends = "2026-12-31" },
+				OLD = { coins = 5, ends = "2026-12-01" },
+			})
+			local kept = CodeRules.prune({ "LIVE", "OLD", "GONE" }, list, DEC8)
+			expect(#kept).to.equal(1)
+			expect(kept[1]).to.equal("LIVE")
+			expect(#CodeRules.prune({ "LIVE", "OLD" }, {}, DEC8)).to.equal(2)
+		end)
+
 		it("limits tries to one each TRY_GAP seconds and TRIES_PER_MINUTE a minute", function()
 			local ok, tries = CodeRules.canTry({}, 100)
 			expect(ok).to.equal(true)

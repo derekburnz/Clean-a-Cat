@@ -138,6 +138,9 @@ echo "== unit tests"
 node run-tests.mjs
 # the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
 python3 "$ROOT/assets/clean-a-cat/blender/flat_gate.py"
+# (issue 1803 item 16, trial) every spa walkable from its spawn, and the self test that proves it catches a block
+node mapcheck.mjs
+node mapcheck.mjs --selftest
 if [ "$QUICK" = 1 ]; then
 	node linechecks.mjs --quick
 else

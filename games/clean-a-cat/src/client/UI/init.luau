@@ -433,6 +433,8 @@ function UI.init()
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
 	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
+	-- (helperLooks, issue 1747) a hired helper's look and smock colour, from their row in Helpers
+	windows.HelperLook = require(script:WaitForChild("HelperLookCard")).build(root)
 	SettingsCard.onFeedback(function()
 		UI.openFeedback()
 	end)
@@ -1025,6 +1027,42 @@ end
 -- fn(helperId) when a helper's Rename is pressed in the Helpers window.
 function UI.onHelperRename(fn: (id: string) -> ())
 	HelpersWindow.onRename(fn)
+end
+
+-- (helperLooks) fn(id) when a hired helper's outfit button in Helpers is pressed.
+function UI.onHelperLookOpen(fn: (id: string) -> ())
+	HelpersWindow.onLook(fn)
+end
+
+-- (helperLooks) Fills the look card for helper `id` (named `name`): the looks on offer and the look and smock shown
+-- now; with `open` it opens too.
+function UI.showHelperLook(
+	id: string,
+	name: string,
+	looks: { string },
+	look: string,
+	smock: string,
+	open: boolean
+)
+	local card = require(script:WaitForChild("HelperLookCard"))
+	card.show(id, name, looks, look, smock)
+	if open then
+		UI.open(card.WINDOW)
+	end
+end
+
+-- (helperLooks) The helper the open look card shows, or nil when it is closed.
+function UI.helperLookShown(): string?
+	return require(script:WaitForChild("HelperLookCard")).shownFor()
+end
+
+-- (helperLooks) The model a look is drawn with when it has no picture, and fn(id, look, smock) on a pick.
+function UI.setHelperLookPreview(fn: (look: string, smock: string) -> Model?)
+	require(script:WaitForChild("HelperLookCard")).setPreview(fn)
+end
+
+function UI.onHelperLookPick(fn: (id: string, look: string, smock: string) -> ())
+	require(script:WaitForChild("HelperLookCard")).onPick(fn)
 end
 
 -- Opens the Rename card for helper `id`, with the name shown now and the default name.

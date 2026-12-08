@@ -8,6 +8,7 @@
 --   HelpersWindow.onMode(fn)           fn(id) when a helper's Takes button is pressed
 --   HelpersWindow.onLevel(fn)          fn(id) when Level up is pressed
 --   HelpersWindow.onRename(fn)         fn(id) when Rename is pressed
+--   HelpersWindow.onLook(fn)           fn(id) when a hired helper's outfit button is pressed (switch helperLooks)
 --   HelpersWindow.onPass(fn)           fn() when Lou's See the pass is pressed
 --   HelpersWindow.setPets(pets)        the player's pets (CrateRules.Pet list), for the pet box on each hired row
 --   HelpersWindow.onPet(fn)            fn(id) when a helper's pet box is pressed (UI opens Pets with their slot picked)
@@ -25,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local HelperLookRules = require(Shared:WaitForChild("HelperLookRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
@@ -97,6 +99,7 @@ local canShop = false
 local modeListeners: { (id: string) -> () } = {}
 local levelListeners: { (id: string) -> () } = {}
 local renameListeners: { (id: string) -> () } = {}
+local lookListeners: { (id: string) -> () } = {}
 local passListeners: { () -> () } = {}
 local petListeners: { (id: string) -> () } = {}
 local hireListeners: { (id: string) -> () } = {}
@@ -257,6 +260,32 @@ local function drawRow(
 		Kit.corner(pencil, UDim.new(0.5, 0))
 		Kit.stroke(pencil, 2)
 		Icons.draw("Pencil", pencil)
+	end
+	if row.hired and LiveFlags.isOn(HelperLookRules.FLAG) then
+		-- (helperLooks, issue 1747) a brush on the picture's bottom left, across from the pencil, opens the look card
+		local outfit = Instance.new("ImageButton")
+		outfit.Name = "Look"
+		outfit.AnchorPoint = Vector2.new(0.5, 0.5)
+		outfit.Position = UDim2.fromScale(0.14, 0.86)
+		outfit.Size = UDim2.fromOffset(math.max(s.pencil, tap), math.max(s.pencil, tap))
+		outfit.BackgroundTransparency = 1
+		outfit.Image = ""
+		outfit.ZIndex = 5
+		outfit:SetAttribute("Says", `Change how {row.name} looks`)
+		outfit.Parent = who
+		local face = frame("Face", outfit)
+		face.AnchorPoint = Vector2.new(0.5, 0.5)
+		face.Position = UDim2.fromScale(0.5, 0.5)
+		face.Size = UDim2.fromOffset(s.pencil, s.pencil)
+		face.BackgroundTransparency = 0
+		face.BackgroundColor3 = Kit.WHITE
+		face.ZIndex = 5
+		Kit.corner(face, UDim.new(0.5, 0))
+		Kit.stroke(face, 2)
+		Icons.draw("Brush", face)
+		outfit.Activated:Connect(function()
+			tell(lookListeners, id)
+		end)
 	end
 
 	-- the buttons, right to left: Level up, Takes (or Lou's pass)
@@ -499,6 +528,10 @@ end
 
 function HelpersWindow.onRename(fn: (id: string) -> ())
 	table.insert(renameListeners, fn)
+end
+
+function HelpersWindow.onLook(fn: (id: string) -> ())
+	table.insert(lookListeners, fn)
 end
 
 function HelpersWindow.onPass(fn: () -> ())
