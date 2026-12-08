@@ -58,6 +58,23 @@ return function()
 			end
 		end)
 
+		it("points the Winter Bells items at the snow globe while eventGacha is on", function()
+			local shards = function(id: string): number?
+				return if id == "ElfHat" then 120 else nil
+			end
+			for _, tile in CosmeticsViewRules.tiles("outfit", nil, false, shards) do
+				if tile.id == "ElfHat" then
+					expect(tile.from).to.equal(CosmeticsViewRules.SHARD_ICON)
+					expect(tile.fromText).to.equal("120")
+				elseif PassWearRules.isChristmas("outfit", tile.id) then
+					expect(tile.from).to.equal(CosmeticsViewRules.GLOBE_ICON)
+					expect(tile.fromText).to.equal(nil)
+				else
+					expect(tile.from).to.equal(CosmeticsViewRules.PASS_ICON)
+				end
+			end
+		end)
+
 		it("marks the luck only on what counts, and only with collectionBonus on", function()
 			local byId = {}
 			for _, tile in CosmeticsViewRules.tiles("outfit", wear, true) do

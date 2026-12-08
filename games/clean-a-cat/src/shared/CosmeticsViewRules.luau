@@ -25,6 +25,11 @@ CosmeticsViewRules.LOCK_ICON = "Lock"
 CosmeticsViewRules.ON_ICON = "Check"
 CosmeticsViewRules.PASS_ICON = "Paw" -- comes from the CatPass
 CosmeticsViewRules.BELL_ICON = "WinterBell" -- comes from the Winter Bells shop
+-- (switch eventGacha, PR 2209) With the snow globe on, the fixed price bell shop is closed: a Winter Bells item comes
+-- from the globe's rolls (GLOBE_ICON, no price), or for a featured one from shards (SHARD_ICON and its shard price).
+CosmeticsViewRules.GACHA_FLAG = "eventGacha"
+CosmeticsViewRules.GLOBE_ICON = "GachaGlobe"
+CosmeticsViewRules.SHARD_ICON = "GachaShard"
 
 export type Tab = { kind: string, icon: string, say: string }
 CosmeticsViewRules.TABS = table.freeze({
@@ -38,8 +43,8 @@ export type Tile = {
 	icon: string, -- the item's picture (Icons)
 	say: string,
 	state: "on" | "owned" | "locked",
-	from: string, -- where a locked one comes from, as a picture: PASS_ICON or BELL_ICON
-	fromText: string?, -- the bell price for a Winter Bells item, "400"; nil for the CatPass
+	from: string, -- where a locked one comes from, as a picture: PASS_ICON, BELL_ICON, GLOBE_ICON or SHARD_ICON
+	fromText: string?, -- the bell or shard price, "400"; nil for the CatPass and the globe
 	luck: string?, -- what it adds to the collection bonus, "+0.4%", with collectionBonus on; nil when it adds none
 }
 
@@ -60,11 +65,12 @@ end
 
 -- The tiles of tab `kind`, in the window's order: owned ones first (the one on leading), then the locked ones.
 -- `wear` is the PassWear state as the server last sent it (nil: everything locked). `collection` is the switch
--- collectionBonus.
+-- collectionBonus. `shards` is set while eventGacha is on: the shard price of a featured item, nil for the rest.
 function CosmeticsViewRules.tiles(
 	kind: string,
 	wear: PassWearRules.State?,
-	collection: boolean
+	collection: boolean,
+	shards: ((id: string) -> number?)?
 ): { Tile }
 	local items: { string } = PassWearRules.ITEMS[kind] or {}
 	local owned: { string } = if wear then wear.owned[kind] or {} else {}
@@ -77,14 +83,21 @@ function CosmeticsViewRules.tiles(
 			else "locked"
 		local bells = PassWearRules.isChristmas(kind, id)
 		local entry = if bells then ChristmasRules.itemOf(id) else nil
+		local from = if bells then CosmeticsViewRules.BELL_ICON else CosmeticsViewRules.PASS_ICON
+		local fromText = if entry then tostring(entry.price) else nil
+		if bells and shards then
+			local price = shards(id)
+			from = if price then CosmeticsViewRules.SHARD_ICON else CosmeticsViewRules.GLOBE_ICON
+			fromText = if price then tostring(price) else nil
+		end
 		table.insert(out, {
 			kind = kind,
 			id = id,
 			icon = CosmeticsViewRules.icon(kind, id),
 			say = PassWearRules.NAMES[id] or id,
 			state = state,
-			from = if bells then CosmeticsViewRules.BELL_ICON else CosmeticsViewRules.PASS_ICON,
-			fromText = if entry then tostring(entry.price) else nil,
+			from = from,
+			fromText = fromText,
 			luck = if collection and counts(kind, id)
 				then CollectionRules.percent(CollectionRules.PER_ITEM)
 				else nil,
@@ -122,8 +135,12 @@ function CosmeticsViewRules.says(tile: Tile): string
 	elseif tile.state == "owned" then
 		return `{tile.say}. Tap to put it on`
 	end
-	local where = if tile.fromText
-		then `the Winter Bells shop, {tile.fromText} bells`
+	local where = if tile.from == CosmeticsViewRules.GLOBE_ICON
+		then "the snow globe"
+		elseif
+			tile.from == CosmeticsViewRules.SHARD_ICON
+		then `the snow globe, {tile.fromText} shards`
+		elseif tile.fromText then `the Winter Bells shop, {tile.fromText} bells`
 		else "the CatPass"
 	return `{tile.say}, locked. From {where}`
 end

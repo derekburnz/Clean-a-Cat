@@ -24,11 +24,26 @@ local function on(): boolean
 	return LiveFlags.isOn(CosmeticsViewRules.FLAG) and LiveFlags.isOn(PassWearRules.FLAG)
 end
 
+-- (eventGacha, PR 2209) While the snow globe is on, a featured item's shard price (EventGachaRules.featuredPrice),
+-- read where that module exists; nil with the switch off, so the bell prices show.
+local function shardPrices(): ((id: string) -> number?)?
+	if not LiveFlags.isOn(CosmeticsViewRules.GACHA_FLAG) then
+		return nil
+	end
+	local module = Shared:FindFirstChild("EventGachaRules")
+	local rules: any = if module and module:IsA("ModuleScript") then require(module) :: any else nil
+	return function(id: string): number?
+		local price = if rules and rules.featuredPrice then rules.featuredPrice(id) else nil
+		return if type(price) == "number" then price else nil
+	end
+end
+
 local function refresh()
 	local collection = LiveFlags.isOn(CollectionRules.FLAG)
+	local shards = shardPrices()
 	local tiles: { [string]: { CosmeticsViewRules.Tile } } = {}
 	for _, tab in CosmeticsViewRules.TABS do
-		tiles[tab.kind] = CosmeticsViewRules.tiles(tab.kind, wear, collection)
+		tiles[tab.kind] = CosmeticsViewRules.tiles(tab.kind, wear, collection, shards)
 	end
 	UI.setCosmetics({
 		top = CosmeticsViewRules.top(
@@ -53,7 +68,14 @@ function CosmeticsController.Start()
 		end
 	end)
 	player:GetAttributeChangedSignal(CollectionRules.COUNT_ATTRIBUTE):Connect(refresh)
-	for _, flag in { CosmeticsViewRules.FLAG, CollectionRules.FLAG, PassWearRules.FLAG } do
+	for _, flag in
+		{
+			CosmeticsViewRules.FLAG,
+			CollectionRules.FLAG,
+			PassWearRules.FLAG,
+			CosmeticsViewRules.GACHA_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
