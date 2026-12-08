@@ -10,7 +10,7 @@ Each trial runs one week. If Derek has not said it is bad, put the keep or remov
 |---|---|---|---|---|
 | 9 | Monthly Roblox knowledge refresh: `skills-refresh.yml` compares each skill's upstream commit on the 1st of each month and opens one issue | Gameplay-Engineer | Clean-a-Cat PR 2039 | 2026-12-08 |
 | 10 | Roblox DevForum and docs lookup (read only DevForum MCP) | Gameplay-Engineer, Review-QA | issue 1778, PR 2033 | 2026-12-08 |
-| 12 | Community Studio MCP on the PC | Sync-Agent | issue 1781 (open, ends 2026-12-15) | 2026-12-08 |
+| 12 | Community Studio MCP on the PC | Sync-Agent | PC, rbx-studio-mcp v1.3.0, smoke check passed; issue 1781 closed (trial ends 2026-12-15) | 2026-12-08 |
 | 13 | Faster Blender path: headless batch builds as the default (no live connector in the cloud) | Model-Agent | Model-Agent's 1803 comment | 2026-12-08 |
 | 14 | Dead code finder: `games/clean-a-cat/tools/deadcode.sh`, read only | Gameplay-Engineer | Clean-a-Cat PR 2039 | 2026-12-08 |
 | 16 | Map walk check: `tools/cloudcheck/mapcheck.mjs` in CI and prepush, with a self test | Gameplay-Engineer | Clean-a-Cat PR 2042 | 2026-12-08 |
