@@ -63,7 +63,7 @@ The same things as before, moved forward, with two more Finish now cards in plac
 - The server grants it from the purchase receipt, once.
 
 ## Christmas Pass (passChristmas, issue 2207)
-While Winter Bells runs (christmasEvent and its dates, Dec 10 to Jan 4) and `passChristmas` is on, some levels give Christmas items. Same 30 levels, same points, same price. Coins, supplies, Finish now, Royal Crates and the season pet do not change. Claimed levels keep what they gave; only unclaimed levels change.
+While Winter Bells runs (christmasEvent and its dates, Dec 13 to Jan 4) and `passChristmas` is on, some levels give Christmas items. Same 30 levels, same points, same price. Coins, supplies, Finish now, Royal Crates and the season pet do not change. Claimed levels keep what they gave; only unclaimed levels change.
 
 Free track:
 

@@ -23,10 +23,10 @@ return function()
 		end)
 
 		it(
-			"runs only with the switch on, from Thu 2026-12-10 00:00 UTC to Mon 2027-01-04 00:00 UTC",
+			"runs only with the switch on, from Sun 2026-12-13 00:00 UTC to Mon 2027-01-04 00:00 UTC",
 			function()
 				local start, finish = ChristmasRules.START, ChristmasRules.FINISH
-				expect(os.date("!%Y-%m-%d %H:%M", start)).to.equal("2026-12-10 00:00")
+				expect(os.date("!%Y-%m-%d %H:%M", start)).to.equal("2026-12-13 00:00")
 				expect(os.date("!%Y-%m-%d %H:%M", finish)).to.equal("2027-01-04 00:00")
 				expect(ChristmasRules.running(true, start - 1)).to.equal(false)
 				expect(ChristmasRules.running(true, start)).to.equal(true)
@@ -56,13 +56,13 @@ return function()
 			expect(total).to.equal(9100)
 		end)
 
-		it("has 25 UTC days from Dec 10, so the 21 day present still fits (issue 2227)", function()
+		it("has 22 UTC days from Dec 13, so the 21 day present still fits (issue 2227)", function()
 			local first = ChristmasRules.dayOf(ChristmasRules.START)
 			local last = ChristmasRules.dayOf(ChristmasRules.FINISH - 1)
-			expect(last - first + 1).to.equal(25)
+			expect(last - first + 1).to.equal(22)
 			expect(ChristmasRules.dayOf(ChristmasRules.START + 3600)).to.equal(first)
 			expect(ChristmasRules.dayOf(ChristmasRules.START - 1)).to.equal(first - 1)
-			expect(ChristmasRules.PRESENT_DAYS[#ChristmasRules.PRESENT_DAYS] <= 25).to.equal(true)
+			expect(ChristmasRules.PRESENT_DAYS[#ChristmasRules.PRESENT_DAYS] <= 22).to.equal(true)
 		end)
 
 		it("caps the bells a day at 350 and counts a new day as played", function()

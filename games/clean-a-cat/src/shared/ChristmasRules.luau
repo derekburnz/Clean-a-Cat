@@ -17,7 +17,7 @@ local ChristmasRules = {}
 ChristmasRules.FLAG = "christmasEvent"
 ChristmasRules.BOOTH_FLAG = "eventBooth"
 -- The one config row for the dates (spec: if launch moves, the start moves with it here).
-ChristmasRules.START = 1796860800 -- Thu 2026-12-10 00:00 UTC (7 PM ET Dec 9)
+ChristmasRules.START = 1797120000 -- Sun 2026-12-13 00:00 UTC (7 PM ET Sat Dec 12; Derek 2026-12-08, issue 2261)
 ChristmasRules.FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC
 ChristmasRules.FINISH_TEXT = "Ends Jan 4"
 -- Dev test clock (issue 2226): the Workspace attribute holds seconds added to the clock. Honoured only in Studio or
