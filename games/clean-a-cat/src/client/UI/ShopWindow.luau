@@ -740,23 +740,24 @@ end
 -- storeTabs (issue 1769, StoreTabRules): design px, full then short.
 local STORE = {
 	full = {
-		height = 380,
+		height = 440,
 		tabCol = 92,
 		tab = 60,
 		tabWord = 16,
 		gap = 12,
-		cardH = 172,
+		cardH = 200,
 		name = 20,
 		buy = 48,
 		buyText = 21,
 	},
+	-- a phone: every tap is at least 44 real px, about 80 design px, so the tabs scroll when they do not all fit
 	short = {
-		height = 300,
-		tabCol = 60,
-		tab = 48,
+		height = 320,
+		tabCol = 72,
+		tab = 44,
 		tabWord = 0,
 		gap = 8,
-		cardH = 142,
+		cardH = 160,
 		name = 18,
 		buy = 44,
 		buyText = 19,
@@ -827,7 +828,8 @@ local function storeCard(
 	parent: Instance,
 	st: Store,
 	width: number,
-	order: number
+	order: number,
+	side: boolean
 )
 	local c = cardFrame(entry.key, parent, UDim2.fromOffset(width, st.cardH), Kit.INK, 3)
 	c.LayoutOrder = order
@@ -836,8 +838,12 @@ local function storeCard(
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
 	pad.Parent = c
 	local buyH = tapSize(st.buy)
-	if entry.wide then
-		-- the Starter Pack: picture on the left, name and button on the right
+	if entry.owned then
+		c.BackgroundColor3 = Color3.fromHex("F2F2F2") -- owned cards dim a little and sit at the end
+	end
+	if entry.wide or side then
+		-- the Starter Pack, and every card on a phone: picture on the left, name and button on the right, so the
+		-- picture stays big on a short screen
 		local picSize = st.cardH - 16
 		local pic = picture(asCard(entry), c, picSize, 17)
 		pic.Position = UDim2.fromOffset(0, 0)
@@ -853,14 +859,14 @@ local function storeCard(
 		name.Text = entry.name
 		Kit.shrinkToFit(name, st.name + 4)
 		local room = math.min(width - picSize - 28, 320)
+		if entry.kind == "pass" and not entry.wide then
+			infoDot(asCard(entry), pic)
+		end
 		local holder = frame("Button", right)
 		holder.LayoutOrder = 2
 		holder.Size = UDim2.fromOffset(room, buyH)
 		storeButton(entry, holder, st, room)
 		return
-	end
-	if entry.owned then
-		c.BackgroundColor3 = Color3.fromHex("F2F2F2") -- owned cards dim a little and sit at the end
 	end
 	local column = list(c, false, 4)
 	column.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -926,9 +932,20 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	p.grid.Size = UDim2.new(1, 0, 0, st.height)
 	p.gridLayout.Padding = UDim.new(0, st.gap)
 	storeTab = StoreTabRules.clean(storeTab, LiveFlags.isOn)
-	local column = frame("Tabs", p.grid)
+	local column = Instance.new("ScrollingFrame")
+	column.Name = "Tabs"
 	column.LayoutOrder = 1
+	column.BackgroundTransparency = 1
+	column.BorderSizePixel = 0
+	column.ScrollBarThickness = 4
+	column.ScrollingDirection = Enum.ScrollingDirection.Y
+	column.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	column.CanvasSize = UDim2.new()
 	column.Size = UDim2.fromOffset(st.tabCol, st.height)
+	column.Parent = p.grid
+	local tabPad = Instance.new("UIPadding")
+	tabPad.PaddingTop, tabPad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	tabPad.Parent = column
 	local tabList = list(column, false, st.gap)
 	tabList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	for index, tab in StoreTabRules.tabs(LiveFlags.isOn) do
@@ -950,7 +967,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	rowsList.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	local scrollPad = Instance.new("UIPadding")
 	scrollPad.PaddingTop, scrollPad.PaddingBottom = UDim.new(0, 12), UDim.new(0, 4)
-	scrollPad.PaddingRight = UDim.new(0, 10)
+	scrollPad.PaddingLeft, scrollPad.PaddingRight = UDim.new(0, 4), UDim.new(0, 10)
 	scrollPad.Parent = scroll
 	local input: StoreTabRules.Input = {
 		passes = cards,
@@ -960,14 +977,14 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	}
 	local entries = StoreTabRules.entries(storeTab, input)
 	local perRow = StoreTabRules.perRow(short)
-	local cellW = math.floor((cardsW - 10 - (perRow - 1) * st.gap) / perRow)
+	local cellW = math.floor((cardsW - 14 - (perRow - 1) * st.gap) / perRow)
 	for rowIndex, row in StoreTabRules.rows(entries, perRow) do
 		local line = frame(`Row{rowIndex}`, scroll)
 		line.LayoutOrder = rowIndex
 		line.Size = UDim2.new(1, 0, 0, st.cardH)
 		list(line, true, st.gap)
 		for index, entry in row do
-			storeCard(entry, line, st, if entry.wide then cardsW - 10 else cellW, index)
+			storeCard(entry, line, st, if entry.wide then cardsW - 14 else cellW, index, short)
 		end
 	end
 	if #entries == 0 then
