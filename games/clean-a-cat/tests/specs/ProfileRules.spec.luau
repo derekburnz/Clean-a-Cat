@@ -1,9 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local ProfileRules = require(Shared.ProfileRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local Remotes = require(Shared.Remotes)
+	local ProfileRules = require(game:GetService("ReplicatedStorage").Shared.ProfileRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local Remotes = require(game:GetService("ReplicatedStorage").Shared.Remotes)
 
 	local facts = { playSeconds = 3725, badgeWashes = 0, pets = 4, builds = 6 }
 
