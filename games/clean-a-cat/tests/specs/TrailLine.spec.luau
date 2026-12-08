@@ -24,16 +24,16 @@ return function()
 			local layout = TrailLine.layout({
 				Vector3.new(0, 0, 0),
 				Vector3.new(0, 0, 10),
-				Vector3.new(2, 0, 10),
+				Vector3.new(1, 0, 10),
 			})
-			-- the last leg is 2 long, so the base is 3 back up the first leg
+			-- the last leg is 1 long, so the base is part-way back up the first leg
 			expect(#layout.legs).to.equal(1)
-			expect(near(layout.base.Z, 10 - (L.arrowLength - 2))).to.equal(true)
+			expect(near(layout.base.Z, 10 - (L.arrowLength - 1))).to.equal(true)
 		end)
 		it("draws only the arrowhead when the spot is closer than its length", function()
-			local layout = TrailLine.layout({ Vector3.new(0, 0, 0), Vector3.new(0, 0, 3) })
+			local layout = TrailLine.layout({ Vector3.new(0, 0, 0), Vector3.new(0, 0, 1) })
 			expect(#layout.legs).to.equal(0)
-			expect(near(layout.tip.Z, 3)).to.equal(true)
+			expect(near(layout.tip.Z, 1)).to.equal(true)
 		end)
 		it("draws nothing without two points", function()
 			expect(TrailLine.layout({ Vector3.zero }).tip).to.equal(nil)
