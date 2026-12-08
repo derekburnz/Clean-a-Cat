@@ -61,6 +61,10 @@ PRODUCTS = [
     ("StarterPack", "Spa Starter Pack", 199, "Midas the golden pet, Second pet slot, 2x Coins and Second Builder."),
     # the CatPass paid track, one product a season (issue 1883; 199, Derek 2026-12-06; issue 1918)
     ("CatPass1", "CatPass Season 1", 199, "The paid track of CatPass season 1: one more reward on every level you reach. Every reward is shown in the game before you buy. Nothing in it is random."),
+    # the event snow globe rolls (issue 2194, event-gacha spec): paid random items, sold only behind eventGachaRobux
+    ("GachaOne", "Snow Globe Roll", 49, "One roll for a Christmas cosmetic, look only. Every chance is shown in the game before you buy."),
+    ("GachaFive", "5 Snow Globe Rolls", 229, "Five rolls for Christmas cosmetics, look only. Every chance is shown in the game before you buy."),
+    ("GachaTen", "10 Snow Globe Rolls", 449, "Ten rolls for Christmas cosmetics, look only. Every chance is shown in the game before you buy."),
 ]
 # The picture Roblox shows in the buy prompt for each pass and product (issue 1122, Model-Agent's PR 1126): 512 px PNGs
 # in ICON_DIR, set by the icons action after main's upload approval list has them (approved()).

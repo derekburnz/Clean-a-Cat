@@ -759,6 +759,38 @@
      }
     },
     {
+     "name": "SpotHeartSign",
+     "className": "Attachment",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -19.5,
+         0.25,
+         -38.0
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
      "name": "SpotBox",
      "className": "Attachment",
      "properties": {

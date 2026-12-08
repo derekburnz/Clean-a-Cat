@@ -327,7 +327,22 @@ export type Row = {
 	tier: number?, -- (spaTiers) a tier up's row: the tier it gives, drawn as a badge on its picture
 	bits: { Bit }?, -- (buildBits) the "what it does" line as pictures with digits; nil or empty keeps the words
 	busy: boolean?, -- (busyRows) true while the row could be built but the one builder is busy: a tap offers the pass
+	piece: number?, -- (buildPieces) this build's number among the pieces of the next spa tier, drawn on its picture
+	pieces: { Piece }?, -- (buildPieces) a waiting tier up: every piece it needs, numbered, each with its picture
 }
+
+-- (switch buildPieces, issue 2213; Derek's barber references, b04: "add the numbered row and one picture per
+-- piece") With spaTiers on, the next tier up's needs are its numbered pieces: each one's row wears its number on its
+-- picture, and the tier up's row, while it waits, shows every piece as a number and a picture, ticked once built. No
+-- Robux skip on the level (their "Buy level" button is pressure to pay). Client only; off by default.
+BuildViewRules.PIECES_FLAG = "buildPieces"
+
+export type Piece = { number: number, icon: string, done: boolean }
+
+-- (switch toolLocks, issue 2212; barber references b02 and b07: the next tool tiers shown locked and what opens them)
+-- The Upgrades tab lists every bow tier after the next one too: dark, a lock and the picture of the bow bought before
+-- it, with its tier's number and what it pays. No button: tiers are still bought in order. Client only; off by default.
+BuildViewRules.LOCKS_FLAG = "toolLocks"
 
 type IsOn = (flag: string) -> boolean
 
@@ -370,6 +385,16 @@ function BuildViewRules.busyOffer(rows: { Row }, builders: number, isOn: IsOn): 
 	return false
 end
 
+-- (buildPieces) a row's pieces as one string, so a piece built since draws the row again
+local function piecesKey(row: Row): string
+	local parts: { string } = {}
+	local list: { Piece } = row.pieces or {}
+	for _, piece in list do
+		table.insert(parts, `{piece.icon}:{if piece.done then 1 else 0}`)
+	end
+	return table.concat(parts, ",")
+end
+
 -- True when `a` and `b` hold the same rows in the same order and only their `say` words differ, as when a countdown
 -- ticks: the Build window then changes those words in place instead of drawing every row again (issue 822).
 function BuildViewRules.sameShape(a: { Row }, b: { Row }): boolean
@@ -391,8 +416,9 @@ function BuildViewRules.sameShape(a: { Row }, b: { Row }): boolean
 			or row.lockIcon ~= other.lockIcon
 			or row.lockTier ~= other.lockTier
 			or row.tier ~= other.tier
-			or table.concat(row.lockIcons or {}, ",")
-				~= table.concat(other.lockIcons or {}, ",")
+			or table.concat(row.lockIcons or {}, ",") ~= table.concat(other.lockIcons or {}, ",")
+			or row.piece ~= other.piece
+			or piecesKey(row) ~= piecesKey(other)
 		then
 			return false
 		end
@@ -606,7 +632,42 @@ function BuildViewRules.builds(
 			table.insert(out, row)
 		end
 	end
+	if tiersOn and isOn(BuildViewRules.PIECES_FLAG) then
+		BuildViewRules.numberPieces(out, built, spaTier)
+	end
 	return out
+end
+
+-- (buildPieces) Numbers the rows that are pieces of the tier up after `spaTier`, and gives that tier up's row, while
+-- it waits, every piece with its picture. Changes the rows in place.
+function BuildViewRules.numberPieces(rows: { Row }, built: { [string]: boolean }, spaTier: number)
+	local nextUp = SpaTierRules.next(spaTier)
+	if nextUp == nil then
+		return
+	end
+	local numberOf: { [string]: number } = {}
+	local pieces: { Piece } = {}
+	for index, need in nextUp.needs do
+		numberOf[need] = index
+		table.insert(
+			pieces,
+			{ number = index, icon = BuildViewRules.buildIcon(need), done = built[need] == true }
+		)
+	end
+	for _, row in rows do
+		if row.kind ~= "build" then
+			continue
+		end
+		local number: number? = numberOf[row.id]
+		local rowState: string = row.state
+		if number ~= nil then
+			if rowState ~= "done" then
+				row.piece = number
+			end
+		elseif row.id == nextUp.id and rowState == "locked" then
+			row.pieces = pieces
+		end
+	end
 end
 
 -- The upgrade rows: each tool on sale (owned ones say so), then the next bow tier after `bowTier` (or the best bow).
@@ -696,6 +757,26 @@ function BuildViewRules.upgrades(
 				action = nil,
 				icon = BuildViewRules.bowIcon(tier),
 			})
+		end
+		if nextTier and isOn(BuildViewRules.LOCKS_FLAG) then
+			-- (toolLocks) every tier after the next one, locked behind the bow before it
+			local at = table.find(BowRules.TIERS, nextTier) or #BowRules.TIERS
+			for index = at + 1, #BowRules.TIERS do
+				local later = BowRules.TIERS[index]
+				local info = BowRules.TIER[later]
+				table.insert(out, {
+					kind = "bow",
+					id = later,
+					name = `{info.name} bow`,
+					say = `{info.price} coins · +{info.bonus} a cat`,
+					state = "locked",
+					action = nil,
+					icon = BuildViewRules.bowIcon(later),
+					lockIcon = BuildViewRules.bowIcon(BowRules.TIERS[index - 1]),
+					tier = index,
+					bits = if bitsOn then BuildViewRules.bowBits(info.bonus) else nil,
+				})
+			end
 		end
 	end
 	return out
