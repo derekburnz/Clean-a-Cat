@@ -59,5 +59,12 @@ return function()
 			expect(FriendWashRules.progress(10, 20, 99)).to.equal(1)
 			expect(FriendWashRules.progress(10, 0, 10)).to.equal(1)
 		end)
+
+		it("names the dirty sitting cat asset only for a plain kind", function()
+			expect(FriendWashRules.catAsset("Tabby")).to.equal("CleanACat_Cat_Tabby_Dirty_Sit")
+			expect(FriendWashRules.catAsset("")).to.equal(nil)
+			expect(FriendWashRules.catAsset("a.b")).to.equal(nil)
+			expect(FriendWashRules.catAsset(5)).to.equal(nil)
+		end)
 	end)
 end

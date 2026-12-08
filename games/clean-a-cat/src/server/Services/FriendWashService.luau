@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local FriendWashRules = require(Shared:WaitForChild("FriendWashRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -108,6 +109,8 @@ local function stop(helper: Player, why: string?)
 	end
 	if job.owner.Parent == Players then
 		job.owner:SetAttribute(FriendWashRules.PROGRESS_ATTRIBUTE, nil)
+		job.owner:SetAttribute(FriendWashRules.CAT_ATTRIBUTE, nil)
+		job.owner:SetAttribute(FriendWashRules.DIRT_ATTRIBUTE, nil)
 	end
 	if why and helper.Parent == Players then
 		NetService.notice(helper, why, "warning")
@@ -153,6 +156,8 @@ local function onRequest(helper: Player, ...: unknown)
 		seconds = FriendWashRules.seconds(entry.dirt),
 	}
 	helping[owner] = helper
+	owner:SetAttribute(FriendWashRules.CAT_ATTRIBUTE, entry.kind)
+	owner:SetAttribute(FriendWashRules.DIRT_ATTRIBUTE, DirtRules.clean(entry.dirt) or 1)
 	owner:SetAttribute(FriendWashRules.PROGRESS_ATTRIBUTE, 0)
 	NetService.notice(owner, `{helper.DisplayName} is helping at your tub!`, "info", entry.kind)
 	Telemetry.event(helper, "friend_wash_started", 1)
