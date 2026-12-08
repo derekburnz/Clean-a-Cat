@@ -176,12 +176,19 @@ export type Save = {
 	playGifts: { day: number, seconds: number, got: number }?, -- (switch playGifts, issue 2060) today's playtime
 	-- gift ladder: the player's calendar day (SaveSchema.day), seconds played that day and gifts taken that day. Not in
 	-- a new save; nil until the switch is first on for it. Read with PlayGiftRules.clean.
+	stall: { window: number, bought: { string } }?, -- (switch townStall, issue 2050) the Travelling Stall's restock
+	-- window last bought in and the slots ("pet", "supply", "decor") bought in it; an older window is a restock. Not in
+	-- a new save; nil until the first buy. Read with TownStallRules.clean.
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.
 	spaHearts: { count: number, likers: { string } }?, -- (switch spaHearts, issue 2187) hearts other players gave this
 	-- spa: the count and the likers' keys (user ids as strings, newest last, at most SpaHeartRules.MAX_KEPT), kept on the
 	-- server and never sent to a client. Not in a new save; read with SpaHeartRules.clean.
+	achievements: { counts: { [string]: number }, tiers: { [string]: number }, worn: string? }?, -- (switch
+	-- achievements, issue 2184) tiered achievements: each track's count and tiers claimed, by AchievementRules track
+	-- key, and (achievementTitles) the worn title's TitleRules key. Not in a new save; nil until the switch is first on
+	-- for it. Read with AchievementRules.clean and TitleRules.cleanWorn.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))

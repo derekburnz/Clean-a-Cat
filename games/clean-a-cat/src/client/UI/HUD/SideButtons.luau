@@ -121,6 +121,20 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("A9DCFB"),
 	},
 	{
+		-- (cosmeticsMenu, issue 2195) the Looks window: every pet outfit and spa look, owned or locked. A slot of its
+		-- own in the HUD layout of issue 2193 replaces the tray place.
+		window = "Cosmetics",
+		tidy = "more",
+		tidyOrder = 8,
+		flag = "cosmeticsMenu",
+		also = TIDY_FLAG, -- in the tidy tray only, so the old row never grows
+		anyFlag = { "passWear" }, -- the outfits and looks owned come from the wear path
+		icon = "Bow",
+		caption = "Looks",
+		top = Color3.fromHex("FFE3EE"),
+		bottom = Color3.fromHex("FFC4D8"),
+	},
+	{
 		-- (catPass, issue 1883) the CatPass: its "!" shows while a level's reward waits (CatPassController)
 		window = "CatPass",
 		tidy = "more",
@@ -131,6 +145,19 @@ SideButtons.BUTTONS = {
 		caption = "CatPass",
 		top = Color3.fromHex("E4F7D8"),
 		bottom = Color3.fromHex("BDE8A2"),
+	},
+	{
+		-- (achievements, issue 2184) the Trophies card: tiered achievements, from an hour of play; its "!" shows while a
+		-- tier waits (AchievementController)
+		window = "Achievements",
+		tidy = "more",
+		tidyOrder = 8,
+		flag = "achievements",
+		attribute = "AchievementsOpen", -- AchievementRules.OPEN_ATTRIBUTE: AchievementService sets it at 1:00:00 of play
+		icon = "Crown",
+		caption = "Trophies",
+		top = Color3.fromHex("FFF1C2"),
+		bottom = Color3.fromHex("FFD97A"),
 	},
 	{
 		-- (townMap, issue 2047) the town map card: one tap travel round the ring; first in the More tray, and only once
