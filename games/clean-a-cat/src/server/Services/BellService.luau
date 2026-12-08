@@ -2,7 +2,8 @@
 -- BellService: Winter Bells on the server (ChristmasRules, issue 2051), behind christmasEvent and only between its
 -- dates on the server's clock. Bells are earned by playing: BellService.earn(player, source, count) is called by
 -- SpaService (hand washes), QuestService (daily and weekly quests), GuideService (Next goals) and HotelService (stays
--- collected), each capped by today's DAILY_CAP. Three remotes, each checked and rate limited:
+-- collected), each capped by today's DAILY_CAP. Three remotes, each checked, rate limited and, once the town ring is
+-- placed, only at the Event Booth (Spot_EventBooth, BOOTH_REACH):
 --   ClaimBellGift()        today's GIFT, once a UTC day
 --   BuyBellItem(id)        one ChristmasRules item for its bells, once each; Jingle goes into the pen
 --   ClaimBellPresent(id)   a waiting day 7, 14 or 21 present: one of the cheapest items not owned, free
@@ -16,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -27,6 +29,29 @@ local WalletService = require(script.Parent:WaitForChild("WalletService"))
 local BellService = {}
 
 local TICK_SECONDS = 30
+local BOOTH_SPOT = "Spot_EventBooth" -- the town's Attachment where a player stands at the Event Booth
+local BOOTH_REACH = 16 -- studs
+
+-- Whether the player stands at the Event Booth. While the town ring is not placed there is no booth, and the gift,
+-- shop and presents open from the event chip instead (Design-Agent, 2026-12-08), so any place counts.
+local function atBooth(player: Player): boolean
+	if not SpaLayout.ring() then
+		return true
+	end
+	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
+	local spot = if town then town:FindFirstChild(BOOTH_SPOT, true) else nil
+	if not (spot and spot:IsA("Attachment")) then
+		return true
+	end
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not (root and root:IsA("BasePart")) then
+		return false
+	end
+	return ((root :: BasePart).Position - (spot :: Attachment).WorldPosition).Magnitude
+		<= BOOTH_REACH
+end
 
 local function running(): boolean
 	return ChristmasRules.running(LiveFlags.isOn(ChristmasRules.FLAG), os.time())
@@ -93,7 +118,7 @@ function BellService.earn(player: Player, source: string, count: number?)
 end
 
 local function onGift(player: Player, ...: unknown)
-	if select("#", ...) > 0 or not running() then
+	if select("#", ...) > 0 or not running() or not atBooth(player) then
 		return
 	end
 	local save = DataService.get(player)
@@ -132,7 +157,7 @@ local function onBuy(player: Player, rawId: unknown)
 	end
 	local owned = ChristmasRules.cleanOwned(save.bellsItems)
 	local bells = bellsOf(save)
-	if not ChristmasRules.canBuy(running(), rawId, owned, bells) then
+	if not ChristmasRules.canBuy(running(), rawId, owned, bells) or not atBooth(player) then
 		return
 	end
 	local entry = ChristmasRules.itemOf(rawId) :: ChristmasRules.Item
@@ -149,7 +174,7 @@ local function onBuy(player: Player, rawId: unknown)
 end
 
 local function onPresent(player: Player, rawId: unknown)
-	if not running() then
+	if not running() or not atBooth(player) then
 		return
 	end
 	local save = DataService.get(player)
