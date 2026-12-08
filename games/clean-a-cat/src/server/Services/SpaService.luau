@@ -1227,7 +1227,8 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		-- The pay formula (issue 507): base x wash grade x early pick x dirt, one recap line for each.
 		local needs = CatRules.liveNeeds(cat.needs or CatRules.needs(kind), LiveFlags.isOn)
 		local seconds = cat.washSeconds or (os.clock() - (cat.washFrom or os.clock()))
-		local handSteps = DirtRules.steps(needs) - 1 -- the bow is not timed
+		-- the bow is not timed; (foamSplit, issue 2074) Foam up is a hand step of every customer's wash
+		local handSteps = DirtRules.timedSteps(needs, LiveFlags.isOn("foamSplit"))
 		-- (pickTool, issue 1752) the clock for a step starts when its tool is picked, so the pick never costs a star:
 		-- the waits the server measured come off, each capped, for no more tools than this wash has (the bath's
 		-- rinse is a tool of its own)
