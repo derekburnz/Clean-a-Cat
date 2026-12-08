@@ -323,8 +323,13 @@ function Telemetry.event(player: Player, name: string, value: number?, fields: {
 	end)
 end
 
-type EconomyListener =
-	(player: Player, currency: string, flow: "source" | "sink", transactionType: string, sku: string) -> ()
+type EconomyListener = (
+	player: Player,
+	currency: string,
+	flow: "source" | "sink",
+	transactionType: string,
+	sku: string
+) -> ()
 local economyListeners: { EconomyListener } = {}
 
 -- (issue 2061) fn(player, currency, flow, transactionType, sku) on every economy event, so onboarding_v2's

@@ -153,7 +153,10 @@ return function()
 			local step, name = TelemetryRules.lastStepV2({})
 			expect(step).to.equal(0)
 			expect(name).to.equal("none")
-			step, name = TelemetryRules.lastStepV2({ ["onboarding_v2:1"] = true, ["onboarding_v2:4"] = true })
+			step, name = TelemetryRules.lastStepV2({
+				["onboarding_v2:1"] = true,
+				["onboarding_v2:4"] = true,
+			})
 			expect(step).to.equal(4)
 			expect(name).to.equal("box_opened")
 		end)
@@ -161,7 +164,9 @@ return function()
 		it("sorts devices into fixed words", function()
 			expect(TelemetryRules.deviceFrom("Touch", 390, false, false)).to.equal("phone")
 			expect(TelemetryRules.deviceFrom("Touch", 820, false, false)).to.equal("tablet")
-			expect(TelemetryRules.deviceFrom("KeyboardAndMouse", 1080, false, false)).to.equal("computer")
+			expect(TelemetryRules.deviceFrom("KeyboardAndMouse", 1080, false, false)).to.equal(
+				"computer"
+			)
 			expect(TelemetryRules.deviceFrom("Gamepad", 1080, true, false)).to.equal("console")
 			expect(TelemetryRules.deviceFrom("Touch", 390, false, true)).to.equal("vr")
 			for _, device in { "phone", "tablet", "computer", "console", "vr" } do

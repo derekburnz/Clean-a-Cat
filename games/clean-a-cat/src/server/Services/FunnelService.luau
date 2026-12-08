@@ -109,7 +109,8 @@ end
 -- Whether the save already has the step, or it waits: the checks below skip it then.
 local function hasV2(player: Player, save: any, name: string): boolean
 	local watch = watches[player]
-	return save.funnel[v2Key(name)] == true or (watch ~= nil and table.find(watch.queue, name) ~= nil)
+	return save.funnel[v2Key(name)] == true
+		or (watch ~= nil and table.find(watch.queue, name) ~= nil)
 end
 
 -- A paid customer wash (not the kitten's): counted in the save up to WASH_COUNT_MAX, and steps 16, 17, 20, 28.
@@ -422,7 +423,13 @@ function FunnelService.Start()
 		end
 	end)
 	Telemetry.onEconomy(
-		function(player: Player, currency: string, flow: "source" | "sink", transactionType: string, sku: string)
+		function(
+			player: Player,
+			currency: string,
+			flow: "source" | "sink",
+			transactionType: string,
+			sku: string
+		)
 			if
 				currency == "coins"
 				and flow == "sink"
@@ -498,7 +505,11 @@ function FunnelService.Start()
 					markPlaytime(player, step)
 				end
 				for _, step in
-					TelemetryRules.marksDue(TelemetryRules.PLAYTIME_V2_MARKS, elapsed, state.loggedV2)
+					TelemetryRules.marksDue(
+						TelemetryRules.PLAYTIME_V2_MARKS,
+						elapsed,
+						state.loggedV2
+					)
 				do
 					markPlaytimeV2(player, step)
 				end

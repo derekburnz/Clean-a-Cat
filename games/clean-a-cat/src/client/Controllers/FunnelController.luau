@@ -68,20 +68,21 @@ local WASH_CATS = 2 -- the session's first cats whose scrub end is reported: the
 -- wash_clean for the session's first WASH_CATS cats, once each, when the server's stage leaves dirty.
 local function reportWashClean()
 	local reported: { number } = {}
-	Remotes.event("CatStage").OnClientEvent:Connect(function(catId: unknown, _seq: unknown, stage: unknown)
-		if
-			#reported >= WASH_CATS
-			or type(catId) ~= "number"
-			or catId == 0
-			or type(stage) ~= "string"
-			or stage == "dirty"
-			or table.find(reported, catId)
-		then
-			return
-		end
-		table.insert(reported, catId)
-		Remotes.event("ReportStep"):FireServer("wash_clean")
-	end)
+	Remotes.event("CatStage").OnClientEvent
+		:Connect(function(catId: unknown, _seq: unknown, stage: unknown)
+			if
+				#reported >= WASH_CATS
+				or type(catId) ~= "number"
+				or catId == 0
+				or type(stage) ~= "string"
+				or stage == "dirty"
+				or table.find(reported, catId)
+			then
+				return
+			end
+			table.insert(reported, catId)
+			Remotes.event("ReportStep"):FireServer("wash_clean")
+		end)
 end
 
 function FunnelController.Init(_controllers: { [string]: any }) end

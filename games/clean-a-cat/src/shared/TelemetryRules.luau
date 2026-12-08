@@ -204,7 +204,12 @@ TelemetryRules.ONBOARDING_V2_STEPS = table.freeze({
 -- customer_cat_done on the server. A lie only moves our own chart.
 TelemetryRules.CLIENT_STEPS_V2 = table.freeze({ "index_opened", "checkin_seen", "wash_clean" })
 -- How many paid customer washes the save has had are counted to here, then no more (cat_5_done is the last).
-TelemetryRules.WASH_STEPS = table.freeze({ [1] = "first_coins", [2] = "cat_2_done", [3] = "cat_3_done", [5] = "cat_5_done" })
+TelemetryRules.WASH_STEPS = table.freeze({
+	[1] = "first_coins",
+	[2] = "cat_2_done",
+	[3] = "cat_3_done",
+	[5] = "cat_5_done",
+})
 TelemetryRules.WASH_COUNT_MAX = 5
 
 -- The step's number in onboarding_v2, or nil for a name not in it.
@@ -243,7 +248,12 @@ TelemetryRules.PHONE_SIDE = 600 -- a touch screen whose short side is under this
 
 -- The device from what the client sees: its PreferredInput name ("Touch", "KeyboardAndMouse", "Gamepad"), the
 -- screen's short side in pixels, whether it is a TV (ten foot) interface and whether VR is on.
-function TelemetryRules.deviceFrom(input: string, shortSide: number, tenFoot: boolean, vr: boolean): string
+function TelemetryRules.deviceFrom(
+	input: string,
+	shortSide: number,
+	tenFoot: boolean,
+	vr: boolean
+): string
 	if vr then
 		return "vr"
 	elseif tenFoot then
@@ -268,7 +278,11 @@ TelemetryRules.PLAYTIME_V2_MARKS = table.freeze(marksV2)
 
 -- The marks of `list` reached by `elapsed` seconds that `logged` does not have yet, in order (playtimeDue for any
 -- list of marks).
-function TelemetryRules.marksDue(list: { Mark }, elapsed: number, logged: { [number]: boolean }): { number }
+function TelemetryRules.marksDue(
+	list: { Mark },
+	elapsed: number,
+	logged: { [number]: boolean }
+): { number }
 	local due = {}
 	for step, mark in list do
 		local seconds = mark.seconds
