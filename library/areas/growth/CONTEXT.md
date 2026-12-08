@@ -17,7 +17,7 @@ One job: answer one growth ask (are players finding the game, are they staying, 
 Do NOT load: code, other areas' folders, playbooks the ask does not need.
 
 ## Owns
-`docs/growth/` in the game repo. The go-live checklist's key list is kept complete by each switch PR (`library/_shared/rules.md` section 5); a growth thread fixes what the sweep finds.
+`docs/growth/` in the game repo. The go-live checklist's key list is kept complete by each switch PR, which appends one line at the end of section 3 under "Switch lines" (`library/_shared/rules.md` section 5); a growth thread fixes what the sweep finds.
 
 ## Process
 1. Write thresholds before any test or read, never after.
