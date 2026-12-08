@@ -19,9 +19,15 @@ local OutdoorWalkService = {}
 
 -- The attribute also tells the carry's trails the tutorial is over (switch leadFirstOnly, issue 1383).
 local FIRST_ONLY_FLAG = "leadFirstOnly"
+-- (townMap, issue 2047) and the town map's button that it may show
+local MAP_FLAG = "townMap"
 
 local function check(player: Player)
-	if not LiveFlags.isOn(OutdoorWalkRules.FLAG) and not LiveFlags.isOn(FIRST_ONLY_FLAG) then
+	if
+		not LiveFlags.isOn(OutdoorWalkRules.FLAG)
+		and not LiveFlags.isOn(FIRST_ONLY_FLAG)
+		and not LiveFlags.isOn(MAP_FLAG)
+	then
 		if player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) ~= nil then
 			player:SetAttribute(OutdoorWalkRules.ATTRIBUTE, nil)
 		end
