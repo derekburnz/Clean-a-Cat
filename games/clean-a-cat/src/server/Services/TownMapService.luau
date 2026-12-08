@@ -85,6 +85,21 @@ local function drawProps()
 			end
 		end
 		model:PivotTo(spot)
+		local block = prop.block
+		if block then
+			-- (issue 2376) one invisible box players bump into, so nobody stands inside the prop
+			local blocker = Instance.new("Part")
+			blocker.Name = TownPropRules.BLOCK_NAME
+			blocker.Anchored = true
+			blocker.CanCollide = true
+			blocker.CanQuery = false
+			blocker.CanTouch = false
+			blocker.CastShadow = false
+			blocker.Transparency = 1
+			blocker.Size = block.size
+			blocker.CFrame = spot * CFrame.new(block.at)
+			blocker.Parent = model
+		end
 		model.Parent = stations
 	end
 end
