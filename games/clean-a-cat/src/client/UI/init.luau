@@ -1113,6 +1113,16 @@ function UI.setTownSpas(spas: { { slot: number, userId: number?, own: boolean } 
 	require(script:WaitForChild("TownMapCard")).setSpas(spas)
 end
 
+-- (townMap, townBoards) The washers board's top three for the Leaderboards pin's card: { name, userId }, best first.
+function UI.setTownTops(rows: { { name: string, userId: number } })
+	require(script:WaitForChild("TownMapCard")).setTop(rows)
+end
+
+-- (townMap, townStall) The stall's three items for the Stall pin's card: { pet, rarity, icon, done }.
+function UI.setTownStall(tiles: { { pet: string?, rarity: string?, icon: string?, done: boolean } })
+	require(script:WaitForChild("TownMapCard")).setStall(tiles)
+end
+
 -- (townMap) While a cat is carried, Go and Home are dimmed with the carrier picture.
 function UI.setTownCarrying(on: boolean)
 	require(script:WaitForChild("TownMapCard")).setCarrying(on)

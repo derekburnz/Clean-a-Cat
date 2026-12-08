@@ -6218,6 +6218,32 @@ table.insert(SCENES, {
 		townMap("Stall", false)
 	end,
 })
+-- (townBoards, issue 2163) The Leaderboards pin's card: the washers board's top three faces with rank and name.
+table.insert(SCENES, {
+	"TownMapBoards",
+	function()
+		flag("townBoards", true)
+		townMap("Leaderboards", false)
+		UI.setTownTops({
+			{ name = "Poppy", userId = 1 },
+			{ name = "Bartholomew The Great", userId = 2 },
+			{ name = "Kit", userId = 3 },
+		})
+	end,
+})
+-- (townStall, issue 2166) The Stall pin's card: the three item pictures, one bought, and the red dot on the pin.
+table.insert(SCENES, {
+	"TownMapStall",
+	function()
+		flag("townStall", true)
+		townMap("Stall", false)
+		UI.setTownStall({
+			{ pet = nil, rarity = nil, icon = "ShopBuildFishTank", done = false },
+			{ pet = nil, rarity = nil, icon = "Sponge", done = true },
+			{ pet = nil, rarity = nil, icon = "ShopBuildChandelier", done = false },
+		})
+	end,
+})
 table.insert(SCENES, {
 	"TownMapCarrying",
 	function()
@@ -6271,6 +6297,10 @@ function Scenes.close()
 	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
 	UI.setTownHome(false) -- (townMap) the Home button, the red dot and the carried look only in their own scenes
 	UI.setTownNew("Stall", false)
+	UI.setTownTops({})
+	UI.setTownStall({})
+	flag("townBoards", false)
+	flag("townStall", false)
 	UI.setTownCarrying(false)
 	game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", nil)
 	flag("townMap", false)

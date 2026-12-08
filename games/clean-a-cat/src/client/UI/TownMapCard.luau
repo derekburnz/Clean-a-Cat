@@ -8,6 +8,8 @@
 --                                         which is the player's own
 --   TownMapCard.setCarrying(on)           while a cat is carried, Go and Home are dimmed with the carrier picture
 --   TownMapCard.setNew(station, on)       a small red dot on that station's pin (only for something new)
+--   TownMapCard.setTop(rows)              the washers board's top three (name, userId), for the Leaderboards pin's card
+--   TownMapCard.setStall(tiles)           the stall's three items (picture, bought), for the Stall pin's card
 --   TownMapCard.setHome(shown)            the Home button at the bottom middle, while the player is away
 --   TownMapCard.onGo(fn)                  fn(spot) when Go or Home is pressed: a TownMapRules spot
 --   TownMapCard.pick(spot)                opens that place's small card as a tap does (the UI gate)
@@ -20,13 +22,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
+local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
+local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local TownMapCard = {}
@@ -35,6 +40,8 @@ TownMapCard.WINDOW = TownMapRules.WINDOW
 TownMapCard.HOME_SAYS = "Go home to your spa"
 
 export type Spa = { slot: number, userId: number?, own: boolean }
+export type Top = { name: string, userId: number }
+export type StallTile = { pet: string?, rarity: string?, icon: string?, done: boolean }
 
 local SCREEN_MARGIN = 64 -- design px kept clear at the sides
 local MIN_TAP = 44 -- real px
@@ -46,6 +53,9 @@ local GOLD = Color3.fromHex("E8A21A") -- the gold ring of the player's own roof 
 local ALERT_RED = Color3.fromHex("E83A3A")
 local GO_TOP, GO_BOTTOM = Color3.fromHex("8EE07A"), Color3.fromHex("4CB84A")
 local DIM = 0.55
+local MEDALS = { Color3.fromHex("E8B020"), Color3.fromHex("A9B4C2"), Color3.fromHex("C98A4B") } -- 1st, 2nd, 3rd
+local TICK_ICON = "Check"
+local INK = Color3.fromHex("4A3A5A")
 local CARRY_ICON = "Crate" -- the pet carrier: a cat is in the player's arms (DropButton's picture)
 local HOME_HEIGHT, HOME_MIN = 64, 48 -- design px, real px floor (DropButton's)
 local HOME_BOTTOM = 18 -- design px above the bottom edge
@@ -71,6 +81,8 @@ local picked: string? = nil -- the place whose small card is open: a station, "H
 local goListeners: { (spot: string) -> () } = {}
 local homeButton: TextButton? = nil
 local homeShown = false
+local tops: { Top } = {}
+local stallTiles: { StallTile } = {}
 
 local function screenDesign(scale: number): Vector2
 	local camera = Workspace.CurrentCamera
@@ -151,6 +163,131 @@ end
 
 local redraw: () -> ()
 
+-- A row of `count` equal cells under the place picture, each `cell` design px across; returns the row.
+local function cellRow(card: Frame, width: number, count: number): (Frame, number)
+	local gap = 6
+	local cell = math.floor((width - 16 - gap * (count - 1)) / count)
+	local row = Instance.new("Frame")
+	row.Name = "Cells"
+	row.LayoutOrder = 2
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.fromOffset(width - 16, 0)
+	row.AutomaticSize = Enum.AutomaticSize.Y
+	row.ZIndex = 8
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Top
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, gap)
+	layout.Parent = row
+	row.Parent = card
+	return row, cell
+end
+
+-- The Leaderboards card's top three: each face with its rank in a medal and the display name under it.
+local function drawTops(card: Frame, width: number)
+	if not LiveFlags.isOn(LeaderboardRules.FLAG) or #tops == 0 then
+		return
+	end
+	local count = math.min(#tops, TownMapRules.TOP_FACES)
+	local row, cell = cellRow(card, width, count)
+	for rank = 1, count do
+		local top = tops[rank]
+		local one = Instance.new("Frame")
+		one.Name = `Top{rank}`
+		one.LayoutOrder = rank
+		one.BackgroundTransparency = 1
+		one.Size = UDim2.fromOffset(cell, cell + 18)
+		one.ZIndex = 8
+		one:SetAttribute("Says", `Number {rank}, {top.name}`)
+		one.Parent = row
+		local holder = Instance.new("Frame")
+		holder.Name = "Face"
+		holder.BackgroundColor3 = Kit.WHITE
+		holder.Size = UDim2.fromOffset(cell, cell)
+		holder.ZIndex = 8
+		Kit.corner(holder, UDim.new(0.5, 0))
+		local ring = Kit.stroke(holder, 3)
+		ring.Color = MEDALS[rank]
+		holder.Parent = one
+		face(top.userId, holder)
+		local medal = Instance.new("TextLabel")
+		medal.Name = "Rank"
+		medal.AnchorPoint = Vector2.new(0.5, 0.5)
+		medal.Position = UDim2.fromScale(0.85, 0.15)
+		medal.Size = UDim2.fromOffset(math.floor(cell * 0.4), math.floor(cell * 0.4))
+		medal.BackgroundColor3 = MEDALS[rank]
+		medal.Text = tostring(rank)
+		medal.TextColor3 = Kit.WHITE
+		medal.Font = Enum.Font.FredokaOne
+		medal.TextScaled = true
+		medal.ZIndex = 10
+		Kit.corner(medal, UDim.new(0.5, 0))
+		Kit.stroke(medal, 2)
+		medal.Parent = holder
+		local name = Instance.new("TextLabel")
+		name.Name = "Name"
+		name.BackgroundTransparency = 1
+		name.Position = UDim2.fromOffset(0, cell + 2)
+		name.Size = UDim2.fromOffset(cell, 16)
+		name.Text = top.name
+		name.TextColor3 = INK
+		name.Font = Enum.Font.FredokaOne
+		name.TextSize = 13
+		name.TextTruncate = Enum.TextTruncate.AtEnd
+		name.ZIndex = 8
+		name.Parent = one
+	end
+end
+
+-- The Stall card's three items, each with a tick once bought this window. No clock: the card never counts down.
+local function drawStall(card: Frame, width: number)
+	if not LiveFlags.isOn(TownStallRules.FLAG) or #stallTiles == 0 then
+		return
+	end
+	local row, cell = cellRow(card, width, #stallTiles)
+	for index, tile in stallTiles do
+		local one = Instance.new("Frame")
+		one.Name = `Item{index}`
+		one.LayoutOrder = index
+		one.BackgroundColor3 = Kit.WHITE
+		one.Size = UDim2.fromOffset(cell, cell)
+		one.ZIndex = 8
+		Kit.corner(one, UDim.new(0, 12))
+		Kit.stroke(one, 2)
+		one.Parent = row
+		local pic = Instance.new("Frame")
+		pic.Name = "Picture"
+		pic.BackgroundTransparency = 1
+		pic.AnchorPoint = Vector2.new(0.5, 0.5)
+		pic.Position = UDim2.fromScale(0.5, 0.5)
+		pic.Size = UDim2.fromScale(0.86, 0.86)
+		pic.ZIndex = 9
+		pic.Parent = one
+		if tile.pet then
+			Portraits.draw(tile.pet, tile.rarity or "Common", pic)
+		elseif tile.icon then
+			Icons.draw(tile.icon, pic)
+		end
+		if tile.done then
+			local tick = Instance.new("Frame")
+			tick.Name = "Bought"
+			tick.AnchorPoint = Vector2.new(1, 1)
+			tick.Position = UDim2.fromScale(1, 1)
+			tick.Size = UDim2.fromScale(0.5, 0.5)
+			tick.BackgroundColor3 = Kit.WHITE
+			tick.ZIndex = 11
+			Kit.corner(tick, UDim.new(0.5, 0))
+			Kit.stroke(tick, 2)
+			tick.Parent = one
+			local mark = Icons.draw(TICK_ICON, tick)
+			mark.ZIndex = 12
+			one:SetAttribute("Says", "Bought")
+		end
+	end
+end
+
 -- The small card over the fountain for `spot`: its picture and Go (dimmed with the carrier while carrying).
 local function drawPick(map: Frame, side: number, tap: number)
 	local spot = picked
@@ -212,8 +349,14 @@ local function drawPick(map: Frame, side: number, tap: number)
 		picture("Home", holder, 0.7)
 	end
 
+	if spot == "Leaderboards" then
+		drawTops(card, width)
+	elseif spot == "Stall" then
+		drawStall(card, width)
+	end
+
 	local goButton = Window.button("Go", "", card, GO_TOP, GO_BOTTOM)
-	goButton.LayoutOrder = 2
+	goButton.LayoutOrder = 3
 	goButton.Size = UDim2.fromOffset(width - 16, math.max(tap, 56))
 	goButton.ZIndex = 8
 	goButton:SetAttribute("Says", if spot == TownMapRules.HOME then "Go home" else "Go there")
@@ -385,6 +528,22 @@ function TownMapCard.setSpas(list: { Spa })
 	spas = list
 	local p = parts
 	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
+function TownMapCard.setTop(rows: { Top })
+	tops = rows
+	local p = parts
+	if p and p.window.layer.Visible and picked == "Leaderboards" then
+		redraw()
+	end
+end
+
+function TownMapCard.setStall(tiles: { StallTile })
+	stallTiles = tiles
+	local p = parts
+	if p and p.window.layer.Visible and picked == "Stall" then
 		redraw()
 	end
 end

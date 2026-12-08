@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
@@ -32,6 +33,8 @@ local PIC_DISTANCE = 70 -- studs: hidden farther off
 local stock: TownStallRules.Stock = TownStallRules.cleanStock(nil)
 local drawnKey = "" -- what the slot pictures last showed
 local drawnOn: Model? = nil -- and on which stall model
+local seenWindow = 0 -- the restock window the stall card was last opened in (this session)
+local mapShown = false -- whether the map card holds the stall's pictures and dot now
 
 local function on(): boolean
 	return LiveFlags.isOn(TownStallRules.FLAG) and SpaLayout.ring()
@@ -57,7 +60,34 @@ local function offerOf(item: TownStallRules.Item): TownStallRules.Offer
 	return { slot = item.slot, id = item.id, price = item.price, rarity = item.rarity }
 end
 
+-- The map card's Stall pin: the three pictures with ticks, and the red dot while a restock window began that the
+-- player has not opened the stall card in. Nothing with the switch off.
+local function syncMap()
+	local live = on()
+	if not live then
+		if mapShown then
+			mapShown = false
+			UI.setTownStall({})
+			UI.setTownNew("Stall", false)
+		end
+		return
+	end
+	mapShown = true
+	local tiles = {}
+	for _, item in stock.items do
+		table.insert(tiles, {
+			pet = if item.slot == TownStallRules.PET then item.id else nil,
+			rarity = item.rarity,
+			icon = pictureOf(item),
+			done = item.bought or not item.open,
+		})
+	end
+	UI.setTownStall(tiles)
+	UI.setTownNew("Stall", TownMapRules.stallNew(true, stock.window, seenWindow))
+end
+
 local function show()
+	syncMap()
 	local tiles = {}
 	local have = coins()
 	for _, item in stock.items do
@@ -200,6 +230,12 @@ function TownStallController.Start()
 		show()
 		look()
 	end)
+	UI.onOpened(function(name: string)
+		if name == TownStallRules.WINDOW then
+			seenWindow = stock.window
+			syncMap()
+		end
+	end)
 	Players.LocalPlayer:GetAttributeChangedSignal(Wallet.ATTRIBUTE):Connect(function()
 		if UI.isOpen(TownStallRules.WINDOW) then
 			show()
@@ -207,6 +243,7 @@ function TownStallController.Start()
 	end)
 	task.spawn(function()
 		while true do
+			syncMap()
 			look()
 			task.wait(LOOK_SECONDS)
 		end

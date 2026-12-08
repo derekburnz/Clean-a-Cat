@@ -81,7 +81,7 @@ LeaderboardRules.BOARDS = table.freeze({
 
 LeaderboardRules.PERIODS = table.freeze({ "all", "week" }) :: { string }
 
-export type Row = { name: string, score: number }
+export type Row = { name: string, score: number, userId: number? } -- userId: only for the head shot on the town map card
 export type Tops = { [string]: { [string]: { Row } } } -- board key -> period -> rows, best first
 export type Place = { place: number?, score: number } -- place nil: not in the top READ_TOP
 export type Places = { [string]: { [string]: Place } }
@@ -207,7 +207,7 @@ function LeaderboardRules.leaders(firsts: { [string]: string? }): { [string]: bo
 end
 
 -- A tops table from a decoded attribute: only known boards and periods, at most SHOWN rows, each with a string name
--- of at most 40 characters and a clean score. Anything else is dropped, so a bad attribute draws empty boards.
+-- of at most 40 characters, a clean score and, when it is a whole positive number, the user id of the head shot. Anything else is dropped, so a bad attribute draws empty boards.
 function LeaderboardRules.decodeTops(raw: unknown): Tops
 	local out: Tops = {}
 	for _, board in LeaderboardRules.BOARDS do
@@ -232,9 +232,13 @@ function LeaderboardRules.decodeTops(raw: unknown): Tops
 						end
 						local name: unknown = (row :: any).name
 						if type(name) == "string" then
+							local id: unknown = (row :: any).userId
 							table.insert(out[board.key][period], {
 								name = name:sub(1, 40),
 								score = LeaderboardRules.clean((row :: any).score),
+								userId = if type(id) == "number" and id > 0 and id % 1 == 0
+									then id
+									else nil,
 							})
 						end
 					end

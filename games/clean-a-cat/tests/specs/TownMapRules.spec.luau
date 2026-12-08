@@ -69,6 +69,13 @@ return function()
 			expect(math.abs(offset * 2 + size - TownMapRules.MAP_PIXELS) < 1e-6).to.equal(true)
 		end)
 
+		it("shows the stall's red dot only for a restock not yet seen", function()
+			expect(TownMapRules.stallNew(true, 5, 4)).to.equal(true)
+			expect(TownMapRules.stallNew(true, 5, 5)).to.equal(false)
+			expect(TownMapRules.stallNew(true, 0, 0)).to.equal(false)
+			expect(TownMapRules.stallNew(false, 5, 0)).to.equal(false)
+		end)
+
 		it("counts a player home inside their plot's box and a little round it", function()
 			local size = Vector3.new(70, 20, 70)
 			expect(TownMapRules.away(Vector3.new(0, 0, 0), size)).to.equal(false)

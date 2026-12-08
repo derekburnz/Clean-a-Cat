@@ -14,10 +14,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local Client = script.Parent.Parent
+local UI = require(Client:WaitForChild("UI"))
 local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 
 local LeaderboardController = {}
@@ -195,14 +197,30 @@ local function clearBoards()
 	end
 end
 
+-- The map card's Leaderboards pin: the washers board's top three faces. Empty with the switch off or an empty board.
+local function pushMap(tops: LeaderboardRules.Tops?)
+	local faces: { { name: string, userId: number } } = {}
+	local washers = if tops ~= nil and on() then tops.Washers else nil
+	local rows: { LeaderboardRules.Row } = if washers ~= nil then washers.all else {}
+	for _, row in rows do
+		local id = row.userId
+		if id ~= nil and #faces < TownMapRules.TOP_FACES then
+			table.insert(faces, { name = row.name, userId = id })
+		end
+	end
+	UI.setTownTops(faces)
+end
+
 draw = function()
 	if not on() then
 		clearBoards()
+		pushMap(nil)
 		return
 	end
 	local tops = LeaderboardRules.decodeTops(
 		decode(ReplicatedStorage:GetAttribute(LeaderboardRules.ATTRIBUTE))
 	)
+	pushMap(tops)
 	local places = LeaderboardRules.decodePlaces(
 		decode(player:GetAttribute(LeaderboardRules.PLACES_ATTRIBUTE))
 	)

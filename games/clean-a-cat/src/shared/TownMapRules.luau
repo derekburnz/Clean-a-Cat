@@ -85,6 +85,8 @@ TownMapRules.VIEW_RADIUS = 200
 -- but on the card they sit PIN_RADIUS out, in each gap between two spas: at the real 60 studs six 44 px pins would
 -- overlap on a phone. At 87 studs every pin is at least 86 studs from every other pin and roof, a fifth of the card.
 TownMapRules.PIN_RADIUS = 87
+-- The Leaderboards station's card shows this many faces of the washers board.
+TownMapRules.TOP_FACES = 3
 -- A player within this many studs of their own plot's box counts as home; past it the Home button shows.
 TownMapRules.HOME_MARGIN = 6
 
@@ -120,6 +122,12 @@ end
 function TownMapRules.away(offset: Vector3, size: Vector3): boolean
 	local margin = TownMapRules.HOME_MARGIN
 	return math.abs(offset.X) > size.X / 2 + margin or math.abs(offset.Z) > size.Z / 2 + margin
+end
+
+-- Whether the Stall pin wears its red dot: the switch is on, stock is known (`window` above 0) and a restock window
+-- began that the player has not opened the stall card in (`seen`, 0 before any). The card never counts down.
+function TownMapRules.stallNew(on: boolean, window: number, seen: number): boolean
+	return on and window > 0 and window > seen
 end
 
 return table.freeze(TownMapRules)

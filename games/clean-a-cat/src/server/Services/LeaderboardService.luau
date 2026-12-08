@@ -394,7 +394,7 @@ local function readAll()
 				local id = tonumber(entries[i].key)
 				local name = if id ~= nil then names[id] else nil
 				if name ~= nil and entries[i].value > 0 then
-					table.insert(rows, { name = name, score = entries[i].value })
+					table.insert(rows, { name = name, score = entries[i].value, userId = id })
 				end
 			end
 			tops[board.key][period] = rows

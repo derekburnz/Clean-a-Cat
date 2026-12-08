@@ -125,7 +125,7 @@ return function()
 			expect(leaders["33"]).to.equal(nil)
 		end)
 
-		it("draws empty boards from a bad attribute and keeps only names and scores", function()
+		it("draws empty boards from a bad attribute and keeps names, scores and clean ids", function()
 			local empty = LeaderboardRules.decodeTops("nope")
 			for _, board in LeaderboardRules.BOARDS do
 				expect(#empty[board.key].all).to.equal(0)
@@ -140,7 +140,8 @@ return function()
 			})
 			expect(#tops.Washers.all).to.equal(LeaderboardRules.SHOWN)
 			expect(tops.Washers.all[1].name).to.equal("N1")
-			expect((tops.Washers.all[1] :: any).userId).to.equal(nil)
+			expect(tops.Washers.all[1].userId).to.equal(123)
+			expect(LeaderboardRules.decodeTops({ Washers = { all = { { name = "A", score = 1, userId = -4 } } } }).Washers.all[1].userId).to.equal(nil)
 			expect(#tops.Washers.week).to.equal(0)
 			local places =
 				LeaderboardRules.decodePlaces({ Washers = { all = { place = 0, score = 4 } } })
