@@ -70,7 +70,7 @@ return function()
 			end, function(): boolean
 				return true
 			end)
-			expect(#cards).to.equal(Passes.SHOP_CARDS)
+			expect(#cards).to.equal(#Passes.KEYS) -- every switch on: coinSideBySide shows 2x and 3x together
 			for _, card in cards do
 				expect(card.icon ~= "Star").to.equal(true)
 			end
