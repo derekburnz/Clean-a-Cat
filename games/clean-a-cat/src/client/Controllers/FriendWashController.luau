@@ -97,7 +97,17 @@ local function spotFor(other: Player, slot: number): Spot
 	part.Size = Vector3.new(1, 1, 1)
 	part.CFrame = SpaLayout.slotTubSpot(slot) + Vector3.new(0, 2, 0)
 	part.Parent = Workspace
-	local made: Spot = { part = part, prompt = nil, paw = nil, fill = nil, slot = slot, cat = nil, catKind = nil, dirt = 1, level = 1 }
+	local made: Spot = {
+		part = part,
+		prompt = nil,
+		paw = nil,
+		fill = nil,
+		slot = slot,
+		cat = nil,
+		catKind = nil,
+		dirt = 1,
+		level = 1,
+	}
 	spots[other] = made
 	return made
 end
@@ -235,7 +245,9 @@ local function setCat(spot: Spot, kind: unknown, dirtRaw: unknown, progress: num
 	local still = Comfort.reducedMotion()
 	local gone: { Model } = {}
 	for _, item in cat:GetDescendants() do
-		if item:IsA("Model") and not DirtRules.keeps(item:GetAttribute(DirtRules.ATTRIBUTE), level) then
+		if
+			item:IsA("Model") and not DirtRules.keeps(item:GetAttribute(DirtRules.ATTRIBUTE), level)
+		then
 			table.insert(gone, item)
 		end
 	end
