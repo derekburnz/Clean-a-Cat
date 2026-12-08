@@ -267,7 +267,9 @@ local function refreshWinter()
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
 		local asset = if assets then assets:FindFirstChild(SpaLayout.WINTER_ASSET) else nil
 		if asset == nil or not asset:IsA("Model") then
-			warn(`[PlotService] townWinter is on but {SpaLayout.WINTER_ASSET} is missing; the plain town stays`)
+			warn(
+				`[PlotService] townWinter is on but {SpaLayout.WINTER_ASSET} is missing; the plain town stays`
+			)
 			return
 		end
 		local winter = (asset :: Model):Clone()
@@ -510,7 +512,8 @@ function PlotService.Start()
 	-- (townWinter, issue 2232) the winter town follows the event's own attribute and its switches
 	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(refreshWinter)
 	for _, flag in { SpaLayout.WINTER_FLAG, SpaLayout.RING_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(refreshWinter)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshWinter)
 	end
 	-- the street's size (bigSpa) is chosen once, when it is placed: wait for the switches' first read, or a server
 	-- that placed before it would keep the small spa all its life while the counter line is on (#871)
