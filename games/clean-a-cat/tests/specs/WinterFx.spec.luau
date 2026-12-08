@@ -57,4 +57,15 @@ return function()
 			)
 		end)
 	end)
+	describe("WinterFx.swayAt", function()
+		it("stays within the sway and moves over time", function()
+			local most = math.rad(WinterFx.SWAY_DEGREES) + 1e-9
+			for i = 0, 30 do
+				expect(math.abs(WinterFx.swayAt(i * 0.1, 0.2)) <= most).to.equal(true)
+			end
+			expect(WinterFx.swayAt(0, 0.25) ~= WinterFx.swayAt(WinterFx.SWAY_SECONDS / 2, 0.25)).to.equal(
+				true
+			)
+		end)
+	end)
 end
