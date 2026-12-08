@@ -22,7 +22,8 @@ Badges.FLAG = "badges"
 export type Facts = {
 	washes: number, -- hand washes counted since the switch went on (save.badges.washes)
 	openingWashed: boolean, -- the opening's kitten Suds is washed (save.suds is SudsRules.DONE)
-	tier: number, -- the spa's star tier, 1 to 3 (CatRules.TIERS, rareMore's offset taken off)
+	tier: number, -- the spa's tier, 1 to 3: the tier ups built (SpaTierRules) with spaTiers on, else the star tier
+	-- (CatRules.TIERS, rareMore's offset taken off)
 	builds: number, -- finished stations and rooms (save.stations)
 	helpers: number, -- workers hired for coins (save.workers, Lou left out: he comes with a pass)
 	pets: number, -- pets owned (save.pets)
@@ -39,7 +40,8 @@ export type Badge = {
 
 -- The player's path, in order (Derek, 2026-12-08: about 10 useful milestones, in order, so the badge page reads as a
 -- funnel of how many players reach each step). badges.tsv numbers the descriptions the same way and the badges are
--- made in this order, so Roblox lists them top to bottom.
+-- made in this order, so Roblox lists them top to bottom. (issue 2182) Spa Tier 2 comes before the Cat Hotel: with
+-- spaTiers on the hotel waits behind the Third Tub, a tier 2 build.
 Badges.LIST = table.freeze({
 	table.freeze({
 		key = "FirstWash",
@@ -84,17 +86,17 @@ Badges.LIST = table.freeze({
 		end,
 	}),
 	table.freeze({
-		key = "HotelOpen",
-		name = "Cat Hotel Open",
-		rule = function(f: Facts): boolean
-			return f.hotelOpen
-		end,
-	}),
-	table.freeze({
 		key = "SpaTier2",
 		name = "Spa Tier 2",
 		rule = function(f: Facts): boolean
 			return f.tier >= 2
+		end,
+	}),
+	table.freeze({
+		key = "HotelOpen",
+		name = "Cat Hotel Open",
+		rule = function(f: Facts): boolean
+			return f.hotelOpen
 		end,
 	}),
 	table.freeze({
