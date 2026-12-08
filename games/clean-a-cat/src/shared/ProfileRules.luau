@@ -30,9 +30,9 @@ ProfileRules.HOOK_LEGENDARY = "legendary_washed"
 
 -- Whether a coins source came from a Robux purchase, so Coins earned skips it: an "IAP" transaction, or the paid
 -- CatPass track's grant (logged as Gameplay, sku "catpass_paid").
-ProfileRules.ROBUX_SKUS = table.freeze({ catpass_paid = true })
+local ROBUX_SKUS: { [string]: boolean } = { catpass_paid = true }
 function ProfileRules.fromRobux(transactionType: string, sku: string): boolean
-	return transactionType == "IAP" or ProfileRules.ROBUX_SKUS[sku] == true
+	return transactionType == "IAP" or ROBUX_SKUS[sku] == true
 end
 
 export type Counts = { [string]: number }
