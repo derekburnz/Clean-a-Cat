@@ -4,6 +4,8 @@
 -- cat (CarryRules.ATTRIBUTE) and their last trip must be TownMapRules.COOLDOWN seconds back; then the server moves
 -- the character: to a station's spot on the square, to their own spa's spawn for Home, or to another spa's front
 -- step. A trip that can't happen does nothing; the map card dims what can't be tapped.
+-- (issue 2127) It also stands the station props on the square, each at its Spot_<station> behind its own switch
+-- (TownPropRules); a prop whose model is missing is left out with a warning.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -13,6 +15,7 @@ local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -23,12 +26,60 @@ local LIFT = Vector3.new(0, 3, 0) -- the root stands this far over the ground
 
 local lastTrip: { [Player]: number } = {}
 
--- The town's Attachment `name`, or nil while the town is not placed.
-local function townSpot(name: string): Attachment?
+-- (issue 2127) The station props on the square (TownPropRules): each wanted one at its Spot_<station>, the rest
+-- taken away. Redrawn when the town is placed or taken away and when a prop's switch changes.
+local warned: { [string]: boolean } = {}
+
+local function drawProps()
 	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
-	local found = if town then town:FindFirstChild(name, true) else nil
-	return if found and found:IsA("Attachment") then found :: Attachment else nil
+	local wanted = TownPropRules.wanted(town ~= nil and SpaLayout.ring(), LiveFlags.isOn)
+	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
+	local keep: { [string]: boolean } = {}
+	for _, prop in wanted do
+		keep[TownPropRules.NAME_PREFIX .. prop.station] = true
+	end
+	if stations then
+		for _, child in stations:GetChildren() do
+			if not keep[child.Name] then
+				child:Destroy()
+			end
+		end
+	end
+	if town == nil or #wanted == 0 then
+		return
+	end
+	if stations == nil then
+		local made = Instance.new("Folder")
+		made.Name = TownPropRules.FOLDER
+		made.Parent = town
+		stations = made
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	for _, prop in wanted do
+		local name = TownPropRules.NAME_PREFIX .. prop.station
+		if (stations :: Instance):FindFirstChild(name) then
+			continue
+		end
+		local asset = if assets then assets:FindFirstChild(prop.asset) else nil
+		local spot = SpaLayout.townAttachment(TownPropRules.SPOT_PREFIX .. prop.station)
+		if asset == nil or not asset:IsA("Model") or spot == nil then
+			if not warned[name] then
+				warned[name] = true
+				warn(`[TownMapService] {prop.flag} is on but {prop.asset} or its spot is missing; no {prop.station} prop`)
+			end
+			continue
+		end
+		local model = (asset :: Model):Clone()
+		model.Name = name
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+			end
+		end
+		model:PivotTo((spot :: Attachment).WorldCFrame)
+		model.Parent = stations
+	end
 end
 
 -- Where a trip to `spot` ends for `player`: the feet's frame, or nil when there is nowhere to go.
@@ -43,7 +94,7 @@ local function arrival(player: Player, spot: string): CFrame?
 			* CFrame.new(0, 0, -TownMapRules.FRONT_STEP)
 			* CFrame.Angles(0, math.pi, 0)
 	end
-	local attachment = townSpot(TownMapRules.SPOT_PREFIX .. spot)
+	local attachment = SpaLayout.townAttachment(TownMapRules.SPOT_PREFIX .. spot)
 	if attachment == nil then
 		return nil
 	end
@@ -106,6 +157,16 @@ function TownMapService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastTrip[player] = nil
 	end)
+	-- the town's folder is in Workspace once PlacedAttribute is set; each prop's switch can change any time
+	local function redraw()
+		task.defer(drawProps)
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(redraw)
+	for _, prop in TownPropRules.PROPS do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.flag):Connect(redraw)
+	end
+	redraw()
 end
 
 return TownMapService

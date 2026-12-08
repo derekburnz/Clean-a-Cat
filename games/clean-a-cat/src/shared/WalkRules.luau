@@ -268,4 +268,58 @@ function WalkRules.wayOut(at: Vector3, side: Vector3, back: Vector3, others: { V
 	return side
 end
 
+
+-- (townRing, issue 2127) On the town ring a new customer comes out of the garden path between two spas (the town's
+-- PathIn<k> and PathJoin<k>) and walks along the ring to their spa's pavement before the walk to their place. The
+-- server puts the path's end as JOIN_ATTRIBUTE and the pavement as KERB_ATTRIBUTE on the figure; the walk is then
+-- straight legs through every point it has, from where the figure stands: the path's end, the pavement, the doorway
+-- (VIA_ATTRIBUTE) and the place, at one pace over the whole path. Server and client read the same points.
+WalkRules.JOIN_ATTRIBUTE = "WalkJoin" -- Vector3: where the garden path meets the ring, or no attribute
+WalkRules.KERB_ATTRIBUTE = "WalkKerb" -- Vector3: the spa's pavement, walked after the path, or no attribute
+
+-- The points of a walk from `from` to `to` through the attributes' values `join`, `kerb` and `via`, in that order;
+-- a value that is not a Vector3 is left out.
+function WalkRules.route(from: Vector3, join: unknown, kerb: unknown, via: unknown, to: Vector3): { Vector3 }
+	local points = { from }
+	for _, point in { join, kerb, via } do
+		if typeof(point) == "Vector3" then
+			table.insert(points, point :: Vector3)
+		end
+	end
+	table.insert(points, to)
+	return points
+end
+
+local function flatLength(a: Vector3, b: Vector3): number
+	return Vector3.new(b.X - a.X, 0, b.Z - a.Z).Magnitude
+end
+
+-- How far a walk through `points` is, on the flat.
+function WalkRules.routeDistance(points: { Vector3 }): number
+	local total = 0
+	for index = 2, #points do
+		total += flatLength(points[index - 1], points[index])
+	end
+	return total
+end
+
+-- Where a walk through `points` is at `share` of its whole path (0 to 1), walked at one pace.
+function WalkRules.routeAt(points: { Vector3 }, share: number): Vector3
+	local count = #points
+	local total = WalkRules.routeDistance(points)
+	if count < 2 or total <= 0 then
+		return points[count]
+	end
+	local left = math.clamp(share, 0, 1) * total
+	for index = 2, count do
+		local a, b = points[index - 1], points[index]
+		local length = flatLength(a, b)
+		if left <= length and length > 0 then
+			return a:Lerp(b, left / length)
+		end
+		left -= length
+	end
+	return points[count]
+end
+
 return WalkRules

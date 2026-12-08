@@ -278,4 +278,37 @@ return function()
 			expect(leg).to.equal(1)
 		end)
 	end)
+	describe("WalkRules.route (townRing, issue 2127)", function()
+		local function near(a: number, b: number): boolean
+			return math.abs(a - b) < 1e-6
+		end
+
+		it("goes through the path's end, the pavement and the doorway in that order, skipping what is not set", function()
+			local from, to = Vector3.new(0, 0, 0), Vector3.new(0, 0, 40)
+			local points = WalkRules.route(from, Vector3.new(10, 0, 0), nil, "x", to)
+			expect(#points).to.equal(3)
+			expect(points[2]).to.equal(Vector3.new(10, 0, 0))
+			expect(#WalkRules.route(from, nil, nil, nil, to)).to.equal(2)
+			expect(#WalkRules.route(from, Vector3.one, Vector3.one, Vector3.one, to)).to.equal(5)
+		end)
+
+		it("walks every leg at one pace", function()
+			local points = { Vector3.new(0, 0, 0), Vector3.new(10, 0, 0), Vector3.new(10, 0, 30) }
+			expect(near(WalkRules.routeDistance(points), 40)).to.equal(true)
+			expect(WalkRules.routeAt(points, 0)).to.equal(points[1])
+			expect(WalkRules.routeAt(points, 1)).to.equal(points[3])
+			expect(near(WalkRules.routeAt(points, 0.25).X, 10)).to.equal(true)
+			expect(near(WalkRules.routeAt(points, 0.125).X, 5)).to.equal(true)
+			expect(near(WalkRules.routeAt(points, 0.625).Z, 15)).to.equal(true)
+		end)
+
+		it("matches the doorway walk for one point between", function()
+			local from, via, to = Vector3.new(1, 0.5, -35), Vector3.new(1, 0.5, -27), Vector3.new(5, 0.5, -27)
+			for _, share in { 0, 0.3, 0.75, 0.9, 1 } do
+				local a, b, leg = WalkRules.viaLeg(from, via, to, share)
+				local old = a:Lerp(b, leg)
+				expect((WalkRules.routeAt({ from, via, to }, share) - old).Magnitude < 1e-6).to.equal(true)
+			end
+		end)
+	end)
 end
