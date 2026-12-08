@@ -61,7 +61,9 @@ export type View = {
 function AdventController.view(): View
 	local at = now()
 	local on = running(at)
-	local opened = if on then AdventRules.decode(player:GetAttribute(AdventRules.OPENED_ATTRIBUTE)) else {}
+	local opened = if on
+		then AdventRules.decode(player:GetAttribute(AdventRules.OPENED_ATTRIBUTE))
+		else {}
 	return {
 		offered = AdventViewRules.offered(
 			LiveFlags.isOn(AdventRules.FLAG),

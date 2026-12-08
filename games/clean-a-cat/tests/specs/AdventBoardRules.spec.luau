@@ -26,12 +26,15 @@ return function()
 			expect(busy.open).to.equal(false)
 		end)
 
-		it("never opens again while the player stays inside, so a card closed by hand stays shut", function()
-			local stay = AdventBoardRules.step(R - 1, true, true)
-			expect(stay.inside).to.equal(true)
-			expect(stay.open).to.equal(false)
-			expect(stay.close).to.equal(false)
-		end)
+		it(
+			"never opens again while the player stays inside, so a card closed by hand stays shut",
+			function()
+				local stay = AdventBoardRules.step(R - 1, true, true)
+				expect(stay.inside).to.equal(true)
+				expect(stay.open).to.equal(false)
+				expect(stay.close).to.equal(false)
+			end
+		)
 
 		it("closes only past the leave edge, so the edge never flickers", function()
 			local edge = AdventBoardRules.step(R + 1, true, true)
@@ -48,7 +51,9 @@ return function()
 			expect(AdventBoardRules.angle(12, { 12, 13 }, -100)).to.equal(-100)
 			expect(AdventBoardRules.angle(14, { 12, 13 }, -100)).to.equal(0)
 			expect(AdventBoardRules.angle(12, { 12 }, nil)).to.equal(AdventBoardRules.DEFAULT_ANGLE)
-			expect(AdventBoardRules.angle(12, { 12 }, 9000)).to.equal(AdventBoardRules.DEFAULT_ANGLE)
+			expect(AdventBoardRules.angle(12, { 12 }, 9000)).to.equal(
+				AdventBoardRules.DEFAULT_ANGLE
+			)
 		end)
 
 		it("hangs the red ! only while the calendar runs and today's door waits", function()

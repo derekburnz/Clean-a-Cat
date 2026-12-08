@@ -180,7 +180,8 @@ local function door(d: AdventRules.Door, side: number, parent: Instance)
 		elseif d.big then Kit.GOLD_INK
 		else Kit.line()
 	local faded = d.state == "missed" -- grey and faded: gone for good (no lock, which could read as "pay to open")
-	local number = words("Number", tostring(d.door), math.max(math.floor(side * 0.26), MIN_TEXT), tile)
+	local number =
+		words("Number", tostring(d.door), math.max(math.floor(side * 0.26), MIN_TEXT), tile)
 	number.Position = UDim2.fromOffset(6, 1)
 	number.TextTransparency = if faded then 0.45 else 0
 	local pic = icon(d.icon, math.floor(side * 0.4), tile, faded)

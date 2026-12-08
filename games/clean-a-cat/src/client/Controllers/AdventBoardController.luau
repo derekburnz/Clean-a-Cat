@@ -130,7 +130,9 @@ local function drawRing(model: Model)
 	plate.Size = Vector3.new(side, 0.05, side)
 	-- (ui CONTEXT, SurfaceGui axes) on a Top face the canvas's up is the part's -X, so a quarter turn puts it toward
 	-- the board
-	plate.CFrame = CFrame.new(middle + Vector3.new(0, 0.1, 0)) * turn * CFrame.Angles(0, math.pi / 2, 0)
+	plate.CFrame = CFrame.new(middle + Vector3.new(0, 0.1, 0))
+		* turn
+		* CFrame.Angles(0, math.pi / 2, 0)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Top
 	gui.CanvasSize = Vector2.new(256, 256)
@@ -170,7 +172,11 @@ local function turnDoor(door: Model, degrees: number, swing: boolean)
 	end)
 	local tween = TweenService:Create(
 		alpha,
-		TweenInfo.new(AdventBoardRules.SWING_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		TweenInfo.new(
+			AdventBoardRules.SWING_SECONDS,
+			Enum.EasingStyle.Back,
+			Enum.EasingDirection.Out
+		),
 		{ Value = 1 }
 	)
 	tween.Completed:Connect(function()

@@ -48,7 +48,9 @@ function AdventBoardRules.angle(door: number, opened: { number }, openDegrees: u
 	if not table.find(opened, door) then
 		return 0
 	end
-	return if type(openDegrees) == "number" and openDegrees == openDegrees and math.abs(openDegrees) <= 180
+	return if type(openDegrees) == "number"
+			and openDegrees == openDegrees
+			and math.abs(openDegrees) <= 180
 		then openDegrees
 		else AdventBoardRules.DEFAULT_ANGLE
 end

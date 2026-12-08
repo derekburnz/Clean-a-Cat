@@ -20,29 +20,32 @@ return function()
 			expect(onMap).to.equal(#TownMapRules.STATIONS)
 		end)
 
-		it("stands the advent board only with advent and christmasEvent on, with one box to bump into", function()
-			local function adventOnly(key: string): boolean
-				return key == "advent"
+		it(
+			"stands the advent board only with advent and christmasEvent on, with one box to bump into",
+			function()
+				local function adventOnly(key: string): boolean
+					return key == "advent"
+				end
+				local function both(key: string): boolean
+					return key == "advent" or key == "christmasEvent"
+				end
+				expect(#TownPropRules.wanted(true, adventOnly)).to.equal(0)
+				expect(#TownPropRules.wanted(false, both)).to.equal(0)
+				local some = TownPropRules.wanted(true, both)
+				expect(#some).to.equal(1)
+				expect(some[1].station).to.equal("Advent")
+				expect(some[1].asset).to.equal("CleanACat_Prop_AdventBoard")
+				expect(some[1].offMap).to.equal(true)
+				local block = some[1].block
+				expect(block).to.be.ok()
+				if block then
+					-- the board is 11.7 wide and 18 tall from the ground at its pivot; the box stands on the ground
+					expect(block.size.Y).to.equal(18)
+					expect(block.at.Y - block.size.Y / 2).to.equal(0)
+					expect(block.size.X <= 12).to.equal(true)
+				end
 			end
-			local function both(key: string): boolean
-				return key == "advent" or key == "christmasEvent"
-			end
-			expect(#TownPropRules.wanted(true, adventOnly)).to.equal(0)
-			expect(#TownPropRules.wanted(false, both)).to.equal(0)
-			local some = TownPropRules.wanted(true, both)
-			expect(#some).to.equal(1)
-			expect(some[1].station).to.equal("Advent")
-			expect(some[1].asset).to.equal("CleanACat_Prop_AdventBoard")
-			expect(some[1].offMap).to.equal(true)
-			local block = some[1].block
-			expect(block).to.be.ok()
-			if block then
-				-- the board is 11.7 wide and 18 tall from the ground at its pivot; the box stands on the ground
-				expect(block.size.Y).to.equal(18)
-				expect(block.at.Y - block.size.Y / 2).to.equal(0)
-				expect(block.size.X <= 12).to.equal(true)
-			end
-		end)
+		)
 
 		it(
 			"stands the feedback mailbox only with feedback on too, beside the Stall's spot until the model has its own",

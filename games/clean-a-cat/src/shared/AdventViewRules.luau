@@ -42,7 +42,10 @@ function AdventViewRules.headline(startText: string?, today: number?, nextText: 
 end
 
 -- The doors whose state changed from today to open between `before` and `after` (the card pops their tick).
-function AdventViewRules.newlyOpened(before: { AdventRules.Door }, after: { AdventRules.Door }): { number }
+function AdventViewRules.newlyOpened(
+	before: { AdventRules.Door },
+	after: { AdventRules.Door }
+): { number }
 	local was: { [number]: AdventRules.State } = {}
 	for _, d in before do
 		was[d.door] = d.state
