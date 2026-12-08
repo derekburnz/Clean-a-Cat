@@ -39,10 +39,12 @@ API = "https://apis.roblox.com"
 # together); sale-prices sets half of it (SaleRules.salePrice), regular-prices sets it back (issue 1032).
 PASSES = [
     # Derek 2026-11-27 (issue 1031): a cheap ladder, 2x then 3x, 25 and 50 Robux on the launch sale
-    ("DoubleCoins", "2x Coins", 50, "Every cat you wash by hand pays double."),
-    ("TripleCoins", "3x Coins", 100, "Every cat you wash by hand pays triple, in place of double."),
+    # the words of the three pay passes are Growth-Agent's for issue 1938 (spongeBig and coinsAll, PR 1953); pass-text
+    # sets them on passes already made
+    ("DoubleCoins", "2x Coins", 50, "Double coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
+    ("TripleCoins", "3x Coins", 100, "Triple coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
     ("SecondBuilder", "Second Builder", 299, "Build a tub or station and a room at the same time."),
-    ("GoldenSponge", "Golden Sponge", 99, "The best sponge with gold bubbles, and +20% on every cat you wash by hand."),
+    ("GoldenSponge", "Golden Sponge", 99, "Gold bubbles when you scrub, and +200% coins on every cat you wash by hand. With 2x Coins your hand washes pay 4x, with 3x Coins 5x."),
     # Derek 2026-11-27: the pass is "Extra Worker", not the helper's name; the dev pass made as "Lou" is renamed
     ("Lou", "Extra Worker", 249, "A third helper, with his own wash stand.", ("Lou",)),
     ("SecondPetSlot", "Second pet slot", 249, "A second pet for you and every helper."),
@@ -333,6 +335,43 @@ def set_prices(kind, wanted, keys, universe, confirm, summary, sale):
     return ok
 
 
+def set_text(wanted, keys, universe, confirm, summary, only):
+    """Sets the store words of each made pass named in only (all when empty) to its text in PASSES, then reads each
+    pass back. Name and price are not touched (issue 1938: the pass pages say what the game does)."""
+    base = f"{API}/game-passes/v1/universes/{universe}/game-passes"
+    label, key, status, first = pick_key(keys, lambda k: list_all(k, base + "/creator")[0:3:2])
+    if key is None:
+        summary.append(f"Cannot list passes: HTTP {status}: {short(first)}")
+        return False
+    _, have, _ = list_all(key, base + "/creator")
+    names = {name.strip().lower(): (name, ident, price) for name, ident, price in have}
+    summary.append(f"Using {label}. passes: store words")
+    ok = True
+    for our_key, name, _, text, *_ in wanted:
+        if only and our_key not in only:
+            continue
+        there = names.get(name.lower())
+        if not there:
+            summary.append(f"skip {name}: not made on this experience yet")
+            continue
+        if confirm != "yes":
+            summary.append(f"would set the words of {name} (id {there[1]}) to: {text}")
+            continue
+        body, ctype = multipart([("description", text)])
+        status, answer = request("PATCH", f"{base}/{there[1]}", key, body, ctype)
+        time.sleep(2)
+        _, now = request("GET", f"{base}/{there[1]}/creator", key)
+        said = now.get("description") if isinstance(now, dict) else None
+        if said == text:
+            summary.append(f"set the words of {name}: id {there[1]} (HTTP {status}), read back the same")
+        elif said is None and status in (200, 204):
+            summary.append(f"set the words of {name}: id {there[1]} (HTTP {status}); the read back had no words field")
+        else:
+            summary.append(f"FAILED {name}: HTTP {status}: {short(answer)}; the page says: {short(said)}")
+            ok = False
+    return ok
+
+
 def icon_keys(raw, confirm, summary):
     """The ONLY input as a list of ICONS keys, or None when it is refused. With confirm yes it must name 1 to
     ICONS_PER_RUN keys; a plan run may leave it empty (every key)."""
@@ -588,6 +627,15 @@ def main():
         ok = only is not None and set_icons("passes", PASSES, keys, universe, confirm, summary, only)
         # the products only after the passes went through (a failure stops the whole run)
         ok = ok and set_icons("products", PRODUCTS, keys, universe, confirm, summary, only)
+    elif action == "pass-text":
+        raw = os.environ.get("ONLY", "")
+        only = {k.strip() for k in raw.split(",") if k.strip()}
+        unknown = only - {entry[0] for entry in PASSES}
+        if unknown:
+            summary.append(f"Unknown pass keys in only: {', '.join(sorted(unknown))}")
+            ok = False
+        else:
+            ok = set_text(PASSES, keys, universe, confirm, summary, only)
     elif action == "server-size":
         ok = server_size(keys, universe, place, confirm, summary)
     elif action == "description":
