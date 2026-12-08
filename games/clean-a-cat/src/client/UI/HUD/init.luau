@@ -34,6 +34,7 @@ local ToolRow = require(script:WaitForChild("ToolRow"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 local WashDraft = require(Shared:WaitForChild("WashDraft"))
 
+local BellPill = require(script:WaitForChild("BellPill"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script:WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -310,6 +311,7 @@ local function redraw()
 	p.coinIcon.Size = UDim2.fromOffset(s.coinIcon, s.coinIcon)
 	p.coinText.TextSize = s.coinText
 	p.coinText.Text = Wallet.format(coinShown or coins)
+	BellPill.fit(s.coinIcon, scale) -- (christmasEvent) the bells inside the pill
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
 	-- (awayCoins) for its ten seconds the join's "+N while away" is what the tag says; the friends come back after
 	local inviting = invite.on and awayLine == nil
@@ -468,6 +470,8 @@ function HUD.build(rootFrame: Frame)
 	Icons.draw("Coins", coinIcon)
 	local coinText = outlined("Amount", coinsFrame)
 	coinText.LayoutOrder = 2
+	-- (christmasEvent, issue 2051) the Winter Bells count and day bar after the coins, only while the event runs
+	BellPill.build(coinsFrame, 3)
 
 	-- Friend chip, under the coins (switch friendBonus): "2 friends · +20%".
 	local friendsFrame, friendsScale =
