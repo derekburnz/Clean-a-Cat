@@ -512,3 +512,18 @@ Derek, 2026-12-08: cosmetics are looks only; owning many of them gives a permane
 | `collection.cap` | +10% at most by itself (14 items today give 9.6%) | the Index's full luck (8%, 20% with bigSteps) plus 10% stays inside the `rarer` cap (20%, 30%); `PerkRules.total` still caps pets, Index and collection together |
 | `collection.counts` | Winter Bells outfits and spa looks (10), CatPass free track outfits and looks (4 in season 1) | nothing anyone can pay Robux for: the paid track's outfits, looks and gold frame are looks only, so luck is never sold; Jingle is a pet |
 | `collection.items` | no item has a buff of its own while the switch is on | the old Winter Bells buffs (`ChristmasRules.buffs`) come back only if the switch is turned off |
+
+## 23. Specs of 2026-12-08 (each behind its own switch, off by default)
+
+### 23a. Helpers window tabs (issue 2214, switch `helperTabs`, needs `helpersWindow` and `workers`; the Your tub tab needs `tubLook`; UI builds; `features/helper-tabs.md`)
+
+No new economy number: prices, times, tiers and bonuses are the Tub look line's (`BuildRules` `TubLook1` to `4`, `CatalogueRules.PERKS`, `BuildLineRules`).
+
+| key | value | why |
+|---|---|---|
+| `helperTabs.tabs` | Helpers, Your tub, in that order; the window always opens on Helpers | the helpers stay the first thing seen; a predictable start for small kids |
+| `helperTabs.strip` | tall screens: a row 52 design px tall, never under 44 real px, 10 apart. Short phones: inside the title band, which grows from 50 to 60 design px | three helper rows must still fit under the coin pill on a small phone (issue 873) |
+| `helperTabs.cards` | five across (Tin, Wood, Porcelain, Marble, Gold), 10 apart, picture 96 by 78 (76 by 60 short), not pressable | the whole path in one look; one button does the buying |
+| `helperTabs.button` | one, at least 360 by 60 design px, state from the next step's `BuildViewRules` row | cannot disagree with the Build window |
+| `helperTabs.dot` | on the Your tub tab when the next step is `buy`, not `short` and not `busy`; no new HUD mark | the Build window's dot rule, and no extra nagging on the HUD |
+| `helperTabs.robux` | none: no Finish now and no pass offer in this window | keeps Robux prices out of a window seen in the first minutes |
