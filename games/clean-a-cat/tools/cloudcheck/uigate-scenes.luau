@@ -6037,6 +6037,45 @@ table.insert(SCENES, {
 		bells(true, false, false)
 	end,
 })
+-- (advent, issue 2178) the advent calendar on 15 December: doors 1 to 11 missed (before the event), 12 and 13 opened,
+-- 14 missed, today's 15 glowing, the rest to come with the big star on 24. Then the booth with its calendar button.
+local function advent(card)
+	flag("christmasEvent", true)
+	flag("advent", true)
+	allButtons(true)
+	UI.setWashStage(nil)
+	local AdventRules = UIShim.require("ReplicatedStorage.Shared.AdventRules")
+	local at = AdventRules.DECEMBER_1 + 14 * 86400 + 9 * 3600
+	UI.setAdvent(true, true, {
+		doors = AdventRules.doors({ 12, 13 }, at, true),
+		nextText = if card then nil else "7:00 PM",
+	})
+	if card then
+		UI.open("Advent")
+	else
+		local BellViewRules = UIShim.require("ReplicatedStorage.Shared.BellViewRules")
+		local pill = BellViewRules.pill(true, true, 12345, 350, true, false)
+		UI.setBells(pill, {
+			bells = pill.text,
+			gift = true,
+			rows = BellViewRules.rows({}, 1000),
+			presents = {},
+		})
+		UI.open("EventBooth")
+	end
+end
+table.insert(SCENES, {
+	"Advent",
+	function()
+		advent(true)
+	end,
+})
+table.insert(SCENES, {
+	"AdventBooth",
+	function()
+		advent(false)
+	end,
+})
 -- the favourite ask's bubble with "Favorite" in its line and on its button
 table.insert(SCENES, {
 	"FavouriteAskPlain",
@@ -6312,6 +6351,10 @@ function Scenes.close()
 	flag("spaTiers", false) -- (BuildSpaTiers) the tier row and tier locks show only in their own scene
 	flag("waitSeats", false)
 	flag("buildTabs", false)
+	do -- (advent) the calendar shows only in its own scenes
+		UI.setAdvent(false, false, { doors = {}, nextText = nil })
+		flag("advent", false)
+	end
 	do -- (christmasEvent) the bell pill and the booth show only in their own scenes
 		UI.setBells(
 			{ shown = false, text = "0", fill = 0, full = false, ready = false },

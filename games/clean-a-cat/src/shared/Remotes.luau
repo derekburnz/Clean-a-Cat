@@ -148,6 +148,8 @@ Remotes.ClientToServer = {
 	"ClaimBellGift", -- ()  1 a second: today's booth gift, once a UTC day
 	"BuyBellItem", -- (id: a ChristmasRules item id)  1 a second (burst 3): bells enough and not owned yet
 	"ClaimBellPresent", -- (id: one of ChristmasRules.presentChoices)  1 a second: a waiting day 7, 14 or 21 present
+	-- Advent calendar (AdventService, behind advent with christmasEvent and inside its dates, issue 2178).
+	"OpenAdventDoor", -- (door: whole number 1 to 24)  1 a second (burst 2): only on that door's own UTC day, once
 	-- Funnel (FunnelService, behind onboardingFunnel).
 	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS, CLIENT_STEPS_V2 or CLIENT_STEPS_TABS) or ("shop", one of TelemetryRules.SHOP_REPORTS) or ("wash_v2", one of TelemetryRules.WASH_V2_REPORTS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side

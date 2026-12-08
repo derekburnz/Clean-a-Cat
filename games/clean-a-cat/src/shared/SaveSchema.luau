@@ -103,6 +103,9 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
+	-- (switch advent, issue 2178; AdventRules) the advent calendar doors opened, 1 to 24. Door 24 in it means the big
+	-- star is owned. nil in a save that never opened one; a missed door is never added.
+	adventOpened: { number }?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)

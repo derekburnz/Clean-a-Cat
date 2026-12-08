@@ -84,6 +84,7 @@ Dependencies to respect: `notifyAsk`, `longBuildOffer` and `pillBell` need the l
 ### Switch lines
 (One line per switch, newest last: key, what it needs, when it may go live.)
 - `townBoards` (issue 2049, update of the issue 2127 line): needs `townRing`. The boards now show real top 10s (Washers, Collectors, Best spa; all time and this week) from OrderedDataStores, the player's own place at the foot and a gold crown on each all time leader. Live may go on with or after `townRing`, once Derek has seen the boards fill on dev. Washers counts hand washes from the day the switch is on, so turn it on live early rather than late.
+- `advent` (issue 2178): needs `christmasEvent` (and its dates: doors open only from 2026-12-12 20:00 UTC; doors 1 to 11 are grey for everyone). Advent calendar in the Event Booth window: one door a UTC day, a missed day stays missed, door 24 the big star; coins, supplies and one Bubble Crate, no bells, nothing for Robux. Live may go on with or right after `christmasEvent`, once Derek has opened a door on dev; the later it goes on, the more doors are grey.
 
 ## 4. After each group and at the end
 - Growth-Agent reads first-session drops, funnel steps and the like percentage with its vote count (a small count is a direction only), by device. Day 1 return comes a day later. Thresholds are written before the first read (`library/areas/growth/benchmark-sheet.md`).
