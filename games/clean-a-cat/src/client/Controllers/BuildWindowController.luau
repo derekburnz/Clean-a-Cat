@@ -67,7 +67,7 @@ local function owns(id: string): boolean
 	return player:GetAttribute(ToolRules.ATTRIBUTE_PREFIX .. id) == true
 end
 
-local busyIds: { [string]: boolean } = {}
+local busyIds: { [string]: boolean } = {} -- (busyRows) the build rows whose tap offers the second builder
 local haveState = false -- (helperTabs) the server's Builds state came at least once -- (busyRows) the build rows whose tap offers the second builder
 
 -- (busyOffer, busyBuy) The Second Builder offer: the pass's own purchase prompt, or the Shop at its card.
