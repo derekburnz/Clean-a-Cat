@@ -33,7 +33,7 @@ Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA th
 
 ## 5. Image gate and uploads
 - Rules: `image-gate.md` beside this file. Make a sheet per picture at full size, 48 px and 24 px plus a silhouette, and check alpha min is 0.
-- Gate PR: `bash games/clean-a-cat/tools/newbranch.sh`, append `sha256  path` lines to `.github/upload-allow.txt`, commit, run prepush, push, open the PR via the API, ready for review. Since PR 2013 a gate PR from the Review-QA branch that only adds lines merges by itself when its checks are green (off switch: repo variable UPLOAD_GATE_AUTOMERGE=false).
+- Gate PR: `bash games/clean-a-cat/tools/newbranch.sh`, append `sha256  path` lines to `.github/upload-allow.txt`, commit, run prepush, push, open the PR via the API, ready for review. A gate PR whose title starts `Upload gate:`, from any `claude/` branch, that only adds lines merges by itself when its checks are green (issue 2089) (off switch: repo variable UPLOAD_GATE_AUTOMERGE=false).
 - Upload after the gate PR and the art PR are both merged: dispatch `upload-asset.yml` with `ref=main`, `inputs[path]` (comma separated) and `inputs[type]=Image`, one run at a time, then read the ids from the job log with `grep -o 'Uploaded .* as Image [0-9]*'`.
 - **Honest note:** `image-gate.md` says at most four images per run. On 2026-12-08 I uploaded 10 and then 19 in single runs, and both went through. Derek allowed up to 20 a run on 2026-12-08; the limit is now 20.
 
