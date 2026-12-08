@@ -10,10 +10,11 @@
 --     rarity up), and owning MILESTONES of them adds a little more, permanently;
 --   * the total joins the Cat Index's permanent bonuses inside PerkRules' shared cap, so pets, the Index and the
 --     collection together never pass it. Coins and tips stay out, so the economy's guard rails do not move.
--- What counts: cosmetics nobody can pay Robux for. The Winter Bells outfits and spa looks (bells come only from
--- play) and the CatPass FREE track's outfits and looks. The paid track's outfits, looks and gold frames are looks
--- only: luck is never sold (monetization-policy). Jingle is a pet, not a cosmetic, and keeps its pet's tips.
--- The count is read from the save (bellsItems and catPass.items) whatever christmasEvent, catPass or passWear say,
+-- What counts: cosmetics nobody can pay Robux for. The Winter Bells outfits and spa looks got from bells, a present
+-- or shards (bells come only from play; one won on a Robux snow globe roll does not count, issue 2235) and the
+-- CatPass FREE track's outfits and looks. The paid track's outfits, looks and gold frames are looks only: luck is
+-- never sold (monetization-policy). Jingle is a pet, not a cosmetic, and keeps its pet's tips.
+-- The count is read from the save (bellsItems, bellsSource and catPass.items) whatever christmasEvent, catPass or passWear say,
 -- so the bonus stays after the event ends and an item bought before this switch counts at once. No save change:
 -- milestones are worked out from the count, which never goes down, so nothing needs claiming.
 -- The numbers are tuning section 22; change them there and here together. Pure, so
@@ -61,10 +62,13 @@ function CollectionRules.bellCounts(id: string): boolean
 	return entry ~= nil and KINDS[entry.kind] == true
 end
 
--- How many cosmetics that count the save holds: `bellsItems` and `catPass` as the save keeps them (any shape).
-function CollectionRules.count(bellsItems: unknown, catPass: unknown): number
+-- How many cosmetics that count the save holds: `bellsItems`, `catPass` and `bellsSource` as the save keeps them (any
+-- shape). (issue 2235) A Winter Bells item whose source is "robux" (a Robux snow globe roll) does not count, so the
+-- luck can never be bought; a missing source counts as bells.
+function CollectionRules.count(bellsItems: unknown, catPass: unknown, bellsSource: unknown?): number
 	local n = 0
-	for _, id in ChristmasRules.cleanOwned(bellsItems) do
+	local owned = ChristmasRules.cleanOwned(bellsItems)
+	for _, id in ChristmasRules.earnedOwned(owned, ChristmasRules.cleanSources(bellsSource)) do
 		if CollectionRules.bellCounts(id) then
 			n += 1
 		end
