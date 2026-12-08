@@ -56,12 +56,12 @@ local function atBooth(player: Player): boolean
 end
 
 local function running(): boolean
-	return ChristmasRules.running(LiveFlags.isOn(ChristmasRules.FLAG), os.time())
+	return ChristmasRules.running(LiveFlags.isOn(ChristmasRules.FLAG), ChristmasRules.now())
 end
 
 -- The save's bells day moved to today, kept in the save.
 local function dayOf(save: any): ChristmasRules.Day
-	local day = ChristmasRules.today(save.bellsDay, os.time())
+	local day = ChristmasRules.today(save.bellsDay, ChristmasRules.now())
 	save.bellsDay = day
 	return day
 end
@@ -212,7 +212,7 @@ end
 
 -- After the event: left over bells become coins, once.
 local function settleEnd(player: Player, save: any)
-	if not ChristmasRules.ended(os.time()) or save.bellsEnded == true then
+	if not ChristmasRules.ended(ChristmasRules.now()) or save.bellsEnded == true then
 		return
 	end
 	local bells = bellsOf(save)
