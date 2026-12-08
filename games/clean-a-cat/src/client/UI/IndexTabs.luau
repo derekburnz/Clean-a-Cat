@@ -252,7 +252,7 @@ local function drawChip(
 	Kit.corner(button, UDim.new(0, 12))
 	local edge = Kit.stroke(button, if on then 4 else 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	edge.Color = if on then Kit.WHITE else edgeOf(chip.key)
+	edge.Color = if on then Kit.INK else edgeOf(chip.key)
 	button.Parent = row
 	local name = Kit.outlined("Name", button)
 	name.AutomaticSize = Enum.AutomaticSize.None
@@ -363,7 +363,8 @@ local function drawCard(
 	Kit.corner(button, UDim.new(0, 14))
 	local edge = Kit.stroke(button, if on then 5 else 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	edge.Color = if on then Kit.WHITE elseif event then EVENT else edgeOf(item.rarity)
+	-- the picked card wears the ink outline, thicker, so it reads on the cream window
+	edge.Color = if on then Kit.INK elseif event then EVENT else edgeOf(item.rarity)
 	button.Parent = grid
 	local tile = frame("Tile", button)
 	tile.AnchorPoint = Vector2.new(0.5, 0)
