@@ -1,0 +1,96 @@
+# Read what players sent with Send feedback (Settings and the spa feedback stand) from the DataStore Feedback_v1,
+# through Open Cloud, so a thread or Derek reads it without Studio or Creator Hub (issue 2046). Read only: it never
+# changes the game. Script: games/clean-a-cat/tools/opencloud/feedback.sh. The run summary lists each entry (the
+# tap choice, time and build) and the counts per choice. Every morning it reads yesterday and today so far, live and
+# dev. No name or user id is ever kept. Notes show in the log only while this repo is private (rule 13: a filtered
+# note can still hold a username); while it is public, read them in Creator Hub or with feedback.sh on the PC.
+# Template: yes.
+name: feedback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "live: the real game's feedback. dev: the dev copy's"
+        type: choice
+        options: [live, dev]
+        default: live
+      day:
+        description: "The last UTC day to read, YYYY-MM-DD (empty: today)"
+        type: string
+        default: ""
+      days:
+        description: "How many days to read, ending on that day (1 to 31)"
+        type: string
+        default: "7"
+      studio:
+        description: "Studio playtests' feedback (Feedback_v1_Studio) instead of the players'"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "23 10 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feedback
+  cancel-in-progress: false
+
+env:
+  GAME_DIR: games/clean-a-cat
+  LIVE_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
+  DEV_UNIVERSE_ID: ${{ vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478' }}
+
+jobs:
+  read:
+    name: Player feedback
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LIVE_KEY: ${{ secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
+      DEV_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
+      TARGET: ${{ inputs.target }}
+      DAY: ${{ inputs.day }}
+      DAYS: ${{ inputs.days }}
+      STUDIO: ${{ inputs.studio && 'studio' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: games/clean-a-cat/tools/opencloud
+
+      - name: Check the key is set
+        run: |
+          if [ -z "$LIVE_KEY" ] || [ -z "$DEV_KEY" ]; then
+            echo "::error::No Open Cloud key secret is set (docs/setup-guide.md step 8)."
+            exit 1
+          fi
+
+      - name: Notes only while the repo is private
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY" | jq -r '.private // false') || private=false
+          if [ "$private" = true ]; then echo "SHOW_NOTES=1" >> "$GITHUB_ENV"; else echo "SHOW_NOTES=0" >> "$GITHUB_ENV"; fi
+          echo "Repo private: $private"
+
+      - name: Read the feedback
+        if: github.event_name != 'schedule'
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          if [ "$TARGET" = dev ]; then
+            export UNIVERSE_ID=$DEV_UNIVERSE_ID ROBLOX_PUBLISH_KEY=$DEV_KEY
+          else
+            export UNIVERSE_ID=$LIVE_UNIVERSE_ID ROBLOX_PUBLISH_KEY=$LIVE_KEY
+          fi
+          bash tools/opencloud/feedback.sh "$DAY" "$DAYS" $STUDIO
+
+      - name: Live, yesterday and today (daily run)
+        if: github.event_name == 'schedule'
+        working-directory: ${{ env.GAME_DIR }}
+        run: UNIVERSE_ID=$LIVE_UNIVERSE_ID ROBLOX_PUBLISH_KEY=$LIVE_KEY bash tools/opencloud/feedback.sh "" 2
+
+      - name: Dev, yesterday and today (daily run)
+        if: github.event_name == 'schedule'
+        working-directory: ${{ env.GAME_DIR }}
+        run: UNIVERSE_ID=$DEV_UNIVERSE_ID ROBLOX_PUBLISH_KEY=$DEV_KEY bash tools/opencloud/feedback.sh "" 2
