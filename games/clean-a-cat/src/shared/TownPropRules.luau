@@ -35,32 +35,17 @@ TownPropRules.PROPS = table.freeze({
 	table.freeze({ station = "Codes", asset = "CleanACat_Prop_CodeStall", flag = "codeStall" }),
 	table.freeze({ station = "Board", asset = "CleanACat_Prop_IdeasBoard", flag = "streetBoard" }),
 	table.freeze({ station = "Gift", asset = "CleanACat_Prop_GiftStand", flag = "townGift" }), -- issue 2175
-	-- (issue 2185) the feedback mailbox; Model-Agent's stand until a red mailbox model lands
+	-- (issues 2185 and 2232) Model-Agent's red feedback mailbox at the town's Spot_Feedback
 	table.freeze({
 		station = "Feedback",
-		asset = "CleanACat_Prop_FeedbackStand",
+		asset = "CleanACat_Prop_FeedbackMailbox",
 		flag = "feedbackMailbox",
 		needs = "feedback",
 	}),
 }) :: { Prop }
--- A station whose town model has no Spot_<station> Attachment yet stands INWARD studs toward the fountain from
--- another station's spot (same facing), so it needs no change to the town model; a Spot_<station> added later wins.
-TownPropRules.FALLBACK = table.freeze({
-	Feedback = table.freeze({ from = "Stall", inward = 22 }),
-}) :: { [string]: { from: string, inward: number } }
-
--- The frame of `station`'s spot: its own Spot_<station> from `find` (name to world frame), else the fallback's.
+-- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
 function TownPropRules.spotFrame(station: string, find: (string) -> CFrame?): CFrame?
-	local own = find(TownPropRules.SPOT_PREFIX .. station)
-	if own then
-		return own
-	end
-	local fallback = TownPropRules.FALLBACK[station]
-	local base = if fallback then find(TownPropRules.SPOT_PREFIX .. fallback.from) else nil
-	if fallback == nil or base == nil then
-		return nil
-	end
-	return base * CFrame.new(0, 0, -fallback.inward) -- toward the fountain (-Z)
+	return find(TownPropRules.SPOT_PREFIX .. station)
 end
 
 -- The props that stand now: none off the ring, else each whose switch is on.

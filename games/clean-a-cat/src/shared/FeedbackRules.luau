@@ -27,6 +27,7 @@ FeedbackRules.STAND_REACH = 8 -- studs
 FeedbackRules.MAILBOX_FLAG = "feedbackMailbox"
 FeedbackRules.MAILBOX_STATION = "Feedback"
 FeedbackRules.MAILBOX_NAME = "TownFeedback" -- TownPropRules.NAME_PREFIX .. MAILBOX_STATION
+FeedbackRules.MAILBOX_PROMPT = "Prompt" -- the mailbox's Attachment the hand prompt sits on (issue 2232)
 FeedbackRules.REMOTE = "SendFeedback"
 FeedbackRules.STORE = "Feedback_v1"
 FeedbackRules.STUDIO_STORE = "Feedback_v1_Studio" -- a Studio test never mixes with players' feedback

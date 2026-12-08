@@ -1,0 +1,1 @@
+- Winter town over the ring (townWinter, issue 2232): `server/Services/PlotService.luau` (refreshWinter, setBubbles), `shared/SpaLayout.luau` (WINTER_*, winterOn); follows `ChristmasRules.ON_ATTRIBUTE`, set by `server/Services/BellService.luau`.
