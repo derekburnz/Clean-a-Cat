@@ -241,7 +241,7 @@ _Posted by the automerge workflow (.github/scripts/automerge.sh)_" >/dev/null ||
 		exit 0
 	fi
 	if [ "${AUTO_PUBLISH:-}" = true ]; then
-		gh workflow run publish.yml --repo "$REPO" --ref main -f version_type=Published ||
+		gh workflow run publish.yml --repo "$REPO" --ref main -f version_type=Published -f new_switches=true ||
 			echo "::warning::Could not start publish.yml; run it by hand."
 	fi
 	exit 0
