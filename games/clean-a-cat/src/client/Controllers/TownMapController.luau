@@ -6,6 +6,7 @@
 -- (OutdoorWalkRules.ATTRIBUTE).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
@@ -15,6 +16,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local TownMapController = {}
@@ -76,12 +78,74 @@ local function carrying(): boolean
 	return player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
 end
 
+local veil: Frame? = nil
+local fading = false
+
+local function veilFrame(): Frame
+	local made = veil
+	if made then
+		return made
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TownTravelFade"
+	gui.IgnoreGuiInset = true
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 60 -- over everything of ours
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = Color3.new(0, 0, 0)
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.Active = false
+	frame.Parent = gui
+	gui.Parent = player:WaitForChild("PlayerGui")
+	veil = frame
+	return frame
+end
+
+local function rootPosition(): Vector3?
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	return if root and root:IsA("BasePart") then (root :: BasePart).Position else nil
+end
+
+-- Fades to black, holds until the character has moved (or the hold runs out), and fades back. A cut with Reduced Motion.
+local function travelFade()
+	if fading or Comfort.reducedMotion() then
+		return
+	end
+	fading = true
+	local start: Vector3? = rootPosition()
+	local frame = veilFrame()
+	local info = TweenInfo.new(TownMapRules.FADE_SECONDS, Enum.EasingStyle.Linear)
+	TweenService:Create(frame, info, { BackgroundTransparency = 0 }):Play()
+	task.delay(TownMapRules.FADE_SECONDS, function()
+		local began = os.clock()
+		while true do
+			local here: Vector3? = rootPosition()
+			local distance = 0
+			if start ~= nil and here ~= nil then
+				distance = ((here :: Vector3) - (start :: Vector3)).Magnitude
+			end
+			if TownMapRules.fadeMayLift(distance, os.clock() - began) then
+				break
+			end
+			task.wait()
+		end
+		TweenService:Create(frame, info, { BackgroundTransparency = 1 }):Play()
+		task.delay(TownMapRules.FADE_SECONDS, function()
+			fading = false
+		end)
+	end)
+end
+
 function TownMapController.Init(_controllers: { [string]: any }) end
 
 function TownMapController.Start()
 	UI.onTownGo(function(spot: string)
 		if usable() and not carrying() and TownMapRules.spot(spot, SpaLayout.PLOT_COUNT) then
 			Remotes.event(TownMapRules.REMOTE):FireServer(spot)
+			travelFade()
 		end
 	end)
 	UI.onOpened(function(name: string)

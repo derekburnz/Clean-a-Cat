@@ -13,6 +13,12 @@ TownMapRules.REMOTE = "TownTravel"
 TownMapRules.WINDOW = "TownMap" -- the map card (UI/TownMapCard) and its Map button in the side column
 TownMapRules.COOLDOWN = 2 -- seconds between trips
 TownMapRules.HOME = "Home"
+-- The travel fade (issue 2124): black in over FADE_SECONDS once a trip is sent, held until the character has moved
+-- (at least MOVED_STUDS from where it stood) or HOLD_MAX seconds passed (the server refused), then out over
+-- FADE_SECONDS: 0.4 s in all. None with Reduced Motion.
+TownMapRules.FADE_SECONDS = 0.2
+TownMapRules.HOLD_MAX = 1
+TownMapRules.MOVED_STUDS = 8
 TownMapRules.SPA_PREFIX = "Spa"
 -- The square's stations, in the map's order, each at the town's Attachment Spot_<name> (Model-Agent's
 -- CleanACat_Area_TownRing), whose -Z faces the fountain.
@@ -62,6 +68,11 @@ function TownMapRules.allowed(
 		return false
 	end
 	return last == nil or now - last >= TownMapRules.COOLDOWN
+end
+
+-- Whether the fade may lift: the character is `distance` studs from where the trip began, or `held` seconds passed.
+function TownMapRules.fadeMayLift(distance: number, held: number): boolean
+	return distance >= TownMapRules.MOVED_STUDS or held >= TownMapRules.HOLD_MAX
 end
 
 -- The map card (UI/TownMapCard, TownMapController). The picture CleanACat_UI_Town_Map is MAP_PIXELS across, north
