@@ -286,11 +286,14 @@ function WalkRules.route(
 	to: Vector3
 ): { Vector3 }
 	local points = { from }
-	for _, point in { join, kerb, via } do
+	local function add(point: unknown)
 		if typeof(point) == "Vector3" then
 			table.insert(points, point :: Vector3)
 		end
 	end
+	add(join)
+	add(kerb)
+	add(via)
 	table.insert(points, to)
 	return points
 end
