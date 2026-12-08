@@ -165,7 +165,10 @@ end
 -- The card's size in design px for `count` pictures.
 local function sizeFor(count: number): Vector2
 	local n = math.max(count, 1)
-	return Vector2.new(PAD * 2 + n * TILE + (n - 1) * TILE_GAP, PAD * 2 + HEAD_H + 6 + PIC + 4 + WORDS_H)
+	return Vector2.new(
+		PAD * 2 + n * TILE + (n - 1) * TILE_GAP,
+		PAD * 2 + HEAD_H + 6 + PIC + 4 + WORDS_H
+	)
 end
 
 local function placed(box: TextButton, up: boolean): UDim2
