@@ -83,6 +83,118 @@ return function()
 		end)
 	end)
 
+	describe("IndexTabRules.petPage", function()
+		local CrateRules = require(Shared:WaitForChild("CrateRules"))
+		local crates = { { name = "Bubble Crate", odds = CrateRules.odds("normal", false, false) } }
+
+		it(
+			"lists the crate's pets and the gift pets by rarity, counting the kinds owned",
+			function()
+				local page =
+					IndexTabRules.petPage({ Clover = true }, nil, crates, CrateRules.rarityOf, nil)
+				expect(page.tab).to.equal(IndexTabRules.PETS)
+				expect(page.chip).to.equal("Common")
+				expect(page.have).to.equal(1)
+				local items = page.sections[1].items
+				expect(items[1].id).to.equal("Clover")
+				expect(items[1].found).to.equal(true)
+				expect(string.find(items[1].chance or "", "Bubble Crate")).to.be.ok()
+				expect(items[2].name).to.equal("???")
+				local epic = IndexTabRules.petPage({}, "Epic", crates, CrateRules.rarityOf, nil)
+				local ids = {}
+				for _, item in epic.sections[1].items do
+					ids[item.id] = item
+				end
+				expect(ids.Midas).to.be.ok()
+				expect(ids.Midas.chance).to.equal("Not from crates")
+				expect(ids.Midas.where).to.equal(IndexTabRules.PET_SOURCES.Midas)
+				expect(ids.Jingle).never.to.be.ok() -- an event pet only while its event runs, or once owned
+			end
+		)
+
+		it("gives a running event's pets their own chip, first and picked", function()
+			local event: IndexTabRules.EventList = { title = "Winter Bells", ids = { "Jingle" } }
+			local page = IndexTabRules.petPage({}, nil, crates, CrateRules.rarityOf, event)
+			expect(page.chip).to.equal(IndexTabRules.EVENT)
+			expect(page.chips[1].key).to.equal(IndexTabRules.EVENT)
+			expect(page.sections[1].event).to.equal(true)
+			expect(page.sections[1].title).to.equal("Winter Bells")
+			expect(page.sections[1].items[1].id).to.equal("Jingle")
+			local rolled: IndexTabRules.EventList = {
+				title = "Winter Bells",
+				ids = { "Jingle" },
+				chances = { Jingle = "Snow globe 2.5%" },
+			}
+			local globe = IndexTabRules.petPage({}, nil, crates, CrateRules.rarityOf, rolled)
+			expect(globe.sections[1].items[1].chance).to.equal("Snow globe 2.5%")
+			local after =
+				IndexTabRules.petPage({ Jingle = true }, "Epic", crates, CrateRules.rarityOf, nil)
+			local found = false
+			for _, item in after.sections[1].items do
+				if item.id == "Jingle" then
+					found = item.found
+				end
+			end
+			expect(found).to.equal(true)
+		end)
+	end)
+
+	describe("IndexTabRules.cosmeticPage", function()
+		local looks: { IndexTabRules.Cosmetic } = {
+			{
+				id = "BowTie",
+				kind = "outfit",
+				name = "Bow tie",
+				icon = "OutfitBowTie",
+				where = "The CatPass",
+				event = false,
+			},
+			{
+				id = "Mint",
+				kind = "theme",
+				name = "Mint walls",
+				icon = "ThemeMint",
+				where = "The CatPass",
+				event = false,
+			},
+			{
+				id = "SantaHat",
+				kind = "outfit",
+				name = "Santa hat",
+				icon = "BellsSantaHat",
+				where = "Shop",
+				event = true,
+			},
+		}
+
+		it("lists outfits and spa looks, with no chance to roll", function()
+			local page = IndexTabRules.cosmeticPage({ ["outfit:BowTie"] = true }, nil, looks, nil)
+			expect(page.tab).to.equal(IndexTabRules.COSMETICS)
+			expect(page.chip).to.equal("Outfits")
+			expect(page.have).to.equal(1)
+			expect(page.total).to.equal(2) -- the Santa hat waits for its event, or for being owned
+			local item = page.sections[1].items[1]
+			expect(item.found).to.equal(true)
+			expect(item.name).to.equal("Bow tie")
+			expect(item.icon).to.equal("OutfitBowTie")
+			local looksPage = IndexTabRules.cosmeticPage({}, "Spa looks", looks, nil)
+			expect(looksPage.sections[1].items[1].name).to.equal("???")
+			expect(IndexTabRules.itemDetail(looksPage.sections[1].items[1], "look").status).to.equal(
+				"Spa look • not found yet"
+			)
+		end)
+
+		it("puts an event's looks first in their own chip while it runs", function()
+			local page = IndexTabRules.cosmeticPage({}, nil, looks, "Winter Bells")
+			expect(page.chip).to.equal(IndexTabRules.EVENT)
+			expect(page.sections[1].event).to.equal(true)
+			expect(page.sections[1].items[1].id).to.equal("outfit:SantaHat")
+			local after =
+				IndexTabRules.cosmeticPage({ ["outfit:SantaHat"] = true }, nil, looks, nil)
+			expect(after.total).to.equal(3)
+		end)
+	end)
+
 	describe("IndexTabRules.share", function()
 		it("keeps a bar between empty and full", function()
 			expect(IndexTabRules.share(0, 0)).to.equal(0)

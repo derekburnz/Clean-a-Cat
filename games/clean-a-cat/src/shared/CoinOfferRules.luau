@@ -54,7 +54,7 @@ function CoinOfferRules.offer(
 		return nil
 	end
 	for _, card in ShopViewRules.cards(price, owns, isOn) do
-		if table.find(CoinOfferRules.RUNGS, card.key) and not card.owned then
+		if table.find(CoinOfferRules.RUNGS, card.key) and not card.owned and not card.locked then
 			return {
 				key = card.key,
 				icon = card.icon,

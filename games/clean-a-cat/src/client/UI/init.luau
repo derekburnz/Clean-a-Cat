@@ -12,6 +12,8 @@
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
+--   UI.setAdvent(shown, ready, card) / UI.onAdventOpen(fn)  the advent calendar from the Event Booth window
+--                             (UI/AdventCard, switch advent, issue 2178)
 --   UI.setWashStage(stage)    the HUD wash step bar and tool tray for a ScrubController stage; nil hides them
 --   UI.setWashMeter(f, step) the bar that fills while the player works an area step (UI/HUD/WashMeter, switch
 --                             washMeter); f from 0 to 1, nil hides it
@@ -443,6 +445,63 @@ function UI.init()
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
 	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
+	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
+	-- Shop, the free cat in Claim, the advent calendar in Daily, the CatPass and Trophies in Quests while questPassAwards is off;
+	-- required here to spare a top level local
+	do
+		local WindowTabs = require(script:WaitForChild("WindowTabs"))
+		local GiftRules = require(Shared:WaitForChild("GiftRules"))
+		local function has(window: string): () -> boolean
+			return function()
+				local frame: Frame? = windows[window]
+				return frame ~= nil and SideButtons.allows(window)
+			end
+		end
+		local function always(): boolean
+			return true
+		end
+		WindowTabs.add("CatIndex", "CatIndex", "Index", always)
+		WindowTabs.add("CatIndex", "Pets", "Pets", has("Pets"))
+		WindowTabs.add("CatIndex", "Cosmetics", "Bow", has("Cosmetics"))
+		WindowTabs.add("Shop", "Shop", "Shop", always)
+		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", has("Supplies"))
+		WindowTabs.add("Quests", "Quests", "Quests", always)
+		-- (questPassAwards off) the CatPass and Trophies have no other way in once the tray is gone, so they are
+		-- Quests tabs until the Quests window's own Pass and Awards tabs take over
+		local function untabbed(window: string): () -> boolean
+			local shown = has(window)
+			return function()
+				return not LiveFlags.isOn("questPassAwards") and shown()
+			end
+		end
+		WindowTabs.add("Quests", "CatPass", "Paw", untabbed("CatPass"))
+		WindowTabs.add("Quests", "Achievements", "Crown", untabbed("Achievements"))
+		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
+		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()
+			local player = Players.LocalPlayer
+			return LiveFlags.isOn(GiftRules.FLAG)
+				and player:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true
+				and player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) ~= true
+		end)
+		WindowTabs.add("Checkin", "Checkin", "Calendar", always)
+		-- (advent) the calendar beside the daily check in while it runs; UI.setAdvent marks the card
+		WindowTabs.add("Checkin", "Advent", "BellsLitTree", function()
+			local frame: Frame? = windows.Advent
+			return frame ~= nil and frame:GetAttribute("Offered") == true
+		end)
+		WindowTabs.add("Settings", "Settings", "Settings", always)
+		WindowTabs.waitingFrom(SideButtons.waiting)
+		WindowTabs.build(function(window: string)
+			UI.open(window)
+		end)
+		UI.onOpened(function(name: string)
+			local frame = windows[name]
+			if frame then
+				-- (indexTabs) the tabbed Index stands in for the Cat Index, so it keeps the Cats group's tabs
+				WindowTabs.show(if name == "IndexTabs" then "CatIndex" else name, frame)
+			end
+		end)
+	end
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
@@ -473,6 +532,11 @@ function UI.init()
 	windows.EventBooth = require(script:WaitForChild("EventBoothWindow")).build(root)
 	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).onPress(function()
 		UI.open("EventBooth")
+	end)
+	-- (advent, issue 2178) the advent calendar, opened only from its button in the Event Booth window
+	windows.Advent = require(script:WaitForChild("AdventCard")).build(root)
+	require(script:WaitForChild("EventBoothWindow")).onAdvent(function()
+		UI.open("Advent")
 	end)
 	-- (eventGacha, issue 2194) the snow globe rolls, opened only from the booth's Snow Globe button
 	windows.SnowGlobe = require(script:WaitForChild("GachaWindow")).build(root)
@@ -639,6 +703,25 @@ function UI.setBells(pill: any, booth: any)
 	if frame and frame.Visible and not pill.shown then
 		frame.Visible = false
 	end
+end
+
+-- (advent, issue 2178) The advent calendar: `shown` puts its button in the Event Booth window, `ready` makes it glow
+-- while today's door waits, and `card` is the AdventCard.State. The card closes by itself if the calendar stops.
+function UI.setAdvent(shown: boolean, ready: boolean, card: any)
+	require(script:WaitForChild("EventBoothWindow")).setAdvent(shown, ready)
+	require(script:WaitForChild("AdventCard")).set(card)
+	local frame = windows.Advent
+	if frame then
+		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
+	end
+	if frame and frame.Visible and not shown then
+		frame.Visible = false
+	end
+end
+
+-- (advent) fn(door) on a tap on today's door.
+function UI.onAdventOpen(fn: (door: number) -> ())
+	require(script:WaitForChild("AdventCard")).onOpen(fn)
 end
 
 -- (cosmeticsMenu, issue 2195) the Looks window's state (a CosmeticsWindow.State), and fn(kind, item) on a tap that
@@ -976,6 +1059,7 @@ end
 -- The pets window's pets and which helpers are hired (PetsWindowController).
 function UI.setPets(pets: { CrateRules.Pet }, hired: { [string]: boolean }, second: boolean?)
 	PetsWindow.set(pets, hired, second)
+	require(script:WaitForChild("IndexTabs")).setPets(pets) -- the Index's Pets tab (indexTabs, issue 2189)
 	HelpersWindow.setPets(pets) -- the pet box on each hired helper's row (switch helperPets, issue 929)
 end
 
@@ -1245,6 +1329,7 @@ end
 -- off), and the tap on one's tile: kind and item, "none" to take the kind off. CatPassController sends it on.
 function UI.setPassWear(wear: any)
 	CatPassWindow.setWear(wear)
+	require(script:WaitForChild("IndexTabs")).setWear(wear) -- the Index's Cosmetics tab (indexTabs, issue 2189)
 end
 
 function UI.onPassWear(fn: (kind: string, item: string) -> ())
@@ -1679,7 +1764,7 @@ local function showNextToast()
 	ToastCard.style(label, nextToast.text, nextToast.kind, nextToast.icon, around) -- our card, else the dark bar
 	label.Visible = true
 	toastShownAt = os.clock()
-	local seconds, short = ToastCard.times(TOAST_SECONDS, TOAST_SHORT) -- briefer with toastTop (issue 1513)
+	local seconds, short = ToastCard.times(TOAST_SECONDS, TOAST_SHORT, nextToast.text) -- briefer with toastTop (issue 1513)
 	task.spawn(function()
 		while token == toastToken do
 			local shownFor = os.clock() - toastShownAt

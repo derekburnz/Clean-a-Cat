@@ -93,6 +93,9 @@ local function pressed(kind: string, id: string?)
 	end
 end
 
+-- (stuckPointer, issue 2211) the stuck pointer's Go does what the goal card's Go does (StuckPointerController)
+GuideController.go = go
+
 function GuideController.Init(_controllers: { [string]: any }) end
 
 function GuideController.Start()

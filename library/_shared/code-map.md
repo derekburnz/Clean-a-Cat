@@ -2,6 +2,8 @@
 
 Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped from the code on 2026-12-08. The triager (Sync-Agent) lists issue files from this map and greps to confirm. **A task thread that finds an issue's files were wrong fixes the matching line here in its PR.** Search a name with `grep -rln <Name> games/clean-a-cat/src`.
 
+**New features (since issue 2246): one file each in `code-map/`**, named after the feature, holding its one line in the shape below; never append here (GitHub's merge ignores `merge=union`, so two appends re-broke armed PRs). Fixing a wrong line here stays fine. Read the map as this file plus that folder: `grep -rn <Name> library/_shared/code-map.md library/_shared/code-map/`.
+
 ## The visit and the wash
 - A cat's visit (scrub the mud, brush, bow, photo) on the client: `client/Controllers/ScrubController.luau`; its rules `shared/ScrubRules.luau`, `shared/SpaRules.luau`; the server checks and pays in `server/Services/SpaService.luau`. Switch `scrubPrototype`.
 - The hand wash minigame screen, its steps and the fill bar: `client/Controllers/WashScreenController.luau`, `shared/WashScreenRules.luau`, `shared/WashMeter.luau`, `client/UI/HUD/WashMeter.luau`, `shared/WashPace.luau`, `shared/WashDraft.luau`, `shared/WashSidesRules.luau`, `shared/StepWords.luau` (the step line's words).
@@ -21,6 +23,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 ## Pop-ups and asks
 - The ask queue (one at a time, off while washing): `client/Controllers/AskController.luau`, `shared/AskRules.luau`; callers: `LikeAskController`, `FavouriteAskController`, `NotifyAskController`, `StarterController`, `GiftCardController`, `BubbleController`, `CheckinController` (`HelperPopupController` and `VisitorController` join with PR 2116).
 - Quiet HUD in the first session: `client/Controllers/FirstCalmController.luau`, `client/Controllers/PromptController.luau`.
+- HUD quick menu, top bar pills and window tabs (hudQuick): `client/UI/HUD/SideButtons.luau`, `client/UI/WindowTabs.luau`.
 - HUD, toasts and windows: `client/UI/init.luau`, `client/UI/ToastCard.luau`, `shared/ToastRules.luau`, `client/Controllers/HudController.luau`, `client/Controllers/UIController.luau`.
 
 ## Items and rewards
@@ -37,13 +40,17 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 - First session and tutorial: `client/Controllers/OpeningController.luau`, `client/Effects/OpeningScene.luau`, `server/Services/GuideService.luau`, `shared/GuideRules.luau`, `shared/FirstTaskRules.luau`, `server/Services/QuestService.luau`, `shared/QuestRules.luau`.
 
 ## Shared plumbing
-- Save fields and saving: `shared/SaveSchema.luau`, `server/Services/DataService.luau`. Remotes: `shared/Remotes.luau`, `server/Services/NetService.luau`. Live switches: `shared/LiveFlags.luau`, `server/Services/LiveFlagService.luau`, `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt`.
+- Save fields and saving: `shared/SaveSchema.luau`, `server/Services/DataService.luau`. Remotes: `shared/Remotes.luau`, `server/Services/NetService.luau`. Live switches: `shared/LiveFlags.luau` (closed lists) and one file per new switch in `shared/LiveFlagSwitches/` (issue 2246; `tools/opencloud/switch-list.sh` lists all), `server/Services/LiveFlagService.luau`, `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt`.
 - Funnels and feedback: `server/Services/FunnelService.luau`, `client/Controllers/FunnelController.luau`, `server/Services/FeedbackService.luau`, `client/UI/FeedbackCard.luau`.
 - Models and pictures are not code: see `assets/clean-a-cat/{blender,exports,rbx,ui}/`; badge and icon pictures are made with Pillow scripts, not Blender (check the folder for the script).
 - Travelling Stall (townStall, issue 2050): `server/Services/TownStallService.luau`, `shared/TownStallRules.luau`, `client/Controllers/TownStallController.luau`, `client/UI/StallCard.luau`; decor built at once by `BuildService.giveBuilt`.
 - Town leaderboards (townBoards, issue 2049): `server/Services/LeaderboardService.luau`, `shared/LeaderboardRules.luau`, `client/Controllers/LeaderboardController.luau`; the props stand by `server/Services/TownMapService.luau` and `shared/TownPropRules.luau`.
+- Rare finds banner (rareShout, issue 2057): `server/Services/RareShoutService.luau` (MessagingService), `shared/RareShoutRules.luau`, `client/Controllers/RareShoutController.luau`; the gold card in `shared/ToastRules.luau` and `client/UI/ToastCard.luau`, the Rare finds switch in `client/UI/Settings.luau`; called from `PetService` (crate) and `SpaService` (hand wash).
+- Friend washes (issue 2059, switch friendWash): `server/Services/FriendWashService.luau`, `shared/FriendWashRules.luau`, `client/Controllers/FriendWashController.luau`.  The cat in the tub (issue 2172) is the controller drawing a client copy from the owner's FriendWashCat and FriendWashDirt attributes.
+- Advent calendar (advent, issue 2178): `shared/AdventRules.luau`, `server/Services/AdventService.luau` (pays through `CheckinService.give`), `client/Controllers/AdventController.luau`, `client/UI/AdventCard.luau`, its button in `client/UI/EventBoothWindow.luau`.
 - Town gift stand (townGift, issues 2175 and 2176): the stand by `server/Services/TownMapService.luau` (`shared/TownPropRules.luau`); lit, pet and claims `server/Services/GiftService.luau`; prompt and red ! `client/Controllers/GiftController.luau`; card `shared/GiftViewRules.luau`, `client/UI/GiftCard.luau`, `client/Controllers/GiftCardController.luau`.
 - Friend washes (issue 2059, switch friendWash): `server/Services/FriendWashService.luau`, `shared/FriendWashRules.luau`, `client/Controllers/FriendWashController.luau`.
+- Next goal card and Getting Started line (guideQuest, gettingStarted, issue 2210): `client/UI/HUD/QuestTracker.luau` (draws it; `startedShown()`, `goal()` for the HUD layout and the stuck pointer), `shared/GuideViewRules.luau`, `shared/GettingStartedViewRules.luau`, `client/Controllers/GuideController.luau` (Go and Claim presses).
 - Tabbed Index (issue 2189, switch indexTabs): `client/UI/IndexTabs.luau`, `shared/IndexTabRules.luau`; fed through `client/UI/init.luau` (UI.setIndex) by `client/Controllers/IndexWindowController.luau`.
 - Event gacha (snow globe rolls, issue 2194): `shared/EventGachaRules.luau`, `shared/GachaViewRules.luau`, `server/Services/EventGachaService.luau`, `client/UI/GachaWindow.luau` (opened from `EventBoothWindow`), `client/Controllers/GachaController.luau` (uses `BellService` and `CrateShopService.mayBuyRandom`), spec `docs/design/clean-a-cat/features/event-gacha.md`.
 - Tiered achievements (issue 2184, switch achievements): `shared/AchievementRules.luau`, `server/Services/AchievementService.luau`, `client/Controllers/AchievementController.luau`, `client/UI/AchievementCard.luau`; CatPass points source `achieve` in `shared/CatPassRules.luau`; titles (switch achievementTitles) `shared/TitleRules.luau`, their perks in `PetService.perks`, the sign line in `client/Controllers/SpaSignController.luau`; spec `docs/design/clean-a-cat/features/tiered-achievements.md`.

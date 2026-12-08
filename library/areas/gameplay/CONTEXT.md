@@ -19,7 +19,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 `games/clean-a-cat/src/server`, `src/shared` (except `*ViewRules.luau` UI rules), client controllers. Not: `src/client/Effects`, `src/client/Audio` (motion-fx), `src/client/UI` looks (ui), models (model).
 
 ## Process
-1. Claim, build on your branch. Add the switch (`tools/addflag.py` here adds it to both lists) and its go-live line (`library/_shared/rules.md` section 5).
+1. Claim, build on your branch. Add the switch and its go-live line, each a new file (`tools/addflag.py` here writes both; `library/_shared/rules.md` section 5).
 2. Prepush, PR with the test plan and the old-server answer for any save change, Review-QA, merge.
 3. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: a short checklist for Derek's dev test, via the coordinator.
 
@@ -43,7 +43,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **Weak tables with Instance keys** are not reliably collected: a strong table cleared on `Destroying`.
 - **Telemetry fields** are small fixed sets; measures go in the event's value.
 - **`flags.yml` runs one at a time;** follow with `action show` to confirm.
-- **A UI gate scene that needs a switch** turns it on in `tools/cloudcheck/uigate-scenes.luau`. Text widths are per font (PR 1681).
+- **A UI gate scene that needs a switch** turns it on in its own scene file in `tools/cloudcheck/uigate-scenes/` (`h.flag`; issue 2246). Text widths are per font (PR 1681).
 - **Read the PR's last comment after every push;** review comments do not always wake the thread.
 - **Products and Passes pick ids per experience** (`Products.currentGame`).
 - **A posed cat is not a cat at rest:** copy, measure or attach to a cat with `CatMotion.atRest` (hovering eyes 1516, floating bow 1605).
@@ -51,7 +51,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **Christmas items:** `ChristmasRules.buffs` had no caller after PR 2077; buffs go through `PerkRules` inside the existing caps (Review-QA's condition, `library/areas/review-qa/status.md`).
 
 ## Files here
-- `tools/`: `nextpr.sh`, `openpr.sh`, `lsp.sh` (CI's luau-lsp on a worktree), `addflag.py <LiveFlags path> <key> '<desc>'`, `shot.js` (UI gate SVG to PNG), `chain.sh`, `waitpub.sh` (wait for a publish run). Set `THREAD_BRANCH` and `S` first; they assume the game repo at `/home/claude/Clean-a-Cat`, so pass your path.
+- `tools/`: `nextpr.sh`, `openpr.sh`, `lsp.sh` (CI's luau-lsp on a worktree), `addflag.py <repo root> <key> '<what it does>' '<go-live line>'`, `shot.js` (UI gate SVG to PNG), `chain.sh`, `waitpub.sh` (wait for a publish run). Set `THREAD_BRANCH` and `S` first; they assume the game repo at `/home/claude/Clean-a-Cat`, so pass your path.
 - `tool-trials-1803.md`: tool trials, keep or remove asked on 2026-12-15.
 - `build-catalogue-2026-11-30.md`: the reasons behind the builds catalogue numbers (final numbers are in `tuning.md`).
 - `portraits-2026-11-30-sha256.txt`, `uploads-2026-11-28/`: records of group uploads, so nobody uploads the same pictures twice.

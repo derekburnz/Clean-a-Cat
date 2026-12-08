@@ -103,6 +103,9 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
+	-- (switch advent, issue 2178; AdventRules) the advent calendar doors opened, 1 to 24. Door 24 in it means the big
+	-- star is owned. nil in a save that never opened one; a missed door is never added.
+	adventOpened: { number }?,
 	-- (switch eventGacha, issue 2194; EventGachaRules) the snow globe rolls: { rolls, pity (rolls since the last
 	-- Legendary), shards }. Nil in a save that never rolled; an old server keeps it untouched.
 	bellsGacha: { [string]: any }?,
