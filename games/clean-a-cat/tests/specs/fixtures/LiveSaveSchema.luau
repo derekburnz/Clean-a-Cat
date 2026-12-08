@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: 04261db27c98d3f79b86cd19606954baec83cb5b
+-- Live build: aefda21e72ebf7bafd645d364b0172faf0bd9f56
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.
@@ -40,6 +40,8 @@ export type Worker = {
 	name: string?, -- the name the player typed, raw; filtered again on every load (#487); nil for the default
 	station: string?, -- the plot spot their station stands on, nil until it is placed
 	hiredAt: number, -- os.time()
+	look: string?, -- (helperLooks, issue 1747) one of HelperLookRules.LOOKS; nil for their own look
+	smock: string?, -- (helperLooks) one of HelperLookRules.SMOCKS; nil for the mint smock
 }
 
 -- A pet from a crate (issues 511 and 512). `id` is unique in this save (nextPetId).
@@ -68,6 +70,8 @@ export type CheckIn = {
 	days: number, -- rewards taken on this card, 0 to 7; the card starts again after 7
 	lastDay: number, -- the day number (SaveSchema.day, the player's own time zone as quests use) of the last reward,
 	-- so one a day
+	weeks: number?, -- (checkinPlus, issue 1286) cards finished, for the week count CheckinRules.weekTimes
+	lucky: number?, -- (checkinPlus) seconds of play left of Lucky Hour (double coins from washes)
 }
 
 -- A cat waiting on the bench, so the bench survives a rejoin (issue 523).
@@ -90,9 +94,35 @@ export type Save = {
 	tools: { [string]: boolean }, -- bought tools, for example BubbleSoap = true
 	stations: { [string]: boolean }, -- finished stations and rooms, for example BrushTable = true
 	builds: { [string]: Build }, -- running builds by slot name ("station", "room")
+	keptBuilds: { { key: string, value: any } }?, -- running builds of items this server does not know, parked until a
+	-- server that knows them loads the save (SaveKeep, issue 1469). Not in a new save.
+	codesUsed: { string }?, -- (switch codes, issue 1769) the store codes this save has used, the newest CodeRules.USED_MAX;
+	-- nil in a save that never used one
+	returnGift: boolean?, -- (switch returnGift, issue 2055) true once the come back tomorrow crate was given; nil before
+	-- (switch christmasEvent, issue 2051; ChristmasRules) Winter Bells: the bells held, today's bells day (UTC day,
+	-- earned today, gift taken, event days played, presents given), the shop items owned and whether the bells left
+	-- at the end were turned into coins. All nil in a save that never played the event.
+	bells: number?,
+	bellsDay: { [string]: any }?,
+	bellsItems: { string }?,
+	bellsEnded: boolean?,
+	-- (switch advent, issue 2178; AdventRules) the advent calendar doors opened, 1 to 24. Door 24 in it means the big
+	-- star is owned. nil in a save that never opened one; a missed door is never added.
+	adventOpened: { number }?,
+	-- (switch eventGacha, issue 2194; EventGachaRules) the snow globe rolls: { rolls, pity (rolls since the last
+	-- Legendary), shards }. Nil in a save that never rolled; an old server keeps it untouched.
+	bellsGacha: { [string]: any }?,
+	-- (issue 2235; ChristmasRules.cleanSources) where each owned Winter Bells item came from, by item id: "bells",
+	-- "present", "shards" or "robux". Nil in a save that never got one after this field; an item with no entry counts
+	-- as "bells". Only the server writes it. Robux items add no collection luck.
+	bellsSource: { [string]: string }?,
+	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
+	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
 	index: { [string]: IndexEntry }, -- Cat Index stamps by coat name
 	indexBonusPaid: boolean, -- the full set bonus, paid once
+	indexClaims: { [string]: boolean }, -- Cat Index milestones claimed, by key ("Common.half", "Index.all"); a claim
+	-- is kept for good, and its permanent bonus with it (IndexMilestones, switch indexMilestones, issue 1506)
 	tutorialStep: number, -- the highest first session step reached (0 before the first scrub)
 	suds: number, -- how far the opening's kitten got: SudsRules.NONE, BOX (box opened) or DONE (washed and named)
 	bubbles: { [string]: boolean }, -- Suds's help bubbles this save already showed, by BubbleRules id (switch sudsBubble)
@@ -105,6 +135,8 @@ export type Save = {
 	crates: { [string]: number }, -- unopened crates by kind ("normal", "good")
 	quests: Quests,
 	checkin: CheckIn,
+	eventWashes: { [string]: number }, -- (switch liveEvents, issue 1399) hand washes during each freeBow live event,
+	-- by event id; at EventRules.FREE_BOW_WASHES its bow was given, and it counts no further
 	receipts: { string }, -- the newest PurchaseIds already granted (at most RECEIPTS_KEPT), so a product is never
 	-- granted twice
 	starterEndsAt: number, -- os.time() the starter pack offer ends: stamped once by SaveSchema.stampStarter as
@@ -113,6 +145,9 @@ export type Save = {
 	starterOpened: boolean, -- the player opened the starter pack window once: its button never bobs again (issue 528)
 	visits: number, -- joins of this save, the first included (the starter pack button bobs on visits 2 to 4)
 	asks: { [string]: boolean }, -- first session asks and HUD unlocks already shown, by ask id (issue 522)
+	met: { [string]: boolean }, -- wash steps and spa tasks the player has started, by step id (MetRules, issue 1583)
+	supplies: { [string]: number }, -- spa supplies: uses held by item id, 1 to 99 (SupplyRules, issue 1615)
+	supplyReady: string, -- the supply item readied for its next job, "" for none (SupplyRules.readied)
 	giftClaimed: boolean, -- the gift stand's pet (issue 521) is granted
 	giftFavourite: boolean, -- the player said they favourited, as the client told it (only for that cosmetic)
 	freeRewards: { play: boolean, like: boolean }, -- the gift card's Free Rewards rows already paid (issue 730)
@@ -122,8 +157,11 @@ export type Save = {
 	likeYes: boolean, -- the like ask was once answered "yes": it never comes again
 	visiting: boolean, -- others may visit this spa (issue 520)
 	expansionUnlocked: boolean, -- the back door expansion is unlocked with coins (ExpansionRules, issue 1041)
-	hotel: { stays: { [string]: any } }, -- the Cat Hotel's stays by room "1" to "4" (HotelRules.Stay; issue 1049)
+	hotel: { stays: { [string]: any }, kept: { { key: string, value: any } }? }, -- the Cat Hotel's stays by room "1"
+	-- to "4" (HotelRules.Stay; issue 1049). `kept`: stays this server does not know, parked (SaveKeep, issue 1469)
 	jarCoins: number, -- the tip jar's coins waiting (issue 517)
+	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar since it was last collected
+	-- (JarRules, switch jarFill, issue 1870). Not in a new save; nil is an empty jar.
 	jarAt: number, -- os.time() the jar was last filled or emptied
 	bench: { BenchCat }, -- the cats waiting, front first, as last saved
 	reopens: number, -- Grand Reopenings done (none at launch; see reopen)
@@ -131,6 +169,36 @@ export type Save = {
 	-- one it covers is free (FinishRules, issue 515)
 	passes: { [string]: boolean }, -- game passes this save knows the player owns, by Passes key (issue 518): set when a
 	-- purchase completes or Roblox says so on a join, and never taken back, so a slow ownership check loses nothing
+	guide: { at: number, count: number }?, -- where the save is in the guide quest (GuideRules.Guide, switch guideQuest,
+	-- issue 1581). Not in a new save; nil until the switch is first on for it. Read with GuideRules.clean.
+	crateLuck: { [string]: number }?, -- crates of each kind opened since its last Epic or better, 0 to 9 (the luck
+	-- counter, CrateRules.open, switch crateTypes, issue 1892). Not in a new save; nil until the first such crate.
+	catPass: { [string]: any }?, -- the CatPass: season, points, levels claimed on each track, the paid track owned,
+	-- today's counts and the things owned for good (CatPassRules.Pass, switch catPass, issue 1883). Not in a new save;
+	-- nil until the switch is first on for it. Read with CatPassRules.clean.
+	badges: { got: { [string]: boolean }, washes: number, fiveStar: boolean }?, -- (switch badges, issue 2054) the
+	-- Roblox badges this save was awarded, by Badges key (never taken back), the hand washes counted for the wash
+	-- badges (up to Badges.WASHES_MAX) and whether a wash scored five stars. Not in a new save; read with Badges.clean.
+	playGifts: { day: number, seconds: number, got: number }?, -- (switch playGifts, issue 2060) today's playtime
+	-- gift ladder: the player's calendar day (SaveSchema.day), seconds played that day and gifts taken that day. Not in
+	-- a new save; nil until the switch is first on for it. Read with PlayGiftRules.clean.
+	stall: { window: number, bought: { string } }?, -- (switch townStall, issue 2050) the Travelling Stall's restock
+	-- window last bought in and the slots ("pet", "supply", "decor") bought in it; an older window is a restock. Not in
+	-- a new save; nil until the first buy. Read with TownStallRules.clean.
+	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
+	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
+	-- Not in a new save; read with FriendWashRules.clean.
+	spaHearts: { count: number, likers: { string } }?, -- (switch spaHearts, issue 2187) hearts other players gave this
+	-- spa: the count and the likers' keys (user ids as strings, newest last, at most SpaHeartRules.MAX_KEPT), kept on the
+	-- server and never sent to a client. Not in a new save; read with SpaHeartRules.clean.
+	achievements: { counts: { [string]: number }, tiers: { [string]: number }, worn: string? }?, -- (switch
+	-- achievements, issue 2184) tiered achievements: each track's count and tiers claimed, by AchievementRules track
+	-- key, and (achievementTitles) the worn title's TitleRules key. Not in a new save; nil until the switch is first on
+	-- for it. Read with AchievementRules.clean and TitleRules.cleanWorn.
+	profile: { week: number, all: { [string]: number }, wk: { [string]: number } }?, -- (switch profile, issue 2192)
+	-- the Profile card's counters, all time and this week (the leaderboards' UTC week): washes, coins earned, best
+	-- stars, Legendary cats, friend washes and the week's time, pets and builds. Not in a new save; nil until the
+	-- switch is first on for it. Read with ProfileRules.clean.
 }
 
 local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
@@ -155,6 +223,7 @@ function SaveSchema.template(now: number): Save
 		oldRefunds = {},
 		index = {},
 		indexBonusPaid = false,
+		indexClaims = {},
 		tutorialStep = 0,
 		suds = 0,
 		bubbles = {},
@@ -172,13 +241,17 @@ function SaveSchema.template(now: number): Save
 			week = 0,
 			weeklyCrate = false,
 		},
-		checkin = { days = 0, lastDay = 0 },
+		checkin = { days = 0, lastDay = 0, weeks = 0, lucky = 0 },
+		eventWashes = {},
 		receipts = {},
 		starterEndsAt = 0,
 		starterOpened = false,
 		starterPet = false,
 		visits = 0,
 		asks = {},
+		met = {},
+		supplies = {},
+		supplyReady = "",
 		giftClaimed = false,
 		giftFavourite = false,
 		freeRewards = { play = false, like = false },
@@ -229,6 +302,9 @@ function SaveSchema.reopen(save: Save, now: number): Save
 	for _, key in SaveSchema.REOPEN_RESETS do
 		data[key] = fresh[key]
 	end
+	data.keptBuilds = nil -- parked builds go with `builds`
+	data.readyBuilds = nil -- and so do builds that wait for a tap
+	data.jarTips = nil -- and the jar's tips go with `jarCoins`
 	for _, pet in save.pets do
 		if pet.slot ~= nil and string.sub(pet.slot, 1, 6) ~= "player" then
 			pet.slot = nil

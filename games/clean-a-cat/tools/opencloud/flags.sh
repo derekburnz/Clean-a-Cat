@@ -14,7 +14,10 @@
 #   LIVE_UNIVERSE_ID     optional: the live experience id, which new-show and new-on refuse (built in below)
 #   HOLD_FILE            optional: the list of switches new-on leaves off (dev-switch-hold.txt beside this script)
 #
-# Usage:  flags.sh show [old] | set <switch> true|false | clear <switch> | migrate | new-show | new-on
+#   DEV_KEY, LIVE_KEY    compare only: the Open Cloud keys for the dev and live experiences (each falls back to
+#                        ROBLOX_PUBLISH_KEY); DEV_UNIVERSE_ID is the dev experience id. Compare only reads.
+#
+# Usage:  flags.sh show [old] | set <switch> true|false | clear <switch> | migrate | new-show | new-on | compare
 #   show reads the one entry (a second or two). "show old" also compares each switch's own older entry (over a minute).
 #   clear takes the switch out, which puts it back at its default.
 #   migrate rebuilds the one entry from the older per-switch entries (set and clear do it when it is missing).
@@ -24,6 +27,9 @@
 #   "set <switch> false" keeps one off, and so does a line in the hold file. new-show lists what new-on would turn
 #   on and changes nothing. Both also name any test switch that is ON in dev (a split's own switch, or one the hold
 #   file keeps off; issue 1538). Both refuse the live experience: live switches change only on the owner's word.
+#   compare (issue 2309) reads the dev and the live entry (read only, nothing is written) and lists every switch whose
+#   effective value differs: ON in dev and not on in live (the go-live gap), then ON in live and not in dev. A switch
+#   that dev-switch-hold.txt keeps off, or a split test's own switch, shows its reason instead of counting as a gap.
 set -euo pipefail
 
 : "${ROBLOX_PUBLISH_KEY:?set ROBLOX_PUBLISH_KEY (docs/setup-guide.md step 8)}"
@@ -49,7 +55,7 @@ LIVE_UNIVERSE_ID=${LIVE_UNIVERSE_ID:-10778773655}
 HOLD_FILE=${HOLD_FILE:-$(dirname "$0")/dev-switch-hold.txt}
 
 usage() {
-	echo "usage: flags.sh show [old] | set <switch> true|false | clear <switch> | migrate | new-show | new-on" >&2
+	echo "usage: flags.sh show [old] | set <switch> true|false | clear <switch> | migrate | new-show | new-on | compare" >&2
 	echo "switches (LiveFlags.KEYS: src/shared/LiveFlags.luau and src/shared/LiveFlagSwitches/): ${KEYS[*]}" >&2
 	exit 2
 }
@@ -345,6 +351,71 @@ new-show | new-on)
 	else
 		echo "No test or split switch is on in dev."
 	fi
+	;;
+compare)
+	# Read only. Effective value of each switch in each experience: the entry's value, else its default.
+	DEV_ID=${DEV_UNIVERSE_ID:-$UNIVERSE_ID}
+	fetch_all() { # <universe id> <key> -> prints the entry's JSON object, "{}" when missing
+		local url=https://apis.roblox.com/cloud/v2/universes/$1/data-stores/$STORE/entries/$ALL
+		ROBLOX_PUBLISH_KEY=$2
+		UNIVERSE_ID=$1
+		call GET "$url"
+		if [ "$status" = 200 ]; then
+			jq -c 'if (.value | type) == "object" then .value else {} end' <<<"$body"
+		elif [ "$status" = 404 ]; then
+			echo '{}'
+		else
+			fail
+		fi
+	}
+	dev_json=$(fetch_all "$DEV_ID" "${DEV_KEY:-$ROBLOX_PUBLISH_KEY}")
+	live_json=$(fetch_all "$LIVE_UNIVERSE_ID" "${LIVE_KEY:-$ROBLOX_PUBLISH_KEY}")
+	[ "$DEV_ID" != "$LIVE_UNIVERSE_ID" ] || { echo "::error::compare needs two different experiences" >&2; exit 2; }
+	load_held
+	# the reason after "#" in the hold file, for a held switch
+	reason_of() { awk -v k="$1" '$1 == k { sub(/^[^#]*#[ \t]*/, ""); print; exit }' "$HOLD_FILE" 2>/dev/null; }
+	on_in() { # <json> <key> -> 0 when the switch is on there
+		local raw
+		raw=$(jq -c --arg k "$2" 'if has($k) then .[$k] else "(none)" end' <<<"$1")
+		case "$raw" in true) return 0 ;; false) return 1 ;; esac
+		starts_off "$2" && return 1
+		return 0
+	}
+	gap=() kept=() reverse=() same=0
+	for key in "${KEYS[@]}"; do
+		d=0 l=0
+		on_in "$dev_json" "$key" && d=1
+		on_in "$live_json" "$key" && l=1
+		if [ "$d" = 1 ] && [ "$l" = 0 ]; then
+			gap+=("$key")
+		elif [ "$d" = 0 ] && [ "$l" = 1 ]; then
+			reverse+=("$key")
+		else
+			same=$((same + 1))
+		fi
+		if [ "$d" = 0 ] && [ "$l" = 0 ] && { is_held "$key" || is_split "$key"; }; then kept+=("$key"); fi
+	done
+	echo "== dev ($DEV_ID) against live ($LIVE_UNIVERSE_ID), ${#KEYS[@]} switches, same in both: $same (read only)"
+	echo "-- ON in dev, not on in live (${#gap[@]}):"
+	for key in "${gap[@]}"; do
+		why=$(reason_of "$key")
+		echo "$key${why:+  # held in dev, on by hand: $why}"
+	done
+	echo "-- ON in live, not on in dev (${#reverse[@]}):"
+	for key in "${reverse[@]}"; do
+		why=$(reason_of "$key")
+		echo "$key${why:+  # $why}"
+	done
+	echo "-- Kept off in both on purpose (hold list or split test) (${#kept[@]}):"
+	for key in "${kept[@]}"; do
+		why=$(reason_of "$key")
+		echo "$key  # ${why:-split test, never turned on by itself}"
+	done
+	summary "### Switches, dev against live (read only)"
+	summary "- Same in both: $same. ON in dev, not on in live: **${#gap[@]}**. ON in live, not on in dev: **${#reverse[@]}**."
+	summary "- Go-live gap (ON in dev, not on in live): ${gap[*]:-none}"
+	summary "- ON in live, not on in dev: ${reverse[*]:-none}"
+	summary "- Kept off in both on purpose (hold list or split test): ${kept[*]:-none}"
 	;;
 *) usage ;;
 esac

@@ -569,6 +569,8 @@ function UI.init()
 	-- the coins (switch coinBand, issue 1464)
 	WindowKit.cover = HUD.setCoinsAway
 	WindowKit.coinText = HUD.coinAmount
+	-- (windowFit, issue 2310) a tab keeps its group's place
+	WindowKit.groupOf = require(script:WaitForChild("WindowTabs")).lead
 	local coinAmount = HUD.coinAmount()
 	if coinAmount then
 		coinAmount:GetPropertyChangedSignal("Text"):Connect(WindowKit.coinsChanged)

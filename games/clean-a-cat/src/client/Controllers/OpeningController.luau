@@ -531,8 +531,14 @@ local function play()
 	handle = scene
 	releaseHold = nil -- the scene has the camera now
 	sayStarted()
+	-- (cleanFunnels, issue 2304) onboarding_v3's truck_arrived and box_landed; the server logs them only where the
+	-- save stands, so a replay or a rejoin before the tap moves nothing
+	Remotes.event("ReportStep"):FireServer("truck_arrived")
 	-- (boxTip) "1/3 Open the box" once the box is down and the camera is back, while it is still shut
 	task.delay(TIP_OPEN_AFTER, function()
+		if handle == scene and boxState() == true then
+			Remotes.event("ReportStep"):FireServer("box_landed")
+		end
 		if handle == scene and boxState() == true and LiveFlags.isOn(TIP_FLAG) then
 			UI.setTip(TIP_OPEN)
 			openTipShown = true

@@ -45,6 +45,11 @@ Four checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `
 - **A character in a picture floats unless it is stood on the ground found under it:** a model's lowest point is not its pivot and the ground is not one height. Cast a ray down at its spot and put its lowest part there (`event_picture.py` `stand`, with a foot gap check); look level or a little down at characters, a wide lens from the floor distorts them (Derek, 2026-12-08). Outfits go on pets the way `Spa/PetOutfit.luau` does.
 - **Coplanar faces render black** in a path tracer; a squashed sphere may collide as a box; transparent parts may not show in a cut-out render.
 - **Roblox asset names have a length limit:** pass a short name on upload.
+- **The qa check's "floating" test passes two pieces that touch only each other.** For "nothing floating" run `python3 library/areas/model/tools/grounded.py <Name>`: it walks the exported Parts up from the ground and names any that nothing holds (issue 2343).
+- **The qa check counts hidden faces too.** Flat pieces laid on a board (a sign's picture) that all start at one depth inside it have their backs in one plane and fail as z-fighting; give each layer its own depth. To find a pair, copy the check's loop and print each pair's place (a model with 400 pairs had six causes).
+- **A new prop's manifest row and gate report after a partial build:** `python ../../../library/areas/model/tools/manifest_row.py <Name> [--render]` from the blender folder (issue 2340).
+- **The qa skill's `review_shots.py` needs a GPU (Workbench, EGL), which a cloud thread lacks.** Draw the Part model with `rbx_render.py` (Cycles on the CPU) instead; one random colour a part shows a loose piece as well.
+- **A door or lid that turns is its own object with its origin on the hinge** (`finalize(..., location=hinge)`); give it a strap that reaches the frame, or it touches nothing when shut (`advent.py`).
 - **The scratch disk fills** with worktrees and renders; a removal with a shell variable target is blocked, use literal paths.
 
 ## Files here
