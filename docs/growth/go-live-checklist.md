@@ -38,6 +38,8 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 ## 3. Switches on live: order and guards
 **Adding a switch line (since issue 2246):** a new switch's go-live line is a file of its own, `docs/growth/go-live/<key>.md`, holding that one line (copy `exampleFeature.md`). Read section 3 as the lines below plus every file in that folder. Never add a line to this file: GitHub's merge ignores `merge=union`, so two pull requests that each appended here conflicted every time one merged.
 
+**Batch of 2026-12-08 (issue 2270):** every switch merged that day, grouped in this section's order with the exact `flags.yml` runs, which need new servers and what is held back: [go-live-batch-2026-12-08.md](go-live-batch-2026-12-08.md).
+
 Run `flags.yml` one run at a time, `target` live, then `action: show` to confirm. Every live run that changes something needs `owner_go_ahead` set to Derek's own words; `show` needs none. The `key` input takes several names split by commas, so one run can set a whole group. After each group, a Review-QA smoke on live (join, one wash, rejoin) and a look at the console. Log the UTC minute of every switch in `docs/devlog.md` and tell Growth-Agent. The off switch of every one stays for rollback.
 
 Live already holds switches from earlier live builds: on 2026-12-08 `show` on live listed 178 on, 1 off (`catIdles`) and 323 never set (off by default). Run `show` on live first, skip what is already on, and never turn an old one off by accident while setting a group.
