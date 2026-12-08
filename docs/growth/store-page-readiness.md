@@ -7,7 +7,7 @@ Status of every game page item before Derek says go live. Nothing here has a pri
 | Icon (512 by 512) | Ready, passed the image gate | `store-page-uploads/1-icon` in the Growth-Agent shared folder, README says which file | Derek uploads icon A with the title; alternate icon E is held for an Experiments test after launch |
 | Detail page images (eight, 16 by 9) | Ready, passed the image gate | `store-page-uploads/2-detail-page-images`, README has the order | Derek uploads in the README order |
 | Home page thumbnails (four) | Ready, passed the image gate | `store-page-uploads/3-homepage-thumbnails` | Derek uploads all four; Roblox keeps the best per group |
-| Description with "cat spa" | Set on dev, read back matches (issue 892). Newer final text is in `description-research-2026-11-29.md` | Growth-Agent shared folder | Gameplay-Engineer sets the newer text on dev by key and reads it back; live only on Derek's word |
+| Description | Rewritten 2026-12-08 (issue 2254) after reading top games | `assets/clean-a-cat/store/description-2026-12-08.txt`, notes in `store-copy-2026-12-08/description.md` | Derek pastes it in Creator Hub and re-reads the saved page |
 | Title and genre | Title is Clean a Cat. Genre: Simulation with Tycoon as the subgenre unless Creator Hub lists an animal or pet care subgenre | `description-research-2026-11-29.md` | Derek picks in Creator Hub |
 | Maturity label (questionnaire) | Answers written, expected label Minimal | `docs/growth/maturity-questionnaire-answers.md` | Derek fills it in; it must be in before `crateShop` goes on live |
 | Paid random item odds | Shown in words before Buy (rule 9) | Crate window, `oddsLook`; policy check in `docs/reviews/` | Recheck the policy file once the live ids exist (go-live checklist 0.2) |
