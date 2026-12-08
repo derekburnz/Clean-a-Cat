@@ -24,6 +24,14 @@
 # request or a merge that only changes documents. Any change to a file the checks read gives a new hash, no marker,
 # and a full run. A marker kept by a run on main is seen by every pull request; one kept by a pull request only by
 # that pull request (GitHub's cache rule). If the cache cannot be read or written the jobs run in full.
+#
+# Quick and full (Derek, 2026-12-08, issue 2095: "I also don't want them running any longer than 3 minutes"; the UI
+# gate "as a batch overnight"). A pull request and a push to main run the QUICK set: the gate job, strict types, the
+# unit tests and the small rule checks, about two minutes. The FULL set adds the map check, the three line checks and
+# the UI gate on every size (about ten minutes). It runs every night on main (schedule), on any hand run (Run
+# workflow; the input `commit` checks an older commit of main), and it is required before live: each full pass keeps a
+# run artifact named full-check-passed-<sha>, and publish.yml refuses a live publish of a commit without one. Quick and
+# full passes keep separate markers, so a quick pass never lets a full run skip anything.
 name: check
 
 on:
@@ -32,6 +40,13 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, auto_merge_enabled]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: "Full sha of a main commit to check in full (empty: the tip). A live publish needs a full pass on its commit."
+        type: string
+        default: ""
+  schedule:
+    - cron: "17 8 * * *" # every night, 3:17 AM Eastern: the full set on main's tip
 
 permissions:
   contents: read
@@ -53,6 +68,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.commit }}
 
       - name: Hash the files the checks read
         id: inputs
@@ -181,9 +198,12 @@ jobs:
     outputs:
       hash: ${{ steps.inputs.outputs.hash }}
       skip: ${{ steps.passed.outputs.cache-hit == 'true' && 'true' || 'false' }}
+      full: ${{ steps.inputs.outputs.full }}
+      sha: ${{ steps.inputs.outputs.sha }}
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.commit }}
           filter: blob:none
           sparse-checkout: |
             games/clean-a-cat/tools/check-inputs.sh
@@ -196,6 +216,14 @@ jobs:
           hash=$(bash "$GAME_DIR/tools/check-inputs.sh")
           [ -n "$hash" ]
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # the full set on the nightly run and on hand runs; the quick set on pull requests and pushes
+          case "$GITHUB_EVENT_NAME" in
+          schedule | workflow_dispatch) echo "full=true" >> "$GITHUB_OUTPUT"; mode=full ;;
+          *) echo "full=false" >> "$GITHUB_OUTPUT"; mode=quick ;;
+          esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "This run checks $(git rev-parse --short HEAD) with the $mode set." >> "$GITHUB_STEP_SUMMARY"
 
       # A run started by hand (workflow_dispatch) never skips: it is how to ask for a full run. It still keeps its
       # marker at the end.
@@ -206,7 +234,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .check-passed
-          key: check-passed-tests-v2-${{ steps.inputs.outputs.hash }}
+          key: check-passed-tests-${{ steps.inputs.outputs.mode }}-v3-${{ steps.inputs.outputs.hash }}
           lookup-only: true
 
       - name: Say so when the tests are skipped
@@ -225,6 +253,8 @@ jobs:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.commit }}
 
       - uses: actions/setup-node@v5
         with:
@@ -255,7 +285,8 @@ jobs:
       # Issue 1803 item 16 (a one week trial from 2026-12-08): each spa plot with its street is walked from the spawn on
       # a 1 stud grid, and every place people stand and every station must be reachable; the self test blocks a line
       # mat and must see it reported. About 20 seconds each.
-      - name: Map check, every spa walkable
+      - name: Map check, every spa walkable (full set only)
+        if: needs.plan.outputs.full == 'true'
         run: node mapcheck.mjs && node mapcheck.mjs --selftest
 
       # Every gated UI size is on exactly one machine of the `ui` job below.
@@ -277,7 +308,8 @@ jobs:
       # - flat, with every switch dev has on: the flat models, drawn by Motion-FX's CustomerFigure. Every part must
       #   stay in its piece, every piece on its joint and the carrier on the hand, to rounding, through a walk in, a
       #   step up, a leave walked off and the owner waiting by the door.
-      - name: Line checks (jointed, flat as dev has them)
+      - name: Line checks (jointed, flat as dev has them; full set only)
+        if: needs.plan.outputs.full == 'true'
         timeout-minutes: 8
         run: node linechecks.mjs --quick
 
@@ -286,7 +318,7 @@ jobs:
   motion:
     name: Line check, flat customers, every effect running
     needs: plan
-    if: needs.plan.outputs.skip != 'true'
+    if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -294,6 +326,8 @@ jobs:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.commit }}
 
       - uses: actions/setup-node@v5
         with:
@@ -314,7 +348,7 @@ jobs:
   ui:
     name: UI gate, ${{ matrix.machine.name }}
     needs: plan
-    if: needs.plan.outputs.skip != 'true'
+    if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -335,6 +369,8 @@ jobs:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.commit }}
 
       - uses: actions/setup-node@v5
         with:
@@ -375,18 +411,26 @@ jobs:
           PLAN: ${{ needs.plan.result }}
           SKIP: ${{ needs.plan.outputs.skip }}
           HASH: ${{ needs.plan.outputs.hash }}
+          FULL: ${{ needs.plan.outputs.full }}
           QUICK: ${{ needs.quick.result }}
           MOTION: ${{ needs.motion.result }}
           UI: ${{ needs.ui.result }}
         run: |
           # parts-begin (tools/check-parts-test.sh runs these lines with every mix of results)
-          echo "plan: $PLAN (already passed: ${SKIP:-no answer}), types, unit tests and two line checks: $QUICK, third line check: $MOTION, UI gate: $UI"
+          echo "plan: $PLAN (already passed: ${SKIP:-no answer}, full set: ${FULL:-no answer}), types, unit tests and two line checks: $QUICK, third line check: $MOTION, UI gate: $UI"
           if [ "$PLAN" = success ] && [ "$SKIP" = true ] && [ "$QUICK" = skipped ] && [ "$MOTION" = skipped ] && [ "$UI" = skipped ]; then
-            echo "Green: the files the tests read (hash $HASH) already passed every test in an earlier run."
+            echo "Green: the files the tests read (hash $HASH) already passed this set in an earlier run."
+            [ "$FULL" = true ] && echo "full=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$PLAN" = success ] && [ "$SKIP" = false ] && [ -n "$HASH" ] && [ "$QUICK" = success ] && [ "$MOTION" = success ] && [ "$UI" = success ]; then
-            echo "Green: every part ran and passed."
+          if [ "$PLAN" = success ] && [ "$SKIP" = false ] && [ "$FULL" = true ] && [ -n "$HASH" ] && [ "$QUICK" = success ] && [ "$MOTION" = success ] && [ "$UI" = success ]; then
+            echo "Green: every part of the full set ran and passed."
+            echo "ran=true" >> "$GITHUB_OUTPUT"
+            echo "full=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$PLAN" = success ] && [ "$SKIP" = false ] && [ "$FULL" = false ] && [ -n "$HASH" ] && [ "$QUICK" = success ] && [ "$MOTION" = skipped ] && [ "$UI" = skipped ]; then
+            echo "Green: the quick set ran and passed (the line checks and the UI gate run nightly and before live)."
             echo "ran=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -405,4 +449,41 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .check-passed
-          key: check-passed-tests-v2-${{ needs.plan.outputs.hash }}
+          key: check-passed-tests-${{ needs.plan.outputs.full == 'true' && 'full' || 'quick' }}-v3-${{ needs.plan.outputs.hash }}
+
+      # A full pass, run or found, is what a live publish needs (publish.yml looks for this artifact by commit).
+      - name: Remember a full pass of this commit for live
+        if: steps.parts.outputs.full == 'true'
+        run: mkdir -p .full-pass && echo "${{ needs.plan.outputs.sha }}" > .full-pass/sha
+      - name: Keep it as a run artifact
+        if: steps.parts.outputs.full == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-check-passed-${{ needs.plan.outputs.sha }}
+          path: .full-pass
+          retention-days: 30
+          overwrite: true
+
+  # The nightly full set runs on main after the merges of the day, so a red one is news nobody watches for: it files
+  # one issue (or comments on the open one) for the review-qa area to take. Never on a pull request.
+  nightly-issue:
+    name: File an issue when the nightly full set fails
+    needs: [tests]
+    if: always() && github.event_name == 'schedule' && needs.tests.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Nightly full check failed on main"
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=qa&per_page=100" --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          body="The nightly full check set (UI gate on every size, line checks, map check) failed on main ${GITHUB_SHA:0:7}: $RUN_URL. Open the red job, fix it in a small PR. A live publish waits for a full pass."
+          if [ -n "$open" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="$body" >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" -f 'labels[]=qa' >/dev/null
+          fi
