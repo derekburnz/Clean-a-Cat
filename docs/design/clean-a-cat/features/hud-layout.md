@@ -46,9 +46,9 @@ Takeaways from those pictures, with suggested follow-up issues: shared folder `w
 - `UI/HUD/SideButtons.luau`: each button's `quick` place ("left", "top", "ad" or none), the Claim button (play gifts
   card), the pills in their own ScreenGui at `GuiService.TopbarInset`'s right end. Short screens put the five pictures
   3 across so they stay above the thumbstick.
-- `UI/WindowTabs.luau`: picture tabs in an open window's title band. A later window joins a group with one line in
-  `UI/init.luau`: the advent calendar (PR 2224) `WindowTabs.add("Checkin", "Advent", "Calendar", shown)`, Profile
-  (2192) `WindowTabs.add("Settings", "Profile", "Star", shown)`. Until then Daily is the check-in card and the gear
-  is Settings.
+- `UI/WindowTabs.luau`: picture tabs in an open window's title band, one line each in `UI/init.luau`. Cats: Index,
+  Pets, Looks (the tabbed Index of 2189 keeps them). Shop: Supplies. Claim: the free cat while it waits. Daily: the
+  advent calendar while it runs (`UI.setAdvent` marks the card). Quests keeps its own Pass and Awards tabs (2215).
+  Profile (2192) joins with `WindowTabs.add("Settings", "Profile", "Star", shown)` once its window exists.
 - The Map button is simply not placed with `hudQuick` on; the town map card's work (PR 2168, issues 2163, 2166,
   2125) is for the coordinator to close, and `townMap` can go off on dev with the flags workflow.

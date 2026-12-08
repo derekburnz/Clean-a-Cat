@@ -446,7 +446,8 @@ function UI.init()
 	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
 	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
-	-- Shop, the CatPass and Trophies in Quests, the free cat in Claim; required here to spare a top level local
+	-- Shop, the free cat in Claim, the advent calendar in Daily (the Quests window has its own Pass and Awards tabs);
+	-- required here to spare a top level local
 	do
 		local WindowTabs = require(script:WaitForChild("WindowTabs"))
 		local GiftRules = require(Shared:WaitForChild("GiftRules"))
@@ -465,8 +466,6 @@ function UI.init()
 		WindowTabs.add("Shop", "Shop", "Shop", always)
 		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", has("Supplies"))
 		WindowTabs.add("Quests", "Quests", "Quests", always)
-		WindowTabs.add("Quests", "CatPass", "Paw", has("CatPass"))
-		WindowTabs.add("Quests", "Achievements", "Crown", has("Achievements"))
 		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
 		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()
 			local player = Players.LocalPlayer
@@ -475,6 +474,11 @@ function UI.init()
 				and player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) ~= true
 		end)
 		WindowTabs.add("Checkin", "Checkin", "Calendar", always)
+		-- (advent) the calendar beside the daily check in while it runs; UI.setAdvent marks the card
+		WindowTabs.add("Checkin", "Advent", "BellsLitTree", function()
+			local frame: Frame? = windows.Advent
+			return frame ~= nil and frame:GetAttribute("Offered") == true
+		end)
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.waitingFrom(SideButtons.waiting)
 		WindowTabs.build(function(window: string)
@@ -483,7 +487,8 @@ function UI.init()
 		UI.onOpened(function(name: string)
 			local frame = windows[name]
 			if frame then
-				WindowTabs.show(name, frame)
+				-- (indexTabs) the tabbed Index stands in for the Cat Index, so it keeps the Cats group's tabs
+				WindowTabs.show(if name == "IndexTabs" then "CatIndex" else name, frame)
 			end
 		end)
 	end
@@ -696,6 +701,9 @@ function UI.setAdvent(shown: boolean, ready: boolean, card: any)
 	require(script:WaitForChild("EventBoothWindow")).setAdvent(shown, ready)
 	require(script:WaitForChild("AdventCard")).set(card)
 	local frame = windows.Advent
+	if frame then
+		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
+	end
 	if frame and frame.Visible and not shown then
 		frame.Visible = false
 	end
