@@ -40,6 +40,7 @@ export type State = {
 }
 
 local SCREEN_MARGIN = 64
+local MIN_TAP = 48 -- real px: the 44 px floor and a little for a window that has to shrink
 local ARM_SECONDS = 4 -- a price tapped once stays a tick this long
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("8BE38F"), Color3.fromHex("43B54A")
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE38A"), Color3.fromHex("FFC94D")
@@ -63,7 +64,7 @@ local SIZES = {
 		tile = Vector2.new(160, 214),
 		pic = 104,
 		button = 52,
-		shop = 470, -- the shop's scroll height
+		shop = 400, -- the shop's scroll height
 		gap = 12,
 	},
 	short = {
@@ -75,11 +76,11 @@ local SIZES = {
 		day = 60,
 		text = 22,
 		small = 19,
-		icon = 32,
+		icon = 28,
 		tile = Vector2.new(128, 176),
-		pic = 76,
+		pic = 64,
 		button = 48,
-		shop = 196,
+		shop = 184, -- one row of tiles, the rest a scroll away
 		gap = 8,
 	},
 }
@@ -157,7 +158,7 @@ local function picButton(
 ): TextButton
 	local b = Window.button(name, "", parent, top, bottom)
 	b.AutomaticSize = Enum.AutomaticSize.X
-	b.Size = UDim2.fromOffset(0, s.button)
+	b.Size = UDim2.fromOffset(s.button, s.button) -- never narrower than tall, so a picture alone is a full tap
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 12)
 	pad.Parent = b
@@ -190,6 +191,9 @@ local function buffChip(r: BellViewRules.Row, s: Sizes, parent: Instance, order:
 		icon(buffIcon, s.icon, chip, 1)
 		local label = words(buffText, s.small, chip, 2)
 		label.TextColor3 = Kit.GAIN_STRONG
+		local room = Instance.new("UIPadding") -- the words' outline and side bearings stay inside the chip
+		room.PaddingLeft, room.PaddingRight = UDim.new(0, 3), UDim.new(0, 4)
+		room.Parent = label
 		label.TextStrokeTransparency = 1
 		local edge = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
 		if edge then
@@ -349,7 +353,12 @@ function EventBoothWindow.refresh()
 		return
 	end
 	local scale, short = Kit.screenScale()
-	local s: Sizes = if short then SIZES.short else SIZES.full
+	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
+	-- every button at least MIN_TAP real px tall, and the rows and tiles grown to hold it
+	local tap = math.max(s.button, math.ceil(MIN_TAP / scale))
+	s.button = tap
+	s.day = tap + (if short then 0 else 8)
+	s.tile = Vector2.new(s.tile.X, 28 + s.pic + s.icon + tap)
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
 	local width = math.min(s.width, screen - SCREEN_MARGIN)
