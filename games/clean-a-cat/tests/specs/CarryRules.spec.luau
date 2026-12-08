@@ -53,18 +53,26 @@ return function()
 		it("asks inside the auto reach, which sits inside the server's own reach", function()
 			expect(CarryRules.AUTO_PLACE_REACH < CarryRules.PLACE_REACH).to.equal(true)
 			expect(CarryRules.AUTO_REARM_REACH > CarryRules.AUTO_PLACE_REACH).to.equal(true)
-			expect(CarryRules.autoPlace(at(CarryRules.AUTO_PLACE_REACH - 0.5), tub, true)).to.equal("place")
+			expect(CarryRules.autoPlace(at(CarryRules.AUTO_PLACE_REACH - 0.5), tub, true)).to.equal(
+				"place"
+			)
 		end)
 
 		it("never asks out of range", function()
-			expect(CarryRules.autoPlace(at(CarryRules.AUTO_PLACE_REACH + 0.5), tub, true)).to.equal(nil)
+			expect(CarryRules.autoPlace(at(CarryRules.AUTO_PLACE_REACH + 0.5), tub, true)).to.equal(
+				nil
+			)
 			expect(CarryRules.autoPlace(at(CarryRules.PLACE_REACH), tub, true)).to.equal(nil)
 		end)
 
 		it("never asks again for a cat it already asked for, until a step back out", function()
 			expect(CarryRules.autoPlace(at(1), tub, false)).to.equal(nil)
-			expect(CarryRules.autoPlace(at(CarryRules.AUTO_REARM_REACH - 0.5), tub, false)).to.equal(nil)
-			expect(CarryRules.autoPlace(at(CarryRules.AUTO_REARM_REACH + 0.5), tub, false)).to.equal("rearm")
+			expect(CarryRules.autoPlace(at(CarryRules.AUTO_REARM_REACH - 0.5), tub, false)).to.equal(
+				nil
+			)
+			expect(CarryRules.autoPlace(at(CarryRules.AUTO_REARM_REACH + 0.5), tub, false)).to.equal(
+				"rearm"
+			)
 		end)
 	end)
 

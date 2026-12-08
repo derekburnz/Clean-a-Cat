@@ -1162,7 +1162,11 @@ function CarryController.Start()
 			then
 				continue
 			end
-			local step = CarryRules.autoPlace((root :: BasePart).Position, SpaLayout.tubSpot().Position, auto.armed)
+			local step = CarryRules.autoPlace(
+				(root :: BasePart).Position,
+				SpaLayout.tubSpot().Position,
+				auto.armed
+			)
 			if step == "place" then
 				putIn()
 			elseif step == "rearm" then
