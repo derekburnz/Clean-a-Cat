@@ -4174,7 +4174,7 @@ function ScrubController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal("TubLook"):Connect(function()
 		if visit then
-			task.spawn(ScrubController.retub, visit) -- (issue 2069) the build ended: swap the room tub now
+			task.defer(ScrubController.retub, visit) -- (issue 2069) swap the room tub now, after LaunchFx has seen the change
 		end
 	end)
 	-- The plot placed or taken away: the tub moves to its new spot the way a switch flip does, by starting the
