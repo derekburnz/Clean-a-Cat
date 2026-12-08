@@ -172,6 +172,9 @@ export type Save = {
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.
+	spaHearts: { count: number, likers: { string } }?, -- (switch spaHearts, issue 2187) hearts other players gave this
+	-- spa: the count and the likers' keys (user ids as strings, newest last, at most SpaHeartRules.MAX_KEPT), kept on the
+	-- server and never sent to a client. Not in a new save; read with SpaHeartRules.clean.
 	achievements: { counts: { [string]: number }, tiers: { [string]: number }, worn: string? }?, -- (switch
 	-- achievements, issue 2184) tiered achievements: each track's count and tiers claimed, by AchievementRules track
 	-- key, and (achievementTitles) the worn title's TitleRules key. Not in a new save; nil until the switch is first on

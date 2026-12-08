@@ -572,6 +572,7 @@ LiveFlags.KEYS = {
 	"friendWash", -- (with visiting; issue 2059) a player at a Roblox friend's tub may hold its Help wash prompt and stay by the tub while a paw over it fills: the friend's first customer that helpers may take leaves with a clean cat, the friend gets the wash's coins as usual and the helper the same coins plus 2 Winter Bells during the event, at most 20 friend washes a day per helper (saved); friends only, never strangers or a spa closed to visitors (FriendWashRules, FriendWashService, FriendWashController); off by default
 	"achievements", -- (issue 2184) tiered achievements: six ongoing tracks (cats washed, great washes, coins earned, crates opened, very dirty cats, bows tied) whose tiers rise (10, 25, 50 washes and on, doubling after the listed ones); a tier reached waits for a tap on the Trophies card (HUD More tray, from 1 hour of play) and pays coins, a crate every fifth tier and 20 CatPass points (one a day); counting is server side from the first join; nothing opens by itself (AchievementRules, AchievementService, AchievementController, UI/AchievementCard); off by default
 	"achievementTitles", -- (issue 2184, with achievements) achievement titles: tiers 3, 5 and 7 of each track unlock a title (18); each owned title gives +1% of a pet perk (faster wash, patience, rare cats or faster helpers, never coins), the worn one +3%, +5% or +8% instead, all inside PerkRules caps with pets and the Cat Index; the worn title shows on the spa sign; tap a title on the Trophies card to wear it (TitleRules, AchievementService, PetService.perks, UI/AchievementCard, SpaSignController); off by default
+	"spaHearts", -- (issue 2187, Derek 2026-12-08) a small wooden heart sign at each spa's gate, beside its name sign, shows a heart picture and the spa's heart count; another player taps it once to like that spa (one like per player per spa, never their own, checked on the server; a repeat tap shows the filled heart and does nothing); no reward and never sold; the count and liker keys live in the owner's save (spaHearts) and no names or ids go to clients (SpaHeartRules, SpaHeartService, SpaHeartController; remotes LikeSpa and SpaHeartLiked); server and client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1115,6 +1116,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	friendWash = true,
 	achievements = true,
 	achievementTitles = true,
+	spaHearts = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
