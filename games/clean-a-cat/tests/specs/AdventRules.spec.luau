@@ -1,9 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local AdventRules = require(Shared.AdventRules)
-	local ChristmasRules = require(Shared.ChristmasRules)
-	local LiveFlags = require(Shared.LiveFlags)
+	local AdventRules = require(game:GetService("ReplicatedStorage").Shared.AdventRules)
+	local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 
 	local DAY = 86400
 	local START = ChristmasRules.START -- Sat 2026-12-12 20:00 UTC

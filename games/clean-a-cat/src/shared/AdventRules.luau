@@ -33,15 +33,15 @@ local DAY = 86400
 type Reward = CheckinRules.Reward
 
 local function coins(n: number): Reward
-	return table.freeze({ coins = n, text = `{n} coins` } :: Reward)
+	return { coins = n, text = `{n} coins` } :: Reward
 end
 
 local function supply(item: string, uses: number, name: string): Reward
-	return table.freeze({
+	return {
 		supplies = { { item = item, uses = uses } },
 		text = `{uses} {name}`,
 		short = `x{uses}`,
-	} :: Reward)
+	} :: Reward
 end
 
 local SHAMPOO, SOAP, BOMB = SupplyRules.SHAMPOO, SupplyRules.SOAP, SupplyRules.BOMB
