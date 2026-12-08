@@ -13,7 +13,12 @@
 -- (christmasEvent, issue 2149) The Winter Bells outfits and spa looks (ChristmasRules.ITEMS of kind outfit or theme)
 -- fill the same two slots. They are owned in the save's bellsItems, not in Pass.items: the server shows them to these
 -- rules through `withOwned`, and only while christmasEvent is on. The window lists one only once it is owned.
+-- (adventStar, issue 2225) A kept item (KEPT) is a look no shop sells: the advent calendar's star (AdventRules.STAR)
+-- is owned for good once door 24 is in the save's adventOpened. The server shows it to these rules through
+-- `withKept` while adventStar is on, and fills the theme slot with Model-Agent's CleanACat_Theme_AdventStar like any
+-- theme. The window lists it only once it is owned, so no one sees a star they can no longer get.
 
+local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 
@@ -39,12 +44,24 @@ PassWearRules.CHRISTMAS = table.freeze({
 	outfit = table.freeze(christmas.outfit),
 	theme = table.freeze(christmas.theme),
 }) :: { [string]: { string } }
--- Every outfit and theme the game has, in the order the window shows them: the free track's first, Christmas last.
+-- (adventStar) The kept looks by kind: owned for good from a calendar door, never sold. Listed after Christmas.
+PassWearRules.KEPT_FLAG = "adventStar"
+PassWearRules.KEPT = table.freeze({
+	outfit = table.freeze({}) :: { string },
+	theme = table.freeze({ AdventRules.STAR }) :: { string },
+}) :: { [string]: { string } }
+-- Every outfit and theme the game has, in the order the window shows them: the free track's first, Christmas and
+-- the kept looks last.
 local items: { [string]: { string } } = {
 	outfit = { "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" },
 	theme = { "Mint", "Peach", "Lilac" },
 }
 for kind, list in christmas do
+	for _, id in list do
+		table.insert(items[kind], id)
+	end
+end
+for kind, list in PassWearRules.KEPT do
 	for _, id in list do
 		table.insert(items[kind], id)
 	end
@@ -73,6 +90,7 @@ PassWearRules.NAMES = table.freeze({
 	Mint = "Mint walls",
 	Peach = "Peach walls",
 	Lilac = "Lilac walls",
+	AdventStar = "Advent star",
 }) :: { [string]: string }
 local ASSET_PREFIX = table.freeze({ outfit = "CleanACat_Outfit_", theme = "CleanACat_Theme_" }) :: {
 	[string]: string,
@@ -120,6 +138,38 @@ function PassWearRules.withOwned(pass: CatPassRules.Pass, bellsItems: { string }
 	for _, id in bellsItems do
 		for _, kind in PassWearRules.KINDS do
 			if PassWearRules.isChristmas(kind, id) then
+				items[key(kind, id)] = true
+			end
+		end
+	end
+	local view = table.clone(pass) :: any
+	view.items = items
+	view.wear = pass.wear
+	return view :: CatPassRules.Pass
+end
+
+-- (adventStar) Whether `item` is a kept look (KEPT): owned only from a calendar door.
+function PassWearRules.isKept(kind: string, item: string): boolean
+	local items = PassWearRules.KEPT[kind]
+	return items ~= nil and table.find(items, item) ~= nil
+end
+
+-- (adventStar) The kept looks a save's advent doors give: the star once door 24 is opened. `opened` is a cleaned
+-- AdventRules opened list.
+function PassWearRules.kept(opened: { number }): { string }
+	if AdventRules.ownsStar(opened) then
+		return { AdventRules.STAR }
+	end
+	return {}
+end
+
+-- (adventStar) `pass` as these rules should see it with the kept looks `ids` owned too, as `withOwned` does for the
+-- Winter Bells items: a copy of its items plus those, and the same wear table, so a `set` on the view changes `pass`.
+function PassWearRules.withKept(pass: CatPassRules.Pass, ids: { string }): CatPassRules.Pass
+	local items = table.clone(pass.items)
+	for _, id in ids do
+		for _, kind in PassWearRules.KINDS do
+			if PassWearRules.isKept(kind, id) then
 				items[key(kind, id)] = true
 			end
 		end
