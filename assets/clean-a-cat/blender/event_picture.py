@@ -1,5 +1,5 @@
 """The Roblox event page picture for Winter Bells (#2280): the snowy town ring at night as the game shows it, with
-the big lit tree, the string lights, falling snow, winter townsfolk, a few cats and Jingle the event pet.
+the big lit tree, the string lights, falling snow, winter townsfolk, rare cats, and pets in the event's limited time outfits round Jingle, the event pet.
 
     python event_picture.py <out folder> [--draft]
 
@@ -27,35 +27,68 @@ import rbx_render as R  # noqa: E402
 
 W, H = 1920, 1080
 NAME = "CleanACat_Event_Winter"
-CAM_FROM = (0.0, 2.6, -56.0)   # low on the square's south walk, looking up at the tree
-LOOK_AT = (0.0, 22.0, 0.0)
-LENS = 17.5
+CAM_FROM = (0.0, 3.3, -95.0)   # just over the cats' heads on the south side, far enough for the whole tree
+LOOK_AT = (0.0, 20.0, 0.0)
+LENS = 26.0
 
-# Who stands in front (asset, x, z, yaw towards the camera, scale). Townsfolk wear their Winter Bells looks; the
-# cats sit at the game's own size; Jingle is the event pet.
+# Who stands in front: (asset, x, z, yaw towards the camera, scale, outfit). One row on the snow south of the
+# square: pets in the Winter Bells outfits (the event shop's limited time things) round Jingle, the event pet, and
+# two rare cats. Behind them the townsfolk in their Winter Bells looks. Every foot is put on the ground under it.
 CAST = (
-    ("CleanACat_NPC_Townsfolk_MoWinter", -9.6, -39.5, 12, 1.0),
-    ("CleanACat_NPC_Townsfolk_BeaWinter", 9.4, -39.0, -14, 1.0),
-    ("CleanACat_NPC_Townsfolk_PipWinter", -19.0, -32.0, 22, 1.0),
-    ("CleanACat_NPC_Townsfolk_TheoWinter", 19.5, -31.0, -24, 1.0),
-    ("CleanACat_Cat_Biscuit_Sit", -4.6, -43.0, 10, 1.7),
-    ("CleanACat_Cat_Bubblegum_Sit", 4.9, -43.3, -12, 1.7),
-    ("CleanACat_Pet_Jingle", 0.3, -45.0, 0, 1.5),
-    ("CleanACat_Cat_Blueberry_Sit", -14.0, -36.0, 18, 1.7),
-    ("CleanACat_Cat_Caramel_Sit", 14.2, -35.5, -20, 1.7),
+    ("CleanACat_Pet_Jingle", 0.0, -78.4, 0, 1.5, "KnitScarf"),
+    ("CleanACat_Pet_Halo", -2.9, -78.1, 8, 1.5, "ElfHat"),
+    ("CleanACat_Pet_Dragon", 2.9, -78.1, -8, 1.5, "ReindeerAntlers"),
+    ("CleanACat_Cat_Glacier_Sit", -5.8, -77.8, 12, 2.0, None),
+    ("CleanACat_Cat_Peppermint_Sit", 5.8, -77.8, -12, 2.0, None),
+    ("CleanACat_Pet_King", -8.7, -78.1, 16, 1.5, "SnowflakeCollar"),
+    ("CleanACat_Pet_Solstice", 8.7, -78.1, -16, 1.5, "SantaHat"),
+    ("CleanACat_NPC_Townsfolk_MoWinter", -7.4, -72.0, 14, 1.0, None),
+    ("CleanACat_NPC_Townsfolk_BeaWinter", 7.4, -72.0, -14, 1.0, None),
+    ("CleanACat_NPC_Townsfolk_PipWinter", -12.4, -73.0, 24, 1.0, None),
+    ("CleanACat_NPC_Townsfolk_TheoWinter", 12.4, -73.0, -24, 1.0, None),
 )
-GROUND = 0.75  # the square's top
 
 
-def scene_items():
+def dressed(name, outfit):
+    """The model's parts at its own pivot, wearing `outfit` the way Spa/PetOutfit.luau puts it on: the outfit's
+    OutfitSlot on the head's OutfitHead or OutfitNeck, a Head outfit in place of the pet's own head prop."""
+    ps = R.placed(name)
+    if not outfit:
+        return ps
+    asset = "CleanACat_Outfit_" + outfit
+    wear = R.attrs(asset).get("Wear", "Head")
+    head = next(p for p in ps if "Outfit" + wear in p["atts"])
+    if wear == "Head":
+        ps = [p for p in ps if "_Prop" not in p["path"] and "_Prop" not in p["name"]]
+    fit = R.placed(asset)
+    base = next(p for p in fit if "OutfitSlot" in p["atts"])
+    move = head["m"] @ head["atts"]["Outfit" + wear] @ np.linalg.inv(base["m"] @ base["atts"]["OutfitSlot"])
+    for p in fit:
+        p["m"] = move @ p["m"]
+    return ps + fit
+
+
+def stand(ps, x, z, yaw, k, ground):
+    """Scale `ps` by k about the pivot, turn it and put its lowest point on `ground` at (x, z)."""
+    turn = np.eye(4)
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    turn[:3, :3] = [[c, 0, s], [0, 1, 0], [-s, 0, c]]
+    low = 1e9
+    for p in ps:
+        p["m"] = turn @ R._scale_about(p["m"], k, np.zeros(3))
+        p["size"] = p["size"] * k
+        if p["alpha"] > 0.35:
+            half = np.abs(p["m"][1, :3]) @ (p["size"] / 2)   # the part's box, half its height in the world
+            low = min(low, p["m"][1, 3] - half)
+    for p in ps:
+        p["m"][:3, 3] += (x, ground - low, z)
+    return ps
+
+
+def town_items():
     hide = ("Barrier", "Bubbles", "Screen")   # walls nobody sees, the fountain's bubbles stop in winter
     ring = [p for p in R.item("CleanACat_Area_TownRing") if not any(k in p["name"] for k in hide)]
-    items = [ring, R.item("CleanACat_Area_TownWinter")]
-    for name, x, z, yaw, k in CAST:
-        if not os.path.exists(os.path.join(R.RBX, name + ".model.json")):
-            raise SystemExit("missing model " + name)
-        items.append(R.item(name, at=(x, GROUND, z), yaw=yaw, scale=k))
-    return items
+    return [ring, R.item("CleanACat_Area_TownWinter")]
 
 
 def render_raw(path, draft=False):
@@ -79,9 +112,10 @@ def render_raw(path, draft=False):
 
     mats = {False: material("flat", 0.0), True: material("neon", 1.9)}
     meshes = {}
-    for p in [q for group in scene_items() for q in group]:
+
+    def add(p):
         if p["alpha"] <= 0.35:
-            continue
+            return
         size = p["size"].copy()
         if p["shape"] == "ball":
             size[:] = size.min()
@@ -97,6 +131,33 @@ def render_raw(path, draft=False):
         ob.matrix_world = mathutils.Matrix((R._SWAP @ p["m"] @ np.diag([size[0], size[1], size[2], 1.0])).tolist())
         ob.color = R._linear(p["color"], 1.0)
         scene.collection.objects.link(ob)
+
+    for group in town_items():
+        for p in group:
+            add(p)
+    # the ground under each of the cast: a ray straight down onto the town as built
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    held = []   # added after the last ray, so no ray lands on a neighbour
+    for name, x, z, yaw, k, outfit in CAST:
+        hit, where, *_ = scene.ray_cast(deps, mathutils.Vector((x, -z, 5.0)), mathutils.Vector((0, 0, -1)))
+        if not hit:
+            raise SystemExit("no ground under " + name)
+        stood = stand(dressed(name, outfit), x, z, yaw, k, where.z)
+        # the floating gate (skill blender-asset-qa): the lowest part must touch the ground under it
+        worst = 9.0
+        for p in stood:
+            bottom = p["m"][1, 3] - np.abs(p["m"][1, :3]) @ (p["size"] / 2)
+            if p["alpha"] > 0.35 and bottom < where.z + 0.05:
+                ok, under, *_ = scene.ray_cast(deps, mathutils.Vector((p["m"][0, 3], -p["m"][2, 3], 5.0)),
+                                               mathutils.Vector((0, 0, -1)))
+                worst = min(worst, abs(bottom - under.z) if ok else 9.0)
+        print("grounded", name, "ground", round(where.z, 2), "foot gap", round(worst, 3))
+        if worst > 0.01:
+            raise SystemExit(name + " floats or sinks: " + str(round(worst, 3)))
+        held.extend(stood)
+    for p in held:
+        add(p)
 
     def at(v):
         return mathutils.Vector((v[0], -v[2], v[1]))
@@ -127,8 +188,8 @@ def render_raw(path, draft=False):
     # tree's own warm light on the square
     light("SUN", "moon", 1.6, (0.62, 0.7, 1.0), rot=(58, 0, 215), angle=math.radians(6))
     light("SUN", "fill", 0.45, (0.86, 0.8, 1.0), rot=(72, 0, -8), angle=math.radians(30))
-    light("POINT", "tree", 5000, (1.0, 0.82, 0.55), where=(0, 16, -22), shadow_soft_size=6)
-    light("POINT", "faces", 700, (1.0, 0.9, 0.82), where=(0, 7, -54), shadow_soft_size=5)
+    light("POINT", "tree", 9000, (1.0, 0.82, 0.55), where=(0, 18, -30), shadow_soft_size=6)
+    light("POINT", "faces", 450, (1.0, 0.9, 0.82), where=(0, 9, -93), shadow_soft_size=4)
 
     world = bpy.data.worlds.new("w")
     scene.world = world

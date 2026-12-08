@@ -42,6 +42,7 @@ Four checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `
 - **A Blender look is not a Roblox look.** Measure fits on the exported Part models; get a Studio look before calling a fit good.
 - **A client prop under Workspace with `CanQuery` off** is invisible to part queries, so a view that hides clutter by query keeps it.
 - **Generated files clash on merge** (manifest, gate report): merge main, take main's header, put your rows back. Revert files that only changed by timestamp.
+- **A character in a picture floats unless it is stood on the ground found under it:** a model's lowest point is not its pivot and the ground is not one height. Cast a ray down at its spot and put its lowest part there (`event_picture.py` `stand`, with a foot gap check); look level or a little down at characters, a wide lens from the floor distorts them (Derek, 2026-12-08). Outfits go on pets the way `Spa/PetOutfit.luau` does.
 - **Coplanar faces render black** in a path tracer; a squashed sphere may collide as a box; transparent parts may not show in a cut-out render.
 - **Roblox asset names have a length limit:** pass a short name on upload.
 - **The scratch disk fills** with worktrees and renders; a removal with a shell variable target is blocked, use literal paths.

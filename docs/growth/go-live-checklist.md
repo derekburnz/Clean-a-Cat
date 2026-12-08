@@ -26,7 +26,7 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 | Item | Owner | Notes |
 |---|---|---|
 | Live passes and products, then their live ids in `Passes.luau` and `Products.luau` | Gameplay-Engineer (store-setup run, live target) | After the live ids are in, the product name must match the in game card ("Spa Starter Pack"). Passes cannot be deleted: create only after the code is merged. The live 3x Coins pass (`TripleCoins`, live id still 0 in `Passes.luau` on 2026-12-06) must exist before `coinLadder` or `coinOffer` goes on, and the 2x Coins price Derek picked for `coinOffer` (issue 1807) is set on Roblox, never in code. |
-| Server size six | Derek (Creator Hub, game settings) | |
+| Server size six | Derek (Creator Hub, game settings) | Done 2026-12-08 (issue 2300): dev was 6, live was 50 and is now 6, set with `store-setup.yml` action `server-size` on Derek's words. |
 | Private servers: price set once | Derek | A later change cancels every active private server. Plus subscribers get access without paying. |
 | Notification string and experience secret on live | Gameplay-Engineer | Live only on Derek's word. A live `notify-key` install or string needs `owner_go_ahead` (since PR 1482); `action: check` needs none. `longBuildOffer`, `notifyAsk` and `pillBell` wait on this. |
 | Maturity questionnaire | Derek | Must be in before `crateShop` goes on live; it declares the paid random items. Answers: `docs/growth/maturity-questionnaire-answers.md`. |

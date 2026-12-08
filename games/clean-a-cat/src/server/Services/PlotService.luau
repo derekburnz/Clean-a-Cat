@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlotSlotRules = require(Shared:WaitForChild("PlotSlotRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StandRules = require(Shared:WaitForChild("StandRules"))
 local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
@@ -444,36 +445,46 @@ local function refresh()
 	end
 end
 
--- Gives the player the lowest free slot. A full street (more players than plots) leaves them without one: they
--- see the room's spots, and the server size should match PLOT_COUNT so this never happens.
+local function isHere(player: Player): boolean
+	return player.Parent == Players
+end
+
+-- Gives the player their own plot: the lowest free slot (PlotSlotRules.claim, issue 2300), never one another player
+-- holds. The server size is PLOT_COUNT, so a full street should not happen; if it does (a leaver not yet released),
+-- the joiner waits a moment for a free plot and is then sent off with a plain message, never given a shared spa.
 local function assign(player: Player)
-	if SpaLayout.slotOf(player) ~= nil then
-		return
-	end
-	for slot = 1, SpaLayout.PLOT_COUNT do
-		if owners[slot] == nil then
-			owners[slot] = player
+	local deadline = os.clock() + PlotSlotRules.FULL_WAIT_SECONDS
+	while isHere(player) do
+		-- claim and the write below never yield, so no release or other claim can come between them
+		local slot = PlotSlotRules.claim(owners, player, SpaLayout.PLOT_COUNT, isHere)
+		if slot ~= nil then
 			player:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, slot)
 			if street then
 				setRespawn(player, spawnFor(slot))
 			end
+			local character = player.Character
+			if character then -- spawned before the slot was given (it waited for a free plot): bring them over
+				task.defer(moveToPlot, player, character)
+			end
 			return
 		end
+		if os.clock() >= deadline then
+			warn(
+				`[PlotService] all {SpaLayout.PLOT_COUNT} plots are taken; sent a joiner off (server size is above the plot count)`
+			)
+			player:Kick(PlotSlotRules.FULL_TEXT)
+			return
+		end
+		task.wait(1)
 	end
-	warn(`[PlotService] all {SpaLayout.PLOT_COUNT} plots are taken; set the server size to match`)
 end
 
 local function release(player: Player)
 	standSpot[player] = nil
-	for slot, owner in owners do
-		if owner == player then
-			owners[slot] = nil
-		end
-	end
+	PlotSlotRules.release(owners, player)
 end
 
 local function onPlayer(player: Player)
-	assign(player)
 	-- Whatever sets the slot (assign, or a test that changes it by hand), the next spawn is in that plot.
 	player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(function()
 		local slot = SpaLayout.slotOf(player)
@@ -485,6 +496,8 @@ local function onPlayer(player: Player)
 		character:WaitForChild("HumanoidRootPart", 5)
 		task.defer(moveToPlot, player, character)
 	end)
+	-- after the hooks above; it may wait on a full street, so it runs on its own (a free plot is given at once)
+	task.spawn(assign, player)
 	local character = player.Character
 	if character then
 		task.defer(moveToPlot, player, character)
