@@ -79,7 +79,14 @@ local function onEvent(player: Player, name: string, value: number?)
 	end
 end
 
-local function onEconomy(player: Player, currency: string, flow: string, _type: string, _sku: string, amount: number)
+local function onEconomy(
+	player: Player,
+	currency: string,
+	flow: string,
+	_type: string,
+	_sku: string,
+	amount: number
+)
 	if currency == "coins" and flow == "source" then
 		add(player, "coins", amount)
 	end
@@ -119,11 +126,17 @@ local function onRequest(player: Player)
 	local badges = save.badges
 	local facts: ProfileRules.Facts = {
 		playSeconds = Telemetry.played(player) or save.playSeconds or 0,
-		badgeWashes = if type(badges) == "table" and type(badges.washes) == "number" then badges.washes else 0,
+		badgeWashes = if type(badges) == "table" and type(badges.washes) == "number"
+			then badges.washes
+			else 0,
 		pets = if type(save.pets) == "table" then #save.pets else 0,
 		builds = countTrue(save.stations),
 	}
-	NetService.fire(player, ProfileRules.REMOTE, ProfileRules.view(player.DisplayName, recordOf(save), facts))
+	NetService.fire(
+		player,
+		ProfileRules.REMOTE,
+		ProfileRules.view(player.DisplayName, recordOf(save), facts)
+	)
 end
 
 function ProfileService.Init(_services: { [string]: any }) end

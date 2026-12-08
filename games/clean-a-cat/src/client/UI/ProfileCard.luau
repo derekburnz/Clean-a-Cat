@@ -177,7 +177,11 @@ local function drawTabs(p: Parts, s: Sizes)
 		local on = t.key == tab
 		t.button.Size = UDim2.fromOffset(s.tabW, h)
 		t.button.TextSize = s.tabText
-		gradient(t.button, if on then TAB_ON_TOP else TAB_OFF_TOP, if on then TAB_ON_BOTTOM else TAB_OFF_BOTTOM)
+		gradient(
+			t.button,
+			if on then TAB_ON_TOP else TAB_OFF_TOP,
+			if on then TAB_ON_BOTTOM else TAB_OFF_BOTTOM
+		)
 		t.button.TextColor3 = if on then Kit.INK else Kit.WHITE
 		t.button.TextStrokeTransparency = if on then 1 else 0
 	end
@@ -192,7 +196,8 @@ local function draw(p: Parts)
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	local pad = UDim.new(0, s.pad)
-	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom = pad, pad, pad, pad
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		pad, pad, pad, pad
 
 	-- the head: face, name, tabs
 	local headH = math.max(s.head, tapSize(s.tabH) + 16)
@@ -304,7 +309,8 @@ function ProfileCard.build(root: GuiObject): Frame
 	row.Parent = tabRow
 	local tabs: { Tab } = {}
 	for index, spec in { { key = "all", text = "All time" }, { key = "week", text = "This week" } } do
-		local button = Window.button(`Tab_{spec.key}`, spec.text, tabRow, TAB_OFF_TOP, TAB_OFF_BOTTOM)
+		local button =
+			Window.button(`Tab_{spec.key}`, spec.text, tabRow, TAB_OFF_TOP, TAB_OFF_BOTTOM)
 		button.LayoutOrder = index
 		button.Activated:Connect(function()
 			ProfileCard.showTab(spec.key)

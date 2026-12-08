@@ -27,22 +27,26 @@ return function()
 			end
 		end)
 
-		it("starts an old save at 0 and keeps all time but not the week when the week turns", function()
-			local fresh = ProfileRules.clean(nil, 10)
-			expect(fresh.week).to.equal(10)
-			expect(next(fresh.all)).to.equal(nil)
-			ProfileRules.add(fresh, "washes", 3)
-			local saved = { week = fresh.week, all = fresh.all, wk = fresh.wk, later = true }
-			local same = ProfileRules.clean(saved, 10)
-			expect(same.all.washes).to.equal(3)
-			expect(same.wk.washes).to.equal(3)
-			local next_ = ProfileRules.clean(saved, 11)
-			expect(next_.all.washes).to.equal(3)
-			expect(next_.wk.washes).to.equal(nil)
-		end)
+		it(
+			"starts an old save at 0 and keeps all time but not the week when the week turns",
+			function()
+				local fresh = ProfileRules.clean(nil, 10)
+				expect(fresh.week).to.equal(10)
+				expect(next(fresh.all)).to.equal(nil)
+				ProfileRules.add(fresh, "washes", 3)
+				local saved = { week = fresh.week, all = fresh.all, wk = fresh.wk, later = true }
+				local same = ProfileRules.clean(saved, 10)
+				expect(same.all.washes).to.equal(3)
+				expect(same.wk.washes).to.equal(3)
+				local next_ = ProfileRules.clean(saved, 11)
+				expect(next_.all.washes).to.equal(3)
+				expect(next_.wk.washes).to.equal(nil)
+			end
+		)
 
 		it("adds up, keeps the best stars and ignores unknown keys and bad numbers", function()
-			local record = ProfileRules.clean({ all = { washes = 0 / 0, coins = math.huge, newer = 5 } }, 1)
+			local record =
+				ProfileRules.clean({ all = { washes = 0 / 0, coins = math.huge, newer = 5 } }, 1)
 			expect(record.all.washes).to.equal(0)
 			expect(record.all.coins).to.equal(0)
 			expect(record.all.newer).to.equal(5) -- a newer server's counter is kept
@@ -59,25 +63,28 @@ return function()
 			expect(record.all.washes).to.equal(0)
 		end)
 
-		it("reads time, pets and builds from the save and washes from the badges when higher", function()
-			local record = ProfileRules.clean(nil, 1)
-			ProfileRules.add(record, "washes", 2)
-			ProfileRules.add(record, "pets", 1)
-			local view = ProfileRules.view("Me", record, {
-				playSeconds = facts.playSeconds,
-				badgeWashes = 40,
-				pets = facts.pets,
-				builds = facts.builds,
-			})
-			expect(view.name).to.equal("Me")
-			expect(view.all.seconds).to.equal(3725)
-			expect(view.all.washes).to.equal(40)
-			expect(view.week.washes).to.equal(2)
-			expect(view.all.pets).to.equal(4)
-			expect(view.week.pets).to.equal(1)
-			expect(view.all.builds).to.equal(6)
-			expect(view.week.friendWashes).to.equal(0)
-		end)
+		it(
+			"reads time, pets and builds from the save and washes from the badges when higher",
+			function()
+				local record = ProfileRules.clean(nil, 1)
+				ProfileRules.add(record, "washes", 2)
+				ProfileRules.add(record, "pets", 1)
+				local view = ProfileRules.view("Me", record, {
+					playSeconds = facts.playSeconds,
+					badgeWashes = 40,
+					pets = facts.pets,
+					builds = facts.builds,
+				})
+				expect(view.name).to.equal("Me")
+				expect(view.all.seconds).to.equal(3725)
+				expect(view.all.washes).to.equal(40)
+				expect(view.week.washes).to.equal(2)
+				expect(view.all.pets).to.equal(4)
+				expect(view.week.pets).to.equal(1)
+				expect(view.all.builds).to.equal(6)
+				expect(view.week.friendWashes).to.equal(0)
+			end
+		)
 
 		it("writes time, stars and big numbers the short way", function()
 			expect(ProfileRules.text("seconds", 844)).to.equal("14m 04s")

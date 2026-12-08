@@ -52,7 +52,13 @@ ProfileRules.KINDS = table.freeze({
 export type Tile = { key: string, icon: string, label: string, top: Color3, bottom: Color3 }
 
 local function tile(key: string, icon: string, label: string, top: string, bottom: string): Tile
-	return { key = key, icon = icon, label = label, top = Color3.fromHex(top), bottom = Color3.fromHex(bottom) }
+	return {
+		key = key,
+		icon = icon,
+		label = label,
+		top = Color3.fromHex(top),
+		bottom = Color3.fromHex(bottom),
+	}
 end
 
 -- In order, left to right then down; each tile's picture is a HUD Icons name. Pictures first: the label is small.
