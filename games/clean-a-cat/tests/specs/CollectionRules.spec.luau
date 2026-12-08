@@ -49,7 +49,9 @@ return function()
 				for _, early in { true, false } do
 					for _, reward in CatPassRules.rewards(season, CatPassRules.PAID, early) do
 						if reward.item and (reward.kind == "outfit" or reward.kind == "theme") then
-							expect(CollectionRules.PASS_FREE[CatPassRules.itemKey(reward)]).to.equal(nil)
+							expect(CollectionRules.PASS_FREE[CatPassRules.itemKey(reward)]).to.equal(
+								nil
+							)
 						end
 					end
 				end
@@ -92,9 +94,9 @@ return function()
 					end)(),
 					big
 				)
-				expect(index.rarer + CollectionRules.CAP <= PerkRules.cap("rarer", big, false) + 1e-9).to.equal(
-					true
-				)
+				expect(
+					index.rarer + CollectionRules.CAP <= PerkRules.cap("rarer", big, false) + 1e-9
+				).to.equal(true)
 			end
 		end)
 
@@ -122,18 +124,23 @@ return function()
 			expect(done.icon).to.equal(BellViewRules.BUFF_ICON.rarer)
 		end)
 
-		it("shows the booth's outfits and looks with the collection share, the pet with none", function()
-			for _, row in BellViewRules.rows({}, 0, true) do
-				if row.pet then
-					expect(row.buffText).to.equal(nil)
-				else
-					expect(row.buffIcon).to.equal(BellViewRules.BUFF_ICON.rarer)
-					expect(row.buffText).to.equal("+0.4%")
+		it(
+			"shows the booth's outfits and looks with the collection share, the pet with none",
+			function()
+				for _, row in BellViewRules.rows({}, 0, true) do
+					if row.pet then
+						expect(row.buffText).to.equal(nil)
+					else
+						expect(row.buffIcon).to.equal(BellViewRules.BUFF_ICON.rarer)
+						expect(row.buffText).to.equal("+0.4%")
+					end
 				end
+				-- switch off: each item's old buff, as before
+				local first = BellViewRules.rows({}, 0, false)[1]
+				expect(first.buffIcon).to.equal(
+					BellViewRules.BUFF_ICON[ChristmasRules.ITEMS[1].buff :: string]
+				)
 			end
-			-- switch off: each item's old buff, as before
-			local first = BellViewRules.rows({}, 0, false)[1]
-			expect(first.buffIcon).to.equal(BellViewRules.BUFF_ICON[ChristmasRules.ITEMS[1].buff :: string])
-		end)
+		)
 	end)
 end

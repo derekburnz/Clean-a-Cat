@@ -226,7 +226,9 @@ function PassWearService.Start()
 		refresh(player)
 	end)
 	Players.PlayerRemoving:Connect(clearTheme)
-	for _, flag in { PassWearRules.FLAG, CatPassRules.FLAG, ChristmasRules.FLAG, CollectionRules.FLAG } do
+	for _, flag in
+		{ PassWearRules.FLAG, CatPassRules.FLAG, ChristmasRules.FLAG, CollectionRules.FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
 	end
