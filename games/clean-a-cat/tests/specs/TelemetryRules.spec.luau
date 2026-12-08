@@ -223,13 +223,18 @@ return function()
 			)
 		end)
 
-		it("logs a funnel try step only when it is later, and later steps only after step 1", function()
-			expect(TelemetryRules.later(0, 1)).to.equal(true)
-			expect(TelemetryRules.later(3, 3)).to.equal(false)
-			expect(TelemetryRules.later(3, 2)).to.equal(false)
-			expect(TelemetryRules.tabEntered({}, "starter_v1", 1)).to.equal(true)
-			expect(TelemetryRules.tabEntered({}, "starter_v1", 2)).to.equal(false)
-			expect(TelemetryRules.tabEntered({ ["starter_v1:1"] = true }, "starter_v1", 2)).to.equal(true)
-		end)
+		it(
+			"logs a funnel try step only when it is later, and later steps only after step 1",
+			function()
+				expect(TelemetryRules.later(0, 1)).to.equal(true)
+				expect(TelemetryRules.later(3, 3)).to.equal(false)
+				expect(TelemetryRules.later(3, 2)).to.equal(false)
+				expect(TelemetryRules.tabEntered({}, "starter_v1", 1)).to.equal(true)
+				expect(TelemetryRules.tabEntered({}, "starter_v1", 2)).to.equal(false)
+				expect(TelemetryRules.tabEntered({ ["starter_v1:1"] = true }, "starter_v1", 2)).to.equal(
+					true
+				)
+			end
+		)
 	end)
 end

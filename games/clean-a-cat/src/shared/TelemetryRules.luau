@@ -333,7 +333,8 @@ TelemetryRules.SHOP_REPORTS = table.freeze({
 	"tab",
 	"info",
 })
-local shopReportSteps: { [string]: string } = { opened = "shop_opened", tab = "tab_viewed", info = "item_info" }
+local shopReportSteps: { [string]: string } =
+	{ opened = "shop_opened", tab = "tab_viewed", info = "item_info" }
 TelemetryRules.SHOP_REPORT_STEPS = table.freeze(shopReportSteps)
 TelemetryRules.STARTER = "starter_v1"
 TelemetryRules.STARTER_FLAG = "starterFunnel"
@@ -370,7 +371,11 @@ end
 
 -- A once per save tab may log step `step` only after its step 1 (so a save that missed the start never shows as a
 -- step with no first).
-function TelemetryRules.tabEntered(logged: { [string]: boolean }, funnel: string, step: number): boolean
+function TelemetryRules.tabEntered(
+	logged: { [string]: boolean },
+	funnel: string,
+	step: number
+): boolean
 	return step == 1 or logged[`{funnel}:1`] == true
 end
 

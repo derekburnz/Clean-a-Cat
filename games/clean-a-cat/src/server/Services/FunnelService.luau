@@ -125,10 +125,18 @@ local function washStep(player: Player, name: string)
 		washes[player] = attempt
 	end
 	local watch = watches[player]
-	advance(player, attempt, TelemetryRules.WASH_FLAG, TelemetryRules.WASH, TelemetryRules.WASH_STEPS, step, {
-		deviceOf(player),
-		if watch and watch.first then "first_session" else "later_session",
-	})
+	advance(
+		player,
+		attempt,
+		TelemetryRules.WASH_FLAG,
+		TelemetryRules.WASH,
+		TelemetryRules.WASH_STEPS,
+		step,
+		{
+			deviceOf(player),
+			if watch and watch.first then "first_session" else "later_session",
+		}
+	)
 	if step == #TelemetryRules.WASH_STEPS then
 		washes[player] = nil
 	end
