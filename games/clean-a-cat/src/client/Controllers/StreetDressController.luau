@@ -60,7 +60,7 @@ local function plan(name: string): (string?, CFrame?)
 			ReplicatedStorage:GetAttribute(SpaLayout.BIG_ATTRIBUTE) == true,
 			ReplicatedStorage:GetAttribute(SpaLayout.INSIDE_ATTRIBUTE) == true
 		)
-		return closed, CFrame.new(SpaLayout.slotPivot(slot))
+		return closed, SpaLayout.slotFrame(slot)
 	end
 	if name == "Stall" then
 		return StreetDressRules.STALL_ASSET, streetSpot(StreetDressRules.STALL_SPOT)

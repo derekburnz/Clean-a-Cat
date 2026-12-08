@@ -95,6 +95,14 @@ export type Save = {
 	-- server that knows them loads the save (SaveKeep, issue 1469). Not in a new save.
 	codesUsed: { string }?, -- (switch codes, issue 1769) the store codes this save has used, the newest CodeRules.USED_MAX;
 	-- nil in a save that never used one
+	returnGift: boolean?, -- (switch returnGift, issue 2055) true once the come back tomorrow crate was given; nil before
+	-- (switch christmasEvent, issue 2051; ChristmasRules) Winter Bells: the bells held, today's bells day (UTC day,
+	-- earned today, gift taken, event days played, presents given), the shop items owned and whether the bells left
+	-- at the end were turned into coins. All nil in a save that never played the event.
+	bells: number?,
+	bellsDay: { [string]: any }?,
+	bellsItems: { string }?,
+	bellsEnded: boolean?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)

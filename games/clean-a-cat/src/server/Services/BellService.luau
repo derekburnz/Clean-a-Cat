@@ -1,0 +1,233 @@
+--!strict
+-- BellService: Winter Bells on the server (ChristmasRules, issue 2051), behind christmasEvent and only between its
+-- dates on the server's clock. Bells are earned by playing: BellService.earn(player, source, count) is called by
+-- SpaService (hand washes), QuestService (daily and weekly quests), GuideService (Next goals) and HotelService (stays
+-- collected), each capped by today's DAILY_CAP. Three remotes, each checked and rate limited:
+--   ClaimBellGift()        today's GIFT, once a UTC day
+--   BuyBellItem(id)        one ChristmasRules item for its bells, once each; Jingle goes into the pen
+--   ClaimBellPresent(id)   a waiting day 7, 14 or 21 present: one of the cheapest items not owned, free
+-- The Workspace attribute ON_ATTRIBUTE says the event runs; Player attributes show the bells, today's earnings and
+-- what waits. After the event, the first load turns left over bells into coins once (bellsEnded).
+-- Nothing here costs Robux and nothing is random.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+local DataService = require(script.Parent:WaitForChild("DataService"))
+local NetService = require(script.Parent:WaitForChild("NetService"))
+local PetService = require(script.Parent:WaitForChild("PetService"))
+local SpaService = require(script.Parent:WaitForChild("SpaService"))
+local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+local WalletService = require(script.Parent:WaitForChild("WalletService"))
+
+local BellService = {}
+
+local TICK_SECONDS = 30
+
+local function running(): boolean
+	return ChristmasRules.running(LiveFlags.isOn(ChristmasRules.FLAG), os.time())
+end
+
+-- The save's bells day moved to today, kept in the save.
+local function dayOf(save: any): ChristmasRules.Day
+	local day = ChristmasRules.today(save.bellsDay, os.time())
+	save.bellsDay = day
+	return day
+end
+
+local function bellsOf(save: any): number
+	return if type(save.bells) == "number" then math.max(0, math.floor(save.bells)) else 0
+end
+
+-- Puts the player's bells, today's earnings and what waits at the booth on their Player attributes.
+local function show(player: Player)
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	if not running() then
+		player:SetAttribute(ChristmasRules.BELLS_ATTRIBUTE, nil)
+		player:SetAttribute(ChristmasRules.EARNED_ATTRIBUTE, nil)
+		player:SetAttribute(ChristmasRules.GIFT_ATTRIBUTE, nil)
+		player:SetAttribute(ChristmasRules.PRESENT_ATTRIBUTE, nil)
+		return
+	end
+	local day = dayOf(save)
+	player:SetAttribute(ChristmasRules.BELLS_ATTRIBUTE, bellsOf(save))
+	player:SetAttribute(ChristmasRules.EARNED_ATTRIBUTE, day.earned)
+	player:SetAttribute(ChristmasRules.GIFT_ATTRIBUTE, not day.gift)
+	player:SetAttribute(ChristmasRules.PRESENT_ATTRIBUTE, ChristmasRules.presentsWaiting(day) > 0)
+end
+
+local function add(player: Player, save: any, amount: number, sku: string)
+	if amount <= 0 then
+		return
+	end
+	save.bells = bellsOf(save) + amount
+	Telemetry.economy(player, "bells", "source", amount, save.bells, "Gameplay", sku)
+end
+
+-- Adds the bells `count` tasks of `source` (a ChristmasRules.EARN key) pay, within today's cap. Does nothing while
+-- the event is not running.
+function BellService.earn(player: Player, source: string, count: number?)
+	local each = ChristmasRules.EARN[source]
+	if each == nil or not running() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local day = dayOf(save)
+	local amount = ChristmasRules.capped(day, each * math.max(0, count or 1))
+	if amount <= 0 then
+		return
+	end
+	day.earned += amount
+	add(player, save, amount, `bells_{source}`)
+	show(player)
+end
+
+local function onGift(player: Player, ...: unknown)
+	if select("#", ...) > 0 or not running() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local day = dayOf(save)
+	if day.gift then
+		return
+	end
+	day.gift = true
+	add(player, save, ChristmasRules.GIFT, "bells_gift")
+	show(player)
+	Telemetry.event(player, "bell_gift", ChristmasRules.GIFT)
+end
+
+-- Gives item `entry` to the player: its id in the owned list, and Jingle into the pen. False when it can't be given.
+local function give(
+	player: Player,
+	save: any,
+	owned: { string },
+	entry: ChristmasRules.Item
+): boolean
+	if entry.kind == "pet" and not PetService.givePet(player, entry.id, 1) then
+		return false
+	end
+	table.insert(owned, entry.id)
+	save.bellsItems = owned
+	return true
+end
+
+local function onBuy(player: Player, rawId: unknown)
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local owned = ChristmasRules.cleanOwned(save.bellsItems)
+	local bells = bellsOf(save)
+	if not ChristmasRules.canBuy(running(), rawId, owned, bells) then
+		return
+	end
+	local entry = ChristmasRules.itemOf(rawId) :: ChristmasRules.Item
+	-- bells leave the save first, so a failed give puts them back and nothing is paid twice
+	local left = bells - entry.price
+	save.bells = left
+	if not give(player, save, owned, entry) then
+		save.bells = bells
+		return
+	end
+	Telemetry.economy(player, "bells", "sink", entry.price, left, "Shop", entry.id)
+	show(player)
+	NetService.fire(player, "BellItems", owned)
+end
+
+local function onPresent(player: Player, rawId: unknown)
+	if not running() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local day = dayOf(save)
+	if ChristmasRules.presentsWaiting(day) <= 0 then
+		return
+	end
+	local owned = ChristmasRules.cleanOwned(save.bellsItems)
+	local choice: ChristmasRules.Item? = nil
+	for _, entry in ChristmasRules.presentChoices(owned) do
+		if entry.id == rawId then
+			choice = entry
+		end
+	end
+	if choice == nil or not give(player, save, owned, choice) then
+		return
+	end
+	day.presents += 1
+	Telemetry.event(player, "bell_present", 1, { choice.id })
+	show(player)
+	NetService.fire(player, "BellItems", owned)
+end
+
+-- After the event: left over bells become coins, once.
+local function settleEnd(player: Player, save: any)
+	if not ChristmasRules.ended(os.time()) or save.bellsEnded == true then
+		return
+	end
+	local bells = bellsOf(save)
+	save.bellsEnded = true
+	if bells <= 0 then
+		return
+	end
+	local coins = bells * ChristmasRules.COINS_PER_BELL
+	save.bells = 0
+	save.coins += coins
+	Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", "bells_to_coins")
+	WalletService.show(player)
+	NetService.notice(player, `Your bells turned into {coins} coins!`, "info", "Coins")
+end
+
+local function onLoaded(player: Player, save: any)
+	settleEnd(player, save)
+	show(player)
+	if save.bellsItems ~= nil then
+		NetService.fire(player, "BellItems", ChristmasRules.cleanOwned(save.bellsItems))
+	end
+end
+
+function BellService.Init(_services: { [string]: any }) end
+
+function BellService.Start()
+	NetService.on("ClaimBellGift", { perSecond = 1, burst = 2 }, onGift)
+	NetService.on("BuyBellItem", { perSecond = 1, burst = 3 }, onBuy)
+	NetService.on("ClaimBellPresent", { perSecond = 1, burst = 2 }, onPresent)
+	DataService.onLoaded:Connect(onLoaded)
+	-- SpaService.washed fires only for a cat washed by hand, so helpers' washes pay no bells
+	SpaService.washed:Connect(function(player: Player)
+		BellService.earn(player, "wash", 1)
+	end)
+	-- the event opens and closes on the clock, so the attribute and the players' counts follow it
+	task.spawn(function()
+		local was: boolean? = nil
+		while true do
+			local now = running()
+			if now ~= was then
+				was = now
+				Workspace:SetAttribute(ChristmasRules.ON_ATTRIBUTE, now)
+				for _, player in Players:GetPlayers() do
+					show(player)
+				end
+			end
+			task.wait(TICK_SECONDS)
+		end
+	end)
+end
+
+return BellService

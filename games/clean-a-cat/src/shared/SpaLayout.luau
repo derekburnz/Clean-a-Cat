@@ -21,7 +21,8 @@
 --                                                face into the spa, where the player spawns (#169)
 --   SpaLayout.spawnSpot(slot): CFrame            where a character in plot `slot` spawns (feet, facing)
 --   SpaLayout.place(name, onPlot, slot?)         the pure part: (position, yaw) from the tables below; specs
---   SpaLayout.slotPivot(slot)                    where plot `slot`'s pivot goes; specs
+--   SpaLayout.slotPivot(slot)                    where plot `slot`'s pivot goes on the street; specs
+--   SpaLayout.slotFrame(slot)                    plot `slot`'s frame in the placed layout (townRing turns it)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -40,6 +41,20 @@ SpaLayout.PIVOT_POSITION = Vector3.new(-5, 0, -10)
 -- PIVOT_POSITION; the others go out on both sides (2 right, 3 left, 4 further right...). Placeholder values until
 -- design sets the server size (it must match the experience's max players) and Model-Agent the spacing.
 SpaLayout.PLOT_COUNT = 6
+-- Switch townRing (issue 2047, Derek 2026-12-08: "a better town layout for the 6 spa's ... a new map thats easier to
+-- navigate"; spec docs/design/clean-a-cat/features/town-map.md), off by default. With it on and Model-Agent's
+-- CleanACat_Area_TownRing in the game, PlotService places the town (Bubble Square, the fountain, the paths and the
+-- ground) with its pivot at RING_CENTRE instead of the street, and the six plots stand on a ring RING_RADIUS studs
+-- from it, one every 60 degrees, each turned so its street side (-Z) faces the fountain: slot 1 south (+Z, where
+-- slot 1 stands on the street today, so it does not move), then clockwise seen from above (slot 2 to the west, -X).
+-- The ReplicatedStorage attribute RING_ATTRIBUTE says the ring is the placed layout; every spot, pivot and table
+-- position then goes through slotFrame, so it turns with its plot.
+SpaLayout.RING_FLAG = "townRing"
+SpaLayout.RING_ASSET = "CleanACat_Area_TownRing"
+SpaLayout.RING_NAME = "Town" -- Workspace.SpaPlots.Town
+SpaLayout.RING_ATTRIBUTE = "TownRing"
+SpaLayout.RING_RADIUS = 150
+SpaLayout.RING_CENTRE = Vector3.new(-5, 0, -160) -- PIVOT_POSITION less RING_RADIUS on Z: slot 1 stays put
 SpaLayout.PLOT_SPACING = 44
 SpaLayout.PLOTS_FOLDER = "SpaPlots" -- Workspace.SpaPlots.Plot<slot>
 SpaLayout.SLOT_ATTRIBUTE = "SpaPlot" -- Player attribute: the player's slot, 1 to PLOT_COUNT
@@ -415,11 +430,44 @@ function SpaLayout.spacing(): number
 	return SpaLayout.spacingFor(SpaLayout.big(), SpaLayout.wide())
 end
 
--- Where plot `slot`'s pivot goes: slot 1 at PIVOT_POSITION, then one step right, one left, two right...
+-- Where plot `slot`'s pivot goes on the street: slot 1 at PIVOT_POSITION, then one step right, one left, two right...
 function SpaLayout.slotPivot(slot: number): Vector3
 	local steps = slot // 2
 	local side = if slot % 2 == 0 then 1 else -1
 	return SpaLayout.PIVOT_POSITION + Vector3.new(side * steps * SpaLayout.spacing(), 0, 0)
+end
+
+-- (townRing) Plot `slot`'s pivot and yaw: on the ring RING_RADIUS from RING_CENTRE, slot 1 south, then clockwise
+-- seen from above, turned so the plot's -Z faces the centre; on the street its slotPivot, unturned. Pure, with no
+-- CFrame, so the cloud specs run it.
+function SpaLayout.slotPose(slot: number, ring: boolean): (Vector3, number)
+	if ring then
+		local angle = -(slot - 1) * math.pi / 3
+		return SpaLayout.RING_CENTRE
+			+ Vector3.new(math.sin(angle), 0, math.cos(angle)) * SpaLayout.RING_RADIUS,
+			angle
+	end
+	return SpaLayout.slotPivot(slot), 0
+end
+
+-- `v` turned `yaw` radians about Y, as CFrame.Angles(0, yaw, 0) turns it. Pure.
+function SpaLayout.turn(v: Vector3, yaw: number): Vector3
+	if yaw == 0 then
+		return v
+	end
+	local c, s = math.cos(yaw), math.sin(yaw)
+	return Vector3.new(v.X * c + v.Z * s, v.Y, -v.X * s + v.Z * c)
+end
+
+-- Whether the ring is the placed layout (townRing on and its town in the game; PlotService says so).
+function SpaLayout.ring(): boolean
+	return ReplicatedStorage:GetAttribute(SpaLayout.RING_ATTRIBUTE) == true
+end
+
+-- Plot `slot`'s frame in the placed layout: its pivot, turned on the ring. Plots, signs and closed spas go here.
+function SpaLayout.slotFrame(slot: number): CFrame
+	local pivot, yaw = SpaLayout.slotPose(slot, SpaLayout.ring())
+	return CFrame.new(pivot) * CFrame.Angles(0, yaw, 0)
 end
 
 -- A spot's world position and yaw from the tables: plot `slot`'s (default 1) while it is placed, else the
@@ -431,7 +479,8 @@ function SpaLayout.place(name: string, onPlot: boolean, slot: number?): (Vector3
 	end
 	local plot = SpaLayout.plotSpot(name)
 	if plot then
-		return SpaLayout.slotPivot(slot or 1) + plot.position, plot.yaw
+		local pivot, yaw = SpaLayout.slotPose(slot or 1, SpaLayout.ring())
+		return pivot + SpaLayout.turn(plot.position, yaw), plot.yaw + yaw
 	end
 	return nil, 0
 end
@@ -577,6 +626,9 @@ local function spotIn(name: string, slot: number?): CFrame
 			SpaLayout.inside()
 		)
 	if onPlot then
+		-- the shifts are in the plot's own axes: on the ring the plot is turned
+		local _, yaw = SpaLayout.slotPose(slot :: number, SpaLayout.ring())
+		shift = SpaLayout.turn(shift, yaw)
 		local attachment = placedAttachment(name, slot :: number)
 		if attachment then
 			return attachment.WorldCFrame + shift
@@ -700,7 +752,7 @@ function SpaLayout.counterSpot(prefix: string, index: number, slot: number): CFr
 	-- the plot's own table (its Attachments may not have replicated yet); the small plot has no counter
 	local spot = if SpaLayout.big() then SpaLayout.plotSpot(`{prefix}{index}`) else nil
 	if spot then
-		return CFrame.new(SpaLayout.slotPivot(slot) + spot.position) * CFrame.Angles(0, spot.yaw, 0)
+		return SpaLayout.slotFrame(slot) * CFrame.new(spot.position) * CFrame.Angles(0, spot.yaw, 0)
 	end
 	return nil
 end

@@ -406,4 +406,49 @@ return function()
 			expect(door.position.Z).to.equal(inside("SpotDoorSign").position.Z)
 		end)
 	end)
+
+	describe("SpaLayout townRing (issue 2047)", function()
+		it("ships behind a switch that starts off", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(table.find(LiveFlags.KEYS, SpaLayout.RING_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.RING_FLAG]).to.equal(true)
+		end)
+
+		it("keeps slot 1 where the street has it, facing the same way", function()
+			local pivot, yaw = SpaLayout.slotPose(1, true)
+			expect((pivot - SpaLayout.PIVOT_POSITION).Magnitude < 1e-6).to.equal(true)
+			expect(yaw).to.equal(0)
+		end)
+
+		it("puts every plot on the ring, its street side facing the fountain", function()
+			for slot = 1, SpaLayout.PLOT_COUNT do
+				local pivot, yaw = SpaLayout.slotPose(slot, true)
+				local out = pivot - SpaLayout.RING_CENTRE
+				expect(math.abs(out.Magnitude - SpaLayout.RING_RADIUS) < 1e-6).to.equal(true)
+				expect(math.abs(out.Y) < 1e-6).to.equal(true)
+				-- the plot's -Z, turned, points at the centre
+				local front = SpaLayout.turn(Vector3.new(0, 0, -1), yaw)
+				expect((front + out.Unit).Magnitude < 1e-6).to.equal(true)
+			end
+		end)
+
+		it("goes clockwise seen from above: slot 2 to the west, slot 4 north", function()
+			expect(SpaLayout.slotPose(2, true).X < SpaLayout.RING_CENTRE.X).to.equal(true)
+			expect(SpaLayout.slotPose(4, true).Z < SpaLayout.RING_CENTRE.Z).to.equal(true)
+			expect(SpaLayout.slotPose(6, true).X > SpaLayout.RING_CENTRE.X).to.equal(true)
+		end)
+
+		it("leaves the street's plots unturned with the ring off", function()
+			for slot = 1, SpaLayout.PLOT_COUNT do
+				local pivot, yaw = SpaLayout.slotPose(slot, false)
+				expect(pivot).to.equal(SpaLayout.slotPivot(slot))
+				expect(yaw).to.equal(0)
+			end
+		end)
+
+		it("turns a plot spot a quarter round the way CFrame.Angles does", function()
+			local v = SpaLayout.turn(Vector3.new(1, 2, 0), math.pi / 2)
+			expect((v - Vector3.new(0, 2, -1)).Magnitude < 1e-6).to.equal(true)
+		end)
+	end)
 end

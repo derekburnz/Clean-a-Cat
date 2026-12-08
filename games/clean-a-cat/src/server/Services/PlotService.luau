@@ -68,7 +68,7 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 	plot:SetAttribute("Slot", slot)
 	-- With streaming on, every plot stays on every client, so the spots are always there to read.
 	plot.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	plot:PivotTo(CFrame.new(SpaLayout.slotPivot(slot)))
+	plot:PivotTo(SpaLayout.slotFrame(slot))
 	anchorAll(plot)
 	plot.Parent = folder
 	-- The props, each on its spot. A missing prop asset is skipped; the spot stays empty.
@@ -292,24 +292,39 @@ local function place()
 		end
 		return
 	end
+	-- (switch townRing, issue 2047) the town ring instead of the street, when it is on and its town is in the game
+	local town = if assets then assets:FindFirstChild(SpaLayout.RING_ASSET) else nil
+	local useRing = LiveFlags.isOn(SpaLayout.RING_FLAG) and town ~= nil and town:IsA("Model")
+	if LiveFlags.isOn(SpaLayout.RING_FLAG) and not useRing then
+		warn(
+			`[PlotService] townRing is on but {SpaLayout.RING_ASSET} is missing; placing the street`
+		)
+	end
 	-- said before anything is placed, so every spot and pivot below (and on every client) follows the same street
+	ReplicatedStorage:SetAttribute(SpaLayout.RING_ATTRIBUTE, useRing)
 	ReplicatedStorage:SetAttribute(SpaLayout.BIG_ATTRIBUTE, useBig)
 	ReplicatedStorage:SetAttribute(SpaLayout.WIDE_ATTRIBUTE, useWide or useInside)
 	ReplicatedStorage:SetAttribute(SpaLayout.INSIDE_ATTRIBUTE, useInside)
 	local folder = Instance.new("Folder")
 	folder.Name = SpaLayout.PLOTS_FOLDER
-	local streetAsset = (assets :: Instance):FindFirstChild(
-		if useInside
-			then SpaLayout.INSIDE_STREET_ASSET
-			elseif useWide then SpaLayout.WIDE_STREET_ASSET
-			elseif useBig then SpaLayout.BIG_STREET_ASSET
-			else SpaLayout.STREET_ASSET
-	)
+	local streetAsset = if useRing
+		then town
+		else (assets :: Instance):FindFirstChild(
+			if useInside
+				then SpaLayout.INSIDE_STREET_ASSET
+				elseif useWide then SpaLayout.WIDE_STREET_ASSET
+				elseif useBig then SpaLayout.BIG_STREET_ASSET
+				else SpaLayout.STREET_ASSET
+		)
 	if streetAsset and streetAsset:IsA("Model") then
 		local streetModel = (streetAsset :: Model):Clone() :: Model
-		streetModel.Name = "Street"
+		streetModel.Name = if useRing then SpaLayout.RING_NAME else "Street"
 		streetModel.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-		streetModel:PivotTo(CFrame.new(SpaLayout.slotPivot(1)))
+		streetModel:PivotTo(
+			if useRing
+				then CFrame.new(SpaLayout.RING_CENTRE)
+				else CFrame.new(SpaLayout.slotPivot(1))
+		)
 		anchorAll(streetModel)
 		streetModel.Parent = folder
 		local floor = Workspace:FindFirstChild(FLOOR_NAME)
@@ -332,6 +347,7 @@ end
 
 local function remove()
 	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, false)
+	ReplicatedStorage:SetAttribute(SpaLayout.RING_ATTRIBUTE, false)
 	ReplicatedStorage:SetAttribute(SpaLayout.BIG_ATTRIBUTE, false)
 	ReplicatedStorage:SetAttribute(SpaLayout.WIDE_ATTRIBUTE, false)
 	ReplicatedStorage:SetAttribute(SpaLayout.INSIDE_ATTRIBUTE, false)
