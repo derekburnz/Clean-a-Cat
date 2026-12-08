@@ -1,8 +1,7 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local RareShoutRules = require(Shared.RareShoutRules)
-	local ToastRules = require(Shared.ToastRules)
+	local RareShoutRules = require(game:GetService("ReplicatedStorage").Shared.RareShoutRules)
+	local ToastRules = require(game:GetService("ReplicatedStorage").Shared.ToastRules)
 
 	local function petRarity(name: string): string?
 		return if name == "Blaze" then "Legendary" elseif name == "Mochi" then "Common" else nil
@@ -45,15 +44,13 @@ return function()
 			expect(
 				parse({ kind = "rare", who = "<b>x</b>", what = "Blaze", sort = "pet", tag = "" })
 			).to.equal(nil)
-			expect(
-				parse({
-					kind = "rare",
-					who = string.rep("a", 21),
-					what = "Blaze",
-					sort = "pet",
-					tag = "",
-				})
-			).to.equal(nil)
+			expect(parse({
+				kind = "rare",
+				who = string.rep("a", 21),
+				what = "Blaze",
+				sort = "pet",
+				tag = "",
+			})).to.equal(nil)
 			expect(parse({ kind = "rare", who = "Ana", what = "Blaze", sort = "pet" })).to.equal(
 				nil
 			)
