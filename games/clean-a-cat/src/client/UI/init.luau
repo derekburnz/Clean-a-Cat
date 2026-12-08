@@ -484,6 +484,8 @@ function UI.init()
 	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
 	-- (helperLooks, issue 1747) a hired helper's look and smock colour, from their row in Helpers
 	windows.HelperLook = require(script:WaitForChild("HelperLookCard")).build(root)
+	-- (townStall, issue 2050) the Travelling Stall's card, from the stall's hand prompt
+	windows.Stall = require(script:WaitForChild("StallCard")).build(root)
 	-- (townMap, issue 2047) the town map from the Map button, and the Home button while away; required here to spare a
 	-- local
 	windows.TownMap = require(script:WaitForChild("TownMapCard")).build(root, playerGui)
@@ -1317,6 +1319,16 @@ end
 -- (streetBoard, issue 1767) the street board's words for its window (BoardController).
 function UI.setBoard(board: any)
 	require(script:WaitForChild("BoardWindow")).set(board)
+end
+
+-- (townStall, issue 2050) the Travelling Stall card's state (a StallCard.State, TownStallController).
+function UI.setStall(stall: any)
+	require(script:WaitForChild("StallCard")).set(stall)
+end
+
+-- (townStall) fn(slot) when a stall slot's buy is confirmed.
+function UI.onStallBuy(fn: (slot: string) -> ())
+	require(script:WaitForChild("StallCard")).onBuy(fn)
 end
 
 -- (codes, issue 1769) fn(text) when the Codes tab's Redeem is pressed.
