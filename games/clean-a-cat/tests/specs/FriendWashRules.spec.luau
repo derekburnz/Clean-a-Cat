@@ -59,10 +59,12 @@ return function()
 
 		it("skips cats kept for the owner", function()
 			expect(FriendWashRules.pick({})).to.equal(nil)
-			expect(FriendWashRules.pick({
-				{ kind = "A", reserved = true },
-				{ kind = "B", reserved = false },
-			})).to.equal(2)
+			expect(
+				FriendWashRules.pick({
+					{ kind = "A", reserved = true },
+					{ kind = "B", reserved = false },
+				})
+			).to.equal(2)
 			expect(FriendWashRules.pick({ { kind = "A", reserved = true } })).to.equal(nil)
 		end)
 
