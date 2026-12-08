@@ -21,9 +21,12 @@ local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local SettingsRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 local SettledRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettledRules"))
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
+local HudSize = require(script.Parent.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
@@ -48,6 +51,8 @@ local QUICK_GAP = 8 -- design px between pictures
 local QUICK_ROW_GAP = 6 -- design px between rows: the word sits on the picture, so no caption room
 local QUICK_ICON = 0.9 -- of the picture's square
 local QUICK_CAPTION = 19 -- design px
+-- (switch hudSize, issue 2216) the player's HUD size scales the quick menu's pictures, words and gaps; set in redrawQuick
+local hudFactor = 1
 local PILL_H = 44 -- real px, as tall as Roblox's own top bar buttons
 local PILL_ICON = 32 -- real px
 local PILL_TEXT = 17 -- real px
@@ -609,7 +614,8 @@ local function dress(entry: Button, look: string, size: number)
 		entry.iconBox.Size = UDim2.fromOffset(picture, picture)
 		caption.AnchorPoint = Vector2.new(0.5, 1)
 		caption.Position = UDim2.new(0.5, 0, 1, 2)
-		caption.TextSize = QUICK_CAPTION
+		-- (hudSize) words shrink with Small but never grow: a longer word under a big picture runs off the edge
+		caption.TextSize = math.floor(QUICK_CAPTION * math.min(hudFactor, 1) + 0.5)
 		caption.Visible = true
 		entry.alert.Position = UDim2.new(1, -6, 0, 6)
 		entry.alert.Size = UDim2.fromOffset(26, 26)
@@ -665,12 +671,16 @@ end
 local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short: boolean)
 	scale.Scale = screenScale
 	trayOpen = false
-	local size = if short then QUICK_SHORT else QUICK_FULL
+	-- (hudSize) Small, Normal or Large; a picture never under the 44 px tap
+	local hudSize = HudSize.get()
+	hudFactor = SettingsRules.hudScale(hudSize)
+	local size =
+		SettingsRules.quickSize(if short then QUICK_SHORT else QUICK_FULL, hudSize, screenScale)
 	local across = if short then 3 else 2 -- a short screen's 3 by 2 stays above the thumbstick
 	for _, line in lines do
 		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 		if list then
-			list.Padding = UDim.new(0, QUICK_GAP)
+			list.Padding = UDim.new(0, math.floor(QUICK_GAP * hudFactor + 0.5))
 		end
 	end
 	local entries = table.clone(buttons)
@@ -733,7 +743,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	end
 	local stack = r:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if stack then
-		stack.Padding = UDim.new(0, QUICK_ROW_GAP)
+		stack.Padding = UDim.new(0, math.floor(QUICK_ROW_GAP * hudFactor + 0.5))
 	end
 	local room = captionRoom
 	if room then
@@ -1498,6 +1508,7 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 
 	row, rowScale = frame, scale
 	SideButtons.onChanged(redraw)
+	HudSize.onChanged(redraw) -- (hudSize) the player's pick, or the switch
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

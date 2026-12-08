@@ -9,16 +9,28 @@ export type Settings = {
 	sounds: number, -- 0..1, the Sounds slider
 	lessShake: boolean, -- calmer cat motion and bursts (with Roblox's Reduced Motion, through UI/Comfort)
 	lessSparkle: boolean, -- fewer flashes and particles (through UI/Comfort)
+	hudSize: HudSize, -- (switch hudSize, issue 2216) how big the HUD's quick menu pictures are (through UI/HudSize)
 	rareShouts: boolean, -- (rareShout, issue 2057) the banner when someone on any server gets a Legendary
 }
+
+export type HudSize = "small" | "normal" | "large"
 
 SettingsRules.DEFAULTS = table.freeze({
 	music = 1,
 	sounds = 1,
 	lessShake = false,
 	lessSparkle = false,
+	hudSize = "normal" :: HudSize,
 	rareShouts = true,
 }) :: Settings
+
+-- (switch hudSize, issue 2216) the three HUD sizes, smallest first, and how much each scales the HUD's buttons.
+-- A size never takes a picture under the 44 px tap: UI/HUD/SideButtons floors it (SettingsRules.quickSize).
+local HUD_SIZES: { HudSize } = { "small", "normal", "large" }
+SettingsRules.HUD_SIZES = table.freeze(HUD_SIZES)
+SettingsRules.HUD_SCALE =
+	table.freeze({ small = 0.85, normal = 1, large = 1.2 }) :: { [string]: number }
+SettingsRules.MIN_TAP = 44 -- real px
 
 -- One press of a slider with a gamepad moves it this far. It goes down from full to 0 and then back up a step at a
 -- time, so a controller player never drops from full to silence in one press (Review-QA on #231).
@@ -26,6 +38,29 @@ SettingsRules.GAMEPAD_STEP = 0.25
 
 function SettingsRules.defaults(): Settings
 	return table.clone(SettingsRules.DEFAULTS) :: Settings
+end
+
+-- A HUD size from anything; a missing or broken value is "normal".
+function SettingsRules.hudSize(raw: unknown): HudSize
+	if raw == "small" then
+		return "small"
+	elseif raw == "large" then
+		return "large"
+	end
+	return "normal"
+end
+
+-- How much a HUD size scales the HUD's buttons.
+function SettingsRules.hudScale(size: unknown): number
+	return SettingsRules.HUD_SCALE[SettingsRules.hudSize(size)]
+end
+
+-- A quick menu picture's side in design px: `base` times the size, never under the 44 px tap once the screen's
+-- `screenScale` applies.
+function SettingsRules.quickSize(base: number, size: unknown, screenScale: number): number
+	local wanted = math.floor(base * SettingsRules.hudScale(size) + 0.5)
+	local floor = math.ceil(SettingsRules.MIN_TAP / math.max(screenScale, 0.01))
+	return math.max(wanted, floor)
 end
 
 -- A slider level kept inside 0..1; a missing or broken value is the default.

@@ -498,7 +498,14 @@ local SCENES = {
 		"SettingsChanged",
 		function()
 			flag("settingsCard", true)
-			UI.showSettings({ music = 0.2, sounds = 0.85, lessShake = true, lessSparkle = false })
+			UI.showSettings({
+				music = 0.2,
+				sounds = 0.85,
+				lessShake = true,
+				lessSparkle = false,
+				hudSize = "normal",
+				rareShouts = true,
+			})
 			UI.open("Settings")
 		end,
 	},
@@ -4968,7 +4975,13 @@ function Scenes.add(file, entry)
 	for _, scene in entry.scenes do
 		for _, other in SCENES do
 			if other[1] == scene[1] then
-				error("uigate: " .. tostring(file) .. " names scene " .. tostring(scene[1]) .. " a second time")
+				error(
+					"uigate: "
+						.. tostring(file)
+						.. " names scene "
+						.. tostring(scene[1])
+						.. " a second time"
+				)
 			end
 		end
 		table.insert(SCENES, scene)
@@ -6289,7 +6302,9 @@ for _, scene in table.clone(SCENES) do
 		local open = scene[2]
 		local GuideRules = UIShim.require("ReplicatedStorage.Shared.GuideRules")
 		local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
-		for _, case in { { "Go", 5, false, 3, 2 }, { "Claim", 2, true, 1, 0 }, { "Long", 10, false, nil, 7 } } do
+		for _, case in
+			{ { "Go", 5, false, 3, 2 }, { "Claim", 2, true, 1, 0 }, { "Long", 10, false, nil, 7 } }
+		do
 			table.insert(SCENES, {
 				`Started{case[1]}{scene[1]}`,
 				function()
@@ -6304,7 +6319,9 @@ for _, scene in table.clone(SCENES) do
 					local me = game:GetService("Players").LocalPlayer
 					me:SetAttribute("CheckinReady", case[4])
 					me:SetAttribute("CheckinDays", case[5])
-					UI.setGuide(GuideViewRules.line(GuideRules.PATH_BASE + case[2], 0, false, case[3]))
+					UI.setGuide(
+						GuideViewRules.line(GuideRules.PATH_BASE + case[2], 0, false, case[3])
+					)
 				end,
 			})
 		end
@@ -6822,8 +6839,12 @@ local function stuckShow(withButton)
 	flag("stuckPointer", true)
 	local StuckPointer = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.StuckPointer")
 	local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
-	local SideButtons = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
-	StuckPointer.build(game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"), function() end)
+	local SideButtons =
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+	StuckPointer.build(
+		game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"),
+		function() end
+	)
 	local line, button = nil, nil
 	for at = 1, 60 do
 		local candidate = GuideViewRules.line(at, 0, false, false)
@@ -6837,9 +6858,15 @@ local function stuckShow(withButton)
 		end
 	end
 	if line then
-		StuckPointer.show(button, { text = line.text, picture = GuideViewRules.pictureOf(line, function()
-			return true
-		end) })
+		StuckPointer.show(
+			button,
+			{
+				text = line.text,
+				picture = GuideViewRules.pictureOf(line, function()
+					return true
+				end),
+			}
+		)
 	end
 end
 table.insert(SCENES, {
@@ -7000,7 +7027,10 @@ table.insert(SCENES, {
 		flag("indexTabs", true)
 		workspace:SetAttribute("ChristmasOn", true)
 		UI.setIndex(indexEntries(), {}, 2)
-		UI.setPassWear({ owned = { outfit = { "BowTie", "SantaHat" }, theme = { "Mint" } }, wear = {} })
+		UI.setPassWear({
+			owned = { outfit = { "BowTie", "SantaHat" }, theme = { "Mint" } },
+			wear = {},
+		})
 		UI.open("CatIndex")
 		UI.showIndexTab("Cosmetics", "Outfits", "outfit:BowTie")
 	end,
@@ -7223,7 +7253,16 @@ function Scenes.close()
 	UI.clearPointer()
 	UI.setQueue({}, "", {})
 	UI.showIndexDetail(nil)
-	UI.showSettings({ music = 1, sounds = 1, lessShake = false, lessSparkle = false })
+	UI.showSettings({
+		music = 1,
+		sounds = 1,
+		lessShake = false,
+		lessSparkle = false,
+		hudSize = "normal",
+		rareShouts = true,
+	})
+	flag("hudSize", false)
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HudSize").set("normal")
 	flag("storeTabs", false)
 	flag("codes", false)
 	flag("helperLooks", false)
