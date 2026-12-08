@@ -647,6 +647,16 @@ function UI.onHotelCollect(fn: (room: number?) -> ())
 	HotelWindow.onCollect(fn)
 end
 
+-- (hotelPets, issue 2001) fn() when the hotel desk's face is tapped to see the next spare pet.
+function UI.onHotelNextPet(fn: () -> ())
+	HotelWindow.onNextPet(fn)
+end
+
+-- (hotelPets) The ids of the player's pets asleep in the Cat Hotel, for the Pets window's mark on their tiles.
+function UI.setPetsAway(away: { [number]: boolean })
+	PetsWindow.setAway(away)
+end
+
 -- Settings' "Send feedback": shown while `on`, with the sends this visit and the most a visit allows (issue 1081).
 function UI.setFeedback(on: boolean, sent: number, most: number)
 	SettingsCard.setFeedback(on, sent, most)

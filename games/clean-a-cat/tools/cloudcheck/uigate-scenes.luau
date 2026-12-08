@@ -133,6 +133,46 @@ function Scenes.setup()
 	UI.init()
 end
 
+-- (hotelPets, issue 2001) The hotel as HotelController shows it with the switch on: the player's best paying spare
+-- pet at the desk, a pet ready in room 1 and one asleep in room 2.
+local function hotelPetsState()
+	local HotelViewRules = UIShim.require("ReplicatedStorage.Shared.HotelViewRules")
+	local t = os.time()
+	local state = HotelViewRules.clean({
+		open = true,
+		rooms = 3,
+		stays = {
+			["1"] = {
+				kind = "Angler",
+				rarity = "Rare",
+				hours = 1,
+				minutes = 60,
+				endsAt = t - 10,
+				pet = 4,
+				star = 2,
+			},
+			["2"] = {
+				kind = "Ooze",
+				rarity = "Uncommon",
+				hours = 0.5,
+				minutes = 30,
+				endsAt = t + 12 * 60,
+				pet = 5,
+				star = 1,
+			},
+		},
+		now = t,
+	})
+	return HotelViewRules.withPets(state, {
+		{ id = 1, kind = "Clover", star = 1, slot = "player" },
+		{ id = 2, kind = "Clover", star = 1 },
+		{ id = 4, kind = "Angler", star = 2 },
+		{ id = 5, kind = "Ooze", star = 1 },
+		{ id = 7, kind = "Blaze", star = 3 },
+		{ id = 8, kind = "Ghost", star = 1 },
+	}, nil)
+end
+
 local SCENES = {
 	{
 		"Example",
@@ -1372,6 +1412,36 @@ local SCENES = {
 			}, 0)
 			UI.open("Hotel")
 			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms").showOdds(true)
+		end,
+	},
+	-- hotelPets (issue 2001): the rooms take the player's own spare pets. The best paying spare pet stands at the
+	-- desk with the arrow that shows the next one, the stay buttons pay by its rarity and stars, room 1 holds a pet
+	-- that is ready and room 2 one asleep. Named to run before HotelFull like the other card scenes.
+	{
+		"HotelCardsPets",
+		function()
+			flag("catHotel", true)
+			flag("hotelBig", true)
+			flag("crateTypes", true)
+			flag("hotelRooms", true)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HotelRooms")
+				.showOdds(false)
+			UI.setHotel(hotelPetsState(), 0)
+			UI.open("Hotel")
+		end,
+	},
+	-- hotelPets on the card without hotelRooms: the same pet at the desk, its arrow and the four stays
+	{
+		"HotelCardsPetsPlain",
+		function()
+			flag("catHotel", true)
+			flag("hotelBig", true)
+			flag("crateTypes", true)
+			flag("hotelRooms", false)
+			game:GetService("ReplicatedStorage"):SetAttribute("SpaBig", true)
+			UI.setHotel(hotelPetsState(), 0)
+			UI.open("Hotel")
 		end,
 	},
 	{
@@ -3129,6 +3199,70 @@ local SCENES = {
 			UI.open("Build")
 		end,
 	},
+	-- tubLook (issue 1864): a tier 2 spa with the Third Tub and Wood Tubs built. The Tub look row offers Porcelain
+	-- Tubs with its picture and the coins it adds to every wash; Marble waits behind the tier 3 badge after it.
+	{
+		"BuildTubLook",
+		function()
+			for _, name in
+				{
+					"buildWindow",
+					"buildTabs",
+					"buildTabPics",
+					"buildRead",
+					"buildPrice",
+					"builds",
+					"toolsBoard",
+					"bowTiers",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"tierSlots",
+					"bigSteps",
+					"doorSign",
+					"rinser",
+					"waitSeats",
+					"catHotel",
+					"expansionDoor",
+					"buildLines",
+					"spaTiers",
+					"tubLook",
+					"buildBits",
+				}
+			do
+				flag(name, true)
+			end
+			local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+			local BuildTabRules = UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
+			local function isOn(name: string): boolean
+				return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+					== true
+			end
+			local builds = BuildViewRules.builds({}, {
+				SecondTub = true,
+				Counter1 = true,
+				WaitSeats1 = true,
+				SpaTier2 = true,
+				ThirdTub = true,
+				TubLook1 = true,
+			}, 5000, isOn)
+			for _, row in builds do
+				if BuildTabRules.DECOR_IDS[row.id] then
+					row.group = "decor"
+				end
+			end
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose("Build")
+			UI.setBuildOld(nil)
+			UI.setBuild(
+				builds,
+				BuildViewRules.upgrades(isOn, function(id: string): boolean
+					return id == "BubbleSoap"
+				end, "Ribbon")
+			)
+			UI.open("Build")
+		end,
+	},
 	-- counterSteps (issues 1864 and 1890): the Counter row says the cats its next step lets wait. Named to run after
 	-- every other Build scene (scenes run in name order in one state), so its switch reaches none of them.
 	{
@@ -3793,6 +3927,25 @@ local SCENES = {
 				{ id = 2, kind = "Clover", star = 1 },
 				{ id = 3, kind = "Clover", star = 1 },
 				{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 5, kind = "Ooze", star = 1 },
+				{ id = 6, kind = "Ooze", star = 1 },
+				{ id = 7, kind = "Blaze", star = 3 },
+				{ id = 8, kind = "Ghost", star = 1 },
+			}, { Jo = true })
+			UI.open("Pets")
+		end,
+	},
+	-- (hotelPets, issue 2001) the same pets with the Angler and one Ooze asleep in the Cat Hotel: "Zzz" on their tiles
+	{
+		"PetsAsleep",
+		function()
+			flag("petsWindow", true)
+			UI.setPetsAway({ [4] = true, [5] = true })
+			UI.setPets({
+				{ id = 1, kind = "Clover", star = 1, slot = "player" },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Angler", star = 2 },
 				{ id = 5, kind = "Ooze", star = 1 },
 				{ id = 6, kind = "Ooze", star = 1 },
 				{ id = 7, kind = "Blaze", star = 3 },
@@ -5003,6 +5156,18 @@ table.insert(SCENES, {
 		UI.open("CatPass")
 	end,
 })
+-- (passLayout, issue 1983) Motion-FX's tidy cards with the row called Paid, and the Buy button naming the track the
+-- same way ("Paid" and Roblox's price, Derek 2026-12-07: "change it to paid from plus").
+table.insert(SCENES, {
+	"CatPassLaid",
+	function()
+		flag("catPass", true)
+		flag("catPassPaid", true)
+		flag("passLayout", true)
+		UI.setCatPass(catPassState(340, false, true), 199, true)
+		UI.open("CatPass")
+	end,
+})
 -- The paid track bought: its level 3 waits beside the free ones, with Claim all, and no buy button.
 table.insert(SCENES, {
 	"CatPassPaid",
@@ -5900,6 +6065,10 @@ function Scenes.close()
 	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petCard") then
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
 	end
+	UI.setPetsAway({}) -- (PetsAsleep) the Zzz marks show only in their own scene
+	flag("passLayout", false) -- (CatPassLaid) the laid out pass shows only in its own scene
+	flag("tubLook", false) -- (BuildTubLook) the Tub look row shows only in its own scene
+	flag("buildBits", false)
 	flag("spaTiers", false) -- (BuildSpaTiers) the tier row and tier locks show only in their own scene
 	flag("waitSeats", false)
 	flag("buildTabs", false)

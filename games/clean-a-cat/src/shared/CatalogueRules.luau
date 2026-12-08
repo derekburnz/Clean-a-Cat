@@ -38,6 +38,7 @@ export type Perk = {
 	speed: number?, -- share faster the hand rinse goes (ScrubController)
 	wetTips: number?, -- share added to the tip of a cat that needed drying (counts toward TIPS_CAP)
 	rarePay: number?, -- share added to the coins of a Rare or rarer cat (RARE_PAY)
+	pay: number?, -- share added to every cat's coins (the tub look, switch tubLook)
 	refill: number?, -- seconds sooner a new customer walks in after one is taken (BuildRules.refillSeconds)
 	jar: number?, -- share faster the tip jar fills (BuildRules.jar)
 	group: string?, -- tiers of one slot: only the best built counts and shows
@@ -122,6 +123,33 @@ CatalogueRules.PERKS = table.freeze({
 		group = "WaitSeats",
 		rank = 3,
 		say = "4 seats, +10% tips",
+	}) :: Perk,
+	-- the tub look (switch tubLook; Design-Agent's Tub look line on issues 1864 and 1890): the tubs start tin, and
+	-- each material pays more coins for every wash, at every tub. Every step is already 10% or more, so bigSteps
+	-- leaves them as they are. No PLACES entry: the tubs themselves change (TubLookRules), nothing is put beside them.
+	TubLook1 = table.freeze({
+		pay = 0.1,
+		group = "TubLook",
+		rank = 1,
+		say = "Wood tubs, +10% coins",
+	}) :: Perk,
+	TubLook2 = table.freeze({
+		pay = 0.15,
+		group = "TubLook",
+		rank = 2,
+		say = "Porcelain tubs, +15% coins",
+	}) :: Perk,
+	TubLook3 = table.freeze({
+		pay = 0.2,
+		group = "TubLook",
+		rank = 3,
+		say = "Marble tubs, +20% coins",
+	}) :: Perk,
+	TubLook4 = table.freeze({
+		pay = 0.3,
+		group = "TubLook",
+		rank = 4,
+		say = "Gold tubs, +30% coins",
 	}) :: Perk,
 }) :: { [string]: Perk }
 
@@ -306,18 +334,21 @@ function CatalogueRules.extras(
 	return refill, jar
 end
 
--- The share the builds add to the coins of a cat of `rarity` (the Grooming Room on Rare and rarer); 0 for others.
+-- The share the builds add to the coins of a cat of `rarity`: the tub look on every cat (switch tubLook), and the
+-- Grooming Room on Rare and rarer. 0 with neither built.
 function CatalogueRules.pay(
 	stations: { [string]: boolean },
 	shown: (id: string) -> boolean,
 	rarity: string?
 ): number
-	if rarity == nil or not CatalogueRules.RARE_PAY[rarity] then
-		return 0
-	end
+	local rare = rarity ~= nil and CatalogueRules.RARE_PAY[rarity] == true
 	local share = 0
 	for _, id in CatalogueRules.counted(stations, shown) do
-		share += CatalogueRules.PERKS[id].rarePay or 0
+		local perk = CatalogueRules.PERKS[id]
+		share += perk.pay or 0
+		if rare then
+			share += perk.rarePay or 0
+		end
 	end
 	return share
 end

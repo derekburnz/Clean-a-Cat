@@ -44,7 +44,10 @@ return function()
 				expect(item.windowOnly).to.equal(true)
 				expect(item.flag).to.equal(CatalogueRules.FLAG)
 				expect(table.find(BuildRules.IDS, id)).to.be.ok()
-				expect(CatalogueRules.PLACES[id]).to.be.ok()
+				-- the tub look puts nothing beside the tubs: the tubs themselves change (TubLookRules)
+				if string.sub(id, 1, 7) ~= "TubLook" then
+					expect(CatalogueRules.PLACES[id]).to.be.ok()
+				end
 				expect(item.seconds <= 20 * 3600).to.equal(true) -- Growth: no build over 20 h
 			end
 		end)

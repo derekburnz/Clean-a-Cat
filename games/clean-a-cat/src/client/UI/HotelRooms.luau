@@ -26,6 +26,7 @@ local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local HotelPetSwap = require(script.Parent:WaitForChild("HotelPetSwap"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -107,6 +108,7 @@ type Sizes = typeof(SIZES.full)
 export type Hooks = {
 	book: (minutes: number) -> (),
 	collect: (room: number?) -> (),
+	nextPet: () -> (), -- (hotelPets) the desk's face was tapped: show the next spare pet
 }
 export type View = {
 	on: boolean,
@@ -149,6 +151,7 @@ type Parts = {
 	stack: UIListLayout,
 	desk: Frame,
 	face: Frame,
+	swap: HotelPetSwap.Swap,
 	line: TextLabel,
 	stays: { Stay },
 	info: TextButton,
@@ -362,6 +365,7 @@ local function redraw()
 		drawnGuest = key
 		Portraits.draw(guest.kind, guest.rarity, p.face)
 	end
+	HotelPetSwap.set(p.swap, HotelViewRules.canStepPet(state), math.max(face, view.tap))
 	local info = view.tap
 	p.info.Size = UDim2.fromOffset(info, info)
 	p.info.BackgroundColor3 = if oddsOpen then Kit.GOLD else Kit.WHITE
@@ -468,6 +472,7 @@ function HotelRooms.build(body: Instance, hooks: Hooks)
 	deskRow.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local face = frame("Face", desk)
 	face.LayoutOrder = 1
+	local swap = HotelPetSwap.make(face, hooks.nextPet)
 	local line = words("Line", desk, 26)
 	line.LayoutOrder = 2
 	line.TextXAlignment = Enum.TextXAlignment.Left
@@ -629,6 +634,7 @@ function HotelRooms.build(body: Instance, hooks: Hooks)
 		stack = stack,
 		desk = desk,
 		face = face,
+		swap = swap,
 		line = line,
 		stays = stays,
 		info = info,

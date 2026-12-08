@@ -152,7 +152,7 @@ Remotes.ClientToServer = {
 	"RequestUnlockExpansion", -- ()  1 a second; switch on, save loaded, still locked, the character within
 	-- ExpansionRules.SERVER_REACH studs of the plot's SpotGardenDoor, ExpansionRules.PRICE coins
 	-- The Cat Hotel (HotelService, behind catHotel with expansionDoor, issue 1049).
-	"BookStay", -- (room: int 1..4, hours: 1 | 4 | 8)  1 a second; save loaded, hotel open, within HotelRules.SERVER_REACH
+	"BookStay", -- (room: int 1..4, hours: 1 | 4 | 8)  1 a second; save loaded, hotel open, within HotelRules.SERVER_REACH With hotelPets on, a third argument names the guest: (room, minutes, pet: the id of one of the player's own pets, int 1..1e9), which must be in the pen (no slot), not asleep in another room, and booked for one of HotelRules.MINUTES (HotelRules.canBookPet); the desk has no guest then
 	-- of the back door, a guest waiting, the room open and free: the guest sleeps there for `hours` of server time
 	"CollectRoom", -- (room: int 1..4?)  1 a second; the same checks of place; the ended stay in `room` (nil: every one)
 	-- is taken out of the save, then pays HotelRules.pay and its gift

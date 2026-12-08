@@ -94,6 +94,7 @@ end
 -- The tier the spa must have before build `id` can start:
 --   * a tier up: the tier before it;
 --   * a build a tier up needs: that tier up's section (the tier before it);
+--   * a step of a line with tiers of its own (BuildLineRules `tiers`: the Tub look): that tier;
 --   * any other step of a line: its place on the line, never before its row opens (a row that opened behind a build
 --     opens one tier after that build's), and never past the last tier;
 --   * a room: its tub's tier (Design-Agent, 2026-12-07: the Cat Hotel at tier 2, "the hotel is part of the launch
@@ -110,6 +111,10 @@ function SpaTierRules.opensAt(id: string): number
 	end
 	local line, step = BuildLineRules.lineOf(id)
 	if line and step then
+		local own = line.tiers
+		if own and own[step] then
+			return math.clamp(own[step], SpaTierRules.FIRST, SpaTierRules.MAX)
+		end
 		local opens = line.opens
 		local row = if opens
 			then math.min(SpaTierRules.opensAt(opens) + 1, SpaTierRules.MAX)

@@ -26,6 +26,7 @@ local GardenRules = require(Shared:WaitForChild("GardenRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TubLookRules = require(Shared:WaitForChild("TubLookRules"))
 local VipRules = require(Shared:WaitForChild("VipRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -273,8 +274,21 @@ local function seatGardenPet(garden: Model, assets: Instance, pet: GardenRules.S
 	model.Parent = garden
 end
 
--- The pets in the finished garden, drawn again from `pets` (the save's).
-local function drawGardenPets(garden: Model, assets: Instance, pets: any)
+-- (switch hotelPets) The ids of the save's pets asleep in the Cat Hotel: they are in their rooms, not the garden.
+local function petsAway(save: any): { [number]: boolean }
+	local hotel = save.hotel
+	return HotelRules.away(
+		HotelRules.cleanStays(if type(hotel) == "table" then hotel.stays else nil)
+	)
+end
+
+-- The pets in the finished garden, drawn again from `pets` (the save's), less those `away`.
+local function drawGardenPets(
+	garden: Model,
+	assets: Instance,
+	pets: any,
+	away: { [number]: boolean }?
+)
 	for _, child in garden:GetChildren() do
 		if child:GetAttribute(GardenRules.PET_ATTRIBUTE) ~= nil then
 			child:Destroy()
@@ -284,7 +298,7 @@ local function drawGardenPets(garden: Model, assets: Instance, pets: any)
 		return
 	end
 	local spots = GardenRules.spotCount(garden:GetAttribute(GardenRules.SPOTS_ATTRIBUTE))
-	for spot, pet in GardenRules.pets(pets, spots) do
+	for spot, pet in GardenRules.pets(pets, spots, away) do
 		seatGardenPet(garden, assets, pet, spot)
 	end
 end
@@ -337,7 +351,7 @@ local function drawGarden(
 			label(model, item.name, `{item.price} coins`)
 		end
 	elseif isOn(CrateRules.FLAG) then
-		drawGardenPets(model, assets, save.pets)
+		drawGardenPets(model, assets, save.pets, petsAway(save))
 	end
 	model.Parent = folder
 end
@@ -501,6 +515,15 @@ local function drawInto(
 			continue
 		end
 		local assetName = if built then entry.asset else SpaLayout.PAD_ASSET
+		-- (switch tubLook) a built tub is made of the spa's tub look: tin until the Tub look line's first step
+		if built and entry.asset == TubLookRules.BASE_ASSET and isOn(TubLookRules.FLAG) then
+			assetName = TubLookRules.asset(
+				TubLookRules.look(save.stations),
+				function(name: string): boolean
+					return (assets :: Instance):FindFirstChild(name) ~= nil
+				end
+			)
+		end
 		local asset = (assets :: Instance):FindFirstChild(assetName)
 		if asset == nil or not asset:IsA("Model") then
 			if not warned[assetName] then
@@ -650,7 +673,8 @@ function StationService.refreshGarden(player: Player)
 	drawGardenPets(
 		garden :: Model,
 		assets :: Instance,
-		if LiveFlags.isOn(CrateRules.FLAG) then save.pets else nil
+		if LiveFlags.isOn(CrateRules.FLAG) then save.pets else nil,
+		petsAway(save)
 	)
 end
 

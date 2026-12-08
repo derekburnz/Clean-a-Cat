@@ -61,6 +61,7 @@ HotelRules.NO_VIP_FLAG = "noVipRoom" -- the VIP Room taken out (issue 1063): its
 -- Attributes the server keeps for the client.
 HotelRules.GUEST_ATTRIBUTE = "HotelGuest" -- on the guest model, and on the stay's sleeping cat: the cat's kind
 HotelRules.ROOM_ATTRIBUTE = "HotelRoom" -- on a sleeping guest model: its room
+HotelRules.PET_GUEST_ATTRIBUTE = "HotelPet" -- (hotelPets) on a guest model that is the player's own pet: its id
 HotelRules.ENDS_ATTRIBUTE = "EndsAt" -- on a sleeping guest model: os.time() the stay ends
 HotelRules.BUILDING_ATTRIBUTE = "HotelBuilding" -- Player attribute: true while the CatHotel build runs
 
@@ -128,6 +129,78 @@ HotelRules.MINUTE_PAY = table.freeze({
 	[8 * 60] = 4000,
 }) :: { [number]: number }
 
+-- Switch hotelPets (issue 2001; Design-Agent's numbers on the issue, 2026-12-07). Derek on dev, 2026-12-07: "maybe make
+-- hotel where you send your spare pets instead of random cats", "make rewards based on their rarity and time" and
+-- "also their star level from fusing". With the switch on (it needs hotelBig, so the big and walk-in plots):
+--   * a room takes one of the player's spare pets (a pet in the pen: in no slot) in place of a random cat, and no
+--     guest waits at the desk;
+--   * the pet is away until checkout. It never leaves the save's pets: the stay only names its id, so a stay that
+--     is lost can never lose a pet. While its id is in a stay it cannot be put in a slot or fused (away);
+--   * a stay pays the pet base for its length (PET_BASE: a quarter of a cat's base, to the nearest 10) times the
+--     pet's rarity (PET_RARITY_TIMES) times its stars (PET_STAR_TIMES): 2.4 times the pet base at the most. Passes
+--     do not change it. Design-Agent, 2026-12-07: "a spare pet is free to send and never runs out, unlike a cat, so
+--     the hotel must stay a side income";
+--   * the checkout roll and its shown chances do not change. A cat's stay keeps its numbers.
+-- The rail (tests/specs/HotelRules.spec.luau), against washing by hand at 1,764 coins an hour (tuning section 7):
+-- four rooms of pets at times 1 rebooked on the shortest stay pay at most 0.55 of it, and on 8 hour stays at most
+-- 0.3. Four Legendary 3 star pets rebooked every 10 minutes may pass the hand rate; Design-Agent accepts that, as
+-- it takes the rarest pets and a tap every 10 minutes.
+HotelRules.PETS_FLAG = "hotelPets"
+HotelRules.PET_RARITY_TIMES = table.freeze({
+	Common = 0.6,
+	Uncommon = 0.8,
+	Rare = 1,
+	Epic = 1.3,
+	Legendary = 1.6,
+}) :: { [string]: number }
+HotelRules.PET_STAR_TIMES = table.freeze({ 1, 1.25, 1.5 }) :: { number }
+HotelRules.PET_BASE_SHARE = 0.25
+
+-- (hotelPets) Do the rooms take the player's pets here? The switch, and the new stay lengths (hotelBig on a plot
+-- with the yard for it), as a pet's pay is built on their base.
+function HotelRules.petsHere(isOn: (flag: string) -> boolean): boolean
+	return isOn(HotelRules.PETS_FLAG) and HotelRules.bigHere(isOn)
+end
+
+-- (hotelPets) A pet's base pay for a stay of `minutes`: PET_BASE_SHARE of a cat's base, to the nearest 10 (10 minutes
+-- 40, 30 minutes 100, 1 hour 190, 8 hours 1,000). nil for a length that is not one of the new ones.
+function HotelRules.petBase(minutes: number): number?
+	local base = HotelRules.MINUTE_PAY[minutes]
+	if base == nil then
+		return nil
+	end
+	return math.floor(base * HotelRules.PET_BASE_SHARE / 10 + 0.5) * 10
+end
+
+-- (hotelPets) The coins a stay of `minutes` pays a pet of `rarity` with `star` stars, before any reward. 0 for a
+-- length that is not one of the new ones. A rarity or a star count this table does not know pays as the lowest.
+function HotelRules.petPay(minutes: number, rarity: string, star: number): number
+	local base = HotelRules.petBase(minutes)
+	if base == nil then
+		return 0
+	end
+	local byRarity = HotelRules.PET_RARITY_TIMES[rarity] or HotelRules.PET_RARITY_TIMES.Common
+	local byStar = HotelRules.PET_STAR_TIMES[star] or HotelRules.PET_STAR_TIMES[1]
+	return math.floor(base * byRarity * byStar + 0.5)
+end
+
+-- (hotelPets; Design-Agent, 2026-12-07) What a guest cat's stay pays while the rooms are for pets and the player has
+-- no spare pet: the Common one star pet's pay, whatever the cat (10 minutes 24, 30 minutes 60, 1 hour 114, 8 hours
+-- 600). So the desk is never a dead end, and owning a spare pet is never worse than having none.
+function HotelRules.leanPay(minutes: number): number
+	return HotelRules.petPay(minutes, "Common", 1)
+end
+
+-- (hotelPets) Do the rooms take the player's own pets now? The switch here (`petsOn` is petsHere) and a spare pet to
+-- send. With the switch and no spare pet a guest cat comes as before and its stay is lean.
+function HotelRules.petsOnly(
+	petsOn: boolean,
+	pets: { CrateRules.Pet },
+	stays: { [string]: Stay }
+): boolean
+	return petsOn and #HotelRules.spare(pets, stays) > 0
+end
+
 -- One reward a checkout can roll. "none" is no extra, and every other one is paid at checkout.
 HotelRules.REWARDS = table.freeze({
 	"payFive",
@@ -193,8 +266,14 @@ export type Stay = {
 	hours: number,
 	minutes: number?, -- (hotelBig) the stay's length in minutes; without it the length is `hours` hours
 	endsAt: number,
+	pet: number?, -- (hotelPets) the id of the player's own pet asleep here; `kind` is then the pet's kind
+	star: number?, -- (hotelPets) that pet's stars when it went to bed: the stay pays by them
+	lean: boolean?, -- (hotelPets) a guest cat booked while the player had no spare pet: paid as a Common pet (leanPay)
 }
-export type Guest = { kind: string, rarity: string }
+-- `pet` and `star` (hotelPets): the guest is the player's own pet of that id, picked on the client; the server
+-- takes the id on BookStay and reads the pet from the save. `lean` (hotelPets, on the client): a guest cat while the
+-- rooms are for pets and the player has none to spare; its stay pays leanPay, which the stay buttons show.
+export type Guest = { kind: string, rarity: string, pet: number?, star: number?, lean: boolean? }
 export type Save = {
 	stations: { [string]: boolean },
 	expansionUnlocked: boolean,
@@ -297,6 +376,14 @@ end
 -- and the stay's own length is one of the new ones, else the old pay for the hours it holds.
 function HotelRules.payStay(stay: Stay, big: boolean?): number
 	local minutes = HotelRules.minutesOf(stay)
+	-- (hotelPets) a pet's stay pays by its rarity and stars whatever the switches say now: it was booked that way
+	if stay.pet ~= nil then
+		return HotelRules.petPay(minutes, stay.rarity, stay.star or 1)
+	end
+	-- (hotelPets) a guest cat booked with no spare pet: the Common pet's pay, as it was booked
+	if stay.lean and HotelRules.MINUTE_PAY[minutes] ~= nil then
+		return HotelRules.leanPay(minutes)
+	end
 	if big and HotelRules.MINUTE_PAY[minutes] ~= nil then
 		return HotelRules.payMinutes(minutes, stay.rarity, true)
 	end
@@ -382,7 +469,20 @@ local function cleanStay(raw: unknown): Stay?
 	end
 	local stay = raw :: any
 	local kind, hours, endsAt = stay.kind, stay.hours, stay.endsAt
-	if type(kind) ~= "string" or CatRules.rarityOf(kind) == nil or CatRules.isSpecial(kind) then
+	-- (hotelPets) a pet's stay: a whole pet id, a pet kind this server knows, 1 to 3 stars and one of the new lengths
+	local petId, star = stay.pet, stay.star
+	local isPet = petId ~= nil
+	if isPet then
+		if type(petId) ~= "number" or petId ~= petId or petId < 1 or petId % 1 ~= 0 then
+			return nil
+		end
+		if type(kind) ~= "string" or CrateRules.rarityOf(kind) == nil then
+			return nil
+		end
+		if type(star) ~= "number" or HotelRules.PET_STAR_TIMES[star] == nil then
+			return nil
+		end
+	elseif type(kind) ~= "string" or CatRules.rarityOf(kind) == nil or CatRules.isSpecial(kind) then
 		return nil
 	end
 	-- (hotelBig) a stay of the new lengths carries its minutes; one from before carries hours only
@@ -390,6 +490,9 @@ local function cleanStay(raw: unknown): Stay?
 	local knownMinutes = type(minutes) == "number"
 		and minutes == minutes
 		and HotelRules.MINUTE_PAY[minutes] ~= nil
+	if isPet and not knownMinutes then
+		return nil
+	end
 	if type(hours) ~= "number" or hours ~= hours or hours <= 0 then
 		return nil
 	end
@@ -401,10 +504,13 @@ local function cleanStay(raw: unknown): Stay?
 	end
 	return {
 		kind = kind,
-		rarity = CatRules.rarityOf(kind) :: string,
+		rarity = (if isPet then CrateRules.rarityOf(kind) else CatRules.rarityOf(kind)) :: string,
 		hours = hours,
 		minutes = if knownMinutes then minutes :: number else nil,
 		endsAt = endsAt,
+		pet = if isPet then petId :: number else nil,
+		star = if isPet then star :: number else nil,
+		lean = if not isPet and stay.lean == true then true else nil,
 	}
 end
 
@@ -436,10 +542,25 @@ function HotelRules.isStranger(room: string, raw: unknown): boolean
 	if type(kind) ~= "string" or type(hours) ~= "number" or type(endsAt) ~= "number" then
 		return false
 	end
-	if endsAt ~= endsAt or endsAt <= 0 or endsAt >= math.huge or CatRules.isSpecial(kind) then
+	if endsAt ~= endsAt or endsAt <= 0 or endsAt >= math.huge then
 		return false
 	end
 	local number = tonumber(room)
+	-- (hotelPets) a pet's stay is a stranger when this server does not know the pet, its stars or its length
+	if stay.pet ~= nil then
+		if type(stay.pet) ~= "number" or type(stay.star) ~= "number" then
+			return false
+		end
+		local petMinutes = stay.minutes
+		return CrateRules.rarityOf(kind) == nil
+			or HotelRules.PET_STAR_TIMES[stay.star] == nil
+			or type(petMinutes) ~= "number"
+			or HotelRules.MINUTE_PAY[petMinutes] == nil
+			or (number ~= nil and number > HotelRules.MAX_ROOMS)
+	end
+	if CatRules.isSpecial(kind) then
+		return false
+	end
 	-- (hotelBig) a length this server knows, by its minutes or by its hours, is not a stranger
 	local minutes = stay.minutes
 	local knownMinutes = type(minutes) == "number"
@@ -495,14 +616,16 @@ function HotelRules.canBook(
 end
 
 -- Books `guest` into `room` for `minutes` from `now`. Gives the stay. With `big` the stay also carries its minutes,
--- so a length under an hour is kept; without it the stay is written exactly as it was before the switch.
+-- so a length under an hour is kept; without it the stay is written exactly as it was before the switch. `lean`
+-- (hotelPets): the stay is marked to pay as a Common pet's (leanPay).
 function HotelRules.book(
 	stays: { [string]: Stay },
 	room: number,
 	minutes: number,
 	guest: Guest,
 	now: number,
-	big: boolean?
+	big: boolean?,
+	lean: boolean?
 ): Stay
 	local stay: Stay = {
 		kind = guest.kind,
@@ -510,6 +633,102 @@ function HotelRules.book(
 		hours = minutes / 60,
 		minutes = if big then minutes else nil,
 		endsAt = now + minutes * 60,
+		lean = if lean then true else nil,
+	}
+	stays[tostring(room)] = stay
+	return stay
+end
+
+-- (hotelPets) The ids of the pets asleep in `stays`: each is away until its checkout.
+function HotelRules.away(stays: { [string]: Stay }): { [number]: boolean }
+	local out: { [number]: boolean } = {}
+	for _, stay in stays do
+		local id = stay.pet
+		if id then
+			out[id] = true
+		end
+	end
+	return out
+end
+
+-- (hotelPets) The pets of `pets` that can go to a room now: in the pen (no slot) and not asleep in `stays`. Best pay
+-- first (rarity times stars), then the lower id, so the list is the same every time.
+function HotelRules.spare(pets: { CrateRules.Pet }, stays: { [string]: Stay }): { CrateRules.Pet }
+	local away = HotelRules.away(stays)
+	local out: { CrateRules.Pet } = {}
+	for _, pet in pets do
+		if pet.slot == nil and not away[pet.id] and CrateRules.rarityOf(pet.kind) ~= nil then
+			table.insert(out, pet)
+		end
+	end
+	local function worth(pet: CrateRules.Pet): number
+		return HotelRules.petPay(60, CrateRules.rarityOf(pet.kind) or "", pet.star)
+	end
+	table.sort(out, function(a: CrateRules.Pet, b: CrateRules.Pet): boolean
+		local wa, wb = worth(a), worth(b)
+		if wa ~= wb then
+			return wa > wb
+		end
+		return a.id < b.id
+	end)
+	return out
+end
+
+-- (hotelPets) Whether the player's pet `id` may go to bed in `room` for `minutes` now, and the words when not.
+-- `pets` is the save's pets. Only the new lengths are on offer for a pet.
+function HotelRules.canBookPet(
+	stays: { [string]: Stay },
+	rooms: number,
+	room: number,
+	minutes: number,
+	pets: { CrateRules.Pet },
+	id: number
+): (boolean, string?)
+	local pet: CrateRules.Pet? = nil
+	for _, own in pets do
+		if own.id == id then
+			pet = own
+			break
+		end
+	end
+	if pet == nil or CrateRules.rarityOf(pet.kind) == nil then
+		return false, "Pick one of your pets"
+	end
+	if pet.slot ~= nil then
+		return false, "That pet is helping in the spa"
+	end
+	if HotelRules.away(stays)[id] then
+		return false, "That pet is already asleep"
+	end
+	if room < 1 or room > rooms or room ~= math.floor(room) then
+		return false, "That room isn't open yet"
+	end
+	if stays[tostring(room)] ~= nil then
+		return false, "That room has a guest"
+	end
+	if table.find(HotelRules.MINUTES, minutes) == nil then
+		return false, "Pick one of the stays shown"
+	end
+	return true, nil
+end
+
+-- (hotelPets) Books `pet` into `room` for `minutes` from `now`. Gives the stay. The pet stays in the save's pets: the
+-- stay names its id and keeps its kind and stars as they were, so the pay is set when it goes to bed.
+function HotelRules.bookPet(
+	stays: { [string]: Stay },
+	room: number,
+	minutes: number,
+	pet: CrateRules.Pet,
+	now: number
+): Stay
+	local stay: Stay = {
+		kind = pet.kind,
+		rarity = CrateRules.rarityOf(pet.kind) or "Common",
+		hours = minutes / 60,
+		minutes = minutes,
+		endsAt = now + minutes * 60,
+		pet = pet.id,
+		star = pet.star,
 	}
 	stays[tostring(room)] = stay
 	return stay
