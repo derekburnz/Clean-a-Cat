@@ -133,6 +133,11 @@ local function tierBadge(tier: number, parent: Instance, side: number, order: nu
 	number.TextScaled = true
 	number.TextColor3 = Kit.INK
 	number.Parent = badge
+	-- the digit well inside the round, as the Build window's badge
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.18, 0), UDim.new(0.18, 0)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.18, 0), UDim.new(0.18, 0)
+	pad.Parent = number
 	return badge
 end
 
@@ -159,7 +164,7 @@ local function stateLine(card: HelperTabRules.Card, row: Frame, s: Size)
 			2
 	elseif state == "lockedTier" and card.lockTier then
 		picture("Lock", "Lock", row, s.icon, 1)
-		tierBadge(card.lockTier, row, s.icon + 2, 2)
+		tierBadge(card.lockTier, row, s.icon + 6, 2)
 	elseif state == "lockedBuild" and card.lockIcon then
 		picture("Lock", "Lock", row, s.icon, 1)
 		picture("Opens", card.lockIcon, row, s.icon + 4, 2)

@@ -19,8 +19,8 @@ HelperTabRules.TUB = "Your tub"
 HelperTabRules.ORDER = table.freeze({ HelperTabRules.HELPERS, HelperTabRules.TUB })
 HelperTabRules.IDS = TubLookRules.IDS
 HelperTabRules.HELPERS_ICON = "Helpers" -- the Helpers HUD picture
--- The tin card's picture until Model makes a tin one (ShopBuildTubLook0)
-HelperTabRules.TIN_ICON = "ShopBuildSecondTub"
+-- The tin card's picture (Model's tin tubs, PR 2221; Icons falls back to its glyph while the id cannot load)
+HelperTabRules.TIN_ICON = "ShopBuildTubLook0"
 
 type IsOn = (flag: string) -> boolean
 
