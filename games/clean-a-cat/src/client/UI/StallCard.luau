@@ -258,7 +258,7 @@ function StallCard.refresh()
 	icon(CLOCK_ICON, s.icon, top, 1)
 	local nextWords = words(state.next, s.text, top, 2)
 	nextWords.AutomaticSize = Enum.AutomaticSize.X
-	nextWords.Size = UDim2.new(0, 0, 1, 0)
+	nextWords.Size = UDim2.fromScale(0, 1)
 	top:SetAttribute("Says", `New stock at {string.sub(state.next, 6)}`)
 	local slots = box("Slots", holder)
 	slots.LayoutOrder = 2
