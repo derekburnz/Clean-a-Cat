@@ -57,6 +57,17 @@ SpaLayout.RING_ATTRIBUTE = "TownRing"
 SpaLayout.RING_RADIUS = 150
 SpaLayout.RING_CENTRE = Vector3.new(-5, 0, -160) -- PIVOT_POSITION less RING_RADIUS on Z: slot 1 stays put
 SpaLayout.PLOT_SPACING = 44
+-- Switch townWinter (issue 2232, with townRing and christmasEvent), off by default. While Winter Bells runs (the
+-- Workspace attribute ChristmasRules.ON_ATTRIBUTE) and the ring is the placed layout, PlotService lays Model-Agent's
+-- snowy town circle (WINTER_ASSET: snow, lights and the big tree over the fountain) over the town at the ring's own
+-- pivot, RING_CENTRE, named WINTER_NAME in the plots folder; it is taken away when the event ends or a switch goes
+-- off. While it stands, the fountain's bubble effects (under the town's Attachment FOUNTAIN_SPOT) are turned off and
+-- the Attachment carries BUBBLES_OFF_ATTRIBUTE true, so a client effect there can stop too. The street gets none.
+SpaLayout.WINTER_FLAG = "townWinter"
+SpaLayout.WINTER_ASSET = "CleanACat_Area_TownWinter"
+SpaLayout.WINTER_NAME = "TownWinter" -- Workspace.SpaPlots.TownWinter
+SpaLayout.FOUNTAIN_SPOT = "Fountain"
+SpaLayout.BUBBLES_OFF_ATTRIBUTE = "BubblesOff"
 SpaLayout.PLOTS_FOLDER = "SpaPlots" -- Workspace.SpaPlots.Plot<slot>
 SpaLayout.SLOT_ATTRIBUTE = "SpaPlot" -- Player attribute: the player's slot, 1 to PLOT_COUNT
 SpaLayout.STREET_ASSET = "CleanACat_Area_Street" -- the street under the plots; its pivot is slot 1's pivot
@@ -377,6 +388,12 @@ SpaLayout.INSIDE_SPOTS = table.freeze({
 }) :: { [string]: Spot }
 
 -- Are the big plots the placed ones (switch bigSpa, as PlotService placed them)?
+-- Whether the winter town stands: the ring placed, townRing and townWinter on and the event running (`eventOn`,
+-- which already holds christmasEvent and its dates).
+function SpaLayout.winterOn(ring: boolean, isOn: (string) -> boolean, eventOn: boolean): boolean
+	return ring and eventOn and isOn(SpaLayout.RING_FLAG) and isOn(SpaLayout.WINTER_FLAG)
+end
+
 function SpaLayout.big(): boolean
 	return ReplicatedStorage:GetAttribute(SpaLayout.BIG_ATTRIBUTE) == true
 end

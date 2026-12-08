@@ -24,9 +24,10 @@ local function mailboxOn(): boolean
 	return FeedbackRules.mailboxOn(LiveFlags.isOn)
 end
 
--- A hand prompt "Tell us" on `stand`'s Pad, once; a tap opens the card while `allowed()`.
-local function promptOn(stand: Instance?, allowed: () -> boolean)
-	local pad = if stand then stand:FindFirstChild(FeedbackRules.STAND_PAD, true) else nil
+-- A hand prompt "Tell us" on `stand`'s Attachment `spot` (the stand's Pad, the mailbox's Prompt), once; a tap opens
+-- the card while `allowed()`.
+local function promptOn(stand: Instance?, spot: string, allowed: () -> boolean)
+	local pad = if stand then stand:FindFirstChild(spot, true) else nil
 	if pad and pad:IsA("Attachment") and pad:FindFirstChild("FeedbackPrompt") == nil then
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "FeedbackPrompt"
@@ -50,6 +51,7 @@ local function addMailboxPrompt()
 	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
 	promptOn(
 		if stations then stations:FindFirstChild(FeedbackRules.MAILBOX_NAME) else nil,
+		FeedbackRules.MAILBOX_PROMPT,
 		mailboxOn
 	)
 end
@@ -59,7 +61,7 @@ local function addPrompts()
 		local plot = SpaLayout.plotModel(slot)
 		local props = if plot then plot:FindFirstChild(SpaLayout.PROPS_FOLDER) else nil
 		local stand = if props then props:FindFirstChild(FeedbackRules.STAND_NAME) else nil
-		promptOn(stand, on)
+		promptOn(stand, FeedbackRules.STAND_PAD, on)
 	end
 end
 
