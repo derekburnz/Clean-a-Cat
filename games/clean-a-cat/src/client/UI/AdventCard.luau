@@ -203,15 +203,16 @@ local function door(d: AdventRules.Door, side: number, parent: Instance)
 	end
 end
 
--- The top line: a cream strip with the line's picture and words, and OPEN while today's door waits.
-local function strip(s: Sizes, today: number?, parent: Instance)
+-- The top line: a cream strip with the line's picture and words, and OPEN while today's door waits. `tall` is its
+-- height: taller while OPEN shows, so OPEN is a full tap on a phone.
+local function strip(s: Sizes, today: number?, tall: number, parent: Instance)
 	local line = AdventViewRules.headline(state.startText, today, state.nextText)
 	local bar = Instance.new("Frame")
 	bar.Name = "Top"
 	bar.LayoutOrder = 1
 	bar.BackgroundColor3 = TILE
 	bar.BorderSizePixel = 0
-	bar.Size = UDim2.new(1, 0, 0, s.top)
+	bar.Size = UDim2.new(1, 0, 0, tall)
 	bar:SetAttribute("Says", line.text)
 	bar:SetAttribute("Kind", line.kind)
 	bar.Parent = parent
@@ -236,7 +237,7 @@ local function strip(s: Sizes, today: number?, parent: Instance)
 		local open = Window.button("Open", "OPEN", bar, GREEN_TOP, GREEN_BOTTOM)
 		open.AnchorPoint = Vector2.new(1, 0.5)
 		open.Position = UDim2.new(1, -4, 0.5, 0)
-		open.Size = UDim2.fromOffset(s.open, s.top - 8)
+		open.Size = UDim2.fromOffset(s.open, tall - 8)
 		open.TextSize = s.words
 		open:SetAttribute("Says", `Open door {today}`)
 		local waiting: number = today
@@ -274,11 +275,12 @@ function AdventCard.refresh()
 			today = d.door
 		end
 	end
-	strip(s, today, holder)
+	local tall = if today then math.max(s.top, math.ceil(MIN_TAP / scale) + 8) else s.top
+	strip(s, today, tall, holder)
 	-- the doors: six across, each at least a full tap; a short screen scrolls the last lines
 	local inner = width - s.pad * 2
 	-- the title band, the top line, the window's edges and the coin pill above the window's X
-	local room = screenY - s.band - s.top - s.pad * 4 - 160
+	local room = screenY - s.band - tall - s.pad * 4 - 160
 	-- six across when four lines fit, else eight across in three lines (a phone held sideways)
 	local function fit(columns: number): (number, number)
 		local side = math.max(
