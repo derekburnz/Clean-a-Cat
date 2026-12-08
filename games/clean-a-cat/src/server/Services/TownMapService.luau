@@ -74,9 +74,9 @@ local function drawProps()
 		end
 		local model = (asset :: Model):Clone()
 		model.Name = name
-		for _, part in model:GetDescendants() do
-			if part:IsA("BasePart") then
-				part.Anchored = true
+		for _, item in model:GetDescendants() do
+			if item:IsA("BasePart") then
+				(item :: BasePart).Anchored = true
 			end
 		end
 		model:PivotTo((spot :: Attachment).WorldCFrame)

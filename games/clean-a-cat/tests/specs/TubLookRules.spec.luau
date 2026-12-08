@@ -150,27 +150,9 @@ return function()
 		end)
 
 		it("swaps the room tub at once when no cat sits in it (issue 2069)", function()
-			expect(
-				TubLookRules.swapNow(
-					"CleanACat_Station_Tub_Tin",
-					"CleanACat_Station_Tub_Wood",
-					false
-				)
-			).to.equal(true)
-			expect(
-				TubLookRules.swapNow(
-					"CleanACat_Station_Tub_Wood",
-					"CleanACat_Station_Tub_Wood",
-					false
-				)
-			).to.equal(false)
-			expect(
-				TubLookRules.swapNow(
-					"CleanACat_Station_Tub_Tin",
-					"CleanACat_Station_Tub_Wood",
-					true
-				)
-			).to.equal(false)
+			expect(TubLookRules.swapNow("CleanACat_Station_Tub_Tin", "CleanACat_Station_Tub_Wood", false)).to.equal(true)
+			expect(TubLookRules.swapNow("CleanACat_Station_Tub_Wood", "CleanACat_Station_Tub_Wood", false)).to.equal(false)
+			expect(TubLookRules.swapNow("CleanACat_Station_Tub_Tin", "CleanACat_Station_Tub_Wood", true)).to.equal(false)
 			expect(TubLookRules.swapNow(nil, "CleanACat_Station_Tub_Wood", false)).to.equal(false)
 		end)
 	end)

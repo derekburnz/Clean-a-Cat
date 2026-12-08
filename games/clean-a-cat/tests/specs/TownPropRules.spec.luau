@@ -1,9 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local TownPropRules = require(Shared.TownPropRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local TownMapRules = require(Shared.TownMapRules)
+	local TownPropRules = require(game:GetService("ReplicatedStorage").Shared.TownPropRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local TownMapRules = require(game:GetService("ReplicatedStorage").Shared.TownMapRules)
 
 	describe("TownPropRules (townRing, issue 2127)", function()
 		it("puts every station on the map behind a switch that starts off", function()
