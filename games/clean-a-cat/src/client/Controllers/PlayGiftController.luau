@@ -5,7 +5,7 @@
 -- RequestPlayGift when the card's Claim is pressed; the server checks the time and pays the next gift once.
 -- The button shows only while the switch is on, the server has sent the clock, and the side buttons show (not
 -- during a wash or with the More tray open). The card opens only from the button: never by itself. It closes when
--- the switch goes off, when the button hides, or when any other window opens.
+-- the switch goes off or the button hides; UI.open closes it when any other window opens.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -51,9 +51,9 @@ function PlayGiftController.Start()
 			Remotes.event(PlayGiftRules.REMOTE):FireServer()
 		end
 	end)
-	-- another window opening closes the card, so two never stand on each other
-	UI.onOpened(function(_name: string)
-		PlayGiftLadder.close()
+	-- the card is a UI window ("PlayGifts"): UI.open closes the others, so two never stand on each other
+	PlayGiftLadder.onOpen(function()
+		UI.open(PlayGiftLadder.WINDOW)
 	end)
 	local wasShown: boolean? = nil
 	while true do
