@@ -15,7 +15,9 @@ No key is ever printed.
   CONFIRM                "yes" to make or change anything
   ART_DIR                store-art: the folder with icon-main-512.png and thumbnail-order-1..4-*.png
   GROUP_ID               store-art: the group that owns the uploaded images
-  ONLY                   icons: comma list of ICONS keys, 1 to ICONS_PER_RUN with CONFIRM yes (empty plan: all)
+  ONLY                   icons: comma list of ICONS keys, 1 to ICONS_PER_RUN with CONFIRM yes (empty plan: all).
+                         passes, products, sale-prices, regular-prices: comma list of our keys to touch (empty: all),
+                         so live gets only what dev has (issue 2381: the snow globe products are not made on dev)
 
 Open Cloud endpoints (create.roblox.com/docs/cloud/reference/features/game-passes, developer-products, and the
 guide cloud/guides/experience-icons-and-thumbnails, read 2026-11-26): passes and products are Beta.
@@ -87,8 +89,8 @@ ICONS = {
     "StarterPack": "CleanACat_UI_Shop_StarterPet.png",
 }
 # The image gate's run rule (Review-QA on #1128): at most ICONS_PER_RUN pictures per run, named in ONLY, and the
-# run stops at the first answer that is not 2xx.
-ICONS_PER_RUN = 4
+# run stops at the first answer that is not 2xx. 20 since Derek's "up to 20 per run" for picture batches (2026-12-08).
+ICONS_PER_RUN = 20
 SERVER_SIZE = 6
 MAX_PAGES = 20
 
@@ -150,6 +152,9 @@ def short(obj):
 # id -> the picture's asset id as the last list answered it (None for none), for the listing (issue 1801: "make
 # sure everything that can be purchased in the game has images"). named() fills it.
 ICON_OF = {}
+# id -> isForSale as the last list answered it (None when the answer has no such field), for set_prices (issue 2381:
+# the live 2x Coins pass was made off sale in Creator Hub).
+FOR_SALE_OF = {}
 
 
 def picture_note(icon, count):
@@ -173,6 +178,10 @@ def named(obj, found):
                     (obj[k] for k in sorted(obj) if "icon" in k.lower() and isinstance(obj[k], (int, str)) and obj[k]),
                     None,
                 )
+                sale = obj.get("isForSale")
+                if not isinstance(sale, bool) and isinstance(obj.get("priceInformation"), dict):
+                    sale = obj["priceInformation"].get("isForSale")
+                FOR_SALE_OF[str(ident)] = sale if isinstance(sale, bool) else None
             price = obj.get("price")
             if isinstance(obj.get("priceInformation"), dict):
                 price = obj["priceInformation"].get("defaultPriceInRobux", price)
@@ -227,7 +236,8 @@ def make(kind, wanted, keys, universe, confirm, summary):
     for name, ident, price in have:
         names.setdefault(name.strip().lower(), (name, ident, price))
         icon = ICON_OF.get(str(ident))
-        summary.append(f"- {name}: id {ident}, price {price}, {picture_note(icon, icons.count(icon))}")
+        sale = {True: "for sale", False: "OFF SALE", None: "sale state not given"}[FOR_SALE_OF.get(str(ident))]
+        summary.append(f"- {name}: id {ident}, price {price}, {sale}, {picture_note(icon, icons.count(icon))}")
     ids = {}
     ok = True
     for entry in wanted:
@@ -326,22 +336,25 @@ def set_prices(kind, wanted, keys, universe, confirm, summary, sale):
         if not there:
             summary.append(f"skip {name}: not made on this experience yet")
             continue
-        if there[2] == target:
+        off_sale = FOR_SALE_OF.get(str(there[1])) is False
+        if there[2] == target and not off_sale:
             summary.append(f"ok {name}: already {target} Robux")
             continue
         if confirm != "yes":
-            summary.append(f"would set {name} (id {there[1]}) from {there[2]} to {target} Robux")
+            also = " and put it on sale" if off_sale else ""
+            summary.append(f"would set {name} (id {there[1]}) from {there[2]} to {target} Robux{also}")
             continue
         body, ctype = multipart([("price", str(target)), ("isForSale", "true")])
         status, answer = request("PATCH", f"{base}/{there[1]}", key, body, ctype)
         time.sleep(2)
         _, again, _ = list_all(key, base + "/creator")
         now = next((item for item in again if str(item[1]) == str(there[1])), None)
-        if now and now[2] == target:
-            summary.append(f"set {name} from {there[2]} to {target} Robux: id {there[1]} (HTTP {status})")
+        if now and now[2] == target and FOR_SALE_OF.get(str(there[1])) is not False:
+            summary.append(f"set {name} from {there[2]} to {target} Robux, for sale: id {there[1]} (HTTP {status})")
             continue
         seen = now[2] if now else "?"
-        summary.append(f"FAILED {name}: still {seen} Robux after HTTP {status}: {short(answer)}")
+        state = "off sale" if FOR_SALE_OF.get(str(there[1])) is False else "on sale"
+        summary.append(f"FAILED {name}: {seen} Robux, {state} after HTTP {status}: {short(answer)}")
         ok = False
     return ok
 
@@ -610,6 +623,21 @@ def store_art(keys, place, group, art, confirm, summary):
     return True
 
 
+def only_keys(wanted_lists, summary):
+    """The ONLY input for passes, products and prices as a set of our keys (empty: every key), or None when it names
+    a key no list has."""
+    only = {k.strip() for k in os.environ.get("ONLY", "").split(",") if k.strip()}
+    unknown = only - {entry[0] for wanted in wanted_lists for entry in wanted}
+    if unknown:
+        summary.append(f"REFUSED: unknown keys in only: {', '.join(sorted(unknown))}")
+        return None
+    return only
+
+
+def pick(wanted, only):
+    return [entry for entry in wanted if not only or entry[0] in only]
+
+
 def main():
     action = os.environ.get("ACTION", "list")
     confirm = os.environ.get("CONFIRM", "").strip().lower()
@@ -625,14 +653,19 @@ def main():
         ok = False
     elif action == "list":
         ok = make("passes", [], keys, universe, "no", summary) & make("products", [], keys, universe, "no", summary)
-    elif action == "passes":
-        ok = make("passes", PASSES, keys, universe, confirm, summary)
-    elif action == "products":
-        ok = make("products", PRODUCTS, keys, universe, confirm, summary)
-    elif action in ("sale-prices", "regular-prices"):
-        sale = action == "sale-prices"
-        ok = set_prices("passes", PASSES, keys, universe, confirm, summary, sale)
-        ok = set_prices("products", PRODUCTS, keys, universe, confirm, summary, sale) and ok
+    elif action in ("passes", "products", "sale-prices", "regular-prices"):
+        lists = [PASSES] if action == "passes" else [PRODUCTS] if action == "products" else [PASSES, PRODUCTS]
+        only = only_keys(lists, summary)
+        if only is None:
+            ok = False
+        elif action == "passes":
+            ok = make("passes", pick(PASSES, only), keys, universe, confirm, summary)
+        elif action == "products":
+            ok = make("products", pick(PRODUCTS, only), keys, universe, confirm, summary)
+        else:
+            sale = action == "sale-prices"
+            ok = set_prices("passes", pick(PASSES, only), keys, universe, confirm, summary, sale)
+            ok = set_prices("products", pick(PRODUCTS, only), keys, universe, confirm, summary, sale) and ok
     elif action == "icons":
         only = icon_keys(os.environ.get("ONLY", ""), confirm, summary)
         ok = only is not None and set_icons("passes", PASSES, keys, universe, confirm, summary, only)
