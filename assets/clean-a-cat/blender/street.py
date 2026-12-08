@@ -334,6 +334,10 @@ def street_rbx_extras():
     # meet, or the garden between them), facing the spas, so everyone walking along the pavement passes it
     atts += [(NAME, "IdeasBoardSpot", Matrix.Translation(((slot_x(1) + slot_x(2)) / 2, FRONT - PAVE + 1.2, TOP))
               @ Matrix.Rotation(math.radians(180), 4, "Z"))]
+    # #1769: the codes stall's place, the same way on the other side of slot 1 (between slot 1 and slot 3), so a
+    # player stepping out of the middle spa sees one each way; its ring is on the pavement on the spas' side
+    atts += [(NAME, "CodeStallSpot", Matrix.Translation(((slot_x(1) + slot_x(3)) / 2, FRONT - PAVE + 1.2, TOP))
+              @ Matrix.Rotation(math.radians(180), 4, "Z"))]
     atts += [(NAME, "StreetEnd1", Matrix.Translation((X0 + 2.0, yc, TOP)) @ Matrix.Rotation(math.radians(90), 4, "Z")),
              (NAME, "StreetEnd2", Matrix.Translation((X1 - 2.0, yc, TOP)) @ Matrix.Rotation(math.radians(-90), 4, "Z"))]
     return {"attachments": atts, "attributes": {"PlotSpacing": {"Float64": PITCH}, "PlotCount": {"Float64": SLOTS}}}
