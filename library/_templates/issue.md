@@ -1,27 +1,47 @@
 # Issue body (how the coordinator writes a small task)
 
-Every task is an issue on `derekburnz/Clean-a-Cat` in the shape of its "Task" form. A good issue is one PR of work for one fresh thread: one area label, one feature or one batch of tiny same-area fixes, done in a day. Filed through `gh api repos/derekburnz/Clean-a-Cat/issues -f title=... -F body=@file -f 'labels[]=<area>'`, the body uses the form's headings:
+Everything starts as an issue on `derekburnz/Clean-a-Cat`, research included. Pick the form that fits: **Task** (build or change something), **Bug** (something is broken), **Research** (a question to answer before building) or **Claim work** (multi-PR work or a shared file). A good issue is one PR of work for one fresh thread: one area, one feature or one batch of tiny same-area fixes, done in a day.
 
+Filed through the API, the body uses the form's headings so `issue-labels.yml` can read them: it adds the area label from `### Area` and `simple` when `### Simple` says yes. `gh api repos/derekburnz/Clean-a-Cat/issues -f title=... -F body=@file -f 'labels[]=task'` (or `bug`, `research`).
+
+Task:
 ```
-### What was asked
-"<Derek's words>" (Derek, <date ET>)
+### Goal
+<what a player sees, or what the thread delivers, in one or two lines>
 
 ### Area
-<one of: ui, animation, gameplay, model, sound, vfx, store-art, tools, qa, design>
+<one of: ui, animation, gameplay, model, sound, vfx, store-art, tools, qa, design, growth>
 
-### Details and done when
-- <what a player sees, or what file holds what>
-- <switch name for a feature; "behind an off switch" if it touches the first session>
-- Out of scope: <what the thread must not do here>
-- Tiny fixes in this batch (same area only): [ ] <fix 1>  [ ] <fix 2>
+### Files
+<exact paths the thread changes, Config keys, numbers looked up from Config or tuning.md>
 
-### Where it stands
-<new | depends on #n | a spec exists at docs/design/clean-a-cat/...>
+### Steps
+1. <step>
 
-### Folders and files
-<paths, Config keys, numbers looked up from Config or tuning.md>
+### Done means
+- [ ] <checkable result>
+- [ ] Checks green, PR says "Closes #N"
+
+### How to check on dev
+<what Derek or Review-QA does in the dev game to see it work; "not visible" for tools work>
+
+### Simple
+<Yes: small, clear, one file or two; runs on Sonnet 5.5 | No>
+
+### Needs a live switch
+<switch key, or "no"; anything in the first session always needs one>
+
+### Owner's words
+"<Derek's words>" (Derek, <date ET>)
+
+### Skills to load
+<skill names, or "the area CONTEXT's list">
 ```
 
-Title: a verb and the thing in Derek's words ("Fix bubble button on small phones"). Labels: the one area label; add `launch-blocker` when it blocks launch and `needs-owner` only when it truly waits on Derek.
+Bug: `### What happened`, `### What should happen`, `### Where in the game`, `### Area`, `### How to check it is fixed`, `### Files, if known`, `### Screenshot, clip or console error`, `### Simple`. Research: `### Question`, `### What the answer is for`, `### Area`, `### Done means`, `### Sources to start from`; its result is a doc or a file in the shared folder linked on the issue, then follow-up Task issues.
 
-Split it when it needs two area labels, two PRs, a spec first (file a `design` issue and write "depends on" in the build issue), or a file another open issue also changes. Work on a shared file (`Services/DataService.luau`, `src/shared/SaveSchema.luau`, `Remotes.luau`, the design document) or multi-PR work also gets a "Claim work" issue first (game `CLAUDE.md` rule 15).
+Title: a verb and the thing in Derek's words ("Fix bubble button on small phones"). Extra labels: `launch-blocker` when it blocks launch, `needs-owner` only when it truly waits on Derek.
+
+Split it when it needs two areas, two PRs, a spec first (file a `design` issue and write "depends on #n" under Steps), or a file another open issue also changes. Work on a shared file (`Services/DataService.luau`, `src/shared/SaveSchema.luau`, `Remotes.luau`, the design document) or multi-PR work also gets a "Claim work" issue first (`CLAUDE.md` rule 15).
+
+When a thread stops before the work is done, it leaves a handoff comment on the issue: what is done, what is left, the branch and PR.
