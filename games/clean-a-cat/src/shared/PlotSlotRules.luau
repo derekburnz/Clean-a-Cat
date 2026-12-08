@@ -36,7 +36,12 @@ end
 
 -- Gives the player a slot and writes it to owners: the one they already own, else the lowest free one. Nil when
 -- every slot is taken by a player who is here; owners is then unchanged.
-function PlotSlotRules.claim<P>(owners: Owners<P>, player: P, count: number, isHere: (P) -> boolean): number?
+function PlotSlotRules.claim<P>(
+	owners: Owners<P>,
+	player: P,
+	count: number,
+	isHere: (P) -> boolean
+): number?
 	local mine = PlotSlotRules.slotOf(owners, player, count)
 	if mine ~= nil then
 		return mine

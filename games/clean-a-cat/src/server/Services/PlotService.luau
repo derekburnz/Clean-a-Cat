@@ -469,7 +469,9 @@ local function assign(player: Player)
 			return
 		end
 		if os.clock() >= deadline then
-			warn(`[PlotService] all {SpaLayout.PLOT_COUNT} plots are taken; sent a joiner off (server size is above the plot count)`)
+			warn(
+				`[PlotService] all {SpaLayout.PLOT_COUNT} plots are taken; sent a joiner off (server size is above the plot count)`
+			)
 			player:Kick(PlotSlotRules.FULL_TEXT)
 			return
 		end
