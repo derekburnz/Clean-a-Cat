@@ -57,8 +57,8 @@ export type State = {
 	-- Player attribute GroupVerify ("joined", "notYet", "wait", or "" before any tap); nil with the switch off
 	verify: string?,
 	coinsPaid: boolean?, -- (groupVerify) the 150 coins were paid already (FreeLikeClaimed), by either path
-	-- (switch townGift, issue 2176) the card opened from the town's stand: on the groupVerify board, four rows in
-	-- Derek's order (join the group, favourite, play, like), each gift with its own Claim and no button at the foot
+	-- (switch townGift, issue 2176) the card opened from the town's stand: on the groupVerify board, two numbered
+	-- rows (1 Like the game, 2 Join the group) and Claim
 	town: boolean?,
 }
 
@@ -186,13 +186,16 @@ function GiftViewRules.isBoard(state: State): boolean
 	return state.verify ~= nil and state.stage ~= 2
 end
 
--- (townGift, issue 2176) The town stand's card: one row a picture, a title and one button or a tick each, so it reads
--- from the pictures alone. Join the group gives the free gift and the coins (its Claim is the board's Verify: the
--- server checks the group itself); Favourite ticks once Roblox's own prompt says yes; Play has its own Claim; Like is
--- asked in words with no button, no tick and nothing tied to it. No clock, no hurry.
-GiftViewRules.TOWN_TITLE = "Free gifts"
-GiftViewRules.LIKE_ROW = "If you enjoy it. It helps others find us"
+-- (townGift, issue 2176; Derek 2026-12-08, "please like the game first, then claim") The town stand's card: two
+-- numbered rows, 1 Like the game and 2 Join the group, and one Claim at the foot, which is the board's Verify: the
+-- server checks the group itself. A like cannot be read by a game, so the card never says it was checked and nothing
+-- waits on it; a Claim without the group answers TOWN_NOT_YET. No clock, no hurry.
+GiftViewRules.TOWN_TITLE = "Free gift"
+GiftViewRules.TOWN_LIKE = "1. Like the game"
+GiftViewRules.TOWN_GROUP = `2. Join the group: {GiftViewRules.GROUP_NAME}`
+GiftViewRules.LIKE_ROW = "On the game's page"
 GiftViewRules.TOWN_WAIT = "One moment, then tap Claim again"
+GiftViewRules.TOWN_CLAIM = "Claim"
 
 function GiftViewRules.isTown(state: State): boolean
 	return state.town == true and GiftViewRules.isBoard(state)
@@ -219,62 +222,30 @@ function GiftViewRules.asks(state: State): { string }
 	return { GiftViewRules.LIKE_ASK }
 end
 
--- (townGift) The town card's four rows.
+-- (townGift) The town card's two numbered rows, as Derek drew them: the like first (asked, never checked), then the
+-- group join, which the server checks on Claim.
 local function townSteps(state: State, crate: boolean?): { Step }
-	local free = state.free
-	local reward = GiftViewRules.boardReward(state, crate)
 	local given = state.claimed and state.coinsPaid == true
-	local group: Step = if given
-		then {
-			key = "group",
-			icon = "Crown",
-			title = `Join {GiftViewRules.GROUP_NAME}`,
-			line = "Done, welcome!",
-			done = true,
-		}
-		elseif state.group then {
-			key = "groupClaim",
-			icon = "Crown",
-			title = `Join {GiftViewRules.GROUP_NAME}`,
-			line = `Your gift is ready · {reward}`,
-			done = false,
-			action = "Claim",
-			style = "claim",
-			reward = reward,
-		}
-		else {
-			key = "group",
-			icon = "Crown",
-			title = `Join {GiftViewRules.GROUP_NAME}`,
-			line = `For {reward}`,
-			done = false,
-			action = "Join",
-			style = "ask",
-			reward = reward,
-		}
-	local out: { Step } = {
-		group,
+	return {
 		{
-			key = "favourite",
-			icon = "Star",
-			title = "Favourite the game",
-			line = if state.favourite then "Done, thank you!" else GiftViewRules.FAVOURITE_ASK,
-			done = state.favourite,
-			action = if state.favourite then nil else "Favourite",
-			style = if state.favourite then nil else "ask",
+			key = "like",
+			icon = "Heart",
+			title = GiftViewRules.TOWN_LIKE,
+			line = GiftViewRules.LIKE_ROW,
+			done = false,
+		},
+		{
+			key = "group",
+			icon = "Crown",
+			title = GiftViewRules.TOWN_GROUP,
+			line = if state.group or given
+				then "Done, welcome!"
+				else `For {GiftViewRules.boardReward(state, crate)}`,
+			done = state.group or given,
+			action = if state.group or given then nil else "Join",
+			style = if state.group or given then nil else "ask",
 		},
 	}
-	if free then
-		table.insert(out, playStep(free, state.stage ~= nil)) -- a good crate with giftFlow, as the server pays
-	end
-	table.insert(out, {
-		key = "like",
-		icon = "Heart",
-		title = "Like the game",
-		line = GiftViewRules.LIKE_ROW,
-		done = false,
-	})
-	return out
 end
 
 function GiftViewRules.steps(state: State, crate: boolean?): { Step }
@@ -385,7 +356,7 @@ end
 
 -- Whether the card has its bottom claim button: not at the playtime stage, whose row has its own Claim.
 function GiftViewRules.hasClaim(state: State): boolean
-	return state.stage ~= 2 and not GiftViewRules.isTown(state) -- (townGift) each row has its own
+	return state.stage ~= 2
 end
 
 export type Prize = {
@@ -442,7 +413,7 @@ function GiftViewRules.claimText(state: State, crate: boolean?): string
 		if boardDone(state) then
 			return if crate then "Your gifts are in!" else `{GiftViewRules.PET} is yours!`
 		end
-		return "Verify"
+		return if GiftViewRules.isTown(state) then GiftViewRules.TOWN_CLAIM else "Verify"
 	end
 	if state.stage == 1 and not state.claimed then
 		return "Claim all" -- (giftFlow) the welcome gifts in one tap
@@ -459,7 +430,14 @@ end
 -- The line under the claim button while it waits.
 function GiftViewRules.waitLine(state: State): string?
 	if GiftViewRules.isTown(state) then
-		return if state.verify == "wait" then GiftViewRules.TOWN_WAIT else nil
+		if state.claimed and state.coinsPaid == true then
+			return nil
+		elseif state.verify == "notYet" then
+			return GiftRules.TOWN_NOT_YET_TEXT
+		elseif state.verify == "wait" then
+			return GiftViewRules.TOWN_WAIT
+		end
+		return if state.verify == "joined" then GiftViewRules.VERIFY_THANKS else nil
 	elseif GiftViewRules.isBoard(state) then
 		if boardDone(state) or state.verify == "joined" then
 			return if boardDone(state) then nil else GiftViewRules.VERIFY_THANKS

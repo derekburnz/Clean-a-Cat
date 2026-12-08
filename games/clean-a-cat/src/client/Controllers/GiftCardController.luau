@@ -17,8 +17,8 @@
 --     shows "Your gift crate is here!" for a moment, then closes and opens the Crate window on the gift crate, so the
 --     player lands on its chances and its Open button (CrateWindowController.show; the card's button says "Open your
 --     gift crate", Design-Agent).
---   * with the switch townGift (issue 2176) the card opened from the town's stand has four rows, each gift with its
---     own Claim: the group row's Claim is the board's Verify. Opening the card clears the stand's red ! for the visit.
+--   * with the switch townGift (issue 2176) the card opened from the town's stand has two numbered rows, 1 Like the
+--     game and 2 Join the group, and Claim (the board's Verify). Opening the card clears the stand's red ! for the visit.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -206,14 +206,7 @@ function GiftCardController.Start()
 		Remotes.event("ReportAsk"):FireServer("likeHowTo", answer)
 	end)
 	UI.onGiftStep(function(key: string)
-		if key == "groupClaim" then
-			-- (townGift) the group row's own Claim: on the board the server checks the group itself
-			if GiftViewRules.isBoard(state()) then
-				Remotes.event(GiftRules.VERIFY_REMOTE):FireServer()
-			else
-				gift.claim()
-			end
-		elseif key == "favourite" then
+		if key == "favourite" then
 			gift.favourite()
 		elseif key == "group" then
 			gift.join()
@@ -243,7 +236,12 @@ function GiftCardController.Start()
 		end)
 	end
 	for _, flag in
-		{ FreeRewardRules.FLAG, GiftRules.GROUP_ONLY_FLAG, GiftRules.VERIFY_FLAG, GiftRules.TOWN_FLAG }
+		{
+			FreeRewardRules.FLAG,
+			GiftRules.GROUP_ONLY_FLAG,
+			GiftRules.VERIFY_FLAG,
+			GiftRules.TOWN_FLAG,
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()

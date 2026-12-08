@@ -198,7 +198,10 @@ end
 local function refresh()
 	local state = GiftController.state()
 	local inTown = on() and GiftController.town()
-	local stand = if not on() then nil elseif inTown then townStand() else SpaLayout.prop(GiftRules.STAND_NAME)
+	local stand = if not on()
+		then nil
+		elseif inTown then townStand()
+		else SpaLayout.prop(GiftRules.STAND_NAME)
 	local left = giftLeft(state)
 	local want = stand ~= nil and (state.lit or inTown) and left
 	if not want then
@@ -273,7 +276,13 @@ function GiftController.Start()
 		end)
 	end
 	for _, flag in
-		{ GiftRules.FLAG, CrateRules.FLAG, FreeRewardRules.FLAG, CrateRules.GIFT_FLAG, GiftRules.TOWN_FLAG }
+		{
+			GiftRules.FLAG,
+			CrateRules.FLAG,
+			FreeRewardRules.FLAG,
+			CrateRules.GIFT_FLAG,
+			GiftRules.TOWN_FLAG,
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)

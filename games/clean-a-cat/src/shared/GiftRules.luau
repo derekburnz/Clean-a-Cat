@@ -65,6 +65,8 @@ end
 GiftRules.TOWN_FLAG = "townGift"
 GiftRules.TOWN_STAND = "TownGift" -- TownPropRules.NAME_PREFIX .. "Gift", in Workspace.SpaPlots.Town.Stations
 GiftRules.ALERT_NAME = "GiftAlert" -- the red ! BillboardGui on the town stand (GiftController)
+-- What a town Claim without the group answers (Derek 2026-12-08): never says the like was checked
+GiftRules.TOWN_NOT_YET_TEXT = "Like and join the group, then claim again!"
 
 -- Whether the gift stand is the town's: the switch on and the ring placed.
 function GiftRules.inTown(townOn: boolean, ring: boolean): boolean

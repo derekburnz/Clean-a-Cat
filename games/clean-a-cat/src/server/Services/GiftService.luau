@@ -423,7 +423,13 @@ local function onVerify(player: Player)
 	)
 	if not member then
 		claiming[player] = nil
-		NetService.notice(player, PlainWordsRules.now(GiftRules.NOT_YET_TEXT), "warning")
+		NetService.notice(
+			player,
+			PlainWordsRules.now(
+				if town() then GiftRules.TOWN_NOT_YET_TEXT else GiftRules.NOT_YET_TEXT
+			),
+			"warning"
+		)
 		return
 	end
 	local grant = GiftRules.verifyGrant(member, save.giftClaimed, save.freeRewards.like)

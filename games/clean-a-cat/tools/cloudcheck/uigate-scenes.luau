@@ -1999,8 +1999,8 @@ local SCENES = {
 			UI.open("Gift")
 		end,
 	},
-	-- The town stand's card (issues 2175 and 2176, switch townGift): four rows, each gift with its own Claim, no button
-	-- at the foot. Nothing done yet; then the group joined, the favourite ticked and the playtime gift ready.
+	-- The town stand's card (issues 2175 and 2176, switch townGift): 1 Like the game, 2 Join the group, Claim. Before
+	-- any tap; then after a Claim without the group (like and join, then claim again).
 	{
 		"GiftTown",
 		function()
@@ -2030,7 +2030,7 @@ local SCENES = {
 		end,
 	},
 	{
-		"GiftTownReady",
+		"GiftTownNotYet",
 		function()
 			flag("giftStand", true)
 			flag("pets", true)
@@ -2040,17 +2040,17 @@ local SCENES = {
 			flag("townGift", true)
 			UI.setGift({
 				lit = false,
-				favourite = true,
-				group = true,
+				favourite = false,
+				group = false,
 				claimed = false,
 				free = {
 					likeAsked = false,
 					likeIn = 0,
 					likeClaimed = false,
-					played = 1860,
+					played = 600,
 					playClaimed = false,
 				},
-				verify = "wait",
+				verify = "notYet",
 				coinsPaid = false,
 				town = true,
 			})
@@ -2468,7 +2468,8 @@ local SCENES = {
 				station = { item = "ThirdTub", endsAt = os.time() + 130 },
 				room = { item = "VipRoom", endsAt = os.time() + 5400 },
 			}, 0)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 		end,
@@ -2477,7 +2478,8 @@ local SCENES = {
 		"PlayGiftsCard",
 		function()
 			allButtons(true)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 			UI.open("PlayGifts")

@@ -21,7 +21,6 @@ local GiftFlowRules = require(Shared:WaitForChild("GiftFlowRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
-local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -115,14 +114,11 @@ local function onClaim(player: Player, rawKey: unknown)
 		played = played(player, save),
 		now = os.time(),
 	}, key)
-	-- (giftFlow, issue 919) the playtime gift opens only once the welcome gift is claimed; (townGift, issue 2175) at
-	-- the town's stand it is a row of its own, never waiting on the group join
+	-- (giftFlow, issue 919) the playtime gift opens only once the welcome gift is claimed
 	local flow = LiveFlags.isOn(GiftFlowRules.FLAG)
-	local town = GiftRules.inTown(LiveFlags.isOn(GiftRules.TOWN_FLAG), SpaLayout.ring())
 	if
 		refusal == nil
 		and flow
-		and not town
 		and key == "play"
 		and not GiftFlowRules.playOpen(GiftFlowRules.stage(save.giftClaimed, save.freeRewards.play))
 	then
@@ -176,7 +172,6 @@ function FreeRewardService.Start()
 			CrateRules.FLAG,
 			GiftFlowRules.FLAG,
 			GiftRules.VERIFY_FLAG,
-			GiftRules.TOWN_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
