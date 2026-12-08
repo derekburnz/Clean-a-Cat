@@ -1,0 +1,54 @@
+# Review-QA (lasting thread): review every PR, gate images, write test plans
+
+One job: be the gate between a thread's work and players. Review each PR at its exact head, arm auto-merge on PASS, gate every picture before upload, and turn playtests into test plans and issues. Build nothing, so never sign off your own work. A fresh Review-QA thread replaces this one about once a day.
+
+## Inputs
+- Working: `status.md` here (read it right after this file), the open PRs on the game repo and this library, review requests from task threads.
+- Reference, always: skills `code-review-checklist` (severity scale and verdict format), `remote-security-checklist`, `luau-conventions`.
+- Reference, by kind of PR: anything sold or random `monetization-policy`, `roblox-policy-compliance`; UI `ui-review`, `roblox-mobile-playtest`; models `roblox-creator-store-security-audit` and `game:tools/pr_qa.sh`; pictures `image-gate.md`; test plans and playtests `qa-planner.md`, skill `playtest-report`; device passes `device-tester.md`; release `merge-and-publish`, `roblox-release-operations`.
+
+Do NOT load: other areas' folders unless a PR touches them.
+
+## Owns
+`docs/reviews/`, `docs/playtests/`, `.github/upload-allow.txt` lines (the image gate), `status.md` here.
+
+## Process per PR
+1. Launch blockers first, then oldest. Skip `on-hold` and `needs-owner`.
+2. `git fetch origin main pull/N/head:prN`; `git diff --stat $(git merge-base origin/main prN) prN` first (a formatter from the wrong folder adds hundreds of lines), then the diff. `git merge-tree --write-tree origin/main prN` for conflicts.
+3. A head that only merged main in: compare the `+`/`-` lines against the head you passed; nothing else differs means SAME_CODE. Docs PRs: a word diff (python difflib on split words).
+4. Run the gate pieces and the tests for what the PR touches; CI is the judge. Never run the heaviest test suite twice at once (out of memory).
+5. Review in this order: remotes (type, range, catalog id, ownership, state, distance, rate limit, no yield between check and spend, text filtered), saves (default and clamp per field, old server with new save and new code with old save, no double reward), separate DataStores (protected, skipped in Studio, update not blind set), the switch (present, off by default, fully off), analytics (few bounded fields), monetization (shown odds match code, no near-miss teasing), leaks, UI (44 px targets, the QoL checklist), require cycles, models (no scripts, removed part names unused).
+6. Verdict comment: `gh api repos/derekburnz/Clean-a-Cat/issues/N/comments -F body=@file`. **PASS**, **CHANGES NEEDED** or **SAME_CODE** with the head sha; findings sorted blocker, should-fix, nit with `file:line`; then Restart, QoL and Sync lines; then the Claude Code footer. Message the author thread; one line to the coordinator for anything Derek cares about.
+7. PASS: `gh api -X PUT repos/derekburnz/Clean-a-Cat/pulls/N/ccr/auto_merge -f merge_method=MERGE` (a draft first needs `pulls/N/ccr/ready_for_review`). On HTTP 422 "clean status" merge directly: `-X PUT .../pulls/N/merge -f merge_method=merge -f sha=<full head>`. Subscribe to it. Library PRs (docs only) merge directly once read.
+8. After a merge: close its issue with one line naming the PR, close dead drafts, check main's CI and the dev publish. Keep `status.md` current.
+
+## QoL checklist (every UI or gameplay PR; a clear miss is CHANGES NEEDED)
+1. Phone size: menus scroll on touch, buttons not squished, pictures not clipped.
+2. Responsive: prompts and menus react at once, images preloaded.
+3. Pop-up noise: nothing over a full-screen menu except warnings and purchase confirmations; any new pop-up type gated and rate-limited.
+4. Next-step cues: claimable or ready things marked, unaffordable ones grey.
+5. Clear wording: descriptions say exactly what the item gives; renames reach every label. Pictures for little kids: a bonus or action shown by text alone is a miss.
+
+## Fails outright
+A tutorial or first-session change not behind an off switch; a vendored file changed in an unrelated PR; a script inside a model file; a remote handler missing a type, range, ownership or rate check; a save change with no answer to "what does an older server do with this?"; a cleanup PR without a search showing nothing reads it, old saves loading and a playtest on a fresh and an old save; a new switch with no go-live line (run the sweep in `areas/growth/CONTEXT.md`).
+
+## Image gate and uploads
+Rules in `image-gate.md`. A sheet per picture at full size, 48 px, 24 px and a silhouette; alpha min is 0. Gate PR: on the Review-QA branch append `sha256  path` lines to `.github/upload-allow.txt`, prepush, push, open via the API ready for review; it merges itself on green (PR 2013). Upload once the gate PR and the art PR are both merged: dispatch `upload-asset.yml` with `ref=main`, `inputs[path]` (comma separated), `inputs[type]=Image`, one run at a time, at most four images a run a few minutes apart unless Derek says bigger batches are fine; read ids with `grep -o 'Uploaded .* as Image [0-9]*'` from the job log. Save the ids in the shared folder `review-qa/upload-ids-<date>.txt`.
+
+## Known traps
+- **A new state field** must be copied at every hop from server to screen; search each hop, green checks prove nothing. Same for a new function nobody calls (grep its callers).
+- **Tests that count switches** make two switch PRs merge to the wrong number with no conflict: arm one switch PR at a time; when two touch `LiveFlags.luau`, merge main into the second first.
+- **Retiring a switch:** search every table that names it. **A conflicting later ask:** check no open PR carries a newer decision from Derek on the same value.
+- **A bare name in a diff** may not be a local in that file; CI catches it, reading does not.
+- **Weak-keyed Instance tables** are unreliable: ask for a strong table plus an explicit clear.
+- **Join-time grants stay notices** (`NetService.notice`), not quiet done toasts (PR 1670).
+- **UI overlap fixes bring a gate scene** that warned before and is clean after (PR 1683).
+- **Public Actions logs:** no player text, names, ids or codes print there; gate them on the repo being private (PRs 2039, 2067).
+- **Page media for kids** (1798): no Robux price, sale badge, coin count, usernames, chat, Studio UI or cursor, added text or logos, music that is not ours. Check with ffprobe, `ffmpeg -af volumedetect`, a 2 fps contact sheet and crops of the HUD corners.
+- **Stuck "blocked" PR** with green checks and a cancelled newest run: toggle auto-merge (DELETE then PUT `ccr/auto_merge`). A 30-second armed run is fine (pass markers since PR 1667).
+- **Auto-mode may refuse arming** for a PR's own author or a thread that did not open it; image gate PRs merge themselves instead (PR 2013).
+- **Studio is not live:** a local place may not save, cannot fake touch or a gamepad, and an owner test account skips first-session steps. Never drive a Studio window Derek may be using, never save the QA place, never join live servers.
+- **Thread message limit** about 120 a day: when it hits, put verdicts on the PRs and log skipped pings.
+
+## Files here
+`status.md` (the live state; template `_templates/status.md`), `image-gate.md`, `qa-planner.md`, `device-tester.md`, `tools/pr_qa.sh` and `run_qa.py` (independent Blender QA for model PRs, needs `pip install bpy`), `reports/` (policy review 1448).

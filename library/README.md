@@ -1,27 +1,5 @@
 # Clean a Cat library
 
-Working files for the Clean a Cat Roblox game. The game code is in derekburnz/Clean-a-Cat. This repo holds each thread's files and a copy of project memory. Never put secrets here.
+Working library for the Roblox game Clean a Cat (game repo: `derekburnz/Clean-a-Cat`). Agents start at [AGENTS.md](AGENTS.md): it routes each kind of work to the one area folder, rules, tools and skills it needs. Old role-folder paths: [library/MOVED.md](library/MOVED.md).
 
-## Start here
-- **`HANDOFF.md` first.** New project setup, always in this order: (1) project instructions and memory, (2) all 7 role threads with the model and effort from `library/Roster.md`, (3) each thread reads its skill files, (4) delete the starter setup thread, (5) tell Derek in the coordinator chat that setup is done. HANDOFF.md also has the current state and what waits on Derek.
-- `memory/project-instructions.md`: the standing rules (word for word copy).
-- `memory/project-memory.md`: current key facts (word for word copy). `memory/README.md` indexes the topic files.
-- `library/Working-Rules.md`: habits every thread follows.
-- `library/Roster.md`: the threads, their models and who does what.
-
-## Folders
-- `library/<Thread>/`: one folder per thread. Its starting file is `<Thread Name>.md` (hyphens become spaces), for example `library/Sync-Agent/Sync Agent.md`.
-  - Coordinator, Design-Agent, Gameplay-Engineer, Growth-Agent, Model-Agent, Motion-FX-Agent, Review-QA-Agent, Sync-Agent.
-- `memory/`: copies of project memory and instructions. Only Sync-Agent edits it, by copying; see `library/Sync-Agent/library-and-sync.md`.
-
-## Rules for this repo
-- Deliverables are files in the thread's shared folder, synced here by Sync-Agent.
-- Write only in your own thread folder. Update a file instead of making a new one.
-- Keep files under 95 MB.
-
-## Folder layout
-Each `library/<Thread>/` folder holds the role file, `handoff.md` and the work that is still current. Old research, finished-issue pictures and archives were removed on 2026-12-07; git history keeps them.
-
-## Where general files go
-General files that belong to no single role (research, references, project-wide notes) go under `library/Coordinator/` (Derek, 2026-12-05). Old dated handoffs and setup copies are not kept; git history has them.
-The shared project folder has its own short guide, `CLAUDE.md` at its top level; the library copy is `library/Coordinator/shared-folder-CLAUDE.md`.
+Public repo: never secrets, player names or ids, or money numbers. Files under 95 MB. `python3 -I _tools/links.py` checks every link resolves (`_tools/links.py` is from icm-architect, MIT).
