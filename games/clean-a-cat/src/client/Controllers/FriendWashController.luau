@@ -220,7 +220,7 @@ local function setCat(spot: Spot, kind: unknown, dirtRaw: unknown, progress: num
 			return
 		end
 		local dirt = DirtRules.clean(dirtRaw) or 1
-		local cat = (template :: Model):Clone()
+		local cat = (template :: Model):Clone() :: Model
 		cat.Name = "FriendWashCat"
 		for _, piece in cat:GetDescendants() do
 			if
@@ -248,7 +248,7 @@ local function setCat(spot: Spot, kind: unknown, dirtRaw: unknown, progress: num
 		if
 			item:IsA("Model") and not DirtRules.keeps(item:GetAttribute(DirtRules.ATTRIBUTE), level)
 		then
-			table.insert(gone, item)
+			table.insert(gone, item :: Model)
 		end
 	end
 	if not still then
