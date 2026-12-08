@@ -26,7 +26,9 @@ local AdventService = {}
 local TICK_SECONDS = 30
 
 local function now(): number
-	local shift = if RunService:IsStudio() then Workspace:GetAttribute(AdventRules.SHIFT_ATTRIBUTE) else nil
+	local shift = if RunService:IsStudio()
+		then Workspace:GetAttribute(AdventRules.SHIFT_ATTRIBUTE)
+		else nil
 	return os.time() + (if type(shift) == "number" then math.floor(shift) else 0)
 end
 
@@ -71,7 +73,12 @@ local function onOpen(player: Player, rawDoor: unknown, ...: unknown)
 	local reward = AdventRules.REWARDS[door]
 	CheckinService.give(player, save, reward, 1, "advent")
 	show(player)
-	NetService.notice(player, `Door {door}: {reward.text}!`, "info", AdventRules.iconOf(reward, door))
+	NetService.notice(
+		player,
+		`Door {door}: {reward.text}!`,
+		"info",
+		AdventRules.iconOf(reward, door)
+	)
 	Telemetry.event(player, "advent_door", door)
 end
 

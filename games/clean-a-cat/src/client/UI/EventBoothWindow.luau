@@ -339,7 +339,10 @@ local function dayRow(s: Sizes, parent: Instance)
 		-- (advent) the advent calendar: a calendar button, with a glowing rim while today's door waits
 		local b = picButton("Advent", BellViewRules.CALENDAR_ICON, "", s, r, RED_TOP, RED_BOTTOM)
 		b.LayoutOrder = 4
-		b:SetAttribute("Says", if advent.ready then "Advent calendar: today's door waits" else "Advent calendar")
+		b:SetAttribute(
+			"Says",
+			if advent.ready then "Advent calendar: today's door waits" else "Advent calendar"
+		)
 		if advent.ready then
 			local glow = b:FindFirstChildOfClass("UIStroke") :: UIStroke?
 			if glow then

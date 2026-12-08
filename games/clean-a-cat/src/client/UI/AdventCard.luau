@@ -42,8 +42,28 @@ local GREY = Color3.fromHex("9C98A3")
 local BOARD = Color3.fromHex("B3262E") -- the calendar's red board behind the doors
 
 local SIZES = {
-	full = { width = 720, band = 72, title = 34, badge = 96, pad = 14, gap = 10, top = 44, number = 34, small = 22 },
-	short = { width = 640, band = 56, title = 28, badge = 80, pad = 8, gap = 6, top = 36, number = 28, small = 19 },
+	full = {
+		width = 720,
+		band = 72,
+		title = 34,
+		badge = 96,
+		pad = 14,
+		gap = 10,
+		top = 44,
+		number = 34,
+		small = 22,
+	},
+	short = {
+		width = 640,
+		band = 56,
+		title = 28,
+		badge = 80,
+		pad = 8,
+		gap = 6,
+		top = 36,
+		number = 28,
+		small = 19,
+	},
 }
 type Sizes = typeof(SIZES.full)
 
@@ -183,7 +203,10 @@ function AdventCard.refresh()
 	end
 	-- the doors: six across, each at least a full tap; a short screen scrolls the last rows
 	local inner = width - s.pad * 2
-	local side = math.max(math.floor((inner - 12 - s.gap * (COLUMNS - 1)) / COLUMNS), math.ceil(MIN_TAP / scale))
+	local side = math.max(
+		math.floor((inner - 12 - s.gap * (COLUMNS - 1)) / COLUMNS),
+		math.ceil(MIN_TAP / scale)
+	)
 	local rows = math.ceil(AdventRules.DOORS / COLUMNS)
 	local gridHeight = rows * side + (rows - 1) * s.gap + 12
 	local room = screenY - s.band - s.top - s.pad * 4 - 90 -- the title band, the top line and the window's edges
@@ -202,7 +225,7 @@ function AdventCard.refresh()
 	Kit.corner(scroll, UDim.new(0, 16))
 	local grid = box("Grid", scroll)
 	grid.AutomaticSize = Enum.AutomaticSize.Y
-	grid.Size = UDim2.new(1, 0, 0, 0)
+	grid.Size = UDim2.fromScale(1, 0)
 	local gridPad = Instance.new("UIPadding")
 	gridPad.PaddingTop, gridPad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
 	gridPad.Parent = grid

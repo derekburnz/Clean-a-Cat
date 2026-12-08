@@ -23,8 +23,11 @@ local TICK_SECONDS = 20 -- a new UTC day turns the next door gold without a rejo
 local player = Players.LocalPlayer
 
 local function now(): number
-	local shift = if RunService:IsStudio() then Workspace:GetAttribute(AdventRules.SHIFT_ATTRIBUTE) else nil
-	return math.floor(Workspace:GetServerTimeNow()) + (if type(shift) == "number" then math.floor(shift) else 0)
+	local shift = if RunService:IsStudio()
+		then Workspace:GetAttribute(AdventRules.SHIFT_ATTRIBUTE)
+		else nil
+	return math.floor(Workspace:GetServerTimeNow())
+		+ (if type(shift) == "number" then math.floor(shift) else 0)
 end
 
 local function running(at: number): boolean
@@ -70,7 +73,8 @@ function AdventController.Start()
 	player:GetAttributeChangedSignal(AdventRules.OPENED_ATTRIBUTE):Connect(refresh)
 	Workspace:GetAttributeChangedSignal(AdventRules.SHIFT_ATTRIBUTE):Connect(refresh)
 	for _, flag in { AdventRules.FLAG, AdventRules.EVENT_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(refresh)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
 	end
 	task.spawn(function()
 		while true do

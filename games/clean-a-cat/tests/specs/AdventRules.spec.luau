@@ -110,7 +110,9 @@ return function()
 		it("misses every door left once 24 December is over", function()
 			local at = dec(26, 5)
 			for door = 1, 24 do
-				expect(AdventRules.state(door, { 20 }, at, true)).to.equal(if door == 20 then "open" else "missed")
+				expect(AdventRules.state(door, { 20 }, at, true)).to.equal(
+					if door == 20 then "open" else "missed"
+				)
 			end
 			expect(AdventRules.today({}, at, true)).to.equal(nil)
 		end)

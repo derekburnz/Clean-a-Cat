@@ -132,13 +132,13 @@ function AdventRules.state(door: number, opened: { number }, now: number, runnin
 end
 
 -- The door `raw` names, when it may be opened now: a whole number 1 to DOORS whose day it is, not opened yet.
-function AdventRules.canOpen(raw: unknown, opened: { number }, now: number, running: boolean): number?
-	if
-		type(raw) ~= "number"
-		or raw ~= math.floor(raw)
-		or raw < 1
-		or raw > AdventRules.DOORS
-	then
+function AdventRules.canOpen(
+	raw: unknown,
+	opened: { number },
+	now: number,
+	running: boolean
+): number?
+	if type(raw) ~= "number" or raw ~= math.floor(raw) or raw < 1 or raw > AdventRules.DOORS then
 		return nil
 	end
 	local door = raw :: number
@@ -208,7 +208,10 @@ function AdventRules.iconOf(reward: Reward, door: number): string
 		return "CrateBubble"
 	elseif reward.supplies and reward.supplies[1] then
 		local item = reward.supplies[1].item
-		return if item == SHAMPOO then "SupplyShampoo" elseif item == SOAP then "SupplySoap" else "SupplyBomb"
+		return if item == SHAMPOO
+			then "SupplyShampoo"
+			elseif item == SOAP then "SupplySoap"
+			else "SupplyBomb"
 	end
 	return "Coins"
 end
@@ -218,7 +221,7 @@ function AdventRules.doors(opened: { number }, now: number, running: boolean): {
 	local out: { Door } = {}
 	for door = 1, AdventRules.DOORS do
 		local reward = AdventRules.REWARDS[door]
-		local state = AdventRules.state(door, opened, now, running)
+		local state: State = AdventRules.state(door, opened, now, running)
 		local amount = if reward.coins and door ~= AdventRules.STAR_DOOR
 			then tostring(reward.coins)
 			else reward.short or ""
@@ -227,14 +230,15 @@ function AdventRules.doors(opened: { number }, now: number, running: boolean): {
 			elseif state == "today" then `Door {door}: open it now`
 			elseif state == "missed" then `Door {door}: missed`
 			else `Door {door}: opens on December {door}`
-		table.insert(out, {
+		local entry: Door = {
 			door = door,
 			state = state,
 			icon = AdventRules.iconOf(reward, door),
 			amount = amount,
 			big = door == AdventRules.STAR_DOOR,
 			say = say,
-		})
+		}
+		table.insert(out, entry)
 	end
 	return out
 end
