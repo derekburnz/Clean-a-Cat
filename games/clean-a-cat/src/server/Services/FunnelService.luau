@@ -162,7 +162,7 @@ local function washV2Step(player: Player, name: string, fromClient: boolean)
 	end
 	local attempt = washesV2[player]
 	if step == 1 then
-		attempt = newTry(player) -- a new cat: a try left open (no recap card) ends here
+		attempt = newTry() -- a new cat: a try left open (no recap card) ends here
 		washesV2[player] = attempt
 	elseif attempt == nil then
 		return -- no cat picked with the switch on: no try to put the step in
