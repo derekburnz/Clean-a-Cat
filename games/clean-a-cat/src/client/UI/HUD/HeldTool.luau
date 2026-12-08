@@ -25,6 +25,7 @@ local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local HeldTool = {}
 
 HeldTool.FLAG = "toolCursor"
+local WASH_TOOL_FLAG = "washTool" -- WashToolRules.FLAG
 
 local TOUCH_SIZE = 84 -- design px, the tool on a touch screen (Review-QA)
 local MOUSE_SIZE = 104 -- design px, with a mouse (the mock)
@@ -85,7 +86,13 @@ function HeldTool.set(icon: string?, at: Vector2?, centre: Vector2?, head: Vecto
 	if p == nil then
 		return
 	end
-	if icon == nil or at == nil or not LiveFlags.isOn(HeldTool.FLAG) then
+	-- (switch washTool, issue 2106) the tool's own model follows the pointer then, so its picture never doubles it
+	if
+		icon == nil
+		or at == nil
+		or not LiveFlags.isOn(HeldTool.FLAG)
+		or LiveFlags.isOn(WASH_TOOL_FLAG)
+	then
 		hide()
 		return
 	end

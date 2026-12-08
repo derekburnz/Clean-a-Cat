@@ -2880,18 +2880,19 @@ local function onPointer(input: InputObject)
 	local ray = pointerRay(input)
 	local result = if ray then cast(ray, v.catParams) else nil
 	-- the step's real tool on the fur under the finger (switch toolOnCat), see-through on his head; off the cat it
-	-- goes away
-	if result then
-		local headModel = if cat.head then cat.head.Parent else nil
-		ToolOnCat.show(
-			ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
-			result.Position,
-			result.Normal,
-			headModel ~= nil and result.Instance:IsDescendantOf(headModel)
-		)
-	else
-		ToolOnCat.hide()
-	end
+	-- goes away, or (switch washTool, issue 2106) floats at the pointer beside him
+	ToolOnCat.at(
+		ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
+		ray,
+		result,
+		cat.model:GetPivot().Position,
+		if cat.head then cat.head.Parent else nil,
+		if input.UserInputType == Enum.UserInputType.Touch
+			then "touch"
+			elseif input.KeyCode == GAMEPAD_BUTTON then "pad"
+			else "mouse",
+		true
+	)
 	if v.step == LaterStepRules.PERFUME then
 		-- (rareSteps) the perfume: a press resting anywhere on the cat sprays (the Heartbeat counts the hold); off
 		-- the cat it stops
@@ -3842,6 +3843,53 @@ local function enable()
 		busyAt = now
 		Remotes.event("ReportWashBusy"):FireServer(v.catId)
 	end
+	-- (switch washTool, issue 2106) a mouse with no button down: the step's tool follows it during a hand step and
+	-- the plain cursor hides (ToolOnCat). Over a button, outside a hand step or while a tool waits on the table, the
+	-- tool goes and the cursor comes back.
+	local lastMouse: InputObject? = nil
+	local function hover(input: InputObject, processed: boolean)
+		if not LiveFlags.isOn(ToolOnCat.WASH_FLAG) then
+			return
+		end
+		lastMouse = input
+		local v = visit
+		local cat = if v then v.cat else nil
+		local overButton = processed
+		if not overButton then
+			local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+			for _, item in
+				if gui then gui:GetGuiObjectsAtPosition(input.Position.X, input.Position.Y) else {}
+			do
+				if item:IsA("GuiButton") and item.Visible then
+					overButton = true
+					break
+				end
+			end
+		end
+		if
+			not v
+			or not cat
+			or overButton
+			or v.steppedOut
+			or v.shaking
+			or BowDrag.active()
+			or (v.stage ~= "dirty" and v.stage ~= "clean" and v.step == nil)
+			or ScrubController.picking(v) ~= nil
+		then
+			ToolOnCat.hide()
+			return
+		end
+		local ray = pointerRay(input)
+		ToolOnCat.at(
+			ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
+			ray,
+			if ray then cast(ray, v.catParams) else nil,
+			cat.model:GetPivot().Position,
+			if cat.head then cat.head.Parent else nil,
+			"mouse",
+			false
+		)
+	end
 	trove:Connect(UserInputService.InputBegan, function(input: InputObject, processed: boolean)
 		-- `processed` is true for taps on buttons, the thumbstick and the jump button: those never scrub.
 		local v = visit
@@ -3894,9 +3942,12 @@ local function enable()
 		holdControls(input.UserInputType == Enum.UserInputType.Touch)
 		onPointer(input)
 	end)
-	trove:Connect(UserInputService.InputChanged, function(input: InputObject)
+	trove:Connect(UserInputService.InputChanged, function(input: InputObject, processed: boolean)
 		local active = activeInput
 		if active == nil then
+			if input.UserInputType == Enum.UserInputType.MouseMovement then
+				hover(input, processed)
+			end
 			return
 		end
 		if active.UserInputType == Enum.UserInputType.Touch then
@@ -3938,6 +3989,10 @@ local function enable()
 			local cat = if v then v.cat else nil
 			if v and cat then
 				turnToShow(v, cat)
+			end
+			local mouse = lastMouse
+			if mouse and input.UserInputType == Enum.UserInputType.MouseButton1 then
+				hover(mouse, false) -- (washTool) the button let go: the tool stays at the pointer
 			end
 		end
 	end)
