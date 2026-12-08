@@ -12,10 +12,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AchievementRules = require(Shared:WaitForChild("AchievementRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local TitleRules = require(Shared:WaitForChild("TitleRules"))
 
-local UIFolder = script.Parent.Parent:WaitForChild("UI")
-local AchievementCard = require(UIFolder:WaitForChild("AchievementCard"))
-local SideButtons = require(UIFolder:WaitForChild("HUD"):WaitForChild("SideButtons"))
+local AchievementCard =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("AchievementCard"))
+local SideButtons =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
 
 local AchievementController = {}
 
@@ -37,9 +39,19 @@ function AchievementController.Start()
 			Remotes.event(AchievementRules.CLAIM_REMOTE):FireServer(key)
 		end
 	end)
-	Remotes.event(AchievementRules.STATE_REMOTE).OnClientEvent:Connect(function(raw: unknown)
-		AchievementCard.set(AchievementRules.cleanRows(raw))
+	-- (achievementTitles) a tap on an owned title wears it; "" takes the worn one off
+	AchievementCard.onWear(function(key: string)
+		if LiveFlags.isOn(AchievementRules.FLAG) and LiveFlags.isOn(TitleRules.FLAG) then
+			Remotes.event(TitleRules.WEAR_REMOTE):FireServer(key)
+		end
 	end)
+	Remotes.event(AchievementRules.STATE_REMOTE).OnClientEvent
+		:Connect(function(raw: unknown, titles: unknown)
+			AchievementCard.setTitles(
+				if titles == nil then nil else TitleRules.cleanEntries(titles)
+			)
+			AchievementCard.set(AchievementRules.cleanRows(raw))
+		end)
 	player:GetAttributeChangedSignal(AchievementRules.WAITING_ATTRIBUTE):Connect(alert)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AchievementRules.FLAG)
 		:Connect(alert)

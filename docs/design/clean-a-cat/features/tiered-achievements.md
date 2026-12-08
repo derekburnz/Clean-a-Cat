@@ -1,4 +1,4 @@
-# Tiered achievements and titles (2026-12-08, gameplay task thread, status: part 1 built, part 2 planned)
+# Tiered achievements and titles (2026-12-08, gameplay task thread, status: built behind two switches)
 
 Issue 2184. Derek, 2026-12-08: "They had achievements that basically were ongoing, repeatable quests that got harder each time, and we can make these give pass XP and rewards too." Then, with two reference pictures (shared folder `references/town-circle-2026-12-08/` ref-21 and ref-22): "have like a title that gives you buffs when worn, and then also achievements that can progress throughout."
 
@@ -32,13 +32,17 @@ After the listed tiers each tier doubles the target, up to tier 20. A track whos
 
 **Built in:** `shared/AchievementRules.luau` (pure, with `tests/specs/AchievementRules.spec.luau`), `server/Services/AchievementService.luau`, `client/Controllers/AchievementController.luau`, `client/UI/AchievementCard.luau`, the save field `achievements` (claim issue 2188), the remote `RequestAchievementClaim` (3 a second) and `Achievements`.
 
-## Part 2: titles (planned, its own switch `achievementTitles`, a second PR on issue 2184)
+## Part 2: titles (switch `achievementTitles`, with `achievements`)
 - Tiers 3, 5 and 7 of each track unlock a title (18 titles), named for the track, for example wash: Suds Helper, Suds Pro, Suds Legend.
 - The title worn shows under the player's name on their spa's name sign; "no title" is the default.
 - Owning a title gives a small passive bonus; wearing one gives a bigger one. Bonuses are the pet perks we already have, never coins: faster wash (sponge picture), patience (heart), rare cats (star) and faster helpers (helper). Each title shows its perk's picture and a "+N%" number, so it reads without words.
 - Numbers to start: each owned title +1% of its perk; the worn title +3%, +5% or +8% (tier 3, 5, 7). Both add into the `PerkRules` totals under the existing caps that pets and the Cat Index share, so no stack can pass a cap.
-- The card gets a left column: the title worn, then the titles owned (tap to wear) and locked ones faded with a lock.
-- Save: `achievements.worn` (one title key) inside the same field.
+- Titles by track (tier 3, 5, 7): wash Suds Helper, Suds Pro, Suds Legend (faster wash); stars Star Groomer, Star Stylist, Superstar (patience); coins Saver, Big Earner, Coin Royal (faster helpers); crates Crate Finder, Lucky Paws, Crate Master (rare cats); dirty Mud Buster, Mud Hero, Mud Legend (faster wash); bows Ribbon Fan, Bow Artist, Bow Star (patience). Bronze, silver and gold name colours.
+- With every title owned and Suds Legend worn, faster wash is at most 13% from titles, patience 6%, rare cats and faster helpers 3% each, all then capped together with pets and the Cat Index (caps 20% to 25%).
+- The card gets a strip above the tiles: one chip per title with its perk picture, name and "+N%" (the worn bonus). Owned ones are bright and a tap wears one (a tap on the worn one takes it off); locked ones are faded with a lock over the track's picture.
+- The spa sign's bottom line ("Spa") shows the worn title in its colour instead.
+- Save: `achievements.worn` (one title key) inside the same field. Remote `RequestWearTitle` (2 a second).
+- Built in: `shared/TitleRules.luau` (with `tests/specs/TitleRules.spec.luau`), `AchievementService`, `PetService.perks`, `UI/AchievementCard`, `SpaSignController`.
 
 ## Risks and open questions
 - The coins track counts every coin source except purchases and these rewards; if a later feature pays huge coin amounts, its tiers fill faster. The doubling keeps that bounded.

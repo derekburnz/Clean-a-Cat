@@ -571,6 +571,7 @@ LiveFlags.KEYS = {
 	"foamCoat", -- (issue 2075, Derek 2026-12-08: "not over face, lots all over, can see fur under a little bit") Foam up lays a thick lumpy coat of many small white clumps over Model-Agent's twelve lather areas as the player rubs: round the soap first, then the rest in LatherOrder, full when the bar is, with a few gaps so fur shows and nothing on the face or ears (the cap keeps to the top of the head); the step's puffs still count the bar but stay hidden; up to 6 tiny bubbles drift up and pop (none with Reduced Motion); each puff the rinse pops washes the coat down from the top, the shake and the photo clear the rest; replaces foamStick and foamBuild for a cat with the areas, Suds and cats without them keep the old foam; at most 260 clump parts a cat (110 on phones) (Effects/FoamCoat); client only; off by default
 	"friendWash", -- (with visiting; issue 2059) a player at a Roblox friend's tub may hold its Help wash prompt and stay by the tub while a paw over it fills: the friend's first customer that helpers may take leaves with a clean cat, the friend gets the wash's coins as usual and the helper the same coins plus 2 Winter Bells during the event, at most 20 friend washes a day per helper (saved); friends only, never strangers or a spa closed to visitors (FriendWashRules, FriendWashService, FriendWashController); off by default
 	"achievements", -- (issue 2184) tiered achievements: six ongoing tracks (cats washed, great washes, coins earned, crates opened, very dirty cats, bows tied) whose tiers rise (10, 25, 50 washes and on, doubling after the listed ones); a tier reached waits for a tap on the Trophies card (HUD More tray, from 1 hour of play) and pays coins, a crate every fifth tier and 20 CatPass points (one a day); counting is server side from the first join; nothing opens by itself (AchievementRules, AchievementService, AchievementController, UI/AchievementCard); off by default
+	"achievementTitles", -- (issue 2184, with achievements) achievement titles: tiers 3, 5 and 7 of each track unlock a title (18); each owned title gives +1% of a pet perk (faster wash, patience, rare cats or faster helpers, never coins), the worn one +3%, +5% or +8% instead, all inside PerkRules caps with pets and the Cat Index; the worn title shows on the spa sign; tap a title on the Trophies card to wear it (TitleRules, AchievementService, PetService.perks, UI/AchievementCard, SpaSignController); off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1113,6 +1114,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	foamCoat = true,
 	friendWash = true,
 	achievements = true,
+	achievementTitles = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

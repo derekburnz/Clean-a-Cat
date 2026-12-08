@@ -93,6 +93,8 @@ Remotes.ClientToServer = {
 	"RequestAchievementClaim", -- (key: one of AchievementRules.TRACKS' keys)  3 a second (burst 6); switch on, save
 	-- loaded, the card open (AchievementsOpen), the track shown and its next tier reached and not claimed: pays that
 	-- one tier once
+	"RequestWearTitle", -- (key: a TitleRules title key, or "" for none)  2 a second (burst 4); switches achievements and
+	-- achievementTitles on, save loaded, the card open, the title owned (its tier claimed): wears it, or none
 	-- Game passes (PassService, behind passes).
 	"RequestPass", -- (key: one of Passes.KEYS)  1 a second; switch on, save loaded, the pass created and priced, not
 	-- owned yet: opens Roblox's purchase prompt for it (the only way one opens)
@@ -232,8 +234,9 @@ Remotes.ServerToClient = {
 	"PhotoPaid", -- (catId: number, coins: number, total: number, recap: RecapRules.Recap?)  the photo paid; total is the save's coins; recap for a customer, or the kitten's score card (mascot), while recapCard is on
 	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean)  the open
 	-- quests, today's daily ones first, and whether this week's crate is taken (switch quests)
-	"Achievements", -- (rows: { AchievementRules.Row })  the Trophies card's tracks: tier claimed, count, next target,
-	-- ready, reward (switch achievements; sent once the card is open)
+	"Achievements", -- (rows: { AchievementRules.Row }, titles: { TitleRules.Entry }?)  the Trophies card's tracks: tier
+	-- claimed, count, next target, ready, reward (switch achievements; sent once the card is open); and with
+	-- achievementTitles the titles, owned or not, and the one worn
 	"CatPass", -- (state: CatPassRules.State?)  the player's CatPass: season, days left, points, level, the levels
 	-- claimed on each track, whether the paid track is owned and sells; nil with the switch off or between seasons
 	"PassWear", -- (state: PassWearRules.State?)  the outfits and themes the save owns and the one of each that is on; nil

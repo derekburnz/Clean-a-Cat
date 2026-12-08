@@ -131,8 +131,10 @@ function AchievementRules.clean(raw: unknown): Record
 	local data: { [string]: any } = if type(raw) == "table" then raw :: any else {}
 	local counts: { [string]: number } = {}
 	local tiers: { [string]: number } = {}
-	local rawCounts: { [any]: any } = if type(data.counts) == "table" then data.counts else {}
-	local rawTiers: { [any]: any } = if type(data.tiers) == "table" then data.tiers else {}
+	local rawCounts: { [any]: any } = (
+		if type(data.counts) == "table" then data.counts else {}
+	) :: any
+	local rawTiers: { [any]: any } = (if type(data.tiers) == "table" then data.tiers else {}) :: any
 	for _, t in AchievementRules.TRACKS do
 		local count = whole(rawCounts[t.key], AchievementRules.MAX_COUNT)
 		if count > 0 then

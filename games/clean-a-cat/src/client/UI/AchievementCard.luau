@@ -12,6 +12,12 @@
 -- its number (and a crate picture on every fifth tier). A reached tier turns that corner into a green Claim button;
 -- a finished track shows a tick. Pictures carry the meaning, so it works without reading. Nothing here opens by
 -- itself, and the UI never fires a remote: the controller does.
+--
+-- (achievementTitles) AchievementCard.setTitles(entries?) adds a strip above the tiles: one chip per title, its
+-- perk's picture, its name in its colour and the "+N%" it gives when worn. An owned title is bright and a tap wears
+-- it (a tap on the worn one, gold edged with a tick, takes it off); a locked one is faded with a lock over its
+-- track's picture. AchievementCard.onWear(fn) gets fn(key), "" to wear none. nil hides the strip.
+local TitleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TitleRules"))
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -61,6 +67,8 @@ local SIZES = {
 type Sizes = typeof(SIZES.full)
 
 type Parts = {
+	titles: ScrollingFrame,
+	titleRow: UIListLayout,
 	window: Window.Window,
 	pad: UIPadding,
 	grid: Frame,
@@ -70,6 +78,9 @@ type Parts = {
 local parts: Parts? = nil
 local rows: { AchievementRules.Row } = {}
 local claimListeners: { (key: string) -> () } = {}
+local titleEntries: { TitleRules.Entry }? = nil
+local wearListeners: { (key: string) -> () } = {}
+local CHIP_W, CHIP_H = 190, 84 -- design px
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -205,6 +216,90 @@ local function drawTile(row: AchievementRules.Row, order: number, s: Sizes, pare
 		)}`
 end
 
+local function drawChip(entry: TitleRules.Entry, order: number, parent: Instance)
+	local chip = Instance.new("TextButton")
+	chip.Name = `Title_{entry.key}`
+	chip.LayoutOrder = order
+	chip.Text = ""
+	chip.AutoButtonColor = entry.owned
+	chip.Size = UDim2.fromOffset(CHIP_W, CHIP_H)
+	chip.BackgroundColor3 = if entry.worn then READY_FILL else TILE_FILL
+	chip.BackgroundTransparency = if entry.owned then 0 else 0.35
+	Kit.corner(chip, UDim.new(0, 12))
+	local edge = Kit.stroke(chip, if entry.worn then 4 else 2)
+	edge.Color = if entry.worn then READY_EDGE else Kit.line()
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	chip.Parent = parent
+	-- owned: the perk's picture; locked: the track's picture, faded, under a lock
+	local icon = picture("Perk", if entry.owned then entry.icon else entry.trackIcon, chip, 44)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 8, 0.5, 0)
+	if not entry.owned then
+		Icons.draw(entry.trackIcon, icon, true)
+		local lock = picture("Lock", "Lock", icon, 26)
+		lock.AnchorPoint = Vector2.new(0.5, 0.5)
+		lock.Position = UDim2.fromScale(0.75, 0.75)
+	end
+	local name = words("Name", chip, 18)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.Position = UDim2.fromOffset(58, 8)
+	name.Size = UDim2.new(1, -64, 0, 34)
+	name.TextScaled = true
+	name.Text = entry.name
+	name.TextColor3 = if entry.owned then Color3.fromHex(entry.color) else Kit.INK_SOFT
+	local plus = words("Bonus", chip, 20)
+	plus.TextXAlignment = Enum.TextXAlignment.Left
+	plus.Position = UDim2.fromOffset(58, 44)
+	plus.Size = UDim2.new(1, -64, 0, 30)
+	plus.TextColor3 = Kit.gain()
+	plus.Text = `+{entry.wears}%`
+	if entry.worn then
+		local tick = picture("Worn", "Check", chip, 28)
+		tick.AnchorPoint = Vector2.new(1, 0)
+		tick.Position = UDim2.new(1, -6, 0, 6)
+	end
+	if entry.owned then
+		local key = if entry.worn then "" else entry.key
+		chip.Activated:Connect(function()
+			for _, listener in wearListeners do
+				task.spawn(listener, key)
+			end
+		end)
+	end
+end
+
+local function drawTitles(p: Parts)
+	for _, child in p.titles:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local entries = titleEntries
+	p.titles.Visible = entries ~= nil and #entries > 0
+	if entries == nil then
+		return
+	end
+	-- owned first, worn first of all, then the locked ones in table order
+	local sorted = table.clone(entries)
+	local function rank(e: TitleRules.Entry): number
+		return if e.worn then 0 elseif e.owned then 1 else 2
+	end
+	local place: { [string]: number } = {}
+	for index, e in entries do
+		place[e.key] = index
+	end
+	table.sort(sorted, function(a: TitleRules.Entry, b: TitleRules.Entry): boolean
+		if rank(a) ~= rank(b) then
+			return rank(a) < rank(b)
+		end
+		return place[a.key] < place[b.key]
+	end)
+	for index, e in sorted do
+		drawChip(e, index, p.titles)
+	end
+	p.titles.CanvasSize = UDim2.fromOffset(#sorted * (CHIP_W + p.titleRow.Padding.Offset), 0)
+end
+
 local function draw(p: Parts)
 	if not p.window.layer.Visible then
 		return
@@ -230,6 +325,19 @@ local function draw(p: Parts)
 	end
 	local lines = math.max(1, math.ceil(#rows / 2))
 	p.grid.Size = UDim2.new(1, 0, 0, lines * s.tileH + (lines - 1) * s.gap)
+	drawTitles(p)
+end
+
+function AchievementCard.setTitles(entries: { TitleRules.Entry }?)
+	titleEntries = entries
+	local p = parts
+	if p then
+		draw(p)
+	end
+end
+
+function AchievementCard.onWear(fn: (key: string) -> ())
+	table.insert(wearListeners, fn)
 end
 
 function AchievementCard.set(newRows: { AchievementRules.Row })
@@ -256,12 +364,39 @@ function AchievementCard.build(root: GuiObject): Frame
 	local pad = Instance.new("UIPadding")
 	pad.Name = "Pad"
 	pad.Parent = window.body
+	local stack = Instance.new("UIListLayout")
+	stack.SortOrder = Enum.SortOrder.LayoutOrder
+	stack.Padding = UDim.new(0, 12)
+	stack.Parent = window.body
+	local titles = Instance.new("ScrollingFrame")
+	titles.Name = "Titles"
+	titles.LayoutOrder = 1
+	titles.BackgroundTransparency = 1
+	titles.BorderSizePixel = 0
+	titles.ScrollingDirection = Enum.ScrollingDirection.X
+	titles.ScrollBarThickness = 6
+	titles.Size = UDim2.new(1, 0, 0, CHIP_H + 12)
+	titles.Visible = false
+	titles.Parent = window.body
+	local titleRow = Instance.new("UIListLayout")
+	titleRow.FillDirection = Enum.FillDirection.Horizontal
+	titleRow.SortOrder = Enum.SortOrder.LayoutOrder
+	titleRow.Padding = UDim.new(0, 10)
+	titleRow.Parent = titles
 	local grid = frame("Tiles", window.body)
+	grid.LayoutOrder = 2
 	local layout = Instance.new("UIGridLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.Parent = grid
-	local p: Parts = { window = window, pad = pad, grid = grid, layout = layout }
+	local p: Parts = {
+		window = window,
+		pad = pad,
+		grid = grid,
+		layout = layout,
+		titles = titles,
+		titleRow = titleRow,
+	}
 	parts = p
 	-- the card draws itself whenever UI.open shows it
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
