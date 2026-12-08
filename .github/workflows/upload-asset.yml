@@ -1,7 +1,9 @@
 # Upload pictures or sounds from the repo to Roblox and print their rbxassetids (Open Cloud Assets API), so threads
 # need no Studio Asset Manager. Start it from the Actions tab (upload-asset > Run workflow) or from a thread. One run
-# takes one file or a batch (paths separated by spaces, commas or new lines), and the files can come from an
-# unmerged branch. The job log and the run summary show each id. Every upload makes a new asset, so upload a file
+# takes one file or a whole batch of up to 20 (Derek, 2026-12-08): paths separated by spaces, commas or new lines, and
+# a folder stands for every file in it that is on the allow list. The files can come from an unmerged branch.
+# Runs go one at a time and wait their turn (issue 2094): GitHub's own queue keeps only one waiting run and cancelled
+# the rest, so a thread that sent batches one after another lost all but the first and last. The job log and the run summary show each id. Every upload makes a new asset, so upload a file
 # once and commit its id.
 #
 # Approved files only (2026-11-27, after Derek's Roblox account was suspended over a like icon misread as rude): a
@@ -19,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       path:
-        description: "Files in the repo, separated by spaces or commas: pictures (.png .jpg .bmp .tga) or sounds (.mp3 .ogg .wav .flac)"
+        description: "Files or folders in the repo, separated by spaces or commas (a folder: its approved files), up to 20 files: pictures (.png .jpg .bmp .tga) or sounds (.mp3 .ogg .wav .flac)"
         required: true
       type:
         description: "Image (ImageLabel.Image, textures), Decal (parts via the Toolbox) or Audio (sounds)"
@@ -37,10 +39,10 @@ on:
 
 permissions:
   contents: read
+  actions: read # to wait for earlier upload runs
 
-concurrency:
-  group: upload-asset
-  cancel-in-progress: false
+# No concurrency group: GitHub keeps one waiting run per group and cancels any older one. The first step below waits
+# for every earlier run of this workflow instead, so runs still go one at a time and none is lost.
 
 env:
   GAME_DIR: games/clean-a-cat
@@ -59,6 +61,20 @@ jobs:
       ASSET_BRANCH: ${{ inputs.branch }}
       ASSET_NAME: ${{ inputs.name }}
     steps:
+      - name: Wait for earlier upload runs to end (one at a time)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 90); do
+            earlier=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/upload-asset.yml/runs?per_page=50" --jq \
+              "[.workflow_runs[] | select(.id < $GITHUB_RUN_ID and (.status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\"))] | length") || earlier=0
+            [ "$earlier" = 0 ] && exit 0
+            echo "Waiting for $earlier earlier upload run(s)..."
+            sleep 20
+          done
+          echo "::error::earlier upload runs still going after 30 minutes; start this one again later"
+          exit 1
+
       - uses: actions/checkout@v5
 
       - name: Check the key and the owner are set
@@ -88,7 +104,32 @@ jobs:
           rev=HEAD
           if [ -n "$ASSET_BRANCH" ]; then
             git fetch --no-tags --depth 1 origin "$ASSET_BRANCH"
-            rev=FETCH_HEAD
+            rev=$(git rev-parse FETCH_HEAD)
+          fi
+          # A folder stands for its files that are on main's allow list (the approval step below checks each again).
+          git fetch --no-tags --depth 1 origin main
+          allowed=$(git show FETCH_HEAD:.github/upload-allow.txt 2>/dev/null | grep -v '^#' | awk 'NF == 2 { print $2 }' || true)
+          expanded=()
+          for path in "${paths[@]}"; do
+            if [ "$(git cat-file -t "$rev:${path%/}" 2>/dev/null)" = tree ]; then
+              mapfile -t inside < <(git ls-tree --name-only "$rev" "${path%/}/" | grep -xFf <(printf '%s\n' "$allowed") || true)
+              if [ "${#inside[@]}" = 0 ]; then
+                echo "::error::no file in the folder $path is on .github/upload-allow.txt"
+                exit 1
+              fi
+              expanded+=("${inside[@]}")
+            else
+              expanded+=("$path")
+            fi
+          done
+          paths=("${expanded[@]}")
+          if [ "${#paths[@]}" -gt 20 ]; then
+            echo "::error::${#paths[@]} files; one run takes at most 20 (Derek, 2026-12-08). Split the batch."
+            exit 1
+          fi
+          if [ "${#paths[@]}" -gt 1 ] && [ -n "$ASSET_NAME" ]; then
+            echo "::error::name is for a single file; leave it empty for a batch (each keeps its file name)"
+            exit 1
           fi
           for path in "${paths[@]}"; do
             case "$path" in
