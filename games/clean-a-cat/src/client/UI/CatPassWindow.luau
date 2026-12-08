@@ -441,11 +441,11 @@ local function redraw()
 	p.buy.Visible = buy
 	p.buy.Size = UDim2.fromOffset(s.buyW, footH)
 	p.buyText.TextSize = s.buttonText
-	p.buyText.Text = `{CatPassViewRules.PAID_LABEL}  {ShopViewRules.priceText(paidPrice or 0)}`
-	p.buy:SetAttribute(
-		"Says",
-		`Buy the {CatPassViewRules.PAID_LABEL} track for {paidPrice or 0} Robux`
-	)
+	-- (passLayout, issue 1983; Derek 2026-12-07: "change it to paid from plus") the Buy button names the track as
+	-- its row does
+	local paidWord = if laidOut() then CatPassLayout.PAID_WORD else CatPassViewRules.PAID_LABEL
+	p.buyText.Text = `{paidWord}  {ShopViewRules.priceText(paidPrice or 0)}`
+	p.buy:SetAttribute("Says", `Buy the {paidWord} track for {paidPrice or 0} Robux`)
 	p.claimAll.Visible = all
 	p.claimAll.TextSize = s.buttonText
 	p.claimAll.Size = UDim2.fromOffset(s.claimW, footH)

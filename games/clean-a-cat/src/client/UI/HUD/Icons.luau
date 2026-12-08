@@ -128,6 +128,14 @@ Icons.IMAGES = {
 	ShopBuildRinser2 = "rbxassetid://118580889490527",
 	ShopBuildRinser3 = "rbxassetid://91288173877791",
 	ShopBuildRinser4 = "rbxassetid://86167192586381",
+	-- the tub look (switch tubLook; Review-QA's id list of 2026-12-07, gate PR 1943): wood, porcelain, marble, gold
+	ShopBuildTubLook1 = "rbxassetid://84347953960441",
+	ShopBuildTubLook2 = "rbxassetid://98285400734172",
+	ShopBuildTubLook3 = "rbxassetid://102543636277159",
+	ShopBuildTubLook4 = "rbxassetid://88186612383513",
+	-- the spa tier ups (switch spaTiers; Review-QA's fourth id list of 2026-12-07): the spa front at that tier
+	ShopBuildSpaTier2 = "rbxassetid://120590146035413",
+	ShopBuildSpaTier3 = "rbxassetid://127321651874421",
 	ShopBuildTowelRack = "rbxassetid://105197892347977",
 	ShopBuildCafeCorner = "rbxassetid://114146956431280",
 	ShopBuildGroomingRoom = "rbxassetid://122784039223041",
@@ -150,6 +158,16 @@ Icons.IMAGES = {
 	QuestStars = "rbxassetid://89813104783902", -- three stars
 	QuestEarly = "rbxassetid://114406984035500", -- a cat and a clock with time left
 	QuestSpecial = "rbxassetid://131557553685975", -- a cat in a crown
+	-- two goal pictures and the six CatPass outfits (Model-Agent's PR 2012; group upload of 2026-12-07, Review-QA's
+	-- third id list; GuideRules and CatPassRules name them)
+	QuestFuse = "rbxassetid://97039910392586", -- three pets becoming one with a star
+	QuestJoPet = "rbxassetid://132349098356933", -- Jo with a pet beside her
+	OutfitBowTie = "rbxassetid://134647464428361",
+	OutfitCrown = "rbxassetid://126042113275277",
+	OutfitFlowerCrown = "rbxassetid://136780672100108",
+	OutfitSailorHat = "rbxassetid://77770101682238",
+	OutfitScarf = "rbxassetid://105603857302896",
+	OutfitTopHat = "rbxassetid://110183630410985",
 } :: { [string]: string }
 
 local INK = Color3.fromHex("45226B")
@@ -182,6 +200,20 @@ local STAND_INS: { [string]: StandIn } = {
 	QuestStars = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	QuestEarly = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	QuestSpecial = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- the two goal pictures and the CatPass outfits, if a picture fails to load
+	QuestFuse = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	QuestJoPet = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitBowTie = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitCrown = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitFlowerCrown = {
+		glyph = "🌸",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	OutfitSailorHat = { glyph = "⚓", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitScarf = { glyph = "🧣", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitTopHat = { glyph = "🎩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Camera = { glyph = "📷", fill = Color3.fromHex("8FD3FE"), round = false },
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -439,6 +471,44 @@ local STAND_INS: { [string]: StandIn } = {
 	},
 	ShopBuildRinser4 = {
 		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	-- the tub look (switch tubLook): the hammer if a picture fails to load
+	ShopBuildTubLook1 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildTubLook2 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildTubLook3 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildTubLook4 = {
+		glyph = "🔨",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	-- the spa tier ups (switch spaTiers): the star if a picture fails to load
+	ShopBuildSpaTier2 = {
+		glyph = "⭐",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopBuildSpaTier3 = {
+		glyph = "⭐",
 		fill = Color3.fromHex("FFFFFF"),
 		round = true,
 		bare = true,

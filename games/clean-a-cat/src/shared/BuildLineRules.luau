@@ -26,6 +26,7 @@ export type Line = {
 	ids: { string }, -- BuildRules ids, first step first
 	opens: string?, -- the build that opens the row: its first step needs it
 	own: boolean?, -- each step is a thing of its own (the decor): the row keeps the step's own name
+	tiers: { number }?, -- (spaTiers) the spa tier each step opens at, where the line has its own (SpaTierRules.opensAt)
 }
 
 -- In the Build window's order: the rows open at the start first.
@@ -58,6 +59,17 @@ BuildLineRules.LINES = table.freeze({
 		ids = table.freeze({ "BrushTable", "Dryer" }),
 		opens = "SecondTub",
 		own = true,
+	}),
+	-- the tub look (switch tubLook): every tub's material, which pays more for each wash; it opens at the Third Tub,
+	-- so a player works the tubs and the counter first
+	table.freeze({
+		key = "TubLook",
+		name = "Tub look upgrade",
+		ids = table.freeze({ "TubLook1", "TubLook2", "TubLook3", "TubLook4" }),
+		opens = "ThirdTub",
+		-- Design-Agent, 2026-12-07: Wood (800) and Porcelain (4,000) at tier 2, Marble (12,000) and Gold (40,000)
+		-- at tier 3. By the general rule the whole row would wait for tier 3, behind a 20,000 coin tier up.
+		tiers = table.freeze({ 2, 2, 3, 3 }),
 	}),
 	table.freeze({
 		key = "Sign",
@@ -142,11 +154,13 @@ end
 -- What build `id` needs built first: the step before it on its line; for a line's first step the build that opens
 -- the row; for a room its tub; else `base` (what it needed before). `inGame(id)` says whether a build is in the game
 -- now (BuildRules.shown): a need that is not in the game is skipped, back along the line, so a row is never locked
--- behind something nobody can build.
+-- behind something nobody can build. `tiers` true (switch spaTiers, SpaTierRules): a row opens with the spa's tier,
+-- so a line's first step needs no build of another line.
 function BuildLineRules.requires(
 	id: string,
 	base: string?,
-	inGame: (id: string) -> boolean
+	inGame: (id: string) -> boolean,
+	tiers: boolean?
 ): string?
 	local line, step = lineOf[id], stepOf[id]
 	if line and step then
@@ -157,7 +171,7 @@ function BuildLineRules.requires(
 			end
 		end
 		local opens = line.opens
-		return if opens and inGame(opens) then opens else nil
+		return if opens and not tiers and inGame(opens) then opens else nil
 	end
 	local tub = BuildLineRules.ROOMS[id]
 	if tub then

@@ -505,6 +505,8 @@ LiveFlags.KEYS = {
 	"hotelWing", -- (issue 1987; Derek on dev 2026-12-07: "expanding the cat hotel area by at least 3x") Model-Agent's hotel wing CleanACat_Area_HotelWing stands as the hotel on the big and walk-in plots: the whole back of the building, three times the first hotel's floor, the same spots, rooms 5 to 8 taped off; it covers the side yard, so the side Garden is not drawn where it stands (HotelRules.wingHere, HotelRules.areaAsset, StationService); the small plot keeps the first hotel; no stay, pay or chance changes; off by default
 	"counterGrow", -- (issues 2000 and 1982; Derek on dev 2026-12-07) in the walk-in spa the counter is as long as the places the spa has bought: the pieces of a place not bought yet (Model-Agent's child models ending _CounterPlace<i>, _CounterPlace<i>_Barrier and _CounterMat<i>) are taken out of the plot and put back when its Counter step is built or the player leaves (CounterRules.pieceOf, CounterGrowService); needs counterSteps, buildLines and spaInside; does nothing on a plot whose counter has no such pieces; no remote, nothing saved; off by default
 	"passPaidEarly", -- (issue 1983; Derek on dev 2026-12-07; Design-Agent's numbers on the issue) the CatPass paid track in its new order, best things early: an outfit at levels 1, 8 and 20 (the Flower crown first), two Finish now at 2, 6, 12, 22 and 27, a spa theme at 4 and 15, the season pet at 2 stars with its gold frame at 30, and coins on every other level from 1,000 at level 3 to 10,000 at level 29; the same three outfits, two themes and pet as before, Finish now on five levels where there were three, and nothing random (CatPassRules.rewards); flip it before the paid track is sold, since a level already claimed stays claimed with what it gave; off by default
+	"spaTiers", -- (issue 1989; Derek on dev 2026-12-07; Design-Agent's numbers on the issue) the spa grows in tiers: the builds come in sections, and a tier up (Spa Tier 2: the Second Tub, the first Counter step and the first seats, 2,500 coins, 5 minutes; Spa Tier 3: the Third Tub, the second Counter step, the second seats and the Brush Table, 20,000 coins, 1 hour) is the only thing that opens the next section. A later section's row is dark with a lock and the tier's badge, the server refuses its build until the spa has the tier, and the plot's show pieces stand from their tier on (SpaTierRules, SpaShowService); needs buildLines; nothing random and no Robux; off by default
+	"hotelPets", -- (issue 2001; Derek on dev 2026-12-07; Design-Agent's numbers on the issue) the Cat Hotel's rooms take the player's own spare pets (a pet in no slot) in place of random cats, and no guest waits at the desk. The pet is away until checkout (it cannot be put in a slot or fused) and never leaves the save's pets: the stay only names its id. A stay pays the length's base times the pet's rarity (0.6 to 1.6) times its stars (1, 1.25, 1.5), 2.4 times base at the most; the checkout roll and its shown chances do not change (HotelRules.petPay); needs hotelBig; no Robux; off by default
 	"arrivalClock", -- customers arrive on a clock (issue 2000, Derek 2026-12-07: "limited by the time it takes customers to appear not by space on the counter ... should still fill up entire counter slowly but surely if there is space just not instant appearances after putting back"): after a visit's first customer, the next walks in only 12 seconds after the counter was first seen with a free place since the last arrival, one second less for each built tub and the Cat Cafe Corner, never under 8; an empty counter waits too, and a counter that is full again stops the count; before, a free place filled after 6 seconds (2 with every tub) and an empty counter at once; a new spa's first customers are as they were (ArrivalRules, BuildRules.arrivalSeconds, SpaService mayJoin); server only; off by default
 	"catPassPaid", -- the CatPass paid track (issue 1883): one developer product a season, one more fixed reward on every level; needs catPass
 	"crateTypes", -- crate types, first part (issue 1892): the normal crate becomes the Bubble Crate with kinder odds 42, 28, 18, 9, 3, Pearl and Halo, and a luck counter (the 10th crate in a row with no Epic or better gives one)
@@ -525,10 +527,13 @@ LiveFlags.KEYS = {
 	"inkHoles", -- (issue 1986, Derek 2026-12-07) each menu button caption (Shop, Build, Helpers and the rest) has the same word in ink with a thick ink outline right behind it, so the holes in letters such as o, p and d are ink and the world never shows through (UI/HUD/SideButtons); client only; off by default
 	"cardAfterCrate", -- a counter cat's card (its picture and heart bar) shows only once the cat is out of its crate and sitting on the counter, never while its customer walks in carrying it; a safety net shows it 20 s past the cat's ready time if no crate scene ran (CounterCardController, Effects/CounterCrate, issue 1998); first session; client only; off by default
 	"passLayout", -- the CatPass window's layout from Design's numbers: the second row is named Paid, the two rows stand 12 design px apart, each card's picture is centred in its top 60% with the words or the Claim pill in the bottom 40%, and a reward whose picture is not in the game yet shows its kind's picture (UI/CatPassLayout, CatPassWindow, issue 1983); client only; off by default
+	"tubLookFx", -- when the tubs change material (TubLook, the build menu's tub steps), each tub swapped in for the new material (right before the next cat) gives a dust puff at its base, a ring of sparkles round its rim in the new look's colour and the build chime; Reduced Motion: one sparkle (Effects/LaunchFx, issue 1864); client only; off by default
+	"hotelPetZ", -- a pet asleep in a hotel room has a small "z z Z" rising over it; Reduced Motion: the Z's hold still (Effects/LaunchFx, issue 2001); client only; off by default
 	"crateRow", -- (with questTabs; issue 1985, Derek 2026-12-07) the weekly crate leaves the tab row and the top of the Quests window and is one full card on the This week tab only, first in that list; Today shows no crate (UI/QuestBook); client only; off by default
 	"goalPics", -- (with guideQuest; issue 2002, Derek 2026-12-07) each Next goal shows the thing itself with pictures the game already has: a cat in a bath for wash goals, the helper face for hire and level goals, the build picture for build goals (GuideViewRules.pictureOf, UI/HUD/QuestTracker); client only; off by default
 	"builderAd", -- (with busyOffer and buildTabs; issue 1991, Derek 2026-12-07) the 2 builders offer in the Build window is a gold card with square shoulders at the far right end of the row, away from the tabs, so it reads as a pass offer and not a fourth tab (UI/BuildWindow); client only; off by default
 	"petFaces", -- (with pets; issue 1996, Derek 2026-12-07) in the Pets window each helper row shows that helpers own face in place of one shared helper picture, as the Helpers window does (UI/PetsWindow); client only; off by default
+	"tubLook", -- (issues 1864 and 1890, Design-Agent's Tub look line) the tubs' material is a four step line: Wood, Porcelain, Marble and Gold at 800, 4,000, 12,000 and 40,000 coins, each paying 10, 15, 20 and 30 percent more coins for every wash at every tub, the row locked until the Third Tub is built, or with spaTiers Wood and Porcelain open at tier 2 and Marble and Gold at tier 3 (BuildRules.ITEMS, BuildLineRules, CatalogueRules pay); the tubs themselves are made of the look, tin before the first step (TubLookRules, StationService for built tubs, TubLookService and ScrubController for the wash tub, Model-Agent's CleanACat_Station_Tub_<Look>); needs buildCatalogue and buildLines; server and client; read the coin rate a day after it goes on; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1003,6 +1008,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	hotelWing = true,
 	counterGrow = true,
 	passPaidEarly = true,
+	spaTiers = true,
+	hotelPets = true,
 	toolAuto = true,
 	backStands = true,
 	dropButton = true,
@@ -1025,10 +1032,13 @@ LiveFlags.OFF_BY_DEFAULT = {
 	inkHoles = true,
 	cardAfterCrate = true,
 	passLayout = true,
+	tubLookFx = true,
+	hotelPetZ = true,
 	crateRow = true,
 	goalPics = true,
 	builderAd = true,
 	petFaces = true,
+	tubLook = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

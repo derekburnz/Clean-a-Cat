@@ -31,6 +31,7 @@ local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
+local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
@@ -164,8 +165,10 @@ end
 local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
 local CRATES_H = 56 -- design px: the crates row
 local FACES_FLAG = "petFaces"
+local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
 local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
+local away: { [number]: boolean } = {} -- (hotelPets, issue 2001) the pets asleep in the Cat Hotel, by id
 local picked = CrateRules.PLAYER_SLOT
 local pickOnOpen: string? = nil -- the slot the next open starts on (a helper's pet box in Helpers, issue 929)
 local secondSlot = false -- the Second pet slot pass (Pass_SecondPetSlot): two slots a row
@@ -584,6 +587,22 @@ local function drawTile(
 		tick.Size = UDim2.fromOffset(30, 30)
 		tick.ZIndex = 3
 		Icons.draw("Check", tick)
+	end
+	-- (hotelPets) "Zzz" along the picture's foot while one of them is asleep in the Cat Hotel: it cannot go to a
+	-- slot or be fused until it is collected, and the mark says why before a tap does
+	local asleep = HotelViewRules.asleep(group.ids, away)
+	if asleep > 0 then
+		local zzz = words("Asleep", pic, 18)
+		zzz.AnchorPoint = Vector2.new(0.5, 1)
+		zzz.Position = UDim2.new(0.5, 0, 1, 4)
+		zzz.AutomaticSize = Enum.AutomaticSize.X
+		zzz.Size = UDim2.fromOffset(0, 24)
+		zzz.BackgroundTransparency = 0
+		zzz.BackgroundColor3 = ASLEEP
+		zzz.ZIndex = 3
+		zzz.Text = if asleep > 1 then ` Zzz x{asleep} ` else " Zzz "
+		Kit.corner(zzz, UDim.new(0, 10))
+		Kit.stroke(zzz, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	end
 end
 
@@ -1071,6 +1090,15 @@ function PetsWindow.set(
 	second: boolean?
 )
 	pets, hired, secondSlot = newPets, newHired, second == true
+	local p = parts
+	if p and p.window.layer.Visible then
+		PetsWindow.redraw()
+	end
+end
+
+-- (hotelPets) Which pets are asleep in the Cat Hotel (HotelRules.away), from HotelController.
+function PetsWindow.setAway(newAway: { [number]: boolean })
+	away = newAway
 	local p = parts
 	if p and p.window.layer.Visible then
 		PetsWindow.redraw()

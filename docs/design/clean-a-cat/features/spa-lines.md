@@ -160,6 +160,7 @@ Three tiers at launch. A tier up is one more build: it costs coins, takes time, 
 | 3 | Third Tub, Counter step 2, Seats step 2, Brush Table | 20,000 coins | 1 hour | Fourth Tub, Counter steps 3 and 4, Seats step 3, Rinser steps 3 and 4, Spa Sign step 3, Bubble Wallpaper, Fish Tank, Chandelier, Garden |
 
 Rule (as Gameplay-Engineer built it): a row that used to open behind a tier 1 build opens at tier 2, and a step never opens before its place on its line. A tier up needs only the builds that are in the game. A save's tier comes only from the tier ups it built, so an old save keeps later builds but must tier up to buy more. The show pieces of the starting spa come with the tiers: `Show_Tier2_Floor` and `Show_Tier2_Outside` at tier 2, `Show_Tier3_Walls` at tier 3 (issue 1993).
+Tub look (switch `tubLook`, issue 1864) is split over two tiers: steps 1 and 2 (Wood 800, Porcelain 4,000) open with tier 2 (with `spaTiers` off they still wait for the Third Tub), steps 3 and 4 (Marble 12,000, Gold 40,000) at tier 3. It pays +10, +15, +20 and +30 percent of wash coins, best step only. Why the split: an 800 coin step must not sit behind the 20,000 coin tier up.
 
 - The tier up row sits first in the Build tab with its own picture (the spa front at the next tier) and shows the things still needed as small pictures with ticks.
 - A row from a later tier is dark with a tier badge: a shield with the digit 2 or 3. No picture of another upgrade and no sentence. This replaces the per row locks of `buildLines`; inside a tier the step before still has to be built.

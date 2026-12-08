@@ -173,6 +173,7 @@ type Cat = {
 type Visit = {
 	folder: Folder,
 	seat: CFrame?, -- where the cat sits, once the tub is in
+	tubAsset: string?, -- (tubLook) the tub model the tub was built from, so a new look builds a new tub
 	cat: Cat?,
 	bowButtons: { BasePart },
 	camera: BasePart, -- the photo tap target: the placeholder block, or the invisible box over the camera model
@@ -869,6 +870,8 @@ end
 -- The wash tub at SpaLayout.tubSpot, facing the spawn. Returns where the cat sits: the tub's CatSeat attachment.
 local function buildTub(asset: Model, parent: Instance): CFrame
 	local tub = asset:Clone() :: Model
+	-- (tubLook) a tub of another material is still "the tub" to everything that finds it by name (Effects/TubLife)
+	tub.Name = TUB_ASSET
 	tubWater = {}
 	clearView.tub = tub
 	clearView.hidden = {}
@@ -3263,23 +3266,58 @@ end
 -- The tub, built once per visit: as the spa opens, so the opening's trail leads to a tub and not an empty rug
 -- (Sync-Agent's playtest of Derek's dev notes), or with the first cat. Returns where a cat sits in it.
 local function ensureTub(v: Visit): CFrame
+	-- (switch tubLook, issue 1864) the tub is made of the spa's tub look, which the server keeps on the player
+	-- (TubLookService). A new look is taken up here, between cats, so a tub never changes under a cat. Required
+	-- here because this file's top level has no local to spare.
+	local TubLookRules = require(Shared:WaitForChild("TubLookRules")) :: any
+	local want: string = TUB_ASSET
+	if LiveFlags.isOn(TubLookRules.FLAG) then
+		-- The look arrives with the save, a moment after joining. The opening builds its tub at once, so wait a
+		-- little for it and then build the start look: a new player's first tub is the tin one and does not change
+		-- before their eyes in the first minute.
+		local owner = Players.LocalPlayer
+		local waitUntil = os.clock() + TubLookRules.LOOK_WAIT
+		while
+			v.seat == nil -- only before the visit's first tub: a later cat never waits
+			and owner:GetAttribute(TubLookRules.ATTRIBUTE) == nil
+			and os.clock() < waitUntil
+			and visit == v
+		do
+			task.wait(0.1)
+		end
+		local look = owner:GetAttribute(TubLookRules.ATTRIBUTE)
+		want = TubLookRules.asset(if look == nil then TubLookRules.START else look, hasAsset)
+	end
 	local built = v.seat
-	if built then
+	if built and v.tubAsset == want then
 		return built
 	end
-	local tub = findAsset(TUB_ASSET) -- may wait for the asset
+	local tub = findAsset(want) -- may wait for the asset
 	local already = v.seat
-	if already then
+	if already and v.tubAsset == want then
 		return already -- the other caller built it while this one waited
 	end
 	if visit ~= v then
 		return SpaLayout.tubSpot() * CFrame.new(0, SEAT_HEIGHT, 0) -- the visit ended while waiting: build nothing
 	end
+	if already then
+		-- a tub of another look stands: swap it, or keep it when the new look's model is not there
+		if tub == nil then
+			return already
+		end
+		local old = clearView.tub
+		if old then
+			old:Destroy()
+		end
+	end
 	local seat = if tub
 		then buildTub(tub, v.folder)
 		else SpaLayout.tubSpot() * CFrame.new(0, SEAT_HEIGHT, 0)
 	v.seat = seat
-	v.cameraModel = buildPhotoCamera()
+	v.tubAsset = want
+	if already == nil then
+		v.cameraModel = buildPhotoCamera()
+	end
 	return seat
 end
 

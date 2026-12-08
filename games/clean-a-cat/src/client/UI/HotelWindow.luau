@@ -21,6 +21,7 @@ local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local HotelPetSwap = require(script.Parent:WaitForChild("HotelPetSwap"))
 local HotelRooms = require(script.Parent:WaitForChild("HotelRooms"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -105,6 +106,7 @@ type Parts = {
 	stack: UIListLayout,
 	guestRow: Frame,
 	face: Frame,
+	swap: HotelPetSwap.Swap,
 	guest: TextLabel,
 	stayPlain: Frame, -- the three hour stays' row, as it always was
 	stayRow: ScrollingFrame, -- (hotelBig) the four cards' holder, which scrolls
@@ -123,6 +125,7 @@ local skew = 0 -- server time minus os.time()
 local drawnGuest = "" -- the guest whose portrait shows
 -- the second number is hours with the switch off and minutes with hotelBig on, the same way the server reads it
 local bookListeners: { (room: number, length: number) -> () } = {}
+local nextPetListeners: { () -> () } = {} -- (hotelPets) the desk's face was tapped
 local collectListeners: { (room: number?) -> () } = {}
 
 local function frame(name: string, parent: Instance): Frame
@@ -248,6 +251,7 @@ local function redraw()
 		drawnGuest = key
 		Portraits.draw(guest.kind, guest.rarity, p.face)
 	end
+	HotelPetSwap.set(p.swap, HotelViewRules.canStepPet(state), math.max(s.face, tap))
 	p.guest.TextSize = s.guest
 	p.guest.Size = UDim2.new(1, -(s.face + 12), 1, 0)
 	p.guest.Text = HotelViewRules.guestLine(state)
@@ -424,6 +428,17 @@ function HotelWindow.onCollect(fn: (room: number?) -> ())
 	table.insert(collectListeners, fn)
 end
 
+-- (hotelPets) fn() when the desk's face is tapped to see the next spare pet.
+function HotelWindow.onNextPet(fn: () -> ())
+	table.insert(nextPetListeners, fn)
+end
+
+local function nextPet()
+	for _, listener in nextPetListeners do
+		task.spawn(listener)
+	end
+end
+
 local function collect(room: number?)
 	for _, listener in collectListeners do
 		task.spawn(listener, room)
@@ -449,6 +464,7 @@ function HotelWindow.build(root: Instance): Frame
 	guestList.VerticalAlignment = Enum.VerticalAlignment.Center
 	local face = frame("Face", guestRow)
 	face.LayoutOrder = 1
+	local swap = HotelPetSwap.make(face, nextPet)
 	local guest = words("Line", guestRow, 26)
 	guest.LayoutOrder = 2
 	guest.TextXAlignment = Enum.TextXAlignment.Left
@@ -565,6 +581,7 @@ function HotelWindow.build(root: Instance): Frame
 			end
 		end,
 		collect = collect,
+		nextPet = nextPet,
 	})
 
 	local collectAll = Window.button("Collect", "", window.body, GREEN_TOP, GREEN_BOTTOM)
@@ -586,6 +603,7 @@ function HotelWindow.build(root: Instance): Frame
 		stack = stack,
 		guestRow = guestRow,
 		face = face,
+		swap = swap,
 		guest = guest,
 		stayPlain = stayPlain,
 		stayRow = stayRow,

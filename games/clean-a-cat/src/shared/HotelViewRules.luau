@@ -49,6 +49,8 @@ export type State = {
 	stays: { [string]: HotelRules.Stay },
 	guest: HotelRules.Guest?,
 	now: number, -- server os.time() when it was sent
+	petMode: boolean?, -- (hotelPets) the player has a spare pet to send: `guest` is the one picked (withPets)
+	spare: number?, -- (hotelPets) how many pets could go to a room now; with 2 or more the desk shows its arrows
 }
 
 export type Option = {
@@ -101,7 +103,12 @@ function HotelViewRules.clean(raw: unknown): State
 	local guest: HotelRules.Guest? = nil
 	if type(t.guest) == "table" and type(t.guest.kind) == "string" then
 		local rarity = if type(t.guest.rarity) == "string" then t.guest.rarity else "Common"
-		guest = { kind = t.guest.kind, rarity = rarity }
+		local found: HotelRules.Guest = {
+			kind = t.guest.kind,
+			rarity = rarity,
+			lean = if t.lean == true then true else nil, -- (hotelPets) the server pays this guest as a Common pet
+		}
+		guest = found
 	end
 	local rooms = whole(t.rooms) or 0
 	return {
@@ -189,6 +196,90 @@ function HotelViewRules.chancesText(hours: number): string
 	return if #parts > 0 then `{first}\n{table.concat(parts, " · ")}` else first
 end
 
+-- (switch hotelPets, issue 2001) The state with one of the player's own spare pets as the desk's guest. `pets` is the
+-- player's pets and `pick` the id of the pet chosen with the desk's arrows; a pick that cannot go to a room now (it
+-- is asleep, in a slot, or gone) falls back to the first spare pet, which is the one that pays best. With no spare
+-- pet the state keeps the server's own guest (a cat, paid lean). Gives a new state; `state` is left as it is.
+function HotelViewRules.withPets(state: State, pets: { CrateRules.Pet }, pick: number?): State
+	local spare = HotelRules.spare(pets, state.stays)
+	local chosen: CrateRules.Pet? = spare[1]
+	for _, pet in spare do
+		if pet.id == pick then
+			chosen = pet
+			break
+		end
+	end
+	local out = table.clone(state)
+	out.spare = #spare
+	if chosen == nil then
+		-- no spare pet: the server's guest cat waits as before (its stay is lean), so the desk is never a dead end
+		out.petMode = nil
+		return out
+	end
+	out.petMode = true
+	out.guest = {
+		kind = chosen.kind,
+		rarity = CrateRules.rarityOf(chosen.kind) or "Common",
+		pet = chosen.id,
+		star = chosen.star,
+	}
+	return out
+end
+
+-- (hotelPets) The id of the spare pet `by` places after the one picked (1: the next, -1: the one before), going
+-- round at the ends. nil with no spare pet.
+function HotelViewRules.stepPet(
+	state: State,
+	pets: { CrateRules.Pet },
+	pick: number?,
+	by: number
+): number?
+	local spare = HotelRules.spare(pets, state.stays)
+	if #spare == 0 then
+		return nil
+	end
+	local at = 1
+	for index, pet in spare do
+		if pet.id == pick then
+			at = index
+			break
+		end
+	end
+	return spare[(at - 1 + by) % #spare + 1].id
+end
+
+-- (hotelPets) Whether the desk's face is a "next pet" button: only while a pet can be booked and there is another
+-- pet to show.
+function HotelViewRules.canStepPet(state: State): boolean
+	return state.petMode == true
+		and (state.spare or 0) > 1
+		and HotelViewRules.bookRoom(state) ~= nil
+end
+
+-- (hotelPets) How many of the pets `ids` are asleep in the hotel (`away` is HotelRules.away), for the Pets window's
+-- mark on their tile.
+function HotelViewRules.asleep(ids: { number }, away: { [number]: boolean }): number
+	local count = 0
+	for _, id in ids do
+		if away[id] then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- (hotelPets) The coins a stay of `minutes` pays `guest` before any reward: a pet by its rarity and stars, a cat (or
+-- nobody: a Common cat, so the card still shows a pay) by its rarity.
+function HotelViewRules.payFor(guest: HotelRules.Guest?, minutes: number, big: boolean?): number
+	if guest and guest.pet ~= nil then
+		return HotelRules.petPay(minutes, guest.rarity, guest.star or 1)
+	end
+	if guest and guest.lean then
+		return HotelRules.leanPay(minutes)
+	end
+	return HotelRules.payMinutes(minutes, if guest then guest.rarity else "Common", big)
+end
+
 -- The three stays for `guest` (or for a Common guest when none waits, so the card still shows the pay). With
 -- `big` (switch hotelBig) the four lengths in minutes instead, each with its own reward list; `types` is crateTypes.
 function HotelViewRules.options(
@@ -204,7 +295,7 @@ function HotelViewRules.options(
 				hours = minutes / 60,
 				minutes = minutes,
 				label = HotelViewRules.minutesText(minutes),
-				pay = HotelRules.payMinutes(minutes, rarity, true),
+				pay = HotelViewRules.payFor(guest, minutes, true),
 				chances = "",
 				best = HotelViewRules.bestRoll(minutes, types),
 				rolls = HotelViewRules.rolls(minutes, types),
@@ -231,9 +322,15 @@ function HotelViewRules.bookRoom(state: State): number?
 	return HotelRules.freeRoom(state.stays, state.rooms)
 end
 
+-- (hotelPets) What the desk says while the rooms take the player's own pets.
+HotelViewRules.PET_LINE = "%s can stay here"
+
 -- The words over the desk on the card: who waits, or why nobody does.
 function HotelViewRules.guestLine(state: State): string
 	local guest = state.guest
+	if guest and guest.pet ~= nil and HotelViewRules.bookRoom(state) then
+		return string.format(HotelViewRules.PET_LINE, CatRules.displayName(guest.kind))
+	end
 	if guest and HotelViewRules.bookRoom(state) then
 		return `{CatRules.displayName(guest.kind)} would like a room`
 	end
@@ -365,10 +462,9 @@ export type StayCard = {
 
 -- (hotelRooms) The four stay buttons for `guest` (a Common guest when none waits). `types` is crateTypes.
 function HotelViewRules.stayCards(guest: HotelRules.Guest?, types: boolean?): { StayCard }
-	local rarity = if guest then guest.rarity else "Common"
 	local out: { StayCard } = {}
 	for _, minutes in HotelRules.MINUTES do
-		local pay = HotelRules.payMinutes(minutes, rarity, true)
+		local pay = HotelViewRules.payFor(guest, minutes, true)
 		local card: StayCard = {
 			minutes = minutes,
 			clock = HotelViewRules.clockText(minutes),

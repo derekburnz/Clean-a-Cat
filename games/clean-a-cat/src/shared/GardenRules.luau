@@ -20,16 +20,18 @@ GardenRules.DEFAULT_SPOTS = 8
 GardenRules.PET_SCALE = 0.7 -- the spots are sized for pets at this scale (Model-Agent)
 GardenRules.PET_ATTRIBUTE = "GardenPet" -- on each pet in the garden: its spot number
 
-export type Pet = { kind: string, star: number, slot: string? }
+export type Pet = { kind: string, star: number, slot: string?, id: number? }
 export type Seated = { kind: string, star: number }
 
 -- The pets that play in the garden, in spot order: those in the pen (no slot), best star first and in save order
 -- among the same star, at most `spots` of them.
-function GardenRules.pets(pets: { Pet }, spots: number): { Seated }
+function GardenRules.pets(pets: { Pet }, spots: number, away: { [number]: boolean }?): { Seated }
 	type Entry = { pet: Pet, order: number }
 	local pen: { Entry } = {}
 	for order, pet in pets do
-		if pet.slot == nil then
+		-- (switch hotelPets) a pet asleep in the Cat Hotel is in its room, not in the garden
+		local id = pet.id
+		if pet.slot == nil and not (away and id and away[id]) then
 			table.insert(pen, { pet = pet, order = order })
 		end
 	end
