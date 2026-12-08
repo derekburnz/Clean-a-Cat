@@ -226,6 +226,43 @@ local function announce()
 	end
 end
 
+-- Switch hudPolish (issue 2310, Derek's phone test 2026-12-08: "Some of the like white bubbles like look at the
+-- 7-day reward thing are not needed ... and contrast pretty poorly with a lot of the environment"): no cream card
+-- behind the goal; its words are white with an ink outline, as the coins and the quick menu's words are.
+local POLISH_FLAG = "hudPolish"
+local function edge(text: TextLabel, on: boolean)
+	local line = text:FindFirstChild("PolishEdge") :: UIStroke?
+	if line == nil and on then
+		local made = Kit.stroke(text, 2)
+		made.Name = "PolishEdge"
+		line = made
+	end
+	if line then
+		line.Enabled = on
+	end
+end
+
+local function bare(p: Parts)
+	local on = LiveFlags.isOn(POLISH_FLAG) and LiveFlags.isOn("hudQuick")
+	p.card.BackgroundTransparency = if on then 1 else 0
+	local rim = p.card:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if rim then
+		rim.Enabled = not on
+	end
+	local texts: { TextLabel } = { p.title, p.rewardText, p.rest }
+	for _, row in p.rows do
+		table.insert(texts, row.words)
+		table.insert(texts, row.count)
+	end
+	for _, text in texts do
+		edge(text, on)
+		if on then
+			local gold = text == p.rewardText or (text.Name == "Count" and text.Text ~= "✓")
+			text.TextColor3 = if gold then Kit.GOLD else Kit.WHITE
+		end
+	end
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -330,6 +367,7 @@ local function redraw()
 		for index = 2, #p.rows do
 			p.rows[index].frame.Visible = false
 		end
+		bare(p)
 		announce()
 		return
 	end
@@ -385,6 +423,7 @@ local function redraw()
 		row.count.Size = UDim2.fromOffset(countW, ROW)
 		row.words.Size = UDim2.new(1, -(countW + 4), 0, ROW)
 	end
+	bare(p)
 	announce()
 end
 
@@ -655,6 +694,8 @@ function QuestTracker.build(root: Instance)
 			CheckinRules.FLAG,
 			CheckinRules.PLUS_FLAG,
 			CheckinRules.BEST_FLAG,
+			POLISH_FLAG,
+			"hudQuick",
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)

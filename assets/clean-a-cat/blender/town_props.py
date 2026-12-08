@@ -13,7 +13,9 @@ toward the fountain. Pivot: the middle of the footprint on the ground. Props are
                                where the game puts the three items (Attachments Slot1 to Slot3, left to right for a
                                player facing it), a cream `Screen` board under the roof's front for the restock clock
                                and two warm lanterns. Attachments Prompt and Stand.
-  CleanACat_Prop_EventBooth    a cream booth with a sky back wall, a silver cat keeper and a big framed `Screen` on
+  CleanACat_Prop_EventBooth    a cream booth with a sky back wall, a silver cat keeper (issue 2323: our own standing
+                               cat in a bubblegum smock on a step behind the counter, waving; stand_cats.py; its
+                               pieces `_Keeper_Head`, `_Keeper_Tail` ... jointed like any cat) and a big framed `Screen` on
                                top (the event's picture, or the next event's out of season). Two looks, each in child
                                Models whose names say which: `_Plain_Roof` and `_Plain_Decor` (a mint and cream
                                canopy, pastel bunting) and `_Christmas_Roof`, `_Christmas_Decor`, `_Christmas_Glow`
@@ -26,10 +28,11 @@ toward the fountain. Pivot: the middle of the footprint on the ground. Props are
 
 import math
 
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 import common
 import rbx_export
+import stand_cats
 from common import Builder
 from stations import _tris
 
@@ -238,6 +241,16 @@ E_BACK = E_D / 2 + 1.9                # the back wall's middle
 E_ROOF = 7.6
 SIGN_Z = (9.2, 12.6)
 BELL_X = -1.8                         # the bell hangs left of the middle, the keeper stands right
+# the keeper (issue 2323): our own standing cat on a step behind the counter (stand_cats.py), a silver cat in a
+# bubblegum smock, waving with the paw away from the bell
+KEEPER = dict(rarity="Common", pattern="solid", fur="fur_silver", second="fur_silver", eyes="eye_sky",
+              muzzle="fur_white", socks="fur_white", eye_k=1.08, smock=("spa_bubblegum", "spa_cream"), scale=1.8)
+KEEPER_X = 1.6
+
+
+def _keeper(mat):
+    """The keeper's objects and the top of its head (for the Santa hat)."""
+    return stand_cats.keeper(mat, BOOTH + "_Keeper", KEEPER, KEEPER_X, -0.05 + (E_D + 0.4) / 2, E_TOP, wave=1)
 
 
 def _booth(b):
@@ -251,15 +264,6 @@ def _booth(b):
     # the sign on top of the back wall: a caramel frame round the Screen
     b.box_base((0, E_BACK + 0.05, E_ROOF + 0.35), (1.0, 0.3, SIGN_Z[0] - E_ROOF - 0.3), "caramel_wood", bevel=False)
     b.box_base((0, E_BACK, SIGN_Z[0]), (6.6, 0.5, SIGN_Z[1] - SIGN_Z[0]), "caramel_wood", bevel=False)
-    # the keeper: a silver cat behind the counter, paws on the top
-    ky, kz = E_D / 2 + 0.6, E_TOP
-    b.box_base((1.6, ky, 0.0), (1.1, 0.85, kz + 0.55), "fur_silver", bevel=False)
-    b.box_base((1.6, ky - 0.12, kz + 0.5), (1.35, 1.05, 1.0), "fur_silver", bevel=False)
-    for sx in (1, -1):
-        b.pyramid((1.6 + sx * 0.42, ky - 0.08, kz + 1.48), 0.42, 0.4, "fur_silver")
-        b.box((1.6 + sx * 0.3, ky - 0.66, kz + 1.05), (0.15, 0.05, 0.24), "eye_sky", bevel=False)
-        b.box_base((1.6 + sx * 0.3, E_D / 2 - 0.1, E_TOP + 0.01), (0.32, 0.55, 0.18), "fur_silver", bevel=False)
-    b.box((1.6, ky - 0.66, kz + 0.82), (0.15, 0.06, 0.1), "nose_bubblegum", bevel=False)
 
 
 def _canopy(b, colours, lift=0.0, grow=0.0, n=8):
@@ -284,7 +288,7 @@ def _plain_decor(b):
                 ("spa_bubblegum", "pastel_butter", "spa_mint", "spa_sky")[i % 4], rot=(math.pi / 2, "X"))
 
 
-def _christmas_decor(b):
+def _christmas_decor(b, hat_at):
     # a green garland along the counter's front with red bows
     y = -E_D / 2 - 0.42
     for i in range(7):
@@ -301,11 +305,16 @@ def _christmas_decor(b):
             z = E_TOP + 0.4 + 0.65 * k
             b.box((x, -E_D / 2 + 0.1, z), (0.36, 0.36, 0.16), "shirt_red", bevel=False,
                   rot=Matrix.Rotation(math.radians(20), 3, "X"))
-    # the keeper's Santa hat
-    kx, ky, kz = 1.6, E_D / 2 + 0.48, E_TOP + 1.5
-    b.cyl_base((kx, ky, kz - 0.05), 0.78, 0.31, "offwhite", segments=12, bevel=False)
-    b.cyl_base((kx, ky, kz + 0.25), 0.62, 0.9, "shirt_red", segments=12, bevel=False, radius2=0.12)
-    b.sphere((kx + 0.35, ky, kz + 1.05), 0.2, "offwhite", segments=8, rings=5)
+    _santa_hat(b, hat_at)
+
+
+def _santa_hat(b, at):
+    """The keeper's Santa hat between its ears, its band on the head's top and the point tipped over to the cat's
+    right, away from the waving paw (issue 2323: it hung in the air over the old keeper's head)."""
+    R = Matrix.Rotation(math.radians(-20), 3, "Y")
+    b.cyl(at + R @ Vector((0, 0, 0.08)), 0.34, 0.2, "offwhite", segments=12, bevel=False, rot=R)          # the band
+    b.cyl(at + R @ Vector((0, 0, 0.58)), 0.29, 0.8, "shirt_red", segments=12, bevel=False, rot=R, radius2=0.07)
+    b.sphere(at + R @ Vector((0, 0, 1.0)), 0.14, "offwhite", segments=8, rings=5)                         # bobble
 
 
 def _christmas_glow(b):
@@ -330,6 +339,7 @@ def _christmas_bell(b):
 
 
 def build_event_booth(mat):
+    kept, hat_at = _keeper(mat)
     objs = []
     b = Builder()
     _booth(b)
@@ -339,12 +349,12 @@ def build_event_booth(mat):
     objs.append(s.finalize(BOOTH + "_Screen", mat, bevel=0))
     for suffix, fn in (("_Plain_Roof", lambda q: _canopy(q, ("spa_mint", "spa_cream"))), ("_Plain_Decor", _plain_decor),
                        ("_Christmas_Roof", lambda q: _canopy(q, ("shirt_red", "offwhite"), lift=0.06, grow=0.1, n=9)),
-                       ("_Christmas_Decor", _christmas_decor), ("_Christmas_Glow", _christmas_glow),
+                       ("_Christmas_Decor", lambda q: _christmas_decor(q, hat_at)), ("_Christmas_Glow", _christmas_glow),
                        ("_Christmas_Bell", _christmas_bell)):
         q = Builder()
         fn(q)
         objs.append(_tris(q.finalize(BOOTH + suffix, mat, bevel=0)))
-    return objs
+    return objs + kept
 
 
 def event_booth_rbx_extras():
@@ -388,7 +398,7 @@ def feedback_mailbox_rbx_extras():
                             (MAILBOX, "Stand", Matrix.Translation((0.0, -4.0, 0.0)))]}
 
 
-ASSETS = {BOARDS: (build_leaderboards, 2500), STALL: (build_travel_stall, 2000), BOOTH: (build_event_booth, 2500),
+ASSETS = {BOARDS: (build_leaderboards, 2500), STALL: (build_travel_stall, 2000), BOOTH: (build_event_booth, 3500),
           MAILBOX: (build_feedback_mailbox, 400)}
 EXTRAS = {BOARDS: leaderboards_rbx_extras, STALL: travel_stall_rbx_extras, BOOTH: event_booth_rbx_extras,
           MAILBOX: feedback_mailbox_rbx_extras}
