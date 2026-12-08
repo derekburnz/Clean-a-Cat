@@ -1764,7 +1764,7 @@ local function showNextToast()
 	ToastCard.style(label, nextToast.text, nextToast.kind, nextToast.icon, around) -- our card, else the dark bar
 	label.Visible = true
 	toastShownAt = os.clock()
-	local seconds, short = ToastCard.times(TOAST_SECONDS, TOAST_SHORT) -- briefer with toastTop (issue 1513)
+	local seconds, short = ToastCard.times(TOAST_SECONDS, TOAST_SHORT, nextToast.text) -- briefer with toastTop (issue 1513)
 	task.spawn(function()
 		while token == toastToken do
 			local shownFor = os.clock() - toastShownAt
