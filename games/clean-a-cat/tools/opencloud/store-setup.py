@@ -41,8 +41,9 @@ PASSES = [
     # Derek 2026-11-27 (issue 1031): a cheap ladder, 2x then 3x, 25 and 50 Robux on the launch sale
     # the words of the three pay passes are Growth-Agent's for issue 1938 (spongeBig and coinsAll, PR 1953); pass-text
     # sets them on passes already made
-    ("DoubleCoins", "2x Coins", 50, "Double coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
-    ("TripleCoins", "3x Coins", 100, "Triple coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
+    # issue 2357 (Derek 2026-12-08): 2x Coins 10 and never on sale (NO_SALE), 3x Coins 39 (19 on the sale)
+    ("DoubleCoins", "2x Coins", 10, "Double coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
+    ("TripleCoins", "3x Coins", 39, "Triple coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
     ("SecondBuilder", "Second Builder", 299, "Build a tub or station and a room at the same time."),
     ("GoldenSponge", "Golden Sponge", 99, "Gold bubbles when you scrub, and +200% coins on every cat you wash by hand. With 2x Coins your hand washes pay 4x, with 3x Coins 5x."),
     # Derek 2026-11-27: the pass is "Extra Worker", not the helper's name; the dev pass made as "Lou" is renamed
@@ -294,8 +295,14 @@ def make(kind, wanted, keys, universe, confirm, summary):
     return ok
 
 
-def sale_price(regular):
-    """SaleRules.salePrice: half, rounded down, at least 1 Robux."""
+# Keys the launch sale never cuts (SaleRules.NO_SALE; change both together).
+NO_SALE = {"DoubleCoins"}
+
+
+def sale_price(regular, our_key=None):
+    """SaleRules.salePriceOf: half, rounded down, at least 1 Robux; a NO_SALE key keeps its regular price."""
+    if our_key in NO_SALE:
+        return regular
     return max(1, regular // 2)
 
 
@@ -313,8 +320,8 @@ def set_prices(kind, wanted, keys, universe, confirm, summary, sale):
     summary.append(f"Using {label}. {kind}: {'sale' if sale else 'regular'} prices")
     ok = True
     for entry in wanted:
-        _, name, regular = entry[:3]
-        target = sale_price(regular) if sale else regular
+        our_key, name, regular = entry[:3]
+        target = sale_price(regular, our_key) if sale else regular
         there = names.get(name.lower())
         if not there:
             summary.append(f"skip {name}: not made on this experience yet")
