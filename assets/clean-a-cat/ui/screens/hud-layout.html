@@ -11,8 +11,9 @@
 /* Issue 2193, second pass (Derek 2026-12-08: "all of them seem way too cluttered ... just like a quick menu on the left
    ... merge together into one button, especially the things like gifts ... smaller buttons on the top of the screen just
    for claiming things"). Write-up: docs/design/clean-a-cat/features/hud-layout.md.
-   quick: four buttons on the left (Shop, Build, Cats, Helpers) and five small round icons in Roblox's own top bar row
-   (Gifts, CatPass, Quests, Profile, Settings). gifts: the Gifts icon's card, every claim in one place. */
+   Third pass after Derek's barber game references (shared folder work/2193-hud/barber-refs/): quick: five pictures on
+   the left with no boxes (Shop, Build, Cats, Helpers, Claim) and Quests, Daily and the gear as small pills in Roblox's
+   own row at the top right. gifts: the Claim card (play gifts and the free cat). */
 .top { position: absolute; top: calc(58px / var(--s) + 6px); }
 .money { right: 22px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .pill { display: flex; align-items: center; gap: 8px; background: var(--cream); border: var(--stroke) solid var(--ink); border-radius: 40px; padding: 2px 18px 2px 8px; }
@@ -21,22 +22,23 @@
 .pill .bell { font-family: var(--font-head); font-size: 30px; display: flex; align-items: center; gap: 4px; margin-left: 8px; }
 .pill .bell img { width: 34px; height: 34px; }
 
-/* the quick menu: today's grid, the word on the picture so no caption room is needed */
-.quick { position: absolute; left: 16px; display: grid; grid-template-columns: repeat(2, var(--tw)); gap: 12px; --tw: 80px; }
-body.short .quick { --tw: 66px; gap: 10px; }
-.t { --top:#fff; --bot:#f3ebe3; --dep:#cdbfb0; position: relative; width: var(--tw); height: var(--tw); border-radius: 20px; border: var(--stroke) solid var(--ink);
-  background: linear-gradient(var(--top), var(--bot)); box-shadow: 0 4px 0 var(--dep), 0 4px 0 var(--stroke) var(--ink); display: grid; place-items: center; padding: 0; }
-.t img { width: 76%; height: 76%; object-fit: contain; margin-top: -10%; }
-.t .w { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font-family: var(--font-head); font-size: 18px; white-space: nowrap; line-height: 1; }
-.t.mint { --top:#c9f5e5; --bot:#a8e6cf; --dep:#6fcfae; } .t.sky { --top:#c4eaff; --bot:#8fd3fe; --dep:#4fb4f0; }
-.t.gold { --top:#ffe98f; --bot:#ffc94d; --dep:#d19e22; } .t.peach { --top:#ffe4cc; --bot:#ffc79e; --dep:#e8a070; }
+/* the quick menu (barber reference b01): 2 by 3, the pictures stand on their own with no tile behind them and the word
+   sits over their bottom edge, so it reads as five pictures, not five boxes */
+.quick { position: absolute; left: 14px; display: grid; grid-template-columns: repeat(2, var(--tw)); gap: 6px 10px; --tw: 84px; }
+body.short .quick { --tw: 62px; gap: 2px 8px; }
+.t { position: relative; width: var(--tw); height: var(--tw); background: none; border: 0; padding: 0; display: grid; place-items: center; }
+.t img { width: 92%; height: 92%; object-fit: contain; filter: drop-shadow(0 3px 0 rgba(69,34,107,.55)); }
+.t .w { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-family: var(--font-head); font-size: 19px; white-space: nowrap; line-height: 1; }
+.t .dot, .p .dot { position: absolute; top: 2px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--red); color: #fff; border: 3px solid var(--ink); font-family: var(--font-head); font-size: 16px; display: grid; place-items: center; }
+.t .ring { position: absolute; inset: 6%; border-radius: 50%; background: conic-gradient(#4fcf93 0 70%, rgba(255,255,255,.6) 70%); -webkit-mask: radial-gradient(circle, transparent 64%, #000 65%); mask: radial-gradient(circle, transparent 64%, #000 65%); }
 
-/* the top bar: small round icons in Roblox's own row, right of its buttons, pictures only, like Roblox's circles */
-.tb { position: absolute; top: 0; left: calc(184px / var(--s)); height: calc(58px / var(--s)); display: flex; align-items: center; gap: calc(8px / var(--s)); z-index: 95; }
-.r { position: relative; width: calc(44px / var(--s)); height: calc(44px / var(--s)); border-radius: 50%; background: rgba(18, 18, 21, 0.55); display: grid; place-items: center; padding: 0; border: 0; }
-.r img { width: 74%; height: 74%; object-fit: contain; position: relative; }
-.r .dot { position: absolute; top: calc(-2px / var(--s)); right: calc(-2px / var(--s)); width: calc(16px / var(--s)); height: calc(16px / var(--s)); border-radius: 50%; background: var(--red); border: calc(2px / var(--s)) solid #fff; }
-.r .ring { position: absolute; inset: calc(-3px / var(--s)); border-radius: 50%; background: conic-gradient(#4fcf93 0 70%, transparent 70%); -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%); }
+/* the top row (barber reference b12): two dark pills and the gear in Roblox's own row at the top right, like
+   Roblox's own buttons; picture plus one short word */
+.tb { position: absolute; top: 0; right: calc(12px / var(--s)); height: calc(58px / var(--s)); display: flex; align-items: center; gap: calc(8px / var(--s)); z-index: 95; }
+.p { position: relative; height: calc(44px / var(--s)); border-radius: calc(22px / var(--s)); background: rgba(18, 18, 21, 0.62); display: flex; align-items: center; gap: calc(6px / var(--s)); padding: 0 calc(14px / var(--s)) 0 calc(6px / var(--s)); border: 0; color: #fff; font-family: var(--font-body); font-weight: 900; font-size: calc(17px / var(--s)); }
+.p img { width: calc(34px / var(--s)); height: calc(34px / var(--s)); object-fit: contain; }
+.p.round { width: calc(44px / var(--s)); padding: 0; justify-content: center; }
+.p .dot { top: calc(-4px / var(--s)); right: calc(-4px / var(--s)); width: calc(18px / var(--s)); height: calc(18px / var(--s)); font-size: calc(12px / var(--s)); border-width: calc(2px / var(--s)); }
 
 /* the Gifts card */
 .gcards { display: flex; gap: 14px; }
@@ -54,11 +56,9 @@ body.short .gc { width: 112px; } body.short .gc img, body.short .gc svg { width:
   <div class="world" style="background-image:url(img/world-spa.jpg)"></div>
 
   <div class="tb">
-    <button class="r" data-tap aria-label="Gifts"><span class="ring"></span><img src="../icons/hud/CleanACat_Icon_Hud_Gift.png" alt=""><span class="dot"></span></button>
-    <button class="r" data-tap aria-label="CatPass"><img src="../icons/hud/CleanACat_Icon_Hud_Paw.png" alt=""></button>
-    <button class="r" data-tap aria-label="Quests"><img src="../icons/hud/CleanACat_Icon_Hud_Quests.png" alt=""><span class="dot"></span></button>
-    <button class="r" data-tap aria-label="Profile"><img src="../icons/hud/CleanACat_Icon_Hud_Star.png" alt=""></button>
-    <button class="r" data-tap aria-label="Settings"><img src="../icons/hud/CleanACat_Icon_Hud_Settings.png" alt=""></button>
+    <button class="p" data-tap aria-label="Quests"><img src="../icons/hud/CleanACat_Icon_Hud_Quests.png" alt="">Quests<span class="dot">!</span></button>
+    <button class="p" data-tap aria-label="Daily"><img src="../icons/hud/CleanACat_Icon_Hud_Calendar.png" alt="">Daily<span class="dot">!</span></button>
+    <button class="p round" data-tap aria-label="Settings"><img src="../icons/hud/CleanACat_Icon_Hud_Settings.png" alt=""></button>
   </div>
 
   <div class="top money">
@@ -67,22 +67,22 @@ body.short .gc { width: 112px; } body.short .gc img, body.short .gc svg { width:
   </div>
 
   <div class="top quick">
-    <button class="t gold" data-tap aria-label="Shop"><img src="../icons/hud/CleanACat_Icon_Hud_Shop.png" alt=""><span class="w outlined thin">Shop</span></button>
-    <button class="t sky" data-tap aria-label="Build"><img src="../icons/hud/CleanACat_Icon_Hud_Build.png" alt=""><span class="w outlined thin">Build</span></button>
-    <button class="t mint" data-tap aria-label="Cats"><img src="../icons/hud/CleanACat_Icon_Hud_Pets.png" alt=""><span class="w outlined thin">Cats</span></button>
-    <button class="t peach" data-tap aria-label="Helpers"><img src="../icons/hud/CleanACat_Icon_Hud_Helpers.png" alt=""><span class="w outlined thin">Helpers</span></button>
+    <button class="t" data-tap aria-label="Shop"><img src="../icons/hud/CleanACat_Icon_Hud_Shop.png" alt=""><span class="w outlined thin">Shop</span></button>
+    <button class="t" data-tap aria-label="Build"><img src="../icons/hud/CleanACat_Icon_Hud_Build.png" alt=""><span class="w outlined thin">Build</span></button>
+    <button class="t" data-tap aria-label="Cats"><img src="../icons/hud/CleanACat_Icon_Hud_Pets.png" alt=""><span class="w outlined thin">Cats</span></button>
+    <button class="t" data-tap aria-label="Helpers"><img src="../icons/hud/CleanACat_Icon_Hud_Helpers.png" alt=""><span class="w outlined thin">Helpers</span></button>
+    <button class="t" data-tap aria-label="Claim"><span class="ring"></span><img src="../icons/hud/CleanACat_Icon_Hud_Gift.png" alt="" style="width:80%;height:80%;position:relative"><span class="w outlined thin">Claim</span><span class="dot">!</span></button>
   </div>
 
   <div data-only="gifts" class="backdrop"></div>
   <div data-only="gifts" class="win">
-    <div class="band"><span class="badge"><img src="../icons/hud/CleanACat_Icon_Hud_Gift.png" alt="" style="width:70%"></span><span class="title outlined">Gifts</span><button class="xbtn" data-tap aria-label="Close">X</button></div>
+    <div class="band"><span class="badge"><img src="../icons/hud/CleanACat_Icon_Hud_Gift.png" alt="" style="width:70%"></span><span class="title outlined">Claim</span><button class="xbtn" data-tap aria-label="Close">X</button></div>
     <div class="body">
       <div class="gcards">
-        <div class="gc ready"><span class="dot">!</span><img src="../icons/hud/CleanACat_Icon_Hud_Gift.png" alt=""><button class="btn green" data-tap>Claim</button></div>
-        <div class="gc"><i data-ic="clock" style="width:84px;height:84px"></i><span class="time">4:12</span></div>
-        <div class="gc ready"><span class="dot">!</span><img src="../icons/hud/CleanACat_Icon_Hud_Calendar.png" alt=""><button class="btn green" data-tap>Open</button></div>
+        <div class="gc"><img src="../icons/hud/CleanACat_Icon_Hud_Coins.png" alt=""><span class="time">&#10003;</span></div>
+        <div class="gc ready"><span class="dot">!</span><img src="../icons/hud/CleanACat_Icon_Hud_SupplyShampoo.png" alt=""><button class="btn green" data-tap>Claim</button></div>
+        <div class="gc"><img src="../icons/hud/CleanACat_Icon_Hud_Crate.png" alt=""><span class="time">4:12</span></div>
         <div class="gc ready"><span class="dot">!</span><img src="img/portrait_Muffin_ink.png" alt=""><button class="btn green" data-tap>Get</button></div>
-        <div class="gc"><img src="../icons/hud/CleanACat_Icon_Hud_Paw.png" alt=""><span class="time">Lv 3</span></div>
       </div>
     </div>
   </div>

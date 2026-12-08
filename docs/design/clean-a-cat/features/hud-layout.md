@@ -23,22 +23,21 @@ calendar (2178), and the free cat stand (2175) also has something to claim. That
 - Roblox's own guidance: group by job in a few edge zones and keep the thumbstick and jump corners clear on touch
   ([UI and UX design](https://create.roblox.com/docs/production/game-design/ui-ux-design)).
 
-## The plan
-- **Left quick menu (4, words on the picture):** Shop, Build, Cats, Helpers (Helpers once one is hired, as today).
-- **Top row, small round icons with no words (5):** Gifts, CatPass, Quests, Profile, Settings. Same row and size as
-  Roblox's own buttons (44 px), right of them. Gifts has the red dot when anything waits and a green ring that fills
-  toward the next play gift.
-- **Merged:** the daily gift (check-in), play gifts, advent calendar, free cat and CatPass rewards into one Gifts card
-  (a picture card each, green Claim when ready, the time left when not). Pets into Cats (the Index rework, 2189, already
-  makes Cats, Pets and Cosmetics tabs). Supplies into the Shop as a tab.
-- **Removed:** the Map button and card (the town is one ring a player walks and sees); the More arrow and tray
-  (nothing is hidden now); the round play gifts present (its ring moves onto the Gifts icon).
+## The plan (third pass, after Derek's barber game references)
+Takeaways from those pictures, with suggested follow-up issues: shared folder `work/2193-hud/barber-takeaways.md`.
+- **Left quick menu, 2 by 3, pictures with no boxes and the word on the picture (5):** Shop, Build, Cats, Helpers
+  (once one is hired), Claim.
+- **Top right pills in Roblox's own row (3):** Quests, Daily, Settings (gear only).
+- **Merged:** Claim holds the play gifts and the free cat (red ! when one waits, a ring filling to the next play
+  gift). Daily holds the daily gift and the advent calendar. Quests gets CatPass as a tab. Settings gets Profile as a
+  My stats tab. Cats gets Pets as a tab (Index rework 2189). Shop gets Supplies as a tab.
+- **Removed:** the Map button and card; the More arrow and tray; the round play gifts present.
 - **Stays:** coins and bells, the quest tracker, the starter pack ad on the right.
-- 17 buttons become 9, with nothing behind an arrow.
+- 17 buttons become 8, with nothing behind an arrow.
 
 ## Knock-on work
 - Map: close PR 2168 (map card faces and stall pins) and issues 2163, 2166 and 2125 (they fill the map card). The
   `townMap` switch goes off on dev; the town ring itself and its stations stay.
-- New: the Gifts card (one window reading the existing check-in, play gifts, advent, free cat and CatPass
-  controllers; each claim still goes to its own server check). Supplies tab in the Shop.
+- New: the Claim card (play gifts and free cat) and the Daily window (check-in and advent), each claim still checked
+  by its own server code; CatPass as a Quests tab, Profile as a Settings tab, Supplies as a Shop tab.
 - Build behind one switch, off by default, with today's grid and tray kept as the rollback.
