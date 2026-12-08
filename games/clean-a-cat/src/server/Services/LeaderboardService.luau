@@ -215,7 +215,8 @@ local function start(player: Player)
 			local store = storeFor(board.key, period, state.week)
 			if store ~= nil then
 				local ok, value = pcall(function(): unknown
-					return store:GetAsync(key)
+					local stored: unknown = store:GetAsync(key)
+					return stored
 				end)
 				if ok then
 					state.own[board.key][period] = LeaderboardRules.clean(value)

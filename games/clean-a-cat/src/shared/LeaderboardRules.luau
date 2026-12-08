@@ -49,7 +49,7 @@ export type Board = {
 }
 
 local function board(key: string, picture: string, allKind: Kind, weekKind: Kind): Board
-	return table.freeze({ key = key, picture = picture, allKind = allKind, weekKind = weekKind })
+	return { key = key, picture = picture, allKind = allKind, weekKind = weekKind }
 end
 
 LeaderboardRules.BOARDS = table.freeze({
