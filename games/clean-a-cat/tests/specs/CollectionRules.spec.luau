@@ -115,7 +115,9 @@ return function()
 		it("never counts an item won on a Robux roll (issue 2235)", function()
 			local owned = { "SantaHat", "Wreath", "LitTree" }
 			expect(CollectionRules.count(owned, nil, { Wreath = "robux" })).to.equal(2)
-			expect(CollectionRules.count(owned, nil, { Wreath = "robux", LitTree = "robux" })).to.equal(1)
+			expect(CollectionRules.count(owned, nil, { Wreath = "robux", LitTree = "robux" })).to.equal(
+				1
+			)
 			expect(CollectionRules.count({ "ElfHat" }, nil, { ElfHat = "robux" })).to.equal(0)
 		end)
 
@@ -125,17 +127,30 @@ return function()
 			expect(CollectionRules.count(owned, nil, sources)).to.equal(3)
 		end)
 
-		it("reads an old save with no sources as all bells, and junk sources as bells (issue 2235)", function()
-			local owned = { "SantaHat", "Wreath" }
-			expect(CollectionRules.count(owned, nil, nil)).to.equal(2)
-			expect(CollectionRules.count(owned, nil, "junk")).to.equal(2)
-			expect(CollectionRules.count(owned, nil, { SantaHat = "stolen", Wreath = 5, [3] = "robux" })).to.equal(2)
-			local clean = ChristmasRules.cleanSources({ SantaHat = "robux", Sleigh = "bells", Wreath = "gift" })
-			expect(clean.SantaHat).to.equal("robux")
-			expect(clean.Sleigh).to.equal(nil)
-			expect(clean.Wreath).to.equal(nil)
-			expect(ChristmasRules.sourceOf(clean, "Wreath")).to.equal("bells")
-		end)
+		it(
+			"reads an old save with no sources as all bells, and junk sources as bells (issue 2235)",
+			function()
+				local owned = { "SantaHat", "Wreath" }
+				expect(CollectionRules.count(owned, nil, nil)).to.equal(2)
+				expect(CollectionRules.count(owned, nil, "junk")).to.equal(2)
+				expect(
+					CollectionRules.count(
+						owned,
+						nil,
+						{ SantaHat = "stolen", Wreath = 5, [3] = "robux" }
+					)
+				).to.equal(2)
+				local clean = ChristmasRules.cleanSources({
+					SantaHat = "robux",
+					Sleigh = "bells",
+					Wreath = "gift",
+				})
+				expect(clean.SantaHat).to.equal("robux")
+				expect(clean.Sleigh).to.equal(nil)
+				expect(clean.Wreath).to.equal(nil)
+				expect(ChristmasRules.sourceOf(clean, "Wreath")).to.equal("bells")
+			end
+		)
 
 		it("upgrades a Robux item's source and never downgrades one (issue 2235)", function()
 			local sources = { SantaHat = "robux", Wreath = "bells" }
@@ -144,7 +159,9 @@ return function()
 			expect(ChristmasRules.upgraded(sources, "SantaHat", true, "robux")).to.equal("robux")
 			expect(ChristmasRules.upgraded(sources, "Wreath", true, "robux")).to.equal("bells")
 			expect(ChristmasRules.upgraded(sources, "LitTree", false, "robux")).to.equal("robux")
-			expect(ChristmasRules.upgraded(sources, "LitTree", false, "present")).to.equal("present")
+			expect(ChristmasRules.upgraded(sources, "LitTree", false, "present")).to.equal(
+				"present"
+			)
 			-- after the upgrade the item counts
 			local owned = { "SantaHat", "Wreath" }
 			expect(CollectionRules.count(owned, nil, sources)).to.equal(1)
@@ -154,11 +171,22 @@ return function()
 
 		it("gives a mixed set the luck of its earned items only (issue 2235)", function()
 			-- 4 earned and 3 from Robux: 4 x 0.4% plus the 3-item milestone, not the 7-item one
-			local owned = { "SantaHat", "KnitScarf", "Wreath", "StringLights", "ElfHat", "LitTree", "SnowyRoof" }
-			local sources = { ElfHat = "robux", LitTree = "robux", SnowyRoof = "robux", Wreath = "present" }
+			local owned = {
+				"SantaHat",
+				"KnitScarf",
+				"Wreath",
+				"StringLights",
+				"ElfHat",
+				"LitTree",
+				"SnowyRoof",
+			}
+			local sources =
+				{ ElfHat = "robux", LitTree = "robux", SnowyRoof = "robux", Wreath = "present" }
 			local n = CollectionRules.count(owned, nil, sources)
 			expect(n).to.equal(4)
-			expect(near(CollectionRules.share(n), 4 * CollectionRules.PER_ITEM + 0.01)).to.equal(true)
+			expect(near(CollectionRules.share(n), 4 * CollectionRules.PER_ITEM + 0.01)).to.equal(
+				true
+			)
 			expect(CollectionRules.share(n) < CollectionRules.share(#owned)).to.equal(true)
 		end)
 

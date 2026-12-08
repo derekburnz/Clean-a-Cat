@@ -130,18 +130,21 @@ return function()
 			)
 		end)
 
-		it("rolls without knowing how it was paid, so Robux and bells odds are the same (issue 2235)", function()
-			-- the roll takes the state, the owned list, the size and the random draw: nothing about the payment
-			expect(debug.info(EventGachaRules.roll, "a")).to.equal(4)
-			expect(debug.info(EventGachaRules.rollOne, "a")).to.equal(3)
-			local a = EventGachaRules.clean(nil)
-			local b = EventGachaRules.clean(nil)
-			local ra = EventGachaRules.roll(a, {}, 10, seq({ 0.1, 0.5, 0.8, 0.97, 0.3 }))
-			local rb = EventGachaRules.roll(b, {}, 10, seq({ 0.1, 0.5, 0.8, 0.97, 0.3 }))
-			for i, result in ra do
-				expect(rb[i].id).to.equal(result.id)
+		it(
+			"rolls without knowing how it was paid, so Robux and bells odds are the same (issue 2235)",
+			function()
+				-- the roll takes the state, the owned list, the size and the random draw: nothing about the payment
+				expect(debug.info(EventGachaRules.roll, "a")).to.equal(4)
+				expect(debug.info(EventGachaRules.rollOne, "a")).to.equal(3)
+				local a = EventGachaRules.clean(nil)
+				local b = EventGachaRules.clean(nil)
+				local ra = EventGachaRules.roll(a, {}, 10, seq({ 0.1, 0.5, 0.8, 0.97, 0.3 }))
+				local rb = EventGachaRules.roll(b, {}, 10, seq({ 0.1, 0.5, 0.8, 0.97, 0.3 }))
+				for i, result in ra do
+					expect(rb[i].id).to.equal(result.id)
+				end
 			end
-		end)
+		)
 
 		it("keeps shards from Robux rolls apart and spends them last (issue 2235)", function()
 			local state = EventGachaRules.clean({ shards = 100, paid = 500 })

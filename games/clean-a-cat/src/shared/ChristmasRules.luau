@@ -240,7 +240,11 @@ function ChristmasRules.cleanSources(raw: unknown): { [string]: Source }
 	if type(raw) == "table" then
 		for id, source in raw :: { [unknown]: unknown } do
 			local entry = ChristmasRules.itemOf(id)
-			if entry and type(source) == "string" and table.find(ChristmasRules.SOURCES, source) then
+			if
+				entry
+				and type(source) == "string"
+				and table.find(ChristmasRules.SOURCES, source)
+			then
 				out[entry.id] = source
 			end
 		end
@@ -266,7 +270,12 @@ end
 
 -- The source item `id` has after it is got from `source`, `had` being whether it was owned already: a new item takes
 -- `source`; an owned Robux item takes any other source; anything else keeps what it had.
-function ChristmasRules.upgraded(sources: { [string]: Source }, id: string, had: boolean, source: Source): Source
+function ChristmasRules.upgraded(
+	sources: { [string]: Source },
+	id: string,
+	had: boolean,
+	source: Source
+): Source
 	local was = ChristmasRules.sourceOf(sources, id)
 	if not had or (was == ChristmasRules.PAID and source ~= ChristmasRules.PAID) then
 		return source

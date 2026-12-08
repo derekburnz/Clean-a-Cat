@@ -194,7 +194,9 @@ function PetService.perks(player: Player): PerkRules.Perks
 	-- (collectionBonus, issue 2191) every cosmetic that counts adds luck, under the same caps, whatever
 	-- christmasEvent says: the bonus stays after the event
 	if LiveFlags.isOn(CollectionRules.FLAG) then
-		local share = CollectionRules.share(CollectionRules.count(save.bellsItems, save.catPass, save.bellsSource))
+		local share = CollectionRules.share(
+			CollectionRules.count(save.bellsItems, save.catPass, save.bellsSource)
+		)
 		if share > 0 then
 			local more = table.clone(index or PerkRules.none())
 			more.rarer += share
