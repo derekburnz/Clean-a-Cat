@@ -447,6 +447,8 @@ function UI.init()
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
 	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
+	-- (indexTabs, issue 2189) the tabbed Index; UI.open sends "CatIndex" here while the switch is on
+	windows.IndexTabs = require(script:WaitForChild("IndexTabs")).build(root)
 	-- (helperLooks, issue 1747) a hired helper's look and smock colour, from their row in Helpers
 	windows.HelperLook = require(script:WaitForChild("HelperLookCard")).build(root)
 	-- (townStall, issue 2050) the Travelling Stall's card, from the stall's hand prompt
@@ -811,21 +813,25 @@ function UI.setIndex(
 	rarer: number?
 )
 	CatIndex.set(entries, newCats, tier, rarer)
+	require(script:WaitForChild("IndexTabs")).set(entries, newCats, tier, rarer) -- (indexTabs, issue 2189)
 end
 
 -- (indexMilestones, issue 1505) The Index milestones (IndexMilestones.rows) and the permanent bonuses won.
 function UI.setIndexMilestones(rows: { any }, bonus: { string })
 	CatIndex.setMilestones(rows, bonus)
+	require(script:WaitForChild("IndexTabs")).setMilestones(rows, bonus)
 end
 
 -- fn(key) when a reached Index milestone's Claim pill is tapped.
 function UI.onIndexClaim(fn: (key: string) -> ())
 	CatIndex.onClaim(fn)
+	require(script:WaitForChild("IndexTabs")).onClaim(fn)
 end
 
 -- fn() each time the Cat Index window closes.
 function UI.onIndexClosed(fn: () -> ())
 	CatIndex.onClosed(fn)
+	require(script:WaitForChild("IndexTabs")).onClosed(fn)
 end
 
 -- For the UI gate: the Cat Index detail for `cat`, or the grid for nil.
@@ -841,6 +847,11 @@ end
 -- For the UI gate: the Cat Index page `name` ("All", a rarity or "Special").
 function UI.showIndexPage(name: string)
 	CatIndex.showPage(name)
+end
+
+-- For the UI gate (indexTabs, issue 2189): the tabbed Index's tab `name`, chip `chip` and picked card `id`.
+function UI.showIndexTab(name: string, chip: string?, id: string?)
+	require(script:WaitForChild("IndexTabs")).show(name, chip, id)
 end
 
 -- The customers at the door for "Who's next?" and the waiting faces (QueueWindowController).
@@ -1497,6 +1508,11 @@ function UI.open(name: string)
 	end
 	for _, other in windows do
 		other.Visible = false
+	end
+	-- (indexTabs, issue 2189) the Index button opens the tabbed Index while its switch is on
+	local tabbed: Frame? = windows.IndexTabs
+	if name == "CatIndex" and tabbed and LiveFlags.isOn("indexTabs") then
+		name = "IndexTabs"
 	end
 	local frame: Frame? = windows[name]
 	assert(frame ~= nil, `UI.open: no window {name}`)

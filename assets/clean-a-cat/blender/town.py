@@ -3,7 +3,10 @@
 Six spas stand on a ring round Bubble Square, every front door facing the fountain in the middle, so from any door a
 player sees the square, its stations and every other spa. This model is everything but the spas and the stations:
 
-  * Bubble Square: a round paved plaza, radius 60, with a paw stripe from each spa's walk to the fountain.
+  * Bubble Square: a round paved plaza, radius 60, laid out as a town circle (#2173): a round island (radius 22, a
+    lawn with a cream curb) in the middle with the fountain on it, twelve lantern posts and six benches round its
+    edge, a tan ring road (radius 26 to 42) round the island and the stations on the outer paving, with a paw stripe
+    from each spa's walk in to the ring road.
   * The fountain (the hero piece): the game's sky blue claw-foot tub grown to about 16 long, up on an oval pedestal
     in a round mint pool, overflowing with foam that runs down into the pool, clear bubbles over it and a gold cat
     statue on its rim looking south.
@@ -24,7 +27,11 @@ Pivot: the middle of the fountain on the ground. North (Roblox -Z) is the model'
                        goes here and its front (LookVector) faces the middle.
   PathIn1 to PathIn6   where customers come in: the outer end of garden path k (between Plot k and Plot k+1),
                        facing in. PathJoin1 to PathJoin6: where that path meets the promenade.
+  Spot_Feedback        radius 47, bearing 285 (west north west, between the Stall and spa 3's walk), facing the
+                       fountain: the feedback mailbox (CleanACat_Prop_FeedbackMailbox, town_props.py).
   Fountain             over the tub's water, for the bubbles' effects.
+Child Models `_Gate1_Screen` to `_Gate6_Screen` (#2186): each holds the part Screen, the cream face of spa k's name
+sign at its gate, with the attribute Slot (k); SpaSignController writes the owner's name on it.
 Attributes: RingRadius 150, SquareRadius 60, PlotCount 6, MapRadius 360.
 """
 
@@ -52,6 +59,23 @@ FORE = 12.0                       # the forecourt's depth in front of a plot
 # Heights of the ground layers' tops, far enough apart that no two of them fight (rbx_zfight NEAR is 0.015)
 Z_GRASS, Z_PROM, Z_GARDEN, Z_FORE, Z_WALK, Z_SQUARE = -0.03, 0.40, 0.42, 0.44, 0.47, 0.50
 STATION_R = 52.0
+FEEDBACK_AT = (47.0, 285.0)      # the feedback mailbox (issue 2185): between the Stall and spa 3's walk, on the
+#                                   ring road's outer edge, clear of both
+# The town circle (#2173): the island in the middle of the square, the ring road round it and what stands on it.
+ISLAND_R = 22.0
+Z_ISLAND = Z_SQUARE + 0.5         # the island's lawn; its curb stands 0.15 over it
+ROAD = (26.0, 42.0)               # the ring road's inner and outer radius
+POSTS, POST_R = 12, 20.6          # lantern posts on the island's edge, at bearings 15, 45, ... (clear of every
+#                                   walk's line at 0, 60, ... and every station's at 30, 90, ...)
+POST_H = 7.8                      # a post's lantern plate over its foot: garlands hang just under it (xmas.py)
+BENCH_R = 18.0                    # the island's benches, one facing each station
+# The ways to the spas (#2186): lantern posts both sides of every front walk, and a wooden name sign at each spa's
+# gate, on its forecourt right of the walk for a player coming from the circle. Numbers in the plot's own frame
+# (x along its front, y out from its pivot, -y toward the circle), so the plot's SpotHeartSign (plot.py) is beside it.
+WALK_POSTS = (80.0, 100.0)        # radii of the posts along a walk
+GATE_AT = (14.0, -27.0)           # a gate sign's middle in its plot's frame
+GATE_SCREEN = (5.5, 1.9)          # its cream face: the window sign's size, so SpaSignController draws the same card
+GATE_Z = 3.4                      # the board's bottom over the forecourt
 STATIONS = (("Leaderboards", 210), ("Stall", 270), ("EventBooth", 330), ("Codes", 30), ("Board", 90), ("Gift", 150))
 
 
@@ -149,14 +173,18 @@ def _ground(b):
 
 
 def _square(b):
-    """Bubble Square's pattern: a cream ring round its edge, a sand ring round the pool and a ring half way, and a paw
-    stripe from each spa's walk in to the pool, so every door has a straight way to the fountain."""
+    """Bubble Square's pattern, a town circle (#2173): a cream ring round its edge, the round island in the middle
+    (a lawn one step up inside a cream curb, the pool standing in it), a tan ring road with cream lines round the
+    island, and a paw stripe from each spa's walk in to the ring road, so every door has a straight way in."""
     _band(b, SQUARE_R - 3.0, SQUARE_R, Z_SQUARE + 0.06, "spa_cream", 32)
-    _band(b, 14.4, 17.0, Z_SQUARE + 0.04, "paving_sand", 20)
-    _band(b, 36.0, 38.0, Z_SQUARE + 0.05, "paving_tan", 28)
+    _band(b, POOL_R - 0.6, ISLAND_R + 0.3, Z_ISLAND, "leaf_green", 24)        # the lawn: from inside the pool's wall
+    _blocks(b, ISLAND_R, ISLAND_R + 1.2, Z_SQUARE - 0.2, Z_ISLAND + 0.15, "spa_cream", 36)   # to inside its curb
+    _band(b, ROAD[0], ROAD[1], Z_SQUARE + 0.05, "paving_tan", 32)
+    _band(b, ROAD[0] - 1.2, ROAD[0] + 0.3, Z_SQUARE + 0.08, "spa_cream", 28)
+    _band(b, ROAD[1] - 0.3, ROAD[1] + 1.2, Z_SQUARE + 0.08, "spa_cream", 36)
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
-        r0, r1 = 17.0, SQUARE_R - 3.0
+        r0, r1 = ROAD[1] + 1.4, SQUARE_R - 3.0
         x, y = at((r0 + r1) / 2, brg)
         _slab(b, x, y, Z_SQUARE + 0.03, 6.0, r1 - r0, "paving_sand", rz(brg))
         # a paw print at the stripe's outer end: a pad and four toes, tan on the sand
@@ -296,8 +324,9 @@ def _fountain(mat):
 # -- greenery, lamps and benches ------------------------------------------------------------------------------------
 TREE_LEAVES = ("leaf_green", "leaf_dark", "spa_mint")
 # What _greens placed, for the winter dressing (xmas.py): trees (x, y, canopy z, canopy r), lamps (x, y, arm
-# bearing), hedges (x, y, z top, length, depth, turn in degrees).
-PLACED = {"trees": [], "lamps": [], "hedges": []}
+# bearing), hedges (x, y, z top, length, depth, turn in degrees), the island's lantern posts (x, y, foot z) in order
+# round the circle.
+PLACED = {"trees": [], "lamps": [], "hedges": [], "posts": [], "walk_posts": []}
 
 
 def _tree(b, x, y, i, big=1.0):
@@ -319,16 +348,57 @@ def _lamp(b, g, x, y, arm_bearing):
     g.box_base((x + lx, y + ly, 8.25), (0.9, 0.9, 0.66), "lamp_warm", bevel=False, rot=R)
 
 
-def _bench(b, x, y, bearing):
-    """A wooden bench facing the middle."""
+def _post(b, g, x, y, z, key="posts"):
+    """A lantern post of blocks on the island's edge (#2173): a foot, a pole and a square lantern under a cap.
+    The winter dressing hangs its garlands from post to post just under the lantern."""
+    PLACED[key].append((x, y, z))
+    b.box_base((x, y, z - 0.05), (0.9, 0.9, 0.5), "fur_slate", bevel=False)
+    b.box_base((x, y, z + 0.4), (0.4, 0.4, POST_H - 0.35), "fur_slate", bevel=False)
+    b.box_base((x, y, z + POST_H), (1.2, 1.2, 0.16), "fur_slate", bevel=False)
+    g.box_base((x, y, z + POST_H + 0.12), (0.9, 0.9, 1.0), "lamp_warm", bevel=False)
+    b.box_base((x, y, z + POST_H + 1.08), (1.3, 1.3, 0.2), "fur_slate", bevel=False)
+    b.box_base((x, y, z + POST_H + 1.24), (0.5, 0.5, 0.3), "fur_slate", bevel=False)
+
+
+def _gate_xy(k, dx=0.0, dy=0.0):
+    """A point in Plot k's frame near its gate sign, as town (x, y)."""
+    return at(RING_R + GATE_AT[1] + dy, plot_bearing(k), GATE_AT[0] + dx)
+
+
+def _gate_sign(b, k):
+    """Spa k's name sign (#2186): two caramel posts on cream feet and a caramel board facing the circle. Its cream
+    face is the part Screen of the child Model `_Gate<k>_Screen` (build_town_ring)."""
+    brg = plot_bearing(k)
+    R = rz(brg)
+    w, h = GATE_SCREEN
+    for sx in (1, -1):
+        x, y = _gate_xy(k, sx * (w / 2 + 0.55))
+        b.box_base((x, y, Z_FORE - 0.05), (0.9, 0.9, 0.4), "spa_cream", bevel=False, rot=R)
+        b.box_base((x, y, Z_FORE + 0.3), (0.5, 0.5, GATE_Z + h + 0.75 - 0.3), "caramel_wood", bevel=False, rot=R)
+    x, y = _gate_xy(k)
+    b.box_base((x, y, Z_FORE + GATE_Z), (w + 0.7, 0.4, h + 0.6), "caramel_wood", bevel=False, rot=R)
+    b.box_base((x, y, Z_FORE + GATE_Z + h + 0.56), (w + 2.1, 1.0, 0.3), "wood_light", bevel=False, rot=R)   # a little roof
+
+
+def _gate_screen(k):
+    brg = plot_bearing(k)
+    b = Builder()
+    w, h = GATE_SCREEN
+    x, y = _gate_xy(k, dy=-0.21)                     # on the board's face toward the circle
+    b.box((x, y, Z_FORE + GATE_Z + 0.3 + h / 2), (w, 0.04, h), "offwhite", bevel=False, rot=rz(brg))
+    return b
+
+
+def _bench(b, x, y, bearing, z=0.0):
+    """A wooden bench facing the middle, standing on ground at height z."""
     R = rz(bearing)
     V = Vector
-    b.box_base((x, y, 1.2), (5.0, 1.4, 0.26), "wood_light", bevel=False, rot=R)
+    b.box_base((x, y, z + 1.2), (5.0, 1.4, 0.26), "wood_light", bevel=False, rot=R)
     bx, by = (R @ V((0.0, 0.66, 0.0)))[:2]
-    b.box_base((x + bx, y + by, 1.44), (5.0, 0.26, 1.4), "wood_light", bevel=False, rot=R)
+    b.box_base((x + bx, y + by, z + 1.44), (5.0, 0.26, 1.4), "wood_light", bevel=False, rot=R)
     for sx in (-2.1, 2.1):
         lx, ly = (R @ V((sx, 0.0, 0.0)))[:2]
-        b.box_base((x + lx, y + ly, -0.04), (0.3, 1.2, 1.26), "fur_slate", bevel=False, rot=R)
+        b.box_base((x + lx, y + ly, z - 0.04), (0.3, 1.2, 1.26), "fur_slate", bevel=False, rot=R)
 
 
 def _bed(b, fl, r, bearing, i, w=10.0, d=4.0):
@@ -354,6 +424,20 @@ def _greens(b, fl, g):
     for v in PLACED.values():
         v.clear()
     n = 0
+    # the town circle's island (#2173): lantern posts round its edge and a bench facing out toward each station
+    for i in range(POSTS):
+        x, y = at(POST_R, 15.0 + 360.0 * i / POSTS)
+        _post(b, g, x, y, Z_ISLAND)
+    for _, sb in STATIONS:
+        x, y = at(BENCH_R, sb)
+        _bench(b, x, y, sb + 180.0, Z_ISLAND)
+    # the ways to the spas (#2186): lantern posts both sides of every walk, and each spa's gate sign
+    for k in range(1, PLOTS + 1):
+        for r in WALK_POSTS:
+            for sx in (1, -1):
+                x, y = at(r, plot_bearing(k), sx * (WALK_W / 2 + 1.6))
+                _post(b, g, x, y, 0.0, "walk_posts")
+        _gate_sign(b, k)
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
         gap = brg + 30.0
@@ -433,6 +517,7 @@ def build_town_ring(mat):
     _greens(b, fl, g)
     objs += [_tris(b.finalize(NAME + "_Greenery", mat, bevel=0)), _tris(fl.finalize(NAME + "_Flowers", mat, bevel=0)),
              _tris(g.finalize(NAME + "_Glow", mat, bevel=0))]
+    objs += [_gate_screen(k).finalize(f"{NAME}_Gate{k}_Screen", mat, bevel=0) for k in range(1, PLOTS + 1)]
     objs.append(_barrier(mat))
     return objs
 
@@ -445,11 +530,13 @@ def _att(name, r, bearing, z=Z_SQUARE):
 def town_ring_rbx_extras():
     atts = [_att(f"Plot{k}", RING_R, plot_bearing(k), 0.0) for k in range(1, PLOTS + 1)]
     atts += [_att("Spot_" + s, STATION_R, brg) for s, brg in STATIONS]
+    atts.append(_att("Spot_Feedback", *FEEDBACK_AT))
     for k in range(1, PLOTS + 1):
         gap = plot_bearing(k) + 30.0
         atts += [_att(f"PathIn{k}", WALL_R - 16.0, gap, Z_GARDEN), _att(f"PathJoin{k}", (PROM[0] + PROM[1]) / 2, gap, Z_PROM)]
     atts.append((NAME, "Fountain", Matrix.Translation((0.0, 0.0, WZ + 1.0))))
     return {"attachments": atts,
+            "model_attributes": {f"_Gate{k}_Screen": {"Slot": {"Float64": k}} for k in range(1, PLOTS + 1)},
             "attributes": {"RingRadius": {"Float64": RING_R}, "SquareRadius": {"Float64": SQUARE_R},
                            "PlotCount": {"Float64": PLOTS}, "MapRadius": {"Float64": MAP_R}}}
 
