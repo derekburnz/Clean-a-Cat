@@ -776,6 +776,9 @@ function WorkerService.Start()
 	-- spaTidy (issue 1756): the stands move along the back wall (SpaLayout.TIDY_SHIFT)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
 		:Connect(refreshAll)
+	-- (issue 2330) with the back wall's one door they stand at SpaLayout.STAND_SPOTS
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.ONE_DOOR_FLAG)
+		:Connect(refreshAll)
 	-- (helperLooks) the saved looks show, or every helper goes back to their own
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperLookRules.FLAG)
 		:Connect(function()

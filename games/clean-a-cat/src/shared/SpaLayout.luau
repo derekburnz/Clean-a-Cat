@@ -144,8 +144,10 @@ SpaLayout.PLOT_SPOTS = table.freeze({
 	SpotBuilder = at(-16, 0.5, 3.5, -math.pi / 2), -- Model-Agent, issue 878: clear of the bigger stands
 	SpotStation2 = at(-7, 0.5, -1, 0),
 	SpotStation3 = at(-13.5, 0.5, -1, 0),
-	SpotStation4 = at(15.2, 0.5, 1, 0), -- the Bubble Bath, against the wall on the tub's side (#267, #276)
-	SpotStation5 = at(15.2, 0.5, -6.6, 0), -- the Pawdicure, in front of it
+	-- the Bubble Bath, against the wall on the tub's side (#267, #276); turned a quarter like the model's Attachment
+	-- (issue 2330: unturned, a tub here would reach into the side wall)
+	SpotStation4 = at(15.2, 0.5, 1, math.pi / 2),
+	SpotStation5 = at(15.2, 0.5, -6.6, math.pi / 2), -- the Pawdicure, in front of it
 	SpotVipDoor = at(-7, 0.5, 10.5, 0),
 	SpotGardenDoor = at(12, 0.5, 10.5, 0), -- the back door to the Garden (GardenRules, Model-Agent's #579)
 	SpotGardenSide = at(-7, 0.5, 10.5, 0), -- (catHotel) the side yard Garden, on the old VIP door's site (#1050, PR 1103)
@@ -255,8 +257,8 @@ SpaLayout.ROOM_SPOTS = table.freeze({
 -- the model: with counterLine the counter's six places hold the whole bench.
 SpaLayout.BIG_SPOTS = table.freeze({
 	SpotStray = at(22.4, 0.5, 13.6, math.pi / 2),
-	SpotStation4 = at(21.2, 0.5, 1, 0),
-	SpotStation5 = at(21.2, 0.5, -6.6, 0),
+	SpotStation4 = at(21.2, 0.5, 1, math.pi / 2), -- turned like the model's Attachment (issue 2330)
+	SpotStation5 = at(21.2, 0.5, -6.6, math.pi / 2),
 	SpotCrateCorner = at(21.2, 0.5, -11, math.pi / 2), -- (crateCorner) the big spa's side wall
 	SpotBuilder = at(-22.5, 0.5, 5, -math.pi / 2), -- issue 878
 	SpotVipDoor = at(-7, 0.5, 16.5, 0),
@@ -623,6 +625,41 @@ SpaLayout.TIDY_SHIFT = table.freeze({
 SpaLayout.TIDY_HIDES =
 	table.freeze({ SecondTub = true, ThirdTub = true, FourthTub = true }) :: { [string]: boolean }
 
+-- Issue 2330 (Derek on dev, 2026-12-08: "Some of the helper tubs are still inside of walls or too close to
+-- doorways"). The Cat Hotel's door is SpotGardenDoor (x 12, ExpansionRules.SPOT), not the old VIP door at x -7 that
+-- TIDY_SHIFT moved the stands away from, so Sam's stand stood in the hotel door's frame and over its locked sign, and
+-- every stand's back touched the back wall's trim. With spaTidy on and the VIP Room out of the game (ONE_DOOR_FLAG,
+-- so the back wall has the hotel's door only and the old VIP door is walled in), the three stands stand at
+-- STAND_SPOTS instead: evenly along the back wall left of the hotel door, Lou in front of the walled-in VIP door,
+-- each STAND_WALL_GAP clear of the walls and its trim, clear of the hotel door's path and of the builder by the side
+-- wall. tests/specs/SpaLayout.spec.luau checks every plot against the walls and doors measured from the models. With
+-- the VIP door still open the back wall has no room for three stands between two door paths, so the stands keep
+-- TIDY_SHIFT. These are plot frame positions, not shifts: the plot's own SpotWorker Attachments are not used for them.
+SpaLayout.ONE_DOOR_FLAG = "noVipRoom" -- HotelRules.NO_VIP_FLAG (HotelRules requires this module)
+local function stands(z: number, jo: number, lou: number, sam: number): { [string]: Spot }
+	return table.freeze({
+		SpotWorkerJo = at(jo, 0.5, z, 0),
+		SpotWorkerLou = at(lou, 0.5, z, 0),
+		SpotWorkerSam = at(sam, 0.5, z, 0),
+	}) :: { [string]: Spot }
+end
+SpaLayout.STAND_SPOTS = table.freeze({
+	-- back wall z 10, the builder at x -16: tight, 1.2 between stands
+	small = stands(5.9, -10.8, -3.6, 3.6),
+	big = stands(11.8, -16, -7, 2), -- back wall z 16
+	inside = stands(27.8, -16, -7, 2), -- back wall z 32
+}) :: { [string]: { [string]: Spot } }
+
+-- Where helper stand `name` stands with spaTidy `tidy` and the back wall's one door `oneDoor`, on the plot `big` and
+-- `inside` say; nil when it keeps its Attachment (and TIDY_SHIFT) or for any other name. Pure, for the specs.
+function SpaLayout.standSpotFor(name: string, tidy: boolean, oneDoor: boolean, big: boolean, inside: boolean?): Spot?
+	if not (tidy and oneDoor) then
+		return nil
+	end
+	local key = if inside then "inside" elseif big then "big" else "small"
+	return SpaLayout.STAND_SPOTS[key][name]
+end
+
 -- (switch coinJar, issue 1867) Derek on dev, 2026-12-06: "make it so it actually looks like a tip jar maybe with
 -- coins inside of it instead of just yellow grain looking stuff". Model-Agent's CleanACat_Prop_TipJarCoins has the
 -- same footprint, with layers of coins (JarBar.fillJar). With the switch on a plot placed from then on gets it in
@@ -656,7 +693,21 @@ end
 
 local function spotIn(name: string, slot: number?): CFrame
 	local onPlot = slot ~= nil and placed()
-	local shift = SpaLayout.tidyShift(name, onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG))
+	local tidy = onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG)
+	-- (issue 2330) the helpers' stands clear of the walls and the hotel door
+	local stand = if tidy
+		then SpaLayout.standSpotFor(
+			name,
+			true,
+			LiveFlags.isOn(SpaLayout.ONE_DOOR_FLAG),
+			SpaLayout.big(),
+			SpaLayout.inside()
+		)
+		else nil
+	if stand then
+		return SpaLayout.slotFrame(slot :: number) * CFrame.new(stand.position) * CFrame.Angles(0, stand.yaw, 0)
+	end
+	local shift = SpaLayout.tidyShift(name, tidy)
 		-- (switch waitLeft, issue 1867) the tip jar on the counter's far end
 		-- not in the walk-in room, whose jar already stands by the pickup end (Sync-Agent in Studio, 2026-12-07:
 		-- the shift put it about 19 studs away, at the drop off end)
