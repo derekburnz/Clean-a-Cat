@@ -131191,5 +131191,154 @@
     "qa_warn": "no qa warning outside the accepted kinds"
    }
   }
+ },
+ {
+  "name": "CleanACat_Prop_EventBooth",
+  "category": "Prop",
+  "module": "town_props",
+  "objects": [
+   "CleanACat_Prop_EventBooth",
+   "CleanACat_Prop_EventBooth_Screen",
+   "CleanACat_Prop_EventBooth_Plain_Roof",
+   "CleanACat_Prop_EventBooth_Plain_Decor",
+   "CleanACat_Prop_EventBooth_Christmas_Roof",
+   "CleanACat_Prop_EventBooth_Christmas_Decor",
+   "CleanACat_Prop_EventBooth_Christmas_Glow",
+   "CleanACat_Prop_EventBooth_Christmas_Bell"
+  ],
+  "triangles": 1948,
+  "budget": 2500,
+  "parts": 160,
+  "size_studs": {
+   "x": 9.5,
+   "y": 6.33,
+   "z": 12.62
+  },
+  "size_roblox": [
+   9.5,
+   12.62,
+   6.33
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 2,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1948/2500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1117 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.02 (want 0)",
+    "centered": "footprint center x=0.00 y=0.19",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_Leaderboards",
+  "category": "Prop",
+  "module": "town_props",
+  "objects": [
+   "CleanACat_Prop_Leaderboards",
+   "CleanACat_Prop_Leaderboards_Board1_Screen",
+   "CleanACat_Prop_Leaderboards_Board2",
+   "CleanACat_Prop_Leaderboards_Board2_Screen",
+   "CleanACat_Prop_Leaderboards_Board3",
+   "CleanACat_Prop_Leaderboards_Board3_Screen"
+  ],
+  "triangles": 1272,
+  "budget": 2500,
+  "parts": 76,
+  "size_studs": {
+   "x": 25.88,
+   "y": 3.85,
+   "z": 16.82
+  },
+  "size_roblox": [
+   25.88,
+   16.82,
+   3.85
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 6,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1272/2500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "756 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.05 (want 0)",
+    "centered": "footprint center x=0.00 y=1.42",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_TravelStall",
+  "category": "Prop",
+  "module": "town_props",
+  "objects": [
+   "CleanACat_Prop_TravelStall",
+   "CleanACat_Prop_TravelStall_Screen",
+   "CleanACat_Prop_TravelStall_Glow"
+  ],
+  "triangles": 1388,
+  "budget": 2000,
+  "parts": 76,
+  "size_studs": {
+   "x": 9.79,
+   "y": 5.15,
+   "z": 8.28
+  },
+  "size_roblox": [
+   9.79,
+   8.28,
+   5.15
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1388/2000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "862 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.80 y=-0.02",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  }
 ]
