@@ -464,3 +464,18 @@ The one-page specs are in `features/`. Nothing here changes pay, a price or a ch
 | `mark.width` | about 50 px for the whole tag | the 84 px card collided with its neighbours (`counterSlim`) |
 | `mark.far` | hidden beyond 32 studs (`CounterCardRules.FAR`), during a wash and for a carried cat | the same rule as the heart bar |
 | `mark.pulse` | Rare and better: once on arrival, to 1.15 times and back in 0.3 s; none with Reduced Motion | a good cat is noticed with no pop-up and no sound |
+
+## 22. Specs of 2026-12-08 (each behind its own switch, off by default)
+
+### 22a. Helpers window tabs (issue 2214, switch `helperTabs`, needs `helpersWindow` and `workers`; the Your tub tab needs `tubLook`; UI builds; `features/helper-tabs.md`)
+
+No new economy number: prices, times, tiers and bonuses are the Tub look line's (`BuildRules` `TubLook1` to `4`, `CatalogueRules.PERKS`, `BuildLineRules`).
+
+| key | value | why |
+|---|---|---|
+| `helperTabs.tabs` | Helpers, Your tub, in that order; the window always opens on Helpers | the helpers stay the first thing seen; a predictable start for small kids |
+| `helperTabs.strip` | tall screens: a row 52 design px tall, never under 44 real px, 10 apart. Short phones: inside the title band, which grows from 50 to 60 design px | three helper rows must still fit under the coin pill on a small phone (issue 873) |
+| `helperTabs.cards` | five across (Tin, Wood, Porcelain, Marble, Gold), 10 apart, picture 96 by 78 (76 by 60 short), not pressable | the whole path in one look; one button does the buying |
+| `helperTabs.button` | one, at least 360 by 60 design px, state from the next step's `BuildViewRules` row | cannot disagree with the Build window |
+| `helperTabs.dot` | on the Your tub tab when the next step is `buy`, not `short` and not `busy`; no new HUD mark | the Build window's dot rule, and no extra nagging on the HUD |
+| `helperTabs.robux` | none: no Finish now and no pass offer in this window | keeps Robux prices out of a window seen in the first minutes |
