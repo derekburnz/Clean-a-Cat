@@ -6,7 +6,7 @@ Read in Derek's signed-in Chrome, view only, nothing typed or posted. Counts are
 - 111 posts, 1,009 followers, follows 0. Bio: contact email, a creator-tool affiliate link, a Discord invite. No game link in the bio.
 - The reels tab shows view counts (about 48 reels read). Likes show only inside a post. Dates show only inside a post, so only the posts I opened are dated.
 
-## Reels by views (all 48 are in this table by view count; "hook" is the on-screen text in the first frame)
+## Reels by views (about 48 reels read; small ones grouped)
 | Views | Hook / topic | Type | Date |
 |---|---|---|---|
 | 181K | "Other tsunami games: you just..." | gameplay comparison | about 1 week ago (not opened) |
