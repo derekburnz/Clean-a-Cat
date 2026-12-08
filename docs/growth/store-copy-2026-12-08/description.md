@@ -37,8 +37,8 @@ Every item is one short line, as top games do (Derek, 2026-12-08: "1 line per th
 🎀 Every cat hides a surprise coat under the mud!
 
 🎄 CHRISTMAS EVENT: Saturday, Dec 12!
-🔔 Earn Winter Bells from every wash
-🗓️ Open a new advent door each day
+🔔 Earn Winter Bells by washing cats
+🗓️ Open an advent door each day to Dec 24
 🎅 Shop for festive outfits and spa looks
 👉 Tap Notify Me to be first!
 
@@ -71,7 +71,7 @@ Every item is one short line, as top games do (Derek, 2026-12-08: "1 line per th
 - Description:
 ```
 🎄 Winter Bells is here! Wash muddy cats to earn Winter Bells.
-🗓️ Open a new advent calendar door every day of the event.
+🗓️ Open an advent calendar door each day until Christmas Eve.
 🎁 Spend bells in the Christmas Shop on festive outfits and spa looks.
 🔔 Visit the Event Booth in town for a daily gift.
 Bells turn into coins when the event ends, so nothing is lost.
