@@ -238,12 +238,13 @@ local function setBubbles(town: Instance, off: boolean)
 	fountain:SetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE, off)
 	for _, effect in fountain:GetDescendants() do
 		if effect:IsA("ParticleEmitter") or effect:IsA("Beam") or effect:IsA("Trail") then
-			if off and (effect :: any).Enabled then
-				effect:SetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE, true)
-				(effect :: any).Enabled = false
-			elseif not off and effect:GetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE) == true then
-				effect:SetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE, nil)
-				(effect :: any).Enabled = true
+			local item: any = effect
+			if off and item.Enabled then
+				item:SetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE, true)
+				item.Enabled = false
+			elseif not off and item:GetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE) == true then
+				item:SetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE, nil)
+				item.Enabled = true
 			end
 		end
 	end
@@ -261,7 +262,7 @@ local function refreshWinter()
 		LiveFlags.isOn,
 		Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
 	)
-	local layer = folder:FindFirstChild(SpaLayout.WINTER_NAME)
+	local layer: Instance? = folder:FindFirstChild(SpaLayout.WINTER_NAME)
 	if want and layer == nil then
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
 		local asset = if assets then assets:FindFirstChild(SpaLayout.WINTER_ASSET) else nil
@@ -276,7 +277,7 @@ local function refreshWinter()
 		anchorAll(winter)
 		winter.Parent = folder
 		setBubbles(town, true)
-	elseif not want and layer ~= nil then
+	elseif not want and layer then
 		layer:Destroy()
 		setBubbles(town, false)
 	end
