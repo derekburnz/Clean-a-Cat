@@ -18,7 +18,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 - Winter Bells: `server/Services/BellService.luau`, `shared/ChristmasRules.luau`, `shared/BellPillRules.luau`, `client/UI/EventBanner.luau`, `shared/EventRules.luau`, `server/Services/EventService.luau`.
 
 ## Pop-ups and asks
-- The ask queue (one at a time, off while washing): `client/Controllers/AskController.luau`, `shared/AskRules.luau`; callers: `LikeAskController`, `FavouriteAskController`, `NotifyAskController`, `StarterController`, `CoinOfferController`, `HelperPopupController`, `GiftCardController`, `VisitorController`.
+- The ask queue (one at a time, off while washing): `client/Controllers/AskController.luau`, `shared/AskRules.luau`; callers: `LikeAskController`, `FavouriteAskController`, `NotifyAskController`, `StarterController`, `GiftCardController`, `BubbleController`, `CheckinController` (`HelperPopupController` and `VisitorController` join with PR 2116).
 - Quiet HUD in the first session: `client/Controllers/FirstCalmController.luau`, `client/Controllers/PromptController.luau`.
 - HUD, toasts and windows: `client/UI/init.luau`, `client/UI/ToastCard.luau`, `shared/ToastRules.luau`, `client/Controllers/HudController.luau`, `client/Controllers/UIController.luau`.
 
