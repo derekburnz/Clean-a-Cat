@@ -29,20 +29,21 @@ function RareShoutController.Start()
 	UI.onSettingsChanged(function(settings: SettingsRules.Settings)
 		wanted = settings.rareShouts ~= false
 	end)
-	Remotes.event("RareShout").OnClientEvent:Connect(function(who: unknown, what: unknown, sort: unknown)
-		if not wanted or not LiveFlags.isOn(RareShoutRules.FLAG) then
-			return
-		end
-		local shout = RareShoutRules.parse(
-			{ kind = "rare", who = who, what = what, sort = sort, tag = "" },
-			noDecode,
-			CrateRules.rarityOf,
-			CatRules.rarityOf
-		)
-		if shout then
-			UI.toast(RareShoutRules.text(shout.who, shout.what, shout.sort), "info", shout.what)
-		end
-	end)
+	Remotes.event("RareShout").OnClientEvent
+		:Connect(function(who: unknown, what: unknown, sort: unknown)
+			if not wanted or not LiveFlags.isOn(RareShoutRules.FLAG) then
+				return
+			end
+			local shout = RareShoutRules.parse(
+				{ kind = "rare", who = who, what = what, sort = sort, tag = "" },
+				noDecode,
+				CrateRules.rarityOf,
+				CatRules.rarityOf
+			)
+			if shout then
+				UI.toast(RareShoutRules.text(shout.who, shout.what, shout.sort), "info", shout.what)
+			end
+		end)
 end
 
 return RareShoutController

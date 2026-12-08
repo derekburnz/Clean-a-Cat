@@ -36,20 +36,36 @@ return function()
 				return RareShoutRules.parse(message, decode, petRarity, catRarity)
 			end
 			expect(parse("nonsense")).to.equal(nil)
-			expect(parse({ kind = "rare", who = "Ana", what = "Mochi", sort = "pet", tag = "" })).to.equal(nil)
-			expect(parse({ kind = "rare", who = "Ana", what = "Blaze", sort = "cat", tag = "" })).to.equal(nil)
-			expect(parse({ kind = "rare", who = "<b>x</b>", what = "Blaze", sort = "pet", tag = "" })).to.equal(nil)
-			expect(parse({ kind = "rare", who = string.rep("a", 21), what = "Blaze", sort = "pet", tag = "" })).to.equal(
+			expect(parse({ kind = "rare", who = "Ana", what = "Mochi", sort = "pet", tag = "" })).to.equal(
 				nil
 			)
-			expect(parse({ kind = "rare", who = "Ana", what = "Blaze", sort = "pet" })).to.equal(nil)
+			expect(parse({ kind = "rare", who = "Ana", what = "Blaze", sort = "cat", tag = "" })).to.equal(
+				nil
+			)
+			expect(
+				parse({ kind = "rare", who = "<b>x</b>", what = "Blaze", sort = "pet", tag = "" })
+			).to.equal(nil)
+			expect(
+				parse({
+					kind = "rare",
+					who = string.rep("a", 21),
+					what = "Blaze",
+					sort = "pet",
+					tag = "",
+				})
+			).to.equal(nil)
+			expect(parse({ kind = "rare", who = "Ana", what = "Blaze", sort = "pet" })).to.equal(
+				nil
+			)
 		end)
 
 		it("says who found what, and the toast knows it", function()
 			local text = RareShoutRules.text("Ana", "Blaze", "pet")
 			expect(text).to.equal("Ana found Blaze, a Legendary pet!")
 			expect(RareShoutRules.isShout(text)).to.equal(true)
-			expect(RareShoutRules.isShout(RareShoutRules.text("Someone", "Starcoat", "cat"))).to.equal(true)
+			expect(RareShoutRules.isShout(RareShoutRules.text("Someone", "Starcoat", "cat"))).to.equal(
+				true
+			)
 			expect(RareShoutRules.isShout("You got Blaze! Legendary, +8%")).to.equal(false)
 			expect(ToastRules.lookOf(text, "info")).to.equal("rare")
 			local seconds, short = ToastRules.times(text, 3, 1.5)

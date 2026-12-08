@@ -42,7 +42,12 @@ function RareShoutRules.worthy(what: string, rarityOf: (string) -> string?): boo
 end
 
 -- The message a server publishes: a small table MessagingService sends as JSON.
-function RareShoutRules.message(who: string, what: string, sort: Sort, tag: string): { [string]: string }
+function RareShoutRules.message(
+	who: string,
+	what: string,
+	sort: Sort,
+	tag: string
+): { [string]: string }
 	return { kind = "rare", who = who, what = what, sort = sort, tag = tag }
 end
 
