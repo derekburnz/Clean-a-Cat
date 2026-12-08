@@ -15,6 +15,8 @@
 --   EventBoothWindow.onBuy(fn)       fn(id) on a confirmed buy
 --   EventBoothWindow.onPresent(fn)   fn(id) on a present's pick
 --   EventBoothWindow.arm(id)         shows a price as tapped once (the UI gate's scene)
+--   EventBoothWindow.setAdvent(shown, ready)  (switch advent, issue 2178) the advent calendar's button in the day row,
+--                                    with a glowing rim while today's door waits; onAdvent(fn) gets fn() on a tap
 --   EventBoothWindow.setGacha(on)    (eventGacha, issue 2194) the Snow Globe button takes the shop's place
 --   EventBoothWindow.onGlobe(fn)     fn() on the Snow Globe button
 -- UI never fires remotes: BellController does.
@@ -96,6 +98,8 @@ local armedAt = 0
 local giftListeners: { () -> () } = {}
 local buyListeners: { (id: string) -> () } = {}
 local presentListeners: { (id: string) -> () } = {}
+local adventListeners: { () -> () } = {}
+local advent = { shown = false, ready = false }
 local gachaOn = false
 local globeListeners: { () -> () } = {}
 
@@ -335,6 +339,25 @@ local function dayRow(s: Sizes, parent: Instance)
 	row(ends, true, 6, true)
 	icon(BellViewRules.CALENDAR_ICON, s.icon, ends, 1)
 	words(ChristmasRules.FINISH_TEXT, s.small, ends, 2).TextColor3 = Kit.WHITE
+	if advent.shown then
+		-- (advent) the advent calendar: a calendar button, with a glowing rim while today's door waits
+		local b = picButton("Advent", BellViewRules.CALENDAR_ICON, "", s, r, RED_TOP, RED_BOTTOM)
+		b.LayoutOrder = 4
+		b:SetAttribute(
+			"Says",
+			if advent.ready then "Advent calendar: today's door waits" else "Advent calendar"
+		)
+		if advent.ready then
+			local glow = b:FindFirstChildOfClass("UIStroke") :: UIStroke?
+			if glow then
+				glow.Color = GOLD_TOP
+				glow.Thickness = 6
+			end
+		end
+		b.Activated:Connect(function()
+			fire(adventListeners)
+		end)
+	end
 end
 
 local function grid(name: string, s: Sizes, parent: Instance, order: number): Frame
@@ -447,6 +470,19 @@ end
 function EventBoothWindow.arm(id: string)
 	armed, armedAt = id, os.clock()
 	EventBoothWindow.refresh()
+end
+
+-- (advent) Shows the advent calendar's button, and its glow while today's door waits.
+function EventBoothWindow.setAdvent(shown: boolean, ready: boolean)
+	if advent.shown == shown and advent.ready == ready then
+		return
+	end
+	advent = { shown = shown, ready = ready }
+	EventBoothWindow.refresh()
+end
+
+function EventBoothWindow.onAdvent(fn: () -> ())
+	table.insert(adventListeners, fn)
 end
 
 function EventBoothWindow.onGift(fn: () -> ())

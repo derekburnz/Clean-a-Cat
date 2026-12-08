@@ -2,10 +2,14 @@
 looks bought with bells.
 
   CleanACat_Area_TownWinter   placed at the town ring's own pivot (the fountain's middle), shown while the event
-                              runs: a lit tree on the square beside the fountain toward the Event Booth (the main
-                              object, with `_Tree_Glow`: bulbs and the star), snow over the grass, the hills, the
-                              hedges and every tree top (`_Snow_Decor`), and string lights from lamp post to lamp
-                              post round the square and across every walk (`_Lights_Decor`, `_Lights_Glow`). Both
+                              runs. Since #2173 it makes the square a snowy town circle: a big lit tree, about 52
+                              tall, stands in the very middle on a snow mound over the pool, its tiers closed
+                              round the fountain so none of it shows (the main object, with `_Tree_Glow`: bulbs
+                              and the star), presents round the mound, snow over the island, the grass, the hills,
+                              the hedges and every tree top and three snow cats on the island (`_Snow_Decor`),
+                              green garlands with bulbs from lantern post to lantern post round the island and
+                              candy cane stripes on those posts, and string lights from lamp post to lamp post
+                              round the square and across every walk (`_Lights_Decor`, `_Lights_Glow`). Both
                               `_Glow` Models have Twinkle = true for Motion-FX's slow twinkle. The paths stay clear.
 
 The spa looks are built in the walk-in plot's frame (CleanACat_Area_SpaPlotInside, pivot at the plot's pivot): the
@@ -50,14 +54,14 @@ def _bar(b, p0, p1, t, sw):
     b.box(tuple((p0 + p1) / 2), (d.length + t * 0.5, t, t), sw, bevel=False, rot=q.to_matrix())
 
 
-def _swag(b, g, a, c, z, sag, n, k0=0, t=0.09, size=0.26):
+def _swag(b, g, a, c, z, sag, n, k0=0, t=0.09, size=0.26, sw="fur_charcoal"):
     """A sagging cord from a to c (x, y) hung at height z, bulbs under it. Returns the next bulb number."""
     pts = []
     for i in range(n + 1):
         s = i / n
         pts.append(Vector((a[0] + (c[0] - a[0]) * s, a[1] + (c[1] - a[1]) * s, z - sag * 4 * s * (1 - s))))
     for i in range(n):
-        _bar(b, pts[i], pts[i + 1], t, "fur_charcoal")
+        _bar(b, pts[i], pts[i + 1], t, sw)
         m = (pts[i] + pts[i + 1]) / 2
         zc = m.z - t / 2 - size * 0.6 + 0.03 - 0.004 * (i % 2)     # the bulb's top tucked into the cord
         g.box((m.x, m.y, zc), (size, size, size * 1.2), BULBS[(k0 + i) % len(BULBS)],
@@ -66,7 +70,18 @@ def _swag(b, g, a, c, z, sag, n, k0=0, t=0.09, size=0.26):
 
 
 # -- the town's winter dressing -----------------------------------------------------------------------------------
-TREE_AT = (21.0, 330.0)            # radius and bearing: between the pool and the Event Booth
+TREE_AT = (0.0, 0.0)               # radius and bearing: the very middle, over the fountain (#2173)
+# The town's tree (#2173): tiers (r0, r1, z0, h), each three plain cylinder steps, since a cone reaches Roblox as
+# stacked cylinders anyway (rbx_export._cyl_parts) and this way the Blender look is the Roblox look. The low tiers
+# are wide enough to close round the fountain: the tub's ends (7.8 out, up to 9.3), the gold cat (to about 15.5)
+# and the bubbles (to 21.6, at most 7.6 out).
+MOUND = ((15.2, 2.6), (14.0, 4.2))      # the snow mound over the pool: radius, top
+TIERS = ((14.5, 10.5, 4.0, 9.0), (12.5, 8.5, 12.4, 9.0), (10.5, 6.5, 20.8, 8.5), (8.2, 4.2, 28.7, 8.0),
+         (6.0, 2.0, 36.1, 7.5), (3.6, 0.6, 43.0, 6.0))
+TREE_TOP = TIERS[-1][2] + TIERS[-1][3]
+SNOW_CATS = (0.0, 120.0, 240.0)         # bearings on the island, 18 out, between the benches
+PRESENTS = (("spa_bubblegum", "gold_mid", 2.2), ("pastel_sky", "offwhite", 1.7), ("pastel_butter", "shirt_red", 1.4),
+            ("fur_emerald", "gold_light", 1.9), ("shirt_red", "offwhite", 1.5), ("pastel_lilac", "gold_mid", 1.3))
 CONES = ((4.6, 0.7, 1.6, 5.6), (3.8, 0.5, 5.2, 4.8), (3.0, 0.4, 8.6, 4.2), (2.1, 0.2, 11.6, 3.8))   # r0, r1, z0, h
 
 
@@ -101,7 +116,72 @@ def big_tree(b, g, x, y, z, k=1.0, presents=True):
             b.box_base((px, py, z - 0.005 + 0.003 * j), (0.2 * k, s * k + 0.06, s * k + 0.05), rib, bevel=False, rot=R)
 
 
+def town_tree(b, g):
+    """The town circle's big tree (#2173), at the pivot: a snow mound over the pool, six tiers of green steps with
+    snow on every ledge, bulbs round every tier, a gold star, and presents round the mound on the island."""
+    z0 = town.Z_ISLAND - 0.1
+    for r, top in MOUND:
+        b.cyl_base((0, 0, z0), r, top - z0, SNOW, segments=24, bevel=False)
+        z0 = top - 0.2
+    n = 0
+    for i, (r0, r1, tz, h) in enumerate(TIERS):
+        for j in range(3):
+            r = r0 + (r1 - r0) * (j + 0.5) / 3
+            za, zb = tz + h * j / 3, tz + h * (j + 1) / 3
+            b.cyl_base((0, 0, za), r, zb - za, ("leaf_dark", "fur_emerald")[(i + j) % 2], segments=16, bevel=False)
+            b.cyl_base((0, 0, zb - 0.1), r - 0.2, 0.42, SNOW, segments=16, bevel=False)      # snow on the ledge
+        rm = (r0 + r1) / 2                                 # bulbs round the tier's middle step, sunk into its side
+        count = max(3, int(rm * 1.25))
+        size = 1.0 if rm > 5 else 0.8
+        for j in range(count):
+            a = 2 * math.pi * (j + 0.5 * (i % 2)) / count
+            zc = tz + h * (0.44 + 0.12 * (j % 2))
+            rr = rm * math.cos(math.pi / 16) + size / 2 - 0.25      # sunk into the step's flat side too
+            g.box((rr * math.cos(a), rr * math.sin(a), zc), (size, size, size), BULBS[n % len(BULBS)], bevel=False,
+                  rot=Matrix.Rotation(a, 3, "Z"))
+            n += 1
+    b.cyl_base((0, 0, TREE_TOP + 0.2), 0.3, 2.4, "gold_mid", segments=8, bevel=False)       # the star's stem
+    g.star((0, 0, TREE_TOP + 3.2), 2.6, 1.15, 0.8, "gold_light", rot=(math.pi / 2, "X"))
+    zi = town.Z_ISLAND + 0.06                              # presents, three by each of three sides of the mound
+    k = 0
+    for brg in (60.0, 180.0, 300.0):
+        for d, dr in ((-5.5, 16.9), (0.0, 17.2), (5.5, 16.7)):
+            sw, rib, s = PRESENTS[k % len(PRESENTS)]
+            px, py = town.at(dr, brg + d)
+            R = Matrix.Rotation(town.facing(brg + d) + 0.3 * (k % 3 - 1), 3, "Z")
+            e = 0.003 * k
+            b.box_base((px, py, zi - e), (s, s, s), sw, bevel=False, rot=R)
+            b.box_base((px, py, zi + 0.01 - e), (s + 0.06, 0.24, s + 0.05), rib, bevel=False, rot=R)
+            b.box_base((px, py, zi + 0.02 - e), (0.24, s + 0.1, s + 0.09), rib, bevel=False, rot=R)
+            k += 1
+
+
+def _snow_cat(b, x, y, z, bearing):
+    """A snow cat (our snowman): two snow balls, cat ears, coal eyes, a pink nose and a red scarf, looking out from
+    the middle along `bearing`."""
+    R = Matrix.Rotation(town.facing(bearing) + math.pi, 3, "Z")
+    m = Matrix.Translation((x, y, z)) @ R.to_4x4()
+
+    def p(lx, ly, lz):
+        return tuple(m @ Vector((lx, ly, lz)))
+
+    b.sphere(p(0, 0, 1.25), 1.6, SNOW, segments=10, rings=6, scale=(1.0, 1.0, 0.88), rot=R)
+    b.sphere(p(0, 0, 3.35), 1.15, SNOW, segments=10, rings=6, scale=(1.08, 1.0, 0.92), rot=R)
+    b.cyl(p(0, 0, 2.5), 1.0, 0.4, "shirt_red", segments=10, bevel=False)
+    b.box(p(0.55, -0.95, 2.0), (0.45, 0.22, 1.0), "shirt_red", bevel=False, rot=R)
+    for sx in (1, -1):
+        b.pyramid(p(sx * 0.62, 0.0, 4.15), 0.7, 0.75, SNOW, rot=R)
+        b.box(p(sx * 0.42, -1.04, 3.55), (0.2, 0.14, 0.3), "fur_charcoal", bevel=False, rot=R)
+    b.box(p(0, -1.12, 3.22), (0.24, 0.14, 0.17), "nose_bubblegum", bevel=False, rot=R)
+
+
 def _snow(b):
+    b.cyl_base((0, 0, town.Z_ISLAND - 0.3), town.ISLAND_R - 0.15, 0.38, SNOW, segments=32, bevel=False)   # the island
+    for x, y, pz in town.PLACED["posts"]:                                                # a drift at every post
+        b.cyl_base((x, y, pz + 0.02), 1.3, 0.34, SNOW, segments=8, bevel=False, radius2=0.8)
+    for brg in SNOW_CATS:
+        x, y = town.at(town.BENCH_R, brg)
+        _snow_cat(b, x, y, town.Z_ISLAND, brg)
     b.cyl_base((0, 0, -0.6), town.MAP_R - 2.0, 0.68, SNOW, segments=64, bevel=False)     # top 0.08 over the grass
     for k in range(1, town.PLOTS + 1):                                                   # the hills, all white
         brg = town.plot_bearing(k)
@@ -132,13 +212,21 @@ def _lights(b, g):
         far = min(nxt, key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)
         near = min((a, c), key=lambda p: (p[0] - far[0]) ** 2 + (p[1] - far[1]) ** 2)
         n = _swag(b, g, near, far, z, 2.0, 18, n)
+    # the town circle (#2173): a green garland with bulbs from lantern post to lantern post round the island, and
+    # candy cane stripes on every post
+    posts = town.PLACED["posts"]
+    for i, (x, y, pz) in enumerate(posts):
+        nx, ny, _ = posts[(i + 1) % len(posts)]
+        n = _swag(b, g, (x, y), (nx, ny), pz + town.POST_H - 0.25, 1.0, 8, n, t=0.3, size=0.42, sw="leaf_dark")
+        b.box_base((x, y, pz + 0.38), (0.48, 0.48, town.POST_H - 0.5), "offwhite", bevel=False)
+        for j in range(6):
+            b.box_base((x, y, pz + 0.9 + 1.15 * j), (0.56, 0.56, 0.5), "shirt_red", bevel=False)
 
 
 def build_town_winter(mat):
     town._greens(Builder(), Builder(), Builder())          # where the town put its trees, lamps and hedges
     t, tg = Builder(), Builder()
-    x, y = town.at(*TREE_AT)
-    big_tree(t, tg, x, y, town.Z_SQUARE)
+    town_tree(t, tg)
     s, lc, lg = Builder(), Builder(), Builder()
     _snow(s)
     _lights(lc, lg)
