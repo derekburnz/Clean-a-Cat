@@ -652,7 +652,13 @@ SpaLayout.STAND_SPOTS = table.freeze({
 
 -- Where helper stand `name` stands with spaTidy `tidy` and the back wall's one door `oneDoor`, on the plot `big` and
 -- `inside` say; nil when it keeps its Attachment (and TIDY_SHIFT) or for any other name. Pure, for the specs.
-function SpaLayout.standSpotFor(name: string, tidy: boolean, oneDoor: boolean, big: boolean, inside: boolean?): Spot?
+function SpaLayout.standSpotFor(
+	name: string,
+	tidy: boolean,
+	oneDoor: boolean,
+	big: boolean,
+	inside: boolean?
+): Spot?
 	if not (tidy and oneDoor) then
 		return nil
 	end
@@ -705,7 +711,9 @@ local function spotIn(name: string, slot: number?): CFrame
 		)
 		else nil
 	if stand then
-		return SpaLayout.slotFrame(slot :: number) * CFrame.new(stand.position) * CFrame.Angles(0, stand.yaw, 0)
+		return SpaLayout.slotFrame(slot :: number)
+			* CFrame.new(stand.position)
+			* CFrame.Angles(0, stand.yaw, 0)
 	end
 	local shift = SpaLayout.tidyShift(name, tidy)
 		-- (switch waitLeft, issue 1867) the tip jar on the counter's far end
