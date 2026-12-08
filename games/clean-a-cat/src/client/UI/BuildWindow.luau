@@ -172,7 +172,8 @@ end
 
 -- (switch buildPieces, issue 2213) a piece's number: a blue disc with a white digit, as the level's pieces count up
 local PIECE_BLUE = Color3.fromHex("2F6FDB")
-local PIECE_GAP = 8 -- design px between two pieces on a waiting tier up's line
+local PIECE_GAP = 10 -- design px between two pieces on a waiting tier up's line
+local PIECE_DIGIT = 13 -- real px: a piece's disc this tall keeps its digit at the gate's 9 px floor
 
 local function words(name: string, parent: Instance, size: number): TextLabel
 	local label = Instance.new("TextLabel")
@@ -504,7 +505,9 @@ local function drawRow(
 		if say.Text == "" then
 			say.Visible = false
 		end
-		local side = s.say + 12
+		-- the number's disc never under PIECE_DIGIT real px of digit, so a small phone still reads it
+		local disc = math.max(math.floor((s.say + 12) * 0.5), math.ceil(PIECE_DIGIT / scale))
+		local side = math.max(s.say + 12, math.ceil(disc * 1.6))
 		local line = frame("Pieces", text)
 		line.LayoutOrder = 4
 		line.Size = UDim2.new(1, 0, 0, side + 8)
@@ -525,7 +528,7 @@ local function drawRow(
 			local number = tierBadge("Number", each.number, tile, PIECE_BLUE, Kit.WHITE)
 			number.AnchorPoint = Vector2.new(0.5, 0.5)
 			number.Position = UDim2.fromScale(0, 0)
-			number.Size = UDim2.fromOffset(math.floor(side * 0.5), math.floor(side * 0.5))
+			number.Size = UDim2.fromOffset(disc, disc)
 			number.ZIndex = tile.ZIndex + 3
 			if each.done then
 				local tick = frame("Done", tile)
@@ -535,6 +538,12 @@ local function drawRow(
 				tick.ZIndex = tile.ZIndex + 3
 				Icons.draw("Check", tick)
 			end
+		end
+		-- room for the name and the pieces on a short phone, where the disc grew to stay readable
+		local need = s.name + 6 + side + 8 + 12
+		if need > height then
+			height = need
+			card.Size = UDim2.new(1, 0, 0, height)
 		end
 	end
 	if does then
