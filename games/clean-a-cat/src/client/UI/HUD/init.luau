@@ -349,7 +349,10 @@ local function redraw()
 	-- Each property is set once, to its final value: redraw runs often, and a value set and then set again in the same
 	-- call flickers between the two (the UI gate's jitter at phonecomfort on main, 2026-12-08).
 	local bareChip = polish and awayLine == nil
-	p.friendText.TextColor3 = if awayLine then Kit.GAIN_STRONG elseif bareChip then Kit.WHITE else Kit.INK
+	p.friendText.TextColor3 = if awayLine
+		then Kit.GAIN_STRONG
+		elseif bareChip then Kit.WHITE
+		else Kit.INK
 	p.friendText.TextTransparency = fade
 	p.friendJar.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
 	-- (hudPolish) the friends picture always leads the short "+20%", so the chip reads from the picture
