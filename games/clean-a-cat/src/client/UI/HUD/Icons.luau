@@ -67,8 +67,8 @@ Icons.IMAGES = {
 	TownPinBoard = "rbxassetid://101551842850931",
 	TownPinGift = "rbxassetid://129309061364667",
 	Home = "", -- the Home button's house: no render yet, so its stand-in draws
-	-- (profile, issue 2192) the Profile button: the player's own avatar face, set below on a client (a Roblox picture of
-	-- them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
+	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
+	-- of them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
 	Profile = "",
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
@@ -209,15 +209,6 @@ Icons.IMAGES = {
 	BellsGingerbreadCounter = "rbxassetid://137094778928278",
 	BellsJingle = "rbxassetid://76885529263466",
 } :: { [string]: string }
-
--- (profile) the Profile button and card show the local player's own avatar face, Roblox's own thumbnail of them
-do
-	local Players = game:GetService("Players")
-	local me = if RunService:IsClient() then Players.LocalPlayer else nil
-	if me and me.UserId > 0 then
-		Icons.IMAGES.Profile = `rbxthumb://type=AvatarHeadShot&id={me.UserId}&w=150&h=150`
-	end
-end
 
 local INK = Color3.fromHex("45226B")
 
@@ -733,6 +724,17 @@ local function watch(label: ImageLabel, name: string, image: string, fade: numbe
 end
 
 -- Puts icon `name` inside `parent`, filling it, and returns it. `faded` dims it (a step already done).
+-- (profile, issue 2192) the local player's own avatar face, Roblox's thumbnail of them; "" where there is no player
+local function ownFace(): string
+	local ok, me = pcall(function(): Player?
+		return game:GetService("Players").LocalPlayer
+	end)
+	if ok and me and me.UserId > 0 then
+		return `rbxthumb://type=AvatarHeadShot&id={me.UserId}&w=150&h=150`
+	end
+	return ""
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
@@ -740,6 +742,9 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	end
 	local fade = if faded then 0.55 else 0
 	local image = Icons.IMAGES[name] or ""
+	if name == "Profile" then
+		image = ownFace()
+	end
 	if image ~= "" and not failed[image] then
 		local label = Instance.new("ImageLabel")
 		label.Name = "Icon"
