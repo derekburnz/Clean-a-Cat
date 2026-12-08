@@ -30,7 +30,7 @@ return function()
 			expect(AdventRules.running(true, false, START + 10)).to.equal(false)
 		end)
 
-		-- the first door is the start's own UTC day: 10 with the Dec 10 00:00 UTC start
+		-- the first door is the start's own UTC day: 12 with the Dec 12 15:00 UTC start
 		local FIRST = (START - AdventRules.DECEMBER_1) // DAY + 1
 
 		it("shows the days before the event grey and missed for everyone", function()
