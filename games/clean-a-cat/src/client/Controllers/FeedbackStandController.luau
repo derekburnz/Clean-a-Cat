@@ -48,7 +48,10 @@ local function addMailboxPrompt()
 	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
 	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
-	promptOn(if stations then stations:FindFirstChild(FeedbackRules.MAILBOX_NAME) else nil, mailboxOn)
+	promptOn(
+		if stations then stations:FindFirstChild(FeedbackRules.MAILBOX_NAME) else nil,
+		mailboxOn
+	)
 end
 
 local function addPrompts()

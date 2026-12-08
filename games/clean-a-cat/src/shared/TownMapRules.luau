@@ -22,8 +22,15 @@ TownMapRules.MOVED_STUDS = 8
 TownMapRules.SPA_PREFIX = "Spa"
 -- The square's stations, in the map's order, each at the town's Attachment Spot_<name> (Model-Agent's
 -- CleanACat_Area_TownRing), whose -Z faces the fountain.
-TownMapRules.STATIONS =
-	table.freeze({ "Leaderboards", "Stall", "EventBooth", "Codes", "Board", "Gift", "Feedback" }) :: { string }
+TownMapRules.STATIONS = table.freeze({
+	"Leaderboards",
+	"Stall",
+	"EventBooth",
+	"Codes",
+	"Board",
+	"Gift",
+	"Feedback",
+}) :: { string }
 TownMapRules.SPOT_PREFIX = "Spot_"
 -- A trip to a station puts the player this many studs from its spot toward the fountain, facing the station.
 TownMapRules.STATION_GAP = 6
@@ -113,9 +120,10 @@ end
 -- Where station `index`'s pin sits on the card, as (x, z) studs from the fountain: in its gap at PIN_RADIUS, except
 -- the mailbox (issue 2185), which stands on the Stall's bearing (TownPropRules.FALLBACK, 22 studs in from the Stall's
 -- spot at 52): its pin sits there, radius 30, 57 studs from the Stall's pin.
-TownMapRules.INNER_PIN = table.freeze({ Feedback = table.freeze({ like = "Stall", radius = 30 }) }) :: {
-	[string]: { like: string, radius: number },
-}
+TownMapRules.INNER_PIN =
+	table.freeze({ Feedback = table.freeze({ like = "Stall", radius = 30 }) }) :: {
+		[string]: { like: string, radius: number },
+	}
 
 function TownMapRules.pinPoint(index: number): (number, number)
 	local inner = TownMapRules.INNER_PIN[TownMapRules.STATIONS[index]]
