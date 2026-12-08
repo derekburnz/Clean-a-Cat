@@ -3,6 +3,10 @@
 -- explains (switch oddsCorner, issue 1501; Derek 2026-12-02: "make the odds button smaller and in the corner").
 -- The badge is small, but the tap area round it is at least MIN_TAP real px, so the chances stay one easy tap away.
 -- It is a solid deep green with a white sign and an ink edge, so it never sits light on light (issue 1502).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
 local OddsBadge = {}
@@ -27,6 +31,11 @@ function OddsBadge.attach(pic: GuiObject, picSize: number, hint: string): TextBu
 	hit.AnchorPoint = Vector2.new(0.5, 0.5)
 	-- the badge's centre sits a little inside the picture's corner, so most of it overlaps the picture
 	hit.Position = UDim2.new(1, -math.floor(size * 0.25), 0, math.floor(size * 0.25))
+	if LiveFlags.isOn("windowFit") then
+		-- (windowFit, issue 2310, Derek: "percentage symbols covering the actual images") beside the picture's
+		-- bottom right corner, over neither the picture nor the words above it
+		hit.Position = UDim2.new(1, math.floor(size * 0.5) + 2, 1, -math.floor(size * 0.5))
+	end
 	hit.Size = UDim2.fromOffset(tap, tap)
 	hit.ZIndex = pic.ZIndex + 3
 	hit:SetAttribute("Hint", hint)
