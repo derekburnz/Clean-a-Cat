@@ -163,6 +163,9 @@ export type Save = {
 	catPass: { [string]: any }?, -- the CatPass: season, points, levels claimed on each track, the paid track owned,
 	-- today's counts and the things owned for good (CatPassRules.Pass, switch catPass, issue 1883). Not in a new save;
 	-- nil until the switch is first on for it. Read with CatPassRules.clean.
+	badges: { got: { [string]: boolean }, washes: number, fiveStar: boolean }?, -- (switch badges, issue 2054) the
+	-- Roblox badges this save was awarded, by Badges key (never taken back), the hand washes counted for the wash
+	-- badges (up to Badges.WASHES_MAX) and whether a wash scored five stars. Not in a new save; read with Badges.clean.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
