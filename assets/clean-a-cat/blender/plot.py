@@ -119,6 +119,9 @@ SPOTS = {
     "SpotGardenSide": (7.0, ROOM_Y[1] + WALL_T / 2, 0.0, 0.0),
     "SpotMascot": (10.25, -14.3, 0.0, 230.0),
     "SpotOpening": (5.0, -27.0, 0.0, 0.0),
+    # the heart sign (#2186, issue 2187's SpaHeartService): on the pavement right of the entrance, its front to the
+    # street; on the town ring it stands beside the spa's gate name sign (town.GATE_AT)
+    "SpotHeartSign": (19.5, -27.0, 0.0, 0.0),
     "SpotBox": (0.0, -30.6, 0.0, 0.0),
     "SpotBump": (7.5, -37.6, -0.28, 90.0),
     "SpotBoard": (13.5, ROOM_Y[0] + 1.4, 0.0, 180.0),
@@ -1026,7 +1029,8 @@ INSIDE_LOBBY = 16.0
 # the pickup end leaves 18.3 of open floor to the right wall.
 INSIDE_PITCH = 4.2
 INSIDE_PLACE_X1 = -0.6
-INSIDE_STAYS = ("SpotQueue1", "SpotQueue2", "SpotQueue3", "SpotOpening", "SpotBox", "SpotBump", "SpotSign",
+INSIDE_STAYS = ("SpotQueue1", "SpotQueue2", "SpotQueue3", "SpotOpening", "SpotHeartSign", "SpotBox", "SpotBump",
+                "SpotSign",
                 "SpotFrontGarden", "SpotDoorSign", "SpotWindow1", "SpotWindow2", "SpotWindow3", "SpotWindow4",
                 "SpotGift", "SpotBoard", "SpotMascot", "SpotCafe", "SpotCafeSeat", "SpotCafeCat", "SpotSunDeck",
                 "SpotWallpaper", "TreatsBoardSpot")

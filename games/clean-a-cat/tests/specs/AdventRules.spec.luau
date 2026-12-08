@@ -1,0 +1,136 @@
+--!strict
+return function()
+	local AdventRules = require(game:GetService("ReplicatedStorage").Shared.AdventRules)
+	local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+
+	local DAY = 86400
+	local START = ChristmasRules.START -- the event start, whatever day it moves to
+	local function dec(day: number, hour: number): number
+		return AdventRules.DECEMBER_1 + (day - 1) * DAY + hour * 3600
+	end
+
+	describe("AdventRules (advent, issue 2178)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, AdventRules.FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[AdventRules.FLAG]).to.equal(true)
+		end)
+
+		it("counts door 1 from 1 December 2026, 00:00 UTC", function()
+			expect(os.date("!%Y-%m-%d %H:%M", AdventRules.DECEMBER_1)).to.equal("2026-12-01 00:00")
+			local from, to = AdventRules.window(15)
+			expect(os.date("!%Y-%m-%d %H:%M", from)).to.equal("2026-12-15 00:00")
+			expect(to - from).to.equal(DAY)
+		end)
+
+		it("runs only with both switches on and inside the event", function()
+			expect(AdventRules.running(true, true, START)).to.equal(true)
+			expect(AdventRules.running(true, true, START - 1)).to.equal(false)
+			expect(AdventRules.running(false, true, START + 10)).to.equal(false)
+			expect(AdventRules.running(true, false, START + 10)).to.equal(false)
+		end)
+
+		-- the first door is the start's own UTC day: 10 with the Dec 10 00:00 UTC start
+		local FIRST = (START - AdventRules.DECEMBER_1) // DAY + 1
+
+		it("shows the days before the event grey and missed for everyone", function()
+			local at = START + 60
+			expect(FIRST >= 1 and FIRST < 15).to.equal(true)
+			for door = 1, FIRST - 1 do
+				expect(AdventRules.state(door, {}, at, true)).to.equal("missed")
+				expect(AdventRules.canOpen(door, {}, at, true)).to.equal(nil)
+			end
+			expect(AdventRules.state(FIRST, {}, at, true)).to.equal("today")
+			expect(AdventRules.state(FIRST + 1, {}, at, true)).to.equal("later")
+		end)
+
+		it("opens the first door only from the event's start", function()
+			expect(AdventRules.state(FIRST, {}, START - 1, true)).to.equal("later")
+			expect(AdventRules.canOpen(FIRST, {}, START - 1, true)).to.equal(nil)
+			expect(AdventRules.canOpen(FIRST, {}, START, true)).to.equal(FIRST)
+			expect(AdventRules.canOpen(FIRST, {}, dec(FIRST, 23), true)).to.equal(FIRST)
+			expect(AdventRules.canOpen(FIRST, {}, dec(FIRST + 1, 0), true)).to.equal(nil)
+		end)
+
+		it("opens a door only on its own UTC day and only once", function()
+			local at = dec(15, 12)
+			expect(AdventRules.canOpen(15, {}, at, true)).to.equal(15)
+			expect(AdventRules.canOpen(16, {}, at, true)).to.equal(nil)
+			expect(AdventRules.canOpen(14, {}, at, true)).to.equal(nil)
+			expect(AdventRules.canOpen(15, { 15 }, at, true)).to.equal(nil)
+			expect(AdventRules.canOpen(15, {}, at, false)).to.equal(nil)
+			expect(AdventRules.canOpen(15, {}, dec(15, 0), true)).to.equal(15)
+			expect(AdventRules.canOpen(15, {}, dec(16, 0), true)).to.equal(nil)
+		end)
+
+		it("keeps a missed day missed", function()
+			-- played on the 13th, away on the 14th, back on the 15th
+			local opened = { 13 }
+			local at = dec(15, 9)
+			expect(AdventRules.state(13, opened, at, true)).to.equal("open")
+			expect(AdventRules.state(14, opened, at, true)).to.equal("missed")
+			expect(AdventRules.canOpen(14, opened, at, true)).to.equal(nil)
+			expect(AdventRules.today(opened, at, true)).to.equal(15)
+		end)
+
+		it("turns away anything but a whole door number", function()
+			local at = dec(15, 9)
+			for _, bad in { 0, 25, -1, 15.5, "15", {}, true, 0 / 0, math.huge } :: { any } do
+				expect(AdventRules.canOpen(bad, {}, at, true)).to.equal(nil)
+			end
+			expect(AdventRules.canOpen(nil, {}, at, true)).to.equal(nil)
+		end)
+
+		it("gives the big star on door 24", function()
+			expect(AdventRules.ownsStar({ 12, 23 })).to.equal(false)
+			expect(AdventRules.ownsStar({ 24 })).to.equal(true)
+			expect(AdventRules.canOpen(24, {}, dec(24, 23), true)).to.equal(24)
+			local doors = AdventRules.doors({}, dec(24, 1), true)
+			expect(doors[24].big).to.equal(true)
+			expect(doors[24].icon).to.equal("Star")
+		end)
+
+		it("pays no bells and nothing random but the one Bubble Crate", function()
+			expect(#AdventRules.REWARDS).to.equal(AdventRules.DOORS)
+			local crates = 0
+			for _, reward in AdventRules.REWARDS do
+				local any = reward :: any
+				expect(any.bells).to.equal(nil)
+				expect(any.lucky).to.equal(nil)
+				expect(any.credit).to.equal(nil)
+				if reward.crate then
+					crates += 1
+					expect(reward.crate).to.equal("normal")
+				end
+			end
+			expect(crates).to.equal(1)
+		end)
+
+		it("shows the next door's time only while doors are left", function()
+			expect(AdventRules.nextAt(dec(15, 9))).to.equal(dec(16, 0))
+			expect(AdventRules.nextAt(START - 3600)).to.equal(START)
+			expect(AdventRules.nextAt(dec(24, 9))).to.equal(nil)
+		end)
+
+		it("misses every door left once 24 December is over", function()
+			local at = dec(26, 5)
+			for door = 1, 24 do
+				expect(AdventRules.state(door, { 20 }, at, true)).to.equal(
+					if door == 20 then "open" else "missed"
+				)
+			end
+			expect(AdventRules.today({}, at, true)).to.equal(nil)
+		end)
+
+		it("cleans and carries the opened list", function()
+			local cleaned = AdventRules.clean({ 13, 12, 12, 0, 25, 3.5, "x" })
+			expect(#cleaned).to.equal(2)
+			expect(cleaned[1]).to.equal(12)
+			expect(AdventRules.encode({ 12, 18 })).to.equal("12,18")
+			local back = AdventRules.decode("18,12,99")
+			expect(#back).to.equal(2)
+			expect(back[1]).to.equal(12)
+			expect(#AdventRules.decode(nil)).to.equal(0)
+		end)
+	end)
+end
