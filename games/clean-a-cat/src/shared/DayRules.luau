@@ -71,7 +71,8 @@ DayRules.EVENTS = table.freeze({
 	event("QuickWash", "Quick Wash Day", "You wash cats faster"),
 	event("BowDay", "Bow Day", "Bows pay double"),
 }) :: { Event }
-DayRules.BUILD_EVENT = event("BuildDay", "Speedy Build Day", "Builds finish 5 times faster")
+-- its line is "5x" beside the hammer (Design-Agent, 2026-12-08), so a child reads it from the picture
+DayRules.BUILD_EVENT = event("BuildDay", "Speedy Build Day", "5x")
 -- The set with Speedy Build Day (switch buildDay): the four, then it.
 DayRules.WITH_BUILD = table.freeze({
 	DayRules.EVENTS[1],
