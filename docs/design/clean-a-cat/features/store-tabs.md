@@ -16,9 +16,9 @@ A column of round picture tabs on the left, the cards on the right. On a phone (
 |---|---|---|
 | Featured | star | Opens here every time. The Starter Pack as one wide card while its clock runs, then the launch sale items, then the two best selling passes |
 | Passes | ticket | Golden Sponge, 2nd pet slot, Second Builder, third helper, VIP and every other game pass |
-| Boosts | lightning | 2x coins and the other timed boosts, Finish now credits |
-| Crates | crate | One card a crate type, with its round "i" that opens the full chance list |
-| CatPass | paw | A card that opens the CatPass window. Shown only with `catPass` on |
+| Boosts | lightning | What is bought with Robux and lasts or skips: 2x coins and the other timed boosts, the Finish now products. Coin supplies stay in their own supply shop; the Starter Pack is on Featured only |
+| Crates | crate | One card a crate type inside the store, the same buy flow as today, with its round "i" that opens the full chance list |
+| CatPass | paw | One card that opens the existing CatPass window, so the paid track has one place to buy. Shown only with `catPass` on |
 | Codes | gift tag | The code box. Shown only with `codes` on |
 
 No Deal tab. A daily deal with a refresh clock is a hurry on a child (rule 10), and with split tests off there is no way to check it is fair. It can come back as its own issue after launch.
