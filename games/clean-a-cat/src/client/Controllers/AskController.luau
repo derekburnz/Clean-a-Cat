@@ -15,6 +15,13 @@
 -- running; it must stay free SETTLE_SECONDS before an ask shows. One ask at a time, a minute apart, never dropped
 -- (AskRules). With the switch turned off, the ask up now is hidden (its `hide`) and the line is emptied, so every
 -- feature goes back to its own path at once.
+--
+-- (switch popupHold, issue 2064: pop-ups kept covering washes) The hold in PopupHoldRules on top: the screen is not
+-- free while the close-up wash view is up (WashView), for a calm moment after it, or while the big reward popup is up
+-- and a moment after (an ask's bubble up when a wash starts stays hidden through that calm too: UI.setWashFocus); and
+-- in the first session no ask that opens a menu by itself is wanted.
+--   AskController.held()                  true while nothing may pop (for the visitor's arrival, the helper's coins)
+--   AskController.washHeld()              true while a wash is on screen or just ended
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,10 +30,13 @@ local AskRules = require(Shared:WaitForChild("AskRules"))
 local CalmRules = require(Shared:WaitForChild("CalmRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PopupHoldRules = require(Shared:WaitForChild("PopupHoldRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local WashView = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashView"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local CHECK_SECONDS = 0.5
@@ -41,6 +51,34 @@ local scrub: any = nil
 local queue = AskRules.new()
 local entries: { [string]: Entry } = {}
 local freeSince = -math.huge
+local hold = PopupHoldRules.new()
+
+local function holdOn(): boolean
+	return LiveFlags.isOn(PopupHoldRules.FLAG)
+end
+
+-- (popupHold) Reads the screen into the hold.
+local function look()
+	PopupHoldRules.see(hold, os.clock(), WashView.active(), UI.popShown())
+end
+
+-- (popupHold) True while nothing may pop: a wash on screen or just ended, or the reward popup up or just closed.
+function AskController.held(): boolean
+	if not holdOn() then
+		return false
+	end
+	look()
+	return PopupHoldRules.held(hold, os.clock())
+end
+
+-- (popupHold) True while a wash is on screen or just ended.
+function AskController.washHeld(): boolean
+	if not holdOn() then
+		return false
+	end
+	look()
+	return PopupHoldRules.washHeld(hold, os.clock())
+end
 
 function AskController.on(): boolean
 	return LiveFlags.isOn(AskRules.FLAG)
@@ -83,11 +121,16 @@ function AskController.free(): boolean
 		or (LiveFlags.isOn("guideHold") and FloorTrail.isShown())
 		or player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true
 		or SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) == SudsRules.BOX
+		or AskController.held()
 	)
 end
 
 function AskController.want(id: string, show: () -> (), hide: (() -> ())?): boolean
 	if not AskController.on() then
+		return false
+	end
+	-- (popupHold) no menu opens by itself in the first session
+	if holdOn() and not PopupHoldRules.mayAsk(id, player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)) then
 		return false
 	end
 	if not AskRules.want(queue, id, os.clock()) then
@@ -124,6 +167,9 @@ end
 
 function AskController.takeNow(id: string): boolean
 	if not AskController.on() then
+		return false
+	end
+	if AskController.held() then
 		return false
 	end
 	local taken = AskRules.takeNow(queue, id, os.clock(), LiveFlags.isOn(AskRules.CALM_FLAG))
