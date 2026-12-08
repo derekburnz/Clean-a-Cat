@@ -36,6 +36,7 @@ export type State = {
 
 local SCREEN_MARGIN = 64
 local MIN_TAP = 48 -- real px
+local SHORT_COLUMNS = 4
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE38A"), Color3.fromHex("FFC94D")
 local GREY_TOP, GREY_BOTTOM = Color3.fromHex("E6E1EA"), Color3.fromHex("C9C2D0")
 local LOCKED_FILL = Color3.fromHex("3E3550")
@@ -236,6 +237,10 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 		local label = words(luck, s.small - 2, chip, 2)
 		label.TextColor3 = Kit.GAIN_STRONG
 		label.TextStrokeTransparency = 1
+		local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
+		if stroke then
+			stroke.Color = Kit.WHITE -- dark green words read on a white edge, as on the booth's chips
+		end
 	end
 	local foot = strip("Foot", b, s.icon, 2)
 	if t.state == "on" then
@@ -298,7 +303,15 @@ function CosmeticsWindow.refresh()
 	scroll.Parent = holder
 	local grid = box("Inside", scroll)
 	grid.AutomaticSize = Enum.AutomaticSize.Y
-	grid.Size = UDim2.new(1, -10, 0, 0)
+	-- on a short screen at most SHORT_COLUMNS across, centred, so no tile reaches the thumbstick's corner
+	grid.Size = if short
+		then UDim2.fromOffset(SHORT_COLUMNS * s.tile.X + (SHORT_COLUMNS - 1) * s.gap, 0)
+		else UDim2.new(1, -10, 0, 0)
+	grid.AnchorPoint = Vector2.new(0.5, 0)
+	grid.Position = UDim2.fromScale(0.5, 0)
+	local room = Instance.new("UIPadding") -- the gold edge of a worn tile stays inside the scroll
+	room.PaddingTop, room.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	room.Parent = grid
 	local layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.fromOffset(s.tile.X, s.tile.Y)
 	layout.CellPadding = UDim2.fromOffset(s.gap, s.gap)
