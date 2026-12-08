@@ -2,7 +2,7 @@
 -- AdventCard: the advent calendar's window (AdventRules.WINDOW, switch advent with christmasEvent, issue 2178). It
 -- opens only from the calendar button in the Event Booth window; nothing opens it by itself. Pictures first:
 --   the top line:  a calendar and the clock time the next door opens, in the player's own clock (never a countdown)
---   the doors:     24 doors in a grid of six. A door still to come is red or green with its number; today's door is
+--   the doors:     24 doors in a grid of six (eight where four rows do not fit). A door still to come is red or green with its number; today's door is
 --                  gold with a thick glowing rim and is the only one that taps; an opened door shows its reward's
 --                  picture, the amount and a tick; a missed door is grey with its number faded. Door 24 shows the big star.
 --
@@ -33,7 +33,7 @@ export type State = {
 
 local SCREEN_MARGIN = 64
 local MIN_TAP = 48 -- real px
-local COLUMNS = 6
+local COLUMNS, SHORT_COLUMNS = 6, 8 -- eight across, three rows deep, where four rows do not fit
 local RED, GREEN = Color3.fromHex("E8463A"), Color3.fromHex("2FA65A")
 local GOLD = Color3.fromHex("FFC94D")
 local GLOW = Color3.fromHex("FFF27A")
@@ -203,13 +203,21 @@ function AdventCard.refresh()
 	end
 	-- the doors: six across, each at least a full tap; a short screen scrolls the last rows
 	local inner = width - s.pad * 2
-	local side = math.max(
-		math.floor((inner - 12 - s.gap * (COLUMNS - 1)) / COLUMNS),
-		math.ceil(MIN_TAP / scale)
-	)
-	local rows = math.ceil(AdventRules.DOORS / COLUMNS)
-	local gridHeight = rows * side + (rows - 1) * s.gap + 12
-	local room = screenY - s.band - s.top - s.pad * 4 - 90 -- the title band, the top line and the window's edges
+	-- the title band, the top line, the window's edges and the coin pill above the window's X
+	local room = screenY - s.band - s.top - s.pad * 4 - 160
+	-- six across when four rows fit, else eight across in three rows (a phone held sideways)
+	local function fit(columns: number): (number, number)
+		local side = math.max(
+			math.floor((inner - 12 - s.gap * (columns - 1)) / columns),
+			math.ceil(MIN_TAP / scale)
+		)
+		local rows = math.ceil(AdventRules.DOORS / columns)
+		return side, rows * side + (rows - 1) * s.gap + 12
+	end
+	local side, gridHeight = fit(COLUMNS)
+	if short or gridHeight > room then
+		side, gridHeight = fit(SHORT_COLUMNS)
+	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Doors"
 	scroll.LayoutOrder = 2
