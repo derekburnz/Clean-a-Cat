@@ -65,13 +65,13 @@ function QuestTabsViewRules.tabs(
 ): { Tab }
 	local out: { Tab } = { "today" }
 	if weekly then
-		table.insert(out, "week")
+		out[#out + 1] = "week" :: Tab
 	end
 	if on and awards then
-		table.insert(out, "awards")
+		out[#out + 1] = "awards" :: Tab
 	end
 	if on and pass then
-		table.insert(out, "pass")
+		out[#out + 1] = "pass" :: Tab
 	end
 	return out
 end

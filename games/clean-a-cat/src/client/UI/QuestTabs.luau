@@ -196,7 +196,9 @@ local function button(
 	text.LayoutOrder = 2
 	text.TextSize = textSize
 	text.Text = label
-	b.Activated:Connect(fn)
+	b.Activated:Connect(function()
+		fn()
+	end)
 	return b
 end
 
