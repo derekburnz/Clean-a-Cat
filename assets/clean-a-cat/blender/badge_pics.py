@@ -55,13 +55,13 @@ FACE = lambda n: ("portraits", "CleanACat_UI_Portrait_" + n)  # noqa: E731
 # key: (fill, ring, [(picture, width as a share of the disc, centre dx, centre dy, round)])
 BADGES = {
     "FirstWash": ("sky", "mint", [(HUD("QuestWash"), 0.78, 0, 10, False)]),
-    "FirstCustomer": ("butter", "mint", [(FACE("Bean"), 0.92, 0, 46, False), (HUD("Heart"), 0.3, 120, -110, False)]),
-    "FirstBuild": ("peach", "mint", [(HUD("Build"), 0.7, 0, 6, False)]),
+    "FirstCustomer": ("butter", "mint", [(FACE("Cotton"), 0.92, 0, 46, False), (HUD("Heart"), 0.3, 120, -110, False)]),
+    "FirstBuild": ("lilac", "mint", [(HUD("Build"), 0.7, 0, 6, False)]),
     "FirstHelper": ("sky", "mint", [(HUD("Helpers"), 0.72, 0, 10, False)]),
     "FirstPet": ("lilac", "mint", [(HUD("Pets"), 0.72, 0, 8, False)]),
     "TutorialDone": ("butter", "mint", [(HUD("Check"), 0.66, 0, 10, False), (HUD("Sparkle"), 0.26, 118, -118, False)]),
     "SpaTier2": ("sky", "silver", [(SHOP("Build_SpaTier2"), 0.98, 0, 10, False)]),
-    "SpaTier3": ("peach", "gold", [(SHOP("Build_SpaTier3"), 0.98, 0, 10, False)]),
+    "SpaTier3": ("sky", "gold", [(SHOP("Build_SpaTier3"), 0.98, 0, 10, False)]),
     "Washed100": ("mint", "silver", [(HUD("QuestWash"), 0.44, -92, 50, False), (HUD("QuestWash"), 0.44, 92, 50, False),
                                      (HUD("QuestWash"), 0.46, 0, -70, False)]),
     "Washed1000": ("sky", "gold", [(HUD("QuestWash"), 0.74, 0, 40, False), (HUD("Crown"), 0.4, 0, -122, False),
