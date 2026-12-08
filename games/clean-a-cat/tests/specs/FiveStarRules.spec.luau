@@ -33,19 +33,27 @@ return function()
 		end)
 
 		it("gives the pace stars by the seconds a hand step took", function()
-			-- 4 steps: 20 s a step is steady, 12 s quick
-			expect(same(FiveStarRules.earned(80, 4, 0), { true, true, false, false, false })).to.equal(
+			-- 4 steps: 30 s a step is steady, 18 s quick (issue 2065)
+			expect(same(FiveStarRules.earned(120, 4, 0), { true, true, false, false, false })).to.equal(
 				true
 			)
-			expect(same(FiveStarRules.earned(81, 4, 0), { true, false, false, false, false })).to.equal(
+			expect(same(FiveStarRules.earned(121, 4, 0), { true, false, false, false, false })).to.equal(
 				true
 			)
-			expect(same(FiveStarRules.earned(48, 4, 0), { true, true, true, false, false })).to.equal(
+			expect(same(FiveStarRules.earned(72, 4, 0), { true, true, true, false, false })).to.equal(
 				true
 			)
-			expect(same(FiveStarRules.earned(49, 4, 0), { true, true, false, false, false })).to.equal(
+			expect(same(FiveStarRules.earned(73, 4, 0), { true, true, false, false, false })).to.equal(
 				true
 			)
+		end)
+
+		it("gives a careful new player's full wash 4 stars (issue 2065)", function()
+			-- 13 to 18 s a counted step with the starter tools, picked up with most of the heart bar left
+			for _, each in { 13, 16, 18 } do
+				expect(FiveStarRules.score(FiveStarRules.earned(each * 4, 4, 0.8))).to.equal(4)
+				expect(FiveStarRules.score(FiveStarRules.earned(each * 2, 2, 0.8))).to.equal(4)
+			end
 		end)
 
 		it("gives the heart star for a pick-up with half the bar or more left", function()
@@ -79,11 +87,11 @@ return function()
 			for _, case in
 				{
 					{ 600, 0 },
-					{ 80, 0 },
-					{ 48, 0 },
+					{ 120, 0 },
+					{ 72, 0 },
 					{ 400, 1 },
-					{ 80, 1 },
-					{ 48, 1 },
+					{ 120, 1 },
+					{ 72, 1 },
 					{ 32, 1 },
 				}
 			do
@@ -99,14 +107,14 @@ return function()
 
 		it("pays more for each star, and only a 5 star wash doubles the tip", function()
 			expect(FiveStarRules.payTimes(1)).to.equal(1)
-			expect(FiveStarRules.payTimes(5)).to.equal(1.4)
+			expect(FiveStarRules.payTimes(5)).to.equal(1.3)
 			for score = 2, 5 do
 				expect(FiveStarRules.payTimes(score) > FiveStarRules.payTimes(score - 1)).to.equal(
 					true
 				)
 			end
 			expect(FiveStarRules.payTimes(0)).to.equal(1)
-			expect(FiveStarRules.payTimes(9)).to.equal(1.4)
+			expect(FiveStarRules.payTimes(9)).to.equal(1.3)
 			expect(FiveStarRules.tip(6, 4)).to.equal(6)
 			expect(FiveStarRules.tip(6, 5)).to.equal(12)
 		end)

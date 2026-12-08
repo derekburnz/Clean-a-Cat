@@ -21,11 +21,18 @@ local FiveStarRules = {}
 
 FiveStarRules.FLAG = "fiveStars"
 FiveStarRules.MAX = 5
-FiveStarRules.CLOCK_SECONDS = 20 -- a hand step on average, for star 2
-FiveStarRules.BOLT_SECONDS = 12 -- for star 3
+-- (issue 2065) A careful new player with the starter tools takes about 13 to 18 s a counted step: the slower starter
+-- tools and the turns (starterSlow, washSides), the shake between steps and the bath's lather and rinse counted as
+-- one step. At 20 and 12 s most full washes scored 1 or 2, so the first minute felt like failing. Now a careful wash
+-- earns stars 1 to 4 and only the fifth is the chase.
+FiveStarRules.CLOCK_SECONDS = 30 -- a hand step on average, for star 2 (was 20)
+FiveStarRules.BOLT_SECONDS = 18 -- for star 3 (was 12)
 FiveStarRules.SPARKLE_SECONDS = 8 -- for star 5; the first number to tune (about 1 wash in 8 with starting tools)
 FiveStarRules.HEART_SHARE = 0.5 -- of the heart bar left at the pick-up, for star 4
-FiveStarRules.PAY_TIMES = table.freeze({ 1, 1.05, 1.1, 1.2, 1.4 }) :: { number } -- by score (tuning pay.stars)
+-- By score (tuning pay.stars). With 4 now the usual score, 4 pays what the old usual score paid (x1.1), so the hand
+-- wash coin rate of tuning section 7 holds; 5 stays about a sixth over 4, plus the doubled tip. Was 1, 1.05, 1.1,
+-- 1.2, 1.4.
+FiveStarRules.PAY_TIMES = table.freeze({ 1, 1.03, 1.06, 1.1, 1.3 }) :: { number }
 FiveStarRules.TIP_TIMES = 2 -- a 5 star wash's tip
 FiveStarRules.QUEST_SCORE = 3 -- "Get 3 stars" quests count a wash of this score or better
 FiveStarRules.LIKE_SCORE = 5 -- the like ask's good moment
