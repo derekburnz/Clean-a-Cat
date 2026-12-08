@@ -435,6 +435,9 @@ function UI.init()
 	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
 	-- (helperLooks, issue 1747) a hired helper's look and smock colour, from their row in Helpers
 	windows.HelperLook = require(script:WaitForChild("HelperLookCard")).build(root)
+	-- (townMap, issue 2047) the town map from the Map button, and the Home button while away; required here to spare a
+	-- local
+	windows.TownMap = require(script:WaitForChild("TownMapCard")).build(root, playerGui)
 	SettingsCard.onFeedback(function()
 		UI.openFeedback()
 	end)
@@ -1068,6 +1071,42 @@ end
 
 function UI.onHelperLookPick(fn: (id: string, look: string, smock: string) -> ())
 	require(script:WaitForChild("HelperLookCard")).onPick(fn)
+end
+
+-- (townMap, issue 2047) The map card's six roofs: each slot's owner and which is the player's own.
+function UI.setTownSpas(spas: { { slot: number, userId: number?, own: boolean } })
+	require(script:WaitForChild("TownMapCard")).setSpas(spas)
+end
+
+-- (townMap) While a cat is carried, Go and Home are dimmed with the carrier picture.
+function UI.setTownCarrying(on: boolean)
+	require(script:WaitForChild("TownMapCard")).setCarrying(on)
+end
+
+-- (townMap) A red dot on a station's pin while it has something new for this player; the Map button shows "!" too.
+function UI.setTownNew(station: string, on: boolean)
+	local card = require(script:WaitForChild("TownMapCard"))
+	card.setNew(station, on)
+	SideButtons.setAlert(card.WINDOW, card.anyNew())
+end
+
+-- (townMap) The Home button while the player is away from their spa; it waits while a window is open, during a wash
+-- and while the game HUD is off.
+function UI.setTownHome(away: boolean)
+	local shown = away
+		and LiveFlags.isOn("gameHud")
+		and not SideButtons.isAside()
+		and not UI.anyWindowOpen()
+	require(script:WaitForChild("TownMapCard")).setHome(shown)
+end
+
+-- (townMap) fn(spot) when Go or Home is pressed: a TownMapRules spot. The card closes.
+function UI.onTownGo(fn: (spot: string) -> ())
+	local card = require(script:WaitForChild("TownMapCard"))
+	card.onGo(function(spot: string)
+		card.close()
+		fn(spot)
+	end)
 end
 
 -- Opens the Rename card for helper `id`, with the name shown now and the default name.
