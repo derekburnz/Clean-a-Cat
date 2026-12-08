@@ -8,6 +8,7 @@
 #
 # One switch per line, the reason after a "#". Live is never touched by any of this.
 
+boardNext        # the next update line is after launch only (Design-Agent, street-board spec; issue 1767)
 exampleFeature   # an example to copy, read by no module
 streetLoadTest   # a test tool: fills all six plots for the street count (issue 1426)
 strays           # replaced by pets in the design

@@ -431,9 +431,10 @@ function UI.init()
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
+	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
+	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
 	SettingsCard.onFeedback(function()
-		FeedbackCard.reset()
-		UI.open(FeedbackCard.WINDOW)
+		UI.openFeedback()
 	end)
 	windows.Hotel = HotelWindow.build(root) -- the Cat Hotel's front desk (switch catHotel, issue 1051)
 	windows.Build = BuildWindow.build(root) -- builds and upgrades from the HUD (switch buildWindow, issue 751)
@@ -1128,6 +1129,43 @@ end
 
 function UI.onShopBuy(fn: (key: string) -> ())
 	ShopWindow.onBuy(fn)
+end
+
+-- (storeTabs, issue 1769) what the store's other tabs hold: the crate rows, the Starter Pack while its clock runs, and
+-- whether the CatPass is on (ShopController).
+function UI.setStore(crates: { any }, starter: { price: number?, name: string }?, catPass: boolean)
+	ShopWindow.setStore(crates, starter, catPass)
+end
+
+-- (storeTabs) fn(kind, key) when a store card that opens another window is tapped.
+function UI.onStoreOther(fn: (kind: string, key: string) -> ())
+	ShopWindow.onOther(fn)
+end
+
+-- Opens the Send feedback card fresh (Settings' button, and with feedbackStand the stand's prompt, issue 1766).
+function UI.openFeedback()
+	FeedbackCard.reset()
+	UI.open(FeedbackCard.WINDOW)
+end
+
+-- (streetBoard, issue 1767) the street board's words for its window (BoardController).
+function UI.setBoard(board: any)
+	require(script:WaitForChild("BoardWindow")).set(board)
+end
+
+-- (codes, issue 1769) fn(text) when the Codes tab's Redeem is pressed.
+function UI.onRedeemCode(fn: (text: string) -> ())
+	ShopWindow.onRedeem(fn)
+end
+
+-- (codes) the server's answer to a code (nil: the used list alone) and the player's used codes.
+function UI.setCodes(ok: boolean?, icon: string?, used: { { code: string, icon: string } })
+	ShopWindow.setCodes(ok, icon, used)
+end
+
+-- (storeTabs) shows the store's tab `id`.
+function UI.showShopTab(id: string)
+	ShopWindow.showTab(id)
 end
 
 -- The starter pack window (StarterController): its three cards, the pack's price or nil, and the offer's end time.

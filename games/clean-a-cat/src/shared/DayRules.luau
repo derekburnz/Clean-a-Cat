@@ -15,6 +15,7 @@
 --   BigTips    TIP_SHARE more tip on a cat washed by hand, after every other tip bonus
 --   QuickWash  hand wash steps QUICK_TIMES as quick, on top of the builds' and pets' speed
 --   BowDay     the bow's coins on a cat times BOW_TIMES
+--   BuildDay   (switch buildDay, issue 1994) build timers run BUILD_TIMES as fast; only in the set with the switch on
 --
 -- DayService mirrors what runs into ReplicatedStorage attributes for the screen's line (Design-Agent's half):
 --   ATTRIBUTE          the running event's id, nil in a gap or with the switch off
@@ -48,6 +49,14 @@ DayRules.LUCKY_TIMES = 2
 DayRules.TIP_SHARE = 0.5
 DayRules.QUICK_TIMES = 1.25
 DayRules.BOW_TIMES = 2
+-- Switch buildDay (issue 1994; Derek 2026-12-07: "an event day that is construction time boost day ... have it make
+-- construction timers go by 5x faster during the event to entice people into staying and doing all their building"),
+-- off by default: Speedy Build Day joins the set, so each round of blocks has five events. While it runs, build time
+-- passes BUILD_TIMES as fast. A build's end time is worked out once, when it starts, from the schedule ahead
+-- (DayRules.finishAt), so the part of it inside any Speedy Build Day window is quick, with nothing saved and nothing
+-- moved later. A build started with the switch off keeps its plain end time.
+DayRules.BUILD_FLAG = "buildDay"
+DayRules.BUILD_TIMES = 5
 
 -- `says` is the one plain line of the drop down (Design-Agent owns the words; these are the spec's).
 export type Event = { id: string, name: string, says: string }
@@ -62,11 +71,26 @@ DayRules.EVENTS = table.freeze({
 	event("QuickWash", "Quick Wash Day", "You wash cats faster"),
 	event("BowDay", "Bow Day", "Bows pay double"),
 }) :: { Event }
+-- its line is "5x" beside the hammer (Design-Agent, 2026-12-08), so a child reads it from the picture
+DayRules.BUILD_EVENT = event("BuildDay", "Speedy Build Day", "5x")
+-- The set with Speedy Build Day (switch buildDay): the four, then it.
+DayRules.WITH_BUILD = table.freeze({
+	DayRules.EVENTS[1],
+	DayRules.EVENTS[2],
+	DayRules.EVENTS[3],
+	DayRules.EVENTS[4],
+	DayRules.BUILD_EVENT,
+}) :: { Event }
 
-DayRules.ROUND = #DayRules.EVENTS -- blocks in one shuffle of the set
+DayRules.ROUND = #DayRules.EVENTS -- blocks in one shuffle of the set (without Speedy Build Day)
+
+-- The set in use: with Speedy Build Day when `withBuild` (switch buildDay).
+function DayRules.set(withBuild: boolean?): { Event }
+	return if withBuild then DayRules.WITH_BUILD else DayRules.EVENTS
+end
 
 local byId: { [string]: Event } = {}
-for _, entry in DayRules.EVENTS do
+for _, entry in DayRules.WITH_BUILD do
 	byId[entry.id] = entry
 end
 
@@ -94,7 +118,7 @@ end
 
 -- Whether `text` is an event's name (the recap's check of its day line).
 function DayRules.isName(text: string): boolean
-	for _, entry in DayRules.EVENTS do
+	for _, entry in DayRules.WITH_BUILD do
 		if entry.name == text then
 			return true
 		end
@@ -126,9 +150,9 @@ end
 -- seeded by the round's number (whole numbers under 2^53 only, so it is the same on every machine).
 local MODULUS = 2147483647
 local TIMES = 48271
-local function shuffled(round: number): { string }
+local function shuffled(round: number, withBuild: boolean?): { string }
 	local order: { string } = {}
-	for index, entry in DayRules.EVENTS do
+	for index, entry in DayRules.set(withBuild) do
 		order[index] = entry.id
 	end
 	local state = (round % (MODULUS - 1)) + 1
@@ -145,10 +169,10 @@ local function shuffled(round: number): { string }
 end
 
 -- The events of round `round`, in order. The first never repeats the round before's last: when the shuffle would,
--- its first two swap places (the last stays, so the next round's check still holds).
-function DayRules.order(round: number): { string }
-	local order = shuffled(round)
-	local before = shuffled(round - 1)
+-- its first two swap places (the last stays, so the next round's check still holds). `withBuild`: switch buildDay.
+function DayRules.order(round: number, withBuild: boolean?): { string }
+	local order = shuffled(round, withBuild)
+	local before = shuffled(round - 1, withBuild)
 	if #order >= 2 and order[1] == before[#before] then
 		order[1], order[2] = order[2], order[1]
 	end
@@ -156,31 +180,76 @@ function DayRules.order(round: number): { string }
 end
 
 -- The event of block `block`.
-function DayRules.pick(block: number): string
-	local round = math.floor(block / DayRules.ROUND)
-	return DayRules.order(round)[block - round * DayRules.ROUND + 1]
+function DayRules.pick(block: number, withBuild: boolean?): string
+	local size = #DayRules.set(withBuild)
+	local round = math.floor(block / size)
+	return DayRules.order(round, withBuild)[block - round * size + 1]
 end
 
--- What runs at `now` (Unix seconds) and what comes next, on the short cycle when `short` (switch dayCycle).
-function DayRules.at(now: number, short: boolean?): State
+-- What runs at `now` (Unix seconds) and what comes next, on the short cycle when `short` (switch dayCycle), with
+-- Speedy Build Day in the set when `withBuild` (switch buildDay).
+function DayRules.at(now: number, short: boolean?, withBuild: boolean?): State
 	local cycle, on = DayRules.lengths(short)
 	local block = DayRules.block(now, short)
 	local start = DayRules.startOf(block, short)
 	local running = now < start + on
 	return {
-		event = if running then DayRules.pick(block) else nil,
+		event = if running then DayRules.pick(block, withBuild) else nil,
 		ends = if running then start + on else nil,
-		next = DayRules.pick(block + 1),
+		next = DayRules.pick(block + 1, withBuild),
 		nextAt = start + cycle,
 	}
 end
 
 -- The event applied at `now`: nil in a gap, or with the switch off. `short` as for DayRules.at.
-function DayRules.current(now: number, on: boolean, short: boolean?): string?
+function DayRules.current(now: number, on: boolean, short: boolean?, withBuild: boolean?): string?
 	if not on then
 		return nil
 	end
-	return DayRules.at(now, short).event
+	return DayRules.at(now, short, withBuild).event
+end
+
+local LOOK_AHEAD = 64 -- blocks walked at most; every round of five has one Speedy Build Day, so 64 is far more
+
+-- When a build of `seconds` started at `now` ends, with every Speedy Build Day window ahead counted BUILD_TIMES as
+-- fast. Plain `now + seconds` unless `on` (dayEvents) and `withBuild` (buildDay) are both on. `short` as for at.
+function DayRules.finishAt(
+	now: number,
+	seconds: number,
+	on: boolean,
+	short: boolean?,
+	withBuild: boolean?
+): number
+	if not (on and withBuild) or seconds ~= seconds or seconds <= 0 or now ~= now then
+		return now + seconds
+	end
+	local cycle, length = DayRules.lengths(short)
+	local work = seconds
+	local at = now
+	local block = DayRules.block(now, short)
+	for _ = 1, LOOK_AHEAD do
+		local start = DayRules.startOf(block, short)
+		local ends = start + length
+		if DayRules.pick(block, true) == DayRules.BUILD_EVENT.id and at < ends then
+			-- plain time up to the window, then the window at BUILD_TIMES
+			local from = math.max(at, start)
+			if work <= from - at then
+				return at + work
+			end
+			work -= from - at
+			local quick = (ends - from) * DayRules.BUILD_TIMES
+			if work <= quick then
+				return from + work / DayRules.BUILD_TIMES
+			end
+			work -= quick
+			at = ends
+		end
+		block += 1
+		if at + work <= start + cycle then
+			return at + work
+		end
+	end
+	return at + work
 end
 
 -- How many times as often Rare and rarer customers come: Lucky Day's, or a live event's rare rush (`live`, the

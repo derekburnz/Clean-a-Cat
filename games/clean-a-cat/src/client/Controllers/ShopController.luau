@@ -9,11 +9,17 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StarterRules = require(Shared:WaitForChild("StarterRules"))
+local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
+local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -29,11 +35,45 @@ local function owns(key: string): boolean
 	return player:GetAttribute(Passes.ATTRIBUTE_PREFIX .. key) == true
 end
 
-local function refresh()
-	UI.setShop(ShopViewRules.cards(price, owns, LiveFlags.isOn))
+local crateWindow: any = nil -- CrateWindowController, for the store's crate cards
+
+local function productPrice(key: string): unknown
+	return ReplicatedStorage:GetAttribute(Products.PRICE_PREFIX .. key)
 end
 
-function ShopController.Init(_controllers: { [string]: any }) end
+-- (storeTabs) the crate rows only while the crate shop would show them (PolicyService allows paid random items)
+local function crateRows(): { CrateViewRules.ShopRow }
+	local allowed = LiveFlags.isOn(CrateViewRules.FLAG)
+		and LiveFlags.isOn(CrateRules.FLAG)
+		and LiveFlags.isOn(CrateRules.SHOP_FLAG)
+		and player:GetAttribute(CrateRules.SHOP_ATTRIBUTE) == true
+	return CrateViewRules.shopRows(CrateRules.SHOP_KIND, allowed, productPrice)
+end
+
+-- (storeTabs) the Starter Pack while its clock runs
+local function starter(): { price: number?, name: string }?
+	local ends = player:GetAttribute(StarterRules.ENDS_ATTRIBUTE)
+	if not LiveFlags.isOn(StarterRules.FLAG) or type(ends) ~= "number" or ends <= os.time() then
+		return nil
+	end
+	return {
+		price = StarterViewRules.packPrice(productPrice(StarterRules.PRODUCT)),
+		name = StarterViewRules.TITLE,
+	}
+end
+
+local function refreshStore()
+	UI.setStore(crateRows(), starter(), LiveFlags.isOn(StoreTabRules.CATPASS_FLAG))
+end
+
+local function refresh()
+	UI.setShop(ShopViewRules.cards(price, owns, LiveFlags.isOn))
+	refreshStore()
+end
+
+function ShopController.Init(controllers: { [string]: any })
+	crateWindow = controllers.CrateWindowController
+end
 
 function ShopController.Start()
 	UI.onShopBuy(function(key: string)
@@ -41,6 +81,62 @@ function ShopController.Start()
 			Remotes.event("RequestPass"):FireServer(key)
 		end
 	end)
+	-- (storeTabs) a crate card opens the crate window (its chances, then its buy row); the pack and the CatPass open
+	-- their own windows
+	UI.onStoreOther(function(kind: string, _key: string)
+		if not LiveFlags.isOn(StoreTabRules.FLAG) then
+			return
+		end
+		local show: ((kind: string) -> boolean)? = if crateWindow then crateWindow.show else nil
+		if kind == "crate" and show then
+			show(CrateRules.SHOP_KIND)
+		elseif kind == "starter" and starter() ~= nil then
+			UI.open(StarterViewRules.WINDOW)
+		elseif kind == "catpass" and LiveFlags.isOn(StoreTabRules.CATPASS_FLAG) then
+			UI.open("CatPass")
+		end
+	end)
+	-- (codes) Redeem sends the typed text; the server alone checks it and answers with CodeResult
+	UI.onRedeemCode(function(text: string)
+		if LiveFlags.isOn(StoreTabRules.CODES_FLAG) and #text > 0 and #text <= 80 then
+			Remotes.event("RedeemCode"):FireServer(text)
+		end
+	end)
+	task.spawn(function()
+		Remotes.event("CodeResult").OnClientEvent
+			:Connect(function(ok: unknown, icon: unknown, raw: unknown)
+				local used: { { code: string, icon: string } } = {}
+				if type(raw) == "table" then
+					for _, entry in raw :: { any } do
+						if
+							type(entry) == "table"
+							and type(entry.code) == "string"
+							and type(entry.icon) == "string"
+						then
+							table.insert(used, { code = entry.code, icon = entry.icon })
+						end
+					end
+				end
+				UI.setCodes(
+					if type(ok) == "boolean" then ok else nil,
+					if type(icon) == "string" then icon else nil,
+					used
+				)
+			end)
+	end)
+	for _, attribute in { StarterRules.ENDS_ATTRIBUTE, CrateRules.SHOP_ATTRIBUTE } do
+		player:GetAttributeChangedSignal(attribute):Connect(refreshStore)
+	end
+	for _, key in { StarterRules.PRODUCT, "CrateOne", "CrateFive" } do
+		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. key)
+			:Connect(refreshStore)
+	end
+	for _, flag in
+		{ StoreTabRules.FLAG, StoreTabRules.CATPASS_FLAG, StarterRules.FLAG, CrateRules.SHOP_FLAG }
+	do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshStore)
+	end
 	for _, key in Passes.KEYS do
 		ReplicatedStorage:GetAttributeChangedSignal(Passes.PRICE_PREFIX .. key):Connect(refresh)
 		player:GetAttributeChangedSignal(Passes.ATTRIBUTE_PREFIX .. key):Connect(refresh)
