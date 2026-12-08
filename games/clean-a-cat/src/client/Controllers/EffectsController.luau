@@ -113,6 +113,26 @@ function EffectsController.Start()
 	-- (foamStick, issue 1245) the soap goes on the fur as blobs that move with the cat, not particles in the air
 	local FoamStick =
 		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamStick")) :: any
+	-- (foamCoat, issue 2075) Foam up lays a thick lumpy coat over the lather areas, never the face; it replaces
+	-- foamStick and foamBuild and the step's visible puffs for a cat with the areas
+	local FoamCoat =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamCoat")) :: any
+	if Moments.BathStart and Moments.BathFoamy and Moments.SudsPopped then
+		Moments.BathStart:Connect(function(cat: Model)
+			FoamCoat.start(cat)
+		end)
+		Moments.BathFoamy:Connect(function(cat: Model)
+			FoamCoat.full(cat)
+		end)
+		Moments.SudsPopped:Connect(function(cat: Model, at: Vector3, left: number)
+			FoamCoat.popped(cat, at, left)
+		end)
+		if Moments.BathDone then
+			Moments.BathDone:Connect(function(cat: Model)
+				FoamCoat.clear(cat) -- the last puff is gone: no lather is left behind
+			end)
+		end
+	end
 	local function meterOn(): boolean
 		return LiveFlags.OFF_BY_DEFAULT[WASH_METER_FLAG] == true and LiveFlags.isOn(WASH_METER_FLAG)
 	end
@@ -120,6 +140,7 @@ function EffectsController.Start()
 		Moments.ShakeOff:Connect(function(cat: Model, step: string)
 			-- (foamStick) the shake throws the soap off, whatever the wash bar's switch says (issue 1788 fix)
 			FoamStick.clear(cat)
+			FoamCoat.clear(cat) -- (foamCoat) what the rinse left goes, top first
 			if not meterOn() or not cat:IsDescendantOf(workspace) then
 				return
 			end
@@ -219,6 +240,8 @@ function EffectsController.Start()
 			local split = LiveFlags.isOn("foamSplit") and cat:GetAttribute("Mascot") ~= true
 			if split then
 				return
+			elseif FoamCoat.on() and FoamCoat.fits(cat) then
+				return -- (foamCoat) the soap goes on in Foam up as the coat, not as blobs or bubbles here
 			elseif scrubOn() and FoamStick.on() then
 				FoamStick.add(cat, hitPoint, normal)
 			elseif scrubOn() then
@@ -245,6 +268,7 @@ function EffectsController.Start()
 			-- (foamStick) no leftover soap in the photo
 			if typeof(cat) == "Instance" and cat:IsA("Model") then
 				FoamStick.clear(cat, true)
+				FoamCoat.clear(cat, true)
 			end
 		end)
 		Moments.PhotoTaken:Connect(function(cat: any)
