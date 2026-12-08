@@ -445,6 +445,43 @@ function BuildService.giveCredit(player: Player, tier: number): boolean
 	return true
 end
 
+-- (townStall, issue 2050) Whether the Travelling Stall may build `id` for the player at once: builds on, the item
+-- offered now, not built, not running and not waiting for its tap, and everything canStart asks before it (the build
+-- before it, a tier's list, the spa's tier) in place. The slot's running build and the coins are not asked: the
+-- stall takes its own price and uses no build slot.
+function BuildService.canGiveBuilt(player: Player, id: string): boolean
+	if not LiveFlags.isOn(FLAG) or Guard.oneOf(id, BuildRules.offered(LiveFlags.isOn)) == nil then
+		return false
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return false
+	end
+	local state = stateOf(save)
+	for _, build in state.builds do
+		if build.item == id then
+			return false
+		end
+	end
+	if save.readyBuilds ~= nil and readyOf(save)[id] ~= nil then
+		return false
+	end
+	local free: BuildRules.State = { coins = math.huge, stations = state.stations, builds = {} }
+	return (BuildRules.canStart(free, id, LiveFlags.isOn, 2))
+end
+
+-- (townStall) Builds `id` at once for the stall, when canGiveBuilt allows it; the caller has taken the coins.
+function BuildService.giveBuilt(player: Player, id: string): boolean
+	if not BuildService.canGiveBuilt(player, id) then
+		return false
+	end
+	local save = DataService.get(player) :: any
+	save.stations[id] = true
+	StationService.refresh(player)
+	send(player)
+	return true
+end
+
 function BuildService.Init(_services: { [string]: any })
 	-- in Init, so every grant is in before PurchaseService.Start takes receipts
 	for index, tier in FinishRules.TIERS do

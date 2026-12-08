@@ -1999,6 +1999,64 @@ local SCENES = {
 			UI.open("Gift")
 		end,
 	},
+	-- The town stand's card (issues 2175 and 2176, switch townGift): 1 Like the game, 2 Join the group, Claim. Before
+	-- any tap; then after a Claim without the group (like and join, then claim again).
+	{
+		"GiftTown",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			flag("giftCrate", true)
+			flag("townGift", true)
+			UI.setGift({
+				lit = false,
+				favourite = false,
+				group = false,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 600,
+					playClaimed = false,
+				},
+				verify = "",
+				coinsPaid = false,
+				town = true,
+			})
+			UI.open("Gift")
+		end,
+	},
+	{
+		"GiftTownNotYet",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			flag("giftCrate", true)
+			flag("townGift", true)
+			UI.setGift({
+				lit = false,
+				favourite = false,
+				group = false,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 600,
+					playClaimed = false,
+				},
+				verify = "notYet",
+				coinsPaid = false,
+				town = true,
+			})
+			UI.open("Gift")
+		end,
+	},
 	-- The gift stand's card giving the gift crate (switch giftCrate, issue 859), with the free rewards rows.
 	{
 		"GiftCrate",
@@ -5585,6 +5643,104 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- questPassAwards (issue 2215): Awards and Pass tabs after Today and This week. Awards: five tracks (one star waiting,
+-- one full) and four titles (one worn, one owned, two locked) so the list scrolls; Pass: level 3 of the CatPass with
+-- two rewards waiting. Each tab, then the Pass tab alone (no tracks sent yet).
+local QUEST_AWARDS = {
+	tracks = {
+		{
+			id = "wash",
+			name = "Cat Washer",
+			icon = "Paw",
+			count = 12,
+			target = 50,
+			stars = 1,
+			tiers = 4,
+			reward = "200 coins",
+			title = "Rookie Washer",
+		},
+		{
+			id = "fiveStar",
+			name = "Perfectionist",
+			icon = "Star",
+			count = 10,
+			target = 10,
+			stars = 0,
+			tiers = 4,
+			reward = "100 coins",
+			ready = true,
+		},
+		{
+			id = "bows",
+			name = "Bow Master",
+			icon = "Bow",
+			count = 3,
+			target = 10,
+			stars = 0,
+			tiers = 4,
+			reward = "100 coins",
+		},
+		{
+			id = "coins",
+			name = "Big Earner",
+			icon = "Coins",
+			count = 25000,
+			target = 100000,
+			stars = 2,
+			tiers = 5,
+			reward = "Crate",
+			title = "Rich Spa",
+		},
+		{
+			id = "pets",
+			name = "Pet Finder",
+			icon = "Gift",
+			count = 40,
+			target = 40,
+			stars = 4,
+			tiers = 4,
+		},
+	},
+	titles = {
+		{
+			id = "rookie",
+			name = "Rookie Washer",
+			icon = "Paw",
+			owned = true,
+			worn = true,
+			bonus = "Faster scrub",
+		},
+		{ id = "petPal", name = "Pet Pal", icon = "Gift", owned = true, bonus = "More pet luck" },
+		{ id = "pro", name = "Pro Washer", icon = "Paw", owned = false, from = "Cat Washer" },
+		{ id = "rich", name = "Rich Spa", icon = "Coins", owned = false, from = "Big Earner" },
+	},
+}
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" then
+		local open = scene[2]
+		for _, which in { "today", "week", "awards", "pass", "passOnly" } do
+			table.insert(SCENES, {
+				`QuestsPassAwards_{which}`,
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("questTabs", true)
+					flag("dailyThree", true)
+					flag("crateBanner", true)
+					flag("crateWeek", true)
+					flag("crateRow", true)
+					flag("catPass", true)
+					flag("questPassAwards", true)
+					UI.setCatPass(catPassState(340, false, true), 199, true)
+					UI.setAwards(if which == "passOnly" then nil else QUEST_AWARDS)
+					open()
+					UI.questTab((if which == "passOnly" then "pass" else which) :: any)
+				end,
+			})
+		end
+	end
+end
+
 -- dailyThree (issue 1580): the Today tab with the three daily quests a new day draws, one done, as dev shows it.
 table.insert(SCENES, {
 	"QuestsTabsThree",
@@ -6090,6 +6246,87 @@ table.insert(SCENES, {
 		bells(true, false, false)
 	end,
 })
+-- (cosmeticsMenu, issue 2195) the Looks window: the collection bonus line with its next milestone, both tabs, a
+-- worn outfit, owned ones and locked ones from the CatPass and the Winter Bells shop (with prices).
+local function looks(kind)
+	flag("cosmeticsMenu", true)
+	flag("passWear", true)
+	flag("collectionBonus", true)
+	allButtons(true)
+	UI.setCoins(1234567)
+	UI.setWashStage(nil)
+	local CosmeticsViewRules = UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
+	local wear = {
+		owned = {
+			outfit = { "BowTie", "SantaHat", "ReindeerAntlers" },
+			theme = { "Mint", "SnowyRoof" },
+		},
+		wear = { outfit = "SantaHat", theme = "Mint" },
+	}
+	local tiles = {}
+	for _, tab in CosmeticsViewRules.TABS do
+		tiles[tab.kind] = CosmeticsViewRules.tiles(tab.kind, wear, true)
+	end
+	UI.setCosmetics({ top = CosmeticsViewRules.top(true, 5, wear), tiles = tiles })
+	UI.open("Cosmetics")
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow").showTab(kind)
+end
+table.insert(SCENES, {
+	"LooksOutfits",
+	function()
+		looks("outfit")
+	end,
+})
+table.insert(SCENES, {
+	"LooksSpa",
+	function()
+		looks("theme")
+	end,
+})
+-- (townStall, issue 2050) the Travelling Stall's card: the next restock as a clock time, then three slots: the pet
+-- bought this window (a tick), a supply bundle the coins cover (price in gold) and a decor piece already in the spa
+-- (a tick, no button).
+table.insert(SCENES, {
+	"Stall",
+	function()
+		flag("townStall", true)
+		allButtons(true)
+		UI.setCoins(4000)
+		UI.setWashStage(nil)
+		local TownStallRules = UIShim.require("ReplicatedStorage.Shared.TownStallRules")
+		UI.setStall({
+			next = "Next 15:00",
+			tiles = {
+				{
+					slot = "pet",
+					pet = "Clover",
+					rarity = "Common",
+					priceText = "2,000",
+					say = "Clover, a Common pet",
+					done = true,
+					afford = true,
+				},
+				{
+					slot = "supply",
+					icon = (TownStallRules.BUNDLES[1] :: any).icon,
+					priceText = "1,500",
+					say = "Wash Kit: 20 Bubble Shampoo, 20 Speedy Soap",
+					done = false,
+					afford = true,
+				},
+				{
+					slot = "decor",
+					icon = "ShopBuildChandelier",
+					priceText = "8,000",
+					say = "Chandelier, built at once",
+					done = true,
+					afford = false,
+				},
+			},
+		})
+		UI.open("Stall")
+	end,
+})
 -- the favourite ask's bubble with "Favorite" in its line and on its button
 table.insert(SCENES, {
 	"FavouriteAskPlain",
@@ -6366,6 +6603,59 @@ table.insert(SCENES, {
 	"StuckPointerCardOnly",
 	function()
 		stuckShow(false)
+	end,
+})
+
+-- (eventGacha, issue 2194) the snow globe rolls: the card with its chances, the three rolls with Robux prices, x1 tapped
+-- once, sure in 7, shards and the featured items, and the last x10's results; then the full odds page.
+local function snowGlobe(odds)
+	flag("christmasEvent", true)
+	flag("eventGacha", true)
+	allButtons(true)
+	UI.setWashStage(nil)
+	local GachaViewRules = UIShim.require("ReplicatedStorage.Shared.GachaViewRules")
+	local raw = {}
+	for i, id in
+		{
+			"SantaHat",
+			"KnitScarf",
+			"Wreath",
+			"ElfHat",
+			"SantaHat",
+			"StringLights",
+			"LitTree",
+			"Wreath",
+			"Jingle",
+			"SnowyRoof",
+		}
+	do
+		table.insert(
+			raw,
+			{ id = id, new = i ~= 5 and i ~= 8, shards = if i == 5 or i == 8 then 10 else 0 }
+		)
+	end
+	UI.setGacha(true, {
+		bells = "1,240",
+		sure = GachaViewRules.sureText(7),
+		shards = "145",
+		rolls = GachaViewRules.rolls(500, { [1] = 49, [5] = 229, [10] = 449 }),
+		featured = GachaViewRules.featured({ "LitTree" }, 145),
+		results = GachaViewRules.results(raw),
+	})
+	UI.open("SnowGlobe")
+	local window = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GachaWindow")
+	window.showOdds(odds)
+end
+table.insert(SCENES, {
+	"SnowGlobe",
+	function()
+		snowGlobe(false)
+	end,
+})
+table.insert(SCENES, {
+	"SnowGlobeOdds",
+	function()
+		snowGlobe(true)
 	end,
 })
 

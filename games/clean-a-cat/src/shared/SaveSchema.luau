@@ -103,6 +103,13 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
+	-- (switch eventGacha, issue 2194; EventGachaRules) the snow globe rolls: { rolls, pity (rolls since the last
+	-- Legendary), shards }. Nil in a save that never rolled; an old server keeps it untouched.
+	bellsGacha: { [string]: any }?,
+	-- (issue 2235; ChristmasRules.cleanSources) where each owned Winter Bells item came from, by item id: "bells",
+	-- "present", "shards" or "robux". Nil in a save that never got one after this field; an item with no entry counts
+	-- as "bells". Only the server writes it. Robux items add no collection luck.
+	bellsSource: { [string]: string }?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
@@ -169,6 +176,9 @@ export type Save = {
 	playGifts: { day: number, seconds: number, got: number }?, -- (switch playGifts, issue 2060) today's playtime
 	-- gift ladder: the player's calendar day (SaveSchema.day), seconds played that day and gifts taken that day. Not in
 	-- a new save; nil until the switch is first on for it. Read with PlayGiftRules.clean.
+	stall: { window: number, bought: { string } }?, -- (switch townStall, issue 2050) the Travelling Stall's restock
+	-- window last bought in and the slots ("pet", "supply", "decor") bought in it; an older window is a restock. Not in
+	-- a new save; nil until the first buy. Read with TownStallRules.clean.
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.
