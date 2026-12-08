@@ -5988,7 +5988,8 @@ local function bells(open, gift, present)
 	})
 	if open then
 		UI.open("EventBooth")
-		local booth = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.EventBoothWindow")
+		local booth =
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.EventBoothWindow")
 		booth.arm("KnitScarf")
 	end
 end

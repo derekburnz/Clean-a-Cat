@@ -4,16 +4,20 @@ return function()
 	local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
 
 	describe("BellViewRules (christmasEvent, issue 2051)", function()
-		it("shows the pill only with the switch on, the event running and the bells sent", function()
-			expect(BellViewRules.pill(true, true, 120, 30, false, false).shown).to.equal(true)
-			expect(BellViewRules.pill(false, true, 120, 30, false, false).shown).to.equal(false)
-			expect(BellViewRules.pill(true, false, 120, 30, false, false).shown).to.equal(false)
-			expect(BellViewRules.pill(true, nil, 120, 30, false, false).shown).to.equal(false)
-			expect(BellViewRules.pill(true, true, nil, 30, false, false).shown).to.equal(false)
-		end)
+		it(
+			"shows the pill only with the switch on, the event running and the bells sent",
+			function()
+				expect(BellViewRules.pill(true, true, 120, 30, false, false).shown).to.equal(true)
+				expect(BellViewRules.pill(false, true, 120, 30, false, false).shown).to.equal(false)
+				expect(BellViewRules.pill(true, false, 120, 30, false, false).shown).to.equal(false)
+				expect(BellViewRules.pill(true, nil, 120, 30, false, false).shown).to.equal(false)
+				expect(BellViewRules.pill(true, true, nil, 30, false, false).shown).to.equal(false)
+			end
+		)
 
 		it("fills today's bar to the daily cap and shows the moon when full", function()
-			local half = BellViewRules.pill(true, true, 0, ChristmasRules.DAILY_CAP / 2, false, false)
+			local half =
+				BellViewRules.pill(true, true, 0, ChristmasRules.DAILY_CAP / 2, false, false)
 			expect(half.fill).to.equal(0.5)
 			expect(half.full).to.equal(false)
 			local full = BellViewRules.pill(true, true, 0, ChristmasRules.DAILY_CAP, false, false)

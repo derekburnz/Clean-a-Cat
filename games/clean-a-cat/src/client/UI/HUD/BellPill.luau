@@ -12,7 +12,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
-local BellViewRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellViewRules"))
+local BellViewRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))

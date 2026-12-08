@@ -109,7 +109,12 @@ local function box(name: string, parent: Instance): Frame
 	return f
 end
 
-local function row(parent: Instance, horizontal: boolean, gap: number, centre: boolean?): UIListLayout
+local function row(
+	parent: Instance,
+	horizontal: boolean,
+	gap: number,
+	centre: boolean?
+): UIListLayout
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = if horizontal
 		then Enum.FillDirection.Horizontal
@@ -198,7 +203,13 @@ local function buffChip(r: BellViewRules.Row, s: Sizes, parent: Instance, order:
 end
 
 -- One shop or present tile: the picture, the buff, then the price button, a tick when owned, or the present's gift.
-local function tile(r: BellViewRules.Row, s: Sizes, parent: Instance, order: number, present: boolean)
+local function tile(
+	r: BellViewRules.Row,
+	s: Sizes,
+	parent: Instance,
+	order: number,
+	present: boolean
+)
 	local fill = if present then PRESENT_FILL elseif r.pet then PET_FILL else TILE_FILL
 	local t = card(`Item_{r.id}`, parent, fill, order)
 	t.Size = UDim2.fromOffset(s.tile.X, s.tile.Y)

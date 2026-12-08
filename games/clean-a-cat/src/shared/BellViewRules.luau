@@ -75,7 +75,9 @@ export type Row = {
 
 -- "1,240": whole numbers with commas, 0 for anything else.
 function BellViewRules.format(value: unknown): string
-	local n = if type(value) == "number" and value == value and value > 0
+	local n = if type(value) == "number"
+			and value == value
+			and value > 0
 		then math.floor(math.min(value, 1e12))
 		else 0
 	local text = tostring(n)

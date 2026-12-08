@@ -215,14 +215,34 @@ local STAND_INS: { [string]: StandIn } = {
 	Moon = { glyph = "🌙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	BellsSantaHat = { glyph = "🎅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	BellsKnitScarf = { glyph = "🧣", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	BellsReindeerAntlers = { glyph = "🦌", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsReindeerAntlers = {
+		glyph = "🦌",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	BellsElfHat = { glyph = "🧝", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	BellsSnowflakeCollar = { glyph = "❄️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsSnowflakeCollar = {
+		glyph = "❄️",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	BellsWreath = { glyph = "💐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	BellsStringLights = { glyph = "💡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsStringLights = {
+		glyph = "💡",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	BellsSnowyRoof = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	BellsLitTree = { glyph = "🎄", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	BellsGingerbreadCounter = { glyph = "🍪", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsGingerbreadCounter = {
+		glyph = "🍪",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	BellsJingle = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
