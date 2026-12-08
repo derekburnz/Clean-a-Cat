@@ -571,6 +571,11 @@ function UI.setClawSource(source: () -> (Vector3?, number))
 	ShowHow.claws(source)
 end
 
+-- (hintOnCat, issue 2105) The point on the cat the wash step works on (ScrubController.hintSpot), for the hint.
+function UI.setHintSpot(source: () -> Vector3?)
+	ShowHow.spots(source)
+end
+
 -- (stepHint) Where the bow to drag is and where it goes (ScrubController.nextBow), for the hint's drag.
 function UI.setBowSource(source: () -> (Vector3?, Vector3?))
 	ShowHow.bows(source)
