@@ -16,7 +16,8 @@
 -- emitter's part moved at 10 Hz. Everything is put back when the switch goes off.
 --
 --   TownSky.snowRate(tier, less, still) -> number         pure: flakes a second
---   TownSky.outside(point, boxes) -> boolean              pure: the point is outside every box
+--   TownSky.insideBox(offset, size, margin) -> boolean    pure: the point is in the grown box
+--   TownSky.outside(point, boxes, margin) -> boolean      the point is outside every box
 --   TownSky.start(isOn)                                   binds once; isOn() reads townSky
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,15 +46,16 @@ end
 
 export type Box = { frame: CFrame, size: Vector3 }
 
--- Whether `point` (world) is outside every box. An empty list counts as outside only when there are no plots at all,
--- which the caller never asks (it needs the ring first).
+-- Whether a point `offset` from a box's middle (in the box's own axes) is within the box of `size` grown by `margin`
+-- on each side. Height is not counted.
+function TownSky.insideBox(offset: Vector3, size: Vector3, margin: number): boolean
+	return math.abs(offset.X) <= size.X / 2 + margin and math.abs(offset.Z) <= size.Z / 2 + margin
+end
+
+-- Whether `point` (world) is outside every box.
 function TownSky.outside(point: Vector3, boxes: { Box }, margin: number): boolean
 	for _, box in boxes do
-		local offset = box.frame:PointToObjectSpace(point)
-		if
-			math.abs(offset.X) <= box.size.X / 2 + margin
-			and math.abs(offset.Z) <= box.size.Z / 2 + margin
-		then
+		if TownSky.insideBox(box.frame:PointToObjectSpace(point), box.size, margin) then
 			return false
 		end
 	end
