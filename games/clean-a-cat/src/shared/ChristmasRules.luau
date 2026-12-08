@@ -7,6 +7,11 @@
 -- They are never sold. The shop (ITEMS) sells for bells only, nothing random. On days PRESENT_DAYS of play in the
 -- event a free present waits at the booth. After FINISH, left over bells turn into coins at COINS_PER_BELL, once.
 -- Pure, so tests/specs/ChristmasRules.spec.luau covers it.
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Products = require(script.Parent:WaitForChild("Products"))
+
 local ChristmasRules = {}
 
 ChristmasRules.FLAG = "christmasEvent"
@@ -15,6 +20,10 @@ ChristmasRules.BOOTH_FLAG = "eventBooth"
 ChristmasRules.START = 1797105600 -- Sat 2026-12-12 20:00 UTC
 ChristmasRules.FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC
 ChristmasRules.FINISH_TEXT = "Ends Jan 4"
+-- Dev test clock (issue 2226): the Workspace attribute holds seconds added to the clock. Honoured only in Studio or
+-- on the dev experience, never on live. Set on the server (command bar in Studio, or the dev place file), never
+-- by a client, so no remote is involved.
+ChristmasRules.SHIFT_ATTRIBUTE = "EventClockShift"
 
 -- Workspace attribute: true while the event runs (switch on and inside the dates), for the town's dressing and
 -- Motion-FX's snow. Player attribute BELLS_ATTRIBUTE: the player's bells; EARNED_ATTRIBUTE: bells earned today.
@@ -85,6 +94,37 @@ local DAY = 86400
 
 function ChristmasRules.dayOf(now: number): number
 	return now // DAY
+end
+
+-- `base` moved by the shift `raw`, only when `isStudio` or `gameId` is the dev experience. A value that is not a
+-- finite number is ignored. Pure, for the specs.
+function ChristmasRules.shifted(
+	base: number,
+	raw: unknown,
+	gameId: number,
+	devGameId: number,
+	isStudio: boolean
+): number
+	local allowed = isStudio or (devGameId ~= 0 and gameId == devGameId)
+	if not allowed or type(raw) ~= "number" then
+		return base
+	end
+	local shift = raw :: number
+	if shift ~= shift or shift == math.huge or shift == -math.huge then
+		return base
+	end
+	return base + math.floor(shift)
+end
+
+-- The event clock for services: os.time() plus the dev test shift (never on live).
+function ChristmasRules.now(): number
+	return ChristmasRules.shifted(
+		os.time(),
+		Workspace:GetAttribute(ChristmasRules.SHIFT_ATTRIBUTE),
+		Products.currentGame(),
+		Products.DEV_GAME_ID,
+		RunService:IsStudio()
+	)
 end
 
 -- Whether the event runs at `now` with the switch `on`.

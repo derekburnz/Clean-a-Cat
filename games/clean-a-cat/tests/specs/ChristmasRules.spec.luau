@@ -5,6 +5,18 @@ return function()
 	local PerkRules = require(game:GetService("ReplicatedStorage").Shared.PerkRules)
 
 	describe("ChristmasRules (christmasEvent, issue 2051)", function()
+		it("shifts the clock on dev and in Studio only, and ignores bad values (issue 2226)", function()
+			local live, dev = 111, 222
+			expect(ChristmasRules.shifted(1000, 500, live, dev, false)).to.equal(1000)
+			expect(ChristmasRules.shifted(1000, 500, dev, dev, false)).to.equal(1500)
+			expect(ChristmasRules.shifted(1000, 500, live, dev, true)).to.equal(1500)
+			expect(ChristmasRules.shifted(1000, "500", dev, dev, false)).to.equal(1000)
+			expect(ChristmasRules.shifted(1000, nil, dev, dev, true)).to.equal(1000)
+			expect(ChristmasRules.shifted(1000, 0 / 0, dev, dev, true)).to.equal(1000)
+			expect(ChristmasRules.shifted(1000, math.huge, dev, dev, true)).to.equal(1000)
+			expect(ChristmasRules.shifted(1000, 5, 0, 0, false)).to.equal(1000)
+		end)
+
 		it("ships behind a switch that starts off", function()
 			expect(table.find(LiveFlags.KEYS, ChristmasRules.FLAG)).to.be.ok()
 			expect(LiveFlags.OFF_BY_DEFAULT[ChristmasRules.FLAG]).to.equal(true)
