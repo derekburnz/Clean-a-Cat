@@ -223,9 +223,9 @@ local function begin(instance: Instance)
 	-- path and the first turn is to the first point, not through a wall
 	local points = WalkRules.route(
 		from.Position,
-		figure:GetAttribute(WalkRules.JOIN_ATTRIBUTE),
-		figure:GetAttribute(WalkRules.KERB_ATTRIBUTE),
-		figure:GetAttribute(WalkRules.VIA_ATTRIBUTE),
+		WalkRules.point(figure:GetAttribute(WalkRules.JOIN_ATTRIBUTE)),
+		WalkRules.point(figure:GetAttribute(WalkRules.KERB_ATTRIBUTE)),
+		WalkRules.point(figure:GetAttribute(WalkRules.VIA_ATTRIBUTE)),
 		mat.Position
 	)
 	local route: { Vector3 }? = if #points > 2 then points else nil

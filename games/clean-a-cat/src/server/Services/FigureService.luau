@@ -425,9 +425,9 @@ end
 local function routeOf(figure: Instance, from: Vector3, mat: Vector3): { Vector3 }
 	return WalkRules.route(
 		from,
-		figure:GetAttribute(WalkRules.JOIN_ATTRIBUTE),
-		figure:GetAttribute(WalkRules.KERB_ATTRIBUTE),
-		figure:GetAttribute(WalkRules.VIA_ATTRIBUTE),
+		WalkRules.point(figure:GetAttribute(WalkRules.JOIN_ATTRIBUTE)),
+		WalkRules.point(figure:GetAttribute(WalkRules.KERB_ATTRIBUTE)),
+		WalkRules.point(figure:GetAttribute(WalkRules.VIA_ATTRIBUTE)),
 		mat
 	)
 end

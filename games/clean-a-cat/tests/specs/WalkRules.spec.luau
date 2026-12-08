@@ -284,10 +284,10 @@ return function()
 		end
 
 		it(
-			"goes through the path's end, the pavement and the doorway in that order, skipping what is not set",
+			"goes through the path's end, the pavement and the doorway in that order, leaving out what is nil",
 			function()
 				local from, to = Vector3.new(0, 0, 0), Vector3.new(0, 0, 40)
-				local points = WalkRules.route(from, Vector3.new(10, 0, 0), nil, "x", to)
+				local points = WalkRules.route(from, Vector3.new(10, 0, 0), nil, nil, to)
 				expect(#points).to.equal(3)
 				expect(points[2]).to.equal(Vector3.new(10, 0, 0))
 				expect(#WalkRules.route(from, nil, nil, nil, to)).to.equal(2)

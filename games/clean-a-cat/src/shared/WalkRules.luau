@@ -276,24 +276,29 @@ end
 WalkRules.JOIN_ATTRIBUTE = "WalkJoin" -- Vector3: where the garden path meets the ring, or no attribute
 WalkRules.KERB_ATTRIBUTE = "WalkKerb" -- Vector3: the spa's pavement, walked after the path, or no attribute
 
--- The points of a walk from `from` to `to` through the attributes' values `join`, `kerb` and `via`, in that order;
--- a value that is not a Vector3 is left out.
+-- An attribute's value as a point of the walk: the Vector3, or nil for anything else.
+function WalkRules.point(value: unknown): Vector3?
+	return if typeof(value) == "Vector3" then value :: Vector3 else nil
+end
+
+-- The points of a walk from `from` to `to` through `join`, `kerb` and `via`, in that order, leaving out what is nil.
 function WalkRules.route(
 	from: Vector3,
-	join: unknown,
-	kerb: unknown,
-	via: unknown,
+	join: Vector3?,
+	kerb: Vector3?,
+	via: Vector3?,
 	to: Vector3
 ): { Vector3 }
 	local points = { from }
-	local function add(point: unknown)
-		if typeof(point) == "Vector3" then
-			table.insert(points, point :: Vector3)
-		end
+	if join then
+		table.insert(points, join)
 	end
-	add(join)
-	add(kerb)
-	add(via)
+	if kerb then
+		table.insert(points, kerb)
+	end
+	if via then
+		table.insert(points, via)
+	end
 	table.insert(points, to)
 	return points
 end
