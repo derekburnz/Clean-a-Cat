@@ -8,8 +8,8 @@
 --   ProfileCard.isOpen()        true while the card shows
 --
 -- At the top: the player's own avatar face in a gold ring and their display name (nothing about anyone else), with
--- the All time and This week tabs at the right. Under it a grid of coloured tiles, each a round picture, a small label
--- and a big outlined number. The pictures carry the meaning; the label is for those who read. Only the X closes it,
+-- the All time and This week tabs at the right. Under it a grid of coloured tiles, each a round picture at the top, a big
+-- outlined number and a small label under it. The pictures carry the meaning; the label is for those who read. Only the X closes it,
 -- and it never opens by itself. The UI never fires a remote: ProfileController asks the server when the card opens.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,7 +46,7 @@ local SIZES = {
 		tabW = 168,
 		tabH = 52,
 		tabText = 24,
-		tileH = 124,
+		tileH = 136, -- 6 + icon + 2 + number + 2, then the label's line and 2
 		icon = 54,
 		label = 18,
 		number = 40,
@@ -56,18 +56,37 @@ local SIZES = {
 		band = 56,
 		title = 32,
 		badge = 80,
-		pad = 10,
+		pad = 8,
 		gap = 8,
-		head = 66,
+		head = 60,
 		face = 54,
 		name = 28,
 		tabW = 140,
 		tabH = 48,
 		tabText = 20,
-		tileH = 92,
-		icon = 42,
+		tileH = 98,
+		icon = 36,
 		label = 16,
-		number = 30,
+		number = 28,
+	},
+	-- a very short screen (Kit.screenScale's tiny, 705 x 338): smaller tiles, so the X stays clear of the coin pill
+	tiny = {
+		width = 720,
+		band = 46,
+		title = 28,
+		badge = 68,
+		pad = 6,
+		gap = 6,
+		head = 56,
+		face = 44,
+		name = 26,
+		tabW = 136,
+		tabH = 44,
+		tabText = 20,
+		tileH = 82,
+		icon = 30,
+		label = 15,
+		number = 24,
 	},
 }
 type Sizes = typeof(SIZES.full)
@@ -126,9 +145,10 @@ local function drawTile(t: ProfileRules.Tile, index: number, s: Sizes, parent: I
 	Kit.corner(tile, UDim.new(0, 18))
 	Kit.stroke(tile, 3).Color = Kit.INK
 
-	-- the round picture at the top left, on a white disc with an ink rim
+	-- the round picture at the top middle, on a white disc with an ink rim
 	local disc = frame("Disc", tile)
-	disc.Position = UDim2.fromOffset(8, 8)
+	disc.AnchorPoint = Vector2.new(0.5, 0)
+	disc.Position = UDim2.new(0.5, 0, 0, 6)
 	disc.Size = UDim2.fromOffset(s.icon, s.icon)
 	disc.BackgroundTransparency = 0
 	disc.BackgroundColor3 = Kit.WHITE
@@ -145,12 +165,11 @@ local function drawTile(t: ProfileRules.Tile, index: number, s: Sizes, parent: I
 	label.BackgroundTransparency = 1
 	label.Font = Kit.FONT
 	label.TextColor3 = Kit.WHITE
-	label.TextXAlignment = Enum.TextXAlignment.Right
 	label.TextYAlignment = Enum.TextYAlignment.Center
 	label.Text = t.label
-	label.AnchorPoint = Vector2.new(1, 0)
-	label.Position = UDim2.new(1, -10, 0, 8)
-	label.Size = UDim2.new(1, -(s.icon + 22), 0, s.label + 8)
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	label.Position = UDim2.new(0.5, 0, 1, -2)
+	label.Size = UDim2.new(1, -10, 0, s.label + 6)
 	Kit.stroke(label, 2).Color = Kit.INK
 	label.Parent = tile
 	Kit.shrinkToFit(label, s.label)
@@ -162,9 +181,9 @@ local function drawTile(t: ProfileRules.Tile, index: number, s: Sizes, parent: I
 	number.TextColor3 = Kit.WHITE
 	local shown = view
 	number.Text = if shown then ProfileRules.text(t.key, (shown :: any)[tab][t.key] or 0) else "..."
-	number.AnchorPoint = Vector2.new(0.5, 1)
-	number.Position = UDim2.new(0.5, 0, 1, -8)
-	number.Size = UDim2.new(1, -16, 0, s.number + 6)
+	number.AnchorPoint = Vector2.new(0.5, 0)
+	number.Position = UDim2.new(0.5, 0, 0, 6 + s.icon + 2)
+	number.Size = UDim2.new(1, -12, 0, s.number + 2)
 	Kit.stroke(number, 3).Color = Kit.INK
 	number.Parent = tile
 	Kit.shrinkToFit(number, s.number)
@@ -191,8 +210,8 @@ local function draw(p: Parts)
 	if not p.window.layer.Visible then
 		return
 	end
-	local scale, short = Kit.screenScale()
-	local s: Sizes = if short then SIZES.short else SIZES.full
+	local scale, short, tiny = Kit.screenScale()
+	local s: Sizes = if tiny then SIZES.tiny elseif short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	local pad = UDim.new(0, s.pad)
@@ -200,7 +219,7 @@ local function draw(p: Parts)
 		pad, pad, pad, pad
 
 	-- the head: face, name, tabs
-	local headH = math.max(s.head, tapSize(s.tabH) + 16)
+	local headH = math.max(s.head, tapSize(s.tabH) + 2 * s.pad)
 	p.head.Size = UDim2.new(1, 0, 0, headH)
 	p.ring.Size = UDim2.fromOffset(s.face, s.face)
 	p.ring.Position = UDim2.new(0, 10, 0.5, 0)
