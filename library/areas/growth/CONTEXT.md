@@ -21,7 +21,7 @@ Do NOT load: code, other areas' folders, playbooks the ask does not need.
 
 ## Process
 1. Write thresholds before any test or read, never after.
-2. Save every read as a file (`reads-<date>/` here, or the shared folder `growth/` when it holds our own numbers), then send the coordinator the answer first and the two or three numbers behind it.
+2. Save every read as a file (`reads-<date>/` here, or the shared folder `work/<issue>-<name>/` when it holds our own numbers), then send the coordinator the answer first and the two or three numbers behind it.
 3. A change the numbers call for becomes a `design` issue with the number that motivates it.
 
 ## Go-live list

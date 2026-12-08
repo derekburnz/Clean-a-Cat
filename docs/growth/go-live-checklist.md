@@ -30,7 +30,7 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 | Private servers: price set once | Derek | A later change cancels every active private server. Plus subscribers get access without paying. |
 | Notification string and experience secret on live | Gameplay-Engineer | Live only on Derek's word. A live `notify-key` install or string needs `owner_go_ahead` (since PR 1482); `action: check` needs none. `longBuildOffer`, `notifyAsk` and `pillBell` wait on this. |
 | Maturity questionnaire | Derek | Must be in before `crateShop` goes on live; it declares the paid random items. Answers: `docs/growth/maturity-questionnaire-answers.md`. |
-| Store icon, thumbnails, alternate icon E | Derek drags them in by hand | No key route works for the page art (checked 2026-11-26). Files: `Growth-Agent/store-page-uploads/` in the shared folder (all gate-passed; its README gives the slots and order, see `docs/growth/store-page-readiness.md`). |
+| Store icon, thumbnails, alternate icon E | Derek drags them in by hand | No key route works for the page art (checked 2026-11-26). Files: `work/store-page-uploads/` in the shared folder (all gate-passed; its README gives the slots and order, see `docs/growth/store-page-readiness.md`). |
 | Live `store-setup` run with `confirm` yes | Gameplay-Engineer | Needs `owner_go_ahead` (since PR 1482); `action: list` and a run without `confirm` yes only print the plan. |
 | Store description with "cat spa" | Gameplay-Engineer by key, read back (issue 892), or Derek | Re-read the saved text: long text can save short. |
 | Game links (group, socials), no secrets in any text | Derek | |

@@ -6,7 +6,7 @@
 - Group Creampuff Games: 107520049. Every upload is group owned.
 - Switch stores: dev game `CleanACat_Flags`, Studio `CleanACat_Flags_dev`.
 - Player feedback: DataStore `Feedback_v1`, one key per UTC day, no names or ids; read by the feedback workflow (PR 2067).
-- Upload id lists from the image gate: shared folder `review-qa/upload-ids-*.txt` (older lists in `Review-QA-Agent/` until Sync-Agent moves them).
+- Upload id lists from the image gate: shared folder `archive/review-qa/upload-ids-*.txt`.
 
 ## Secrets (names only)
 

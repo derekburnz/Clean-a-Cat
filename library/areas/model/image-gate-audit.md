@@ -16,7 +16,7 @@ Each image is checked at 48 px, at 24 px and as a black silhouette. **No uploads
 
 Audio uploads were skipped. Game passes and products have no images.
 
-Every image appears on the sheets in the shared files under Model-Agent/image-gate-audit/:
+Every image appears on the sheets in the shared files under archive/model/image-gate-audit/ in the shared folder:
 - sheet-1.png to sheet-7.png: each image at 96, 48 and 24 px, then as a silhouette at 48 and 24 px.
 - store-thumbnails.png
 
