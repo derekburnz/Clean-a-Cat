@@ -24,6 +24,17 @@ return function()
 			end
 		)
 
+		it("knows every shop pet as a pet kind that no crate rolls (issue 2148)", function()
+			local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
+			for _, item in ChristmasRules.ITEMS do
+				if item.kind == "pet" then
+					expect(CrateRules.rarityOf(item.id)).to.be.ok()
+					expect(CrateRules.GIFT_PETS[item.id]).to.be.ok()
+				end
+			end
+			expect(CrateRules.rarityOf("Jingle")).to.equal("Epic")
+		end)
+
 		it("sells everything for 9,100 bells, nothing for Robux and nothing random", function()
 			local total = 0
 			for _, item in ChristmasRules.ITEMS do
