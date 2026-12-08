@@ -1,6 +1,6 @@
 # Street board: what's new and thank you for the ideas
 
-Issue 1767 (with 1809). Spec: Design-Agent. Build: Gameplay-Engineer. Model: `CleanACat_Prop_IdeasBoard` (Model-Agent, on main; its part `Screen` takes the SurfaceGui). Switches, off by default (rule 16): `streetBoard`, and `boardNext` for the next update line (after launch only).
+Issue 1767 (with 1809). Spec: Design-Agent. Build: Gameplay-Engineer. Model: `CleanACat_Prop_IdeasBoard` (Model-Agent, on main; its part `Screen` takes the SurfaceGui). Switches, off by default (rule 16): `streetBoard`, `boardNames` (player names, off at launch) and `boardNext` for the next update line (after launch only).
 
 Derek's words (2026-12-04):
 > can also add a thank you for ideas/update board outside the spa's in the streets
