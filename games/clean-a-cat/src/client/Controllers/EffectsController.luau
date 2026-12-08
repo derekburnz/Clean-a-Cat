@@ -349,7 +349,13 @@ function EffectsController.Start()
 							end,
 						}
 						else nil
-					BuildMoment.play(build, Layout.STATIONS_FOLDER, show)
+					-- (switch buildDrop, issue 2277) the drop version: a blue outline, pieces fall in, the builder works round
+					BuildMoment.play(
+						build,
+						Layout.STATIONS_FOLDER,
+						show,
+						LiveFlags.isOn(BuildMoment.DROP_FLAG)
+					)
 				end
 				if LiveFlags.isOn(CHEER_FLAG) then
 					BuildCheer.play(build, Layout.STATIONS_FOLDER)
