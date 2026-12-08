@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
@@ -108,11 +109,66 @@ local function reportWashScrubbed()
 		end)
 end
 
-function FunnelController.Init(_controllers: { [string]: any }) end
+-- (washFunnelV2, issue 2155) The wash steps only this device sees, for wash_v2: foamed and rinsed when the lather or
+-- rinse bar fills (ScrubController.meterChanged, switch washMeter), recap_closed when the recap card closes. Each
+-- once per bar: a bar that fills again in the same wash (a shake holds it full) is not sent twice. The server keeps
+-- a report only once its own scrub (or pay) is in the try.
+local BAR_STEPS: { [string]: string } = { lather = "foamed", rinse = "rinsed" }
+local scrub: any = nil
+local recap: any = nil
+
+local function reportWashV2()
+	local sentBar: { [string]: boolean } = {}
+	if scrub then
+		scrub.meterChanged:Connect(function(fill: number?, step: string?)
+			if step == "scrub" then
+				sentBar = {} -- a new cat's scrub: its bars may report again
+				return
+			end
+			local name = if step then BAR_STEPS[step] else nil
+			if name and fill and fill >= 1 and not sentBar[name] then
+				sentBar[name] = true
+				Remotes.event("ReportStep"):FireServer(TelemetryRules.WASH_V2, name)
+			end
+		end)
+	end
+	if recap then
+		recap.closed:Connect(function()
+			Remotes.event("ReportStep"):FireServer(TelemetryRules.WASH_V2, "recap_closed")
+		end)
+	end
+end
+
+-- (starterFunnel, issue 2155) starter_v1's info_viewed: the pack's window still open STARTER_INFO_SECONDS after it
+-- opened, so the cards were read. Once a session; the server logs it once per save, after pack_opened.
+local function reportStarterInfo()
+	local sent = false
+	local openedAt = 0
+	UI.onOpened(function(name: string)
+		if name ~= StarterViewRules.WINDOW or sent then
+			return
+		end
+		local at = os.clock()
+		openedAt = at
+		task.delay(TelemetryRules.STARTER_INFO_SECONDS, function()
+			if not sent and openedAt == at and UI.isOpen(StarterViewRules.WINDOW) then
+				sent = true
+				Remotes.event("ReportStep"):FireServer("starter_info")
+			end
+		end)
+	end)
+end
+
+function FunnelController.Init(controllers: { [string]: any })
+	scrub = controllers.ScrubController
+	recap = controllers.RecapController
+end
 
 function FunnelController.Start()
 	task.spawn(reportWashClean)
 	task.spawn(reportWashScrubbed)
+	reportWashV2()
+	reportStarterInfo()
 	UI.onShopUse(function(use: string)
 		Remotes.event("ReportStep"):FireServer("shop", use)
 	end)

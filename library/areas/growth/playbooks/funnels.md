@@ -57,7 +57,17 @@ Four more tabs, each behind its own switch (off by default, on in dev by itself)
 | `starter_v1` | `starterFunnel` | once per save | 1 ad_seen, 2 pack_opened, 3 prompt_shown, 4 bought | 1 device | ad_seen to pack_opened is the button, pack_opened to prompt_shown the window and its price. Only saves that saw the button after the switch went on are in it. |
 | `return_v1` | `returnFunnel` | once per brand new save | 1 first_session, 2 day_2, 3 checkin_day_2, 4 day_3, 5 day_7 | 1 device | Day steps are exact UTC days after the first join (days 1, 2 and 6); a day with no visit is not a step. Compare with the Retention page. Only saves created after the switch went on are in it. |
 
-Left for a gameplay issue (needs a server hook): the wash's own steps (first stroke, each wash step, bow, photo, recap closed), the build step `build_collected` and `info_viewed` for the pack. Adding any of them changes a tab, so it becomes `wash_v2` or `return_v2`; the old tab keeps its data.
+`starter_v1` also has `info_viewed` at step 3 (issue 2155): the pack's window stayed open 3 seconds. It went in before the tab went live, so the name stayed; dev rows from before have prompt_shown at 3.
+
+## wash_v2 and return_v2 (issue 2155)
+The same tries as `wash_v1` and `return_v1` with the steps those could not see. v1 stays on next to v2 for a week, then the v1 switches may go off; the old tabs keep their data. The server steps come from where `SpaService` and `BuildService` already check the step (`Telemetry.hook`); the client reports only what is a look on its device (`ReportStep("wash_v2", foamed, rinsed or recap_closed)`), and the server keeps those only after its own scrub (or pay) is in the try. A step logs only if it is later than the try's last one.
+
+| Tab | Switch | Runs | Steps in order | Fields | How to read it |
+|---|---|---|---|---|---|
+| `wash_v2` | `washFunnelV2` | once per customer cat | 1 picked, 2 in_tub, 3 scrubbed, 4 foamed, 5 rinsed, 6 brushed, 7 bow_tied, 8 photo_taken, 9 paid, 10 recap_closed | 1 device, 2 first_session or later_session | The biggest drop between two steps is the wash step that loses players. foamed and rinsed need `washMeter` and `foamSplit` on (they come from the bars); with either off they are skipped and brushed follows scrubbed. recap_closed needs `recapCard`. Claws and perfume are left out: only some cats have them. |
+| `return_v2` | `returnFunnelV2` | once per brand new save | 1 first_session, 2 day_2, 3 checkin_day_2, 4 build_collected, 5 day_3, 6 day_7 | 1 device | build_collected is the first build collected from its pill on a later UTC day than the first join (switch `buildTrack`), so it reads as "came back for the build". Compare build_collected with day_3: a save that collected a build and came back on day 3 is the long build doing its job. Only saves created after the switch went on are in it. |
+
+Creator Hub: Analytics > Funnels, pick the tab by name, about a day late; View Events shows raw steps sooner. Read by device first, then first_session against later_session for wash_v2.
 
 ## Reading a funnel
 - Read by device. A step that is fine on a computer can lose a third of phone players.

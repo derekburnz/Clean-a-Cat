@@ -561,6 +561,8 @@ LiveFlags.KEYS = {
 	"shopFunnel", -- the shop_v1 funnel tab, one try per Shop visit: shop_opened, tab_viewed, item_info, prompt_shown, bought (FunnelService, FunnelController, issue 2153); analytics only; off by default
 	"starterFunnel", -- the starter_v1 funnel tab, once per save: ad_seen, pack_opened, prompt_shown, bought (FunnelService, issue 2153); analytics only; off by default
 	"returnFunnel", -- the return_v1 funnel tab, once per new save: first_session, day_2, checkin_day_2, day_3, day_7 (FunnelService, issue 2153); analytics only; off by default
+	"washFunnelV2", -- the wash_v2 funnel tab, one try per customer cat: picked, in_tub, scrubbed, foamed, rinsed, brushed, bow_tied, photo_taken, paid, recap_closed (FunnelService, FunnelController, issue 2155); analytics only; off by default
+	"returnFunnelV2", -- the return_v2 funnel tab, once per new save: first_session, day_2, checkin_day_2, build_collected, day_3, day_7 (FunnelService, issue 2155); analytics only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1093,6 +1095,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	shopFunnel = true,
 	starterFunnel = true,
 	returnFunnel = true,
+	washFunnelV2 = true,
+	returnFunnelV2 = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
