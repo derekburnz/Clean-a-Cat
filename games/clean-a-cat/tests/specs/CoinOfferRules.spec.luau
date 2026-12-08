@@ -37,7 +37,7 @@ end
 
 local ON = only("coinOffer", "passes", "coinLadder")
 local SALE = only("coinOffer", "passes", "coinLadder", "launchSale")
-local PRICES = prices({ DoubleCoins = 10, TripleCoins = 50, SecondBuilder = 149 })
+local PRICES = prices({ DoubleCoins = 10, TripleCoins = 19, SecondBuilder = 149 })
 
 return function()
 	describe("CoinOfferRules", function()
@@ -82,12 +82,14 @@ return function()
 			function()
 				local offer =
 					CoinOfferRules.offer(PRICES, owning(), SALE, true) :: CoinOfferRules.Offer
-				expect(offer.was).to.equal(SaleRules.REGULAR_PASSES.DoubleCoins)
-				expect(CoinOfferRules.says(offer)).to.equal("2x Coins: 10 Robux instead of 50")
-				local full = prices({ DoubleCoins = 50, TripleCoins = 100 })
+				expect(offer.was).to.equal(nil) -- 2x Coins at 10 is its regular price: nothing struck
+				local third = CoinOfferRules.offer(PRICES, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
+				expect(third.was).to.equal(SaleRules.REGULAR_PASSES.TripleCoins)
+				expect(CoinOfferRules.says(third)).to.equal("3x Coins: 19 Robux instead of 39")
+				local full = prices({ DoubleCoins = 10, TripleCoins = 39 })
 				local plain =
-					CoinOfferRules.offer(full, owning(), SALE, true) :: CoinOfferRules.Offer
-				expect(plain.price).to.equal(50)
+					CoinOfferRules.offer(full, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
+				expect(plain.price).to.equal(39)
 				expect(plain.was).to.equal(nil)
 			end
 		)
@@ -97,8 +99,8 @@ return function()
 				CoinOfferRules.offer(PRICES, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
 			expect(next.key).to.equal("TripleCoins")
 			expect(next.title).to.equal("3x Coins")
-			expect(next.price).to.equal(50)
-			expect(next.was).to.equal(100)
+			expect(next.price).to.equal(19)
+			expect(next.was).to.equal(39)
 			expect(CoinOfferRules.offer(PRICES, owning("DoubleCoins", "TripleCoins"), SALE, true)).to.equal(
 				nil
 			)

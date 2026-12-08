@@ -301,4 +301,214 @@ return function()
 			)
 		end)
 	end)
+
+	describe(
+		"TelemetryRules onboarding_v3 and playtime_v3 (cleanFunnels, issues 2356 and 2304)",
+		function()
+			-- The frozen list: Roblox funnel steps cannot be renamed once live has logged them, so any change here means a
+			-- new funnel name (onboarding_v4), never an edit of this snapshot.
+			local SNAPSHOT = {
+				"joined",
+				"loaded",
+				"truck_arrived",
+				"box_landed",
+				"box_opened",
+				"kitten_out",
+				"suds_picked_up",
+				"suds_in_tub",
+				"suds_first_scrub",
+				"suds_mud_off",
+				"suds_brushed",
+				"suds_photo",
+				"suds_named",
+				"spa_opened",
+				"customer_at_door",
+				"cat_taken",
+				"cat_in_tub",
+				"cat_mud_off",
+				"cat_foamed",
+				"cat_rinsed",
+				"cat_brushed",
+				"cat_bow",
+				"cat_photo",
+				"first_coins",
+				"first_recap_closed",
+				"helper_hired",
+				"play_gift_opened",
+				"first_tool_bought",
+				"second_tub",
+				"checkin_claimed",
+				"visitor_cat_washed",
+				"crate_opened",
+				"pet_with_helper",
+				"waiting_chairs",
+				"wood_counter",
+				"index_reward",
+				"jo_level_2",
+				"spa_tier_2_started",
+				"spa_tier_2",
+				"third_tub_started",
+				"cat_hotel",
+				"sam_hired",
+				"pets_fused",
+				"spa_tier_3_started",
+				"spa_tier_3",
+				"fourth_tub_started",
+				"garden_started",
+			}
+
+			local function names(): { string }
+				local out = {}
+				for _, rule in TelemetryRules.ONBOARDING_V3_STEPS do
+					table.insert(out, rule.name)
+				end
+				return out
+			end
+
+			it(
+				"matches the frozen step list, each name valid and once, under Roblox's 100",
+				function()
+					expect(names()).to.deepEqual(SNAPSHOT)
+					expect(TelemetryRules.ONBOARDING_V3_COUNT).to.equal(47)
+					expect(TelemetryRules.ONBOARDING_V3_COUNT < 60).to.equal(true)
+					local seen: { [string]: boolean } = {}
+					for step, name in SNAPSHOT do
+						expect(TelemetryRules.validName(name)).to.equal(true)
+						expect(seen[name]).to.equal(nil)
+						seen[name] = true
+						expect(TelemetryRules.v3StepNumber(name)).to.equal(step)
+					end
+					expect(TelemetryRules.ONBOARDING_V3_STEPS[TelemetryRules.V3_TUTORIAL].name).to.equal(
+						"first_recap_closed"
+					)
+				end
+			)
+
+			it("gives every fact step a check and every moment step a moment", function()
+				local facts = TelemetryRules.v3Facts({
+					suds = 0,
+					stars = 0,
+					tools = {},
+					bows = {},
+					stations = {},
+					workers = {},
+					pets = {},
+					funnel = {},
+				}, {}, true, { box = 1, done = 2 })
+				for _, rule in TelemetryRules.ONBOARDING_V3_STEPS do
+					if rule.kind == "fact" then
+						if rule.name ~= "joined" then
+							expect(facts[rule.name]).to.equal(false)
+						end
+					else
+						expect(rule.moment).to.be.a("string")
+					end
+				end
+			end)
+
+			it("logs joined, then fills every step up to the furthest fact that holds", function()
+				expect(TelemetryRules.v3Due(0, { joined = true })).to.deepEqual({ 1 })
+				-- the box opened with no client report: loaded, truck_arrived and box_landed are filled in with it
+				expect(TelemetryRules.v3Due(1, { joined = true, box_opened = true })).to.deepEqual({
+					2,
+					3,
+					4,
+					5,
+				})
+				expect(TelemetryRules.v3Due(5, { box_opened = true })).to.deepEqual({})
+			end)
+
+			it("counts a moment only where the save stands", function()
+				-- the truck before loaded: loaded is filled in
+				expect(TelemetryRules.v3Due(1, {}, "truck_arrived", true)).to.deepEqual({ 2, 3 })
+				-- loaded late, after truck_arrived: nothing
+				expect(TelemetryRules.v3Due(3, {}, "loaded", true)).to.deepEqual({})
+				-- the kitten's scrub at his step, and the first customer's at theirs
+				expect(TelemetryRules.v3Due(9, {}, "scrubbed", false)).to.deepEqual({ 10 })
+				expect(TelemetryRules.v3Due(17, {}, "scrubbed", false)).to.deepEqual({ 18 })
+				-- a server moment passes client steps no device reported (no foam bar): cat_brushed fills 19 and 20
+				expect(TelemetryRules.v3Due(18, {}, "brushed", false)).to.deepEqual({ 19, 20, 21 })
+				-- a moment never passes a fact step: a second cat's scrub after first_coins counts nowhere
+				expect(TelemetryRules.v3Due(25, {}, "scrubbed", false)).to.deepEqual({})
+				expect(TelemetryRules.v3Due(7, {}, "scrubbed", false)).to.deepEqual({})
+				-- the same recap moment is spa_opened for Suds and first_recap_closed for the first customer
+				expect(TelemetryRules.v3Due(13, {}, "recap_closed", true)).to.deepEqual({ 14 })
+				expect(TelemetryRules.v3Due(24, {}, "recap_closed", true)).to.deepEqual({ 25 })
+			end)
+
+			it("never lets a client report pass a server step", function()
+				-- at spa_opened, a made up foam report cannot skip the server's customer steps
+				expect(TelemetryRules.v3Due(14, {}, "foamed", true)).to.deepEqual({})
+				-- after the server's scrub it counts
+				expect(TelemetryRules.v3Due(18, {}, "foamed", true)).to.deepEqual({ 19 })
+				-- a client cannot claim a server moment's name either
+				expect(TelemetryRules.v3Due(9, {}, "scrubbed", true)).to.deepEqual({})
+			end)
+
+			it("reads the path facts off the save, in tuning 11c's order", function()
+				local facts = TelemetryRules.v3Facts({
+					suds = 2,
+					stars = 3,
+					tools = { BubbleSoap = true },
+					bows = {},
+					stations = { SecondTub = true },
+					workers = { Jo = { level = 1 } },
+					pets = {},
+					funnel = {},
+				}, { hireJo = true, playGift = true, secondTub = true }, nil, {
+					box = 1,
+					done = 2,
+				})
+				expect(facts.suds_named).to.equal(true)
+				expect(facts.suds_in_tub).to.equal(true)
+				expect(facts.first_coins).to.equal(true)
+				expect(facts.second_tub).to.equal(true)
+				expect(facts.crate_opened).to.equal(false)
+				expect(TelemetryRules.v3Due(25, facts)).to.deepEqual({ 26, 27, 28, 29 })
+				-- the box still waits (SudsBox true): he is not in the tub
+				local boxed = TelemetryRules.v3Facts({
+					suds = 1,
+					stars = 0,
+					tools = {},
+					bows = {},
+					stations = {},
+					workers = {},
+					pets = {},
+					funnel = { [TelemetryRules.V3_VISITOR] = true },
+				}, {}, false, { box = 1, done = 2 })
+				expect(boxed.box_opened).to.equal(true)
+				expect(boxed.suds_in_tub).to.equal(false)
+				expect(boxed.visitor_cat_washed).to.equal(true)
+			end)
+
+			it("names the last onboarding_v3 step reached", function()
+				local step, name = TelemetryRules.lastStepV3({})
+				expect(step).to.equal(0)
+				expect(name).to.equal("none")
+				step, name = TelemetryRules.lastStepV3({
+					["onboarding_v3:1"] = true,
+					["onboarding_v3:14"] = true,
+					["onboarding_v2:20"] = true,
+				})
+				expect(step).to.equal(14)
+				expect(name).to.equal("spa_opened")
+			end)
+
+			it("logs playtime_v3 in order: joined, moved, then the play time marks", function()
+				local marks = TelemetryRules.PLAYTIME_V3_MARKS
+				expect(#marks).to.equal(16)
+				expect(marks[1].name).to.equal("joined")
+				expect(marks[TelemetryRules.PLAYTIME_V3_MOVED].name).to.equal("moved")
+				expect(marks[#marks].name).to.equal("played_12h")
+				for _, mark in marks do
+					expect(TelemetryRules.validName(mark.name)).to.equal(true)
+				end
+				expect(TelemetryRules.playtimeV3Due(0, 0, false)).to.deepEqual({ 1 })
+				-- 70 seconds in with no input yet: held at joined
+				expect(TelemetryRules.playtimeV3Due(1, 70, false)).to.deepEqual({})
+				expect(TelemetryRules.playtimeV3Due(1, 70, true)).to.deepEqual({ 2, 3, 4 })
+				expect(TelemetryRules.playtimeV3Due(16, 99999, true)).to.deepEqual({})
+			end)
+		end
+	)
 end
