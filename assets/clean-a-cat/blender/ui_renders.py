@@ -149,8 +149,8 @@ def portrait(name, mat, out, dirty=False, level=None):
         for o in bpy.context.scene.objects:
             if o.type == "MESH" and o not in objs:
                 o.hide_render = True
-    else:
-        objs = cats.build_cat(name, mat, body="sit")
+    else:                                             # no hip bag (#2378): the crop would show only a sliver of it
+        objs = cats.build_cat(name, mat, spec={**cats.spec_of(name), "bag": None}, body="sit")
     bpy.context.view_layer.update()
     head = [o for o in objs if o.name.endswith(("_Head", "_EarL", "_EarR", "_Eye1", "_Eye2"))]
     lo, hi = common.bounds(head)
