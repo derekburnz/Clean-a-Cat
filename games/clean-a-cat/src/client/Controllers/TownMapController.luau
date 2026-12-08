@@ -115,15 +115,18 @@ local function travelFade()
 		return
 	end
 	fading = true
-	local start = rootPosition()
+	local start: Vector3? = rootPosition()
 	local frame = veilFrame()
 	local info = TweenInfo.new(TownMapRules.FADE_SECONDS, Enum.EasingStyle.Linear)
 	TweenService:Create(frame, info, { BackgroundTransparency = 0 }):Play()
 	task.delay(TownMapRules.FADE_SECONDS, function()
 		local began = os.clock()
 		while true do
-			local here = rootPosition()
-			local distance = if start and here then (here - start).Magnitude else 0
+			local here: Vector3? = rootPosition()
+			local distance = 0
+			if start ~= nil and here ~= nil then
+				distance = ((here :: Vector3) - (start :: Vector3)).Magnitude
+			end
 			if TownMapRules.fadeMayLift(distance, os.clock() - began) then
 				break
 			end
