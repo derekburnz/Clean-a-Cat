@@ -5359,6 +5359,57 @@ table.insert(SCENES, {
 		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow").showWear(true)
 	end,
 })
+-- (christmasEvent, issue 2177) The CatPass in its Christmas look while the event runs: the winter scene with the level
+-- badge, the days and the next big reward, the numbers' line between the Free and Paid rows, and Claim all with its
+-- count. Then the paid track bought with the laid out cards, the outfits page in the look, and the event over (switch
+-- on, ChristmasOn false): the plain look again.
+local function catPassXmas(running: boolean)
+	flag("catPass", true)
+	flag("catPassPaid", true)
+	flag("christmasEvent", true)
+	workspace:SetAttribute("ChristmasOn", running)
+	flag("passWear", false) -- the wear scene sets its own
+	UI.setPassWear(nil)
+end
+table.insert(SCENES, {
+	"CatPassXmas",
+	function()
+		catPassXmas(true)
+		UI.setCatPass(catPassState(340, false, true), 199, true)
+		UI.open("CatPass")
+	end,
+})
+table.insert(SCENES, {
+	"CatPassXmasPaid",
+	function()
+		catPassXmas(true)
+		flag("passLayout", true)
+		UI.setCatPass(catPassState(1270, true, true), nil, true)
+		UI.open("CatPass")
+	end,
+})
+table.insert(SCENES, {
+	"CatPassXmasWear",
+	function()
+		catPassXmas(true)
+		flag("passWear", true)
+		UI.setPassWear({
+			owned = { outfit = { "BowTie" }, theme = {} },
+			wear = { outfit = "BowTie" },
+		})
+		UI.setCatPass(catPassState(1050, true, true), nil, true)
+		UI.open("CatPass")
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow").showWear(true)
+	end,
+})
+table.insert(SCENES, {
+	"CatPassXmasOver",
+	function()
+		catPassXmas(false)
+		UI.setCatPass(catPassState(340, false, true), 199, true)
+		UI.open("CatPass")
+	end,
+})
 -- Between seasons: the window says a new CatPass starts soon.
 table.insert(SCENES, {
 	"CatPassNone",
@@ -6368,6 +6419,7 @@ function Scenes.close()
 			{ bells = "0", gift = false, rows = {}, presents = {} }
 		)
 		flag("christmasEvent", false)
+		workspace:SetAttribute("ChristmasOn", nil) -- (CatPassXmas) the event's look only in its own scenes
 	end
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)

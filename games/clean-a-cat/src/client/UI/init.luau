@@ -435,6 +435,8 @@ function UI.init()
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	-- the play gifts card from its HUD button (switch playGifts, issue 2157; PlayGiftController opens it)
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
+	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
+	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local

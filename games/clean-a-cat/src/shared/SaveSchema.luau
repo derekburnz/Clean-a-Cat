@@ -175,6 +175,10 @@ export type Save = {
 	spaHearts: { count: number, likers: { string } }?, -- (switch spaHearts, issue 2187) hearts other players gave this
 	-- spa: the count and the likers' keys (user ids as strings, newest last, at most SpaHeartRules.MAX_KEPT), kept on the
 	-- server and never sent to a client. Not in a new save; read with SpaHeartRules.clean.
+	achievements: { counts: { [string]: number }, tiers: { [string]: number }, worn: string? }?, -- (switch
+	-- achievements, issue 2184) tiered achievements: each track's count and tiers claimed, by AchievementRules track
+	-- key, and (achievementTitles) the worn title's TitleRules key. Not in a new save; nil until the switch is first on
+	-- for it. Read with AchievementRules.clean and TitleRules.cleanWorn.
 	profile: { week: number, all: { [string]: number }, wk: { [string]: number } }?, -- (switch profile, issue 2192)
 	-- the Profile card's counters, all time and this week (the leaderboards' UTC week): washes, coins earned, best
 	-- stars, Legendary cats, friend washes and the week's time, pets and builds. Not in a new save; nil until the
