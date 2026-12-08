@@ -60,7 +60,7 @@ function TownPropRules.spotFrame(station: string, find: (string) -> CFrame?): CF
 	if fallback == nil or base == nil then
 		return nil
 	end
-	return base + base.LookVector * fallback.inward
+	return base * CFrame.new(0, 0, -fallback.inward) -- toward the fountain (-Z)
 end
 
 -- The props that stand now: none off the ring, else each whose switch is on.
