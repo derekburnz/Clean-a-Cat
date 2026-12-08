@@ -16,6 +16,9 @@
 -- (the Player attribute VisitorsAllowed, nil while visiting is off, and then the row is hidden): a press asks the
 -- server (SettingsCard.onVisitors) and the switch moves only when the server's answer comes back (setVisitors).
 --
+-- "Rare finds" (issue 2057, switch rareShout) hides the gold banner shown when someone on any server gets a Legendary;
+-- the row shows only while the switch is on.
+--
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -54,6 +57,13 @@ local ROWS: { RowSpec } = {
 		detail = "Fewer flashes",
 	},
 	{
+		key = "rareShouts", -- (rareShout, issue 2057) hidden while the switch is off
+		kind = "toggle",
+		icon = "Crown",
+		say = "Rare finds",
+		detail = "Others' Legendary finds",
+	},
+	{
 		key = "visitors",
 		kind = "toggle",
 		icon = "Helper",
@@ -68,6 +78,7 @@ local ROWS: { RowSpec } = {
 		detail = "Always shown, for every cat",
 	},
 }
+local RARE_FLAG = "rareShout" -- RareShoutRules.FLAG: the Rare finds row (issue 2057)
 local ROW_CARDS_FLAG = "menuContrast3" -- each row on a white card (issue 1096, UI/ButtonInk)
 local SHORT_FIRST_COLUMN = 3 -- rows in the left column on a short screen
 -- switch settingsGrid (issue 1220, Derek 2026-11-29: "clean up the menu so you can see more at once maybe some stuff
@@ -193,7 +204,22 @@ local function toggleOn(key: string): boolean
 	if key == "visitors" then
 		return visitors == true
 	end
+	if key == "rareShouts" then
+		return current.rareShouts
+	end
 	return if key == "lessShake" then current.lessShake else current.lessSparkle
+end
+
+-- A row shows unless its feature is off: the visitors row while the server says nothing, Rare finds while the
+-- switch rareShout is off.
+local function rowShown(key: string): boolean
+	if key == "visitors" then
+		return visitors ~= nil
+	end
+	if key == "rareShouts" then
+		return LiveFlags.isOn(RARE_FLAG)
+	end
+	return true
 end
 
 local function frame(name: string, parent: Instance): Frame
@@ -484,7 +510,7 @@ redraw = function()
 	p.footer.Size = UDim2.fromOffset(inner, 0)
 	local rowCount = 0
 	for _, row in p.rows do
-		if row.spec.key ~= "visitors" or visitors ~= nil then
+		if rowShown(row.spec.key) then
 			rowCount += 1
 		end
 	end
@@ -493,7 +519,7 @@ redraw = function()
 	local inColumn = { 0, 0 }
 	local shown = 0
 	for _, row in p.rows do
-		local visible = row.spec.key ~= "visitors" or visitors ~= nil
+		local visible = rowShown(row.spec.key)
 		row.frame.Visible = visible
 		if not visible then
 			continue
@@ -747,6 +773,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ROW_CARDS_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GRID_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RARE_FLAG)
 		:Connect(redraw)
 	redraw()
 	return window.layer

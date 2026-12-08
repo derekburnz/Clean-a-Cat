@@ -569,6 +569,7 @@ LiveFlags.KEYS = {
 	"washFunnelV2", -- the wash_v2 funnel tab, one try per customer cat: picked, in_tub, scrubbed, foamed, rinsed, brushed, bow_tied, photo_taken, paid, recap_closed (FunnelService, FunnelController, issue 2155); analytics only; off by default
 	"returnFunnelV2", -- the return_v2 funnel tab, once per new save: first_session, day_2, checkin_day_2, build_collected, day_3, day_7 (FunnelService, issue 2155); analytics only; off by default
 	"foamCoat", -- (issue 2075, Derek 2026-12-08: "not over face, lots all over, can see fur under a little bit") Foam up lays a thick lumpy coat of many small white clumps over Model-Agent's twelve lather areas as the player rubs: round the soap first, then the rest in LatherOrder, full when the bar is, with a few gaps so fur shows and nothing on the face or ears (the cap keeps to the top of the head); the step's puffs still count the bar but stay hidden; up to 6 tiny bubbles drift up and pop (none with Reduced Motion); each puff the rinse pops washes the coat down from the top, the shake and the photo clear the rest; replaces foamStick and foamBuild for a cat with the areas, Suds and cats without them keep the old foam; at most 260 clump parts a cat (110 on phones) (Effects/FoamCoat); client only; off by default
+	"rareShout", -- (issue 2057) rare moments shared: a Legendary pet from a crate or a Legendary customer washed by hand sends a MessagingService shout, and every server shows its players a 4 s gold notice card with the picture and the finder's display name (never a user id), at most one each 30 s a server, the rest queued (5 at most, 150 s at most); one shout each 60 s a player; a "Rare finds" switch on the Settings card hides them (RareShoutService, RareShoutRules, RareShoutController, UI/ToastCard, UI/Settings); server and client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1109,6 +1110,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	washFunnelV2 = true,
 	returnFunnelV2 = true,
 	foamCoat = true,
+	rareShout = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
