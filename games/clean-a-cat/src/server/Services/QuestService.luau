@@ -118,6 +118,10 @@ local function onWashed(player: Player, facts: QuestRules.Facts)
 			end
 		end
 		QuestService.done:Fire(player, daily, #done - daily)
+		-- (christmasEvent, issue 2051) bells for quests done
+		local BellService = require(script.Parent:WaitForChild("BellService")) :: any
+		BellService.earn(player, "daily", daily)
+		BellService.earn(player, "weekly", #done - daily)
 	end
 	local crateKind = QuestRules.weekCrate(LiveFlags.isOn) -- (crateKinds) a Garden Crate with the switch on
 	local crateGiven = crate and PetService.give(player, crateKind, 1)

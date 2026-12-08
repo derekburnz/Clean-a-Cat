@@ -117,6 +117,9 @@ local function onClaim(player: Player, ...: unknown)
 	end
 	pay(player, save, step)
 	WalletService.show(player)
+	-- (christmasEvent, issue 2051) bells for a Next goal claimed
+	local BellService = require(script.Parent:WaitForChild("BellService")) :: any
+	BellService.earn(player, "goal", 1)
 	showReady(player, GuideRules.ready(guide, state, LiveFlags.isOn))
 	show(player, guide)
 end

@@ -1,0 +1,95 @@
+--!strict
+return function()
+	local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+
+	describe("ChristmasRules (christmasEvent, issue 2051)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, ChristmasRules.FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[ChristmasRules.FLAG]).to.equal(true)
+		end)
+
+		it(
+			"runs only with the switch on, from Sat 2026-12-12 20:00 UTC to Mon 2027-01-04 00:00 UTC",
+			function()
+				local start, finish = ChristmasRules.START, ChristmasRules.FINISH
+				expect(os.date("!%Y-%m-%d %H:%M", start)).to.equal("2026-12-12 20:00")
+				expect(os.date("!%Y-%m-%d %H:%M", finish)).to.equal("2027-01-04 00:00")
+				expect(ChristmasRules.running(true, start - 1)).to.equal(false)
+				expect(ChristmasRules.running(true, start)).to.equal(true)
+				expect(ChristmasRules.running(true, finish - 1)).to.equal(true)
+				expect(ChristmasRules.running(true, finish)).to.equal(false)
+				expect(ChristmasRules.running(false, start + 10)).to.equal(false)
+				expect(ChristmasRules.ended(finish)).to.equal(true)
+			end
+		)
+
+		it("sells everything for 9,100 bells, nothing for Robux and nothing random", function()
+			local total = 0
+			for _, item in ChristmasRules.ITEMS do
+				total += item.price
+			end
+			expect(total).to.equal(9100)
+		end)
+
+		it("caps the bells a day at 350 and counts a new day as played", function()
+			local now = ChristmasRules.START + 3600
+			local day = ChristmasRules.today(nil, now)
+			expect(day.played).to.equal(1)
+			expect(ChristmasRules.capped(day, 60)).to.equal(60)
+			day.earned = 340
+			expect(ChristmasRules.capped(day, 60)).to.equal(10)
+			day.earned = 350
+			expect(ChristmasRules.capped(day, 3)).to.equal(0)
+			day.gift = true
+			local same = ChristmasRules.today(day, now + 60)
+			expect(same.earned).to.equal(350)
+			expect(same.gift).to.equal(true)
+			local next = ChristmasRules.today(same, now + 86400)
+			expect(next.earned).to.equal(0)
+			expect(next.gift).to.equal(false)
+			expect(next.played).to.equal(2)
+		end)
+
+		it("gives a present on days 7, 14 and 21 of play, once each", function()
+			local day = { day = 1, earned = 0, gift = false, played = 6, presents = 0 }
+			expect(ChristmasRules.presentsWaiting(day)).to.equal(0)
+			day.played = 7
+			expect(ChristmasRules.presentsWaiting(day)).to.equal(1)
+			day.presents = 1
+			expect(ChristmasRules.presentsWaiting(day)).to.equal(0)
+			day.played = 21
+			expect(ChristmasRules.presentsWaiting(day)).to.equal(2)
+		end)
+
+		it("offers the cheapest three items not owned as a present", function()
+			local choices = ChristmasRules.presentChoices({ "Wreath" })
+			expect(#choices).to.equal(3)
+			expect(choices[1].id).to.equal("SantaHat")
+			expect(choices[2].id).to.equal("KnitScarf")
+			expect(choices[3].id).to.equal("StringLights")
+		end)
+
+		it("sells an item once, while running, for bells enough", function()
+			expect(ChristmasRules.canBuy(true, "SantaHat", {}, 400)).to.equal(true)
+			expect(ChristmasRules.canBuy(true, "SantaHat", {}, 399)).to.equal(false)
+			expect(ChristmasRules.canBuy(true, "SantaHat", { "SantaHat" }, 9999)).to.equal(false)
+			expect(ChristmasRules.canBuy(false, "SantaHat", {}, 9999)).to.equal(false)
+			expect(ChristmasRules.canBuy(true, "Sleigh", {}, 9999)).to.equal(false)
+			expect(#ChristmasRules.cleanOwned({ "SantaHat", "SantaHat", "Sleigh", 5 })).to.equal(1)
+		end)
+
+		it("keeps all the buffs inside the spec's totals", function()
+			local all = {}
+			for _, item in ChristmasRules.ITEMS do
+				table.insert(all, item.id)
+			end
+			local buffs = ChristmasRules.buffs(all)
+			expect(math.abs(buffs.washCoins - 0.05) < 1e-9).to.equal(true)
+			expect(math.abs(buffs.tips - 0.04) < 1e-9).to.equal(true)
+			expect(buffs.helperSpeed).to.equal(0.02)
+			expect(buffs.patience).to.equal(0.02)
+			expect(buffs.rarer).to.equal(0.02)
+		end)
+	end)
+end

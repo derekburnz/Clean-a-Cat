@@ -141,6 +141,10 @@ Remotes.ClientToServer = {
 	-- Town ring (TownMapService, behind townMap, issue 2047).
 	"TownTravel", -- (spot: a TownMapRules station, "Home" or "Spa1" to "Spa6")  one each 2 s; switch and ring on, no cat
 	-- carried: the server moves the character there
+	-- Winter Bells (BellService, behind christmasEvent and inside its dates, issue 2051).
+	"ClaimBellGift", -- ()  1 a second: today's booth gift, once a UTC day
+	"BuyBellItem", -- (id: a ChristmasRules item id)  1 a second (burst 3): bells enough and not owned yet
+	"ClaimBellPresent", -- (id: one of ChristmasRules.presentChoices)  1 a second: a waiting day 7, 14 or 21 present
 	-- Funnel (FunnelService, behind onboardingFunnel).
 	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side
@@ -207,6 +211,8 @@ Remotes.ServerToClient = {
 	"BuildFinished", -- (id: string)  a build just finished, or finished while the player was away: celebrate (switch builds)
 	"Hotel", -- (state: { open: boolean, rooms: number, stays: { [room string]: HotelRules.Stay }, guest: HotelRules.Guest?, now: number })
 	-- the Cat Hotel as it is now, after every change (catHotel)
+	"BellItems", -- (owned: { string })  (christmasEvent, issue 2051) the Winter Bells items the player owns, after a
+	-- buy or a present and on join
 	"HotelPaid", -- (room: number, coins: number, gift: "coins" | "bow" | "crate", giftText: string, kind: string)  a stay
 	-- checked out: its coins (the bonus included) and its thank-you gift, for the reward popup (catHotel)
 	"PhotoPaid", -- (catId: number, coins: number, total: number, recap: RecapRules.Recap?)  the photo paid; total is the save's coins; recap for a customer, or the kitten's score card (mascot), while recapCard is on

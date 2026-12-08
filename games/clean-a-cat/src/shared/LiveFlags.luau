@@ -548,6 +548,7 @@ LiveFlags.KEYS = {
 	"townRing", -- (issue 2047, Design-Agent's town-map spec) the six spas on a ring round Bubble Square (Model-Agent's CleanACat_Area_TownRing) instead of the street, each turned to face the fountain; slot 1 stays where it is; every plot spot turns with its plot (SpaLayout.slotFrame); placed when a server starts, like bigSpa; needs the town model, else the street is placed; server and client; off by default
 	"townMap", -- (with townRing; issue 2047) one tap travel: TownTravel(spot) moves the player to a station on the square, home or another spa's front step, refused while carrying a cat and once each 2 s (TownMapRules, TownMapService); the map button and card come with it in a later PR; server only so far; off by default
 	"returnGift", -- (with pets; issue 2055) once per account, on the first join on a later UTC day than the first, one free Bubble Crate is banked with a "Welcome back" notice (ReturnGiftRules, ReturnGiftService, save field returnGift); the Tomorrow card comes in a later PR; server only so far; off by default
+	"christmasEvent", -- (issue 2051, Design-Agent's christmas-bells spec) Winter Bells from 2026-12-12 20:00 UTC to 2027-01-04 00:00 UTC on the server clock: bells from hand washes, quests, Next goals and hotel stays (350 a UTC day), a daily booth gift, a shop of outfits, spa looks and Jingle for bells only, presents on days 7, 14 and 21, bells to coins at the end (ChristmasRules, BellService; save fields bells, bellsDay, bellsItems, bellsEnded); the HUD, booth and buffs come in later PRs; held in dev until its prices pass review; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1067,6 +1068,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	townRing = true,
 	townMap = true,
 	returnGift = true,
+	christmasEvent = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
