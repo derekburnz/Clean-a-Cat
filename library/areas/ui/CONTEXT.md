@@ -1,0 +1,45 @@
+# UI: HUD, screens, menus, buttons and their wiring
+
+One job: build or fix one `ui` issue in `games/clean-a-cat/src/client/UI/`, working from pictures alone on every device, behind a switch.
+
+## Inputs
+- Working: the issue, its spec or mockup (`game:assets/clean-a-cat/ui/screens/`, `game:docs/design/clean-a-cat/`).
+- Reference, always: skills `ui-review` (house checklist), `roblox-gui`, `luau-conventions` (section 8).
+- Reference, by kind of work: chunky simulator look `roblox-ui-genre-studs`; one UI API `roblox-ui`; phone checks `roblox-mobile-playtest`; anything sold `monetization-policy`; first session `areas/design/tutorial.md`.
+
+Do NOT load: server services beyond the controller the screen reads, other areas' folders.
+
+## Owns
+`src/client/UI/` (looks and wiring), pure view rules `src/shared/*ViewRules.luau` with specs, `assets/clean-a-cat/ui/`, picture ids in `HUD/Icons.luau` and `Portraits.luau`. Hot shared files: the toast and HUD modules (`_shared/rules.md`, game `CLAUDE.md` "Before every push").
+
+## Process
+1. A new screen or a visible redesign: HTML mockup first in `assets/clean-a-cat/ui/screens/`, picture to the coordinator, then the Luau port.
+2. One ModuleScript per screen, shared pieces in `Components/`, colours and sizes from `Theme.luau`. The UI reads state from controllers and reports presses; it never fires a remote or decides an outcome. Testable logic in pure modules.
+3. Check phone, small phone, tablet, desktop and console sizes; run `node uigate.mjs --devstate` after any HUD change. An overlap fix adds a gate scene in `tools/cloudcheck/uigate-scenes.luau` that warned before and is clean after.
+4. Prepush, PR with before and after pictures, Review-QA, merge, seen on dev.
+
+## Check
+`ui-review` checklist and the five QoL checks in `areas/review-qa/CONTEXT.md` pass; UI gate clean in dev state; Review-QA PASS.
+
+## Standing rules
+- Pictures for little kids: every bonus, reward and action has a picture, not words alone.
+- Menus brief and calm, detail behind a tap, only a window's X closes it. HUD numbers are outlined text with no box; only pressable things look like buttons. No menu opens by itself; no pop-up over a full-screen menu except warnings and purchase confirmations.
+- Odds shown before any purchase of a random thing, even for coins, from the same rules everywhere (`CatRules.chancesAt`).
+- Touch targets at least 44 px with an offset height (a scale height falls under 44 px on a small phone).
+
+## Known traps
+- **A UIGradient on a TextLabel or TextButton tints the text.** Put the letter on a child label.
+- **`Active = true` on a Frame does not block buttons under it.** Use a blank sink button.
+- **`AbsolutePosition` is below the top inset** even when the gui ignores it; add the inset for anything placed from a world position.
+- **`ScreenInsets = None` puts text under the notch.**
+- **Scroll canvas numbers are on-screen pixels** under a UIScale.
+- **SurfaceGui axes differ from the part's.** On a default part's Top face the canvas top left is the part's (-X, +Z) corner, canvas +X runs along -Z, +Y along +X. Probe before drawing.
+- **A window that opens over a cutscene or another window** waits for calm, not only "no window open".
+- **Short screens (705 x 338):** tighten rows to the tap size plus 2 and put secondary lines inline before cutting content. After a phone turns, a window keeps the width it chose; re-run its fit on resize.
+- **The dev-state gate** builds with every dev switch on, which normal CI does not; a new HUD button can overflow only there.
+- **The cloud gate cannot load asset images,** so a real picture renders blank; do not "fix" a blank that is a real id.
+- **"Code is too complex to typecheck"** in a big module after adding requires: move a block into a top-level helper.
+- **Cast `FindFirstChildOfClass` results** (`:: UIGradient?`) before setting properties.
+- **StyLua only from `games/clean-a-cat` with `--respect-ignores`** and only on your files; on all of `tools/cloudcheck` it rewrites shims.
+- **The 200 local limit** hits the biggest UI file first.
+- **An arrow whose target moved** points at nothing; a UI change near the start re-runs the tutorial on a phone.

@@ -1,0 +1,55 @@
+# Motion-FX: effects, animation, sound and video cuts
+
+One job: make one `vfx`, `animation` or `sound` issue (or a store video cut) client-side and cosmetic, inside the phone budgets, behind a switch, merged and seen on dev. Works with R6 and R15.
+
+## Inputs
+- Working: the issue, `game:docs/vfx/clean-a-cat/effects-list.md` (every effect, moment, budget and switch) or `game:docs/audio/clean-a-cat/sound-list.md`, `game:docs/art/style-guide.md`. Moment names and model parts: project memory `motion-hooks` (copy `memory/motion-hooks.md`).
+- Reference, by kind of work:
+  - particles, beams, glows: `vfx.md` here, skill `animation-vfx`, `roblox-mobile-playtest`
+  - character, customer or prop motion: `animation.md` here, skills `animation-vfx`, `roblox-characters-animation`
+  - sound or music: `sound.md` here, skills `audio-pipeline`, `roblox-audio`, `find-resources`
+  - store or social video: `video-tools/README.md`, `areas/growth/playbooks/short-video-format.md`
+  - any Luau: `luau-conventions`
+
+Do NOT load: server code, other areas' folders.
+
+## Owns
+`src/client/Effects/`, `src/client/Audio/`, `AudioController`, `EffectsController`, `assets/clean-a-cat/{anim,vfx,audio}/`, `docs/vfx/`, `docs/audio/` (with the license log). `UI/HUD/ShowHow.luau` and `shared/ShowHowRules.luau` belong to ui and gameplay: claim a part and say so in the PR.
+
+## Process
+1. Need a hook (a moment, a rig step, a UI anchor)? File a gameplay issue; effects only listen.
+2. Effect groups batch into one PR, each behind an off switch (KEYS line plus OFF_BY_DEFAULT) with its go-live line. Keep the effects or sound list current in the PR.
+3. Gate, budgets on a phone profile, Review-QA, merge, seen on dev.
+4. Uploads (animations, textures, sounds) go through `upload-asset.yml` under the group, dispatched by a gameplay or tools thread.
+5. Video: growth plans the shots, Sync-Agent records real gameplay on a local build, this area cuts with `video-tools/` (ffmpeg). Derek watches before any upload or post.
+
+## Check
+Budgets met on a phone profile, Reduced Motion respected, no more than three flashes a second, no full-screen flash, nothing scary. Review-QA PASS. Seen on dev.
+
+## Rules of the lane
+- Effects only listen: never fire remotes, change gameplay state or move a part the server moves.
+- Every animation and texture published under the group; no id from another creator. Every sound file has a license row; licensed Creator Store music never goes in an off-platform video.
+- Look: soft and cosy. No stink wisps. Lilac means special customers; outline ink #45226B. Stars and sparkles use `Icons.IMAGES.Star` or `.Sparkle`. Neon only on small deep-coloured gems.
+- Store video: real gameplay only, no on-screen text, no Robux price, sale badge or coin count, smooth takes.
+
+## Known traps
+- **The 200 local limit** hits the big Effects and Audio init files: require inside functions.
+- **Specs cannot use Instance.new, events, CFrame or TweenInfo;** requiring UI/Kit from Effects breaks them (UI/HUD/Icons and UI/Comfort are fine). Keep maths in pure functions. A frozen table indexed by a string needs `{[string]: boolean}`.
+- **Every budget field must exist in every tier,** or that device errors.
+- **Tagged templates in ReplicatedStorage carry tags:** check an instance is under Workspace before treating it as live.
+- **Instance-keyed tables leak:** drop on `Destroying`, sweep keys no longer `IsDescendantOf(game)`. Never scan `Workspace:GetDescendants()` per event; collect in a DescendantAdded watcher.
+- **Hide figures with each part's own Transparency** (saved and restored), not LocalTransparencyModifier, which CustomerWalkController writes.
+- **Camera effects** save and restore the camera type and subject on skip, on a destroyed target and at the end. A skip tap ignores `gameProcessed` input except gamepad A.
+- **A looping tween on a property a one-shot also uses** is cancelled and must restart itself.
+- **Turning off a Humanoid state globally** can break hidden ladders.
+- **Animations that work in Studio but not live** are owned by the wrong creator.
+- **Selene rejects `Vector3.yAxis:Cross(...)`;** use `Vector3.new(0, 1, 0)`. Annotate a table read before comparing with nil; guard `script.Parent.Parent`.
+- **Keep FOAM_MIN 3** in `Effects.stream`. Moment payloads start with the model; dragSpeed is studs per second.
+- **A first diagnosis from code can be wrong** (1595 was lying poses folding legs flat). Ask Sync-Agent for Studio numbers before a second guess.
+- **A scripted string replace after StyLua** can silently match nothing: assert the old text is there.
+- **CI judges the merge with main:** a red gate can be main's own.
+- **Choppy recordings** are usually the capture tool (`video-tools/recording-tips.md`).
+- **Shell:** never leave a bare `cat` reading stdin; wrap gate steps in `timeout`.
+
+## Files here
+`vfx.md`, `animation.md`, `sound.md` (per kind of work); `video-tools/` (cut scripts, shot lists, recording tips); `page-video-takes-*/` (store video takes, 1798); `parked/` (an old patch for issue 779).

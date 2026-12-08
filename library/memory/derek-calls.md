@@ -6,9 +6,10 @@ description: Derek's standing decisions. Follow without asking again.
 ## Working style
 - Do not wait for Derek's permission. Go with your recommendation (2026-12-05).
 - Never type his passwords or codes.
-- Only the 7 role threads. No new thread unless Derek says so in his own words.
-- Fable is back (2026-12-05). Gameplay-Engineer on Fable 5.2 high, Design-Agent and Model-Agent on Fable 5.2 medium. Others per library Roster.md.
-- Derek's notes go to Design-Agent, who files each as an issue and gives him the number.
+- 2026-12-08 7:16 AM ET NEW SETUP (replaces 7 role threads): one short task thread per small issue, reads library top level AGENTS.md then only its area folder, tools, skills (ICM style, ref github.com/RinDig/icm-architect). No thread cap; never two threads in same area/files. Review-QA and Sync-Agent stay, coordinator replaces each fresh about daily, same permissions. Switchover: all old threads finish, library reworked and synced to GitHub, then resolve ALL old threads (QA and Sync too) and start fresh QA and Sync. Project instructions updated.
+- Fable is back (2026-12-05). Models per area now in library coordinator/CONTEXT.md.
+- Derek's notes: the coordinator files each as an issue and gives him the number (Design-Agent did this before 2026-12-08).
+- 2026-12-07 6:33 PM ET, Derek going to sleep: keep finishing and clearing all issues overnight; if Gameplay-Engineer runs out of Fable, switch it to Opus and continue.
 - Never assign or request review from GitHub login 2573351.
 
 ## Stage and launch
@@ -17,7 +18,9 @@ description: Derek's standing decisions. Follow without asking again.
 - 2026-12-07: focus is a playable start to finish version for a soft launch to test if players like the idea. Launch blockers and playtest issues 1981 to 2001 first; extras wait. Spare pets hotel is 2001; event day boost 1994 after launch. Soft launch gate, measures and D7 verdict: Clean-a-Cat docs/growth/soft-launch.md (PR 2006).
 - 2026-12-07: Derek does most Studio playtesting himself to save usage; Sync-Agent uses Studio for placement and publishing. Auto-merge must work without Derek, gate PRs included. He approved a workflow that auto-merges upload gate PRs (allow list only, green checks), accepting no final look from him.
 - 2026-12-07 usage cuts approved: idle threads wait instead of hunting work; batch fixes per PR; lighter models for Growth, Sync, Motion-FX. Project instructions updated.
-- No advent, Christmas or event work until after launch. Close such PRs with a note.
+- 2026-12-07 8:10 PM ET: Derek wants the entire issue board clear before launch, on-hold included; nothing waits. His PC may be used where needed.
+- 2026-12-07 9:15 PM ET: yes to Studio MCP trial (1781, ends 2026-12-15). Overnight: continue when usage returns, use PC whenever needed, make assumptions and go with recommendations.
+- 2026-12-08: before launch, new easier town map for the 6 spas (stay at spa, see town stations: leaderboard, limited stock, event booth; server size may change) and a Christmas event (bells currency from normal tasks, Christmas shop, cosmetics with small buffs for pets and spa). Also Cat-Cafe deep dive turned into issues. This replaces the old no-Christmas-before-launch rule.
 - Top priority: customer rework (issue 1579), then counter cats (1595).
 - Launch sale keeps the crossed out regular price. Sale end date set on launch day, never extended.
 - Starter Pack countdown on at launch, per player.
@@ -41,7 +44,7 @@ description: Derek's standing decisions. Follow without asking again.
 - Page video (1798): make before launch, research first, never upload until Derek watched it.
 - After launch: update every week.
 - Every trial runs one week, then ask Derek keep or remove. Studio connector (1781) approved; Derek installs the plugin.
-- Everything sold gets a picture (1801). Cat stretch redone the Cat Cafe way (1802). Tools (1803): add 1, 2, 4 to 9, 15; trial 10, 12 to 14, 16.
+- Everything sold gets a picture (1801). Cat stretch redone the Cat Cafe way (1802). Tools (1803): add 1, 2, 4 to 9, 15; trial 10, 12 to 14, 16. 2026-12-08 Derek had 1803 closed; trials 9, 10, 12, 13, 14, 16 started 2026-12-08, keep or remove ask on 2026-12-15. List: library repo areas/gameplay/tool-trials-1803.md.
 - Street triangles (1490): Model-Agent picks. Template license keeps "Derek Burns".
 
 - CatPass (1883): free track and paid track (2026-12-06).
@@ -54,6 +57,6 @@ description: Derek's standing decisions. Follow without asking again.
 ## Open
 - Launch offer idea: 2x money very cheap (about 10 Robux) shown on screen until bought, then it becomes 3x money (like Catch a Cat), to reach the first 100 buyers fast; then normal prices.
 - Kids and Select fact (Roblox page, read 2026-12-05): the 100 is plays by age-checked, highly engaged 16+ players (spend anywhere on Roblox counts, not in our game), so a cheap offer does not reach it; the Ads Manager goal "Qualify for Kids and Select" does. The fast review is a separate 50,000 Robux fee. Plan: Clean-a-Cat docs/growth/launch-plan.md.
-- Decisions page: owned by Design-Agent (link in project memory). Source /mnt/project-files/Design-Agent/decisions-needed/index.html. Update and republish the same page; never make a second one.
+- Decisions page: link in project memory. Source in the shared folder's design decisions-needed/index.html. Update and republish the same page; never make a second one.
 
 <!-- Library copy: the account status line and ad money figures are left out of this public copy (rule in how-we-work). -->

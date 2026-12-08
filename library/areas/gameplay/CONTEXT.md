@@ -1,0 +1,56 @@
+# Gameplay: server, remotes, saves, Config, world placement in code
+
+One job: build or fix one `gameplay` issue in Luau, server authoritative, behind a switch, merged and seen on dev.
+
+## Inputs
+- Working: the issue, and its spec in `game:docs/design/clean-a-cat/` if it names one.
+- Reference, always: skills `luau-conventions`, `remote-security-checklist`, `merge-and-publish`.
+- Reference, by kind of work:
+  - a remote, purchase or world interaction: `remote-security-checklist` (already above), `monetization-policy` if it costs Robux or is random
+  - save shape: `game:src/shared/SaveSchema.luau` and the "Claim work" rule for shared files
+  - tests: `roblox-testing`
+  - a client screen too: `areas/ui/CONTEXT.md` (and claim the UI part)
+  - an engine API you have not used: `roblox-dev-skill`; DevForum MCP `check_api_health` and `search_bugs` (trial to 2026-12-15)
+  - a release or rollback: `roblox-release-operations`
+
+Do NOT load: other areas' folders, `game:docs/growth/`, studio reports.
+
+## Owns
+`games/clean-a-cat/src/server`, `src/shared` (except `*ViewRules.luau` UI rules), client controllers. Not: `src/client/Effects`, `src/client/Audio` (motion-fx), `src/client/UI` looks (ui), models (model).
+
+## Process
+1. Claim, build on your branch. Add the switch (`tools/addflag.py` here adds it to both lists) and its go-live line (`_shared/rules.md` section 5).
+2. Prepush, PR with the test plan and the old-server answer for any save change, Review-QA, merge.
+3. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: a short checklist for Derek's dev test, via the coordinator.
+
+## May dispatch
+`publish.yml`, `flags.yml` (dev or studio, to turn something off, bring the Studio store in step, or `new-on` after a hand publish), `watch.yml`, `upload-asset.yml` (one run at a time; a queued dispatch behind a pending one is cancelled). Never a live target or `restart-servers.yml` without Derek's own words.
+
+## Check
+`prepush.sh` passes, Review-QA PASS at the head, publish upload job ran, Derek's look on dev for anything a player sees.
+
+## Known traps
+- **200 local limit** also hits client modules (a server check does not catch it). Hang new state on a table, require inside functions. `ScrubController.luau` is near the limit.
+- **CI's luau-lsp is strict:** type a table lookup before comparing with nil, annotate an if-expression before looping it, never assign to a bare `_`. Piping the gate through grep hides its exit code.
+- **Selene fails on any warning,** often an unused require left after moving code.
+- **A new state field must be copied at every hop** from server snapshot to screen, or it arrives nil with green checks.
+- **Raising a cap behind a switch** needs the save's load-time clamp to allow it, or fresh servers cut players back.
+- **New saved ids on mixed servers:** an old server can drop an id it does not know. Keep the switch off until old servers are gone.
+- **Publish and restart share a queue:** a newer waiting run cancels an older one. Check none is queued before a hand publish.
+- **A green publish can be a skipped one.** Take the run created after the merge and check its upload job.
+- **Load time loses players.** Keep the save load and the UI build off each other's critical path.
+- **A remote that may not exist yet:** `FindFirstChild` plus `ChildAdded`, never an endless wait.
+- **Weak tables with Instance keys** are not reliably collected: a strong table cleared on `Destroying`.
+- **Telemetry fields** are small fixed sets; measures go in the event's value.
+- **`flags.yml` runs one at a time;** follow with `action show` to confirm.
+- **A UI gate scene that needs a switch** turns it on in `tools/cloudcheck/uigate-scenes.luau`. Text widths are per font (PR 1681).
+- **Read the PR's last comment after every push;** review comments do not always wake the thread.
+- **Products and Passes pick ids per experience** (`Products.currentGame`).
+- **A posed cat is not a cat at rest:** copy, measure or attach to a cat with `CatMotion.atRest` (hovering eyes 1516, floating bow 1605).
+- **Christmas items:** `ChristmasRules.buffs` had no caller after PR 2077; buffs go through `PerkRules` inside the existing caps (Review-QA's condition, `areas/review-qa/status.md`).
+
+## Files here
+- `tools/`: `nextpr.sh`, `openpr.sh`, `lsp.sh` (CI's luau-lsp on a worktree), `addflag.py <LiveFlags path> <key> '<desc>'`, `shot.js` (UI gate SVG to PNG), `chain.sh`, `waitpub.sh` (wait for a publish run). Set `THREAD_BRANCH` and `S` first; they assume the game repo at `/home/claude/Clean-a-Cat`, so pass your path.
+- `tool-trials-1803.md`: tool trials, keep or remove asked on 2026-12-15.
+- `build-catalogue-2026-11-30.md`: the reasons behind the builds catalogue numbers (final numbers are in `tuning.md`).
+- `portraits-2026-11-30-sha256.txt`, `uploads-2026-11-28/`: records of group uploads, so nobody uploads the same pictures twice.
