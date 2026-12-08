@@ -101,7 +101,7 @@ local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local QUICK_FLAG = "hudQuick" -- (hudSize) the size scales the quick menu, so the row shows only with it
 local CHOICE = 60 -- design px: one HUD size button, 45 real px at the smallest scale (44 needed)
 local CHOICE_GAP = 8 -- design px between the size buttons
-local CHOICE_PICTURE = { small = 0.5, normal = 0.68, large = 0.86 } -- of a size button's side
+local CHOICE_PICTURE: { [string]: number } = { small = 0.5, normal = 0.68, large = 0.86 } -- of a size button's side
 
 -- Sizes in design pixels: full, then compact for a short screen.
 local SIZES = {
