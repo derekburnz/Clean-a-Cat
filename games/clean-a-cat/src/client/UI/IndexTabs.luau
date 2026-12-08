@@ -204,7 +204,7 @@ local function drawTab(
 	have: number,
 	total: number,
 	order: number,
-	s: Sizes,
+	_s: Sizes,
 	row: Frame
 )
 	local on = name == tab
@@ -242,7 +242,7 @@ local function drawChip(
 	on: boolean,
 	order: number,
 	width: number,
-	s: Sizes,
+	_s: Sizes,
 	row: Frame
 )
 	local fill = Kit.RARITY[chip.key] or Kit.RARITY.Common
