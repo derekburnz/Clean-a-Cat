@@ -2399,6 +2399,32 @@ local SCENES = {
 			)
 		end,
 	},
+	-- playGifts (issue 2157): the play gifts present sits clear of the build pills (below them, or beside them when
+	-- the screen is too short), and its card opens as a UI window.
+	{
+		"HudPlayGiftWithPills",
+		function()
+			allButtons(true)
+			flag("buildTrack", true)
+			UI.setBuildTrack({
+				station = { item = "ThirdTub", endsAt = os.time() + 130 },
+				room = { item = "VipRoom", endsAt = os.time() + 5400 },
+			}, 0)
+			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			ladder.setShown(true)
+			ladder.set(400, 0)
+		end,
+	},
+	{
+		"PlayGiftsCard",
+		function()
+			allButtons(true)
+			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			ladder.setShown(true)
+			ladder.set(400, 0)
+			UI.open("PlayGifts")
+		end,
+	},
 	-- buildPin (issue 1591): no pills at the side; the Build button's badge (tools while building, a green tick once
 	-- ready), and the Build window with the running builds pinned at its top (one running and one ready).
 	{

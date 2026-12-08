@@ -1,7 +1,9 @@
 --!strict
 -- PlayGiftLadder: the playtime gift ladder's HUD button and card (issue 2060, switch playGifts, PlayGiftRules).
 --
---   PlayGiftLadder.build(root)              makes the button and the card once, both hidden
+--   PlayGiftLadder.build(root)              makes the button and the card once, both hidden; returns the card's layer
+--                                           (UI registers it as "PlayGifts", so UI.open and UI.closeAll work)
+--   PlayGiftLadder.onOpen(fn)               fn() when the button is pressed (PlayGiftController calls UI.open)
 --   PlayGiftLadder.set(seconds, got)        today's seconds played and gifts taken: the ring, the dot and the card
 --   PlayGiftLadder.setShown(on)             whether the button may show (PlayGiftController decides)
 --   PlayGiftLadder.onClaim(fn)              fn() when the card's Claim is pressed
@@ -13,8 +15,8 @@
 -- countdown. Claim takes the next waiting gift (the server checks); the card stays open so the tick is seen. Pictures
 -- carry the meaning, so it works without reading. Nothing here opens by itself, and the UI never fires a remote.
 --
--- The card is not one of UI's own windows (UI/init is busy in other changes): it sits in the same root with the same
--- Window look, closes with its X, and PlayGiftController closes it when any other window opens.
+-- The card is one of UI's windows (registered in UI/init as "PlayGifts"): the button asks the controller to open it,
+-- UI.open closes the others, and its X closes it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -24,7 +26,6 @@ local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
-local Motion = require(script.Parent:WaitForChild("Motion"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local PlayGiftLadder = {}
@@ -102,6 +103,7 @@ local seconds = 0
 local got = 0
 local allowed = false
 local claimListeners: { () -> () } = {}
+local openListeners: { () -> () } = {}
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -175,7 +177,9 @@ local function tapSize(size: number): number
 	return math.max(size, math.ceil(MIN_TAP / scale))
 end
 
--- Under the side buttons, at their left edge; at the screen's left middle when they are not there.
+-- Under the side buttons, at their left edge; at the screen's left middle when they are not there. The build
+-- tracker's pills (switch buildTrack, when buildPin is off) hang under the grid too: the present goes below them, or
+-- beside them when there is no room left under.
 local function place(p: Parts)
 	local scale = Kit.screenScale()
 	p.scale.Scale = scale
@@ -183,10 +187,27 @@ local function place(p: Parts)
 	local origin = p.root.AbsolutePosition
 	if side and side:IsA("GuiObject") and side.Visible then
 		p.button.AnchorPoint = Vector2.new(0, 0)
-		p.button.Position = UDim2.fromOffset(
-			side.AbsolutePosition.X - origin.X,
-			side.AbsolutePosition.Y + side.AbsoluteSize.Y + GAP * scale - origin.Y
-		)
+		local x = side.AbsolutePosition.X - origin.X
+		local y = side.AbsolutePosition.Y + side.AbsoluteSize.Y + GAP * scale - origin.Y
+		local pills = p.root:FindFirstChild("BuildTracker")
+		if pills and pills:IsA("GuiObject") and pills.Visible and pills.AbsoluteSize.Y > 0 then
+			local size = p.button.AbsoluteSize
+			local left = pills.AbsolutePosition.X - origin.X
+			local right = left + pills.AbsoluteSize.X
+			local top = pills.AbsolutePosition.Y - origin.Y
+			local bottom = top + pills.AbsoluteSize.Y
+			local across = x < right + GAP * scale and x + size.X > left - GAP * scale
+			if across and y < bottom + GAP * scale and y + size.Y > top then
+				local below = bottom + GAP * scale
+				if below + size.Y <= p.root.AbsoluteSize.Y then
+					y = below
+				else
+					x = right + GAP * scale
+					y = top
+				end
+			end
+		end
+		p.button.Position = UDim2.fromOffset(x, y)
 	else
 		p.button.AnchorPoint = Vector2.new(0, 0.5)
 		p.button.Position = UDim2.new(0, 12, 0.5, 0)
@@ -326,6 +347,10 @@ function PlayGiftLadder.onClaim(fn: () -> ())
 	table.insert(claimListeners, fn)
 end
 
+function PlayGiftLadder.onOpen(fn: () -> ())
+	table.insert(openListeners, fn)
+end
+
 function PlayGiftLadder.isOpen(): boolean
 	local p = parts
 	return p ~= nil and p.window.layer.Visible
@@ -338,9 +363,10 @@ function PlayGiftLadder.close()
 	end
 end
 
-function PlayGiftLadder.build(root: GuiObject)
-	if parts ~= nil then
-		return
+function PlayGiftLadder.build(root: GuiObject): Frame
+	local built = parts
+	if built ~= nil then
+		return built.window.layer
 	end
 	local button = Instance.new("ImageButton")
 	button.Name = "PlayGiftButton"
@@ -444,9 +470,15 @@ function PlayGiftLadder.build(root: GuiObject)
 	}
 	parts = p
 	button.Activated:Connect(function()
-		window.layer.Visible = true
-		drawCard(p)
-		Motion.popIn(window.layer)
+		for _, listener in openListeners do
+			task.spawn(listener)
+		end
+	end)
+	-- the card draws itself whenever UI.open shows it
+	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if window.layer.Visible then
+			drawCard(p)
+		end
 	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
@@ -456,6 +488,7 @@ function PlayGiftLadder.build(root: GuiObject)
 		end)
 	end
 	drawButton(p)
+	return window.layer
 end
 
 return PlayGiftLadder
