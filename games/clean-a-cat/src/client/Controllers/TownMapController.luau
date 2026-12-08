@@ -1,0 +1,118 @@
+--!strict
+-- TownMapController: the town map card and the Home button (TownMapRules, switch townMap with the ring placed, issue
+-- 2047). It keeps the card's six roofs (who has each spa), dims Go and Home while a cat is carried, shows Home while
+-- the player is outside their own plot, and sends TownTravel(spot) when Go or Home is pressed; the server checks the
+-- trip and moves the character. Nothing opens by itself, and nothing shows before the tutorial ends
+-- (OutdoorWalkRules.ATTRIBUTE).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OutdoorWalkRules = require(Shared:WaitForChild("OutdoorWalkRules"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
+
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+
+local TownMapController = {}
+
+local CHECK_SECONDS = 0.5 -- how often the Home button looks where the player is
+local BOX_SECONDS = 10 -- the own plot's box is measured again this often (builds grow it)
+
+local player = Players.LocalPlayer
+local box: { at: number, plot: Model, frame: CFrame, size: Vector3 }? = nil
+
+-- Whether the map can be used now: the switch on, the ring placed and the tutorial over.
+local function usable(): boolean
+	return LiveFlags.isOn(TownMapRules.FLAG)
+		and SpaLayout.ring()
+		and player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
+end
+
+local function refreshSpas()
+	local own = SpaLayout.slotOf(player)
+	local owners: { [number]: number } = {}
+	for _, other in Players:GetPlayers() do
+		local slot = SpaLayout.slotOf(other)
+		if slot then
+			owners[slot] = other.UserId
+		end
+	end
+	local spas = {}
+	for slot = 1, SpaLayout.PLOT_COUNT do
+		table.insert(spas, { slot = slot, userId = owners[slot], own = slot == own })
+	end
+	UI.setTownSpas(spas)
+end
+
+-- Whether the player stands outside their own plot (with a little margin); false when there is no plot to be at.
+local function away(): boolean
+	local slot = SpaLayout.slotOf(player)
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if slot == nil or root == nil or not root:IsA("BasePart") then
+		return false
+	end
+	local plot = SpaLayout.plotModel(slot)
+	if plot == nil then
+		return false
+	end
+	local now = os.clock()
+	local known = box
+	if known == nil or known.plot ~= plot or now - known.at > BOX_SECONDS then
+		local frame, size = plot:GetBoundingBox()
+		known = { at = now, plot = plot, frame = frame, size = size }
+		box = known
+	end
+	local measured = known :: { at: number, plot: Model, frame: CFrame, size: Vector3 }
+	local offset = measured.frame:PointToObjectSpace((root :: BasePart).Position)
+	return TownMapRules.away(offset, measured.size)
+end
+
+local function carrying(): boolean
+	return player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
+end
+
+function TownMapController.Init(_controllers: { [string]: any }) end
+
+function TownMapController.Start()
+	UI.onTownGo(function(spot: string)
+		if usable() and not carrying() and TownMapRules.spot(spot, SpaLayout.PLOT_COUNT) then
+			Remotes.event(TownMapRules.REMOTE):FireServer(spot)
+		end
+	end)
+	UI.onOpened(function(name: string)
+		if name == TownMapRules.WINDOW then
+			refreshSpas()
+		end
+	end)
+	local function watch(other: Player)
+		other:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(refreshSpas)
+	end
+	for _, other in Players:GetPlayers() do
+		watch(other)
+	end
+	Players.PlayerAdded:Connect(function(other: Player)
+		watch(other)
+		refreshSpas()
+	end)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(refreshSpas)
+	end)
+	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(function()
+		UI.setTownCarrying(carrying())
+	end)
+	UI.setTownCarrying(carrying())
+	refreshSpas()
+	task.spawn(function()
+		while true do
+			UI.setTownHome(usable() and away())
+			task.wait(CHECK_SECONDS)
+		end
+	end)
+end
+
+return TownMapController

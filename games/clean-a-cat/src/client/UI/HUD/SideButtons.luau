@@ -133,6 +133,20 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("BDE8A2"),
 	},
 	{
+		-- (townMap, issue 2047) the town map card: one tap travel round the ring; first in the More tray, and only once
+		-- the first session's tutorial has ended (OutdoorWalkRules.ATTRIBUTE), so the first minute is unchanged
+		window = "TownMap",
+		tidy = "more",
+		tidyOrder = 0,
+		flag = "townMap",
+		also = "townRing",
+		attribute = "TutorialDone",
+		icon = "TownMap",
+		caption = "Map",
+		top = Color3.fromHex("D7F5E4"),
+		bottom = Color3.fromHex("A8E6C4"),
+	},
+	{
 		window = "Shop",
 		tidy = "main",
 		tidyOrder = 1,
