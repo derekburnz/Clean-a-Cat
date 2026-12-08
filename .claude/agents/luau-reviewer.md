@@ -19,6 +19,7 @@ Check in this order and stop early only for blockers:
 8. Style: --!strict, naming, folder layout, StyLua clean.
 9. API hygiene: check unfamiliar calls against the Roblox docs or roblox-dev-skill's legacy-migration.md. Flag deprecated APIs as should-fix.
 10. Model files: no scripts inside any model file.
+11. Engine facts: when the `roblox-devforum` tools are loaded, run `check_api_health` on any API new to the codebase, and `search_bugs` before blaming our code for odd engine behaviour.
 
 Report to docs/reviews/<YYYY-MM-DD>-<topic>.md and in your reply, as a list sorted by severity:
 - **blocker / should-fix / nit**, `file:line`, what goes wrong for a player or exploiter, suggested fix (a sentence or a short snippet).
