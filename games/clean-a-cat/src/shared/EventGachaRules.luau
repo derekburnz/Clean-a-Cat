@@ -11,10 +11,11 @@ local EventGachaRules = {}
 EventGachaRules.FLAG = "eventGacha"
 EventGachaRules.ROBUX_FLAG = "eventGachaRobux"
 
-export type Rarity = "Rare" | "Epic" | "Legendary"
+export type Rarity = string -- "Rare", "Epic" or "Legendary"
 EventGachaRules.RARITIES = table.freeze({ "Rare", "Epic", "Legendary" }) :: { Rarity }
 -- Each rarity's whole chance, in percent; each item in it gets an even share.
-EventGachaRules.RARITY_CHANCE = table.freeze({ Rare = 75, Epic = 20, Legendary = 5 }) :: { [string]: number }
+EventGachaRules.RARITY_CHANCE =
+	table.freeze({ Rare = 75, Epic = 20, Legendary = 5 }) :: { [string]: number }
 
 -- Item id (a ChristmasRules item) to its rarity.
 EventGachaRules.POOL = table.freeze({
@@ -49,10 +50,12 @@ EventGachaRules.ORDER = table.freeze({
 EventGachaRules.SIZES = table.freeze({ 1, 5, 10 }) :: { number }
 EventGachaRules.BELLS = table.freeze({ [1] = 100, [5] = 475, [10] = 900 }) :: { [number]: number }
 -- Developer product keys (Products.IDS) for the Robux rolls, by size.
-EventGachaRules.PRODUCTS = table.freeze({ [1] = "GachaOne", [5] = "GachaFive", [10] = "GachaTen" }) :: { [number]: string }
+EventGachaRules.PRODUCTS =
+	table.freeze({ [1] = "GachaOne", [5] = "GachaFive", [10] = "GachaTen" }) :: { [number]: string }
 
 EventGachaRules.PITY = 20 -- a Legendary is sure on the roll that would make this many without one
-EventGachaRules.SHARDS = table.freeze({ Rare = 10, Epic = 25, Legendary = 60 }) :: { [string]: number }
+EventGachaRules.SHARDS =
+	table.freeze({ Rare = 10, Epic = 25, Legendary = 60 }) :: { [string]: number }
 -- Items shards buy at the booth, with their price in shards, in their order on the card.
 EventGachaRules.FEATURED = table.freeze({
 	{ id = "Jingle", shards = 300 },

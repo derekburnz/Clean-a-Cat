@@ -39,7 +39,9 @@ end
 
 -- Whether this player sees and may buy Robux rolls: both switches, the event running, and the PolicyService gate.
 local function robuxFor(player: Player): boolean
-	return on() and LiveFlags.isOn(EventGachaRules.ROBUX_FLAG) and CrateShopService.mayBuyRandom(player)
+	return on()
+		and LiveFlags.isOn(EventGachaRules.ROBUX_FLAG)
+		and CrateShopService.mayBuyRandom(player)
 end
 
 -- The player's gacha as the window shows it, with the last results when there are some; nil with the switch off.
@@ -92,7 +94,12 @@ local function rollFor(player: Player, save: any, size: number): { EventGachaRul
 	end
 	save.bellsGacha = state
 	for _, result in results do
-		Telemetry.event(player, "gacha_roll", 1, { result.rarity, if result.new then "new" else "shards" })
+		Telemetry.event(
+			player,
+			"gacha_roll",
+			1,
+			{ result.rarity, if result.new then "new" else "shards" }
+		)
 	end
 	return results
 end
@@ -112,13 +119,14 @@ local function onRoll(player: Player, rawSize: unknown)
 		return
 	end
 	-- bells leave the save first, so a failed give puts them back and nothing is paid twice
-	save.bells = bells - price
+	local left = bells - price
+	save.bells = left
 	local results = rollFor(player, save, size)
 	if results == nil then
 		save.bells = bells
 		return
 	end
-	Telemetry.economy(player, "bells", "sink", price, save.bells, "Shop", `gacha_x{size}`)
+	Telemetry.economy(player, "bells", "sink", price, left, "Shop", `gacha_x{size}`)
 	BellService.show(player)
 	NetService.fire(player, "BellItems", ChristmasRules.cleanOwned(save.bellsItems))
 	send(player, save, results)
@@ -168,7 +176,11 @@ local function grant(size: number): PurchaseService.Grant
 		Telemetry.event(player, "purchase_step", 1, { EventGachaRules.PRODUCTS[size], "granted" })
 		task.defer(function()
 			BellService.show(player)
-			NetService.fire(player, "BellItems", ChristmasRules.cleanOwned((save :: any).bellsItems))
+			NetService.fire(
+				player,
+				"BellItems",
+				ChristmasRules.cleanOwned((save :: any).bellsItems)
+			)
 			send(player, save, results)
 		end)
 		return true
@@ -204,7 +216,8 @@ function EventGachaService.Start()
 		end
 	end)
 	for _, flag in { EventGachaRules.FLAG, EventGachaRules.ROBUX_FLAG, ChristmasRules.FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(sendAll)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(sendAll)
 	end
 	-- the event opens and closes on the clock: BellService flips the Workspace attribute
 	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(sendAll)

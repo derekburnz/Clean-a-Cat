@@ -55,21 +55,24 @@ return function()
 			expect(last.rarity).to.equal("Legendary")
 		end)
 
-		it("makes the 20th roll without a Legendary a sure Legendary, and counts it down", function()
-			local state = EventGachaRules.clean(nil)
-			expect(EventGachaRules.sureIn(state)).to.equal(20)
-			local owned = {}
-			local results = EventGachaRules.roll(state, owned, 19, seq({ 0 }))
-			for _, result in results do
-				expect(result.rarity).to.equal("Rare")
+		it(
+			"makes the 20th roll without a Legendary a sure Legendary, and counts it down",
+			function()
+				local state = EventGachaRules.clean(nil)
+				expect(EventGachaRules.sureIn(state)).to.equal(20)
+				local owned = {}
+				local results = EventGachaRules.roll(state, owned, 19, seq({ 0 }))
+				for _, result in results do
+					expect(result.rarity).to.equal("Rare")
+				end
+				expect(EventGachaRules.sureIn(state)).to.equal(1)
+				local sure = EventGachaRules.rollOne(state, owned, seq({ 0 }))
+				expect(sure.sure).to.equal(true)
+				expect(sure.rarity).to.equal("Legendary")
+				expect(EventGachaRules.sureIn(state)).to.equal(20)
+				expect(state.rolls).to.equal(20)
 			end
-			expect(EventGachaRules.sureIn(state)).to.equal(1)
-			local sure = EventGachaRules.rollOne(state, owned, seq({ 0 }))
-			expect(sure.sure).to.equal(true)
-			expect(sure.rarity).to.equal("Legendary")
-			expect(EventGachaRules.sureIn(state)).to.equal(20)
-			expect(state.rolls).to.equal(20)
-		end)
+		)
 
 		it("sets the count back on a lucky Legendary", function()
 			local state = EventGachaRules.clean({ rolls = 5, pity = 5, shards = 0 })
@@ -111,7 +114,9 @@ return function()
 			expect(EventGachaRules.canBuyWithShards("Jingle", {}, rich)).to.equal(true)
 			expect(EventGachaRules.canBuyWithShards("Jingle", { "Jingle" }, rich)).to.equal(false)
 			expect(EventGachaRules.canBuyWithShards("SantaHat", {}, rich)).to.equal(false)
-			expect(EventGachaRules.canBuyWithShards("Jingle", {}, EventGachaRules.clean(nil))).to.equal(false)
+			expect(EventGachaRules.canBuyWithShards("Jingle", {}, EventGachaRules.clean(nil))).to.equal(
+				false
+			)
 		end)
 
 		it("has a product key for each Robux roll", function()
