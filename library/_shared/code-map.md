@@ -40,3 +40,4 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 - Funnels and feedback: `server/Services/FunnelService.luau`, `client/Controllers/FunnelController.luau`, `server/Services/FeedbackService.luau`, `client/UI/FeedbackCard.luau`.
 - Models and pictures are not code: see `assets/clean-a-cat/{blender,exports,rbx,ui}/`; badge and icon pictures are made with Pillow scripts, not Blender (check the folder for the script).
 - Town leaderboards (townBoards, issue 2049): `server/Services/LeaderboardService.luau`, `shared/LeaderboardRules.luau`, `client/Controllers/LeaderboardController.luau`; the props stand by `server/Services/TownMapService.luau` and `shared/TownPropRules.luau`.
+- Friend washes (issue 2059, switch friendWash): `server/Services/FriendWashService.luau`, `shared/FriendWashRules.luau`, `client/Controllers/FriendWashController.luau`.

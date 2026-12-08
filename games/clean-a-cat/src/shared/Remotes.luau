@@ -158,6 +158,11 @@ Remotes.ClientToServer = {
 	"ReportOptIn", -- (result: one of NotifyRules.RESULTS)  1 a second; logged as notify_opt_in, nothing else changes
 	-- Invite chip (VisitService, behind inviteChip, issue 1776).
 	"ReportInvite", -- (result: one of FriendViewRules.INVITE_RESULTS)  1 a second (burst 2); switch on; logged as invite_shown or invite_opened, nothing else changes
+	-- Friend washes (FriendWashService, behind friendWash, issue 2059).
+	"RequestFriendWash", -- ()  1 a second (burst 2); switch on, both saves loaded, the character within FriendWashRules.REACH
+	-- of another player's tub, Roblox friends, that spa open to visitors, nobody helping there, the helper not helping
+	-- elsewhere and under today's FriendWashRules.DAY_CAP: starts a friend wash of the first customer that player's
+	-- helpers may take; paid on the server only once the helper stayed by the tub until it filled
 	-- Scene skips (SplitService, behind sceneSkip, issue 1398).
 	"ReportSkip", -- (scene: one of SceneSkips.SCENES, seconds: number, step: number)  1 a second (burst 3); switch on;
 	-- logged as scene_skip with the seconds watched; nothing else changes
