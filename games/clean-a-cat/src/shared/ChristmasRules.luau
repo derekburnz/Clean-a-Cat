@@ -232,7 +232,8 @@ end
 -- (CollectionRules.count), so that luck is never sold. Getting it again from a non-Robux source (a bells roll landing
 -- on it) changes the source to that one (`upgraded`); a Robux source never replaces another one.
 export type Source = string
-ChristmasRules.SOURCES = table.freeze({ "bells", "present", "shards", "pass", "robux" }) :: { Source }
+ChristmasRules.SOURCES =
+	table.freeze({ "bells", "present", "shards", "pass", "robux" }) :: { Source }
 ChristmasRules.PAID = "robux"
 
 -- A clean source map: known item ids to known sources. Anything else is dropped, so it reads as "bells".

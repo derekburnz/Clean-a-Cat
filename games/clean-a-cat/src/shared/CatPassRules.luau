@@ -330,7 +330,12 @@ local EVENT_NAMES = table.freeze({
 }) :: { [string]: string }
 
 local function bells(amount: number, text: string?): Reward
-	return made({ kind = "bells", count = amount, text = text or `{amount} bells`, icon = "WinterBell" })
+	return made({
+		kind = "bells",
+		count = amount,
+		text = text or `{amount} bells`,
+		icon = "WinterBell",
+	})
 end
 
 local function eventItem(id: string, source: string, instead: Reward?, also: Reward?): Reward
@@ -400,12 +405,18 @@ local tracks: { [string]: { Reward } } = {}
 -- The 30 rewards of `track` ("free" or "paid") in `season`, by level. `early` is the passPaidEarly switch (read
 -- from LiveFlags when nil): the paid track in its new order. `xmas` is the Christmas Pass (CatPassRules.christmas()
 -- when nil).
-function CatPassRules.rewards(season: Season, track: string, early: boolean?, xmas: boolean?): { Reward }
+function CatPassRules.rewards(
+	season: Season,
+	track: string,
+	early: boolean?,
+	xmas: boolean?
+): { Reward }
 	local paid = track == CatPassRules.PAID
 	local new = paid
 		and (if early == nil then LiveFlags.isOn(CatPassRules.PAID_EARLY_FLAG) else early)
 	local festive = if xmas == nil then CatPassRules.christmas() else xmas
-	local key = `{season.number}.{track}{if new then ".early" else ""}{if festive then ".xmas" else ""}`
+	local key =
+		`{season.number}.{track}{if new then ".early" else ""}{if festive then ".xmas" else ""}`
 	local found = tracks[key]
 	if found == nil then
 		local base = if festive

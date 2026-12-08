@@ -90,7 +90,10 @@ local function give(
 		local data = save :: any
 		local owned = ChristmasRules.cleanOwned(data.bellsItems)
 		local entry = ChristmasRules.itemOf(reward.item)
-		if entry and BellService.give(player, data, owned, entry, reward.source or ChristmasRules.PAID) then
+		if
+			entry
+			and BellService.give(player, data, owned, entry, reward.source or ChristmasRules.PAID)
+		then
 			NetService.fire(player, "BellItems", owned)
 		elseif reward.instead then
 			coins += give(player, save, pass, reward.instead, from)
