@@ -118,7 +118,14 @@ local function inkWords(name: string, parent: Instance): TextLabel
 end
 
 -- A picture in the scene: `x` across the scene (its centre), `size` a share of the scene's height, standing on `y`.
-local function prop(name: string, parent: Instance, icon: string, x: number, y: number, size: number)
+local function prop(
+	name: string,
+	parent: Instance,
+	icon: string,
+	x: number,
+	y: number,
+	size: number
+)
 	local pic = frame(name, parent)
 	pic.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	pic.AnchorPoint = Vector2.new(0.5, 1)
@@ -374,7 +381,13 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 	parts.bodyCorner.Parent = if on then parts.body else nil
 
 	drawLabel(parts.free, on, if look.wardrobe then "Pets" else "Gift", look.tileH, look.labelText)
-	drawLabel(parts.paid, on, if look.wardrobe then "Build" else "Crown", look.tileH, look.labelText)
+	drawLabel(
+		parts.paid,
+		on,
+		if look.wardrobe then "Build" else "Crown",
+		look.tileH,
+		look.labelText
+	)
 
 	parts.dot.Visible = on and look.waiting > 0
 	parts.dot.Size = UDim2.fromOffset(look.dot, look.dot)
@@ -400,7 +413,10 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 		Icons.draw(look.bigPicture, parts.bigPic)
 		parts.bigLevel.Text = `Level {big.level}`
 		parts.bigCrown.Visible = big.paid
-		parts.big:SetAttribute("Says", `{CatPassViewRules.NEXT_BIG}: {big.cell.says}, level {big.level}`)
+		parts.big:SetAttribute(
+			"Says",
+			`{CatPassViewRules.NEXT_BIG}: {big.cell.says}, level {big.level}`
+		)
 	end
 end
 

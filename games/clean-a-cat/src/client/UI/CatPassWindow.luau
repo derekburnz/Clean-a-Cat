@@ -605,7 +605,9 @@ local function redraw()
 	-- (passLayout) the rows stand ROW_GAP apart, not one list padding
 	local rowGap = if festive and not wardrobe
 		then s.num + 2 * (s.gap - 4) -- (christmasEvent) the numbers' line sits between the rows
-		elseif laidOut() and not wardrobe then 2 * (s.gap - 4) + CatPassLayout.rowSpacer(s.gap - 4)
+		elseif laidOut() and not wardrobe then 2 * (s.gap - 4) + CatPassLayout.rowSpacer(
+			s.gap - 4
+		)
 		else s.gap - 4
 	local top = if festive and not wardrobe then 2 + (s.gap - 4) else s.num + (s.gap - 4) -- above the free row
 	local rows = top + 2 * s.tileH + rowGap
@@ -851,7 +853,8 @@ function CatPassWindow.build(root: Instance): Frame
 			redraw()
 		end
 	end
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassViewRules.EVENT_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassViewRules.EVENT_FLAG)
 		:Connect(eventChanged)
 	Workspace:GetAttributeChangedSignal(CatPassViewRules.EVENT_ATTRIBUTE):Connect(eventChanged)
 	local camera = Workspace.CurrentCamera

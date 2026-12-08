@@ -344,7 +344,11 @@ function CatPassViewRules.nextBig(state: CatPassRules.State, isOn: IsOn?): Big?
 	local paid = CatPassRules.rewards(season, CatPassRules.PAID)
 	for level = math.max(state.level + 1, 1), CatPassRules.LEVELS do
 		if CatPassViewRules.BIG_KINDS[free[level].kind] then
-			return { level = level, paid = false, cell = cell(free[level], CatPassViewRules.AHEAD, isOn) }
+			return {
+				level = level,
+				paid = false,
+				cell = cell(free[level], CatPassViewRules.AHEAD, isOn),
+			}
 		end
 		if CatPassViewRules.BIG_KINDS[paid[level].kind] then
 			local shut = if state.owned then CatPassViewRules.AHEAD else CatPassViewRules.SHUT

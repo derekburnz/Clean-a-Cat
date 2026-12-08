@@ -144,14 +144,20 @@ return function()
 			local track = if big.paid then CatPassRules.PAID else CatPassRules.FREE
 			local reward = CatPassRules.rewards(season, track)[big.level]
 			expect(CatPassViewRules.BIG_KINDS[reward.kind]).to.equal(true)
-			expect(big.cell.state).to.equal(if big.paid then CatPassViewRules.SHUT else CatPassViewRules.AHEAD)
+			expect(big.cell.state).to.equal(
+				if big.paid then CatPassViewRules.SHUT else CatPassViewRules.AHEAD
+			)
 			-- nothing big comes before it on either row
 			for level = state.level + 1, big.level - 1 do
 				for _, row in { CatPassRules.FREE, CatPassRules.PAID } do
-					expect(CatPassViewRules.BIG_KINDS[CatPassRules.rewards(season, row)[level].kind]).to.equal(nil)
+					expect(
+						CatPassViewRules.BIG_KINDS[CatPassRules.rewards(season, row)[level].kind]
+					).to.equal(nil)
 				end
 			end
-			expect(CatPassViewRules.nextBig(stateAt(CatPassRules.MAX_POINTS, true, true))).to.equal(nil)
+			expect(CatPassViewRules.nextBig(stateAt(CatPassRules.MAX_POINTS, true, true))).to.equal(
+				nil
+			)
 			local unknown = stateAt(0, false, false)
 			unknown.season = 999
 			expect(CatPassViewRules.nextBig(unknown)).to.equal(nil)
@@ -159,7 +165,9 @@ return function()
 
 		it("(christmasEvent) says the points to the next level and the rewards waiting", function()
 			local state = stateAt(340, false, false)
-			expect(CatPassViewRules.toNext(state)).to.equal(`40 / {CatPassRules.LEVEL_POINTS} to Level 4`)
+			expect(CatPassViewRules.toNext(state)).to.equal(
+				`40 / {CatPassRules.LEVEL_POINTS} to Level 4`
+			)
 			local last = stateAt(CatPassRules.MAX_POINTS, false, false)
 			expect(CatPassViewRules.toNext(last)).to.equal(CatPassViewRules.pointsText(last))
 			expect(CatPassViewRules.countText(3)).to.equal("3")
