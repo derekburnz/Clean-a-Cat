@@ -117,7 +117,8 @@ return function()
 		end)
 
 		it("drops the pieces once the tier up can be bought, and moves to the next tier", function()
-			local up = find(rows(withPieces, { "SecondTub", "Counter1", "WaitSeats1" }), "SpaTier2") :: BuildViewRules.Row
+			local up =
+				find(rows(withPieces, { "SecondTub", "Counter1", "WaitSeats1" }), "SpaTier2") :: BuildViewRules.Row
 			expect(up.state).to.equal("buy")
 			expect(up.pieces).to.equal(nil)
 			local list = rows(withPieces, { "SecondTub", "Counter1", "WaitSeats1", "SpaTier2" })

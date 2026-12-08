@@ -388,7 +388,8 @@ end
 -- (buildPieces) a row's pieces as one string, so a piece built since draws the row again
 local function piecesKey(row: Row): string
 	local parts: { string } = {}
-	for _, piece in row.pieces or {} do
+	local list: { Piece } = row.pieces or {}
+	for _, piece in list do
 		table.insert(parts, `{piece.icon}:{if piece.done then 1 else 0}`)
 	end
 	return table.concat(parts, ",")
@@ -415,8 +416,7 @@ function BuildViewRules.sameShape(a: { Row }, b: { Row }): boolean
 			or row.lockIcon ~= other.lockIcon
 			or row.lockTier ~= other.lockTier
 			or row.tier ~= other.tier
-			or table.concat(row.lockIcons or {}, ",")
-				~= table.concat(other.lockIcons or {}, ",")
+			or table.concat(row.lockIcons or {}, ",") ~= table.concat(other.lockIcons or {}, ",")
 			or row.piece ~= other.piece
 			or piecesKey(row) ~= piecesKey(other)
 		then
@@ -658,10 +658,13 @@ function BuildViewRules.numberPieces(rows: { Row }, built: { [string]: boolean }
 		if row.kind ~= "build" then
 			continue
 		end
-		local number = numberOf[row.id]
-		if number and row.state ~= "done" then
-			row.piece = number
-		elseif row.id == nextUp.id and row.state == "locked" then
+		local number: number? = numberOf[row.id]
+		local rowState: string = row.state
+		if number ~= nil then
+			if rowState ~= "done" then
+				row.piece = number
+			end
+		elseif row.id == nextUp.id and rowState == "locked" then
 			row.pieces = pieces
 		end
 	end
