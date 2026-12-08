@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Lua } from '@luau-rs/luau';
 import { buildTree, jsonToLuau } from './rojo-tree.mjs';
+import { switchKeys } from './switch-list.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameRoot = path.resolve(here, '..', '..');
@@ -54,10 +55,7 @@ const env = world.rawGet('internals').rawGet('env');
 // dev's switch state, as uigate.mjs --devstate: every switch on but the ones dev-switch-hold.txt keeps off, so the
 // customers are built and walked with the switches the published dev game has (localCustomers among them)
 function devSwitches() {
-  const flagsFile = fs.readFileSync(path.join(gameRoot, 'src', 'shared', 'LiveFlags.luau'), 'utf8');
-  const list = /\nLiveFlags\.KEYS = \{\n([\s\S]*?)\n\}/.exec(flagsFile);
-  if (!list) throw new Error('Line check: LiveFlags.KEYS not found');
-  const keys = [...list[1].matchAll(/^\s*"([A-Za-z0-9]+)"/gm)].map((m) => m[1]);
+  const keys = switchKeys(gameRoot, 'Line check');
   const held = new Set(
     fs
       .readFileSync(path.join(gameRoot, 'tools', 'opencloud', 'dev-switch-hold.txt'), 'utf8')

@@ -19,10 +19,23 @@
 --   QuestTracker.setGuide(line)       (guideQuest, issue 1581) the guide quest's step (GuideViewRules.line), or nil:
 --                                     with the switch on it is the one thing the card shows, in place of the dailies,
 --                                     with its picture, its count and the coins it pays
+--   QuestTracker.startedShown()      (gettingStarted, issue 2210) true while the card is the Getting Started line
+--   QuestTracker.goal()              the guide step the card shows now (GuideViewRules.Line), or nil: for the stuck
+--                                     pointer and the HUD layout to read, never to change
+--
+-- Switch gettingStarted (issue 2210, from Derek's barber game references): in a player's first days, while the
+-- guide's step is on its fixed list (GettingStartedViewRules.shows), the card is one Getting Started line in place of
+-- the quests: "Goal 5 / 24" with the reward, the goal's picture and words, and a row of seven day dots
+-- ending in the check in card's day 7 prize (hidden once the first card is done). The whole card is one tap that
+-- shows the way (the same "go" press as the Go button, which then hides); Claim stays its own button. It reads the
+-- check in Player attributes the check in card reads; nothing opens by itself.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
+local GettingStartedViewRules = require(Shared:WaitForChild("GettingStartedViewRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -65,8 +78,13 @@ type Parts = {
 	rows: { Row },
 	rest: TextLabel,
 	act: TextButton,
+	tap: TextButton,
+	days: Frame,
+	dots: { Frame },
+	prize: Frame,
 }
 
+local player = Players.LocalPlayer
 local parts: Parts? = nil
 local entries: { QuestViewRules.Entry } = {}
 local guide: GuideViewRules.Line? = nil
@@ -75,6 +93,9 @@ local focus = false
 local listeners: { () -> () } = {}
 local lastReserved = 0
 local pressListeners: { (kind: string, id: string?) -> () } = {}
+local drawnPrize: string? = nil
+local DOT = 18 -- design px: a day dot (gettingStarted)
+local PRIZE = 30 -- design px: the day 7 prize at the row's end
 local ACT = 44 -- real px: the guide step's button is a full touch target on every screen
 local ACT_LEAST = 36 -- design px: its least height on a big screen
 local ACT_SMALL = 0.85 -- text of the button, of the row's text size
@@ -135,6 +156,31 @@ local function guiding(): boolean
 	return guide ~= nil and LiveFlags.isOn(GuideRules.FLAG) and LiveFlags.isOn(HUD_FLAG)
 end
 
+-- (gettingStarted) true while the card is the Getting Started line
+local function started(): boolean
+	return guiding() and GettingStartedViewRules.shows(guide, LiveFlags.isOn)
+end
+
+-- (gettingStarted) the press a tap anywhere on the card makes: "claim" while the step waits for it, else "go"
+local function tapKind(step: GuideViewRules.Line?): string?
+	if step == nil then
+		return nil
+	end
+	if step.ready and LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
+		return "claim"
+	end
+	return "go"
+end
+
+local function press(kind: string?, step: GuideViewRules.Line?)
+	if kind == nil then
+		return
+	end
+	for _, fn in pressListeners do
+		task.spawn(fn, kind, if step then step.id else nil)
+	end
+end
+
 function QuestTracker.isShown(): boolean
 	if covered and LiveFlags.isOn(QuestTracker.CLEAR_FLAG) then
 		return false
@@ -143,6 +189,14 @@ function QuestTracker.isShown(): boolean
 		return false
 	end
 	return guiding() or (flagsOn() and QuestViewRules.tracker(entries).mode ~= "none")
+end
+
+function QuestTracker.startedShown(): boolean
+	return QuestTracker.isShown() and started()
+end
+
+function QuestTracker.goal(): GuideViewRules.Line?
+	return if guiding() then guide else nil
 end
 
 function QuestTracker.reserved(): number
@@ -191,8 +245,42 @@ local function redraw()
 		then UDim2.new(1, -COMPACT_EDGE * scale, 0, COMPACT_TOP * scale)
 		else UDim2.new(1, -EDGE * scale, 0, TOP * scale)
 	local step = if guiding() then guide else nil
+	local isStarted = step ~= nil and started()
 	p.reward.Visible = step ~= nil
 	local kind = actKind(step)
+	if isStarted and kind == "go" then
+		kind = nil -- (gettingStarted) the whole card is the Go
+	end
+	p.tap.Visible = isStarted
+	local days = if isStarted
+		then GettingStartedViewRules.days(
+			player:GetAttribute(CheckinRules.READY_ATTRIBUTE),
+			player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE),
+			player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE),
+			LiveFlags.isOn
+		)
+		else nil
+	p.days.Visible = days ~= nil
+	if days then
+		for index, dot in p.dots do
+			local info = days.dots[index]
+			local got = info ~= nil and info.got
+			local today = info ~= nil and info.today
+			dot.BackgroundColor3 = if got then Kit.tick() elseif today then Kit.GOLD else Kit.LINE
+			local tick = dot:FindFirstChild("Tick") :: TextLabel?
+			if tick then
+				tick.Visible = got
+			end
+			local ring = dot:FindFirstChildOfClass("UIStroke") :: UIStroke?
+			if ring then
+				ring.Thickness = if today then 3 else 2
+			end
+		end
+		if drawnPrize ~= days.prize then
+			drawnPrize = days.prize
+			Icons.draw(days.prize, p.prize)
+		end
+	end
 	local actRow = p.act.Parent :: Frame
 	actRow.Visible = kind ~= nil
 	-- a full touch target on every screen: the card is drawn smaller on a phone, so the button grows in design px
@@ -215,7 +303,10 @@ local function redraw()
 	if step then
 		-- (guideQuest) one step: its picture, its words and count, and the coins it pays in the title line
 		p.title.Visible = true
-		p.title.Text = GuideViewRules.TITLE
+		local header = if isStarted then GettingStartedViewRules.header(step) else nil
+		p.title.Text = if header
+			then `{GettingStartedViewRules.TITLE} {header}`
+			else GuideViewRules.TITLE
 		p.rest.Visible = false
 		p.rewardText.Text = step.reward
 		local row = p.rows[1]
@@ -242,6 +333,8 @@ local function redraw()
 		announce()
 		return
 	end
+	p.days.Visible = false
+	p.tap.Visible = false
 	local resting = view.mode == "rest"
 	p.title.Visible = not resting
 	p.title.Text = view.title
@@ -469,16 +562,72 @@ function QuestTracker.build(root: Instance)
 	act.Parent = actRow
 	act.Activated:Connect(function()
 		local step = if guiding() then guide else nil
-		local kind = actKind(step)
-		if kind == nil then
-			return
-		end
-		for _, fn in pressListeners do
-			task.spawn(fn, kind, if step then step.id else nil)
-		end
+		press(actKind(step), step)
+	end)
+
+	-- (gettingStarted) seven day dots and the day 7 prize: ticked days green, the day waiting gold, no countdown
+	local days = Instance.new("Frame")
+	days.Name = "StartedDays"
+	days.BackgroundTransparency = 1
+	days.LayoutOrder = MAX_ROWS + 3
+	days.Size = UDim2.new(1, 0, 0, PRIZE)
+	days.Visible = false
+	days.Parent = card
+	local dayRow = Instance.new("UIListLayout")
+	dayRow.FillDirection = Enum.FillDirection.Horizontal
+	dayRow.VerticalAlignment = Enum.VerticalAlignment.Center
+	dayRow.SortOrder = Enum.SortOrder.LayoutOrder
+	dayRow.Padding = UDim.new(0, 6)
+	dayRow.Parent = days
+	local dots: { Frame } = {}
+	for day = 1, CheckinRules.DAYS do
+		local dot = Instance.new("Frame")
+		dot.Name = `Day{day}`
+		dot.LayoutOrder = day
+		dot.BackgroundColor3 = Kit.LINE
+		dot.BorderSizePixel = 0
+		dot.Size = UDim2.fromOffset(DOT, DOT)
+		Kit.corner(dot, UDim.new(0.5, 0))
+		Kit.stroke(dot, 2)
+		dot.Parent = days
+		local tick = label("Tick", dot, SMALL - 2)
+		tick.Font = Kit.FONT
+		tick.Text = "✓"
+		tick.TextColor3 = Kit.WHITE
+		tick.Size = UDim2.fromScale(1, 1)
+		tick.Visible = false
+		table.insert(dots, dot)
+	end
+	local prize = Instance.new("Frame")
+	prize.Name = "Prize"
+	prize.LayoutOrder = CheckinRules.DAYS + 1
+	prize.BackgroundTransparency = 1
+	prize.Size = UDim2.fromOffset(PRIZE, PRIZE)
+	prize.Parent = days
+
+	-- (gettingStarted) the whole card is one tap: under the card, so Claim above it keeps its own press
+	local tap = Instance.new("TextButton")
+	tap.Name = "StartedTap"
+	tap.BackgroundTransparency = 1
+	tap.Text = ""
+	tap.AutoButtonColor = false
+	tap.AnchorPoint = Vector2.new(1, 0)
+	tap.Position = UDim2.fromScale(1, 0)
+	tap.Size = UDim2.fromScale(1, 1)
+	tap.ZIndex = 0
+	tap.Visible = false
+	tap.Parent = holder
+	card.ZIndex = 1
+	tap.Activated:Connect(function()
+		local step = if started() then guide else nil
+		press(tapKind(step), step)
 	end)
 
 	parts = {
+		tap = tap,
+		days = days,
+		dots = dots,
+		prize = prize,
 		act = act,
 		holder = holder,
 		card = card,
@@ -502,10 +651,19 @@ function QuestTracker.build(root: Instance)
 			GO_SMALL_FLAG,
 			GuideViewRules.PICS_FLAG,
 			QuestTracker.ROOM_FLAG,
+			GettingStartedViewRules.FLAG,
+			CheckinRules.FLAG,
+			CheckinRules.PLUS_FLAG,
+			CheckinRules.BEST_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
 			:Connect(redraw)
+	end
+	for _, name in
+		{ CheckinRules.READY_ATTRIBUTE, CheckinRules.DAYS_ATTRIBUTE, CheckinRules.WEEK_ATTRIBUTE }
+	do
+		player:GetAttributeChangedSignal(name):Connect(redraw)
 	end
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(announce)
 	local camera = workspace.CurrentCamera

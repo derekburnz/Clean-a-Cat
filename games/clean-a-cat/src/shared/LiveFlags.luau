@@ -13,7 +13,8 @@
 --   a broken store never switches it on. New features ship this way: merged and published while off, then
 --   turned on with the flags workflow, with the off switch kept for instant rollback.
 --
--- Keep one key per line in the shape below: flags.sh reads the names straight from this file.
+-- Keep one key per line in the shape below: flags.sh reads the names straight from this file. Since issue 2246 a
+-- new switch is a file of its own in src/shared/LiveFlagSwitches/ instead (see SWITCH_FOLDER below).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -32,7 +33,6 @@ LiveFlags.READ_ATTRIBUTE = "LiveFlagsRead"
 LiveFlags.READ_WAIT_SECONDS = 8
 
 LiveFlags.KEYS = {
-	"exampleFeature", -- an example to copy: say what the switch does and which module reads it; off by default
 	"scrubPrototype", -- the scrub and reveal prototype (Controllers/ScrubController); off by default
 	"scrubEffects", -- foam and mud particles while scrubbing (Controllers/EffectsController); off by default
 	"revealEffects", -- sparkles and water droplets when a cat comes clean (Controllers/EffectsController); off by default
@@ -583,6 +583,7 @@ LiveFlags.KEYS = {
 	"cosmeticsMenu", -- (with passWear) a small round Looks button opens a window of every pet outfit and spa look in two tabs, on, owned or locked with where it comes from, the collection bonus on top; a tap wears or takes off through the existing wear remote (UI/CosmeticsWindow, CosmeticsController, CosmeticsViewRules, issue 2195)
 	"spaHearts", -- (issue 2187, Derek 2026-12-08) a small wooden heart sign at each spa's gate, beside its name sign, shows a heart picture and the spa's heart count; another player taps it once to like that spa (one like per player per spa, never their own, checked on the server; a repeat tap shows the filled heart and does nothing); no reward and never sold; the count and liker keys live in the owner's save (spaHearts) and no names or ids go to clients (SpaHeartRules, SpaHeartService, SpaHeartController; remotes LikeSpa and SpaHeartLiked); server and client; off by default
 	"stuckPointer", -- (issue 2211, Derek's barber game references 2026-12-08: "build this for now") after 45 s with nothing useful done (no coins, goal, wash, carry or window change) a big hand bounces over the HUD button of the Next goal's window and a small Next goal card with Go shows high in the middle; Go does what the goal card's Go does; never during a wash, a window, the recap or the tutorial; the same goal at most once every 4 minutes; Reduced Motion holds the hand still; nothing opens by itself (StuckRules, UI/StuckPointer, StuckPointerController); needs guideQuest; client only; off by default
+	"gettingStarted", -- (issue 2210, from Derek's barber game references) in a player's first days the side panel's guide card becomes one Getting Started line in place of the quests: "Goal 5 / 24" with the reward, the next goal's picture and words, and seven day dots ending in the check in card's day 7 prize (no countdown; days played, hidden once the first card is done); a tap anywhere on the card shows the way as the Go button did (that button hides; Claim stays); after the fixed goal list ends the card is the usual Next goal again (GettingStartedViewRules, UI/HUD/QuestTracker); needs guideQuest and guideGo, the day row needs checkinCard; client only; first session; off by default
 	"hudQuick", -- (issue 2193, Derek 2026-12-08: "just like a quick menu on the left ... smaller buttons on the top of the screen just for claiming things"; "build this for now") the HUD becomes a quick menu of five pictures on the left with no boxes (Shop, Build, Cats, Helpers, Claim) and Quests, Daily and the gear as small pills in Roblox's top bar row; Pets, Supplies, the CatPass and the free cat are picture tabs of Cats, Shop, Quests and Claim (UI/WindowTabs); no More arrow, tray, Map button or round play gifts present (UI/HUD/SideButtons, UI/PlayGiftLadder, PlayGiftController); client only; off by default
 	"toolLocks", -- (issue 2212) the Upgrades tab of the Build window also lists every bow tier after the next one, dark with a lock, the picture of the bow bought before it, its tier number and what it pays; no button, tiers still go in order (BuildViewRules.upgrades, UI/BuildWindow); client only; off by default
 	"buildPieces", -- (issue 2213) with spaTiers, the next spa tier's pieces are numbered: each piece's row wears its number on its picture, and the waiting tier up's row shows every piece as a number and a picture, ticked once built; no Robux skip (BuildViewRules.numberPieces, UI/BuildWindow); client only; off by default
@@ -590,7 +591,6 @@ LiveFlags.KEYS = {
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
-	exampleFeature = true,
 	scrubPrototype = true,
 	scrubEffects = true,
 	revealEffects = true,
@@ -1141,11 +1141,68 @@ LiveFlags.OFF_BY_DEFAULT = {
 	cosmeticsMenu = true,
 	spaHearts = true,
 	stuckPointer = true,
+	gettingStarted = true,
 	hudQuick = true,
 	toolLocks = true,
 	buildPieces = true,
 	questPassAwards = true,
 } :: { [string]: boolean }
+
+-- (issue 2246) The two lists above are closed: never add a line to them. GitHub's merge ignores the union rule in
+-- .gitattributes, so two pull requests that each appended a switch there conflicted every time one merged. A new
+-- switch is one file of its own in the folder SWITCH_FOLDER beside this module (src/shared/LiveFlagSwitches/), named
+-- after the switch, with what it does in a comment on top and one line of code:
+--   return { default = "off" }   -- off unless the store says true (a new feature: copy exampleFeature.luau)
+--   return { default = "on" }    -- on unless the store says false (a kill switch)
+-- Its key joins KEYS after the closed list's keys, in name order, and an "off" one joins OFF_BY_DEFAULT, so the API
+-- (KEYS, OFF_BY_DEFAULT, isOn) is the same. flags.sh, the UI gate and the line check read the folder the same way.
+LiveFlags.SWITCH_FOLDER = "LiveFlagSwitches"
+
+-- The folder's switches as (key, default) pairs, in name order. On a client this waits for the game to load first:
+-- a switch whose file had not arrived yet would read as a plain key, which is ON, so an off-by-default feature could
+-- show for a moment. A file that does not return { default = "off" | "on" } is skipped with a warning (the LiveFlags
+-- spec fails on it, so it never merges).
+local function folderSwitches(): { { key: string, off: boolean } }
+	local out: { { key: string, off: boolean } } = {}
+	local ok, loaded = pcall(function()
+		return game:IsLoaded()
+	end)
+	if ok and loaded == false and RunService:IsClient() then
+		game.Loaded:Wait()
+	end
+	local parent = script.Parent
+	local folder = parent and parent:FindFirstChild(LiveFlags.SWITCH_FOLDER)
+	if not folder then
+		return out
+	end
+	local entries = folder:GetChildren()
+	table.sort(entries, function(a: Instance, b: Instance): boolean
+		return a.Name < b.Name
+	end)
+	for _, entry in entries do
+		if entry:IsA("ModuleScript") then
+			local spec: any = (require :: any)(entry)
+			local default = type(spec) == "table" and spec.default or nil
+			if default == "off" or default == "on" then
+				table.insert(out, { key = entry.Name, off = default == "off" })
+			else
+				warn(
+					"LiveFlags: "
+						.. entry.Name
+						.. ' does not return { default = "off" } or { default = "on" }; skipped'
+				)
+			end
+		end
+	end
+	return out
+end
+
+for _, switch in folderSwitches() do
+	table.insert(LiveFlags.KEYS, switch.key)
+	if switch.off then
+		LiveFlags.OFF_BY_DEFAULT[switch.key] = true
+	end
+end
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
 function LiveFlags.resolve(key: string, stored: unknown): boolean
