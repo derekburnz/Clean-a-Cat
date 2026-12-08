@@ -1,8 +1,7 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local LiveFlags = require(Shared.LiveFlags)
-	local WashToolRules = require(Shared.WashToolRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local WashToolRules = require(game:GetService("ReplicatedStorage").Shared.WashToolRules)
 
 	local function flags(list: { string }): (string) -> boolean
 		return function(key: string): boolean
