@@ -126,5 +126,61 @@ return function()
 			end
 			expect(CatPassViewRules.focus(full, CatPassViewRules.columns(full))).to.equal(30)
 		end)
+		it("(christmasEvent) shows the Christmas look only while the event runs", function()
+			expect(CatPassViewRules.festive(true, true)).to.equal(true)
+			expect(CatPassViewRules.festive(false, true)).to.equal(false)
+			expect(CatPassViewRules.festive(true, false)).to.equal(false)
+			expect(CatPassViewRules.festive(true, nil)).to.equal(false)
+			expect(CatPassViewRules.festive(true, "yes")).to.equal(false)
+		end)
+
+		it("(christmasEvent) names the next big reward on a level not reached yet", function()
+			local state = stateAt(340, false, true)
+			local big = CatPassViewRules.nextBig(state)
+			assert(big, "a big reward is ahead")
+			expect(big.level > state.level).to.equal(true)
+			local season = CatPassRules.season(state.season)
+			assert(season)
+			local track = if big.paid then CatPassRules.PAID else CatPassRules.FREE
+			local reward = CatPassRules.rewards(season, track)[big.level]
+			expect(CatPassViewRules.BIG_KINDS[reward.kind]).to.equal(true)
+			expect(big.cell.state).to.equal(if big.paid then CatPassViewRules.SHUT else CatPassViewRules.AHEAD)
+			-- nothing big comes before it on either row
+			for level = state.level + 1, big.level - 1 do
+				for _, row in { CatPassRules.FREE, CatPassRules.PAID } do
+					expect(CatPassViewRules.BIG_KINDS[CatPassRules.rewards(season, row)[level].kind]).to.equal(nil)
+				end
+			end
+			expect(CatPassViewRules.nextBig(stateAt(CatPassRules.MAX_POINTS, true, true))).to.equal(nil)
+			local unknown = stateAt(0, false, false)
+			unknown.season = 999
+			expect(CatPassViewRules.nextBig(unknown)).to.equal(nil)
+		end)
+
+		it("(christmasEvent) says the points to the next level and the rewards waiting", function()
+			local state = stateAt(340, false, false)
+			expect(CatPassViewRules.toNext(state)).to.equal(`40 / {CatPassRules.LEVEL_POINTS} to Level 4`)
+			local last = stateAt(CatPassRules.MAX_POINTS, false, false)
+			expect(CatPassViewRules.toNext(last)).to.equal(CatPassViewRules.pointsText(last))
+			expect(CatPassViewRules.countText(3)).to.equal("3")
+			expect(CatPassViewRules.countText(12)).to.equal("9+")
+		end)
+
+		it("(christmasEvent) Claim all claims exactly the rewards claimed one by one", function()
+			local state = stateAt(640, true, true)
+			state.free["2"] = true
+			local columns = CatPassViewRules.columns(state)
+			local claims = CatPassViewRules.claims(columns)
+			expect(#claims).to.equal(CatPassViewRules.waiting(columns))
+			local seen: { [string]: boolean } = {}
+			for _, claim in claims do
+				local column = columns[claim.level]
+				local tile = if claim.track == CatPassRules.PAID then column.paid else column.free
+				expect(tile.state).to.equal(CatPassViewRules.WAITS)
+				local key = `{claim.track}{claim.level}`
+				expect(seen[key]).to.equal(nil)
+				seen[key] = true
+			end
+		end)
 	end)
 end
