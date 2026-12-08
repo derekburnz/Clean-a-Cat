@@ -1,6 +1,8 @@
 ---
 name: gdd-onepager
-description: Template and rules for a one-page game design document for a whole game or one feature: hook, core loop at three scales, session and progression loops, social, monetization, prototype scope with S/M/L, risks, open questions. Use whenever a design or feature spec is written or updated, and when the Planning agent turns a chosen idea into the first design.
+description: "Use when writing or updating a design or feature spec: the one-page template (hook, loops, social, monetization, scope, risks, open questions). Not for code or tuning numbers alone."
+paths:
+  - "docs/design/**"
 ---
 
 # GDD one-pager

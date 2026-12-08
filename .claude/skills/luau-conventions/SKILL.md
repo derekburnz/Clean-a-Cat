@@ -1,6 +1,9 @@
 ---
 name: luau-conventions
-description: How the game's Luau is written and laid out: strict mode, naming, server/client/shared folders, one Service or Controller per ModuleScript, the typed Remotes module, UI-in-code helper and comment style. Use before writing or reviewing any Luau in games/clean-a-cat/src.
+description: "Use before writing or reviewing any Luau in games/clean-a-cat/src: strict mode, naming, folders, one Service or Controller per module, typed Remotes, UI-in-code helper, comments. Not for security rules (remote-security-checklist)."
+paths:
+  - "games/clean-a-cat/src/**/*.luau"
+  - "games/clean-a-cat/tests/**/*.luau"
 ---
 
 # Luau conventions

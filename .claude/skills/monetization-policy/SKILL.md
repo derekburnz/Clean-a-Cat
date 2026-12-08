@@ -1,6 +1,6 @@
 ---
 name: monetization-policy
-description: Roblox monetization rules the game must follow: paid random items odds disclosure, PolicyService checks per player, game passes vs developer products, no dark patterns for a young audience, and a table for recording the game's own calls. Use when designing, building or reviewing anything that costs Robux or looks like gambling.
+description: "Use when designing, building or reviewing anything that costs Robux or looks random or like gambling: odds shown, PolicyService, passes vs products, no dark patterns. Not for prices in design docs alone (gdd-onepager)."
 ---
 
 # Monetization policy

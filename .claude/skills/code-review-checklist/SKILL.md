@@ -1,6 +1,6 @@
 ---
 name: code-review-checklist
-description: Review-QA's checklist for any game pull request: severity scale, what to check in Luau, switches, saves, purchases, models and UI, and the verdict format with Restart, QoL and Sync lines. Use when reviewing a PR or re-checking a new head before arming auto-merge.
+description: "Use when reviewing a game pull request or re-checking a new head before arming auto-merge: severity scale, Luau, switches, saves, purchases, models, UI, verdict format. Not for writing code. Deprecated APIs: the name-only skill roblox-code-review."
 ---
 
 # Code review checklist

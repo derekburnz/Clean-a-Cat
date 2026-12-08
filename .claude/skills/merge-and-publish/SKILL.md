@@ -1,6 +1,11 @@
 ---
 name: merge-and-publish
-description: How a thread hands a reviewed pull request to GitHub auto-merge instead of waiting on CI, how the game publishes to Roblox from GitHub Actions without Studio, how live switches are flipped and when servers may be restarted. Use when a PR is reviewed and ready, when the owner asks to publish or roll back, when a switch must go on or off, or when a merge, publish or flags run fails.
+description: "Use when a PR is reviewed and ready to merge, when a publish, rollback or switch change is asked for, or when a merge, publish or flags run fails. Not for reviewing code (code-review-checklist). Release checklists: the name-only skill roblox-release-operations."
+paths:
+  - ".github/workflows/publish.yml"
+  - ".github/workflows/flags.yml"
+  - ".github/scripts/automerge.sh"
+  - "games/clean-a-cat/src/shared/LiveFlags.luau"
 ---
 
 # Merge and publish
