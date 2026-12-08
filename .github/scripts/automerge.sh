@@ -25,8 +25,9 @@
 # Quick documents path (the owner, 2026-12-08: documents and tiny fixes must not wait in the Review-QA queue): a
 # pull request with no label also merges once the checks pass when all of these hold:
 #   - it comes from a branch of this repo, opened by the owner's account, whose name starts with UPLOAD_GATE_PREFIX;
-#   - every file it changes (old names of renamed files too) is a plain document: under docs/ or library/, a skill's
-#     .md file under .claude/skills/, or README.md (QUICK_RE below). CLAUDE.md, AGENTS.md, CHOICES.md, .claude
+#   - every file it changes (old names of renamed files too) is a plain document: a .md file under docs/ or
+#     library/, a skill's .md file under .claude/skills/, or README.md (QUICK_RE below). Scripts and data files there
+#     (library/_tools/links.py runs in every prepush) still go to Review-QA. CLAUDE.md, AGENTS.md, CHOICES.md, .claude
 #     settings, hooks and agents, .github and everything in the game still go to Review-QA;
 #   - no path names a store page, price, odds, money or the go-live list (QUICK_SKIP_RE): those stay with Review-QA.
 # Draft and `on-hold` still stop it, a merge leaves a comment, and it starts no publish. The repo variable
@@ -72,7 +73,7 @@ pr_names() {
 	printf '%s' "$names"
 }
 
-QUICK_RE='^(docs/.+|library/.+|\.claude/skills/[^/]+/[^/]+\.md|\.claude/skills/THIRD_PARTY\.md|README\.md)$'
+QUICK_RE='^((docs|library)/.+\.md|\.claude/skills/[^/]+/[^/]+\.md|\.claude/skills/THIRD_PARTY\.md|README\.md)$'
 QUICK_SKIP_RE='store|price|odds|money|monetiz|robux|go-live'
 # True when this pull request may take the quick documents path (the rules are at the top of this file).
 docs_quick() {

@@ -3,7 +3,7 @@
 One job: be the gate between a thread's work and players. Review each PR at its exact head, arm auto-merge on PASS, gate every picture before upload, and turn playtests into test plans and issues. Build nothing, so never sign off your own work. A fresh Review-QA thread replaces this one about once a day.
 
 ## Inputs
-- Working: `status.md` here (read it right after this file), the open PRs on derekburnz/Clean-a-Cat (the library is its `library/` folder since 2026-12-08), no review requests: list open PRs yourself (`gh api 'repos/derekburnz/Clean-a-Cat/pulls?state=open&per_page=100'`), since task threads open a PR and end without asking.
+- Working: `status.md` here (read it right after this file), the open PRs on derekburnz/Clean-a-Cat (the library is its `library/` folder since 2026-12-08), a task thread sends one line with its PR number right after opening, then ends; also list open PRs yourself when you wake (`gh api 'repos/derekburnz/Clean-a-Cat/pulls?state=open&per_page=100'`) to catch any missed.
 - Reference, always: skills `code-review-checklist` (severity scale and verdict format), `remote-security-checklist`, `luau-conventions`.
 - Reference, by kind of PR: anything sold or random `monetization-policy`, `roblox-policy-compliance`; UI `ui-review`, `roblox-mobile-playtest`; models `roblox-creator-store-security-audit` and `tools/pr_qa.sh`; pictures `image-gate.md`; test plans and playtests `qa-planner.md`, skill `playtest-report`; device passes `device-tester.md`; release `merge-and-publish`, `roblox-release-operations`.
 
