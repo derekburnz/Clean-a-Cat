@@ -1,0 +1,19 @@
+# The 15 badges (issue 2054, 2088) that badges.sh creates on Roblox, in the order a new player meets them.
+# key (also the picture CleanACat_UI_Badge_<key>.png and the key in src/shared/Badges.luau), name on Roblox (must match
+# Badges.LIST), description on Roblox. Tab separated. Roblox only takes a badge picture when the badge is made, so a
+# changed picture means a new badge.
+FirstWash	First Wash	Wash your first cat.
+FirstCustomer	First Customer	Serve your first customer.
+TutorialDone	Spa Open	Open your cat spa.
+FirstBuild	First Build	Build your first spa station.
+FirstHelper	First Helper	Hire your first helper.
+FirstPet	First Pet	Get your first pet.
+SpaTier2	Rising Spa	Grow your spa to two stars.
+SpaTier3	Star Spa	Grow your spa to three stars.
+FiveStarWash	Five Star Wash	Give a cat a five star wash.
+FirstLegendary	Legendary Guest	Wash a Legendary cat.
+Washed100	100 Cats Washed	Wash 100 cats.
+Washed1000	1,000 Cats Washed	Wash 1,000 cats.
+IndexHalf	Half the Index	Wash half the cats in the Cat Index.
+IndexFull	Full Index	Wash every cat in the Cat Index.
+CatPass30	CatPass Level 30	Reach level 30 on the CatPass.

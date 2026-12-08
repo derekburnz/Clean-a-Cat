@@ -3,6 +3,8 @@
 -- (SpaService, SpecialRules) and draws each as a customer figure with the attribute Special in the owner's door line.
 -- This only turns a visitor's figure in the player's own line into Moments.VisitorArrived for the motion and sound
 -- lanes: `again` false on the first figure of a visit, true on a redrawn one.
+-- (switch popupHold, issue 2064) The arrival's glow, star and chime never play over a wash: they wait until the wash
+-- and its calm moment are over (AskController.washHeld), and play then if the visitor is still in the line.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,6 +19,8 @@ local VisitorController = {}
 
 -- The cat of the visitor whose arrival played, while their figure stays in the line.
 local visiting: string? = nil
+local asks: any = nil -- AskController
+local HOLD_STEP = 0.25 -- seconds between looks while the arrival waits for a wash to end
 local figures: { [Model]: boolean } = {}
 
 local function isOwn(figure: Instance): boolean
@@ -52,11 +56,21 @@ local function onFigure(instance: Instance)
 				end
 			end)
 		end)
+		if asks and asks.washHeld() then
+			repeat
+				task.wait(HOLD_STEP)
+			until figure.Parent == nil or not asks.washHeld()
+			if figure.Parent == nil then
+				return
+			end
+		end
 		Moments.VisitorArrived:Fire(figure, again)
 	end)
 end
 
-function VisitorController.Init(_controllers: { [string]: any }) end
+function VisitorController.Init(controllers: { [string]: any })
+	asks = controllers.AskController
+end
 
 function VisitorController.Start()
 	CollectionService:GetInstanceAddedSignal(WalkRules.TAG):Connect(onFigure)

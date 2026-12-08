@@ -6185,6 +6185,59 @@ table.insert(SCENES, {
 	end,
 })
 
+-- (townMap, issue 2047) The town map card over the full HUD: five spas taken (the player's own is 3), one empty, a red
+-- dot on the stall; then the stall's small card with Go; then Go dimmed while a cat is carried; then the Home button
+-- at the bottom middle, raised over the Drop button while carrying.
+local function townMap(pick, carry)
+	flag("townRing", true)
+	flag("townMap", true)
+	allButtons(true)
+	game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", true)
+	UI.setTownSpas({
+		{ slot = 1, userId = 1, own = false },
+		{ slot = 2, userId = 2, own = false },
+		{ slot = 3, userId = 3, own = true },
+		{ slot = 4, userId = 4, own = false },
+		{ slot = 5, userId = nil, own = false },
+		{ slot = 6, userId = 6, own = false },
+	})
+	UI.setTownNew("Stall", true)
+	UI.setTownCarrying(carry)
+	UI.open("TownMap")
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.TownMapCard").pick(pick)
+end
+table.insert(SCENES, {
+	"TownMapCard",
+	function()
+		townMap(nil, false)
+	end,
+})
+table.insert(SCENES, {
+	"TownMapPick",
+	function()
+		townMap("Stall", false)
+	end,
+})
+table.insert(SCENES, {
+	"TownMapCarrying",
+	function()
+		townMap("Home", true)
+	end,
+})
+table.insert(SCENES, {
+	"TownHome",
+	function()
+		flag("townRing", true)
+		flag("townMap", true)
+		flag("dropButton", true)
+		allButtons(true)
+		game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", true)
+		UI.setTownCarrying(true)
+		UI.setDrop(true)
+		UI.setTownHome(true)
+	end,
+})
+
 -- (firstCalm, issue 2005) The HUD before the first cat is washed: of the side buttons only Settings shows, with no
 -- More button or badge and no goal card, under the opening's tip line.
 table.insert(SCENES, {
@@ -6216,6 +6269,12 @@ end
 function Scenes.close()
 	UI.closeAll()
 	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
+	UI.setTownHome(false) -- (townMap) the Home button, the red dot and the carried look only in their own scenes
+	UI.setTownNew("Stall", false)
+	UI.setTownCarrying(false)
+	game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", nil)
+	flag("townMap", false)
+	flag("townRing", false)
 	UI.setFirstCalm(false) -- (firstCalm) the held-back HUD shows only in its own scene
 	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petCard") then
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
