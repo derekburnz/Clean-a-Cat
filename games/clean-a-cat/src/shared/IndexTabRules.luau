@@ -57,6 +57,7 @@ export type Cosmetic = {
 	icon: string,
 	where: string,
 	event: boolean, -- sold only during its event: in the Event chip while it runs, else shown only once owned
+	chance: string?, -- an event roll's chance line ("Snow globe 12.5%"); nil: never random
 }
 
 -- One crate in play and its chance list (CrateRules.odds), for the Pets tab.
@@ -69,6 +70,7 @@ export type CrateOdds = {
 export type EventList = {
 	title: string,
 	ids: { string },
+	chances: { [string]: string }?, -- an event roll's chance line per id ("Snow globe 2.5%"), shown with the item
 }
 
 export type Chip = {
@@ -248,13 +250,18 @@ function IndexTabRules.petPage(
 		local found = owned[pet] == true
 		local lines = chances[pet]
 		local source = IndexTabRules.PET_SOURCES[pet]
+		local rolled: string? = if event and event.chances then event.chances[pet] else nil
 		return {
 			id = pet,
 			name = if found then pet else "???",
 			rarity = rarity,
 			found = found,
 			isNew = false,
-			chance = if lines then table.concat(lines, ", ") else "Not from crates",
+			chance = if lines and rolled
+				then `{table.concat(lines, ", ")}, {rolled}`
+				elseif lines then table.concat(lines, ", ")
+				elseif rolled then rolled
+				else "Not from crates",
 			where = if source and lines
 				then `{source}, or a crate`
 				elseif source then source
@@ -382,7 +389,7 @@ function IndexTabRules.cosmeticPage(
 			rarity = picked,
 			found = found,
 			isNew = false,
-			chance = "Not random: you choose it",
+			chance = look.chance or "Not random: you choose it",
 			where = look.where,
 			status = `{say} • {if found then "owned" else "not found yet"}`,
 			icon = look.icon,

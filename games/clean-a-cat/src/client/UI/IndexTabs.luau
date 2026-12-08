@@ -23,6 +23,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
@@ -212,7 +213,16 @@ local function petEvent(): IndexTabRules.EventList?
 			table.insert(ids, item.id)
 		end
 	end
-	return { title = "Winter Bells", ids = ids }
+	-- (eventGacha) the snow globe's chance for each item it can give, as its card shows them before any roll
+	local chances: { [string]: string }? = nil
+	if LiveFlags.isOn(EventGachaRules.FLAG) then
+		local lines: { [string]: string } = {}
+		for _, line in EventGachaRules.odds() do
+			lines[line.id] = `Snow globe {EventGachaRules.percentText(line.percent)}`
+		end
+		chances = lines
+	end
+	return { title = "Winter Bells", ids = ids, chances = chances }
 end
 
 -- Every look the game has (PassWearRules.ITEMS), with where it comes from: the CatPass, or the Winter Bells shop.
@@ -244,10 +254,17 @@ end
 local function pageOf(name: string, chip: string?): IndexTabRules.Page
 	if name == IndexTabRules.COSMETICS then
 		local event = petEvent()
+		local list = looks()
+		local rolled = if event then event.chances else nil
+		if rolled then
+			for _, look in list do
+				look.chance = if look.event then rolled[look.id] else nil
+			end
+		end
 		return IndexTabRules.cosmeticPage(
 			ownedLooks,
 			chip,
-			looks(),
+			list,
 			if event then event.title else nil
 		)
 	end

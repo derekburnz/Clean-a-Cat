@@ -120,6 +120,13 @@ return function()
 			expect(page.sections[1].event).to.equal(true)
 			expect(page.sections[1].title).to.equal("Winter Bells")
 			expect(page.sections[1].items[1].id).to.equal("Jingle")
+			local rolled = {
+				title = "Winter Bells",
+				ids = { "Jingle" },
+				chances = { Jingle = "Snow globe 2.5%" },
+			}
+			local globe = IndexTabRules.petPage({}, nil, crates, CrateRules.rarityOf, rolled)
+			expect(globe.sections[1].items[1].chance).to.equal("Snow globe 2.5%")
 			local after =
 				IndexTabRules.petPage({ Jingle = true }, "Epic", crates, CrateRules.rarityOf, nil)
 			local found = false
