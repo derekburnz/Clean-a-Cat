@@ -227,4 +227,77 @@ return function()
 			end
 		end)
 	end)
+
+	describe("Speedy Build Day (issue 1994, switch buildDay)", function()
+		-- the first Speedy Build Day block at or after `block`
+		local function nextBuildBlock(block: number): number
+			local at = block
+			while DayRules.pick(at, true) ~= "BuildDay" do
+				at += 1
+			end
+			return at
+		end
+
+		it("is off by default and only in the set with its switch", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[DayRules.BUILD_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, DayRules.BUILD_FLAG) ~= nil).to.equal(true)
+			expect(DayRules.clean("BuildDay")).to.equal("BuildDay")
+			expect(DayRules.isName("Speedy Build Day")).to.equal(true)
+			local block = DayRules.block(MIDNIGHT)
+			for at = block, block + 40 do
+				expect(DayRules.pick(at) ~= "BuildDay").to.equal(true)
+			end
+			-- with the switch each round of five has it once, and never twice in a row
+			for round = 30, 40 do
+				local order = DayRules.order(round, true)
+				expect(#order).to.equal(5)
+				expect(table.find(order, "BuildDay") ~= nil).to.equal(true)
+			end
+			for at = block, block + 40 do
+				expect(DayRules.pick(at, true) ~= DayRules.pick(at + 1, true)).to.equal(true)
+			end
+		end)
+
+		it("leaves a build's end time plain with either switch off", function()
+			expect(DayRules.finishAt(MIDNIGHT, 600, false, false, true)).to.equal(MIDNIGHT + 600)
+			expect(DayRules.finishAt(MIDNIGHT, 600, true, false, false)).to.equal(MIDNIGHT + 600)
+		end)
+
+		it("runs build time 5 times as fast inside the window", function()
+			local block = nextBuildBlock(DayRules.block(MIDNIGHT))
+			local start = DayRules.startOf(block)
+			-- inside: an hour's build takes 12 minutes
+			expect(DayRules.finishAt(start + 60, 3600, true, false, true)).to.equal(
+				start + 60 + 720
+			)
+			-- a build longer than the window: the window's 2 hours count as 10, the rest is plain
+			local ends = start + 2 * HOUR
+			expect(DayRules.finishAt(start, 12 * HOUR, true, false, true)).to.equal(ends + 2 * HOUR)
+			-- started before the window: plain up to it, then quick
+			expect(DayRules.finishAt(start - 600, 600 + 3600, true, false, true)).to.equal(
+				start + 720
+			)
+			-- one that ends before the window comes is plain
+			expect(DayRules.finishAt(start - 600, 300, true, false, true)).to.equal(start - 300)
+			-- in the gap after the window: plain
+			expect(DayRules.finishAt(ends + 60, 600, true, false, true)).to.equal(ends + 660)
+		end)
+
+		it("counts every window ahead of a long build, also on the short cycle", function()
+			for _, short in { false, true } do
+				local cycle, on = DayRules.lengths(short)
+				local first = nextBuildBlock(DayRules.block(MIDNIGHT, short))
+				local second = nextBuildBlock(first + 1)
+				local start = DayRules.startOf(first, short)
+				local secondStart = DayRules.startOf(second, short)
+				-- the work in both windows plus the plain time between them, plus one minute more
+				local between = secondStart - (start + on)
+				local work = on * 5 + between + on * 5 + 60
+				local ends = DayRules.finishAt(start, work, true, short, true)
+				expect(ends).to.equal(secondStart + on + 60)
+				expect(ends < start + work).to.equal(true)
+				expect(cycle > on).to.equal(true)
+			end
+		end)
+	end)
 end

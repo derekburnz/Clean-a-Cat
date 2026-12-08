@@ -534,6 +534,7 @@ LiveFlags.KEYS = {
 	"builderAd", -- (with busyOffer and buildTabs; issue 1991, Derek 2026-12-07) the 2 builders offer in the Build window is a gold card with square shoulders at the far right end of the row, away from the tabs, so it reads as a pass offer and not a fourth tab (UI/BuildWindow); client only; off by default
 	"petFaces", -- (with pets; issue 1996, Derek 2026-12-07) in the Pets window each helper row shows that helpers own face in place of one shared helper picture, as the Helpers window does (UI/PetsWindow); client only; off by default
 	"tubLook", -- (issues 1864 and 1890, Design-Agent's Tub look line) the tubs' material is a four step line: Wood, Porcelain, Marble and Gold at 800, 4,000, 12,000 and 40,000 coins, each paying 10, 15, 20 and 30 percent more coins for every wash at every tub, the row locked until the Third Tub is built, or with spaTiers Wood and Porcelain open at tier 2 and Marble and Gold at tier 3 (BuildRules.ITEMS, BuildLineRules, CatalogueRules pay); the tubs themselves are made of the look, tin before the first step (TubLookRules, StationService for built tubs, TubLookService and ScrubController for the wash tub, Model-Agent's CleanACat_Station_Tub_<Look>); needs buildCatalogue and buildLines; server and client; read the coin rate a day after it goes on; off by default
+	"buildDay", -- (with dayEvents; issue 1994, Derek 2026-12-07) Speedy Build Day joins the day events, so the set has five: while it runs, build timers go 5 times as fast, worked out when a build starts from the schedule ahead so nothing is saved or moved (DayRules.finishAt, DayService.buildEnds, BuildService); the day line shows it with the hammer; server and client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1039,6 +1040,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	builderAd = true,
 	petFaces = true,
 	tubLook = true,
+	buildDay = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

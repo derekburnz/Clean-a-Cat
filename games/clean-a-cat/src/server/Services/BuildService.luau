@@ -33,6 +33,7 @@ local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local DayService = require(script.Parent:WaitForChild("DayService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
 local PurchaseService = require(script.Parent:WaitForChild("PurchaseService"))
@@ -311,12 +312,18 @@ local function onBuild(player: Player, rawId: unknown)
 		NetService.notice(player, reason or "Can't build that yet", "warning")
 		return
 	end
-	local spent = BuildRules.start(state, id, os.time(), LiveFlags.isOn, builders)
+	local now = os.time()
+	local spent = BuildRules.start(state, id, now, LiveFlags.isOn, builders)
 	if spent <= 0 then
 		return
 	end
 	WalletService.show(player)
 	local item = BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item
+	-- (buildDay, issue 1994) the part of the build inside Speedy Build Day windows ahead goes 5 times as fast
+	local started = state.builds[item.slot]
+	if started and started.item == id then
+		started.endsAt = DayService.buildEnds(now, started.endsAt - now)
+	end
 	StationService.refresh(player)
 	send(player)
 	-- (quietNotices) the tracker pill shows the build
