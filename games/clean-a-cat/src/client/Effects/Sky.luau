@@ -10,8 +10,13 @@
 --
 -- API
 --   Sky.LOOK                      every value it sets, in one table, so a change of mind is a one-line edit
---   Sky.apply()                   sets the look (safe to call twice)
+--   Sky.NIGHT                     the night look for the town circle (issue 2174, switch townSky): deep blue and purple,
+--                                 stars and a moon; the same shape as LOOK
+--   Sky.apply(look)               sets the look ("day", the default, or "night"; safe to call twice; a change of look
+--                                 puts the first back before it sets the second)
 --   Sky.revert()                  puts back what apply changed and removes what it added
+--   Sky.setNight(on)              asks for the night look (on) or not; TownSky calls it as the player steps out of or
+--                                 into a spa, and the day look (if skyDraft is on) comes back by itself
 --   Sky.watch(flagAttribute)      applies or reverts as ReplicatedStorage's attribute turns true or not
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -68,11 +73,59 @@ Sky.LOOK = table.freeze({
 	sunRays = table.freeze({ Intensity = 0.05, Spread = 0.6 } :: { [string]: any }),
 })
 
+-- The night look (issue 2174, Derek 2026-12-08: "custom sky with snow falling that you can see only when outside"):
+-- deep blue and purple, many stars, a big soft moon and a little bloom so lamps glow. Kept bright enough that the
+-- street and the spas stay readable on a phone: ambient never below about 70 of 255.
+Sky.NIGHT = table.freeze({
+	lighting = table.freeze({
+		ClockTime = 0,
+		GeographicLatitude = 35,
+		Brightness = 1.2,
+		Ambient = Color3.fromRGB(78, 76, 128),
+		OutdoorAmbient = Color3.fromRGB(96, 92, 150),
+		ColorShift_Top = Color3.fromRGB(150, 160, 255),
+		EnvironmentDiffuseScale = 0.5,
+		EnvironmentSpecularScale = 0.35,
+		ShadowSoftness = 0.5,
+		ExposureCompensation = 0.1,
+	} :: { [string]: any }),
+	atmosphere = table.freeze({
+		Density = 0.25,
+		Offset = 0.5,
+		Color = Color3.fromRGB(70, 60, 130), -- indigo haze
+		Decay = Color3.fromRGB(40, 30, 90), -- fading to deep purple
+		Glare = 0,
+		Haze = 1.2,
+	} :: { [string]: any }),
+	sky = table.freeze({
+		SunAngularSize = 0,
+		MoonAngularSize = 20,
+		StarCount = 3000,
+		CelestialBodiesShown = true,
+	} :: { [string]: any }),
+	clouds = table.freeze({
+		Cover = 0.35,
+		Density = 0.4,
+		Color = Color3.fromRGB(120, 110, 170),
+	} :: { [string]: any }),
+	colorCorrection = table.freeze({
+		Saturation = 0.1,
+		Contrast = 0.1,
+		Brightness = 0,
+		TintColor = Color3.fromRGB(235, 232, 255),
+	} :: { [string]: any }),
+	bloom = table.freeze({ Intensity = 0.35, Size = 24, Threshold = 1.6 } :: { [string]: any }),
+	sunRays = table.freeze({ Intensity = 0, Spread = 0.6 } :: { [string]: any }),
+})
+
 type Saved = { target: Instance, values: { [string]: any } }
 
 local saved: { Saved } = {} -- properties apply changed on instances it did not make, to put back
 local made: { Instance } = {} -- instances apply added
 local applied = false
+local appliedLook = "day"
+local dayWanted = false -- the skyDraft switch
+local nightWanted = false -- TownSky says the player is outside a spa with townSky on
 
 local function set(target: Instance, values: { [string]: any }, remember: boolean)
 	local before: { [string]: any } = {}
@@ -107,12 +160,17 @@ local function useOrMake(parent: Instance, className: string, values: { [string]
 	table.insert(made, created)
 end
 
-function Sky.apply()
+function Sky.apply(lookName: string?)
+	local name = if lookName == "night" then "night" else "day"
 	if applied then
-		return
+		if appliedLook == name then
+			return
+		end
+		Sky.revert()
 	end
 	applied = true
-	local look = Sky.LOOK
+	appliedLook = name
+	local look = if name == "night" then Sky.NIGHT else Sky.LOOK
 	set(Lighting, look.lighting, true)
 	useOrMake(Lighting, "Atmosphere", look.atmosphere)
 	useOrMake(Lighting, "Sky", look.sky)
@@ -141,13 +199,29 @@ function Sky.revert()
 	table.clear(made)
 end
 
+-- Night wins while asked for; else the day look while skyDraft is on; else nothing.
+local function reconcile()
+	if nightWanted then
+		Sky.apply("night")
+	elseif dayWanted then
+		Sky.apply("day")
+	else
+		Sky.revert()
+	end
+end
+
+function Sky.setNight(on: boolean)
+	if nightWanted == on then
+		return
+	end
+	nightWanted = on
+	reconcile()
+end
+
 function Sky.watch(flagAttribute: string)
 	local function check()
-		if ReplicatedStorage:GetAttribute(flagAttribute) == true then
-			Sky.apply()
-		else
-			Sky.revert()
-		end
+		dayWanted = ReplicatedStorage:GetAttribute(flagAttribute) == true
+		reconcile()
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(flagAttribute):Connect(check)
 	check()
