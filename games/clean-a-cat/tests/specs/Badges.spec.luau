@@ -21,18 +21,21 @@ return function()
 	end
 
 	describe("Badges.LIST", function()
-		it("holds 10 badges in path order, each with a picture name and an id slot in both experiences", function()
-			expect(#Badges.LIST).to.equal(10)
-			expect(Badges.LIST[1].key).to.equal("FirstWash")
-			expect(Badges.LIST[10].key).to.equal("SpaTier3")
-			local seen = {}
-			for _, badge in Badges.LIST do
-				expect(seen[badge.key]).to.equal(nil)
-				seen[badge.key] = true
-				expect(Badges.IDS_BY_GAME[Badges.DEV_GAME_ID][badge.key]).to.be.a("number")
-				expect(Badges.IDS_BY_GAME[Badges.LIVE_GAME_ID][badge.key]).to.be.a("number")
+		it(
+			"holds 10 badges in path order, each with a picture name and an id slot in both experiences",
+			function()
+				expect(#Badges.LIST).to.equal(10)
+				expect(Badges.LIST[1].key).to.equal("FirstWash")
+				expect(Badges.LIST[10].key).to.equal("SpaTier3")
+				local seen = {}
+				for _, badge in Badges.LIST do
+					expect(seen[badge.key]).to.equal(nil)
+					seen[badge.key] = true
+					expect(Badges.IDS_BY_GAME[Badges.DEV_GAME_ID][badge.key]).to.be.a("number")
+					expect(Badges.IDS_BY_GAME[Badges.LIVE_GAME_ID][badge.key]).to.be.a("number")
+				end
 			end
-		end)
+		)
 	end)
 
 	describe("Badges.due", function()
@@ -82,7 +85,11 @@ return function()
 
 	describe("Badges.clean", function()
 		it("keeps only real badges and a safe wash count", function()
-			local record = Badges.clean({ got = { FirstWash = true, Fake = true }, washes = 5000.5, fiveStar = 1 })
+			local record = Badges.clean({
+				got = { FirstWash = true, Fake = true },
+				washes = 5000.5,
+				fiveStar = 1,
+			})
 			expect(record.got.FirstWash).to.equal(true)
 			expect(record.got.Fake).to.equal(nil)
 			expect(record.washes).to.equal(Badges.WASHES_MAX)
