@@ -30,6 +30,8 @@ Pivot: the middle of the fountain on the ground. North (Roblox -Z) is the model'
   Spot_Feedback        radius 47, bearing 285 (west north west, between the Stall and spa 3's walk), facing the
                        fountain: the feedback mailbox (CleanACat_Prop_FeedbackMailbox, town_props.py).
   Fountain             over the tub's water, for the bubbles' effects.
+Child Models `_Gate1_Screen` to `_Gate6_Screen` (#2186): each holds the part Screen, the cream face of spa k's name
+sign at its gate, with the attribute Slot (k); SpaSignController writes the owner's name on it.
 Attributes: RingRadius 150, SquareRadius 60, PlotCount 6, MapRadius 360.
 """
 
@@ -67,6 +69,13 @@ POSTS, POST_R = 12, 20.6          # lantern posts on the island's edge, at beari
 #                                   walk's line at 0, 60, ... and every station's at 30, 90, ...)
 POST_H = 7.8                      # a post's lantern plate over its foot: garlands hang just under it (xmas.py)
 BENCH_R = 18.0                    # the island's benches, one facing each station
+# The ways to the spas (#2186): lantern posts both sides of every front walk, and a wooden name sign at each spa's
+# gate, on its forecourt right of the walk for a player coming from the circle. Numbers in the plot's own frame
+# (x along its front, y out from its pivot, -y toward the circle), so the plot's SpotHeartSign (plot.py) is beside it.
+WALK_POSTS = (80.0, 100.0)        # radii of the posts along a walk
+GATE_AT = (14.0, -27.0)           # a gate sign's middle in its plot's frame
+GATE_SCREEN = (5.5, 1.9)          # its cream face: the window sign's size, so SpaSignController draws the same card
+GATE_Z = 3.4                      # the board's bottom over the forecourt
 STATIONS = (("Leaderboards", 210), ("Stall", 270), ("EventBooth", 330), ("Codes", 30), ("Board", 90), ("Gift", 150))
 
 
@@ -317,7 +326,7 @@ TREE_LEAVES = ("leaf_green", "leaf_dark", "spa_mint")
 # What _greens placed, for the winter dressing (xmas.py): trees (x, y, canopy z, canopy r), lamps (x, y, arm
 # bearing), hedges (x, y, z top, length, depth, turn in degrees), the island's lantern posts (x, y, foot z) in order
 # round the circle.
-PLACED = {"trees": [], "lamps": [], "hedges": [], "posts": []}
+PLACED = {"trees": [], "lamps": [], "hedges": [], "posts": [], "walk_posts": []}
 
 
 def _tree(b, x, y, i, big=1.0):
@@ -339,16 +348,45 @@ def _lamp(b, g, x, y, arm_bearing):
     g.box_base((x + lx, y + ly, 8.25), (0.9, 0.9, 0.66), "lamp_warm", bevel=False, rot=R)
 
 
-def _post(b, g, x, y, z):
+def _post(b, g, x, y, z, key="posts"):
     """A lantern post of blocks on the island's edge (#2173): a foot, a pole and a square lantern under a cap.
     The winter dressing hangs its garlands from post to post just under the lantern."""
-    PLACED["posts"].append((x, y, z))
+    PLACED[key].append((x, y, z))
     b.box_base((x, y, z - 0.05), (0.9, 0.9, 0.5), "fur_slate", bevel=False)
     b.box_base((x, y, z + 0.4), (0.4, 0.4, POST_H - 0.35), "fur_slate", bevel=False)
     b.box_base((x, y, z + POST_H), (1.2, 1.2, 0.16), "fur_slate", bevel=False)
     g.box_base((x, y, z + POST_H + 0.12), (0.9, 0.9, 1.0), "lamp_warm", bevel=False)
     b.box_base((x, y, z + POST_H + 1.08), (1.3, 1.3, 0.2), "fur_slate", bevel=False)
     b.box_base((x, y, z + POST_H + 1.24), (0.5, 0.5, 0.3), "fur_slate", bevel=False)
+
+
+def _gate_xy(k, dx=0.0, dy=0.0):
+    """A point in Plot k's frame near its gate sign, as town (x, y)."""
+    return at(RING_R + GATE_AT[1] + dy, plot_bearing(k), GATE_AT[0] + dx)
+
+
+def _gate_sign(b, k):
+    """Spa k's name sign (#2186): two caramel posts on cream feet and a caramel board facing the circle. Its cream
+    face is the part Screen of the child Model `_Gate<k>_Screen` (build_town_ring)."""
+    brg = plot_bearing(k)
+    R = rz(brg)
+    w, h = GATE_SCREEN
+    for sx in (1, -1):
+        x, y = _gate_xy(k, sx * (w / 2 + 0.55))
+        b.box_base((x, y, Z_FORE - 0.05), (0.9, 0.9, 0.4), "spa_cream", bevel=False, rot=R)
+        b.box_base((x, y, Z_FORE + 0.3), (0.5, 0.5, GATE_Z + h + 0.75 - 0.3), "caramel_wood", bevel=False, rot=R)
+    x, y = _gate_xy(k)
+    b.box_base((x, y, Z_FORE + GATE_Z), (w + 0.7, 0.4, h + 0.6), "caramel_wood", bevel=False, rot=R)
+    b.box_base((x, y, Z_FORE + GATE_Z + h + 0.56), (w + 2.1, 1.0, 0.3), "wood_light", bevel=False, rot=R)   # a little roof
+
+
+def _gate_screen(k):
+    brg = plot_bearing(k)
+    b = Builder()
+    w, h = GATE_SCREEN
+    x, y = _gate_xy(k, dy=-0.21)                     # on the board's face toward the circle
+    b.box((x, y, Z_FORE + GATE_Z + 0.3 + h / 2), (w, 0.04, h), "offwhite", bevel=False, rot=rz(brg))
+    return b
 
 
 def _bench(b, x, y, bearing, z=0.0):
@@ -393,6 +431,13 @@ def _greens(b, fl, g):
     for _, sb in STATIONS:
         x, y = at(BENCH_R, sb)
         _bench(b, x, y, sb + 180.0, Z_ISLAND)
+    # the ways to the spas (#2186): lantern posts both sides of every walk, and each spa's gate sign
+    for k in range(1, PLOTS + 1):
+        for r in WALK_POSTS:
+            for sx in (1, -1):
+                x, y = at(r, plot_bearing(k), sx * (WALK_W / 2 + 1.6))
+                _post(b, g, x, y, 0.0, "walk_posts")
+        _gate_sign(b, k)
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
         gap = brg + 30.0
@@ -472,6 +517,7 @@ def build_town_ring(mat):
     _greens(b, fl, g)
     objs += [_tris(b.finalize(NAME + "_Greenery", mat, bevel=0)), _tris(fl.finalize(NAME + "_Flowers", mat, bevel=0)),
              _tris(g.finalize(NAME + "_Glow", mat, bevel=0))]
+    objs += [_gate_screen(k).finalize(f"{NAME}_Gate{k}_Screen", mat, bevel=0) for k in range(1, PLOTS + 1)]
     objs.append(_barrier(mat))
     return objs
 
@@ -490,6 +536,7 @@ def town_ring_rbx_extras():
         atts += [_att(f"PathIn{k}", WALL_R - 16.0, gap, Z_GARDEN), _att(f"PathJoin{k}", (PROM[0] + PROM[1]) / 2, gap, Z_PROM)]
     atts.append((NAME, "Fountain", Matrix.Translation((0.0, 0.0, WZ + 1.0))))
     return {"attachments": atts,
+            "model_attributes": {f"_Gate{k}_Screen": {"Slot": {"Float64": k}} for k in range(1, PLOTS + 1)},
             "attributes": {"RingRadius": {"Float64": RING_R}, "SquareRadius": {"Float64": SQUARE_R},
                            "PlotCount": {"Float64": PLOTS}, "MapRadius": {"Float64": MAP_R}}}
 
