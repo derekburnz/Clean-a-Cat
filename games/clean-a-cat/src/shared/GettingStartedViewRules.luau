@@ -41,7 +41,12 @@ end
 
 -- The day row from the check in attributes (CheckinReady, CheckinDays, CheckinWeek; raw values, checked here).
 -- Hidden once the first card is done: a week count above 1 (checkinPlus, checkinBest) or all seven days taken.
-function GettingStartedViewRules.days(readyRaw: unknown, daysRaw: unknown, weekRaw: unknown, isOn: IsOn): Days?
+function GettingStartedViewRules.days(
+	readyRaw: unknown,
+	daysRaw: unknown,
+	weekRaw: unknown,
+	isOn: IsOn
+): Days?
 	if not isOn(CheckinRules.FLAG) then
 		return nil
 	end
