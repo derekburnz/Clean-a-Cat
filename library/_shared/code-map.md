@@ -21,6 +21,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 ## Pop-ups and asks
 - The ask queue (one at a time, off while washing): `client/Controllers/AskController.luau`, `shared/AskRules.luau`; callers: `LikeAskController`, `FavouriteAskController`, `NotifyAskController`, `StarterController`, `GiftCardController`, `BubbleController`, `CheckinController` (`HelperPopupController` and `VisitorController` join with PR 2116).
 - Quiet HUD in the first session: `client/Controllers/FirstCalmController.luau`, `client/Controllers/PromptController.luau`.
+- HUD quick menu, top bar pills and window tabs (hudQuick): `client/UI/HUD/SideButtons.luau`, `client/UI/WindowTabs.luau`.
 - HUD, toasts and windows: `client/UI/init.luau`, `client/UI/ToastCard.luau`, `shared/ToastRules.luau`, `client/Controllers/HudController.luau`, `client/Controllers/UIController.luau`.
 
 ## Items and rewards
