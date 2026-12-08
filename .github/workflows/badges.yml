@@ -1,7 +1,7 @@
-# The game's 15 badges (issue 2088) on Roblox. Script: games/clean-a-cat/tools/opencloud/badges.sh, list in
+# The game's 10 badges (issue 2088) on Roblox. Script: games/clean-a-cat/tools/opencloud/badges.sh, list in
 # tools/opencloud/badges.tsv. A run makes the badges an experience is missing, with their pictures, using only that
 # day's free badge slots (5 a UTC day; expected cost 0, so Roblox refuses rather than charge Robux), then prints every
-# id as Luau lines for src/shared/Badges.luau. Each day at 00:20 UTC it does this for dev by itself; once all 15 exist
+# id as Luau lines for src/shared/Badges.luau. Each day at 00:20 UTC it does this for dev by itself; once all exist
 # that daily run only reads the list (seconds, no key). Without a key, or with one Roblox refuses, the daily run
 # ends green with a notice, so it never emails the owner red.
 # Live only by hand, on the owner's word written on the run. list reads the ids and needs no key.
@@ -76,5 +76,5 @@ jobs:
             echo '```lua'
             grep -E '^\s+[A-Za-z0-9]+ = [0-9]+,' "$RUNNER_TEMP/out" || true
             echo '```'
-            grep -E 'of 15 made' "$RUNNER_TEMP/out" || true
+            grep -E 'of [0-9]+ made' "$RUNNER_TEMP/out" || true
           } >> "$GITHUB_STEP_SUMMARY"
