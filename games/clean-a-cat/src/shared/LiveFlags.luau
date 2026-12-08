@@ -553,6 +553,7 @@ LiveFlags.KEYS = {
 	"townBoards", -- (with townRing; issue 2127, town-map spec) the three leaderboards' model (Model-Agent's CleanACat_Prop_Leaderboards) stands at the town's Spot_Leaderboards on Bubble Square; looks only, the boards' ranks come with issue 2049 (TownPropRules, TownMapService); server only; off by default
 	"townStall", -- (with townRing; issue 2127, town-map spec) the travelling stall's model (Model-Agent's CleanACat_Prop_TravelStall) stands at the town's Spot_Stall on Bubble Square; looks only, its stock comes with issue 2050 (TownPropRules, TownMapService); server only; off by default
 	"eventBooth", -- (with townRing; issue 2127, town-map spec) the event booth's model (Model-Agent's CleanACat_Prop_EventBooth) stands at the town's Spot_EventBooth on Bubble Square, where BellService's booth reach already is; looks only, its window comes with issue 2051 (TownPropRules, TownMapService); server only; off by default
+	"popupHold", -- (with askQueue; issue 2064, Sync-Agent on dev 2026-12-08: the reminder, the gift, the Bubble Soap offer and the special visitor kept covering washes) one hold for every pop-up: nothing pops while the wash is on screen or for 4 s after it (asks wait in the line, notices and Suds's bubble wait, a special visitor's glow and star wait, a helper's +coins is skipped), no ask starts while the big reward popup is up or for 3 s after, the reward popup waits while Suds's bubble is up, and in the first session no ask opens a menu by itself (PopupHoldRules, AskController, UI.setWashFocus); client only; first session, so off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1077,6 +1078,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	townBoards = true,
 	townStall = true,
 	eventBooth = true,
+	popupHold = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

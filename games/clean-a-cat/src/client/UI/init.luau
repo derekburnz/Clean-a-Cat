@@ -54,6 +54,7 @@ local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local LikeAskViewRules = require(Shared:WaitForChild("LikeAskViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PopupHoldRules = require(Shared:WaitForChild("PopupHoldRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
@@ -1441,6 +1442,7 @@ local toastQueue: { Toast } = {}
 local toastShownAt = -math.huge
 local toastBusy = false
 local closePop: (() -> ())? = nil -- the big reward popup on screen (switch rewardPop, issue 1024)
+local washOffAt = -math.huge -- (popupHold, issue 2064) when the wash screen last closed: a calm moment follows
 
 local function showNextToast()
 	local label = toastLabel
@@ -1503,7 +1505,21 @@ local function showNextToast()
 				end
 			end)
 		end
-		if card and PetRoll.isPlaying() then
+		-- (popupHold, issue 2064) one pop-up at a time: the popup waits while an ask's bubble from Suds is up
+		local bubbleUp = LiveFlags.isOn(PopupHoldRules.FLAG) and SudsBubble.isShown()
+		if bubbleUp then
+			task.spawn(function()
+				local waited = 0
+				while
+					token == toastToken
+					and (SudsBubble.isShown() or (card ~= nil and PetRoll.isPlaying()))
+					and waited < PopupHoldRules.POP_WAIT_MAX
+				do
+					waited += task.wait(0.25)
+				end
+				popUp()
+			end)
+		elseif card and PetRoll.isPlaying() then
 			task.spawn(function()
 				local waited = 0
 				while PetRoll.isPlaying() and waited < RevealRules.WAIT_MAX do
@@ -1548,9 +1564,17 @@ function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
 	while #toastQueue > TOAST_QUEUE do
 		table.remove(toastQueue, 1)
 	end
-	if not toastBusy and not washFocus then
+	-- (popupHold) nor in the calm moment after a wash: the wash's end shows the line once it is over
+	local calm = LiveFlags.isOn(PopupHoldRules.FLAG)
+		and os.clock() - washOffAt < PopupHoldRules.AFTER_WASH
+	if not toastBusy and not washFocus and not calm then
 		showNextToast()
 	end
+end
+
+-- (popupHold, issue 2064) True while the big reward popup or the pet card is up.
+function UI.popShown(): boolean
+	return popShown
 end
 
 -- Closes the big reward popup or the pet card (switch petCard, issue 1748) if one shows; the next notice follows.
@@ -1571,7 +1595,11 @@ function UI.setWashFocus(on: boolean)
 	washFocus = on
 	HUD.setFocus(on)
 	Waiting.setFocus(on)
-	SudsBubble.setFocus(on)
+	-- (popupHold, issue 2064) after a wash, Suds's bubble and the notices wait a calm moment before they come back
+	local calm = not on and LiveFlags.isOn(PopupHoldRules.FLAG)
+	if not calm then
+		SudsBubble.setFocus(on)
+	end
 	local refit = refitScreen -- the side buttons, starter ad and starter Menu step aside (fitScreen reads washFocus)
 	if refit then
 		refit()
@@ -1588,6 +1616,18 @@ function UI.setWashFocus(on: boolean)
 		if close then
 			close() -- the reward popup goes too; its onClosed sees the new token and shows nothing
 		end
+	elseif calm then
+		washOffAt = os.clock()
+		local at = washOffAt
+		task.delay(PopupHoldRules.AFTER_WASH, function()
+			if washFocus or washOffAt ~= at then
+				return -- another wash came first; its own end brings them back
+			end
+			SudsBubble.setFocus(false)
+			if not toastBusy then
+				showNextToast()
+			end
+		end)
 	elseif not toastBusy then
 		showNextToast()
 	end
