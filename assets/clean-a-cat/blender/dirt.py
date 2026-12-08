@@ -41,6 +41,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import cats
+import lather
 import palette
 from common import PRIMS, Builder
 
@@ -775,15 +776,25 @@ def build_dirty(name, mat, body, base=None):
             ob.hide_render = True
             objs.append(ob)
             nest["_" + part] = "_" + leg
+    lathered = own and body == "sit"                   # #2075: the tub cat's lather coat, hidden until the wash
+    if lathered:
+        for ob, piece in lather.build(clean, objs, base, k, eyes, mat):
+            objs.append(ob)
+            if piece in RIDES:
+                nest[ob.name[len(base):]] = "_" + piece
     attributes = {"Dirty": True, "MudCount": MUD, "TangleCount": TANGLES, "FluffCount": 0 if light else FLUFF,
                   "ClawCount": 0 if light else 2 * CLAWS_PER_PAW, "WetDarken": {"Float64": WET_DARKEN},
                   "DirtLevels": LEVELS}
     for lv in range(1, LEVELS + 1):                    # how many pieces a cat of each level arrives with
         attributes[f"MudAtLevel{lv}"] = sum(1 for n in MUD_LEVEL[body] if n <= lv)
         attributes[f"TanglesAtLevel{lv}"] = sum(1 for n in TANGLE_LEVEL if n <= lv)
+    if lathered:
+        attributes["LatherCount"] = lather.COUNT
     if own:
         MODEL_ATTRS[base] = {o.name[len(base):]: {"DirtLevel": level_of(o.name, body)} for o in objs
                              if level_of(o.name, body)}
+        if lathered:
+            MODEL_ATTRS[base].update(lather.model_attributes())
     return objs + worn, nest, attributes
 
 
@@ -819,8 +830,10 @@ def _apply_rotation(ob):
     PRIMS[ob.data.name] = [(kind, R.to_4x4() @ m, sw, extra) for kind, m, sw, extra in PRIMS[ob.data.name]]
 
 
+LATHER_BUDGET = 900        # #2075: twelve lather areas with a sud each on the tub cat
 ASSETS = {}
 for _n in (*cats.ROSTER, *cats.EXTRA_CATS, *cats.NEW_COATS, *cats.SPECIAL_CATS):
     for _body in cats.BUILT_BODIES:   # 3,200: the long claws (#23) put the fluffiest coat a little over 3,000
         ASSETS[f"CleanACat_Cat_{_n}_Dirty{cats.SUFFIX[_body]}"] = (
-            lambda mat, n=_n, bd=_body: build_dirty(n, mat, bd), 3200 + cats.wear_budget(_n))
+            lambda mat, n=_n, bd=_body: build_dirty(n, mat, bd),
+            3200 + cats.wear_budget(_n) + (LATHER_BUDGET if _body == "sit" else 0))

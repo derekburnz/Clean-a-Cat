@@ -242,7 +242,7 @@ SWATCH_MATERIALS = {}  # asset -> {swatch: Material}: a statue cast in bronze or
 
 # Parts the game shows later: drawn see-through, never in the way of a ray, a tap or a shadow until the game shows
 # them (a dirty cat's fluffed fur, #14: the game tweens Transparency to 0 after the third brush swipe).
-SHOWN_LATER = ("_Fluff", "_Claw")
+SHOWN_LATER = ("_Fluff", "_Claw", "_Lather")
 
 
 def _material(obname, swatch):
