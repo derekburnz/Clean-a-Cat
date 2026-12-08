@@ -154,12 +154,9 @@ end
 
 -- Door `door` turned to `degrees` about its hinge; a swing to open over SWING_SECONDS when `swing`.
 local function turnDoor(door: Model, degrees: number, swing: boolean)
-	local shut = closed[door]
-	if shut == nil then
-		shut = door:GetPivot()
-		closed[door] = shut
-	end
-	local from: CFrame = shut
+	local known: CFrame? = closed[door]
+	local from: CFrame = if known then known else door:GetPivot()
+	closed[door] = from
 	if not swing or Comfort.reducedMotion() then
 		door:PivotTo(from * CFrame.Angles(0, math.rad(degrees), 0))
 		return
@@ -340,7 +337,10 @@ function AdventBoardController.Start()
 	end
 	task.spawn(function()
 		while true do
-			local ok, problem = pcall(look)
+			local ok, problem = pcall(function()
+				look()
+				return nil :: any
+			end)
 			if not ok then
 				warn(`[AdventBoard] {problem}`)
 			end
