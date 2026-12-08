@@ -1307,6 +1307,9 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		tostring(if dirtOn then cat.dirt or 0 else 0),
 		tostring(#(cat.needs or {})),
 	})
+	if CatRules.rarityOf(cat.kind or "") == "Legendary" then
+		Telemetry.hook(player, "legendary_washed") -- (profile, issue 2192) ProfileRules.HOOK_LEGENDARY; sends nothing
+	end
 	if cat.special then
 		Telemetry.event(player, "visitor_result", 1, {
 			"washed",

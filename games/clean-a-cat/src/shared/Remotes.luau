@@ -219,6 +219,8 @@ Remotes.ClientToServer = {
 	"LikeSpa", -- (slot: int 1..SpaLayout.PLOT_COUNT)  1 a second, bursts of 2; switch on, plots placed, another player's
 	-- spa with their save loaded, both with real user ids, the character within SpaHeartRules.REACH studs of that spa's
 	-- heart sign, not liked before (SpaHeartRules.canLike): one heart more in the owner's save; no reward
+	-- The Profile card (ProfileService, behind profile, issue 2192).
+	"RequestProfile", -- ()  1 a second (burst 2); switch on, save loaded: Profile answers with the player's own numbers
 }
 
 -- Server -> client.
@@ -276,6 +278,8 @@ Remotes.ServerToClient = {
 	-- crate or washed a Legendary customer: a 4 s gold banner with its picture (switch rareShout, issue 2057). Never a user id
 	"SpaHeartLiked", -- (slots: { number })  (spaHearts, issue 2187) the plot slots whose current owner this player has
 	-- liked, to that player alone, whenever it changes; no names or ids
+	"Profile", -- (view: { name: string, all: { [key]: number }, week: { [key]: number } })  the answer to RequestProfile:
+	-- the player's own display name and the Profile card's numbers (ProfileRules.view), to that player only (switch profile)
 }
 
 function Remotes.folder(): Folder
