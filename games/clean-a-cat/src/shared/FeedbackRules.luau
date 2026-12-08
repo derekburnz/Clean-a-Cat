@@ -3,8 +3,9 @@
 -- Behind the switch feedback, off by default. A player taps one of CHOICES and may add a short note; the server
 -- (FeedbackService) runs the note through Roblox's text filter, counts the choice in analytics and keeps the choice
 -- and the filtered note in the DataStore STORE, one key per UTC day (dayKey), at most DAY_CAP entries a day. No name
--- or user id is kept. Derek reads the entries in Creator Hub > the game > Data Stores, and the counts in its
--- Analytics (custom event "feedback").
+-- or user id is kept. The team reads the entries with the feedback workflow (.github/workflows/feedback.yml, script
+-- tools/opencloud/feedback.sh, issue 2046: by hand, or every morning for live and dev), or in Creator Hub > the game >
+-- Data Stores, and the counts in its Analytics (custom event "feedback").
 -- Pure, so tests/specs/FeedbackRules.spec.luau covers it.
 local FeedbackRules = {}
 
