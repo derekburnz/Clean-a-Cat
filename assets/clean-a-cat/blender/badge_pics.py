@@ -7,7 +7,7 @@ pastel fill, a ring in the badge's tier colour and the UI's ink round it, with t
 (the HUD icons, the shop pictures and a cat portrait, all already drawn and outlined). No words and no numbers:
 a child reads each from the picture. The ring tells how big the step is:
 
-  mint    a first step: FirstWash, FirstCustomer, FirstBuild, FirstHelper, FirstPet, TutorialDone
+  mint    a first step: FirstWash, FirstCustomer, FirstBuild, FirstHelper, FirstPet, TutorialDone, HotelOpen
   silver  a milestone: SpaTier2, Washed100, FiveStarWash, IndexHalf (half its ring gold)
   gold    a big one: SpaTier3, Washed1000, IndexFull, FirstLegendary, CatPass30
 
@@ -60,6 +60,7 @@ BADGES = {
     "FirstHelper": ("sky", "mint", [(HUD("Helpers"), 0.72, 0, 10, False)]),
     "FirstPet": ("lilac", "mint", [(HUD("Pets"), 0.72, 0, 8, False)]),
     "TutorialDone": ("butter", "mint", [(HUD("Check"), 0.66, 0, 10, False), (HUD("Sparkle"), 0.26, 118, -118, False)]),
+    "HotelOpen": ("butter", "mint", [(SHOP("Build_CatHotel"), 0.8, 0, 8, False)]),
     "SpaTier2": ("sky", "silver", [(SHOP("Build_SpaTier2"), 0.98, 0, 10, False)]),
     "SpaTier3": ("sky", "gold", [(SHOP("Build_SpaTier3"), 0.98, 0, 10, False)]),
     "Washed100": ("mint", "silver", [(HUD("QuestWash"), 0.44, -92, 50, False), (HUD("QuestWash"), 0.44, 92, 50, False),
