@@ -13,7 +13,8 @@
 --   a broken store never switches it on. New features ship this way: merged and published while off, then
 --   turned on with the flags workflow, with the off switch kept for instant rollback.
 --
--- Keep one key per line in the shape below: flags.sh reads the names straight from this file.
+-- Keep one key per line in the shape below: flags.sh reads the names straight from this file. Since issue 2246 a
+-- new switch is a file of its own in src/shared/LiveFlagSwitches/ instead (see SWITCH_FOLDER below).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -32,7 +33,6 @@ LiveFlags.READ_ATTRIBUTE = "LiveFlagsRead"
 LiveFlags.READ_WAIT_SECONDS = 8
 
 LiveFlags.KEYS = {
-	"exampleFeature", -- an example to copy: say what the switch does and which module reads it; off by default
 	"scrubPrototype", -- the scrub and reveal prototype (Controllers/ScrubController); off by default
 	"scrubEffects", -- foam and mud particles while scrubbing (Controllers/EffectsController); off by default
 	"revealEffects", -- sparkles and water droplets when a cat comes clean (Controllers/EffectsController); off by default
@@ -590,7 +590,6 @@ LiveFlags.KEYS = {
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
-	exampleFeature = true,
 	scrubPrototype = true,
 	scrubEffects = true,
 	revealEffects = true,
@@ -1146,6 +1145,62 @@ LiveFlags.OFF_BY_DEFAULT = {
 	questPassAwards = true,
 	hudSize = true,
 } :: { [string]: boolean }
+
+-- (issue 2246) The two lists above are closed: never add a line to them. GitHub's merge ignores the union rule in
+-- .gitattributes, so two pull requests that each appended a switch there conflicted every time one merged. A new
+-- switch is one file of its own in the folder SWITCH_FOLDER beside this module (src/shared/LiveFlagSwitches/), named
+-- after the switch, with what it does in a comment on top and one line of code:
+--   return { default = "off" }   -- off unless the store says true (a new feature: copy exampleFeature.luau)
+--   return { default = "on" }    -- on unless the store says false (a kill switch)
+-- Its key joins KEYS after the closed list's keys, in name order, and an "off" one joins OFF_BY_DEFAULT, so the API
+-- (KEYS, OFF_BY_DEFAULT, isOn) is the same. flags.sh, the UI gate and the line check read the folder the same way.
+LiveFlags.SWITCH_FOLDER = "LiveFlagSwitches"
+
+-- The folder's switches as (key, default) pairs, in name order. On a client this waits for the game to load first:
+-- a switch whose file had not arrived yet would read as a plain key, which is ON, so an off-by-default feature could
+-- show for a moment. A file that does not return { default = "off" | "on" } is skipped with a warning (the LiveFlags
+-- spec fails on it, so it never merges).
+local function folderSwitches(): { { key: string, off: boolean } }
+	local out: { { key: string, off: boolean } } = {}
+	local ok, loaded = pcall(function()
+		return game:IsLoaded()
+	end)
+	if ok and loaded == false and RunService:IsClient() then
+		game.Loaded:Wait()
+	end
+	local parent = script.Parent
+	local folder = parent and parent:FindFirstChild(LiveFlags.SWITCH_FOLDER)
+	if not folder then
+		return out
+	end
+	local entries = folder:GetChildren()
+	table.sort(entries, function(a: Instance, b: Instance): boolean
+		return a.Name < b.Name
+	end)
+	for _, entry in entries do
+		if entry:IsA("ModuleScript") then
+			local spec: any = (require :: any)(entry)
+			local default = type(spec) == "table" and spec.default or nil
+			if default == "off" or default == "on" then
+				table.insert(out, { key = entry.Name, off = default == "off" })
+			else
+				warn(
+					"LiveFlags: "
+						.. entry.Name
+						.. ' does not return { default = "off" } or { default = "on" }; skipped'
+				)
+			end
+		end
+	end
+	return out
+end
+
+for _, switch in folderSwitches() do
+	table.insert(LiveFlags.KEYS, switch.key)
+	if switch.off then
+		LiveFlags.OFF_BY_DEFAULT[switch.key] = true
+	end
+end
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
 function LiveFlags.resolve(key: string, stored: unknown): boolean

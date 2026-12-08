@@ -365,6 +365,7 @@ jobs:
           sparse-checkout: |
             /games/clean-a-cat/tools/opencloud/
             /games/clean-a-cat/src/shared/LiveFlags.luau
+            /games/clean-a-cat/src/shared/LiveFlagSwitches/
           sparse-checkout-cone-mode: false
       - name: Turn on the switches that are new in dev
         working-directory: ${{ env.GAME_DIR }}
