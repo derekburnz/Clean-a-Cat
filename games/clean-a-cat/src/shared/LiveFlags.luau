@@ -569,6 +569,7 @@ LiveFlags.KEYS = {
 	"washFunnelV2", -- the wash_v2 funnel tab, one try per customer cat: picked, in_tub, scrubbed, foamed, rinsed, brushed, bow_tied, photo_taken, paid, recap_closed (FunnelService, FunnelController, issue 2155); analytics only; off by default
 	"returnFunnelV2", -- the return_v2 funnel tab, once per new save: first_session, day_2, checkin_day_2, build_collected, day_3, day_7 (FunnelService, issue 2155); analytics only; off by default
 	"foamCoat", -- (issue 2075, Derek 2026-12-08: "not over face, lots all over, can see fur under a little bit") Foam up lays a thick lumpy coat of many small white clumps over Model-Agent's twelve lather areas as the player rubs: round the soap first, then the rest in LatherOrder, full when the bar is, with a few gaps so fur shows and nothing on the face or ears (the cap keeps to the top of the head); the step's puffs still count the bar but stay hidden; up to 6 tiny bubbles drift up and pop (none with Reduced Motion); each puff the rinse pops washes the coat down from the top, the shake and the photo clear the rest; replaces foamStick and foamBuild for a cat with the areas, Suds and cats without them keep the old foam; at most 260 clump parts a cat (110 on phones) (Effects/FoamCoat); client only; off by default
+	"townGift", -- (with townRing, giftStand and pets; issues 2175 and 2176, Derek 2026-12-08) the gift stand moves to Bubble Square: one stand at the town's Spot_Gift for everyone (TownPropRules, TownMapService), no stand in any plot; its card opens from it at any time and shows four rows, Join the group (the free gift and 150 coins, its own Claim), Favourite, Play 30 minutes (its own Claim) and Like (asked, never checked or needed); a red ! floats over it on each player's device while a gift is left for them, until they open it that visit (GiftRules, GiftService, GiftController, GiftViewRules, GiftCard); server and client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1109,6 +1110,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	washFunnelV2 = true,
 	returnFunnelV2 = true,
 	foamCoat = true,
+	townGift = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

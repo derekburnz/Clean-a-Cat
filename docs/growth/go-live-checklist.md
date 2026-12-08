@@ -84,6 +84,7 @@ Dependencies to respect: `notifyAsk`, `longBuildOffer` and `pillBell` need the l
 ### Switch lines
 (One line per switch, newest last: key, what it needs, when it may go live.)
 - `townBoards` (issue 2049, update of the issue 2127 line): needs `townRing`. The boards now show real top 10s (Washers, Collectors, Best spa; all time and this week) from OrderedDataStores, the player's own place at the foot and a gold crown on each all time leader. Live may go on with or after `townRing`, once Derek has seen the boards fill on dev. Washers counts hand washes from the day the switch is on, so turn it on live early rather than late.
+- `townGift` (issues 2175 and 2176): needs `townRing`, `giftStand`, `pets` and, for the four row card, `groupVerify` and `freeRewards`. The gift stand moves to Bubble Square (one for everyone, none in any plot), opens at any time, has a red ! over it until opened that visit, and the playtime gift no longer waits on the group join. Live with `townRing`, after Derek opens the stand and claims a row on dev.
 
 ## 4. After each group and at the end
 - Growth-Agent reads first-session drops, funnel steps and the like percentage with its vote count (a small count is a direction only), by device. Day 1 return comes a day later. Thresholds are written before the first read (`library/areas/growth/benchmark-sheet.md`).

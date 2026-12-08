@@ -17,6 +17,8 @@
 --     shows "Your gift crate is here!" for a moment, then closes and opens the Crate window on the gift crate, so the
 --     player lands on its chances and its Open button (CrateWindowController.show; the card's button says "Open your
 --     gift crate", Design-Agent).
+--   * with the switch townGift (issue 2176) the card opened from the town's stand has four rows, each gift with its
+--     own Claim: the group row's Claim is the board's Verify. Opening the card clears the stand's red ! for the visit.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -96,6 +98,7 @@ local function state(): GiftViewRules.State
 		groupOnly = LiveFlags.isOn(GiftRules.GROUP_ONLY_FLAG), -- issue 1068: the group join alone
 		verify = verify(),
 		coinsPaid = player:GetAttribute(FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE) == true,
+		town = gift ~= nil and gift.town(),
 	}
 end
 
@@ -203,7 +206,14 @@ function GiftCardController.Start()
 		Remotes.event("ReportAsk"):FireServer("likeHowTo", answer)
 	end)
 	UI.onGiftStep(function(key: string)
-		if key == "favourite" then
+		if key == "groupClaim" then
+			-- (townGift) the group row's own Claim: on the board the server checks the group itself
+			if GiftViewRules.isBoard(state()) then
+				Remotes.event(GiftRules.VERIFY_REMOTE):FireServer()
+			else
+				gift.claim()
+			end
+		elseif key == "favourite" then
 			gift.favourite()
 		elseif key == "group" then
 			gift.join()
@@ -232,7 +242,9 @@ function GiftCardController.Start()
 			tick()
 		end)
 	end
-	for _, flag in { FreeRewardRules.FLAG, GiftRules.GROUP_ONLY_FLAG, GiftRules.VERIFY_FLAG } do
+	for _, flag in
+		{ FreeRewardRules.FLAG, GiftRules.GROUP_ONLY_FLAG, GiftRules.VERIFY_FLAG, GiftRules.TOWN_FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				UI.setGift(state())
@@ -240,6 +252,7 @@ function GiftCardController.Start()
 	end
 	UI.onOpened(function(name: string)
 		if name == GiftViewRules.WINDOW then
+			gift.seen() -- (townGift) the stand's red ! goes for this visit
 			tick()
 		end
 	end)

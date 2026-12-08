@@ -262,4 +262,67 @@ return function()
 			expect(GiftViewRules.isBoard(play)).to.equal(false)
 		end)
 	end)
+	describe("GiftViewRules, the town stand's card (townGift, issue 2176)", function()
+		local function town(group: boolean, claimed: boolean, coinsPaid: boolean): GiftViewRules.State
+			return {
+				lit = false,
+				favourite = false,
+				group = group,
+				claimed = claimed,
+				free = { likeAsked = false, likeIn = 0, likeClaimed = coinsPaid, played = 0, playClaimed = false },
+				verify = "",
+				coinsPaid = coinsPaid,
+				town = true,
+				stage = 1,
+			}
+		end
+
+		it("shows the four rows in Derek's order with no button at the foot", function()
+			local s = town(false, false, false)
+			local steps = GiftViewRules.steps(s, true)
+			expect(#steps).to.equal(4)
+			expect(steps[1].key).to.equal("group")
+			expect(steps[1].action).to.equal("Join")
+			expect(steps[2].key).to.equal("favourite")
+			expect(steps[3].key).to.equal("play")
+			expect(steps[4].key).to.equal("like")
+			expect(GiftViewRules.hasClaim(s)).to.equal(false)
+			expect(#GiftViewRules.asks(s)).to.equal(0)
+			expect(GiftViewRules.title(s)).to.equal(GiftViewRules.TOWN_TITLE)
+		end)
+
+		it("never ties anything to the like", function()
+			local steps = GiftViewRules.steps(town(true, true, true), true)
+			expect(steps[4].action).to.equal(nil)
+			expect(steps[4].done).to.equal(false)
+			expect(steps[4].reward).to.equal(nil)
+		end)
+
+		it("gives the group row its own Claim once the server has the join, then a tick", function()
+			local ready = GiftViewRules.steps(town(true, false, false), true)[1]
+			expect(ready.key).to.equal("groupClaim")
+			expect(ready.style).to.equal("claim")
+			local done = GiftViewRules.steps(town(true, true, true), true)[1]
+			expect(done.done).to.equal(true)
+			expect(done.action).to.equal(nil)
+		end)
+
+		it("is the old board without the switch, and the playtime stage keeps its own row", function()
+			local off = town(false, false, false)
+			off.town = nil
+			expect(GiftViewRules.isTown(off)).to.equal(false)
+			local play = town(true, true, true)
+			play.stage = 2
+			expect(GiftViewRules.isTown(play)).to.equal(false)
+		end)
+
+		it("has no clock and no hurry words", function()
+			local s = town(false, false, false)
+			for _, step in GiftViewRules.steps(s, true) do
+				expect(string.find(string.lower(step.line), "hurry")).to.equal(nil)
+				expect(string.find(string.lower(step.line), "left")).to.equal(nil)
+			end
+			expect(GiftViewRules.waitLine(s)).to.equal(nil)
+		end)
+	end)
 end

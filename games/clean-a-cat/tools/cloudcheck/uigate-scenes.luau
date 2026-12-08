@@ -1999,6 +1999,64 @@ local SCENES = {
 			UI.open("Gift")
 		end,
 	},
+	-- The town stand's card (issues 2175 and 2176, switch townGift): four rows, each gift with its own Claim, no button
+	-- at the foot. Nothing done yet; then the group joined, the favourite ticked and the playtime gift ready.
+	{
+		"GiftTown",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			flag("giftCrate", true)
+			flag("townGift", true)
+			UI.setGift({
+				lit = false,
+				favourite = false,
+				group = false,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 600,
+					playClaimed = false,
+				},
+				verify = "",
+				coinsPaid = false,
+				town = true,
+			})
+			UI.open("Gift")
+		end,
+	},
+	{
+		"GiftTownReady",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			flag("giftCrate", true)
+			flag("townGift", true)
+			UI.setGift({
+				lit = false,
+				favourite = true,
+				group = true,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 1860,
+					playClaimed = false,
+				},
+				verify = "wait",
+				coinsPaid = false,
+				town = true,
+			})
+			UI.open("Gift")
+		end,
+	},
 	-- The gift stand's card giving the gift crate (switch giftCrate, issue 859), with the free rewards rows.
 	{
 		"GiftCrate",
