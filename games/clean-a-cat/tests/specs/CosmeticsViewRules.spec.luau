@@ -1,0 +1,83 @@
+--!strict
+return function()
+	local CosmeticsViewRules =
+		require(game:GetService("ReplicatedStorage").Shared.CosmeticsViewRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local PassWearRules = require(game:GetService("ReplicatedStorage").Shared.PassWearRules)
+
+	local wear: PassWearRules.State = {
+		owned = { outfit = { "BowTie", "SantaHat", "TopHat" }, theme = { "Mint" } },
+		wear = { outfit = "SantaHat" },
+	}
+
+	describe("CosmeticsViewRules (cosmeticsMenu, issue 2195)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, CosmeticsViewRules.FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CosmeticsViewRules.FLAG]).to.equal(true)
+		end)
+
+		it("shows every item of a tab: the one on first, then owned, then locked", function()
+			local tiles = CosmeticsViewRules.tiles("outfit", wear, false)
+			expect(#tiles).to.equal(#PassWearRules.ITEMS.outfit)
+			expect(tiles[1].id).to.equal("SantaHat")
+			expect(tiles[1].state).to.equal("on")
+			expect(tiles[2].state).to.equal("owned")
+			expect(tiles[3].state).to.equal("owned")
+			expect(tiles[4].state).to.equal("locked")
+			expect(tiles[#tiles].state).to.equal("locked")
+		end)
+
+		it("locks everything with no state from the server", function()
+			for _, tile in CosmeticsViewRules.tiles("theme", nil, true) do
+				expect(tile.state).to.equal("locked")
+				expect(CosmeticsViewRules.ask(tile)).to.equal(nil)
+			end
+		end)
+
+		it(
+			"asks to take off the one on, to put on an owned one, nothing for a locked one",
+			function()
+				local tiles = CosmeticsViewRules.tiles("outfit", wear, false)
+				expect(CosmeticsViewRules.ask(tiles[1])).to.equal(PassWearRules.NONE)
+				expect(CosmeticsViewRules.ask(tiles[2])).to.equal(tiles[2].id)
+				expect(CosmeticsViewRules.ask(tiles[#tiles])).to.equal(nil)
+			end
+		)
+
+		it("shows where a locked item comes from, with the bell price for the shop's", function()
+			for _, tile in CosmeticsViewRules.tiles("outfit", nil, false) do
+				if PassWearRules.isChristmas("outfit", tile.id) then
+					expect(tile.from).to.equal(CosmeticsViewRules.BELL_ICON)
+					expect(tile.fromText).to.be.ok()
+					expect(tile.icon).to.equal(`Bells{tile.id}`)
+				else
+					expect(tile.from).to.equal(CosmeticsViewRules.PASS_ICON)
+					expect(tile.fromText).to.equal(nil)
+					expect(tile.icon).to.equal(`Outfit{tile.id}`)
+				end
+			end
+		end)
+
+		it("marks the luck only on what counts, and only with collectionBonus on", function()
+			local byId = {}
+			for _, tile in CosmeticsViewRules.tiles("outfit", wear, true) do
+				byId[tile.id] = tile
+			end
+			expect(byId.BowTie.luck).to.equal("+0.4%") -- free track
+			expect(byId.SantaHat.luck).to.equal("+0.4%") -- Winter Bells
+			expect(byId.TopHat.luck).to.equal(nil) -- paid track: looks only
+			for _, tile in CosmeticsViewRules.tiles("outfit", wear, false) do
+				expect(tile.luck).to.equal(nil)
+			end
+		end)
+
+		it("tops the window with the bonus, or the count owned with the switch off", function()
+			local top = CosmeticsViewRules.top(true, 2, wear)
+			expect(top.now).to.equal("+0.8%")
+			expect(top.next).to.equal(3)
+			local plain = CosmeticsViewRules.top(false, nil, wear)
+			expect(plain.now).to.equal("4")
+			expect(plain.next).to.equal(nil)
+		end)
+	end)
+end
