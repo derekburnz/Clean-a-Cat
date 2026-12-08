@@ -123,11 +123,12 @@ local function onRequest(helper: Player, ...: unknown)
 	if save == nil or owner == nil or DataService.get(owner) == nil then
 		return
 	end
+	local already: Player? = helping[owner]
 	local ok, why = FriendWashRules.check(
 		owner == helper,
 		VisitService.areFriends(helper, owner),
 		VisitService.open(owner),
-		helping[owner] ~= nil,
+		already ~= nil,
 		FriendWashRules.left(dayOf(save)),
 		distanceTo(helper, owner)
 	)

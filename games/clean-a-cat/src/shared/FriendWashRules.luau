@@ -90,9 +90,9 @@ function FriendWashRules.check(
 end
 
 -- The first place in a helper line (SpaService.lineForWorkers) a friend may take: not reserved for the owner.
-function FriendWashRules.pick(line: { { kind: string, reserved: boolean } }): number?
+function FriendWashRules.pick(line: { any }): number?
 	for place, entry in line do
-		if not entry.reserved then
+		if type(entry) == "table" and entry.reserved == false then
 			return place
 		end
 	end
