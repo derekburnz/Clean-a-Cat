@@ -445,8 +445,8 @@ function UI.init()
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
 	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
-	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets in Cats, Supplies in Shop, the
-	-- CatPass and Trophies in Quests, the free cat in Claim; required here to spare a top level local
+	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
+	-- Shop, the CatPass and Trophies in Quests, the free cat in Claim; required here to spare a top level local
 	do
 		local WindowTabs = require(script:WaitForChild("WindowTabs"))
 		local GiftRules = require(Shared:WaitForChild("GiftRules"))
@@ -461,6 +461,7 @@ function UI.init()
 		end
 		WindowTabs.add("CatIndex", "CatIndex", "Index", always)
 		WindowTabs.add("CatIndex", "Pets", "Pets", has("Pets"))
+		WindowTabs.add("CatIndex", "Cosmetics", "Bow", has("Cosmetics"))
 		WindowTabs.add("Shop", "Shop", "Shop", always)
 		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", has("Supplies"))
 		WindowTabs.add("Quests", "Quests", "Quests", always)
