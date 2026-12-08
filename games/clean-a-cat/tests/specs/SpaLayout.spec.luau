@@ -494,16 +494,20 @@ return function()
 			expect(SpaLayout.winterDates(finish + 86400)).to.equal(false)
 		end)
 
-		it("stands before Winter Bells starts and ends with it, without christmasEvent (issue 2331)", function()
-			local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
-			local function noEvent(key: string): boolean
-				return key ~= ChristmasRules.FLAG
+		it(
+			"stands before Winter Bells starts and ends with it, without christmasEvent (issue 2331)",
+			function()
+				local ChristmasRules =
+					require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+				local function noEvent(key: string): boolean
+					return key ~= ChristmasRules.FLAG
+				end
+				local beforeBells = ChristmasRules.START - 1 -- Sat 2026-12-12 14:59:59 UTC
+				expect(ChristmasRules.running(true, beforeBells)).to.equal(false) -- Bells, shop and advent still wait
+				expect(SpaLayout.winterOn(true, noEvent, beforeBells)).to.equal(true)
+				expect(SpaLayout.WINTER_START < ChristmasRules.START).to.equal(true)
+				expect(SpaLayout.WINTER_FINISH).to.equal(ChristmasRules.FINISH)
 			end
-			local beforeBells = ChristmasRules.START - 1 -- Sat 2026-12-12 14:59:59 UTC
-			expect(ChristmasRules.running(true, beforeBells)).to.equal(false) -- Bells, shop and advent still wait
-			expect(SpaLayout.winterOn(true, noEvent, beforeBells)).to.equal(true)
-			expect(SpaLayout.WINTER_START < ChristmasRules.START).to.equal(true)
-			expect(SpaLayout.WINTER_FINISH).to.equal(ChristmasRules.FINISH)
-		end)
+		)
 	end)
 end

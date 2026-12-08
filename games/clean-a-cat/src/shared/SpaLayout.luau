@@ -402,7 +402,10 @@ end
 -- Whether the winter town stands: the ring placed, townRing and townWinter on and `now` inside its dates. It does not
 -- read christmasEvent or the event's running state (issue 2331).
 function SpaLayout.winterOn(ring: boolean, isOn: (string) -> boolean, now: number): boolean
-	return ring and SpaLayout.winterDates(now) and isOn(SpaLayout.RING_FLAG) and isOn(SpaLayout.WINTER_FLAG)
+	return ring
+		and SpaLayout.winterDates(now)
+		and isOn(SpaLayout.RING_FLAG)
+		and isOn(SpaLayout.WINTER_FLAG)
 end
 
 function SpaLayout.big(): boolean
