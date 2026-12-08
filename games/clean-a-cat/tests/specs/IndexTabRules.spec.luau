@@ -113,14 +113,14 @@ return function()
 		)
 
 		it("gives a running event's pets their own chip, first and picked", function()
-			local event = { title = "Winter Bells", ids = { "Jingle" } }
+			local event: IndexTabRules.EventList = { title = "Winter Bells", ids = { "Jingle" } }
 			local page = IndexTabRules.petPage({}, nil, crates, CrateRules.rarityOf, event)
 			expect(page.chip).to.equal(IndexTabRules.EVENT)
 			expect(page.chips[1].key).to.equal(IndexTabRules.EVENT)
 			expect(page.sections[1].event).to.equal(true)
 			expect(page.sections[1].title).to.equal("Winter Bells")
 			expect(page.sections[1].items[1].id).to.equal("Jingle")
-			local rolled = {
+			local rolled: IndexTabRules.EventList = {
 				title = "Winter Bells",
 				ids = { "Jingle" },
 				chances = { Jingle = "Snow globe 2.5%" },
@@ -140,7 +140,7 @@ return function()
 	end)
 
 	describe("IndexTabRules.cosmeticPage", function()
-		local looks = {
+		local looks: { IndexTabRules.Cosmetic } = {
 			{
 				id = "BowTie",
 				kind = "outfit",
