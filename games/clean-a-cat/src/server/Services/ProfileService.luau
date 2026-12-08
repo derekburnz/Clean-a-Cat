@@ -83,11 +83,16 @@ local function onEconomy(
 	player: Player,
 	currency: string,
 	flow: string,
-	_type: string,
-	_sku: string,
+	transactionType: string,
+	sku: string,
 	amount: number
 )
-	if currency == "coins" and flow == "source" then
+	-- coins from a Robux purchase are not "earned" (issue 2257)
+	if
+		currency == "coins"
+		and flow == "source"
+		and not ProfileRules.fromRobux(transactionType, sku)
+	then
 		add(player, "coins", amount)
 	end
 end

@@ -136,5 +136,17 @@ return function()
 			expect(GiftRules.alert(true, true)).to.equal(false)
 			expect(GiftRules.alert(false, false)).to.equal(false)
 		end)
+
+		it("lets only a player near the town stand claim (issue 2257)", function()
+			local stand = Vector3.new(10, 5, 10)
+			expect(GiftRules.inReach(Vector3.new(10, 5, 10), stand)).to.equal(true)
+			expect(GiftRules.inReach(Vector3.new(10 + GiftRules.TOWN_REACH, 40, 10), stand)).to.equal(
+				true
+			)
+			expect(GiftRules.inReach(Vector3.new(10 + GiftRules.TOWN_REACH + 1, 5, 10), stand)).to.equal(
+				false
+			)
+			expect(GiftRules.inReach(Vector3.new(300, 5, -200), stand)).to.equal(false)
+		end)
 	end)
 end

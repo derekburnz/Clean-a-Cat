@@ -310,8 +310,22 @@ local function onFavourite(player: Player, raw: unknown)
 	show(player)
 end
 
+-- (townGift, issue 2257) Whether the player's character stands within GiftRules.TOWN_REACH of the town stand. The
+-- server measures it; a missing stand or character counts as too far.
+local function nearTownStand(player: Player): boolean
+	local stand = townStand()
+	local root = if player.Character then player.Character:FindFirstChild("HumanoidRootPart") else nil
+	if stand == nil or root == nil or not root:IsA("BasePart") then
+		return false
+	end
+	return GiftRules.inReach((root :: BasePart).Position, stand:GetPivot().Position)
+end
+
 local function onClaim(player: Player)
 	if not on() or claiming[player] then
+		return
+	end
+	if town() and not nearTownStand(player) then
 		return
 	end
 	local save = DataService.get(player)

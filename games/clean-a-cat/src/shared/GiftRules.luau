@@ -68,6 +68,16 @@ GiftRules.ALERT_NAME = "GiftAlert" -- the red ! BillboardGui on the town stand (
 -- What a town Claim without the group answers (Derek 2026-12-08): never says the like was checked
 GiftRules.TOWN_NOT_YET_TEXT = "Like and join the group, then claim again!"
 
+-- The server's distance check for a town Claim: flat studs from the stand, with room for lag (the prompt reaches about
+-- 10). Measured on the server from the character, never taken from the client (issue 2257).
+GiftRules.TOWN_REACH = 16
+
+-- Whether a player at `from` is near enough to the town stand at `stand` to claim (flat distance, height ignored).
+function GiftRules.inReach(from: Vector3, stand: Vector3): boolean
+	local flat = Vector3.new(from.X - stand.X, 0, from.Z - stand.Z)
+	return flat.Magnitude <= GiftRules.TOWN_REACH
+end
+
 -- Whether the gift stand is the town's: the switch on and the ring placed.
 function GiftRules.inTown(townOn: boolean, ring: boolean): boolean
 	return townOn and ring
