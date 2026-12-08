@@ -3321,6 +3321,23 @@ local function ensureTub(v: Visit): CFrame
 	return seat
 end
 
+-- (issue 2069) The room tub takes up a new look as the build ends, not only before the next cat: with no cat in
+-- it the tub is swapped at once (Effects/LaunchFx gives the reveal), with one in it when the cat has left.
+function ScrubController.retub(v: Visit)
+	local TubLookRules = require(Shared:WaitForChild("TubLookRules")) :: any
+	if visit ~= v or not LiveFlags.isOn(TubLookRules.FLAG) or not v.tubAsset then
+		return
+	end
+	local look = Players.LocalPlayer:GetAttribute(TubLookRules.ATTRIBUTE)
+	if look == nil then
+		return
+	end
+	local want: string = TubLookRules.asset(look, hasAsset)
+	if TubLookRules.swapNow(v.tubAsset, want, v.cat ~= nil) then
+		ensureTub(v)
+	end
+end
+
 local function onCatReady(
 	rawId: unknown,
 	rawKind: unknown,
@@ -3601,6 +3618,7 @@ local function clearDoneCat()
 	BrushShine.untrack(cat.model)
 	cat.model:Destroy()
 	v.cat = nil
+	task.spawn(ScrubController.retub, v) -- (issue 2069) a look bought while this cat was in the tub shows now it has left
 	v.catParams.FilterDescendantsInstances = {}
 	for _, button in v.bowButtons do
 		show(button, false)
@@ -4154,6 +4172,11 @@ function ScrubController.Start()
 			else nil
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
+	Players.LocalPlayer:GetAttributeChangedSignal("TubLook"):Connect(function()
+		if visit then
+			task.defer(ScrubController.retub, visit) -- (issue 2069) swap the room tub now, after LaunchFx has seen the change
+		end
+	end)
 	-- The plot placed or taken away: the tub moves to its new spot the way a switch flip does, by starting the
 	-- visit again (the server resends a dirty cat as it is).
 	local function restart()

@@ -45,7 +45,7 @@ Bug: `### What happened`, `### What should happen`, `### Where in the game`, `##
 
 The triager (Sync-Agent) fills every field, so the task thread never decides what to read: it looks up the exact files in the repo, picks the area CONTEXT, skills and extra files for the kind of work, sets type (the form), size (Simple) and related issues.
 
-Title: a verb and the thing in Derek's words ("Fix bubble button on small phones"). Extra labels: `launch-blocker` when it blocks launch, `needs-owner` only when it truly waits on Derek.
+Title: a verb and the thing in Derek's words ("Fix bubble button on small phones"). Extra labels: `launch-blocker` when it blocks launch, an issue that waits on Derek says so under Where it stands (no owner label).
 
 Split it when it needs two areas, two PRs, a spec first (file a `design` issue and write "depends on #n" under Steps), or a file another open issue also changes. Work on a shared file (`Services/DataService.luau`, `src/shared/SaveSchema.luau`, `Remotes.luau`, the design document) or multi-PR work also gets a "Claim work" issue first (`CLAUDE.md` rule 15).
 
