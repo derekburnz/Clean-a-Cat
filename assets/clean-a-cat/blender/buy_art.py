@@ -473,9 +473,9 @@ SHOTS = {
     # the waiting seats' three builds (#1867, the Seats line of #1864): two chairs, a bench for three, a covered
     # bench for four
     **{f"shop_Build_WaitSeats{t}": station(f"CleanACat_Build_WaitSeats{t}") for t in (1, 2, 3)},
-    # the Tub look line's four steps (#1864): wood, porcelain (the tub as it was), marble, gold
+    # the Tub look line's five steps (#1864, #2219): tin, wood, porcelain (the tub as it was), marble, gold
     **{f"shop_Build_TubLook{t}": tub_look("CleanACat_Station_Tub" + k)
-       for t, k in ((1, "_Wood"), (2, ""), (3, "_Marble"), (4, "_Gold"))},
+       for t, k in ((0, "_Tin"), (1, "_Wood"), (2, ""), (3, "_Marble"), (4, "_Gold"))},
 }
 
 # a view of its own where the shop's low one hides the thing: (azimuth, elevation) in degrees
@@ -493,7 +493,7 @@ VIEWS = {
     "shop_Build_TowelRack": (24, 16), "shop_Build_CafeCorner": (24, 26), "shop_Build_GroomingRoom": (24, 24),
     "shop_Build_SunDeck": (28, 42),
     **{f"shop_Build_WaitSeats{t}": (24, 22) for t in (1, 2, 3)},
-    **{f"shop_Build_TubLook{t}": (18, 26) for t in (1, 2, 3, 4)},
+    **{f"shop_Build_TubLook{t}": (18, 26) for t in (0, 1, 2, 3, 4)},
     **{f"shop_Build_SpaTier{t}": (12, 7) for t in (2, 3)},
     **{"shop_Theme" + k: (20, 14) for k in themes.THEMES},
     **{"shop_Outfit" + k: (22, 20) for k in outfits.OUTFITS},
