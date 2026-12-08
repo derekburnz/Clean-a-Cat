@@ -84,6 +84,18 @@ Clean day from 2026-12-09 20:38 UTC (3:38 PM ET). All client view code, nothing 
 
 Run: `key` = `hudQuick,questPassAwards,indexTabs,profile,cosmeticsMenu,helperTabs,helperLooks,toolLocks,buildPieces,crateLuck,streetArch,closedSpa`. Smoke: open each window once on a phone size and a computer, wear a helper look, rejoin.
 
+### Group 3b: friends (before the game opens to players and before the money group)
+Decided in PR 2296 (issue 2293). Four switches in this order, each only on Derek's word, all before the first players are let in. Settings first, no code, on promotion day (Derek): server size six and the private server price, 25 Robux a month, set once, because changing the price later cancels every active private server. Joining a friend needs no switch.
+
+| Key | Needs | First session | Dev | Flips | Notes |
+|---|---|---|---|---|---|
+| `visiting` | nothing | no (one Settings row) | on | running | VisitService listens; same run as `friendBonus` |
+| `friendBonus` | nothing | no | on | running | VisitService listens; +10% a friend in the server, at most +30% |
+| `inviteChip` | `friendBonus` | yes (shows only once the first session has settled; Derek's own run on dev first) | on | running | InviteController listens; the same day, right after `friendBonus` |
+| `friendWash` | `visiting`, `customers` | no | on | running, save field | FriendWashService listens; last, and only when no old server runs |
+
+Runs: first `key` = `visiting,friendBonus`; then, the same day, `key` = `inviteChip` (turn `onboardingFunnel` on before it, so `invite_shown` and `invite_opened` have a baseline); then `key` = `friendWash`. `friendWash` is the only one that saves a new field, so it goes on before the first players are let in (no servers, so no restart) or after a restart Derek OKs. Smoke with two accounts that are Roblox friends: join the friend from the friends list; the friend turns visiting off in Settings and the visitor is moved to the pavement; both see the friend chip and the bonus line on the recap; on a new save the Invite chip is not there during the tutorial and later a tap opens Roblox's invite window; at the friend's tub hold Help wash until the paw fills and both get the coins; a player who is not a friend gets no prompt.
+
 ### Group 4: progress and rewards (save fields)
 Clean day from 2026-12-09 20:25 UTC (3:25 PM ET). Every one but `rareShout` and `collectionBonus` writes a save field, so only once every live server runs the build.
 
@@ -93,11 +105,10 @@ Clean day from 2026-12-09 20:25 UTC (3:25 PM ET). Every one but `rareShout` and 
 | `achievementTitles` | `achievements` | no | on | running | |
 | `playGifts` | nothing | yes (2 min dot) | on | running, save field | PlayGiftService listens; on before or with `hudQuick`'s Claim |
 | `spaHearts` | `spaPlot` | no | on | running, save field | SpaHeartService listens |
-| `friendWash` | `visiting`, `customers` | no | on | running, save field | FriendWashService listens |
 | `rareShout` | nothing (`toastCards`, `settingsCard` for looks) | no | on | running | read per shout |
 | `collectionBonus` | `petPerks` caps | no | on | running | read per perk count (PetService, PassWearService) |
 
-Run: `key` = `playGifts,achievements,achievementTitles,spaHearts,friendWash,rareShout,collectionBonus`. Smoke: wait 2 minutes for the first play gift and claim it, like another spa's heart sign from a second test account, rejoin and see both kept.
+Run: `key` = `playGifts,achievements,achievementTitles,spaHearts,rareShout,collectionBonus`. Smoke: wait 2 minutes for the first play gift and claim it, like another spa's heart sign from a second test account, rejoin and see both kept.
 
 ### Group 5: money
 Clean day from 2026-12-09 20:25 UTC (3:25 PM ET).
