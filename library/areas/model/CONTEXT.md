@@ -47,6 +47,9 @@ Four checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `
 - **Roblox asset names have a length limit:** pass a short name on upload.
 - **The qa check's "floating" test passes two pieces that touch only each other.** For "nothing floating" run `python3 library/areas/model/tools/grounded.py <Name>`: it walks the exported Parts up from the ground and names any that nothing holds (issue 2343).
 - **The qa skill's `review_shots.py` needs a GPU (Workbench, EGL), which a cloud thread lacks.** Draw the Part model with `rbx_render.py` (Cycles on the CPU) instead; one random colour a part shows a loose piece as well.
+- **A stand that must block players gets one invisible `_Barrier` box,** not solid parts (`codes_stand.py`): add the asset to `NO_QUERY_BARRIERS` in `rbx_export.py` so the camera and taps pass through, and start the box a little off the ground so its underside is not in the ground's plane (the qa check fails faces in one plane, hidden ones too).
+- **A partial build leaves the manifest and gate report stale.** `library/areas/model/tools/manifest_row.py <Name>` puts that asset's row back in place (rows keep their order) and rewrites `gates.md`.
+- **`RB.text` reads along +X,** which is right to left for a player in front of a stand: pass `right=(-1, 0, 0)` and start at the word's +X end (`codes_stand._sign`).
 - **A door or lid that turns is its own object with its origin on the hinge** (`finalize(..., location=hinge)`); give it a strap that reaches the frame, or it touches nothing when shut (`advent.py`).
 - **The scratch disk fills** with worktrees and renders; a removal with a shell variable target is blocked, use literal paths.
 
