@@ -147,7 +147,10 @@ local function viewOf(save: SaveSchema.Save?, pass: CatPassRules.Pass): CatPassR
 		view = PassWearRules.withOwned(view, ChristmasRules.cleanOwned((save :: any).bellsItems))
 	end
 	if LiveFlags.isOn(PassWearRules.KEPT_FLAG) then
-		view = PassWearRules.withKept(view, PassWearRules.kept(AdventRules.clean((save :: any).adventOpened)))
+		view = PassWearRules.withKept(
+			view,
+			PassWearRules.kept(AdventRules.clean((save :: any).adventOpened))
+		)
 	end
 	return view
 end

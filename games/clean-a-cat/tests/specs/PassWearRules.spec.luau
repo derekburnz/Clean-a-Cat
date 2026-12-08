@@ -95,7 +95,9 @@ return function()
 			expect(PassWearRules.known("outfit", "AdventStar")).to.equal(false)
 			expect(PassWearRules.isKept("theme", "AdventStar")).to.equal(true)
 			expect(PassWearRules.isKept("theme", "Mint")).to.equal(false)
-			expect(PassWearRules.asset("theme", "AdventStar")).to.equal("CleanACat_Theme_AdventStar")
+			expect(PassWearRules.asset("theme", "AdventStar")).to.equal(
+				"CleanACat_Theme_AdventStar"
+			)
 			expect(#PassWearRules.kept({})).to.equal(0)
 			expect(#PassWearRules.kept({ 12, 13, 23 })).to.equal(0)
 			local kept = PassWearRules.kept({ 12, 24 })
@@ -130,16 +132,22 @@ return function()
 			expect(PassWearRules.worn(view, "theme")).to.equal(nil)
 		end)
 
-		it("puts the advent star on by itself only while no theme is on, beside the Winter Bells looks", function()
-			local pass = passWith({ "theme:Mint" })
-			local view = PassWearRules.withKept(PassWearRules.withOwned(pass, { "Wreath" }), { "AdventStar" })
-			expect(PassWearRules.owns(view, "theme", "Wreath")).to.equal(true)
-			expect(PassWearRules.putOn(view, "theme", "AdventStar")).to.equal(true)
-			expect(pass.wear.theme).to.equal("AdventStar")
-			expect(PassWearRules.set(view, "theme", "Mint")).to.equal(true)
-			expect(PassWearRules.putOn(view, "theme", "AdventStar")).to.equal(false) -- Mint is on
-			expect(pass.wear.theme).to.equal("Mint")
-		end)
+		it(
+			"puts the advent star on by itself only while no theme is on, beside the Winter Bells looks",
+			function()
+				local pass = passWith({ "theme:Mint" })
+				local view = PassWearRules.withKept(
+					PassWearRules.withOwned(pass, { "Wreath" }),
+					{ "AdventStar" }
+				)
+				expect(PassWearRules.owns(view, "theme", "Wreath")).to.equal(true)
+				expect(PassWearRules.putOn(view, "theme", "AdventStar")).to.equal(true)
+				expect(pass.wear.theme).to.equal("AdventStar")
+				expect(PassWearRules.set(view, "theme", "Mint")).to.equal(true)
+				expect(PassWearRules.putOn(view, "theme", "AdventStar")).to.equal(false) -- Mint is on
+				expect(pass.wear.theme).to.equal("Mint")
+			end
+		)
 
 		it("lists the advent star on the outfits and themes page only once owned", function()
 			local function listed(state: PassWearRules.State): boolean
@@ -153,7 +161,9 @@ return function()
 			end
 			local pass = passWith({ "theme:Mint" })
 			expect(listed(PassWearRules.state(pass))).to.equal(false)
-			expect(listed(PassWearRules.state(PassWearRules.withKept(pass, { "AdventStar" })))).to.equal(true)
+			expect(listed(PassWearRules.state(PassWearRules.withKept(pass, { "AdventStar" })))).to.equal(
+				true
+			)
 		end)
 
 		it("puts a bought item on only while nothing of its kind is on", function()
