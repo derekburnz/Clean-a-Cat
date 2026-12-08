@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# The game's 15 badges (issue 2088) on Roblox: makes the ones an experience does not have yet, each with its
+# The game's 10 badges (issue 2088) on Roblox: makes the ones an experience does not have yet, each with its
 # picture, and prints every badge id for src/shared/Badges.luau. Run by .github/workflows/badges.yml; also works from
 # Git Bash. Needs curl and jq. Run it from games/clean-a-cat.
 #
 # A badge is a Roblox profile award. Roblox lets an experience make 5 badges free each UTC day; more cost 100 Robux
 # each. This script only ever uses free slots: it asks Roblox for an expected cost of 0, and Roblox refuses (and
-# charges nothing) once the day's free badges are used up. So 15 badges take three days per experience; a run on a
-# later day picks up where the last one stopped. It never makes a second badge with a name the experience already has.
+# charges nothing) once the day's free badges are used up. So 10 badges take two days per experience; a run on a
+# later day picks up where the last one stopped. Badges are made strictly in list order (Roblox lists them by when
+# they were made): the first badge that is not ready (picture not approved yet) or that fails stops the run. It never makes a second badge with a name the experience already has.
 #
 #   ROBLOX_BADGE_KEY   Open Cloud key with legacy-universe.badge:manage-and-spend-robux (to make a badge), with the
 #                      experience added to the key. The workflow passes the group key ROBLOX_GROUP_KEY, else OWNER_KEY.
 #   UNIVERSE_ID        the experience id (not secret); the live one only with OWNER_GO_AHEAD for create
 #   OWNER_GO_AHEAD     live create only: Derek's own words that say so
 #   SCHEDULED          1 on the daily run: no key, or a key Roblox refuses, ends green with a notice (a red run emails
-#                      the owner each day); with all 15 made a create only reads the list and needs no key
+#                      the owner each day); with all made a create only reads the list and needs no key
 #
 # Usage:  badges.sh list      the ids of the badges that exist (no key needed), as Luau lines for Badges.luau
 #         badges.sh create    make the missing ones with today's free slots, then list
@@ -61,10 +62,11 @@ existing() {
 }
 
 mapfile -t rows < <(grep -v '^#' "$TSV" | sed '/^$/d')
-[ "${#rows[@]}" = 15 ] || {
-	echo "badges.tsv should hold 15 badges, it holds ${#rows[@]}" >&2
+total=${#rows[@]}
+if [ -f "$LUAU" ] && [ "$total" != "$(grep -c '^		key = "' "$LUAU")" ]; then
+	echo "badges.tsv holds $total badges but src/shared/Badges.luau lists $(grep -c '^		key = "' "$LUAU")" >&2
 	exit 1
-}
+fi
 
 # Badges.luau's names must be the ones made here (once that module is on this branch).
 if [ -f "$LUAU" ]; then
@@ -92,7 +94,7 @@ list() {
 			missing=$((missing + 1))
 		fi
 	done
-	echo "$((15 - missing)) of 15 made; $missing still to make."
+	echo "$((total - missing)) of $total made; $missing still to make."
 }
 
 case "$action" in
@@ -115,7 +117,7 @@ for row in "${rows[@]}"; do
 	awk -F'\t' -v n="$name" '$1 == n { found = 1 } END { exit !found }' <<<"$have" || missing=$((missing + 1))
 done
 if [ "$missing" = 0 ]; then
-	echo "All 15 badges exist; nothing to make."
+	echo "All $total badges exist; nothing to make."
 	list
 	exit 0
 fi
@@ -133,25 +135,25 @@ if [ "$UNIVERSE_ID" = "$LIVE_UNIVERSE_ID" ] && [ -z "$(printf '%s' "${OWNER_GO_A
 	exit 1
 fi
 
-# Every picture approved and none blocked, before anything is made.
+# A picture must be approved and not blocked. A blocked one stops everything; the first badge whose picture is not
+# approved yet is where this run stops, so the ones after it wait and the list stays in order.
 allow=$ROOT/.github/upload-allow.txt
 blocked=$ROOT/.github/upload-blocked.txt
+ready=0
 for row in "${rows[@]}"; do
 	IFS=$'\t' read -r key _ _ <<<"$row"
 	path=$PICTURES/CleanACat_UI_Badge_$key.png
-	[ -f "$ROOT/$path" ] || {
-		echo "no picture $path" >&2
-		exit 1
-	}
-	sum=$(sha256sum "$ROOT/$path" | cut -d' ' -f1)
-	if [ -f "$blocked" ] && grep -v '^#' "$blocked" | grep -q "^$sum"; then
+	sum=""
+	[ -f "$ROOT/$path" ] && sum=$(sha256sum "$ROOT/$path" | cut -d' ' -f1)
+	if [ -n "$sum" ] && [ -f "$blocked" ] && grep -v '^#' "$blocked" | grep -q "^$sum"; then
 		echo "$path is BLOCKED (.github/upload-blocked.txt). Nothing was made." >&2
 		exit 1
 	fi
-	if ! grep -v '^#' "$allow" | grep -qx "$sum  $path"; then
-		echo "$path is not on .github/upload-allow.txt (Review-QA approves pictures). Nothing was made." >&2
-		exit 1
+	if [ -z "$sum" ] || ! grep -v '^#' "$allow" | grep -qx "$sum  $path"; then
+		echo "::notice::$path is missing or not on .github/upload-allow.txt yet; badges from $key on wait for it."
+		break
 	fi
+	ready=$((ready + 1))
 done
 
 # Today's free slots, when Roblox says (a public read). Unknown: try, and stop at the first refusal.
@@ -166,14 +168,20 @@ fi
 
 made=0
 failed=0
+n=0
 for row in "${rows[@]}"; do
 	IFS=$'\t' read -r key name description <<<"$row"
+	n=$((n + 1))
 	if awk -F'\t' -v n="$name" '$1 == n { found = 1 } END { exit !found }' <<<"$have"; then
 		continue
 	fi
+	if [ "$n" -gt "$ready" ]; then
+		echo "'$name' waits for its picture; it and the ones after it are made on a later run."
+		break
+	fi
 	if [ "$made" -ge "$free" ]; then
-		echo "No free slot left today for '$name'; the next run (after 00:00 UTC) makes it."
-		continue
+		echo "No free slot left today for '$name'; the next run (after 00:00 UTC) makes it and the rest."
+		break
 	fi
 	# Never retried: a create that timed out may have gone through, and the next run skips it by name.
 	status=$(curl -sS -o "$reply" -w '%{http_code}' -X POST \
@@ -208,7 +216,9 @@ for row in "${rows[@]}"; do
 		echo "Today's free badges are used up; nothing was charged. The next run makes the rest."
 		break
 	fi
+	# Any other refusal stops the run too, so no later badge is made ahead of this one.
 	failed=$((failed + 1))
+	break
 done
 
 list
