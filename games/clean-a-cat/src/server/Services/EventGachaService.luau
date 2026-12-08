@@ -151,7 +151,7 @@ local function onShardBuy(player: Player, rawId: unknown)
 		return
 	end
 	state.shards -= price
-	save.bellsGacha = state
+	save.bellsGacha = state :: any
 	Telemetry.event(player, "gacha_shard_buy", price, { entry.id })
 	NetService.fire(player, "BellItems", owned)
 	send(player, save, nil)

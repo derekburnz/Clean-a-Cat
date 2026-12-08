@@ -1,10 +1,9 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local EventGachaRules = require(Shared.EventGachaRules)
-	local ChristmasRules = require(Shared.ChristmasRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local Products = require(Shared.Products)
+	local EventGachaRules = require(game:GetService("ReplicatedStorage").Shared.EventGachaRules)
+	local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local Products = require(game:GetService("ReplicatedStorage").Shared.Products)
 
 	-- a random() that returns the given numbers in turn, then the last one forever
 	local function seq(list: { number }): () -> number
