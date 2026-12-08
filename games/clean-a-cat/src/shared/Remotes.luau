@@ -149,7 +149,7 @@ Remotes.ClientToServer = {
 	"BuyBellItem", -- (id: a ChristmasRules item id)  1 a second (burst 3): bells enough and not owned yet
 	"ClaimBellPresent", -- (id: one of ChristmasRules.presentChoices)  1 a second: a waiting day 7, 14 or 21 present
 	-- Funnel (FunnelService, behind onboardingFunnel).
-	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
+	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS, CLIENT_STEPS_V2 or CLIENT_STEPS_TABS) or ("shop", one of TelemetryRules.SHOP_REPORTS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side
 	-- events only in the save's first session; nothing else changes. (issue 2061) Also ("loaded", device: one of
 	-- TelemetryRules.DEVICES), kept for this session's onboarding_v2 fields only, and (step: one of

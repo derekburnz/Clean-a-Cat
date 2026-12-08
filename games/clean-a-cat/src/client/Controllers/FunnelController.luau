@@ -63,6 +63,7 @@ local function device(): string
 end
 
 local V2_WINDOWS: { [string]: string } = { CatIndex = "index_opened", Checkin = "checkin_seen" }
+local SHOP_WINDOW = "Shop"
 local WASH_CATS = 2 -- the session's first cats whose scrub end is reported: the kitten's and a customer's
 
 -- wash_clean for the session's first WASH_CATS cats, once each, when the server's stage leaves dirty.
@@ -85,15 +86,44 @@ local function reportWashClean()
 		end)
 end
 
+-- wash_scrubbed for every cat once, when the server's stage leaves dirty (the last 20 cats are remembered).
+local function reportWashScrubbed()
+	local seen: { number } = {}
+	Remotes.event("CatStage").OnClientEvent
+		:Connect(function(catId: unknown, _seq: unknown, stage: unknown)
+			if
+				type(catId) ~= "number"
+				or catId == 0
+				or type(stage) ~= "string"
+				or stage == "dirty"
+				or table.find(seen, catId)
+			then
+				return
+			end
+			table.insert(seen, catId)
+			if #seen > 20 then
+				table.remove(seen, 1)
+			end
+			Remotes.event("ReportStep"):FireServer("wash_scrubbed")
+		end)
+end
+
 function FunnelController.Init(_controllers: { [string]: any }) end
 
 function FunnelController.Start()
 	task.spawn(reportWashClean)
+	task.spawn(reportWashScrubbed)
+	UI.onShopUse(function(use: string)
+		Remotes.event("ReportStep"):FireServer("shop", use)
+	end)
 	local windowNames = TelemetryRules.CLIENT_EVENTS.window_opened
 	local startedAt = os.clock()
 	local sent: { [string]: boolean } = {}
 	local sentV2: { [string]: boolean } = {}
 	UI.onOpened(function(opened: string)
+		if opened == SHOP_WINDOW then
+			Remotes.event("ReportStep"):FireServer("shop", "opened")
+		end
 		local step = V2_WINDOWS[opened]
 		if step and not sentV2[step] then
 			sentV2[step] = true

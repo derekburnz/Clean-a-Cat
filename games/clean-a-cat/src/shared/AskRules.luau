@@ -41,6 +41,7 @@ AskRules.IDS = table.freeze({
 	"menu_quests",
 	"menu_helpers",
 	"menu_build",
+	"tomorrow", -- the Tomorrow card, once in the first session (ReturnGiftRules, switch returnGift, issue 2055)
 	"starterButton", -- the starter pack button's bob (quiet)
 }) :: { string }
 

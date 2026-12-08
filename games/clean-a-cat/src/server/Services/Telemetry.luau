@@ -10,6 +10,8 @@
 --   Telemetry.economy(player, "coins", "source", 50, balance, "Gameplay", "quest_reward")
 --   Telemetry.onboardingV2(player, "box_opened", "phone")  (switch onboardingV2) a step of ONBOARDING_V2_STEPS
 --   Telemetry.playtimeV2(player, session, 3, "phone", first)  (switch playtimeV2) a mark of PLAYTIME_V2_MARKS
+--   Telemetry.tabTry(player, flag, "wash_v1", steps, session, 2, { "phone" })  (issue 2153) a step of a funnel tab per try
+--   Telemetry.tabOnce(player, flag, "starter_v1", steps, 1, { "phone" })  (issue 2153) a step of a once per save tab
 --   Telemetry.onEvent / onOnboarding / onEconomy(fn)  FunnelService and BadgeService hear what the game logs
 --
 -- Every call is wrapped in pcall: analytics must never break gameplay. A wrong call (a bad name, a 4th field)
@@ -251,6 +253,55 @@ function Telemetry.playtimeV2(
 		)
 	end)
 	return true
+end
+
+-- (switches washFunnel and shopFunnel, issue 2153) A step of a recurring funnel tab (wash_v1, shop_v1): `session` is
+-- one try (one cat, one shop visit), `steps` the tab's step names. The caller keeps which steps the try has logged.
+-- True when it was sent.
+function Telemetry.tabTry(
+	player: Player,
+	flag: string,
+	funnel: string,
+	steps: { string },
+	session: string,
+	step: number,
+	fields: { string }?
+): boolean
+	local stepName = steps[step]
+	if stepName == nil or not LiveFlags.isOn(flag) then
+		return false
+	end
+	local custom, reason = TelemetryRules.fields(fields)
+	if custom == nil then
+		warn(`Telemetry: {funnel} {stepName}: {reason}`)
+		return false
+	end
+	remember(`funnel {funnel} {step} {stepName}`)
+	send(`funnel {funnel}`, function()
+		AnalyticsService:LogFunnelStepEvent(player, funnel, session, step, stepName, custom)
+	end)
+	return true
+end
+
+-- (switches starterFunnel and returnFunnel, issue 2153) A step of a once per save funnel tab, in order: step 1, then
+-- the rest only for a save that logged step 1. True when it was sent now.
+function Telemetry.tabOnce(
+	player: Player,
+	flag: string,
+	funnel: string,
+	steps: { string },
+	step: number,
+	fields: { string }?
+): boolean
+	local stepName = steps[step]
+	if stepName == nil or not LiveFlags.isOn(flag) then
+		return false
+	end
+	local save = DataService.get(player)
+	if save == nil or not TelemetryRules.tabEntered(save.funnel, funnel, step) then
+		return false
+	end
+	return Telemetry.funnelStep(player, funnel, step, stepName, fields)
 end
 
 -- A side event the client reported (TelemetryRules.CLIENT_EVENTS), once per save for each name and detail, behind

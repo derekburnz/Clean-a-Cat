@@ -558,6 +558,10 @@ LiveFlags.KEYS = {
 	"playGifts", -- (issue 2060) the playtime gift ladder: five gifts a day for time played that day, at 2, 5, 10, 20 and 30 minutes (50 coins, 3 Bubble Shampoo and 3 Speedy Soap, 150 coins, a saved Finish now, a Bubble crate); the server keeps the clock in the save and pays each once, in order, on a tap; a present button on the left with a ring that fills to the next gift and a dot when one waits; its tap opens the ladder as five pictures; nothing opens by itself (PlayGiftRules, PlayGiftService, PlayGiftController, UI/PlayGiftLadder); first session; off by default
 	"onboardingV2", -- the onboarding_v2 funnel (30 first-session steps), stuck and left_at_v2 (FunnelService, issue 2061); off by default
 	"playtimeV2", -- the playtime_v2 funnel, every 15 s to 2 min then every 30 s to 5 min (FunnelService, issue 2061); off by default
+	"washFunnel", -- the wash_v1 funnel tab, one try per customer cat: picked, in_tub, scrubbed, paid (FunnelService, issue 2153); analytics only; off by default
+	"shopFunnel", -- the shop_v1 funnel tab, one try per Shop visit: shop_opened, tab_viewed, item_info, prompt_shown, bought (FunnelService, FunnelController, issue 2153); analytics only; off by default
+	"starterFunnel", -- the starter_v1 funnel tab, once per save: ad_seen, pack_opened, prompt_shown, bought (FunnelService, issue 2153); analytics only; off by default
+	"returnFunnel", -- the return_v1 funnel tab, once per new save: first_session, day_2, checkin_day_2, day_3, day_7 (FunnelService, issue 2153); analytics only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1087,6 +1091,10 @@ LiveFlags.OFF_BY_DEFAULT = {
 	playGifts = true,
 	onboardingV2 = true,
 	playtimeV2 = true,
+	washFunnel = true,
+	shopFunnel = true,
+	starterFunnel = true,
+	returnFunnel = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
