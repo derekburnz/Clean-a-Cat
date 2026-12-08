@@ -6,6 +6,13 @@
 -- nothing new goes over the network: the owner of a plot is the player whose attribute SpaLayout.SLOT_ATTRIBUTE holds that slot. Display
 -- names are Roblox's own and already moderated, so they need no text filter; a name a player types (a later spa
 -- name) must go through TextService on the server before it is shown here. Behind the LiveFlags switch `spaSign`.
+-- On the town ring (issue 2186, Derek 2026-12-08: "just our normal signs work fine, and that would show like the path
+-- towards other people's spas") each spa also has a wooden name sign at its gate, part of Model-Agent's town model:
+-- the child Model <town asset>_Gate<slot>_Screen holds its cream face, a part named Screen of the window sign's
+-- size. The same card is drawn on it, with the same switches. No floating heads or bubbles.
+-- (achievementTitles with achievements, issue 2184) The owner's worn title (Player attribute SpaTitle, a TitleRules
+-- key set by the server) takes the bottom line's place in its own colour; titles are our own fixed names, so they
+-- need no filter either.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -13,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TitleRules = require(Shared:WaitForChild("TitleRules"))
 
 local FLAG = "spaSign"
 local SIGN_NAME = "WindowSign" -- its entry name in SpaLayout.PROPS
@@ -43,6 +51,7 @@ local thumbnails: { [number]: string } = {} -- user id to the picture's content 
 local scaled: { [Model]: { scale: number, pivot: CFrame } } = {}
 
 local watched: { [Player]: RBXScriptConnection } = {}
+local titleWatched: { [Player]: RBXScriptConnection } = {}
 -- still listed while they leave; a strong table (a weak one on Instances can drop a player who still exists), each
 -- entry cleared once the leaver has gone
 local leaving: { [Player]: boolean } = {}
@@ -81,6 +90,17 @@ local function signText(owner: Player?): string
 		name = owner.Name
 	end
 	return `{shortName(name)}'s`
+end
+
+-- The face of slot's gate name sign on the placed town ring, or nil off the ring or before it streams in.
+local function gateScreenOf(slot: number): BasePart?
+	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
+	local gate = if town
+		then town:FindFirstChild(`{SpaLayout.RING_ASSET}_Gate{slot}_Screen`, true)
+		else nil
+	local screen = if gate then gate:FindFirstChild(SCREEN_NAME) else nil
+	return if screen and screen:IsA("BasePart") then screen :: BasePart else nil
 end
 
 local function screenOf(plot: Model): BasePart?
@@ -214,6 +234,19 @@ local function fitSign(plot: Model, on: boolean)
 	end
 end
 
+-- The owner's worn title, or nil with none or a switch off.
+local function titleOf(owner: Player?): TitleRules.Title?
+	if
+		owner == nil
+		or not LiveFlags.isOn(TitleRules.FLAG)
+		or not LiveFlags.isOn("achievements")
+	then
+		return nil
+	end
+	local key = owner:GetAttribute(TitleRules.ATTRIBUTE)
+	return if type(key) == "string" then TitleRules.get(key) else nil
+end
+
 local function draw(screen: BasePart, text: string, owner: Player?)
 	local existing = screen:FindFirstChild(GUI_NAME)
 	local found = if existing then existing:FindFirstChild("Name") else nil
@@ -239,6 +272,13 @@ local function draw(screen: BasePart, text: string, owner: Player?)
 	if label.Text ~= text then
 		label.Text = text
 	end
+	local bottom = (label.Parent :: Instance):FindFirstChild("Spa")
+	if bottom and bottom:IsA("TextLabel") then
+		local spa = bottom :: TextLabel
+		local title = titleOf(owner)
+		spa.Text = if title then title.name else SPA_TEXT
+		spa.TextColor3 = if title then Color3.fromHex(title.color) else INK
+	end
 	local made = screen:FindFirstChild(GUI_NAME)
 	if made and made:IsA("SurfaceGui") then
 		local face = LiveFlags.isOn(FACE_FLAG)
@@ -262,14 +302,19 @@ local function refresh()
 		if plot then
 			fitSign(plot, on and face)
 		end
-		if screen then
+		local owner = if on then ownerOf(slot) else nil
+		local function show(board: BasePart?)
+			if board == nil then
+				return
+			end
 			if on then
-				local owner = ownerOf(slot)
-				draw(screen, signText(owner), owner)
+				draw(board, signText(owner), owner)
 			else
-				clear(screen)
+				clear(board)
 			end
 		end
+		show(screen)
+		show(gateScreenOf(slot)) -- the gate name sign on the town ring (issue 2186)
 	end
 end
 
@@ -278,6 +323,8 @@ local function watch(player: Player)
 	if existing == nil then
 		watched[player] =
 			player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(refresh)
+		titleWatched[player] =
+			player:GetAttributeChangedSignal(TitleRules.ATTRIBUTE):Connect(refresh)
 	end
 	refresh()
 end
@@ -289,6 +336,8 @@ function SpaSignController.Init(_controllers: { [string]: any }) end
 function SpaSignController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FACE_FLAG)
+		:Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TitleRules.FLAG)
 		:Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(refresh)
 	-- The street can reach this client a moment after the attribute that says it is placed, and a plot rebuilt or
@@ -305,7 +354,13 @@ function SpaSignController.Start()
 	end
 	local function watchPlots(folder: Instance)
 		folder.DescendantAdded:Connect(function(descendant: Instance)
-			if descendant.Name == SCREEN_NAME and descendant:FindFirstAncestor(SIGN_NAME) then
+			if
+				descendant.Name == SCREEN_NAME
+				and (
+					descendant:FindFirstAncestor(SIGN_NAME) ~= nil
+					or descendant:FindFirstAncestor(SpaLayout.RING_NAME) ~= nil
+				)
+			then
 				refreshSoon()
 			end
 		end)
@@ -327,6 +382,11 @@ function SpaSignController.Start()
 		watched[player] = nil
 		if connection then
 			connection:Disconnect()
+		end
+		local titleConnection: RBXScriptConnection? = titleWatched[player]
+		titleWatched[player] = nil
+		if titleConnection then
+			titleConnection:Disconnect()
 		end
 		refresh() -- the leaver's sign goes back to the empty text
 		task.delay(LEAVING_KEEP, function()

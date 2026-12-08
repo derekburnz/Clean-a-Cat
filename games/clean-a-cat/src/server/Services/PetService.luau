@@ -139,7 +139,27 @@ local function christmasBuffs(save: any): { [string]: number }
 	if not LiveFlags.isOn(ChristmasRules.FLAG) or LiveFlags.isOn(CollectionRules.FLAG) then
 		return {}
 	end
-	return ChristmasRules.buffs(ChristmasRules.cleanOwned(save.bellsItems))
+	-- (issue 2235) an item from a Robux roll gives no buff either: luck is never sold
+	local owned = ChristmasRules.cleanOwned(save.bellsItems)
+	return ChristmasRules.buffs(
+		ChristmasRules.earnedOwned(owned, ChristmasRules.cleanSources(save.bellsSource))
+	)
+end
+
+-- (achievementTitles with achievements, issue 2184) What the achievement titles the player owns add, by perk: a
+-- small share for each, a bigger one for the worn title. Empty with either switch off. Required here to spare top
+-- level locals.
+local function titleBuffs(save: any): { [string]: number }
+	local TitleRules = require(Shared:WaitForChild("TitleRules")) :: any
+	if not LiveFlags.isOn(TitleRules.FLAG) or not LiveFlags.isOn("achievements") then
+		return {}
+	end
+	local AchievementRules = require(Shared:WaitForChild("AchievementRules")) :: any
+	local raw = save.achievements
+	local record = AchievementRules.clean(raw)
+	local worn =
+		TitleRules.cleanWorn(if type(raw) == "table" then raw.worn else nil, record, LiveFlags.isOn)
+	return TitleRules.perks(record, worn, LiveFlags.isOn)
 end
 
 -- (christmasEvent) The share Winter Bells items add to a hand wash's coins (their washCoins buffs).
@@ -159,7 +179,11 @@ function PetService.perks(player: Player): PerkRules.Perks
 		index = IndexMilestones.bonuses(IndexMilestones.clean(save.indexClaims))
 	end
 	-- (christmasEvent) the items' rarer, patience and helper speed join the Index's, under the same caps
-	local xmas = christmasBuffs(save)
+	-- (achievementTitles) the titles' perks join them, under the same caps
+	local xmas = table.clone(christmasBuffs(save))
+	for perk, share in titleBuffs(save) do
+		xmas[perk] = (xmas[perk] or 0) + share
+	end
 	if next(xmas) ~= nil then
 		local more = table.clone(index or PerkRules.none()) :: any
 		for _, perk in PerkRules.EXTRA do
@@ -171,7 +195,9 @@ function PetService.perks(player: Player): PerkRules.Perks
 	-- (collectionBonus, issue 2191) every cosmetic that counts adds luck, under the same caps, whatever
 	-- christmasEvent says: the bonus stays after the event
 	if LiveFlags.isOn(CollectionRules.FLAG) then
-		local share = CollectionRules.share(CollectionRules.count(save.bellsItems, save.catPass))
+		local share = CollectionRules.share(
+			CollectionRules.count(save.bellsItems, save.catPass, save.bellsSource)
+		)
 		if share > 0 then
 			local more = table.clone(index or PerkRules.none())
 			more.rarer += share

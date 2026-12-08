@@ -49,7 +49,7 @@ local function showCollection(player: Player, pass: CatPassRules.Pass?)
 	local data = save :: any
 	player:SetAttribute(
 		CollectionRules.COUNT_ATTRIBUTE,
-		CollectionRules.count(data.bellsItems, pass or data.catPass)
+		CollectionRules.count(data.bellsItems, pass or data.catPass, data.bellsSource)
 	)
 end
 

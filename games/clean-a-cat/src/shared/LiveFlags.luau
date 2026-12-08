@@ -13,7 +13,8 @@
 --   a broken store never switches it on. New features ship this way: merged and published while off, then
 --   turned on with the flags workflow, with the off switch kept for instant rollback.
 --
--- Keep one key per line in the shape below: flags.sh reads the names straight from this file.
+-- Keep one key per line in the shape below: flags.sh reads the names straight from this file. Since issue 2246 a
+-- new switch is a file of its own in src/shared/LiveFlagSwitches/ instead (see SWITCH_FOLDER below).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -32,7 +33,6 @@ LiveFlags.READ_ATTRIBUTE = "LiveFlagsRead"
 LiveFlags.READ_WAIT_SECONDS = 8
 
 LiveFlags.KEYS = {
-	"exampleFeature", -- an example to copy: say what the switch does and which module reads it; off by default
 	"scrubPrototype", -- the scrub and reveal prototype (Controllers/ScrubController); off by default
 	"scrubEffects", -- foam and mud particles while scrubbing (Controllers/EffectsController); off by default
 	"revealEffects", -- sparkles and water droplets when a cat comes clean (Controllers/EffectsController); off by default
@@ -555,7 +555,7 @@ LiveFlags.KEYS = {
 	"washTool", -- (issue 2106, Derek 2026-12-08) during a hand step the step's tool model follows the mouse or the finger, beside the cat too (floating at his depth, tilted toward him), and the plain mouse cursor hides until the tool goes; it comes back over a button, when a tool waits on the table and when the wash ends (WashToolRules, Spa/ToolOnCat, ScrubController); first session; client only; off by default
 	"christmasEvent", -- (issue 2051, Design-Agent's christmas-bells spec) Winter Bells from 2026-12-10 00:00 UTC to 2027-01-04 00:00 UTC on the server clock: bells from hand washes, quests, Next goals and hotel stays (350 a UTC day), a daily booth gift, a shop of outfits, spa looks and Jingle for bells only, presents on days 7, 14 and 21, bells to coins at the end (ChristmasRules, BellService; save fields bells, bellsDay, bellsItems, bellsEnded); the buffs count inside the perk caps; the bell count and day bar sit in the HUD coin pill and a tap there opens the Event Booth window with the gift, presents and shop (BellViewRules, HUD/BellPill, EventBoothWindow, BellController); wearing the items comes in a later PR; held in dev until its prices pass review; off by default
 	"townBoards", -- (with townRing; issues 2127 and 2049, town-map spec) the three leaderboards' model (Model-Agent's CleanACat_Prop_Leaderboards) stands at the town's Spot_Leaderboards on Bubble Square, and its screens show the top 10 by display name of Washers (hand washes), Collectors (Cat Index found) and Best spa (coins a minute at best), all time and this week (star and calendar tabs), with the player's own place at the foot and a gold crown over each all time leader; OrderedDataStores written at most once a minute a player and read every 2 minutes, no user id shown, no remote (TownPropRules, TownMapService, LeaderboardRules, LeaderboardService, LeaderboardController); server and client; off by default
-	"townStall", -- (with townRing; issue 2127, town-map spec) the travelling stall's model (Model-Agent's CleanACat_Prop_TravelStall) stands at the town's Spot_Stall on Bubble Square; looks only, its stock comes with issue 2050 (TownPropRules, TownMapService); server only; off by default
+	"townStall", -- (with townRing; issues 2127 and 2050, town-map spec) the travelling stall's model (Model-Agent's CleanACat_Prop_TravelStall) stands at the town's Spot_Stall on Bubble Square, and its hand prompt opens the stall card: three slots (a crate pet up to Epic priced by rarity, a supply bundle for 1,500, a Fish Tank or Chandelier built at once for 3,000 or 8,000), each once per player until the restock every 3 hours from 00:00 UTC, the same on every server; coins only, nothing random, the card shows the restock time and never a countdown; new remote BuyStallItem, optional save field stall (TownPropRules, TownMapService, TownStallRules, TownStallService, TownStallController, UI/StallCard); server and client; off by default
 	"eventBooth", -- (with townRing; issue 2127, town-map spec) the event booth's model (Model-Agent's CleanACat_Prop_EventBooth) stands at the town's Spot_EventBooth on Bubble Square, where BellService's booth reach already is; looks only, its window comes with issue 2051 (TownPropRules, TownMapService); server only; off by default
 	"popupHold", -- (with askQueue; issue 2064, Sync-Agent on dev 2026-12-08: the reminder, the gift, the Bubble Soap offer and the special visitor kept covering washes) one hold for every pop-up: nothing pops while the wash is on screen or for 4 s after it (asks wait in the line, notices and Suds's bubble wait, a special visitor's glow and star wait, a helper's +coins is skipped), no ask starts while the big reward popup is up or for 3 s after, the reward popup waits while Suds's bubble is up, and in the first session no ask opens a menu by itself (PopupHoldRules, AskController, UI.setWashFocus); client only; first session, so off by default
 	"badges", -- free Roblox badges earned by playing (issue 2054): 15 profile badges for the first wash, customer, build, helper and pet, the tutorial, spa tiers 2 and 3, a five star wash, a Legendary customer, 100 and 1,000 washes, half and all of the Cat Index and CatPass level 30; never sold, never taken back; awards nothing until issue 2088 fills the ids in Badges.luau (Badges, BadgeService); server only; off by default
@@ -570,15 +570,27 @@ LiveFlags.KEYS = {
 	"returnFunnelV2", -- the return_v2 funnel tab, once per new save: first_session, day_2, checkin_day_2, build_collected, day_3, day_7 (FunnelService, issue 2155); analytics only; off by default
 	"foamCoat", -- (issue 2075, Derek 2026-12-08: "not over face, lots all over, can see fur under a little bit") Foam up lays a thick lumpy coat of many small white clumps over Model-Agent's twelve lather areas as the player rubs: round the soap first, then the rest in LatherOrder, full when the bar is, with a few gaps so fur shows and nothing on the face or ears (the cap keeps to the top of the head); the step's puffs still count the bar but stay hidden; up to 6 tiny bubbles drift up and pop (none with Reduced Motion); each puff the rinse pops washes the coat down from the top, the shake and the photo clear the rest; replaces foamStick and foamBuild for a cat with the areas, Suds and cats without them keep the old foam; at most 260 clump parts a cat (110 on phones) (Effects/FoamCoat); client only; off by default
 	"rareShout", -- (issue 2057) rare moments shared: a Legendary pet from a crate or a Legendary customer washed by hand sends a MessagingService shout, and every server shows its players a 4 s gold notice card with the picture and the finder's display name (never a user id), at most one each 30 s a server, the rest queued (5 at most, 150 s at most); one shout each 60 s a player; a "Rare finds" switch on the Settings card hides them (RareShoutService, RareShoutRules, RareShoutController, UI/ToastCard, UI/Settings); server and client; off by default
+	"advent", -- (issue 2178, needs christmasEvent) the advent calendar: 24 doors, door d opens only on 2026-12-d (UTC) while Winter Bells runs, once; a missed day stays missed, so doors before the event start day are grey for everyone; door 24 is the big star (a kept star and 500 coins); doors pay coins, spa supplies and one Bubble Crate, never bells (AdventRules, AdventService, OpenAdventDoor; save field adventOpened); the card opens only from the calendar button in the Event Booth window (UI/AdventCard, AdventController); nothing for Robux; off by default
+	"townGift", -- (with townRing, giftStand and pets; issues 2175 and 2176, Derek 2026-12-08) the gift stand moves to Bubble Square: one stand at the town's Spot_Gift for everyone (TownPropRules, TownMapService), no stand in any plot; its card opens from it at any time and, with groupVerify, shows two numbered rows, 1 Like the game (asked, never checked or needed) and 2 Join the group, and Claim, which the server checks for the group only (a Claim without it says to like and join, then claim again); a red ! floats over it on each player's device while a gift is left for them, until they open it that visit (GiftRules, GiftService, GiftController, GiftViewRules, GiftCard); server and client; off by default
 	"crateLuck", -- (issue 2056) the crate window shows the luck counter as pictures: a paw mark per crate in the count (10), the crates opened since the last Epic or better lit, then an Epic gem that lights when the next crate is the sure one, and the count as "6 / 10" (or "Next is Epic!") in place of "Epic in 4"; the rule itself (CrateRules.LUCK_COUNT, LUCK_EPIC, LUCK_LEGENDARY) and the chance list line do not change; needs crateTypes and crateWindow; client only; off by default
 	"friendWash", -- (with visiting; issue 2059) a player at a Roblox friend's tub may hold its Help wash prompt and stay by the tub while a paw over it fills: the friend's first customer that helpers may take leaves with a clean cat, the friend gets the wash's coins as usual and the helper the same coins plus 2 Winter Bells during the event, at most 20 friend washes a day per helper (saved); friends only, never strangers or a spa closed to visitors (FriendWashRules, FriendWashService, FriendWashController); off by default
+	"indexTabs", -- (issue 2189, Derek 2026-12-08) the Index button opens the tabbed Index: Cats, Pets and Cosmetics tabs with counts, rarity chips with bars, "?" cards for what is not found yet (its chance still shown) and a side panel with where to get the picked one; the Index milestones claim from it as before (UI/IndexTabs, IndexTabRules); client only; off by default
+	"eventGacha", -- (with christmasEvent; issue 2194, event-gacha spec) snow globe rolls at the Event Booth: x1, x5 and x10 for 100, 475 and 900 bells give one of the 11 Winter Bells items each, every chance shown on the card and a full odds page first (EventGachaRules: Rare 75%, Epic 20%, Legendary 5%), a Legendary sure at least once every 20 rolls (save field bellsGacha), a duplicate gives shards and shards buy the featured items Jingle, GingerbreadCounter and LitTree; the fixed price bell shop closes while on; look only, no buffs (EventGachaRules, EventGachaService); off by default
+	"eventGachaRobux", -- (with eventGacha; issue 2194) the same snow globe rolls for Robux (products GachaOne, GachaFive, GachaTen; same odds and pity), a paid random item: shown and sold only where PolicyService says paid random items are not restricted for that player (CrateShopService gate), checked again before the prompt; held off in dev and live until Review-QA and Derek pass the policy check; off by default
+	"achievements", -- (issue 2184) tiered achievements: six ongoing tracks (cats washed, great washes, coins earned, crates opened, very dirty cats, bows tied) whose tiers rise (10, 25, 50 washes and on, doubling after the listed ones); a tier reached waits for a tap on the Trophies card (HUD More tray, from 1 hour of play) and pays coins, a crate every fifth tier and 20 CatPass points (one a day); counting is server side from the first join; nothing opens by itself (AchievementRules, AchievementService, AchievementController, UI/AchievementCard); off by default
+	"achievementTitles", -- (issue 2184, with achievements) achievement titles: tiers 3, 5 and 7 of each track unlock a title (18); each owned title gives +1% of a pet perk (faster wash, patience, rare cats or faster helpers, never coins), the worn one +3%, +5% or +8% instead, all inside PerkRules caps with pets and the Cat Index; the worn title shows on the spa sign; tap a title on the Trophies card to wear it (TitleRules, AchievementService, PetService.perks, UI/AchievementCard, SpaSignController); off by default
 	"goalPath", -- (issue 2182, Derek 2026-12-08: "make sure the goals actually follow the milestones that people would hit along the way") the Next goal follows GuideRules.PATH, the path a new player walks today, in place of STEPS: Wash a cat, Hire Jo, a play gift, Bubble Soap, the Second Tub, a check in gift, a special visitor, a crate, Give Jo a pet, the Waiting Chairs and Wood Counter, Wash 5, a dirty cat, an Index reward, Level up Jo, Spa Tier 2, the Third Tub, the Cat Hotel, Sam, a fuse, Wash 20, Spa Tier 3, the Fourth Tub, the Garden, then Wash N for ever; a save moves to the same or next step on the other list as the switch moves (GuideRules.follow, at kept as PATH_BASE + place, no new save field); server pays as before; first session; off by default
 	"collectionBonus", -- every cosmetic nobody pays Robux for (Winter Bells outfits and looks, CatPass free track outfits and looks) adds +0.4% rare cats, more at 3, 7 and 12 owned, inside the PerkRules caps; no item keeps its own buff (CollectionRules, PetService.perks, issue 2191)
+	"cosmeticsMenu", -- (with passWear) a small round Looks button opens a window of every pet outfit and spa look in two tabs, on, owned or locked with where it comes from, the collection bonus on top; a tap wears or takes off through the existing wear remote (UI/CosmeticsWindow, CosmeticsController, CosmeticsViewRules, issue 2195)
 	"spaHearts", -- (issue 2187, Derek 2026-12-08) a small wooden heart sign at each spa's gate, beside its name sign, shows a heart picture and the spa's heart count; another player taps it once to like that spa (one like per player per spa, never their own, checked on the server; a repeat tap shows the filled heart and does nothing); no reward and never sold; the count and liker keys live in the owner's save (spaHearts) and no names or ids go to clients (SpaHeartRules, SpaHeartService, SpaHeartController; remotes LikeSpa and SpaHeartLiked); server and client; off by default
+	"gettingStarted", -- (issue 2210, from Derek's barber game references) in a player's first days the side panel's guide card becomes one Getting Started line in place of the quests: "Goal 5 / 24" with the reward, the next goal's picture and words, and seven day dots ending in the check in card's day 7 prize (no countdown; days played, hidden once the first card is done); a tap anywhere on the card shows the way as the Go button did (that button hides; Claim stays); after the fixed goal list ends the card is the usual Next goal again (GettingStartedViewRules, UI/HUD/QuestTracker); needs guideQuest and guideGo, the day row needs checkinCard; client only; first session; off by default
+	"hudQuick", -- (issue 2193, Derek 2026-12-08: "just like a quick menu on the left ... smaller buttons on the top of the screen just for claiming things"; "build this for now") the HUD becomes a quick menu of five pictures on the left with no boxes (Shop, Build, Cats, Helpers, Claim) and Quests, Daily and the gear as small pills in Roblox's top bar row; Pets, Supplies, the CatPass and the free cat are picture tabs of Cats, Shop, Quests and Claim (UI/WindowTabs); no More arrow, tray, Map button or round play gifts present (UI/HUD/SideButtons, UI/PlayGiftLadder, PlayGiftController); client only; off by default
+	"toolLocks", -- (issue 2212) the Upgrades tab of the Build window also lists every bow tier after the next one, dark with a lock, the picture of the bow bought before it, its tier number and what it pays; no button, tiers still go in order (BuildViewRules.upgrades, UI/BuildWindow); client only; off by default
+	"buildPieces", -- (issue 2213) with spaTiers, the next spa tier's pieces are numbered: each piece's row wears its number on its picture, and the waiting tier up's row shows every piece as a number and a picture, ticked once built; no Robux skip (BuildViewRules.numberPieces, UI/BuildWindow); client only; off by default
+	"questPassAwards", -- (with questTabs; issue 2215) the Quests window gets two more tabs after Today and This week: Awards (each achievement track with its picture, stars, bar and next reward, a Claim while a star waits, and the titles the tracks give under a Titles head with Wear) while the achievements controller sends tracks, and Pass (the CatPass level, bar, days left, the next level's two rewards and one Open button that opens the CatPass window, with a red dot while rewards wait) while a season runs; the Trophies button leaves the HUD and its "!" moves to Quests (AchievementController feeds the tab the same rows and titles and sends the same claim and wear remotes); the weekly crate stays the This week card (crateRow) as the row has no room for the banner (UI/QuestBook, UI/QuestTabs, QuestTabsViewRules); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
-	exampleFeature = true,
 	scrubPrototype = true,
 	scrubEffects = true,
 	revealEffects = true,
@@ -1116,12 +1128,81 @@ LiveFlags.OFF_BY_DEFAULT = {
 	returnFunnelV2 = true,
 	foamCoat = true,
 	rareShout = true,
+	advent = true,
+	townGift = true,
 	crateLuck = true,
 	friendWash = true,
+	indexTabs = true,
+	eventGacha = true,
+	eventGachaRobux = true,
+	achievements = true,
+	achievementTitles = true,
 	goalPath = true,
 	collectionBonus = true,
+	cosmeticsMenu = true,
 	spaHearts = true,
+	gettingStarted = true,
+	hudQuick = true,
+	toolLocks = true,
+	buildPieces = true,
+	questPassAwards = true,
 } :: { [string]: boolean }
+
+-- (issue 2246) The two lists above are closed: never add a line to them. GitHub's merge ignores the union rule in
+-- .gitattributes, so two pull requests that each appended a switch there conflicted every time one merged. A new
+-- switch is one file of its own in the folder SWITCH_FOLDER beside this module (src/shared/LiveFlagSwitches/), named
+-- after the switch, with what it does in a comment on top and one line of code:
+--   return { default = "off" }   -- off unless the store says true (a new feature: copy exampleFeature.luau)
+--   return { default = "on" }    -- on unless the store says false (a kill switch)
+-- Its key joins KEYS after the closed list's keys, in name order, and an "off" one joins OFF_BY_DEFAULT, so the API
+-- (KEYS, OFF_BY_DEFAULT, isOn) is the same. flags.sh, the UI gate and the line check read the folder the same way.
+LiveFlags.SWITCH_FOLDER = "LiveFlagSwitches"
+
+-- The folder's switches as (key, default) pairs, in name order. On a client this waits for the game to load first:
+-- a switch whose file had not arrived yet would read as a plain key, which is ON, so an off-by-default feature could
+-- show for a moment. A file that does not return { default = "off" | "on" } is skipped with a warning (the LiveFlags
+-- spec fails on it, so it never merges).
+local function folderSwitches(): { { key: string, off: boolean } }
+	local out: { { key: string, off: boolean } } = {}
+	local ok, loaded = pcall(function()
+		return game:IsLoaded()
+	end)
+	if ok and loaded == false and RunService:IsClient() then
+		game.Loaded:Wait()
+	end
+	local parent = script.Parent
+	local folder = parent and parent:FindFirstChild(LiveFlags.SWITCH_FOLDER)
+	if not folder then
+		return out
+	end
+	local entries = folder:GetChildren()
+	table.sort(entries, function(a: Instance, b: Instance): boolean
+		return a.Name < b.Name
+	end)
+	for _, entry in entries do
+		if entry:IsA("ModuleScript") then
+			local spec: any = (require :: any)(entry)
+			local default = type(spec) == "table" and spec.default or nil
+			if default == "off" or default == "on" then
+				table.insert(out, { key = entry.Name, off = default == "off" })
+			else
+				warn(
+					"LiveFlags: "
+						.. entry.Name
+						.. ' does not return { default = "off" } or { default = "on" }; skipped'
+				)
+			end
+		end
+	end
+	return out
+end
+
+for _, switch in folderSwitches() do
+	table.insert(LiveFlags.KEYS, switch.key)
+	if switch.off then
+		LiveFlags.OFF_BY_DEFAULT[switch.key] = true
+	end
+end
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
 function LiveFlags.resolve(key: string, stored: unknown): boolean

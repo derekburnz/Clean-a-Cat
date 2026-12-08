@@ -1,0 +1,737 @@
+--!strict
+-- IndexTabs: the tabbed Index window (issue 2189, switch indexTabs, off by default). With the switch on the HUD's
+-- Index button opens this window instead of the old Cat Index (UI.open sends "CatIndex" here).
+--
+--   IndexTabs.build(root)                     makes the window once and returns its layer (UI registers "IndexTabs")
+--   IndexTabs.set(entries, newCats, tier, rarer?)  the stamps IndexController holds, New! marks, star tier, Spa Sign share
+--   IndexTabs.setMilestones(rows, bonus)      the Index milestones (switch indexMilestones), as IndexMilestones.rows
+--   IndexTabs.onClaim(fn) / onClosed(fn)      fn(key) when a reached milestone's Claim is tapped; fn() on each close
+--   IndexTabs.show(tab, chip?, id?)           for the UI gate: a tab, a chip and a picked card
+--
+-- Layout, from the reference picture (style only): the tabs with their counts at the top left and the milestone goals
+-- beside them, a row of rarity chips with counts and bars, then the picked chip's cards in a scrolling list (an
+-- event's section first, in its own colour) beside a side panel for the picked card. A card not found yet is a "?"
+-- card with no name; tapping it still shows its rarity, its chance (odds always shown) and where to get it. Only one
+-- chip's cards are drawn at a time, so a chip of 24 variants scrolls smoothly on a phone. Only the X closes the
+-- window, and UI never fires remotes: a Claim tap goes to the controller, which asks the server.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatRules = require(Shared:WaitForChild("CatRules"))
+local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
+local IndexRules = require(Shared:WaitForChild("IndexRules"))
+local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
+local IndexTabRules = require(Shared:WaitForChild("IndexTabRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local Window = require(script.Parent:WaitForChild("Window"))
+
+local IndexTabs = {}
+
+IndexTabs.WINDOW = "IndexTabs"
+
+local TAB_ON = Color3.fromHex("45226B")
+local NEW_PINK = Color3.fromHex("FF86CF")
+local EVENT = Color3.fromHex("FF8A3D") -- an event's section and outline
+local UNKNOWN = Color3.fromHex("2B1B3D") -- a "?" card's face
+local UNKNOWN_MARK = Color3.fromHex("8C7AA3")
+local TRACK = Color3.fromHex("F7E9DA")
+local CLAIM_TOP, CLAIM_BOTTOM = Color3.fromHex("5BD68A"), Kit.TICK_STRONG
+local SCREEN_MARGIN = 64 -- design px kept clear beside the window
+local TAP = 46 -- real px: every button stays at least 44 px tall on a phone, with a little to spare
+local GAP = 8
+local BAR = 8 -- a chip's bar
+local SCROLL_BAR = 6
+
+local SIZES = {
+	full = {
+		width = 980,
+		band = 64,
+		title = 36,
+		badge = 88,
+		pad = 16,
+		tab = 60,
+		tabW = 140,
+		chip = 62,
+		panel = 270,
+		cardW = 112,
+		cardH = 132,
+		tile = 84,
+		cardText = 19,
+		section = 34,
+		portrait = 132,
+		minMain = 200,
+		maxMain = 360,
+	},
+	short = {
+		width = 980,
+		band = 52,
+		title = 30,
+		badge = 72,
+		pad = 10,
+		tab = 56,
+		tabW = 124,
+		chip = 58,
+		panel = 210,
+		cardW = 96,
+		cardH = 110,
+		tile = 64,
+		cardText = 19,
+		section = 30,
+		portrait = 84,
+		minMain = 110,
+		maxMain = 260,
+	},
+}
+type Sizes = typeof(SIZES.full)
+
+type Parts = {
+	window: Window.Window,
+	pad: UIPadding,
+	topRow: Frame,
+	tabsRow: Frame,
+	goals: Frame,
+	chipsRow: Frame,
+	main: Frame,
+	scroll: ScrollingFrame,
+	panel: ScrollingFrame,
+	panelTile: Frame,
+	panelTitle: TextLabel,
+	panelStatus: TextLabel,
+	panelChance: TextLabel,
+	panelWhere: TextLabel,
+	panelStamps: TextLabel,
+}
+
+local parts: Parts? = nil
+local entries: { [string]: IndexRules.Entry } = {}
+local newCats: { [string]: boolean } = {}
+local tier = 1
+local rarerShare: number? = nil
+local milestoneRows: { IndexMilestones.Row } = {}
+local claimListeners: { (key: string) -> () } = {}
+local tab = IndexTabRules.CATS
+local chipPicked: string? = nil
+local picked: string? = nil
+local scrolledTo = "" -- the tab and chip the list last showed: a new one starts at its top
+
+local redraw: () -> ()
+local rowH = 60 -- design px: the tabs' and goals' row, tall enough for a 44 px tap at the screen's scale (redraw)
+local chipH = 60
+
+local function frame(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function words(name: string, parent: Instance, colour: Color3, size: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Font = Kit.FONT
+	label.TextColor3 = colour
+	label.TextSize = size
+	label.Size = UDim2.new(1, 0, 0, size + 4)
+	Kit.minText(label)
+	label.Parent = parent
+	return label
+end
+
+local function list(parent: Instance, horizontal: boolean, gap: number): UIListLayout
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = if horizontal
+		then Enum.FillDirection.Horizontal
+		else Enum.FillDirection.Vertical
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, gap)
+	layout.Parent = parent
+	return layout
+end
+
+local function clear(parent: Instance)
+	for _, child in parent:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+local function screen(scale: number): Vector2
+	local camera = Workspace.CurrentCamera
+	local size = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	return size / scale
+end
+
+local function edgeOf(rarity: string): Color3
+	return Kit.RARITY_RIM[rarity] or Kit.RARITY[rarity] or Kit.INK
+end
+
+-- The page for the tab shown, with the chip asked for (or the tab's first).
+local function page(): IndexTabRules.Page
+	return IndexTabRules.catPage(
+		entries,
+		chipPicked,
+		newCats,
+		CatRules.roster(),
+		CatRules.specialCats(),
+		LiveFlags.isOn("specialVisitors")
+	)
+end
+
+local function itemOf(shown: IndexTabRules.Page, id: string?): IndexTabRules.Item?
+	for _, section in shown.sections do
+		for _, item in section.items do
+			if item.id == id then
+				return item
+			end
+		end
+	end
+	local first = shown.sections[1]
+	return if first then first.items[1] else nil
+end
+
+-- A tab: its name over its count. The tab shown is ink with white words.
+local function drawTab(
+	name: string,
+	have: number,
+	total: number,
+	order: number,
+	s: Sizes,
+	row: Frame
+)
+	local on = name == tab
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Text = ""
+	button.LayoutOrder = order
+	button.Size = UDim2.fromOffset(s.tabW, rowH)
+	button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
+	Kit.corner(button, UDim.new(0, 14))
+	local edge = Kit.stroke(button, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	button.Parent = row
+	local colour = if on then Kit.WHITE else Kit.INK
+	local label = words("Name", button, colour, 22)
+	label.Position = UDim2.fromOffset(0, 6)
+	label.Text = name
+	local count = words("Count", button, colour, 19)
+	count.AnchorPoint = Vector2.new(0, 1)
+	count.Position = UDim2.new(0, 0, 1, -4)
+	count.Text = IndexTabRules.countText(have, total)
+	button.Activated:Connect(function()
+		if tab ~= name then
+			tab = name
+			chipPicked = nil
+			picked = nil
+			redraw()
+		end
+	end)
+end
+
+-- A rarity chip: its name, its count and a bar. The chip shown has a white edge and a darker face.
+local function drawChip(
+	chip: IndexTabRules.Chip,
+	on: boolean,
+	order: number,
+	width: number,
+	_s: Sizes,
+	row: Frame
+)
+	local fill = Kit.RARITY[chip.key] or Kit.RARITY.Common
+	local button = Instance.new("TextButton")
+	button.Name = chip.key
+	button.Text = ""
+	button.LayoutOrder = order
+	button.Size = UDim2.fromOffset(width, chipH)
+	button.BackgroundColor3 = if on then fill else fill:Lerp(Kit.WHITE, 0.45)
+	Kit.corner(button, UDim.new(0, 12))
+	local edge = Kit.stroke(button, if on then 4 else 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = if on then Kit.INK else edgeOf(chip.key)
+	button.Parent = row
+	local name = Kit.outlined("Name", button)
+	name.AutomaticSize = Enum.AutomaticSize.None
+	name.Position = UDim2.fromOffset(0, 3)
+	name.Size = UDim2.new(1, 0, 0, 22)
+	Kit.shrinkToFit(name, 20)
+	name.Text = chip.key
+	local count = Kit.outlined("Count", button)
+	count.AutomaticSize = Enum.AutomaticSize.None
+	count.Position = UDim2.fromOffset(0, 24)
+	count.Size = UDim2.new(1, 0, 0, 20)
+	Kit.shrinkToFit(count, 19)
+	count.Text = IndexTabRules.countText(chip.have, chip.total)
+	local track = frame("Track", button)
+	track.AnchorPoint = Vector2.new(0.5, 1)
+	track.Position = UDim2.new(0.5, 0, 1, -6)
+	track.Size = UDim2.new(1, -20, 0, BAR)
+	track.BackgroundTransparency = 0
+	track.BackgroundColor3 = TRACK
+	Kit.corner(track, UDim.new(0.5, 0))
+	Kit.stroke(track, 2)
+	local share = IndexTabRules.share(chip.have, chip.total)
+	local bar = frame("Fill", track)
+	bar.BackgroundTransparency = 0
+	bar.BackgroundColor3 = Kit.WHITE
+	bar.Size = if share > 0
+		then UDim2.fromScale(math.max(share, 0.08), 1)
+		else UDim2.fromScale(0, 1)
+	Kit.corner(bar, UDim.new(0.5, 0))
+	button.Activated:Connect(function()
+		if chipPicked ~= chip.key then
+			chipPicked = chip.key
+			picked = nil
+			redraw()
+		end
+	end)
+end
+
+-- A milestone goal beside the tabs: the group, how far along and its reward, with Claim once reached.
+local function drawGoal(
+	group: string,
+	say: string,
+	rows: { IndexMilestones.Row },
+	order: number,
+	_s: Sizes,
+	room: number
+)
+	local p = parts
+	local banner = IndexMilestones.banner(rows, group)
+	if p == nil or banner == nil then
+		return
+	end
+	local pill = frame(`Goal{order}`, p.goals)
+	pill.LayoutOrder = order
+	pill.Size = UDim2.fromOffset(room, rowH)
+	pill.BackgroundTransparency = 0
+	pill.BackgroundColor3 = Kit.WHITE
+	Kit.corner(pill, UDim.new(0, 14))
+	local edge = Kit.stroke(pill, 3)
+	edge.Color = Kit.line()
+	local claimW = if banner.ready then 100 else 0
+	local head = words("Head", pill, Kit.INK, 20)
+	head.AutomaticSize = Enum.AutomaticSize.None
+	head.TextXAlignment = Enum.TextXAlignment.Left
+	head.Position = UDim2.fromOffset(12, 6)
+	head.Size = UDim2.new(1, -24 - claimW, 0, 22)
+	Kit.shrinkToFit(head, 20)
+	head.Text = if banner.complete
+		then `{say} {banner.have}/{banner.need} all done`
+		else `{say} {banner.have}/{banner.need}`
+	local reward = words("Reward", pill, Kit.INK_SOFT, 19)
+	reward.FontFace = Kit.BODY_FACE
+	reward.AutomaticSize = Enum.AutomaticSize.None
+	reward.TextXAlignment = Enum.TextXAlignment.Left
+	reward.Position = UDim2.fromOffset(12, 28)
+	reward.Size = UDim2.new(1, -24 - claimW, 0, 22)
+	Kit.shrinkToFit(reward, 19)
+	local row = banner.row
+	reward.Text = if row then row.text else ""
+	if banner.ready and row then
+		local key = row.key
+		local claim = Window.button("Claim", "Claim", pill, CLAIM_TOP, CLAIM_BOTTOM)
+		claim.AnchorPoint = Vector2.new(1, 0.5)
+		claim.Position = UDim2.new(1, -6, 0.5, 0)
+		claim.Size = UDim2.fromOffset(claimW - 8, rowH - 8)
+		claim.TextSize = 20
+		claim.Activated:Connect(function()
+			for _, listener in claimListeners do
+				task.spawn(listener, key)
+			end
+		end)
+	end
+end
+
+local function drawCard(
+	item: IndexTabRules.Item,
+	event: boolean,
+	order: number,
+	s: Sizes,
+	grid: Frame
+)
+	local on = item.id == picked
+	local button = Instance.new("TextButton")
+	button.Name = item.id
+	button.Text = ""
+	button.LayoutOrder = order
+	button.BackgroundColor3 = if item.found then Kit.WHITE else UNKNOWN
+	Kit.corner(button, UDim.new(0, 14))
+	local edge = Kit.stroke(button, if on then 5 else 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	-- the picked card wears the ink outline, thicker, so it reads on the cream window
+	edge.Color = if on then Kit.INK elseif event then EVENT else edgeOf(item.rarity)
+	button.Parent = grid
+	local tile = frame("Tile", button)
+	tile.AnchorPoint = Vector2.new(0.5, 0)
+	tile.Position = UDim2.new(0.5, 0, 0, 8)
+	tile.Size = UDim2.fromOffset(s.tile, s.tile)
+	if item.found then
+		Portraits.draw(item.id, item.rarity, tile)
+	else
+		local mark = words("Mark", tile, UNKNOWN_MARK, math.floor(s.tile * 0.7))
+		mark.Size = UDim2.fromScale(1, 1)
+		mark.Text = "?"
+	end
+	local caption =
+		words("Caption", button, if item.found then Kit.INK else UNKNOWN_MARK, s.cardText)
+	caption.AutomaticSize = Enum.AutomaticSize.None
+	caption.AnchorPoint = Vector2.new(0.5, 1)
+	caption.Position = UDim2.new(0.5, 0, 1, -4)
+	caption.Size = UDim2.new(1, -8, 0, s.cardText + 4)
+	Kit.shrinkToFit(caption, s.cardText)
+	caption.Text = item.name
+	if item.isNew then
+		local chip = frame("New", button)
+		chip.AnchorPoint = Vector2.new(0.5, 0)
+		chip.Position = UDim2.new(0.5, 0, 0, 2)
+		chip.Size = UDim2.fromOffset(78, 26)
+		chip.BackgroundTransparency = 0
+		chip.BackgroundColor3 = NEW_PINK
+		chip.ZIndex = 4
+		Kit.corner(chip, UDim.new(0.5, 0))
+		Kit.stroke(chip, 2)
+		local text = Kit.outlined("Text", chip)
+		text.AnchorPoint = Vector2.new(0.5, 0.5)
+		text.Position = UDim2.fromScale(0.5, 0.5)
+		text.TextSize = 19
+		text.ZIndex = 5
+		text.Text = "New!"
+	end
+	button.Activated:Connect(function()
+		picked = item.id
+		redraw()
+	end)
+end
+
+local function drawSection(
+	section: IndexTabRules.Section,
+	order: number,
+	s: Sizes,
+	scroll: ScrollingFrame
+)
+	local head = frame(`Section{order}`, scroll)
+	head.LayoutOrder = order * 2
+	head.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, s.section)
+	head.BackgroundTransparency = 0
+	head.BackgroundColor3 = if section.event then EVENT else Kit.INK
+	Kit.corner(head, UDim.new(0, 10))
+	local title = Kit.outlined("Title", head)
+	title.AnchorPoint = Vector2.new(0, 0.5)
+	title.Position = UDim2.new(0, 12, 0.5, 0)
+	title.TextSize = 20
+	title.Text = if section.event then `{section.title} • Event` else section.title
+	local grid = frame(`Grid{order}`, scroll)
+	grid.LayoutOrder = order * 2 + 1
+	grid.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, 0)
+	grid.AutomaticSize = Enum.AutomaticSize.Y
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+	pad.PaddingLeft = UDim.new(0, 4)
+	pad.Parent = grid
+	local layout = Instance.new("UIGridLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.CellSize = UDim2.fromOffset(s.cardW, s.cardH)
+	layout.CellPadding = UDim2.fromOffset(GAP, GAP)
+	layout.Parent = grid
+	for index, item in section.items do
+		drawCard(item, section.event, index, s, grid)
+	end
+end
+
+local function drawPanel(item: IndexTabRules.Item?, s: Sizes)
+	local p = parts
+	if p == nil then
+		return
+	end
+	p.panelTile.Size = UDim2.fromOffset(s.portrait, s.portrait)
+	clear(p.panelTile)
+	if item == nil then
+		p.panelTitle.Text = ""
+		p.panelStatus.Text = ""
+		p.panelChance.Text = ""
+		p.panelWhere.Text = ""
+		p.panelStamps.Text = ""
+		return
+	end
+	if item.found then
+		Portraits.draw(item.id, item.rarity, p.panelTile)
+	else
+		local face = frame("Unknown", p.panelTile)
+		face.Size = UDim2.fromScale(1, 1)
+		face.BackgroundTransparency = 0
+		face.BackgroundColor3 = UNKNOWN
+		Kit.corner(face, UDim.new(0.14, 0))
+		local edge = Kit.stroke(face, 4)
+		edge.Color = edgeOf(item.rarity)
+		local mark = words("Mark", face, UNKNOWN_MARK, math.floor(s.portrait * 0.6))
+		mark.Size = UDim2.fromScale(1, 1)
+		mark.Text = "?"
+	end
+	local detail = IndexTabRules.catDetail(item, tier, rarerShare)
+	p.panelTitle.Text = detail.title
+	p.panelStatus.Text = detail.status
+	p.panelStatus.TextColor3 = edgeOf(item.rarity):Lerp(Kit.INK, 0.35)
+	p.panelChance.Text = detail.chance
+	p.panelWhere.Text = `Where: {detail.where}`
+	local stamps = {}
+	if item.washed then
+		table.insert(stamps, "Washed")
+	end
+	if item.resident then
+		table.insert(stamps, "Resident")
+	end
+	p.panelStamps.Text = table.concat(stamps, " and ")
+end
+
+redraw = function()
+	local p = parts
+	if p == nil or not p.window.layer.Visible then
+		return
+	end
+	local scale, short = Kit.screenScale()
+	local s: Sizes = if short then SIZES.short else SIZES.full
+	local room = screen(scale)
+	local tapH = math.ceil(TAP / scale)
+	rowH = math.max(s.tab, tapH + 8)
+	chipH = math.max(s.chip, tapH)
+	local width = math.min(s.width, room.X - SCREEN_MARGIN)
+	Window.fit(p.window, width, s.band, s.title, s.badge)
+	p.pad.PaddingLeft, p.pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
+	p.pad.PaddingTop, p.pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
+	local inner = width - s.pad * 2
+
+	local shown = page()
+	chipPicked = shown.chip
+
+	-- Tabs, and the milestone goals beside them
+	p.topRow.Size = UDim2.new(1, 0, 0, rowH)
+	clear(p.tabsRow)
+	for order, name in IndexTabRules.TABS do
+		if name == IndexTabRules.CATS then
+			drawTab(name, shown.have, shown.total, order, s, p.tabsRow)
+		end
+	end
+	local tabsW = #IndexTabRules.TABS * (s.tabW + GAP)
+	p.tabsRow.Size = UDim2.fromOffset(tabsW, rowH)
+	clear(p.goals)
+	local goalsW = inner - tabsW - GAP
+	p.goals.Size = UDim2.fromOffset(goalsW, rowH)
+	if LiveFlags.isOn(IndexMilestones.FLAG) and tab == IndexTabRules.CATS then
+		local special = shown.chip == CatRules.SPECIAL
+		local pillW = math.floor((goalsW - GAP) / 2)
+		if not special or IndexMilestones.specialOn() then
+			drawGoal(shown.chip, shown.chip, milestoneRows, 1, s, pillW)
+		end
+		drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, pillW)
+	end
+
+	-- Chips
+	p.chipsRow.Size = UDim2.new(1, 0, 0, chipH)
+	clear(p.chipsRow)
+	local count = math.max(#shown.chips, 1)
+	local chipW = math.floor((inner - GAP * (count - 1)) / count)
+	for order, chip in shown.chips do
+		drawChip(chip, chip.key == shown.chip, order, chipW, s, p.chipsRow)
+	end
+
+	-- The cards and the side panel, as tall as the screen has room for
+	-- under the top bar, the coin pill and the X's overhang (the old Index's own room rule)
+	local chrome = s.band + s.pad * 2 + rowH + chipH + GAP * 2
+	local mainH =
+		math.clamp(math.floor(IndexScrollRules.room(room.Y, scale, chrome)), s.minMain, s.maxMain)
+	p.main.Size = UDim2.new(1, 0, 0, mainH)
+	p.scroll.Size = UDim2.new(1, -s.panel - GAP, 1, 0)
+	p.panel.Size = UDim2.new(0, s.panel, 1, 0)
+	local item = itemOf(shown, picked)
+	picked = if item then item.id else nil
+	clear(p.scroll)
+	for order, section in shown.sections do
+		drawSection(section, order, s, p.scroll)
+	end
+	local where = `{tab}.{shown.chip}`
+	if where ~= scrolledTo then
+		p.scroll.CanvasPosition = Vector2.zero -- a new chip starts at its top
+		scrolledTo = where
+	end
+	drawPanel(item, s)
+end
+
+function IndexTabs.set(
+	newEntries: { [string]: IndexRules.Entry },
+	marks: { [string]: boolean },
+	starTier: number,
+	rarer: number?
+)
+	entries = newEntries
+	newCats = marks
+	tier = starTier
+	rarerShare = rarer
+	redraw()
+end
+
+function IndexTabs.setMilestones(rows: { IndexMilestones.Row }, _bonus: { string })
+	milestoneRows = rows
+	redraw()
+end
+
+function IndexTabs.onClaim(fn: (key: string) -> ())
+	table.insert(claimListeners, fn)
+end
+
+function IndexTabs.onClosed(fn: () -> ())
+	local p = parts
+	if p == nil then
+		return
+	end
+	local layer = p.window.layer
+	layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not layer.Visible then
+			fn()
+		end
+	end)
+end
+
+-- For the UI gate: tab `name`, chip `chip` (nil: the first) and card `id` (nil: the first).
+function IndexTabs.show(name: string, chip: string?, id: string?)
+	tab = name
+	chipPicked = chip
+	picked = id
+	redraw()
+end
+
+-- The side panel's lines: words in the panel's column, left aligned and wrapped.
+local function panelLine(
+	name: string,
+	parent: Instance,
+	order: number,
+	size: number,
+	colour: Color3
+): TextLabel
+	local label = words(name, parent, colour, size)
+	label.LayoutOrder = order
+	label.AutomaticSize = Enum.AutomaticSize.Y
+	label.TextWrapped = true
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	return label
+end
+
+function IndexTabs.build(root: Instance): Frame
+	local window = Window.new(IndexTabs.WINDOW, "Index", "Index", root)
+	window.close.Activated:Connect(function()
+		window.layer.Visible = false
+	end)
+	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		-- Each opening starts on the Cats tab's first chip.
+		if window.layer.Visible then
+			tab = IndexTabRules.CATS
+			chipPicked = nil
+			picked = nil
+			scrolledTo = ""
+			redraw()
+		end
+	end)
+
+	local pad = Instance.new("UIPadding")
+	pad.Name = "Pad"
+	pad.Parent = window.body
+	local stack = frame("Stack", window.body)
+	stack.Size = UDim2.fromScale(1, 0)
+	stack.AutomaticSize = Enum.AutomaticSize.Y
+	list(stack, false, GAP)
+
+	local topRow = frame("TopRow", stack)
+	topRow.LayoutOrder = 1
+	list(topRow, true, GAP)
+	local tabsRow = frame("Tabs", topRow)
+	tabsRow.LayoutOrder = 1
+	list(tabsRow, true, GAP)
+	local goals = frame("Goals", topRow)
+	goals.LayoutOrder = 2
+	local goalsList = list(goals, true, GAP)
+	goalsList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+
+	local chipsRow = frame("Chips", stack)
+	chipsRow.LayoutOrder = 2
+	list(chipsRow, true, GAP)
+
+	local main = frame("Main", stack)
+	main.LayoutOrder = 3
+	list(main, true, GAP)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Cards"
+	scroll.LayoutOrder = 1
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = SCROLL_BAR
+	scroll.ScrollBarImageColor3 = Kit.INK
+	scroll.CanvasSize = UDim2.new()
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.Parent = main
+	local scrollPad = Instance.new("UIPadding")
+	scrollPad.PaddingTop, scrollPad.PaddingLeft = UDim.new(0, 4), UDim.new(0, 4)
+	scrollPad.Parent = scroll
+	list(scroll, false, 6).VerticalAlignment = Enum.VerticalAlignment.Top
+
+	-- the panel scrolls when its lines are taller than the room (a short phone)
+	local panel = Instance.new("ScrollingFrame")
+	panel.Name = "Panel"
+	panel.BorderSizePixel = 0
+	panel.ScrollBarThickness = SCROLL_BAR
+	panel.ScrollBarImageColor3 = Kit.INK
+	panel.CanvasSize = UDim2.new()
+	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	panel.ScrollingDirection = Enum.ScrollingDirection.Y
+	panel.Parent = main
+	panel.LayoutOrder = 2
+	panel.BackgroundTransparency = 0
+	panel.BackgroundColor3 = Kit.WHITE
+	Kit.corner(panel, UDim.new(0, 16))
+	local panelEdge = Kit.stroke(panel, 3)
+	panelEdge.Color = Kit.line()
+	local panelPad = Instance.new("UIPadding")
+	panelPad.PaddingTop, panelPad.PaddingBottom = UDim.new(0, 10), UDim.new(0, 10)
+	panelPad.PaddingLeft, panelPad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	panelPad.Parent = panel
+	local panelList = list(panel, false, 4)
+	panelList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	panelList.VerticalAlignment = Enum.VerticalAlignment.Top
+	local panelTile = frame("Tile", panel)
+	panelTile.LayoutOrder = 1
+	local panelTitle = panelLine("Title", panel, 2, 24, Kit.INK)
+	local panelStatus = panelLine("Status", panel, 3, 19, Kit.INK)
+	local panelChance = panelLine("Chance", panel, 4, 19, Kit.INK)
+	panelChance.FontFace = Kit.BODY_FACE
+	local panelWhere = panelLine("Where", panel, 5, 19, Kit.TICK_STRONG)
+	panelWhere.FontFace = Kit.BODY_FACE
+	local panelStamps = panelLine("Stamps", panel, 6, 19, Kit.INK_SOFT)
+
+	parts = {
+		window = window,
+		pad = pad,
+		topRow = topRow,
+		tabsRow = tabsRow,
+		goals = goals,
+		chipsRow = chipsRow,
+		main = main,
+		scroll = scroll,
+		panel = panel,
+		panelTile = panelTile,
+		panelTitle = panelTitle,
+		panelStatus = panelStatus,
+		panelChance = panelChance,
+		panelWhere = panelWhere,
+		panelStamps = panelStamps,
+	}
+	return window.layer
+end
+
+return IndexTabs

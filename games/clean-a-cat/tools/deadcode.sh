@@ -25,9 +25,9 @@ echo "  ($modules found)"
 
 echo "== Live switches no file but LiveFlags.luau names"
 switches=0
-keys=$(awk '/^LiveFlags.KEYS = \{/,/^\}/' src/shared/LiveFlags.luau | grep -o '^[[:space:]]*"[A-Za-z0-9]*"' | tr -d ' \t"')
+keys=$(bash tools/opencloud/switch-list.sh | awk '{print $1}')
 for key in $keys; do
-	if ! grep -rqF --include='*.luau' "\"$key\"" src --exclude=LiveFlags.luau; then
+	if ! grep -rqF --include='*.luau' "\"$key\"" src --exclude=LiveFlags.luau --exclude="$key.luau"; then
 		echo "  $key"
 		switches=$((switches + 1))
 	fi
