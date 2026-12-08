@@ -30,6 +30,7 @@ ChristmasRules.EARN = table.freeze({
 	weekly = 60, -- a weekly quest done
 	goal = 10, -- a Next goal claimed
 	hotel = 10, -- a hotel stay collected
+	friendWash = 2, -- a friend wash finished at a friend's tub (FriendWashRules, issue 2059), for the helper
 }) :: { [string]: number }
 ChristmasRules.DAILY_CAP = 350
 ChristmasRules.GIFT = 50
