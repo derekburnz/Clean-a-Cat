@@ -17,6 +17,8 @@
 --   EventBoothWindow.arm(id)         shows a price as tapped once (the UI gate's scene)
 --   EventBoothWindow.setAdvent(shown, ready)  (switch advent, issue 2178) the advent calendar's button in the day row,
 --                                    with a glowing rim while today's door waits; onAdvent(fn) gets fn() on a tap
+--   EventBoothWindow.setGacha(on)    (eventGacha, issue 2194) the Snow Globe button takes the shop's place
+--   EventBoothWindow.onGlobe(fn)     fn() on the Snow Globe button
 -- UI never fires remotes: BellController does.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -98,6 +100,8 @@ local buyListeners: { (id: string) -> () } = {}
 local presentListeners: { (id: string) -> () } = {}
 local adventListeners: { () -> () } = {}
 local advent = { shown = false, ready = false }
+local gachaOn = false
+local globeListeners: { () -> () } = {}
 
 local function fire(list: { any }, ...: any)
 	for _, fn in list do
@@ -429,10 +433,32 @@ function EventBoothWindow.refresh()
 			tile(r, s, presents, index, true)
 		end
 	end
+	if gachaOn then
+		-- (eventGacha, issue 2194) the items come from the snow globe rolls: one big button opens them
+		local globe = picButton("SnowGlobe", "GachaGlobe", "", s, inside, GOLD_TOP, GOLD_BOTTOM)
+		globe.LayoutOrder = 3
+		globe.Size = UDim2.fromOffset(s.pic + 24, s.pic + 24)
+		globe:SetAttribute("Says", "Snow globe rolls")
+		globe.Activated:Connect(function()
+			fire(globeListeners)
+		end)
+		return
+	end
 	local shop = grid("Items", s, inside, 3)
 	for index, r in state.rows do
 		tile(r, s, shop, index, false)
 	end
+end
+
+function EventBoothWindow.setGacha(on: boolean)
+	if on ~= gachaOn then
+		gachaOn = on
+		EventBoothWindow.refresh()
+	end
+end
+
+function EventBoothWindow.onGlobe(fn: () -> ())
+	table.insert(globeListeners, fn)
 end
 
 function EventBoothWindow.set(new: State)
