@@ -67,7 +67,7 @@ Window.FIT_FLAG = "windowFit"
 local FIT_OVERHANG = 28 -- design px the X stands above the card with windowFit
 local overhangNow = OVERHANG -- OVERHANG, or FIT_OVERHANG while windowFit is on (keepOnScreen sets it)
 -- (windowFit) the windows whose band shows the coins: where coins are spent
-local SPEND: { [string]: boolean } = table.freeze({
+local SPEND: { [string]: boolean } = {
 	Shop = true,
 	Supplies = true,
 	Build = true,
@@ -80,7 +80,7 @@ local SPEND: { [string]: boolean } = table.freeze({
 	Stall = true,
 	Starter = true,
 	EventBooth = true,
-})
+}
 -- (windowFit) the tab group a window belongs to (UI sets it from WindowTabs), and the last placement in each group:
 -- its scale, its card's top edge (screen px) and until when a tab's window may take it (os.clock)
 Window.groupOf = nil :: ((name: string) -> string?)?
