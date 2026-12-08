@@ -12,6 +12,8 @@
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
+--   UI.setAdvent(shown, ready, card) / UI.onAdventOpen(fn)  the advent calendar from the Event Booth window
+--                             (UI/AdventCard, switch advent, issue 2178)
 --   UI.setWashStage(stage)    the HUD wash step bar and tool tray for a ScrubController stage; nil hides them
 --   UI.setWashMeter(f, step) the bar that fills while the player works an area step (UI/HUD/WashMeter, switch
 --                             washMeter); f from 0 to 1, nil hides it
@@ -474,6 +476,11 @@ function UI.init()
 	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).onPress(function()
 		UI.open("EventBooth")
 	end)
+	-- (advent, issue 2178) the advent calendar, opened only from its button in the Event Booth window
+	windows.Advent = require(script:WaitForChild("AdventCard")).build(root)
+	require(script:WaitForChild("EventBoothWindow")).onAdvent(function()
+		UI.open("Advent")
+	end)
 	-- (eventGacha, issue 2194) the snow globe rolls, opened only from the booth's Snow Globe button
 	windows.SnowGlobe = require(script:WaitForChild("GachaWindow")).build(root)
 	require(script:WaitForChild("EventBoothWindow")).onGlobe(function()
@@ -639,6 +646,22 @@ function UI.setBells(pill: any, booth: any)
 	if frame and frame.Visible and not pill.shown then
 		frame.Visible = false
 	end
+end
+
+-- (advent, issue 2178) The advent calendar: `shown` puts its button in the Event Booth window, `ready` makes it glow
+-- while today's door waits, and `card` is the AdventCard.State. The card closes by itself if the calendar stops.
+function UI.setAdvent(shown: boolean, ready: boolean, card: any)
+	require(script:WaitForChild("EventBoothWindow")).setAdvent(shown, ready)
+	require(script:WaitForChild("AdventCard")).set(card)
+	local frame = windows.Advent
+	if frame and frame.Visible and not shown then
+		frame.Visible = false
+	end
+end
+
+-- (advent) fn(door) on a tap on today's door.
+function UI.onAdventOpen(fn: (door: number) -> ())
+	require(script:WaitForChild("AdventCard")).onOpen(fn)
 end
 
 -- (cosmeticsMenu, issue 2195) the Looks window's state (a CosmeticsWindow.State), and fn(kind, item) on a tap that
