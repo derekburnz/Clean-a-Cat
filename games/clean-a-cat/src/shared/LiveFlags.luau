@@ -590,7 +590,6 @@ LiveFlags.KEYS = {
 	"toolLocks", -- (issue 2212) the Upgrades tab of the Build window also lists every bow tier after the next one, dark with a lock, the picture of the bow bought before it, its tier number and what it pays; no button, tiers still go in order (BuildViewRules.upgrades, UI/BuildWindow); client only; off by default
 	"buildPieces", -- (issue 2213) with spaTiers, the next spa tier's pieces are numbered: each piece's row wears its number on its picture, and the waiting tier up's row shows every piece as a number and a picture, ticked once built; no Robux skip (BuildViewRules.numberPieces, UI/BuildWindow); client only; off by default
 	"questPassAwards", -- (with questTabs; issue 2215) the Quests window gets two more tabs after Today and This week: Awards (each achievement track with its picture, stars, bar and next reward, a Claim while a star waits, and the titles the tracks give under a Titles head with Wear) while the achievements controller sends tracks, and Pass (the CatPass level, bar, days left, the next level's two rewards and one Open button that opens the CatPass window, with a red dot while rewards wait) while a season runs; the Trophies button leaves the HUD and its "!" moves to Quests (AchievementController feeds the tab the same rows and titles and sends the same claim and wear remotes); the weekly crate stays the This week card (crateRow) as the row has no room for the banner (UI/QuestBook, UI/QuestTabs, QuestTabsViewRules); client only; off by default
-	"passChristmas", -- (with christmasEvent and catPass; issue 2207) the Christmas Pass rewards: while Winter Bells runs, the CatPass free track gives a Santa hat, Knit scarf, Elf hat and the Wreath (they count for the collection luck), 450 bells on levels 4, 13 and 27, and 300 bells on levels 9 and 21 standing in for 3 snow globe rolls until the globe has a picture; the paid track gives Reindeer antlers, Snowflake collar, Lit tree, String lights and Snowy roof (looks only, no luck) with its own outfit or walls as well; an item owned already or a claim after the event gives the level's own reward; level count, points, price, coins, Finish now, Royal Crates and the pet unchanged; claimed levels keep what they gave (CatPassRules, CatPassService, BellService.fromPass); server and client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1151,7 +1150,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	toolLocks = true,
 	buildPieces = true,
 	questPassAwards = true,
-	passChristmas = true,
 } :: { [string]: boolean }
 
 -- (issue 2246) The two lists above are closed: never add a line to them. GitHub's merge ignores the union rule in
