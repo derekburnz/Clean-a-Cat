@@ -700,3 +700,14 @@ f297f52917b48d31cffeefce88c050c10859e3518d736e12b820fd19d656d588  assets/clean-a
 # 2026-12-07 Review-QA: PR 2021 spa tier build pictures (image gate passed)
 512e524a865697df48b6a6f8473d056ece3c9db0b7ce26ebed7a3d35fa088ea4  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_Build_SpaTier2.png
 73e4e36a09f8328e73f02f57145c0828df0fe88163a7e3fe18daa25cd9e3e9ee  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_Build_SpaTier3.png
+# 2026-12-08 Review-QA: PR 2036 six helper portraits and four smock colours (image gate passed)
+1408385bdfb2a18c5856f30e412c6b3d54cfafa3530613ffa6317e93dc04570e  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_Staff_Ash.png
+a1844a605f280738898fc7a83ac94f148a13f9ddbb42c76dab3152d423df06f4  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_Staff_Robin.png
+b32ef09f91133fa11bc631e8bf57cb985c6b43ec79c336390f494de15aaee3ed  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_Staff_Noor.png
+c08043f829e26bcc2a50dac90de4e87964639b717409962f8ff74afebdc9d0e8  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_Staff_Wren.png
+9eaeffd46d8597a69bf66e82417db15f5820901c42a596cb12a79fe7c4f696a1  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_Staff_Max.png
+4e83890506fcf8cfbe640aca73d0c0a4722e83826eda3c79aeb1777439a4a94a  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_Staff_Remy.png
+3fd64bab47edd17bf7572353173fb567abcbdde3be129e497674e7a1e7d48528  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_StaffSmock_Mint.png
+b775abd821c86498816984f143eb2e991b35fc15d8559290547ce5ac19073ff6  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_StaffSmock_Sky.png
+d9ce855f13ca8a831a91f31214a77fe0ced3e999b72c7ddf9de5107a80e938f6  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_StaffSmock_Butter.png
+b213c7b43eec026627bf328094911731eeb6968ff5ccf1c9ec4df538bd3cb2fa  assets/clean-a-cat/ui/icons/portraits/CleanACat_UI_Portrait_StaffSmock_Sage.png
