@@ -72,7 +72,9 @@ return function()
 				expect(type(spec)).to.equal("table")
 				expect(spec.default == "off" or spec.default == "on").to.equal(true)
 				expect(table.find(LiveFlags.KEYS, entry.Name) ~= nil).to.equal(true)
-				expect(LiveFlags.OFF_BY_DEFAULT[entry.Name] == (spec.default == "off")).to.equal(true)
+				expect(LiveFlags.OFF_BY_DEFAULT[entry.Name] == (spec.default == "off")).to.equal(
+					true
+				)
 				count += 1
 			end
 			expect(count > 0).to.equal(true)

@@ -1180,7 +1180,11 @@ local function folderSwitches(): { { key: string, off: boolean } }
 			if default == "off" or default == "on" then
 				table.insert(out, { key = entry.Name, off = default == "off" })
 			else
-				warn("LiveFlags: " .. entry.Name .. ' does not return { default = "off" } or { default = "on" }; skipped')
+				warn(
+					"LiveFlags: "
+						.. entry.Name
+						.. ' does not return { default = "off" } or { default = "on" }; skipped'
+				)
 			end
 		end
 	end
