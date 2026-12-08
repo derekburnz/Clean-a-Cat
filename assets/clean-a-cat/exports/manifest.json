@@ -129290,6 +129290,51 @@
   }
  },
  {
+  "name": "CleanACat_Prop_FeedbackMailbox",
+  "category": "Prop",
+  "module": "town_props",
+  "objects": [
+   "CleanACat_Prop_FeedbackMailbox"
+  ],
+  "triangles": 120,
+  "budget": 400,
+  "parts": 10,
+  "size_studs": {
+   "x": 2.71,
+   "y": 2.29,
+   "z": 4.62
+  },
+  "size_roblox": [
+   2.71,
+   4.62,
+   2.29
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "120/400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "60 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.05 (want 0)",
+    "centered": "footprint center x=-0.00 y=-0.04",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_FeedbackMailbox.png"
+ },
+ {
   "name": "CleanACat_Prop_FoamPuff",
   "category": "Prop",
   "module": "foam_puffs",
@@ -132980,9 +133025,9 @@
    "CleanACat_Area_TownRing_Glow",
    "CleanACat_Area_TownRing_Barrier"
   ],
-  "triangles": 32352,
+  "triangles": 34800,
   "budget": 40000,
-  "parts": 1041,
+  "parts": 1245,
   "size_studs": {
    "x": 720.0,
    "y": 720.0,
@@ -133006,17 +133051,18 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "32352/40000 tris",
+    "budget": "34800/40000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "19312 faces on swatch centers",
+    "uv": "20536 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-20.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_TownRing.png"
  },
  {
   "name": "CleanACat_Prop_EventBooth",
@@ -133178,17 +133224,17 @@
    "CleanACat_Area_TownWinter_Lights_Decor",
    "CleanACat_Area_TownWinter_Lights_Glow"
   ],
-  "triangles": 16052,
+  "triangles": 23356,
   "budget": 30000,
-  "parts": 557,
+  "parts": 980,
   "size_studs": {
    "x": 716.0,
    "y": 716.0,
-   "z": 39.9
+   "z": 74.99
   },
   "size_roblox": [
    716.0,
-   39.9,
+   74.99,
    716.0
   ],
   "pivot": "base center (floor contact)",
@@ -133200,21 +133246,22 @@
     "pivot"
    ],
    "qa_accepted": {
-    "back to back": 6,
+    "back to back": 7,
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "16052/30000 tris",
+    "budget": "23356/30000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "9364 faces on swatch centers",
+    "uv": "13702 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-20.19 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_TownWinter.png"
  },
  {
   "name": "CleanACat_Outfit_ElfHat",
