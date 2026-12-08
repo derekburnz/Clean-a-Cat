@@ -4,14 +4,14 @@
 --   pet      one pet from PET_POOL (the crate pets up to Epic; stall only pets join STALL_PETS later), priced by
 --            rarity (PET_PRICES)
 --   supply   one supply bundle from BUNDLES (fixed uses of spa supplies), BUNDLE_PRICE coins
---   decor    one catalogue decor piece from DECOR, built at once (no build time, no build slot), at its stall price
+--   decor    one catalogue decor piece from DECOR_POOL, built at once (no build time, no build slot), at its stall price
 -- Nothing is random for the player: what each slot sells comes from the restock window's number, the same on every
 -- server, so friends see the same stall and nothing about the stock is stored. A restock every PERIOD seconds from
 -- 00:00 UTC on the server clock. Stock is per player: each player may buy each slot once a window (save field
 -- `stall`), so children never race each other. Coins only, never Robux; the card shows the restock time, never a
 -- countdown. Pure, so tests/specs/TownStallRules.spec.luau covers it; TownStallService holds the remote.
-local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
 local TownStallRules = {}
@@ -42,7 +42,8 @@ TownStallRules.PET_PRICES = table.freeze({
 -- The crate pets the stall may sell: every normal crate pet up to Epic, rarest last.
 local POOL: { string } = {}
 for _, rarity in { "Common", "Uncommon", "Rare", "Epic" } do
-	for _, pet in CrateRules.PETS[rarity] or {} do
+	local pets: { string } = CrateRules.PETS[rarity] or {}
+	for _, pet in pets do
 		table.insert(POOL, pet)
 	end
 end
@@ -99,7 +100,7 @@ TownStallRules.DECOR_PRICES = table.freeze({
 	FishTank = 3000, -- an 8 h build
 	Chandelier = 8000, -- a 4 h build, 7,500 or 15,000 in the Build window
 }) :: { [string]: number }
-TownStallRules.DECOR = table.freeze({ "FishTank", "Chandelier" }) :: { string }
+TownStallRules.DECOR_POOL = table.freeze({ "FishTank", "Chandelier" }) :: { string }
 
 export type Offer = {
 	slot: string, -- one of SLOTS
@@ -163,7 +164,7 @@ function TownStallRules.offer(window: number, slot: string, isOn: (string) -> bo
 		return { slot = slot, id = bundle.id, price = TownStallRules.BUNDLE_PRICE }
 	elseif slot == TownStallRules.DECOR then
 		local shown: { string } = {}
-		for _, id in TownStallRules.DECOR do
+		for _, id in TownStallRules.DECOR_POOL do
 			if BuildRules.shown(id, isOn) then
 				table.insert(shown, id)
 			end
@@ -293,7 +294,7 @@ end
 -- "Next 15:00" in the viewer's own clock, from the next restock's os.time(); hours and minutes only, never a
 -- countdown. `date` is os.date, passed in so the tests can pin it.
 function TownStallRules.nextText(nextAt: number, date: ((string, number) -> any)?): string
-	local read = date or os.date
+	local read: (string, number) -> any = date or (os.date :: any)
 	local t = read("*t", nextAt) :: { hour: number, min: number }
 	return string.format("Next %02d:%02d", t.hour, t.min)
 end

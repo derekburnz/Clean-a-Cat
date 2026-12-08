@@ -31,6 +31,7 @@ local PIC_DISTANCE = 70 -- studs: hidden farther off
 
 local stock: TownStallRules.Stock = TownStallRules.cleanStock(nil)
 local drawnKey = "" -- what the slot pictures last showed
+local drawnOn: Model? = nil -- and on which stall model
 
 local function on(): boolean
 	return LiveFlags.isOn(TownStallRules.FLAG) and SpaLayout.ring()
@@ -82,7 +83,9 @@ local function stallModel(): Model?
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
 	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
-	local found = if stations then stations:FindFirstChild(`{TownPropRules.NAME_PREFIX}Stall`) else nil
+	local found = if stations
+		then stations:FindFirstChild(`{TownPropRules.NAME_PREFIX}Stall`)
+		else nil
 	return if found and found:IsA("Model") then found :: Model else nil
 end
 
@@ -113,11 +116,11 @@ local function drawPictures(model: Model)
 	for _, item in stock.items do
 		table.insert(parts, `{item.slot}:{item.id}:{item.bought or not item.open}`)
 	end
-	local key = `{model:GetDebugId()}|{table.concat(parts, ",")}`
-	if key == drawnKey then
+	local key = table.concat(parts, ",")
+	if key == drawnKey and drawnOn == model then
 		return
 	end
-	drawnKey = key
+	drawnKey, drawnOn = key, model
 	for index, slot in TownStallRules.SLOTS do
 		local anchor = model:FindFirstChild(`{TownStallRules.SLOT_PREFIX}{index}`, true)
 		if not (anchor and anchor:IsA("Attachment")) then

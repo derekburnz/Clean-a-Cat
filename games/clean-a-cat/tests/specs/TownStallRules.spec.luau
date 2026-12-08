@@ -61,7 +61,7 @@ return function()
 			for _, bundle in TownStallRules.BUNDLES do
 				expect(seen[bundle.id]).to.equal(true)
 			end
-			for _, id in TownStallRules.DECOR do
+			for _, id in TownStallRules.DECOR_POOL do
 				expect(seen[id]).to.equal(true)
 			end
 		end)
@@ -82,7 +82,7 @@ return function()
 					expect(entry.uses > 0 and entry.uses <= SupplyRules.MAX).to.equal(true)
 				end
 			end
-			for _, id in TownStallRules.DECOR do
+			for _, id in TownStallRules.DECOR_POOL do
 				expect(BuildRules.ITEMS[id]).to.be.ok()
 				local price = TownStallRules.DECOR_PRICES[id]
 				expect(price >= 3000 and price <= 8000).to.equal(true)
@@ -100,7 +100,10 @@ return function()
 		end)
 
 		it("counts a buy only for its own window, so a restock brings every slot back", function()
-			local record = TownStallRules.clean({ window = 7, bought = { "pet", "decor", "pet", "junk", 4 } }, 7)
+			local record = TownStallRules.clean(
+				{ window = 7, bought = { "pet", "decor", "pet", "junk", 4 } },
+				7
+			)
 			expect(#record.bought).to.equal(2)
 			expect(#TownStallRules.clean({ window = 6, bought = { "pet" } }, 7).bought).to.equal(0)
 			expect(#TownStallRules.clean(nil, 7).bought).to.equal(0)
@@ -131,7 +134,14 @@ return function()
 				window = 4,
 				nextAt = 99,
 				items = {
-					{ slot = "pet", id = "Clover", price = 2000, rarity = "Common", bought = true, open = true },
+					{
+						slot = "pet",
+						id = "Clover",
+						price = 2000,
+						rarity = "Common",
+						bought = true,
+						open = true,
+					},
 					{ slot = "nope", id = "x", price = 1 },
 					"bad",
 				},
@@ -143,9 +153,9 @@ return function()
 		end)
 
 		it("names what each slot sells in plain words", function()
-			expect(TownStallRules.say({ slot = "pet", id = "Clover", price = 2000, rarity = "Common" })).to.equal(
-				"Clover, a Common pet"
-			)
+			expect(
+				TownStallRules.say({ slot = "pet", id = "Clover", price = 2000, rarity = "Common" })
+			).to.equal("Clover, a Common pet")
 			expect(TownStallRules.say({ slot = "decor", id = "FishTank", price = 3000 })).to.equal(
 				"Fish Tank, built at once"
 			)
