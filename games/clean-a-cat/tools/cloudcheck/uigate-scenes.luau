@@ -4,7 +4,8 @@
 
 	setup() starts the real UI the way Controllers/UIController does. Give it a player chosen to stress the
 	layout once the game has state (the longest numbers and names, full lists). Each scene then opens one window
-	through the same call the game uses. A new window goes in SCENES; the gate builds it at every screen size.
+	through the same call the game uses. A new window gets a scene file in uigate-scenes/ (issue 2246, see Scenes.add);
+	the gate builds it at every screen size.
 	close() puts everything back between scenes.
 ]]
 
@@ -4877,6 +4878,63 @@ local SCENES = {
 		end,
 	},
 }
+
+-- (issue 2246) A new scene is a file of its own in uigate-scenes/ (next to this file), so two pull requests that each
+-- add a scene never edit this file: GitHub's merge ignores the union rule and every append here re-broke the other
+-- armed pull requests. uigate.mjs loads each file in name order once this whole file has run and calls Scenes.add
+-- with what it returns, so its scenes come after every scene here (the switches they turn on reach no older scene)
+-- and get none of the variant loops below. A file is called with the helpers table `h` and returns
+--   { scenes = { { "Name", function() ... end }, ... }, close = function() ... end }
+-- `close` is optional: it puts back what its scenes changed, after the Scenes.close below. Read the UI as h.UI inside
+-- a scene (it exists once setup has run). Copy uigate-scenes/Example.luau.
+local addedCloses = {}
+function Scenes.helpers()
+	return setmetatable({
+		UIShim = UIShim,
+		flag = flag,
+		hud = hud,
+		indexEntries = indexEntries,
+		indexMilestoneEntries = indexMilestoneEntries,
+		indexMilestoneRows = indexMilestoneRows,
+		recap = recap,
+		allButtons = allButtons,
+		storeTabsState = storeTabsState,
+		hotelPetsState = hotelPetsState,
+	}, {
+		__index = function(_, key)
+			if key == "UI" then
+				return UI
+			end
+			error("uigate scene file: no helper " .. tostring(key))
+		end,
+	})
+end
+function Scenes.add(file, entry)
+	if type(entry) ~= "table" or type(entry.scenes) ~= "table" then
+		error("uigate: " .. tostring(file) .. " must return { scenes = { { name, open }, ... } }")
+	end
+	for _, scene in entry.scenes do
+		for _, other in SCENES do
+			if other[1] == scene[1] then
+				error("uigate: " .. tostring(file) .. " names scene " .. tostring(scene[1]) .. " a second time")
+			end
+		end
+		table.insert(SCENES, scene)
+		table.insert(Scenes.names, scene[1])
+	end
+	if entry.close then
+		if #addedCloses == 0 then
+			local base = Scenes.close
+			Scenes.close = function()
+				base()
+				for _, close in addedCloses do
+					close()
+				end
+			end
+		end
+		table.insert(addedCloses, entry.close)
+	end
+end
 
 -- The menus with their stronger card edges (issue 928, switch menuContrast): the same scenes, the switch on.
 -- Queue (#1460): its "Up next" chip took the card edge's ink round its letters.
