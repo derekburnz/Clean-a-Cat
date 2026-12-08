@@ -2,7 +2,9 @@
 -- HelperPopupController: the HelperPaid remote (WorkerService, issue 743) to UI/HelperPopup, behind the switch
 -- helperPopups. The server sends (id, coins) to the owner only when one of their helpers finishes a cat; this shows
 -- "+coins" over that helper's stand in the player's own spa (SpaLayout's spot for the helper, a little over a
--- standing helper's head). Bad arguments are dropped.
+-- standing helper's head). Bad arguments are dropped. (switch popupHold, issue 2064) While a wash is on screen or just
+-- ended (AskController.washHeld) the "+coins" and its sound are skipped: the coins are already paid, and nothing pops
+-- over a wash.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19,7 +21,11 @@ local HelperPopupController = {}
 local POP_FLAG = "helperPopFx" -- issue 801: the popup pops in with one soft coin sound
 local OVER = 7 -- studs over the stand's floor spot: just over a standing helper's head
 
-function HelperPopupController.Init(_controllers: { [string]: any }) end
+local asks: any = nil -- AskController
+
+function HelperPopupController.Init(controllers: { [string]: any })
+	asks = controllers.AskController
+end
 
 function HelperPopupController.Start()
 	Remotes.event("HelperPaid").OnClientEvent:Connect(function(rawId: unknown, rawCoins: unknown)
@@ -31,6 +37,9 @@ function HelperPopupController.Start()
 		end
 		local info = WorkerRules.WORKERS[rawId]
 		if info == nil or rawCoins <= 0 then
+			return
+		end
+		if asks and asks.washHeld() then
 			return
 		end
 		local ok, spot = pcall(SpaLayout.spot, info.spot, nil)
