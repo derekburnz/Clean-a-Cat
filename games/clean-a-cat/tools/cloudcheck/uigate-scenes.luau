@@ -6277,6 +6277,45 @@ table.insert(SCENES, {
 	end,
 })
 
+-- stuckPointer (issue 2211): the hand over the Next goal's HUD button with the goal card beside it, and the card alone
+-- for a goal with no button (a wash goal). It sits in its own layer (StuckPointer), not in the HUD.
+local function stuckShow(withButton)
+	flag("stuckPointer", true)
+	local StuckPointer = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.StuckPointer")
+	local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
+	local SideButtons = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+	StuckPointer.build(game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"), function() end)
+	local line, button = nil, nil
+	for at = 1, 60 do
+		local candidate = GuideViewRules.line(at, 0, false, false)
+		local window = candidate and GuideViewRules.go(candidate.id).window
+		if candidate and ((window ~= nil) == withButton) then
+			local found = window and SideButtons.find(window)
+			if not withButton or (found and found.Visible) then
+				line, button = candidate, found
+				break
+			end
+		end
+	end
+	if line then
+		StuckPointer.show(button, { text = line.text, picture = GuideViewRules.pictureOf(line, function()
+			return true
+		end) })
+	end
+end
+table.insert(SCENES, {
+	"StuckPointer",
+	function()
+		stuckShow(true)
+	end,
+})
+table.insert(SCENES, {
+	"StuckPointerCardOnly",
+	function()
+		stuckShow(false)
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -6294,6 +6333,9 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	local stuck = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.StuckPointer")
+	stuck.hide()
+	flag("stuckPointer", false)
 	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
 	UI.setTownHome(false) -- (townMap) the Home button, the red dot and the carried look only in their own scenes
 	UI.setTownNew("Stall", false)

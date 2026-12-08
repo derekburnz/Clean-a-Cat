@@ -574,6 +574,7 @@ LiveFlags.KEYS = {
 	"goalPath", -- (issue 2182, Derek 2026-12-08: "make sure the goals actually follow the milestones that people would hit along the way") the Next goal follows GuideRules.PATH, the path a new player walks today, in place of STEPS: Wash a cat, Hire Jo, a play gift, Bubble Soap, the Second Tub, a check in gift, a special visitor, a crate, Give Jo a pet, the Waiting Chairs and Wood Counter, Wash 5, a dirty cat, an Index reward, Level up Jo, Spa Tier 2, the Third Tub, the Cat Hotel, Sam, a fuse, Wash 20, Spa Tier 3, the Fourth Tub, the Garden, then Wash N for ever; a save moves to the same or next step on the other list as the switch moves (GuideRules.follow, at kept as PATH_BASE + place, no new save field); server pays as before; first session; off by default
 	"collectionBonus", -- every cosmetic nobody pays Robux for (Winter Bells outfits and looks, CatPass free track outfits and looks) adds +0.4% rare cats, more at 3, 7 and 12 owned, inside the PerkRules caps; no item keeps its own buff (CollectionRules, PetService.perks, issue 2191)
 	"spaHearts", -- (issue 2187, Derek 2026-12-08) a small wooden heart sign at each spa's gate, beside its name sign, shows a heart picture and the spa's heart count; another player taps it once to like that spa (one like per player per spa, never their own, checked on the server; a repeat tap shows the filled heart and does nothing); no reward and never sold; the count and liker keys live in the owner's save (spaHearts) and no names or ids go to clients (SpaHeartRules, SpaHeartService, SpaHeartController; remotes LikeSpa and SpaHeartLiked); server and client; off by default
+	"stuckPointer", -- (issue 2211, Derek's barber game references 2026-12-08: "build this for now") after 45 s with nothing useful done (no coins, goal, wash, carry or window change) a big hand bounces over the HUD button of the Next goal's window and a small Next goal card with Go shows high in the middle; Go does what the goal card's Go does; never during a wash, a window, the recap or the tutorial; the same goal at most once every 4 minutes; Reduced Motion holds the hand still; nothing opens by itself (StuckRules, UI/StuckPointer, StuckPointerController); needs guideQuest; client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1119,6 +1120,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	goalPath = true,
 	collectionBonus = true,
 	spaHearts = true,
+	stuckPointer = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
