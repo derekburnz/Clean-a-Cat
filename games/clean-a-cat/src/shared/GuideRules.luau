@@ -132,7 +132,17 @@ GuideRules.PATH = table.freeze({
 	step("special1", "Wash a special visitor's cat", 1, 40, "Star", "special", "specialVisitors"),
 	step("crate1", "Open a crate", 1, 50, "Crate", nil, "pets"),
 	step("petJo", "Give Jo a pet", 1, 40, "QuestJoPet", nil, "pets", "workers"),
-	step("seats1", "Build the Waiting Chairs", 1, 30, "Build", nil, "builds", "buildCatalogue", "waitSeats"),
+	step(
+		"seats1",
+		"Build the Waiting Chairs",
+		1,
+		30,
+		"Build",
+		nil,
+		"builds",
+		"buildCatalogue",
+		"waitSeats"
+	),
 	step("counter1", "Build the Wood Counter", 1, 40, "Build", nil, "builds", "buildCatalogue"),
 	step("wash5", "Wash 5 cats", 5, 25, "Sponge", "wash"),
 	step("dirty1", "Wash a dirty cat", 1, 40, "Mud", "dirty", "dirtLevels"),
@@ -140,7 +150,17 @@ GuideRules.PATH = table.freeze({
 	step("joLevel2", "Level up Jo", 1, 60, "Helper", nil, "workers"),
 	step("spaTier2", "Start Spa Tier 2", 1, 150, "Build", nil, "builds", "spaTiers", "buildLines"),
 	step("thirdTub", "Start the Third Tub", 1, 100, "Build", nil, "builds", "tubBuilds"),
-	step("hotel", "Open the Cat Hotel", 1, 200, "Hotel", nil, "builds", "catHotel", "expansionDoor"),
+	step(
+		"hotel",
+		"Open the Cat Hotel",
+		1,
+		200,
+		"Hotel",
+		nil,
+		"builds",
+		"catHotel",
+		"expansionDoor"
+	),
 	step("hireSam", "Hire Sam", 1, 150, "Helper", nil, "workers"),
 	step("fuse1", "Fuse three pets", 1, 150, "QuestFuse", nil, "pets"),
 	step("wash20", "Wash 20 cats", 20, 100, "Sponge", "any"),
@@ -309,7 +329,8 @@ function GuideRules.state(owned: Owned): State
 		garden = going("Garden"),
 		-- (goalPath) PATH's own steps
 		playGift = gifts ~= nil and (tonumber(gifts.got) or 0) > 0,
-		checkin = checkin ~= nil and ((tonumber(checkin.lastDay) or 0) > 0 or (tonumber(checkin.days) or 0) > 0),
+		checkin = checkin ~= nil
+			and ((tonumber(checkin.lastDay) or 0) > 0 or (tonumber(checkin.days) or 0) > 0),
 		seats1 = going("WaitSeats1"),
 		counter1 = going("Counter1"),
 		spaTier2 = going("SpaTier2"),

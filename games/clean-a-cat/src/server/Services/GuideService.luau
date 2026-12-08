@@ -82,7 +82,8 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		return
 	end
 	showReady(player, false)
-	local done = GuideRules.settle(guide, GuideRules.state(save :: any), LiveFlags.isOn, fresh or moved)
+	local done =
+		GuideRules.settle(guide, GuideRules.state(save :: any), LiveFlags.isOn, fresh or moved)
 	for _, step in done do
 		pay(player, save, step)
 	end
