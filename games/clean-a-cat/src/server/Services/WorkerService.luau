@@ -19,6 +19,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
+local HelperLookRules = require(Shared:WaitForChild("HelperLookRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -93,6 +94,32 @@ local function asset(name: string): Model?
 		warn(`[WorkerService] {name} is missing from ReplicatedStorage.Assets`)
 	end
 	return nil
+end
+
+-- A copy of hired worker `id`'s staff model, always named CleanACat_NPC_Staff_<id> so every effect finds it. With
+-- helperLooks on it is their saved look (any look stands in for any helper) with the parts of the model's own smock
+-- colour in their saved smock colour; a look missing from Assets falls back to their own.
+local function dress(worker: any, id: string): Model?
+	local on = LiveFlags.isOn(HelperLookRules.FLAG)
+	local look = HelperLookRules.lookOf(worker, id, on)
+	local staff = (if look ~= id then asset(HelperLookRules.assetOf(look)) else nil)
+		or asset(HelperLookRules.assetOf(id))
+	if staff == nil then
+		return nil
+	end
+	local copy = staff:Clone() :: Model
+	copy.Name = HelperLookRules.assetOf(id)
+	local smock = HelperLookRules.smockOf(worker, on)
+	local own = copy:GetAttribute(HelperLookRules.SMOCK_ATTRIBUTE_ON_MODEL)
+	if smock ~= HelperLookRules.DEFAULT_SMOCK and typeof(own) == "Color3" then
+		local color = HelperLookRules.color(smock)
+		for _, part in copy:GetDescendants() do
+			if part:IsA("BasePart") and HelperLookRules.same((part :: BasePart).Color, own) then
+				(part :: BasePart).Color = color
+			end
+		end
+	end
+	return copy
 end
 
 -- (switch helperFetch) The model a helper carries a cat of `kind` as: its held loaf under loafCarry (issue 1138)
@@ -347,9 +374,8 @@ function WorkerService.refresh(player: Player)
 		station:PivotTo(spot)
 		anchorAll(station)
 		if hired then
-			local staff = asset(`CleanACat_NPC_Staff_{id}`)
-			if staff then
-				local copy = staff:Clone() :: Model
+			local copy = dress(save.workers[id], id)
+			if copy then
 				anchorAll(copy)
 				copy:PivotTo(staffSpot(station, spot))
 				copy:SetAttribute(WorkerRules.WASHING_ATTRIBUTE, false)
@@ -398,6 +424,39 @@ local function showWorkers(player: Player, save: any)
 	for _, attribute in WorkerRules.shown(save) do
 		player:SetAttribute(attribute.name, attribute.value)
 	end
+	-- (helperLooks) the look and smock each hired helper shows, for the look card
+	local on = LiveFlags.isOn(HelperLookRules.FLAG)
+	for _, id in WorkerRules.IDS do
+		local worker = save.workers[id]
+		player:SetAttribute(
+			HelperLookRules.LOOK_ATTRIBUTE .. id,
+			if worker then HelperLookRules.lookOf(worker, id, on) else nil
+		)
+		player:SetAttribute(
+			HelperLookRules.SMOCK_ATTRIBUTE .. id,
+			if worker then HelperLookRules.smockOf(worker, on) else nil
+		)
+	end
+end
+
+-- (helperLooks, issue 1747) A pick from the look card: names on the lists only, for a hired helper.
+local function onLook(player: Player, rawId: unknown, rawLook: unknown, rawSmock: unknown)
+	if not LiveFlags.isOn(HelperLookRules.FLAG) then
+		return
+	end
+	local id, save = forRequest(player, rawId, false)
+	local worker: any = if id then save.workers[id] else nil
+	local look, smock = HelperLookRules.cleanLook(rawLook), HelperLookRules.cleanSmock(rawSmock)
+	if id == nil or worker == nil or look == nil or smock == nil then
+		return
+	end
+	local savedLook, savedSmock = HelperLookRules.toSave(id, look, smock)
+	if worker.look == savedLook and worker.smock == savedSmock then
+		return
+	end
+	worker.look, worker.smock = savedLook, savedSmock
+	showWorkers(player, save)
+	WorkerService.refresh(player)
 end
 
 local function onHire(player: Player, rawId: unknown)
@@ -675,6 +734,7 @@ function WorkerService.Start()
 	NetService.on("RequestHireWorker", { perSecond = 1, burst = 2 }, onHire)
 	NetService.on("RequestWorkerMode", { perSecond = 2, burst = 4 }, onMode)
 	NetService.on("RequestWorkerLevel", { perSecond = 1, burst = 2 }, onLevel)
+	NetService.on(HelperLookRules.REMOTE, { perSecond = 1, burst = 3 }, onLook)
 	PassService.changed:Connect(onPass)
 	DataService.onLoaded:Connect(function(player: Player, save)
 		showWorkers(player, save)
@@ -716,6 +776,17 @@ function WorkerService.Start()
 	-- spaTidy (issue 1756): the stands move along the back wall (SpaLayout.TIDY_SHIFT)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
 		:Connect(refreshAll)
+	-- (helperLooks) the saved looks show, or every helper goes back to their own
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperLookRules.FLAG)
+		:Connect(function()
+			for _, player in Players:GetPlayers() do
+				local save = DataService.get(player)
+				if save then
+					showWorkers(player, save)
+				end
+			end
+			refreshAll()
+		end)
 	-- Jo's pad label shows his price (switch joPrice, issue 841)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WorkerRules.PRICE_FLAG)
