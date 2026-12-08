@@ -7033,6 +7033,7 @@ function Scenes.close()
 		lessSparkle = false,
 		hudSize = "normal",
 	})
+	flag("hudSize", false)
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HudSize").set("normal")
 	flag("storeTabs", false)
 	flag("codes", false)

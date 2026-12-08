@@ -80,6 +80,7 @@ local ROWS: { RowSpec } = {
 }
 local ROW_CARDS_FLAG = "menuContrast3" -- each row on a white card (issue 1096, UI/ButtonInk)
 local SHORT_FIRST_COLUMN = 3 -- rows in the left column on a short screen
+local SHORT_TIGHT_ROW = 62 -- design px: a short screen's row when a column holds four (CHOICE 60 plus 2)
 -- switch settingsGrid (issue 1220, Derek 2026-11-29: "clean up the menu so you can see more at once maybe some stuff
 -- can go side by side"): two columns on every screen wide enough, the rows split evenly with a small gap between their
 -- cards, and Send feedback beside Reset my game in one row along the bottom, the way simulator settings menus lay out a
@@ -545,6 +546,10 @@ redraw = function()
 		end
 	end
 	local firstColumn = if grid and two then math.ceil(rowCount / 2) else SHORT_FIRST_COLUMN
+	-- (hudSize) a short screen with four rows in a column tightens them to the tap size plus a little, so the buttons
+	-- under them stay on a small phone
+	local tallest = if two then math.max(firstColumn, rowCount - firstColumn) else rowCount
+	local rowHeight = if short and tallest > SHORT_FIRST_COLUMN then SHORT_TIGHT_ROW else s.row
 
 	local inColumn = { 0, 0 }
 	local shown = 0
@@ -561,7 +566,7 @@ redraw = function()
 		local cards = LiveFlags.isOn(ROW_CARDS_FLAG)
 		row.card.Visible = cards
 		row.line.Visible = not cards and inColumn[columnIndex] > 1
-		row.frame.Size = UDim2.new(1, 0, 0, s.row)
+		row.frame.Size = UDim2.new(1, 0, 0, rowHeight)
 		row.iconBox.Size = UDim2.fromOffset(s.icon, s.icon)
 		row.iconBox.Position = UDim2.new(0, 2, 0.5, 0)
 		row.words.Position = UDim2.new(0, s.icon + 14, 0.5, 0)

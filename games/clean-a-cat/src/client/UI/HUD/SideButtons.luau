@@ -602,7 +602,8 @@ local function dress(entry: Button, look: string, size: number)
 		entry.iconBox.Size = UDim2.fromOffset(picture, picture)
 		caption.AnchorPoint = Vector2.new(0.5, 1)
 		caption.Position = UDim2.new(0.5, 0, 1, 2)
-		caption.TextSize = math.floor(QUICK_CAPTION * hudFactor + 0.5)
+		-- (hudSize) words shrink with Small but never grow: a longer word under a big picture runs off the edge
+		caption.TextSize = math.floor(QUICK_CAPTION * math.min(hudFactor, 1) + 0.5)
 		caption.Visible = true
 		entry.alert.Position = UDim2.new(1, -6, 0, 6)
 		entry.alert.Size = UDim2.fromOffset(26, 26)
