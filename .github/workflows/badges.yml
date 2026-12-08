@@ -1,0 +1,76 @@
+# The game's 15 badges (issue 2088) on Roblox. Script: games/clean-a-cat/tools/opencloud/badges.sh, list in
+# tools/opencloud/badges.tsv. A run makes the badges an experience is missing, with their pictures, using only that
+# day's free badge slots (5 a UTC day; expected cost 0, so Roblox refuses rather than charge Robux), then prints every
+# id as Luau lines for src/shared/Badges.luau. Each day at 00:20 UTC it does this for dev by itself until all 15 exist.
+# Live only by hand, on the owner's word written on the run. list reads the ids and needs no key.
+# Template: yes.
+name: badges
+
+on:
+  schedule:
+    - cron: "20 0 * * *"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "dev: the dev copy. live: the real game, only on the owner's word"
+        type: choice
+        options: [dev, live]
+        default: dev
+      action:
+        description: "list: print the badge ids. create: make the missing badges with today's free slots"
+        type: choice
+        options: [list, create]
+        default: list
+      owner_go_ahead:
+        description: "Live create only: Derek's own words that say this may happen"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: badges
+  cancel-in-progress: false
+
+env:
+  GAME_DIR: games/clean-a-cat
+  TARGET: ${{ inputs.target || 'dev' }}
+  UNIVERSE_ID: ${{ inputs.target == 'live' && (vars.ROBLOX_UNIVERSE_ID || '10778773655') || (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') }}
+  LIVE_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
+
+jobs:
+  badges:
+    name: Badges
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ROBLOX_BADGE_KEY: ${{ inputs.target == 'live' && (secrets.ROBLOX_BADGE_KEY || secrets.ROBLOX_PUBLISH_KEY) || (secrets.ROBLOX_BADGE_KEY || secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY) }}
+      ACTION: ${{ inputs.action || 'create' }}
+      OWNER_GO_AHEAD: ${{ inputs.owner_go_ahead }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Make or list the badges
+        working-directory: ${{ env.GAME_DIR }}
+        run: |
+          # The pictures are checked against this checkout's allow list, so a create must run on main.
+          if [ "$ACTION" = create ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::start a create on main (it checks main's picture allow list)"
+            exit 1
+          fi
+          if [ "$TARGET" = live ] && [ "$ACTION" = create ]; then
+            if [ -z "$(printf '%s' "$OWNER_GO_AHEAD" | tr -d '[:space:]')" ]; then
+              echo "::error::Making live badges needs owner_go_ahead: Derek's own words that say so. Nothing was made."
+              exit 1
+            fi
+            echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$OWNER_GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          bash tools/opencloud/badges.sh "$ACTION" | tee "$RUNNER_TEMP/out"
+          {
+            echo "### Badges in $TARGET ($UNIVERSE_ID)"
+            echo '```lua'
+            grep -E '^\s+[A-Za-z0-9]+ = [0-9]+,' "$RUNNER_TEMP/out" || true
+            echo '```'
+            grep -E 'of 15 made' "$RUNNER_TEMP/out" || true
+          } >> "$GITHUB_STEP_SUMMARY"
