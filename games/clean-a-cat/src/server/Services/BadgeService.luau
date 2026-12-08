@@ -1,5 +1,5 @@
 --!strict
--- BadgeService (issue 2054): awards the 15 free Roblox badges in shared/Badges, behind the LiveFlags switch `badges`
+-- BadgeService (issue 2054): awards the 10 free Roblox badges in shared/Badges, behind the LiveFlags switch `badges`
 -- (off by default). A badge is a profile award made on the Creator Hub (issue 2088 makes them and fills the ids).
 --
 -- How: every rule reads the save (Badges.Facts), so nothing in the wash, build or pet code calls this. On the save's
@@ -17,9 +17,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Badges = require(Shared:WaitForChild("Badges"))
-local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
-local IndexRules = require(Shared:WaitForChild("IndexRules"))
+local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
@@ -74,42 +73,19 @@ local function plainTier(stars: number): number
 end
 
 local function factsOf(player: Player, save: any, record: { [string]: any }): Badges.Facts
-	local cats: { string } = {}
-	local legendary = false
-	local index = if type(save.index) == "table" then save.index else {}
-	for _, rarity in CatRules.RARITIES do
-		for _, name in CatRules.roster()[rarity] do
-			table.insert(cats, name)
-		end
-	end
-	for name, entry in index do
-		if type(name) == "string" and type(entry) == "table" and entry.washed == true then
-			if CatRules.rarityOf(name) == "Legendary" then
-				legendary = true
-			end
-		end
-	end
 	local stars = if type(save.stars) == "number" then save.stars else 0
 	local played: number = Telemetry.played(player) or save.playSeconds or 0
-	local helpers = count(save.workers, PAID_HELPER)
-	local catPassLevel = 0
-	if save.catPass ~= nil then
-		catPassLevel = CatPassRules.level(CatPassRules.clean(save.catPass).points)
-	end
+	local stations = if type(save.stations) == "table" then save.stations else {}
 	return {
 		washes = record.washes,
 		openingWashed = save.suds == SudsRules.DONE,
-		customers = stars,
 		tier = plainTier(stars),
 		builds = count(save.stations),
-		helpers = helpers,
+		helpers = count(save.workers, PAID_HELPER),
 		pets = if type(save.pets) == "table" then #save.pets else 0,
 		tutorialDone = stars > 0 and played >= SpaRules.TUTORIAL_ENDS_AT,
-		indexWashed = IndexRules.washedCount(index, cats),
-		indexTotal = #cats,
-		legendaryWashed = legendary,
+		hotelOpen = HotelRules.open(stations, save.expansionUnlocked == true),
 		fiveStar = record.fiveStar == true,
-		catPassLevel = catPassLevel,
 	}
 end
 
