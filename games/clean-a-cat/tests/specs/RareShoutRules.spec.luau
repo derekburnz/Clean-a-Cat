@@ -1,7 +1,8 @@
 --!strict
 return function()
-	local RareShoutRules = require(game:GetService("ReplicatedStorage").Shared.RareShoutRules)
-	local ToastRules = require(game:GetService("ReplicatedStorage").Shared.ToastRules)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local RareShoutRules = require(Shared:WaitForChild("RareShoutRules"))
+	local ToastRules = require(Shared:WaitForChild("ToastRules"))
 
 	local function petRarity(name: string): string?
 		return if name == "Blaze" then "Legendary" elseif name == "Mochi" then "Common" else nil
