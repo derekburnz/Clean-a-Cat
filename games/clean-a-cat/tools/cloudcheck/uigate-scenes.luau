@@ -6758,6 +6758,51 @@ table.insert(SCENES, {
 	end,
 })
 
+-- (profile, issue 2192) The Profile card over the full HUD: the player's face and name, the All time tab with long
+-- numbers in every tile; then the This week tab.
+local function profileCard(tab)
+	flag("profile", true)
+	allButtons(true)
+	local week = {
+		seconds = 844,
+		washes = 12,
+		coins = 2072,
+		bestStars = 4,
+		legendary = 1,
+		pets = 3,
+		builds = 2,
+		friendWashes = 5,
+	}
+	UI.setProfile({
+		name = "Longdisplaynamehere",
+		all = {
+			seconds = 987654,
+			washes = 123456,
+			coins = 98765432,
+			bestStars = 5,
+			legendary = 1234,
+			pets = 456,
+			builds = 78,
+			friendWashes = 9999,
+		},
+		week = week,
+	})
+	UI.open("Profile")
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ProfileCard").showTab(tab)
+end
+table.insert(SCENES, {
+	"ProfileCard",
+	function()
+		profileCard("all")
+	end,
+})
+table.insert(SCENES, {
+	"ProfileWeek",
+	function()
+		profileCard("week")
+	end,
+})
+
 -- (firstCalm, issue 2005) The HUD before the first cat is washed: of the side buttons only Settings shows, with no
 -- More button or badge and no goal card, under the opening's tip line.
 table.insert(SCENES, {
@@ -6989,6 +7034,9 @@ function Scenes.close()
 	game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", nil)
 	flag("townMap", false)
 	flag("townRing", false)
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ProfileCard").showTab("all") -- (profile)
+	UI.setProfile(nil)
+	flag("profile", false)
 	UI.setFirstCalm(false) -- (firstCalm) the held-back HUD shows only in its own scene
 	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petCard") then
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here

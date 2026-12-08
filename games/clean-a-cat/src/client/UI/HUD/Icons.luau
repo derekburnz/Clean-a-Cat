@@ -68,6 +68,9 @@ Icons.IMAGES = {
 	TownPinGift = "rbxassetid://129309061364667",
 	TownPinFeedback = "", -- (feedbackMailbox) no picture yet, so its stand-in (a mailbox) draws
 	Home = "", -- the Home button's house: no render yet, so its stand-in draws
+	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
+	-- of them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
+	Profile = "",
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
@@ -625,6 +628,7 @@ local STAND_INS: { [string]: StandIn } = {
 	-- (townMap) the map button and the trips, until their own pictures land
 	TownMap = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Home = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Profile = { glyph = "🙂", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinLeaderboards = {
 		glyph = "🏆",
 		fill = Color3.fromHex("FFFFFF"),
@@ -733,6 +737,17 @@ local function watch(label: ImageLabel, name: string, image: string, fade: numbe
 end
 
 -- Puts icon `name` inside `parent`, filling it, and returns it. `faded` dims it (a step already done).
+-- (profile, issue 2192) the local player's own avatar face, Roblox's thumbnail of them; "" where there is no player
+local function ownFace(): string
+	local ok, me = pcall(function(): Player?
+		return game:GetService("Players").LocalPlayer
+	end)
+	if ok and me and me.UserId > 0 then
+		return `rbxthumb://type=AvatarHeadShot&id={me.UserId}&w=150&h=150`
+	end
+	return ""
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
@@ -740,6 +755,9 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	end
 	local fade = if faded then 0.55 else 0
 	local image = Icons.IMAGES[name] or ""
+	if name == "Profile" then
+		image = ownFace()
+	end
 	if image ~= "" and not failed[image] then
 		local label = Instance.new("ImageLabel")
 		label.Name = "Icon"
