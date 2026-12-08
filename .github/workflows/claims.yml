@@ -10,10 +10,8 @@
 name: claims
 
 on:
-  issue_comment:
-    types: [created, deleted]
   issues:
-    types: [labeled, unlabeled, reopened]
+    types: [opened, edited, labeled, unlabeled, reopened]
   pull_request:
     types: [opened, edited, reopened, ready_for_review, closed]
   schedule:
@@ -33,11 +31,8 @@ concurrency:
 jobs:
   check:
     name: Two claims or two closing pull requests on one issue
-    # its own label and comment come back as events: those runs have nothing new to read
-    if: >-
-      !(github.event_name == 'issues' && github.event.label.name == 'double-claim') &&
-      !(github.event_name == 'issue_comment' && contains(github.event.comment.body, '<!-- double-claim -->')) &&
-      !(github.event_name == 'issue_comment' && contains(github.event.comment.body, '<!-- quiet-claim -->'))
+    # its own label comes back as an event: that run has nothing new to read
+    if: ${{ !(github.event_name == 'issues' && github.event.label.name == 'double-claim') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
