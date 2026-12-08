@@ -61,3 +61,10 @@ Each needs Derek's go.
 
 ## Gaps
 Only 4 posts were opened. Dates, durations, rhythm and likes for the other reels were not read. The 181K reel's likes and date were not read (the one I clicked was a different reel). Posting rhythm is a guess: 111 posts over a few months, with a burst in late November.
+
+## Reel from Derek: jens.heitmann, Dgqt7oks1p8 (read 2026-12-08)
+Caption read, video not stepped through. About 4.0K likes, 4.4K comments. Title card: "Use YouTube to train your Claude Code agents". Talking head, hat, caption-style subtitles.
+- Claim: Claude Code can learn a business skill from YouTube with three parts. `JensHeitmann/youtube-to-agent` (watches a video, writes a cited skill), `mvanhorn/last30days-skill` (finds the creators people watch now in a niche), and a full-channel pull that writes every step, setting and rule with video and minute, then one skill that checks its own work. Test on one real task first.
+- Ends with "comment EMPLOYEE for my guide" (DM bait: we do not copy this ending, see reels-study rule 6).
+- Useful for us, as ideas only, not installed or tested: (1) research on creators like goofy.studiodev could be turned into notes with timestamps; cloud cannot read YouTube (memory note youtube-transcripts-need-pc), so Sync-Agent would run it on the PC; read each repo's code before use, never give a login cookie. (2) A devlog post idea: "We taught our game helper from videos", only if we really do it. (3) Format lesson: one plain claim in a title card, then proof.
+- Also seen beside it in the feed (not part of the ask): oksitaine, "The Roblox algorithm, explained: 8 official signals", about 34.9K likes, saying money is not in the top group for Recommended for You. Worth a growth read against our home-recommendations playbook.
