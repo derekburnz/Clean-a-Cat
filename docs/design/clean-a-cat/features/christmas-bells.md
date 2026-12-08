@@ -6,7 +6,7 @@ Derek's words (2026-12-08):
 > maybe have a temporary currency with a christmas event and make it so you can earn a Christmas themed currency like bells by doing lots of tasks you already would do in game to buy christmas themed cosmetics with small buffs that you can buy from a Christmas themed shop and equip cosmetics onto your pets / cosmetics to change the way spa looks etc... something that can be grinded towards and come back the next day for not just the game
 
 ## Dates
-- Opens Sat 2026-12-12 20:00 UTC (3 PM ET), two days after the planned launch, so the launch can be checked first. Closes Mon 2027-01-04 00:00 UTC. About 23 days.
+- Opens Sat 2026-12-12 15:00 UTC (10 AM ET; Derek 2026-12-08, moved from Dec 9). Closes Mon 2027-01-04 00:00 UTC. 23 UTC days, the first one partial.
 - The dates live in one config row; the server's clock decides. If launch moves, the start moves with it by changing that row.
 
 ## Bells

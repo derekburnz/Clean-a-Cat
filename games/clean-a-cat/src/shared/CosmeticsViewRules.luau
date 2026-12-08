@@ -1,0 +1,205 @@
+--!strict
+-- CosmeticsViewRules: what the Cosmetics window shows (switch cosmeticsMenu, issue 2195; Derek, 2026-12-08: "we will
+-- also need a cosmetic/skins menu", reference ref-19). One small round HUD button opens it; nothing opens it by
+-- itself. Two tabs, Pet outfits and Spa looks, each a grid of every outfit or look the game has (PassWearRules.ITEMS):
+--   on      the one the player has on: a gold edge and a tick; a tap takes it off
+--   owned   a tap puts it on
+--   locked  a lock over a dark picture, and where it comes from as a picture: the CatPass paw (free or paid track)
+--           or the Winter Bells bell with its bell price. Nothing here is sold for Robux or by chance.
+-- The top line is the collection bonus (CollectionRules.header, switch collectionBonus): the luck now, what each
+-- look adds and the next milestone; with that switch off only the count owned.
+-- Wearing goes through the one wear path there is (PassWearRules.REMOTE, PassWearService), which puts on only what
+-- the save owns; these rules only decide what a tap asks for. Pure, so tests/specs/CosmeticsViewRules.spec.luau
+-- covers it.
+local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
+local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
+
+local CosmeticsViewRules = {}
+
+CosmeticsViewRules.FLAG = "cosmeticsMenu"
+CosmeticsViewRules.WINDOW = "Cosmetics"
+CosmeticsViewRules.TITLE = "Looks"
+CosmeticsViewRules.ICON = "Bow" -- the HUD button and the window's badge
+CosmeticsViewRules.LOCK_ICON = "Lock"
+CosmeticsViewRules.ON_ICON = "Check"
+CosmeticsViewRules.PASS_ICON = "Paw" -- comes from the CatPass
+CosmeticsViewRules.BELL_ICON = "WinterBell" -- comes from the Winter Bells shop
+-- (switch eventGacha, PR 2209) With the snow globe on, the fixed price bell shop is closed: a Winter Bells item comes
+-- from the globe's rolls (GLOBE_ICON, no price), or for a featured one from shards (SHARD_ICON and its shard price).
+CosmeticsViewRules.GACHA_FLAG = "eventGacha"
+CosmeticsViewRules.GLOBE_ICON = "GachaGlobe"
+CosmeticsViewRules.SHARD_ICON = "GachaShard"
+
+export type Tab = { kind: string, icon: string, say: string }
+CosmeticsViewRules.TABS = table.freeze({
+	table.freeze({ kind = PassWearRules.OUTFIT, icon = "Pets", say = "Pet outfits" }),
+	table.freeze({ kind = PassWearRules.THEME, icon = "ThemeMint", say = "Spa looks" }),
+}) :: { Tab }
+
+export type Tile = {
+	kind: string,
+	id: string,
+	icon: string, -- the item's picture (Icons)
+	say: string,
+	state: "on" | "owned" | "locked",
+	from: string, -- where a locked one comes from, as a picture: PASS_ICON, BELL_ICON, GLOBE_ICON or SHARD_ICON
+	fromText: string?, -- the bell or shard price, "400"; nil for the CatPass and the globe
+	luck: string?, -- what it adds to the collection bonus, "+0.4%", with collectionBonus on; nil when it adds none
+}
+
+-- The item's picture in Icons: Bells<id> for a Winter Bells item, Outfit<id> or Theme<id> for a CatPass one, and
+-- (adventStar, issue 2225) the advent card's star for a kept look.
+CosmeticsViewRules.KEPT_ICON = "Star"
+function CosmeticsViewRules.icon(kind: string, id: string): string
+	if PassWearRules.isChristmas(kind, id) then
+		return `Bells{id}`
+	end
+	if PassWearRules.isKept(kind, id) then
+		return CosmeticsViewRules.KEPT_ICON
+	end
+	return if kind == PassWearRules.THEME then `Theme{id}` else `Outfit{id}`
+end
+
+local function counts(kind: string, id: string): boolean
+	if PassWearRules.isChristmas(kind, id) then
+		return CollectionRules.bellCounts(id)
+	end
+	return CollectionRules.PASS_FREE[`{kind}:{id}`] == true
+end
+
+-- The tiles of tab `kind`, in the window's order: owned ones first (the one on leading), then the locked ones.
+-- `wear` is the PassWear state as the server last sent it (nil: everything locked). `collection` is the switch
+-- collectionBonus. `shards` is set while eventGacha is on: the shard price of a featured item, nil for the rest.
+function CosmeticsViewRules.tiles(
+	kind: string,
+	wear: PassWearRules.State?,
+	collection: boolean,
+	shards: ((id: string) -> number?)?
+): { Tile }
+	local items: { string } = PassWearRules.ITEMS[kind] or {}
+	local owned: { string } = if wear then wear.owned[kind] or {} else {}
+	local on: string? = if wear then wear.wear[kind] else nil
+	local out: { Tile } = {}
+	for _, id in items do
+		-- (adventStar) a kept look shows only once owned: no locked tile for a star that can no longer be gotten
+		if PassWearRules.isKept(kind, id) and not table.find(owned, id) then
+			continue
+		end
+		local state: "on" | "owned" | "locked" = if id == on
+			then "on"
+			elseif table.find(owned, id) then "owned"
+			else "locked"
+		local bells = PassWearRules.isChristmas(kind, id)
+		local entry = if bells then ChristmasRules.itemOf(id) else nil
+		local from = if bells then CosmeticsViewRules.BELL_ICON else CosmeticsViewRules.PASS_ICON
+		local fromText = if entry then tostring(entry.price) else nil
+		if bells and shards then
+			local price = shards(id)
+			from = if price then CosmeticsViewRules.SHARD_ICON else CosmeticsViewRules.GLOBE_ICON
+			fromText = if price then tostring(price) else nil
+		end
+		table.insert(out, {
+			kind = kind,
+			id = id,
+			icon = CosmeticsViewRules.icon(kind, id),
+			say = PassWearRules.NAMES[id] or id,
+			state = state,
+			from = from,
+			fromText = fromText,
+			luck = if collection and counts(kind, id)
+				then CollectionRules.percent(CollectionRules.PER_ITEM)
+				else nil,
+		})
+	end
+	local rank: { [string]: number } = { on = 0, owned = 1, locked = 2 }
+	local order: { [string]: number } = {}
+	for index, tile in out do
+		order[tile.id] = index
+	end
+	table.sort(out, function(a: Tile, b: Tile): boolean
+		if rank[a.state] ~= rank[b.state] then
+			return rank[a.state] < rank[b.state]
+		end
+		return order[a.id] < order[b.id]
+	end)
+	return out
+end
+
+-- What a tap on `tile` asks the server for (PassWearRules.REMOTE's item): NONE to take it off, its id to put it on,
+-- nil for a locked one (nothing is sent).
+function CosmeticsViewRules.ask(tile: Tile): string?
+	if tile.state == "on" then
+		return PassWearRules.NONE
+	elseif tile.state == "owned" then
+		return tile.id
+	end
+	return nil
+end
+
+-- What a screen reader says for a tile.
+function CosmeticsViewRules.says(tile: Tile): string
+	if tile.state == "on" then
+		return `{tile.say}, on. Tap to take it off`
+	elseif tile.state == "owned" then
+		return `{tile.say}. Tap to put it on`
+	end
+	local where = if tile.from == CosmeticsViewRules.GLOBE_ICON
+		then "the snow globe"
+		elseif
+			tile.from == CosmeticsViewRules.SHARD_ICON
+		then `the snow globe, {tile.fromText} shards`
+		elseif tile.fromText then `the Winter Bells shop, {tile.fromText} bells`
+		else "the CatPass"
+	return `{tile.say}, locked. From {where}`
+end
+
+-- How many cosmetics the state shows as owned, both kinds.
+function CosmeticsViewRules.ownedCount(wear: PassWearRules.State?): number
+	local n = 0
+	if wear then
+		for _, kind in PassWearRules.KINDS do
+			n += #(wear.owned[kind] or {})
+		end
+	end
+	return n
+end
+
+export type Top = {
+	icon: string, -- the luck picture, or the window's own with the switch off
+	now: string, -- "+2.4%" with collectionBonus on, the count owned ("5") with it off
+	next: number?, -- the next milestone's count, nil with none left or the switch off
+	nextText: string?, -- its extra luck, "+1%"
+	each: string?, -- what each look adds, "+0.4%"
+	say: string,
+}
+
+-- The top line. `count` is the Player attribute CollectionRules.COUNT_ATTRIBUTE (nil with collectionBonus off).
+function CosmeticsViewRules.top(
+	collection: boolean,
+	count: unknown,
+	wear: PassWearRules.State?
+): Top
+	if collection and type(count) == "number" then
+		local head = CollectionRules.header(count)
+		return {
+			icon = head.icon,
+			now = head.now,
+			next = head.next,
+			nextText = head.nextText,
+			each = head.each,
+			say = head.say,
+		}
+	end
+	local owned = CosmeticsViewRules.ownedCount(wear)
+	return {
+		icon = CosmeticsViewRules.ICON,
+		now = tostring(owned),
+		next = nil,
+		nextText = nil,
+		each = nil,
+		say = `{owned} looks owned`,
+	}
+end
+
+return table.freeze(CosmeticsViewRules)

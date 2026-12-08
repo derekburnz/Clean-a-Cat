@@ -6,6 +6,7 @@
 -- the paid track is shown once, quietly, under the free one. Pure, so tests/specs/CatPassViewRules.spec.luau covers it.
 local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
+local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 
@@ -66,6 +67,9 @@ function CatPassViewRules.words(reward: CatPassRules.Reward, isOn: IsOn?): strin
 	local count = reward.count or 1
 	if kind == "coins" then
 		return tostring(reward.coins or 0)
+	elseif kind == "bells" then
+		-- (passChristmas, issue 2207) the number beside the gold bell picture, as coins are
+		return tostring(count)
 	elseif kind == "supply" then
 		return `{count} {SUPPLY_WORDS[reward.item or ""] or "supplies"}`
 	elseif kind == "crate" then
@@ -154,6 +158,7 @@ CatPassViewRules.WEAR_BOTTOM = "Spa"
 CatPassViewRules.WEAR_OPEN = "Outfits and themes" -- what the page's button says to a screen reader
 CatPassViewRules.WEAR_BACK = "Back to the rewards"
 local WEAR_ICONS = table.freeze({ outfit = "Pets", theme = "Build" }) :: { [string]: string }
+local KEPT_ICON = "Star"
 
 export type WearColumn = {
 	top: Cell?, -- an outfit
@@ -162,9 +167,13 @@ export type WearColumn = {
 
 -- The picture a reward of this item has on a track, so the page and the track show the same one.
 -- (christmasEvent, issue 2149) a Winter Bells item has the Christmas Shop's picture.
+-- (adventStar, issue 2225) a kept look has the advent card's own picture (AdventRules.iconOf: the star).
 local function iconOf(kind: string, item: string): string
 	if PassWearRules.isChristmas(kind, item) then
 		return BellViewRules.icon(item)
+	end
+	if PassWearRules.isKept(kind, item) then
+		return KEPT_ICON
 	end
 	for _, season in CatPassRules.SEASONS do
 		for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
@@ -196,12 +205,13 @@ local function wearCell(kind: string, item: string?, wear: PassWearRules.State):
 end
 
 -- The items of `kind` the page shows: every CatPass one, and (christmasEvent, issue 2149) a Winter Bells one only once
--- owned, so the page never shows a shut Christmas tile.
+-- owned, so the page never shows a shut Christmas tile; (adventStar) the same for a kept look.
 local function shown(kind: string, wear: PassWearRules.State): { string }
 	local out: { string } = {}
 	local owned = wear.owned[kind] or {}
 	for _, item in PassWearRules.ITEMS[kind] do
-		if not PassWearRules.isChristmas(kind, item) or table.find(owned, item) then
+		local hidden = PassWearRules.isChristmas(kind, item) or PassWearRules.isKept(kind, item)
+		if not hidden or table.find(owned, item) then
 			table.insert(out, item)
 		end
 	end
@@ -303,6 +313,71 @@ end
 function CatPassViewRules.daysText(state: CatPassRules.State): string
 	local days = math.max(0, math.floor(state.daysLeft))
 	return if days == 1 then "1 day" else `{days} days`
+end
+
+-- (christmasEvent, issue 2177; Derek's style reference ref-13-pass.png) The Christmas look: a winter scene on top with
+-- the level badge and the next big reward, the level numbers on one line between the free row and the paid row, and
+-- Claim all with how many rewards wait. Only the look changes: the rewards, the prices and the claims stay the same,
+-- and the plain look comes back when the event ends. It shows only while the event runs: the switch on and the
+-- Workspace's ChristmasOn true (BellService sets it inside the event's dates).
+CatPassViewRules.EVENT_FLAG = ChristmasRules.FLAG
+CatPassViewRules.EVENT_ATTRIBUTE = ChristmasRules.ON_ATTRIBUTE
+CatPassViewRules.EVENT_TITLE = "Christmas Pass" -- Derek 2026-12-08: the game launches with the event on and the pass may be rethemed
+CatPassViewRules.NEXT_BIG = "Next big reward"
+CatPassViewRules.BIG_KINDS = table.freeze({
+	crate = true,
+	outfit = true,
+	theme = true,
+	pet = true,
+	frame = true,
+}) :: { [string]: boolean }
+
+function CatPassViewRules.festive(on: boolean, running: unknown): boolean
+	return on and running == true
+end
+
+export type Big = {
+	level: number,
+	paid: boolean, -- on the paid row (the window draws the crown beside it)
+	cell: Cell,
+}
+
+-- The first big reward (a crate, an outfit, a theme, a pet or a frame) on a level not reached yet, the free row's
+-- before the paid row's; nil past the last one or for a season this client does not know.
+function CatPassViewRules.nextBig(state: CatPassRules.State, isOn: IsOn?): Big?
+	local season = CatPassRules.season(state.season)
+	if season == nil then
+		return nil
+	end
+	local free = CatPassRules.rewards(season, CatPassRules.FREE)
+	local paid = CatPassRules.rewards(season, CatPassRules.PAID)
+	for level = math.max(state.level + 1, 1), CatPassRules.LEVELS do
+		if CatPassViewRules.BIG_KINDS[free[level].kind] then
+			return {
+				level = level,
+				paid = false,
+				cell = cell(free[level], CatPassViewRules.AHEAD, isOn),
+			}
+		end
+		if CatPassViewRules.BIG_KINDS[paid[level].kind] then
+			local shut = if state.owned then CatPassViewRules.AHEAD else CatPassViewRules.SHUT
+			return { level = level, paid = true, cell = cell(paid[level], shut, isOn) }
+		end
+	end
+	return nil
+end
+
+-- The bar's words in the Christmas look: "40 / 100 to Level 5"; the plain digits on the last level.
+function CatPassViewRules.toNext(state: CatPassRules.State): string
+	if state.level >= CatPassRules.LEVELS then
+		return CatPassViewRules.pointsText(state)
+	end
+	return `{CatPassViewRules.pointsText(state)} to Level {state.level + 1}`
+end
+
+-- The number on Claim all's red dot: how many rewards wait, "9+" past nine so it stays a small dot.
+function CatPassViewRules.countText(waiting: number): string
+	return if waiting > 9 then "9+" else tostring(math.max(waiting, 0))
 end
 
 -- Whether the buy button shows: the paid track sells and is not bought.

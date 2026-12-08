@@ -23,7 +23,12 @@ export type Card = {
 	price: number,
 	owned: boolean,
 	was: number?, -- launchSale: the regular price, struck through; nil when not on sale
+	locked: boolean?, -- coinSideBySide: 3x Coins before 2x is owned: greyed, no Buy, points to the 2x card
 }
+
+-- (coinSideBySide) What a greyed card says it needs: the key of the card it points to, and the words.
+ShopViewRules.NEEDS = table.freeze({ TripleCoins = "DoubleCoins" }) :: { [string]: string }
+ShopViewRules.NEEDS_WORDS = "Needs 2x"
 
 -- `short`: the card's words, shorter than Passes.INFO's so five cards fit a phone held sideways.
 type Look = { icon: string, badge: string?, short: string? }
@@ -129,7 +134,7 @@ function ShopViewRules.cards(
 	for _, key in Passes.KEYS do
 		local info = Passes.INFO[key]
 		local robux = whole(price(key))
-		if info and robux and Passes.offered(key, owns, flags) then
+		if info and robux and Passes.shown(key, owns, flags) then
 			local look: Look = LOOK[key] or { icon = "Star", badge = nil, short = nil }
 			table.insert(out, {
 				key = key,
@@ -142,6 +147,7 @@ function ShopViewRules.cards(
 				price = robux,
 				owned = owns(key),
 				was = SaleRules.was(SaleRules.REGULAR_PASSES, key, robux, flags),
+				locked = if Passes.locked(key, owns, flags) then true else nil,
 			})
 		end
 	end
@@ -154,14 +160,14 @@ function ShopViewRules.arrange(cards: { Card }): (Card?, { Card })
 	local featured: Card? = nil
 	for _, key in ShopViewRules.FEATURE_ORDER do
 		for _, card in cards do
-			if featured == nil and card.key == key and not card.owned then
+			if featured == nil and card.key == key and not card.owned and not card.locked then
 				featured = card
 			end
 		end
 	end
 	if featured == nil then
 		for _, card in cards do
-			if featured == nil and not card.owned then
+			if featured == nil and not card.owned and not card.locked then
 				featured = card
 			end
 		end

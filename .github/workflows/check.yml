@@ -461,6 +461,8 @@ jobs:
         with:
           name: full-check-passed-${{ needs.plan.outputs.sha }}
           path: .full-pass
+          # upload-artifact v4 skips dot folders unless told, which left no artifact and blocked every live publish (issue 2252).
+          include-hidden-files: true
           retention-days: 30
           overwrite: true
 

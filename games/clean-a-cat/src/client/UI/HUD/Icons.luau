@@ -66,7 +66,11 @@ Icons.IMAGES = {
 	TownPinCodes = "rbxassetid://92742697052212",
 	TownPinBoard = "rbxassetid://101551842850931",
 	TownPinGift = "rbxassetid://129309061364667",
+	TownPinFeedback = "", -- (feedbackMailbox) no picture yet, so its stand-in (a mailbox) draws
 	Home = "", -- the Home button's house: no render yet, so its stand-in draws
+	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
+	-- of them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
+	Profile = "",
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
@@ -151,6 +155,7 @@ Icons.IMAGES = {
 	ShopBuildRinser3 = "rbxassetid://91288173877791",
 	ShopBuildRinser4 = "rbxassetid://86167192586381",
 	-- the tub look (switch tubLook; Review-QA's id list of 2026-12-07, gate PR 1943): wood, porcelain, marble, gold
+	ShopBuildTubLook0 = "rbxassetid://120798843135856", -- the tin tubs (helperTabs' first card, issue 2218; PR 2221)
 	ShopBuildTubLook1 = "rbxassetid://84347953960441",
 	ShopBuildTubLook2 = "rbxassetid://98285400734172",
 	ShopBuildTubLook3 = "rbxassetid://102543636277159",
@@ -194,6 +199,8 @@ Icons.IMAGES = {
 	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt). Moon has no render yet.
 	WinterBell = "rbxassetid://138983469521330",
 	Moon = "",
+	GachaGlobe = "rbxassetid://90344274175496", -- (eventGacha, issues 2194, 2242) the snow globe
+	GachaShard = "", -- (eventGacha) a shard, no render yet
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",
@@ -254,6 +261,8 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	BellsJingle = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	GachaGlobe = { glyph = "🔮", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) for a picture that will not load
+	GachaShard = { glyph = "💎", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
 	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet
@@ -557,6 +566,12 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	-- the tub look (switch tubLook): the hammer if a picture fails to load
+	ShopBuildTubLook0 = {
+		glyph = "🛁",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	ShopBuildTubLook1 = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),
@@ -613,6 +628,7 @@ local STAND_INS: { [string]: StandIn } = {
 	-- (townMap) the map button and the trips, until their own pictures land
 	TownMap = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Home = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Profile = { glyph = "🙂", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinLeaderboards = {
 		glyph = "🏆",
 		fill = Color3.fromHex("FFFFFF"),
@@ -629,6 +645,7 @@ local STAND_INS: { [string]: StandIn } = {
 	TownPinCodes = { glyph = "🎟️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinBoard = { glyph = "📋", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinFeedback = { glyph = "📮", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (feedbackMailbox) until its own picture lands
 	Hotel = { glyph = "🛏️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Cat Hotel's card (1051)
 }
 Icons.STAND_INS = STAND_INS
@@ -720,6 +737,17 @@ local function watch(label: ImageLabel, name: string, image: string, fade: numbe
 end
 
 -- Puts icon `name` inside `parent`, filling it, and returns it. `faded` dims it (a step already done).
+-- (profile, issue 2192) the local player's own avatar face, Roblox's thumbnail of them; "" where there is no player
+local function ownFace(): string
+	local ok, me = pcall(function(): Player?
+		return game:GetService("Players").LocalPlayer
+	end)
+	if ok and me and me.UserId > 0 then
+		return `rbxthumb://type=AvatarHeadShot&id={me.UserId}&w=150&h=150`
+	end
+	return ""
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
@@ -727,6 +755,9 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	end
 	local fade = if faded then 0.55 else 0
 	local image = Icons.IMAGES[name] or ""
+	if name == "Profile" then
+		image = ownFace()
+	end
 	if image ~= "" and not failed[image] then
 		local label = Instance.new("ImageLabel")
 		label.Name = "Icon"

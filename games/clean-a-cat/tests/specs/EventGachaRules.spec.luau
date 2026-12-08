@@ -1,0 +1,180 @@
+--!strict
+return function()
+	local EventGachaRules = require(game:GetService("ReplicatedStorage").Shared.EventGachaRules)
+	local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local Products = require(game:GetService("ReplicatedStorage").Shared.Products)
+
+	-- a random() that returns the given numbers in turn, then the last one forever
+	local function seq(list: { number }): () -> number
+		local i = 0
+		return function()
+			i = math.min(i + 1, #list)
+			return list[i]
+		end
+	end
+
+	describe("EventGachaRules (eventGacha, issue 2194)", function()
+		it("ships behind two switches that start off, the Robux one held in dev", function()
+			for _, flag in { EventGachaRules.FLAG, EventGachaRules.ROBUX_FLAG } do
+				expect(table.find(LiveFlags.KEYS, flag)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[flag]).to.equal(true)
+			end
+		end)
+
+		it("pools exactly the 11 Winter Bells items, each once", function()
+			expect(#EventGachaRules.ORDER).to.equal(#ChristmasRules.ITEMS)
+			for _, item in ChristmasRules.ITEMS do
+				expect(EventGachaRules.POOL[item.id]).to.be.ok()
+				expect(table.find(EventGachaRules.ORDER, item.id)).to.be.ok()
+			end
+		end)
+
+		it("shows every item with chances that add up to 100", function()
+			local total = 0
+			local list = EventGachaRules.odds()
+			expect(#list).to.equal(11)
+			for _, entry in list do
+				expect(entry.percent > 0).to.equal(true)
+				total += entry.percent
+			end
+			expect(math.abs(total - 100) < 1e-9).to.equal(true)
+			expect(EventGachaRules.percentText(12.5)).to.equal("12.5%")
+			expect(EventGachaRules.percentText(20 / 3)).to.equal("6.6667%")
+			expect(EventGachaRules.percentText(75)).to.equal("75%")
+		end)
+
+		it("rolls by the shown list", function()
+			local list = EventGachaRules.odds()
+			local state = EventGachaRules.clean(nil)
+			local first = EventGachaRules.rollOne(state, {}, seq({ 0 }))
+			expect(first.id).to.equal(list[1].id)
+			local last = EventGachaRules.rollOne(state, {}, seq({ 0.99999 }))
+			expect(last.id).to.equal(list[#list].id)
+			expect(last.rarity).to.equal("Legendary")
+		end)
+
+		it(
+			"makes the 20th roll without a Legendary a sure Legendary, and counts it down",
+			function()
+				local state = EventGachaRules.clean(nil)
+				expect(EventGachaRules.sureIn(state)).to.equal(20)
+				local owned = {}
+				local results = EventGachaRules.roll(state, owned, 19, seq({ 0 }))
+				for _, result in results do
+					expect(result.rarity).to.equal("Rare")
+				end
+				expect(EventGachaRules.sureIn(state)).to.equal(1)
+				local sure = EventGachaRules.rollOne(state, owned, seq({ 0 }))
+				expect(sure.sure).to.equal(true)
+				expect(sure.rarity).to.equal("Legendary")
+				expect(EventGachaRules.sureIn(state)).to.equal(20)
+				expect(state.rolls).to.equal(20)
+			end
+		)
+
+		it("sets the count back on a lucky Legendary", function()
+			local state = EventGachaRules.clean({ rolls = 5, pity = 5, shards = 0 })
+			EventGachaRules.rollOne(state, {}, seq({ 0.99 }))
+			expect(state.pity).to.equal(0)
+		end)
+
+		it("turns a duplicate into shards by rarity, and never adds an owned item twice", function()
+			local state = EventGachaRules.clean(nil)
+			local owned = { "SantaHat" }
+			local result = EventGachaRules.rollOne(state, owned, seq({ 0 }))
+			expect(result.id).to.equal("SantaHat")
+			expect(result.new).to.equal(false)
+			expect(result.shards).to.equal(EventGachaRules.SHARDS.Rare)
+			expect(state.shards).to.equal(EventGachaRules.SHARDS.Rare)
+			expect(#owned).to.equal(1)
+		end)
+
+		it("turns a new item that could not be given into its shards", function()
+			local state = EventGachaRules.clean(nil)
+			local result = EventGachaRules.rollOne(state, {}, seq({ 0.99999 }))
+			expect(result.id).to.equal("Jingle")
+			EventGachaRules.asShards(state, result)
+			expect(result.new).to.equal(false)
+			expect(result.shards).to.equal(EventGachaRules.SHARDS.Legendary)
+			expect(state.shards).to.equal(EventGachaRules.SHARDS.Legendary)
+			EventGachaRules.asShards(state, result) -- a duplicate already: nothing more
+			expect(state.shards).to.equal(EventGachaRules.SHARDS.Legendary)
+		end)
+
+		it("takes only sizes 1, 5 and 10, with a discount on the bigger ones", function()
+			expect(EventGachaRules.size(1)).to.equal(1)
+			expect(EventGachaRules.size(10)).to.equal(10)
+			expect(EventGachaRules.size(2)).to.equal(nil)
+			expect(EventGachaRules.size("5")).to.equal(nil)
+			expect(EventGachaRules.size(0 / 0)).to.equal(nil)
+			local one = EventGachaRules.BELLS[1]
+			expect(EventGachaRules.BELLS[5] < one * 5).to.equal(true)
+			expect(EventGachaRules.BELLS[10] < one * 10).to.equal(true)
+		end)
+
+		it("cleans a bad save", function()
+			local state = EventGachaRules.clean({ rolls = -3, pity = 99, shards = "x" })
+			expect(state.rolls).to.equal(0)
+			expect(state.pity).to.equal(EventGachaRules.PITY - 1)
+			expect(state.shards).to.equal(0)
+		end)
+
+		it("sells featured items for shards only when not owned and shards are enough", function()
+			local rich = EventGachaRules.clean({ shards = 1000 })
+			expect(EventGachaRules.canBuyWithShards("Jingle", {}, rich)).to.equal(true)
+			expect(EventGachaRules.canBuyWithShards("Jingle", { "Jingle" }, rich)).to.equal(false)
+			expect(EventGachaRules.canBuyWithShards("SantaHat", {}, rich)).to.equal(false)
+			expect(EventGachaRules.canBuyWithShards("Jingle", {}, EventGachaRules.clean(nil))).to.equal(
+				false
+			)
+		end)
+
+		it(
+			"rolls without knowing how it was paid, so Robux and bells odds are the same (issue 2235)",
+			function()
+				-- the roll takes the state, the owned list, the size and the random draw: nothing about the payment
+				expect(debug.info(EventGachaRules.roll, "a")).to.equal(4)
+				expect(debug.info(EventGachaRules.rollOne, "a")).to.equal(3)
+				local a = EventGachaRules.clean(nil)
+				local b = EventGachaRules.clean(nil)
+				local ra = EventGachaRules.roll(a, {}, 10, seq({ 0.1, 0.5, 0.8, 0.97, 0.3 }))
+				local rb = EventGachaRules.roll(b, {}, 10, seq({ 0.1, 0.5, 0.8, 0.97, 0.3 }))
+				for i, result in ra do
+					expect(rb[i].id).to.equal(result.id)
+				end
+			end
+		)
+
+		it("keeps shards from Robux rolls apart and spends them last (issue 2235)", function()
+			local state = EventGachaRules.clean({ shards = 100, paid = 500 })
+			expect(state.paid).to.equal(100) -- never more than the shards held
+			state = EventGachaRules.clean({ shards = 200 })
+			expect(state.paid).to.equal(0) -- an old save's shards all came from bells
+			state.shards += 150 -- a Robux roll's duplicates
+			EventGachaRules.markPaid(state, 200)
+			expect(state.paid).to.equal(150)
+			expect(EventGachaRules.needsPaid(state, 120)).to.equal(false)
+			expect(EventGachaRules.spend(state, 120)).to.equal(false)
+			expect(state.shards).to.equal(230)
+			expect(state.paid).to.equal(150)
+			-- 80 free shards left: a 120 buy needs 40 paid ones
+			expect(EventGachaRules.needsPaid(state, 120)).to.equal(true)
+			expect(EventGachaRules.spend(state, 120)).to.equal(true)
+			expect(state.shards).to.equal(110)
+			expect(state.paid).to.equal(110)
+		end)
+
+		it("marks no paid shards when a Robux roll gives only new items (issue 2235)", function()
+			local state = EventGachaRules.clean({ shards = 50 })
+			EventGachaRules.markPaid(state, 50)
+			expect(state.paid).to.equal(0)
+		end)
+
+		it("has a product key for each Robux roll", function()
+			for _, size in EventGachaRules.SIZES do
+				expect(Products.NONE[EventGachaRules.PRODUCTS[size]]).to.be.ok()
+			end
+		end)
+	end)
+end

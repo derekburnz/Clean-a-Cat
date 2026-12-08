@@ -15,7 +15,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 ## Process
 1. A new screen or a visible redesign: HTML mockup first in `assets/clean-a-cat/ui/screens/`, picture to the coordinator, then the Luau port.
 2. One ModuleScript per screen, shared pieces in `Components/`, colours and sizes from `Theme.luau`. The UI reads state from controllers and reports presses; it never fires a remote or decides an outcome. Testable logic in pure modules.
-3. Check phone, small phone, tablet, desktop and console sizes; run `node uigate.mjs --devstate` after any HUD change. An overlap fix adds a gate scene in `tools/cloudcheck/uigate-scenes.luau` that warned before and is clean after.
+3. Check phone, small phone, tablet, desktop and console sizes; run `node uigate.mjs --devstate` after any HUD change. An overlap fix adds a gate scene as a new file in `tools/cloudcheck/uigate-scenes/` (copy `Example.luau`; never append to `uigate-scenes.luau`, issue 2246) that warned before and is clean after.
 4. Prepush, PR with before and after pictures, Review-QA, merge, seen on dev.
 
 ## Check

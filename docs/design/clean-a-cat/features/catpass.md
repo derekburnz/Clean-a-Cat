@@ -62,6 +62,41 @@ The same things as before, moved forward, with two more Finish now cards in plac
 - No level skips for Robux.
 - The server grants it from the purchase receipt, once.
 
+## Christmas Pass (passChristmas, issue 2207)
+While Winter Bells runs (christmasEvent and its dates, Dec 12 to Jan 4) and `passChristmas` is on, some levels give Christmas items. Same 30 levels, same points, same price. Coins, supplies, Finish now, Royal Crates and the season pet do not change. Claimed levels keep what they gave; only unclaimed levels change.
+
+Free track:
+
+| Level | Season reward | Christmas reward |
+|---|---|---|
+| 4 | 300 coins | 100 bells |
+| 6 | Bow tie | Santa hat |
+| 9 | Bubble Crate | 1 snow globe roll (stand-in: 100 bells) |
+| 10 | Mint walls | Wreath |
+| 13 | 1,000 coins | 150 bells |
+| 18 | Sailor hat | Knit scarf |
+| 21 | Bubble Crate | 2 snow globe rolls (stand-in: 200 bells) |
+| 27 | Bubble Crate | 200 bells |
+| 29 | Crown | Elf hat |
+
+Bells on the free track: 750 with the stand-ins (450 once the rolls land), under a tenth of the 9,100 the shop costs. Pass bells are outside the 350 a day cap. The free items count for the collection luck (source `pass`).
+
+Paid track: each outfit or walls level gives a Winter Bells item and its own item as well, so an owner gets more, never less. No bells and no rolls: nothing random and no event currency comes with Robux through the pass. The Winter Bells items from it are looks only (source `robux`, no collection luck).
+
+| Season item | Christmas item given with it |
+|---|---|
+| Flower crown | Reindeer antlers |
+| Scarf | Snowflake collar |
+| Top hat | Lit tree |
+| Peach walls | String lights |
+| Lilac walls | Snowy roof |
+
+What a player gets when things change:
+- An item already owned, or a claim after the event ended, gives the level's season reward instead (the paid track: its own item).
+- After Jan 4 the season rewards come back for every unclaimed level; the season ends Jan 7 and pays what is left as always.
+- An owner of the paid track loses nothing: every paid level still gives its season item, coins and Finish now.
+- The snow globe has no picture yet, so its levels give the price of a roll in bells until the model issue lands; the follow-up issue turns them into free roll tokens spent at the booth, where the odds show.
+
 ## Rules for young players
 - Days left show as a plain number beside a calendar picture. No ticking clock, no "hurry" words.
 - When a season ends, every reward already earned and not claimed is given by itself.

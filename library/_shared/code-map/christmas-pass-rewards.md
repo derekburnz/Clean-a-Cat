@@ -1,0 +1,1 @@
+- Christmas Pass rewards (issue 2207, switch passChristmas): the Christmas tracks in `shared/CatPassRules.luau` (`christmas`, `XMAS_PAID`, `XMAS_ROLLS`), given in `server/Services/CatPassService.luau` (`settle`, `give`) through `BellService.give` and `BellService.fromPass`; the look is `client/UI/CatPassXmas.luau`; table in `docs/design/clean-a-cat/features/catpass.md`.

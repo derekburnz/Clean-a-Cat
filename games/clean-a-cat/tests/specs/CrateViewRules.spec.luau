@@ -381,4 +381,43 @@ return function()
 			end
 		end)
 	end)
+	describe("CrateViewRules.luckMarks (crateLuck, issue 2056)", function()
+		it(
+			"draws nothing with the switch off, for a crate with no counter, or before the count is known",
+			function()
+				expect(CrateViewRules.luckMarks("normal", 4, false, true)).to.equal(nil)
+				expect(CrateViewRules.luckMarks("star", 4, true, true)).to.equal(nil)
+				expect(CrateViewRules.luckMarks("normal", nil, true, true)).to.equal(nil)
+				expect(CrateViewRules.luckMarks("normal", 4, true, false)).to.equal(nil)
+			end
+		)
+
+		it("lights one paw per crate opened since the last Epic and says the count", function()
+			local total = CrateRules.LUCK_COUNT
+			local fresh =
+				CrateViewRules.luckMarks("normal", total, true, true) :: CrateViewRules.LuckMarks
+			expect(fresh.filled).to.equal(0)
+			expect(fresh.total).to.equal(total)
+			expect(fresh.sure).to.equal(false)
+			expect(fresh.text).to.equal(`0 / {total}`)
+			local mid =
+				CrateViewRules.luckMarks("normal", 4, true, true) :: CrateViewRules.LuckMarks
+			expect(mid.filled).to.equal(total - 4)
+			expect(mid.text).to.equal(`{total - 4} / {total}`)
+			local last =
+				CrateViewRules.luckMarks("normal", 1, true, true) :: CrateViewRules.LuckMarks
+			expect(last.filled).to.equal(total - 1)
+			expect(last.sure).to.equal(true)
+			expect(last.text).to.equal("Next is Epic!")
+		end)
+
+		it("keeps a strange count inside the row", function()
+			local over =
+				CrateViewRules.luckMarks("normal", 99, true, true) :: CrateViewRules.LuckMarks
+			expect(over.filled).to.equal(0)
+			local under =
+				CrateViewRules.luckMarks("normal", -3, true, true) :: CrateViewRules.LuckMarks
+			expect(under.sure).to.equal(true)
+		end)
+	end)
 end

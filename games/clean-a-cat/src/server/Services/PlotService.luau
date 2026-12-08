@@ -14,12 +14,15 @@
 -- Under the plots goes Model-Agent's street (SpaLayout.STREET_ASSET, pivot at slot 1's pivot, unrotated). While it
 -- is placed the placeholder floor PH_Floor is put away in ServerStorage, so the two grounds never fight; it comes
 -- back with the room.
+-- (switch townWinter, issue 2232) While Winter Bells runs on the town ring, the snowy town circle lies over the town
+-- at the ring's pivot and the fountain's bubbles stop (SpaLayout.WINTER_*; refreshWinter).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StandRules = require(Shared:WaitForChild("StandRules"))
@@ -226,6 +229,62 @@ function PlotService.release(player: Player)
 	standSpot[player] = nil
 end
 
+-- The fountain's bubble effects off (`off`) or back: every effect under the town's Fountain Attachment that was on.
+local function setBubbles(town: Instance, off: boolean)
+	local fountain = town:FindFirstChild(SpaLayout.FOUNTAIN_SPOT, true)
+	if fountain == nil or not fountain:IsA("Attachment") then
+		return
+	end
+	fountain:SetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE, off)
+	for _, effect in fountain:GetDescendants() do
+		if effect:IsA("ParticleEmitter") or effect:IsA("Beam") or effect:IsA("Trail") then
+			local item: any = effect
+			if off and item.Enabled then
+				item:SetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE, true)
+				item.Enabled = false
+			elseif not off and item:GetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE) == true then
+				item:SetAttribute(SpaLayout.BUBBLES_OFF_ATTRIBUTE, nil)
+				item.Enabled = true
+			end
+		end
+	end
+end
+
+-- (switch townWinter, issue 2232) Lays the winter town over the ring or takes it away, as the event and switches say.
+local function refreshWinter()
+	local folder = street
+	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
+	if folder == nil or town == nil then
+		return -- no ring placed: nothing to dress (a new street places nothing old)
+	end
+	local want = SpaLayout.winterOn(
+		ReplicatedStorage:GetAttribute(SpaLayout.RING_ATTRIBUTE) == true,
+		LiveFlags.isOn,
+		Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
+	)
+	local layer: Instance? = folder:FindFirstChild(SpaLayout.WINTER_NAME)
+	if want and layer == nil then
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local asset = if assets then assets:FindFirstChild(SpaLayout.WINTER_ASSET) else nil
+		if asset == nil or not asset:IsA("Model") then
+			warn(
+				`[PlotService] townWinter is on but {SpaLayout.WINTER_ASSET} is missing; the plain town stays`
+			)
+			return
+		end
+		local winter = (asset :: Model):Clone() :: Model
+		winter.Name = SpaLayout.WINTER_NAME
+		winter.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		winter:PivotTo(CFrame.new(SpaLayout.RING_CENTRE))
+		anchorAll(winter)
+		winter.Parent = folder
+		setBubbles(town, true)
+	elseif not want and layer then
+		layer:Destroy()
+		setBubbles(town, false)
+	end
+end
+
 local function place()
 	if street then
 		return
@@ -343,6 +402,7 @@ local function place()
 	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, true)
 	placeSpawnLocation()
 	placeJars()
+	refreshWinter()
 end
 
 local function remove()
@@ -449,6 +509,12 @@ function PlotService.Start()
 		:Connect(placeSpawnLocation)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WaitAreaRules.FLAG)
 		:Connect(placeJars)
+	-- (townWinter, issue 2232) the winter town follows the event's own attribute and its switches
+	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(refreshWinter)
+	for _, flag in { SpaLayout.WINTER_FLAG, SpaLayout.RING_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshWinter)
+	end
 	-- the street's size (bigSpa) is chosen once, when it is placed: wait for the switches' first read, or a server
 	-- that placed before it would keep the small spa all its life while the counter line is on (#871)
 	task.spawn(function()

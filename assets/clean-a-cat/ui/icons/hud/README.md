@@ -126,3 +126,11 @@ Needs the group upload.
 `CleanACat_Icon_Hud_Home.png`: the town map's Home button, a butter house under a pink roof with a mint door and a red
 heart (`home` in `hud_icons.py`). Checked at 512, 150 and 64 px. Not uploaded yet: after the image gate, the tools thread
 fills `Icons.IMAGES.Home` in `HUD/Icons.luau` (currently `""`, so the house emoji stand-in draws).
+
+## Snow globe (issue 2242)
+
+`CleanACat_Icon_Hud_GachaGlobe.png`: the Winter Bells snow globe for the Gacha window's roll cards and the Christmas
+Pass, a sky blue globe on a wide red stand with a gold band, a tiny snowy spa and a tree inside (`gacha_globe` in
+`hud_icons.py`). Checked at 512, 96, 48 and 24 px and as a black shape; the sheet is
+`docs/concepts/clean-a-cat/2026-12-08-gacha-globe.png`. Uploaded under the group on 2026-12-08: `rbxassetid://90344274175496`,
+in `Icons.IMAGES.GachaGlobe` in `HUD/Icons.luau`.

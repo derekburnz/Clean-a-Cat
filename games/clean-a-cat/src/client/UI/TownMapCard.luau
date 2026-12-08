@@ -330,9 +330,7 @@ function redraw()
 
 	local pin = math.max(tap, math.floor(side * PIN_SHARE))
 	for index, station in TownMapRules.STATIONS do
-		local u, v = TownMapRules.mapPoint(
-			TownMapRules.ringPoint(TownMapRules.stationAngle(index), TownMapRules.PIN_RADIUS)
-		)
+		local u, v = TownMapRules.mapPoint(TownMapRules.pinPoint(index))
 		local button = place(station, map, u, v, pin)
 		picture(`TownPin{station}`, button, 0.86)
 		button:SetAttribute("Says", station)
