@@ -138,13 +138,26 @@ def render_raw(path, draft=False):
     # the ground under each of the cast: a ray straight down onto the town as built
     bpy.context.view_layer.update()
     deps = bpy.context.evaluated_depsgraph_get()
+    held = []   # added after the last ray, so no ray lands on a neighbour
     for name, x, z, yaw, k, outfit in CAST:
         hit, where, *_ = scene.ray_cast(deps, mathutils.Vector((x, -z, 5.0)), mathutils.Vector((0, 0, -1)))
         if not hit:
             raise SystemExit("no ground under " + name)
-        print("ground", name, round(where.z, 2))
-        for p in stand(dressed(name, outfit), x, z, yaw, k, where.z):
-            add(p)
+        stood = stand(dressed(name, outfit), x, z, yaw, k, where.z)
+        # the floating gate (skill blender-asset-qa): the lowest part must touch the ground under it
+        worst = 9.0
+        for p in stood:
+            bottom = p["m"][1, 3] - np.abs(p["m"][1, :3]) @ (p["size"] / 2)
+            if p["alpha"] > 0.35 and bottom < where.z + 0.05:
+                ok, under, *_ = scene.ray_cast(deps, mathutils.Vector((p["m"][0, 3], -p["m"][2, 3], 5.0)),
+                                               mathutils.Vector((0, 0, -1)))
+                worst = min(worst, abs(bottom - under.z) if ok else 9.0)
+        print("grounded", name, "ground", round(where.z, 2), "foot gap", round(worst, 3))
+        if worst > 0.01:
+            raise SystemExit(name + " floats or sinks: " + str(round(worst, 3)))
+        held.extend(stood)
+    for p in held:
+        add(p)
 
     def at(v):
         return mathutils.Vector((v[0], -v[2], v[1]))
