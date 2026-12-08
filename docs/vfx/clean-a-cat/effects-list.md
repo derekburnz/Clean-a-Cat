@@ -109,6 +109,7 @@ Body never moves (except for an idle pose's lift and tilt, undone when the pose 
 | Winter Bells lights (winterFx) | Each bulb marked Twinkle brightens and dims over 3.2 s, out of step with its neighbours | bulbs within 120 studs, at most 200 | none | transparency writes at 10 Hz | the lights hold steady | #2053 | built (Effects/WinterFx); Model-Agent marks bulbs Twinkle = true |
 | Bells earned (winterFx) | A gold and red sparkle burst over the player's head and collarJingle, at most once each 5 s | the local player | revealSparkle | 3 bursts | one burst | #2053 | built (Effects/WinterFx); reads the Player attribute Bells |
 | Jingle's bell (winterFx) | Jingle rings its bell as it trots: collarJingle pitched up every 3.5 studs (at most each 0.45 s) and its Bell part swings | CleanACat_Pet_Jingle within 40 studs | none | 4 small part moves a ring | the sound only, no swing | #2053 | built (Effects/WinterFx) |
+| Swaying bells (winterFx) | A part or Model with Swing = true (the Event Booth's big bell) tips 6 degrees side to side over 2.6 s about its Bell attachment | at most 20, within 120 studs | none | one pivot write each at 10 Hz | holds still | #2053 | built (Effects/WinterFx); Model-Agent marks Swing = true |
 
 ## Rules
 Effects only listen. No more than three flashes a second, no full-screen flash, no camera shake. Every row that changes the first session ships behind a LiveFlags off switch. A capture of each finished effect goes in this folder.

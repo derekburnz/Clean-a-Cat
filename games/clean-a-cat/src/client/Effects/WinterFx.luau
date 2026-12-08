@@ -12,9 +12,11 @@
 --            the collar jingle, at most once each BURST_GAP seconds, so a run of washes does not ring every time
 --   jingle   Jingle, the event pet (CleanACat_Pet_Jingle), rings its bell as it trots: the collar jingle, pitched up,
 --            every RING_STUDS travelled, and its part named Bell swings. Only within RING_NEAR of the camera
+--   sway     a part or Model with the attribute Swing = true (the Event Booth's big bell) sways gently side to side
+--            about its hanging point: an Attachment named Bell inside it, else the top of its box. Reduced Motion: still
 --
 -- Phone budget: one ParticleEmitter (the snow) at SNOW_RATE, the twinkle at 10 Hz on at most MAX_LIGHTS bulbs within
--- NEAR of the camera, one small burst per BURST_GAP. Everything is put back when the switch or the event goes off.
+-- NEAR of the camera, at most MAX_SWINGS swaying pieces at 10 Hz, one small burst per BURST_GAP. Everything is put back when the switch or the event goes off.
 --
 --   WinterFx.running(flagOn, attribute) -> boolean            pure: the effects show
 --   WinterFx.snowRate(tier, less, still) -> number            pure: flakes a second
@@ -22,6 +24,7 @@
 --   WinterFx.gained(old, new) -> boolean                      pure: the bell count went up
 --   WinterFx.burstReady(lastAt, now) -> boolean               pure: the bell burst may play again
 --   WinterFx.ringDue(travelled, lastAt, now) -> boolean       pure: Jingle's bell rings now
+--   WinterFx.swayAt(t, seed) -> number                        pure: a swaying piece's tilt in radians at `t`
 --   WinterFx.start(isOn)                                      binds once; isOn() reads winterFx
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,6 +52,11 @@ WinterFx.BURST_GAP = 5
 WinterFx.RING_STUDS = 3.5
 WinterFx.RING_GAP = 0.45
 WinterFx.RING_NEAR = 40
+WinterFx.SWING_ATTRIBUTE = "Swing" -- on a part or Model that sways
+WinterFx.HANG_NAME = "Bell" -- the Attachment it hangs from
+WinterFx.SWAY_DEGREES = 6
+WinterFx.SWAY_SECONDS = 2.6
+WinterFx.MAX_SWINGS = 20
 local GOLD = Color3.fromRGB(255, 208, 80)
 local RED = Color3.fromRGB(230, 70, 70)
 local SNOW = Color3.fromRGB(250, 252, 255)
@@ -76,6 +84,11 @@ end
 
 function WinterFx.burstReady(lastAt: number, now: number): boolean
 	return now - lastAt >= WinterFx.BURST_GAP
+end
+
+function WinterFx.swayAt(t: number, seed: number): number
+	return math.rad(WinterFx.SWAY_DEGREES)
+		* math.sin(2 * math.pi * (t / WinterFx.SWAY_SECONDS + seed))
 end
 
 function WinterFx.ringDue(travelled: number, lastAt: number, now: number): boolean
@@ -210,6 +223,61 @@ function WinterFx.start(isOn: () -> boolean)
 		end
 	end
 
+	-- sway -------------------------------------------------------------------------------------------------------
+	type Swing = { piece: PVInstance, rest: CFrame, hinge: Vector3, seed: number }
+	local swings: { [Instance]: Swing } = {}
+	local swingCount = 0
+
+	local function restOf(piece: PVInstance): CFrame
+		return piece:GetPivot()
+	end
+
+	local function hingeOf(piece: Instance): Vector3?
+		for _, d in piece:GetDescendants() do
+			if d.Name == WinterFx.HANG_NAME and d:IsA("Attachment") then
+				return (d :: Attachment).WorldPosition
+			end
+		end
+		if piece:IsA("Model") then
+			local box, size = (piece :: Model):GetBoundingBox()
+			return box.Position + Vector3.new(0, size.Y / 2, 0)
+		elseif piece:IsA("BasePart") then
+			local part = piece :: BasePart
+			return part.Position + Vector3.new(0, part.Size.Y / 2, 0)
+		end
+		return nil
+	end
+
+	local function addSwing(d: Instance)
+		if
+			swingCount >= WinterFx.MAX_SWINGS
+			or swings[d]
+			or d:GetAttribute(WinterFx.SWING_ATTRIBUTE) ~= true
+		then
+			return
+		end
+		if not (d:IsA("Model") or d:IsA("BasePart")) then
+			return
+		end
+		local hinge = hingeOf(d)
+		if hinge == nil then
+			return
+		end
+		local piece = d :: PVInstance
+		swingCount += 1
+		swings[d] = { piece = piece, rest = restOf(piece), hinge = hinge, seed = math.random() }
+	end
+
+	local function restoreSwings()
+		for d, swing in swings do
+			if d.Parent then
+				swing.piece:PivotTo(swing.rest)
+			end
+		end
+		table.clear(swings)
+		swingCount = 0
+	end
+
 	-- bells ------------------------------------------------------------------------------------------------------
 	local lastBurst = -math.huge
 	local lastBells: unknown = player:GetAttribute(WinterFx.BELLS_ATTRIBUTE)
@@ -311,14 +379,19 @@ function WinterFx.start(isOn: () -> boolean)
 		setSnow(on)
 		if on then
 			scanBulbs()
+			for _, d in Workspace:GetDescendants() do
+				addSwing(d)
+			end
 		else
 			restoreBulbs()
+			restoreSwings()
 		end
 	end
 
 	Workspace.DescendantAdded:Connect(function(d: Instance)
 		if wasOn then
 			task.defer(addBulb, d)
+			task.defer(addSwing, d)
 		end
 	end)
 	Workspace:GetAttributeChangedSignal(WinterFx.EVENT_ATTRIBUTE):Connect(refresh)
@@ -360,6 +433,22 @@ function WinterFx.start(isOn: () -> boolean)
 			else
 				part.Transparency = math.min(1, bulb.rest + WinterFx.twinkleAt(t, bulb.seed))
 			end
+		end
+		for d, swing in swings do
+			if d.Parent == nil then
+				swings[d] = nil
+				swingCount -= 1
+				continue
+			end
+			local tilt = if still or (swing.hinge - camera).Magnitude > WinterFx.NEAR
+				then 0
+				else WinterFx.swayAt(t, swing.seed)
+			-- about the hinge, tipping side to side round the piece's own front-to-back axis
+			local axis = swing.rest.LookVector
+			local turn = CFrame.new(swing.hinge)
+				* CFrame.fromAxisAngle(axis, tilt)
+				* CFrame.new(-swing.hinge)
+			swing.piece:PivotTo(turn * swing.rest)
 		end
 		stepPets(camera)
 	end)
