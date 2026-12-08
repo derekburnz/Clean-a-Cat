@@ -1,9 +1,9 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local CosmeticsViewRules = require(Shared.CosmeticsViewRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local PassWearRules = require(Shared.PassWearRules)
+	local CosmeticsViewRules =
+		require(game:GetService("ReplicatedStorage").Shared.CosmeticsViewRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local PassWearRules = require(game:GetService("ReplicatedStorage").Shared.PassWearRules)
 
 	local wear: PassWearRules.State = {
 		owned = { outfit = { "BowTie", "SantaHat", "TopHat" }, theme = { "Mint" } },

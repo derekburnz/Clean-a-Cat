@@ -66,7 +66,7 @@ function CosmeticsViewRules.tiles(
 	wear: PassWearRules.State?,
 	collection: boolean
 ): { Tile }
-	local items = PassWearRules.ITEMS[kind] or {}
+	local items: { string } = PassWearRules.ITEMS[kind] or {}
 	local owned: { string } = if wear then wear.owned[kind] or {} else {}
 	local on: string? = if wear then wear.wear[kind] else nil
 	local out: { Tile } = {}

@@ -305,7 +305,8 @@ function CosmeticsWindow.refresh()
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
-	for index, t in state.tiles[tab] or {} do
+	local shown: { CosmeticsViewRules.Tile } = state.tiles[tab] or {}
+	for index, t in shown do
 		tile(t, s, grid, index)
 	end
 end
