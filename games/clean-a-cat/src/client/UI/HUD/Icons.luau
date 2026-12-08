@@ -564,9 +564,19 @@ local STAND_INS: { [string]: StandIn } = {
 	-- (townMap) the map button and the trips, until their own pictures land
 	TownMap = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Home = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	TownPinLeaderboards = { glyph = "🏆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinLeaderboards = {
+		glyph = "🏆",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	TownPinStall = { glyph = "🛒", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	TownPinEventBooth = { glyph = "🎪", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinEventBooth = {
+		glyph = "🎪",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	TownPinCodes = { glyph = "🎟️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinBoard = { glyph = "📋", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

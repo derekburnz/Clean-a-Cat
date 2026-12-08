@@ -218,10 +218,7 @@ local function drawPick(map: Frame, side: number, tap: number)
 	goButton:SetAttribute("Says", if spot == TownMapRules.HOME then "Go home" else "Go there")
 	goButton.AutoButtonColor = not carrying
 	-- a paw for go (the house for home); with a cat in arms the carrier, dimmed
-	local icon = if carrying
-		then CARRY_ICON
-		elseif spot == TownMapRules.HOME then "Home"
-		else "Paw"
+	local icon = if carrying then CARRY_ICON elseif spot == TownMapRules.HOME then "Home" else "Paw"
 	local mark = Instance.new("Frame")
 	mark.Name = "Mark"
 	mark.BackgroundTransparency = 1
@@ -400,7 +397,11 @@ function TownMapCard.setNew(station: string, on: boolean)
 	if (news[station] == true) == on then
 		return
 	end
-	news[station] = if on then true else nil
+	if on then
+		news[station] = true
+	else
+		news[station] = nil
+	end
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
