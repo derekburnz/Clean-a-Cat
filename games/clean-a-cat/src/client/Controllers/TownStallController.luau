@@ -15,10 +15,10 @@ local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
-local UIFolder = (script.Parent.Parent :: Instance):WaitForChild("UI")
-local Icons = require(UIFolder:WaitForChild("HUD"):WaitForChild("Icons"))
-local Portraits = require(UIFolder:WaitForChild("Portraits"))
-local UI = require(UIFolder)
+local Icons =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local Portraits = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Portraits"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local TownStallController = {}
 
