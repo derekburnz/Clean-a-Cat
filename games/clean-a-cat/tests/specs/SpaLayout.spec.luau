@@ -92,7 +92,9 @@ return function()
 		local WALL_GAP = 0.75 -- the walls' trim stands 0.27 out; half a stud more
 		local TUB_WALL_GAP = 0.25
 		local DOOR_SIDE = 0.5 -- beside a door's frame
-		local DOOR_DEPTH = 6 -- the clear path in front of a door, from the wall into the room
+		-- the clear path in front of a door, from the wall into the room: more than two avatars deep (the small plot's
+		-- Fourth Tub stands 5.95 from the hotel door's wall, beside its path)
+		local DOOR_DEPTH = 5
 		local STAND_GAP = 1
 		local PASS_GAP = 2 -- a player walks between a stand and the wash tub
 		local FIGURE = 1.5 -- the builder's half width
@@ -165,15 +167,12 @@ return function()
 			local out: { Box } = {}
 			for _, offset in { SpaLayout.KITTEN_OFFSET, SpaLayout.BUILDER_OFFSET } do
 				local p = spot.position + SpaLayout.turn(offset, spot.yaw)
-				table.insert(
-					out,
-					{
-						minX = p.X - FIGURE,
-						maxX = p.X + FIGURE,
-						minZ = p.Z - FIGURE,
-						maxZ = p.Z + FIGURE,
-					}
-				)
+				table.insert(out, {
+					minX = p.X - FIGURE,
+					maxX = p.X + FIGURE,
+					minZ = p.Z - FIGURE,
+					maxZ = p.Z + FIGURE,
+				})
 			end
 			return out
 		end
