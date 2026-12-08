@@ -66,6 +66,7 @@ Icons.IMAGES = {
 	TownPinCodes = "rbxassetid://92742697052212",
 	TownPinBoard = "rbxassetid://101551842850931",
 	TownPinGift = "rbxassetid://129309061364667",
+	TownPinFeedback = "", -- (feedbackMailbox) no picture yet, so its stand-in (a mailbox) draws
 	Home = "", -- the Home button's house: no render yet, so its stand-in draws
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
@@ -633,6 +634,7 @@ local STAND_INS: { [string]: StandIn } = {
 	TownPinCodes = { glyph = "🎟️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinBoard = { glyph = "📋", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinFeedback = { glyph = "📮", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (feedbackMailbox) until its own picture lands
 	Hotel = { glyph = "🛏️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Cat Hotel's card (1051)
 }
 Icons.STAND_INS = STAND_INS

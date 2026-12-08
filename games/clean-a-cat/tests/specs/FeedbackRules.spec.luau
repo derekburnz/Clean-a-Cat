@@ -62,6 +62,37 @@ return function()
 		end)
 	end)
 
+	describe("the feedback mailbox (issue 2185, switch feedbackMailbox)", function()
+		local function flags(...: string): (string) -> boolean
+			local set: { [string]: boolean } = {}
+			for _, key in { ... } do
+				set[key] = true
+			end
+			return function(key: string): boolean
+				return set[key] == true
+			end
+		end
+
+		it("is off by default and names its station and prop", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[FeedbackRules.MAILBOX_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, FeedbackRules.MAILBOX_FLAG) ~= nil).to.equal(true)
+			expect(FeedbackRules.MAILBOX_NAME).to.equal("Town" .. FeedbackRules.MAILBOX_STATION)
+		end)
+
+		it("takes the spa stands and Settings' button away once it is on", function()
+			local old = flags("feedback", "feedbackStand")
+			expect(FeedbackRules.standOn(old)).to.equal(true)
+			expect(FeedbackRules.settingsOn(old)).to.equal(true)
+			expect(FeedbackRules.mailboxOn(old)).to.equal(false)
+			local new = flags("feedback", "feedbackStand", "feedbackMailbox")
+			expect(FeedbackRules.standOn(new)).to.equal(false)
+			expect(FeedbackRules.settingsOn(new)).to.equal(false)
+			expect(FeedbackRules.mailboxOn(new)).to.equal(true)
+			-- no feedback, no mailbox
+			expect(FeedbackRules.mailboxOn(flags("feedbackMailbox"))).to.equal(false)
+		end)
+	end)
+
 	describe("the feedback stand (issue 1766, switch feedbackStand)", function()
 		it("is off by default and names its model, spot and pad", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[FeedbackRules.STAND_FLAG]).to.equal(true)
