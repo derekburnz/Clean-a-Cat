@@ -16,8 +16,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 
-local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local TownMapController = {}
 
