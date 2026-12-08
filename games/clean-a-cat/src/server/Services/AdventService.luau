@@ -14,10 +14,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventRules = require(Shared:WaitForChild("AdventRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 
 local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local AdventService = {}
@@ -69,6 +71,10 @@ local function onOpen(player: Player, rawDoor: unknown, ...: unknown)
 	save.adventOpened = opened
 	local reward = AdventRules.REWARDS[door]
 	CheckinService.give(player, save, reward, 1, "advent")
+	if door == AdventRules.STAR_DOOR then
+		-- (adventStar, issue 2225) the kept star: worn by itself while no theme is on, and listed in the windows
+		PassWearService.gotten(player, PassWearRules.THEME, AdventRules.STAR)
+	end
 	show(player)
 	NetService.notice(
 		player,

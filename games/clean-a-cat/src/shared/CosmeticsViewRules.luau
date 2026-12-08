@@ -48,10 +48,15 @@ export type Tile = {
 	luck: string?, -- what it adds to the collection bonus, "+0.4%", with collectionBonus on; nil when it adds none
 }
 
--- The item's picture in Icons: Bells<id> for a Winter Bells item, Outfit<id> or Theme<id> for a CatPass one.
+-- The item's picture in Icons: Bells<id> for a Winter Bells item, Outfit<id> or Theme<id> for a CatPass one, and
+-- (adventStar, issue 2225) the advent card's star for a kept look.
+CosmeticsViewRules.KEPT_ICON = "Star"
 function CosmeticsViewRules.icon(kind: string, id: string): string
 	if PassWearRules.isChristmas(kind, id) then
 		return `Bells{id}`
+	end
+	if PassWearRules.isKept(kind, id) then
+		return CosmeticsViewRules.KEPT_ICON
 	end
 	return if kind == PassWearRules.THEME then `Theme{id}` else `Outfit{id}`
 end
@@ -77,6 +82,10 @@ function CosmeticsViewRules.tiles(
 	local on: string? = if wear then wear.wear[kind] else nil
 	local out: { Tile } = {}
 	for _, id in items do
+		-- (adventStar) a kept look shows only once owned: no locked tile for a star that can no longer be gotten
+		if PassWearRules.isKept(kind, id) and not table.find(owned, id) then
+			continue
+		end
 		local state: "on" | "owned" | "locked" = if id == on
 			then "on"
 			elseif table.find(owned, id) then "owned"
