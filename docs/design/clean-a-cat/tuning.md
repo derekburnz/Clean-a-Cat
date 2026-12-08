@@ -391,11 +391,11 @@ Derek was asleep and said to go with picks; each issue lists the assumptions for
 | key | value | why |
 |---|---|---|
 | `score.star1` | the wash is finished | never fewer than 1 star, no "fail" |
-| `score.star2` | 20 s or less a hand step on average | today's 2 star time |
-| `score.star3` | 12 s or less a step | today's 3 star time |
+| `score.star2` | 30 s or less a hand step on average (was 20, issue 2065, 2026-12-08) | a slow but complete wash still earns it |
+| `score.star3` | 18 s or less a step (was 12, issue 2065, 2026-12-08) | a careful new player with the starter tools takes about 13 to 18 s a counted step (slower starter tools and two turns a step, the shake between steps, the pick, and the bath's lather and rinse counted as one step). At 12 and 20 s most full washes on dev scored 1 or 2, so the first minute felt like failing; now a careful wash scores 4 and only star 5 is the chase |
 | `score.star4` | picked up with half or more of the heart bar left | rewards looking after waiting cats |
 | `score.star5` | stars 2, 3 and 4 earned and 8 s or less a step | target: 1 wash in 8 with starting tools, 1 in 3 with upgraded tools; tune the 8 s first |
-| `pay.stars` with fiveStars | x1.0, x1.05, x1.1, x1.2, x1.4 | a typical 3 or 4 star wash pays what a wash pays today, so the guard rail in section 3 holds |
+| `pay.stars` with fiveStars | x1.0, x1.03, x1.06, x1.1, x1.3 (was x1.0, x1.05, x1.1, x1.2, x1.4; issue 2065, 2026-12-08) | 4 stars is now the usual score and pays x1.1, the old usual (section 7's 2 star x1.1), so the hand wash coin rate stays about 0.93 coins a second and the guard rail holds; 5 stays about a sixth over 4, plus the doubled tip |
 | `score.fiveTip` | a 5 star wash doubles that customer's tip | Derek's "good rewards for a 5 star clean" |
 | `stars.perCustomer` with fiveStars | the score, 1 to 5; the rarity bonus is its own line, never added into the row of stars | the card always reads N/5 (issue 1750) |
 | `pay.starsTutorial` with fiveStars | Suds and the first two customers always get 5/5 | the tutorial teaches, it never grades |
