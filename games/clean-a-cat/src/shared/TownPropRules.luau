@@ -34,7 +34,7 @@ TownPropRules.PROPS = table.freeze({
 	}),
 	table.freeze({ station = "Codes", asset = "CleanACat_Prop_CodeStall", flag = "codeStall" }),
 	table.freeze({ station = "Board", asset = "CleanACat_Prop_IdeasBoard", flag = "streetBoard" }),
-	table.freeze({ station = "Gift", asset = "CleanACat_Prop_GiftStand", flag = "giftStand" }),
+	table.freeze({ station = "Gift", asset = "CleanACat_Prop_GiftStand", flag = "townGift" }), -- issue 2175
 }) :: { Prop }
 
 -- The props that stand now: none off the ring, else each whose switch is on.
