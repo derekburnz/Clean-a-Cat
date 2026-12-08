@@ -123,4 +123,69 @@ return function()
 			end
 		end)
 	end)
+	describe("TelemetryRules onboarding_v2 (issue 2061)", function()
+		it("has 30 valid steps from joined to helper_hired, each once", function()
+			local steps = TelemetryRules.ONBOARDING_V2_STEPS
+			expect(#steps).to.equal(30)
+			expect(steps[1]).to.equal("joined")
+			expect(steps[30]).to.equal("helper_hired")
+			local seen: { [string]: boolean } = {}
+			for _, name in steps do
+				expect(TelemetryRules.validName(name)).to.equal(true)
+				expect(seen[name]).to.equal(nil)
+				seen[name] = true
+			end
+			for _, name in TelemetryRules.WASH_STEPS do
+				expect(TelemetryRules.v2StepNumber(name)).to.be.a("number")
+			end
+		end)
+
+		it("takes in only a brand new save, then the saves that logged joined", function()
+			local logged: { [string]: boolean } = {}
+			expect(TelemetryRules.inFunnelV2(logged, 1, 0)).to.equal(true)
+			expect(TelemetryRules.inFunnelV2(logged, 1, 40)).to.equal(false)
+			expect(TelemetryRules.inFunnelV2(logged, 5, 40)).to.equal(false)
+			logged["onboarding_v2:1"] = true
+			expect(TelemetryRules.inFunnelV2(logged, 5, 40)).to.equal(true)
+		end)
+
+		it("names the last step reached", function()
+			local step, name = TelemetryRules.lastStepV2({})
+			expect(step).to.equal(0)
+			expect(name).to.equal("none")
+			step, name = TelemetryRules.lastStepV2({ ["onboarding_v2:1"] = true, ["onboarding_v2:4"] = true })
+			expect(step).to.equal(4)
+			expect(name).to.equal("box_opened")
+		end)
+
+		it("sorts devices into fixed words", function()
+			expect(TelemetryRules.deviceFrom("Touch", 390, false, false)).to.equal("phone")
+			expect(TelemetryRules.deviceFrom("Touch", 820, false, false)).to.equal("tablet")
+			expect(TelemetryRules.deviceFrom("KeyboardAndMouse", 1080, false, false)).to.equal("computer")
+			expect(TelemetryRules.deviceFrom("Gamepad", 1080, true, false)).to.equal("console")
+			expect(TelemetryRules.deviceFrom("Touch", 390, false, true)).to.equal("vr")
+			for _, device in { "phone", "tablet", "computer", "console", "vr" } do
+				expect(table.find(TelemetryRules.DEVICES, device)).to.be.a("number")
+			end
+		end)
+
+		it("marks playtime_v2 every 15 s to 2 minutes, then every 30 s to 5 minutes", function()
+			local marks = TelemetryRules.PLAYTIME_V2_MARKS
+			expect(marks[1].name).to.equal("moved")
+			expect(marks[2].seconds).to.equal(15)
+			expect(marks[9].seconds).to.equal(120)
+			expect(marks[10].seconds).to.equal(150)
+			expect(marks[#marks].seconds).to.equal(300)
+			expect(#marks).to.equal(15)
+			local due = TelemetryRules.marksDue(marks, 31, { [2] = true })
+			expect(#due).to.equal(1)
+			expect(due[1]).to.equal(3)
+		end)
+
+		it("calls a player stuck after 30 s with no step, in the first 5 minutes only", function()
+			expect(TelemetryRules.isStuck(60, 29)).to.equal(false)
+			expect(TelemetryRules.isStuck(60, 30)).to.equal(true)
+			expect(TelemetryRules.isStuck(301, 60)).to.equal(false)
+		end)
+	end)
 end
