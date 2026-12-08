@@ -24,8 +24,12 @@ return function()
 		end)
 
 		it("names a store per board, all time apart from each week", function()
-			expect(LeaderboardRules.storeName("Washers", "all", 5)).to.equal("CleanACat_Board_v1_Washers_all")
-			expect(LeaderboardRules.storeName("Washers", "week", 5)).to.equal("CleanACat_Board_v1_Washers_w5")
+			expect(LeaderboardRules.storeName("Washers", "all", 5)).to.equal(
+				"CleanACat_Board_v1_Washers_all"
+			)
+			expect(LeaderboardRules.storeName("Washers", "week", 5)).to.equal(
+				"CleanACat_Board_v1_Washers_w5"
+			)
 			expect(LeaderboardRules.storeName("Washers", "week", 6)).never.to.equal(
 				LeaderboardRules.storeName("Washers", "week", 5)
 			)
@@ -93,7 +97,8 @@ return function()
 		end)
 
 		it("crowns each all time leader once", function()
-			local leaders = LeaderboardRules.leaders({ Washers = "11", Collectors = "11", BestSpa = "22" })
+			local leaders =
+				LeaderboardRules.leaders({ Washers = "11", Collectors = "11", BestSpa = "22" })
 			expect(leaders["11"]).to.equal(true)
 			expect(leaders["22"]).to.equal(true)
 			expect(leaders["33"]).to.equal(nil)
@@ -109,12 +114,15 @@ return function()
 			for i = 1, 14 do
 				rows[i] = { name = `N{i}`, score = 20 - i, userId = 123 }
 			end
-			local tops = LeaderboardRules.decodeTops({ Washers = { all = rows, week = { { name = 5, score = 1 } } } })
+			local tops = LeaderboardRules.decodeTops({
+				Washers = { all = rows, week = { { name = 5, score = 1 } } },
+			})
 			expect(#tops.Washers.all).to.equal(LeaderboardRules.SHOWN)
 			expect(tops.Washers.all[1].name).to.equal("N1")
 			expect((tops.Washers.all[1] :: any).userId).to.equal(nil)
 			expect(#tops.Washers.week).to.equal(0)
-			local places = LeaderboardRules.decodePlaces({ Washers = { all = { place = 0, score = 4 } } })
+			local places =
+				LeaderboardRules.decodePlaces({ Washers = { all = { place = 0, score = 4 } } })
 			expect(places.Washers.all.place).to.equal(nil)
 			expect(places.Washers.all.score).to.equal(4)
 		end)

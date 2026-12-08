@@ -48,10 +48,14 @@ export type Board = {
 	weekKind: Kind,
 }
 
+local function board(key: string, picture: string, allKind: Kind, weekKind: Kind): Board
+	return table.freeze({ key = key, picture = picture, allKind = allKind, weekKind = weekKind })
+end
+
 LeaderboardRules.BOARDS = table.freeze({
-	table.freeze({ key = "Washers", picture = "Sponge", allKind = "add", weekKind = "add" }),
-	table.freeze({ key = "Collectors", picture = "Index", allKind = "set", weekKind = "add" }),
-	table.freeze({ key = "BestSpa", picture = "Shop", allKind = "max", weekKind = "max" }),
+	board("Washers", "Sponge", "add", "add"),
+	board("Collectors", "Index", "set", "add"),
+	board("BestSpa", "Shop", "max", "max"),
 }) :: { Board }
 
 LeaderboardRules.PERIODS = table.freeze({ "all", "week" }) :: { string }
@@ -90,7 +94,12 @@ function LeaderboardRules.found(index: { [string]: { washed: boolean, resident: 
 end
 
 -- A write is due when something changed and the last write was WRITE_SECONDS ago or more (or forced on leave).
-function LeaderboardRules.writeDue(lastWrite: number, now: number, changed: boolean, force: boolean?): boolean
+function LeaderboardRules.writeDue(
+	lastWrite: number,
+	now: number,
+	changed: boolean,
+	force: boolean?
+): boolean
 	if not changed then
 		return false
 	end
@@ -146,7 +155,11 @@ function LeaderboardRules.ordinal(n: number): string
 		return `{n}th`
 	end
 	local last = n % 10
-	local suffix = if last == 1 then "st" elseif last == 2 then "nd" elseif last == 3 then "rd" else "th"
+	local suffix = if last == 1
+		then "st"
+		elseif last == 2 then "nd"
+		elseif last == 3 then "rd"
+		else "th"
 	return `{n}{suffix}`
 end
 
@@ -200,7 +213,10 @@ function LeaderboardRules.decodeTops(raw: unknown): Tops
 						if type(name) == "string" then
 							table.insert(
 								out[board.key][period],
-								{ name = name:sub(1, 40), score = LeaderboardRules.clean((row :: any).score) }
+								{
+									name = name:sub(1, 40),
+									score = LeaderboardRules.clean((row :: any).score),
+								}
 							)
 						end
 					end
@@ -226,7 +242,9 @@ function LeaderboardRules.decodePlaces(raw: unknown): Places
 				if type(entry) == "table" then
 					local place: unknown = (entry :: any).place
 					out[board.key][period] = {
-						place = if type(place) == "number" and place >= 1 then math.floor(place) else nil,
+						place = if type(place) == "number" and place >= 1
+							then math.floor(place)
+							else nil,
 						score = LeaderboardRules.clean((entry :: any).score),
 					}
 				end

@@ -58,12 +58,21 @@ local function screenOf(index: number): BasePart?
 	local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
 	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
 	local model = if stations then stations:FindFirstChild(LeaderboardRules.MODEL_NAME) else nil
-	local holder = if model then model:FindFirstChild(`{LeaderboardRules.SCREEN_MODEL}{index}_Screen`, true) else nil
+	local holder = if model
+		then model:FindFirstChild(`{LeaderboardRules.SCREEN_MODEL}{index}_Screen`, true)
+		else nil
 	local screen = if holder then holder:FindFirstChild(LeaderboardRules.SCREEN) else nil
 	return if screen and screen:IsA("BasePart") then screen :: BasePart else nil
 end
 
-local function text(parent: Instance, name: string, value: string, size: UDim2, position: UDim2, align: Enum.TextXAlignment): TextLabel
+local function text(
+	parent: Instance,
+	name: string,
+	value: string,
+	size: UDim2,
+	position: UDim2,
+	align: Enum.TextXAlignment
+): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
 	label.BackgroundTransparency = 1
@@ -158,8 +167,22 @@ local function guiFor(board: LeaderboardRules.Board): SurfaceGui
 	foot.Position = UDim2.fromScale(0, 1)
 	foot.Size = UDim2.new(1, 0, 0, FOOT)
 	foot.Parent = paper
-	text(foot, "Place", "You", UDim2.new(0.6, -12, 1, 0), UDim2.fromOffset(12, 0), Enum.TextXAlignment.Left)
-	text(foot, "Score", "", UDim2.new(0.4, -12, 1, 0), UDim2.fromScale(0.6, 0), Enum.TextXAlignment.Right)
+	text(
+		foot,
+		"Place",
+		"You",
+		UDim2.new(0.6, -12, 1, 0),
+		UDim2.fromOffset(12, 0),
+		Enum.TextXAlignment.Left
+	)
+	text(
+		foot,
+		"Score",
+		"",
+		UDim2.new(0.4, -12, 1, 0),
+		UDim2.fromScale(0.6, 0),
+		Enum.TextXAlignment.Right
+	)
 	gui.Parent = player:WaitForChild("PlayerGui")
 	guis[board.key] = gui
 	return gui
@@ -177,8 +200,12 @@ draw = function()
 		clearBoards()
 		return
 	end
-	local tops = LeaderboardRules.decodeTops(decode(ReplicatedStorage:GetAttribute(LeaderboardRules.ATTRIBUTE)))
-	local places = LeaderboardRules.decodePlaces(decode(player:GetAttribute(LeaderboardRules.PLACES_ATTRIBUTE)))
+	local tops = LeaderboardRules.decodeTops(
+		decode(ReplicatedStorage:GetAttribute(LeaderboardRules.ATTRIBUTE))
+	)
+	local places = LeaderboardRules.decodePlaces(
+		decode(player:GetAttribute(LeaderboardRules.PLACES_ATTRIBUTE))
+	)
 	for index, board in LeaderboardRules.BOARDS do
 		local screen = screenOf(index)
 		if screen == nil then
@@ -210,19 +237,41 @@ draw = function()
 			line.Size = UDim2.new(1, 0, 0, ROW)
 			line.Position = UDim2.fromOffset(0, (i - 1) * ROW)
 			line.Parent = list
-			local place = text(line, "Place", tostring(i), UDim2.fromOffset(40, ROW), UDim2.fromOffset(10, 0), Enum.TextXAlignment.Center)
+			local place = text(
+				line,
+				"Place",
+				tostring(i),
+				UDim2.fromOffset(40, ROW),
+				UDim2.fromOffset(10, 0),
+				Enum.TextXAlignment.Center
+			)
 			if MEDALS[i] then
 				place.TextColor3 = MEDALS[i]
 			end
-			text(line, "Name", row.name, UDim2.new(1, -170, 1, 0), UDim2.fromOffset(56, 0), Enum.TextXAlignment.Left)
-			text(line, "Score", Wallet.format(row.score), UDim2.fromOffset(100, ROW), UDim2.new(1, -112, 0, 0), Enum.TextXAlignment.Right)
+			text(
+				line,
+				"Name",
+				row.name,
+				UDim2.new(1, -170, 1, 0),
+				UDim2.fromOffset(56, 0),
+				Enum.TextXAlignment.Left
+			)
+			text(
+				line,
+				"Score",
+				Wallet.format(row.score),
+				UDim2.fromOffset(100, ROW),
+				UDim2.new(1, -112, 0, 0),
+				Enum.TextXAlignment.Right
+			)
 		end
-		local mine = places[board.key] and places[board.key][period]
+		local byPeriod: { [string]: LeaderboardRules.Place }? = places[board.key]
+		local mine: LeaderboardRules.Place? = if byPeriod then byPeriod[period] else nil
 		local foot = paper:FindFirstChild("Foot") :: Frame
-		(foot:FindFirstChild("Place") :: TextLabel).Text = LeaderboardRules.footText(mine)
-		(foot:FindFirstChild("Score") :: TextLabel).Text = if mine and mine.score > 0
-			then Wallet.format(mine.score)
-			else ""
+		local footPlace = foot:FindFirstChild("Place") :: TextLabel
+		local footScore = foot:FindFirstChild("Score") :: TextLabel
+		footPlace.Text = LeaderboardRules.footText(mine)
+		footScore.Text = if mine and mine.score > 0 then Wallet.format(mine.score) else ""
 	end
 end
 
@@ -232,8 +281,10 @@ local function drawCrowns()
 	for _, other in Players:GetPlayers() do
 		local character = other.Character
 		local head = if character then character:FindFirstChild("Head") else nil
-		local wants = shown and other:GetAttribute(LeaderboardRules.CROWN_ATTRIBUTE) == true and head ~= nil
-		local crown = crowns[other]
+		local wants = shown
+			and other:GetAttribute(LeaderboardRules.CROWN_ATTRIBUTE) == true
+			and head ~= nil
+		local crown: BillboardGui? = crowns[other]
 		if not wants then
 			if crown then
 				crown:Destroy()
@@ -258,7 +309,9 @@ local function drawCrowns()
 			crowns[other] = made
 			crown = made
 		end
-		(crown :: BillboardGui).Adornee = head :: Instance
+		if crown ~= nil then
+			crown.Adornee = head :: Instance
+		end
 	end
 	for other, crown in crowns do
 		if other.Parent ~= Players then
@@ -272,7 +325,8 @@ function LeaderboardController.Init(_controllers: { [string]: any }) end
 
 function LeaderboardController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LeaderboardRules.ATTRIBUTE):Connect(draw)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LeaderboardRules.FLAG):Connect(draw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LeaderboardRules.FLAG)
+		:Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(draw)
 	player:GetAttributeChangedSignal(LeaderboardRules.PLACES_ATTRIBUTE):Connect(draw)
 	-- the boards stream in with the town; look now and then until each screen is drawn, and keep the crowns on heads

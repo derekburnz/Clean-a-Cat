@@ -13,9 +13,9 @@
 -- each LeaderboardRules.READ_SECONDS; names are display names (Roblox filters them), and no user id leaves the
 -- server. The tops go to every device in a ReplicatedStorage attribute, each player's own places in a Player
 -- attribute, and the all time leaders get the crown attribute; LeaderboardController draws all of it. No remote.
-local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserService = game:GetService("UserService")
 
@@ -348,7 +348,10 @@ local function readAll()
 					for _, entry in page do
 						local key: unknown = entry.key
 						if type(key) == "string" then
-							table.insert(entries, { key = key, value = LeaderboardRules.clean(entry.value) })
+							table.insert(
+								entries,
+								{ key = key, value = LeaderboardRules.clean(entry.value) }
+							)
 						end
 					end
 				else
