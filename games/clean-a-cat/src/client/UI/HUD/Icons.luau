@@ -67,6 +67,9 @@ Icons.IMAGES = {
 	TownPinBoard = "rbxassetid://101551842850931",
 	TownPinGift = "rbxassetid://129309061364667",
 	Home = "", -- the Home button's house: no render yet, so its stand-in draws
+	-- (profile, issue 2192) the Profile button: the player's own avatar face, set below on a client (a Roblox picture of
+	-- them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
+	Profile = "",
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
@@ -206,6 +209,15 @@ Icons.IMAGES = {
 	BellsGingerbreadCounter = "rbxassetid://137094778928278",
 	BellsJingle = "rbxassetid://76885529263466",
 } :: { [string]: string }
+
+-- (profile) the Profile button and card show the local player's own avatar face, Roblox's own thumbnail of them
+do
+	local Players = game:GetService("Players")
+	local me = if RunService:IsClient() then Players.LocalPlayer else nil
+	if me and me.UserId > 0 then
+		Icons.IMAGES.Profile = `rbxthumb://type=AvatarHeadShot&id={me.UserId}&w=150&h=150`
+	end
+end
 
 local INK = Color3.fromHex("45226B")
 
@@ -613,6 +625,7 @@ local STAND_INS: { [string]: StandIn } = {
 	-- (townMap) the map button and the trips, until their own pictures land
 	TownMap = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Home = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Profile = { glyph = "🙂", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinLeaderboards = {
 		glyph = "🏆",
 		fill = Color3.fromHex("FFFFFF"),

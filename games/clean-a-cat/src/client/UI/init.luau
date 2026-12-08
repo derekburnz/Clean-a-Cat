@@ -444,6 +444,8 @@ function UI.init()
 	-- (townMap, issue 2047) the town map from the Map button, and the Home button while away; required here to spare a
 	-- local
 	windows.TownMap = require(script:WaitForChild("TownMapCard")).build(root, playerGui)
+	-- (profile, issue 2192) the Profile card from the Profile button in the More tray; required here to spare a local
+	windows.Profile = require(script:WaitForChild("ProfileCard")).build(root)
 	SettingsCard.onFeedback(function()
 		UI.openFeedback()
 	end)
@@ -1134,6 +1136,15 @@ function UI.setTownHome(away: boolean)
 		and not SideButtons.isAside()
 		and not UI.anyWindowOpen()
 	require(script:WaitForChild("TownMapCard")).setHome(shown)
+end
+
+-- (profile, issue 2192) the Profile card's numbers from the server (ProfileRules.View), and whether it shows now
+function UI.setProfile(view: any)
+	require(script:WaitForChild("ProfileCard")).set(view)
+end
+
+function UI.profileOpen(): boolean
+	return require(script:WaitForChild("ProfileCard")).isOpen()
 end
 
 -- (townMap) fn(spot) when Go or Home is pressed: a TownMapRules spot. The card closes.

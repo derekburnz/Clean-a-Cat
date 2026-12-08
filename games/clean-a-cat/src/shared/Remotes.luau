@@ -198,6 +198,8 @@ Remotes.ClientToServer = {
 	-- the table, true: it was picked up. catId must be the player's cat in the tub with its hand work still on the
 	-- clock. The server measures the wait itself and takes it off the wash's seconds, at most
 	-- PickToolRules.CREDIT_MAX a pick and MAX_PICKS picks a wash; a wait with work reported inside it earns nothing
+	-- The Profile card (ProfileService, behind profile, issue 2192).
+	"RequestProfile", -- ()  1 a second (burst 2); switch on, save loaded: Profile answers with the player's own numbers
 }
 
 -- Server -> client.
@@ -244,6 +246,8 @@ Remotes.ServerToClient = {
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view
 	-- after every spa report, so a client whose step was refused falls back to it instead of getting stuck
+	"Profile", -- (view: { name: string, all: { [key]: number }, week: { [key]: number } })  the answer to RequestProfile:
+	-- the player's own display name and the Profile card's numbers (ProfileRules.view), to that player only (switch profile)
 }
 
 function Remotes.folder(): Folder

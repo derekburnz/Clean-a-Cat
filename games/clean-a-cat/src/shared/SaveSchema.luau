@@ -172,6 +172,10 @@ export type Save = {
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.
+	profile: { week: number, all: { [string]: number }, wk: { [string]: number } }?, -- (switch profile, issue 2192)
+	-- the Profile card's counters, all time and this week (the leaderboards' UTC week): washes, coins earned, best
+	-- stars, Legendary cats, friend washes and the week's time, pets and builds. Not in a new save; nil until the
+	-- switch is first on for it. Read with ProfileRules.clean.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
