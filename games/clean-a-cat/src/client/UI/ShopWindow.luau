@@ -17,6 +17,7 @@
 -- 519) land. UI never fires remotes: ShopController asks the server, which opens Roblox's prompt.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -219,6 +220,63 @@ local function tapSize(size: number): number
 	return math.max(size, math.ceil(MIN_TAP / scale))
 end
 
+-- (coinSideBySide, issue 2181) A greyed card: 3x Coins before 2x is owned. Grey face, a lock and the 2x picture in
+-- place of Buy, and a tap only flashes the 2x card's rim; no prompt opens and nothing is bought.
+local LOCK_TOP, LOCK_BOTTOM = Color3.fromHex("C9C9D1"), Color3.fromHex("A5A5B0")
+local LOCK_CARD = Color3.fromHex("ECECF0")
+local POINT_RIM = Color3.fromHex("FFB52E")
+
+local function pointTo(key: string)
+	local p = parts
+	local target = if p then p.grid:FindFirstChild(key, true) else nil
+	local edge = if target then target:FindFirstChildOfClass("UIStroke") :: UIStroke? else nil
+	if edge == nil then
+		return
+	end
+	local thickness, colour = edge.Thickness, edge.Color
+	edge.Color = POINT_RIM
+	edge.Thickness = thickness + 4
+	TweenService:Create(edge, TweenInfo.new(1.2), { Thickness = thickness, Color = colour }):Play()
+end
+
+local function lockedButton(
+	card: ShopViewRules.Card,
+	parent: Instance,
+	height: number,
+	textSize: number,
+	room: number
+): GuiObject
+	local need = ShopViewRules.NEEDS[card.key]
+	local button = Window.button("Locked", "", parent, LOCK_TOP, LOCK_BOTTOM)
+	button.Size = UDim2.new(1, 0, 0, height)
+	button:SetAttribute("Says", `{card.name} needs 2x Coins first`)
+	local row = frame("Needs", button)
+	row.Size = UDim2.fromScale(1, 1)
+	local rowList = list(row, true, 6)
+	rowList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rowList.VerticalAlignment = Enum.VerticalAlignment.Center
+	local lock = frame("Lock", row)
+	lock.LayoutOrder = 1
+	lock.Size = UDim2.fromOffset(textSize + 4, textSize + 4)
+	Icons.draw("Lock", lock)
+	local need2x = frame("Need", row)
+	need2x.LayoutOrder = 2
+	need2x.Size = UDim2.fromOffset(height - 8, height - 8)
+	Icons.draw("ShopCoins2x", need2x)
+	if room >= 170 then
+		local label = Kit.outlined("Words", row)
+		label.LayoutOrder = 3
+		label.TextSize = textSize
+		label.Text = ShopViewRules.NEEDS_WORDS
+	end
+	button.Activated:Connect(function()
+		if need then
+			pointTo(need)
+		end
+	end)
+	return button
+end
+
 local function drawCard(
 	card: ShopViewRules.Card,
 	order: number,
@@ -230,7 +288,7 @@ local function drawCard(
 	c.LayoutOrder = order
 	c.Size = UDim2.fromOffset(width, s.cardH)
 	c.BackgroundTransparency = 0
-	c.BackgroundColor3 = Kit.WHITE
+	c.BackgroundColor3 = if card.locked then LOCK_CARD else Kit.WHITE
 	Kit.corner(c, UDim.new(0, 18))
 	local edge = Kit.stroke(c, 3)
 	edge.Color = Kit.line()
@@ -257,7 +315,7 @@ local function drawCard(
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.Size = UDim2.fromOffset(s.picIcon, s.picIcon)
-	Icons.draw(card.icon, icon)
+	Icons.draw(card.icon, icon, card.locked)
 	local badge = card.badge
 	if badge then
 		local tag = frame("Tag", pic)
@@ -299,7 +357,10 @@ local function drawCard(
 	what.Size = UDim2.new(1, 0, 0, s.cardH - 22 - s.pic - (s.name + 6) - buyH - 18)
 	what.Text = card.text
 
-	if card.owned then
+	if card.locked then
+		local locked = lockedButton(card, c, buyH, s.buyText, width)
+		locked.LayoutOrder = 4
+	elseif card.owned then
 		local owned = frame("Owned", c)
 		owned.LayoutOrder = 4
 		owned.Size = UDim2.new(1, 0, 0, buyH)
@@ -375,6 +436,9 @@ local function priceButton(
 	room: number,
 	onTap: (() -> ())?
 ): GuiObject
+	if card.locked then
+		return lockedButton(card, parent, height, textSize, room)
+	end
 	if card.owned then
 		local owned = frame("Owned", parent)
 		owned.Size = UDim2.new(1, 0, 0, height)
@@ -498,7 +562,16 @@ local function picture(
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.Size = UDim2.fromScale(0.9, 0.9)
-	Icons.draw(card.icon, icon)
+	Icons.draw(card.icon, icon, card.locked)
+	if card.locked then
+		tint.Color = ColorSequence.new(LOCK_TOP, LOCK_BOTTOM)
+		local lock = frame("LockMark", pic)
+		lock.AnchorPoint = Vector2.new(1, 1)
+		lock.Position = UDim2.new(1, 6, 1, 6)
+		lock.Size = UDim2.fromOffset(math.max(24, size // 3), math.max(24, size // 3))
+		lock.ZIndex = 3
+		Icons.draw("Lock", lock)
+	end
 	if card.was and not card.owned then
 		local sale = frame("Sale", pic)
 		sale.Position = UDim2.fromOffset(-8, -8)
@@ -661,6 +734,11 @@ end
 -- shopRevamp: the featured card (tall, picture on top) and the small ones (picture on the left).
 local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 	local featured, rest = ShopViewRules.arrange(cards)
+	if #cards > Passes.SHOP_CARDS then
+		-- (coinSideBySide) six cards: no featured card, all of them equal in shop order in three columns, so 2x and
+		-- 3x Coins sit side by side first and every name still fits a small phone
+		featured, rest = nil, cards
+	end
 	local buyH = tapSize(r.buy)
 	local totalH = 2 * r.rowH + r.gap
 	p.grid.Size = UDim2.new(1, 0, 0, totalH + 10)
@@ -714,6 +792,9 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 	for index, card in rest do
 		local c = cardFrame(card.key, side, UDim2.new(), Kit.INK, 3)
 		c.LayoutOrder = index
+		if card.locked then
+			c.BackgroundColor3 = LOCK_CARD -- coinSideBySide: greyed until 2x is owned
+		end
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
 		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
@@ -792,6 +873,7 @@ local function asCard(entry: StoreTabRules.Entry): ShopViewRules.Card
 		price = entry.price or 0,
 		owned = entry.owned,
 		was = entry.was,
+		locked = entry.locked,
 	}
 end
 
@@ -855,6 +937,8 @@ local function storeCard(
 	local buyH = tapSize(st.buy)
 	if entry.owned then
 		c.BackgroundColor3 = Color3.fromHex("F2F2F2") -- owned cards dim a little and sit at the end
+	elseif entry.locked then
+		c.BackgroundColor3 = LOCK_CARD -- coinSideBySide: greyed until 2x is owned
 	end
 	if entry.wide or side then
 		-- the Starter Pack, and every card on a phone: picture on the left, name and button on the right, so the
@@ -1128,7 +1212,8 @@ redraw = function()
 		drawInfo(p, s, width)
 		return
 	end
-	if LiveFlags.isOn(ShopViewRules.REVAMP_FLAG) and #cards > 0 then
+	-- six cards (coinSideBySide) always take the revamp grid: two rows of three fit a short screen, six in one row do not
+	if (LiveFlags.isOn(ShopViewRules.REVAMP_FLAG) or #cards > Passes.SHOP_CARDS) and #cards > 0 then
 		local r: Revamp = if short then REVAMP.short else REVAMP.full
 		drawRevamp(p, r, s, width - 2 * s.pad)
 		p.grid.Visible = true
@@ -1136,7 +1221,7 @@ redraw = function()
 		drawInfo(p, s, width)
 		return
 	end
-	local columns = Passes.SHOP_CARDS -- 2x and 3x Coins never show together (Passes.offered, issue 1031)
+	local columns = Passes.SHOP_CARDS -- 2x and 3x Coins show together only in the revamp grid (coinSideBySide)
 	local cardW = math.floor((width - 2 * s.pad - (columns - 1) * s.gap) / columns)
 	p.gridLayout.Padding = UDim.new(0, s.gap)
 	p.grid.Size = UDim2.new(1, 0, 0, s.cardH + 10) -- the tags hang 8 px out of the pictures

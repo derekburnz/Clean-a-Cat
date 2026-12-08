@@ -1,6 +1,7 @@
 --!strict
 -- ToastRules: the short notices as small cards (UI/ToastCard, switch toastCards, issue 877) and which kind of card a
 -- notice gets. Pure, so tests/specs/ToastRules.spec.luau covers it.
+local RareShoutRules = require(script.Parent:WaitForChild("RareShoutRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 local SupplyViewRules = require(script.Parent:WaitForChild("SupplyViewRules"))
 
@@ -11,12 +12,16 @@ ToastRules.FLAG = "toastCards"
 -- check-in day or something bought, with its picture on a sunburst, as popular Roblox games show a reward.
 ToastRules.POP_FLAG = "rewardPop"
 
-export type Look = "reward" | "warning" | "news"
+export type Look = "reward" | "warning" | "news" | "rare"
 
--- The card's type for a notice: mint for a reward, peach for a "not yet", lilac for news.
+-- The card's type for a notice: mint for a reward, peach for a "not yet", lilac for news, gold for someone's Legendary
+-- (switch rareShout, issue 2057).
 function ToastRules.lookOf(text: string, kind: ("info" | "warning")?): Look
 	if kind == "warning" then
 		return "warning"
+	end
+	if RareShoutRules.isShout(text) then
+		return "rare"
 	end
 	local lower = string.lower(text)
 	if
@@ -144,6 +149,15 @@ function ToastRules.popOf(text: string, kind: ("info" | "warning")?): Pop?
 		return { title = title, sub = line }
 	end
 	return { title = text, sub = "" }
+end
+
+-- (rareShout, issue 2057) How long a notice shows and how soon it gives way to a waiting one: `seconds` and `short` as
+-- given, except a Legendary banner, which shows its full RareShoutRules.SHOW_SECONDS.
+function ToastRules.times(text: string, seconds: number, short: number): (number, number)
+	if RareShoutRules.isShout(text) then
+		return RareShoutRules.SHOW_SECONDS, RareShoutRules.SHOW_SECONDS
+	end
+	return seconds, short
 end
 
 return table.freeze(ToastRules)

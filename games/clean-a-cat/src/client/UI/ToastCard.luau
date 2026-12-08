@@ -35,6 +35,7 @@ local TAB: { [string]: Color3 } = {
 	reward = Color3.fromHex("6FD8A8"),
 	warning = Color3.fromHex("FFB38F"),
 	news = Color3.fromHex("CDB8FF"),
+	rare = Color3.fromHex("FFD23F"), -- (rareShout, issue 2057) gold: someone's Legendary
 }
 local TEXT_SIZE = 17
 local MAX_W = 340 -- design px: the card's widest
@@ -122,10 +123,13 @@ local function rightGap(
 end
 
 -- How long a notice shows, and how long before it gives way to a waiting one: `seconds` and `short` as given, briefer
--- with toastMiddle and toastTop.
-function ToastCard.times(seconds: number, short: number): (number, number)
+-- with toastMiddle and toastTop. A Legendary banner (switch rareShout, `text` given) always shows its 4 s.
+function ToastCard.times(seconds: number, short: number, text: string?): (number, number)
 	if LiveFlags.isOn(ToastCard.MIDDLE_FLAG) and LiveFlags.isOn(ToastCard.TOP_FLAG) then
-		return TOP_SECONDS, TOP_SHORT
+		seconds, short = TOP_SECONDS, TOP_SHORT
+	end
+	if text ~= nil then
+		return ToastRules.times(text, seconds, short)
 	end
 	return seconds, short
 end

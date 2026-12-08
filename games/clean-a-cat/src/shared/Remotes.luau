@@ -158,6 +158,8 @@ Remotes.ClientToServer = {
 	"ClaimBellGift", -- ()  1 a second: today's booth gift, once a UTC day
 	"BuyBellItem", -- (id: a ChristmasRules item id)  1 a second (burst 3): bells enough and not owned yet
 	"ClaimBellPresent", -- (id: one of ChristmasRules.presentChoices)  1 a second: a waiting day 7, 14 or 21 present
+	-- Advent calendar (AdventService, behind advent with christmasEvent and inside its dates, issue 2178).
+	"OpenAdventDoor", -- (door: whole number 1 to 24)  1 a second (burst 2): only on that door's own UTC day, once
 	-- Snow globe rolls (EventGachaService, behind eventGacha and the running event, issue 2194).
 	"RollEventGacha", -- (size: 1 | 5 | 10)  1 a second (burst 2): at the booth, bells enough (EventGachaRules.BELLS)
 	"BuyGachaShardItem", -- (id: an EventGachaRules.FEATURED id)  1 a second (burst 2): not owned, shards enough
@@ -270,6 +272,8 @@ Remotes.ServerToClient = {
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view
 	-- after every spa report, so a client whose step was refused falls back to it instead of getting stuck
+	"RareShout", -- (who: string, what: string, sort: "pet" | "cat")  someone on some server got a Legendary pet from a
+	-- crate or washed a Legendary customer: a 4 s gold banner with its picture (switch rareShout, issue 2057). Never a user id
 	"SpaHeartLiked", -- (slots: { number })  (spaHearts, issue 2187) the plot slots whose current owner this player has
 	-- liked, to that player alone, whenever it changes; no names or ids
 }

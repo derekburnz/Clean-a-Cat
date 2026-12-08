@@ -18,6 +18,10 @@ FriendWashRules.DAY_CAP = 20 -- friend washes a helper may finish a day
 FriendWashRules.BELL_SOURCE = "friendWash" -- the ChristmasRules.EARN key (2 bells)
 -- Player attribute on the tub's owner: the friend wash's progress, 0 to 1; nil while nobody is helping there.
 FriendWashRules.PROGRESS_ATTRIBUTE = "FriendWash"
+-- Player attributes on the tub's owner, set with the progress and cleared with it (issue 2172): which cat is in the
+-- tub (its kind) and the dirt level it came in at, so every device can show the same cat. Display only.
+FriendWashRules.CAT_ATTRIBUTE = "FriendWashCat"
+FriendWashRules.DIRT_ATTRIBUTE = "FriendWashDirt"
 -- Player attribute on the helper: friend washes left today; nil while the switch is off or before the save loads.
 FriendWashRules.LEFT_ATTRIBUTE = "FriendWashesLeft"
 FriendWashRules.PROMPT_REACH = 8 -- studs from the tub at which the client shows the prompt
@@ -97,6 +101,14 @@ function FriendWashRules.pick(line: { any }): number?
 		end
 	end
 	return nil
+end
+
+-- The asset name of the dirty sitting cat of `kind` (as WorkerService.seatCat), or nil for anything but a plain name.
+function FriendWashRules.catAsset(kind: unknown): string?
+	if type(kind) ~= "string" or kind == "" or #kind > 40 or string.find(kind, "[^%w_]") then
+		return nil
+	end
+	return `CleanACat_Cat_{kind}_Dirty_Sit`
 end
 
 -- The progress shown over the tub: 0 to 1 in steps of 1/50, so the attribute changes a few times a second at most.

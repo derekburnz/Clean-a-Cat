@@ -45,6 +45,7 @@ import { fileURLToPath } from 'node:url';
 import { Lua } from '@luau-rs/luau';
 import { buildTree, jsonToLuau } from './rojo-tree.mjs';
 import { DEVICE_PROFILES, DEVSTATE_PROFILES, PROFILES, TABLET_PROFILES, checkScene, compareBaseline, writeReport } from './uigate-checks.mjs';
+import { switchKeys } from './switch-list.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameRoot = path.resolve(here, '..', '..');
@@ -56,6 +57,14 @@ const tree = buildTree(path.join(gameRoot, 'default.project.json'));
 const worldSource = fs.readFileSync(path.join(here, 'world-shim.luau'), 'utf8');
 const uiSource = fs.readFileSync(path.join(here, 'ui-shim.luau'), 'utf8');
 const scenesSource = fs.readFileSync(path.join(here, 'uigate-scenes.luau'), 'utf8');
+const sceneFolder = path.join(here, 'uigate-scenes');
+const sceneFiles = fs.existsSync(sceneFolder)
+  ? fs
+      .readdirSync(sceneFolder)
+      .filter((name) => name.endsWith('.luau'))
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      .map((name) => [`uigate-scenes/${name}`, fs.readFileSync(path.join(sceneFolder, name), 'utf8')])
+  : [];
 
 // The state runs with its collector off (run-tests.mjs: the wasm collector can fault mid-run), so every scene's
 // garbage stayed until the end; by (2026-11-06) the desktop run's one state passed the wasm's memory ceiling
@@ -116,6 +125,12 @@ async function runProfile(profile) {
   // the scenes run with the game's globals (workspace, the virtual os.time), as a LocalScript would
   const env = world.rawGet('internals').rawGet('env');
   const scenes = lua.load(scenesSource, { name: 'uigate-scenes', environment: env }).call(ui)[0];
+  // (issue 2246) one file per scene in uigate-scenes/, in name order, added after the whole list above
+  const helpers = scenes.rawGet('helpers').call()[0];
+  for (const [file, source] of sceneFiles) {
+    const entry = lua.load(source, { name: file, environment: env }).call(helpers)[0];
+    scenes.rawGet('add').call(file, entry);
+  }
   const fn = (name) => ui.rawGet(name);
   const run = (f, settle) => fn('run').call(f, settle);
   const takeErrors = () => {
@@ -364,10 +379,7 @@ function parseShard(text) {
 // The switches dev has on (issue 1465): every key in LiveFlags.KEYS but the ones dev-switch-hold.txt keeps off. Since
 // issue 1436 the dev publish turns on each new switch by itself unless it is held, so this is dev's state.
 function devSwitches() {
-  const flagsFile = fs.readFileSync(path.join(gameRoot, 'src', 'shared', 'LiveFlags.luau'), 'utf8');
-  const list = /\nLiveFlags\.KEYS = \{\n([\s\S]*?)\n\}/.exec(flagsFile);
-  if (!list) throw new Error('UI gate --devstate: LiveFlags.KEYS not found');
-  const keys = [...list[1].matchAll(/^\s*"([A-Za-z0-9]+)"/gm)].map((m) => m[1]);
+  const keys = switchKeys(gameRoot, 'UI gate --devstate');
   const held = new Set(
     fs
       .readFileSync(path.join(gameRoot, 'tools', 'opencloud', 'dev-switch-hold.txt'), 'utf8')

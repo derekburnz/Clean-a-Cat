@@ -1,0 +1,160 @@
+--!strict
+-- StuckPointerController: feeds the stuck pointer (switch stuckPointer, issue 2211, StuckRules, UI/StuckPointer). It
+-- keeps the clock of the last useful thing the player did, and when StuckRules.due says so, shows the hand over the HUD
+-- button of the Next goal's window (GuideViewRules.go) with the goal card beside it. Go does what the Next goal's own
+-- Go does (GuideController.go): open that window when its button is on screen, else the floor arrow to the place.
+-- Nothing opens by itself; the only thing that acts is the player's own press.
+--
+-- Useful: coins changed, the Next goal moved, counted or became ready, a wash step began or ended, a cat was picked up
+-- or put down, a window opened or closed.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
+local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local StuckRules = require(Shared:WaitForChild("StuckRules"))
+local Wallet = require(Shared:WaitForChild("Wallet"))
+
+local SideButtons =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
+local StuckPointer = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StuckPointer"))
+local TipLine =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("TipLine"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+
+local StuckPointerController = {}
+
+local EVERY = 0.5 -- seconds between checks
+
+local player = Players.LocalPlayer
+local scrub: any = nil
+local guideGo: ((id: string?) -> ())? = nil -- GuideController.go: what the goal card's Go does
+local lastUseful = os.clock()
+local usefulSinceShown = false
+local lastGoal: string? = nil
+local lastShownAt = -math.huge
+local shownAt: number? = nil
+
+local function useful()
+	lastUseful = os.clock()
+	usefulSinceShown = true
+end
+
+local function currentLine(): GuideViewRules.Line?
+	return GuideViewRules.line(
+		player:GetAttribute(GuideRules.AT_ATTRIBUTE),
+		player:GetAttribute(GuideRules.COUNT_ATTRIBUTE),
+		LiveFlags.isOn(GuideRules.SMALL_FLAG),
+		player:GetAttribute(GuideRules.READY_ATTRIBUTE)
+	)
+end
+
+-- A GUI object the player can see now: it and every frame it sits in are visible, in an enabled ScreenGui.
+local function onScreen(g: GuiObject): boolean
+	local at: Instance? = g
+	while at do
+		if at:IsA("GuiObject") then
+			if not (at :: GuiObject).Visible then
+				return false
+			end
+		elseif at:IsA("ScreenGui") then
+			return (at :: ScreenGui).Enabled
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+-- The HUD button for the goal's window, while the player can see it; nil when the goal has none (a wash goal) or it
+-- is tucked away (the More tray, a window's aside).
+local function buttonFor(id: string?): GuiObject?
+	local window = GuideViewRules.go(id).window
+	if window == nil or SideButtons.isAside() then
+		return nil
+	end
+	local button = SideButtons.find(window)
+	if button == nil or not onScreen(button) or button.AbsoluteSize.X <= 0 then
+		return nil
+	end
+	return button
+end
+
+local function moment(line: GuideViewRules.Line?, now: number): StuckRules.Moment
+	return {
+		on = LiveFlags.isOn(StuckRules.FLAG),
+		idle = now - lastUseful,
+		washing = scrub ~= nil and scrub.stage() ~= nil,
+		busy = UI.busy() or TipLine.isShown(),
+		goal = if line then line.id else nil,
+		ready = line ~= nil and line.ready == true,
+		lastGoal = lastGoal,
+		sinceLast = now - lastShownAt,
+	}
+end
+
+local function check()
+	local now = os.clock()
+	local line = currentLine()
+	local m = moment(line, now)
+	local since = shownAt
+	if since ~= nil then
+		if StuckRules.gone(m, now - since, usefulSinceShown) then
+			shownAt = nil
+			StuckPointer.hide()
+		end
+		return
+	end
+	if line == nil or not StuckRules.due(m) then
+		return
+	end
+	lastGoal, lastShownAt, shownAt = line.id, now, now
+	usefulSinceShown = false
+	StuckPointer.show(buttonFor(line.id), {
+		text = line.text,
+		picture = GuideViewRules.pictureOf(line, LiveFlags.isOn),
+	})
+end
+
+local function pressGo()
+	shownAt = nil
+	useful()
+	local line = currentLine()
+	local go = guideGo
+	if go then
+		go(if line then line.id else nil)
+	end
+end
+
+function StuckPointerController.Init(controllers: { [string]: any })
+	scrub = controllers.ScrubController
+	local guide = controllers.GuideController
+	guideGo = if guide then guide.go else nil
+end
+
+function StuckPointerController.Start()
+	StuckPointer.build(player:WaitForChild("PlayerGui"), pressGo)
+	for _, name in
+		{
+			Wallet.ATTRIBUTE,
+			GuideRules.AT_ATTRIBUTE,
+			GuideRules.COUNT_ATTRIBUTE,
+			GuideRules.READY_ATTRIBUTE,
+			CarryRules.ATTRIBUTE,
+		}
+	do
+		player:GetAttributeChangedSignal(name):Connect(useful)
+	end
+	if scrub then
+		scrub.stageChanged:Connect(useful)
+	end
+	UI.onWindowsChanged(useful)
+	while true do
+		task.wait(EVERY)
+		check()
+	end
+end
+
+return StuckPointerController
