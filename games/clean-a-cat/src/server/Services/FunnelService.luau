@@ -121,7 +121,9 @@ local function advance(
 end
 
 local function washStep(player: Player, name: string)
-	if not LiveFlags.isOn(TelemetryRules.WASH_FLAG) or LiveFlags.isOn(TelemetryRules.CLEAN_FLAG) then
+	if
+		not LiveFlags.isOn(TelemetryRules.WASH_FLAG) or LiveFlags.isOn(TelemetryRules.CLEAN_FLAG)
+	then
 		return
 	end
 	local save = DataService.get(player)
@@ -351,7 +353,12 @@ local function cleanOn(): boolean
 end
 
 -- The fact steps that hold for this save now.
-local function v3FactsOf(player: Player, save: any, state: V3, logged: number): { [string]: boolean }
+local function v3FactsOf(
+	player: Player,
+	save: any,
+	state: V3,
+	logged: number
+): { [string]: boolean }
 	local facts = TelemetryRules.v3Facts(
 		save,
 		GuideRules.state(save),
@@ -401,7 +408,9 @@ local function logPlaytimeV3(player: Player, state: V3, save: any): boolean
 	local played = Telemetry.played(player) or 0
 	local moved = state.moved or logged >= TelemetryRules.PLAYTIME_V3_MOVED
 	for _, step in TelemetryRules.playtimeV3Due(logged, played, moved) do
-		if not Telemetry.funnelStep(player, funnel, step, marks[step].name, { deviceOf(player) }) then
+		if
+			not Telemetry.funnelStep(player, funnel, step, marks[step].name, { deviceOf(player) })
+		then
 			break
 		end
 	end
@@ -1011,10 +1020,10 @@ function FunnelService.Start()
 		}
 		startWatch(player, save)
 		newSaves[player] = save.playSeconds <= 0 -- (returnFunnel) a brand new save
-		if Telemetry.onboarding(player, "joined") then
+		-- (cleanFunnels) onboarding_v1 sends nothing then, so a brand new save is its first session all the same
+		local joinedV1 = Telemetry.onboarding(player, "joined")
+		if joinedV1 or (cleanOn() and save.playSeconds <= 0) then
 			firstSession[player] = true
-		elseif cleanOn() and save.playSeconds <= 0 then
-			firstSession[player] = true -- (cleanFunnels) onboarding_v1 sends nothing: the side events still count
 		end
 		startV3(player, save)
 		local waiting = pending[player]
