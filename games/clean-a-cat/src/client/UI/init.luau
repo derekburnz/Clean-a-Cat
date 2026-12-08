@@ -435,6 +435,45 @@ function UI.init()
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	-- the play gifts card from its HUD button (switch playGifts, issue 2157; PlayGiftController opens it)
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
+	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets in Cats, Supplies in Shop, the
+	-- CatPass in Quests, the free cat in Claim; required here to spare a top level local
+	do
+		local WindowTabs = require(script:WaitForChild("WindowTabs"))
+		local GiftRules = require(Shared:WaitForChild("GiftRules"))
+		local function has(window: string): () -> boolean
+			return function()
+				return windows[window] ~= nil and SideButtons.allows(window)
+			end
+		end
+		local function always(): boolean
+			return true
+		end
+		WindowTabs.add("CatIndex", "CatIndex", "Index", always)
+		WindowTabs.add("CatIndex", "Pets", "Pets", has("Pets"))
+		WindowTabs.add("Shop", "Shop", "Shop", always)
+		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", has("Supplies"))
+		WindowTabs.add("Quests", "Quests", "Quests", always)
+		WindowTabs.add("Quests", "CatPass", "Paw", has("CatPass"))
+		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
+		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()
+			local player = Players.LocalPlayer
+			return LiveFlags.isOn(GiftRules.FLAG)
+				and player:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true
+				and player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) ~= true
+		end)
+		WindowTabs.add("Checkin", "Checkin", "Calendar", always)
+		WindowTabs.add("Settings", "Settings", "Settings", always)
+		WindowTabs.waitingFrom(SideButtons.waiting)
+		WindowTabs.build(function(window: string)
+			UI.open(window)
+		end)
+		UI.onOpened(function(name: string)
+			local frame = windows[name]
+			if frame then
+				WindowTabs.show(name, frame)
+			end
+		end)
+	end
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local

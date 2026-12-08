@@ -2227,6 +2227,31 @@ local SCENES = {
 			allButtons(false)
 		end,
 	},
+	-- (hudQuick, issue 2193) the quick menu: Shop, Build, Cats, Helpers and Claim as pictures on the left (3 across on
+	-- a short screen, so it stays above the thumbstick), Quests, Daily and the gear as pills in Roblox's top bar row, a
+	-- red "!" on Claim and a note dot on Daily. HudQuickTabs: the Shop open with Supplies as its picture tab.
+	{
+		"HudQuick",
+		function()
+			allButtons(true)
+			flag("hudQuick", true)
+			flag("playGifts", true)
+			flag("spaSupplies", true)
+			local side = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+			side.setOffered("PlayGifts", true)
+			side.setAlert("PlayGifts", true)
+			side.setNote("Checkin", "Day 3")
+		end,
+	},
+	{
+		"HudQuickTabs",
+		function()
+			allButtons(true)
+			flag("hudQuick", true)
+			flag("spaSupplies", true)
+			UI.open("Shop")
+		end,
+	},
 	-- starterCard (issue 1080): the dark card with one big picture, the price and the round "i"; then with the pack's
 	-- own price not known yet ("See the pack", no struck total).
 	{

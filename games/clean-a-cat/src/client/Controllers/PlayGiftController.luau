@@ -34,6 +34,10 @@ local function shownNow(): boolean
 	if type(player:GetAttribute(PlayGiftRules.START_ATTRIBUTE)) ~= "number" then
 		return false
 	end
+	-- the card's own window steps the side buttons aside (windowClear): an open card is never closed by that
+	if PlayGiftLadder.isOpen() then
+		return true
+	end
 	local side: boolean = SideButtons.any() == true
 	local aside: boolean = SideButtons.isAside() == true
 	local tray: boolean = SideButtons.trayOpen() == true
@@ -57,6 +61,12 @@ function PlayGiftController.Start()
 	end)
 	local wasShown: boolean? = nil
 	while true do
+		-- (hudQuick) the quick menu's Claim shows once the server has sent today's clock
+		SideButtons.setOffered(
+			PlayGiftLadder.WINDOW,
+			LiveFlags.isOn(PlayGiftRules.FLAG)
+				and type(player:GetAttribute(PlayGiftRules.START_ATTRIBUTE)) == "number"
+		)
 		local shown = shownNow()
 		if shown ~= wasShown then
 			wasShown = shown

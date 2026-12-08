@@ -1,0 +1,186 @@
+--!strict
+-- WindowTabs: picture tabs beside an open window, so a few windows read as one (switch hudQuick, issue 2193, Derek
+-- 2026-12-08: "what menus we can merge together into one button"; plan docs/design/clean-a-cat/features/hud-layout.md).
+-- The quick menu shows Shop, Build, Cats, Helpers and Claim, and the top bar Quests, Daily and the gear; the windows
+-- they no longer have a button for are a tab of one that does: Pets in Cats, Supplies in Shop, the CatPass in Quests,
+-- the free cat in Claim. While a window of a group is open and two or more of its tabs may show, a row of round
+-- picture tabs sits in its title band right after the title, the open one lit gold; a tap opens that window (UI.open
+-- closes the other). In the band, not beside the card: a phone's Shop fills the screen and has its own side tabs. A tab with something waiting has a red "!". Pictures only, so it works without reading. Nothing opens by
+-- itself, and the UI never fires a remote.
+--
+--   WindowTabs.build(open)                open(window) runs on a tab's tap
+--   WindowTabs.add(lead, window, icon, shown)  adds a tab to `lead`'s group (a later feature's own window, e.g. the
+--                                         advent calendar in Daily or Profile in Settings); shown() says if it may show
+--   WindowTabs.show(window, frame)        a window opened (UI.onOpened): the column shows while `frame` stays visible
+--   WindowTabs.waitingFrom(fn)            fn(window) -> boolean: a tab's red "!" (SideButtons.waiting)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+
+local WindowTabs = {}
+
+WindowTabs.FLAG = "hudQuick"
+
+local GAP = 8 -- the window's design px between tabs
+local AFTER_TITLE = 14 -- the window's design px from the title to the first tab
+local MIN_TAP = 44 -- real px
+local LIT_TOP, LIT_EDGE = Color3.fromHex("FFE98F"), Color3.fromHex("E8A21A")
+local ALERT_RED = Color3.fromHex("E83A3A")
+
+export type Tab = { window: string, icon: string, shown: () -> boolean }
+
+local groups: { [string]: { Tab } } = {} -- by lead window, in order
+local leadOf: { [string]: string } = {} -- every tab's window to its group's lead
+
+local row: Frame? = nil -- the tabs now, in the open window's band
+local openFn: ((window: string) -> ())? = nil
+local waitingFn: ((window: string) -> boolean)? = nil
+local watch: RBXScriptConnection? = nil
+
+function WindowTabs.add(lead: string, window: string, icon: string, shown: () -> boolean)
+	local group = groups[lead]
+	if group == nil then
+		group = {}
+		groups[lead] = group
+	end
+	table.insert(group, { window = window, icon = icon, shown = shown })
+	leadOf[window] = lead
+end
+
+function WindowTabs.waitingFrom(fn: (window: string) -> boolean)
+	waitingFn = fn
+end
+
+local function hide()
+	local r = row
+	if r then
+		r:Destroy()
+		row = nil
+	end
+	local w = watch
+	if w then
+		w:Disconnect()
+		watch = nil
+	end
+end
+
+local function tabButton(tab: Tab, lit: boolean, order: number, side: number, parent: Instance)
+	local button = Instance.new("TextButton")
+	button.Name = tab.window
+	button.LayoutOrder = order
+	button.Text = ""
+	button.AutoButtonColor = true
+	button.Size = UDim2.fromOffset(side, side)
+	button.BackgroundColor3 = if lit then LIT_TOP else Kit.CREAM
+	button.ZIndex = 21
+	button:SetAttribute("Says", tab.window)
+	Kit.corner(button, UDim.new(0.5, 0))
+	local edge = Kit.stroke(button, if lit then 5 else 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	if lit then
+		edge.Color = LIT_EDGE
+	end
+	local pic = Instance.new("Frame")
+	pic.Name = "Pic"
+	pic.BackgroundTransparency = 1
+	pic.AnchorPoint = Vector2.new(0.5, 0.5)
+	pic.Position = UDim2.fromScale(0.5, 0.5)
+	pic.Size = UDim2.fromScale(0.74, 0.74)
+	pic.ZIndex = 22
+	pic.Parent = button
+	Icons.draw(tab.icon, pic)
+	local check = waitingFn
+	if check and not lit and check(tab.window) then
+		local alert = Instance.new("TextLabel")
+		alert.Name = "Alert"
+		alert.AnchorPoint = Vector2.new(0.5, 0.5)
+		alert.Position = UDim2.new(1, -6, 0, 6)
+		alert.Size = UDim2.fromOffset(24, 24)
+		alert.BackgroundColor3 = ALERT_RED
+		alert.Font = Kit.FONT
+		alert.Text = "!"
+		alert.TextColor3 = Kit.WHITE
+		alert.TextSize = 18
+		alert.ZIndex = 24
+		Kit.corner(alert, UDim.new(0.5, 0))
+		Kit.stroke(alert, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		alert.Parent = button
+	end
+	button.Activated:Connect(function()
+		local fn = openFn
+		if fn and not lit then
+			fn(tab.window)
+		end
+	end)
+	button.Parent = parent
+end
+
+function WindowTabs.show(window: string, frame: GuiObject)
+	hide()
+	if not LiveFlags.isOn(WindowTabs.FLAG) then
+		return
+	end
+	local lead = leadOf[window]
+	local group = if lead then groups[lead] else nil
+	if group == nil then
+		return
+	end
+	local tabs: { Tab } = {}
+	for _, tab in group do
+		if tab.window == window or tab.shown() then
+			table.insert(tabs, tab)
+		end
+	end
+	if #tabs < 2 then
+		return
+	end
+	local band = frame:FindFirstChild("Band", true)
+	local title = if band then band:FindFirstChild("Title") else nil
+	if band == nil or not band:IsA("GuiObject") or title == nil or not title:IsA("GuiObject") then
+		return
+	end
+	local bandBox = band :: GuiObject
+	local titleBox = title :: GuiObject
+	-- the window's own scale (UI/Window: its UIScale, shrunk further on a short screen), read from the band
+	local high = bandBox.Size.Y.Offset
+	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0 then bandBox.AbsoluteSize.Y / high else Kit.screenScale()
+	local side = math.max(high - 8, math.ceil(MIN_TAP / scale))
+	local holder = Instance.new("Frame")
+	holder.Name = "Tabs"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0, 0.5)
+	holder.Position = UDim2.new(0, titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE, 0.5, 0)
+	holder.AutomaticSize = Enum.AutomaticSize.XY
+	holder.Size = UDim2.fromOffset(0, 0)
+	holder.ZIndex = 20
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(0, GAP)
+	list.Parent = holder
+	for index, tab in tabs do
+		tabButton(tab, tab.window == window, index, side, holder)
+	end
+	holder.Parent = bandBox
+	row = holder
+	watch = frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not frame.Visible then
+			hide()
+		end
+	end)
+end
+
+function WindowTabs.build(open: (window: string) -> ())
+	openFn = open
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WindowTabs.FLAG):Connect(function()
+		if not LiveFlags.isOn(WindowTabs.FLAG) then
+			hide()
+		end
+	end)
+end
+
+return WindowTabs

@@ -25,6 +25,7 @@ local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local SideButtons = require(script.Parent:WaitForChild("HUD"):WaitForChild("SideButtons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -308,10 +309,20 @@ local function drawCard(p: Parts)
 		else `Next gift in {PlayGiftRules.clock(nextStep.at - seconds)}`
 end
 
+local alerted = false -- (hudQuick) the red "!" last put on the quick menu's Claim
+
 local function drawButton(p: Parts)
 	setRing(p.ring, PlayGiftRules.ringFill(seconds, got))
-	p.dot.Visible = PlayGiftRules.waiting(seconds, got) > 0
-	p.button.Visible = allowed
+	local waiting = PlayGiftRules.waiting(seconds, got) > 0
+	p.dot.Visible = waiting
+	-- (hudQuick, issue 2193) the quick menu's Claim opens this card: the round present gives way to it, and its
+	-- red "!" says a gift waits
+	local quick = SideButtons.quick()
+	if alerted ~= (waiting and quick) then
+		alerted = waiting and quick
+		SideButtons.setAlert(PlayGiftLadder.WINDOW, alerted)
+	end
+	p.button.Visible = allowed and not quick
 	if allowed then
 		place(p)
 	end

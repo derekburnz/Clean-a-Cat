@@ -574,6 +574,7 @@ LiveFlags.KEYS = {
 	"goalPath", -- (issue 2182, Derek 2026-12-08: "make sure the goals actually follow the milestones that people would hit along the way") the Next goal follows GuideRules.PATH, the path a new player walks today, in place of STEPS: Wash a cat, Hire Jo, a play gift, Bubble Soap, the Second Tub, a check in gift, a special visitor, a crate, Give Jo a pet, the Waiting Chairs and Wood Counter, Wash 5, a dirty cat, an Index reward, Level up Jo, Spa Tier 2, the Third Tub, the Cat Hotel, Sam, a fuse, Wash 20, Spa Tier 3, the Fourth Tub, the Garden, then Wash N for ever; a save moves to the same or next step on the other list as the switch moves (GuideRules.follow, at kept as PATH_BASE + place, no new save field); server pays as before; first session; off by default
 	"collectionBonus", -- every cosmetic nobody pays Robux for (Winter Bells outfits and looks, CatPass free track outfits and looks) adds +0.4% rare cats, more at 3, 7 and 12 owned, inside the PerkRules caps; no item keeps its own buff (CollectionRules, PetService.perks, issue 2191)
 	"spaHearts", -- (issue 2187, Derek 2026-12-08) a small wooden heart sign at each spa's gate, beside its name sign, shows a heart picture and the spa's heart count; another player taps it once to like that spa (one like per player per spa, never their own, checked on the server; a repeat tap shows the filled heart and does nothing); no reward and never sold; the count and liker keys live in the owner's save (spaHearts) and no names or ids go to clients (SpaHeartRules, SpaHeartService, SpaHeartController; remotes LikeSpa and SpaHeartLiked); server and client; off by default
+	"hudQuick", -- (issue 2193, Derek 2026-12-08: "just like a quick menu on the left ... smaller buttons on the top of the screen just for claiming things"; "build this for now") the HUD becomes a quick menu of five pictures on the left with no boxes (Shop, Build, Cats, Helpers, Claim) and Quests, Daily and the gear as small pills in Roblox's top bar row; Pets, Supplies, the CatPass and the free cat are picture tabs of Cats, Shop, Quests and Claim (UI/WindowTabs); no More arrow, tray, Map button or round play gifts present (UI/HUD/SideButtons, UI/PlayGiftLadder, PlayGiftController); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1119,6 +1120,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	goalPath = true,
 	collectionBonus = true,
 	spaHearts = true,
+	hudQuick = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

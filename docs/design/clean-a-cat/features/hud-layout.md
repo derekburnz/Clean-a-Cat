@@ -41,3 +41,14 @@ Takeaways from those pictures, with suggested follow-up issues: shared folder `w
 - New: the Claim card (play gifts and free cat) and the Daily window (check-in and advent), each claim still checked
   by its own server code; CatPass as a Quests tab, Profile as a Settings tab, Supplies as a Shop tab.
 - Build behind one switch, off by default, with today's grid and tray kept as the rollback.
+
+## As built (switch `hudQuick`)
+- `UI/HUD/SideButtons.luau`: each button's `quick` place ("left", "top", "ad" or none), the Claim button (play gifts
+  card), the pills in their own ScreenGui at `GuiService.TopbarInset`'s right end. Short screens put the five pictures
+  3 across so they stay above the thumbstick.
+- `UI/WindowTabs.luau`: picture tabs in an open window's title band. A later window joins a group with one line in
+  `UI/init.luau`: the advent calendar (PR 2224) `WindowTabs.add("Checkin", "Advent", "Calendar", shown)`, Profile
+  (2192) `WindowTabs.add("Settings", "Profile", "Star", shown)`. Until then Daily is the check-in card and the gear
+  is Settings.
+- The Map button is simply not placed with `hudQuick` on; the town map card's work (PR 2168, issues 2163, 2166,
+  2125) is for the coordinator to close, and `townMap` can go off on dev with the flags workflow.
