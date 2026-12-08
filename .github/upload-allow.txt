@@ -747,3 +747,4 @@ e903bd9eb73fb300249af334be983174b580ab156f3c8b9bb0aeb69444b0cc9a  assets/clean-a
 c66faea248a926986054eb08eca45a1ffa4b38c59cc05ef9f1ff3779f722b63b  assets/clean-a-cat/ui/icons/badges/CleanACat_UI_Badge_FirstCustomer.png
 ded99faf8c12dafcdeb150cc575134b63a181b36368a819b5f71ddea10f74ddf  assets/clean-a-cat/ui/icons/badges/CleanACat_UI_Badge_SpaTier3.png
 796a83b599b7491b20df0c9cf25109b6f1c429001e7bc08abe06ddff0f3ec5db  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_Home.png
+11cf9d41c223851d53a8d43f062bdef8fe8c6cc9782287fe1a60009148dec9c8  assets/clean-a-cat/ui/icons/badges/CleanACat_UI_Badge_HotelOpen.png

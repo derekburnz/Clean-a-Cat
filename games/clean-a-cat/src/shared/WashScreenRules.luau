@@ -145,6 +145,86 @@ function WashScreenRules.frontFrom(
 		+ Vector3.yAxis * (distance * math.sin(pitch))
 end
 
+-- (switch hintOnCat, issue 2105, Derek 2026-12-08: the wash hints did not sit on the part of the cat each step works
+-- on) The show-how finger (UI/HUD/ShowHow) used the cat's middle from the last touch, or a fixed spot over the tub,
+-- so on a big cat, a turned cat or a later station it rubbed the tub or the air. With the switch on it is aimed each
+-- frame at a point on the cat, read from his model (ScrubController.hintSpot), so it stays there as he turns and the
+-- camera moves. Each hand step has its body area:
+--   scrub   "mud"   the mud patch left that faces the camera most (the one the sponge can reach)
+--   lather  "body"  the middle of his body, the fur the soap coats
+--   rinse   "foam"  the foam puff left that faces the camera most, else his body
+--   brush   "back"  a little over his middle, so the strokes run down his back (the brush dries him too)
+-- None of them is ever on his face: a point within FACE_CLEAR of his head is moved out to that distance. The claws
+-- and the bow keep their own spots (ScrubController.nextClaw, .nextBow), and the photo taps the camera.
+WashScreenRules.HINT_FLAG = "hintOnCat"
+WashScreenRules.HINT_AREA = table.freeze({
+	scrub = "mud",
+	lather = "body",
+	rinse = "foam",
+	brush = "back",
+}) :: { [string]: string }
+WashScreenRules.FACE_CLEAR = 1 -- studs kept between the hint and the middle of his head
+WashScreenRules.BACK_UP = 0.15 -- of his height: how far over his middle the brush's hint sits
+
+-- The body area of hand step `step` (PickToolRules' names), or nil for a step whose hint is not on the fur.
+function WashScreenRules.hintArea(step: string?): string?
+	if step == nil then
+		return nil
+	end
+	return WashScreenRules.HINT_AREA[step]
+end
+
+-- `point` moved out to FACE_CLEAR from `head` when it is closer; straight down from the head when the two are one.
+function WashScreenRules.offFace(point: Vector3, head: Vector3?): Vector3
+	if head == nil then
+		return point
+	end
+	local away = point - head
+	if away.Magnitude >= WashScreenRules.FACE_CLEAR then
+		return point
+	end
+	local way = if away.Magnitude > 0.01 then away.Unit else -Vector3.yAxis
+	return head + way * WashScreenRules.FACE_CLEAR
+end
+
+-- Where on the cat the hint for hand step `step` sits, in the world. `spots` are the step's marks still left (the mud
+-- patches for the scrub, the foam puffs for the rinse), `middle` and `height` his box's middle and height, `head` his
+-- head's middle, `toCamera` the way from his middle to the camera. nil for a step with no body area.
+function WashScreenRules.hintAnchor(
+	step: string?,
+	spots: { Vector3 },
+	middle: Vector3,
+	height: number,
+	head: Vector3?,
+	toCamera: Vector3
+): Vector3?
+	local area = WashScreenRules.hintArea(step)
+	if area == nil then
+		return nil
+	end
+	if area == "mud" or area == "foam" then
+		-- the mark most turned to the camera, skipping any on his face while another is left
+		local look = if toCamera.Magnitude > 0.01 then toCamera.Unit else Vector3.zero
+		local best: Vector3? = nil
+		local bestScore = -math.huge
+		for _, spot in spots do
+			local out = spot - middle
+			local score = if out.Magnitude > 0.01 then out.Unit:Dot(look) else 1
+			if head and (spot - head).Magnitude < WashScreenRules.FACE_CLEAR then
+				score -= 10
+			end
+			if score > bestScore then
+				best, bestScore = spot, score
+			end
+		end
+		if best then
+			return WashScreenRules.offFace(best, head)
+		end
+	end
+	local lift = if area == "back" then WashScreenRules.BACK_UP * height else 0
+	return WashScreenRules.offFace(middle + Vector3.yAxis * lift, head)
+end
+
 -- Is the wash screen on, given the switch reader?
 function WashScreenRules.on(isOn: (string) -> boolean): boolean
 	return isOn(WashScreenRules.FLAG)

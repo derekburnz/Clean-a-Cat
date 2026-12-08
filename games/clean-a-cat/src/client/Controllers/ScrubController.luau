@@ -2650,6 +2650,50 @@ function ScrubController.nextBow(): (Vector3?, Vector3?)
 	return pick.Position, goal or cat.bow.Position
 end
 
+-- (hintOnCat, issue 2105) For the shared hint: the point on the cat the hand step under way works on, in the world,
+-- read from his model now (WashScreenRules.hintAnchor): the mud or foam left that faces the camera, else his body.
+-- nil when no cat is in the view, or the step's hint is not on the fur (the claws, the bow, the photo).
+function ScrubController.hintSpot(): Vector3?
+	local v = visit
+	local cat = if v then v.cat else nil
+	if v == nil or cat == nil or v.steppedOut or cat.model.Parent == nil then
+		return nil
+	end
+	local rules = require(Shared:WaitForChild("WashScreenRules"))
+	local step = ScrubController.handStep(v)
+	local area = rules.hintArea(step)
+	if area == nil then
+		return nil
+	end
+	local spots: { Vector3 } = {}
+	if area == "mud" then
+		for index, piece in cat.mud do
+			if not v.scrub.cleared[index] then
+				local part = piece.parts[1]
+				table.insert(spots, if part and part.Parent then part.Position else piece.position)
+			end
+		end
+	elseif area == "foam" then
+		for _, puff in v.suds do
+			if not v.popped[puff] and puff.Parent then
+				table.insert(spots, puff:GetPivot().Position)
+			end
+		end
+	end
+	local box, size = cat.model:GetBoundingBox()
+	local camera = Workspace.CurrentCamera
+	local toCamera = if camera then camera.CFrame.Position - box.Position else Vector3.zero
+	local head = cat.head
+	return rules.hintAnchor(
+		step,
+		spots,
+		box.Position,
+		size.Y,
+		if head and head.Parent then head.Position else nil,
+		toCamera
+	)
+end
+
 -- A later step's switch went off mid-visit (the rollback, Review-QA on #267): the step is dropped at once. Its suds or
 -- long claws go, the bar loses it, and a cat at that station moves on to the next step, or back to the tub and the
 -- bows. A step still to come is just taken out.
