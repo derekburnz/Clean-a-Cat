@@ -81,7 +81,7 @@ local ROWS: { RowSpec } = {
 local RARE_FLAG = "rareShout" -- RareShoutRules.FLAG: the Rare finds row (issue 2057)
 local ROW_CARDS_FLAG = "menuContrast3" -- each row on a white card (issue 1096, UI/ButtonInk)
 local SHORT_FIRST_COLUMN = 3 -- rows in the left column on a short screen
-local TIGHT_ROW = 54 -- design px: the least a row gets when a short screen's column holds more (switch 44, words 47)
+local TIGHT_ROW = 59 -- design px: the least a row gets when a short screen's column holds more (44 real px to tap at 0.75)
 -- switch settingsGrid (issue 1220, Derek 2026-11-29: "clean up the menu so you can see more at once maybe some stuff
 -- can go side by side"): two columns on every screen wide enough, the rows split evenly with a small gap between their
 -- cards, and Send feedback beside Reset my game in one row along the bottom, the way simulator settings menus lay out a
