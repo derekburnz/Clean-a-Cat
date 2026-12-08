@@ -289,8 +289,16 @@ return function()
 
 		it("finds the last step a once per save tab logged", function()
 			expect(TelemetryRules.lastLogged({}, "starter_v1", 5)).to.equal(0)
-			expect(TelemetryRules.lastLogged({ ["starter_v1:1"] = true, ["starter_v1:2"] = true }, "starter_v1", 5)).to.equal(2)
-			expect(TelemetryRules.lastLogged({ ["return_v1:4"] = true }, "starter_v1", 5)).to.equal(0)
+			expect(
+				TelemetryRules.lastLogged(
+					{ ["starter_v1:1"] = true, ["starter_v1:2"] = true },
+					"starter_v1",
+					5
+				)
+			).to.equal(2)
+			expect(TelemetryRules.lastLogged({ ["return_v1:4"] = true }, "starter_v1", 5)).to.equal(
+				0
+			)
 		end)
 	end)
 end

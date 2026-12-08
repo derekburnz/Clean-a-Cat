@@ -380,7 +380,8 @@ TelemetryRules.WASH_V2_STEPS = table.freeze({
 	"recap_closed", -- 10 the recap card closed (client)
 })
 -- The first step a client report may follow: foamed and rinsed only after the server's scrub, recap_closed after pay.
-local washV2After: { [string]: string } = { foamed = "scrubbed", rinsed = "scrubbed", recap_closed = "paid" }
+local washV2After: { [string]: string } =
+	{ foamed = "scrubbed", rinsed = "scrubbed", recap_closed = "paid" }
 TelemetryRules.WASH_V2_CLIENT_AFTER = table.freeze(washV2After)
 -- What the client may report for wash_v2 (ReportStep("wash_v2", detail)).
 TelemetryRules.WASH_V2_REPORTS = table.freeze({ "foamed", "rinsed", "recap_closed" })
@@ -420,7 +421,11 @@ function TelemetryRules.tabEntered(
 end
 
 -- (issue 2155) The highest step of a once per save tab this save has logged (0 for none), of `count` steps.
-function TelemetryRules.lastLogged(logged: { [string]: boolean }, funnel: string, count: number): number
+function TelemetryRules.lastLogged(
+	logged: { [string]: boolean },
+	funnel: string,
+	count: number
+): number
 	for step = count, 1, -1 do
 		if logged[`{funnel}:{step}`] == true then
 			return step

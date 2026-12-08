@@ -221,8 +221,11 @@ local function starterStep(player: Player, name: string)
 	if step == nil or save == nil then
 		return
 	end
-	local last =
-		TelemetryRules.lastLogged(save.funnel, TelemetryRules.STARTER, #TelemetryRules.STARTER_STEPS)
+	local last = TelemetryRules.lastLogged(
+		save.funnel,
+		TelemetryRules.STARTER,
+		#TelemetryRules.STARTER_STEPS
+	)
 	if step > 1 and not TelemetryRules.later(last, step) then
 		return
 	end
@@ -296,7 +299,14 @@ local function checkReturn(player: Player)
 		for name, days in TelemetryRules.RETURN_DAYS do
 			local step = table.find(tab.steps, name)
 			if offset == days and step then
-				Telemetry.tabOnce(player, tab.flag, tab.funnel, tab.steps, step, { deviceOf(player) })
+				Telemetry.tabOnce(
+					player,
+					tab.flag,
+					tab.funnel,
+					tab.steps,
+					step,
+					{ deviceOf(player) }
+				)
 			end
 		end
 	end
