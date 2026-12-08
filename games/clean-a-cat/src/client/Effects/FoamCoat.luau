@@ -1,0 +1,716 @@
+--!strict
+-- FoamCoat: the Foam up step as a thick lather coat all over the cat (switch foamCoat, issue 2075). Derek, 2026-12-08:
+-- "change the foam in our game to work more like this, not over face, lots all over, can see fur under a little bit".
+-- Before, the step's foam was ScrubController's 14 puffs (PH_Suds) dropped at the rub spot, which read as bubbles
+-- growing on top of the cat and its face.
+--
+-- With the switch on, a cat that carries Model-Agent's lather areas (twelve Models with LatherArea and LatherOrder,
+-- PR 2083: backs, rumps, haunches, chest, front legs, a cap behind the face and a tail tuft) gets a coat of many
+-- small white clumps laid over those areas' outer faces, close enough to overlap into lumpy foam, with a few gaps
+-- left so a little fur shows. The areas themselves are flat slices, so they stay hidden and only carry the clumps
+-- (no new model needed). Nothing is laid on the head's front: the head (ears and face) is a no-go box for every area
+-- but the cap, and the cap keeps to its top face, inset so no clump hangs over the brow.
+--
+--   lather   the puffs still come as the player rubs (they are the step's bar), but stay hidden; each new one pops
+--            in clumps round where it landed first and then the next areas in LatherOrder, so the coat spreads from
+--            the soap over the whole body and is full when the bar is (BathFoamy shows any left)
+--   bubbles  a tiny bubble drifts up from the coat now and then and pops, at most BUBBLES at once (phones too);
+--            none with Reduced Motion
+--   rinse    each puff the rinse pops (SudsPopped) washes the coat down to the share of puffs left, the highest
+--            clumps first, the ones nearest the water before others at the same height, so it clears top to bottom;
+--            the shake at the end and the photo clear what is left
+--
+-- A cat without the areas (Suds the kitten, a placeholder) keeps the old puffs. Client only and cosmetic: the clumps
+-- never collide, catch a ray or touch, live in one Workspace folder (not in the cat, so its box never changes) and
+-- are welded to the area slabs, so they turn with the cat. Only the client's own puffs are hidden; their count and
+-- the rinse stay ScrubController's.
+--
+--   FoamCoat.on() -> boolean
+--   FoamCoat.fits(cat) -> boolean                 the cat has lather areas (the old foam stays off for it)
+--   FoamCoat.start(cat)                           the Foam up step started (BathStart): watch for its puffs
+--   FoamCoat.full(cat)                            he is covered (BathFoamy): every clump left pops in
+--   FoamCoat.popped(cat, at, left)                one puff rinsed off (SudsPopped)
+--   FoamCoat.clear(cat, now?)                     the shake or the end: the coat goes top first; `now`: this frame
+--   FoamCoat.cells(length, spacing) -> number     pure: clumps along one side of a face
+--   FoamCoat.shownFor(puffs, total) -> number     pure: clumps shown once `puffs` of PUFFS puffs are on
+--   FoamCoat.keptFor(left, peak, total) -> number pure: clumps kept once the rinse leaves `left` of `peak` puffs
+--   FoamCoat.washScore(height, gap) -> number     pure: the rinse takes the highest score first
+--   FoamCoat.cascade(heights) -> { number }       pure: each clump's delay when the coat goes top first
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+local FoamCoat = {}
+
+FoamCoat.FLAG = "foamCoat"
+FoamCoat.ORDER = "LatherOrder" -- the area Models' attribute (1 to 12, the growing order)
+FoamCoat.AREA = "LatherArea" -- "Cap", "Tuft", "LegL", ... on the same Models
+FoamCoat.PUFFS = 14 -- ScrubController's LATHER.count: the puffs that fill the Foam up bar
+FoamCoat.PUFF_NAME = "^PH_Suds%d+$"
+-- Spacing between clumps, as a share of the cat's width, by device tier; a clump is ROUND times that across, so
+-- neighbours overlap into lumps. KEEP of the grid gets a clump, so a few gaps show fur.
+FoamCoat.SPACING = table.freeze({ low = 0.27, high = 0.2 })
+FoamCoat.ROUND = table.freeze({ 1.05, 1.6 })
+FoamCoat.KEEP = 0.84
+FoamCoat.LUMP = table.freeze({ low = 0, high = 0.5 }) -- chance a clump gets a second, smaller ball on its side
+FoamCoat.MAX = table.freeze({ low = 110, high = 260 }) -- clump parts on one cat at most
+FoamCoat.CAP_SIZE = 0.7 -- cap clumps are smaller, so the head keeps its shape
+FoamCoat.NEAR = 0.6 -- share of each new puff's clumps that pop in round it; the rest follow LatherOrder
+FoamCoat.CASCADE = 0.45 -- seconds the shake's clear takes from the top clump to the lowest
+FoamCoat.BUBBLES = 6
+FoamCoat.BUBBLE_EVERY = 0.4
+FoamCoat.BUBBLE_SECONDS = 1.2
+local FOLDER = "CleanACat_Fx_FoamCoat"
+local CLUMP_NAME = "CleanACat_Fx_FoamClump" -- the CleanACat_Fx prefix: the wash screen counts it as a wash effect
+local BUBBLE_NAME = "CleanACat_Fx_LatherBubble"
+local WHITE = Color3.fromRGB(255, 255, 255)
+local SHADE = Color3.fromRGB(236, 243, 252) -- a few clumps a hair blue, so the foam has some depth
+local POP_SECONDS = 0.18
+local WASH_SECONDS = 0.3
+
+function FoamCoat.on(): boolean
+	return LiveFlags.isOn(FoamCoat.FLAG)
+end
+
+function FoamCoat.cells(length: number, spacing: number): number
+	if spacing <= 0 then
+		return 1
+	end
+	return math.max(1, math.floor(length / spacing + 0.5))
+end
+
+function FoamCoat.shownFor(puffs: number, total: number): number
+	return math.ceil(math.clamp(puffs / FoamCoat.PUFFS, 0, 1) * total)
+end
+
+function FoamCoat.keptFor(left: number, peak: number, total: number): number
+	if peak <= 0 then
+		return 0
+	end
+	return math.floor(math.clamp(left / peak, 0, 1) * total)
+end
+
+function FoamCoat.washScore(height: number, gap: number): number
+	return height - 0.5 * gap
+end
+
+function FoamCoat.cascade(heights: { number }): { number }
+	local top, low = -math.huge, math.huge
+	for _, y in heights do
+		top = math.max(top, y)
+		low = math.min(low, y)
+	end
+	local span = top - low
+	local out: { number } = {}
+	for i, y in heights do
+		out[i] = if span > 1e-6 then (top - y) / span * FoamCoat.CASCADE else 0
+	end
+	return out
+end
+
+type Ball = { at: CFrame, size: number } -- in the slab's own space
+type Spot = { slab: BasePart, order: number, balls: { Ball }, parts: { BasePart }, shown: boolean }
+type Coat = {
+	spots: { Spot },
+	shown: number,
+	seen: number, -- puffs seen this step
+	peak: number,
+	width: number,
+	bubbles: number,
+	bubbling: boolean,
+	links: { RBXScriptConnection },
+	watch: RBXScriptConnection?,
+}
+local coats: { [Model]: Coat } = {}
+local fitsCache: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function effects(): any
+	return require(script.Parent) :: any -- here, not at load, so the specs can require this module
+end
+
+local function folder(): Folder
+	local found = Workspace:FindFirstChild(FOLDER)
+	if found and found:IsA("Folder") then
+		return found :: Folder
+	end
+	local made = Instance.new("Folder")
+	made.Name = FOLDER
+	made.Parent = Workspace
+	return made
+end
+
+local function areaModels(cat: Model): { Model }
+	local list: { Model } = {}
+	for _, d in cat:GetDescendants() do
+		if d:IsA("Model") and type(d:GetAttribute(FoamCoat.ORDER)) == "number" then
+			table.insert(list, d :: Model)
+		end
+	end
+	return list
+end
+
+function FoamCoat.fits(cat: Model): boolean
+	local known = fitsCache[cat]
+	if known == nil then
+		known = #areaModels(cat) > 0
+		fitsCache[cat] = known
+	end
+	return known == true
+end
+
+-- The area's slab: its biggest box part (the round sud beside it stays hidden).
+local function slabOf(area: Model): BasePart?
+	local best: BasePart? = nil
+	local most = 0
+	for _, d in area:GetChildren() do
+		if d:IsA("Part") and (d :: Part).Shape == Enum.PartType.Ball then
+			continue
+		end
+		if d:IsA("BasePart") then
+			local part = d :: BasePart
+			local volume = part.Size.X * part.Size.Y * part.Size.Z
+			if volume > most then
+				best, most = part, volume
+			end
+		end
+	end
+	return best
+end
+
+type Box = { cf: CFrame, half: Vector3 }
+
+local function boxOf(part: BasePart, grow: number): Box
+	return { cf = part.CFrame, half = part.Size / 2 + Vector3.one * grow }
+end
+
+-- How far `point` is outside `box` (0 inside).
+local function outside(box: Box, point: Vector3): number
+	local p = box.cf:PointToObjectSpace(point)
+	local h = box.half
+	local d = Vector3.new(
+		math.max(math.abs(p.X) - h.X, 0),
+		math.max(math.abs(p.Y) - h.Y, 0),
+		math.max(math.abs(p.Z) - h.Z, 0)
+	)
+	return d.Magnitude
+end
+
+local function inArea(part: Instance, cat: Model): boolean
+	local at = part.Parent
+	while at and at ~= cat do
+		if at:IsA("Model") and type(at:GetAttribute(FoamCoat.ORDER)) == "number" then
+			return true
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+-- The head's own parts (ears and face included): no clump but the cap's may touch them.
+local function headBoxes(cat: Model): { Box }
+	local list: { Box } = {}
+	for _, d in cat:GetDescendants() do
+		if d:IsA("Model") and string.match(d.Name, "_Head$") then
+			for _, p in d:GetDescendants() do
+				if p:IsA("BasePart") and not inArea(p, cat) then
+					table.insert(list, boxOf(p :: BasePart, 0.03))
+				end
+			end
+		end
+	end
+	return list
+end
+
+local FACES = table.freeze({
+	Vector3.new(1, 0, 0),
+	Vector3.new(-1, 0, 0),
+	Vector3.new(0, 1, 0),
+	Vector3.new(0, -1, 0),
+	Vector3.new(0, 0, 1),
+	Vector3.new(0, 0, -1),
+})
+
+-- Whether a slab face (world normal `n`) faces out of the cat. Bottoms never; the cap only its top; legs and the
+-- tuft every side; the body's slabs their top and the sides facing away from the body's middle.
+local function facesOut(kind: string, n: Vector3, fromMiddle: Vector3): boolean
+	if n.Y < -0.5 then
+		return false
+	elseif kind == "Cap" then
+		return n.Y > 0.7
+	elseif kind == "Tuft" or kind == "Leg" then
+		return true
+	end
+	return n.Y > 0.7 or n:Dot(fromMiddle) > 1e-3
+end
+
+local function layout(cat: Model): { Spot }
+	local tier = effects().tier()
+	local high = tier ~= "low"
+	local size = cat:GetExtentsSize()
+	local width = math.min(size.X, size.Z)
+	local spacing = width * (if high then FoamCoat.SPACING.high else FoamCoat.SPACING.low)
+	local lump = if high then FoamCoat.LUMP.high else FoamCoat.LUMP.low
+	local rng = Random.new()
+	local areas = areaModels(cat)
+	local slabs: { [Model]: BasePart } = {}
+	local middle = Vector3.zero
+	local bodyCount = 0
+	for _, area in areas do
+		local slab = slabOf(area)
+		if slab then
+			slabs[area] = slab
+			if area.Parent == cat then
+				middle += slab.Position
+				bodyCount += 1
+			end
+		end
+	end
+	middle = if bodyCount > 0 then middle / bodyCount else cat:GetPivot().Position
+	local others: { [BasePart]: Box } = {}
+	for _, slab in slabs do
+		others[slab] = boxOf(slab, -0.04) -- a little inside, so clumps on a shared edge stay
+	end
+	local head = headBoxes(cat)
+	local spots: { Spot } = {}
+	for area, slab in slabs do
+		local name = area:GetAttribute(FoamCoat.AREA)
+		local kind = if name == "Cap"
+			then "Cap"
+			elseif name == "Tuft" then "Tuft"
+			elseif type(name) == "string" and string.sub(name, 1, 3) == "Leg" then "Leg"
+			else "Body"
+		local order = area:GetAttribute(FoamCoat.ORDER) :: number
+		local fromMiddle = slab.Position - middle
+		fromMiddle = Vector3.new(fromMiddle.X, 0, fromMiddle.Z)
+		local scale = if kind == "Cap" then FoamCoat.CAP_SIZE else 1
+		for _, axis in FACES do
+			local n = slab.CFrame:VectorToWorldSpace(axis)
+			if not facesOut(kind, n, fromMiddle) then
+				continue
+			end
+			-- the face's two sides, in the slab's space
+			local u = if math.abs(axis.X) > 0.5 then Vector3.new(0, 1, 0) else Vector3.new(1, 0, 0)
+			local v = axis:Cross(u)
+			local half = slab.Size / 2
+			local reachU = math.abs(u:Dot(half))
+			local reachV = math.abs(v:Dot(half))
+			local depth = math.abs(axis:Dot(half))
+			local step = spacing * scale
+			local nu = FoamCoat.cells(reachU * 2, step)
+			local nv = FoamCoat.cells(reachV * 2, step)
+			for i = 1, nu do
+				for j = 1, nv do
+					if rng:NextNumber() > FoamCoat.KEEP then
+						continue -- a gap: fur shows here
+					end
+					local r = step * rng:NextNumber(FoamCoat.ROUND[1], FoamCoat.ROUND[2]) / 2
+					-- (the cap) inset, so no clump hangs over the brow or an ear's edge
+					local insetU = if kind == "Cap" then math.min(r, reachU * 0.5) else 0
+					local insetV = if kind == "Cap" then math.min(r, reachV * 0.5) else 0
+					local a = ((i - 0.5) / nu * 2 - 1) * (reachU - insetU)
+						+ rng:NextNumber(-0.3, 0.3) * step
+					local b = ((j - 0.5) / nv * 2 - 1) * (reachV - insetV)
+						+ rng:NextNumber(-0.3, 0.3) * step
+					a = math.clamp(a, -(reachU - insetU), reachU - insetU)
+					b = math.clamp(b, -(reachV - insetV), reachV - insetV)
+					local here = u * a + v * b + axis * (depth + r * 0.15)
+					local world = slab.CFrame:PointToWorldSpace(here)
+					local clear = true
+					for other, box in others do
+						if other ~= slab and outside(box, world) <= 0 then
+							clear = false -- under another area's coat: it would never be seen
+							break
+						end
+					end
+					if clear and kind ~= "Cap" then
+						for _, box in head do
+							if outside(box, world) < r then
+								clear = false -- over the face or the ears
+								break
+							end
+						end
+					end
+					if not clear then
+						continue
+					end
+					local balls: { Ball } = { { at = CFrame.new(here), size = r * 2 } }
+					if rng:NextNumber() < lump then
+						local side = (u * rng:NextNumber(-1, 1) + v * rng:NextNumber(-1, 1))
+						side = if side.Magnitude > 1e-3 then side.Unit else u
+						local small = r * rng:NextNumber(0.55, 0.8)
+						local at = here + side * r * 0.7 + axis * r * 0.25
+						table.insert(balls, { at = CFrame.new(at), size = small * 2 })
+					end
+					table.insert(spots, { slab = slab, order = order, balls = balls, parts = {}, shown = false })
+				end
+			end
+		end
+	end
+	-- the phone budget: drop clumps at random until the parts fit
+	local max = if high then FoamCoat.MAX.high else FoamCoat.MAX.low
+	local parts = 0
+	for _, spot in spots do
+		parts += #spot.balls
+	end
+	while parts > max and #spots > 0 do
+		local gone = table.remove(spots, rng:NextInteger(1, #spots)) :: Spot
+		parts -= #gone.balls
+	end
+	return spots
+end
+
+local function spotAt(spot: Spot): Vector3
+	return spot.slab.CFrame:PointToWorldSpace(spot.balls[1].at.Position)
+end
+
+local function show(spot: Spot, delay: number)
+	if spot.shown then
+		return
+	end
+	spot.shown = true
+	local function pop()
+		if not spot.shown or spot.slab.Parent == nil then
+			return
+		end
+		local holder = folder()
+		for _, ball in spot.balls do
+			local part = Instance.new("Part")
+			part.Name = CLUMP_NAME
+			part.Shape = Enum.PartType.Ball
+			part.Material = Enum.Material.SmoothPlastic
+			part.Color = if math.random() < 0.75 then WHITE else SHADE
+			part.CastShadow = false
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.Massless = true
+			part.Anchored = false
+			part.Size = Vector3.one * ball.size * 0.2
+			part.CFrame = spot.slab.CFrame * ball.at
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = spot.slab
+			weld.Part1 = part
+			weld.Parent = part
+			part.Parent = holder
+			table.insert(spot.parts, part)
+			TweenService:Create(
+				part,
+				TweenInfo.new(POP_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Size = Vector3.one * ball.size }
+			):Play()
+		end
+	end
+	if delay > 0 then
+		task.delay(delay, pop)
+	else
+		pop()
+	end
+end
+
+local function wash(spot: Spot, delay: number, now: boolean?)
+	if not spot.shown then
+		return
+	end
+	spot.shown = false
+	local parts = spot.parts
+	spot.parts = {}
+	if now then
+		for _, part in parts do
+			part:Destroy()
+		end
+		return
+	end
+	task.delay(delay, function()
+		for _, part in parts do
+			if part.Parent then
+				local tween = TweenService:Create(
+					part,
+					TweenInfo.new(WASH_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					{ Size = part.Size * 0.3, Transparency = 1 }
+				)
+				tween.Completed:Connect(function()
+					part:Destroy()
+				end)
+				tween:Play()
+			end
+		end
+	end)
+end
+
+local function bubble(coat: Coat)
+	local list: { Spot } = {}
+	for _, spot in coat.spots do
+		if spot.shown and #spot.parts > 0 then
+			table.insert(list, spot)
+		end
+	end
+	if #list == 0 then
+		return
+	end
+	local from = spotAt(list[math.random(#list)])
+	local size = coat.width * (0.05 + math.random() * 0.05)
+	local ball = Instance.new("Part")
+	ball.Name = BUBBLE_NAME
+	ball.Shape = Enum.PartType.Ball
+	ball.Material = Enum.Material.Glass
+	ball.Color = Color3.fromRGB(235, 248, 255)
+	ball.Transparency = 0.4
+	ball.Size = Vector3.one * size
+	ball.Anchored = true
+	ball.CanCollide = false
+	ball.CanQuery = false
+	ball.CanTouch = false
+	ball.CastShadow = false
+	ball.CFrame = CFrame.new(from)
+	ball.Parent = folder()
+	coat.bubbles += 1
+	local drift = Vector3.new(
+		(math.random() - 0.5) * coat.width * 0.3,
+		coat.width * 0.7,
+		(math.random() - 0.5) * coat.width * 0.3
+	)
+	TweenService:Create(
+		ball,
+		TweenInfo.new(FoamCoat.BUBBLE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+		{ CFrame = CFrame.new(from + drift) }
+	):Play()
+	task.delay(FoamCoat.BUBBLE_SECONDS * 0.8, function()
+		if ball.Parent then
+			TweenService:Create(
+				ball,
+				TweenInfo.new(0.2),
+				{ Transparency = 1, Size = Vector3.one * size * 1.5 }
+			):Play()
+		end
+	end)
+	task.delay(FoamCoat.BUBBLE_SECONDS + 0.25, function()
+		ball:Destroy()
+		coat.bubbles = math.max(coat.bubbles - 1, 0)
+	end)
+end
+
+-- One bubble each BUBBLE_EVERY while the coat is on, at most BUBBLES at once; none with Reduced Motion.
+local function bubbling(cat: Model, coat: Coat)
+	if coat.bubbling then
+		return
+	end
+	coat.bubbling = true
+	local function tick()
+		if coats[cat] ~= coat or coat.shown <= 0 then
+			coat.bubbling = false
+			return
+		end
+		if coat.bubbles < FoamCoat.BUBBLES and not effects().reducedMotion() then
+			bubble(coat)
+		end
+		task.delay(FoamCoat.BUBBLE_EVERY, tick)
+	end
+	task.delay(FoamCoat.BUBBLE_EVERY, tick)
+end
+
+local function hidePuff(puff: Instance)
+	for _, d in puff:GetDescendants() do
+		if d:IsA("BasePart") then
+			(d :: BasePart).Transparency = 1
+		elseif d:IsA("Decal") then
+			(d :: Decal).Transparency = 1
+		end
+	end
+	if puff:IsA("BasePart") then
+		puff.Transparency = 1
+	end
+end
+
+-- A new puff landed at `at`: clumps round it first, then the next areas in LatherOrder, up to the bar's share.
+local function grow(cat: Model, coat: Coat, at: Vector3)
+	coat.seen += 1
+	coat.peak = math.max(coat.peak, coat.seen)
+	local want = FoamCoat.shownFor(coat.seen, #coat.spots)
+	local need = want - coat.shown
+	if need <= 0 then
+		return
+	end
+	local hidden: { Spot } = {}
+	for _, spot in coat.spots do
+		if not spot.shown then
+			table.insert(hidden, spot)
+		end
+	end
+	local near = math.min(math.ceil(need * FoamCoat.NEAR), #hidden)
+	local gaps: { [Spot]: number } = {}
+	for _, spot in hidden do
+		gaps[spot] = (spotAt(spot) - at).Magnitude
+	end
+	table.sort(hidden, function(a: Spot, b: Spot): boolean
+		return gaps[a] < gaps[b]
+	end)
+	local delay = 0
+	for i = 1, near do
+		show(hidden[i], delay)
+		delay += 0.012
+		coat.shown += 1
+	end
+	local rest: { Spot } = {}
+	for i = near + 1, #hidden do
+		table.insert(rest, hidden[i])
+	end
+	table.sort(rest, function(a: Spot, b: Spot): boolean
+		return a.order < b.order
+	end)
+	for i = 1, math.min(need - near, #rest) do
+		show(rest[i], delay)
+		delay += 0.012
+		coat.shown += 1
+	end
+	bubbling(cat, coat)
+end
+
+local function forget(cat: Model)
+	local coat = coats[cat]
+	coats[cat] = nil
+	if coat == nil then
+		return
+	end
+	if coat.watch then
+		coat.watch:Disconnect()
+	end
+	for _, link in coat.links do
+		link:Disconnect()
+	end
+	for _, spot in coat.spots do
+		wash(spot, 0, true)
+	end
+end
+
+function FoamCoat.start(cat: Model)
+	if not FoamCoat.on() or not FoamCoat.fits(cat) or not cat:IsDescendantOf(Workspace) then
+		return
+	end
+	forget(cat)
+	local size = cat:GetExtentsSize()
+	local coat: Coat = {
+		spots = layout(cat),
+		shown = 0,
+		seen = 0,
+		peak = 0,
+		width = math.min(size.X, size.Z),
+		bubbles = 0,
+		bubbling = false,
+		links = {},
+		watch = nil,
+	}
+	if #coat.spots == 0 then
+		return
+	end
+	coats[cat] = coat
+	table.insert(
+		coat.links,
+		cat.Destroying:Connect(function()
+			forget(cat)
+		end)
+	)
+	table.insert(
+		coat.links,
+		cat.AncestryChanged:Connect(function()
+			if not cat:IsDescendantOf(Workspace) then
+				forget(cat)
+			end
+		end)
+	)
+	local function puff(child: Instance)
+		if coats[cat] ~= coat or not string.match(child.Name, FoamCoat.PUFF_NAME) then
+			return
+		end
+		hidePuff(child)
+		local at = if child:IsA("Model")
+			then (child :: Model):GetPivot().Position
+			elseif child:IsA("BasePart") then (child :: BasePart).Position
+			else cat:GetPivot().Position
+		grow(cat, coat, at)
+	end
+	coat.watch = cat.ChildAdded:Connect(puff)
+	for _, child in cat:GetChildren() do
+		puff(child) -- the ring of puffs some baths put on before the step starts
+	end
+end
+
+function FoamCoat.full(cat: Model)
+	local coat = coats[cat]
+	if coat == nil then
+		return
+	end
+	local delay = 0
+	for _, spot in coat.spots do
+		if not spot.shown then
+			show(spot, delay)
+			delay += 0.008
+			coat.shown += 1
+		end
+	end
+	bubbling(cat, coat)
+end
+
+function FoamCoat.popped(cat: Model, at: Vector3, left: number)
+	local coat = coats[cat]
+	if coat == nil then
+		return
+	end
+	local keep = FoamCoat.keptFor(left, coat.peak, #coat.spots)
+	if coat.shown <= keep then
+		return
+	end
+	local shown: { Spot } = {}
+	local scores: { [Spot]: number } = {}
+	for _, spot in coat.spots do
+		if spot.shown then
+			table.insert(shown, spot)
+			local p = spotAt(spot)
+			local gap = Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude
+			scores[spot] = FoamCoat.washScore(p.Y, gap)
+		end
+	end
+	table.sort(shown, function(a: Spot, b: Spot): boolean
+		return scores[a] > scores[b]
+	end)
+	local delay = 0
+	for i = 1, math.min(coat.shown - keep, #shown) do
+		wash(shown[i], delay)
+		delay += 0.01
+	end
+	coat.shown = keep
+end
+
+function FoamCoat.clear(cat: Model, now: boolean?)
+	local coat = coats[cat]
+	if coat == nil then
+		return
+	end
+	if now then
+		forget(cat)
+		return
+	end
+	local shown: { Spot } = {}
+	local heights: { number } = {}
+	for _, spot in coat.spots do
+		if spot.shown then
+			table.insert(shown, spot)
+			table.insert(heights, spotAt(spot).Y)
+		end
+	end
+	local delays = FoamCoat.cascade(heights)
+	for i, spot in shown do
+		wash(spot, delays[i])
+	end
+	coat.shown = 0
+	-- the watch and links go once the coat has washed off
+	task.delay(FoamCoat.CASCADE + WASH_SECONDS + 0.1, function()
+		if coats[cat] == coat and coat.shown == 0 then
+			forget(cat)
+		end
+	end)
+end
+
+return FoamCoat
