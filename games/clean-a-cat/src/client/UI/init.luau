@@ -976,6 +976,7 @@ end
 -- The pets window's pets and which helpers are hired (PetsWindowController).
 function UI.setPets(pets: { CrateRules.Pet }, hired: { [string]: boolean }, second: boolean?)
 	PetsWindow.set(pets, hired, second)
+	require(script:WaitForChild("IndexTabs")).setPets(pets) -- the Index's Pets tab (indexTabs, issue 2189)
 	HelpersWindow.setPets(pets) -- the pet box on each hired helper's row (switch helperPets, issue 929)
 end
 
@@ -1245,6 +1246,7 @@ end
 -- off), and the tap on one's tile: kind and item, "none" to take the kind off. CatPassController sends it on.
 function UI.setPassWear(wear: any)
 	CatPassWindow.setWear(wear)
+	require(script:WaitForChild("IndexTabs")).setWear(wear) -- the Index's Cosmetics tab (indexTabs, issue 2189)
 end
 
 function UI.onPassWear(fn: (kind: string, item: string) -> ())

@@ -6668,6 +6668,56 @@ table.insert(SCENES, {
 	end,
 })
 
+-- indexTabs (issue 2189): the Pets tab, with a few pets owned, then during the Winter Bells event on its Event chip.
+table.insert(SCENES, {
+	"IndexTabsPets",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("pets", true)
+		UI.setIndex(indexEntries(), {}, 2)
+		UI.setPets({
+			{ id = 1, kind = "Clover", star = 1 },
+			{ id = 2, kind = "Angler", star = 2 },
+			{ id = 3, kind = "Midas", star = 1 },
+		}, {}, false)
+		UI.open("CatIndex")
+		UI.showIndexTab("Pets", "Common", "Clover")
+	end,
+})
+table.insert(SCENES, {
+	"IndexTabsPetsEvent",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("pets", true)
+		workspace:SetAttribute("ChristmasOn", true)
+		UI.setIndex(indexEntries(), {}, 2)
+		UI.setPets({ { id = 1, kind = "Clover", star = 1 } }, {}, false)
+		UI.open("CatIndex")
+		UI.showIndexTab("Pets", nil, nil)
+	end,
+})
+-- indexTabs (issue 2189): the Cosmetics tab with two CatPass looks owned, during the Winter Bells event.
+table.insert(SCENES, {
+	"IndexTabsCosmetics",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		workspace:SetAttribute("ChristmasOn", true)
+		UI.setIndex(indexEntries(), {}, 2)
+		UI.setPassWear({ owned = { outfit = { "BowTie", "SantaHat" }, theme = { "Mint" } }, wear = {} })
+		UI.open("CatIndex")
+		UI.showIndexTab("Cosmetics", "Outfits", "outfit:BowTie")
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])

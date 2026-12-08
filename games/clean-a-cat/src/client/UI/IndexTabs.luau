@@ -4,6 +4,8 @@
 --
 --   IndexTabs.build(root)                     makes the window once and returns its layer (UI registers "IndexTabs")
 --   IndexTabs.set(entries, newCats, tier, rarer?)  the stamps IndexController holds, New! marks, star tier, Spa Sign share
+--   IndexTabs.setPets(pets)                   the player's pets (CrateRules.Pet list): the Pets tab counts their kinds
+--   IndexTabs.setWear(wear)                   the CatPass looks owned (PassWearRules.State or nil): the Cosmetics tab
 --   IndexTabs.setMilestones(rows, bonus)      the Index milestones (switch indexMilestones), as IndexMilestones.rows
 --   IndexTabs.onClaim(fn) / onClosed(fn)      fn(key) when a reached milestone's Claim is tapped; fn() on each close
 --   IndexTabs.show(tab, chip?, id?)           for the UI gate: a tab, a chip and a picked card
@@ -19,12 +21,16 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
 local IndexTabRules = require(Shared:WaitForChild("IndexTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -36,6 +42,8 @@ IndexTabs.WINDOW = "IndexTabs"
 local TAB_ON = Color3.fromHex("45226B")
 local NEW_PINK = Color3.fromHex("FF86CF")
 local EVENT = Color3.fromHex("FF8A3D") -- an event's section and outline
+local LOOK_FILL =
+	{ Outfits = Color3.fromHex("FF86CF"), ["Spa looks"] = Color3.fromHex("4FC3B5") } :: { [string]: Color3 }
 local UNKNOWN = Color3.fromHex("2B1B3D") -- a "?" card's face
 local UNKNOWN_MARK = Color3.fromHex("8C7AA3")
 local TRACK = Color3.fromHex("F7E9DA")
@@ -112,6 +120,8 @@ local newCats: { [string]: boolean } = {}
 local tier = 1
 local rarerShare: number? = nil
 local milestoneRows: { IndexMilestones.Row } = {}
+local ownedPets: { [string]: boolean } = {}
+local ownedLooks: { [string]: boolean } = {} -- "<kind>:<id>"
 local claimListeners: { (key: string) -> () } = {}
 local tab = IndexTabRules.CATS
 local chipPicked: string? = nil
@@ -174,16 +184,94 @@ local function edgeOf(rarity: string): Color3
 	return Kit.RARITY_RIM[rarity] or Kit.RARITY[rarity] or Kit.INK
 end
 
--- The page for the tab shown, with the chip asked for (or the tab's first).
-local function page(): IndexTabRules.Page
+-- The crates a player can get now, each with its chance list: the same lists the crate window shows before opening.
+local function cratesInPlay(): { IndexTabRules.CrateOdds }
+	local kinds = { "normal", CrateRules.ROYAL_KIND, "star" }
+	if LiveFlags.isOn(CrateRules.GIFT_FLAG) then
+		table.insert(kinds, CrateRules.GIFT_KIND)
+	end
+	if CrateRules.kindsOn() then
+		table.insert(kinds, CrateRules.GARDEN_KIND)
+	end
+	local out: { IndexTabRules.CrateOdds } = {}
+	for _, kind in kinds do
+		local name = if kind == "star" then "Star crate" else CrateRules.nameOf(kind)
+		table.insert(out, { name = name, odds = CrateRules.odds(kind) })
+	end
+	return out
+end
+
+-- The Winter Bells event's pets while it runs (the server sets the Workspace attribute), else nil.
+local function petEvent(): IndexTabRules.EventList?
+	if Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) ~= true then
+		return nil
+	end
+	local ids: { string } = {}
+	for _, item in ChristmasRules.ITEMS do
+		if item.kind == "pet" then
+			table.insert(ids, item.id)
+		end
+	end
+	return { title = "Winter Bells", ids = ids }
+end
+
+-- Every look the game has (PassWearRules.ITEMS), with where it comes from: the CatPass, or the Winter Bells shop.
+local function looks(): { IndexTabRules.Cosmetic }
+	local out: { IndexTabRules.Cosmetic } = {}
+	for _, kind in PassWearRules.KINDS do
+		for _, id in PassWearRules.ITEMS[kind] or {} do
+			local shop = ChristmasRules.itemOf(id)
+			local christmas = PassWearRules.isChristmas(kind, id)
+			table.insert(out, {
+				id = id,
+				kind = kind,
+				name = PassWearRules.NAMES[id] or id,
+				icon = if christmas
+					then `Bells{id}`
+					elseif kind == "theme" then `Theme{id}`
+					else `Outfit{id}`,
+				where = if christmas and shop
+					then `The Winter Bells shop, {shop.price} bells`
+					else "The CatPass: reach its level",
+				event = christmas,
+			})
+		end
+	end
+	return out
+end
+
+-- The page for tab `name` with chip `chip` (or the tab's first).
+local function pageOf(name: string, chip: string?): IndexTabRules.Page
+	if name == IndexTabRules.COSMETICS then
+		local event = petEvent()
+		return IndexTabRules.cosmeticPage(
+			ownedLooks,
+			chip,
+			looks(),
+			if event then event.title else nil
+		)
+	end
+	if name == IndexTabRules.PETS then
+		return IndexTabRules.petPage(
+			ownedPets,
+			chip,
+			cratesInPlay(),
+			CrateRules.rarityOf,
+			petEvent()
+		)
+	end
 	return IndexTabRules.catPage(
 		entries,
-		chipPicked,
+		chip,
 		newCats,
 		CatRules.roster(),
 		CatRules.specialCats(),
 		LiveFlags.isOn("specialVisitors")
 	)
+end
+
+local function page(): IndexTabRules.Page
+	return pageOf(tab, chipPicked)
 end
 
 local function itemOf(shown: IndexTabRules.Page, id: string?): IndexTabRules.Item?
@@ -245,7 +333,9 @@ local function drawChip(
 	_s: Sizes,
 	row: Frame
 )
-	local fill = Kit.RARITY[chip.key] or Kit.RARITY.Common
+	local fill = if chip.key == IndexTabRules.EVENT
+		then EVENT
+		else Kit.RARITY[chip.key] or LOOK_FILL[chip.key] or Kit.RARITY.Common
 	local button = Instance.new("TextButton")
 	button.Name = chip.key
 	button.Text = ""
@@ -373,7 +463,9 @@ local function drawCard(
 	tile.AnchorPoint = Vector2.new(0.5, 0)
 	tile.Position = UDim2.new(0.5, 0, 0, 8)
 	tile.Size = UDim2.fromOffset(s.tile, s.tile)
-	if item.found then
+	if item.found and item.icon then
+		Icons.draw(item.icon, tile)
+	elseif item.found then
 		Portraits.draw(item.id, item.rarity, tile)
 	else
 		local mark = words("Mark", tile, UNKNOWN_MARK, math.floor(s.tile * 0.7))
@@ -461,7 +553,9 @@ local function drawPanel(item: IndexTabRules.Item?, s: Sizes)
 		p.panelStamps.Text = ""
 		return
 	end
-	if item.found then
+	if item.found and item.icon then
+		Icons.draw(item.icon, p.panelTile)
+	elseif item.found then
 		Portraits.draw(item.id, item.rarity, p.panelTile)
 	else
 		local face = frame("Unknown", p.panelTile)
@@ -475,7 +569,9 @@ local function drawPanel(item: IndexTabRules.Item?, s: Sizes)
 		mark.Size = UDim2.fromScale(1, 1)
 		mark.Text = "?"
 	end
-	local detail = IndexTabRules.catDetail(item, tier, rarerShare)
+	local detail = if tab == IndexTabRules.CATS
+		then IndexTabRules.catDetail(item, tier, rarerShare)
+		else IndexTabRules.itemDetail(item, "pet") -- a cosmetic brings its own status line
 	p.panelTitle.Text = detail.title
 	p.panelStatus.Text = detail.status
 	p.panelStatus.TextColor3 = edgeOf(item.rarity):Lerp(Kit.INK, 0.35)
@@ -515,9 +611,8 @@ redraw = function()
 	p.topRow.Size = UDim2.new(1, 0, 0, rowH)
 	clear(p.tabsRow)
 	for order, name in IndexTabRules.TABS do
-		if name == IndexTabRules.CATS then
-			drawTab(name, shown.have, shown.total, order, s, p.tabsRow)
-		end
+		local counted = if name == tab then shown else pageOf(name, nil)
+		drawTab(name, counted.have, counted.total, order, s, p.tabsRow)
 	end
 	local tabsW = #IndexTabRules.TABS * (s.tabW + GAP)
 	p.tabsRow.Size = UDim2.fromOffset(tabsW, rowH)
@@ -574,6 +669,28 @@ function IndexTabs.set(
 	newCats = marks
 	tier = starTier
 	rarerShare = rarer
+	redraw()
+end
+
+function IndexTabs.setPets(pets: { CrateRules.Pet })
+	local kinds: { [string]: boolean } = {}
+	for _, pet in pets do
+		kinds[CrateRules.renamed(pet.kind)] = true
+	end
+	ownedPets = kinds
+	redraw()
+end
+
+function IndexTabs.setWear(wear: PassWearRules.State?)
+	local keys: { [string]: boolean } = {}
+	if wear then
+		for kind, ids in wear.owned do
+			for _, id in ids do
+				keys[`{kind}:{id}`] = true
+			end
+		end
+	end
+	ownedLooks = keys
 	redraw()
 end
 
