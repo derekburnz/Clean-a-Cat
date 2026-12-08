@@ -3,11 +3,12 @@
 --
 -- (switch tubLookFx, issue 1864) The tubs change material as the build menu's tub steps are bought (tin, wood,
 -- porcelain, marble, gold). The server sets the Player attribute TubLook and rebuilds the wash tub in the new material.
--- When the owner's TubLook changes, every tub in their plot gives a soft dust puff at its base, a ring of sparkles round
--- its rim in the new look's colour and the build chime, once the new tub is in place (a moment later, or as soon as
--- it arrives). Reduced Motion: the sparkle over the middle only.
+-- After the owner's TubLook changes, the server swaps the wash tub for the new material right before the next cat comes.
+-- Each tub that arrives in their plot from then on (within PENDING seconds) gives a soft dust puff at its base, a ring
+-- of sparkles round its rim in the new look's colour and the build chime; the old tub, swapped out, gets nothing.
+-- Reduced Motion: the sparkle over the middle only.
 --
--- (switch hotelPetZ, issue 2001) A pet asleep in a hotel room (a model with the attribute HotelPet, its kind) has a
+-- (switch hotelPetZ, issue 2001) A pet asleep in a hotel room (a model with the attribute HotelPet, the pet's id) has a
 -- small "z z Z" rising over it, the cats' sleep look, until the model goes.
 --
 -- Client only and cosmetic.
@@ -26,9 +27,9 @@ LaunchFx.TUB_FLAG = "tubLookFx"
 LaunchFx.PET_FLAG = "hotelPetZ"
 LaunchFx.LOOK_ATTRIBUTE = "TubLook" -- on the Player: the tubs' material
 LaunchFx.TUB_NAME = "CleanACat_Station_Tub"
-LaunchFx.PET_ATTRIBUTE = "HotelPet" -- on a sleeping pet's model in a hotel room: its kind
-LaunchFx.WAIT = 0.4 -- seconds after the change before the puff, for the rebuilt tub to land
-LaunchFx.LATEST = 3 -- seconds a newly built tub still gets the puff
+LaunchFx.PET_ATTRIBUTE = "HotelPet" -- on a sleeping pet's model in a hotel room: the pet's id
+LaunchFx.PENDING = 600 -- seconds after a look change that a tub arriving in the plot still gets the puff
+LaunchFx.AFTER = 2 -- seconds after the first new tub that others swapped with it still get theirs
 LaunchFx.RIM = 6 -- sparkles round the rim
 LaunchFx.Z_NAME = "CleanACat_PetZzz"
 LaunchFx.Z_COUNT = 3
@@ -82,6 +83,8 @@ function LaunchFx.start(isOn: (flag: string) -> boolean)
 			return
 		end
 		puffed[tub] = true
+		-- the tubs swapped together arrive within moments: after the first, the wait for more ends AFTER seconds on
+		lookAt = math.min(lookAt, os.clock() - LaunchFx.PENDING + LaunchFx.AFTER)
 		local colour = LaunchFx.colourOf(player:GetAttribute(LaunchFx.LOOK_ATTRIBUTE))
 		local box, size = tub:GetBoundingBox()
 		local top = box.Position + Vector3.new(0, size.Y / 2 + 0.3, 0)
@@ -111,21 +114,19 @@ function LaunchFx.start(isOn: (flag: string) -> boolean)
 		return out
 	end
 
+	-- the tubs standing when the look changes are the old material: only those that arrive after it get the puff
 	player:GetAttributeChangedSignal(LaunchFx.LOOK_ATTRIBUTE):Connect(function()
-		if not isOn(LaunchFx.TUB_FLAG) then
+		if not isOn(LaunchFx.TUB_FLAG) or player:GetAttribute(LaunchFx.LOOK_ATTRIBUTE) == nil then
 			return
 		end
 		lookAt = os.clock()
 		table.clear(puffed)
-		task.delay(LaunchFx.WAIT, function()
-			for _, tub in ownTubs() do
-				puff(tub)
-			end
-		end)
+		for _, tub in ownTubs() do
+			puffed[tub] = true
+		end
 	end)
-	-- a tub rebuilt after the first puff gets its own, while the change is fresh
 	Workspace.DescendantAdded:Connect(function(d: Instance)
-		if d.Name ~= LaunchFx.TUB_NAME or os.clock() - lookAt > LaunchFx.LATEST then
+		if d.Name ~= LaunchFx.TUB_NAME or os.clock() - lookAt > LaunchFx.PENDING then
 			return
 		end
 		task.defer(function()
@@ -205,7 +206,7 @@ function LaunchFx.start(isOn: (flag: string) -> boolean)
 	end
 
 	local function consider(d: Instance)
-		if d:IsA("Model") and type(d:GetAttribute(LaunchFx.PET_ATTRIBUTE)) == "string" then
+		if d:IsA("Model") and d:GetAttribute(LaunchFx.PET_ATTRIBUTE) ~= nil then
 			task.defer(addZ, d :: Model)
 		end
 	end
