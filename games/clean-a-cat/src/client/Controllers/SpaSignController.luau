@@ -6,6 +6,9 @@
 -- nothing new goes over the network: the owner of a plot is the player whose attribute SpaLayout.SLOT_ATTRIBUTE holds that slot. Display
 -- names are Roblox's own and already moderated, so they need no text filter; a name a player types (a later spa
 -- name) must go through TextService on the server before it is shown here. Behind the LiveFlags switch `spaSign`.
+-- (achievementTitles with achievements, issue 2184) The owner's worn title (Player attribute SpaTitle, a TitleRules
+-- key set by the server) takes the bottom line's place in its own colour; titles are our own fixed names, so they
+-- need no filter either.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -13,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TitleRules = require(Shared:WaitForChild("TitleRules"))
 
 local FLAG = "spaSign"
 local SIGN_NAME = "WindowSign" -- its entry name in SpaLayout.PROPS
@@ -43,6 +47,7 @@ local thumbnails: { [number]: string } = {} -- user id to the picture's content 
 local scaled: { [Model]: { scale: number, pivot: CFrame } } = {}
 
 local watched: { [Player]: RBXScriptConnection } = {}
+local titleWatched: { [Player]: RBXScriptConnection } = {}
 -- still listed while they leave; a strong table (a weak one on Instances can drop a player who still exists), each
 -- entry cleared once the leaver has gone
 local leaving: { [Player]: boolean } = {}
@@ -214,6 +219,19 @@ local function fitSign(plot: Model, on: boolean)
 	end
 end
 
+-- The owner's worn title, or nil with none or a switch off.
+local function titleOf(owner: Player?): TitleRules.Title?
+	if
+		owner == nil
+		or not LiveFlags.isOn(TitleRules.FLAG)
+		or not LiveFlags.isOn("achievements")
+	then
+		return nil
+	end
+	local key = owner:GetAttribute(TitleRules.ATTRIBUTE)
+	return if type(key) == "string" then TitleRules.get(key) else nil
+end
+
 local function draw(screen: BasePart, text: string, owner: Player?)
 	local existing = screen:FindFirstChild(GUI_NAME)
 	local found = if existing then existing:FindFirstChild("Name") else nil
@@ -238,6 +256,13 @@ local function draw(screen: BasePart, text: string, owner: Player?)
 	end
 	if label.Text ~= text then
 		label.Text = text
+	end
+	local bottom = (label.Parent :: Instance):FindFirstChild("Spa")
+	if bottom and bottom:IsA("TextLabel") then
+		local spa = bottom :: TextLabel
+		local title = titleOf(owner)
+		spa.Text = if title then title.name else SPA_TEXT
+		spa.TextColor3 = if title then Color3.fromHex(title.color) else INK
 	end
 	local made = screen:FindFirstChild(GUI_NAME)
 	if made and made:IsA("SurfaceGui") then
@@ -278,6 +303,8 @@ local function watch(player: Player)
 	if existing == nil then
 		watched[player] =
 			player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(refresh)
+		titleWatched[player] =
+			player:GetAttributeChangedSignal(TitleRules.ATTRIBUTE):Connect(refresh)
 	end
 	refresh()
 end
@@ -289,6 +316,8 @@ function SpaSignController.Init(_controllers: { [string]: any }) end
 function SpaSignController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FACE_FLAG)
+		:Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TitleRules.FLAG)
 		:Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(refresh)
 	-- The street can reach this client a moment after the attribute that says it is placed, and a plot rebuilt or
@@ -327,6 +356,11 @@ function SpaSignController.Start()
 		watched[player] = nil
 		if connection then
 			connection:Disconnect()
+		end
+		local titleConnection: RBXScriptConnection? = titleWatched[player]
+		titleWatched[player] = nil
+		if titleConnection then
+			titleConnection:Disconnect()
 		end
 		refresh() -- the leaver's sign goes back to the empty text
 		task.delay(LEAVING_KEEP, function()

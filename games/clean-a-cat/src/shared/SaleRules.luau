@@ -36,6 +36,9 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 	CrateFive = 199,
 	StarterPack = 199,
 	CatPass1 = 199, -- the CatPass paid track, season 1 (Derek, 2026-12-06; issue 1883)
+	GachaOne = 49, -- (issue 2194) snow globe rolls x1, x5 and x10, event-gacha spec; Derek may change them
+	GachaFive = 229,
+	GachaTen = 449,
 }) :: { [string]: number }
 
 -- The sale price of a regular price: half, rounded down, at least 1 Robux.

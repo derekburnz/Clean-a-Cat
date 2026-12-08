@@ -50,6 +50,10 @@ export type Owned = {
 	readyBuilds: { [string]: number }?,
 	pets: { { star: number, slot: string? } },
 	indexClaims: { [string]: boolean },
+	-- (goalPath) read by the path's own state steps; a save has them all, a test may leave them out
+	expansionUnlocked: boolean?,
+	checkin: { lastDay: number?, days: number? }?,
+	playGifts: { got: number? }?,
 }
 
 type IsOn = (flag: string) -> boolean
@@ -104,6 +108,70 @@ GuideRules.MORE_STEP = 50 -- each one after it asks this many more
 GuideRules.MORE_MOST = 500
 GuideRules.MORE_PAY = 2 -- coins a cat
 
+-- Switch goalPath (issue 2182, Derek 2026-12-08: "make sure the goals actually follow the milestones that people would
+-- hit along the way"). STEPS was written before the spa tiers (spaTiers, issue 1989): the Third Tub, the Cat Hotel,
+-- the Fourth Tub and the Garden now wait for a tier up, so STEPS asked for "Start the Third Tub" while the Build
+-- window held it dark behind Spa Tier 2. PATH is the same idea in the order a new player meets things today
+-- (tuning.md section 11c has the table and the minute each one comes): the first customer's opening gift pays for
+-- Jo, the play gift at 2:00 and the check in at 3:45 come before the first special visitor at 4:00, whose crate
+-- gives the first pet; then the tier 1 builds that Spa Tier 2 needs, the tier up, the tier 2 builds with the Cat
+-- Hotel, and Spa Tier 3 before the Fourth Tub and the Garden. Every bow step went: a bow is now a step of every wash.
+-- The goals are already small (guideSmall leaves PATH alone; its "Wash N cats" rounds still follow it).
+-- A save on PATH keeps `at` as PATH_BASE + its place, so `at` alone says which list it is on (no new save field,
+-- and the client's side panel reads the same attribute); follow moves a save between the lists when the switch moves.
+GuideRules.PATH_FLAG = "goalPath"
+GuideRules.PATH_BASE = 10000
+
+GuideRules.PATH = table.freeze({
+	step("wash1", "Wash a cat", 1, 10, "Sponge", "wash"),
+	step("hireJo", "Hire Jo", 1, 25, "Helper", nil, "workers"),
+	step("playGift", "Open a play gift", 1, 20, "Gift", nil, "playGifts"),
+	step("sponge2", "Buy Bubble Soap", 1, 20, "ShopToolBubbleSoap", nil, "toolsBoard"),
+	step("secondTub", "Build the Second Tub", 1, 30, "Build", nil, "builds", "tubBuilds"),
+	step("checkin", "Claim a check in gift", 1, 20, "Calendar", nil, "checkinCard"),
+	step("special1", "Wash a special visitor's cat", 1, 40, "Star", "special", "specialVisitors"),
+	step("crate1", "Open a crate", 1, 50, "Crate", nil, "pets"),
+	step("petJo", "Give Jo a pet", 1, 40, "QuestJoPet", nil, "pets", "workers"),
+	step(
+		"seats1",
+		"Build the Waiting Chairs",
+		1,
+		30,
+		"Build",
+		nil,
+		"builds",
+		"buildCatalogue",
+		"waitSeats"
+	),
+	step("counter1", "Build the Wood Counter", 1, 40, "Build", nil, "builds", "buildCatalogue"),
+	step("wash5", "Wash 5 cats", 5, 25, "Sponge", "wash"),
+	step("dirty1", "Wash a dirty cat", 1, 40, "Mud", "dirty", "dirtLevels"),
+	step("indexClaim", "Claim a Cat Index reward", 1, 100, "Index", nil, "indexMilestones"),
+	step("joLevel2", "Level up Jo", 1, 60, "Helper", nil, "workers"),
+	step("spaTier2", "Start Spa Tier 2", 1, 150, "Build", nil, "builds", "spaTiers", "buildLines"),
+	step("thirdTub", "Start the Third Tub", 1, 100, "Build", nil, "builds", "tubBuilds"),
+	step(
+		"hotel",
+		"Open the Cat Hotel",
+		1,
+		200,
+		"Hotel",
+		nil,
+		"builds",
+		"catHotel",
+		"expansionDoor"
+	),
+	step("hireSam", "Hire Sam", 1, 150, "Helper", nil, "workers"),
+	step("fuse1", "Fuse three pets", 1, 150, "QuestFuse", nil, "pets"),
+	step("wash20", "Wash 20 cats", 20, 100, "Sponge", "any"),
+	step("spaTier3", "Start Spa Tier 3", 1, 500, "Build", nil, "builds", "spaTiers", "buildLines"),
+	step("fourthTub", "Start the Fourth Tub", 1, 300, "Build", nil, "builds", "tubBuilds"),
+	step("garden", "Start the Garden", 1, 500, "Build", nil, "builds", "tubBuilds", "dirtLevels"),
+}) :: { Step }
+
+-- The longest list, for the loops that walk past skipped steps.
+local LONGEST = math.max(#GuideRules.STEPS, #GuideRules.PATH)
+
 -- Switch guideSmall (issue 1746, Derek 2026-12-04: "things like clean 10 cats are a little bigger of a jump keep it to
 -- smaller numbers so people feel the progress and accomplishment and want to continue"; Design-Agent's table on the
 -- issue). The counting goals shrink in place and their pay with them, so coins a cat stay about the same. No step is
@@ -140,8 +208,14 @@ table.freeze(SMALL_STEPS)
 
 local MAX_AT = 1e6 -- a damaged save's `at` is held under this
 
-function GuideRules.new(): Guide
-	return { at = 1, count = 0 }
+-- A new guide at the first step; on PATH when `path` (switch goalPath) is on.
+function GuideRules.new(path: boolean?): Guide
+	return { at = if path then GuideRules.PATH_BASE + 1 else 1, count = 0 }
+end
+
+-- Whether `at` is a place on PATH (goalPath), not on STEPS.
+function GuideRules.onPath(at: number): boolean
+	return at > GuideRules.PATH_BASE
 end
 
 -- A guide made safe: whole numbers in range, else a new one. For a value from the save.
@@ -178,11 +252,17 @@ function GuideRules.stepAt(at: unknown, small: boolean?): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
 	end
-	local fixed = if small then SMALL_STEPS[at] else GuideRules.STEPS[at]
+	local list: { Step } = if small then SMALL_STEPS else GuideRules.STEPS
+	local place = at
+	if GuideRules.onPath(at) then
+		list = GuideRules.PATH -- (goalPath) its goals are already small
+		place = at - GuideRules.PATH_BASE
+	end
+	local fixed = list[place]
 	if fixed then
 		return fixed
 	end
-	local goal = GuideRules.moreGoal(at - #GuideRules.STEPS, small)
+	local goal = GuideRules.moreGoal(place - #list, small)
 	return {
 		id = "washMore",
 		text = `Wash {goal} cats`,
@@ -232,6 +312,8 @@ function GuideRules.state(owned: Owned): State
 		end
 	end
 	local jo = owned.workers.Jo
+	local checkin = owned.checkin
+	local gifts = owned.playGifts
 	return {
 		hireJo = jo ~= nil,
 		sponge2 = owned.tools.BubbleSoap == true,
@@ -245,7 +327,55 @@ function GuideRules.state(owned: Owned): State
 		fuse1 = starred,
 		fourthTub = going("FourthTub"),
 		garden = going("Garden"),
+		-- (goalPath) PATH's own steps
+		playGift = gifts ~= nil and (tonumber(gifts.got) or 0) > 0,
+		checkin = checkin ~= nil
+			and ((tonumber(checkin.lastDay) or 0) > 0 or (tonumber(checkin.days) or 0) > 0),
+		seats1 = going("WaitSeats1"),
+		counter1 = going("Counter1"),
+		spaTier2 = going("SpaTier2"),
+		spaTier3 = going("SpaTier3"),
+		hotel = going("CatHotel") or owned.expansionUnlocked == true,
 	}
+end
+
+-- (goalPath) Moves a guide to PATH when `path` is on, or back to STEPS when it is off, and says whether it moved. A
+-- save goes to the same step on the other list when that list has it, else to the next one of its own steps that the
+-- other list has; past the end it keeps its "Wash N cats" round. The count stays only on the same step. Steps of the
+-- other list before the new place are passed, as a save that did them in another order. The caller treats the step
+-- it lands on as just started (a state step already done is skipped with no pay, or waits for Claim).
+function GuideRules.follow(guide: Guide, path: boolean): boolean
+	local onPath = GuideRules.onPath(guide.at)
+	if onPath == path then
+		return false
+	end
+	local from: { Step } = if onPath then GuideRules.PATH else GuideRules.STEPS
+	local into: { Step } = if path then GuideRules.PATH else GuideRules.STEPS
+	local place = if onPath then guide.at - GuideRules.PATH_BASE else guide.at
+	local target: number? = nil
+	local same = false
+	if place > #from then
+		target = #into + (place - #from) -- the same "Wash N cats" round
+		same = true
+	else
+		for index = place, #from do
+			for found, other in into do
+				if other.id == from[index].id then
+					target = found
+					same = index == place
+					break
+				end
+			end
+			if target then
+				break
+			end
+		end
+	end
+	guide.at = (if path then GuideRules.PATH_BASE else 0) + (target or #into + 1)
+	if not same then
+		guide.count = 0
+	end
+	return true
 end
 
 -- Adds one wash's facts to the current step when it counts one of them. True when the count moved.
@@ -272,7 +402,7 @@ function GuideRules.settle(guide: Guide, state: State, isOn: IsOn, fresh: boolea
 	local done: { Step } = {}
 	local entering = fresh == true
 	local small = isOn(GuideRules.SMALL_FLAG)
-	for _ = 1, #GuideRules.STEPS + 8 do
+	for _ = 1, LONGEST + 8 do
 		local current = GuideRules.stepAt(guide.at, small)
 		if current == nil then
 			guide.at, guide.count = 1, 0
@@ -311,7 +441,7 @@ GuideRules.READY_ATTRIBUTE = "GuideReady" -- Player attribute: true while the cu
 -- its Claim.
 function GuideRules.ready(guide: Guide, state: State, isOn: IsOn): boolean
 	local small = isOn(GuideRules.SMALL_FLAG)
-	for _ = 1, #GuideRules.STEPS + 8 do
+	for _ = 1, LONGEST + 8 do
 		local current = GuideRules.stepAt(guide.at, small)
 		if current == nil then
 			guide.at, guide.count = 1, 0
