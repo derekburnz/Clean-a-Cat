@@ -17,12 +17,12 @@
 -- perk's picture, its name in its colour and the "+N%" it gives when worn. An owned title is bright and a tap wears
 -- it (a tap on the worn one, gold edged with a tick, takes it off); a locked one is faded with a lock over its
 -- track's picture. AchievementCard.onWear(fn) gets fn(key), "" to wear none. nil hides the strip.
-local TitleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TitleRules"))
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local AchievementRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AchievementRules"))
+local TitleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TitleRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
