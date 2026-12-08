@@ -668,8 +668,9 @@ function UI.setClawSource(source: () -> (Vector3?, number))
 	ShowHow.claws(source)
 end
 
--- (hintOnCat, issue 2105) The point on the cat the wash step works on (ScrubController.hintSpot), for the hint.
-function UI.setHintSpot(source: () -> Vector3?)
+-- (hintOnCat, issue 2105) The point on the cat the wash step works on (ScrubController.hintSpot), for the hint, and
+-- (issue 2385) the cat's box (its CFrame and size) the hint keeps on.
+function UI.setHintSpot(source: () -> (Vector3?, CFrame?, Vector3?))
 	ShowHow.spots(source)
 end
 

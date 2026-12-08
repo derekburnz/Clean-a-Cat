@@ -2651,18 +2651,23 @@ end
 
 -- (hintOnCat, issue 2105) For the shared hint: the point on the cat the hand step under way works on, in the world,
 -- read from his model now (WashScreenRules.hintAnchor): the mud or foam left that faces the camera, else his body.
--- nil when no cat is in the view, or the step's hint is not on the fur (the claws, the bow, the photo).
-function ScrubController.hintSpot(): Vector3?
+-- nil when no cat is in the view, or the step's hint is not on the fur (the claws, the bow). (issue 2385) Also his
+-- bounding box (its CFrame and size), which the hint keeps its motion inside, and for the photo the middle of the
+-- camera's tap box, wherever showCamera put it, with no box.
+function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 	local v = visit
 	local cat = if v then v.cat else nil
 	if v == nil or cat == nil or v.steppedOut or cat.model.Parent == nil then
-		return nil
+		return nil, nil, nil
+	end
+	if v.stage == "styled" and v.step == nil then
+		return v.camera.Position, nil, nil
 	end
 	local rules = require(Shared:WaitForChild("WashScreenRules"))
 	local step = ScrubController.handStep(v)
 	local area = rules.hintArea(step)
 	if area == nil then
-		return nil
+		return nil, nil, nil
 	end
 	local spots: { Vector3 } = {}
 	if area == "mud" then
@@ -2690,7 +2695,9 @@ function ScrubController.hintSpot(): Vector3?
 		size.Y,
 		if head and head.Parent then head.Position else nil,
 		toCamera
-	)
+	),
+		box,
+		size
 end
 
 -- A later step's switch went off mid-visit (the rollback, Review-QA on #267): the step is dropped at once. Its suds or

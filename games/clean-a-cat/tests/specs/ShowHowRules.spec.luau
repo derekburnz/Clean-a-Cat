@@ -200,4 +200,71 @@ return function()
 			expect(ShowHowRules.taskDue(nil, list, 60)).to.equal(false)
 		end)
 	end)
+
+	describe("ShowHowRules fit (hintOnCat, issue 2385)", function()
+		-- every frame of `motion` played at `spot` and `size`, as ShowHow draws it, between `lo` and `hi`
+		local function inside(motion: string, spot: Vector2, size: number, lo: Vector2, hi: Vector2): boolean
+			for t = 0, 1.2, 0.02 do
+				local at = spot + (ShowHowRules.at(motion, t) :: Vector2) * size
+				if at.X < lo.X - 1e-6 or at.X > hi.X + 1e-6 or at.Y < lo.Y - 1e-6 or at.Y > hi.Y + 1e-6 then
+					return false
+				end
+			end
+			return true
+		end
+
+		it("reaches as far as the motion plays", function()
+			for _, motion in { "circles", "strokes", "tap" } do
+				local lo, hi = ShowHowRules.reach(motion)
+				expect(inside(motion, Vector2.zero, 1, lo, hi)).to.equal(true)
+			end
+		end)
+
+		it("keeps a scrub round a mud patch on the cat's edge on the cat, on three phones", function()
+			-- the cat's box on the screen in the wash view (the gate's WashHints scenes): phone, small phone, Galaxy A06
+			for _, cat in {
+				{ Vector2.new(366, 81), Vector2.new(477, 235) },
+				{ Vector2.new(280, 76), Vector2.new(386, 224) },
+				{ Vector2.new(304, 63), Vector2.new(400, 196) },
+			} do
+				local safeMin, safeMax = Vector2.new(30, 30), Vector2.new(800, 300)
+				local lo, hi = ShowHowRules.area(cat[1], cat[2], safeMin, safeMax)
+				for _, motion in { "circles", "strokes" } do
+					for _, mark in { cat[1], cat[2], Vector2.new(cat[1].X, cat[2].Y), (cat[1] + cat[2]) / 2 } do
+						local spot, size = ShowHowRules.fit(motion, mark, 97.5, lo, hi)
+						expect(inside(motion, spot, size, cat[1], cat[2])).to.equal(true)
+						expect(size >= 97.5 * ShowHowRules.FIT_LEAST).to.equal(true)
+					end
+				end
+			end
+		end)
+
+		it("leaves a motion that fits where it is, at its size", function()
+			local spot, size = ShowHowRules.fit("circles", Vector2.new(200, 200), 50, Vector2.zero, Vector2.new(400, 400))
+			expect(spot).to.equal(Vector2.new(200, 200))
+			expect(size).to.equal(50)
+		end)
+
+		it("keeps the cat's box inside the safe area, and falls back to the safe area alone", function()
+			local safeMin, safeMax = Vector2.new(0, 0), Vector2.new(300, 200)
+			local lo, hi = ShowHowRules.area(Vector2.new(-100, 50), Vector2.new(100, 250), safeMin, safeMax)
+			expect(lo.X).to.equal(0)
+			expect(hi.Y).to.equal(200)
+			local a, b = ShowHowRules.area(nil, nil, safeMin, safeMax)
+			expect(a).to.equal(safeMin)
+			expect(b).to.equal(safeMax)
+			local c, d = ShowHowRules.area(Vector2.new(400, 400), Vector2.new(500, 500), safeMin, safeMax)
+			expect(c).to.equal(safeMin)
+			expect(d).to.equal(safeMax)
+		end)
+
+		it("moves a tap or a drag end that is off the screen back in", function()
+			local lo, hi = Vector2.new(20, 20), Vector2.new(820, 300)
+			expect(ShowHowRules.keepIn(Vector2.new(-50, 400), lo, hi)).to.equal(Vector2.new(20, 300))
+			expect(ShowHowRules.keepIn(Vector2.new(100, 100), lo, hi)).to.equal(Vector2.new(100, 100))
+			expect(ShowHowRules.keepIn(Vector2.new(5, 5), Vector2.new(10, 10), Vector2.new(0, 0))).to.equal(
+				Vector2.new(5, 5)
+			)
+		end)
+	end)
 end

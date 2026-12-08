@@ -232,4 +232,90 @@ function ShowHowRules.at(motion: string, t: number): (Vector2, number)
 	return Vector2.new(0.25, 0.25) * (1 - pressed), pressed
 end
 
+-- (switch hintOnCat, issue 2385, Derek 2026-12-08: "some of the motion tutorials still do not show on cat properly")
+-- The motion was sized in design pixels and played around its spot wherever that was, so on a phone, where the wash
+-- view shows the cat only about 110 by 150 pixels, a scrub circle round a mud patch on his edge, or a rinse stroke from
+-- a puff low in the water, left him for half of each loop (the gate's WashHints scenes). Now the motion is fitted: it
+-- shrinks to fit the cat's box on the screen, CAT_INNER in from each side, and its spot moves in the least it can so
+-- every frame of it stays on him and inside the screen's safe area. A tap, a drag and a step with no box only keep
+-- inside the safe area.
+ShowHowRules.CAT_INNER = 0.1 -- of the cat's box on the screen, kept clear on each side (the box's corners are air)
+ShowHowRules.FIT_LEAST = 0.4 -- of the motion's usual size: never shrunk past this, so it still reads as a motion
+
+-- How far `motion` reaches from its target, in target sizes (as ShowHowRules.at plays it): its least and its most
+-- offset on each axis.
+function ShowHowRules.reach(motion: string): (Vector2, Vector2)
+	if motion == "circles" then
+		return Vector2.new(-CIRCLE_RADIUS, -CIRCLE_RADIUS), Vector2.new(CIRCLE_RADIUS, CIRCLE_RADIUS)
+	elseif motion == "strokes" then
+		return Vector2.new(0, -STROKE_LENGTH / 2), Vector2.new(0.2, STROKE_LENGTH / 2)
+	elseif motion == "tap" then
+		return Vector2.zero, Vector2.new(0.25, 0.25)
+	end
+	return Vector2.zero, Vector2.zero
+end
+
+-- The box the motion must stay in: the cat's box on the screen (`catMin` to `catMax`), CAT_INNER in from each side,
+-- inside the safe area (`safeMin` to `safeMax`). The safe area alone when there is no box or the two do not meet.
+function ShowHowRules.area(
+	catMin: Vector2?,
+	catMax: Vector2?,
+	safeMin: Vector2,
+	safeMax: Vector2
+): (Vector2, Vector2)
+	if catMin == nil or catMax == nil then
+		return safeMin, safeMax
+	end
+	local trim = (catMax - catMin) * ShowHowRules.CAT_INNER
+	local lo = Vector2.new(math.max(catMin.X + trim.X, safeMin.X), math.max(catMin.Y + trim.Y, safeMin.Y))
+	local hi = Vector2.new(math.min(catMax.X - trim.X, safeMax.X), math.min(catMax.Y - trim.Y, safeMax.Y))
+	if lo.X >= hi.X or lo.Y >= hi.Y then
+		return safeMin, safeMax
+	end
+	return lo, hi
+end
+
+-- Where `motion`'s target goes and how big it plays (pixels), so all of it stays between `areaMin` and `areaMax`:
+-- `size` shrinks to fit, never under FIT_LEAST of itself, then `spot` moves in the least it can. An area too small even
+-- then gets the motion centred on it.
+function ShowHowRules.fit(
+	motion: string,
+	spot: Vector2,
+	size: number,
+	areaMin: Vector2,
+	areaMax: Vector2
+): (Vector2, number)
+	local lo, hi = ShowHowRules.reach(motion)
+	local span = hi - lo
+	local room = areaMax - areaMin
+	local fitted = size
+	if span.X > 0 then
+		fitted = math.min(fitted, room.X / span.X)
+	end
+	if span.Y > 0 then
+		fitted = math.min(fitted, room.Y / span.Y)
+	end
+	fitted = math.max(fitted, size * ShowHowRules.FIT_LEAST)
+	local function axis(v: number, low: number, high: number, a: number, b: number): number
+		local least, most = a - low * fitted, b - high * fitted
+		if least > most then
+			return (least + most) / 2
+		end
+		return math.clamp(v, least, most)
+	end
+	return Vector2.new(
+		axis(spot.X, lo.X, hi.X, areaMin.X, areaMax.X),
+		axis(spot.Y, lo.Y, hi.Y, areaMin.Y, areaMax.Y)
+	),
+		fitted
+end
+
+-- `point` moved into the box `areaMin` to `areaMax` (its middle when the box is empty).
+function ShowHowRules.keepIn(point: Vector2, areaMin: Vector2, areaMax: Vector2): Vector2
+	local function axis(v: number, a: number, b: number): number
+		return if a > b then (a + b) / 2 else math.clamp(v, a, b)
+	end
+	return Vector2.new(axis(point.X, areaMin.X, areaMax.X), axis(point.Y, areaMin.Y, areaMax.Y))
+end
+
 return table.freeze(ShowHowRules)
