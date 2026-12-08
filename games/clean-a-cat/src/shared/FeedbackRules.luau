@@ -9,6 +9,16 @@
 local FeedbackRules = {}
 
 FeedbackRules.FLAG = "feedback"
+-- Switch feedbackStand (issue 1766; Derek 2026-12-04: "add a feedback station like this one from catch a cat cafe"),
+-- off by default, needs feedback: Model-Agent's CleanACat_Prop_FeedbackStand stands in each spa at the plot's
+-- Attachment STAND_SPOT (none placed while a plot has no such spot). Its pad's hand prompt opens the same Send feedback
+-- card as Settings, with its picture choices; stepping on the pad alone opens nothing. Same checks and limits.
+FeedbackRules.STAND_FLAG = "feedbackStand"
+FeedbackRules.STAND_ASSET = "CleanACat_Prop_FeedbackStand"
+FeedbackRules.STAND_SPOT = "SpotFeedback"
+FeedbackRules.STAND_NAME = "FeedbackStand"
+FeedbackRules.STAND_PAD = "Pad" -- the stand's Attachment the hand prompt sits on
+FeedbackRules.STAND_REACH = 8 -- studs
 FeedbackRules.REMOTE = "SendFeedback"
 FeedbackRules.STORE = "Feedback_v1"
 FeedbackRules.STUDIO_STORE = "Feedback_v1_Studio" -- a Studio test never mixes with players' feedback

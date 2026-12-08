@@ -8,6 +8,7 @@
 #
 # One switch per line, the reason after a "#". Live is never touched by any of this.
 
+boardNext        # the next update line is after launch only (Design-Agent, street-board spec; issue 1767)
 exampleFeature   # an example to copy, read by no module
 streetLoadTest   # a test tool: fills all six plots for the street count (issue 1426)
 strays           # replaced by pets in the design
@@ -31,4 +32,3 @@ holdout          # the first-week holdout, part of the split tests
 splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
-catPassPaid      # the CatPass paid track has its dev product (issue 1918, made 2026-12-08) and waits for Review-QA's check of the price and store text (issue 1883)

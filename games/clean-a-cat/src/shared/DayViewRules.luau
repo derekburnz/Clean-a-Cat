@@ -31,6 +31,7 @@ local PICTURES: { [string]: string } = {
 	BigTips = "Coins",
 	QuickWash = "ShopGoldenSponge",
 	BowDay = "Bow",
+	BuildDay = "Build", -- (buildDay, issue 1994) the hammer
 }
 DayViewRules.PICTURES = table.freeze(PICTURES)
 
