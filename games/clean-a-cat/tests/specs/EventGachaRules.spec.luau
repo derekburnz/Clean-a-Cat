@@ -90,6 +90,18 @@ return function()
 			expect(#owned).to.equal(1)
 		end)
 
+		it("turns a new item that could not be given into its shards", function()
+			local state = EventGachaRules.clean(nil)
+			local result = EventGachaRules.rollOne(state, {}, seq({ 0.99999 }))
+			expect(result.id).to.equal("Jingle")
+			EventGachaRules.asShards(state, result)
+			expect(result.new).to.equal(false)
+			expect(result.shards).to.equal(EventGachaRules.SHARDS.Legendary)
+			expect(state.shards).to.equal(EventGachaRules.SHARDS.Legendary)
+			EventGachaRules.asShards(state, result) -- a duplicate already: nothing more
+			expect(state.shards).to.equal(EventGachaRules.SHARDS.Legendary)
+		end)
+
 		it("takes only sizes 1, 5 and 10, with a discount on the bigger ones", function()
 			expect(EventGachaRules.size(1)).to.equal(1)
 			expect(EventGachaRules.size(10)).to.equal(10)

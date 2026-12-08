@@ -179,6 +179,17 @@ function EventGachaRules.roll(
 	return out
 end
 
+-- A new item that could not be given (Jingle when the pet list refuses it) counts as a duplicate instead: its
+-- rarity's shards, so a paid roll always gives something (Review-QA on PR 2209). Changes `result` and `state`.
+function EventGachaRules.asShards(state: State, result: Result)
+	if not result.new then
+		return
+	end
+	result.new = false
+	result.shards = EventGachaRules.SHARDS[result.rarity] or 0
+	state.shards += result.shards
+end
+
 -- The shard price of featured item `id`, or nil when it is not featured.
 function EventGachaRules.featuredPrice(id: unknown): number?
 	for _, entry in EventGachaRules.FEATURED do

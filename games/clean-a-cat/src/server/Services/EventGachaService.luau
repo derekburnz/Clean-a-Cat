@@ -61,37 +61,29 @@ local function send(player: Player, save: any, results: { EventGachaRules.Result
 	})
 end
 
--- Gives the new items among `results` (the pet first, the only give that can fail). False when one fails: then
--- nothing at all was given.
-local function giveAll(player: Player, save: any, results: { EventGachaRules.Result }): boolean
+-- Gives the new items among `results`. A give that is refused (Jingle when PetService will not take the pet) turns
+-- that result into its shards instead, so every paid roll gives something and nothing is retried (Review-QA, PR 2209).
+local function giveAll(
+	player: Player,
+	save: any,
+	state: EventGachaRules.State,
+	results: { EventGachaRules.Result }
+)
 	local owned = ChristmasRules.cleanOwned(save.bellsItems)
-	local news: { ChristmasRules.Item } = {}
 	for _, result in results do
 		local entry = ChristmasRules.itemOf(result.id)
-		if result.new and entry then
-			if entry.kind == "pet" then
-				table.insert(news, 1, entry)
-			else
-				table.insert(news, entry)
-			end
+		if result.new and entry and not BellService.give(player, save, owned, entry) then
+			EventGachaRules.asShards(state, result)
 		end
 	end
-	for _, entry in news do
-		if not BellService.give(player, save, owned, entry) then
-			return false -- only the first (the pet) can fail, before anything else was given
-		end
-	end
-	return true
 end
 
--- Rolls `size` for the player and gives what came out. Changes the save only when every give went through.
+-- Rolls `size` for the player and gives what came out.
 local function rollFor(player: Player, save: any, size: number): { EventGachaRules.Result }?
 	local state = EventGachaRules.clean(save.bellsGacha)
 	local owned = table.clone(ChristmasRules.cleanOwned(save.bellsItems))
 	local results = EventGachaRules.roll(state, owned, size, draw)
-	if not giveAll(player, save, results) then
-		return nil
-	end
+	giveAll(player, save, state, results)
 	save.bellsGacha = state
 	for _, result in results do
 		Telemetry.event(
@@ -118,7 +110,7 @@ local function onRoll(player: Player, rawSize: unknown)
 	if bells < price then
 		return
 	end
-	-- bells leave the save first, so a failed give puts them back and nothing is paid twice
+	-- bells leave the save first; a roll that could not run puts them back, so nothing is paid twice
 	local left = bells - price
 	save.bells = left
 	local results = rollFor(player, save, size)
