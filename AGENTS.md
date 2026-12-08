@@ -39,6 +39,8 @@ Every path is from this repo's root: library files start with `library/`, game f
 
 An issue that spans areas goes to its first pipeline step (design, then build, then review, then QA). No thread signs off its own work.
 
+**Code map.** `library/_shared/code-map.md` lists the real files for each feature. The issue's Files field comes from it. A task thread that finds the issue's files were wrong corrects the map in its PR (one line, same PR).
+
 ## Where things live
 
 | Folder | What it holds |
