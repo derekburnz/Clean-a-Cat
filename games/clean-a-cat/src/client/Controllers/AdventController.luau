@@ -6,11 +6,11 @@
 -- changes only when its answer comes back. The next door's time shows as a clock time in the player's own clock.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventRules = require(Shared:WaitForChild("AdventRules"))
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
@@ -22,12 +22,9 @@ local TICK_SECONDS = 20 -- a new UTC day turns the next door gold without a rejo
 
 local player = Players.LocalPlayer
 
+-- the server's clock with the event's test shift (ChristmasRules.now, issue 2226; never on live)
 local function now(): number
-	local shift = if RunService:IsStudio()
-		then Workspace:GetAttribute(AdventRules.SHIFT_ATTRIBUTE)
-		else nil
-	return math.floor(Workspace:GetServerTimeNow())
-		+ (if type(shift) == "number" then math.floor(shift) else 0)
+	return math.floor(Workspace:GetServerTimeNow()) + (ChristmasRules.now() - os.time())
 end
 
 local function running(at: number): boolean
@@ -71,7 +68,7 @@ function AdventController.Start()
 		end
 	end)
 	player:GetAttributeChangedSignal(AdventRules.OPENED_ATTRIBUTE):Connect(refresh)
-	Workspace:GetAttributeChangedSignal(AdventRules.SHIFT_ATTRIBUTE):Connect(refresh)
+	Workspace:GetAttributeChangedSignal(ChristmasRules.SHIFT_ATTRIBUTE):Connect(refresh)
 	for _, flag in { AdventRules.FLAG, AdventRules.EVENT_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)

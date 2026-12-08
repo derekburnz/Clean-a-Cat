@@ -5,15 +5,14 @@
 -- The save keeps the doors opened (save.adventOpened); a missed day is never given back. The rewards go through
 -- CheckinService.give (coins, spa supplies, a Bubble Crate); door 24 also gives the big star, owned for good from the
 -- opened list (AdventRules.ownsStar). The Player attribute AdventOpened shows the opened doors while the calendar runs.
--- In Studio only, the Workspace attribute AdventTestShift moves the clock by that many seconds for a test.
+-- The clock is the event's (ChristmasRules.now): its test shift EventClockShift works in Studio and on dev, never live.
 -- Nothing here costs Robux, nothing is random and no bells are paid (the booth's gift is the daily bells).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventRules = require(Shared:WaitForChild("AdventRules"))
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
@@ -25,11 +24,9 @@ local AdventService = {}
 
 local TICK_SECONDS = 30
 
+-- the event clock: os.time() plus the dev test shift (ChristmasRules.now, issue 2226; never on live)
 local function now(): number
-	local shift = if RunService:IsStudio()
-		then Workspace:GetAttribute(AdventRules.SHIFT_ATTRIBUTE)
-		else nil
-	return os.time() + (if type(shift) == "number" then math.floor(shift) else 0)
+	return ChristmasRules.now()
 end
 
 local function running(): boolean

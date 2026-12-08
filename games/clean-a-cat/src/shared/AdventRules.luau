@@ -25,8 +25,6 @@ AdventRules.STAR = "AdventStar" -- the star door 24 gives, kept for good
 AdventRules.DECEMBER_1 = 1796083200 -- Tue 2026-12-01 00:00 UTC: door 1's day
 -- Player attribute: the doors this player opened, as "12,13,18" ("" for none); nil while the calendar is not running.
 AdventRules.OPENED_ATTRIBUTE = "AdventOpened"
--- Workspace attribute, read only in Studio: seconds added to the clock, so a test can step through the days.
-AdventRules.SHIFT_ATTRIBUTE = "AdventTestShift"
 
 local DAY = 86400
 
