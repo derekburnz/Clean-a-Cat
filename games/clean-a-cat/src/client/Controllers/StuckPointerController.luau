@@ -18,11 +18,12 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StuckRules = require(Shared:WaitForChild("StuckRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
-local UIFolder = script.Parent.Parent:WaitForChild("UI")
-local SideButtons = require(UIFolder:WaitForChild("HUD"):WaitForChild("SideButtons"))
-local StuckPointer = require(UIFolder:WaitForChild("StuckPointer"))
-local TipLine = require(UIFolder:WaitForChild("HUD"):WaitForChild("TipLine"))
-local UI = require(UIFolder)
+local SideButtons =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
+local StuckPointer = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StuckPointer"))
+local TipLine =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("TipLine"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local StuckPointerController = {}
 
@@ -30,7 +31,7 @@ local EVERY = 0.5 -- seconds between checks
 
 local player = Players.LocalPlayer
 local scrub: any = nil
-local guide: any = nil
+local guideGo: ((id: string?) -> ())? = nil -- GuideController.go: what the goal card's Go does
 local lastUseful = os.clock()
 local usefulSinceShown = false
 local lastGoal: string? = nil
@@ -121,14 +122,16 @@ local function pressGo()
 	shownAt = nil
 	useful()
 	local line = currentLine()
-	if guide and guide.go then
-		guide.go(if line then line.id else nil)
+	local go = guideGo
+	if go then
+		go(if line then line.id else nil)
 	end
 end
 
 function StuckPointerController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
-	guide = controllers.GuideController
+	local guide = controllers.GuideController
+	guideGo = if guide then guide.go else nil
 end
 
 function StuckPointerController.Start()
