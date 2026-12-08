@@ -461,7 +461,7 @@ return function()
 		end)
 
 		it(
-			"dresses only the placed ring, only while the event runs and both switches are on",
+			"dresses only the placed ring, only inside its dates and while both switches are on",
 			function()
 				local function all(_key: string): boolean
 					return true
@@ -472,12 +472,38 @@ return function()
 				local function noRing(key: string): boolean
 					return key ~= SpaLayout.RING_FLAG
 				end
-				expect(SpaLayout.winterOn(true, all, true)).to.equal(true)
-				expect(SpaLayout.winterOn(false, all, true)).to.equal(false) -- the street
-				expect(SpaLayout.winterOn(true, all, false)).to.equal(false) -- event not running
-				expect(SpaLayout.winterOn(true, noWinter, true)).to.equal(false)
-				expect(SpaLayout.winterOn(true, noRing, true)).to.equal(false)
+				local inside = SpaLayout.WINTER_START + 3600
+				expect(SpaLayout.winterOn(true, all, inside)).to.equal(true)
+				expect(SpaLayout.winterOn(false, all, inside)).to.equal(false) -- the street
+				expect(SpaLayout.winterOn(true, noWinter, inside)).to.equal(false)
+				expect(SpaLayout.winterOn(true, noRing, inside)).to.equal(false)
 			end
 		)
+
+		it("keeps its own dates: on from Dec 8, off at Jan 4 00:00 UTC (issue 2331)", function()
+			local function all(_key: string): boolean
+				return true
+			end
+			local start, finish = SpaLayout.WINTER_START, SpaLayout.WINTER_FINISH
+			expect(start).to.equal(1796688000) -- Tue 2026-12-08 00:00 UTC
+			expect(finish).to.equal(1799020800) -- Mon 2027-01-04 00:00 UTC
+			expect(SpaLayout.winterOn(true, all, start - 1)).to.equal(false)
+			expect(SpaLayout.winterOn(true, all, start)).to.equal(true)
+			expect(SpaLayout.winterOn(true, all, finish - 1)).to.equal(true)
+			expect(SpaLayout.winterOn(true, all, finish)).to.equal(false) -- the window end takes the look away
+			expect(SpaLayout.winterDates(finish + 86400)).to.equal(false)
+		end)
+
+		it("stands before Winter Bells starts and ends with it, without christmasEvent (issue 2331)", function()
+			local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+			local function noEvent(key: string): boolean
+				return key ~= ChristmasRules.FLAG
+			end
+			local beforeBells = ChristmasRules.START - 1 -- Sat 2026-12-12 14:59:59 UTC
+			expect(ChristmasRules.running(true, beforeBells)).to.equal(false) -- Bells, shop and advent still wait
+			expect(SpaLayout.winterOn(true, noEvent, beforeBells)).to.equal(true)
+			expect(SpaLayout.WINTER_START < ChristmasRules.START).to.equal(true)
+			expect(SpaLayout.WINTER_FINISH).to.equal(ChristmasRules.FINISH)
+		end)
 	end)
 end

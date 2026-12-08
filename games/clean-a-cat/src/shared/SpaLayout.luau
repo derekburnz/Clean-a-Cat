@@ -57,15 +57,21 @@ SpaLayout.RING_ATTRIBUTE = "TownRing"
 SpaLayout.RING_RADIUS = 150
 SpaLayout.RING_CENTRE = Vector3.new(-5, 0, -160) -- PIVOT_POSITION less RING_RADIUS on Z: slot 1 stays put
 SpaLayout.PLOT_SPACING = 44
--- Switch townWinter (issue 2232, with townRing and christmasEvent), off by default. While Winter Bells runs (the
--- Workspace attribute ChristmasRules.ON_ATTRIBUTE) and the ring is the placed layout, PlotService lays Model-Agent's
--- snowy town circle (WINTER_ASSET: snow, lights and the big tree over the fountain) over the town at the ring's own
--- pivot, RING_CENTRE, named WINTER_NAME in the plots folder; it is taken away when the event ends or a switch goes
--- off. While it stands, the fountain's bubble effects (under the town's Attachment FOUNTAIN_SPOT) are turned off and
+-- Switch townWinter (issue 2232, with townRing), off by default. Inside its own dates, WINTER_START to WINTER_FINISH
+-- on the event clock (ChristmasRules.now, so the dev test clock moves it too; issue 2331: the Christmas look goes on
+-- before Winter Bells and does not need christmasEvent), and while the ring is the placed layout, PlotService lays
+-- Model-Agent's snowy town circle (WINTER_ASSET: snow, lit garlands and the big lit tree over the fountain) over the
+-- town at the ring's own pivot, RING_CENTRE, named WINTER_NAME in the plots folder, and sets the Workspace attribute
+-- WINTER_ON_ATTRIBUTE true; it is taken away when the dates end or a switch goes off. While it stands, the fountain's bubble effects (under the town's Attachment FOUNTAIN_SPOT) are turned off and
 -- the Attachment carries BUBBLES_OFF_ATTRIBUTE true, so a client effect there can stop too. The street gets none.
 SpaLayout.WINTER_FLAG = "townWinter"
 SpaLayout.WINTER_ASSET = "CleanACat_Area_TownWinter"
 SpaLayout.WINTER_NAME = "TownWinter" -- Workspace.SpaPlots.TownWinter
+SpaLayout.WINTER_ON_ATTRIBUTE = "TownWinterOn" -- on Workspace: true while the winter town stands
+-- The winter town's dates, the one config row (issue 2331). Winter Bells, its shop and the advent calendar keep
+-- ChristmasRules.START (Sat 2026-12-12 15:00 UTC); the look ends with the event.
+SpaLayout.WINTER_START = 1796688000 -- Tue 2026-12-08 00:00 UTC (Derek 2026-12-08: "Christmas themes now")
+SpaLayout.WINTER_FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC, the same moment as ChristmasRules.FINISH
 SpaLayout.FOUNTAIN_SPOT = "Fountain"
 SpaLayout.BUBBLES_OFF_ATTRIBUTE = "BubblesOff"
 SpaLayout.PLOTS_FOLDER = "SpaPlots" -- Workspace.SpaPlots.Plot<slot>
@@ -388,10 +394,15 @@ SpaLayout.INSIDE_SPOTS = table.freeze({
 }) :: { [string]: Spot }
 
 -- Are the big plots the placed ones (switch bigSpa, as PlotService placed them)?
--- Whether the winter town stands: the ring placed, townRing and townWinter on and the event running (`eventOn`,
--- which already holds christmasEvent and its dates).
-function SpaLayout.winterOn(ring: boolean, isOn: (string) -> boolean, eventOn: boolean): boolean
-	return ring and eventOn and isOn(SpaLayout.RING_FLAG) and isOn(SpaLayout.WINTER_FLAG)
+-- Whether `now` (event clock seconds) is inside the winter town's own dates (issue 2331).
+function SpaLayout.winterDates(now: number): boolean
+	return now >= SpaLayout.WINTER_START and now < SpaLayout.WINTER_FINISH
+end
+
+-- Whether the winter town stands: the ring placed, townRing and townWinter on and `now` inside its dates. It does not
+-- read christmasEvent or the event's running state (issue 2331).
+function SpaLayout.winterOn(ring: boolean, isOn: (string) -> boolean, now: number): boolean
+	return ring and SpaLayout.winterDates(now) and isOn(SpaLayout.RING_FLAG) and isOn(SpaLayout.WINTER_FLAG)
 end
 
 function SpaLayout.big(): boolean
