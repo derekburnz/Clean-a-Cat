@@ -6225,6 +6225,35 @@ for _, scene in table.clone(SCENES) do
 	end
 end
 
+-- gettingStarted (issue 2210): the guide card as the Getting Started line, with the day row (two days taken, the
+-- third waiting), then Claim on a done step, then a long step's words with no day row (first card done)
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "QuestTracker" or scene[1] == "HudCompactQuestTracker" then
+		local open = scene[2]
+		local GuideRules = UIShim.require("ReplicatedStorage.Shared.GuideRules")
+		local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
+		for _, case in { { "Go", 5, false, 3, 2 }, { "Claim", 2, true, 1, 0 }, { "Long", 10, false, nil, 7 } } do
+			table.insert(SCENES, {
+				`Started{case[1]}{scene[1]}`,
+				function()
+					open()
+					flag("guideQuest", true)
+					flag("guideGo", true)
+					flag("guideClaim", true)
+					flag("goalPics", true)
+					flag("checkinCard", true)
+					flag("checkinBest", true)
+					flag("gettingStarted", true)
+					local me = game:GetService("Players").LocalPlayer
+					me:SetAttribute("CheckinReady", case[4])
+					me:SetAttribute("CheckinDays", case[5])
+					UI.setGuide(GuideViewRules.line(GuideRules.PATH_BASE + case[2], 0, false, case[3]))
+				end,
+			})
+		end
+	end
+end
+
 -- plainWords (issue 1445): the screens that hold a reworded line, with the switch on: the gift board's "Check", the
 -- check in card's lead, the crate's note, the pets' "Empty. Tap here, then tap a pet" and the shop info lines.
 for _, name in
@@ -6917,6 +6946,10 @@ function Scenes.close()
 	flag("guideQuest", false)
 	flag("guideGo", false)
 	flag("goSmall", false)
+	flag("gettingStarted", false)
+	flag("checkinBest", false)
+	game:GetService("Players").LocalPlayer:SetAttribute("CheckinReady", nil)
+	game:GetService("Players").LocalPlayer:SetAttribute("CheckinDays", nil)
 	flag("petFaces", false)
 	flag("builderAd", false)
 	flag("goalPics", false)
