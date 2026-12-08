@@ -734,6 +734,11 @@ end
 -- shopRevamp: the featured card (tall, picture on top) and the small ones (picture on the left).
 local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 	local featured, rest = ShopViewRules.arrange(cards)
+	if #cards > Passes.SHOP_CARDS then
+		-- (coinSideBySide) six cards: no featured card, all of them equal in shop order in three columns, so 2x and
+		-- 3x Coins sit side by side first and every name still fits a small phone
+		featured, rest = nil, cards
+	end
 	local buyH = tapSize(r.buy)
 	local totalH = 2 * r.rowH + r.gap
 	p.grid.Size = UDim2.new(1, 0, 0, totalH + 10)
@@ -1215,10 +1220,15 @@ redraw = function()
 		drawInfo(p, s, width)
 		return
 	end
-	local columns = Passes.SHOP_CARDS -- 2x and 3x Coins never show together (Passes.offered, issue 1031)
+	-- 2x and 3x Coins show together only with coinSideBySide (a sixth card, so two rows of three), else never
+	-- (Passes.offered, issue 1031)
+	local six = #cards > Passes.SHOP_CARDS
+	local columns = if six then 3 else Passes.SHOP_CARDS
 	local cardW = math.floor((width - 2 * s.pad - (columns - 1) * s.gap) / columns)
 	p.gridLayout.Padding = UDim.new(0, s.gap)
-	p.grid.Size = UDim2.new(1, 0, 0, s.cardH + 10) -- the tags hang 8 px out of the pictures
+	p.gridLayout.Wraps = six
+	local rows = if six then 2 else 1
+	p.grid.Size = UDim2.new(1, 0, 0, rows * s.cardH + (rows - 1) * s.gap + 10) -- the tags hang 8 px out of the pictures
 	for index, card in cards do
 		drawCard(card, index, s, cardW, p.grid)
 	end
