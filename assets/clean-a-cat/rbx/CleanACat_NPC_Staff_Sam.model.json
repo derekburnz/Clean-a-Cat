@@ -10,6 +10,13 @@
   "Staff": {
    "Bool": true
   },
+  "Smock": {
+   "Color3": [
+    0.6588,
+    0.902,
+    0.8118
+   ]
+  },
   "WalkSpeed": {
    "Float64": 7.0
   },
