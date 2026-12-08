@@ -192,7 +192,7 @@ end
 -- waits on it; a Claim without the group answers TOWN_NOT_YET. No clock, no hurry.
 GiftViewRules.TOWN_TITLE = "Free gift"
 GiftViewRules.TOWN_LIKE = "1. Like the game"
-GiftViewRules.TOWN_GROUP = `2. Join the group: {GiftViewRules.GROUP_NAME}`
+GiftViewRules.TOWN_GROUP = `2. Join {GiftViewRules.GROUP_NAME}`
 GiftViewRules.LIKE_ROW = "On the game's page"
 GiftViewRules.TOWN_WAIT = "One moment, then tap Claim again"
 GiftViewRules.TOWN_CLAIM = "Claim"
