@@ -9,6 +9,10 @@
 --                              only for a player CrateShopService's PolicyService gate allows; checked again here
 -- Bells and Robux rolls go through the same EventGachaRules.roll, so the odds are the same. A new item goes into the
 -- owned list (save.bellsItems) through BellService.give; a duplicate gives shards. Sends EventGacha to the player.
+-- (issue 2235) Each item given records its source in save.bellsSource: "bells" for a bells roll, "robux" for a Robux
+-- roll, "shards" for a shards buy (or "robux" when it needed shards from Robux rolls). Robux items add no collection
+-- luck. A bells roll that lands on an item first won with Robux makes it a bells item (it counts from then on); the
+-- duplicate's shards are given as for any duplicate. The roll itself never sees the source.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -61,29 +65,53 @@ local function send(player: Player, save: any, results: { EventGachaRules.Result
 	})
 end
 
--- Gives the new items among `results`. A give that is refused (Jingle when PetService will not take the pet) turns
--- that result into its shards instead, so every paid roll gives something and nothing is retried (Review-QA, PR 2209).
+-- Gives the new items among `results` from `source`. A give that is refused (Jingle when PetService will not take
+-- the pet) turns that result into its shards instead, so every paid roll gives something and nothing is retried
+-- (Review-QA, PR 2209). A duplicate from a bells roll of an item owned from Robux gives it again from bells, which
+-- only changes its source (BellService.give).
 local function giveAll(
 	player: Player,
 	save: any,
 	state: EventGachaRules.State,
-	results: { EventGachaRules.Result }
+	results: { EventGachaRules.Result },
+	source: ChristmasRules.Source
 )
 	local owned = ChristmasRules.cleanOwned(save.bellsItems)
 	for _, result in results do
 		local entry = ChristmasRules.itemOf(result.id)
-		if result.new and entry and not BellService.give(player, save, owned, entry) then
-			EventGachaRules.asShards(state, result)
+		if entry == nil then
+			continue
+		end
+		if result.new then
+			if not BellService.give(player, save, owned, entry, source) then
+				EventGachaRules.asShards(state, result)
+			end
+		elseif
+			source ~= ChristmasRules.PAID
+			and table.find(owned, entry.id)
+			and ChristmasRules.sourceOf(ChristmasRules.cleanSources(save.bellsSource), entry.id)
+				== ChristmasRules.PAID
+		then
+			BellService.give(player, save, owned, entry, source)
 		end
 	end
 end
 
--- Rolls `size` for the player and gives what came out.
-local function rollFor(player: Player, save: any, size: number): { EventGachaRules.Result }?
+-- Rolls `size` for the player, paid with `source` ("bells" or "robux"), and gives what came out.
+local function rollFor(
+	player: Player,
+	save: any,
+	size: number,
+	source: ChristmasRules.Source
+): { EventGachaRules.Result }?
 	local state = EventGachaRules.clean(save.bellsGacha)
+	local before = state.shards
 	local owned = table.clone(ChristmasRules.cleanOwned(save.bellsItems))
 	local results = EventGachaRules.roll(state, owned, size, draw)
-	giveAll(player, save, state, results)
+	giveAll(player, save, state, results, source)
+	if source == ChristmasRules.PAID then
+		EventGachaRules.markPaid(state, before)
+	end
 	save.bellsGacha = state
 	for _, result in results do
 		Telemetry.event(
@@ -113,7 +141,7 @@ local function onRoll(player: Player, rawSize: unknown)
 	-- bells leave the save first; a roll that could not run puts them back, so nothing is paid twice
 	local left = bells - price
 	save.bells = left
-	local results = rollFor(player, save, size)
+	local results = rollFor(player, save, size, "bells")
 	if results == nil then
 		save.bells = bells
 		return
@@ -139,10 +167,12 @@ local function onShardBuy(player: Player, rawId: unknown)
 	end
 	local entry = ChristmasRules.itemOf(rawId) :: ChristmasRules.Item
 	local price = EventGachaRules.featuredPrice(entry.id) :: number
-	if not BellService.give(player, save, owned, entry) then
+	-- (issue 2235) shards from Robux rolls are spent last; an item that needs them is recorded as from Robux
+	local source = if EventGachaRules.needsPaid(state, price) then ChristmasRules.PAID else "shards"
+	if not BellService.give(player, save, owned, entry, source) then
 		return
 	end
-	state.shards -= price
+	EventGachaRules.spend(state, price)
 	save.bellsGacha = state :: any
 	Telemetry.event(player, "gacha_shard_buy", price, { entry.id })
 	NetService.fire(player, "BellItems", owned)
@@ -161,7 +191,7 @@ end
 -- switches or the policy say now: the player paid.
 local function grant(size: number): PurchaseService.Grant
 	return function(player: Player, save: SaveSchema.Save, _receipt: { [string]: any }): boolean
-		local results = rollFor(player, save, size)
+		local results = rollFor(player, save, size, ChristmasRules.PAID)
 		if results == nil then
 			return false
 		end

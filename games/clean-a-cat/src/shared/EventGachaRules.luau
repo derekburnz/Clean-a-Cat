@@ -63,8 +63,10 @@ EventGachaRules.FEATURED = table.freeze({
 	{ id = "LitTree", shards = 120 },
 }) :: { { id: string, shards: number } }
 
--- What the save keeps (save.bellsGacha): rolls made, rolls since the last Legendary and shards held.
-export type State = { rolls: number, pity: number, shards: number }
+-- What the save keeps (save.bellsGacha): rolls made, rolls since the last Legendary and shards held. (issue 2235)
+-- `paid` is the part of `shards` that came from Robux rolls: a shards buy spends the other shards first, and one that
+-- needs paid shards gives an item recorded as from Robux, so the collection luck never comes from Robux this way either.
+export type State = { rolls: number, pity: number, shards: number, paid: number }
 
 export type Odds = { id: string, rarity: Rarity, percent: number }
 
@@ -78,10 +80,12 @@ end
 -- A save's gacha state, cleaned.
 function EventGachaRules.clean(raw: unknown): State
 	local old: { [string]: unknown } = if type(raw) == "table" then raw :: any else {}
+	local shards = count(old.shards)
 	return {
 		rolls = count(old.rolls),
 		pity = math.min(count(old.pity), EventGachaRules.PITY - 1),
-		shards = count(old.shards),
+		shards = shards,
+		paid = math.min(count(old.paid), shards),
 	}
 end
 
@@ -198,6 +202,27 @@ function EventGachaRules.featuredPrice(id: unknown): number?
 		end
 	end
 	return nil
+end
+
+-- (issue 2235) After Robux rolls: the shards they added (`before` = the shards held before them) are paid shards.
+function EventGachaRules.markPaid(state: State, before: number)
+	state.paid = math.min(state.paid + math.max(0, state.shards - before), state.shards)
+end
+
+-- Whether spending `price` shards needs some paid ones: the other shards go first.
+function EventGachaRules.needsPaid(state: State, price: number): boolean
+	return price > state.shards - state.paid
+end
+
+-- Takes `price` shards, the ones not from Robux first. Returns whether any paid shards were spent.
+function EventGachaRules.spend(state: State, price: number): boolean
+	local free = state.shards - state.paid
+	local usedPaid = price > free
+	if usedPaid then
+		state.paid = math.max(0, state.paid - (price - free))
+	end
+	state.shards = math.max(0, state.shards - price)
+	return usedPaid
 end
 
 -- Whether a shard buy of `id` may go ahead: featured, not owned and shards enough.

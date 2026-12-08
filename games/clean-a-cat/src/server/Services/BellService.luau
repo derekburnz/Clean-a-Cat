@@ -137,20 +137,32 @@ local function onGift(player: Player, ...: unknown)
 	Telemetry.event(player, "bell_gift", ChristmasRules.GIFT)
 end
 
--- Gives item `entry` to the player: its id in the owned list, and Jingle into the pen. False when it can't be given.
+-- Gives item `entry` to the player from `source` (ChristmasRules.SOURCES): its id in the owned list `owned` (the
+-- save's full clean list, changed here), and Jingle into the pen. False when it can't be given.
 -- (issue 2149) An outfit or spa look goes to PassWearService, which puts it on while nothing of its kind is on.
+-- (issue 2235) The source goes into save.bellsSource. An item already owned from a Robux roll is not given twice:
+-- only its source changes to `source` (ChristmasRules.upgraded), so it starts to count for the collection. The shop,
+-- presents and shards buys offer only items not owned (as the client shows them), so in play that happens when a
+-- bells roll lands on an item first won with Robux (EventGachaService).
 local function give(
 	player: Player,
 	save: any,
 	owned: { string },
-	entry: ChristmasRules.Item
+	entry: ChristmasRules.Item,
+	source: ChristmasRules.Source
 ): boolean
-	if entry.kind == "pet" and not PetService.givePet(player, entry.id, 1) then
+	local had = table.find(owned, entry.id) ~= nil
+	if not had and entry.kind == "pet" and not PetService.givePet(player, entry.id, 1) then
 		return false
 	end
-	table.insert(owned, entry.id)
-	save.bellsItems = owned
-	PassWearService.gotten(player, entry.kind, entry.id)
+	local sources = ChristmasRules.cleanSources(save.bellsSource)
+	sources[entry.id] = ChristmasRules.upgraded(sources, entry.id, had, source)
+	save.bellsSource = sources
+	if not had then
+		table.insert(owned, entry.id)
+		save.bellsItems = owned
+		PassWearService.gotten(player, entry.kind, entry.id)
+	end
 	return true
 end
 
@@ -173,7 +185,7 @@ local function onBuy(player: Player, rawId: unknown)
 	-- bells leave the save first, so a failed give puts them back and nothing is paid twice
 	local left = bells - entry.price
 	save.bells = left
-	if not give(player, save, owned, entry) then
+	if not give(player, save, owned, entry, "bells") then
 		save.bells = bells
 		return
 	end
@@ -201,7 +213,7 @@ local function onPresent(player: Player, rawId: unknown)
 			choice = entry
 		end
 	end
-	if choice == nil or not give(player, save, owned, choice) then
+	if choice == nil or not give(player, save, owned, choice, "present") then
 		return
 	end
 	day.presents += 1

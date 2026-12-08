@@ -130,6 +130,44 @@ return function()
 			)
 		end)
 
+		it("rolls without knowing how it was paid, so Robux and bells odds are the same (issue 2235)", function()
+			-- the roll takes the state, the owned list, the size and the random draw: nothing about the payment
+			expect(debug.info(EventGachaRules.roll, "a")).to.equal(4)
+			expect(debug.info(EventGachaRules.rollOne, "a")).to.equal(3)
+			local a = EventGachaRules.clean(nil)
+			local b = EventGachaRules.clean(nil)
+			local ra = EventGachaRules.roll(a, {}, 10, seq({ 0.1, 0.5, 0.8, 0.97, 0.3 }))
+			local rb = EventGachaRules.roll(b, {}, 10, seq({ 0.1, 0.5, 0.8, 0.97, 0.3 }))
+			for i, result in ra do
+				expect(rb[i].id).to.equal(result.id)
+			end
+		end)
+
+		it("keeps shards from Robux rolls apart and spends them last (issue 2235)", function()
+			local state = EventGachaRules.clean({ shards = 100, paid = 500 })
+			expect(state.paid).to.equal(100) -- never more than the shards held
+			state = EventGachaRules.clean({ shards = 200 })
+			expect(state.paid).to.equal(0) -- an old save's shards all came from bells
+			state.shards += 150 -- a Robux roll's duplicates
+			EventGachaRules.markPaid(state, 200)
+			expect(state.paid).to.equal(150)
+			expect(EventGachaRules.needsPaid(state, 120)).to.equal(false)
+			expect(EventGachaRules.spend(state, 120)).to.equal(false)
+			expect(state.shards).to.equal(230)
+			expect(state.paid).to.equal(150)
+			-- 80 free shards left: a 120 buy needs 40 paid ones
+			expect(EventGachaRules.needsPaid(state, 120)).to.equal(true)
+			expect(EventGachaRules.spend(state, 120)).to.equal(true)
+			expect(state.shards).to.equal(110)
+			expect(state.paid).to.equal(110)
+		end)
+
+		it("marks no paid shards when a Robux roll gives only new items (issue 2235)", function()
+			local state = EventGachaRules.clean({ shards = 50 })
+			EventGachaRules.markPaid(state, 50)
+			expect(state.paid).to.equal(0)
+		end)
+
 		it("has a product key for each Robux roll", function()
 			for _, size in EventGachaRules.SIZES do
 				expect(Products.NONE[EventGachaRules.PRODUCTS[size]]).to.be.ok()
