@@ -1062,6 +1062,7 @@ end
 -- The pets window's pets and which helpers are hired (PetsWindowController).
 function UI.setPets(pets: { CrateRules.Pet }, hired: { [string]: boolean }, second: boolean?)
 	PetsWindow.set(pets, hired, second)
+	require(script:WaitForChild("IndexTabs")).setPets(pets) -- the Index's Pets tab (indexTabs, issue 2189)
 	HelpersWindow.setPets(pets) -- the pet box on each hired helper's row (switch helperPets, issue 929)
 end
 
@@ -1184,6 +1185,17 @@ end
 
 function UI.onBuildPress(fn: (kind: string, id: string) -> ())
 	BuildWindow.onPress(fn)
+end
+
+-- (helperTabs, issue 2218) The Helpers window's Your tub tab (BuildWindowController, HelperTabRules.view); nil while
+-- there is none.
+function UI.setHelperTub(view: any)
+	HelpersWindow.setTub(view)
+end
+
+-- (helperTabs) fn(id) when the Your tub tab's green button is pressed: the Tub look step to build.
+function UI.onHelperTubPress(fn: (id: string) -> ())
+	HelpersWindow.onTub(fn)
 end
 
 -- The two lines shown around Roblox's leave screen (LeaveLinesController, LeaveLineRules); nil leaves one out.
@@ -1340,6 +1352,7 @@ end
 -- off), and the tap on one's tile: kind and item, "none" to take the kind off. CatPassController sends it on.
 function UI.setPassWear(wear: any)
 	CatPassWindow.setWear(wear)
+	require(script:WaitForChild("IndexTabs")).setWear(wear) -- the Index's Cosmetics tab (indexTabs, issue 2189)
 end
 
 function UI.onPassWear(fn: (kind: string, item: string) -> ())
@@ -1774,7 +1787,7 @@ local function showNextToast()
 	ToastCard.style(label, nextToast.text, nextToast.kind, nextToast.icon, around) -- our card, else the dark bar
 	label.Visible = true
 	toastShownAt = os.clock()
-	local seconds, short = ToastCard.times(TOAST_SECONDS, TOAST_SHORT) -- briefer with toastTop (issue 1513)
+	local seconds, short = ToastCard.times(TOAST_SECONDS, TOAST_SHORT, nextToast.text) -- briefer with toastTop (issue 1513)
 	task.spawn(function()
 		while token == toastToken do
 			local shownFor = os.clock() - toastShownAt

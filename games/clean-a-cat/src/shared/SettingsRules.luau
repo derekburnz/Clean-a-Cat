@@ -9,6 +9,7 @@ export type Settings = {
 	sounds: number, -- 0..1, the Sounds slider
 	lessShake: boolean, -- calmer cat motion and bursts (with Roblox's Reduced Motion, through UI/Comfort)
 	lessSparkle: boolean, -- fewer flashes and particles (through UI/Comfort)
+	rareShouts: boolean, -- (rareShout, issue 2057) the banner when someone on any server gets a Legendary
 }
 
 SettingsRules.DEFAULTS = table.freeze({
@@ -16,6 +17,7 @@ SettingsRules.DEFAULTS = table.freeze({
 	sounds = 1,
 	lessShake = false,
 	lessSparkle = false,
+	rareShouts = true,
 }) :: Settings
 
 -- One press of a slider with a gamepad moves it this far. It goes down from full to 0 and then back up a step at a

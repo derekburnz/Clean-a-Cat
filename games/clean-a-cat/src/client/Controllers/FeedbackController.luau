@@ -23,7 +23,7 @@ local function sent(): number
 end
 
 local function refresh()
-	UI.setFeedback(LiveFlags.isOn(FeedbackRules.FLAG), sent(), FeedbackRules.PER_VISIT)
+	UI.setFeedback(FeedbackRules.settingsOn(LiveFlags.isOn), sent(), FeedbackRules.PER_VISIT)
 end
 
 function FeedbackController.Init(_controllers: { [string]: any }) end
@@ -36,8 +36,10 @@ function FeedbackController.Start()
 		Remotes.event(FeedbackRules.REMOTE):FireServer(choice, FeedbackRules.cleanNote(note))
 	end)
 	player:GetAttributeChangedSignal(FeedbackRules.SENT_ATTRIBUTE):Connect(refresh)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FeedbackRules.FLAG)
-		:Connect(refresh)
+	for _, flag in { FeedbackRules.FLAG, FeedbackRules.MAILBOX_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
+	end
 	refresh()
 end
 

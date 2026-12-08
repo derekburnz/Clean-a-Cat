@@ -37,8 +37,10 @@ STORE=$(grep -oE '^LiveFlags\.STORE = "[A-Za-z0-9_]+"' "$LIVEFLAGS" | grep -oE '
 STORE=$STORE${STORE_SUFFIX:-}
 ALL=$(grep -oE '^LiveFlags\.ALL_ENTRY = "[A-Za-z0-9_]+"' "$LIVEFLAGS" | grep -oE '"[A-Za-z0-9_]+"' | tr -d '"')
 [ -n "$ALL" ] || { echo "LiveFlags.ALL_ENTRY not found in $LIVEFLAGS" >&2; exit 1; }
-mapfile -t KEYS < <(awk '/^LiveFlags.KEYS = \{/{on=1;next} on&&/^\}/{exit} on' "$LIVEFLAGS" | grep -o '^[[:space:]]*"[A-Za-z0-9]*"' | tr -d ' \t"')
-mapfile -t OFF_KEYS < <(awk '/^LiveFlags.OFF_BY_DEFAULT = \{/{on=1;next} on&&/^\}/{exit} on' "$LIVEFLAGS" | grep -o '^[[:space:]]*[A-Za-z0-9]* = true' | awk '{print $1}')
+# Every switch with its default: the closed lists in LiveFlags.luau, then one file each in LiveFlagSwitches/ (issue 2246).
+SWITCHES=$(bash "$(dirname "$0")/switch-list.sh" "$LIVEFLAGS")
+mapfile -t KEYS < <(awk '{print $1}' <<<"$SWITCHES")
+mapfile -t OFF_KEYS < <(awk '$2 == "off" {print $1}' <<<"$SWITCHES")
 [ "${#KEYS[@]}" -gt 0 ] || { echo "no switches read from $LIVEFLAGS" >&2; exit 1; }
 entries=https://apis.roblox.com/cloud/v2/universes/$UNIVERSE_ID/data-stores/$STORE/entries
 
@@ -48,7 +50,7 @@ HOLD_FILE=${HOLD_FILE:-$(dirname "$0")/dev-switch-hold.txt}
 
 usage() {
 	echo "usage: flags.sh show [old] | set <switch> true|false | clear <switch> | migrate | new-show | new-on" >&2
-	echo "switches (src/shared/LiveFlags.luau KEYS): ${KEYS[*]}" >&2
+	echo "switches (LiveFlags.KEYS: src/shared/LiveFlags.luau and src/shared/LiveFlagSwitches/): ${KEYS[*]}" >&2
 	exit 2
 }
 is_key() {
