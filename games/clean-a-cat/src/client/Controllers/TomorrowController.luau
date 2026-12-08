@@ -16,9 +16,8 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ReturnGiftRules = require(Shared:WaitForChild("ReturnGiftRules"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
-local UIFolder = script.Parent.Parent:WaitForChild("UI")
-local TomorrowCard = require(UIFolder:WaitForChild("TomorrowCard"))
-local UI = require(UIFolder)
+local TomorrowCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TomorrowCard"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WashView = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashView"))
 
 local CHECK_SECONDS = 1
