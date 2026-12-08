@@ -355,7 +355,7 @@ def main(argv):
     for key in SHOP_SHOTS:
         if want(key):
             print("ui:", shop_picture(key, mat, out, makers))
-    for name in {**pets.PETS, **pets.STARTER_PETS, **pets.GIFT_PETS, **pets.PASS_PETS}:
+    for name in pets.ALL:
         if want("portrait_Pet_" + name):
             print("ui:", pet_portrait(name, mat, out))
     for asset in ICONS:

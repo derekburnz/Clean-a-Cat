@@ -295,10 +295,14 @@ def _fountain(mat):
 
 # -- greenery, lamps and benches ------------------------------------------------------------------------------------
 TREE_LEAVES = ("leaf_green", "leaf_dark", "spa_mint")
+# What _greens placed, for the winter dressing (xmas.py): trees (x, y, canopy z, canopy r), lamps (x, y, arm
+# bearing), hedges (x, y, z top, length, depth, turn in degrees).
+PLACED = {"trees": [], "lamps": [], "hedges": []}
 
 
 def _tree(b, x, y, i, big=1.0):
     h = (6.5 + 1.5 * (i % 3)) * big
+    PLACED["trees"].append((x, y, h + 2.8 * big, 4.0 * big))
     b.cyl_base((x, y, -0.05), 0.8 * big, h, "wood_light", segments=6, bevel=False)
     b.sphere((x, y, h + 2.8 * big), 4.0 * big, TREE_LEAVES[i % 3], segments=8, rings=6)
 
@@ -306,6 +310,7 @@ def _tree(b, x, y, i, big=1.0):
 def _lamp(b, g, x, y, arm_bearing):
     """A street lamp of blocks (#1490), its arm reaching toward `arm_bearing`'s middle side."""
     R = rz(arm_bearing)
+    PLACED["lamps"].append((x, y, arm_bearing))
     b.box_base((x, y, -0.05), (0.9, 0.9, 0.6), "fur_slate", bevel=False, rot=R)
     b.box_base((x, y, 0.5), (0.36, 0.36, 8.5), "fur_slate", bevel=False, rot=R)
     ax, ay = (R @ Vector((0.0, -0.7, 0.0)))[:2]
@@ -340,7 +345,14 @@ def _bed(b, fl, r, bearing, i, w=10.0, d=4.0):
                 math.degrees(facing(bearing)) + 22.5 * ((i + k) % 4))
 
 
+def _hedge(b, x, y, length, depth, h, turn_brg):
+    PLACED["hedges"].append((x, y, h - 0.05, length, depth, math.degrees(facing(turn_brg))))
+    b.box_base((x, y, -0.05), (length, depth, h), "leaf_dark", bevel=False, rot=rz(turn_brg))
+
+
 def _greens(b, fl, g):
+    for v in PLACED.values():
+        v.clear()
     n = 0
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
@@ -348,7 +360,7 @@ def _greens(b, fl, g):
         # the lawn behind the gap's station: a low hedge arc framing it, a bed and two trees, a bench each side
         for j, d in enumerate((-9.0, 0.0, 9.0)):
             x, y = at(67.0, gap + d)
-            b.box_base((x, y, -0.05), (8.6, 2.2, 2.4 - 0.4 * (j != 1)), "leaf_dark", bevel=False, rot=rz(gap + d))
+            _hedge(b, x, y, 8.6, 2.2, 2.4 - 0.4 * (j != 1), gap + d)
         _bed(b, fl, 74.0, gap, k)
         for sx in (1, -1):
             x, y = at(92.0, gap + sx * 11.0)
@@ -376,7 +388,7 @@ def _greens(b, fl, g):
         # behind the plot: a hedge and four trees
         hr = RING_R + PLOT_Y[1] + 8.0
         x, y = at(hr, brg)
-        b.box_base((x, y, -0.05), (2 * PLOT_HALF_W + 14.0, 3.0, 4.0), "leaf_dark", bevel=False, rot=rz(brg))
+        _hedge(b, x, y, 2 * PLOT_HALF_W + 14.0, 3.0, 4.0, brg)
         for j, dx in enumerate((-24.0, -8.0, 8.0, 24.0)):
             x, y = at(hr + 11.0 + 3.0 * (j % 2), brg, dx)
             _tree(b, x, y, n, 1.1)

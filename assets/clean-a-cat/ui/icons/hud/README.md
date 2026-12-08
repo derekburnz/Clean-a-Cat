@@ -114,3 +114,9 @@ still goes through Review-QA's image gate first.
 ## Helpers button options (issue 1110)
 
 Derek, 2026-11-27: "make a better helper icon". The thin apron (`Staff`) was weak beside Shop and Build. Of three options from `hud_icons.py` he took `CleanACat_Icon_Hud_HelpersTeam.png` (two helpers side by side in the headband and bib, nobody in particular). The other two options, a fat apron and a staff badge, were removed on 2026-11-28; since #1140 the team picture has no cheeks and no bun.
+
+## Winter Bells
+
+`CleanACat_Icon_Hud_Bell.png` (#2052): the Christmas event's currency, a gold bell with a red bow and two holly
+leaves, for the bell counter and every bell price. Same build and outline as the small pictures; checked at 28 px.
+Needs the group upload.

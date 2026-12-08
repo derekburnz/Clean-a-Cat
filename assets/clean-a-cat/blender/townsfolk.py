@@ -117,10 +117,21 @@ SPECIAL_LOOKS = {
                   patch="star", patch_sw="gold_mid", legs="pearl", shoes="gold_mid"),
 }
 ALL_LOOKS = {**LOOKS, **SPECIAL_LOOKS}
+
+# Winter Bells (#2052): four townsfolk in winter things for the Christmas event, flat only. The game swaps
+# CleanACat_NPC_Townsfolk_<Name> for ..._<Name>Winter while the event runs; same build, joints and attributes.
+WINTER_LOOKS = {
+    "MoWinter": {**LOOKS["Mo"], "scarf": "shirt_red", "santahat": "shirt_red"},
+    "PipWinter": {**LOOKS["Pip"], "scarf": "fur_emerald", "style": "beanie", "beanie": "shirt_red"},
+    "TheoWinter": {**LOOKS["Theo"], "style": "short", "scarf": "fur_emerald", "santahat": "shirt_red"},
+    "BeaWinter": {**LOOKS["Bea"], "scarf": "shirt_red", "style": "beanie", "beanie": "fur_emerald"},
+}
 _X90 = Matrix.Rotation(math.radians(90), 3, "X")       # stands a flat star up to face the front
 
 for _n in ALL_LOOKS:                                    # a walker arrives whole, its arms and legs with it
     rbx_export.MODEL_PROPS["_Customer_" + _n] = {"ModelStreamingMode": "Atomic"}
+    rbx_export.MODEL_PROPS["_Townsfolk_" + _n] = {"ModelStreamingMode": "Atomic"}
+for _n in WINTER_LOOKS:
     rbx_export.MODEL_PROPS["_Townsfolk_" + _n] = {"ModelStreamingMode": "Atomic"}
 
 
@@ -509,6 +520,13 @@ def _hair(h, f, look):
                 h.pyramid((sx * 0.5, -0.13, top + 0.21), 0.24, 0.26, "spa_bubblegum", rot=_ry(-10 * sx))
         else:
             h.sphere((0, 0, top + 0.36), 0.24, "offwhite", segments=8, rings=5)                           # pom-pom
+    if look.get("santahat"):                              # Winter Bells: a red hat, a white fold, its tip flopped over
+        sh = look["santahat"]
+        h.box_base((0, 0, top - 0.36), (hw + 0.24, hd + 0.24, 0.62), sh)
+        h.box_base((0, 0, top - 0.42), (hw + 0.36, hd + 0.36, 0.26), "offwhite")
+        tip = Vector((0.0, 0.05, top + 0.2))
+        h.pyramid(tuple(tip), hw * 0.8, 0.75, sh, rot=_ry(-28))
+        h.sphere(tuple(tip + _ry(-28) @ Vector((0, 0, 0.72))), 0.24, "offwhite", segments=8, rings=5)
     if look.get("sunhat"):                                                  # sits on the hair's crown
         h.box_base((0, 0, top + 0.11), (2.3, 2.2, 0.07), look["sunhat"])                                  # brim
         h.box_base((0, 0, top + 0.18), (hw + 0.06, hd + 0.06, 0.26), look["sunhat"])
@@ -570,6 +588,8 @@ def top_of(look):
         extra = 1.2 if look.get("feather") else 0.44
     elif look.get("crown"):
         extra = 0.8
+    elif look.get("santahat"):
+        extra = 1.05
     elif look.get("beret"):
         extra = 0.68
     elif look["style"] == "beanie":
@@ -620,7 +640,7 @@ def build_figure(asset, look, mat, carry=False):
 
 
 def customer_rbx_extras(name):
-    look = ALL_LOOKS[name]
+    look = {**ALL_LOOKS, **WINTER_LOOKS}[name]
     f = Frame(look["body"])
     return {"attachments": [("_ArmR", "Grip", Matrix.Translation(grip_at(look))),
                             ("_Body", "Overhead", Matrix.Translation((0.0, 0.0, top_of(look) + 0.6)))],
@@ -629,7 +649,9 @@ def customer_rbx_extras(name):
                            "CarryArmDegrees": {"Float64": carry_degrees(look)},
                            "ArmsStraight": {"Bool": True},      # built with the right arm straight (#874)
                            "Height": {"Float64": round(top_of(look), 3)},
-                           **({"Special": {"Bool": True}} if name in SPECIAL_LOOKS else {})}}
+                           **({"Special": {"Bool": True}} if name in SPECIAL_LOOKS else {}),
+                           **({"Event": {"String": "Christmas"}, "WinterOf": {"String": name[:-6]}}
+                              if name in WINTER_LOOKS else {})}}
 
 
 ASSETS = {PREFIX + n: ((lambda mat, n=n: build_customer(n, mat)), 1600) for n in ALL_LOOKS}
@@ -640,3 +662,6 @@ EXTRAS = {PREFIX + n: (lambda n=n: customer_rbx_extras(n)) for n in ALL_LOOKS}
 ASSETS.update({FLAT_PREFIX + n: ((lambda mat, n=n: build_figure(FLAT_PREFIX + n, ALL_LOOKS[n], mat)), 1600)
                for n in ALL_LOOKS})
 EXTRAS.update({FLAT_PREFIX + n: (lambda n=n: {**customer_rbx_extras(n), "flat": True}) for n in ALL_LOOKS})
+ASSETS.update({FLAT_PREFIX + n: ((lambda mat, n=n: build_figure(FLAT_PREFIX + n, WINTER_LOOKS[n], mat)), 1600)
+               for n in WINTER_LOOKS})
+EXTRAS.update({FLAT_PREFIX + n: (lambda n=n: {**customer_rbx_extras(n), "flat": True}) for n in WINTER_LOOKS})

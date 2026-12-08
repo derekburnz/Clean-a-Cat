@@ -199,7 +199,16 @@ PASS_PETS = {
                    pattern="gradient", sparkle=True, speck_out=(0.045, 0.03), muzzle=None, nose="nose_bubblegum", fluffy=True,
                    socks="spa_bubblegum", tip="pastel_sky", tail_thick=0.3, scale=1.08, eye_k=1.12, pass_pet=True),
 }
-ALL = {**PETS, **GIFT_PETS, **STARTER_PETS, **PASS_PETS}
+# Winter Bells' pet (#2052, christmas-bells.md): bought with bells at the Event Booth, no crate holds it. A white cat
+# with a red knit jumper (white stripes, a fur collar and green knit dots) and a gold bell under its chin (the object
+# `_Bell`, its part named Bell, which Motion-FX swings when the bell rings), a red bobble hat with a holly sprig, its
+# berries lit (`_Glow`).
+EVENT_PETS = {
+    "Jingle": dict(rarity="Epic", fur="coat_cotton", second="fur_white", eyes="eye_green", pattern="solid",
+                   muzzle=None, nose="nose_bubblegum", fluffy=True, tip="coat_cotton", tail_thick=0.3, scale=1.05,
+                   eye_k=1.12, event="Christmas"),
+}
+ALL = {**PETS, **GIFT_PETS, **STARTER_PETS, **PASS_PETS, **EVENT_PETS}
 
 
 def key(name):
@@ -1250,19 +1259,47 @@ def pompom_bow(ctx):
     T.ico(tuple(c + dv * 0.02), th * 0.6, "neon_pink")
 
 
-HEAD = {"Pompom": pompom_top, "Page": page_cap, "Duchess": duchess_tiara, "Knight": knight_helm, "Jester": jester_hat,
+def jingle_hat(ctx):
+    """Jingle (Winter Bells): a red knit bobble hat with a white cuff and a white bobble, a holly sprig on the cuff
+    with two lit berries (`_Glow`)."""
+    P, w, d = ctx.pen("head"), ctx.hw, ctx.hd
+    G = ctx.piece("Glow", "head", (0, 0, 0.1))
+    P.box((0, 0.0, 0.04), (2 * w + 0.07, 2 * d + 0.07, 0.12), "offwhite")
+    P.sphere((0, 0.01, 0.1), w * 0.98, "shirt_red", scale=(1.0, d / w, 0.62), segments=10, rings=6)
+    P.sphere((0, 0.01, 0.1 + 0.62 * w * 0.98 + 0.04), 0.12, "offwhite", segments=8, rings=5)
+    hx, hy = w * 0.55, -d - 0.05
+    for sx in (1, -1):
+        P.sphere((hx + sx * 0.08, hy, 0.07), 0.08, "leaf_dark", scale=(1.3, 0.45, 0.6), rot=_rz(sx * 20),
+                 segments=6, rings=4)
+    for k, dx in enumerate((-0.03, 0.04)):
+        G.ico((hx + dx, hy - 0.03, 0.11 + 0.02 * k), 0.04, "neon_pink")
+
+
+def jingle_jumper(ctx):
+    """Jingle's back piece: a red knit jumper (the mantle's shape) with two white stripes across the back, a white
+    fur collar and green knit dots, and a gold bell under the chin (`_Bell`)."""
+    P, y, L = _mantle(ctx, "shirt_red", trim="offwhite", spots="fur_emerald")
+    hw = ctx.back_w / 2
+    for k, dy in enumerate((-0.12, 0.12)):
+        P.box((0, y + dy, 0.12 + 0.004 * k), (2 * hw + 0.04, 0.08, 0.02), "offwhite")
+    B = ctx.piece("Bell", "back", (0, y - L / 2 - 0.04, 0.0))
+    B.sphere((0, y - L / 2 - 0.06, -0.08), 0.09, GOLD, scale=(1.0, 1.0, 0.9), segments=8, rings=5)
+
+
+HEAD = {"Pompom": pompom_top, "Jingle": jingle_hat, "Page": page_cap, "Duchess": duchess_tiara, "Knight": knight_helm, "Jester": jester_hat,
         "Prince": prince_crown, "Princess": princess_tiara, "King": king_crown, "Queen": queen_crown,
         "Fern": fern_crown, "Finn": lily_pad, "Thorn": thorn_crown, "Lotus": lotus_crown, "Bloom": bloom_wheel,
         "Solstice": sun_moon, "Sprout": sprout_leaves, "Twig": twig_antlers, "Petal": blossom_band, "Bumble": bee_feelers,
         "Midas": gold_crown, "Starcoat": present_bow, "Clover": clover_crown, "Ghost": ghost_flames, "Ooze": slime_cap, "Glitch": pixel_crown,
         "Angler": angler_lure, "Nebula": orbit_ring, "Dragon": petal_horns, "Blaze": flame_fan,
         "Pearl": shell_crown, "Halo": halo_ring}
-BACK = {"Pompom": pompom_bow, "Page": scroll_pack, "Duchess": satin_bow, "Knight": knight_shield, "Jester": jester_ruff,
+BACK = {"Pompom": pompom_bow, "Jingle": jingle_jumper, "Page": scroll_pack, "Duchess": satin_bow, "Knight": knight_shield, "Jester": jester_ruff,
         "Prince": prince_cape, "Princess": gown_bow, "King": king_mantle, "Queen": queen_mantle,
         "Fern": fern_sprays, "Finn": koi_fin, "Thorn": bramble_wings, "Lotus": lotus_wings,
         "Bloom": butterfly_wings, "Solstice": light_wings, "Petal": petal_cape, "Bumble": bee_wings, "Midas": gold_wings, "Starcoat": present_pack, "Ooze": slime_jar, "Glitch": error_sprite, "Angler": fin_sail, "Nebula": star_trail,
         "Dragon": blossom_wings, "Blaze": sun_wings, "Pearl": shell_wings, "Halo": feather_wings}
 EXTRA = {"Pompom": {"Glow": "Prop", "Bow_Glow": "Prop2", "Tail_Pom_Glow": "Tail"},
+         "Jingle": {"Glow": "Prop", "Bell": "Prop2"},
          "Page": {"Glow": "Prop"}, "Duchess": {"Glow": "Prop"},
          "Knight": {"Glow": "Prop", "Shield_Glow": "Prop2", "Tail_Flag_Glow": "Tail"},
          "Jester": {"Glow": "Prop", "Ruff_Glow": "Prop2", "Tail_Bell_Glow": "Tail"},
@@ -1344,6 +1381,8 @@ def pet_rbx_extras(name):
             attributes["Starter"] = True
         if spec.get("pass_pet"):                         # a CatPass season's pet (#1883): no crate holds it
             attributes["Pass"] = True
+        if spec.get("event"):                            # an event's pet (Winter Bells, #2052): no crate holds it
+            attributes["Event"] = spec["event"]
         part_attributes = {"_Prop": {"Follows": "Head"}, "_Prop_Glass": {"Follows": "Head"}}
         nest = {"_Prop": "_Head", "_Prop_Glass": "_Head", "_Star3_Glow": "_Star3"}
         if props.slot2(key(name)):
