@@ -142,7 +142,9 @@ function PlayGiftCard.build(body: Instance, onClaim: () -> ()): Card
 	local claimIcon = frame("GiftIcon", claim)
 	claimIcon.AnchorPoint = Vector2.new(0, 0.5)
 	Icons.draw("Gift", claimIcon)
-	claim.Activated:Connect(onClaim)
+	claim.Activated:Connect(function()
+		onClaim()
+	end)
 
 	-- the track and the five gifts floating over it
 	local ladder = frame("Ladder", root)
