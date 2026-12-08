@@ -3,13 +3,13 @@
 One job: turn Derek's asks into small issues, start one fresh task thread per issue, keep the two lasting threads fresh, and tell Derek only what he must see or decide. The coordinator builds nothing.
 
 ## Inputs
-- Reference: the project instructions and project memory (`derek-calls`, `how-we-work`), `AGENTS.md`, `_shared/rules.md`, `_shared/owner.md`.
+- Reference: the project instructions and project memory (`derek-calls`, `how-we-work`), `AGENTS.md`, `library/_shared/rules.md`, `library/_shared/owner.md`.
 - Working: the game repo's open issues and PRs, and `list_threads`.
 
 Do NOT load: area folders (threads read their own), old studio reports, memory history.
 
 ## 1. Derek's note becomes an issue
-1. File it yourself on `derekburnz/Clean-a-Cat` with `_templates/issue.md`. Quote his words with the date. One area label.
+1. File it yourself on `derekburnz/Clean-a-Cat` with `library/_templates/issue.md`. Quote his words with the date. One area label. Everything starts as an issue before work begins, research and library changes included (Derek, 2026-12-08): it tracks progress and shows where work got stuck.
 2. Several messages about one thing go in one issue. Tiny fixes in one area batch into one issue with a checklist.
 3. Too big for one PR or two areas: split it, and mark the order with "depends on".
 4. Tell Derek the issue number in one short line.
@@ -17,8 +17,9 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 ## 2. Start a task thread
 1. Pick the next open issue: `launch-blocker` first, then Derek's priorities in `derek-calls`, then oldest. Skip `on-hold`, `needs-owner` and claimed issues, and any with an open PR (search `is:pr is:open <number>`).
 2. **Area check:** no running thread in the same area, and no open PR or running thread touching the same files. If there is one, wait for it. There is no cap on threads in different areas.
-3. Fill `_templates/task-brief.md` (model from the table below) and start the thread with it. Record the issue and the thread title in your own notes, never a thread id in memory or a repo.
+3. Fill `library/_templates/task-brief.md` (model from the table below) and start the thread with it. Record the issue and the thread title in your own notes, never a thread id in memory or a repo.
 4. A thread that reports "already claimed" or "stuck" gets one line back: the pick to go with, or end it and re-file.
+5. A task thread resolves itself once its PR merged, the merge is confirmed and nothing waits on it (Derek, 2026-12-08: he should not have to go through finished threads). The brief says so; the idle check (section 5) resolves any finished one that did not.
 
 | Area (labels) | Model and effort |
 |---|---|
@@ -43,12 +44,12 @@ Rule of thumb: Fable for design, architecture and hard bugs; Opus for building; 
 
 ## 4. The lasting threads, fresh about once a day
 Review-QA and Sync-Agent keep the same permissions after each reset.
-1. Ask the old one to finish its current review or job and to bring `areas/<review-qa | sync>/status.md` up to date in a library PR (`_templates/status.md`).
-2. When that PR merges, start the fresh one with the lasting variant of `_templates/task-brief.md`. Sync-Agent gets Remote Control on DESKTOP-DFOGFG7 (folder row "Downloads" from `list_devices`); Derek approves once.
+1. Ask the old one to finish its current review or job and to bring `library/areas/<review-qa | sync>/status.md` up to date in a library PR (`library/_templates/status.md`).
+2. When that PR merges, start the fresh one with the lasting variant of `library/_templates/task-brief.md`. Sync-Agent gets Remote Control on DESKTOP-DFOGFG7 (folder row "Downloads" from `list_devices`); Derek approves once.
 3. Resolve the old thread. Only one of each runs at a time (two Remote Control sessions on one Studio collide).
 
 ## 5. Scheduled idle check
-While any issue or PR is open, about every 20 minutes: list threads; start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; resolve threads that ended. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `areas/growth/scheduled-tasks.md`.
+While any issue or PR is open, about every 20 minutes: list threads; start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; resolve any task thread whose PR merged and that still shows open with nothing owed. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
 
 ## 6. Check
 Before posting to Derek: answer first, very short bullets, simple words, no emojis, dashes or Oxford commas, plain options with a pick, Eastern time.

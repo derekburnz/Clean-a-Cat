@@ -5,30 +5,31 @@ Game **Clean a Cat**, slug `clean-a-cat`, code and asset names start with `Clean
 These rules load in every Claude session here. Each has its reason, so use judgment where a case is not covered.
 
 ## Read first
-Starting cold in a new project: `HANDOFF.md` and `README.md` in derekburnz/Clean-a-Cat-Library. Then:
+`AGENTS.md` (repo root) is the entry guide: it routes each issue by its label to one area folder under `library/` (the working library, merged in from the old Clean-a-Cat-Library repo on 2026-12-08), with the rules every thread follows in `library/_shared/rules.md`. Then, as your area's `CONTEXT.md` says:
 1. `docs/design/clean-a-cat/gdd.md` (the one-page design, Design-Agent's).
 2. `docs/decisions.md` (what was decided and why; append, never rewrite).
 3. The skill for your task in `.claude/skills/<name>/SKILL.md`.
 4. `docs/setup-guide.md` when a tool is missing on the PC.
 
 ## Where things live
-| What | Path | Owner thread |
+| What | Path | Owner area |
 |---|---|---|
-| Luau code (Rojo synced) | `games/clean-a-cat/src/{server,client,shared}` | Gameplay-Engineer |
-| Rojo project, tool configs, check gate | `games/clean-a-cat/` | Gameplay-Engineer |
-| CI, Open Cloud publish, live switches | `.github/`, `games/clean-a-cat/tools/opencloud/` | Gameplay-Engineer |
-| Tool versions | `rokit.toml` | Gameplay-Engineer |
-| Design docs, decisions | `docs/design/clean-a-cat/`, `docs/decisions.md` | Design-Agent |
-| Style guide, concepts | `docs/art/style-guide.md`, `docs/concepts/clean-a-cat/` | Model-Agent |
-| UI mockups | `assets/clean-a-cat/ui/` | Design-Agent |
-| 3D sources, exports, Rojo model files | `assets/clean-a-cat/{blender,exports,rbx}/` (`rbx` becomes `ReplicatedStorage.Assets`) | Model-Agent |
-| Effects and audio code (client only) | `src/client/Effects/`, `src/client/Audio/` | Motion-FX-Agent |
-| Animation, VFX and audio sources, license log | `assets/clean-a-cat/{anim,vfx,audio}/`, `docs/audio/` | Motion-FX-Agent |
-| Code reviews, playtest reports | `docs/reviews/`, `docs/playtests/` | Review-QA-Agent |
-| Research, analytics, store page, launch plan | `docs/growth/` | Growth-Agent |
-| Devlog, setup guide | `docs/devlog.md`, `docs/setup-guide.md` | Coordinator |
+| Luau code (Rojo synced) | `games/clean-a-cat/src/{server,client,shared}` | gameplay (UI modules in `src/client/UI/`: ui) |
+| Rojo project, tool configs, check gate | `games/clean-a-cat/` | tools |
+| CI, Open Cloud publish, live switches | `.github/`, `games/clean-a-cat/tools/opencloud/` | tools |
+| Tool versions | `rokit.toml` | tools |
+| Design docs, decisions | `docs/design/clean-a-cat/`, `docs/decisions.md` | design |
+| Style guide, concepts | `docs/art/style-guide.md`, `docs/concepts/clean-a-cat/` | model |
+| UI mockups | `assets/clean-a-cat/ui/` | design, ui |
+| 3D sources, exports, Rojo model files | `assets/clean-a-cat/{blender,exports,rbx}/` (`rbx` becomes `ReplicatedStorage.Assets`) | model |
+| Effects and audio code (client only) | `src/client/Effects/`, `src/client/Audio/` | motion-fx |
+| Animation, VFX and audio sources, license log | `assets/clean-a-cat/{anim,vfx,audio}/`, `docs/audio/` | motion-fx |
+| Code reviews, playtest reports | `docs/reviews/`, `docs/playtests/` | review-qa |
+| Research, analytics, store page, launch plan | `docs/growth/` | growth |
+| Devlog, setup guide | `docs/devlog.md`, `docs/setup-guide.md` | coordinator |
+| The working library: area guides, rules, templates, memory copy | `AGENTS.md`, `library/` | each area its own `library/areas/<area>/`; Sync-Agent the memory copy |
 
-Threads and models: `library/Roster.md` in the library repo. `.claude/agents/` holds helper roles a thread may spin up, each owned by the thread that owns its folders. Sync-Agent owns nothing here. Write only in your own folders; for a change elsewhere, open an issue for the owner or add a note under "Proposed" in `docs/decisions.md`. Reason: two agents editing one file is the main source of merge conflicts.
+Areas, threads and models: `AGENTS.md` and `library/coordinator/CONTEXT.md`. `.claude/agents/` holds helper roles a thread may spin up, each owned by the area that owns its folders. Sync-Agent owns nothing outside `library/`. Write only in your own folders; for a change elsewhere, open an issue for the owner or add a note under "Proposed" in `docs/decisions.md`. Reason: two agents editing one file is the main source of merge conflicts.
 
 ## Rules
 1. **Agents never work in the live place.** Commit before any agent session. Reason: a mistake there reaches players at once.
@@ -46,7 +47,7 @@ Threads and models: `library/Roster.md` in the library repo. `.claude/agents/` h
 13. **Secrets** stay in environment variables or GitHub secrets, never in the repo, chat or memory. The repo is public: no player names, user ids or sales numbers.
 14. **Explain Roblox concepts** the first time they come up; the owner may be new to Luau and Studio.
 15. **Issues and claims.** Every request is a GitHub issue (the "Task" form) with an area label from `.github/labels.json` (`ui`, `animation`, `gameplay`, `model`, `sound`, `vfx`, `store-art`, `tools`, `qa`, `design`, plus `needs-owner`). Claim with `bash games/clean-a-cat/tools/claim.sh <issue> <thread>`, which checks open PRs and claims first. The finishing PR says "Closes #N". Open a "Claim work" issue before multi-PR work or work on shared files (the design document, `Services/DataService.luau`, `src/shared/SaveSchema.luau`, shared modules like `Remotes.luau`). Reason: threads must not build the same thing twice.
-16. **Live switches.** A new feature ships behind a switch in `src/shared/LiveFlags.luau`, off by default, and merges and publishes while off. On dev it turns on by itself when its publish lands (the publish run's last job lists them). A switch that must stay off in dev gets a reason line in `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt` in the same PR. On live it goes on only on the owner's word; the off switch stays for rollback. Every tutorial or first-session change ships this way, no exception. Reason: a bad first minute loses players, and a switch flips in a minute.
+16. **Live switches.** A new feature ships behind a switch in `src/shared/LiveFlags.luau`, off by default, and merges and publishes while off. On dev it turns on by itself when its publish lands (the publish run's last job lists them). A switch that must stay off in dev gets a reason line in `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt` in the same PR. The PR that adds a switch also adds its go-live line to `docs/growth/go-live-checklist.md` section 3 (key, what it needs, when it may go live). On live it goes on only on the owner's word; the off switch stays for rollback. Every tutorial or first-session change ships this way, no exception. Reason: a bad first minute loses players, and a switch flips in a minute.
 17. **Publishing and restarts.** Merges to main publish to dev (Clean-a-Cat-Dev) when the repo variable `AUTO_PUBLISH` is true, never to live. Live is promoted only after the owner tested on dev and says so: `publish.yml` with target `live`, `commit` the full sha he tested and `owner_go_ahead` his words; without them a live publish, switch change or restart stops red. A publish reaches new servers only. Never restart servers without the owner's own words. Reason: he checks every change first, and a restart disconnects everyone.
 18. **Uploads are group owned.** A personal upload does not load in a group-owned game, and placeholder art can hide that for days. Check each upload loads on dev, then on live after promotion.
 
@@ -62,7 +63,7 @@ Threads and models: `library/Roster.md` in the library repo. `.claude/agents/` h
 Files `PascalCase.luau`; server entry points `.server.luau`, client ones `.client.luau`. Studio instances `PascalCase`. Assets `CleanACat_<Category>_<Name>` (see `asset-pipeline`). Placeholder parts `PH_<Thing>`.
 
 ## Before every push
-Run `bash games/clean-a-cat/tools/prepush.sh` and push only after "Pre-push check passed". It merges the newest main and runs exactly what CI runs (check.sh with the pinned tools, the cloudcheck types, tests and UI gate). It stops on uncommitted or untracked files. On a cloud thread Selene uses the API list main's last check kept; if that fails it says Selene was skipped, and a lint error can still go red on GitHub. Hot shared files (`LiveFlags.luau`, `Remotes.luau`, the toast and HUD modules in `src/client/UI/`): a feature PR adds its own lines there, any other change to them gets its own small PR, and when two open PRs touch one, merge main into the second right before arming. Reason: a red check emails the owner.
+Run `bash games/clean-a-cat/tools/prepush.sh` and push only after "Pre-push check passed". It merges the newest main and runs exactly what CI runs (check.sh with the pinned tools, the cloudcheck types, tests and UI gate). It stops on uncommitted or untracked files. When only documents differ from main (`docs/`, `library/`, `.claude/`, root `*.md`: `.github/scripts/docs-paths.sh`) it checks the library links and passes in seconds; CI then skips the game checks and the merge starts no dev publish. On a cloud thread Selene uses the API list main's last check kept; if that fails it says Selene was skipped, and a lint error can still go red on GitHub. Hot shared files (`LiveFlags.luau`, `Remotes.luau`, the toast and HUD modules in `src/client/UI/`): a feature PR adds its own lines there, any other change to them gets its own small PR, and when two open PRs touch one, merge main into the second right before arming. Reason: a red check emails the owner.
 
 ## Known traps
 - **200 local variables per function,** and a file's top level counts as one. Many `local X = require(...)` lines stop compiling ("Out of local registers"). Group requires in a table or require inside functions.

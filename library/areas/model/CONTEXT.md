@@ -3,9 +3,9 @@
 One job: build or fix one `model` or `store-art` picture issue with the Python generators, pass the four checks and the image gate, merged and seen on dev.
 
 ## Inputs
-- Working: the issue, `game:docs/art/style-guide.md` (the state of every model), the generator for that family in `game:assets/clean-a-cat/blender/`.
+- Working: the issue, `docs/art/style-guide.md` (the state of every model), the generator for that family in `assets/clean-a-cat/blender/`.
 - Reference, always: skills `asset-pipeline`, `blender-core` (routes to the other Blender skills), `blender-asset-qa`.
-- Reference, by kind of work: export to Roblox `blender-to-roblox`; too heavy `blender-game-optimization`; UVs `blender-retopology-uv`; rough concepts `concept-visuals`; free assets `find-resources` and `roblox-creator-store-security-audit`; store pictures `roblox-publishing-discovery` and `areas/growth/playbooks/home-recommendations.md`; any picture for upload `areas/review-qa/image-gate.md`. Check derekburnz/Roblox-Asset-Library first (`asset-library-reuse.md` here).
+- Reference, by kind of work: export to Roblox `blender-to-roblox`; too heavy `blender-game-optimization`; UVs `blender-retopology-uv`; rough concepts `concept-visuals`; free assets `find-resources` and `roblox-creator-store-security-audit`; store pictures `roblox-publishing-discovery` and `library/areas/growth/playbooks/home-recommendations.md`; any picture for upload `library/areas/review-qa/image-gate.md`. Check derekburnz/Roblox-Asset-Library first (`asset-library-reuse.md` here).
 
 Do NOT load: Luau beyond the code that places the model, other areas' folders.
 
@@ -20,7 +20,7 @@ Do NOT load: Luau beyond the code that places the model, other areas' folders.
 - In-game pictures go through Review-QA's image gate, then `upload-asset.yml` under the group. Store art is Derek's to upload (files to drag in: `store-art/`, newest `picked-` folder). Studio looks go through Sync-Agent.
 
 ## Check
-Four checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `rbx_zfight.py` prints only clean lines, `rbx_bowfit.py` ends "every bow clears"; flat figures also `flat_gate.py`. A render sheet with a character for scale, saved as a file. Then Review-QA (it runs `areas/review-qa/tools/pr_qa.sh`). A set change that moves a gameplay spot needs a paired gameplay PR.
+Four checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `rbx_zfight.py` prints only clean lines, `rbx_bowfit.py` ends "every bow clears"; flat figures also `flat_gate.py`. A render sheet with a character for scale, saved as a file. Then Review-QA (it runs `library/areas/review-qa/tools/pr_qa.sh`). A set change that moves a gameplay spot needs a paired gameplay PR.
 
 ## Art rules
 - Style: Bubble Pastel colours on blocky chibi shapes, flat colours, no textures. Original IP only; no placeholder characters in any render.

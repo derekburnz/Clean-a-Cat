@@ -3,9 +3,9 @@
 Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA thread replaces this one and is reset about once a day with the same permissions. Read `CONTEXT.md` beside it first, then this file, and you can take the role cold. Older states are in git history.
 
 ## 1. State at hand over
-- **Open PR queue:** 2079 (Motion-FX, bell sway under winterFx) passed at c81fb8b and is armed. Nothing else is open in the game or the library.
+- **Open PR queue:** 2079 (Motion-FX, bell sway under winterFx) passed at c81fb8b and is armed. Nothing else is open.
 - **Open issues (all owned elsewhere):** 1798 page video. Version 2 passed my rules check on 2026-12-08 and now waits only on Derek watching it; nothing is uploaded until he has. 2047 to 2060 are the town, Winter Bells and Cat Cafe lessons, built by Gameplay, Model and Motion-FX.
-- **Trials ending 2026-12-15** (list: `areas/gameplay/tool-trials-1803.md`): ask Derek keep or remove that day.
+- **Trials ending 2026-12-15** (list: `library/areas/gameplay/tool-trials-1803.md`): ask Derek keep or remove that day.
 
 ## 2. Conditions I set that a later PR must meet
 - **christmasEvent stays on the dev hold** until the item buffs are wired (ChristmasRules.buffs has no caller after PR 2077) through PerkRules inside the existing caps, the HUD and booth are in, and Review-QA has checked that PR in code. Not blocking: ClaimBellGift does not check eventBooth or distance to the booth; if the booth must be visited, add a distance check.
@@ -25,7 +25,7 @@ Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA th
 - **Models:** list every instance of each changed `.model.json` (className counts, Attachments, Anchored) and grep for Script, LocalScript, ModuleScript, Source and asset ids.
 - **Verdict:** `gh api repos/derekburnz/Clean-a-Cat/issues/N/comments -F body=@file`. PASS, CHANGES NEEDED or SAME_CODE with the head sha, then Restart, QoL and Sync lines, then the Claude Code footer.
 - **Arm:** `gh api -X PUT .../pulls/N/ccr/auto_merge -f merge_method=MERGE`. On HTTP 422 "clean status", merge directly: `-X PUT .../pulls/N/merge -f merge_method=merge -f sha=<full head>`.
-- **Library PRs** (docs only) merge directly the same way once read.
+- **Library PRs** (documents only, now on the game repo under `library/`; issue 2084) need no full review: read, then arm auto-merge. Their checks pass in about a minute and they start no dev publish.
 - **Page video check:** ffprobe for size and length, `ffmpeg -af volumedetect` for sound, a 2 fps contact sheet, then crops of the HUD corners. Fails: a Robux price, sale badge or coin count in frame, usernames, chat, Studio UI or cursor, added text or logos, music that is not ours.
 
 ## 5. Image gate and uploads

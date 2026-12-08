@@ -10,7 +10,7 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 1. Derek has played the dev game on his iPhone 12 and said it is good. The tested commit is the sha printed in that dev publish run's summary. Write the full sha here before anything else: `____`.
 2. Review-QA has a pass on every PR in that sha and `docs/reviews/` has a current policy check of everything sold (`docs/reviews/2026-11-27-policy-check.md`, recheck once real live ids exist).
 3. Speed: `docs/playtests/speed-budget.md` passes on the iPhone 12, including `wideStreet` and `bigSpa` (30 fps or better; see that page). They are read when the street is placed, so each needs a new server once flipped.
-4. Every image that will go live passed the image gate (`library/Review-QA-Agent/image-gate.md` in the library repo) and is on `.github/upload-allow.txt`. No promo image or video shows the fur clumps or puffs.
+4. Every image that will go live passed the image gate (`library/areas/review-qa/image-gate.md`) and is on `.github/upload-allow.txt`. No promo image or video shows the fur clumps or puffs.
 5. The Roblox account that holds the keys is clear, and the secrets work: one run of workflow `notify-key` with `action: check` per key prints "enabled True, expired False" and the key's permissions, and never prints "not moderated". Those are the words to look for.
 6. Save checks (a fresh save and an old one) pass on the sha, with the old save map: `oldRefunds` ran once before `tubBuilds`, and `gradeStars` is decided (see section 3).
 7. A timed 10 minute run on a fresh save at 667x375 (a small phone) on the sha (issue 1797, folded into 1450): note the seconds to the first fun action and the first reward, every pop-up, anything flashing, and any step a kid cannot follow from pictures. One ticket per problem; first-minute tickets block promotion.
@@ -74,7 +74,7 @@ Never on: `toolCursor`, `stinkEffects` (deleted). `gradeStars` is set once, befo
 Dependencies to respect: `notifyAsk`, `longBuildOffer` and `pillBell` need the live notification string; `checkinCard` only with `pets`; `likeAskPurchase` after `crateShop`; `helperPets` after `pets`.
 
 ## 4. After each group and at the end
-- Growth-Agent reads first-session drops, funnel steps and the like percentage with its vote count (a small count is a direction only), by device. Day 1 return comes a day later. Thresholds are written before the first read (`docs/growth/` benchmark sheet in the library).
+- Growth-Agent reads first-session drops, funnel steps and the like percentage with its vote count (a small count is a direction only), by device. Day 1 return comes a day later. Thresholds are written before the first read (`library/areas/growth/benchmark-sheet.md`).
 - The first-minute read for issue 1442 starts here: `onboarding_v1` steps `loaded` to `first_scrub` (the opening box and carry have no step of their own, so a quit there shows as a drop between `first_move` and `first_scrub`) beside `playtime_v1` marks `sec_30` and `min_1`, by device, with the switch-on minute of every first-session key beside it. Plain funnel only: split tests are off.
 - Review-QA watches the console and the crash rate in Creator Hub (look closer above 2 to 3 percent).
 - Never restart to "make it take": a switch reaches running servers in about a minute, code reaches new servers only.

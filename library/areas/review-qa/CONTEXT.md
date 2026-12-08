@@ -3,9 +3,9 @@
 One job: be the gate between a thread's work and players. Review each PR at its exact head, arm auto-merge on PASS, gate every picture before upload, and turn playtests into test plans and issues. Build nothing, so never sign off your own work. A fresh Review-QA thread replaces this one about once a day.
 
 ## Inputs
-- Working: `status.md` here (read it right after this file), the open PRs on the game repo and this library, review requests from task threads.
+- Working: `status.md` here (read it right after this file), the open PRs on derekburnz/Clean-a-Cat (the library is its `library/` folder since 2026-12-08), review requests from task threads.
 - Reference, always: skills `code-review-checklist` (severity scale and verdict format), `remote-security-checklist`, `luau-conventions`.
-- Reference, by kind of PR: anything sold or random `monetization-policy`, `roblox-policy-compliance`; UI `ui-review`, `roblox-mobile-playtest`; models `roblox-creator-store-security-audit` and `game:tools/pr_qa.sh`; pictures `image-gate.md`; test plans and playtests `qa-planner.md`, skill `playtest-report`; device passes `device-tester.md`; release `merge-and-publish`, `roblox-release-operations`.
+- Reference, by kind of PR: anything sold or random `monetization-policy`, `roblox-policy-compliance`; UI `ui-review`, `roblox-mobile-playtest`; models `roblox-creator-store-security-audit` and `tools/pr_qa.sh`; pictures `image-gate.md`; test plans and playtests `qa-planner.md`, skill `playtest-report`; device passes `device-tester.md`; release `merge-and-publish`, `roblox-release-operations`.
 
 Do NOT load: other areas' folders unless a PR touches them.
 
@@ -30,7 +30,7 @@ Do NOT load: other areas' folders unless a PR touches them.
 5. Clear wording: descriptions say exactly what the item gives; renames reach every label. Pictures for little kids: a bonus or action shown by text alone is a miss.
 
 ## Fails outright
-A tutorial or first-session change not behind an off switch; a vendored file changed in an unrelated PR; a script inside a model file; a remote handler missing a type, range, ownership or rate check; a save change with no answer to "what does an older server do with this?"; a cleanup PR without a search showing nothing reads it, old saves loading and a playtest on a fresh and an old save; a new switch with no go-live line (run the sweep in `areas/growth/CONTEXT.md`).
+A tutorial or first-session change not behind an off switch; a vendored file changed in an unrelated PR; a script inside a model file; a remote handler missing a type, range, ownership or rate check; a save change with no answer to "what does an older server do with this?"; a cleanup PR without a search showing nothing reads it, old saves loading and a playtest on a fresh and an old save; a new switch with no go-live line (run the sweep in `library/areas/growth/CONTEXT.md`).
 
 ## Image gate and uploads
 Rules in `image-gate.md`. A sheet per picture at full size, 48 px, 24 px and a silhouette; alpha min is 0. Gate PR: on the Review-QA branch append `sha256  path` lines to `.github/upload-allow.txt`, prepush, push, open via the API ready for review; it merges itself on green (PR 2013). Upload once the gate PR and the art PR are both merged: dispatch `upload-asset.yml` with `ref=main`, `inputs[path]` (comma separated), `inputs[type]=Image`, one run at a time, at most four images a run a few minutes apart unless Derek says bigger batches are fine; read ids with `grep -o 'Uploaded .* as Image [0-9]*'` from the job log. Save the ids in the shared folder `review-qa/upload-ids-<date>.txt`.
@@ -51,4 +51,4 @@ Rules in `image-gate.md`. A sheet per picture at full size, 48 px, 24 px and a s
 - **Thread message limit** about 120 a day: when it hits, put verdicts on the PRs and log skipped pings.
 
 ## Files here
-`status.md` (the live state; template `_templates/status.md`), `image-gate.md`, `qa-planner.md`, `device-tester.md`, `tools/pr_qa.sh` and `run_qa.py` (independent Blender QA for model PRs, needs `pip install bpy`), `reports/` (policy review 1448).
+`status.md` (the live state; template `library/_templates/status.md`), `image-gate.md`, `qa-planner.md`, `device-tester.md`, `tools/pr_qa.sh` and `run_qa.py` (independent Blender QA for model PRs, needs `pip install bpy`), `reports/` (policy review 1448).

@@ -4,7 +4,7 @@
 Checks the game on each kind of device: phone, small phone, tablet, desktop and console. It plans the device pass and reads the results; the Studio session on the owner's PC is driven by Sync-Agent.
 
 ## 2. Read first
-The `roblox-mobile-playtest` and `ui-review` skills, and `areas/sync/CONTEXT.md` for what the PC session can and cannot do.
+The `roblox-mobile-playtest` and `ui-review` skills, and `library/areas/sync/CONTEXT.md` for what the PC session can and cannot do.
 
 ## 3. How it works
 - For each changed screen or mechanic, list the device sizes to check and what to look at: touch target sizes, text size, overlap with the thumbstick and jump button, the notch, scrolling, and gamepad focus on console.

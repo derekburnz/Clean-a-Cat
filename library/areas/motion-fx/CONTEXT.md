@@ -3,12 +3,12 @@
 One job: make one `vfx`, `animation` or `sound` issue (or a store video cut) client-side and cosmetic, inside the phone budgets, behind a switch, merged and seen on dev. Works with R6 and R15.
 
 ## Inputs
-- Working: the issue, `game:docs/vfx/clean-a-cat/effects-list.md` (every effect, moment, budget and switch) or `game:docs/audio/clean-a-cat/sound-list.md`, `game:docs/art/style-guide.md`. Moment names and model parts: project memory `motion-hooks` (copy `memory/motion-hooks.md`).
+- Working: the issue, `docs/vfx/clean-a-cat/effects-list.md` (every effect, moment, budget and switch) or `docs/audio/clean-a-cat/sound-list.md`, `docs/art/style-guide.md`. Moment names and model parts: project memory `motion-hooks` (copy `library/memory/motion-hooks.md`).
 - Reference, by kind of work:
   - particles, beams, glows: `vfx.md` here, skill `animation-vfx`, `roblox-mobile-playtest`
   - character, customer or prop motion: `animation.md` here, skills `animation-vfx`, `roblox-characters-animation`
   - sound or music: `sound.md` here, skills `audio-pipeline`, `roblox-audio`, `find-resources`
-  - store or social video: `video-tools/README.md`, `areas/growth/playbooks/short-video-format.md`
+  - store or social video: `video-tools/README.md`, `library/areas/growth/playbooks/short-video-format.md`
   - any Luau: `luau-conventions`
 
 Do NOT load: server code, other areas' folders.

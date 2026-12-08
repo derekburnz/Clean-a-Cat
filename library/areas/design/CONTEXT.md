@@ -3,9 +3,9 @@
 One job: turn one `design` issue into a spec, numbers or a decision a builder never has to guess at, merged as a docs PR.
 
 ## Inputs
-- Working: the issue (Derek's words), `game:docs/design/clean-a-cat/gdd.md`, `game:docs/design/clean-a-cat/tuning.md`, `products.md`, the newest part of `game:docs/decisions.md`.
+- Working: the issue (Derek's words), `docs/design/clean-a-cat/gdd.md`, `docs/design/clean-a-cat/tuning.md`, `products.md`, the newest part of `docs/decisions.md`.
 - Reference, always: skill `gdd-onepager`.
-- Reference, by kind of work: first session or tutorial `tutorial.md` here, then `areas/growth/playbooks/home-recommendations.md` and `areas/growth/playbooks/funnels.md`; prices, odds or anything sold `monetization-policy`, `roblox-policy-compliance`; a look or screen `areas/ui/CONTEXT.md` and `ui-review`; mood or graybox `concept-visuals`; Derek's decisions page `decisions-needed/README.md`.
+- Reference, by kind of work: first session or tutorial `tutorial.md` here, then `library/areas/growth/playbooks/home-recommendations.md` and `library/areas/growth/playbooks/funnels.md`; prices, odds or anything sold `monetization-policy`, `roblox-policy-compliance`; a look or screen `library/areas/ui/CONTEXT.md` and `ui-review`; mood or graybox `concept-visuals`; Derek's decisions page `decisions-needed/README.md`.
 
 Do NOT load: code beyond the `Config` values you quote, other areas' folders.
 

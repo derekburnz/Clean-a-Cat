@@ -18,5 +18,5 @@ A Roblox game built by a small team with Claude agents. This repo is the source 
 | `docs/` | Design, decisions, setup guide |
 | `assets/clean-a-cat/` | Blender sources, exports, audio and UI mockups, added as the game grows |
 
-## Library lives elsewhere
-The team's library (setup, each thread's starting file, playbooks and the memory copy) is in derekburnz/Clean-a-Cat-Library. This repo holds only the game.
+## Library
+The team's working library (area guides, rules, templates, playbooks and the memory copy) is in `library/`, with the entry guide `AGENTS.md` in the repo root. It was the repo derekburnz/Clean-a-Cat-Library until 2026-12-08. A change only there (or in `docs/`) is documents only: CI skips the game checks and no dev publish runs.

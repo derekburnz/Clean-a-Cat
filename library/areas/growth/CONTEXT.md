@@ -3,7 +3,7 @@
 One job: answer one growth ask (are players finding the game, are they staying, what should change next) as a saved file and a few plain lines, or keep one growth doc in `docs/growth/` correct.
 
 ## Inputs
-- Working: the issue or the coordinator's ask; `game:docs/growth/` (go-live checklist, soft-launch plan, launch plan, events spec).
+- Working: the issue or the coordinator's ask; `docs/growth/` (go-live checklist, soft-launch plan, launch plan, events spec).
 - Reference, by kind of work (playbook index: `playbooks/README.md`):
   - Home rows, icons, thumbnails, store page: `playbooks/home-recommendations.md`, `playbooks/store-copy-and-event-cards.md`, skill `roblox-publishing-discovery`
   - funnels and events: `playbooks/funnels.md`, `funnel-spec-onboarding-v1.md`, `events-spec-2026-11-25.md`, skills `roblox-analytics-instrumentation`, `roblox-analytics-liveops`
@@ -17,7 +17,7 @@ One job: answer one growth ask (are players finding the game, are they staying, 
 Do NOT load: code, other areas' folders, playbooks the ask does not need.
 
 ## Owns
-`docs/growth/` in the game repo. The go-live checklist's key list is kept complete by each switch PR (`_shared/rules.md` section 5); a growth thread fixes what the sweep finds.
+`docs/growth/` in the game repo. The go-live checklist's key list is kept complete by each switch PR (`library/_shared/rules.md` section 5); a growth thread fixes what the sweep finds.
 
 ## Process
 1. Write thresholds before any test or read, never after.

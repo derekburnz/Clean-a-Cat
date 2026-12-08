@@ -1,6 +1,6 @@
 # Derek: how he works
 
-Derek owns the game (GitHub `derekburnz`, Eastern time). His dated standing calls are in project memory `derek-calls` (copy: `memory/derek-calls.md`). This page is the lasting part, each line with its reason.
+Derek owns the game (GitHub `derekburnz`, Eastern time). His dated standing calls are in project memory `derek-calls` (copy: `library/memory/derek-calls.md`). This page is the lasting part, each line with its reason.
 
 ## Talking to him
 1. **Answer first, in plain short words.** He reads on a phone between other things.

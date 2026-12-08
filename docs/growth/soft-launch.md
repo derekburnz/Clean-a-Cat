@@ -1,6 +1,6 @@
 # Soft launch: do players like the idea? (Growth-Agent, 2026-12-07)
 
-Derek, 2026-12-07: get a version that plays from start to finish live first, and see whether players like the idea before more work goes into updates. This page has the gate, how players come in, what we measure and how we decide. Promotion steps are in `go-live-checklist.md`. Thresholds come from the benchmark sheet in the library (`library/Growth-Agent/benchmark-sheet.md`) and were written before any data. This repo is public, so our own player, sales and ad numbers go only to the shared folder and the chat.
+Derek, 2026-12-07: get a version that plays from start to finish live first, and see whether players like the idea before more work goes into updates. This page has the gate, how players come in, what we measure and how we decide. Promotion steps are in `go-live-checklist.md`. Thresholds come from the benchmark sheet in the library (`library/areas/growth/benchmark-sheet.md`) and were written before any data. This repo is public, so our own player, sales and ad numbers go only to the shared folder and the chat.
 
 ## The one question
 Do new players who find the game on their own stay, come back and like it? The answer comes from three numbers: average session, D1 return and the like ratio. Everything else explains the why.
@@ -38,7 +38,7 @@ The why comes from these:
 Money (payers and spend per player) is read for the record but is not part of the verdict. Those numbers stay in the shared folder.
 
 ## When we read
-These are timed from the publish minute: +24 hours, D1 (after 2 days), +3 days and D7 (after 8 days). Each read is by device and gives player counts. It goes to Derek in plain words and to the shared folder, never into this repo. The patterns are in the library (`library/Growth-Agent/scheduled-tasks.md`).
+These are timed from the publish minute: +24 hours, D1 (after 2 days), +3 days and D7 (after 8 days). Each read is by device and gives player counts. It goes to Derek in plain words and to the shared folder, never into this repo. The patterns are in the library (`library/areas/growth/scheduled-tasks.md`).
 
 ## The verdict at D7 (Derek decides; Growth sends it with one chart)
 - **Keep building, weekly updates:** D1 is 10% or more, the average session is 5 minutes or more and the like ratio is 80% or more.

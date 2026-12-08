@@ -1,33 +1,37 @@
-# Clean a Cat library: start here
+# Clean a Cat: start here
 
-Working library for the Roblox game Clean a Cat. The game itself is `derekburnz/Clean-a-Cat` (source of truth; its `CLAUDE.md` loads in every thread and holds the studio rules). This repo tells a thread what to read, which tools and skills to use and which checks to pass for its kind of work. Public repo: no secrets, player names, user ids or money numbers.
+This repo (`derekburnz/Clean-a-Cat`) holds the game and, under `library/`, the working library: what a thread reads, which tools and skills it uses and which checks it passes for its kind of work. `CLAUDE.md` (the studio rules) loads in every thread by itself. Public repo: no secrets, player names, user ids or money numbers.
+
+The library was its own repo, `derekburnz/Clean-a-Cat-Library`, until 2026-12-08 (issue 2084). That repo is gone: every library path is now `library/...` here, and a library change is a pull request on this repo like any other (see Status below).
 
 ## How work runs (since 2026-12-08)
-- **Task threads:** one short fresh thread per small issue. The coordinator starts it with a brief (`_templates/task-brief.md`). It reads this file, then one area folder, does the issue, gets it merged and ends.
-- **Lasting threads:** Review-QA (`areas/review-qa/`) and Sync-Agent (`areas/sync/`). The coordinator replaces each with a fresh one about once a day; a fresh one starts cold from its folder's `CONTEXT.md` and `status.md`.
+- **Every piece of work starts as an issue** on this repo, research and library changes included (Derek, 2026-12-08): it tracks progress and shows where work got stuck. Shape: `library/_templates/issue.md`.
+- **Task threads:** one short fresh thread per small issue. The coordinator starts it with a brief (`library/_templates/task-brief.md`). It reads this file, then one area folder, does the issue, gets it merged and ends.
+- **A task thread resolves itself** once its PR has merged, the merge is confirmed and nothing waits on it (Derek, 2026-12-08: he should not have to resolve finished threads by hand). It stays open only while a review, a merge, a dev check or an answer is still owed.
+- **Lasting threads:** Review-QA (`library/areas/review-qa/`) and Sync-Agent (`library/areas/sync/`). The coordinator replaces each with a fresh one about once a day; a fresh one starts cold from its folder's `CONTEXT.md` and `status.md`.
 - **Never two threads in the same area or files at once.** No cap on the number of threads.
 
 ## Read in this order, and nothing else
 1. This file.
-2. `_shared/rules.md`: rules every thread follows (owner, GitHub, prepush, switches, publish).
+2. `library/_shared/rules.md`: rules every thread follows (owner, GitHub, prepush, switches, publish).
 3. Your area's `CONTEXT.md` from the table below. It names the skills and extra files for each kind of work in that area; read only the ones your issue needs.
 
-Paths written `game:<path>` are in `derekburnz/Clean-a-Cat`; skills are that repo's `.claude/skills/<name>/SKILL.md`; every other path is in this repo.
+Every path is from this repo's root: library files start with `library/`, game files with `games/`, `docs/`, `assets/` or `.github/`. Skills are `.claude/skills/<name>/SKILL.md`. Videos and big pictures of the library are on a release, not in git: `library/MEDIA.md`.
 
 ## Route by the issue's label
 
 | Issue label or ask | Area folder | Thread |
 |---|---|---|
-| `gameplay` (server, remotes, saves, Config, world placement in code) | [areas/gameplay](areas/gameplay/CONTEXT.md) | task |
-| `ui` (HUD, screens, menus, buttons, UI wiring) | [areas/ui](areas/ui/CONTEXT.md) | task |
-| `design` (specs, numbers, economy, tutorial flow, decisions) | [areas/design](areas/design/CONTEXT.md) | task |
-| `tools` (CI, publish, switches, Open Cloud, uploads workflow) | [areas/tools](areas/tools/CONTEXT.md) | task |
-| `model`, `store-art` pictures (Blender, areas, icons, store pictures) | [areas/model](areas/model/CONTEXT.md) | task |
-| `vfx`, `animation`, `sound` (effects, motion, audio, video cuts) | [areas/motion-fx](areas/motion-fx/CONTEXT.md) | task |
-| Growth: stats, funnels, store copy, go-live list, research, social video | [areas/growth](areas/growth/CONTEXT.md) | task |
-| `qa`, reviewing a PR, test plans, image gate | [areas/review-qa](areas/review-qa/CONTEXT.md) | lasting |
-| Studio on Derek's PC, library and memory sync | [areas/sync](areas/sync/CONTEXT.md) | lasting |
-| Coordinator: writing issues, starting threads, daily resets | [coordinator](coordinator/CONTEXT.md) | coordinator |
+| `gameplay` (server, remotes, saves, Config, world placement in code) | [areas/gameplay](library/areas/gameplay/CONTEXT.md) | task |
+| `ui` (HUD, screens, menus, buttons, UI wiring) | [areas/ui](library/areas/ui/CONTEXT.md) | task |
+| `design` (specs, numbers, economy, tutorial flow, decisions) | [areas/design](library/areas/design/CONTEXT.md) | task |
+| `tools` (CI, publish, switches, Open Cloud, uploads workflow) | [areas/tools](library/areas/tools/CONTEXT.md) | task |
+| `model`, `store-art` pictures (Blender, areas, icons, store pictures) | [areas/model](library/areas/model/CONTEXT.md) | task |
+| `vfx`, `animation`, `sound` (effects, motion, audio, video cuts) | [areas/motion-fx](library/areas/motion-fx/CONTEXT.md) | task |
+| Growth: stats, funnels, store copy, go-live list, research, social video | [areas/growth](library/areas/growth/CONTEXT.md) | task |
+| `qa`, reviewing a PR, test plans, image gate | [areas/review-qa](library/areas/review-qa/CONTEXT.md) | lasting |
+| Studio on Derek's PC, library and memory sync | [areas/sync](library/areas/sync/CONTEXT.md) | lasting |
+| Coordinator: writing issues, starting threads, daily resets | [coordinator](library/coordinator/CONTEXT.md) | coordinator |
 
 An issue that spans areas goes to its first pipeline step (design, then build, then review, then QA). No thread signs off its own work.
 
@@ -35,13 +39,16 @@ An issue that spans areas goes to its first pipeline step (design, then build, t
 
 | Folder | What it holds |
 |---|---|
-| `_shared/` | rules every thread reads, Derek's ways, ids and secret names |
-| `_templates/` | the task brief, the issue body, the lasting thread status file |
-| `areas/<area>/` | `CONTEXT.md` (the contract) plus that area's tools, references and past deliverables |
-| `coordinator/` | the coordinator guide, new project setup, game references |
-| `memory/` | word for word copy of project memory and instructions (Sync-Agent keeps it) |
-| `_tools/links.py` | `python3 -I _tools/links.py` checks every link here resolves |
-| `library/MOVED.md` | old role-folder paths and where they went |
+| `library/_shared/` | rules every thread reads, Derek's ways, ids and secret names |
+| `library/_templates/` | the task brief, the issue body, the lasting thread status file |
+| `library/areas/<area>/` | `CONTEXT.md` (the contract) plus that area's tools, references and past deliverables |
+| `library/coordinator/` | the coordinator guide, new project setup, game references |
+| `library/memory/` | word for word copy of project memory and instructions (Sync-Agent keeps it) |
+| `library/_tools/` | `python3 -I library/_tools/links.py . --skip docs games assets` checks every library link resolves; `media.sh` gets a folder's videos back |
+| `library/MOVED.md` | old library paths (role folders, the old library repo) and where they went |
+| `library/MEDIA.md` | the library videos and big pictures kept on the release `library-media` |
 
 ## Status
 Work state lives on GitHub (issues, PRs, checks), not here. The two lasting threads keep one `status.md` each. A lasting lesson for an area goes in that area's `CONTEXT.md` under Known traps, in a small library PR.
+
+A **library PR** changes only documents (`library/`, `docs/`, `.claude/` skill text, root `*.md`; the list is `.github/scripts/docs-paths.sh`). Its checks pass in about a minute without running the game checks, and its merge starts no dev publish. Run `prepush.sh` before pushing all the same: when only documents differ from main it checks the library links and passes in seconds. Any thread that did not write it may read it and arm auto-merge; no need to ask Derek. A PR that also touches `.github/`, code, tools, `CLAUDE.md` or `.claude/` settings goes to Review-QA as usual.

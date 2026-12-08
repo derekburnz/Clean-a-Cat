@@ -4,7 +4,7 @@ One job: fix or change one `tools` issue in the pipeline (`.github/`, `games/cle
 
 ## Inputs
 - Working: the issue, the failing run's job log and annotations.
-- Reference, always: skill `merge-and-publish`, the game repo's `game:docs/setup-guide.md`, `_shared/ids-and-secrets.md`, the workflow files in `game:.github/workflows/`.
+- Reference, always: skill `merge-and-publish`, the game repo's `docs/setup-guide.md`, `library/_shared/ids-and-secrets.md`, the workflow files in `.github/workflows/`.
 - Reference, by kind of work: release or rollback `roblox-release-operations`; tool setup `roblox-doctor`; Open Cloud details `roblox-dev-skill` references.
 
 Do NOT load: gameplay code beyond what the workflow runs, other areas' folders.

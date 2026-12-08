@@ -421,7 +421,7 @@ Since the second set every Rare cat wears a piece: Toffee (a wrapped toffee), Ma
 
 - New marks `leaf` and `fullmoon` (`cats.MARKS`) and a new spec flag `horn` (a short blunt horn of three steps on the brow's top, in front of the mane, clear of the bow's corner).
 - Pharaoh has no sparkle: star specks on a sitting two colour striped body lie in the stripes' plane and fail the gate.
-- 56 models, all PASS, zfight 0. Clean models 728 to 1,048 triangles, muddy sitting ones up to 3,130 of 3,200. Sheet: `library/Model-Agent/cat-ideas-1770/new-coats-1770.png`.
+- 56 models, all PASS, zfight 0. Clean models 728 to 1,048 triangles, muddy sitting ones up to 3,130 of 3,200. Sheet: `library/areas/model/cat-ideas-1770/new-coats-1770.png`.
 
 ### The special customers' cats (#471), a draft
 The owner on 2026-11-25: special customers "that expire that only I can take their cats and have them have the really cool cat designs (can look in asset library)". `cats.SPECIAL_CATS` holds a first six. They are outside the Cat Index and the coat table until the design says where they belong. Each is built like a roster cat (`CleanACat_Cat_<Name>`, `_Sit`, `_Dirty`, `_Dirty_Sit`; same pieces, joints, Attachments and mud coat with its dirt levels), with root attributes `Rarity` = "Special" and `Special` = true. The showy coat features are the generator's own, from the owner's asset library; the colourways and working names are new for this game.

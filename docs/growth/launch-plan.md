@@ -15,7 +15,7 @@ Roblox's thumbnails page (read 2026-12-06): with 2 to 5 Home thumbnails ticked *
 Creator Rewards page (read 2026-12-06): a new player, or one back after 60 days away, who joins through our share link and plays 10 minutes earns the game 35% of their first $100 of Robux spending in 60 days, once the game averages 100 or more daily players and a group member who can configure group revenue (Derek) is ID-verified. Players who come by a direct link or by search also count (only one path is credited per player), so the share link matters mainly because it shows which post brought them. So every TikTok, Shorts, group or Discord post uses its own share link, never the plain game link. Derek makes the links (his account); results show under Analytics, Share Links.
 
 ## Short clips (Shorts, TikTok)
-From vidIQ's "How to Escape EVERY YouTube Shorts View Jail" (notes in the library, Growth-Agent/transcripts-2026-12-06/). Derek has a scheduling tool connected for posts, on a channel he will rebrand to Clean a Cat. Every post still needs his go-ahead.
+From vidIQ's "How to Escape EVERY YouTube Shorts View Jail" (notes in `library/areas/growth/transcripts-2026-12-06/`). Derek has a scheduling tool connected for posts, on a channel he will rebrand to Clean a Cat. Every post still needs his go-ahead.
 - Make our own clips from real dev gameplay only. No reposts or mass-made AI clips, because they stall near zero views.
 - Keep the channel to one idea: wash and dress up cute cats.
 - Open with a reason a stranger cares in the first second, such as a very muddy cat, a rare cat or "can this cat get 5 stars?". Never open on a menu.
@@ -48,7 +48,7 @@ The same thumbnails go in all three so the audience is the only difference.
 - Judge the game on Home players, not ad players. Expect totals to look worse while ads run.
 - Read by device and give the player count with every number. Under 100 players per group is too few to call.
 - Each day: click rate and cost per play per thumbnail and campaign (Ads Manager); sessions, bounce and D1 for Home players (Creator Hub). Log each start and stop minute in the benchmark sheet.
-- Stop line: if after 7 days Home players still show a red flag on session length or bounce (library `Growth-Agent/benchmark-sheet.md`), stop ads and fix the first minute.
+- Stop line: if after 7 days Home players still show a red flag on session length or bounce (`library/areas/growth/benchmark-sheet.md`), stop ads and fix the first minute.
 - Stop ads once Home brings players on its own.
 
 ## Before the first ad

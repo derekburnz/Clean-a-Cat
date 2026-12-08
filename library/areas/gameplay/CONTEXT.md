@@ -3,23 +3,23 @@
 One job: build or fix one `gameplay` issue in Luau, server authoritative, behind a switch, merged and seen on dev.
 
 ## Inputs
-- Working: the issue, and its spec in `game:docs/design/clean-a-cat/` if it names one.
+- Working: the issue, and its spec in `docs/design/clean-a-cat/` if it names one.
 - Reference, always: skills `luau-conventions`, `remote-security-checklist`, `merge-and-publish`.
 - Reference, by kind of work:
   - a remote, purchase or world interaction: `remote-security-checklist` (already above), `monetization-policy` if it costs Robux or is random
-  - save shape: `game:src/shared/SaveSchema.luau` and the "Claim work" rule for shared files
+  - save shape: `games/clean-a-cat/src/shared/SaveSchema.luau` and the "Claim work" rule for shared files
   - tests: `roblox-testing`
-  - a client screen too: `areas/ui/CONTEXT.md` (and claim the UI part)
+  - a client screen too: `library/areas/ui/CONTEXT.md` (and claim the UI part)
   - an engine API you have not used: `roblox-dev-skill`; DevForum MCP `check_api_health` and `search_bugs` (trial to 2026-12-15)
   - a release or rollback: `roblox-release-operations`
 
-Do NOT load: other areas' folders, `game:docs/growth/`, studio reports.
+Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 
 ## Owns
 `games/clean-a-cat/src/server`, `src/shared` (except `*ViewRules.luau` UI rules), client controllers. Not: `src/client/Effects`, `src/client/Audio` (motion-fx), `src/client/UI` looks (ui), models (model).
 
 ## Process
-1. Claim, build on your branch. Add the switch (`tools/addflag.py` here adds it to both lists) and its go-live line (`_shared/rules.md` section 5).
+1. Claim, build on your branch. Add the switch (`tools/addflag.py` here adds it to both lists) and its go-live line (`library/_shared/rules.md` section 5).
 2. Prepush, PR with the test plan and the old-server answer for any save change, Review-QA, merge.
 3. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: a short checklist for Derek's dev test, via the coordinator.
 
@@ -47,7 +47,7 @@ Do NOT load: other areas' folders, `game:docs/growth/`, studio reports.
 - **Read the PR's last comment after every push;** review comments do not always wake the thread.
 - **Products and Passes pick ids per experience** (`Products.currentGame`).
 - **A posed cat is not a cat at rest:** copy, measure or attach to a cat with `CatMotion.atRest` (hovering eyes 1516, floating bow 1605).
-- **Christmas items:** `ChristmasRules.buffs` had no caller after PR 2077; buffs go through `PerkRules` inside the existing caps (Review-QA's condition, `areas/review-qa/status.md`).
+- **Christmas items:** `ChristmasRules.buffs` had no caller after PR 2077; buffs go through `PerkRules` inside the existing caps (Review-QA's condition, `library/areas/review-qa/status.md`).
 
 ## Files here
 - `tools/`: `nextpr.sh`, `openpr.sh`, `lsp.sh` (CI's luau-lsp on a worktree), `addflag.py <LiveFlags path> <key> '<desc>'`, `shot.js` (UI gate SVG to PNG), `chain.sh`, `waitpub.sh` (wait for a publish run). Set `THREAD_BRANCH` and `S` first; they assume the game repo at `/home/claude/Clean-a-Cat`, so pass your path.

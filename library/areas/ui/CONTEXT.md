@@ -3,14 +3,14 @@
 One job: build or fix one `ui` issue in `games/clean-a-cat/src/client/UI/`, working from pictures alone on every device, behind a switch.
 
 ## Inputs
-- Working: the issue, its spec or mockup (`game:assets/clean-a-cat/ui/screens/`, `game:docs/design/clean-a-cat/`).
+- Working: the issue, its spec or mockup (`assets/clean-a-cat/ui/screens/`, `docs/design/clean-a-cat/`).
 - Reference, always: skills `ui-review` (house checklist), `roblox-gui`, `luau-conventions` (section 8).
-- Reference, by kind of work: chunky simulator look `roblox-ui-genre-studs`; one UI API `roblox-ui`; phone checks `roblox-mobile-playtest`; anything sold `monetization-policy`; first session `areas/design/tutorial.md`.
+- Reference, by kind of work: chunky simulator look `roblox-ui-genre-studs`; one UI API `roblox-ui`; phone checks `roblox-mobile-playtest`; anything sold `monetization-policy`; first session `library/areas/design/tutorial.md`.
 
 Do NOT load: server services beyond the controller the screen reads, other areas' folders.
 
 ## Owns
-`src/client/UI/` (looks and wiring), pure view rules `src/shared/*ViewRules.luau` with specs, `assets/clean-a-cat/ui/`, picture ids in `HUD/Icons.luau` and `Portraits.luau`. Hot shared files: the toast and HUD modules (`_shared/rules.md`, game `CLAUDE.md` "Before every push").
+`src/client/UI/` (looks and wiring), pure view rules `src/shared/*ViewRules.luau` with specs, `assets/clean-a-cat/ui/`, picture ids in `HUD/Icons.luau` and `Portraits.luau`. Hot shared files: the toast and HUD modules (`library/_shared/rules.md`, game `CLAUDE.md` "Before every push").
 
 ## Process
 1. A new screen or a visible redesign: HTML mockup first in `assets/clean-a-cat/ui/screens/`, picture to the coordinator, then the Luau port.
@@ -19,7 +19,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 4. Prepush, PR with before and after pictures, Review-QA, merge, seen on dev.
 
 ## Check
-`ui-review` checklist and the five QoL checks in `areas/review-qa/CONTEXT.md` pass; UI gate clean in dev state; Review-QA PASS.
+`ui-review` checklist and the five QoL checks in `library/areas/review-qa/CONTEXT.md` pass; UI gate clean in dev state; Review-QA PASS.
 
 ## Standing rules
 - Pictures for little kids: every bonus, reward and action has a picture, not words alone.
