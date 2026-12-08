@@ -21,6 +21,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
+local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
 local IndexTabRules = require(Shared:WaitForChild("IndexTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -40,7 +41,7 @@ local UNKNOWN_MARK = Color3.fromHex("8C7AA3")
 local TRACK = Color3.fromHex("F7E9DA")
 local CLAIM_TOP, CLAIM_BOTTOM = Color3.fromHex("5BD68A"), Kit.TICK_STRONG
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
-local TOPBAR_ROOM = 90 -- design px over the window for Roblox's top bar and the window's own shift
+local TAP = 46 -- real px: every button stays at least 44 px tall on a phone, with a little to spare
 local GAP = 8
 local BAR = 8 -- a chip's bar
 local SCROLL_BAR = 6
@@ -81,7 +82,7 @@ local SIZES = {
 		cardText = 19,
 		section = 30,
 		portrait = 84,
-		minMain = 150,
+		minMain = 110,
 		maxMain = 260,
 	},
 }
@@ -96,7 +97,7 @@ type Parts = {
 	chipsRow: Frame,
 	main: Frame,
 	scroll: ScrollingFrame,
-	panel: Frame,
+	panel: ScrollingFrame,
 	panelTile: Frame,
 	panelTitle: TextLabel,
 	panelStatus: TextLabel,
@@ -118,6 +119,8 @@ local picked: string? = nil
 local scrolledTo = "" -- the tab and chip the list last showed: a new one starts at its top
 
 local redraw: () -> ()
+local rowH = 60 -- design px: the tabs' and goals' row, tall enough for a 44 px tap at the screen's scale (redraw)
+local chipH = 60
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -209,7 +212,7 @@ local function drawTab(
 	button.Name = name
 	button.Text = ""
 	button.LayoutOrder = order
-	button.Size = UDim2.fromOffset(s.tabW, s.tab)
+	button.Size = UDim2.fromOffset(s.tabW, rowH)
 	button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 	Kit.corner(button, UDim.new(0, 14))
 	local edge = Kit.stroke(button, 3)
@@ -247,7 +250,7 @@ local function drawChip(
 	button.Name = chip.key
 	button.Text = ""
 	button.LayoutOrder = order
-	button.Size = UDim2.fromOffset(width, s.chip)
+	button.Size = UDim2.fromOffset(width, chipH)
 	button.BackgroundColor3 = if on then fill else fill:Lerp(Kit.WHITE, 0.45)
 	Kit.corner(button, UDim.new(0, 12))
 	local edge = Kit.stroke(button, if on then 4 else 3)
@@ -307,13 +310,13 @@ local function drawGoal(
 	end
 	local pill = frame(`Goal{order}`, p.goals)
 	pill.LayoutOrder = order
-	pill.Size = UDim2.fromOffset(room, s.tab)
+	pill.Size = UDim2.fromOffset(room, rowH)
 	pill.BackgroundTransparency = 0
 	pill.BackgroundColor3 = Kit.WHITE
 	Kit.corner(pill, UDim.new(0, 14))
 	local edge = Kit.stroke(pill, 3)
 	edge.Color = Kit.line()
-	local claimW = if banner.ready then 92 else 0
+	local claimW = if banner.ready then 100 else 0
 	local head = words("Head", pill, Kit.INK, 20)
 	head.AutomaticSize = Enum.AutomaticSize.None
 	head.TextXAlignment = Enum.TextXAlignment.Left
@@ -337,7 +340,7 @@ local function drawGoal(
 		local claim = Window.button("Claim", "Claim", pill, CLAIM_TOP, CLAIM_BOTTOM)
 		claim.AnchorPoint = Vector2.new(1, 0.5)
 		claim.Position = UDim2.new(1, -6, 0.5, 0)
-		claim.Size = UDim2.fromOffset(claimW - 8, math.max(s.tab - 12, 44))
+		claim.Size = UDim2.fromOffset(claimW - 8, rowH - 8)
 		claim.TextSize = 20
 		claim.Activated:Connect(function()
 			for _, listener in claimListeners do
@@ -389,7 +392,7 @@ local function drawCard(
 		local chip = frame("New", button)
 		chip.AnchorPoint = Vector2.new(0.5, 0)
 		chip.Position = UDim2.new(0.5, 0, 0, 2)
-		chip.Size = UDim2.fromOffset(60, 24)
+		chip.Size = UDim2.fromOffset(78, 26)
 		chip.BackgroundTransparency = 0
 		chip.BackgroundColor3 = NEW_PINK
 		chip.ZIndex = 4
@@ -496,6 +499,9 @@ redraw = function()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local room = screen(scale)
+	local tapH = math.ceil(TAP / scale)
+	rowH = math.max(s.tab, tapH + 8)
+	chipH = math.max(s.chip, tapH)
 	local width = math.min(s.width, room.X - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	p.pad.PaddingLeft, p.pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
@@ -506,7 +512,7 @@ redraw = function()
 	chipPicked = shown.chip
 
 	-- Tabs, and the milestone goals beside them
-	p.topRow.Size = UDim2.new(1, 0, 0, s.tab)
+	p.topRow.Size = UDim2.new(1, 0, 0, rowH)
 	clear(p.tabsRow)
 	for order, name in IndexTabRules.TABS do
 		if name == IndexTabRules.CATS then
@@ -514,10 +520,10 @@ redraw = function()
 		end
 	end
 	local tabsW = #IndexTabRules.TABS * (s.tabW + GAP)
-	p.tabsRow.Size = UDim2.fromOffset(tabsW, s.tab)
+	p.tabsRow.Size = UDim2.fromOffset(tabsW, rowH)
 	clear(p.goals)
 	local goalsW = inner - tabsW - GAP
-	p.goals.Size = UDim2.fromOffset(goalsW, s.tab)
+	p.goals.Size = UDim2.fromOffset(goalsW, rowH)
 	if LiveFlags.isOn(IndexMilestones.FLAG) and tab == IndexTabRules.CATS then
 		local special = shown.chip == CatRules.SPECIAL
 		local pillW = math.floor((goalsW - GAP) / 2)
@@ -528,7 +534,7 @@ redraw = function()
 	end
 
 	-- Chips
-	p.chipsRow.Size = UDim2.new(1, 0, 0, s.chip)
+	p.chipsRow.Size = UDim2.new(1, 0, 0, chipH)
 	clear(p.chipsRow)
 	local count = math.max(#shown.chips, 1)
 	local chipW = math.floor((inner - GAP * (count - 1)) / count)
@@ -537,8 +543,10 @@ redraw = function()
 	end
 
 	-- The cards and the side panel, as tall as the screen has room for
-	local chrome = TOPBAR_ROOM + s.band + s.pad * 2 + s.tab + s.chip + GAP * 2
-	local mainH = math.clamp(math.floor(room.Y - chrome - 10), s.minMain, s.maxMain)
+	-- under the top bar, the coin pill and the X's overhang (the old Index's own room rule)
+	local chrome = s.band + s.pad * 2 + rowH + chipH + GAP * 2
+	local mainH =
+		math.clamp(math.floor(IndexScrollRules.room(room.Y, scale, chrome)), s.minMain, s.maxMain)
 	p.main.Size = UDim2.new(1, 0, 0, mainH)
 	p.scroll.Size = UDim2.new(1, -s.panel - GAP, 1, 0)
 	p.panel.Size = UDim2.new(0, s.panel, 1, 0)
@@ -673,7 +681,16 @@ function IndexTabs.build(root: Instance): Frame
 	scrollPad.Parent = scroll
 	list(scroll, false, 6).VerticalAlignment = Enum.VerticalAlignment.Top
 
-	local panel = frame("Panel", main)
+	-- the panel scrolls when its lines are taller than the room (a short phone)
+	local panel = Instance.new("ScrollingFrame")
+	panel.Name = "Panel"
+	panel.BorderSizePixel = 0
+	panel.ScrollBarThickness = SCROLL_BAR
+	panel.ScrollBarImageColor3 = Kit.INK
+	panel.CanvasSize = UDim2.new()
+	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	panel.ScrollingDirection = Enum.ScrollingDirection.Y
+	panel.Parent = main
 	panel.LayoutOrder = 2
 	panel.BackgroundTransparency = 0
 	panel.BackgroundColor3 = Kit.WHITE
