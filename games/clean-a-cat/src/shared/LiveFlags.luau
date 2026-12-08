@@ -111,6 +111,7 @@ LiveFlags.KEYS = {
 	"toolOnCat", -- the wash step's real 3D tool (sponge, brush, clipper) on the cat's fur where the player rubs, following the finger (Spa/ToolOnCat); off by default
 	"customerCarry", -- the player takes a customer's cat from them at the door and carries it to the tub; the wash starts once it is in (SpaService, CarryController, CarryRules); off by default
 	"carryShared", -- a cat in someone's arms shows for every other player too, arms and all (Effects, Motion-FX; the server marks the character, CarryRules); off by default
+	"tubFill", -- a soft warm fill light at the wash camera, so a cat in the tub matches its card instead of reading grey in the shade (Effects/WashCamera, issue 2063); client only; off by default
 	"washScene", -- the wash's close-up as its own scene: a tighter shot, a narrower view and the room softly blurred (Effects/WashCamera, Motion-FX #407); off by default
 	"washScreen", -- the wash minigame on its own screen: a clean room around the shot, no Walk button, prompt pills, player list or regular HUD, a bubbly wipe in and out (WashScreenController, issue 856); off by default
 	"smallPrompts", -- every tap prompt (pick him up, open the box, the boards) drawn as a small pill beside its thing instead of Roblox's big black button (Controllers/PromptController); off by default
@@ -633,6 +634,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	toolOnCat = true,
 	customerCarry = true,
 	washScene = true,
+	tubFill = true,
 	washScreen = true,
 	carryShared = true,
 	openingReplay = true,
