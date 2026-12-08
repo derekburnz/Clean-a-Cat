@@ -557,6 +557,10 @@ LiveFlags.KEYS = {
 	"badges", -- free Roblox badges earned by playing (issue 2054): 15 profile badges for the first wash, customer, build, helper and pet, the tutorial, spa tiers 2 and 3, a five star wash, a Legendary customer, 100 and 1,000 washes, half and all of the Cat Index and CatPass level 30; never sold, never taken back; awards nothing until issue 2088 fills the ids in Badges.luau (Badges, BadgeService); server only; off by default
 	"onboardingV2", -- the onboarding_v2 funnel (30 first-session steps), stuck and left_at_v2 (FunnelService, issue 2061); off by default
 	"playtimeV2", -- the playtime_v2 funnel, every 15 s to 2 min then every 30 s to 5 min (FunnelService, issue 2061); off by default
+	"washFunnel", -- the wash_v1 funnel tab, one try per customer cat: picked, in_tub, scrubbed, paid (FunnelService, issue 2153); analytics only; off by default
+	"shopFunnel", -- the shop_v1 funnel tab, one try per Shop visit: shop_opened, tab_viewed, item_info, prompt_shown, bought (FunnelService, FunnelController, issue 2153); analytics only; off by default
+	"starterFunnel", -- the starter_v1 funnel tab, once per save: ad_seen, pack_opened, prompt_shown, bought (FunnelService, issue 2153); analytics only; off by default
+	"returnFunnel", -- the return_v1 funnel tab, once per new save: first_session, day_2, checkin_day_2, day_3, day_7 (FunnelService, issue 2153); analytics only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1085,6 +1089,10 @@ LiveFlags.OFF_BY_DEFAULT = {
 	badges = true,
 	onboardingV2 = true,
 	playtimeV2 = true,
+	washFunnel = true,
+	shopFunnel = true,
+	starterFunnel = true,
+	returnFunnel = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

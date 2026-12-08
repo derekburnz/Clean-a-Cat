@@ -192,5 +192,44 @@ return function()
 			expect(TelemetryRules.isStuck(60, 30)).to.equal(true)
 			expect(TelemetryRules.isStuck(301, 60)).to.equal(false)
 		end)
+
+		it("names the launch funnel tabs with valid, short step names (issue 2153)", function()
+			local tabs = {
+				{ TelemetryRules.WASH, TelemetryRules.WASH_STEPS },
+				{ TelemetryRules.SHOP, TelemetryRules.SHOP_STEPS },
+				{ TelemetryRules.STARTER, TelemetryRules.STARTER_STEPS },
+				{ TelemetryRules.RETURN, TelemetryRules.RETURN_STEPS },
+			}
+			for _, tab in tabs do
+				expect(TelemetryRules.validName(tab[1] :: string)).to.equal(true)
+				for _, name in tab[2] :: { string } do
+					expect(TelemetryRules.validName(name)).to.equal(true)
+				end
+			end
+			for _, step in TelemetryRules.SHOP_REPORT_STEPS do
+				expect(table.find(TelemetryRules.SHOP_STEPS, step)).to.be.a("number")
+			end
+			for _, detail in TelemetryRules.SHOP_REPORTS do
+				expect(TelemetryRules.SHOP_REPORT_STEPS[detail]).to.be.ok()
+			end
+		end)
+
+		it("counts UTC days from the first join for return_v1", function()
+			local day = TelemetryRules.DAY_SECONDS
+			expect(TelemetryRules.dayOffset(10 * day + 100, 10 * day + 200)).to.equal(0)
+			expect(TelemetryRules.dayOffset(10 * day + 86000, 11 * day + 10)).to.equal(1)
+			expect(TelemetryRules.dayOffset(10 * day, 16 * day + 5)).to.equal(
+				TelemetryRules.RETURN_DAYS.day_7
+			)
+		end)
+
+		it("logs a funnel try step only when it is later, and later steps only after step 1", function()
+			expect(TelemetryRules.later(0, 1)).to.equal(true)
+			expect(TelemetryRules.later(3, 3)).to.equal(false)
+			expect(TelemetryRules.later(3, 2)).to.equal(false)
+			expect(TelemetryRules.tabEntered({}, "starter_v1", 1)).to.equal(true)
+			expect(TelemetryRules.tabEntered({}, "starter_v1", 2)).to.equal(false)
+			expect(TelemetryRules.tabEntered({ ["starter_v1:1"] = true }, "starter_v1", 2)).to.equal(true)
+		end)
 	end)
 end

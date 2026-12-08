@@ -47,6 +47,18 @@ When the overall funnel shows a big drop, add a detail funnel of about twenty st
 - **Tell Growth the minute** every switch, publish and restart happens. Reads split on those minutes.
 - **Leave broken hours out.** If a build was broken for an hour, drop that hour from both sides of a comparison and say so.
 
+## The launch funnel tabs (issue 2153)
+Four more tabs, each behind its own switch (off by default, on in dev by itself). All are sent by `FunnelService` and `Telemetry` (`tabTry` for the tabs that run again, `tabOnce` for the ones logged once per save); steps and names are in `TelemetryRules`. No names or ids go out: a try's session id is a count and the clock, and every field is a fixed short word (the device, `first_session` or `later_session`). A step logs only if it is later than the last step of its try, so a late step is dropped, never counted twice. In Creator Hub the tab is under Analytics > Funnels, about a day late; View Events shows raw events sooner, so check the first day there.
+
+| Tab | Switch | Runs | Steps in order | Fields | How to read it |
+|---|---|---|---|---|---|
+| `wash_v1` | `washFunnel` | once per customer cat (the kitten's wash is `onboarding_v2`) | 1 picked, 2 in_tub, 3 scrubbed, 4 paid | 1 device, 2 first_session or later_session | A drop at in_tub is the carry; at scrubbed is the wash itself; at paid is the photo and recap. Read first_session apart from later_session. |
+| `shop_v1` | `shopFunnel` | once per Shop visit (opened to bought) | 1 shop_opened, 2 tab_viewed, 3 item_info, 4 prompt_shown, 5 bought | 1 device | The drop after item_info is price or doubt; after prompt_shown is the Roblox prompt (cancelled). The Starter Pack's own prompt is not counted here. |
+| `starter_v1` | `starterFunnel` | once per save | 1 ad_seen, 2 pack_opened, 3 prompt_shown, 4 bought | 1 device | ad_seen to pack_opened is the button, pack_opened to prompt_shown the window and its price. Only saves that saw the button after the switch went on are in it. |
+| `return_v1` | `returnFunnel` | once per brand new save | 1 first_session, 2 day_2, 3 checkin_day_2, 4 day_3, 5 day_7 | 1 device | Day steps are exact UTC days after the first join (days 1, 2 and 6); a day with no visit is not a step. Compare with the Retention page. Only saves created after the switch went on are in it. |
+
+Left for a gameplay issue (needs a server hook): the wash's own steps (first stroke, each wash step, bow, photo, recap closed), the build step `build_collected` and `info_viewed` for the pack. Adding any of them changes a tab, so it becomes `wash_v2` or `return_v2`; the old tab keeps its data.
+
 ## Reading a funnel
 - Read by device. A step that is fine on a computer can lose a third of phone players.
 - The biggest single drop is the first fix.

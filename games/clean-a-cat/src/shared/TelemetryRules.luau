@@ -304,4 +304,74 @@ function TelemetryRules.isStuck(elapsed: number, sinceStep: number): boolean
 	return elapsed <= TelemetryRules.STUCK_WINDOW and sinceStep >= TelemetryRules.STUCK_SECONDS
 end
 
+-- (switches washFunnel, shopFunnel, starterFunnel, returnFunnel; issue 2153) the launch funnel tabs, from Growth-Agent's
+-- funnels plan (shared folder growth/funnels-plan-2026-12-08.md, ideas 3, 4, 5 and 8). Each is its own tab in Creator
+-- Hub > Analytics > Funnels and has its own switch. Wash and shop run again for every try (a funnelSessionId per cat or
+-- per visit); starter and return run once per save. A step logs only when it is later than the last one of its try, so
+-- a step that comes late (a tab viewed after an info card) is dropped, never counted twice. Fields are fixed short
+-- words, never a name or id. Changing a step list once live has logged it means a new name (wash_v2).
+TelemetryRules.WASH = "wash_v1"
+TelemetryRules.WASH_FLAG = "washFunnel"
+TelemetryRules.WASH_STEPS = table.freeze({
+	"picked", -- 1 a customer's cat taken from the counter (CarryCat arms; the kitten's wash is onboarding_v2's)
+	"in_tub", -- 2 set down (CarryCat arms to nil)
+	"scrubbed", -- 3 its mud is gone (the client sees the server's CatStage leave dirty)
+	"paid", -- 4 the wash paid (wash_done)
+})
+TelemetryRules.SHOP = "shop_v1"
+TelemetryRules.SHOP_FLAG = "shopFunnel"
+TelemetryRules.SHOP_STEPS = table.freeze({
+	"shop_opened", -- 1 the Shop window opened (client)
+	"tab_viewed", -- 2 a tab other than the first tapped (client)
+	"item_info", -- 3 an item's info card opened (client)
+	"prompt_shown", -- 4 Roblox's purchase prompt opened for something other than the Starter Pack (purchase_step prompt)
+	"bought", -- 5 it went through (purchase_step granted)
+})
+-- What the client may say about the Shop window (ReportStep("shop", detail)) and the step each is.
+TelemetryRules.SHOP_REPORTS = table.freeze({
+	"opened",
+	"tab",
+	"info",
+})
+local shopReportSteps: { [string]: string } = { opened = "shop_opened", tab = "tab_viewed", info = "item_info" }
+TelemetryRules.SHOP_REPORT_STEPS = table.freeze(shopReportSteps)
+TelemetryRules.STARTER = "starter_v1"
+TelemetryRules.STARTER_FLAG = "starterFunnel"
+TelemetryRules.STARTER_STEPS = table.freeze({
+	"ad_seen", -- 1 the pack's button showed (pack_offer_shown)
+	"pack_opened", -- 2 its window opened (shop_opened, pack_button)
+	"prompt_shown", -- 3 Roblox's purchase prompt opened (purchase_step prompt)
+	"bought", -- 4 the pack was granted (pack_bought)
+})
+TelemetryRules.RETURN = "return_v1"
+TelemetryRules.RETURN_FLAG = "returnFunnel"
+TelemetryRules.RETURN_STEPS = table.freeze({
+	"first_session", -- 1 a brand new save loaded (only these saves are in it)
+	"day_2", -- 2 a session on the UTC day after the first join
+	"checkin_day_2", -- 3 the second check in day claimed
+	"day_3", -- 4 a session two UTC days after the first join
+	"day_7", -- 5 a session six UTC days after the first join (day 7 of play)
+})
+local returnDays: { [string]: number } = { day_2 = 1, day_3 = 2, day_7 = 6 }
+TelemetryRules.RETURN_DAYS = table.freeze(returnDays)
+-- Steps only the client sees, for the funnel tabs (ReportStep with no detail).
+TelemetryRules.CLIENT_STEPS_TABS = table.freeze({ "wash_scrubbed" })
+
+-- Whole UTC days from the first join to `now`: 1 is the day after.
+function TelemetryRules.dayOffset(createdAt: number, now: number): number
+	local day = TelemetryRules.DAY_SECONDS
+	return math.floor(now / day) - math.floor(createdAt / day)
+end
+
+-- True when step number `step` is later than `last` (the try's last step); step numbers are positions in the list.
+function TelemetryRules.later(last: number, step: number): boolean
+	return step > last
+end
+
+-- A once per save tab may log step `step` only after its step 1 (so a save that missed the start never shows as a
+-- step with no first).
+function TelemetryRules.tabEntered(logged: { [string]: boolean }, funnel: string, step: number): boolean
+	return step == 1 or logged[`{funnel}:1`] == true
+end
+
 return TelemetryRules
