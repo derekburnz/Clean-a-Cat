@@ -211,13 +211,10 @@ function LeaderboardRules.decodeTops(raw: unknown): Tops
 						end
 						local name: unknown = (row :: any).name
 						if type(name) == "string" then
-							table.insert(
-								out[board.key][period],
-								{
-									name = name:sub(1, 40),
-									score = LeaderboardRules.clean((row :: any).score),
-								}
-							)
+							table.insert(out[board.key][period], {
+								name = name:sub(1, 40),
+								score = LeaderboardRules.clean((row :: any).score),
+							})
 						end
 					end
 				end
