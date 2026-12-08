@@ -1,0 +1,151 @@
+--!strict
+return function()
+	local LeaderboardRules = require(game:GetService("ReplicatedStorage").Shared.LeaderboardRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+
+	describe("LeaderboardRules (townBoards, issue 2049)", function()
+		it("sits behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, LeaderboardRules.FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[LeaderboardRules.FLAG]).to.equal(true)
+		end)
+
+		it("keeps the rate limits the issue asks for", function()
+			expect(LeaderboardRules.WRITE_SECONDS >= 60).to.equal(true)
+			expect(LeaderboardRules.READ_SECONDS >= 120).to.equal(true)
+			expect(LeaderboardRules.SHOWN).to.equal(10)
+		end)
+
+		it("starts the week on Monday 00:00 UTC", function()
+			local monday = 1796601600 -- 2026-12-07 00:00 UTC, a Monday
+			local week = LeaderboardRules.week(monday)
+			expect(LeaderboardRules.week(monday - 1)).to.equal(week - 1)
+			expect(LeaderboardRules.week(monday + 6 * 86400 + 86399)).to.equal(week)
+			expect(LeaderboardRules.week(monday + 7 * 86400)).to.equal(week + 1)
+		end)
+
+		it("names a store per board, all time apart from each week", function()
+			expect(LeaderboardRules.storeName("Washers", "all", 5)).to.equal(
+				"CleanACat_Board_v1_Washers_all"
+			)
+			expect(LeaderboardRules.storeName("Washers", "week", 5)).to.equal(
+				"CleanACat_Board_v1_Washers_w5"
+			)
+			expect(LeaderboardRules.storeName("Washers", "week", 6)).never.to.equal(
+				LeaderboardRules.storeName("Washers", "week", 5)
+			)
+		end)
+
+		it("writes at most once a minute, and only what changed", function()
+			expect(LeaderboardRules.writeDue(100, 120, true)).to.equal(false)
+			expect(LeaderboardRules.writeDue(100, 160, true)).to.equal(true)
+			expect(LeaderboardRules.writeDue(100, 500, false)).to.equal(false)
+			expect(LeaderboardRules.writeDue(100, 101, true, true)).to.equal(true)
+			expect(LeaderboardRules.writeDue(100, 101, false, true)).to.equal(false)
+		end)
+
+		it("counts Cat Index entries with any stamp", function()
+			local index = {
+				A = { washed = true, resident = false },
+				B = { washed = false, resident = true },
+				C = { washed = false, resident = false },
+			}
+			expect(LeaderboardRules.found(index)).to.equal(2)
+		end)
+
+		it("reads coins a minute only over a full window, spends not counted", function()
+			local rises: { number } = {}
+			local need = LeaderboardRules.RATE_WINDOW // LeaderboardRules.RATE_SAMPLE
+			for _ = 1, need - 1 do
+				LeaderboardRules.pushRise(rises, 50)
+			end
+			expect(LeaderboardRules.rate(rises)).to.equal(0)
+			LeaderboardRules.pushRise(rises, -1000) -- never below 0
+			expect(#rises).to.equal(need)
+			local minutes = LeaderboardRules.RATE_WINDOW / 60
+			expect(LeaderboardRules.rate(rises)).to.equal(math.floor(50 * (need - 1) / minutes))
+			for _ = 1, need * 2 do
+				LeaderboardRules.pushRise(rises, 10)
+			end
+			expect(#rises).to.equal(need)
+			expect(LeaderboardRules.rate(rises)).to.equal(math.floor(10 * need / minutes))
+		end)
+
+		it("counts only spa earnings for the best spa", function()
+			expect(LeaderboardRules.isEarning("coins", "source", "wash_pay")).to.equal(true)
+			expect(LeaderboardRules.isEarning("coins", "source", "WorkerJo")).to.equal(true)
+			for _, sku in
+				{
+					"tip_jar",
+					"tip_jar_full",
+					"hotel_stay",
+					"code",
+					"quest_reward",
+					"catpass",
+					"checkin",
+					"Worker",
+				}
+			do
+				expect(LeaderboardRules.isEarning("coins", "source", sku)).to.equal(false)
+			end
+			expect(LeaderboardRules.isEarning("coins", "sink", "WorkerJo")).to.equal(false)
+			expect(LeaderboardRules.isEarning("bells", "source", "wash_pay")).to.equal(false)
+		end)
+
+		it("cleans scores to whole numbers from 0", function()
+			expect(LeaderboardRules.clean(12.7)).to.equal(12)
+			expect(LeaderboardRules.clean(-3)).to.equal(0)
+			expect(LeaderboardRules.clean(0 / 0)).to.equal(0)
+			expect(LeaderboardRules.clean(math.huge)).to.equal(0)
+			expect(LeaderboardRules.clean("9")).to.equal(0)
+			expect(LeaderboardRules.clean(nil)).to.equal(0)
+		end)
+
+		it("finds the own place in a page and words the foot", function()
+			local page = { { key = "11", value = 9 }, { key = "22", value = 5 } }
+			expect(LeaderboardRules.placeIn(page, 22)).to.equal(2)
+			expect(LeaderboardRules.placeIn(page, 33)).to.equal(nil)
+			expect(LeaderboardRules.footText({ place = 48, score = 3 })).to.equal("You: 48th")
+			expect(LeaderboardRules.footText({ place = nil, score = 3 })).to.equal("You: 100+")
+			expect(LeaderboardRules.footText({ place = nil, score = 0 })).to.equal("You")
+			expect(LeaderboardRules.footText(nil)).to.equal("You")
+			expect(LeaderboardRules.ordinal(1)).to.equal("1st")
+			expect(LeaderboardRules.ordinal(2)).to.equal("2nd")
+			expect(LeaderboardRules.ordinal(3)).to.equal("3rd")
+			expect(LeaderboardRules.ordinal(11)).to.equal("11th")
+			expect(LeaderboardRules.ordinal(12)).to.equal("12th")
+			expect(LeaderboardRules.ordinal(22)).to.equal("22nd")
+			expect(LeaderboardRules.ordinal(113)).to.equal("113th")
+		end)
+
+		it("crowns each all time leader once", function()
+			local leaders =
+				LeaderboardRules.leaders({ Washers = "11", Collectors = "11", BestSpa = "22" })
+			expect(leaders["11"]).to.equal(true)
+			expect(leaders["22"]).to.equal(true)
+			expect(leaders["33"]).to.equal(nil)
+		end)
+
+		it("draws empty boards from a bad attribute and keeps only names and scores", function()
+			local empty = LeaderboardRules.decodeTops("nope")
+			for _, board in LeaderboardRules.BOARDS do
+				expect(#empty[board.key].all).to.equal(0)
+				expect(#empty[board.key].week).to.equal(0)
+			end
+			local rows = {}
+			for i = 1, 14 do
+				rows[i] = { name = `N{i}`, score = 20 - i, userId = 123 }
+			end
+			local tops = LeaderboardRules.decodeTops({
+				Washers = { all = rows, week = { { name = 5, score = 1 } } },
+			})
+			expect(#tops.Washers.all).to.equal(LeaderboardRules.SHOWN)
+			expect(tops.Washers.all[1].name).to.equal("N1")
+			expect((tops.Washers.all[1] :: any).userId).to.equal(nil)
+			expect(#tops.Washers.week).to.equal(0)
+			local places =
+				LeaderboardRules.decodePlaces({ Washers = { all = { place = 0, score = 4 } } })
+			expect(places.Washers.all.place).to.equal(nil)
+			expect(places.Washers.all.score).to.equal(4)
+		end)
+	end)
+end

@@ -1,0 +1,275 @@
+--!strict
+-- LeaderboardRules: the three leaderboards on Bubble Square (issue 2049; spec docs/design/clean-a-cat/features/
+-- town-map.md, section Leaderboards), behind the switch townBoards, off by default, and only where the board's model
+-- stands (TownPropRules: the ring placed, townRing).
+--
+-- Boards: Washers (cats washed by hand), Collectors (Cat Index entries found) and Best spa (coins a minute at the
+-- spa's best), each all time and this week (the week starts Monday 00:00 UTC). Top 10 by display name; the player's
+-- own place shows at the foot ("You: 48th"); the all time leader of any board wears a small gold crown.
+--
+-- Server (LeaderboardService) keeps them in OrderedDataStores keyed by user id (never shown): it writes a player's
+-- changes at most once each WRITE_SECONDS and reads each board's top READ_TOP every READ_SECONDS. What it read goes to
+-- every device as JSON in the ReplicatedStorage attribute ATTRIBUTE (names and scores only); a player's own places go
+-- in their Player attribute PLACES_ATTRIBUTE. LeaderboardController draws them. No remote: devices only read.
+-- Pure, so tests/specs/LeaderboardRules.spec.luau covers it.
+local LeaderboardRules = {}
+
+LeaderboardRules.FLAG = "townBoards"
+LeaderboardRules.ATTRIBUTE = "TownBoards" -- ReplicatedStorage: JSON of Tops
+LeaderboardRules.PLACES_ATTRIBUTE = "TownBoardPlaces" -- Player: JSON of Places
+LeaderboardRules.CROWN_ATTRIBUTE = "TownBoardCrown" -- Player: true while they lead an all time board
+
+-- Where the boards stand: TownMapService's copy of CleanACat_Prop_Leaderboards in Workspace.SpaPlots.Town.Stations,
+-- board k's screen the Part "Screen" in its model SCREEN_MODEL .. k .. "_Screen" (Model-Agent's, PR 2073), front -Z.
+-- BOARDS are in screen order: Board1 (Washers) stands on the left as you face the boards.
+LeaderboardRules.MODEL_NAME = "TownLeaderboards"
+LeaderboardRules.SCREEN_MODEL = "CleanACat_Prop_Leaderboards_Board"
+LeaderboardRules.SCREEN = "Screen"
+
+LeaderboardRules.WRITE_SECONDS = 60 -- a player's scores are written at most once a minute
+LeaderboardRules.READ_SECONDS = 120 -- the tops are read every 2 minutes
+LeaderboardRules.SHOWN = 10 -- names on a board
+LeaderboardRules.READ_TOP = 100 -- read for the own place; a place further down shows as "100+"
+LeaderboardRules.STORE_PREFIX = "CleanACat_Board_v1_"
+
+-- The best spa's rate: spa earnings only (EARNINGS: the economy events Telemetry.onEconomy hears), summed over the
+-- last RATE_WINDOW seconds in RATE_SAMPLE steps, as coins a minute. Rewards (tip jar collects, hotel stays, codes,
+-- check-in, quests, CatPass, which is partly bought with Robux) are not spa earnings, so none of them can set a
+-- record. A full window is needed, so the first seconds of a visit are not a minute's pay.
+LeaderboardRules.RATE_SAMPLE = 10
+LeaderboardRules.RATE_WINDOW = 300
+-- Coin sources that count as spa earnings, by sku: a hand wash's pay and tip (SpaService, "wash_pay") and a helper's
+-- wash ("Worker<id>", WorkerService). Anything else, a reward or a refund, does not count.
+LeaderboardRules.EARN_SKUS = table.freeze({ wash_pay = true }) :: { [string]: boolean }
+LeaderboardRules.EARN_PREFIXES = table.freeze({ "Worker" }) :: { string }
+
+-- Whether an economy event (Telemetry.onEconomy) is spa earnings for the Best spa board.
+function LeaderboardRules.isEarning(currency: string, flow: string, sku: string): boolean
+	if currency ~= "coins" or flow ~= "source" then
+		return false
+	end
+	if LeaderboardRules.EARN_SKUS[sku] then
+		return true
+	end
+	for _, prefix in LeaderboardRules.EARN_PREFIXES do
+		if sku:sub(1, #prefix) == prefix and sku ~= prefix then
+			return true
+		end
+	end
+	return false
+end
+
+export type Kind = "add" | "set" | "max"
+-- add: the store keeps a running total (IncrementAsync by what changed); set: the save says the value (collectors,
+-- all time); max: the store keeps the highest (UpdateAsync).
+export type Board = {
+	key: string,
+	picture: string, -- HUD Icons name
+	allKind: Kind,
+	weekKind: Kind,
+}
+
+local function board(key: string, picture: string, allKind: Kind, weekKind: Kind): Board
+	return { key = key, picture = picture, allKind = allKind, weekKind = weekKind }
+end
+
+LeaderboardRules.BOARDS = table.freeze({
+	board("Washers", "Sponge", "add", "add"),
+	board("Collectors", "Index", "set", "add"),
+	board("BestSpa", "Shop", "max", "max"),
+}) :: { Board }
+
+LeaderboardRules.PERIODS = table.freeze({ "all", "week" }) :: { string }
+
+export type Row = { name: string, score: number }
+export type Tops = { [string]: { [string]: { Row } } } -- board key -> period -> rows, best first
+export type Place = { place: number?, score: number } -- place nil: not in the top READ_TOP
+export type Places = { [string]: { [string]: Place } }
+
+local DAY = 86400
+local WEEK = 7 * DAY
+local FIRST_MONDAY = 4 * DAY -- 1970-01-05 00:00 UTC, the first Monday after the epoch (a Thursday)
+
+-- The week number of `now` (os.time, UTC), Monday to Sunday.
+function LeaderboardRules.week(now: number): number
+	return (math.floor(now) - FIRST_MONDAY) // WEEK
+end
+
+-- The OrderedDataStore name of a board's period ("all" or "week") in the week `week`.
+function LeaderboardRules.storeName(board: string, period: string, week: number): string
+	if period == "week" then
+		return `{LeaderboardRules.STORE_PREFIX}{board}_w{week}`
+	end
+	return `{LeaderboardRules.STORE_PREFIX}{board}_all`
+end
+
+-- Cat Index entries found: coats with any stamp.
+function LeaderboardRules.found(index: { [string]: { washed: boolean, resident: boolean } }): number
+	local n = 0
+	for _, entry in index do
+		if entry.washed or entry.resident then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- A write is due when something changed and the last write was WRITE_SECONDS ago or more (or forced on leave).
+function LeaderboardRules.writeDue(
+	lastWrite: number,
+	now: number,
+	changed: boolean,
+	force: boolean?
+): boolean
+	if not changed then
+		return false
+	end
+	return force == true or now - lastWrite >= LeaderboardRules.WRITE_SECONDS
+end
+
+-- Coins a minute from `rises` (the spa earnings in each sample, newest last): the sum of the last window's samples
+-- over its minutes, rounded down. 0 until a full window is in.
+function LeaderboardRules.rate(rises: { number }): number
+	local need = LeaderboardRules.RATE_WINDOW // LeaderboardRules.RATE_SAMPLE
+	if #rises < need then
+		return 0
+	end
+	local sum = 0
+	for i = #rises - need + 1, #rises do
+		sum += math.max(rises[i], 0)
+	end
+	return math.floor(sum / (LeaderboardRules.RATE_WINDOW / 60))
+end
+
+-- Adds one sample's earnings and keeps only a window's worth.
+function LeaderboardRules.pushRise(rises: { number }, rise: number)
+	table.insert(rises, math.max(rise, 0))
+	local need = LeaderboardRules.RATE_WINDOW // LeaderboardRules.RATE_SAMPLE
+	while #rises > need do
+		table.remove(rises, 1)
+	end
+end
+
+-- A clean score for a store: a whole number from 0 up. Anything else is 0.
+function LeaderboardRules.clean(value: unknown): number
+	if type(value) ~= "number" or value ~= value or value < 0 or value == math.huge then
+		return 0
+	end
+	return math.floor(value)
+end
+
+-- The place of `userId` in a sorted page of { key, value } (best first), or nil.
+function LeaderboardRules.placeIn(page: { { key: string, value: number } }, userId: number): number?
+	local key = tostring(userId)
+	for i, entry in page do
+		if entry.key == key then
+			return i
+		end
+	end
+	return nil
+end
+
+-- 1 -> "1st", 2 -> "2nd", 11 -> "11th", 23 -> "23rd".
+function LeaderboardRules.ordinal(n: number): string
+	local tens = n % 100
+	if tens >= 11 and tens <= 13 then
+		return `{n}th`
+	end
+	local last = n % 10
+	local suffix = if last == 1
+		then "st"
+		elseif last == 2 then "nd"
+		elseif last == 3 then "rd"
+		else "th"
+	return `{n}{suffix}`
+end
+
+-- The foot line: "You: 48th", "You: 100+" with a score, or "You" with none yet.
+function LeaderboardRules.footText(place: Place?): string
+	if place == nil or place.score <= 0 then
+		return "You"
+	end
+	if place.place == nil then
+		return `You: {LeaderboardRules.READ_TOP}+`
+	end
+	return `You: {LeaderboardRules.ordinal(place.place :: number)}`
+end
+
+-- The user ids that lead an all time board, from the first entry of each board's all time page.
+function LeaderboardRules.leaders(firsts: { [string]: string? }): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	for _, key in firsts do
+		if key ~= nil then
+			out[key] = true
+		end
+	end
+	return out
+end
+
+-- A tops table from a decoded attribute: only known boards and periods, at most SHOWN rows, each with a string name
+-- of at most 40 characters and a clean score. Anything else is dropped, so a bad attribute draws empty boards.
+function LeaderboardRules.decodeTops(raw: unknown): Tops
+	local out: Tops = {}
+	for _, board in LeaderboardRules.BOARDS do
+		out[board.key] = {}
+		for _, period in LeaderboardRules.PERIODS do
+			out[board.key][period] = {}
+		end
+	end
+	if type(raw) ~= "table" then
+		return out
+	end
+	for _, board in LeaderboardRules.BOARDS do
+		local byPeriod: unknown = (raw :: any)[board.key]
+		if type(byPeriod) == "table" then
+			for _, period in LeaderboardRules.PERIODS do
+				local rows: unknown = (byPeriod :: any)[period]
+				if type(rows) == "table" then
+					for i = 1, LeaderboardRules.SHOWN do
+						local row: unknown = (rows :: any)[i]
+						if type(row) ~= "table" then
+							break
+						end
+						local name: unknown = (row :: any).name
+						if type(name) == "string" then
+							table.insert(out[board.key][period], {
+								name = name:sub(1, 40),
+								score = LeaderboardRules.clean((row :: any).score),
+							})
+						end
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- A places table from a decoded attribute, as decodeTops.
+function LeaderboardRules.decodePlaces(raw: unknown): Places
+	local out: Places = {}
+	if type(raw) ~= "table" then
+		return out
+	end
+	for _, board in LeaderboardRules.BOARDS do
+		local byPeriod: unknown = (raw :: any)[board.key]
+		if type(byPeriod) == "table" then
+			out[board.key] = {}
+			for _, period in LeaderboardRules.PERIODS do
+				local entry: unknown = (byPeriod :: any)[period]
+				if type(entry) == "table" then
+					local place: unknown = (entry :: any).place
+					out[board.key][period] = {
+						place = if type(place) == "number" and place >= 1
+							then math.floor(place)
+							else nil,
+						score = LeaderboardRules.clean((entry :: any).score),
+					}
+				end
+			end
+		end
+	end
+	return out
+end
+
+return table.freeze(LeaderboardRules)
