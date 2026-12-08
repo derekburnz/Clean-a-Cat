@@ -214,8 +214,11 @@ function EffectsController.Start()
 	end
 	Moments.ScrubMove:Connect(
 		function(cat: Model, hitPoint: Vector3, normal: Vector3, dragSpeed: number)
-			if LiveFlags.isOn("foamSplit") then
-				return -- (switch foamSplit, issue 2074) the scrub only takes the mud off; Foam up comes after it
+			-- (switch foamSplit, issue 2074) the scrub only takes the mud off and Foam up comes after it, for a
+			-- customer's cat; Suds the kitten (ScrubController sets Mascot) keeps his wash as it was
+			local split = LiveFlags.isOn("foamSplit") and cat:GetAttribute("Mascot") ~= true
+			if split then
+				return
 			elseif scrubOn() and FoamStick.on() then
 				FoamStick.add(cat, hitPoint, normal)
 			elseif scrubOn() then
