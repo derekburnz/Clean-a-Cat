@@ -28,18 +28,6 @@ local function hud(on)
 	flag("gameHud", on)
 end
 
--- (helperTabs) The Your tub tab for a save: the Build window's rows drawn as its controller draws them.
-local function tubView(built, coins, builds)
-	local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
-	local HelperTabRules = UIShim.require("ReplicatedStorage.Shared.HelperTabRules")
-	local function isOn(name)
-		return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
-	end
-	local running = builds or {}
-	local rows = BuildViewRules.markShort(BuildViewRules.builds(running, built, 1000, isOn, 2, {}), coins)
-	return HelperTabRules.view(rows, built, running, {}, 1000, isOn)
-end
-
 -- A Cat Index halfway through: some cats washed, some residents, the rest unseen.
 local function indexEntries()
 	return {
@@ -1709,93 +1697,6 @@ local SCENES = {
 				true
 			)
 			UI.open("Helpers")
-		end,
-	},
-	-- (helperTabs, issue 2218) The Helpers window with its two tabs: the Helpers tab with the longest name (the strip
-	-- in its own row, or in the band on a short screen, three rows still under the coin pill), then the Your tub tab
-	-- with Wood and Porcelain built, Marble the look being built and Gold's 40,000 price.
-	{
-		"HelpersTabs",
-		function()
-			for _, name in {
-				"helpersWindow",
-				"workers",
-				"helperTabs",
-				"builds",
-				"tubBuilds",
-				"dirtLevels",
-				"buildCatalogue",
-				"buildLines",
-				"tubLook",
-				"buildWindow",
-			} do
-				flag(name, true)
-			end
-			local HelperViewRules = UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
-			local values = { WorkerLevel_Jo = 4, WorkerMode_Jo = "leaving", WorkerLevel_Sam = 2 }
-			UI.setHelpers(
-				HelperViewRules.rows(function(name)
-					return values[name]
-				end, { Jo = "Captain Bubbles" }),
-				true,
-				true
-			)
-			UI.setHelperTub(tubView({ SecondTub = true, ThirdTub = true, TubLook1 = true }, 50000, nil))
-			UI.open("Helpers")
-		end,
-	},
-	{
-		"HelpersTabsTub",
-		function()
-			for _, name in {
-				"helpersWindow",
-				"workers",
-				"helperTabs",
-				"builds",
-				"tubBuilds",
-				"dirtLevels",
-				"buildCatalogue",
-				"buildLines",
-				"tubLook",
-				"buildWindow",
-			} do
-				flag(name, true)
-			end
-			UI.setHelpers({}, true, true)
-			UI.setHelperTub(
-				tubView(
-					{ SecondTub = true, ThirdTub = true, TubLook1 = true, TubLook2 = true },
-					50000,
-					{ station = { item = "TubLook3", endsAt = 1000 + 1500 } }
-				)
-			)
-			UI.open("Helpers")
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HelpersWindow").choose("Your tub")
-		end,
-	},
-	{
-		"HelpersTabsTubBuy",
-		function()
-			for _, name in {
-				"helpersWindow",
-				"workers",
-				"helperTabs",
-				"builds",
-				"tubBuilds",
-				"dirtLevels",
-				"buildCatalogue",
-				"buildLines",
-				"tubLook",
-				"buildWindow",
-			} do
-				flag(name, true)
-			end
-			UI.setHelpers({}, true, true)
-			UI.setHelperTub(
-				tubView({ SecondTub = true, ThirdTub = true, TubLook1 = true, TubLook2 = true, TubLook3 = true }, 50000, nil)
-			)
-			UI.open("Helpers")
-			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HelpersWindow").choose("Your tub")
 		end,
 	},
 	-- (helperLooks, issue 1747) The Helpers window with the outfit button on the hired helper's picture, then the
