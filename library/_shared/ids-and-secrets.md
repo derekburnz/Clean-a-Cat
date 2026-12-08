@@ -16,7 +16,7 @@ Names and places only. A value is never written in a file, in memory or in chat.
 | Name | What it is | Used by |
 |---|---|---|
 | `ROBLOX_PUBLISH_KEY` | Open Cloud API key for this experience | `publish`, `restart-servers`, `flags`, and `upload-asset` and `asset-permissions` when there is no group key |
-| `ROBLOX_GROUP_KEY` | Optional. Open Cloud key created under the group, with `asset:read`, `asset:write` and `asset-permissions:write` only | `upload-asset` and `asset-permissions` for a group-owned game |
+| `ROBLOX_GROUP_KEY` | Optional. Open Cloud key created under the group, with `asset:read`, `asset:write`, `asset-permissions:write` and `legacy-universe.badge:manage-and-spend-robux` (Derek, 2026-12-08) | `upload-asset` and `asset-permissions` for a group-owned game, `badges` |
 
 ## Repo variables (same page, Variables tab; not secret)
 | Name | Value | What it does |
