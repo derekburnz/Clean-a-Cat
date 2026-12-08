@@ -24,6 +24,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -153,6 +154,12 @@ local parts: Parts? = nil
 local cards: { ShopViewRules.Card } = {}
 local buyListeners: { (key: string) -> () } = {}
 local infoKey: string? = nil -- shopInfo: the pass whose info card is open
+-- storeTabs (issue 1769): the tab shown (Featured each time the window opens), what the other tabs hold and who hears
+-- a tap on a card that opens another window (a crate, the Starter Pack, the CatPass)
+local storeTab = StoreTabRules.FIRST
+local storeExtras: { crates: { any }, starter: { price: number?, name: string }?, catPass: boolean } =
+	{ crates = {}, starter = nil, catPass = false }
+local otherListeners: { (kind: string, key: string) -> () } = {}
 local redraw: () -> () -- below
 
 local function frame(name: string, parent: Instance): Frame
@@ -351,7 +358,8 @@ local function priceButton(
 	parent: Instance,
 	height: number,
 	textSize: number,
-	room: number
+	room: number,
+	onTap: (() -> ())?
 ): GuiObject
 	if card.owned then
 		local owned = frame("Owned", parent)
@@ -368,7 +376,9 @@ local function priceButton(
 		label.TextColor3 = ownedInk()
 		label.AutomaticSize = Enum.AutomaticSize.X
 		label.Size = UDim2.fromOffset(0, height)
-		label.Text = "Owned"
+		label.Text = if LiveFlags.isOn(StoreTabRules.FLAG)
+			then StoreTabRules.OWNED_WORD
+			else "Owned"
 		return owned
 	end
 	local buy = Window.button("Buy", "", parent, GREEN_TOP, GREEN_BOTTOM)
@@ -442,6 +452,10 @@ local function priceButton(
 	end
 	local key = card.key
 	buy.Activated:Connect(function()
+		if onTap then
+			onTap()
+			return
+		end
 		for _, listener in buyListeners do
 			task.spawn(listener, key)
 		end
@@ -723,6 +737,249 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 	end
 end
 
+-- storeTabs (issue 1769, StoreTabRules): design px, full then short.
+local STORE = {
+	full = {
+		height = 380,
+		tabCol = 92,
+		tab = 60,
+		tabWord = 16,
+		gap = 12,
+		cardH = 172,
+		name = 20,
+		buy = 48,
+		buyText = 21,
+	},
+	short = {
+		height = 300,
+		tabCol = 60,
+		tab = 48,
+		tabWord = 0,
+		gap = 8,
+		cardH = 142,
+		name = 18,
+		buy = 44,
+		buyText = 19,
+	},
+}
+type Store = typeof(STORE.full)
+local TAB_ON = Color3.fromHex("FFD34D") -- the picked tab's fill (ink on it reads well above 4.5)
+
+-- An entry as a shop card, for the price button and the picture (a price of 0 when Roblox's is not known yet).
+local function asCard(entry: StoreTabRules.Entry): ShopViewRules.Card
+	return {
+		key = entry.key,
+		name = entry.name,
+		text = "",
+		icon = entry.icon,
+		badge = nil,
+		price = entry.price or 0,
+		owned = entry.owned,
+		was = entry.was,
+	}
+end
+
+local function tellOther(kind: string, key: string)
+	for _, listener in otherListeners do
+		task.spawn(listener, kind, key)
+	end
+end
+
+-- The card's button: a pass buys (Roblox's prompt), anything else opens its own window. A crate opens the crate
+-- window, where its chances show before its buy button (rule 9); the CatPass opens its window (one place to buy).
+local function storeButton(
+	entry: StoreTabRules.Entry,
+	parent: Instance,
+	st: Store,
+	room: number
+): GuiObject
+	local card = asCard(entry)
+	if entry.kind == "pass" then
+		return priceButton(card, parent, tapSize(st.buy), st.buyText, room)
+	end
+	local function open()
+		tellOther(entry.kind, entry.key)
+	end
+	if entry.price ~= nil then
+		local button = priceButton(card, parent, tapSize(st.buy), st.buyText, room, open)
+		button:SetAttribute(
+			"Says",
+			if entry.kind == "crate"
+				then `See the chances of {entry.name}, {entry.price} Robux`
+				else `See {entry.name}, {entry.price} Robux`
+		)
+		return button
+	end
+	local button = Window.button("Open", "", parent, GREEN_TOP, GREEN_BOTTOM)
+	button.Size = UDim2.new(1, 0, 0, tapSize(st.buy))
+	button:SetAttribute("Says", `Open {entry.name}`)
+	local pic = frame("Pic", button)
+	pic.AnchorPoint = Vector2.new(0.5, 0.5)
+	pic.Position = UDim2.fromScale(0.5, 0.5)
+	pic.Size = UDim2.fromOffset(st.buy - 12, st.buy - 12)
+	Icons.draw(entry.icon, pic)
+	button.Activated:Connect(open)
+	return button
+end
+
+local function storeCard(
+	entry: StoreTabRules.Entry,
+	parent: Instance,
+	st: Store,
+	width: number,
+	order: number
+)
+	local c = cardFrame(entry.key, parent, UDim2.fromOffset(width, st.cardH), Kit.INK, 3)
+	c.LayoutOrder = order
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+	pad.Parent = c
+	local buyH = tapSize(st.buy)
+	if entry.wide then
+		-- the Starter Pack: picture on the left, name and button on the right
+		local picSize = st.cardH - 16
+		local pic = picture(asCard(entry), c, picSize, 17)
+		pic.Position = UDim2.fromOffset(0, 0)
+		local right = frame("Right", c)
+		right.Position = UDim2.fromOffset(picSize + 12, 0)
+		right.Size = UDim2.new(1, -(picSize + 12), 1, 0)
+		local stack = list(right, false, 6)
+		stack.VerticalAlignment = Enum.VerticalAlignment.Center
+		local name = words("Name", right, st.name + 4)
+		name.LayoutOrder = 1
+		name.Size = UDim2.new(1, 0, 0, st.name + 10)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		name.Text = entry.name
+		Kit.shrinkToFit(name, st.name + 4)
+		local room = math.min(width - picSize - 28, 320)
+		local holder = frame("Button", right)
+		holder.LayoutOrder = 2
+		holder.Size = UDim2.fromOffset(room, buyH)
+		storeButton(entry, holder, st, room)
+		return
+	end
+	if entry.owned then
+		c.BackgroundColor3 = Color3.fromHex("F2F2F2") -- owned cards dim a little and sit at the end
+	end
+	local column = list(c, false, 4)
+	column.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	local picSize = math.max(32, st.cardH - 16 - (st.name + 6) - buyH - 8)
+	local pic = picture(asCard(entry), c, picSize, 15)
+	pic.LayoutOrder = 1
+	local name = words("Name", c, st.name)
+	name.LayoutOrder = 2
+	name.Size = UDim2.new(1, 0, 0, st.name + 6)
+	name.Text = entry.name
+	Kit.shrinkToFit(name, st.name)
+	local holder = frame("Button", c)
+	holder.LayoutOrder = 3
+	holder.Size = UDim2.new(1, 0, 0, buyH)
+	storeButton(entry, holder, st, width - 16)
+	if entry.kind == "pass" then
+		infoDot(asCard(entry), pic)
+	end
+end
+
+local function storeTabButton(tab: StoreTabRules.Tab, parent: Instance, st: Store, order: number)
+	local size = tapSize(st.tab)
+	local button = Instance.new("TextButton")
+	button.Name = tab.id
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.LayoutOrder = order
+	button.BackgroundTransparency = 1
+	button.Size = UDim2.fromOffset(st.tabCol, size + (if st.tabWord > 0 then st.tabWord + 4 else 0))
+	button:SetAttribute("Says", tab.word)
+	button:SetAttribute("Picked", tab.id == storeTab)
+	button.Parent = parent
+	local circle = frame("Circle", button)
+	circle.AnchorPoint = Vector2.new(0.5, 0)
+	circle.Position = UDim2.fromScale(0.5, 0)
+	circle.Size = UDim2.fromOffset(size, size)
+	circle.BackgroundTransparency = 0
+	circle.BackgroundColor3 = if tab.id == storeTab then TAB_ON else Kit.WHITE
+	Kit.corner(circle, UDim.new(0.5, 0))
+	Kit.stroke(circle, if tab.id == storeTab then 4 else 3)
+	local icon = frame("Icon", circle)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	icon.Size = UDim2.fromScale(0.72, 0.72)
+	Icons.draw(tab.icon, icon)
+	if st.tabWord > 0 then
+		local word = words("Word", button, st.tabWord)
+		word.Position = UDim2.fromOffset(0, size + 2)
+		word.Size = UDim2.new(1, 0, 0, st.tabWord + 2)
+		word.Text = tab.word
+	end
+	button.Activated:Connect(function()
+		if storeTab ~= tab.id then
+			storeTab = tab.id
+			infoKey = nil
+			redraw()
+		end
+	end)
+end
+
+local function drawStore(p: Parts, short: boolean, inner: number)
+	local st: Store = if short then STORE.short else STORE.full
+	p.grid.Size = UDim2.new(1, 0, 0, st.height)
+	p.gridLayout.Padding = UDim.new(0, st.gap)
+	storeTab = StoreTabRules.clean(storeTab, LiveFlags.isOn)
+	local column = frame("Tabs", p.grid)
+	column.LayoutOrder = 1
+	column.Size = UDim2.fromOffset(st.tabCol, st.height)
+	local tabList = list(column, false, st.gap)
+	tabList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	for index, tab in StoreTabRules.tabs(LiveFlags.isOn) do
+		storeTabButton(tab, column, st, index)
+	end
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Cards"
+	scroll.LayoutOrder = 2
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 6
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	local cardsW = inner - st.tabCol - st.gap
+	scroll.Size = UDim2.fromOffset(cardsW, st.height)
+	scroll.Parent = p.grid
+	local rowsList = list(scroll, false, st.gap)
+	rowsList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	local scrollPad = Instance.new("UIPadding")
+	scrollPad.PaddingTop, scrollPad.PaddingBottom = UDim.new(0, 12), UDim.new(0, 4)
+	scrollPad.PaddingRight = UDim.new(0, 10)
+	scrollPad.Parent = scroll
+	local input: StoreTabRules.Input = {
+		passes = cards,
+		crates = storeExtras.crates :: any,
+		starter = storeExtras.starter,
+		catPass = storeExtras.catPass,
+	}
+	local entries = StoreTabRules.entries(storeTab, input)
+	local perRow = StoreTabRules.perRow(short)
+	local cellW = math.floor((cardsW - 10 - (perRow - 1) * st.gap) / perRow)
+	for rowIndex, row in StoreTabRules.rows(entries, perRow) do
+		local line = frame(`Row{rowIndex}`, scroll)
+		line.LayoutOrder = rowIndex
+		line.Size = UDim2.new(1, 0, 0, st.cardH)
+		list(line, true, st.gap)
+		for index, entry in row do
+			storeCard(entry, line, st, if entry.wide then cardsW - 10 else cellW, index)
+		end
+	end
+	if #entries == 0 then
+		local empty = words("Empty", scroll, st.name)
+		empty.LayoutOrder = 1
+		empty.FontFace = Kit.BODY_FACE
+		empty.TextColor3 = Kit.INK_SOFT
+		empty.Size = UDim2.new(1, 0, 0, st.cardH // 2)
+		empty.Text = ShopViewRules.EMPTY
+	end
+end
+
 redraw = function()
 	local p = parts
 	if p == nil then
@@ -740,6 +997,13 @@ redraw = function()
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
+	end
+	if LiveFlags.isOn(StoreTabRules.FLAG) then
+		drawStore(p, short, width - 2 * s.pad)
+		p.grid.Visible = true
+		p.empty.Visible = false
+		drawInfo(p, s, width)
+		return
 	end
 	if LiveFlags.isOn(ShopViewRules.REVAMP_FLAG) and #cards > 0 then
 		local r: Revamp = if short then REVAMP.short else REVAMP.full
@@ -784,6 +1048,34 @@ function ShopWindow.onBuy(fn: (key: string) -> ())
 	table.insert(buyListeners, fn)
 end
 
+-- storeTabs: what the other tabs hold (StoreTabRules.Input's crates, starter and catPass), from ShopController.
+function ShopWindow.setStore(
+	crates: { any },
+	starter: { price: number?, name: string }?,
+	catPass: boolean
+)
+	storeExtras = { crates = crates, starter = starter, catPass = catPass }
+	local p = parts
+	if p and p.window.layer.Visible and LiveFlags.isOn(StoreTabRules.FLAG) then
+		redraw()
+	end
+end
+
+-- storeTabs: fn(kind, key) when a card that opens another window is tapped ("crate", "starter" or "catpass").
+function ShopWindow.onOther(fn: (kind: string, key: string) -> ())
+	table.insert(otherListeners, fn)
+end
+
+-- storeTabs: shows tab `id` (the codes stall opens the store on Codes; the UI gate picks tabs). Unknown ids show
+-- Featured.
+function ShopWindow.showTab(id: string)
+	storeTab = StoreTabRules.clean(id, LiveFlags.isOn)
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
 function ShopWindow.build(root: Instance): Frame
 	local window = Window.new(ShopViewRules.WINDOW, "Shop", "Shop", root)
 	window.close.Activated:Connect(function()
@@ -793,6 +1085,8 @@ function ShopWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			redraw()
+		else
+			storeTab = StoreTabRules.FIRST -- (storeTabs) it opens on Featured every time
 		end
 	end)
 
@@ -830,6 +1124,14 @@ function ShopWindow.build(root: Instance): Frame
 				redraw()
 			end
 		end)
+	for _, flag in { StoreTabRules.FLAG, StoreTabRules.CODES_FLAG, StoreTabRules.CATPASS_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				if window.layer.Visible then
+					redraw()
+				end
+			end)
+	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Passes.FLAG)
 		:Connect(function()
 			if not LiveFlags.isOn(Passes.FLAG) then

@@ -1,0 +1,248 @@
+--!strict
+-- StoreTabRules: the Shop as picture tabs (issue 1769; Design-Agent's spec store-tabs.md, 2026-12-08), behind the
+-- switch storeTabs, off by default. Derek, 2026-12-04: "the actual store from the catch a cat cafe design is quite
+-- good ... made it to claim codes you go through store and it starts on the top featured so people see it".
+--
+-- A column of round picture tabs on the left and the tab's cards on the right. The window opens on Featured every
+-- time. Each card is one picture, one name and one price button; an owned pass says "Yours" and goes to the end of its
+-- tab. Nothing here sells anything new or changes a price: the cards are the same passes, crates and pack.
+--   Featured  the Starter Pack while its clock runs (one wide card), then the passes on the launch sale, then the
+--             two best passes not owned yet (ShopViewRules.FEATURE_ORDER)
+--   Passes    every pass but the coin boosts
+--   Boosts    2x Coins and 3x Coins (BOOSTS)
+--   Crates    the Robux crate rows (CrateViewRules.shopRows, only while PolicyService allows paid random items). A tap
+--             opens the crate window with its chance list, where the buy button is: chances always show first (rule 9)
+--   CatPass   one card that opens the CatPass window, the one place to buy the paid track; only with catPass on
+--   Codes     the code box; only with the switch codes on (its own build)
+-- Pure, so tests/specs/StoreTabRules.spec.luau covers it.
+local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
+
+local StoreTabRules = {}
+
+StoreTabRules.FLAG = "storeTabs"
+StoreTabRules.CODES_FLAG = "codes"
+StoreTabRules.CATPASS_FLAG = "catPass"
+StoreTabRules.FIRST = "Featured"
+StoreTabRules.OWNED_WORD = "Yours"
+StoreTabRules.FEATURED_PASSES = 2 -- the best passes on Featured after the pack and the sale
+
+export type Tab = { id: string, icon: string, word: string }
+
+local function tab(id: string, icon: string, word: string): Tab
+	return (table.freeze({ id = id, icon = icon, word = word }) :: any) :: Tab
+end
+
+-- Every tab in order, with its picture (an Icons name) and the short word under it on a wide screen.
+StoreTabRules.TABS = table.freeze({
+	tab("Featured", "Star", "Featured"),
+	tab("Passes", "Crown", "Passes"),
+	tab("Boosts", "Coins", "Boosts"),
+	tab("Crates", "Crate", "Crates"),
+	tab("CatPass", "Paw", "CatPass"),
+	tab("Codes", "Gift", "Codes"),
+}) :: { Tab }
+
+-- The passes on the Boosts tab: what pays more coins on every wash.
+StoreTabRules.BOOSTS =
+	table.freeze({ DoubleCoins = true, TripleCoins = true }) :: { [string]: boolean }
+
+-- kind: "pass" buys the pass (Roblox's prompt), "crate" opens the crate window on the shop crate, "starter" opens the
+-- Starter Pack window, "catpass" opens the CatPass window. `wide` is the Featured pack card, a whole row.
+export type Entry = {
+	kind: string,
+	key: string,
+	name: string,
+	icon: string,
+	price: number?,
+	was: number?,
+	owned: boolean,
+	wide: boolean,
+}
+
+export type Input = {
+	passes: { ShopViewRules.Card }, -- ShopViewRules.cards
+	crates: { { key: string, label: string, price: number, crates: number? } }, -- CrateViewRules.shopRows
+	starter: { price: number?, name: string }?, -- while the pack's clock runs, else nil
+	catPass: boolean, -- the CatPass is on
+}
+
+type IsOn = (flag: string) -> boolean
+
+-- The tabs shown, in order: CatPass only with catPass on, Codes only with codes on.
+function StoreTabRules.tabs(isOn: IsOn): { Tab }
+	local out: { Tab } = {}
+	for _, entry in StoreTabRules.TABS do
+		local shown = if entry.id == "CatPass"
+			then isOn(StoreTabRules.CATPASS_FLAG)
+			elseif entry.id == "Codes" then isOn(StoreTabRules.CODES_FLAG)
+			else true
+		if shown then
+			table.insert(out, entry)
+		end
+	end
+	return out
+end
+
+-- A tab id from anything: one of the shown tabs, else FIRST.
+function StoreTabRules.clean(raw: unknown, isOn: IsOn): string
+	for _, entry in StoreTabRules.tabs(isOn) do
+		if entry.id == raw then
+			return entry.id
+		end
+	end
+	return StoreTabRules.FIRST
+end
+
+local function passEntry(card: ShopViewRules.Card): Entry
+	return {
+		kind = "pass",
+		key = card.key,
+		name = card.name,
+		icon = card.icon,
+		price = card.price,
+		was = card.was,
+		owned = card.owned,
+		wide = false,
+	}
+end
+
+-- What can be bought first, then what is owned, each in the order given.
+local function ownedLast(entries: { Entry }): { Entry }
+	local out: { Entry } = {}
+	for _, owned in { false, true } do
+		for _, entry in entries do
+			if entry.owned == owned then
+				table.insert(out, entry)
+			end
+		end
+	end
+	return out
+end
+
+local function featured(input: Input): { Entry }
+	local out: { Entry } = {}
+	local taken: { [string]: boolean } = {}
+	local starter = input.starter
+	if starter then
+		table.insert(out, {
+			kind = "starter",
+			key = "StarterPack",
+			name = starter.name,
+			icon = "ShopStarterPet",
+			price = starter.price,
+			was = nil,
+			owned = false,
+			wide = true,
+		})
+	end
+	for _, card in input.passes do
+		if card.was ~= nil and not card.owned then
+			table.insert(out, passEntry(card))
+			taken[card.key] = true
+		end
+	end
+	local best = 0
+	for _, key in ShopViewRules.FEATURE_ORDER do
+		for _, card in input.passes do
+			if
+				card.key == key
+				and not card.owned
+				and not taken[key]
+				and best < StoreTabRules.FEATURED_PASSES
+			then
+				table.insert(out, passEntry(card))
+				taken[key] = true
+				best += 1
+			end
+		end
+	end
+	-- with the best ones owned, the next passes not owned fill the two places
+	for _, card in input.passes do
+		if not card.owned and not taken[card.key] and best < StoreTabRules.FEATURED_PASSES then
+			table.insert(out, passEntry(card))
+			taken[card.key] = true
+			best += 1
+		end
+	end
+	return out
+end
+
+-- The cards of tab `id`.
+function StoreTabRules.entries(id: string, input: Input): { Entry }
+	if id == "Featured" then
+		return featured(input)
+	elseif id == "Passes" or id == "Boosts" then
+		local boosts = id == "Boosts"
+		local out: { Entry } = {}
+		for _, card in input.passes do
+			if (StoreTabRules.BOOSTS[card.key] == true) == boosts then
+				table.insert(out, passEntry(card))
+			end
+		end
+		return ownedLast(out)
+	elseif id == "Crates" then
+		local out: { Entry } = {}
+		for _, row in input.crates do
+			table.insert(out, {
+				kind = "crate",
+				key = row.key,
+				name = row.label,
+				icon = "Crate",
+				price = row.price,
+				was = nil,
+				owned = false,
+				wide = false,
+			})
+		end
+		return out
+	elseif id == "CatPass" then
+		if not input.catPass then
+			return {}
+		end
+		return {
+			{
+				kind = "catpass",
+				key = "CatPass",
+				name = "CatPass",
+				icon = "Paw",
+				price = nil,
+				was = nil,
+				owned = false,
+				wide = false,
+			},
+		}
+	end
+	return {}
+end
+
+-- Cards a row: two on a phone, three on a wider screen (`short` is Kit.screenScale's short screen).
+function StoreTabRules.perRow(short: boolean): number
+	return if short then 2 else 3
+end
+
+-- The entries split into rows: a wide entry alone on its row, the rest `perRow` a row.
+function StoreTabRules.rows(entries: { Entry }, perRow: number): { { Entry } }
+	local out: { { Entry } } = {}
+	local row: { Entry } = {}
+	for _, entry in entries do
+		if entry.wide then
+			if #row > 0 then
+				table.insert(out, row)
+				row = {}
+			end
+			table.insert(out, { entry })
+		else
+			table.insert(row, entry)
+			if #row >= perRow then
+				table.insert(out, row)
+				row = {}
+			end
+		end
+	end
+	if #row > 0 then
+		table.insert(out, row)
+	end
+	return out
+end
+
+return table.freeze(StoreTabRules)

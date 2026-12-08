@@ -1130,6 +1130,22 @@ function UI.onShopBuy(fn: (key: string) -> ())
 	ShopWindow.onBuy(fn)
 end
 
+-- (storeTabs, issue 1769) what the store's other tabs hold: the crate rows, the Starter Pack while its clock runs, and
+-- whether the CatPass is on (ShopController).
+function UI.setStore(crates: { any }, starter: { price: number?, name: string }?, catPass: boolean)
+	ShopWindow.setStore(crates, starter, catPass)
+end
+
+-- (storeTabs) fn(kind, key) when a store card that opens another window is tapped.
+function UI.onStoreOther(fn: (kind: string, key: string) -> ())
+	ShopWindow.onOther(fn)
+end
+
+-- (storeTabs) shows the store's tab `id`.
+function UI.showShopTab(id: string)
+	ShopWindow.showTab(id)
+end
+
 -- The starter pack window (StarterController): its three cards, the pack's price or nil, and the offer's end time.
 function UI.setStarter(items: { StarterViewRules.Item }, pack: number?, endsAt: number?)
 	StarterWindow.set(items, pack, endsAt)
