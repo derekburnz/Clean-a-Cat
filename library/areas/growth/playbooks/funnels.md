@@ -69,6 +69,44 @@ The same tries as `wash_v1` and `return_v1` with the steps those could not see. 
 
 Creator Hub: Analytics > Funnels, pick the tab by name, about a day late; View Events shows raw steps sooner. Read by device first, then first_session against later_session for wash_v2.
 
+## The live funnel set (switch cleanFunnels, issues 2356 and 2304)
+Derek, 2026-12-08: "the funnels you uploaded were too dev". Ten funnels ran side by side (v1 and v2 copies of onboarding, playtime, wash and return), which is Roblox's whole daily limit of ten. With `cleanFunnels` on the game sends six, one of each kind, modelled on Catch a Cat Cafe's newest (its `onboarding_v9` and `playtime_v1`): `onboarding_v3`, `playtime_v3`, `wash_v2`, `shop_v1`, `starter_v1`, `return_v2`. The copies (`onboarding_v1`, the built in Onboarding funnel that onboarding_v2 used, `playtime_v1`, `playtime_v2`, `wash_v1`, `return_v1`) stop; their old data stays. Switch order and the live check: `docs/growth/go-live/cleanFunnels.md`.
+
+`onboarding_v3`: one run per brand new save, field 1 the device. Every beat of the first minutes is its own step, then the player path of tuning.md 11c. A step done proves every step before it (they are logged with it, in order), as Cat Cafe's funnel does, so a beat whose switch is off is filled in and never shows as a cliff. Fact steps are read off the save every second; moment steps count only where the save stands, and a client report never passes a server step. The list is frozen by a spec: a change means `onboarding_v4`.
+
+| # | Step | Kind | When |
+|---|---|---|---|
+| 1 | joined | fact | a brand new save loaded |
+| 2 | loaded | client | the game loaded, the character can move |
+| 3 | truck_arrived | client | the truck scene started |
+| 4 | box_landed | client | the box is down, the camera is back ("Open the box") |
+| 5 | box_opened | fact | the box tapped open |
+| 6 | kitten_out | client | he peeked out and shook off ("Pick him up") |
+| 7 | suds_picked_up | client | in the player's arms ("Wash him") |
+| 8 | suds_in_tub | fact | set down in the tub (or there by himself after 2 minutes) |
+| 9 | suds_first_scrub | client | the first rub |
+| 10 | suds_mud_off | server | his mud off |
+| 11 | suds_brushed | server | his tangles brushed out |
+| 12 | suds_photo | server | his photo taken |
+| 13 | suds_named | fact | named: "Open the spa!" shows |
+| 14 | spa_opened | client | "Open the spa!" tapped |
+| 15 | customer_at_door | server | the first customer at the door with their cat |
+| 16 | cat_taken | server | their cat in the player's arms |
+| 17 | cat_in_tub | server | set down in the tub |
+| 18 | cat_mud_off | server | mud off |
+| 19 | cat_foamed | client | Foam up done (needs washMeter, foamSplit) |
+| 20 | cat_rinsed | client | rinsed |
+| 21 | cat_brushed | server | brushed |
+| 22 | cat_bow | server | a bow tied |
+| 23 | cat_photo | server | photo taken |
+| 24 | first_coins | fact | the wash paid (stars over 0) |
+| 25 | first_recap_closed | client | its recap card closed |
+| 26 to 47 | helper_hired, play_gift_opened, first_tool_bought, second_tub, checkin_claimed, visitor_cat_washed, crate_opened, pet_with_helper, waiting_chairs, wood_counter, index_reward, jo_level_2, spa_tier_2_started, spa_tier_2, third_tub_started, cat_hotel, sam_hired, pets_fused, spa_tier_3_started, spa_tier_3, fourth_tub_started, garden_started | fact | the path, tuning.md 11c rows 3 to 21 (claws and perfume are left out: only some cats have them; the photo prompt is the moment after the brush) |
+
+`playtime_v3`: one run per brand new save, field 1 the device: joined, moved, then 30 s, 1, 2, 3, 4, 5, 10, 15 and 30 minutes, 1, 2, 3, 6 and 12 hours of play, every session counted. A player who never moves stays at joined.
+
+Side events with it: `step_time` (value the seconds played to reach each onboarding_v3 step, field the step), `stuck` (no new step for 30 s in the first 5 minutes: value the step number, fields the step and the device), `quit_point` (a first session's last step as the player leaves, same fields; replaces left_at and left_at_v2).
+
 ## Reading a funnel
 - Read by device. A step that is fine on a computer can lose a third of phone players.
 - The biggest single drop is the first fix.

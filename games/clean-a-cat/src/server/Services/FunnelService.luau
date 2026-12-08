@@ -30,6 +30,14 @@
 -- could not see: SpaService and BuildService call Telemetry.hook where they already check a step (scrubbed, brushed,
 -- bow_tied, photo_taken, build_collected) and the client reports foamed, rinsed and recap_closed (ReportStep "wash_v2")
 -- and starter_info (starter_v1's info_viewed). wash_v1 and return_v1 are left as they are.
+--
+-- (switch cleanFunnels, issues 2356 and 2304) The funnel set for the real game, modelled on Catch a Cat Cafe's newest:
+-- onboarding_v3, every beat of the opening and the first wash one by one and then the player path, and playtime_v3, the
+-- save's whole play time to 12 hours (TelemetryRules). Each is one run per brand new save, field 1 the device. The fact
+-- steps are read off the save once a second (and at once when a moment comes); the moments come from what the game
+-- already reports (the carry, SpaService's hooks, the opening's tips, the wash bars, the recap card) plus the opening's
+-- truck_arrived and box_landed. With the switch on, onboarding_v1, the Onboarding funnel of onboarding_v2, playtime_v1,
+-- playtime_v2, wash_v1 and return_v1 send nothing (Telemetry and here); stuck and quit_point follow onboarding_v3.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,6 +51,8 @@ local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
+
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -111,7 +121,7 @@ local function advance(
 end
 
 local function washStep(player: Player, name: string)
-	if not LiveFlags.isOn(TelemetryRules.WASH_FLAG) then
+	if not LiveFlags.isOn(TelemetryRules.WASH_FLAG) or LiveFlags.isOn(TelemetryRules.CLEAN_FLAG) then
 		return
 	end
 	local save = DataService.get(player)
@@ -255,9 +265,18 @@ local RETURN_TABS: { ReturnTab } = {
 	},
 }
 
+-- Whether a return tab sends: its own switch, and return_v1 not once cleanFunnels is on (return_v2 replaces it).
+local function returnTabOn(tab: ReturnTab): boolean
+	return LiveFlags.isOn(tab.flag)
+		and not (tab.funnel == TelemetryRules.RETURN and LiveFlags.isOn(TelemetryRules.CLEAN_FLAG))
+end
+
 -- `name` in every return tab that has that step.
 local function returnStep(player: Player, name: string)
 	for _, tab in RETURN_TABS do
+		if not returnTabOn(tab) then
+			continue
+		end
 		local step = table.find(tab.steps, name)
 		if step then
 			Telemetry.tabOnce(player, tab.flag, tab.funnel, tab.steps, step, { deviceOf(player) })
@@ -285,7 +304,7 @@ local function checkReturn(player: Player)
 	end
 	local offset = TelemetryRules.dayOffset(save.createdAt, os.time())
 	for _, tab in RETURN_TABS do
-		if not LiveFlags.isOn(tab.flag) then
+		if not returnTabOn(tab) then
 			continue
 		end
 		local joined = save.funnel[`{tab.funnel}:1`] == true
@@ -310,6 +329,180 @@ local function checkReturn(player: Player)
 			end
 		end
 	end
+end
+
+-- (cleanFunnels) onboarding_v3 and playtime_v3: this session's watch of one save, from its load to its last write.
+type Moment = { name: string, fromClient: boolean }
+type V3 = {
+	waitFrom: number, -- os.clock() of the load: steps wait for the device until DEVICE_WAIT after it
+	queue: { Moment }, -- moments that came while the steps wait for the device
+	first: boolean, -- a brand new save as it loaded: only these start the two funnels
+	lastStepAt: number, -- os.clock() of the last onboarding_v3 step, or of the load
+	stuck: { [number]: boolean }, -- last steps a stuck event was already sent for
+	moved: boolean, -- the player's first input came this session
+	done: boolean, -- both funnels finished or out: nothing more to read
+}
+local v3s: { [Player]: V3 } = {}
+local early: { [Player]: { Moment } } = {} -- moments before the save loaded
+local MOMENTS_HELD = 16 -- at most this many moments wait, so a client cannot grow the list
+
+local function cleanOn(): boolean
+	return LiveFlags.isOn(TelemetryRules.CLEAN_FLAG)
+end
+
+-- The fact steps that hold for this save now.
+local function v3FactsOf(player: Player, save: any, state: V3, logged: number): { [string]: boolean }
+	local facts = TelemetryRules.v3Facts(
+		save,
+		GuideRules.state(save),
+		player:GetAttribute(SudsRules.BOX_ATTRIBUTE),
+		{ box = SudsRules.BOX, done = SudsRules.DONE }
+	)
+	facts.joined = state.first or logged >= 1
+	return facts
+end
+
+-- Logs what is due in onboarding_v3 for the save, with `moment` the one happening now (nil for none). True when the
+-- save is still in the funnel and not finished.
+local function logV3(player: Player, state: V3, save: any, moment: Moment?): boolean
+	local funnel = TelemetryRules.ONBOARDING_V3
+	local count = TelemetryRules.ONBOARDING_V3_COUNT
+	local logged = TelemetryRules.lastLogged(save.funnel, funnel, count)
+	if (logged == 0 and not state.first) or logged >= count then
+		return false -- an older save stays out; a save through it is done
+	end
+	local due = TelemetryRules.v3Due(
+		logged,
+		v3FactsOf(player, save, state, logged),
+		if moment then moment.name else nil,
+		if moment then moment.fromClient else nil
+	)
+	local played = Telemetry.played(player) or 0
+	for _, step in due do
+		local name = TelemetryRules.ONBOARDING_V3_STEPS[step].name
+		if not Telemetry.funnelStep(player, funnel, step, name, { deviceOf(player) }) then
+			break -- not sent (a bad call, or logged already): the order holds
+		end
+		state.lastStepAt = os.clock()
+		-- the seconds of play to reach each step, every session counted (Cat Cafe's step_time)
+		Telemetry.event(player, "step_time", math.floor(played), { name })
+	end
+	return #due == 0 or due[#due] < count
+end
+
+-- Logs what is due in playtime_v3. True while the save is still in it.
+local function logPlaytimeV3(player: Player, state: V3, save: any): boolean
+	local funnel = TelemetryRules.PLAYTIME_V3
+	local marks = TelemetryRules.PLAYTIME_V3_MARKS
+	local logged = TelemetryRules.lastLogged(save.funnel, funnel, #marks)
+	if (logged == 0 and not state.first) or logged >= #marks then
+		return false
+	end
+	local played = Telemetry.played(player) or 0
+	local moved = state.moved or logged >= TelemetryRules.PLAYTIME_V3_MOVED
+	for _, step in TelemetryRules.playtimeV3Due(logged, played, moved) do
+		if not Telemetry.funnelStep(player, funnel, step, marks[step].name, { deviceOf(player) }) then
+			break
+		end
+	end
+	return true
+end
+
+-- Both funnels for the player: what the save shows now, then `moment` (nil for none). Before the device came (or
+-- DEVICE_WAIT passed) a moment waits in the queue, since field 1 is the device and Roblox filters on step 1.
+local function checkV3(player: Player, moment: Moment?)
+	if not cleanOn() then
+		return
+	end
+	local state = v3s[player]
+	if state == nil then
+		if moment then
+			local held = early[player] or {}
+			early[player] = held
+			if #held < MOMENTS_HELD then
+				table.insert(held, moment)
+			end
+		end
+		return
+	end
+	if state.done then
+		return
+	end
+	if devices[player] == nil and os.clock() - state.waitFrom < TelemetryRules.DEVICE_WAIT then
+		if moment and #state.queue < MOMENTS_HELD then
+			table.insert(state.queue, moment)
+		end
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local waiting = state.queue
+	state.queue = {}
+	local inOnboarding = logV3(player, state, save, nil)
+	for _, held in waiting do
+		inOnboarding = logV3(player, state, save, held)
+	end
+	if moment then
+		inOnboarding = logV3(player, state, save, moment)
+	end
+	local inPlaytime = logPlaytimeV3(player, state, save)
+	state.done = not inOnboarding and not inPlaytime
+end
+
+local function momentV3(player: Player, name: string, fromClient: boolean)
+	checkV3(player, { name = name, fromClient = fromClient })
+end
+
+-- Once a tick: the facts, the play time marks, and a stuck player in their first minutes.
+local function tickV3(player: Player, elapsed: number)
+	local state = v3s[player]
+	if state == nil or not cleanOn() then
+		return
+	end
+	checkV3(player, nil)
+	local save = DataService.get(player)
+	if not state.first or save == nil then
+		return
+	end
+	if TelemetryRules.isStuck(elapsed, os.clock() - state.lastStepAt) then
+		local step, name = TelemetryRules.lastStepV3(save.funnel)
+		if step > 0 and step < TelemetryRules.ONBOARDING_V3_COUNT and not state.stuck[step] then
+			state.stuck[step] = true
+			Telemetry.event(player, "stuck", step, { name, deviceOf(player) })
+		end
+	end
+end
+
+local function startV3(player: Player, save: any)
+	v3s[player] = {
+		waitFrom = os.clock(),
+		queue = early[player] or {},
+		first = save.playSeconds <= 0,
+		lastStepAt = os.clock(),
+		stuck = {},
+		moved = false,
+		done = false,
+	}
+	early[player] = nil
+	checkV3(player, nil)
+end
+
+-- On the save's last write, for a first session: the last onboarding_v3 step reached (quit_point, value the step
+-- number), with held moments sent first, as "unknown" if the device never came.
+local function quitV3(player: Player, save: any)
+	local state = v3s[player]
+	early[player] = nil
+	if state ~= nil and state.first and cleanOn() then
+		state.waitFrom = -math.huge
+		checkV3(player, nil)
+		local step, name = TelemetryRules.lastStepV3(save.funnel)
+		if step > 0 then
+			Telemetry.event(player, "quit_point", step, { name, deviceOf(player) })
+		end
+	end
+	v3s[player] = nil
 end
 
 local function v2Key(name: string): string
@@ -449,10 +642,12 @@ local function onCarry(player: Player)
 	end
 	local carry = player:GetAttribute(CarryRules.ATTRIBUTE)
 	if carry == CarryRules.ARMS then
+		momentV3(player, "cat_taken", false)
 		stepV2(player, "customer_cat_taken")
 		washStep(player, "picked")
 		washV2Step(player, "picked", false)
 	elseif carry == nil and watch.carry == CarryRules.ARMS then
+		momentV3(player, "cat_in_tub", false)
 		stepV2(player, "customer_cat_in_tub")
 		washStep(player, "in_tub")
 		washV2Step(player, "in_tub", false)
@@ -552,6 +747,12 @@ local function onEvent(player: Player, name: string, value: number?, fields: { s
 		stepV2(player, step)
 	elseif name == "visitor_result" and fields and fields[1] == "washed" then
 		stepV2(player, "visitor_cat_done")
+		-- (cleanFunnels) remembered for onboarding_v3's visitor_cat_washed, only in a save that is in it
+		local save = DataService.get(player)
+		if save ~= nil and save.funnel[`{TelemetryRules.ONBOARDING_V3}:1`] == true then
+			save.funnel[TelemetryRules.V3_VISITOR] = true
+			checkV3(player, nil)
+		end
 	elseif name == "wash_done" then
 		-- a paid wash; the kitten's photo pays nothing and never logs it
 		local save = DataService.get(player)
@@ -609,6 +810,18 @@ end
 
 local function logStep(player: Player, step: string)
 	Telemetry.onboarding(player, step)
+	-- (cleanFunnels) the same moments in onboarding_v3, and the first input for playtime_v3's moved
+	if step == "loaded" then
+		momentV3(player, "loaded", true)
+	elseif step == "first_scrub" then
+		momentV3(player, "first_scrub", true)
+	elseif step == "first_move" then
+		local state = v3s[player]
+		if state then
+			state.moved = true
+			checkV3(player, nil)
+		end
+	end
 	if step == "loaded" or step == "first_scrub" then
 		stepV2(player, step) -- the same moment in onboarding_v2
 	end
@@ -623,6 +836,12 @@ local function onSideEvent(player: Player, rawName: unknown, rawDetail: unknown)
 		return
 	end
 	local name, detail = rawName :: string, rawDetail :: string
+	-- (cleanFunnels) the opening's tips are onboarding_v3's kitten_out and suds_picked_up
+	if name == "hint_shown" and detail == "pick" then
+		momentV3(player, "kitten_out", true)
+	elseif name == "hint_shown" and detail == "wash" then
+		momentV3(player, "suds_picked_up", true)
+	end
 	if
 		name == "hint_shown"
 		and detail == "wash"
@@ -650,6 +869,7 @@ local function onDevice(player: Player, rawDevice: unknown)
 	if device ~= nil and devices[player] == nil and player.Parent ~= nil then
 		devices[player] = device
 		flushV2(player)
+		checkV3(player, nil) -- (cleanFunnels) the held steps go now, with the device
 	end
 end
 
@@ -685,6 +905,7 @@ local function onReportStep(player: Player, rawStep: unknown, rawDetail: unknown
 		local detail = Guard.oneOf(rawDetail, TelemetryRules.WASH_V2_REPORTS)
 		if detail then
 			washV2Step(player, detail, true)
+			momentV3(player, detail, true) -- (cleanFunnels) cat_foamed, cat_rinsed, spa_opened, first_recap_closed
 		end
 		return
 	end
@@ -698,6 +919,11 @@ local function onReportStep(player: Player, rawStep: unknown, rawDetail: unknown
 	end
 	if rawStep == "starter_info" then
 		starterStep(player, "info_viewed") -- (starterFunnel, issue 2155) the pack's window stayed open
+		return
+	end
+	local stepV3Name = Guard.oneOf(rawStep, TelemetryRules.CLIENT_STEPS_V3)
+	if stepV3Name ~= nil then
+		momentV3(player, stepV3Name, true) -- (cleanFunnels) truck_arrived, box_landed
 		return
 	end
 	local stepV2Name = Guard.oneOf(rawStep, TelemetryRules.CLIENT_STEPS_V2)
@@ -731,11 +957,15 @@ function FunnelService.Start()
 			onBuildCollected(player)
 		elseif watches[player] ~= nil then
 			washV2Step(player, name, false)
+			momentV3(player, name, false) -- (cleanFunnels) scrubbed, brushed, bow_tied, photo_taken
 		end
 	end)
 	Telemetry.onOnboarding(function(player: Player, stepName: string)
 		if watches[player] == nil then
 			return
+		end
+		if stepName == "first_customer" then
+			momentV3(player, "customer_at_door", false) -- (cleanFunnels) a customer at the door with their cat
 		end
 		local step = V1_STEPS[stepName]
 		if step then
@@ -783,7 +1013,10 @@ function FunnelService.Start()
 		newSaves[player] = save.playSeconds <= 0 -- (returnFunnel) a brand new save
 		if Telemetry.onboarding(player, "joined") then
 			firstSession[player] = true
+		elseif cleanOn() and save.playSeconds <= 0 then
+			firstSession[player] = true -- (cleanFunnels) onboarding_v1 sends nothing: the side events still count
 		end
+		startV3(player, save)
 		local waiting = pending[player]
 		pending[player] = nil
 		if waiting then
@@ -800,9 +1033,12 @@ function FunnelService.Start()
 	DataService.beforeRelease(function(player: Player, save)
 		if firstSession[player] then
 			firstSession[player] = nil
-			local step, name = TelemetryRules.lastStep(save.funnel)
-			Telemetry.event(player, "left_at", step, { name })
+			if not cleanOn() then
+				local step, name = TelemetryRules.lastStep(save.funnel)
+				Telemetry.event(player, "left_at", step, { name })
+			end
 		end
+		quitV3(player, save) -- (cleanFunnels) quit_point
 		-- (onboardingV2) the same for onboarding_v2, with the device; held steps go first, as "unknown" if need be
 		local watch = watches[player]
 		if watch and watch.first and LiveFlags.isOn(V2_FLAG) then
@@ -821,6 +1057,7 @@ function FunnelService.Start()
 		shops[player] = nil
 		newSaves[player] = nil
 		pending[player] = nil
+		early[player] = nil
 		playtimes[player] = nil
 		stopWatch(player)
 		if watches[player] == nil then
@@ -846,6 +1083,7 @@ function FunnelService.Start()
 					markPlaytimeV2(player, step)
 				end
 				checkV2(player, elapsed)
+				tickV3(player, elapsed)
 				checkReturn(player)
 			end
 		end

@@ -166,7 +166,7 @@ Remotes.ClientToServer = {
 	"RequestBuyGachaRoll", -- (size: 1 | 5 | 10)  1 a second (burst 2): eventGachaRobux on and PolicyService allows
 	-- paid random items for this player; opens Roblox's prompt for that roll's product
 	-- Funnel (FunnelService, behind onboardingFunnel).
-	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS, CLIENT_STEPS_V2 or CLIENT_STEPS_TABS) or ("shop", one of TelemetryRules.SHOP_REPORTS) or ("wash_v2", one of TelemetryRules.WASH_V2_REPORTS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
+	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS, CLIENT_STEPS_V2, CLIENT_STEPS_V3 or CLIENT_STEPS_TABS) or ("shop", one of TelemetryRules.SHOP_REPORTS) or ("wash_v2", one of TelemetryRules.WASH_V2_REPORTS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side
 	-- events only in the save's first session; nothing else changes. (issue 2061) Also ("loaded", device: one of
 	-- TelemetryRules.DEVICES), kept for this session's onboarding_v2 fields only, and (step: one of
