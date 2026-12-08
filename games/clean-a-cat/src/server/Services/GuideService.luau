@@ -67,7 +67,10 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		return
 	end
 	local fresh = save.guide == nil
-	local guide = GuideRules.clean(save.guide)
+	local path = LiveFlags.isOn(GuideRules.PATH_FLAG)
+	local guide = if fresh then GuideRules.new(path) else GuideRules.clean(save.guide)
+	-- (goalPath, issue 2182) the save moves to the list the switch says; its new step counts as just started
+	local moved = GuideRules.follow(guide, path)
 	save.guide = guide
 	if facts and not fresh then
 		GuideRules.count(guide, facts, LiveFlags.isOn)
@@ -79,7 +82,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		return
 	end
 	showReady(player, false)
-	local done = GuideRules.settle(guide, GuideRules.state(save :: any), LiveFlags.isOn, fresh)
+	local done = GuideRules.settle(guide, GuideRules.state(save :: any), LiveFlags.isOn, fresh or moved)
 	for _, step in done do
 		pay(player, save, step)
 	end
@@ -109,6 +112,11 @@ local function onClaim(player: Player, ...: unknown)
 		return
 	end
 	local guide = GuideRules.clean(save.guide)
+	if GuideRules.follow(guide, LiveFlags.isOn(GuideRules.PATH_FLAG)) then
+		save.guide = guide
+		update(player, save, nil) -- (goalPath) moved list just now: show the new step before anything is claimed
+		return
+	end
 	save.guide = guide
 	local state = GuideRules.state(save :: any)
 	local step = GuideRules.claim(guide, state, LiveFlags.isOn)
@@ -168,6 +176,11 @@ function GuideService.Start()
 		task.defer(updateAll)
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.CLAIM_FLAG)
+		:Connect(function()
+			task.defer(updateAll)
+		end)
+	-- goalPath (issue 2182): saves move between the lists as the switch moves
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.PATH_FLAG)
 		:Connect(function()
 			task.defer(updateAll)
 		end)

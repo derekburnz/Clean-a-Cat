@@ -373,10 +373,30 @@ local function customerWashPaid(player: Player, save: any)
 	end
 end
 
+-- The steps checkSave reads off the save.
+local SAVE_STEPS = table.freeze({
+	"box_seen",
+	"box_opened",
+	"first_step_done",
+	"spa_opened",
+	"first_tool_bought",
+	"pet_out",
+	"helper_hired",
+})
+
 -- The steps read off the save, once a second while the watch runs.
 local function checkSave(player: Player, save: any)
-	if hasV2(player, save, "helper_hired") then
-		return -- the last step: nothing more to watch
+	-- (issue 2182) every step read here logged: nothing more to watch. Not helper_hired alone: with openingBonus Jo is
+	-- hired after the first customer, and the tool and pet steps after him were never looked at again.
+	local all = true
+	for _, name in SAVE_STEPS do
+		if not hasV2(player, save, name) then
+			all = false
+			break
+		end
+	end
+	if all then
+		return
 	end
 	local function check(name: string, reached: boolean)
 		if reached and not hasV2(player, save, name) then
