@@ -78,3 +78,27 @@ Goals the owner set that outlive one benchmark (for example both Home quit numbe
 | UTC minute | What changed (switch, publish, restart) | Who |
 |---|---|---|
 | ____ | ____ | ____ |
+
+
+### Roblox's 8 Home signals: our read (add to every benchmark; thresholds written before any data)
+Roblox ranks Home on these (`library/areas/growth/playbooks/home-recommendations.md`). Judge Home players only, by device (phone, tablet, desktop, console), and give the player count with every number. Thresholds are set now and not moved after data. Lines marked "new" are first set here. No money amounts in any row.
+| # | Signal | Creator Hub place (Analytics, Acquisition, Home recommendations tab) | Our own event (`events-spec.md`, funnel `onboarding_v1`) | Red | Fine | Good | Trust it at |
+|---|---|---|---|---|---|---|---|
+| 1 | Tap rate (play-through) | tap rate vs the genre and similar-players benchmark | none (Roblox side only) | under 2% | 3 to 4% | 5% or more | 1,000 tile views per thumbnail |
+| 2 | Quit under 60 s (first play bounce) | first play bounce, under 60 s | joined, loaded, first scrub: a joined with no first scrub in 60 s | over 30% | 15 to 30% | under 15% | 100 Home players per device |
+| 3 | Quit 61 to 180 s | first play bounce, 61 to 180 s | first reveal, first photo: a first scrub but no first photo by 180 s (new) | over 25% | 15 to 25% | under 15% | 100 Home players per device |
+| 4 | Day 1 return | play days, day 1 | returned next day | under 8% | 8 to 15% | 15% or more | 100 new Home players per day group |
+| 5 | Days 2 to 7 and 8 to 28 return | play days, days 2 to 7 and 8 to 28 | none beyond returned next day; read Creator Hub | D7 under 1.5%; D8 to 28 under 0.5% (new) | D7 1.5 to 5%; D8 to 28 0.5 to 2% (new) | D7 over 5%; D8 to 28 over 2% (new) | 300 new Home players per cohort |
+| 6 | Playtime per player | playtime per player per day | none; Creator Hub average session | under 2 min | 5 to 10 min | over 20 min | 100 Home players per device |
+| 7 | Playing with friends (co-play days) | days played together | none (new: nothing logs it, so read Creator Hub only) | under 3% of players (new) | 3 to 10% (new) | over 10% (new) | 300 Home players |
+| 8 | Spending (purchase days) | days with a purchase, share of players | purchase_step with step granted, pack_bought, skip_bought | under 0.5% of players with a purchase day (new) | 0.5 to 2% (new) | over 2% (new) | 300 Home players |
+
+Notes:
+- A row with no event of ours is read from Creator Hub only. Do not add events for rows 1, 5 or 7 until a read shows a red flag and the cause is not clear from Creator Hub (keeps logging small).
+- Below the trust count, write "too few" and do not act.
+- Acquisition data lags about two days; read each signal two days after the day it covers.
+- Switch-on minutes: beside every day 1 read, list each switch turned on in the 24 hours before that day's players joined, with its ET minute from the dev log of switches in the filled-in sheet (live minute from the flags run). A day 1 read that spans a switch-on minute is split at that minute or marked "mixed". First-session switches (tutorial, show-how, splits) are listed first.
+
+| Read date (ET) | Signal | Device | Players | Number | Switch-on minutes in the window |
+|---|---|---|---|---|---|
+| ____ | ____ | ____ | ____ | ____ | ____ |

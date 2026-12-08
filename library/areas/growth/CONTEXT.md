@@ -40,6 +40,7 @@ Every percentage has its player count and says when too few to trust; official s
 - Ads Manager, prices and store settings are view only. Nothing posted or uploaded without Derek's say. Never "free" in store text or ads, no countdown pressure, no promise the first minutes do not show.
 - No A/B or split tests (Derek, 2026-12-02). Never dispatch publish, restart or upload workflows; read-only workflows are fine.
 - Our own store page media: Derek uploads, after he has watched or seen it.
+- Every Roblox event we create has its own event picture, never the default (Derek, 2026-12-08): `playbooks/store-copy-and-event-cards.md`, Event cards.
 
 ## Known traps
 - **Analytics lag** about a day, acquisition more. Lead with first-session drops, funnel steps and D1 in the first week. Dashboard day labels can be UTC or shifted: check before comparing.
@@ -55,4 +56,4 @@ Every percentage has its player count and says when too few to trust; official s
 - **Passes cannot be deleted:** create each after the code is merged. A countdown is fair only if accurate, server owned, never restarting and gone at zero.
 
 ## Files here
-Playbooks and helper files above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `group-brand-2026-11-30/`, `teaser/`; `dev-purchase-test-checklist-2026-11-30.md` (Derek's dev Robux test, issue 1236); `video-takeaways-2026-12-05.md`, `instagram-2026-12-07.md`, `transcripts-*/` (research notes).
+Playbooks and helper files above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `group-brand-2026-11-30/`, `teaser/`; `dev-purchase-test-checklist-2026-11-30.md` (Derek's dev Robux test, issue 1236); `video-takeaways-2026-12-05.md`, `instagram-2026-12-07.md`, `instagram-crystalixstudio-2026-12-08.md`, `transcripts-*/` (research notes).
