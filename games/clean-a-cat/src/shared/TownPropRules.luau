@@ -61,8 +61,9 @@ function TownPropRules.entry(
 	local best: number? = nil
 	local bestDistance = math.huge
 	for k = 1, TownPropRules.PATHS do
-		local join = joins[k]
-		if join == nil or ins[k] == nil then
+		local join: Vector3? = joins[k]
+		local outer: Vector3? = ins[k]
+		if join == nil or outer == nil then
 			continue
 		end
 		local distance = Vector3.new(join.X - kerb.X, 0, join.Z - kerb.Z).Magnitude
