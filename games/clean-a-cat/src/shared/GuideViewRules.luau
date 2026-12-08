@@ -50,6 +50,13 @@ local GO: { [string]: Go } = {
 	petJo = { window = "Pets", spot = "jo" },
 	fuse1 = { window = "Pets", spot = "crate" },
 	indexClaim = { window = "CatIndex", spot = "line" },
+	-- (goalPath, issue 2182) PATH's own steps
+	checkin = { window = "Checkin", spot = "line" },
+	seats1 = { window = "Build", spot = "builder" },
+	counter1 = { window = "Build", spot = "builder" },
+	spaTier2 = { window = "Build", spot = "builder" },
+	spaTier3 = { window = "Build", spot = "builder" },
+	hotel = { window = "Build", spot = "builder" },
 }
 local LINE: Go = { spot = "line" } -- every wash, bow and visitor step: the next cat in line
 
@@ -67,6 +74,9 @@ local PICS: { [string]: string } = {
 	wash10 = "QuestWash",
 	wash50 = "QuestWash",
 	washMore = "QuestWash",
+	wash1 = "QuestWash", -- (goalPath) PATH's wash goals
+	wash5 = "QuestWash",
+	wash20 = "QuestWash",
 	bows3 = "QuestBow",
 	dirty1 = "QuestMuddy",
 	special1 = "QuestSpecial",
@@ -77,6 +87,8 @@ local PICS: { [string]: string } = {
 	thirdTub = "ShopBuildThirdTub",
 	fourthTub = "ShopBuildFourthTub",
 	garden = "ShopBuildGarden",
+	spaTier2 = "ShopBuildSpaTier2", -- (goalPath) the spa front at that tier
+	spaTier3 = "ShopBuildSpaTier3",
 }
 
 -- The Icons name to draw for `line`: its own picture, or with goalPics on the better one for its step.
