@@ -194,7 +194,42 @@ function Passes.offered(
 	return true
 end
 
--- The most cards the shop shows at once: every pass but one rung of the coin ladder.
+-- Switch coinSideBySide (issue 2181, Derek 2026-12-08: "how the look should be for the 2x versus 3x money, just so
+-- people don't buy 3x without having 2x first"; needs coinLadder). The shop shows 2x and 3x Coins side by side: until
+-- 2x is owned the 3x card is greyed and says it needs 2x in pictures (a lock and the 2x picture), with no Buy button.
+-- Only the look changes: Passes.offered, which the server (PassService.onRequest) uses, still refuses 3x without 2x.
+Passes.SIDE_FLAG = "coinSideBySide"
+
+-- Whether the shop draws a card for pass `key`. Without coinSideBySide this is Passes.offered; with it (and the
+-- ladder on) both rungs show, except 2x once 3x is owned, as 3x pays in its place.
+function Passes.shown(
+	key: string,
+	owns: (key: string) -> boolean,
+	isOn: (flag: string) -> boolean
+): boolean
+	if isOn(Passes.SIDE_FLAG) and isOn(Passes.LADDER_FLAG) then
+		if key == "DoubleCoins" then
+			return not owns("TripleCoins")
+		end
+		return true
+	end
+	return Passes.offered(key, owns, isOn)
+end
+
+-- Whether `key`'s card is greyed: 3x Coins shown before 2x is owned (coinSideBySide). Never a card the server accepts.
+function Passes.locked(
+	key: string,
+	owns: (key: string) -> boolean,
+	isOn: (flag: string) -> boolean
+): boolean
+	return key == "TripleCoins"
+		and not owns("TripleCoins")
+		and not owns("DoubleCoins")
+		and Passes.shown(key, owns, isOn)
+		and not Passes.offered(key, owns, isOn)
+end
+
+-- The most cards the shop shows at once: every pass but one rung of the coin ladder (six with coinSideBySide).
 Passes.SHOP_CARDS = 5
 
 -- The extra coins the pay passes add to a hand wash that paid `coins`: 2x Coins doubles it (3x Coins triples it in

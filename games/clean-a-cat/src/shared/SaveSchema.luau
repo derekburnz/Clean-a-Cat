@@ -192,6 +192,10 @@ export type Save = {
 	-- achievements, issue 2184) tiered achievements: each track's count and tiers claimed, by AchievementRules track
 	-- key, and (achievementTitles) the worn title's TitleRules key. Not in a new save; nil until the switch is first on
 	-- for it. Read with AchievementRules.clean and TitleRules.cleanWorn.
+	profile: { week: number, all: { [string]: number }, wk: { [string]: number } }?, -- (switch profile, issue 2192)
+	-- the Profile card's counters, all time and this week (the leaderboards' UTC week): washes, coins earned, best
+	-- stars, Legendary cats, friend washes and the week's time, pets and builds. Not in a new save; nil until the
+	-- switch is first on for it. Read with ProfileRules.clean.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
