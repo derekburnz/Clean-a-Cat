@@ -2,8 +2,8 @@
 # tools/opencloud/badges.tsv. A run makes the badges an experience is missing, with their pictures, using only that
 # day's free badge slots (5 a UTC day; expected cost 0, so Roblox refuses rather than charge Robux), then prints every
 # id as Luau lines for src/shared/Badges.luau. Each day at 00:20 UTC it does this for dev by itself; once all 15 exist
-# that daily run only reads the list (seconds, no key). Without ROBLOX_BADGE_KEY, or with one Roblox refuses, the
-# daily run ends green with a notice, so it never emails the owner red.
+# that daily run only reads the list (seconds, no key). Without a key, or with one Roblox refuses, the daily run
+# ends green with a notice, so it never emails the owner red.
 # Live only by hand, on the owner's word written on the run. list reads the ids and needs no key.
 # Template: yes.
 name: badges
@@ -47,8 +47,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      # The daily run uses only the badge key and ends green without it; a hand run falls back to the other keys.
-      ROBLOX_BADGE_KEY: ${{ github.event_name == 'schedule' && secrets.ROBLOX_BADGE_KEY || inputs.target == 'live' && (secrets.ROBLOX_BADGE_KEY || secrets.ROBLOX_PUBLISH_KEY) || (secrets.ROBLOX_BADGE_KEY || secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY) }}
+      # The group key (or the owner key) holds the badge scope (Derek, 2026-12-08). A refused key ends the daily run green.
+      ROBLOX_BADGE_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.OWNER_KEY }}
       SCHEDULED: ${{ github.event_name == 'schedule' && '1' || '' }}
       ACTION: ${{ inputs.action || 'create' }}
       OWNER_GO_AHEAD: ${{ inputs.owner_go_ahead }}

@@ -9,7 +9,7 @@
 # later day picks up where the last one stopped. It never makes a second badge with a name the experience already has.
 #
 #   ROBLOX_BADGE_KEY   Open Cloud key with legacy-universe.badge:manage-and-spend-robux (to make a badge), with the
-#                      experience added to the key. Created by the group that owns the game.
+#                      experience added to the key. The workflow passes the group key ROBLOX_GROUP_KEY, else OWNER_KEY.
 #   UNIVERSE_ID        the experience id (not secret); the live one only with OWNER_GO_AHEAD for create
 #   OWNER_GO_AHEAD     live create only: Derek's own words that say so
 #   SCHEDULED          1 on the daily run: no key, or a key Roblox refuses, ends green with a notice (a red run emails
@@ -122,7 +122,7 @@ fi
 
 if [ -z "${ROBLOX_BADGE_KEY:-}" ]; then
 	if [ "${SCHEDULED:-}" = 1 ]; then
-		echo "::notice::No ROBLOX_BADGE_KEY yet (an Open Cloud key with legacy-universe.badge:manage-and-spend-robux); nothing was made."
+		echo "::notice::No badge key (ROBLOX_GROUP_KEY or OWNER_KEY, an Open Cloud key with legacy-universe.badge:manage-and-spend-robux); nothing was made."
 		exit 0
 	fi
 	echo "set ROBLOX_BADGE_KEY (an Open Cloud key with legacy-universe.badge:manage-and-spend-robux)" >&2
