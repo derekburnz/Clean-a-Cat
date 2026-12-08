@@ -396,12 +396,14 @@ type EconomyListener = (
 	currency: string,
 	flow: "source" | "sink",
 	transactionType: string,
-	sku: string
+	sku: string,
+	amount: number
 ) -> ()
 local economyListeners: { EconomyListener } = {}
 
--- (issue 2061) fn(player, currency, flow, transactionType, sku) on every economy event, so onboarding_v2's
--- first_tool_bought hears a supply bought with coins. Each runs in its own thread.
+-- (issue 2061) fn(player, currency, flow, transactionType, sku, amount) on every economy event, so onboarding_v2's
+-- first_tool_bought hears a supply bought with coins and the Best spa board (issue 2049) hears spa pay. Each runs in
+-- its own thread.
 function Telemetry.onEconomy(fn: EconomyListener)
 	table.insert(economyListeners, fn)
 end
@@ -427,7 +429,7 @@ function Telemetry.economy(
 		return
 	end
 	for _, fn in economyListeners do
-		task.spawn(fn, player, currency, flow, transactionType, sku)
+		task.spawn(fn, player, currency, flow, transactionType, sku, amount)
 	end
 	remember(`economy {flow} {currency} {amount} {sku}`)
 	send(`economy {sku}`, function()

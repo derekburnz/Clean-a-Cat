@@ -1480,6 +1480,17 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	end
 	save.coins += coins
 	WalletService.show(player)
+	-- (issue 2049) the wash's pay and tip as spa earnings, for analytics and the Best spa board; the one-off opening
+	-- gift is left out
+	Telemetry.economy(
+		player,
+		"coins",
+		"source",
+		coins - (more.opening or 0),
+		save.coins,
+		"Gameplay",
+		"wash_pay"
+	)
 	SpaService.tipped:Fire(player, pay.tip)
 	local dirt = if dirtOn then cat.dirt else nil
 	SpaService.washed:Fire(player, {

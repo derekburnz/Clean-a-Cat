@@ -32,11 +32,32 @@ LeaderboardRules.SHOWN = 10 -- names on a board
 LeaderboardRules.READ_TOP = 100 -- read for the own place; a place further down shows as "100+"
 LeaderboardRules.STORE_PREFIX = "CleanACat_Board_v1_"
 
--- The best spa's rate: coins earned (rises of the save's coins, spends not counted) over the last RATE_WINDOW
--- seconds, sampled each RATE_SAMPLE seconds, as coins a minute. A full window is needed, so one big reward in the
--- first seconds of a visit is not a minute's pay.
+-- The best spa's rate: spa earnings only (EARNINGS: the economy events Telemetry.onEconomy hears), summed over the
+-- last RATE_WINDOW seconds in RATE_SAMPLE steps, as coins a minute. Rewards (tip jar collects, hotel stays, codes,
+-- check-in, quests, CatPass, which is partly bought with Robux) are not spa earnings, so none of them can set a
+-- record. A full window is needed, so the first seconds of a visit are not a minute's pay.
 LeaderboardRules.RATE_SAMPLE = 10
 LeaderboardRules.RATE_WINDOW = 300
+-- Coin sources that count as spa earnings, by sku: a hand wash's pay and tip (SpaService, "wash_pay") and a helper's
+-- wash ("Worker<id>", WorkerService). Anything else, a reward or a refund, does not count.
+LeaderboardRules.EARN_SKUS = table.freeze({ wash_pay = true }) :: { [string]: boolean }
+LeaderboardRules.EARN_PREFIXES = table.freeze({ "Worker" }) :: { string }
+
+-- Whether an economy event (Telemetry.onEconomy) is spa earnings for the Best spa board.
+function LeaderboardRules.isEarning(currency: string, flow: string, sku: string): boolean
+	if currency ~= "coins" or flow ~= "source" then
+		return false
+	end
+	if LeaderboardRules.EARN_SKUS[sku] then
+		return true
+	end
+	for _, prefix in LeaderboardRules.EARN_PREFIXES do
+		if sku:sub(1, #prefix) == prefix and sku ~= prefix then
+			return true
+		end
+	end
+	return false
+end
 
 export type Kind = "add" | "set" | "max"
 -- add: the store keeps a running total (IncrementAsync by what changed); set: the save says the value (collectors,
@@ -106,7 +127,7 @@ function LeaderboardRules.writeDue(
 	return force == true or now - lastWrite >= LeaderboardRules.WRITE_SECONDS
 end
 
--- Coins a minute from `rises` (the coins gained in each sample, newest last): the sum of the last window's samples
+-- Coins a minute from `rises` (the spa earnings in each sample, newest last): the sum of the last window's samples
 -- over its minutes, rounded down. 0 until a full window is in.
 function LeaderboardRules.rate(rises: { number }): number
 	local need = LeaderboardRules.RATE_WINDOW // LeaderboardRules.RATE_SAMPLE
@@ -120,7 +141,7 @@ function LeaderboardRules.rate(rises: { number }): number
 	return math.floor(sum / (LeaderboardRules.RATE_WINDOW / 60))
 end
 
--- Adds one sample's rise and keeps only a window's worth.
+-- Adds one sample's earnings and keeps only a window's worth.
 function LeaderboardRules.pushRise(rises: { number }, rise: number)
 	table.insert(rises, math.max(rise, 0))
 	local need = LeaderboardRules.RATE_WINDOW // LeaderboardRules.RATE_SAMPLE

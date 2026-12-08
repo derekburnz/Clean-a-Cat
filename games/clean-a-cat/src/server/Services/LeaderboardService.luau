@@ -7,7 +7,8 @@
 -- they are different experiences):
 --   Washers: each hand wash (the `wash_done` event SpaService already logs) adds one to all time and this week.
 --   Collectors: all time is the save's Cat Index entries found; this week adds what was found this week.
---   Best spa: the coins a minute (LeaderboardRules.rate) at its best, all time and this week.
+--   Best spa: the coins a minute of spa earnings only (wash pay and helper washes, heard from Telemetry.onEconomy;
+--   LeaderboardRules.isEarning, rate) at its best, all time and this week. Rewards never count.
 -- A player's own scores are read once when their save loads. Changes are written at most once each
 -- LeaderboardRules.WRITE_SECONDS a player (and on leave and server close), only for what changed. The tops are read
 -- each LeaderboardRules.READ_SECONDS; names are display names (Roblox filters them), and no user id leaves the
@@ -38,7 +39,7 @@ type State = {
 	dirty: { [string]: { [string]: boolean } },
 	lastWrite: number,
 	found: number, -- Cat Index entries found at the last look
-	coins: number?, -- save.coins at the last sample
+	earned: number, -- spa earnings since the last sample (LeaderboardRules.isEarning)
 	rises: { number },
 	writing: boolean,
 }
@@ -204,7 +205,7 @@ local function start(player: Player)
 		dirty = flags(),
 		lastWrite = -math.huge,
 		found = LeaderboardRules.found(save.index),
-		coins = save.coins,
+		earned = 0,
 		rises = {},
 		writing = false,
 	}
@@ -261,7 +262,23 @@ local function onEvent(player: Player, name: string, _value: number?)
 	end
 end
 
--- Each sample: the week turning over, the coins' rise for the best spa, new Cat Index entries, then a write if due.
+-- Spa earnings for the best spa (wash pay and helper washes only; LeaderboardRules.isEarning).
+local function onEconomy(
+	player: Player,
+	currency: string,
+	flow: string,
+	_type: string,
+	sku: string,
+	amount: number
+)
+	local state = states[player]
+	if state == nil or not on() or not LeaderboardRules.isEarning(currency, flow, sku) then
+		return
+	end
+	state.earned += math.max(LeaderboardRules.clean(amount), 0)
+end
+
+-- Each sample: the week turning over, the spa earnings for the best spa, new Cat Index entries, then a write if due.
 local function sample(player: Player, state: State)
 	local save = DataService.get(player)
 	if save == nil or not state.ready then
@@ -277,11 +294,8 @@ local function sample(player: Player, state: State)
 			state.dirty[board.key].week = false
 		end
 	end
-	local coins = save.coins
-	if state.coins ~= nil then
-		LeaderboardRules.pushRise(state.rises, coins - (state.coins :: number))
-	end
-	state.coins = coins
+	LeaderboardRules.pushRise(state.rises, state.earned)
+	state.earned = 0
 	local rate = LeaderboardRules.rate(state.rises)
 	for _, period in LeaderboardRules.PERIODS do
 		if rate > state.own.BestSpa[period] then
@@ -416,6 +430,7 @@ function LeaderboardService.Init(_services: { [string]: any }) end
 
 function LeaderboardService.Start()
 	Telemetry.onEvent(onEvent)
+	Telemetry.onEconomy(onEconomy)
 	DataService.onLoaded:Connect(function(player: Player)
 		task.spawn(start, player)
 	end)

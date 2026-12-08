@@ -59,7 +59,7 @@ return function()
 				LeaderboardRules.pushRise(rises, 50)
 			end
 			expect(LeaderboardRules.rate(rises)).to.equal(0)
-			LeaderboardRules.pushRise(rises, -1000) -- a build bought: not a loss of pay
+			LeaderboardRules.pushRise(rises, -1000) -- never below 0
 			expect(#rises).to.equal(need)
 			local minutes = LeaderboardRules.RATE_WINDOW / 60
 			expect(LeaderboardRules.rate(rises)).to.equal(math.floor(50 * (need - 1) / minutes))
@@ -68,6 +68,27 @@ return function()
 			end
 			expect(#rises).to.equal(need)
 			expect(LeaderboardRules.rate(rises)).to.equal(math.floor(10 * need / minutes))
+		end)
+
+		it("counts only spa earnings for the best spa", function()
+			expect(LeaderboardRules.isEarning("coins", "source", "wash_pay")).to.equal(true)
+			expect(LeaderboardRules.isEarning("coins", "source", "WorkerJo")).to.equal(true)
+			for _, sku in
+				{
+					"tip_jar",
+					"tip_jar_full",
+					"hotel_stay",
+					"code",
+					"quest_reward",
+					"catpass",
+					"checkin",
+					"Worker",
+				}
+			do
+				expect(LeaderboardRules.isEarning("coins", "source", sku)).to.equal(false)
+			end
+			expect(LeaderboardRules.isEarning("coins", "sink", "WorkerJo")).to.equal(false)
+			expect(LeaderboardRules.isEarning("bells", "source", "wash_pay")).to.equal(false)
 		end)
 
 		it("cleans scores to whole numbers from 0", function()
