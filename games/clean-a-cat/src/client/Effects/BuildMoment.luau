@@ -532,14 +532,8 @@ function BuildMoment.play(build: Model, folder: string, show: Show?, drop: boole
 		local aspect = if camera.ViewportSize.Y > 0
 			then camera.ViewportSize.X / camera.ViewportSize.Y
 			else 16 / 9
-		local dist, lookUp = BuildMoment.dropFrame(
-			size.X,
-			size.Y,
-			size.Z,
-			dropH,
-			camera.FieldOfView,
-			aspect
-		)
+		local dist, lookUp =
+			BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
 		local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
 		return runDrop({
 			build = build,
