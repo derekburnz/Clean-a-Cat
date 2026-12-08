@@ -6,6 +6,10 @@
 -- nothing new goes over the network: the owner of a plot is the player whose attribute SpaLayout.SLOT_ATTRIBUTE holds that slot. Display
 -- names are Roblox's own and already moderated, so they need no text filter; a name a player types (a later spa
 -- name) must go through TextService on the server before it is shown here. Behind the LiveFlags switch `spaSign`.
+-- On the town ring (issue 2186, Derek 2026-12-08: "just our normal signs work fine, and that would show like the path
+-- towards other people's spas") each spa also has a wooden name sign at its gate, part of Model-Agent's town model:
+-- the child Model <town asset>_Gate<slot>_Screen holds its cream face, a part named Screen of the window sign's
+-- size. The same card is drawn on it, with the same switches. No floating heads or bubbles.
 -- (achievementTitles with achievements, issue 2184) The owner's worn title (Player attribute SpaTitle, a TitleRules
 -- key set by the server) takes the bottom line's place in its own colour; titles are our own fixed names, so they
 -- need no filter either.
@@ -86,6 +90,17 @@ local function signText(owner: Player?): string
 		name = owner.Name
 	end
 	return `{shortName(name)}'s`
+end
+
+-- The face of slot's gate name sign on the placed town ring, or nil off the ring or before it streams in.
+local function gateScreenOf(slot: number): BasePart?
+	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
+	local gate = if town
+		then town:FindFirstChild(`{SpaLayout.RING_ASSET}_Gate{slot}_Screen`, true)
+		else nil
+	local screen = if gate then gate:FindFirstChild(SCREEN_NAME) else nil
+	return if screen and screen:IsA("BasePart") then screen :: BasePart else nil
 end
 
 local function screenOf(plot: Model): BasePart?
@@ -287,14 +302,19 @@ local function refresh()
 		if plot then
 			fitSign(plot, on and face)
 		end
-		if screen then
+		local owner = if on then ownerOf(slot) else nil
+		local function show(board: BasePart?)
+			if board == nil then
+				return
+			end
 			if on then
-				local owner = ownerOf(slot)
-				draw(screen, signText(owner), owner)
+				draw(board, signText(owner), owner)
 			else
-				clear(screen)
+				clear(board)
 			end
 		end
+		show(screen)
+		show(gateScreenOf(slot)) -- the gate name sign on the town ring (issue 2186)
 	end
 end
 
@@ -334,7 +354,13 @@ function SpaSignController.Start()
 	end
 	local function watchPlots(folder: Instance)
 		folder.DescendantAdded:Connect(function(descendant: Instance)
-			if descendant.Name == SCREEN_NAME and descendant:FindFirstAncestor(SIGN_NAME) then
+			if
+				descendant.Name == SCREEN_NAME
+				and (
+					descendant:FindFirstAncestor(SIGN_NAME) ~= nil
+					or descendant:FindFirstAncestor(SpaLayout.RING_NAME) ~= nil
+				)
+			then
 				refreshSoon()
 			end
 		end)
