@@ -25,7 +25,7 @@
 --
 -- Switch gettingStarted (issue 2210, from Derek's barber game references): in a player's first days, while the
 -- guide's step is on its fixed list (GettingStartedViewRules.shows), the card is one Getting Started line in place of
--- the quests: "Getting started 5 / 24" with the reward, the goal's picture and words, and a row of seven day dots
+-- the quests: "Goal 5 / 24" with the reward, the goal's picture and words, and a row of seven day dots
 -- ending in the check in card's day 7 prize (hidden once the first card is done). The whole card is one tap that
 -- shows the way (the same "go" press as the Go button, which then hides); Claim stays its own button. It reads the
 -- check in Player attributes the check in card reads; nothing opens by itself.
@@ -305,7 +305,7 @@ local function redraw()
 		p.title.Visible = true
 		local header = if isStarted then GettingStartedViewRules.header(step) else nil
 		p.title.Text = if header
-			then `{GettingStartedViewRules.TITLE}  {header}`
+			then `{GettingStartedViewRules.TITLE} {header}`
 			else GuideViewRules.TITLE
 		p.rest.Visible = false
 		p.rewardText.Text = step.reward

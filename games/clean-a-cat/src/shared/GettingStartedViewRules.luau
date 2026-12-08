@@ -18,7 +18,7 @@ local GuideViewRules = require(script.Parent:WaitForChild("GuideViewRules"))
 local GettingStartedViewRules = {}
 
 GettingStartedViewRules.FLAG = "gettingStarted"
-GettingStartedViewRules.TITLE = "Getting started"
+GettingStartedViewRules.TITLE = "Goal" -- short, so the reward fits beside "Goal 5 / 24" on a phone
 
 export type Dot = { day: number, got: boolean, today: boolean }
 export type Days = { dots: { Dot }, prize: string }
