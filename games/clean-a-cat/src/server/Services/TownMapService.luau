@@ -1,0 +1,111 @@
+--!strict
+-- TownMapService: one tap travel round the town ring (TownMapRules, issue 2047), behind townMap and only while the
+-- ring is placed. TownTravel(spot): the spot must be one of TownMapRules' trips, the player must not be carrying a
+-- cat (CarryRules.ATTRIBUTE) and their last trip must be TownMapRules.COOLDOWN seconds back; then the server moves
+-- the character: to a station's spot on the square, to their own spa's spawn for Home, or to another spa's front
+-- step. A trip that can't happen does nothing; the map card dims what can't be tapped.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
+
+local NetService = require(script.Parent:WaitForChild("NetService"))
+local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+
+local TownMapService = {}
+
+local LIFT = Vector3.new(0, 3, 0) -- the root stands this far over the ground
+
+local lastTrip: { [Player]: number } = {}
+
+-- The town's Attachment `name`, or nil while the town is not placed.
+local function townSpot(name: string): Attachment?
+	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
+	local found = if town then town:FindFirstChild(name, true) else nil
+	return if found and found:IsA("Attachment") then found :: Attachment else nil
+end
+
+-- Where a trip to `spot` ends for `player`: the feet's frame, or nil when there is nowhere to go.
+local function arrival(player: Player, spot: string): CFrame?
+	local slot = TownMapRules.slotOf(spot, SpaLayout.slotOf(player))
+	if spot == TownMapRules.HOME then
+		return if slot then SpaLayout.spawnSpot(slot) else nil
+	end
+	if slot then
+		-- the forecourt just outside the plot's street side, facing the spa
+		return SpaLayout.slotFrame(slot)
+			* CFrame.new(0, 0, -TownMapRules.FRONT_STEP)
+			* CFrame.Angles(0, math.pi, 0)
+	end
+	local attachment = townSpot(TownMapRules.SPOT_PREFIX .. spot)
+	if attachment == nil then
+		return nil
+	end
+	-- a few studs toward the fountain (the spot's -Z), turned round to face the station
+	local frame = attachment.WorldCFrame
+	local at = frame.Position + frame.LookVector * TownMapRules.STATION_GAP
+	return CFrame.lookAt(at, Vector3.new(frame.Position.X, at.Y, frame.Position.Z))
+end
+
+local function onTravel(player: Player, rawSpot: unknown)
+	local spot = TownMapRules.spot(rawSpot, SpaLayout.PLOT_COUNT)
+	if spot == nil then
+		return
+	end
+	local now = os.clock()
+	local carrying = player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
+	if
+		not TownMapRules.allowed(
+			LiveFlags.isOn(TownMapRules.FLAG),
+			SpaLayout.ring(),
+			carrying,
+			lastTrip[player],
+			now
+		)
+	then
+		return
+	end
+	local character = player.Character
+	local found = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if character == nil or found == nil then
+		return
+	end
+	local humanoid = found :: Humanoid
+	if humanoid.Health <= 0 then
+		return
+	end
+	local target = arrival(player, spot)
+	if target == nil then
+		return
+	end
+	lastTrip[player] = now
+	humanoid.Sit = false
+	character:PivotTo(target + LIFT)
+	Telemetry.event(
+		player,
+		"town_travel",
+		1,
+		{ if TownMapRules.slotOf(spot, nil) then "spa" else spot }
+	)
+end
+
+function TownMapService.Init(_services: { [string]: any }) end
+
+function TownMapService.Start()
+	NetService.on(
+		TownMapRules.REMOTE,
+		{ perSecond = 1 / TownMapRules.COOLDOWN, burst = 1 },
+		onTravel
+	)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		lastTrip[player] = nil
+	end)
+end
+
+return TownMapService

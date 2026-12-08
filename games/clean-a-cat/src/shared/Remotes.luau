@@ -138,6 +138,9 @@ Remotes.ClientToServer = {
 	"SetHelperLook", -- (workerId: one of WorkerRules.IDS, look: one of HelperLookRules.LOOKS, smock: one of
 	-- HelperLookRules.SMOCKS)  1 a second (burst 3); switch on, save loaded, that worker hired: saved on the worker
 	-- (nil for their own look and the mint smock) and their model is swapped
+	-- Town ring (TownMapService, behind townMap, issue 2047).
+	"TownTravel", -- (spot: a TownMapRules station, "Home" or "Spa1" to "Spa6")  one each 2 s; switch and ring on, no cat
+	-- carried: the server moves the character there
 	-- Funnel (FunnelService, behind onboardingFunnel).
 	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side
