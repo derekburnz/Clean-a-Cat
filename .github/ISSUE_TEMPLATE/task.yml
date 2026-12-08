@@ -56,7 +56,7 @@ body:
     id: simple
     attributes:
       label: Simple
-      description: "yes: a text, number, colour or one-file fix. It runs on Sonnet 5.5."
+      description: "Size. yes: a text, number, colour or one-file fix, runs on Sonnet 5.5. no: normal, runs on Opus 5.5 medium."
       options: ["no", "yes"]
     validations:
       required: true
@@ -71,11 +71,20 @@ body:
     attributes:
       label: Owner's words
       description: Quote them with the date, if this came from Derek.
-  - type: input
+  - type: textarea
     id: skills
     attributes:
-      label: Skills to load
-      description: From the area's CONTEXT.md, for example "ui-review, roblox-gui".
+      label: Read first
+      description: Exact skills and CONTEXT files the thread reads, from the area's CONTEXT.md, for example "areas/ui/CONTEXT.md; skills ui-review, roblox-gui; library/areas/design/tutorial.md". The thread reads these and nothing else.
+    validations:
+      required: true
+  - type: input
+    id: related
+    attributes:
+      label: Related issues
+      description: Issue numbers this depends on or touches the same files as, or "none".
+    validations:
+      required: true
   - type: input
     id: credit
     attributes:

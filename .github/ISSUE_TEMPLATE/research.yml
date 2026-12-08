@@ -38,3 +38,17 @@ body:
     id: sources
     attributes:
       label: Sources to start from
+  - type: textarea
+    id: skills
+    attributes:
+      label: Read first
+      description: Exact skills and CONTEXT files the thread reads, from the area's CONTEXT.md, for example "areas/ui/CONTEXT.md; skills ui-review, roblox-gui; library/areas/design/tutorial.md". The thread reads these and nothing else.
+    validations:
+      required: true
+  - type: input
+    id: related
+    attributes:
+      label: Related issues
+      description: Issue numbers this depends on or touches the same files as, or "none".
+    validations:
+      required: true

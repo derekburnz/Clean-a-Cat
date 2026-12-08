@@ -39,8 +39,11 @@ body:
   - type: textarea
     id: files
     attributes:
-      label: Files, if known
+      label: Files
+      description: Exact paths to change. Look them up in the repo; write "unknown, find first" only if truly unknown.
       render: text
+    validations:
+      required: true
   - type: textarea
     id: evidence
     attributes:
@@ -50,5 +53,35 @@ body:
     id: simple
     attributes:
       label: Simple
-      description: "yes: a text, number, colour or one-file fix. It runs on Sonnet 5.5."
+      description: "Size. yes: a text, number, colour or one-file fix, runs on Sonnet 5.5. no: normal, runs on Opus 5.5 medium."
       options: ["no", "yes"]
+  - type: textarea
+    id: skills
+    attributes:
+      label: Read first
+      description: Exact skills and CONTEXT files the thread reads, from the area's CONTEXT.md, for example "areas/ui/CONTEXT.md; skills ui-review, roblox-gui; library/areas/design/tutorial.md". The thread reads these and nothing else.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: A few concrete steps to the fix.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done means
+      description: Tick boxes Review-QA ticks.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: input
+    id: related
+    attributes:
+      label: Related issues
+      description: Issue numbers this depends on or touches the same files as, or "none".
+    validations:
+      required: true
