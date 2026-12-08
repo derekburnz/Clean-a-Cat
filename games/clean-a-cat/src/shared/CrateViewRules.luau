@@ -3,6 +3,7 @@
 -- pet in the crate with its chance and its boost, read from CrateRules.odds, the very list the server rolls from, so a
 -- shown chance is always the real one. Pure, so tests/specs/CrateViewRules.spec.luau covers it.
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
 
 local CrateViewRules = {}
@@ -280,6 +281,29 @@ function CrateViewRules.luckText(kind: string, left: unknown): string?
 	end
 	local n = math.clamp(math.floor(left), 1, CrateRules.LUCK_COUNT)
 	return if n == 1 then "Next is Epic!" else `Epic in {n}`
+end
+
+-- (switch crateLuck, issue 2056) The luck counter as pictures, so a child who cannot read sees it: one paw mark per
+-- crate in the count (LUCK_COUNT), `filled` of them lit for the crates opened since the last Epic or better, then an
+-- Epic gem that lights up when the next crate is the sure one. `text` is the short count beside it, "6 / 10", or
+-- "Next is Epic!". Nil for a crate with no counter, a count not known yet, or the switch off (`on` for crateLuck and
+-- `types` for crateTypes are for tests).
+CrateViewRules.LUCK_FLAG = "crateLuck"
+export type LuckMarks = { filled: number, total: number, sure: boolean, text: string }
+function CrateViewRules.luckMarks(kind: string, left: unknown, on: boolean?, types: boolean?): LuckMarks?
+	local isOn = if on ~= nil then on else LiveFlags.isOn(CrateViewRules.LUCK_FLAG)
+	if not isOn or not CrateRules.hasLuck(kind, types) or type(left) ~= "number" then
+		return nil
+	end
+	local total = CrateRules.LUCK_COUNT
+	local n = math.clamp(math.floor(left), 1, total)
+	local filled = total - n
+	return {
+		filled = filled,
+		total = total,
+		sure = n == 1,
+		text = if n == 1 then "Next is Epic!" else `{filled} / {total}`,
+	}
 end
 
 -- The chance list's closing line for `kind`: the sum line, with the luck counter's rule where there is one.

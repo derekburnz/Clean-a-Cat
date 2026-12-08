@@ -113,6 +113,7 @@ type Parts = {
 	boxList: UIListLayout,
 	gift: Frame,
 	have: TextLabel,
+	luck: Frame,
 	open: TextButton,
 	shop: Frame,
 	shopTitle: TextLabel,
@@ -555,6 +556,34 @@ local function clearGrid(grid: GuiObject)
 	end
 end
 
+-- (crateLuck, issue 2056) The luck counter as pictures under the count: a paw mark per crate, the opened ones lit,
+-- then the Epic gem, lit when the next crate is the sure one. Sized to the box's inner width.
+local function drawLuck(p: Parts, s: Sizes, marks: CrateViewRules.LuckMarks?)
+	for _, child in p.luck:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	p.luck.Visible = marks ~= nil
+	if marks == nil then
+		return
+	end
+	local gap = 2
+	local gemSize = math.min(s.have, 20)
+	local inner = s.boxW - 20 - gemSize - gap
+	local size = math.clamp(math.floor(inner / marks.total) - gap, 8, 18)
+	p.luck.Size = UDim2.new(1, 0, 0, math.max(size, gemSize))
+	for index = 1, marks.total do
+		local mark = frame("Paw", p.luck)
+		mark.LayoutOrder = index
+		mark.Size = UDim2.fromOffset(size, size)
+		-- an unopened crate's paw stays faint, so the row reads as how far along it is
+		Icons.draw("Paw", mark, index > marks.filled)
+	end
+	local gem = rarityGem(p.luck, "Epic", gemSize, marks.total + 1)
+	gem.BackgroundTransparency = if marks.sure then 0 else 0.45
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -588,16 +617,18 @@ local function redraw()
 	p.have.Size = UDim2.new(1, 0, 0, s.have + 6) -- AutomaticSize grows it when larger text wraps
 	p.have.Text = CrateViewRules.haveLine(shownKind, held)
 	-- (crateTypes) the luck counter under the count: "Epic or better in 4"
-	local luck = CrateViewRules.luckText(
-		shownKind,
-		Players.LocalPlayer:GetAttribute(CrateRules.LUCK_ATTRIBUTE_PREFIX .. shownKind)
-	)
+	local left = Players.LocalPlayer:GetAttribute(CrateRules.LUCK_ATTRIBUTE_PREFIX .. shownKind)
+	-- (crateLuck) as paw marks with the Epic gem, and the count "6 / 10" in place of "Epic in 4"
+	local marks = CrateViewRules.luckMarks(shownKind, left)
+	local luck = if marks then marks.text else CrateViewRules.luckText(shownKind, left)
 	-- On a short screen with the Robux rows the box holds Open crate and both rows already, and the count wraps to
 	-- two lines there: a luck line of any kind pushes the last row off the bottom (UI gate, phonecomfort). The
 	-- chance list's own sum line carries the same rule in full, so nothing is lost by leaving it out here.
-	if luck and not (short and #shopRows > 0) then
+	local roomy = not (short and #shopRows > 0)
+	if luck and roomy then
 		p.have.Text ..= if short then ` \u{00B7} {luck}` else `\n{luck}`
 	end
+	drawLuck(p, s, if roomy then marks else nil)
 	p.open.Visible = held > 0
 	p.open.Size = UDim2.new(1, 0, 0, s.open)
 	p.open.TextSize = s.openText
@@ -658,7 +689,7 @@ local function redraw()
 	p.sum.TextSize = s.sum
 	p.sum.Text = PlainWordsRules.now(CrateViewRules.sumLine(shownKind))
 	p.sum.Parent = if sumInBox then p.box else p.right
-	p.sum.LayoutOrder = if sumInBox then 5 else 2
+	p.sum.LayoutOrder = if sumInBox then 6 else 2
 	p.sum.TextXAlignment = if sumInBox then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 	local sumPad = p.sum:FindFirstChildOfClass("UIPadding") :: UIPadding?
 	if sumPad then
@@ -742,8 +773,15 @@ function CrateWindow.build(root: Instance): Frame
 	have.TextColor3 = Kit.INK_SOFT
 	have.TextWrapped = true
 	have.AutomaticSize = Enum.AutomaticSize.Y
+	-- (crateLuck) the paw marks and the Epic gem, drawn by drawLuck
+	local luck = frame("Luck", box)
+	luck.LayoutOrder = 3
+	luck.Visible = false
+	local luckList = list(luck, true, 2)
+	luckList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	luckList.VerticalAlignment = Enum.VerticalAlignment.Center
 	local open = Window.button("Open", "Open crate", box, GREEN_TOP, GREEN_BOTTOM)
-	open.LayoutOrder = 3
+	open.LayoutOrder = 4
 	open.Activated:Connect(function()
 		if held <= 0 then
 			return
@@ -755,7 +793,7 @@ function CrateWindow.build(root: Instance): Frame
 	end)
 
 	local shop = frame("Shop", box)
-	shop.LayoutOrder = 4
+	shop.LayoutOrder = 5
 	shop.Size = UDim2.fromScale(1, 0)
 	shop.AutomaticSize = Enum.AutomaticSize.Y
 	shop.Visible = false
@@ -814,6 +852,7 @@ function CrateWindow.build(root: Instance): Frame
 		boxList = boxList,
 		gift = gift,
 		have = have,
+		luck = luck,
 		open = open,
 		shop = shop,
 		shopTitle = shopTitle,
@@ -829,6 +868,12 @@ function CrateWindow.build(root: Instance): Frame
 		:Connect(function()
 			if not LiveFlags.isOn(CrateViewRules.FLAG) then
 				window.layer.Visible = false
+			end
+		end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateViewRules.LUCK_FLAG)
+		:Connect(function()
+			if window.layer.Visible then
+				redraw()
 			end
 		end)
 	local camera = Workspace.CurrentCamera
