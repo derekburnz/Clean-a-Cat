@@ -2410,7 +2410,8 @@ local SCENES = {
 				station = { item = "ThirdTub", endsAt = os.time() + 130 },
 				room = { item = "VipRoom", endsAt = os.time() + 5400 },
 			}, 0)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 		end,
@@ -2419,7 +2420,8 @@ local SCENES = {
 		"PlayGiftsCard",
 		function()
 			allButtons(true)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 			UI.open("PlayGifts")
@@ -6274,6 +6276,59 @@ table.insert(SCENES, {
 		flag("tutorialTip", true)
 		UI.setTip({ step = 2, total = 3, say = "Carry him to the tub" })
 		UI.setFirstCalm(true)
+	end,
+})
+
+-- (eventGacha, issue 2194) the snow globe rolls: the card with its chances, the three rolls with Robux prices, x1 tapped
+-- once, sure in 7, shards and the featured items, and the last x10's results; then the full odds page.
+local function snowGlobe(odds)
+	flag("christmasEvent", true)
+	flag("eventGacha", true)
+	allButtons(true)
+	UI.setWashStage(nil)
+	local GachaViewRules = UIShim.require("ReplicatedStorage.Shared.GachaViewRules")
+	local raw = {}
+	for i, id in
+		{
+			"SantaHat",
+			"KnitScarf",
+			"Wreath",
+			"ElfHat",
+			"SantaHat",
+			"StringLights",
+			"LitTree",
+			"Wreath",
+			"Jingle",
+			"SnowyRoof",
+		}
+	do
+		table.insert(
+			raw,
+			{ id = id, new = i ~= 5 and i ~= 8, shards = if i == 5 or i == 8 then 10 else 0 }
+		)
+	end
+	UI.setGacha(true, {
+		bells = "1,240",
+		sure = GachaViewRules.sureText(7),
+		shards = "145",
+		rolls = GachaViewRules.rolls(500, { [1] = 49, [5] = 229, [10] = 449 }),
+		featured = GachaViewRules.featured({ "LitTree" }, 145),
+		results = GachaViewRules.results(raw),
+	})
+	UI.open("SnowGlobe")
+	local window = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GachaWindow")
+	window.showOdds(odds)
+end
+table.insert(SCENES, {
+	"SnowGlobe",
+	function()
+		snowGlobe(false)
+	end,
+})
+table.insert(SCENES, {
+	"SnowGlobeOdds",
+	function()
+		snowGlobe(true)
 	end,
 })
 

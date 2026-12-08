@@ -462,6 +462,11 @@ function UI.init()
 	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).onPress(function()
 		UI.open("EventBooth")
 	end)
+	-- (eventGacha, issue 2194) the snow globe rolls, opened only from the booth's Snow Globe button
+	windows.SnowGlobe = require(script:WaitForChild("GachaWindow")).build(root)
+	require(script:WaitForChild("EventBoothWindow")).onGlobe(function()
+		UI.open("SnowGlobe")
+	end)
 	SupplyWindow.onEmpty(function()
 		UI.toast("Out of stock", "warning") -- (supplyShop, issue 1884) Use pressed with none left
 	end)
@@ -633,6 +638,30 @@ end
 
 function UI.onBellPresent(fn: (id: string) -> ())
 	require(script:WaitForChild("EventBoothWindow")).onPresent(fn)
+end
+
+-- (eventGacha, issue 2194) The snow globe rolls: whether they are open (the switch, the event running and the server's
+-- state) and the window's state (a GachaWindow.State). The window closes by itself when they stop.
+function UI.setGacha(open: boolean, globe: any)
+	require(script:WaitForChild("EventBoothWindow")).setGacha(open)
+	require(script:WaitForChild("GachaWindow")).set(globe)
+	local frame = windows.SnowGlobe
+	if frame and frame.Visible and not open then
+		frame.Visible = false
+	end
+end
+
+-- (eventGacha) fn(size) on a confirmed bells roll, fn(size) on a Robux price, fn(id) on a confirmed shard buy.
+function UI.onGachaRoll(fn: (size: number) -> ())
+	require(script:WaitForChild("GachaWindow")).onRoll(fn)
+end
+
+function UI.onGachaRobux(fn: (size: number) -> ())
+	require(script:WaitForChild("GachaWindow")).onRobux(fn)
+end
+
+function UI.onGachaShardBuy(fn: (id: string) -> ())
+	require(script:WaitForChild("GachaWindow")).onShardBuy(fn)
 end
 
 -- (switch awayCoins, issue 1568) "+1,240 while away" under the coin pill, or nil; `seen` fades it out (0 to 1).

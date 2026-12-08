@@ -35,4 +35,3 @@ coinOffer        # the launch coin offer waits for its 10 Robux price to be set 
 townRing         # the town ring waits for Model-Agent's CleanACat_Area_TownRing (issue 2048) and a Studio look before dev players stand on it (issue 2047)
 christmasEvent   # Winter Bells waits until Review-QA passes its HUD and booth (issue 2051) and Jingle is a pet kind givePet takes
 eventGachaRobux  # Robux snow globe rolls (issue 2194) stay off until Review-QA passes the PolicyService gate and Derek says yes; the products are not made yet
-eventGacha       # snow globe rolls (issue 2194) wait for their window (the UI PR of issue 2194): on, they close the fixed price bell shop
