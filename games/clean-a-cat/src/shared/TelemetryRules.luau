@@ -341,9 +341,13 @@ TelemetryRules.STARTER_FLAG = "starterFunnel"
 TelemetryRules.STARTER_STEPS = table.freeze({
 	"ad_seen", -- 1 the pack's button showed (pack_offer_shown)
 	"pack_opened", -- 2 its window opened (shop_opened, pack_button)
-	"prompt_shown", -- 3 Roblox's purchase prompt opened (purchase_step prompt)
-	"bought", -- 4 the pack was granted (pack_bought)
+	"info_viewed", -- 3 (issue 2155) its window stayed open STARTER_INFO_SECONDS: the cards were read (client)
+	"prompt_shown", -- 4 Roblox's purchase prompt opened (purchase_step prompt)
+	"bought", -- 5 the pack was granted (pack_bought)
 })
+-- (issue 2155) Seconds the pack's window must stay open before the client reports starter_info. starter_v1 had not
+-- gone live when info_viewed went in at 3, so it keeps its name (dev rows from before have the old numbers).
+TelemetryRules.STARTER_INFO_SECONDS = 3
 TelemetryRules.RETURN = "return_v1"
 TelemetryRules.RETURN_FLAG = "returnFunnel"
 TelemetryRules.RETURN_STEPS = table.freeze({
@@ -355,8 +359,45 @@ TelemetryRules.RETURN_STEPS = table.freeze({
 })
 local returnDays: { [string]: number } = { day_2 = 1, day_3 = 2, day_7 = 6 }
 TelemetryRules.RETURN_DAYS = table.freeze(returnDays)
+
+-- (switches washFunnelV2 and returnFunnelV2, issue 2155) The second wash and return tabs: the same tries as wash_v1
+-- and return_v1 with the steps those could not see. wash_v1 and return_v1 stay as they are, so their data keeps.
+-- The server steps come from where SpaService and BuildService already check the step (Telemetry.hook); the client
+-- reports only foamed, rinsed and recap_closed, which are a look on its device. A customer's claws and perfume are left
+-- out: only some cats have them, and a step that most tries skip reads as a drop that is not one.
+TelemetryRules.WASH_V2 = "wash_v2"
+TelemetryRules.WASH_V2_FLAG = "washFunnelV2"
+TelemetryRules.WASH_V2_STEPS = table.freeze({
+	"picked", -- 1 a customer's cat taken from the counter (CarryCat arms)
+	"in_tub", -- 2 set down in the tub (CarryCat arms to nil)
+	"scrubbed", -- 3 the mud is off (server: SpaRules.scrubbed)
+	"foamed", -- 4 Foam up done (client: the lather bar full)
+	"rinsed", -- 5 the rinse done (client: the rinse bar full)
+	"brushed", -- 6 the brushing done (server: the stroke that fluffs)
+	"bow_tied", -- 7 a bow picked (server: SpaRules.pickBow)
+	"photo_taken", -- 8 the photo asked for (server: SpaRules.askPhoto)
+	"paid", -- 9 the wash paid (wash_done)
+	"recap_closed", -- 10 the recap card closed (client)
+})
+-- The first step a client report may follow: foamed and rinsed only after the server's scrub, recap_closed after pay.
+local washV2After: { [string]: string } =
+	{ foamed = "scrubbed", rinsed = "scrubbed", recap_closed = "paid" }
+TelemetryRules.WASH_V2_CLIENT_AFTER = table.freeze(washV2After)
+-- What the client may report for wash_v2 (ReportStep("wash_v2", detail)).
+TelemetryRules.WASH_V2_REPORTS = table.freeze({ "foamed", "rinsed", "recap_closed" })
+TelemetryRules.RETURN_V2 = "return_v2"
+TelemetryRules.RETURN_V2_FLAG = "returnFunnelV2"
+TelemetryRules.RETURN_V2_STEPS = table.freeze({
+	"first_session", -- 1 a brand new save loaded (only these saves are in it)
+	"day_2", -- 2 a session on the UTC day after the first join
+	"checkin_day_2", -- 3 the second check in day claimed
+	"build_collected", -- 4 a finished build collected on a later UTC day than the first join (BuildService's collect)
+	"day_3", -- 5 a session two UTC days after the first join
+	"day_7", -- 6 a session six UTC days after the first join (day 7 of play)
+})
+
 -- Steps only the client sees, for the funnel tabs (ReportStep with no detail).
-TelemetryRules.CLIENT_STEPS_TABS = table.freeze({ "wash_scrubbed" })
+TelemetryRules.CLIENT_STEPS_TABS = table.freeze({ "wash_scrubbed", "starter_info" })
 
 -- Whole UTC days from the first join to `now`: 1 is the day after.
 function TelemetryRules.dayOffset(createdAt: number, now: number): number
@@ -377,6 +418,20 @@ function TelemetryRules.tabEntered(
 	step: number
 ): boolean
 	return step == 1 or logged[`{funnel}:1`] == true
+end
+
+-- (issue 2155) The highest step of a once per save tab this save has logged (0 for none), of `count` steps.
+function TelemetryRules.lastLogged(
+	logged: { [string]: boolean },
+	funnel: string,
+	count: number
+): number
+	for step = count, 1, -1 do
+		if logged[`{funnel}:{step}`] == true then
+			return step
+		end
+	end
+	return 0
 end
 
 return TelemetryRules

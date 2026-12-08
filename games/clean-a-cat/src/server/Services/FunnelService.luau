@@ -25,6 +25,11 @@
 -- attribute, and the client adds wash_scrubbed and the Shop window reports (ReportStep "shop" with opened, tab or
 -- info). wash_v1 and shop_v1 give each try (a cat, a Shop visit) its own session id; starter_v1 and return_v1 log
 -- once per save. return_v1 follows brand new saves only.
+--
+-- (switches washFunnelV2 and returnFunnelV2, issue 2155) wash_v2 and return_v2, the same tries with the steps v1
+-- could not see: SpaService and BuildService call Telemetry.hook where they already check a step (scrubbed, brushed,
+-- bow_tied, photo_taken, build_collected) and the client reports foamed, rinsed and recap_closed (ReportStep "wash_v2")
+-- and starter_info (starter_v1's info_viewed). wash_v1 and return_v1 are left as they are.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -140,6 +145,44 @@ local function washStep(player: Player, name: string)
 	end
 end
 
+-- (washFunnelV2, issue 2155) A step of wash_v2: one try per customer cat, from picked to recap_closed. `fromClient` is
+-- a client report (foamed, rinsed, recap_closed): it logs only once the try reached the server step before it
+-- (TelemetryRules.WASH_V2_CLIENT_AFTER), so a made up report cannot start or skip ahead in a try.
+local washesV2: { [Player]: Try } = {}
+
+local function washV2Step(player: Player, name: string, fromClient: boolean)
+	if not LiveFlags.isOn(TelemetryRules.WASH_V2_FLAG) then
+		return
+	end
+	local save = DataService.get(player)
+	local steps = TelemetryRules.WASH_V2_STEPS
+	local step = table.find(steps, name)
+	if save == nil or step == nil or save.suds == SudsRules.BOX then
+		return -- the kitten's wash is in onboarding_v2
+	end
+	local attempt = washesV2[player]
+	if step == 1 then
+		attempt = newTry() -- a new cat: a try left open (no recap card) ends here
+		washesV2[player] = attempt
+	elseif attempt == nil then
+		return -- no cat picked with the switch on: no try to put the step in
+	end
+	if fromClient then
+		local after = table.find(steps, TelemetryRules.WASH_V2_CLIENT_AFTER[name] or "")
+		if after == nil or attempt.step < after then
+			return
+		end
+	end
+	local watch = watches[player]
+	advance(player, attempt, TelemetryRules.WASH_V2_FLAG, TelemetryRules.WASH_V2, steps, step, {
+		deviceOf(player),
+		if watch and watch.first then "first_session" else "later_session",
+	})
+	if step == #steps then
+		washesV2[player] = nil
+	end
+end
+
 -- A Shop report from the client ("opened", "tab" or "info"), or a purchase step; a visit starts at "opened".
 local function shopStep(player: Player, name: string)
 	if not LiveFlags.isOn(TelemetryRules.SHOP_FLAG) then
@@ -170,58 +213,101 @@ local function shopStep(player: Player, name: string)
 	end
 end
 
+-- starter_v1, once per save; (issue 2155) a step logs only if it is later than the last one this save logged, so
+-- info_viewed counts only between pack_opened and the prompt.
 local function starterStep(player: Player, name: string)
 	local step = table.find(TelemetryRules.STARTER_STEPS, name)
-	if step then
-		Telemetry.tabOnce(
-			player,
-			TelemetryRules.STARTER_FLAG,
-			TelemetryRules.STARTER,
-			TelemetryRules.STARTER_STEPS,
-			step,
-			{ deviceOf(player) }
-		)
-	end
-end
-
-local function returnStep(player: Player, name: string)
-	local step = table.find(TelemetryRules.RETURN_STEPS, name)
-	if step then
-		Telemetry.tabOnce(
-			player,
-			TelemetryRules.RETURN_FLAG,
-			TelemetryRules.RETURN,
-			TelemetryRules.RETURN_STEPS,
-			step,
-			{ deviceOf(player) }
-		)
-	end
-end
-
--- return_v1, once a tick: first_session for a new save, then the day steps for the UTC day it is.
-local function checkReturn(player: Player)
-	if not LiveFlags.isOn(TelemetryRules.RETURN_FLAG) then
+	local save = DataService.get(player)
+	if step == nil or save == nil then
 		return
 	end
+	local last = TelemetryRules.lastLogged(
+		save.funnel,
+		TelemetryRules.STARTER,
+		#TelemetryRules.STARTER_STEPS
+	)
+	if step > 1 and not TelemetryRules.later(last, step) then
+		return
+	end
+	Telemetry.tabOnce(
+		player,
+		TelemetryRules.STARTER_FLAG,
+		TelemetryRules.STARTER,
+		TelemetryRules.STARTER_STEPS,
+		step,
+		{ deviceOf(player) }
+	)
+end
+
+-- The return tabs: return_v1 (issue 2153) and return_v2 (issue 2155, adds build_collected). Each runs on its own
+-- switch and keeps its own steps in the save.
+type ReturnTab = { flag: string, funnel: string, steps: { string } }
+local RETURN_TABS: { ReturnTab } = {
+	{
+		flag = TelemetryRules.RETURN_FLAG,
+		funnel = TelemetryRules.RETURN,
+		steps = TelemetryRules.RETURN_STEPS,
+	},
+	{
+		flag = TelemetryRules.RETURN_V2_FLAG,
+		funnel = TelemetryRules.RETURN_V2,
+		steps = TelemetryRules.RETURN_V2_STEPS,
+	},
+}
+
+-- `name` in every return tab that has that step.
+local function returnStep(player: Player, name: string)
+	for _, tab in RETURN_TABS do
+		local step = table.find(tab.steps, name)
+		if step then
+			Telemetry.tabOnce(player, tab.flag, tab.funnel, tab.steps, step, { deviceOf(player) })
+		end
+	end
+end
+
+-- (returnFunnelV2) A finished build collected: a step of return_v2 only on a later UTC day than the first join, so it
+-- reads as "came back for the build", not the first session's short builds.
+local function onBuildCollected(player: Player)
+	local save = DataService.get(player)
+	if save ~= nil and TelemetryRules.dayOffset(save.createdAt, os.time()) >= 1 then
+		returnStep(player, "build_collected")
+	end
+end
+
+-- The return tabs, once a tick: first_session for a new save, then the day steps for the UTC day it is.
+local function checkReturn(player: Player)
 	local save = DataService.get(player)
 	if save == nil then
 		return
 	end
-	local joined = save.funnel[`{TelemetryRules.RETURN}:1`] == true
-	if not joined and not newSaves[player] then
-		return -- an older save is not in return_v1
-	end
 	if devices[player] == nil and Telemetry.sessionSeconds(player) < TelemetryRules.DEVICE_WAIT then
 		return -- field 1 is the device: wait for it
 	end
-	if not joined then
-		returnStep(player, "first_session")
-		return -- the day steps follow once step 1 is in the save
-	end
 	local offset = TelemetryRules.dayOffset(save.createdAt, os.time())
-	for name, days in TelemetryRules.RETURN_DAYS do
-		if offset == days then
-			returnStep(player, name)
+	for _, tab in RETURN_TABS do
+		if not LiveFlags.isOn(tab.flag) then
+			continue
+		end
+		local joined = save.funnel[`{tab.funnel}:1`] == true
+		if not joined then
+			if newSaves[player] then
+				-- the day steps follow once step 1 is in the save; an older save is not in the tab
+				Telemetry.tabOnce(player, tab.flag, tab.funnel, tab.steps, 1, { deviceOf(player) })
+			end
+			continue
+		end
+		for name, days in TelemetryRules.RETURN_DAYS do
+			local step = table.find(tab.steps, name)
+			if offset == days and step then
+				Telemetry.tabOnce(
+					player,
+					tab.flag,
+					tab.funnel,
+					tab.steps,
+					step,
+					{ deviceOf(player) }
+				)
+			end
 		end
 	end
 end
@@ -345,9 +431,11 @@ local function onCarry(player: Player)
 	if carry == CarryRules.ARMS then
 		stepV2(player, "customer_cat_taken")
 		washStep(player, "picked")
+		washV2Step(player, "picked", false)
 	elseif carry == nil and watch.carry == CarryRules.ARMS then
 		stepV2(player, "customer_cat_in_tub")
 		washStep(player, "in_tub")
+		washV2Step(player, "in_tub", false)
 	end
 	watch.carry = carry
 	local kind = player:GetAttribute(CarryRules.KIND_ATTRIBUTE)
@@ -416,6 +504,7 @@ local function onEvent(player: Player, name: string, value: number?, fields: { s
 	-- (issue 2153) the funnel tabs hear what the game already logs
 	if name == "wash_done" then
 		washStep(player, "paid")
+		washV2Step(player, "paid", false)
 	elseif name == "purchase_step" and fields and fields[2] ~= "cancelled" then
 		local key, what = fields[1], fields[2]
 		if key == StarterRules.PRODUCT then
@@ -571,12 +660,24 @@ local function onReportStep(player: Player, rawStep: unknown, rawDetail: unknown
 		end
 		return
 	end
+	if rawStep == TelemetryRules.WASH_V2 and rawDetail ~= nil then
+		-- (washFunnelV2, issue 2155) a wash step only the client sees: foamed, rinsed or recap_closed
+		local detail = Guard.oneOf(rawDetail, TelemetryRules.WASH_V2_REPORTS)
+		if detail then
+			washV2Step(player, detail, true)
+		end
+		return
+	end
 	if rawDetail ~= nil then
 		onSideEvent(player, rawStep, rawDetail)
 		return
 	end
 	if rawStep == "wash_scrubbed" then
 		washStep(player, "scrubbed") -- (washFunnel) the server's CatStage left dirty, as the client saw it
+		return
+	end
+	if rawStep == "starter_info" then
+		starterStep(player, "info_viewed") -- (starterFunnel, issue 2155) the pack's window stayed open
 		return
 	end
 	local stepV2Name = Guard.oneOf(rawStep, TelemetryRules.CLIENT_STEPS_V2)
@@ -604,6 +705,14 @@ function FunnelService.Init(_services: { [string]: any }) end
 function FunnelService.Start()
 	NetService.on("ReportStep", { perSecond = 2, burst = 4 }, onReportStep)
 	Telemetry.onEvent(onEvent)
+	Telemetry.onHook(function(player: Player, name: string)
+		-- (issue 2155) steps SpaService and BuildService check: scrubbed, brushed, bow_tied, photo_taken, build_collected
+		if name == "build_collected" then
+			onBuildCollected(player)
+		elseif watches[player] ~= nil then
+			washV2Step(player, name, false)
+		end
+	end)
 	Telemetry.onOnboarding(function(player: Player, stepName: string)
 		if watches[player] == nil then
 			return
@@ -688,6 +797,7 @@ function FunnelService.Start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		washes[player] = nil
+		washesV2[player] = nil
 		shops[player] = nil
 		newSaves[player] = nil
 		pending[player] = nil

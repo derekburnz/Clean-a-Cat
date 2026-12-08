@@ -12,7 +12,8 @@
 --   Telemetry.playtimeV2(player, session, 3, "phone", first)  (switch playtimeV2) a mark of PLAYTIME_V2_MARKS
 --   Telemetry.tabTry(player, flag, "wash_v1", steps, session, 2, { "phone" })  (issue 2153) a step of a funnel tab per try
 --   Telemetry.tabOnce(player, flag, "starter_v1", steps, 1, { "phone" })  (issue 2153) a step of a once per save tab
---   Telemetry.onEvent / onOnboarding / onEconomy(fn)  FunnelService and BadgeService hear what the game logs
+--   Telemetry.hook(player, "brushed")  (issue 2155) tells FunnelService a step happened; sends nothing itself
+--   Telemetry.onEvent / onOnboarding / onEconomy / onHook(fn)  FunnelService and BadgeService hear what the game logs
 --
 -- Every call is wrapped in pcall: analytics must never break gameplay. A wrong call (a bad name, a 4th field)
 -- warns in Studio and the log and is not sent. In Studio the last LOG_SIZE calls are kept in Telemetry.recent for QA.
@@ -352,6 +353,22 @@ local listeners: { Listener } = {}
 
 function Telemetry.onEvent(fn: Listener)
 	table.insert(listeners, fn)
+end
+
+-- (issue 2155) A funnel hook: a feature says a step happened where it already checks it (SpaService's scrub, brush,
+-- bow and photo; BuildService's collect) and FunnelService decides whether a tab logs it. Nothing is sent from here,
+-- so a hook costs nothing with every tab off. Each listener runs in its own thread.
+type HookListener = (player: Player, name: string) -> ()
+local hookListeners: { HookListener } = {}
+
+function Telemetry.onHook(fn: HookListener)
+	table.insert(hookListeners, fn)
+end
+
+function Telemetry.hook(player: Player, name: string)
+	for _, fn in hookListeners do
+		task.spawn(fn, player, name)
+	end
 end
 
 -- A custom event with a number value (a count, seconds, an amount) and up to 3 short fields.

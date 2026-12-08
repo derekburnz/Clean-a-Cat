@@ -236,5 +236,69 @@ return function()
 				)
 			end
 		)
+
+		it("names wash_v2 and return_v2 in order with valid, short names (issue 2155)", function()
+			for _, tab in
+				{
+					{ TelemetryRules.WASH_V2, TelemetryRules.WASH_V2_STEPS },
+					{ TelemetryRules.RETURN_V2, TelemetryRules.RETURN_V2_STEPS },
+				}
+			do
+				expect(TelemetryRules.validName(tab[1] :: string)).to.equal(true)
+				for _, name in tab[2] :: { string } do
+					expect(TelemetryRules.validName(name)).to.equal(true)
+				end
+			end
+			expect(TelemetryRules.WASH_V2).never.to.equal(TelemetryRules.WASH)
+			expect(TelemetryRules.RETURN_V2).never.to.equal(TelemetryRules.RETURN)
+			local wash = TelemetryRules.WASH_V2_STEPS
+			local function at(name: string): number
+				return table.find(wash, name) or 0
+			end
+			-- the server's steps in the order SpaService checks them, the client's between them
+			local order = {
+				"picked",
+				"in_tub",
+				"scrubbed",
+				"foamed",
+				"rinsed",
+				"brushed",
+				"bow_tied",
+				"photo_taken",
+				"paid",
+				"recap_closed",
+			}
+			for index, name in order do
+				expect(at(name)).to.equal(index)
+			end
+			for _, report in TelemetryRules.WASH_V2_REPORTS do
+				local after = TelemetryRules.WASH_V2_CLIENT_AFTER[report]
+				expect(after).to.be.ok()
+				expect(at(after) < at(report)).to.equal(true)
+			end
+			-- return_v2 is return_v1 with build_collected after the day 2 check in
+			local ret = TelemetryRules.RETURN_V2_STEPS
+			expect(#ret).to.equal(#TelemetryRules.RETURN_STEPS + 1)
+			expect(table.find(ret, "build_collected")).to.equal(4)
+			for name in TelemetryRules.RETURN_DAYS do
+				expect(table.find(ret, name)).to.be.a("number")
+			end
+			expect(table.find(TelemetryRules.STARTER_STEPS, "info_viewed")).to.equal(3)
+			expect(table.find(TelemetryRules.CLIENT_STEPS_TABS, "starter_info")).to.be.a("number")
+		end)
+
+		it("finds the last step a once per save tab logged", function()
+			expect(TelemetryRules.lastLogged({}, "starter_v1", 5)).to.equal(0)
+			expect(
+				TelemetryRules.lastLogged(
+					{ ["starter_v1:1"] = true, ["starter_v1:2"] = true },
+					"starter_v1",
+					5
+				)
+			).to.equal(2)
+			expect(TelemetryRules.lastLogged({ ["return_v1:4"] = true }, "starter_v1", 5)).to.equal(
+				0
+			)
+		end)
 	end)
 end

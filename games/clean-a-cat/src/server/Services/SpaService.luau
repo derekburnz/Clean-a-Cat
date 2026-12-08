@@ -1569,6 +1569,7 @@ local function onScrubbed(player: Player, rawId: unknown, rawSeq: unknown)
 		pickWorked(player, cat)
 		if SpaRules.scrubbed(cat) then
 			Telemetry.onboarding(player, "first_reveal")
+			Telemetry.hook(player, "scrubbed") -- (washFunnelV2, issue 2155)
 		end
 	end)
 end
@@ -1576,16 +1577,22 @@ end
 local function onBrushStroke(player: Player, rawId: unknown, rawSeq: unknown)
 	withCat(player, rawId, rawSeq, function(cat)
 		pickWorked(player, cat)
-		SpaRules.brushStroke(cat, os.clock())
+		local _, fluffed = SpaRules.brushStroke(cat, os.clock())
+		if fluffed then
+			Telemetry.hook(player, "brushed") -- (washFunnelV2, issue 2155)
+		end
 	end)
 end
 
 local function onPickBow(player: Player, rawId: unknown, rawSeq: unknown, rawBow: unknown)
 	local bow = Guard.oneOf(rawBow, SpaRules.BOWS)
 	withCat(player, rawId, rawSeq, function(cat)
-		if bow and SpaRules.pickBow(cat, bow) and cat.washFrom then
-			-- the bow ends the hand steps: the wash grade counts from the tub to here (tuning pay.starTimes)
-			cat.washSeconds = os.clock() - (cat.washFrom :: number)
+		if bow and SpaRules.pickBow(cat, bow) then
+			Telemetry.hook(player, "bow_tied") -- (washFunnelV2, issue 2155)
+			if cat.washFrom then
+				-- the bow ends the hand steps: the wash grade counts from the tub to here (tuning pay.starTimes)
+				cat.washSeconds = os.clock() - (cat.washFrom :: number)
+			end
 		end
 	end)
 end
@@ -1596,6 +1603,7 @@ local function onPhoto(player: Player, rawId: unknown, rawSeq: unknown)
 		if wait == nil then
 			return
 		end
+		Telemetry.hook(player, "photo_taken") -- (washFunnelV2, issue 2155)
 		-- An early photo is held, not refused: it pays once the visit is long enough.
 		if wait > 0 then
 			task.delay(wait, payPhoto, player, cat)
