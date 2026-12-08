@@ -21,6 +21,13 @@
 -- paw and digits, and the days left as a plain number beside a calendar (no clock). The paid track is shown once,
 -- quietly, under the free one; its button shows the real Robux price. Only the X closes the window, and it never
 -- opens by itself. UI never fires remotes: CatPassController sends the claims.
+--
+-- (christmasEvent, issue 2177; Derek's style reference ref-13-pass.png, style only) While the Winter Bells event runs
+-- (the switch on and the Workspace's ChristmasOn true) the same window wears a Christmas look: a night blue band
+-- titled Christmas Pass, a red panel, and on bigger screens a winter scene on top with the level in a gold badge,
+-- the days left and the next big reward. The level numbers run on one line between the free row (green, a gift) and
+-- the paid row (gold, a crown), and Claim all carries a red dot with how many rewards wait. Rewards, prices, odds
+-- and claims are untouched; the plain look comes back the moment the event ends.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -34,6 +41,8 @@ local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 -- (switch passLayout, issue 1983) Design's layout numbers: the Paid row, its gap, the picture and words split
 local CatPassLayout = require(script.Parent:WaitForChild("CatPassLayout"))
+-- (christmasEvent, issue 2177) the Christmas look's scene, labels and Claim all's count
+local CatPassXmas = require(script.Parent:WaitForChild("CatPassXmas"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -51,6 +60,11 @@ local PUT_TOP, PUT_BOTTOM = Color3.fromHex("8FD3FF"), Color3.fromHex("4DA8F0")
 local SHUT_FILL = Color3.fromHex("F3ECFB")
 local BAR_BACK, BAR_FILL = Color3.fromHex("E6D9F5"), Color3.fromHex("FFC94D")
 local NUM_REACHED, NUM_AHEAD = Color3.fromHex("FFE98F"), Color3.fromHex("ECE2FB")
+-- (christmasEvent) the Christmas look's track: the line under the level numbers, and a tile not reached yet
+local XMAS_RAIL = Color3.fromHex("7A1C24")
+local XMAS_AHEAD = Color3.fromHex("EEF4FF")
+local SCENE_MIN_H = 700 -- (christmasEvent) real px of screen height the winter scene needs: below it (a Fire 7) the
+-- window would shrink until a crate's chance badge is under the 44 px tap size
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen
 local MIN_TAP = 44 -- real px
@@ -78,6 +92,11 @@ local SIZES = {
 		buyW = 360,
 		claimW = 260,
 		buttonText = 24,
+		scene = 118, -- (christmasEvent) the winter scene's height; 0 hides it
+		badgeWord = 16,
+		badgeNum = 40,
+		bigW = 164,
+		dot = 36,
 	},
 	short = {
 		width = 900,
@@ -100,6 +119,11 @@ local SIZES = {
 		buyW = 236, -- on a short screen the two buttons sit in the head row, so the window needs no foot
 		claimW = 176,
 		buttonText = 20,
+		scene = 0, -- (christmasEvent) no scene on a short screen: the window must stay on a small phone
+		badgeWord = 14,
+		badgeNum = 30,
+		bigW = 120,
+		dot = 34,
 	},
 }
 type Sizes = typeof(SIZES.full)
@@ -129,9 +153,11 @@ type Parts = {
 	none: TextLabel,
 	wearTab: TextButton,
 	wearPic: Frame,
+	xmas: CatPassXmas.Parts,
 }
 
 local parts: Parts? = nil
+local festive = false -- (christmasEvent) the Christmas look is showing
 local state: CatPassRules.State? = nil
 local paidPrice: number? = nil
 local canSeeChances = false
@@ -251,6 +277,7 @@ local function drawCell(
 		elseif worn then WORN_FILL
 		elseif got then GOT_FILL
 		elseif shut then SHUT_FILL
+		elseif festive then XMAS_AHEAD
 		else Kit.WHITE
 	Kit.corner(card, UDim.new(0, 14))
 	local edge = Kit.stroke(card, if waits or worn then 4 else 3)
@@ -350,6 +377,33 @@ local function drawColumn(column: CatPassViewRules.Column, parent: Instance, s: 
 	n.Size = UDim2.fromScale(1, 1)
 	n.Text = tostring(column.level)
 
+	if festive then
+		-- (christmasEvent) the numbers on one line between the rows: free on top, the line, paid under it
+		local row = frame("NumberRow", holder)
+		row.LayoutOrder = 3
+		row.Size = UDim2.fromOffset(s.tileW, s.num)
+		local rail = frame("Rail", row) -- reaches the next column across the track's 10 px gap
+		rail.AnchorPoint = Vector2.new(0, 0.5)
+		rail.Position = UDim2.fromScale(0, 0.5)
+		rail.Size = UDim2.new(1, 12, 0, 6)
+		rail.BackgroundTransparency = 0
+		rail.BackgroundColor3 = if column.reached then Kit.GOLD else XMAS_RAIL
+		chip.Parent = row
+		chip.AnchorPoint = Vector2.new(0.5, 0.5)
+		chip.Position = UDim2.fromScale(0.5, 0.5)
+		chip.ZIndex = 2
+		n.ZIndex = 2
+		local edge = Kit.stroke(chip, 3)
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color = if column.reached then Kit.GOLD_INK else Kit.LINE_STRONG
+		local room = frame("Top", holder) -- the free row's outline clear of the track's top edge
+		room.LayoutOrder = 1
+		room.Size = UDim2.fromOffset(1, 2)
+		drawCell(column.free, CatPassRules.FREE, column.level, holder, 2, s)
+		drawCell(column.paid, CatPassRules.PAID, column.level, holder, 4, s)
+		return
+	end
+
 	drawCell(column.free, CatPassRules.FREE, column.level, holder, 2, s)
 	local spacer = if laidOut() then CatPassLayout.rowSpacer(s.gap - 4) else 0
 	if laidOut() then
@@ -415,6 +469,12 @@ local function redraw()
 		columns = CatPassViewRules.columns(now, LiveFlags.isOn)
 	end
 	local shown = now ~= nil and #columns > 0
+	-- (christmasEvent) the Christmas look while the event runs; the plain look otherwise
+	festive = shown
+		and CatPassViewRules.festive(
+			LiveFlags.isOn(CatPassViewRules.EVENT_FLAG),
+			Workspace:GetAttribute(CatPassViewRules.EVENT_ATTRIBUTE)
+		)
 	p.head.Visible = shown
 	p.middle.Visible = shown
 	p.none.Visible = not shown
@@ -422,6 +482,21 @@ local function redraw()
 	p.none.Size = UDim2.new(1, 0, 0, s.head * 2)
 	if now == nil or not shown then
 		p.foot.Visible = false
+		CatPassXmas.apply(p.xmas, false, {
+			scene = 0,
+			badgeWord = s.badgeWord,
+			badgeNum = s.badgeNum,
+			bigW = s.bigW,
+			dot = s.dot,
+			tileH = s.tileH,
+			labelText = s.numText,
+			level = 0,
+			days = "",
+			big = nil,
+			bigPicture = "",
+			wardrobe = false,
+			waiting = 0,
+		})
 		return
 	end
 
@@ -459,6 +534,15 @@ local function redraw()
 	p.paw.Size = UDim2.fromOffset(s.head, s.head)
 	p.level.TextSize = s.headText
 	p.level.Text = CatPassViewRules.levelText(now)
+	-- (christmasEvent) with the winter scene showing, the level is in its badge and the days in its pill
+	local camera = Workspace.CurrentCamera
+	local sceneFits = camera == nil or camera.ViewportSize.Y >= SCENE_MIN_H
+	local inScene = festive and s.scene > 0 and sceneFits
+	p.level.Visible = not inScene
+	p.calendar.Visible = not inScene
+	p.days.Visible = not inScene
+	p.level.TextColor3 = if festive then Kit.WHITE else Kit.INK
+	p.days.TextColor3 = if festive then Kit.WHITE else Kit.INK
 	p.calendar.Size = UDim2.fromOffset(s.head - 8, s.head - 8)
 	p.days.TextSize = s.headText - 2
 	p.days.Text = CatPassViewRules.daysText(now)
@@ -482,7 +566,7 @@ local function redraw()
 	local levelW, daysW = math.ceil(s.headText * 5.2), math.ceil(s.headText * 4.6)
 	p.level.Size = UDim2.fromOffset(levelW, s.head)
 	p.days.Size = UDim2.fromOffset(daysW, s.head)
-	local taken = levelW + (s.head - 8) + daysW + 3 * s.gap
+	local taken = if inScene then 0 else levelW + (s.head - 8) + daysW + 3 * s.gap
 	if not short then
 		taken += s.head + s.gap
 	end
@@ -499,14 +583,38 @@ local function redraw()
 	p.fill.Size = UDim2.fromScale(CatPassViewRules.fill(now), 1)
 	p.fill.Visible = CatPassViewRules.fill(now) > 0
 	p.points.TextSize = s.headText - 4
-	p.points.Text = CatPassViewRules.pointsText(now)
+	p.points.Text = if inScene
+		then CatPassViewRules.toNext(now) -- (christmasEvent) the short bar keeps the plain digits
+		else CatPassViewRules.pointsText(now)
+	local big = if festive then CatPassViewRules.nextBig(now, LiveFlags.isOn) else nil
+	CatPassXmas.apply(p.xmas, festive, {
+		scene = if inScene then s.scene else 0,
+		badgeWord = s.badgeWord,
+		badgeNum = s.badgeNum,
+		bigW = s.bigW,
+		dot = s.dot,
+		tileH = s.tileH,
+		labelText = s.numText,
+		level = now.level,
+		days = CatPassViewRules.daysText(now),
+		big = big,
+		bigPicture = if big
+			then CatPassLayout.picture(big.cell.icon, big.cell.wearKind, big.cell.crate, hasPicture)
+			else "",
+		wardrobe = wardrobe,
+		waiting = CatPassViewRules.waiting(columns),
+	})
 
 	-- the track
 	-- (passLayout) the rows stand ROW_GAP apart, not one list padding
-	local rowGap = if laidOut() and not wardrobe
-		then 2 * (s.gap - 4) + CatPassLayout.rowSpacer(s.gap - 4)
+	local rowGap = if festive and not wardrobe
+		then s.num + 2 * (s.gap - 4) -- (christmasEvent) the numbers' line sits between the rows
+		elseif laidOut() and not wardrobe then 2 * (s.gap - 4) + CatPassLayout.rowSpacer(
+			s.gap - 4
+		)
 		else s.gap - 4
-	local rows = s.num + 2 * s.tileH + (s.gap - 4) + rowGap
+	local top = if festive and not wardrobe then 2 + (s.gap - 4) else s.num + (s.gap - 4) -- above the free row
+	local rows = top + 2 * s.tileH + rowGap
 	local trackH = rows + 14 -- the scroll bar's room
 	p.middle.Size = UDim2.new(1, 0, 0, trackH)
 	p.labels.Size = UDim2.fromOffset(s.label, trackH)
@@ -514,8 +622,8 @@ local function redraw()
 		label.TextSize = s.numText
 		label.Size = UDim2.fromOffset(s.label, s.tileH)
 	end
-	p.freeLabel.Position = UDim2.fromOffset(0, s.num + s.gap - 4)
-	p.paidLabel.Position = UDim2.fromOffset(0, s.num + s.tileH + (s.gap - 4) + rowGap)
+	p.freeLabel.Position = UDim2.fromOffset(0, top)
+	p.paidLabel.Position = UDim2.fromOffset(0, top + s.tileH + rowGap)
 	p.track.Position = UDim2.fromOffset(s.label, 0)
 	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
 	local step = s.tileW + s.gap
@@ -735,6 +843,7 @@ function CatPassWindow.build(root: Instance): Frame
 		none = none,
 		wearTab = wearTab,
 		wearPic = wearPic,
+		xmas = CatPassXmas.build(window, { free = freeLabel, paid = paidLabel }, claimAll),
 	}
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassRules.FLAG)
 		:Connect(function()
@@ -742,6 +851,16 @@ function CatPassWindow.build(root: Instance): Frame
 				window.layer.Visible = false
 			end
 		end)
+	-- (christmasEvent) the look follows the event as it starts and ends, also while the window is open
+	local function eventChanged()
+		if window.layer.Visible then
+			redraw()
+		end
+	end
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassViewRules.EVENT_FLAG)
+		:Connect(eventChanged)
+	Workspace:GetAttributeChangedSignal(CatPassViewRules.EVENT_ATTRIBUTE):Connect(eventChanged)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
