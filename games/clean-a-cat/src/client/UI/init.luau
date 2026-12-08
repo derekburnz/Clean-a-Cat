@@ -1432,7 +1432,8 @@ function UI.open(name: string)
 		other.Visible = false
 	end
 	-- (indexTabs, issue 2189) the Index button opens the tabbed Index while its switch is on
-	if name == "CatIndex" and LiveFlags.isOn("indexTabs") and windows.IndexTabs ~= nil then
+	local tabbed: Frame? = windows.IndexTabs
+	if name == "CatIndex" and tabbed and LiveFlags.isOn("indexTabs") then
 		name = "IndexTabs"
 	end
 	local frame: Frame? = windows[name]

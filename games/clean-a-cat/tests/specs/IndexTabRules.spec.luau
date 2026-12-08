@@ -17,7 +17,14 @@ return function()
 				[rare[1]] = { washed = true, resident = false },
 				[rare[2]] = { washed = false, resident = true },
 			}
-			local page = IndexTabRules.catPage(entries, "Rare", { [rare[1]] = true }, roster, specials, false)
+			local page = IndexTabRules.catPage(
+				entries,
+				"Rare",
+				{ [rare[1]] = true },
+				roster,
+				specials,
+				false
+			)
 			expect(page.tab).to.equal(IndexTabRules.CATS)
 			expect(page.chip).to.equal("Rare")
 			expect(page.have).to.equal(2)
@@ -48,15 +55,19 @@ return function()
 			expect(item.isNew).to.equal(false)
 		end)
 
-		it("falls back to the first chip, and shows Special only with special visitors on", function()
-			local off = IndexTabRules.catPage({}, CatRules.SPECIAL, nil, roster, specials, false)
-			expect(off.chip).to.equal("Common")
-			local on = IndexTabRules.catPage({}, CatRules.SPECIAL, nil, roster, specials, true)
-			expect(on.chip).to.equal(CatRules.SPECIAL)
-			expect(#on.chips).to.equal(#CatRules.RARITIES + 1)
-			expect(#on.sections[1].items).to.equal(#specials)
-			expect(on.total).to.equal(off.total + #specials)
-		end)
+		it(
+			"falls back to the first chip, and shows Special only with special visitors on",
+			function()
+				local off =
+					IndexTabRules.catPage({}, CatRules.SPECIAL, nil, roster, specials, false)
+				expect(off.chip).to.equal("Common")
+				local on = IndexTabRules.catPage({}, CatRules.SPECIAL, nil, roster, specials, true)
+				expect(on.chip).to.equal(CatRules.SPECIAL)
+				expect(#on.chips).to.equal(#CatRules.RARITIES + 1)
+				expect(#on.sections[1].items).to.equal(#specials)
+				expect(on.total).to.equal(off.total + #specials)
+			end
+		)
 	end)
 
 	describe("IndexTabRules.catDetail", function()

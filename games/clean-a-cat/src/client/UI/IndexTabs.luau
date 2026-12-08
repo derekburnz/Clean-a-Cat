@@ -196,7 +196,14 @@ local function itemOf(shown: IndexTabRules.Page, id: string?): IndexTabRules.Ite
 end
 
 -- A tab: its name over its count. The tab shown is ink with white words.
-local function drawTab(name: string, have: number, total: number, order: number, s: Sizes, row: Frame)
+local function drawTab(
+	name: string,
+	have: number,
+	total: number,
+	order: number,
+	s: Sizes,
+	row: Frame
+)
 	local on = name == tab
 	local button = Instance.new("TextButton")
 	button.Name = name
@@ -227,7 +234,14 @@ local function drawTab(name: string, have: number, total: number, order: number,
 end
 
 -- A rarity chip: its name, its count and a bar. The chip shown has a white edge and a darker face.
-local function drawChip(chip: IndexTabRules.Chip, on: boolean, order: number, width: number, s: Sizes, row: Frame)
+local function drawChip(
+	chip: IndexTabRules.Chip,
+	on: boolean,
+	order: number,
+	width: number,
+	s: Sizes,
+	row: Frame
+)
 	local fill = Kit.RARITY[chip.key] or Kit.RARITY.Common
 	local button = Instance.new("TextButton")
 	button.Name = chip.key
@@ -264,7 +278,9 @@ local function drawChip(chip: IndexTabRules.Chip, on: boolean, order: number, wi
 	local bar = frame("Fill", track)
 	bar.BackgroundTransparency = 0
 	bar.BackgroundColor3 = Kit.WHITE
-	bar.Size = if share > 0 then UDim2.fromScale(math.max(share, 0.08), 1) else UDim2.fromScale(0, 1)
+	bar.Size = if share > 0
+		then UDim2.fromScale(math.max(share, 0.08), 1)
+		else UDim2.fromScale(0, 1)
 	Kit.corner(bar, UDim.new(0.5, 0))
 	button.Activated:Connect(function()
 		if chipPicked ~= chip.key then
@@ -276,7 +292,14 @@ local function drawChip(chip: IndexTabRules.Chip, on: boolean, order: number, wi
 end
 
 -- A milestone goal beside the tabs: the group, how far along and its reward, with Claim once reached.
-local function drawGoal(group: string, say: string, rows: { IndexMilestones.Row }, order: number, s: Sizes, room: number)
+local function drawGoal(
+	group: string,
+	say: string,
+	rows: { IndexMilestones.Row },
+	order: number,
+	s: Sizes,
+	room: number
+)
 	local p = parts
 	local banner = IndexMilestones.banner(rows, group)
 	if p == nil or banner == nil then
@@ -324,7 +347,13 @@ local function drawGoal(group: string, say: string, rows: { IndexMilestones.Row 
 	end
 end
 
-local function drawCard(item: IndexTabRules.Item, event: boolean, order: number, s: Sizes, grid: Frame)
+local function drawCard(
+	item: IndexTabRules.Item,
+	event: boolean,
+	order: number,
+	s: Sizes,
+	grid: Frame
+)
 	local on = item.id == picked
 	local button = Instance.new("TextButton")
 	button.Name = item.id
@@ -347,7 +376,8 @@ local function drawCard(item: IndexTabRules.Item, event: boolean, order: number,
 		mark.Size = UDim2.fromScale(1, 1)
 		mark.Text = "?"
 	end
-	local caption = words("Caption", button, if item.found then Kit.INK else UNKNOWN_MARK, s.cardText)
+	local caption =
+		words("Caption", button, if item.found then Kit.INK else UNKNOWN_MARK, s.cardText)
 	caption.AutomaticSize = Enum.AutomaticSize.None
 	caption.AnchorPoint = Vector2.new(0.5, 1)
 	caption.Position = UDim2.new(0.5, 0, 1, -4)
@@ -377,7 +407,12 @@ local function drawCard(item: IndexTabRules.Item, event: boolean, order: number,
 	end)
 end
 
-local function drawSection(section: IndexTabRules.Section, order: number, s: Sizes, scroll: ScrollingFrame)
+local function drawSection(
+	section: IndexTabRules.Section,
+	order: number,
+	s: Sizes,
+	scroll: ScrollingFrame
+)
 	local head = frame(`Section{order}`, scroll)
 	head.LayoutOrder = order * 2
 	head.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, s.section)
@@ -564,7 +599,13 @@ function IndexTabs.show(name: string, chip: string?, id: string?)
 end
 
 -- The side panel's lines: words in the panel's column, left aligned and wrapped.
-local function panelLine(name: string, parent: Instance, order: number, size: number, colour: Color3): TextLabel
+local function panelLine(
+	name: string,
+	parent: Instance,
+	order: number,
+	size: number,
+	colour: Color3
+): TextLabel
 	local label = words(name, parent, colour, size)
 	label.LayoutOrder = order
 	label.AutomaticSize = Enum.AutomaticSize.Y
