@@ -445,6 +445,63 @@ function UI.init()
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
 	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
+	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
+	-- Shop, the free cat in Claim, the advent calendar in Daily, the CatPass and Trophies in Quests while questPassAwards is off;
+	-- required here to spare a top level local
+	do
+		local WindowTabs = require(script:WaitForChild("WindowTabs"))
+		local GiftRules = require(Shared:WaitForChild("GiftRules"))
+		local function has(window: string): () -> boolean
+			return function()
+				local frame: Frame? = windows[window]
+				return frame ~= nil and SideButtons.allows(window)
+			end
+		end
+		local function always(): boolean
+			return true
+		end
+		WindowTabs.add("CatIndex", "CatIndex", "Index", always)
+		WindowTabs.add("CatIndex", "Pets", "Pets", has("Pets"))
+		WindowTabs.add("CatIndex", "Cosmetics", "Bow", has("Cosmetics"))
+		WindowTabs.add("Shop", "Shop", "Shop", always)
+		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", has("Supplies"))
+		WindowTabs.add("Quests", "Quests", "Quests", always)
+		-- (questPassAwards off) the CatPass and Trophies have no other way in once the tray is gone, so they are
+		-- Quests tabs until the Quests window's own Pass and Awards tabs take over
+		local function untabbed(window: string): () -> boolean
+			local shown = has(window)
+			return function()
+				return not LiveFlags.isOn("questPassAwards") and shown()
+			end
+		end
+		WindowTabs.add("Quests", "CatPass", "Paw", untabbed("CatPass"))
+		WindowTabs.add("Quests", "Achievements", "Crown", untabbed("Achievements"))
+		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
+		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()
+			local player = Players.LocalPlayer
+			return LiveFlags.isOn(GiftRules.FLAG)
+				and player:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true
+				and player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) ~= true
+		end)
+		WindowTabs.add("Checkin", "Checkin", "Calendar", always)
+		-- (advent) the calendar beside the daily check in while it runs; UI.setAdvent marks the card
+		WindowTabs.add("Checkin", "Advent", "BellsLitTree", function()
+			local frame: Frame? = windows.Advent
+			return frame ~= nil and frame:GetAttribute("Offered") == true
+		end)
+		WindowTabs.add("Settings", "Settings", "Settings", always)
+		WindowTabs.waitingFrom(SideButtons.waiting)
+		WindowTabs.build(function(window: string)
+			UI.open(window)
+		end)
+		UI.onOpened(function(name: string)
+			local frame = windows[name]
+			if frame then
+				-- (indexTabs) the tabbed Index stands in for the Cat Index, so it keeps the Cats group's tabs
+				WindowTabs.show(if name == "IndexTabs" then "CatIndex" else name, frame)
+			end
+		end)
+	end
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
@@ -654,6 +711,9 @@ function UI.setAdvent(shown: boolean, ready: boolean, card: any)
 	require(script:WaitForChild("EventBoothWindow")).setAdvent(shown, ready)
 	require(script:WaitForChild("AdventCard")).set(card)
 	local frame = windows.Advent
+	if frame then
+		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
+	end
 	if frame and frame.Visible and not shown then
 		frame.Visible = false
 	end
