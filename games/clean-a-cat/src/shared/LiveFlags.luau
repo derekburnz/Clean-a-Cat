@@ -576,6 +576,7 @@ LiveFlags.KEYS = {
 	"achievementTitles", -- (issue 2184, with achievements) achievement titles: tiers 3, 5 and 7 of each track unlock a title (18); each owned title gives +1% of a pet perk (faster wash, patience, rare cats or faster helpers, never coins), the worn one +3%, +5% or +8% instead, all inside PerkRules caps with pets and the Cat Index; the worn title shows on the spa sign; tap a title on the Trophies card to wear it (TitleRules, AchievementService, PetService.perks, UI/AchievementCard, SpaSignController); off by default
 	"goalPath", -- (issue 2182, Derek 2026-12-08: "make sure the goals actually follow the milestones that people would hit along the way") the Next goal follows GuideRules.PATH, the path a new player walks today, in place of STEPS: Wash a cat, Hire Jo, a play gift, Bubble Soap, the Second Tub, a check in gift, a special visitor, a crate, Give Jo a pet, the Waiting Chairs and Wood Counter, Wash 5, a dirty cat, an Index reward, Level up Jo, Spa Tier 2, the Third Tub, the Cat Hotel, Sam, a fuse, Wash 20, Spa Tier 3, the Fourth Tub, the Garden, then Wash N for ever; a save moves to the same or next step on the other list as the switch moves (GuideRules.follow, at kept as PATH_BASE + place, no new save field); server pays as before; first session; off by default
 	"collectionBonus", -- every cosmetic nobody pays Robux for (Winter Bells outfits and looks, CatPass free track outfits and looks) adds +0.4% rare cats, more at 3, 7 and 12 owned, inside the PerkRules caps; no item keeps its own buff (CollectionRules, PetService.perks, issue 2191)
+	"cosmeticsMenu", -- (with passWear) a small round Looks button opens a window of every pet outfit and spa look in two tabs, on, owned or locked with where it comes from, the collection bonus on top; a tap wears or takes off through the existing wear remote (UI/CosmeticsWindow, CosmeticsController, CosmeticsViewRules, issue 2195)
 	"spaHearts", -- (issue 2187, Derek 2026-12-08) a small wooden heart sign at each spa's gate, beside its name sign, shows a heart picture and the spa's heart count; another player taps it once to like that spa (one like per player per spa, never their own, checked on the server; a repeat tap shows the filled heart and does nothing); no reward and never sold; the count and liker keys live in the owner's save (spaHearts) and no names or ids go to clients (SpaHeartRules, SpaHeartService, SpaHeartController; remotes LikeSpa and SpaHeartLiked); server and client; off by default
 }
 
@@ -1124,6 +1125,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	achievementTitles = true,
 	goalPath = true,
 	collectionBonus = true,
+	cosmeticsMenu = true,
 	spaHearts = true,
 } :: { [string]: boolean }
 
