@@ -1,11 +1,10 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local TownStallRules = require(Shared.TownStallRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local CrateRules = require(Shared.CrateRules)
-	local BuildRules = require(Shared.BuildRules)
-	local SupplyRules = require(Shared.SupplyRules)
+	local TownStallRules = require(game:GetService("ReplicatedStorage").Shared.TownStallRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
+	local BuildRules = require(game:GetService("ReplicatedStorage").Shared.BuildRules)
+	local SupplyRules = require(game:GetService("ReplicatedStorage").Shared.SupplyRules)
 
 	local function all(_key: string): boolean
 		return true

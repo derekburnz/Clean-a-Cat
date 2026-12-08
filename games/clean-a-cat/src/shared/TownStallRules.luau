@@ -149,12 +149,16 @@ function TownStallRules.offer(window: number, slot: string, isOn: (string) -> bo
 			return nil
 		end
 		local pet = petFor(window)
-		local rarity = if pet then CrateRules.rarityOf(pet) else nil
-		local price = if rarity then TownStallRules.PET_PRICES[rarity] else nil
-		if pet == nil or rarity == nil or price == nil then
+		if pet == nil then
 			return nil
 		end
-		return { slot = slot, id = pet, price = price, rarity = rarity }
+		local rarity: string? = CrateRules.rarityOf(pet)
+		local price: number? = if rarity then TownStallRules.PET_PRICES[rarity] else nil
+		if rarity == nil or price == nil then
+			return nil
+		end
+		local offer: Offer = { slot = slot, id = pet, price = price, rarity = rarity }
+		return offer
 	elseif slot == TownStallRules.SUPPLY then
 		if not isOn(SupplyRules.FLAG) then
 			return nil
