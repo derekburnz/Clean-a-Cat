@@ -90,7 +90,13 @@ local function tapSize(size: number): number
 end
 
 -- A picture on a soft round tile of the tab's colour.
-local function tile(parent: Instance, name: string, size: number, accent: Color3, faded: boolean?): Frame
+local function tile(
+	parent: Instance,
+	name: string,
+	size: number,
+	accent: Color3,
+	faded: boolean?
+): Frame
 	local pic = frame("Pic", parent)
 	pic.Size = UDim2.fromOffset(size, size)
 	pic.BackgroundTransparency = 0
@@ -104,7 +110,13 @@ local function tile(parent: Instance, name: string, size: number, accent: Color3
 	return pic
 end
 
-local function bar(parent: Instance, order: number, height: number, fill: number, colour: Color3): Frame
+local function bar(
+	parent: Instance,
+	order: number,
+	height: number,
+	fill: number,
+	colour: Color3
+): Frame
 	local track = frame("Bar", parent)
 	track.LayoutOrder = order
 	track.Size = UDim2.new(1, 0, 0, height)
@@ -210,11 +222,21 @@ local function drawTrack(track: QuestTabsViewRules.Track, parent: Instance, orde
 	if track.ready then
 		local size = tapSize(MIN_TAP)
 		claimW = 112 + inset
-		local claim = button("Claim", row, 112, size, GO_FILL, "Gift", QuestTabsViewRules.CLAIM, s.say, function()
-			for _, fn in claimListeners do
-				task.spawn(fn, track.id)
+		local claim = button(
+			"Claim",
+			row,
+			112,
+			size,
+			GO_FILL,
+			"Gift",
+			QuestTabsViewRules.CLAIM,
+			s.say,
+			function()
+				for _, fn in claimListeners do
+					task.spawn(fn, track.id)
+				end
 			end
-		end)
+		)
 		claim.AnchorPoint = Vector2.new(1, 0.5)
 		claim.Position = UDim2.new(1, -inset, 0.5, 0)
 	end
@@ -257,7 +279,8 @@ local function drawTrack(track: QuestTabsViewRules.Track, parent: Instance, orde
 	end
 
 	-- the bar with the count on it
-	local progress = bar(mid, 2, math.max(s.bar, s.count + 2), QuestTabsViewRules.fill(track), GO_FILL)
+	local progress =
+		bar(mid, 2, math.max(s.bar, s.count + 2), QuestTabsViewRules.fill(track), GO_FILL)
 	local n = words("Count", progress, s.count)
 	n.Size = UDim2.fromScale(1, 1)
 	n.TextXAlignment = Enum.TextXAlignment.Center
@@ -305,11 +328,21 @@ local function drawTitle(title: QuestTabsViewRules.Title, parent: Instance, orde
 		Icons.draw("Check", tick)
 	elseif title.owned then
 		local size = tapSize(MIN_TAP)
-		button("Wear", right, rightW, size, Kit.GOLD, "Crown", QuestTabsViewRules.WEAR, s.say, function()
-			for _, fn in wearListeners do
-				task.spawn(fn, title.id)
+		button(
+			"Wear",
+			right,
+			rightW,
+			size,
+			Kit.GOLD,
+			"Crown",
+			QuestTabsViewRules.WEAR,
+			s.say,
+			function()
+				for _, fn in wearListeners do
+					task.spawn(fn, title.id)
+				end
 			end
-		end)
+		)
 	end
 
 	local left = inset + picSize + 12
@@ -363,7 +396,13 @@ local function nextH(s: Sizes): number
 end
 
 -- One reward picture of the next level, with a crown (paid row) or lock (paid row not bought) in its corner.
-local function rewardTile(parent: Instance, order: number, cell: CatPassViewRules.Cell, size: number, paid: boolean)
+local function rewardTile(
+	parent: Instance,
+	order: number,
+	cell: CatPassViewRules.Cell,
+	size: number,
+	paid: boolean
+)
 	local box = frame(if paid then "Paid" else "Free", parent)
 	box.LayoutOrder = order
 	box.Size = UDim2.fromOffset(size, size)
@@ -455,11 +494,21 @@ local function drawPass(holder: Instance, s: Sizes)
 	go.LayoutOrder = 3
 	local high = tapSize(MIN_TAP + 12)
 	go.Size = UDim2.new(1, 0, 0, high + 6)
-	local open = button("OpenPass", go, 220, high, GO_FILL, "Paw", QuestTabsViewRules.OPEN_PASS, s.say + 2, function()
-		for _, fn in openPassListeners do
-			task.spawn(fn)
+	local open = button(
+		"OpenPass",
+		go,
+		220,
+		high,
+		GO_FILL,
+		"Paw",
+		QuestTabsViewRules.OPEN_PASS,
+		s.say + 2,
+		function()
+			for _, fn in openPassListeners do
+				task.spawn(fn)
+			end
 		end
-	end)
+	)
 	open.AnchorPoint = Vector2.new(0.5, 0)
 	open.Position = UDim2.new(0.5, 0, 0, 3)
 	open:SetAttribute("Hint", "Open the CatPass")

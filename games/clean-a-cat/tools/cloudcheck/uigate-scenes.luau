@@ -2410,7 +2410,8 @@ local SCENES = {
 				station = { item = "ThirdTub", endsAt = os.time() + 130 },
 				room = { item = "VipRoom", endsAt = os.time() + 5400 },
 			}, 0)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 		end,
@@ -2419,7 +2420,8 @@ local SCENES = {
 		"PlayGiftsCard",
 		function()
 			allButtons(true)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 			UI.open("PlayGifts")
@@ -5537,14 +5539,68 @@ end
 -- two rewards waiting. Each tab, then the Pass tab alone (no tracks sent yet).
 local QUEST_AWARDS = {
 	tracks = {
-		{ id = "wash", name = "Cat Washer", icon = "Paw", count = 12, target = 50, stars = 1, tiers = 4, reward = "200 coins", title = "Rookie Washer" },
-		{ id = "fiveStar", name = "Perfectionist", icon = "Star", count = 10, target = 10, stars = 0, tiers = 4, reward = "100 coins", ready = true },
-		{ id = "bows", name = "Bow Master", icon = "Bow", count = 3, target = 10, stars = 0, tiers = 4, reward = "100 coins" },
-		{ id = "coins", name = "Big Earner", icon = "Coins", count = 25000, target = 100000, stars = 2, tiers = 5, reward = "Crate", title = "Rich Spa" },
-		{ id = "pets", name = "Pet Finder", icon = "Gift", count = 40, target = 40, stars = 4, tiers = 4 },
+		{
+			id = "wash",
+			name = "Cat Washer",
+			icon = "Paw",
+			count = 12,
+			target = 50,
+			stars = 1,
+			tiers = 4,
+			reward = "200 coins",
+			title = "Rookie Washer",
+		},
+		{
+			id = "fiveStar",
+			name = "Perfectionist",
+			icon = "Star",
+			count = 10,
+			target = 10,
+			stars = 0,
+			tiers = 4,
+			reward = "100 coins",
+			ready = true,
+		},
+		{
+			id = "bows",
+			name = "Bow Master",
+			icon = "Bow",
+			count = 3,
+			target = 10,
+			stars = 0,
+			tiers = 4,
+			reward = "100 coins",
+		},
+		{
+			id = "coins",
+			name = "Big Earner",
+			icon = "Coins",
+			count = 25000,
+			target = 100000,
+			stars = 2,
+			tiers = 5,
+			reward = "Crate",
+			title = "Rich Spa",
+		},
+		{
+			id = "pets",
+			name = "Pet Finder",
+			icon = "Gift",
+			count = 40,
+			target = 40,
+			stars = 4,
+			tiers = 4,
+		},
 	},
 	titles = {
-		{ id = "rookie", name = "Rookie Washer", icon = "Paw", owned = true, worn = true, bonus = "Faster scrub" },
+		{
+			id = "rookie",
+			name = "Rookie Washer",
+			icon = "Paw",
+			owned = true,
+			worn = true,
+			bonus = "Faster scrub",
+		},
 		{ id = "petPal", name = "Pet Pal", icon = "Gift", owned = true, bonus = "More pet luck" },
 		{ id = "pro", name = "Pro Washer", icon = "Paw", owned = false, from = "Cat Washer" },
 		{ id = "rich", name = "Rich Spa", icon = "Coins", owned = false, from = "Big Earner" },

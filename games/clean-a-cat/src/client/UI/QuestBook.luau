@@ -727,10 +727,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	)
 	-- (dailyThree, issue 1580, Derek 2026-12-03: the weekly crate at the top of the menu) the crate card sits over the
 	-- cards on both tabs and never scrolls away, so the week's prize is the first thing in the window
-	local crateTop = #weekly > 0
-		and LiveFlags.isOn(CRATE_TOP_FLAG)
-		and not banner
-		and not crateRow
+	local crateTop = #weekly > 0 and LiveFlags.isOn(CRATE_TOP_FLAG) and not banner and not crateRow
 	local topCrate: Sizes = s
 	if short then
 		topCrate = table.clone(s)
@@ -766,14 +763,11 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
 	local contentH = if other
 		then QuestTabs.height(tab, s)
-		else shown * rowH
-			+ (if tab == "week"
-					and not crateTop
-					and not banner
-				then (if short then s.crateH - 6 else s.crateH) + s.rowGap
-				else 0)
-			+ math.max(shown - 1, 0) * s.rowGap
-			+ 6
+		else shown * rowH + (if tab == "week"
+				and not crateTop
+				and not banner
+			then (if short then s.crateH - 6 else s.crateH) + s.rowGap
+			else 0) + math.max(shown - 1, 0) * s.rowGap + 6
 	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(contentH, room)))
 	cards.CanvasSize = UDim2.fromOffset(0, contentH)
 	cards.ScrollingEnabled = contentH > room

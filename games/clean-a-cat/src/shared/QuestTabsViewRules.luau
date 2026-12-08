@@ -57,7 +57,12 @@ export type Awards = {
 
 -- The tabs in order: Today, This week (when there are weekly quests), then with the switch Awards (when the server
 -- sent any track) and Pass (while a season runs).
-function QuestTabsViewRules.tabs(on: boolean, weekly: boolean, awards: boolean, pass: boolean): { Tab }
+function QuestTabsViewRules.tabs(
+	on: boolean,
+	weekly: boolean,
+	awards: boolean,
+	pass: boolean
+): { Tab }
 	local out: { Tab } = { "today" }
 	if weekly then
 		table.insert(out, "week")
@@ -212,7 +217,10 @@ export type PassCard = {
 }
 
 -- The Pass tab's card from the CatPass state.
-function QuestTabsViewRules.passCard(state: CatPassRules.State, isOn: ((string) -> boolean)?): PassCard
+function QuestTabsViewRules.passCard(
+	state: CatPassRules.State,
+	isOn: ((string) -> boolean)?
+): PassCard
 	local columns = CatPassViewRules.columns(state, isOn)
 	local nextLevel = if state.level < CatPassRules.LEVELS then state.level + 1 else nil
 	local column = if nextLevel then columns[nextLevel] else nil

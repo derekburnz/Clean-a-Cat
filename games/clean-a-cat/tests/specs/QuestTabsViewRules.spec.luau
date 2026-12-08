@@ -40,15 +40,45 @@ return function()
 		it("keeps good tracks and titles and drops bad ones", function()
 			local awards = QuestTabsViewRules.clean({
 				tracks = {
-					{ id = "wash", name = "Cat Washer", icon = "Paw", count = 12, target = 50, stars = 1, tiers = 4, reward = "200 coins", title = "Rookie Washer" },
+					{
+						id = "wash",
+						name = "Cat Washer",
+						icon = "Paw",
+						count = 12,
+						target = 50,
+						stars = 1,
+						tiers = 4,
+						reward = "200 coins",
+						title = "Rookie Washer",
+					},
 					{ id = "bad", name = "No tiers", count = 1, target = 2, stars = 0, tiers = 0 },
 					{ name = "No id", tiers = 3 },
 					"not a table",
-					{ id = "huge", name = "Huge", count = -5, target = 0, stars = 99, tiers = 40, ready = true },
+					{
+						id = "huge",
+						name = "Huge",
+						count = -5,
+						target = 0,
+						stars = 99,
+						tiers = 40,
+						ready = true,
+					},
 				},
 				titles = {
-					{ id = "rookie", name = "Rookie Washer", owned = true, worn = true, bonus = "+5% tips" },
-					{ id = "pro", name = "Pro Washer", owned = false, worn = true, from = "Cat Washer" },
+					{
+						id = "rookie",
+						name = "Rookie Washer",
+						owned = true,
+						worn = true,
+						bonus = "+5% tips",
+					},
+					{
+						id = "pro",
+						name = "Pro Washer",
+						owned = false,
+						worn = true,
+						from = "Cat Washer",
+					},
 					{ id = 7, name = "Bad" },
 				},
 			})
@@ -97,13 +127,17 @@ return function()
 
 		it("says the next star's reward and title", function()
 			local t = track({})
-			expect(QuestTabsViewRules.nextLine(t)).to.equal('Next star: 200 coins + title "Rookie Washer"')
+			expect(QuestTabsViewRules.nextLine(t)).to.equal(
+				'Next star: 200 coins + title "Rookie Washer"'
+			)
 			expect(QuestTabsViewRules.countText(t)).to.equal("12 / 50")
 			expect(QuestTabsViewRules.fill(t)).to.be.near(12 / 50)
 		end)
 
 		it("leaves out what the next star does not give", function()
-			expect(QuestTabsViewRules.nextLine(track({ title = false }))).to.equal("Next star: 200 coins")
+			expect(QuestTabsViewRules.nextLine(track({ title = false }))).to.equal(
+				"Next star: 200 coins"
+			)
 		end)
 
 		it("fills the bar while a star waits and when every star is won", function()
@@ -116,17 +150,32 @@ return function()
 		end)
 
 		it("counts the stars waiting", function()
-			local awards = { tracks = { track({ ready = true }), track({}), track({ ready = true }) }, titles = {} }
+			local awards = {
+				tracks = { track({ ready = true }), track({}), track({ ready = true }) },
+				titles = {},
+			}
 			expect(QuestTabsViewRules.waiting(awards)).to.equal(2)
 		end)
 	end)
 
 	describe("titles", function()
 		it("says the bonus when owned and the track when not", function()
-			local owned: QuestTabsViewRules.Title =
-				{ id = "a", name = "A", icon = "Paw", owned = true, worn = false, bonus = "+5% tips" }
-			local shut: QuestTabsViewRules.Title =
-				{ id = "b", name = "B", icon = "Paw", owned = false, worn = false, from = "Cat Washer" }
+			local owned: QuestTabsViewRules.Title = {
+				id = "a",
+				name = "A",
+				icon = "Paw",
+				owned = true,
+				worn = false,
+				bonus = "+5% tips",
+			}
+			local shut: QuestTabsViewRules.Title = {
+				id = "b",
+				name = "B",
+				icon = "Paw",
+				owned = false,
+				worn = false,
+				from = "Cat Washer",
+			}
 			expect(QuestTabsViewRules.titleLine(owned)).to.equal("+5% tips")
 			expect(QuestTabsViewRules.titleLine(shut)).to.equal("From Cat Washer")
 			shut.from = nil
