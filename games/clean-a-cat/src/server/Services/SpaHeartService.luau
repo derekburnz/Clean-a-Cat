@@ -237,8 +237,10 @@ local function onLike(player: Player, rawSlot: unknown)
 end
 
 local function watch(player: Player)
-	if watched[player] == nil then
-		watched[player] = player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(refreshSoon)
+	local existing: RBXScriptConnection? = watched[player]
+	if existing == nil then
+		watched[player] =
+			player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(refreshSoon)
 	end
 	refreshSoon()
 end
@@ -247,12 +249,13 @@ function SpaHeartService.Init(_services: { [string]: any }) end
 
 function SpaHeartService.Start()
 	NetService.on(SpaHeartRules.REMOTE, { perSecond = 1, burst = 2 }, onLike)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaHeartRules.FLAG):Connect(function()
-		for player in sentLiked do
-			sentLiked[player] = nil
-		end
-		refreshSoon()
-	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaHeartRules.FLAG)
+		:Connect(function()
+			for player in sentLiked do
+				sentLiked[player] = nil
+			end
+			refreshSoon()
+		end)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(refreshSoon)
 	DataService.onLoaded:Connect(function(_player: Player, _save: SaveSchema.Save)
 		refreshSoon()
