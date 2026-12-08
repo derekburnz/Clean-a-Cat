@@ -6,7 +6,7 @@
 #
 # Once a day it also looks for claims that went quiet (issue 1540): a claimed issue with no open pull request and
 # nothing new for a day gets one comment asking the holder to say they are still on it or to let it go
-# (claim.sh --quiet --apply). It only comments. It never takes a claim away, and it leaves `needs-owner` issues alone.
+# (claim.sh --quiet --apply). It only comments. It never takes a claim away, and it leaves `on-hold` issues alone.
 name: claims
 
 on:
