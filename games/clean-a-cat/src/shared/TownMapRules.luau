@@ -10,6 +10,7 @@ local TownMapRules = {}
 
 TownMapRules.FLAG = "townMap"
 TownMapRules.REMOTE = "TownTravel"
+TownMapRules.WINDOW = "TownMap" -- the map card (UI/TownMapCard) and its Map button in the side column
 TownMapRules.COOLDOWN = 2 -- seconds between trips
 TownMapRules.HOME = "Home"
 TownMapRules.SPA_PREFIX = "Spa"
@@ -61,6 +62,53 @@ function TownMapRules.allowed(
 		return false
 	end
 	return last == nil or now - last >= TownMapRules.COOLDOWN
+end
+
+-- The map card (UI/TownMapCard, TownMapController). The picture CleanACat_UI_Town_Map is MAP_PIXELS across, north
+-- up, centred on the fountain, PIXELS_PER_STUD to the stud (Model-Agent's numbers). The card shows only the middle of
+-- it, VIEW_RADIUS studs round the fountain, so the ring fills the card on a phone.
+TownMapRules.MAP_PIXELS = 1024
+TownMapRules.PIXELS_PER_STUD = 2.18
+TownMapRules.VIEW_RADIUS = 200
+-- The spa roofs sit on the ring (SpaLayout.RING_RADIUS). The station pins stand on the square's edge in the world,
+-- but on the card they sit PIN_RADIUS out, in each gap between two spas: at the real 60 studs six 44 px pins would
+-- overlap on a phone. At 87 studs every pin is at least 86 studs from every other pin and roof, a fifth of the card.
+TownMapRules.PIN_RADIUS = 87
+-- A player within this many studs of their own plot's box counts as home; past it the Home button shows.
+TownMapRules.HOME_MARGIN = 6
+
+-- The part of the picture the card shows: (offset, size) in picture pixels, the same on both axes.
+function TownMapRules.viewRect(): (number, number)
+	local size = 2 * TownMapRules.VIEW_RADIUS * TownMapRules.PIXELS_PER_STUD
+	return (TownMapRules.MAP_PIXELS - size) / 2, size
+end
+
+-- Where `x`, `z` studs from the fountain falls on the card's map, as a share of its width and height (0 to 1).
+function TownMapRules.mapPoint(x: number, z: number): (number, number)
+	local across = 2 * TownMapRules.VIEW_RADIUS
+	return 0.5 + x / across, 0.5 + z / across
+end
+
+-- Spa `slot`'s bearing on the ring, as SpaLayout.slotPose turns it: slot 1 south (+Z), then clockwise from above.
+function TownMapRules.spaAngle(slot: number): number
+	return -(slot - 1) * math.pi / 3
+end
+
+-- Station `index` (of STATIONS)'s bearing: in the gap after spa `index`, so Leaderboards stands between spas 1 and 2.
+function TownMapRules.stationAngle(index: number): number
+	return -(index - 0.5) * math.pi / 3
+end
+
+-- The point `radius` studs from the fountain at bearing `angle`, as (x, z).
+function TownMapRules.ringPoint(angle: number, radius: number): (number, number)
+	return math.sin(angle) * radius, math.cos(angle) * radius
+end
+
+-- Whether a point `offset` from the middle of the player's own plot box (in the box's own axes) is away from home:
+-- outside the box of `size` grown by HOME_MARGIN on each side. Height is not counted.
+function TownMapRules.away(offset: Vector3, size: Vector3): boolean
+	local margin = TownMapRules.HOME_MARGIN
+	return math.abs(offset.X) > size.X / 2 + margin or math.abs(offset.Z) > size.Z / 2 + margin
 end
 
 return table.freeze(TownMapRules)

@@ -57,6 +57,16 @@ Icons.IMAGES = {
 	Build = "rbxassetid://84861881998122",
 	-- the HUD buttons' own pictures (Model-Agent, PR 706, group uploads 2026-11-26)
 	Quests = "rbxassetid://80864490324180", -- a clipboard with a tick
+	-- (townMap, issue 2047) the town map card: Model-Agent's top down town picture (1024 px, north up) and the six
+	-- station pins, group uploads 2026-12-08 (shared folder Review-QA-Agent/upload-ids-2026-12-08b.txt)
+	TownMap = "rbxassetid://129763686996195",
+	TownPinLeaderboards = "rbxassetid://107863234098176",
+	TownPinStall = "rbxassetid://138250872035665",
+	TownPinEventBooth = "rbxassetid://83199591920928",
+	TownPinCodes = "rbxassetid://92742697052212",
+	TownPinBoard = "rbxassetid://101551842850931",
+	TownPinGift = "rbxassetid://129309061364667",
+	Home = "", -- the Home button's house: no render yet, so its stand-in draws
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
@@ -551,6 +561,15 @@ local STAND_INS: { [string]: StandIn } = {
 	ShopBowSatin = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopBowGolden = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Build = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (townMap) the map button and the trips, until their own pictures land
+	TownMap = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Home = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinLeaderboards = { glyph = "🏆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinStall = { glyph = "🛒", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinEventBooth = { glyph = "🎪", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinCodes = { glyph = "🎟️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinBoard = { glyph = "📋", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownPinGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Hotel = { glyph = "🛏️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Cat Hotel's card (1051)
 }
 Icons.STAND_INS = STAND_INS
