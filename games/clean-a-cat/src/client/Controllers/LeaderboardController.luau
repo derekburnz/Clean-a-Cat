@@ -19,8 +19,8 @@ local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local Client = script.Parent.Parent
-local UI = require(Client:WaitForChild("UI"))
 local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local UI = require(Client:WaitForChild("UI"))
 
 local LeaderboardController = {}
 

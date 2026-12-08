@@ -125,28 +125,35 @@ return function()
 			expect(leaders["33"]).to.equal(nil)
 		end)
 
-		it("draws empty boards from a bad attribute and keeps names, scores and clean ids", function()
-			local empty = LeaderboardRules.decodeTops("nope")
-			for _, board in LeaderboardRules.BOARDS do
-				expect(#empty[board.key].all).to.equal(0)
-				expect(#empty[board.key].week).to.equal(0)
+		it(
+			"draws empty boards from a bad attribute and keeps names, scores and clean ids",
+			function()
+				local empty = LeaderboardRules.decodeTops("nope")
+				for _, board in LeaderboardRules.BOARDS do
+					expect(#empty[board.key].all).to.equal(0)
+					expect(#empty[board.key].week).to.equal(0)
+				end
+				local rows = {}
+				for i = 1, 14 do
+					rows[i] = { name = `N{i}`, score = 20 - i, userId = 123 }
+				end
+				local tops = LeaderboardRules.decodeTops({
+					Washers = { all = rows, week = { { name = 5, score = 1 } } },
+				})
+				expect(#tops.Washers.all).to.equal(LeaderboardRules.SHOWN)
+				expect(tops.Washers.all[1].name).to.equal("N1")
+				expect(tops.Washers.all[1].userId).to.equal(123)
+				expect(
+					LeaderboardRules.decodeTops({
+						Washers = { all = { { name = "A", score = 1, userId = -4 } } },
+					}).Washers.all[1].userId
+				).to.equal(nil)
+				expect(#tops.Washers.week).to.equal(0)
+				local places =
+					LeaderboardRules.decodePlaces({ Washers = { all = { place = 0, score = 4 } } })
+				expect(places.Washers.all.place).to.equal(nil)
+				expect(places.Washers.all.score).to.equal(4)
 			end
-			local rows = {}
-			for i = 1, 14 do
-				rows[i] = { name = `N{i}`, score = 20 - i, userId = 123 }
-			end
-			local tops = LeaderboardRules.decodeTops({
-				Washers = { all = rows, week = { { name = 5, score = 1 } } },
-			})
-			expect(#tops.Washers.all).to.equal(LeaderboardRules.SHOWN)
-			expect(tops.Washers.all[1].name).to.equal("N1")
-			expect(tops.Washers.all[1].userId).to.equal(123)
-			expect(LeaderboardRules.decodeTops({ Washers = { all = { { name = "A", score = 1, userId = -4 } } } }).Washers.all[1].userId).to.equal(nil)
-			expect(#tops.Washers.week).to.equal(0)
-			local places =
-				LeaderboardRules.decodePlaces({ Washers = { all = { place = 0, score = 4 } } })
-			expect(places.Washers.all.place).to.equal(nil)
-			expect(places.Washers.all.score).to.equal(4)
-		end)
+		)
 	end)
 end
