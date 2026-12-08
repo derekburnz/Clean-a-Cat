@@ -54,4 +54,26 @@ return function()
 			expect(S.blurLow > 0 and S.blurLow <= S.blur).to.equal(true)
 		end)
 	end)
+
+	describe("fill light (issue 2063)", function()
+		it("lights the whole cat in the tub but stops before the room's back wall", function()
+			local F = WashCamera.FILL
+			local old = WashCamera.SHOT
+			local oldDistance = math.sqrt(old.ahead ^ 2 + (old.up - old.lookUp) ^ 2)
+			-- the far side of a cat framed from the farthest shot is still lit
+			expect(F.range > math.max(oldDistance, WashCamera.sceneDistanceFor(3.6)) + 2).to.equal(true)
+			-- the back wall stands 13 studs behind the tub (WashScreenRules.HALF), the camera 6 or more in front
+			expect(F.range < 13 + 6).to.equal(true)
+		end)
+
+		it("is soft and warm, and fades with the ease", function()
+			local F = WashCamera.FILL
+			expect(F.brightness > 0 and F.brightness <= 2.5).to.equal(true)
+			expect(F.color.R >= F.color.G and F.color.G >= F.color.B).to.equal(true)
+			expect(WashCamera.fillBrightness(0)).to.equal(0)
+			expect(math.abs(WashCamera.fillBrightness(1) - F.brightness) < 1e-9).to.equal(true)
+			expect(WashCamera.fillBrightness(2)).to.equal(WashCamera.fillBrightness(1))
+			expect(WashCamera.fillBrightness(-1)).to.equal(0)
+		end)
+	end)
 end
