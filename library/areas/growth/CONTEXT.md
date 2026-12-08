@@ -40,6 +40,7 @@ Every percentage has its player count and says when too few to trust; official s
 - Ads Manager, prices and store settings are view only. Nothing posted or uploaded without Derek's say. Never "free" in store text or ads, no countdown pressure, no promise the first minutes do not show.
 - No A/B or split tests (Derek, 2026-12-02). Never dispatch publish, restart or upload workflows; read-only workflows are fine.
 - Our own store page media: Derek uploads, after he has watched or seen it.
+- Every Roblox event we create has its own event picture, never the default (Derek, 2026-12-08): `playbooks/store-copy-and-event-cards.md`, Event cards.
 
 ## Known traps
 - **Analytics lag** about a day, acquisition more. Lead with first-session drops, funnel steps and D1 in the first week. Dashboard day labels can be UTC or shifted: check before comparing.
