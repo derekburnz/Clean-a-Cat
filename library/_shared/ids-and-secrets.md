@@ -26,7 +26,7 @@ Names and places only. A value is never written in a file, in memory or in chat.
 | `AUTO_PUBLISH` | `true` once wanted | every passing merge to main publishes itself to new servers |
 | `ROBLOX_GROUP_ID` | the group id, when a group owns the game | `upload-asset` makes the group the owner of each upload |
 | `ROBLOX_OWNER_USER_ID` | the owner's Roblox user id, when no group owns the game | `upload-asset` makes that user the owner |
-| `UPLOAD_GATE_BRANCH`, `UPLOAD_GATE_AUTOMERGE` | Review-QA's branch; `false` turns it off | an image gate PR that only adds lines to `.github/upload-allow.txt` merges by itself on green checks (PR 2013) |
+| `UPLOAD_GATE_PREFIX` (default `claude/`), `UPLOAD_GATE_AUTOMERGE` | branch prefix of gate PRs (title must start `Upload gate:`); `false` turns it off. `UPLOAD_GATE_BRANCH` is no longer read (issue 2089) | an image gate PR that only adds lines to `.github/upload-allow.txt` merges by itself on green checks (PR 2013) |
 | `SHOW_NOTES` | only while the repo is private | the feedback workflow prints player notes in Actions only then (PR 2067) |
 | `AUTO_RESTART` | leave unset | set to `true`, every automatic publish also restarts servers, which disconnects players |
 

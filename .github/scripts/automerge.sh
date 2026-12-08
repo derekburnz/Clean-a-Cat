@@ -11,8 +11,11 @@
 # Upload gate (the owner, 2026-12-07: "yes ship it"): a pull request with no `automerge` label merges the same way,
 # with nobody pressing anything, when it is an upload gate pull request. That means all of these hold:
 #   - it comes from a branch of this repo (never a fork) and was opened by the repo's owner account;
-#   - that branch is the one UPLOAD_GATE_BRANCH names: Review-QA's, the thread that looks at every picture before
-#     it adds a line, so no other thread's edit of the list merges by itself (automerge.yml holds the name);
+#   - its branch starts with UPLOAD_GATE_PREFIX (a Claude session branch, "claude/") and its title starts with
+#     "Upload gate:", the title only Review-QA uses, the thread that looks at every picture before it adds a line.
+#     Until 2026-12-08 one exact branch name counted, but Review-QA is replaced daily with a new branch each time,
+#     so every new thread's gate pull requests waited for a hand merge (issue 2089). A branch name never proved
+#     which thread wrote it anyway: every thread pushes as the owner's account;
 #   - it changes one file only, .github/upload-allow.txt, and only adds lines to it (no line is removed or changed);
 #   - every line of that file at its newest commit is a comment or "sha256, two spaces, a path under assets/";
 #   - no added sha256 is on .github/upload-blocked.txt as main has it.
@@ -39,7 +42,7 @@ if [ -z "$PR" ]; then
 	fi
 fi
 
-pr=$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,baseRefName,headRefName,headRefOid,mergeable,labels,author,isCrossRepository)
+pr=$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,baseRefName,headRefName,headRefOid,mergeable,labels,author,isCrossRepository,title)
 has_label() { jq -e --arg l "$1" 'any(.labels[]; .name == $l)' <<<"$pr" >/dev/null; }
 
 ALLOW=.github/upload-allow.txt
@@ -58,9 +61,10 @@ upload_gate() {
 	[ "$(jq -r .isCrossRepository <<<"$pr")" = false ] || no "it comes from a fork." || return 1
 	[ "$(jq -r .author.login <<<"$pr")" = "${GITHUB_REPOSITORY_OWNER:?}" ] ||
 		no "it was not opened by $GITHUB_REPOSITORY_OWNER." || return 1
-	[ -n "${UPLOAD_GATE_BRANCH:-}" ] || no "no upload gate branch is named (UPLOAD_GATE_BRANCH)." || return 1
-	[ "$(jq -r .headRefName <<<"$pr")" = "$UPLOAD_GATE_BRANCH" ] ||
-		no "its branch is not the upload gate branch $UPLOAD_GATE_BRANCH." || return 1
+	[ -n "${UPLOAD_GATE_PREFIX:-}" ] || no "no upload gate branch prefix is set (UPLOAD_GATE_PREFIX)." || return 1
+	[[ "$(jq -r .headRefName <<<"$pr")" == "$UPLOAD_GATE_PREFIX"* ]] ||
+		no "its branch does not start with $UPLOAD_GATE_PREFIX." || return 1
+	[[ "$(jq -r .title <<<"$pr")" == "Upload gate:"* ]] || no "its title does not start with \"Upload gate:\"." || return 1
 
 	local files
 	files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100")

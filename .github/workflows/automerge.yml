@@ -5,9 +5,10 @@
 #
 # Upload gate pull requests need no label (the owner, 2026-12-07): one that only adds lines to
 # .github/upload-allow.txt, from a branch of this repo, merges by itself once its checks pass. The repo variable
-# UPLOAD_GATE_AUTOMERGE set to "false" turns that off. The same script holds the rules. Only Review-QA's branch
-# counts (the thread that looks at each picture first): the repo variable UPLOAD_GATE_BRANCH names it, else the
-# name built in below.
+# UPLOAD_GATE_AUTOMERGE set to "false" turns that off. The same script holds the rules. Only Review-QA's gate pull
+# requests count (the thread that looks at each picture first): a Claude session branch (the repo variable
+# UPLOAD_GATE_PREFIX, else "claude/") and a title starting "Upload gate:". The old UPLOAD_GATE_BRANCH variable named
+# one exact branch and is no longer read (issue 2089): Review-QA gets a new branch at every daily reset.
 name: automerge
 
 on:
@@ -48,4 +49,4 @@ jobs:
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH }}
           UPLOAD_GATE_AUTOMERGE: ${{ vars.UPLOAD_GATE_AUTOMERGE }}
-          UPLOAD_GATE_BRANCH: ${{ vars.UPLOAD_GATE_BRANCH || 'claude/project-thread-b1pvnn' }}
+          UPLOAD_GATE_PREFIX: ${{ vars.UPLOAD_GATE_PREFIX || 'claude/' }}

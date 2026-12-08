@@ -44,7 +44,7 @@ X=$(printf '9%.0s' {1..64})
 fresh() {
 	rm -rf "$M"
 	mkdir "$M"
-	echo '{"state":"OPEN","isDraft":false,"baseRefName":"main","headRefName":"gate","headRefOid":"abc","mergeable":"MERGEABLE","labels":[],"author":{"login":"o"},"isCrossRepository":false}' >"$M/pr.json"
+	echo '{"state":"OPEN","isDraft":false,"baseRefName":"main","headRefName":"claude/qa-thread","headRefOid":"abc","mergeable":"MERGEABLE","labels":[],"author":{"login":"o"},"isCrossRepository":false,"title":"Upload gate: two pictures from PR 5"}' >"$M/pr.json"
 	echo '[{"filename":".github/upload-allow.txt","status":"modified","deletions":0}]' >"$M/files.json"
 	printf '# head\n%s  assets/a/one.png\n' "$A" >"$M/allow-main.txt"
 	printf '# head\n%s  assets/a/one.png\n%s  assets/a/two.png\n' "$A" "$B" >"$M/allow-head.txt"
@@ -63,7 +63,7 @@ expect() {
 	local want=$1 name=$2 got=no out
 	tried=$((tried + 1))
 	out=$(MOCK="$M" PATH="$WORK/bin:$PATH" GITHUB_REPOSITORY=o/r GITHUB_REPOSITORY_OWNER=o HEAD_BRANCH=gate \
-		GH_TOKEN=x UPLOAD_GATE_AUTOMERGE="${GATE_VAR:-}" UPLOAD_GATE_BRANCH="${GATE_BRANCH-gate}" \
+		GH_TOKEN=x UPLOAD_GATE_AUTOMERGE="${GATE_VAR:-}" UPLOAD_GATE_PREFIX="${GATE_PREFIX-claude/}" \
 		AUTO_PUBLISH=true bash "$SCRIPT" 2>&1) || {
 		echo "automerge-test: \"$name\" ended with an error: $out" >&2
 		wrong=$((wrong + 1))
@@ -100,10 +100,19 @@ fresh
 sed -i 's/"login":"o"/"login":"someone-else"/' "$M/pr.json"
 expect no "opened by another account"
 fresh
-sed -i 's/"headRefName":"gate"/"headRefName":"another-thread"/' "$M/pr.json"
-expect no "from another branch than the upload gate branch"
+sed -i 's#"headRefName":"claude/qa-thread"#"headRefName":"gameplay/1234-fix"#' "$M/pr.json"
+expect no "from a branch that is not a Claude session branch"
 fresh
-GATE_BRANCH="" expect no "no upload gate branch named"
+sed -i 's#"headRefName":"claude/qa-thread"#"headRefName":"claude/project-thread-new"#' "$M/pr.json"
+expect yes "from the next day's Review-QA branch"
+fresh
+sed -i 's/"title":"Upload gate: two pictures from PR 5"/"title":"Add two pictures"/' "$M/pr.json"
+expect no "a title that does not start with Upload gate:"
+fresh
+sed -i 's/"title":"Upload gate: two pictures from PR 5"/"title":"Fix: Upload gate: x"/' "$M/pr.json"
+expect no "Upload gate: not at the start of the title"
+fresh
+GATE_PREFIX="" expect no "no branch prefix set"
 fresh
 echo '[{"filename":".github/upload-allow.txt","status":"modified","deletions":0},{"filename":"x.luau","status":"modified","deletions":0}]' >"$M/files.json"
 expect no "a second file changed"
