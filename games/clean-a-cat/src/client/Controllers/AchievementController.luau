@@ -17,7 +17,6 @@ local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local AchievementCard = require(UIFolder:WaitForChild("AchievementCard"))
 local SideButtons = require(UIFolder:WaitForChild("HUD"):WaitForChild("SideButtons"))
 
-
 local AchievementController = {}
 
 local player = Players.LocalPlayer

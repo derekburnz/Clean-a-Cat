@@ -15,7 +15,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local AchievementRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AchievementRules"))
+local AchievementRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AchievementRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -34,8 +35,28 @@ local READY_EDGE, READY_FILL = Color3.fromHex("E8A21A"), Color3.fromHex("FFF4CC"
 local TILE_FILL = Color3.fromHex("FFFFFF")
 
 local SIZES = {
-	full = { width = 800, band = 72, title = 38, badge = 96, pad = 18, gap = 12, tileH = 108, icon = 72, n = 20 },
-	short = { width = 700, band = 56, title = 32, badge = 80, pad = 12, gap = 8, tileH = 92, icon = 60, n = 19 },
+	full = {
+		width = 800,
+		band = 72,
+		title = 38,
+		badge = 96,
+		pad = 18,
+		gap = 12,
+		tileH = 108,
+		icon = 72,
+		n = 20,
+	},
+	short = {
+		width = 700,
+		band = 56,
+		title = 32,
+		badge = 80,
+		pad = 12,
+		gap = 8,
+		tileH = 92,
+		icon = 60,
+		n = 19,
+	},
 }
 type Sizes = typeof(SIZES.full)
 
@@ -178,9 +199,10 @@ local function drawTile(row: AchievementRules.Row, order: number, s: Sizes, pare
 	local digits = words("Digits", bar, s.n)
 	digits.Size = UDim2.fromScale(1, 1)
 	digits.ZIndex = 2
-	digits.Text = `{AchievementRules.short(math.min(row.count, row.target))} / {AchievementRules.short(
-		row.target
-	)}`
+	digits.Text =
+		`{AchievementRules.short(math.min(row.count, row.target))} / {AchievementRules.short(
+			row.target
+		)}`
 end
 
 local function draw(p: Parts)
@@ -192,7 +214,8 @@ local function draw(p: Parts)
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	local pad = UDim.new(0, s.pad)
-	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom = pad, pad, pad, pad
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		pad, pad, pad, pad
 	for _, child in p.grid:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()

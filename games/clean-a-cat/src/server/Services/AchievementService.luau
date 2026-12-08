@@ -52,14 +52,15 @@ local function recordOf(save: SaveSchema.Save): (AchievementRules.Record, () -> 
 		raw.tiers = {}
 	end
 	local record = AchievementRules.clean(raw)
-	return record, function()
-		for key, count in record.counts do
-			raw.counts[key] = count
+	return record,
+		function()
+			for key, count in record.counts do
+				raw.counts[key] = count
+			end
+			for key, tier in record.tiers do
+				raw.tiers[key] = tier
+			end
 		end
-		for key, tier in record.tiers do
-			raw.tiers[key] = tier
-		end
-	end
 end
 
 local function isOpen(player: Player): boolean
@@ -75,7 +76,11 @@ local function send(player: Player, record: AchievementRules.Record)
 	if player:GetAttribute(AchievementRules.WAITING_ATTRIBUTE) ~= shown then
 		player:SetAttribute(AchievementRules.WAITING_ATTRIBUTE, shown)
 	end
-	NetService.fire(player, AchievementRules.STATE_REMOTE, AchievementRules.rows(record, LiveFlags.isOn))
+	NetService.fire(
+		player,
+		AchievementRules.STATE_REMOTE,
+		AchievementRules.rows(record, LiveFlags.isOn)
+	)
 end
 
 -- Whether the player's card is open, keeping AchievementsOpen up to date (nil while closed or the switch is off).

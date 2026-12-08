@@ -35,7 +35,13 @@ export type Track = {
 	flag: string?, -- a switch the counted thing needs; off, the track is not shown and not counted
 }
 
-local function track(key: string, icon: string, text: string, targets: { number }, flag: string?): Track
+local function track(
+	key: string,
+	icon: string,
+	text: string,
+	targets: { number },
+	flag: string?
+): Track
 	return table.freeze({
 		key = key,
 		icon = icon,
@@ -100,7 +106,8 @@ export type Reward = { coins: number, crate: string? }
 
 -- What claiming tier `tier` gives.
 function AchievementRules.reward(tier: number): Reward
-	local coins = math.min(math.max(1, tier) * AchievementRules.COINS_STEP, AchievementRules.COINS_MAX)
+	local coins =
+		math.min(math.max(1, tier) * AchievementRules.COINS_STEP, AchievementRules.COINS_MAX)
 	local crate = if tier % AchievementRules.CRATE_EVERY == 0 then AchievementRules.CRATE else nil
 	return { coins = coins, crate = crate }
 end
@@ -272,10 +279,14 @@ function AchievementRules.short(n: number): string
 		return tostring(n)
 	elseif n < 1e6 then
 		local k = n / 1000
-		return if k < 10 and n % 1000 ~= 0 then string.format("%.1fk", math.floor(k * 10) / 10) else `{math.floor(k)}k`
+		return if k < 10 and n % 1000 ~= 0
+			then string.format("%.1fk", math.floor(k * 10) / 10)
+			else `{math.floor(k)}k`
 	end
 	local m = n / 1e6
-	return if m < 10 and n % 1e6 ~= 0 then string.format("%.1fM", math.floor(m * 10) / 10) else `{math.floor(m)}M`
+	return if m < 10 and n % 1e6 ~= 0
+		then string.format("%.1fM", math.floor(m * 10) / 10)
+		else `{math.floor(m)}M`
 end
 
 return table.freeze(AchievementRules)

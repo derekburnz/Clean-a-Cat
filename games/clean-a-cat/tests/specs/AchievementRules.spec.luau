@@ -99,7 +99,10 @@ return function()
 		end)
 
 		it("marks a finished track done with a full bar", function()
-			local record = AchievementRules.clean({ counts = {}, tiers = { wash = AchievementRules.MAX_TIER } })
+			local record = AchievementRules.clean({
+				counts = {},
+				tiers = { wash = AchievementRules.MAX_TIER },
+			})
 			for _, row in AchievementRules.rows(record, allOn) do
 				if row.key == "wash" then
 					expect(row.done).to.equal(true)
@@ -112,7 +115,15 @@ return function()
 	describe("AchievementRules view", function()
 		it("keeps only known rows from the client's copy", function()
 			local rows = AchievementRules.cleanRows({
-				{ key = "wash", tier = 2, count = 40, target = 50, from = 25, ready = false, coins = 300 },
+				{
+					key = "wash",
+					tier = 2,
+					count = 40,
+					target = 50,
+					from = 25,
+					ready = false,
+					coins = 300,
+				},
 				{ key = "hack", tier = 1 },
 				"junk",
 			})
