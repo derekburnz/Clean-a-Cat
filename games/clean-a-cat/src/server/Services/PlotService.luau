@@ -272,7 +272,7 @@ local function refreshWinter()
 			)
 			return
 		end
-		local winter = (asset :: Model):Clone()
+		local winter = (asset :: Model):Clone() :: Model
 		winter.Name = SpaLayout.WINTER_NAME
 		winter.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 		winter:PivotTo(CFrame.new(SpaLayout.RING_CENTRE))
