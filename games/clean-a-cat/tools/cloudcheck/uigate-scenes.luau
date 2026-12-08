@@ -497,7 +497,13 @@ local SCENES = {
 		"SettingsChanged",
 		function()
 			flag("settingsCard", true)
-			UI.showSettings({ music = 0.2, sounds = 0.85, lessShake = true, lessSparkle = false })
+			UI.showSettings({
+				music = 0.2,
+				sounds = 0.85,
+				lessShake = true,
+				lessSparkle = false,
+				hudSize = "normal",
+			})
 			UI.open("Settings")
 		end,
 	},
@@ -2300,6 +2306,53 @@ local SCENES = {
 			side.setOffered("PlayGifts", true)
 			side.setAlert("PlayGifts", true)
 			side.setNote("Checkin", "Day 3")
+		end,
+	},
+	-- (hudSize, issue 2216) the quick menu at Small and Large: Small never under the 44 px tap, Large still above the
+	-- thumbstick on a short screen. SettingsHudSize: the Settings card with the HUD size row, Large picked.
+	{
+		"HudQuickSmall",
+		function()
+			allButtons(true)
+			flag("hudQuick", true)
+			flag("hudSize", true)
+			flag("playGifts", true)
+			local side =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+			side.setOffered("PlayGifts", true)
+			side.setAlert("PlayGifts", true)
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HudSize").set("small")
+		end,
+	},
+	{
+		"HudQuickLarge",
+		function()
+			allButtons(true)
+			flag("hudQuick", true)
+			flag("hudSize", true)
+			flag("playGifts", true)
+			local side =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+			side.setOffered("PlayGifts", true)
+			side.setAlert("PlayGifts", true)
+			side.setNote("Checkin", "Day 3")
+			UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HudSize").set("large")
+		end,
+	},
+	{
+		"SettingsHudSize",
+		function()
+			flag("settingsCard", true)
+			flag("hudQuick", true)
+			flag("hudSize", true)
+			UI.showSettings({
+				music = 1,
+				sounds = 1,
+				lessShake = false,
+				lessSparkle = false,
+				hudSize = "large",
+			})
+			UI.open("Settings")
 		end,
 	},
 	{
@@ -6940,7 +6993,8 @@ function Scenes.close()
 	UI.clearPointer()
 	UI.setQueue({}, "", {})
 	UI.showIndexDetail(nil)
-	UI.showSettings({ music = 1, sounds = 1, lessShake = false, lessSparkle = false })
+	UI.showSettings({ music = 1, sounds = 1, lessShake = false, lessSparkle = false, hudSize = "normal" })
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HudSize").set("normal")
 	flag("storeTabs", false)
 	flag("codes", false)
 	flag("helperLooks", false)

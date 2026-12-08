@@ -586,6 +586,7 @@ LiveFlags.KEYS = {
 	"toolLocks", -- (issue 2212) the Upgrades tab of the Build window also lists every bow tier after the next one, dark with a lock, the picture of the bow bought before it, its tier number and what it pays; no button, tiers still go in order (BuildViewRules.upgrades, UI/BuildWindow); client only; off by default
 	"buildPieces", -- (issue 2213) with spaTiers, the next spa tier's pieces are numbered: each piece's row wears its number on its picture, and the waiting tier up's row shows every piece as a number and a picture, ticked once built; no Robux skip (BuildViewRules.numberPieces, UI/BuildWindow); client only; off by default
 	"questPassAwards", -- (with questTabs; issue 2215) the Quests window gets two more tabs after Today and This week: Awards (each achievement track with its picture, stars, bar and next reward, a Claim while a star waits, and the titles the tracks give under a Titles head with Wear) while the achievements controller sends tracks, and Pass (the CatPass level, bar, days left, the next level's two rewards and one Open button that opens the CatPass window, with a red dot while rewards wait) while a season runs; the Trophies button leaves the HUD and its "!" moves to Quests (AchievementController feeds the tab the same rows and titles and sends the same claim and wear remotes); the weekly crate stays the This week card (crateRow) as the row has no room for the banner (UI/QuestBook, UI/QuestTabs, QuestTabsViewRules); client only; off by default
+	"hudSize", -- (with hudQuick; issue 2216) a HUD size row on the Settings card: three picture buttons (the Shop picture small, middling and big) for Small, Normal and Large; the pick scales the quick menu's pictures, words and gaps (0.85, 1, 1.2), never under the 44 px tap; kept on the device for the session like the other settings (SettingsRules.hudSize, UI/HudSize, UI/Settings, UI/HUD/SideButtons); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1143,6 +1144,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	toolLocks = true,
 	buildPieces = true,
 	questPassAwards = true,
+	hudSize = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
