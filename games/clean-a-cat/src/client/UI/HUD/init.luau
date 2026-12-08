@@ -345,7 +345,11 @@ local function redraw()
 	p.friends.Visible = home.friends and not away
 	p.friendText.Text = friendText or ""
 	p.friendText.TextSize = FRIEND_TEXT
-	p.friendText.TextColor3 = if awayLine then Kit.GAIN_STRONG else Kit.INK
+	-- (hudPolish) no white chip behind the picture and "+10%": white words with an ink outline, as the coins.
+	-- Each property is set once, to its final value: redraw runs often, and a value set and then set again in the same
+	-- call flickers between the two (the UI gate's jitter at phonecomfort on main, 2026-12-08).
+	local bareChip = polish and awayLine == nil
+	p.friendText.TextColor3 = if awayLine then Kit.GAIN_STRONG elseif bareChip then Kit.WHITE else Kit.INK
 	p.friendText.TextTransparency = fade
 	p.friendJar.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
 	-- (hudPolish) the friends picture always leads the short "+20%", so the chip reads from the picture
@@ -354,15 +358,8 @@ local function redraw()
 	-- a real 44 px tall tap area however small the chip is drawn
 	p.friendTap.Size = UDim2.new(1, 48, 0, math.max(FRIEND_TEXT + 14, math.ceil(44 / scale)))
 	p.friendTap:SetAttribute("Says", friendText or "")
-	p.friendChip.BackgroundTransparency = fade
-	p.friendEdge.Transparency = fade
-	-- (hudPolish) no white chip behind the picture and "+10%": white words with an ink outline, as the coins
-	local bareChip = polish and awayLine == nil
-	if bareChip then
-		p.friendChip.BackgroundTransparency = 1
-		p.friendEdge.Transparency = 1
-		p.friendText.TextColor3 = Kit.WHITE
-	end
+	p.friendChip.BackgroundTransparency = if bareChip then 1 else fade
+	p.friendEdge.Transparency = if bareChip then 1 else fade
 	local wordEdge = p.friendText:FindFirstChild("PolishEdge") :: UIStroke?
 	if wordEdge == nil and bareChip then
 		local made = Kit.stroke(p.friendText, 2)
@@ -372,13 +369,7 @@ local function redraw()
 	if wordEdge then
 		wordEdge.Enabled = bareChip
 	end
-	p.friends.Position = UDim2.new(
-		1,
-		-EDGE,
-		0,
-		8 - lift + (s.coinIcon + 8 + (if pill then PILL_PAD.Y * 2 + 4 else 0)) * scale
-	)
-	if polish and awayLine == nil then
+	if bareChip then
 		-- (hudPolish) on the coin pill's row, just left of it: the card under the coins keeps its column to itself
 		local chipHigh = (FRIEND_TEXT + 14) * scale
 		p.friends.Position = UDim2.new(
@@ -386,6 +377,13 @@ local function redraw()
 			-EDGE - p.coins.AbsoluteSize.X - 8 * scale,
 			0,
 			8 - lift + math.max(0, (p.coins.AbsoluteSize.Y - chipHigh) / 2)
+		)
+	else
+		p.friends.Position = UDim2.new(
+			1,
+			-EDGE,
+			0,
+			8 - lift + (s.coinIcon + 8 + (if pill then PILL_PAD.Y * 2 + 4 else 0)) * scale
 		)
 	end
 
