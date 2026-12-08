@@ -539,6 +539,7 @@ LiveFlags.KEYS = {
 	"boardNext", -- (with streetBoard; issue 1767 and 1809, after launch) the board's middle line: a calendar picture, New on Sat and a peek picture for the next update, hidden once its day has passed; no countdown (BoardRules.nextLine, UI/BoardView); client only; off by default
 	"feedbackStand", -- (with feedback; issue 1766) a feedback stand (Model-Agent's CleanACat_Prop_FeedbackStand) in each spa at the plot's Attachment SpotFeedback, none where a plot has no spot; its pad's hand prompt Tell us opens the same Send feedback card as Settings, with the same checks and limits; walking onto the pad opens nothing (FeedbackStandService, FeedbackStandController); server and client; off by default
 	"codes", -- (with storeTabs; issue 1769) the store's Codes tab: a box, Redeem and the player's used codes, each with its reward's picture; the server checks the code against the list in the DataStore entry Codes_v1 that tools/opencloud/codes.sh writes (never the repo), pays coins, crates or spa supplies once a player and never after its end day, with one try each 2 seconds and 10 a minute; a wrong, ended, used or too fast code all get the same Not a code and a shake; the used codes are kept in the save's new codesUsed (CodeRules, CodeService, UI/ShopWindow, ShopController); server and client; off by default
+	"treatsBoard", -- (with checkinCard; issue 1772) the daily treats board on the spa wall: the Check in card's seven days shown in the world on Model-Agent's CleanACat_Prop_TreatsBoard at the plot's TreatsBoardSpot, on each device in its own player's spa only, once the card has started; today tilted with the gold edge, next with the lilac edge, taken days dimmed with the paw stamp, a present over it while a day waits; its hand prompt claims today through the card's RequestCheckin or opens the card; nothing new paid or saved (TreatsBoardRules, TreatsBoardController); client only; off by default
 	"buildDay", -- (with dayEvents; issue 1994, Derek 2026-12-07) Speedy Build Day joins the day events, so the set has five: while it runs, build timers go 5 times as fast, worked out when a build starts from the schedule ahead so nothing is saved or moved (DayRules.finishAt, DayService.buildEnds, BuildService); the day line shows it with the hammer; server and client; off by default
 }
 
@@ -1051,6 +1052,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	boardNext = true,
 	feedbackStand = true,
 	codes = true,
+	treatsBoard = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
