@@ -250,6 +250,41 @@ Derek 2026-12-03: "a rotating quest which should guide the player is the one sho
 
 Steps whose thing is switched off on the server (a build or worker that is not in the game) are skipped, never shown. Steps 1 to 18 pay 2,005 coins in all over about two days, about twice the Third Tub's price, so they help without skipping the pace table. Gameplay owns the chain in the save and the counting; Design-Agent the side panel's look (UI/HUD/QuestTracker) and these numbers.
 
+### 11c. The player path (issue 2182, switch goalPath, off by default)
+
+Derek 2026-12-08: "make sure the goals actually follow the milestones that people would hit along the way". The one list Design, Gameplay and Growth read: what a new player meets, in order, on dev's switches (spaTiers, buildLines, openingBonus, joPrice, specialGoal, playGifts, checkinCard, catHotel on), with the Next goal, the badge and the onboarding_v2 step for each. Times are play time from the pace numbers (about 16 coins a cat early, about 1,600 coins an hour by hand), not timed on a phone.
+
+| # | milestone | about when | Next goal (goalPath) | coins | badge | onboarding_v2 step |
+|---|---|---|---|---|---|---|
+| 1 | The box, Suds picked up and washed, spa opened | 0:00 to 1:00 | (goal card waits, firstCalm) | | 1 First Wash, 2 Tutorial Done at 2:45 | 1 to 11 |
+| 2 | First customer washed: coins and the opening gift up to Jo's 300 | about 1:15 | Wash a cat | 10 | | 12 to 16 |
+| 3 | Jo hired | about 1:45 | Hire Jo | 25 | 3 First Helper | 30 helper_hired (see below) |
+| 4 | First play gift (2 minutes) | 2:00 | Open a play gift | 20 | | |
+| 5 | Bubble Soap (30) | about cat 3 | Buy Bubble Soap | 20 | 4 Five Star Wash comes when it comes | 18 first_tool_bought |
+| 6 | Second Tub (60) | about cat 5 | Build the Second Tub | 30 | 5 First Build | 29 first_build_started |
+| 7 | Check in card | 3:45 | Claim a check in gift | 20 | | 21, 22 |
+| 8 | First special visitor, its crate | 4:00 (within 30 s while it is the goal) | Wash a special visitor's cat | 40 | | 23 to 25 |
+| 9 | Crate opened, a pet | after 8 | Open a crate | 50 | 6 First Pet | 26 |
+| 10 | The pet beside Jo | after 9 | Give Jo a pet | 40 | | 27 pet_out |
+| 11 | Waiting Chairs (200), Wood Counter (300) | about 6 to 10 min | Build the Waiting Chairs, Build the Wood Counter | 30, 40 | | |
+| 12 | More cats, a dirty one, the Cat Index | 10 to 20 min | Wash 5 cats, Wash a dirty cat, Claim a Cat Index reward | 25, 40, 100 | | 19 index_opened |
+| 13 | Jo level 2 (200) | about 20 min | Level up Jo | 60 | | |
+| 14 | Spa Tier 2 (2,500, 5 min), needs the Second Tub, Wood Counter and Waiting Chairs | 30 to 60 min | Start Spa Tier 2 | 150 | 7 Spa Tier 2 | |
+| 15 | Third Tub (1,000), a tier 2 build | after 14 | Start the Third Tub | 100 | | |
+| 16 | Cat Hotel (1,500, 20 min), behind the Third Tub | after 15 | Open the Cat Hotel | 200 | 8 Cat Hotel Open | |
+| 17 | Sam (1,200) | about 1 to 2 h | Hire Sam | 150 | 9 100 Cats Washed about here | |
+| 18 | Three of one pet fused | day 2 or later | Fuse three pets | 150 | | |
+| 19 | Return gift, the next day | day 2 | Wash 20 cats | 100 | | |
+| 20 | Spa Tier 3 (20,000, 1 h) | day 2 or later | Start Spa Tier 3 | 500 | 10 Spa Tier 3 | |
+| 21 | Fourth Tub (5,000), Garden (25,000), tier 3 builds | after 20 | Start the Fourth Tub, Start the Garden | 300, 500 | | |
+| after | | | Wash N cats for ever (25, +25, at most 100 with guideSmall) | N x 2 | | |
+
+The PATH goals pay 2,700 coins in all over about two days (STEPS paid 2,005), about one Third Tub per day; the extra is the tier ups at 150 and 500, small next to their 2,500 and 20,000. Every goal whose switch is off is skipped, so with spaTiers off the tier goals drop out and the rest still reads in order. Not goals, by choice: the town ring, its map, boards and stall (townRing is held off in dev), Winter Bells (an event, held off in dev until its review) and the foam split wash (it is how every wash goes, not a milestone). The bow goal went: a bow is a step of every wash now.
+
+Quests (daily and weekly) are not a path: they count washes, bows, dirty cats, stars, early picks and special visitors, all still in the game, and open at 6:00. The first-time pointer (FirstTaskRules) points at take, tub and tip, all still the first steps.
+
+onboarding_v2 is left as it is until it has run a week (issue 2061): changing a step once logged means a new name. It lists helper_hired last (30), but with openingBonus Jo is hired at about 1:45, between steps 16 and 17, and Roblox counts the steps before a logged step as done, so v2 reads as if those players reached step 29. onboarding_v3 should follow this table: helper_hired after first_coins, then play gift, first tool, first build, check in, visitor, crate, pet, Spa Tier 2.
+
 ## 12. Check in card
 
 Days played, not days in a row. Missing a day loses nothing.
@@ -477,3 +512,18 @@ Derek, 2026-12-08: cosmetics are looks only; owning many of them gives a permane
 | `collection.cap` | +10% at most by itself (14 items today give 9.6%) | the Index's full luck (8%, 20% with bigSteps) plus 10% stays inside the `rarer` cap (20%, 30%); `PerkRules.total` still caps pets, Index and collection together |
 | `collection.counts` | Winter Bells outfits and spa looks (10), CatPass free track outfits and looks (4 in season 1) | nothing anyone can pay Robux for: the paid track's outfits, looks and gold frame are looks only, so luck is never sold; Jingle is a pet |
 | `collection.items` | no item has a buff of its own while the switch is on | the old Winter Bells buffs (`ChristmasRules.buffs`) come back only if the switch is turned off |
+
+## 23. Specs of 2026-12-08 (each behind its own switch, off by default)
+
+### 23a. Helpers window tabs (issue 2214, switch `helperTabs`, needs `helpersWindow` and `workers`; the Your tub tab needs `tubLook`; UI builds; `features/helper-tabs.md`)
+
+No new economy number: prices, times, tiers and bonuses are the Tub look line's (`BuildRules` `TubLook1` to `4`, `CatalogueRules.PERKS`, `BuildLineRules`).
+
+| key | value | why |
+|---|---|---|
+| `helperTabs.tabs` | Helpers, Your tub, in that order; the window always opens on Helpers | the helpers stay the first thing seen; a predictable start for small kids |
+| `helperTabs.strip` | tall screens: a row 52 design px tall, never under 44 real px, 10 apart. Short phones: inside the title band, which grows from 50 to 60 design px | three helper rows must still fit under the coin pill on a small phone (issue 873) |
+| `helperTabs.cards` | five across (Tin, Wood, Porcelain, Marble, Gold), 10 apart, picture 96 by 78 (76 by 60 short), not pressable | the whole path in one look; one button does the buying |
+| `helperTabs.button` | one, at least 360 by 60 design px, state from the next step's `BuildViewRules` row | cannot disagree with the Build window |
+| `helperTabs.dot` | on the Your tub tab when the next step is `buy`, not `short` and not `busy`; no new HUD mark | the Build window's dot rule, and no extra nagging on the HUD |
+| `helperTabs.robux` | none: no Finish now and no pass offer in this window | keeps Robux prices out of a window seen in the first minutes |
