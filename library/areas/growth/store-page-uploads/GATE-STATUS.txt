@@ -1,0 +1,5 @@
+Image gate status (Growth-Agent, 2026-11-28 6:30 PM ET)
+ALL PASS. Every file in this folder has passed Review-QA's image gate. Derek can drag all of them in, in the README's order.
+- detail-07 cats at the counter and detail-08 pets from crates: PASS in Review-QA batch 3 (2026-11-27 9:16 AM ET, PR 1099). Our files carry exactly the gated sums (sha256 72331ad4ea9e..., 28024699704e...), checked 2026-11-28. Looked at again: mud patches only, no fur clumps or puffs, no hands, no words.
+- PASS batch 1 and 2 (2026-11-27 8:50 and 9:10 AM ET): detail-01, detail-04, detail-05, home-1 to home-4, both icon A versions.
+- PASS earlier (picked 2026-11-26): detail-02, detail-03, detail-06, spare icon E (spare icon E is not for launch).

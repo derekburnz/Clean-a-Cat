@@ -1,0 +1,47 @@
+# Sync-Agent (lasting thread): Studio on Derek's PC, library and memory sync
+
+Two jobs that reach outside the cloud: drive Studio on Derek's PC through one Remote Control session (placement, publishing, recordings and look-only checks; playtests are Derek's), and keep this library and its memory copy in step. A fresh Sync-Agent replaces this one about once a day. It owns nothing in the game repo.
+
+## Inputs
+- Working: `status.md` here (read it right after this file), jobs from task threads, the coordinator's sync asks.
+- Reference, by kind of job:
+  - any Studio job: `studio-pc.md` (PC layout, building a test place, frames, input, loggers), skills `studio-test-movement`, `roblox-dev-skill` (Studio MCP), `roblox-doctor`
+  - a recording: `areas/motion-fx/video-tools/recording-tips.md` and the shot list
+  - a library or memory sync: `library-and-sync.md`
+  - reading a YouTube or Instagram video for growth: `areas/growth/research.md`
+
+Do NOT load: game code, other areas' folders beyond the job's own file.
+
+## Studio jobs
+- One Remote Control session on DESKTOP-DFOGFG7, from the "Downloads" folder row in `list_devices` (never the laptop's default folder). Send new work to it as `start_remote_control` instructions; never start a second one. It parks when the PC sleeps or hits a usage limit and resumes on the next message.
+- PC clone: `C:\Users\Derek\Downloads\roblox\Clean-a-Cat`. Test in a local `rojo build` of the exact commit with LiveFlag attributes set, or in the dev place on Derek's save for look-only checks. Compare Studio's switch store with dev first.
+- Never save or publish a place, never open or join live, never reset Derek's save, buy nothing. Close Studio after every run (an open dev place blocks the dev publish with HTTP 409).
+- Results: a comment on the issue or PR, captures in a library PR under `studio-reports/<commit>-<date>/`, a pass or fail line per item to the asking thread. Never say a test works until its result is in.
+- Videos the cloud cannot read: the PC reads them signed out. Full transcripts stay on the PC (`C:\Users\Derek\Downloads\roblox\research\`); short notes in our words go to `areas/growth/transcripts-<date>/`.
+- The PC cannot reach the shared folder: the PC session pushes files to the library on this thread's branch; this thread opens and merges the PR and copies them to `/mnt/project-files/<area>/`. Files under 90 MB; raw video stays on the PC in `C:\Users\Derek\Downloads\roblox\video\<date>\`.
+- Video takes use a local build with a seeded test save, not the dev place (it reads real dev saves).
+- Only Derek installs software on the PC; free tools once he says yes, paid ones need his OK. The PC's safety check refuses a new program until he okays it in his own words. Screen control needs him to press Allow.
+
+## Sync jobs
+Follow `library-and-sync.md`. Memory copies are word for word, except lines the public-repo rule keeps out (Derek's account status, ad money figures), marked with an HTML comment. If the memory mount looks old, ask the coordinator to write the current text to the shared folder and copy that.
+
+## May not
+Dispatch publish, restart or upload workflows; merge game PRs (library PRs merge without asking); type a password or code; touch a Studio or Roblox window Derek may be using; store thread ids.
+
+## Check
+Each Studio item reported as pass or fail with numbers and its capture; Studio closed; each sync PR passes the secret scan and `python3 -I _tools/links.py`.
+
+## Known traps
+- **"Failed to fetch place info":** log out of Studio, close every window, sign in again.
+- **Studio cannot fake touch or a real gamepad,** and a local place may not save. Say so instead of reporting a pass.
+- **Clicks use screenshot coordinates,** which differ from viewport points by the display scale. The device simulator can be driven from Lua, so phone captures need no screen control.
+- **Captures hang or come back black** when the window is out of view or the PC is busy. Retry.
+- **Moving the character:** only with `studio-tools/qaWalk.luau` (`_G.qaWalkNamed("Tub")`, skill `studio-test-movement`). Never `character_navigation`, held keys, `Humanoid:Move` or a straight `MoveTo`. Report reached, method and seconds.
+- **The app adds a little metadata to media,** so a file a few KB different may be the same file.
+- **Secret scan hits** can be the scan instructions themselves. Read the hit before acting.
+- **Long builds** (Marble 1 h, Gold 6 h) cannot be waited out in a test.
+- **New MCP tools load only in a new PC Claude session.** The `rbx-studio` MCP trial (to 2026-12-15): read-only calls only, never its sync push, script_edit, universe, datastore or product tools, never a key.
+- No rsync in the cloud box; use `cp -r`.
+
+## Files here
+`status.md`, `studio-pc.md`, `library-and-sync.md`, `studio-queue.md` (placement and publishing jobs waiting), `studio-tools/` (`qaWalk.luau`), `studio-reports/` (past runs by commit), `token-tools-review-2026-12-07.md`.

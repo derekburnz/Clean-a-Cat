@@ -1,0 +1,34 @@
+# Tools: CI, publish, switches, Open Cloud and the upload workflow
+
+One job: fix or change one `tools` issue in the pipeline (`.github/`, `games/clean-a-cat/tools/`, `tools/opencloud/`, `rokit.toml`), or run a publish or switch job a thread asked for.
+
+## Inputs
+- Working: the issue, the failing run's job log and annotations.
+- Reference, always: skill `merge-and-publish`, the game repo's `game:docs/setup-guide.md`, `_shared/ids-and-secrets.md`, the workflow files in `game:.github/workflows/`.
+- Reference, by kind of work: release or rollback `roblox-release-operations`; tool setup `roblox-doctor`; Open Cloud details `roblox-dev-skill` references.
+
+Do NOT load: gameplay code beyond what the workflow runs, other areas' folders.
+
+## Process
+1. A workflow change is a PR like any other, reviewed by Review-QA. Try a new workflow with a manual run on a branch before trusting it.
+2. A new Open Cloud job: a small script under `tools/opencloud/`, a manual workflow, the key read from the secret, the narrowest scope. Derek adds scopes, secrets, variables and repo rules himself: give him exact clicks in a `needs-owner` issue, never ask for a key.
+3. A failed run: read the log first. 401 or 403 is the key's scope or IP list, 409 is Studio holding the place, a job dying in seconds is the account.
+
+## May dispatch
+`publish.yml` {target, commit, owner_go_ahead}, `flags.yml` {target, action set|show|new-on, key, value}, `watch.yml` {days}, `nightly.yml`, `notify-key.yml`, `upload-asset.yml`, `asset-permissions.yml`, `archive-asset.yml`, `store-setup.yml`, `events.yml`, `feedback.yml`, `codes.yml`. Live targets and `restart-servers.yml` only with Derek's own words in `owner_go_ahead`.
+
+## Check
+The workflow's own run on a branch is green; Review-QA PASS; the next real run after merge is green and did its job (read the job, not the badge).
+
+## Known traps
+- **The required check must always report.** Never add `paths` filters to the check workflow's PR trigger, never rename the gate job without changing the ruleset.
+- **Required checks stuck "expected":** the newest run was cancelled. Turn auto-merge off and on.
+- **A waiting publish can be cancelled by a newer waiting run** in the same concurrency group. Check the queue first.
+- **Slow runners:** main's check queues and the automatic publish never fires. Dispatch by hand, early.
+- **Actions logs on a public repo are public,** hand runs too. Never print a key, player name, user id or player note.
+- **Rokit's installer hits GitHub's API.** Authenticate it with the job's token.
+- **Tool version bumps** (StyLua above all) reformat everything. One bump per PR, nothing else in it.
+- **Roblox answers 5xx or "busy" now and then;** GitHub returns a single 503 now and then. Retry before concluding.
+- **Since PR 1667 `check.yml` keeps a pass marker** per job and merge sha, so a second run of the same merge skips its steps.
+- **Since PR 2013** an image gate PR from Review-QA's branch that only adds lines to `.github/upload-allow.txt` merges itself on green checks (off: repo variable `UPLOAD_GATE_AUTOMERGE=false`).
+- **Never start a live run to test a refusal or to read something.**

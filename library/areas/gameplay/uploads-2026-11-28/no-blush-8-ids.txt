@@ -1,0 +1,11 @@
+# Issue 1140 (PR 1157), group uploads 2026-11-29 00:2x UTC (7:2x PM ET 11-28). Runs 46205745659 and 46205804874.
+# Icons.luau key            file                                           new id
+Helper            CleanACat_Icon_Hud_Helper.png              rbxassetid://123201195323322
+(no key)          CleanACat_Icon_Hud_Helpers.png             rbxassetid://117233066494401
+Helpers           CleanACat_Icon_Hud_HelpersTeam.png         rbxassetid://78834821759974
+StaffJo           CleanACat_UI_Portrait_Staff_Jo.png         rbxassetid://86292066061547
+StaffLou          CleanACat_UI_Portrait_Staff_Lou.png        rbxassetid://100672899850632
+StaffSam          CleanACat_UI_Portrait_Staff_Sam.png        rbxassetid://137497050009536
+ShopBuilder2      CleanACat_UI_Shop_Builder2.png             rbxassetid://105410384504894
+ShopExtraWorker   CleanACat_UI_Shop_ExtraWorker.png          rbxassetid://72323313233502
+# Dev Use grant after these uploads: asset-permissions run 46205869035, granted 220 of 220. Live grant only on Derek's word.

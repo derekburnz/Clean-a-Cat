@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clean a Cat decisions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap">
+<style>
+/* VOICE: plain, short, for an impatient reader
+   IDEA: the game's own gold pill buttons on a cream card, like its menus
+   PICTURE: the list of picks itself, top of page, with a running tally
+   COLOUR and TYPE: cream, ink #45226B, gold #FFC94D; Fredoka titles, Nunito body
+   LAYOUT: one column, each decision a card with tap options and Other, Save at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#FFF6EC,#1b1226);--card:light-dark(#fff,#2a1d3a);--ink:light-dark(#45226B,#f3e9ff);--soft:light-dark(#6C4F86,#c9b6de);--gold:#FFC94D;--line:light-dark(#ECDCCA,#4a3760)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px) 120px;max-width:860px;margin:0 auto}
+h1{font:600 clamp(30px,5vw,44px)/1.05 Fredoka,system-ui,sans-serif;margin:0 0 6px;text-wrap:balance}
+h2{font:600 24px/1.1 Fredoka,system-ui,sans-serif;margin:28px 0 10px}
+.lead{color:var(--soft);margin:0 0 14px}
+.tally{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.tally i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}.tally i.on{background:var(--gold)}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:14px 16px;margin:12px 0}
+.card.new{border-color:#e0a400}
+.card h3{font:600 19px/1.2 Fredoka,system-ui,sans-serif;margin:0 0 4px}
+.card p{margin:0 0 10px;color:var(--soft)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{font:700 15px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:999px;min-height:44px;padding:6px 14px;cursor:pointer;text-align:left}
+.opts button.r{border-color:var(--ink)}.opts button.r::after{content:"  (pick)";color:var(--soft);font-weight:500}
+.opts button.on{background:var(--gold);border-color:var(--ink);color:#45226B}
+.other{display:none;margin-top:8px;width:100%;font:16px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:8px 10px}
+.other.show{display:block}
+button:focus-visible,.other:focus-visible,textarea:focus-visible{outline:3px solid #4a7bff;outline-offset:2px}
+.todo{list-style:none;padding:0;margin:0}.todo li{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:8px 0}
+.todo b{font-family:Fredoka,system-ui,sans-serif;font-weight:600}
+.out{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:3px solid var(--ink);padding:10px max(5vw,16px)}
+.out .in{max-width:860px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.big{font:600 17px Fredoka,system-ui,sans-serif;background:var(--gold);color:#45226B;border:3px solid #45226B;border-radius:999px;min-height:48px;padding:0 22px;cursor:pointer}
+.big.alt{background:var(--card);color:var(--ink);border-color:var(--ink)}
+#ok{color:var(--soft);font-size:14px;flex:1 1 200px}
+small{color:var(--soft)}
+</style></head><body>
+<div class="band">
+<h1>Decisions for Derek</h1>
+<p class="lead" id="lead">Tap one choice per card. "(pick)" is our recommendation. Tap Other to write your own answer. Press Save: your answers stay on this page and the team reads them. Skip any card and we go with the pick.</p>
+<div class="tally" id="tally"></div>
+<div id="list"></div>
+<div class="card" id="none"><h3>Nothing needs you right now</h3><p>Every answer is saved and with the team. New questions will show up here when we have them.</p></div>
+<div id="tools" hidden=""></div>
+<p><small>Cleared 2026-12-05. All answers are kept in docs/decisions.md and the library.</small></p>
+</div>
+<div class="out" id="bar"><div class="in"><button id="save" class="big" type="button">Save answers</button><button id="cp" class="big alt" type="button">Copy as text</button><span id="ok"></span></div></div>
+<script type="application/json" id="state">{"a":{},"o":{}}</script>
+<script>
+{
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const D=[];
+const T=[];
+const TO=['Add','Trial','Later','Skip'];
+const TR={add:0,trial:1,later:2,skip:3};
+let S={};try{S=JSON.parse(document.getElementById('state').textContent)||{}}catch(e){S={}}
+if(!S.a)S.a={};if(!S.o)S.o={};
+let dirty=false,art=null;
+function say(t,bad){const o=document.getElementById('ok');o.textContent=t;o.style.color=bad?'#d21f3c':'';o.style.fontWeight=bad?'700':''}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const L=document.getElementById('list'),TL=document.getElementById('tools'),tally=document.getElementById('tally'),ok=document.getElementById('ok');
+const keys=D.map(d=>d[0]).concat(T.map((t,i)=>'t'+(i+1)));
+function opts(k,labels,rec){const other=labels.length;return labels.map((l,j)=>`<button type="button" data-k="${k}" data-v="${j}" class="${j===rec?'r':''} ${S.a[k]===j?'on':''}">${esc(l)}</button>`).join('')+`<button type="button" data-k="${k}" data-v="${other}" class="${S.a[k]===other?'on':''}">Other</button>`+`<input class="other ${S.a[k]===other?'show':''}" data-k="${k}" maxlength="300" placeholder="Your answer" value="${esc(S.o[k]||'')}" aria-label="Your own answer">`}
+function render(){
+L.innerHTML=D.map(d=>`<div class="card ${d[4]?'new':''}"><h3>${esc(d[0])}. ${esc(d[1])}${d[4]?' <small>(new)</small>':''}</h3><p>${esc(d[2])}</p><div class="opts">${opts(d[0],d[3].map(o=>o[0]),d[3].findIndex(o=>o[1]==='r'))}</div></div>`).join('');
+TL.innerHTML=T.map((t,i)=>`<div class="card"><h3>${i+1}. ${esc(t[0])}</h3><div class="opts">${opts('t'+(i+1),TO,TR[t[1]])}</div></div>`).join('');
+paint();
+}
+function paint(){tally.innerHTML=keys.map(k=>`<i class="${S.a[k]!==undefined?'on':''}"></i>`).join('')}
+function label(k){const d=D.find(x=>x[0]===k);const list=d?d[3].map(o=>o[0]):TO;const v=S.a[k];if(v===undefined)return null;if(v===list.length)return 'Other: '+(S.o[k]||'(blank)');return list[v]}
+function text(){const parts=[];D.forEach(d=>{const l=label(d[0]);if(l)parts.push(d[0]+' '+l)});const tp=T.map((t,i)=>{const l=label('t'+(i+1));return l?(i+1)+' '+l:null}).filter(Boolean);if(tp.length)parts.push('Tools: '+tp.join(', '));return parts.length?'Decisions: '+parts.join('; ')+'. Rest: go with picks.':'Decisions: go with all picks.'}
+function mark(){dirty=true;say('Not saved yet');try{localStorage.setItem('cac-decisions-draft-4',JSON.stringify(S))}catch(x){}}
+document.body.addEventListener('click',e=>{const b=e.target.closest('.opts button');if(!b)return;const k=b.dataset.k,v=+b.dataset.v;if(S.a[k]===v)delete S.a[k];else S.a[k]=v;mark();render();const inp=document.querySelector(`.other.show[data-k="${k}"]`);if(inp)inp.focus()});
+document.body.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('other'))return;S.o[t.dataset.k]=t.value;mark()});
+document.getElementById('save').addEventListener('click',async()=>{
+S.saved=new Date().toLocaleString();
+const json=JSON.stringify(S).replace(/</g,'\\u003c');
+const doc=SRC.replace(/(<script type="application\/json" id="state">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+try{localStorage.setItem('cac-decisions-draft-4',JSON.stringify(S))}catch(x){}
+say('Saving...');
+if(!art&&window.claude&&window.claude.use){try{art=await window.claude.use('artifact')}catch(x){}}
+if(!art){say('NOT SAVED. This view cannot save to the page. Press "Copy as text" and paste it in chat.',1);return}
+try{await art.publish(doc);dirty=false;say('Saved. The team can read your answers now.')}catch(err){const m=String(err&&(err.code||err.message)||'');say(/conflict/i.test(m)?'NOT SAVED. The page was updated while you answered. Your answers are kept here: press Save again.':'NOT SAVED ('+(m||'error')+'). Press Save again, or "Copy as text" and paste it in chat.',1)}
+});
+document.getElementById('cp').addEventListener('click',()=>{const t=text();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>ok.textContent='Copied',()=>ok.textContent=t)});
+try{const draft=JSON.parse(localStorage.getItem('cac-decisions-draft-4')||'null');if(draft&&draft.a&&(!S.saved||draft.saved===S.saved||Object.keys(draft.a).length>Object.keys(S.a).length)&&JSON.stringify(draft)!==JSON.stringify(S)){S=draft;dirty=true}}catch(x){}
+render();
+const none=!D.length;document.getElementById('none').hidden=!none;document.getElementById('bar').hidden=none;document.getElementById('lead').hidden=none;
+if(dirty)say('You have answers that are NOT saved yet. Press Save.',1);else say(S.saved?'Last saved '+S.saved:'');
+if(window.claude&&window.claude.use){window.claude.use('artifact').then(a=>{art=a}).catch(()=>{})}
+}
+</script>
+</body></html>
