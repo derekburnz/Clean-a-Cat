@@ -27,7 +27,6 @@ CodeRules.MAX_COINS = 100000
 CodeRules.MAX_COUNT = 10
 CodeRules.NOT_A_CODE = "Not a code"
 CodeRules.HINT = "Type a code"
-CodeRules.USED_ATTRIBUTE = "CodesUsed" -- Player attribute: the codes this player used, as JSON (their own only)
 
 export type Reward = { coins: number?, crate: string?, supply: string?, count: number }
 export type Code = { reward: Reward, ends: number } -- ends: the first second after its end day, Unix seconds
@@ -97,17 +96,17 @@ function CodeRules.cleanList(raw: unknown): { [string]: Code }
 		local code = CodeRules.normalize(key)
 		local ends = if type(entry) == "table" then dayEnd(entry.ends) else nil
 		if code and ends and code == key then
-			local reward: Reward? = nil
 			local coins = whole(entry.coins, CodeRules.MAX_COINS)
-			local count = whole(entry.count, CodeRules.MAX_COUNT) or 1
-			if coins then
-				reward = { coins = coins, count = 1 }
-			elseif name(entry.crate) then
-				reward = { crate = entry.crate, count = count }
-			elseif name(entry.supply) then
-				reward = { supply = entry.supply, count = whole(entry.count, 99) or 1 }
-			end
-			if reward then
+			local crate, supply = name(entry.crate), name(entry.supply)
+			local reward: Reward = {
+				coins = coins,
+				crate = if coins then nil else crate,
+				supply = if coins or crate then nil else supply,
+				count = if supply and not (coins or crate)
+					then whole(entry.count, 99) or 1
+					else whole(entry.count, CodeRules.MAX_COUNT) or 1,
+			}
+			if coins or crate or supply then
 				out[code] = { reward = reward, ends = ends }
 			end
 		end

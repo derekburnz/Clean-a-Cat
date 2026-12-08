@@ -1143,6 +1143,22 @@ local SCENES = {
 			UI.showShopTab("CatPass")
 		end,
 	},
+	-- The Codes tab (issue 1769, switch codes): a code just paid (the green "Yours" line with its picture) and the
+	-- player's used codes below.
+	{
+		"StoreTabsCodes",
+		function()
+			storeTabsState(false)
+			flag("codes", true)
+			UI.setCodes(true, "Coins", {
+				{ code = "LAUNCH", icon = "Coins" },
+				{ code = "CRATES", icon = "Crate" },
+				{ code = "SOAPDAY", icon = "Gift" },
+			})
+			UI.open("Shop")
+			UI.showShopTab("Codes")
+		end,
+	},
 	-- The starter pack (issue 519, switch starterPack with passes): every price known with the saving, then the pack's
 	-- own price known but one pass price missing, so the struck total and the saving stay out.
 	{
@@ -6294,6 +6310,8 @@ function Scenes.close()
 	UI.showIndexDetail(nil)
 	UI.showSettings({ music = 1, sounds = 1, lessShake = false, lessSparkle = false })
 	flag("storeTabs", false)
+	flag("codes", false)
+	UI.setCodes(nil, nil, {})
 	UI.setStore({}, nil, false)
 end
 

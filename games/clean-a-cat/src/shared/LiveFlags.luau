@@ -538,6 +538,7 @@ LiveFlags.KEYS = {
 	"streetBoard", -- (issue 1767, Design-Agent's street-board spec) one board on the street at the street model's IdeasBoardSpot: What's new (the newest three updates, each a picture, a short name and a date in digits, the newest tagged New for 7 days) and Thank you for your ideas (up to six shipped ideas, a picture and a short name each, never a player name); a hand prompt opens its window with up to twelve of each; the words come from the DataStore entry Board_v1 that tools/opencloud/board.sh writes, read each 10 minutes (BoardRules, BoardService, BoardController, UI/BoardView, UI/BoardWindow); server and client; off by default
 	"boardNext", -- (with streetBoard; issue 1767 and 1809, after launch) the board's middle line: a calendar picture, New on Sat and a peek picture for the next update, hidden once its day has passed; no countdown (BoardRules.nextLine, UI/BoardView); client only; off by default
 	"feedbackStand", -- (with feedback; issue 1766) a feedback stand (Model-Agent's CleanACat_Prop_FeedbackStand) in each spa at the plot's Attachment SpotFeedback, none where a plot has no spot; its pad's hand prompt Tell us opens the same Send feedback card as Settings, with the same checks and limits; walking onto the pad opens nothing (FeedbackStandService, FeedbackStandController); server and client; off by default
+	"codes", -- (with storeTabs; issue 1769) the store's Codes tab: a box, Redeem and the player's used codes, each with its reward's picture; the server checks the code against the list in the DataStore entry Codes_v1 that tools/opencloud/codes.sh writes (never the repo), pays coins, crates or spa supplies once a player and never after its end day, with one try each 2 seconds and 10 a minute; a wrong, ended, used or too fast code all get the same Not a code and a shake; the used codes are kept in the save's new codesUsed (CodeRules, CodeService, UI/ShopWindow, ShopController); server and client; off by default
 	"buildDay", -- (with dayEvents; issue 1994, Derek 2026-12-07) Speedy Build Day joins the day events, so the set has five: while it runs, build timers go 5 times as fast, worked out when a build starts from the schedule ahead so nothing is saved or moved (DayRules.finishAt, DayService.buildEnds, BuildService); the day line shows it with the hammer; server and client; off by default
 }
 
@@ -1049,6 +1050,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	streetBoard = true,
 	boardNext = true,
 	feedbackStand = true,
+	codes = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

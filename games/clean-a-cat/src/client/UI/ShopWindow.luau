@@ -160,6 +160,13 @@ local storeTab = StoreTabRules.FIRST
 local storeExtras: { crates: { any }, starter: { price: number?, name: string }?, catPass: boolean } =
 	{ crates = {}, starter = nil, catPass = false }
 local otherListeners: { (kind: string, key: string) -> () } = {}
+-- (codes) the Codes tab: what is typed, the last answer and the player's used codes (each with its reward's picture)
+local codeText = ""
+local codeAnswer: { ok: boolean, icon: string? }? = nil
+local codesUsed: { { code: string, icon: string } } = {}
+local redeemListeners: { (text: string) -> () } = {}
+local CODE_GOOD = Color3.fromHex("2F9A63")
+local CODE_BAD = Color3.fromHex("C8323C")
 local redraw: () -> () -- below
 
 local function frame(name: string, parent: Instance): Frame
@@ -927,6 +934,92 @@ local function storeTabButton(tab: StoreTabRules.Tab, parent: Instance, st: Stor
 	end)
 end
 
+-- (codes) the Codes tab: the box, Redeem, the last answer and the used codes. A wrong code shakes the box.
+local function drawCodes(scroll: ScrollingFrame, st: Store, width: number)
+	local box = Instance.new("TextBox")
+	box.Name = "CodeBox"
+	box.LayoutOrder = 1
+	box.ClearTextOnFocus = false
+	box.PlaceholderText = "Type a code"
+	box.Text = codeText
+	box.Font = Kit.FONT
+	box.TextSize = st.name + 4
+	box.TextColor3 = Kit.INK
+	box.PlaceholderColor3 = Kit.INK_SOFT
+	box.BackgroundColor3 = Kit.WHITE
+	box.Size = UDim2.fromOffset(math.min(width - 20, 420), tapSize(st.buy))
+	Kit.corner(box, UDim.new(0, 14))
+	local edge = Kit.stroke(box, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	box.Parent = scroll
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		codeText = string.sub(box.Text, 1, 40)
+	end)
+	local redeem = Window.button("Redeem", "Redeem", scroll, GREEN_TOP, GREEN_BOTTOM)
+	redeem.LayoutOrder = 2
+	redeem.Size = UDim2.fromOffset(math.min(width - 20, 260), tapSize(st.buy))
+	redeem:SetAttribute("Says", "Redeem the code")
+	redeem.Activated:Connect(function()
+		local typed = codeText
+		for _, listener in redeemListeners do
+			task.spawn(listener, typed)
+		end
+	end)
+	local answer = codeAnswer
+	if answer then
+		local line = frame("Answer", scroll)
+		line.LayoutOrder = 3
+		line.Size = UDim2.fromOffset(math.min(width - 20, 420), st.name + 16)
+		local row = list(line, true, 8)
+		row.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		row.VerticalAlignment = Enum.VerticalAlignment.Center
+		local icon = answer.icon
+		if answer.ok and icon then
+			local pic = frame("Pic", line)
+			pic.LayoutOrder = 1
+			pic.Size = UDim2.fromOffset(st.name + 12, st.name + 12)
+			Icons.draw(icon, pic)
+		end
+		local say = words("Says", line, st.name + 2)
+		say.Text = if answer.ok then StoreTabRules.OWNED_WORD else "Not a code"
+		say.LayoutOrder = 2
+		say.AutomaticSize = Enum.AutomaticSize.X
+		say.Size = UDim2.fromOffset(0, st.name + 12)
+		say.TextColor3 = if answer.ok then CODE_GOOD else CODE_BAD
+		if not answer.ok then
+			-- a short shake of the box, the same for every wrong answer
+			task.spawn(function()
+				local start = box.Position
+				for _, dx in { 8, -8, 6, -6, 0 } do
+					box.Position = start + UDim2.fromOffset(dx, 0)
+					task.wait(0.04)
+				end
+				box.Position = start
+			end)
+		end
+	end
+	for index, used in codesUsed do
+		local line = frame(`Used{index}`, scroll)
+		line.LayoutOrder = 10 + index
+		line.Size = UDim2.fromOffset(math.min(width - 20, 420), st.name + 14)
+		local row = list(line, true, 8)
+		row.VerticalAlignment = Enum.VerticalAlignment.Center
+		local pic = frame("Pic", line)
+		pic.LayoutOrder = 1
+		pic.Size = UDim2.fromOffset(st.name + 10, st.name + 10)
+		Icons.draw(used.icon, pic)
+		local tick = frame("Tick", line)
+		tick.LayoutOrder = 2
+		tick.Size = UDim2.fromOffset(st.name, st.name)
+		Icons.draw("Check", tick)
+		local code = words("Code", line, st.name)
+		code.Text = used.code
+		code.LayoutOrder = 3
+		code.AutomaticSize = Enum.AutomaticSize.X
+		code.Size = UDim2.fromOffset(0, st.name + 10)
+	end
+end
+
 local function drawStore(p: Parts, short: boolean, inner: number)
 	local st: Store = if short then STORE.short else STORE.full
 	p.grid.Size = UDim2.new(1, 0, 0, st.height)
@@ -975,6 +1068,10 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		starter = storeExtras.starter,
 		catPass = storeExtras.catPass,
 	}
+	if storeTab == "Codes" then
+		drawCodes(scroll, st, cardsW)
+		return
+	end
 	local entries = StoreTabRules.entries(storeTab, input)
 	local perRow = StoreTabRules.perRow(short)
 	local cellW = math.floor((cardsW - 14 - (perRow - 1) * st.gap) / perRow)
@@ -1078,6 +1175,26 @@ function ShopWindow.setStore(
 	end
 end
 
+-- (codes) fn(text) when Redeem is pressed with what is typed.
+function ShopWindow.onRedeem(fn: (text: string) -> ())
+	table.insert(redeemListeners, fn)
+end
+
+-- (codes) the server's answer (ok nil: the used list alone) and the player's used codes.
+function ShopWindow.setCodes(ok: boolean?, icon: string?, used: { { code: string, icon: string } })
+	codesUsed = used
+	if ok ~= nil then
+		codeAnswer = { ok = ok, icon = icon }
+		if ok then
+			codeText = ""
+		end
+	end
+	local p = parts
+	if p and p.window.layer.Visible and storeTab == "Codes" then
+		redraw()
+	end
+end
+
 -- storeTabs: fn(kind, key) when a card that opens another window is tapped ("crate", "starter" or "catpass").
 function ShopWindow.onOther(fn: (kind: string, key: string) -> ())
 	table.insert(otherListeners, fn)
@@ -1104,6 +1221,7 @@ function ShopWindow.build(root: Instance): Frame
 			redraw()
 		else
 			storeTab = StoreTabRules.FIRST -- (storeTabs) it opens on Featured every time
+			codeAnswer = nil
 		end
 	end)
 

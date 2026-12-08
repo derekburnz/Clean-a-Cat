@@ -96,6 +96,34 @@ function ShopController.Start()
 			UI.open("CatPass")
 		end
 	end)
+	-- (codes) Redeem sends the typed text; the server alone checks it and answers with CodeResult
+	UI.onRedeemCode(function(text: string)
+		if LiveFlags.isOn(StoreTabRules.CODES_FLAG) and #text > 0 and #text <= 80 then
+			Remotes.event("RedeemCode"):FireServer(text)
+		end
+	end)
+	task.spawn(function()
+		Remotes.event("CodeResult").OnClientEvent
+			:Connect(function(ok: unknown, icon: unknown, raw: unknown)
+				local used: { { code: string, icon: string } } = {}
+				if type(raw) == "table" then
+					for _, entry in raw :: { any } do
+						if
+							type(entry) == "table"
+							and type(entry.code) == "string"
+							and type(entry.icon) == "string"
+						then
+							table.insert(used, { code = entry.code, icon = entry.icon })
+						end
+					end
+				end
+				UI.setCodes(
+					if type(ok) == "boolean" then ok else nil,
+					if type(icon) == "string" then icon else nil,
+					used
+				)
+			end)
+	end)
 	for _, attribute in { StarterRules.ENDS_ATTRIBUTE, CrateRules.SHOP_ATTRIBUTE } do
 		player:GetAttributeChangedSignal(attribute):Connect(refreshStore)
 	end

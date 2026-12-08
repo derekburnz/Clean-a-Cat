@@ -159,6 +159,10 @@ Remotes.ClientToServer = {
 	-- Send feedback (FeedbackService, behind feedback, issue 1081).
 	"SendFeedback", -- (choice: one of FeedbackRules.CHOICES, note: string?)  once in 30 seconds and 3 a visit; switch on;
 	-- the note, at most FeedbackRules.NOTE_MAX characters, is filtered before it is kept; a bad note is dropped
+	-- Codes in the store (CodeService, behind codes, issue 1769).
+	"RedeemCode", -- (text: string)  one each 2 seconds and 10 a minute; switch on, save loaded; CodeRules.normalize,
+	-- then the code list from the DataStore: a known, unended code this save has not used pays once; a wrong and a used
+	-- code get the same answer
 	-- Reset my game (ResetService, behind resetSave, issue 1037).
 	"RequestResetSave", -- ()  once in 5 seconds; switch on, save loaded, the dev game, Studio or the group's owner:
 	-- the save goes back to a new one (receipts and passes kept) and the player is kicked to rejoin at the opening
@@ -210,6 +214,9 @@ Remotes.ServerToClient = {
 	-- many of those coins are the full jar's bonus (switch jarFill, issue 1870); a "+N" over the jar, no toast
 	"HelperPaid", -- (id: one of WorkerRules.IDS, coins: number)  that helper just finished a cat and paid this many coins
 	-- into the save: a popup over their stand, only for the owner (switch helperPopups, issue 743)
+	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon } })  the answer to RedeemCode: true and the
+	-- reward's picture, or false (wrong, ended, used and too fast all look the same); nil with the used list alone when
+	-- the save loads. Sent to that player only (switch codes)
 	"PetFused", -- (pet: { id, kind, star })  three pets fused into this one, a star higher (switch pets)
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view

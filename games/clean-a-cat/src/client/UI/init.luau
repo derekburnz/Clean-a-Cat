@@ -1153,6 +1153,16 @@ function UI.setBoard(board: any)
 	require(script:WaitForChild("BoardWindow")).set(board)
 end
 
+-- (codes, issue 1769) fn(text) when the Codes tab's Redeem is pressed.
+function UI.onRedeemCode(fn: (text: string) -> ())
+	ShopWindow.onRedeem(fn)
+end
+
+-- (codes) the server's answer to a code (nil: the used list alone) and the player's used codes.
+function UI.setCodes(ok: boolean?, icon: string?, used: { { code: string, icon: string } })
+	ShopWindow.setCodes(ok, icon, used)
+end
+
 -- (storeTabs) shows the store's tab `id`.
 function UI.showShopTab(id: string)
 	ShopWindow.showTab(id)
