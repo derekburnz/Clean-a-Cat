@@ -2,6 +2,8 @@
 
 Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped from the code on 2026-12-08. The triager (Sync-Agent) lists issue files from this map and greps to confirm. **A task thread that finds an issue's files were wrong fixes the matching line here in its PR.** Search a name with `grep -rln <Name> games/clean-a-cat/src`.
 
+**New features (since issue 2246): one file each in `code-map/`**, named after the feature, holding its one line in the shape below; never append here (GitHub's merge ignores `merge=union`, so two appends re-broke armed PRs). Fixing a wrong line here stays fine. Read the map as this file plus that folder: `grep -rn <Name> library/_shared/code-map.md library/_shared/code-map/`.
+
 ## The visit and the wash
 - A cat's visit (scrub the mud, brush, bow, photo) on the client: `client/Controllers/ScrubController.luau`; its rules `shared/ScrubRules.luau`, `shared/SpaRules.luau`; the server checks and pays in `server/Services/SpaService.luau`. Switch `scrubPrototype`.
 - The hand wash minigame screen, its steps and the fill bar: `client/Controllers/WashScreenController.luau`, `shared/WashScreenRules.luau`, `shared/WashMeter.luau`, `client/UI/HUD/WashMeter.luau`, `shared/WashPace.luau`, `shared/WashDraft.luau`, `shared/WashSidesRules.luau`, `shared/StepWords.luau` (the step line's words).
