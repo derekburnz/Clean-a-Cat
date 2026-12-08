@@ -34,6 +34,7 @@ import common
 import outfits
 import shop_art
 import themes
+import xmas
 from shop_art import WHITE, STAR, sparkle, word
 
 AZ = math.radians(shop_art.VIEW[0])
@@ -246,6 +247,13 @@ def spa_theme(name):
     return make
 
 
+def xmas_look(name):
+    """A Winter Bells spa look (#2052): its posy, as a CatPass theme has one."""
+    def make(mat, _makers):
+        return _move(xmas.CARDS[name](mat), turn=-14)
+    return make
+
+
 def outfit(name):
     """A CatPass outfit (#1883, #1983): the outfit by itself, turned a little, as the crates are."""
     def make(mat, makers):
@@ -444,6 +452,7 @@ SHOTS = {
     "shop_Crate5": crates(5),
     **{"shop_Crate" + k: crate_kind(m) for k, m in CRATE_KINDS.items()},
     **{"shop_Theme" + k: spa_theme(k) for k in themes.THEMES},
+    **{"shop_Theme" + k: xmas_look(k) for k in xmas.CARDS},
     **{"shop_Outfit" + k: outfit(k) for k in outfits.OUTFITS},
     **{f"shop_Finish{t}": finish(t) for t in FINISH},
     # the Build catalogue's rows (builds.py, switch buildCatalogue)
@@ -488,4 +497,6 @@ VIEWS = {
     **{f"shop_Build_SpaTier{t}": (12, 7) for t in (2, 3)},
     **{"shop_Theme" + k: (20, 14) for k in themes.THEMES},
     **{"shop_Outfit" + k: (22, 20) for k in outfits.OUTFITS},
+    **{"shop_Theme" + k: (20, 14) for k in xmas.CARDS},
+    "shop_ThemeSnowyRoof": (24, 26), "shop_ThemeGingerbreadCounter": (14, 12),
 }

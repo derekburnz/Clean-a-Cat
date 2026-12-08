@@ -10,6 +10,13 @@ way a bow is parented to a cat (`props.build_bow`). Each is one Part model with 
   CleanACat_Outfit_Scarf        Neck, paid track: a knitted lilac scarf with cream stripes and a tail down one side
   CleanACat_Outfit_TopHat       Head, paid track: a berry top hat with a gold band and a cream star
 
+Winter Bells (#2052), bought with bells at the Event Booth, attribute `Event` "Christmas":
+  CleanACat_Outfit_SantaHat         Head: a red hat with a white fur brim flopping back to a white bobble
+  CleanACat_Outfit_KnitScarf        Neck: the knitted scarf in red with white stripes and a green and white tail
+  CleanACat_Outfit_ReindeerAntlers  Head: two caramel antlers with two tines each on a red band, a red bobble
+  CleanACat_Outfit_ElfHat           Head: a tall green hat bending back, a red and white band, a gold bell on the tip
+  CleanACat_Outfit_SnowflakeCollar  Neck: a sky collar with a big white snowflake charm under the chin
+
   Attachment `OutfitSlot`    the pivot: where the game puts the outfit. A Head outfit's pivot sits on the crown,
                              like a bow's `BowSlot`, with its front toward -Y (the model's front, -Z in Roblox).
                              A Neck outfit's pivot is the middle of the neck, the band closing round it.
@@ -108,18 +115,18 @@ def flower_crown(b):
                  scale=(1.2, 0.4, 0.35), rot=_rz(math.degrees(a)))
 
 
-def scarf(b):
+def scarf(b, cloth="pastel_lilac", stripe="spa_cream", knot_sw="velvet_lilac", tail=("pastel_lilac", "spa_cream")):
     """A knitted lilac scarf: a thick band round the neck with cream stripes, a knot on one side and a tail hanging
-    from it with a fringe at the end."""
-    b.ring((0, 0, 0.0), NECK_R, 0.11, 0.26, "pastel_lilac", segments=12, bevel=False, rot=STAND)
+    from it with a fringe at the end. The colours are arguments, so the Winter Bells knit scarf shares the shape."""
+    b.ring((0, 0, 0.0), NECK_R, 0.11, 0.26, cloth, segments=12, bevel=False, rot=STAND)
     for y in (-0.07, 0.07):                                                             # the knitted stripes
-        b.ring((0, y, 0), NECK_R + 0.012, 0.085, 0.06, "spa_cream", segments=12, bevel=False, rot=STAND)
+        b.ring((0, y, 0), NECK_R + 0.012, 0.085, 0.06, stripe, segments=12, bevel=False, rot=STAND)
     knot = Vector((NECK_R - 0.03, -0.03, -0.18))
-    b.box(tuple(knot), (0.22, 0.22, 0.2), "velvet_lilac")                               # the knot
+    b.box(tuple(knot), (0.22, 0.22, 0.2), knot_sw)                                      # the knot
     for k, (dy, w) in enumerate(((-0.22, 0.2), (-0.42, 0.2))):                          # the tail, in two lengths
-        b.box(tuple(knot + Vector((0.01 * k, dy, 0.0))), (w, 0.22, 0.14), ("pastel_lilac", "spa_cream")[k])
+        b.box(tuple(knot + Vector((0.01 * k, dy, 0.0))), (w, 0.22, 0.14), tail[k])
     for k in range(4):                                                                  # the fringe, off the end
-        b.box(tuple(knot + Vector((-0.07 + 0.047 * k, -0.57, 0.0))), (0.035, 0.14, 0.12), "spa_cream", bevel=False)
+        b.box(tuple(knot + Vector((-0.07 + 0.047 * k, -0.57, 0.0))), (0.035, 0.14, 0.12), stripe, bevel=False)
 
 
 def top_hat(b):
@@ -131,6 +138,68 @@ def top_hat(b):
     b.star((0, -0.3, 0.33), 0.11, 0.05, 0.05, "spa_cream", rot=(math.radians(90), "X"))
 
 
+# -- Winter Bells (#2052, christmas-bells.md): five outfits bought with bells at the Event Booth --------------------
+RED, RED_DARK, WHITE = "shirt_red", "nose_brick", "offwhite"
+
+
+def santa_hat(b):
+    """A red Santa hat: a white fur brim, a red cone flopping over to the back and a white bobble on its tip."""
+    b.ring((0, 0, 0.07), 0.36, 0.1, 0.15, WHITE, segments=12, bevel=False)                # the fur brim
+    b.cyl((0, 0.0, 0.3), 0.31, 0.36, RED, segments=12, radius2=0.17)                     # the cone
+    tip = Vector((0, 0.1, 0.5))
+    R = Matrix.Rotation(math.radians(-60), 3, "X")                                       # flopping back
+    b.cyl(tuple(tip + R @ Vector((0, 0, 0.1))), 0.17, 0.26, RED, segments=10, radius2=0.06, rot=R)
+    b.sphere(tuple(tip + R @ Vector((0, 0, 0.25))), 0.1, WHITE, segments=8, rings=5)       # the bobble
+
+
+def knit_scarf(b):
+    """A knitted red scarf with white and green stripes, a knot on one side and a tail with a white fringe."""
+    scarf(b, RED, WHITE, RED_DARK, ("fur_emerald", WHITE))
+
+
+def reindeer_antlers(b):
+    """Two caramel antlers on a red band over the crown, two tines each, and a red bobble between them."""
+    b.ring((0, 0, 0.05), 0.31, 0.055, 0.1, RED, segments=12, bevel=False)
+    for sx in (1, -1):
+        base = Vector((sx * 0.22, 0.02, 0.08))
+        R = _ry(sx * 26)                                   # each beam leans out over its own side
+        b.cyl(tuple(base + R @ Vector((0, 0, 0.2))), 0.06, 0.42, "caramel_wood", segments=8, rot=R)
+        top = base + R @ Vector((0, 0, 0.4))
+        for k, (deg, ln, z) in enumerate(((-sx * 8, 0.2, 0.18), (sx * 4, 0.16, 0.32))):    # tines point up
+            T = _ry(deg)
+            at = base + R @ Vector((0, 0, z))
+            b.cyl(tuple(at + T @ Vector((0, 0, ln / 2))), 0.04 + 0.002 * k, ln, "caramel_wood", segments=6, rot=T)
+        b.sphere(tuple(top), 0.078, "caramel_wood", segments=8, rings=5)
+    b.sphere((0, -0.3, 0.07), 0.08, RED, segments=8, rings=5)                            # a bobble on the band
+
+
+def elf_hat(b):
+    """A green elf hat: a red and white striped band, a tall green cone bending back and a gold bell on its tip."""
+    b.ring((0, 0, 0.06), 0.34, 0.08, 0.12, RED, segments=12, bevel=False)
+    b.ring((0, 0, 0.165), 0.33, 0.07, 0.09, WHITE, segments=12, bevel=False)
+    b.cyl((0, 0, 0.36), 0.3, 0.42, "fur_emerald", segments=12, radius2=0.14)
+    tip = Vector((0, 0.03, 0.57))
+    R = Matrix.Rotation(math.radians(-38), 3, "X")
+    b.cyl(tuple(tip + R @ Vector((0, 0, 0.13))), 0.14, 0.3, "fur_emerald", segments=10, radius2=0.04, rot=R)
+    b.sphere(tuple(tip + R @ Vector((0, 0, 0.3))), 0.075, GOLD, segments=8, rings=5)     # the bell
+
+
+def snowflake_collar(b):
+    """A sky collar with a big white snowflake charm under the chin: six arms, each with two little branches."""
+    _collar(b, "pastel_sky")
+    c = Vector((0, -NECK_R - 0.06, -0.14))
+    face = Matrix.Rotation(math.radians(90), 3, "X")
+    for k in range(6):
+        R = _rz(0) @ Matrix.Rotation(math.radians(60 * k), 3, "Y")
+        t = 0.03 + 0.006 * k                       # each arm a touch thicker, so no two faces share a plane
+        b.box(tuple(c + R @ Vector((0, 0, 0.1))), (0.035 + 0.002 * (k % 2), t, 0.2), WHITE, rot=R, bevel=False)
+        for sx in (1, -1):
+            T = R @ Matrix.Rotation(math.radians(sx * 45), 3, "Y")
+            b.box(tuple(c + R @ Vector((0, 0, 0.13)) + T @ Vector((0, 0, 0.04))), (0.025, t - 0.01 - 0.004 * (sx > 0), 0.08),
+                  WHITE, rot=T, bevel=False)
+    b.cyl(tuple(c), 0.05, 0.075, GOLD_LIGHT, segments=8, rot=face, bevel=False)           # its middle
+
+
 # name: (how it is drawn, Head or Neck, paid track, spare)
 OUTFITS = {
     "BowTie": (bow_tie, "Neck", False, None),
@@ -139,6 +208,11 @@ OUTFITS = {
     "FlowerCrown": (flower_crown, "Head", True, None),
     "Scarf": (scarf, "Neck", True, None),
     "TopHat": (top_hat, "Head", True, None),
+    "SantaHat": (santa_hat, "Head", False, "Christmas"),
+    "KnitScarf": (knit_scarf, "Neck", False, "Christmas"),
+    "ReindeerAntlers": (reindeer_antlers, "Head", False, "Christmas"),
+    "ElfHat": (elf_hat, "Head", False, "Christmas"),
+    "SnowflakeCollar": (snowflake_collar, "Neck", False, "Christmas"),
 }
 
 
@@ -151,10 +225,12 @@ def build_outfit(name, mat):
 
 def outfit_rbx_extras(name):
     def make():
-        _draw, wear, paid, _spare = OUTFITS[name]
+        _draw, wear, paid, event = OUTFITS[name]
         attributes = {"Outfit": True, "OutfitId": name, "Wear": wear}
         if paid:
             attributes["Paid"] = True
+        if event:                                      # bought with an event's currency (Winter Bells, #2052)
+            attributes["Event"] = event
         return {"attachments": [(PREFIX + name, "OutfitSlot", Matrix.Identity(4))], "attributes": attributes}
     return make
 

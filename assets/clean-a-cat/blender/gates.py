@@ -23,6 +23,7 @@ import os
 import re
 import sys
 
+import bpy
 import palette
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".claude", "skills",
@@ -56,6 +57,11 @@ _SWATCH_CENTERS = [palette.uv_center(i) for i in range(palette.GRID * palette.RO
 
 def _near_swatch(u, v):
     return any(abs(u - cu) < UV_EPS and abs(v - cv) < UV_EPS for cu, cv in _SWATCH_CENTERS)
+
+
+# An overlay asset that only makes sense on another one (snow caps on the town's hedges and trees) names that one's
+# builder here: the qa check runs with both in the scene, so a cap resting on a hedge is not a floating part.
+SUPPORTS = {}
 
 
 def check(objs, name, budget, tris, lo, hi, pivot_note=None, mat=None):
@@ -114,7 +120,12 @@ def check(objs, name, budget, tris, lo, hi, pivot_note=None, mat=None):
     ok = abs(cx) <= EPS * 2.5 and ("wall" in pivot_note or abs(cy) <= EPS * 2.5)
     checks["centered"] = (ok, f"footprint center x={cx:.2f} y={cy:.2f}")
 
-    q = qa_check.run(objects=[o.name for o in objs], profile="roblox", uv=False)
+    support = SUPPORTS[name](mat) if name in SUPPORTS and mat is not None else []
+    q = qa_check.run(objects=[o.name for o in list(objs) + list(support)], profile="roblox", uv=False)
+    for o in support:                                   # checked together, then gone again
+        me = o.data
+        bpy.data.objects.remove(o)
+        bpy.data.meshes.remove(me)
     errors = [e.replace(name, "") for e in q.get("errors", [])]
     checks["qa"] = (not errors, "blender-asset-qa clean" if not errors else "; ".join(errors))
     accepted, other = {}, []

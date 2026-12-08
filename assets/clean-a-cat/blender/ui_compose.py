@@ -108,7 +108,7 @@ def sheet(done, path):
 def main(argv):
     raw_dir, out_dir = argv[0], argv[1]
     os.makedirs(out_dir, exist_ok=True)
-    names = sorted(f for f in os.listdir(raw_dir) if f.endswith(".png") and f.startswith(("portrait_", "icon_", "shop_")))
+    names = sorted(f for f in os.listdir(raw_dir) if f.endswith(".png") and f.startswith(("portrait_", "icon_", "shop_", "pin_")))
     done = [finish(os.path.join(raw_dir, f), out_dir) for f in names]
     print(f"ui: {len(done)} pictures in {out_dir}")
     if len(argv) > 2:
