@@ -62,7 +62,7 @@ The event pet:
 | Jingle, an Epic pet: a white cat with a red knit jumper and a gold bell that rings when it hops | 2,000 | its perk is an Epic crate pet's, no more |
 
 - Total for everything: 9,100 bells. A full day gives 400 (the bar and the gift) and the three presents cover about 1,100 of the cheapest items, so a player who plays every day buys it all in about 20 of the 23 days: a real grind with the event pet as the top goal. A player who plays half the days (about 4,400 bells) still gets Jingle and a few looks.
-- Buffs are small and kept after the event. All Christmas buffs together are at most +5% wash coins, +3% tips, +2% helper speed, +2% patience, +2% rare customers, and they count inside the existing caps (pets and Index, tuning sections 10 and 16), so the guard rails hold.
+- Buffs are small and kept after the event. All Christmas buffs together are at most +5% wash coins, +4% tips, +2% helper speed, +2% patience, +2% rare customers, and they count inside the existing caps (pets and Index, tuning sections 10 and 16), so the guard rails hold.
 - An outfit is worn by choice: owning gives the buff, wearing is only the look, so a child can keep any look they like.
 
 ## When it ends
