@@ -8,7 +8,8 @@
 --   "door"  the front customer holds it: a "Take" prompt on them. A tap walks the player up and asks RequestTakeCat.
 --   "arms"  it is the player's: a client-only copy of the cat is lifted into their arms, and the trail and a
 --           "Put in tub" prompt lead to the tub. A tap there hops it into the tub and asks RequestPlaceCat; the close-up
---           wash view starts at once (WashView, reason "carry") and the wash takes over when CatReady comes.
+--           wash view starts at once (WashView, reason "carry") and the wash takes over when CatReady comes. With
+--           autoTubDrop on (issue 2384) walking up to the tub does the same with no tap, once per carry.
 --   nil     in the tub (or no carry): the copy goes; ScrubController's own cat is in the tub by then.
 -- With counterLine on (issue 746), "door" puts a "Take cat" prompt on every waiting cat on the counter instead
 -- (FigureService's CounterCat models, CounterRules); a tap walks the player up to that cat and asks
@@ -116,6 +117,12 @@ local walking = false
 local placing = false -- the copy is hopping in or in the tub, waiting for the server
 -- (switch firstPointer) the server was asked to put the cat now in the arms into the tub; false again at each lift
 local askedPlace = false
+-- (switch autoTubDrop, issue 2384) the walk-up drop: `armed` while the cat in the arms may still be put in by walking
+-- up (true at each new carry, false once it asked, true again after a step back out: CarryRules.autoPlace);
+-- `liftedAt` is os.clock() of the last lift, so the arms close round the cat before it hops out again
+local auto = { armed = false, liftedAt = 0 }
+local AUTO_CHECK_SECONDS = 0.2
+local AUTO_SETTLE_SECONDS = 0.6
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
 local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) a prompt on each cat on the counter
 local takenFrom: CFrame? = nil -- (switch counterLine) where the cat asked for sat, for the lift
@@ -782,6 +789,7 @@ local function lift(kind: string, from: CFrame?, reach: boolean)
 		else "sit"
 	held = Carry.hold(character, model, heldAs, reach)
 	placing = false
+	auto.liftedAt = os.clock()
 	leadToTub()
 end
 
@@ -793,6 +801,7 @@ local function putIn()
 		return
 	end
 	placing = true
+	auto.armed = false -- (autoTubDrop) a tap counts too: a refused ask never repeats by itself at the tub
 	clearPrompt()
 	hideTrail()
 	if LiveFlags.isOn(WASH_FLAG) then
@@ -983,6 +992,7 @@ local function update()
 			if type(kind) == "string" then
 				local from = takenFrom or liftStart()
 				takenFrom = nil
+				auto.armed = true -- (autoTubDrop) a new carry
 				lift(kind, from, true)
 			end
 		end
@@ -1125,6 +1135,40 @@ function CarryController.Start()
 				leadToTub()
 			end
 		end)
+	end)
+	-- (switch autoTubDrop, issue 2384) walking up to their own tub with the cat in their arms puts it in, as a tap on
+	-- "Put in tub" would. Not while a window is open (no prompt shows then), nor at a helper tub (HelperTubLabel turns
+	-- the carry's pill off there).
+	task.spawn(function()
+		local promptService = game:GetService("ProximityPromptService")
+		while true do
+			task.wait(AUTO_CHECK_SECONDS)
+			if not LiveFlags.isOn(CarryRules.AUTO_PLACE_FLAG) then
+				continue -- switch off: nothing new runs
+			end
+			local pill = carryPrompt()
+			local character = player.Character
+			local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+			if
+				placing
+				or held == nil
+				or where() ~= CarryRules.ARMS
+				or os.clock() - auto.liftedAt < AUTO_SETTLE_SECONDS
+				or pill == nil
+				or not pill.Enabled
+				or not promptService.Enabled
+				or root == nil
+				or not root:IsA("BasePart")
+			then
+				continue
+			end
+			local step = CarryRules.autoPlace((root :: BasePart).Position, SpaLayout.tubSpot().Position, auto.armed)
+			if step == "place" then
+				putIn()
+			elseif step == "rearm" then
+				auto.armed = true
+			end
+		end
 	end)
 	-- (switch tipTake) while the next cat waits on Suds's tip, the counter's cats keep their prompts
 	task.spawn(function()
