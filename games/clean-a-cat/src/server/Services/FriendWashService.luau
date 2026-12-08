@@ -69,7 +69,7 @@ end
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	return if root and root:IsA("BasePart") then root else nil
+	return if root and root:IsA("BasePart") then root :: BasePart else nil
 end
 
 -- How far `player` stands from `owner`'s tub; huge when either is not placed.
@@ -192,14 +192,15 @@ local function finish(helper: Player, job: Job)
 	end
 	place = place or FriendWashRules.pick(line)
 	local entry = if place then line[place] else nil
-	local kind, dirt = nil, nil
+	local took: string?, tookDirt: number? = nil, nil
 	if place and entry then
-		kind, dirt = SpaService.takeForWorker(owner, place, entry.kind, false)
+		took, tookDirt = SpaService.takeForWorker(owner, place, entry.kind, false)
 	end
-	if kind == nil or dirt == nil then
+	if took == nil or tookDirt == nil then
 		stop(helper, "The cat went home before the wash was done")
 		return
 	end
+	local kind: string, dirt: number = took :: string, tookDirt :: number
 	stop(helper, nil)
 	day.count += 1
 	local coins = FriendWashRules.coins(kind, dirt)
