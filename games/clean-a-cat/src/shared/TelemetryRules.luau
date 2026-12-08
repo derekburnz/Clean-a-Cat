@@ -312,7 +312,7 @@ end
 -- words, never a name or id. Changing a step list once live has logged it means a new name (wash_v2).
 TelemetryRules.WASH = "wash_v1"
 TelemetryRules.WASH_FLAG = "washFunnel"
-TelemetryRules.WASH_STEPS = table.freeze({
+TelemetryRules.WASH_TRY_STEPS = table.freeze({
 	"picked", -- 1 a customer's cat taken from the counter (CarryCat arms; the kitten's wash is onboarding_v2's)
 	"in_tub", -- 2 set down (CarryCat arms to nil)
 	"scrubbed", -- 3 its mud is gone (the client sees the server's CatStage leave dirty)

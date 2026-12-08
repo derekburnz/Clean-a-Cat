@@ -112,7 +112,7 @@ local function washStep(player: Player, name: string)
 		return
 	end
 	local save = DataService.get(player)
-	local step = table.find(TelemetryRules.WASH_STEPS, name)
+	local step = table.find(TelemetryRules.WASH_TRY_STEPS, name)
 	if save == nil or step == nil or save.suds == SudsRules.BOX then
 		return -- the kitten's wash is in onboarding_v2
 	end
@@ -130,14 +130,14 @@ local function washStep(player: Player, name: string)
 		attempt,
 		TelemetryRules.WASH_FLAG,
 		TelemetryRules.WASH,
-		TelemetryRules.WASH_STEPS,
+		TelemetryRules.WASH_TRY_STEPS,
 		step,
 		{
 			deviceOf(player),
 			if watch and watch.first then "first_session" else "later_session",
 		}
 	)
-	if step == #TelemetryRules.WASH_STEPS then
+	if step == #TelemetryRules.WASH_TRY_STEPS then
 		washes[player] = nil
 	end
 end

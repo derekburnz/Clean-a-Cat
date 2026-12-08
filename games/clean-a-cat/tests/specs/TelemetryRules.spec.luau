@@ -195,7 +195,7 @@ return function()
 
 		it("names the launch funnel tabs with valid, short step names (issue 2153)", function()
 			local tabs = {
-				{ TelemetryRules.WASH, TelemetryRules.WASH_STEPS },
+				{ TelemetryRules.WASH, TelemetryRules.WASH_TRY_STEPS },
 				{ TelemetryRules.SHOP, TelemetryRules.SHOP_STEPS },
 				{ TelemetryRules.STARTER, TelemetryRules.STARTER_STEPS },
 				{ TelemetryRules.RETURN, TelemetryRules.RETURN_STEPS },
