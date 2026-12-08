@@ -31,9 +31,15 @@ local function shardPrices(): ((id: string) -> number?)?
 		return nil
 	end
 	local module = Shared:FindFirstChild("EventGachaRules")
-	local rules: any = if module and module:IsA("ModuleScript") then require(module) :: any else nil
+	local rules: { [string]: any } = if module and module:IsA("ModuleScript")
+		then require(module) :: any
+		else {}
+	local featured: unknown = rules.featuredPrice
 	return function(id: string): number?
-		local price = if rules and rules.featuredPrice then rules.featuredPrice(id) else nil
+		if type(featured) ~= "function" then
+			return nil
+		end
+		local price: unknown = (featured :: (string) -> unknown)(id)
 		return if type(price) == "number" then price else nil
 	end
 end
