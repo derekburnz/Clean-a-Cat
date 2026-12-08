@@ -284,7 +284,7 @@ type DropScene = {
 	spots: { Vector3 },
 	stand: CFrame,
 	typeWas: Enum.CameraType,
-	subjectWas: Instance?,
+	subjectWas: (BasePart | Humanoid)?,
 	dropH: number,
 }
 
@@ -301,8 +301,8 @@ local function audioPlay(cue: string, at: Instance?)
 end
 
 local function roundSpots(box: CFrame, size: Vector3, from: Vector3): { Vector3 }
-	local client = script.Parent
-	local module = client:FindFirstChild("BuilderRounds")
+	local effects = script.Parent
+	local module = if effects then effects:FindFirstChild("BuilderRounds") else nil
 	if module and module:IsA("ModuleScript") then
 		local ok, Rounds = pcall(require, module)
 		if ok and type(Rounds) == "table" and type(Rounds.spots) == "function" then
