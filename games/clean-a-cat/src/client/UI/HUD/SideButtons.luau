@@ -175,6 +175,19 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("BDE8A2"),
 	},
 	{
+		-- (achievements, issue 2184) the Trophies card: tiered achievements, from an hour of play; its "!" shows while a
+		-- tier waits (AchievementController)
+		window = "Achievements",
+		tidy = "more",
+		tidyOrder = 8,
+		flag = "achievements",
+		attribute = "AchievementsOpen", -- AchievementRules.OPEN_ATTRIBUTE: AchievementService sets it at 1:00:00 of play
+		icon = "Crown",
+		caption = "Trophies",
+		top = Color3.fromHex("FFF1C2"),
+		bottom = Color3.fromHex("FFD97A"),
+	},
+	{
 		-- (townMap, issue 2047) the town map card: one tap travel round the ring; first in the More tray, and only once
 		-- the first session's tutorial has ended (OutdoorWalkRules.ATTRIBUTE), so the first minute is unchanged
 		window = "TownMap",

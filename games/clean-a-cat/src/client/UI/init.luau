@@ -435,8 +435,10 @@ function UI.init()
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	-- the play gifts card from its HUD button (switch playGifts, issue 2157; PlayGiftController opens it)
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
+	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
+	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
 	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets in Cats, Supplies in Shop, the
-	-- CatPass in Quests, the free cat in Claim; required here to spare a top level local
+	-- CatPass and Trophies in Quests, the free cat in Claim; required here to spare a top level local
 	do
 		local WindowTabs = require(script:WaitForChild("WindowTabs"))
 		local GiftRules = require(Shared:WaitForChild("GiftRules"))
@@ -454,6 +456,7 @@ function UI.init()
 		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", has("Supplies"))
 		WindowTabs.add("Quests", "Quests", "Quests", always)
 		WindowTabs.add("Quests", "CatPass", "Paw", has("CatPass"))
+		WindowTabs.add("Quests", "Achievements", "Crown", has("Achievements"))
 		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
 		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()
 			local player = Players.LocalPlayer

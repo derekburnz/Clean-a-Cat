@@ -2,8 +2,8 @@
 -- WindowTabs: picture tabs beside an open window, so a few windows read as one (switch hudQuick, issue 2193, Derek
 -- 2026-12-08: "what menus we can merge together into one button"; plan docs/design/clean-a-cat/features/hud-layout.md).
 -- The quick menu shows Shop, Build, Cats, Helpers and Claim, and the top bar Quests, Daily and the gear; the windows
--- they no longer have a button for are a tab of one that does: Pets in Cats, Supplies in Shop, the CatPass in Quests,
--- the free cat in Claim. While a window of a group is open and two or more of its tabs may show, a row of round
+-- they no longer have a button for are a tab of one that does: Pets in Cats, Supplies in Shop, the CatPass and Trophies in
+-- Quests, the free cat in Claim. While a window of a group is open and two or more of its tabs may show, a row of round
 -- picture tabs sits in its title band right after the title, the open one lit gold; a tap opens that window (UI.open
 -- closes the other). In the band, not beside the card: a phone's Shop fills the screen and has its own side tabs. A tab with something waiting has a red "!". Pictures only, so it works without reading. Nothing opens by
 -- itself, and the UI never fires a remote.
