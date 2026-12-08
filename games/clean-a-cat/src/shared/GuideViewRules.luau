@@ -23,6 +23,9 @@ export type Line = {
 	reward: string,
 	id: string?,
 	ready: boolean?,
+	-- (gettingStarted, issue 2210) the step's place in its fixed list and the list's length; nil past the list
+	place: number?,
+	total: number?,
 }
 
 -- Switch guideGo (issue 1894, Derek 2026-12-06: "if any person is lost on a next goal should be able to click go and
@@ -50,6 +53,13 @@ local GO: { [string]: Go } = {
 	petJo = { window = "Pets", spot = "jo" },
 	fuse1 = { window = "Pets", spot = "crate" },
 	indexClaim = { window = "CatIndex", spot = "line" },
+	-- (goalPath, issue 2182) PATH's own steps
+	checkin = { window = "Checkin", spot = "line" },
+	seats1 = { window = "Build", spot = "builder" },
+	counter1 = { window = "Build", spot = "builder" },
+	spaTier2 = { window = "Build", spot = "builder" },
+	spaTier3 = { window = "Build", spot = "builder" },
+	hotel = { window = "Build", spot = "builder" },
 }
 local LINE: Go = { spot = "line" } -- every wash, bow and visitor step: the next cat in line
 
@@ -67,6 +77,9 @@ local PICS: { [string]: string } = {
 	wash10 = "QuestWash",
 	wash50 = "QuestWash",
 	washMore = "QuestWash",
+	wash1 = "QuestWash", -- (goalPath) PATH's wash goals
+	wash5 = "QuestWash",
+	wash20 = "QuestWash",
 	bows3 = "QuestBow",
 	dirty1 = "QuestMuddy",
 	special1 = "QuestSpecial",
@@ -77,6 +90,8 @@ local PICS: { [string]: string } = {
 	thirdTub = "ShopBuildThirdTub",
 	fourthTub = "ShopBuildFourthTub",
 	garden = "ShopBuildGarden",
+	spaTier2 = "ShopBuildSpaTier2", -- (goalPath) the spa front at that tier
+	spaTier3 = "ShopBuildSpaTier3",
 }
 
 -- The Icons name to draw for `line`: its own picture, or with goalPics on the better one for its step.
@@ -91,6 +106,14 @@ function GuideViewRules.line(at: unknown, count: unknown, small: boolean?, ready
 	if current == nil then
 		return nil
 	end
+	-- (gettingStarted) where the step sits in its fixed list: PATH (goalPath) or STEPS; nil for a "Wash N cats" past it
+	local list: { GuideRules.Step } = GuideRules.STEPS
+	local spot = at :: number
+	if GuideRules.onPath(spot) then
+		list = GuideRules.PATH
+		spot -= GuideRules.PATH_BASE
+	end
+	local place: number? = if list[spot] then spot else nil
 	local done = if type(count) == "number" and count == count
 		then math.max(0, math.floor(count))
 		else 0
@@ -103,6 +126,8 @@ function GuideViewRules.line(at: unknown, count: unknown, small: boolean?, ready
 		reward = `+{current.coins}`,
 		id = current.id,
 		ready = ready == true,
+		place = place,
+		total = if place then #list else nil,
 	}
 end
 

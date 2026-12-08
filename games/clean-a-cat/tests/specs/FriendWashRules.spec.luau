@@ -9,12 +9,20 @@ return function()
 			local reach = FriendWashRules.REACH
 			expect((FriendWashRules.check(false, true, true, false, 5, 3))).to.equal(true)
 			expect(select(2, FriendWashRules.check(true, true, true, false, 5, 3))).to.equal("self")
-			expect(select(2, FriendWashRules.check(false, false, true, false, 5, 3))).to.equal("stranger")
-			expect(select(2, FriendWashRules.check(false, true, false, false, 5, 3))).to.equal("closed")
+			expect(select(2, FriendWashRules.check(false, false, true, false, 5, 3))).to.equal(
+				"stranger"
+			)
+			expect(select(2, FriendWashRules.check(false, true, false, false, 5, 3))).to.equal(
+				"closed"
+			)
 			expect(select(2, FriendWashRules.check(false, true, true, true, 5, 3))).to.equal("busy")
 			expect(select(2, FriendWashRules.check(false, true, true, false, 0, 3))).to.equal("cap")
-			expect(select(2, FriendWashRules.check(false, true, true, false, 5, reach + 1))).to.equal("far")
-			expect(select(2, FriendWashRules.check(false, true, true, false, 5, 0 / 0))).to.equal("far")
+			expect(select(2, FriendWashRules.check(false, true, true, false, 5, reach + 1))).to.equal(
+				"far"
+			)
+			expect(select(2, FriendWashRules.check(false, true, true, false, 5, 0 / 0))).to.equal(
+				"far"
+			)
 			expect((FriendWashRules.check(false, true, true, false, 1, reach))).to.equal(true)
 		end)
 
@@ -37,7 +45,9 @@ return function()
 			local kind = "Smudge"
 			local base = CatRules.pay(kind).coins
 			expect(FriendWashRules.coins(kind, 1)).to.equal(math.max(1, math.floor(base + 0.5)))
-			expect(FriendWashRules.coins(kind, 4)).to.equal(math.max(1, math.floor(base * DirtRules.PAY[4] + 0.5)))
+			expect(FriendWashRules.coins(kind, 4)).to.equal(
+				math.max(1, math.floor(base * DirtRules.PAY[4] + 0.5))
+			)
 			expect(FriendWashRules.coins(kind, 99)).to.equal(FriendWashRules.coins(kind, 1))
 		end)
 
@@ -49,7 +59,12 @@ return function()
 
 		it("skips cats kept for the owner", function()
 			expect(FriendWashRules.pick({})).to.equal(nil)
-			expect(FriendWashRules.pick({ { kind = "A", reserved = true }, { kind = "B", reserved = false } })).to.equal(2)
+			expect(
+				FriendWashRules.pick({
+					{ kind = "A", reserved = true },
+					{ kind = "B", reserved = false },
+				})
+			).to.equal(2)
 			expect(FriendWashRules.pick({ { kind = "A", reserved = true } })).to.equal(nil)
 		end)
 
@@ -58,6 +73,13 @@ return function()
 			expect(FriendWashRules.progress(10, 20, 20)).to.equal(0.5)
 			expect(FriendWashRules.progress(10, 20, 99)).to.equal(1)
 			expect(FriendWashRules.progress(10, 0, 10)).to.equal(1)
+		end)
+
+		it("names the dirty sitting cat asset only for a plain kind", function()
+			expect(FriendWashRules.catAsset("Tabby")).to.equal("CleanACat_Cat_Tabby_Dirty_Sit")
+			expect(FriendWashRules.catAsset("")).to.equal(nil)
+			expect(FriendWashRules.catAsset("a.b")).to.equal(nil)
+			expect(FriendWashRules.catAsset(5)).to.equal(nil)
 		end)
 	end)
 end

@@ -11,12 +11,15 @@
 -- (christmasEvent, issue 2149) The Winter Bells outfits and spa looks the save owns (bellsItems) can be worn too, while
 -- christmasEvent is on: the rules see them through PassWearRules.withOwned. BellService calls `gotten` after a buy or a
 -- present, so a first one goes on by itself as a claim's does.
+-- (collectionBonus, issue 2191) It also keeps the Player attribute CollectionRules.COUNT_ATTRIBUTE: how many cosmetics
+-- count toward the collection bonus (PetService.perks adds the luck), sent again on join, a claim and a bells item.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
@@ -34,6 +37,20 @@ local themes: { [Player]: Model } = {} -- the theme model standing in each playe
 
 local function on(): boolean
 	return LiveFlags.isOn(PassWearRules.FLAG) and LiveFlags.isOn(CatPassRules.FLAG)
+end
+
+-- (collectionBonus) The count of cosmetics that count, with `pass` when the caller holds a newer one than the save.
+local function showCollection(player: Player, pass: CatPassRules.Pass?)
+	local save = DataService.get(player)
+	if save == nil or not LiveFlags.isOn(CollectionRules.FLAG) then
+		player:SetAttribute(CollectionRules.COUNT_ATTRIBUTE, nil)
+		return
+	end
+	local data = save :: any
+	player:SetAttribute(
+		CollectionRules.COUNT_ATTRIBUTE,
+		CollectionRules.count(data.bellsItems, pass or data.catPass, data.bellsSource)
+	)
 end
 
 local function clearTheme(player: Player)
@@ -115,14 +132,19 @@ end
 
 -- `pass` as the rules should see it: (christmasEvent) with the Winter Bells items the save owns, while the switch is
 -- on. Its wear is `pass`'s own, so a pick on the view lands in `pass`.
+-- (collectionBonus, issue 2191) With that switch on they stay wearable after the event too: an owned look is kept.
 local function viewOf(save: SaveSchema.Save?, pass: CatPassRules.Pass): CatPassRules.Pass
-	if save == nil or not LiveFlags.isOn(ChristmasRules.FLAG) then
+	if
+		save == nil
+		or not (LiveFlags.isOn(ChristmasRules.FLAG) or LiveFlags.isOn(CollectionRules.FLAG))
+	then
 		return pass
 	end
 	return PassWearRules.withOwned(pass, ChristmasRules.cleanOwned((save :: any).bellsItems))
 end
 
 local function refresh(player: Player)
+	showCollection(player)
 	local save = DataService.get(player)
 	apply(player, if save then viewOf(save, passOf(save)) else nil)
 end
@@ -136,6 +158,7 @@ end
 -- CatPassService gave `reward` into `pass` (the save's own record): an outfit or theme goes on by itself while
 -- nothing of its kind is on, and the window's lists are sent again either way.
 function PassWearService.given(player: Player, pass: CatPassRules.Pass, reward: CatPassRules.Reward)
+	showCollection(player, pass)
 	if not on() or table.find(PassWearRules.KINDS, reward.kind) == nil then
 		return
 	end
@@ -149,6 +172,7 @@ end
 -- (christmasEvent) BellService gave Winter Bells item `id` (bought or a present), already in the save's bellsItems:
 -- an outfit or look goes on by itself while nothing of its kind is on, and the window's lists are sent again.
 function PassWearService.gotten(player: Player, kind: string, id: string)
+	showCollection(player)
 	if not on() or table.find(PassWearRules.KINDS, kind) == nil then
 		return
 	end
@@ -202,7 +226,9 @@ function PassWearService.Start()
 		refresh(player)
 	end)
 	Players.PlayerRemoving:Connect(clearTheme)
-	for _, flag in { PassWearRules.FLAG, CatPassRules.FLAG, ChristmasRules.FLAG } do
+	for _, flag in
+		{ PassWearRules.FLAG, CatPassRules.FLAG, ChristmasRules.FLAG, CollectionRules.FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
 	end
