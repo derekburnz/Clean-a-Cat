@@ -545,6 +545,7 @@ LiveFlags.KEYS = {
 	"helperLooks", -- (with workers; issue 1747, Derek 2026-12-04) a paint button on each hired helper's picture in the Helpers window opens a card of pictures: Model-Agent's nine staff looks and four smock colours; a tap saves it on that worker (SaveSchema Worker.look and .smock, nil for their own look and the mint smock) and the server swaps their model, still named by the helper's id; the server keeps only names on HelperLookRules' lists (HelperLookRules, WorkerService, UI/HelperLookCard, HelperLookController); server and client; off by default
 	"treatsBoard", -- (with checkinCard; issue 1772) the daily treats board on the spa wall: the Check in card's seven days shown in the world on Model-Agent's CleanACat_Prop_TreatsBoard at the plot's TreatsBoardSpot, on each device in its own player's spa only, once the card has started; today tilted with the gold edge, next with the lilac edge, taken days dimmed with the paw stamp, a present over it while a day waits; its hand prompt claims today through the card's RequestCheckin or opens the card; nothing new paid or saved (TreatsBoardRules, TreatsBoardController); client only; off by default
 	"buildDay", -- (with dayEvents; issue 1994, Derek 2026-12-07) Speedy Build Day joins the day events, so the set has five: while it runs, build timers go 5 times as fast, worked out when a build starts from the schedule ahead so nothing is saved or moved (DayRules.finishAt, DayService.buildEnds, BuildService); the day line shows it with the hammer; server and client; off by default
+	"townRing", -- (issue 2047, Design-Agent's town-map spec) the six spas on a ring round Bubble Square (Model-Agent's CleanACat_Area_TownRing) instead of the street, each turned to face the fountain; slot 1 stays where it is; every plot spot turns with its plot (SpaLayout.slotFrame); placed when a server starts, like bigSpa; needs the town model, else the street is placed; server and client; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1061,6 +1062,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	streetArch = true,
 	closedSpa = true,
 	codeStall = true,
+	townRing = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
