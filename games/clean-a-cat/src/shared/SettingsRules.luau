@@ -20,12 +20,13 @@ SettingsRules.DEFAULTS = table.freeze({
 	sounds = 1,
 	lessShake = false,
 	lessSparkle = false,
-	hudSize = "normal",
+	hudSize = "normal" :: HudSize,
 }) :: Settings
 
 -- (switch hudSize, issue 2216) the three HUD sizes, smallest first, and how much each scales the HUD's buttons.
 -- A size never takes a picture under the 44 px tap: UI/HUD/SideButtons floors it (SettingsRules.quickSize).
-SettingsRules.HUD_SIZES = table.freeze({ "small", "normal", "large" }) :: { HudSize }
+local HUD_SIZES: { HudSize } = { "small", "normal", "large" }
+SettingsRules.HUD_SIZES = table.freeze(HUD_SIZES)
 SettingsRules.HUD_SCALE = table.freeze({ small = 0.85, normal = 1, large = 1.2 }) :: { [string]: number }
 SettingsRules.MIN_TAP = 44 -- real px
 
@@ -39,8 +40,10 @@ end
 
 -- A HUD size from anything; a missing or broken value is "normal".
 function SettingsRules.hudSize(raw: unknown): HudSize
-	if raw == "small" or raw == "large" then
-		return raw
+	if raw == "small" then
+		return "small"
+	elseif raw == "large" then
+		return "large"
 	end
 	return "normal"
 end
