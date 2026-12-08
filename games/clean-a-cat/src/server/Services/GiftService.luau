@@ -314,7 +314,9 @@ end
 -- server measures it; a missing stand or character counts as too far.
 local function nearTownStand(player: Player): boolean
 	local stand = townStand()
-	local root = if player.Character then player.Character:FindFirstChild("HumanoidRootPart") else nil
+	local root = if player.Character
+		then player.Character:FindFirstChild("HumanoidRootPart")
+		else nil
 	if stand == nil or root == nil or not root:IsA("BasePart") then
 		return false
 	end
