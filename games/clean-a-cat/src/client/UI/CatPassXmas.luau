@@ -138,7 +138,7 @@ local function snowDrifts(name: string, parent: Instance, color: Color3, top: nu
 		local drift = filled(`Drift{index}`, base, color)
 		drift.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		drift.AnchorPoint = Vector2.new(0.5, 0)
-		drift.Position = UDim2.new(index / count, 0, 0, 0)
+		drift.Position = UDim2.fromScale(index / count, 0)
 		drift.Size = UDim2.fromScale(size, size)
 		Kit.corner(drift, UDim.new(0.5, 0))
 	end
