@@ -101,7 +101,8 @@ function IndexTabRules.catPage(
 ): Page
 	local lists: { { key: string, cats: { string } } } = {}
 	for _, rarity in CatRules.RARITIES do
-		table.insert(lists, { key = rarity, cats = roster[rarity] or {} })
+		local cats: { string } = roster[rarity] or {}
+		table.insert(lists, { key = rarity, cats = cats })
 	end
 	if specialOn then
 		table.insert(lists, { key = CatRules.SPECIAL, cats = specials })
