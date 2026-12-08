@@ -61,7 +61,9 @@ return function()
 			local old = WashCamera.SHOT
 			local oldDistance = math.sqrt(old.ahead ^ 2 + (old.up - old.lookUp) ^ 2)
 			-- the far side of a cat framed from the farthest shot is still lit
-			expect(F.range > math.max(oldDistance, WashCamera.sceneDistanceFor(3.6)) + 2).to.equal(true)
+			expect(F.range > math.max(oldDistance, WashCamera.sceneDistanceFor(3.6)) + 2).to.equal(
+				true
+			)
 			-- the back wall stands 13 studs behind the tub (WashScreenRules.HALF), the camera 6 or more in front
 			expect(F.range < 13 + 6).to.equal(true)
 		end)
