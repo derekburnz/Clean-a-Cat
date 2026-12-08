@@ -38,7 +38,8 @@ export type Spa = { slot: number, userId: number?, own: boolean }
 
 local SCREEN_MARGIN = 64 -- design px kept clear at the sides
 local MIN_TAP = 44 -- real px
-local HEIGHT_SHARE = 0.85 -- of the screen's design height for the whole card
+local HEIGHT_SHARE = 0.8 -- of the screen's design height for the whole card
+local SHORT_SHIFT = 12 -- design px below the middle on a short screen, so the card's foot stays on it
 local TAP_SHARE = 0.215 -- the nearest two places on the map are this share of its side apart (TownMapRules.PIN_RADIUS)
 local PIN_SHARE, ROOF_SHARE = 0.15, 0.17 -- a pin's and a roof's side as a share of the map's
 local GOLD = Color3.fromHex("E8A21A") -- the gold ring of the player's own roof (the Check in card's "now")
@@ -52,7 +53,7 @@ local HOME_RAISE = 64 + 14 -- design px more while the Drop button stands at the
 
 local SIZES = {
 	full = { side = 520, band = 72, title = 34, badge = 96, pad = 14 },
-	short = { side = 360, band = 56, title = 28, badge = 80, pad = 8 },
+	short = { side = 360, band = 56, title = 28, badge = 80, pad = 6 },
 }
 type Sizes = typeof(SIZES.full)
 
@@ -252,7 +253,14 @@ function redraw()
 	local roomHigh = screen.Y * HEIGHT_SHARE - s.band - 2 * s.pad
 	local roomWide = screen.X - SCREEN_MARGIN - 2 * s.pad
 	local side = math.floor(math.max(math.min(s.side, roomHigh, roomWide), tap / TAP_SHARE))
-	Window.fit(p.window, side + 2 * s.pad, s.band, s.title, s.badge)
+	Window.fit(
+		p.window,
+		side + 2 * s.pad,
+		s.band,
+		s.title,
+		s.badge,
+		if short then SHORT_SHIFT else nil
+	)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, pad, pad
