@@ -119,6 +119,10 @@ function HudController.Start()
 		if scrub.nextClaw then
 			UI.setClawSource(scrub.nextClaw)
 		end
+		-- the hint on the part of the cat each step works on (switch hintOnCat)
+		if scrub.hintSpot then
+			UI.setHintSpot(scrub.hintSpot)
+		end
 		-- the hint's bow drag (switch stepHint)
 		if scrub.nextBow then
 			UI.setBowSource(scrub.nextBow)

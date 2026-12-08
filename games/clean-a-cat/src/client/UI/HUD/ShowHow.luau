@@ -15,6 +15,8 @@
 --   ShowHow.bows(source)            (stepHint) source() gives where the bow to drag is and where it goes, in the world
 --                                   (ScrubController.nextBow); while it gives a bow, the finger drags it to the cat
 --   ShowHow.meter(step)             (stepHint) the wash meter's step ("lather", "rinse", ...): the bath is two games
+--   ShowHow.spots(source)           (hintOnCat, issue 2105) source() gives the point on the cat the step works on, in
+--                                   the world (ScrubController.hintSpot); the rub and brush motions play there
 --
 -- (switch stepHint, issue 1521) With the switch on this is the one hint every wash minigame shares
 -- (ShowHowRules.game): the lather, the rinse and the bow drag get the finger too, a few words sit by it
@@ -115,6 +117,8 @@ local shownFor = 0 -- seconds the finger has been fading in (or out, going down)
 local clawSource: (() -> (Vector3?, number))? = nil
 local windowOpen: (() -> boolean)? = nil
 local bowSource: (() -> (Vector3?, Vector3?))? = nil -- (stepHint) the bow to drag and where it goes
+local spotSource: (() -> Vector3?)? = nil -- (hintOnCat) the point on the cat the step works on
+local HINT_ON_CAT_FLAG = "hintOnCat"
 local meterStep: string? = nil -- (stepHint) the wash meter's step
 local met: { [string]: boolean } = {} -- (stepHint) the minigames played this session (ShowHowRules.game keys)
 
@@ -164,8 +168,26 @@ local function project(world: Vector3): Vector2?
 	return Vector2.new(at.X, at.Y) - inset
 end
 
--- The finger's target in GUI space: the camera for the photo, else the cat's middle.
+-- (hintOnCat) The point on the cat the step works on, on the screen this frame, or nil (switch off, no point, off
+-- screen): read again every frame, so the finger stays on that part as the cat turns and the camera moves.
+local function onCat(): Vector2?
+	local source = spotSource
+	if source == nil or not LiveFlags.isOn(HINT_ON_CAT_FLAG) then
+		return nil
+	end
+	local ok, at = pcall(source)
+	return if ok and typeof(at) == "Vector3" then project(at) else nil
+end
+
+-- The finger's target in GUI space: the camera for the photo, else the part of the cat the step works on
+-- (hintOnCat), else the cat's middle.
 local function target(motion: string): Vector2?
+	if motion ~= "tap" then
+		local spot = onCat()
+		if spot then
+			return spot
+		end
+	end
 	local ok, tub = pcall(function(): CFrame
 		return SpaLayout.tubSpot(nil)
 	end)
@@ -474,6 +496,10 @@ end
 
 function ShowHow.bows(source: () -> (Vector3?, Vector3?))
 	bowSource = source
+end
+
+function ShowHow.spots(source: () -> Vector3?)
+	spotSource = source
 end
 
 function ShowHow.meter(step: string?)
