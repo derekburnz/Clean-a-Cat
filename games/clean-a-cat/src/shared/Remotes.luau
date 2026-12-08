@@ -86,6 +86,9 @@ Remotes.ClientToServer = {
 	"RequestCheckin", -- ()  1 a second; switch on, save loaded, today's day not taken yet (and for a save that never
 	-- took one, 3:45 of play): gives that day's reward once
 	"ReportTimeZone", -- (hours: int -12..14)  1 a second; switch on, save loaded, no time zone saved yet: saves it once
+	-- Playtime gift ladder (PlayGiftService, behind playGifts, issue 2060).
+	"RequestPlayGift", -- ()  1 a second; switch on, save loaded, the next of today's five gifts reached on the server's
+	-- own clock of today's play (PlayGiftRules.ready): pays it once, in order
 	-- Game passes (PassService, behind passes).
 	"RequestPass", -- (key: one of Passes.KEYS)  1 a second; switch on, save loaded, the pass created and priced, not
 	-- owned yet: opens Roblox's purchase prompt for it (the only way one opens)

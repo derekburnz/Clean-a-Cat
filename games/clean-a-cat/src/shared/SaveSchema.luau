@@ -166,6 +166,9 @@ export type Save = {
 	badges: { got: { [string]: boolean }, washes: number, fiveStar: boolean }?, -- (switch badges, issue 2054) the
 	-- Roblox badges this save was awarded, by Badges key (never taken back), the hand washes counted for the wash
 	-- badges (up to Badges.WASHES_MAX) and whether a wash scored five stars. Not in a new save; read with Badges.clean.
+	playGifts: { day: number, seconds: number, got: number }?, -- (switch playGifts, issue 2060) today's playtime
+	-- gift ladder: the player's calendar day (SaveSchema.day), seconds played that day and gifts taken that day. Not in
+	-- a new save; nil until the switch is first on for it. Read with PlayGiftRules.clean.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))

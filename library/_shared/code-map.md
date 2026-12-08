@@ -24,6 +24,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 
 ## Items and rewards
 - Crates and odds: `shared/CrateRules.luau`, `shared/CrateViewRules.luau`, `server/Services/CrateShopService.luau`, `client/UI/CrateWindow.luau`, `client/Controllers/CrateController.luau`.
+- Playtime gift ladder (switch `playGifts`, issue 2060): `shared/PlayGiftRules.luau`, `server/Services/PlayGiftService.luau` (pays through `CheckinService.give`), `client/Controllers/PlayGiftController.luau`, `client/UI/PlayGiftLadder.luau` (the present button and its card).
 - Gifts, check in, return gift: `server/Services/GiftService.luau`, `shared/GiftRules.luau`, `server/Services/CheckinService.luau`, `shared/CheckinRules.luau`, `server/Services/ReturnGiftService.luau`, `shared/ReturnGiftRules.luau`; its Tomorrow card `client/UI/TomorrowCard.luau`, `client/Controllers/TomorrowController.luau`.
 - Pets and the Cat Index: `server/Services/PetService.luau`, `server/Services/IndexService.luau`, `shared/IndexRules.luau`, `client/UI/PetsWindow.luau`, `client/UI/CatIndex.luau`.
 - Badges (profile badges earned by playing, switch `badges`, issue 2054): `shared/Badges.luau` (keys, ids, rules), `server/Services/BadgeService.luau` (awards from the save; counts washes through `Telemetry.onEvent`); pictures in `assets/clean-a-cat/ui/icons/badges/`.
