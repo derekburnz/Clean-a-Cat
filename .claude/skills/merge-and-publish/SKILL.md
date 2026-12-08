@@ -1,6 +1,11 @@
 ---
 name: merge-and-publish
-description: How a thread hands a reviewed pull request to GitHub auto-merge instead of waiting on CI, how the game publishes to Roblox from GitHub Actions without Studio, how live switches are flipped and when servers may be restarted. Use when a PR is reviewed and ready, when the owner asks to publish or roll back, when a switch must go on or off, or when a merge, publish or flags run fails.
+description: "Use when a PR is reviewed and ready to merge, when a publish, rollback or switch change is asked for, or when a merge, publish or flags run fails. Not for reviewing code (code-review-checklist). Release checklists: the name-only skill roblox-release-operations."
+paths:
+  - ".github/workflows/publish.yml"
+  - ".github/workflows/flags.yml"
+  - ".github/scripts/automerge.sh"
+  - "games/clean-a-cat/src/shared/LiveFlags.luau"
 ---
 
 # Merge and publish
@@ -13,7 +18,7 @@ Rule: a pull request merges once a separate reviewer has passed its exact head a
 2. Turn auto-merge on with a merge commit (never squash or rebase, so history stays one shape). From a cloud thread: `gh api -X PUT repos/derekburnz/Clean-a-Cat/pulls/<n>/ccr/auto_merge -f merge_method=MERGE` (`gh pr` uses GraphQL, which is refused).
 3. End your turn. A failed check leaves auto-merge on: push the fix and it merges once the new run passes. A push after the review needs the reviewer to confirm the new head first (a push that only merges main in is "same code" and needs only a quick confirmation). A merge conflict blocks auto-merge: merge main in by hand, resolve and push. Never force-push.
 4. When GitHub refuses because the pull request is already green ("clean status"), merge it directly with a merge commit, or add the `automerge` label: the `automerge` workflow merges it once both required checks pass on its newest commit, and drops the label with a comment on a conflict.
-   An upload gate pull request needs neither step: one that only adds lines to `.github/upload-allow.txt`, from Review-QA's branch (`UPLOAD_GATE_BRANCH`), is merged by the same workflow once both required checks pass (the owner, 2026-12-07; rules and the off switch `UPLOAD_GATE_AUTOMERGE` are in `.github/scripts/automerge.sh`). Open it ready for review, not as a draft, and leave it.
+   An upload gate pull request needs neither step: one that only adds lines to `.github/upload-allow.txt`, from a Claude session branch with a title starting `Upload gate:` (Review-QA's gate PRs, whatever its branch that day), is merged by the same workflow once both required checks pass (the owner, 2026-12-07; rules and the off switch `UPLOAD_GATE_AUTOMERGE` are in `.github/scripts/automerge.sh`). Open it ready for review, not as a draft, and leave it.
 5. A green pull request that stays "blocked" with required checks "expected" usually has a cancelled run as its newest. Turn auto-merge off and on again to start a fresh run.
 
 The required check must report on every pull request or auto-merge waits forever. So never put `paths` filters on `check.yml`'s `pull_request` trigger and never rename the `gate` job without changing the ruleset with it.

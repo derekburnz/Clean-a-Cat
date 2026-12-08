@@ -1,6 +1,8 @@
 ---
 name: playtest-report
-description: How playtests are run and written up: the feedback form fields, the automated Studio smoke test, summary format, ticket format and severity scale. Use after any feature lands, after any human playtest, and when turning raw feedback into tickets in docs/playtests/.
+description: "Use after a feature lands or a human playtest: the feedback form, the Studio smoke test, summary and ticket format, severity scale. Not for code review (code-review-checklist). Phone checks: the name-only skill roblox-mobile-playtest."
+paths:
+  - "docs/playtests/**"
 ---
 
 # Playtest report

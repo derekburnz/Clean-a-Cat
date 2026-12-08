@@ -1,6 +1,6 @@
 ---
 name: animation-vfx
-description: How characters, props and moments move and sparkle: picking procedural motion, a Motor6D rig with the Animation Editor or a Blender skinned rig, AnimationController and Animator playback, publishing animations and who must own them, client-side tweens, ParticleEmitters, Beams, Highlights, and the low-end and mobile budgets. Use for any animation, tween, particle, glow or "make it feel good" task.
+description: "Use for any animation, tween, particle, glow, beam or highlight in the game: motion choice, rigs, playback, ownership and phone budgets. Not for sounds (audio-pipeline) or models (asset-pipeline). Deeper engine detail: the name-only skill roblox-characters-animation."
 ---
 
 # Animation and VFX

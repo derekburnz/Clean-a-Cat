@@ -1,6 +1,10 @@
 ---
 name: asset-pipeline
-description: How 3D assets go from Blender to Roblox Studio: scale calibration, triangle budgets, naming, pivots, UV and texture rules, FBX export settings, Studio import checks, saving model files for Rojo and replacing PH_ placeholders. Use for any model, prop or environment task.
+description: "Use for any model, prop or environment going from Blender into the game: scale, triangle budgets, naming, pivots, UVs, FBX export, Studio import, Rojo model files, PH_ placeholders. Not for upload ids (blender-to-roblox). Blender detail: the name-only blender-* skills; blender-asset-qa is the mandatory gate."
+paths:
+  - "assets/clean-a-cat/blender/**"
+  - "assets/clean-a-cat/rbx/**"
+  - "assets/clean-a-cat/exports/**"
 ---
 
 # Asset pipeline (Blender to Studio to Rojo)

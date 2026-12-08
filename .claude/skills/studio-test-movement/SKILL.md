@@ -1,6 +1,6 @@
 ---
 name: studio-test-movement
-description: How to move the character in Roblox Studio test runs without walking into walls or getting stuck. Use before any Studio playtest, capture or check that needs the character to go somewhere (tub, door, Garden gate, VIP Room, pads, board).
+description: "Use before any Studio playtest, capture or check that needs the character to go somewhere (tub, door, Garden gate, VIP Room, pads, board). Not for code changes."
 ---
 
 # Studio test movement

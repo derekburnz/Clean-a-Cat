@@ -1,6 +1,6 @@
 ---
 name: concept-visuals
-description: The rough-visual process: style options in words, a Studio graybox of the game's main area, one Blender hero asset, an HTML or SVG HUD mockup, saved to docs/concepts/clean-a-cat/ with captions. Use for mood, graybox, hero asset and mockup tasks, and when assembling a comparison page for the owner and friends to vote on.
+description: "Use for rough visuals before a build: style options, a Studio graybox, one Blender hero asset, an HTML or SVG HUD mockup, a comparison page to vote on. Not for finished models (asset-pipeline)."
 ---
 
 # Concept visuals

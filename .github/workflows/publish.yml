@@ -47,6 +47,10 @@ on:
         description: "Also move running servers onto it. Only on the owner's say: it disconnects players"
         type: boolean
         default: false
+      new_switches:
+        description: "Dev only: also turn on switches that are new in dev, as an automatic publish does (set by publish-watch and the automerge fallback)"
+        type: boolean
+        default: false
       owner_go_ahead:
         description: "Live only: Derek's own words that say this may happen (for example: send it to live). A live run with this empty stops before it does anything"
         type: string
@@ -340,13 +344,16 @@ jobs:
   # New switches go on in dev by themselves (issue 1436; Derek's rule is that a switch is on in dev the same hour its
   # publish lands). After an AUTOMATIC publish, which is always a dev publish, this turns on every off-by-default
   # switch that has never been set in the dev experience and is not named in tools/opencloud/dev-switch-hold.txt
-  # (flags.sh new-on), and lists them in the run's summary. It never runs after a hand run, so never after a live
+  # (flags.sh new-on), and lists them in the run's summary. A hand run does it only when it is a dev run with
+  # new_switches ticked (publish-watch.yml and the automerge fallback start such runs, issue 2093), so never after a live
   # promotion, and it has no way to pick live: the experience id below is the dev one, and flags.sh refuses the live
   # id. If it cannot write, the run stays green with a warning; the next publish tries again (or run flags > new-on).
   dev-switches:
     name: Turn new switches on in dev
     needs: publish
-    if: github.event_name == 'workflow_run' && needs.publish.result == 'success'
+    if: >-
+      needs.publish.result == 'success' && (github.event_name == 'workflow_run' ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'dev' && inputs.new_switches))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

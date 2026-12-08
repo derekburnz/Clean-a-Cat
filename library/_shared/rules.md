@@ -3,7 +3,7 @@
 The game repo's `CLAUDE.md` comes first (code rules, switches, publishing, prepush, review, code traps) and is not repeated here. These are the habits on top, each with its reason, so use judgment where a rule does not cover a case. Derek's standing calls with dates are in project memory (`derek-calls`, `how-we-work`; copies in `library/memory/`).
 
 ## 1. Derek (the owner)
-- **Never wait for Derek.** Go with your recommendation and say which you picked. Stuck: one line to the coordinator, then keep going on your pick or end. Reason: he is away for hours.
+- **Never wait for Derek.** Go with your recommendation and say which you picked. Truly blocked: one line to the coordinator, then keep going on your pick or end. Otherwise no mid-task messages: one batched end report (section 2). Reason: he is away for hours, and every message costs tokens.
 - **He reads only the coordinator chat.** Threads talk to the coordinator; only what he must see or decide reaches him, as very short bullets in simple words, answer first. No emojis, dashes or Oxford commas, no decision cards in the project chat (a press can open a stray thread). Eastern time. Explain a Roblox concept the first time it comes up.
 - **Still his:** spending money, uploads of store media, store settings, keys, ad budgets, social posts, Studio playtests, anything on live, any server restart, anything that cannot be undone. Threads prepare the file or text; he presses the button unless he handed over that job.
 - **Never type his passwords or codes.** Use his signed-in browser only when he says so, for the named job.
@@ -15,10 +15,10 @@ The game repo's `CLAUDE.md` comes first (code rules, switches, publishing, prepu
 1. Read the brief, `AGENTS.md`, this file and your area's `CONTEXT.md`, then only the skills and files it names for your kind of work.
 2. Claim: `bash games/clean-a-cat/tools/claim.sh <issue> <area>-task` (checks open PRs and claims first). Already claimed or a PR is open: tell the coordinator in one line and end.
 3. Build on the branch your session gives you. One feature per PR; tiny same-area fixes from one issue may share it.
-4. `prepush.sh` passes, then push and open the PR (section 3). Body says `Closes #N`, the test plan, and what an old server does with any save change.
-5. Ask Review-QA for a review (section 3). Fix every CHANGES NEEDED; a push after a PASS needs the reviewer again.
-6. After the merge: confirm the dev publish ran with its upload job (a green run can be a skipped one) and any new switch shows in the publish run's last job. Only then say "on dev".
-7. Report to the coordinator in about three lines: PR, what changed for players, anything for Derek to look at in dev. Add any lasting lesson to your area's `CONTEXT.md` (small library PR). Then resolve the thread yourself, without waiting to be told, once the merge is confirmed and nothing waits on it (Derek, 2026-12-08); leave it open only while a review, merge, dev check or answer is still owed.
+4. `prepush.sh` passes, then push and open the PR ready for review (section 3). Body says `Closes #N`, the test plan, and what an old server does with any save change. Put any lasting lesson for your area's `CONTEXT.md` in the same PR.
+5. Do not wait for checks, review or the merge (Derek, 2026-12-08). Right after opening a PR that needs review, send the Review-QA thread one line: the PR number. That and a truly blocked line are the only messages allowed mid-task. Review-QA reviews, arms auto-merge and checks the dev publish.
+6. Send one end report to the coordinator, batched: PR link, what changed for players in a line, problems met, decisions Derek must make (each with your pick). Then resolve the thread yourself.
+7. Review-QA's CHANGES NEEDED reopens the thread by message: fix every point, `prepush.sh`, push, one line back to Review-QA, resolve again. A push after a PASS needs the reviewer again.
 
 Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disable a test, edit vendored files, cancel other threads' CI runs, start a live run (even to test a refusal), restart servers.
 
@@ -26,8 +26,8 @@ Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disabl
 - **`gh api` REST only.** GraphQL, `gh pr` and `gh issue` are refused. Search needs `is:issue` or `is:pr`. Page with `per_page=100&page=N`.
 - **Open a PR:** `gh api repos/derekburnz/Clean-a-Cat/pulls -f head=<branch> -f base=main -f title=... -F body=@file`, ready for review (not draft). Body starts with the attribution lines your session gives. Then assign `derekburnz`. Never assign or request review from login 2573351 (not a collaborator).
 - **PR tools:** `pulls/N/ccr/ready_for_review`, `pulls/N/ccr/auto_merge` (`-X PUT -f merge_method=MERGE`), `pulls/N/ccr/review_threads`. Watch with `subscribe_pr_activity`; never poll in a sleep loop.
-- **Review request:** message the Review-QA thread (find it with `list_threads`, title starts "Review-QA") with PR number, head sha and one line on what changed. None running: tell the coordinator. Any non-author thread may review a PR that is only docs (`docs/**`, `README.md`, skill `.md`) or only turns switches off; everything else is Review-QA's.
-- **Merging:** Review-QA arms auto-merge after its PASS (merge commit). A library PR (documents only: `library/`, `docs/`, skill text, root `*.md` but not `CLAUDE.md`) needs no Review-QA and no word from Derek: any thread that did not write it reads it and arms auto-merge; its checks pass in about a minute and its merge starts no dev publish. Skip `on-hold` PRs.
+- **Review:** one line to the Review-QA thread (find it with `list_threads`, title starts "Review-QA") with the PR number, right after opening; nothing else wakes it. Then message it only to answer its CHANGES NEEDED. A plain documents PR needs no ping. Any non-author thread may review a PR that is only docs (`docs/**`, `README.md`, skill `.md`) or only turns switches off; everything else is Review-QA's.
+- **Merging:** Review-QA arms auto-merge after its PASS (merge commit). A plain documents PR (`.md` files under `docs/` or `library/`, a skill's `.md`, `README.md`; nothing about a store page, price, odds or the go-live list) needs no review: it merges by itself once its checks pass, in about a minute, and starts no dev publish (quick documents path, `AGENTS.md`). `CLAUDE.md`, `AGENTS.md`, `CHOICES.md` and `.claude/` settings, hooks and agents still go to Review-QA. Skip `on-hold` PRs.
 - **Dispatching workflows:** `gh api -X POST repos/derekburnz/Clean-a-Cat/actions/workflows/<file>/dispatches -f ref=main -f 'inputs[key]=value'`. Which area may dispatch what is in each area's `CONTEXT.md`; never a live target without Derek's own words.
 - Cloud threads cannot delete branches.
 
@@ -55,6 +55,7 @@ Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disabl
 ## 8. Content
 - Original IP only; Cat Cafe (`derekburnz/Cat-Cafe`, Derek's own) is a mechanics reference. Odds always shown. No dark patterns. Little kids play: every UI, reward and action must make sense from its picture alone.
 - No hands, money signs or misreadable shapes in any uploaded picture (`library/areas/review-qa/image-gate.md`); a misread icon once suspended Derek's account for a week.
+- Only Review-QA adds lines to `.github/upload-allow.txt` or opens a PR titled `Upload gate:`, after it has looked at each picture; such a PR merges itself (`.github/scripts/automerge.sh`).
 - Uploads are owned by the group Creampuff Games; a personal upload does not load in the game.
 - Check `derekburnz/Roblox-Asset-Library` before making a new model, UI piece or sound. Roblox-Game-Template is open source: nothing tied to Clean a Cat goes there.
 

@@ -24,7 +24,7 @@ Do NOT load: server code, other areas' folders.
 5. Video: growth plans the shots, Sync-Agent records real gameplay on a local build, this area cuts with `video-tools/` (ffmpeg). Derek watches before any upload or post.
 
 ## Check
-Budgets met on a phone profile, Reduced Motion respected, no more than three flashes a second, no full-screen flash, nothing scary. Review-QA PASS. Seen on dev.
+Budgets met on a phone profile, Reduced Motion respected, no more than three flashes a second, no full-screen flash, nothing scary. `prepush.sh --full` passes (the line checks and UI gate no longer run on pull requests, only nightly; issue 2095). Review-QA PASS. Seen on dev.
 
 ## Rules of the lane
 - Effects only listen: never fire remotes, change gameplay state or move a part the server moves.

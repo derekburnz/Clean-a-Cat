@@ -1,0 +1,54 @@
+# Something in the game is wrong. Same flow as a Task (AGENTS.md); the area dropdown becomes the label.
+name: Bug
+description: Something in the game does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where in the game
+      description: The spa, screen or step, and dev or live.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Best guess at the area that owns the fix. It becomes the label.
+      options: [gameplay, ui, design, tools, model, store-art, vfx, animation, sound, growth, qa]
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: How to check it is fixed
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files, if known
+      render: text
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshot, clip or console error
+      description: Paste the error text as text.
+  - type: dropdown
+    id: simple
+    attributes:
+      label: Simple
+      description: "yes: a text, number, colour or one-file fix. It runs on Sonnet 5.5."
+      options: ["no", "yes"]

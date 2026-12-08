@@ -1,0 +1,32 @@
+# Restarts the dev publish chain when a merge to main started none (issue 2093; the rules are in
+# .github/scripts/publish-watch.sh). Every 20 minutes and by hand. Dev only, never live, never a restart; off with the
+# repo variable AUTO_PUBLISH. A look that finds nothing to do ends in seconds.
+name: publish-watch
+
+on:
+  schedule:
+    - cron: "7,27,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+concurrency:
+  group: publish-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Start the dev publish if a merge started none
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - run: bash .github/scripts/publish-watch.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH }}

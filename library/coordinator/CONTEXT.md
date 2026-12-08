@@ -29,6 +29,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 | tools | Opus 5.5 high; Sonnet 5.5 to read logs or re-run jobs |
 | model, store-art pictures | Fable 5.2 medium (Opus 5.5 high if Fable is short) |
 | motion-fx (vfx, animation, sound) | Sonnet 5.5 |
+| any issue marked `Simple: yes` | Sonnet 5.5 medium |
 | growth | Sonnet 5.5; Opus 5.5 medium for a go or no-go or a money read |
 | review-qa (lasting) | Opus 5.5 medium; high for a first security review or saves and purchases |
 | sync (lasting) | Sonnet 5.5 |
@@ -51,7 +52,16 @@ Review-QA and Sync-Agent keep the same permissions after each reset.
 ## 5. Scheduled idle check
 While any issue or PR is open, about every 20 minutes: list threads; start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; resolve any task thread whose PR merged and that still shows open with nothing owed. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
 
-## 6. Check
+## 6. Tidy pass, every 3 days
+Derek's rule (2026-12-08): every 3 days file one `tools` Task issue "Tidy pass <date>" and start one thread for it. Its checklist, all in one small PR:
+- [ ] Trim rules and notes that are out of date or said twice: `AGENTS.md`, `library/_shared/rules.md`, each area `CONTEXT.md` (Known traps above all), `CLAUDE.md` traps. Keep a lesson only if a thread would trip on it again.
+- [ ] `python3 -I library/_tools/links.py . --skip docs games assets`: 0 broken.
+- [ ] Run `/doctor` in a session and read its context section: skill descriptions and memory files that cost the most. Shorten or set a rarely used skill to `name-only` in `.claude/settings.json`.
+- [ ] One test prompt per first-party skill (a line a thread might write, for example "fix the bath button on small phones" for `ui-review`): check the right skill's description matches it and no other one does. Sharpen the descriptions that miss.
+- [ ] Project memory: only Derek's decisions and ids; move anything else into the repo.
+- [ ] Outside skills: any upstream change since the commit in `.claude/skills/THIRD_PARTY.md` read in full before re-copying.
+
+## 7. Check
 Before posting to Derek: answer first, very short bullets, simple words, no emojis, dashes or Oxford commas, plain options with a pick, Eastern time.
 
 ## Known traps

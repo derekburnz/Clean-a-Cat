@@ -1,6 +1,9 @@
 ---
 name: ui-review
-description: The game's UI checklist. Use before building, changing or reviewing any screen, HUD piece, card or toast in games/clean-a-cat/src/client/UI, and before signing off a UI pull request.
+description: "Use before building, changing or reviewing any screen, HUD piece, card or toast in src/client/UI, and before signing off a UI PR. Not for single engine API questions (the name-only skill roblox-ui) or the stud look (name-only roblox-ui-genre-studs); layout and fit: roblox-gui."
+paths:
+  - "games/clean-a-cat/src/client/UI/**"
+  - "assets/clean-a-cat/ui/**"
 ---
 
 # UI review

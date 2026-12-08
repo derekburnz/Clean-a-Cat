@@ -1,6 +1,6 @@
 ---
 name: devlog
-description: Writes a devlog entry after each milestone: what was built, what the agents did, what broke, metrics, one screenshot, plus a resume bullet draft. Use at the end of a phase, after a playtest, or when the owner asks "write up what we did".
+description: "Use when Derek asks to write up what was done, or at the end of a milestone: a devlog entry with what was built, what broke and one screenshot. Not for playtest reports (playtest-report)."
 ---
 
 # Devlog
