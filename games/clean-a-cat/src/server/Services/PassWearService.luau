@@ -8,11 +8,15 @@
 -- CatPassService calls `given` when a claim gives an outfit or a theme, so a first one goes on by itself.
 -- What is on is the save's, not a season's: it is read from the save even between seasons.
 -- Behind the LiveFlags switch passWear, and it needs catPass.
+-- (christmasEvent, issue 2149) The Winter Bells outfits and spa looks the save owns (bellsItems) can be worn too, while
+-- christmasEvent is on: the rules see them through PassWearRules.withOwned. BellService calls `gotten` after a buy or a
+-- present, so a first one goes on by itself as a claim's does.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
@@ -109,9 +113,18 @@ local function passOf(save: SaveSchema.Save): CatPassRules.Pass
 	return CatPassRules.clean((save :: any).catPass)
 end
 
+-- `pass` as the rules should see it: (christmasEvent) with the Winter Bells items the save owns, while the switch is
+-- on. Its wear is `pass`'s own, so a pick on the view lands in `pass`.
+local function viewOf(save: SaveSchema.Save?, pass: CatPassRules.Pass): CatPassRules.Pass
+	if save == nil or not LiveFlags.isOn(ChristmasRules.FLAG) then
+		return pass
+	end
+	return PassWearRules.withOwned(pass, ChristmasRules.cleanOwned((save :: any).bellsItems))
+end
+
 local function refresh(player: Player)
 	local save = DataService.get(player)
-	apply(player, if save then passOf(save) else nil)
+	apply(player, if save then viewOf(save, passOf(save)) else nil)
 end
 
 local function refreshAll()
@@ -126,10 +139,31 @@ function PassWearService.given(player: Player, pass: CatPassRules.Pass, reward: 
 	if not on() or table.find(PassWearRules.KINDS, reward.kind) == nil then
 		return
 	end
-	if PassWearRules.onGiven(pass, reward) then
+	local view = viewOf(DataService.get(player), pass)
+	if PassWearRules.onGiven(view, reward) then
 		Telemetry.event(player, "pass_wear", 1, { reward.kind, reward.item or "", "claim" })
 	end
-	apply(player, pass)
+	apply(player, view)
+end
+
+-- (christmasEvent) BellService gave Winter Bells item `id` (bought or a present), already in the save's bellsItems:
+-- an outfit or look goes on by itself while nothing of its kind is on, and the window's lists are sent again.
+function PassWearService.gotten(player: Player, kind: string, id: string)
+	if not on() or table.find(PassWearRules.KINDS, kind) == nil then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local pass = passOf(save)
+	local view = viewOf(save, pass)
+	if PassWearRules.putOn(view, kind, id) then
+		local data = save :: any
+		data.catPass = pass
+		Telemetry.event(player, "pass_wear", 1, { kind, id, "bells" })
+	end
+	apply(player, view)
 end
 
 local function onWear(player: Player, rawKind: unknown, rawItem: unknown, ...: unknown)
@@ -146,13 +180,14 @@ local function onWear(player: Player, rawKind: unknown, rawItem: unknown, ...: u
 		return
 	end
 	local pass = passOf(save)
-	if not PassWearRules.set(pass, kind, item) then
+	local view = viewOf(save, pass) -- (christmasEvent) Winter Bells items count as owned only through this view
+	if not PassWearRules.set(view, kind, item) then
 		return -- not owned, or no change
 	end
 	local data = save :: any
 	data.catPass = pass
 	Telemetry.event(player, "pass_wear", 1, { kind, item, "pick" })
-	apply(player, pass)
+	apply(player, view)
 end
 
 function PassWearService.Init(_services: { [string]: any }) end
@@ -167,7 +202,7 @@ function PassWearService.Start()
 		refresh(player)
 	end)
 	Players.PlayerRemoving:Connect(clearTheme)
-	for _, flag in { PassWearRules.FLAG, CatPassRules.FLAG } do
+	for _, flag in { PassWearRules.FLAG, CatPassRules.FLAG, ChristmasRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
 	end

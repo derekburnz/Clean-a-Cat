@@ -47,6 +47,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **Read the PR's last comment after every push;** review comments do not always wake the thread.
 - **Products and Passes pick ids per experience** (`Products.currentGame`).
 - **A posed cat is not a cat at rest:** copy, measure or attach to a cat with `CatMotion.atRest` (hovering eyes 1516, floating bow 1605).
+- **The wash steps live in ScrubController,** not the wash screen: a step's order is `LaterStepRules` (later steps, `split`, `BRUSH_LAST`), its tool is `PickToolRules` and `Spa/ToolOnCat`, its words and picture `WashDraft` and `UI/HUD` (`HUD.STEPS`), its bar `WashMeter`, and the grade's step count `DirtRules.timedSteps` on the server. `WashScreenRules` and `WashScreenController` are only the room around the shot (issue 2074).
 - **Christmas items:** `ChristmasRules.buffs` had no caller after PR 2077; buffs go through `PerkRules` inside the existing caps (Review-QA's condition, `library/areas/review-qa/status.md`).
 
 ## Files here

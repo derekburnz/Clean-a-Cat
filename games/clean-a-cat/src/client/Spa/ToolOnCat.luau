@@ -32,6 +32,7 @@ local ToolOnCat = {}
 ToolOnCat.FLAG = "toolOnCat"
 local SOAP_FLAG = "foamStep"
 local SOAP_BAR = "CleanACat_Tool_SoapBar"
+local SPLIT_FLAG = "foamSplit"
 
 local SCALE = 1.1 -- the tools are drawn about twice real size for a hand; this reads on the 1.5 scale cat
 local LIFT = 0.04 -- studs the tool's bottom floats off the fur, so it never sinks into a curve of the coat
@@ -79,7 +80,9 @@ function ToolOnCat.modelFor(stage: string?, step: string?, owns: (string) -> boo
 	elseif step == "smell" then
 		-- (switch foamStep, issue 888) "Foam up the cat" with Model-Agent's soap bar, once it is in the game
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
-		if LiveFlags.isOn(SOAP_FLAG) and assets and assets:FindFirstChild(SOAP_BAR) then
+		-- (switch foamSplit, issue 2074) Foam up, its own step after the scrub, is the soap bar too
+		local soap = LiveFlags.isOn(SOAP_FLAG) or LiveFlags.isOn(SPLIT_FLAG)
+		if soap and assets and assets:FindFirstChild(SOAP_BAR) then
 			return SOAP_BAR
 		end
 		return "CleanACat_Tool_SpongeBubble" -- the Bubble Bath ("Swirl the suds")

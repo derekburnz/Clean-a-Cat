@@ -2,6 +2,7 @@
 return function()
 	local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
 	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local PerkRules = require(game:GetService("ReplicatedStorage").Shared.PerkRules)
 
 	describe("ChristmasRules (christmasEvent, issue 2051)", function()
 		it("ships behind a switch that starts off", function()
@@ -23,6 +24,17 @@ return function()
 				expect(ChristmasRules.ended(finish)).to.equal(true)
 			end
 		)
+
+		it("knows every shop pet as a pet kind that no crate rolls (issue 2148)", function()
+			local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
+			for _, item in ChristmasRules.ITEMS do
+				if item.kind == "pet" then
+					expect(CrateRules.rarityOf(item.id)).to.be.ok()
+					expect(CrateRules.GIFT_PETS[item.id]).to.be.ok()
+				end
+			end
+			expect(CrateRules.rarityOf("Jingle")).to.equal("Epic")
+		end)
 
 		it("sells everything for 9,100 bells, nothing for Robux and nothing random", function()
 			local total = 0
@@ -90,6 +102,22 @@ return function()
 			expect(buffs.helperSpeed).to.equal(0.02)
 			expect(buffs.patience).to.equal(0.02)
 			expect(buffs.rarer).to.equal(0.02)
+		end)
+
+		it("never pushes a perk past its cap, added to a full Index share (issue 2149)", function()
+			local all = {}
+			for _, item in ChristmasRules.ITEMS do
+				table.insert(all, item.id)
+			end
+			local buffs = ChristmasRules.buffs(all)
+			local more = PerkRules.none() :: any
+			for _, perk in PerkRules.EXTRA do
+				more[perk] = (PerkRules.CAPS :: any)[perk] + (buffs[perk] or 0)
+			end
+			local perks = PerkRules.total({}, {}, more) :: any
+			for _, perk in PerkRules.EXTRA do
+				expect(perks[perk] <= (PerkRules.CAPS :: any)[perk] + 1e-9).to.equal(true)
+			end
 		end)
 	end)
 end
