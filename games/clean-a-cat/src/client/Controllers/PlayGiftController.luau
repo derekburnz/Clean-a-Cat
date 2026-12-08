@@ -15,7 +15,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
-local UIFolder = script.Parent.Parent:WaitForChild("UI")
+local UIFolder = (script.Parent.Parent :: Instance):WaitForChild("UI")
 local PlayGiftLadder = require(UIFolder:WaitForChild("PlayGiftLadder"))
 local SideButtons = require(UIFolder:WaitForChild("HUD"):WaitForChild("SideButtons"))
 local UI = require(UIFolder)
@@ -27,11 +27,16 @@ local PlayGiftController = {}
 local player = Players.LocalPlayer
 
 local function shownNow(): boolean
-	return LiveFlags.isOn(PlayGiftRules.FLAG)
-		and type(player:GetAttribute(PlayGiftRules.START_ATTRIBUTE)) == "number"
-		and SideButtons.any()
-		and not SideButtons.isAside()
-		and not SideButtons.trayOpen()
+	if not LiveFlags.isOn(PlayGiftRules.FLAG) then
+		return false
+	end
+	if type(player:GetAttribute(PlayGiftRules.START_ATTRIBUTE)) ~= "number" then
+		return false
+	end
+	local side: boolean = SideButtons.any() == true
+	local aside: boolean = SideButtons.isAside() == true
+	local tray: boolean = SideButtons.trayOpen() == true
+	return side and not aside and not tray
 end
 
 function PlayGiftController.Init(_controllers: { [string]: any }) end

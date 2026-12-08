@@ -91,6 +91,7 @@ type Parts = {
 	window: Window.Window,
 	pad: UIPadding,
 	tiles: Frame,
+	row: UIListLayout,
 	foot: Frame,
 	note: TextLabel,
 	claim: TextButton,
@@ -265,10 +266,7 @@ local function drawCard(p: Parts)
 	local count = #PlayGiftRules.STEPS
 	local inner = width - 2 * s.pad
 	local tileW = math.floor((inner - (count - 1) * s.gap) / count)
-	local layout = p.tiles:FindFirstChildOfClass("UIListLayout")
-	if layout then
-		layout.Padding = UDim.new(0, s.gap)
-	end
+	p.row.Padding = UDim.new(0, s.gap)
 	for index, state in PlayGiftRules.tiles(seconds, got) do
 		drawTile(index, state, s, tileW, p.tiles)
 	end
@@ -439,6 +437,7 @@ function PlayGiftLadder.build(root: GuiObject)
 		window = window,
 		pad = pad,
 		tiles = tiles,
+		row = row,
 		foot = foot,
 		note = note,
 		claim = claim,
