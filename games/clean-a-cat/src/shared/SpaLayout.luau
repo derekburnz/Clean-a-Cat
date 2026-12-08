@@ -23,6 +23,7 @@
 --   SpaLayout.place(name, onPlot, slot?)         the pure part: (position, yaw) from the tables below; specs
 --   SpaLayout.slotPivot(slot)                    where plot `slot`'s pivot goes on the street; specs
 --   SpaLayout.slotFrame(slot)                    plot `slot`'s frame in the placed layout (townRing turns it)
+--   SpaLayout.townAttachment(name)               an Attachment of the placed town ring, or nil
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -526,6 +527,15 @@ function SpaLayout.plotModel(slot: number): Model?
 	local folder = game:GetService("Workspace"):FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local found = if folder then folder:FindFirstChild(`Plot{slot}`) else nil
 	return if found and found:IsA("Model") then found :: Model else nil
+end
+
+-- (townRing) The placed town's Attachment `name` (Spot_<station>, PathIn<k>, PathJoin<k>), or nil while the town is
+-- not placed or has none.
+function SpaLayout.townAttachment(name: string): Attachment?
+	local folder = game:GetService("Workspace"):FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
+	local found = if town then town:FindFirstChild(name, true) else nil
+	return if found and found:IsA("Attachment") then found :: Attachment else nil
 end
 
 local function placedAttachment(name: string, slot: number): Attachment?
