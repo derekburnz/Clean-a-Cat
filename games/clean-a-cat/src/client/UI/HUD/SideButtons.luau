@@ -223,6 +223,18 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("A8E6C4"),
 	},
 	{
+		-- (profile, issue 2192) the Profile card: the player's own face, All time and This week stats as picture tiles.
+		-- Last in the More tray; a HUD layout rework moves it by tidy and tidyOrder alone.
+		window = "Profile",
+		tidy = "more",
+		tidyOrder = 8,
+		flag = "profile",
+		icon = "Profile",
+		caption = "Profile",
+		top = Color3.fromHex("FFF1C2"),
+		bottom = Color3.fromHex("FFD97A"),
+	},
+	{
 		window = "Shop",
 		quick = "left",
 		quickOrder = 1,

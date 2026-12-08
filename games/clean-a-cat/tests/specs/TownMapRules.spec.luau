@@ -64,6 +64,17 @@ return function()
 			end
 			local xs = TownMapRules.ringPoint(TownMapRules.stationAngle(2), TownMapRules.PIN_RADIUS)
 			expect(math.abs(xs + TownMapRules.PIN_RADIUS) < 1e-6).to.equal(true) -- the stall is due west
+			-- the mailbox's pin stands inside the ring on the Stall's bearing; every pin lands on the card
+			local feedback = table.find(TownMapRules.STATIONS, "Feedback") :: number
+			for index = 1, #TownMapRules.STATIONS do
+				local px, pz = TownMapRules.pinPoint(index)
+				local pu, pv = TownMapRules.mapPoint(px, pz)
+				expect(pu > 0 and pu < 1 and pv > 0 and pv < 1).to.equal(true)
+			end
+			local fx, fz = TownMapRules.pinPoint(feedback)
+			local sx, sz = TownMapRules.pinPoint(2)
+			expect(fx < 0 and fx > sx).to.equal(true)
+			expect(math.abs(fz - sz * (fx / sx)) < 1e-6).to.equal(true)
 			-- the card shows the picture's middle, centred
 			local offset, size = TownMapRules.viewRect()
 			expect(math.abs(offset * 2 + size - TownMapRules.MAP_PIXELS) < 1e-6).to.equal(true)

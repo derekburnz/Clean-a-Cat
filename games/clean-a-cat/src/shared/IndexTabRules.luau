@@ -9,6 +9,7 @@
 -- Pure, so tests/specs/IndexTabRules.spec.luau covers it. It reads the stamps IndexService sends (IndexRules entries)
 -- and the chance board's own numbers (IndexViewRules.chanceLine); it never decides a stamp.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
 local IndexViewRules = require(script.Parent:WaitForChild("IndexViewRules"))
 
@@ -16,8 +17,24 @@ local IndexTabRules = {}
 
 IndexTabRules.FLAG = "indexTabs"
 IndexTabRules.CATS = "Cats"
--- The tabs in their order. Pets and Cosmetics join with their own PRs (issue 2189 is split one PR per tab).
-IndexTabRules.TABS = table.freeze({ IndexTabRules.CATS }) :: { string }
+IndexTabRules.PETS = "Pets"
+IndexTabRules.COSMETICS = "Cosmetics"
+IndexTabRules.EVENT = "Event" -- the chip of a running event's own items, first on its tab
+IndexTabRules.TABS =
+	table.freeze({ IndexTabRules.CATS, IndexTabRules.PETS, IndexTabRules.COSMETICS }) :: { string }
+-- The Cosmetics tab's chips: one per kind of look (PassWearRules.KINDS), in this order.
+IndexTabRules.COSMETIC_CHIPS =
+	table.freeze({ outfit = "Outfits", theme = "Spa looks" }) :: { [string]: string }
+IndexTabRules.COSMETIC_SAY =
+	table.freeze({ outfit = "Pet outfit", theme = "Spa look" }) :: { [string]: string }
+
+-- Where the pets that come from no crate are found (CrateRules.GIFT_PETS).
+IndexTabRules.PET_SOURCES = table.freeze({
+	Starcoat = "The gift stand at your spa",
+	Midas = "The Spa Starter Pack",
+	Pompom = "The CatPass, season 1",
+	Jingle = "The Winter Bells shop at the Event Booth",
+}) :: { [string]: string }
 
 export type Item = {
 	id: string,
@@ -27,6 +44,34 @@ export type Item = {
 	isNew: boolean,
 	washed: boolean?, -- cats only: the Washed and Resident stamps
 	resident: boolean?,
+	chance: string?, -- pets and cosmetics: the chance line and where to get it, worked out with the page
+	where: string?,
+	status: string?, -- cosmetics: the panel's status line
+	icon: string?, -- cosmetics: the Icons name of the picture once found
+}
+
+-- One look the game has, for the Cosmetics tab (built from PassWearRules.ITEMS and ChristmasRules.ITEMS).
+export type Cosmetic = {
+	id: string,
+	kind: string, -- "outfit" or "theme"
+	name: string,
+	icon: string,
+	where: string,
+	event: boolean, -- sold only during its event: in the Event chip while it runs, else shown only once owned
+	chance: string?, -- an event roll's chance line ("Snow globe 12.5%"); nil: never random
+}
+
+-- One crate in play and its chance list (CrateRules.odds), for the Pets tab.
+export type CrateOdds = {
+	name: string, -- "Bubble Crate"
+	odds: { CrateRules.Odds },
+}
+
+-- A running event's own items, for its chip: { title = "Winter Bells", ids = { "Jingle" } }.
+export type EventList = {
+	title: string,
+	ids: { string },
+	chances: { [string]: string }?, -- an event roll's chance line per id ("Snow globe 2.5%"), shown with the item
 }
 
 export type Chip = {
@@ -135,6 +180,249 @@ function IndexTabRules.catPage(
 		chip = picked,
 		chips = chips,
 		sections = { { title = title, event = false, items = items } },
+	}
+end
+
+-- Pets that only an event gives (they leave the list once their event ends, unless owned).
+local EVENT_PETS = table.freeze({ Jingle = true }) :: { [string]: boolean }
+function IndexTabRules.isEventPet(pet: string): boolean
+	return EVENT_PETS[pet] == true
+end
+
+-- The Pets tab: every pet a crate in play can give or a gift source has, by rarity (CrateRules.rarityOf through
+-- `rarityOf`), plus any pet the player owns that neither lists. While an event runs (`event`) its pets have their own
+-- Event chip, first and picked by default; once it ends an event pet shows only if owned. `owned` holds the kinds the
+-- player has (the pets list), so a pet once found stays found: pets are never sold or lost (fusing keeps the kind).
+function IndexTabRules.petPage(
+	owned: { [string]: boolean },
+	chip: string?,
+	crates: { CrateOdds },
+	rarityOf: (pet: string) -> string?,
+	event: EventList?
+): Page
+	local order: { string } = {}
+	local seen: { [string]: boolean } = {}
+	local chances: { [string]: { string } } = {}
+	local function add(pet: string)
+		if not seen[pet] then
+			seen[pet] = true
+			table.insert(order, pet)
+		end
+	end
+	for _, crate in crates do
+		for _, line in crate.odds do
+			if line.percent > 0 then
+				add(line.pet)
+				local list = chances[line.pet] or {}
+				table.insert(list, `{crate.name} {CatRules.percentText(line.percent)}`)
+				chances[line.pet] = list
+			end
+		end
+	end
+	local inEvent: { [string]: boolean } = {}
+	if event then
+		for _, pet in event.ids do
+			inEvent[pet] = true
+		end
+	end
+	local gifts: { string } = {}
+	for pet in IndexTabRules.PET_SOURCES do
+		table.insert(gifts, pet)
+	end
+	table.sort(gifts)
+	for _, pet in gifts do
+		-- an event's pet only while its event runs, or once owned
+		if not IndexTabRules.isEventPet(pet) or inEvent[pet] or owned[pet] then
+			add(pet)
+		end
+	end
+	local extra: { string } = {}
+	for pet in owned do
+		if not seen[pet] and rarityOf(pet) ~= nil then
+			table.insert(extra, pet)
+		end
+	end
+	table.sort(extra)
+	for _, pet in extra do
+		add(pet)
+	end
+
+	local function item(pet: string, rarity: string): Item
+		local found = owned[pet] == true
+		local lines = chances[pet]
+		local source = IndexTabRules.PET_SOURCES[pet]
+		local rolled: string? = if event and event.chances then event.chances[pet] else nil
+		return {
+			id = pet,
+			name = if found then pet else "???",
+			rarity = rarity,
+			found = found,
+			isNew = false,
+			chance = if lines and rolled
+				then `{table.concat(lines, ", ")}, {rolled}`
+				elseif lines then table.concat(lines, ", ")
+				elseif rolled then rolled
+				else "Not from crates",
+			where = if source and lines
+				then `{source}, or a crate`
+				elseif source then source
+				elseif lines then "A crate: open one from your crates"
+				else "Found earlier",
+		}
+	end
+
+	local chips: { Chip } = {}
+	local sections: { Section } = {}
+	local have, total = 0, 0
+	local keys: { string } = {}
+	local lists: { [string]: { string } } = {}
+	if event and #event.ids > 0 then
+		table.insert(keys, IndexTabRules.EVENT)
+		lists[IndexTabRules.EVENT] = event.ids
+	end
+	for _, rarity in CatRules.RARITIES do
+		local pets: { string } = {}
+		for _, pet in order do
+			if rarityOf(pet) == rarity and not inEvent[pet] then
+				table.insert(pets, pet)
+			end
+		end
+		if #pets > 0 then
+			table.insert(keys, rarity)
+			lists[rarity] = pets
+		end
+	end
+	local picked = keys[1] or "Common"
+	for _, key in keys do
+		local found = 0
+		for _, pet in lists[key] do
+			if owned[pet] then
+				found += 1
+			end
+		end
+		table.insert(chips, { key = key, have = found, total = #lists[key] })
+		have += found
+		total += #lists[key]
+		if key == chip then
+			picked = key
+		end
+	end
+	local items: { Item } = {}
+	local chosen: { string } = lists[picked] or {}
+	for _, pet in chosen do
+		table.insert(items, item(pet, rarityOf(pet) or "Common"))
+	end
+	local isEvent = picked == IndexTabRules.EVENT
+	table.insert(sections, {
+		title = if isEvent and event then event.title else `{picked} pets`,
+		event = isEvent,
+		items = items,
+	})
+	return {
+		tab = IndexTabRules.PETS,
+		have = have,
+		total = total,
+		chip = picked,
+		chips = chips,
+		sections = sections,
+	}
+end
+
+-- The Cosmetics tab: the pets' outfits and the spa looks (owned by "<kind>:<id>", as the CatPass keeps them). A look is
+-- never random, so its chance line says so. A running event's looks have their own Event chip, first and picked; after
+-- the event they show only once owned.
+function IndexTabRules.cosmeticPage(
+	owned: { [string]: boolean },
+	chip: string?,
+	looks: { Cosmetic },
+	eventTitle: string?
+): Page
+	local keys: { string } = {}
+	local lists: { [string]: { Cosmetic } } = {}
+	local function put(key: string, look: Cosmetic)
+		local list = lists[key]
+		if list == nil then
+			list = {}
+			lists[key] = list
+		end
+		table.insert(list, look)
+	end
+	for _, look in looks do
+		local mine = owned[`{look.kind}:{look.id}`] == true
+		if look.event and eventTitle ~= nil then
+			put(IndexTabRules.EVENT, look)
+		elseif not look.event or mine then
+			put(IndexTabRules.COSMETIC_CHIPS[look.kind] or look.kind, look)
+		end
+	end
+	if lists[IndexTabRules.EVENT] then
+		table.insert(keys, IndexTabRules.EVENT)
+	end
+	for _, kind in { "outfit", "theme" } do
+		local key = IndexTabRules.COSMETIC_CHIPS[kind]
+		if lists[key] then
+			table.insert(keys, key)
+		end
+	end
+	local chips: { Chip } = {}
+	local have, total = 0, 0
+	local picked = keys[1] or IndexTabRules.COSMETIC_CHIPS.outfit
+	for _, key in keys do
+		local found = 0
+		for _, look in lists[key] do
+			if owned[`{look.kind}:{look.id}`] then
+				found += 1
+			end
+		end
+		table.insert(chips, { key = key, have = found, total = #lists[key] })
+		have += found
+		total += #lists[key]
+		if key == chip then
+			picked = key
+		end
+	end
+	local items: { Item } = {}
+	local chosenLooks: { Cosmetic } = lists[picked] or {}
+	for _, look in chosenLooks do
+		local found = owned[`{look.kind}:{look.id}`] == true
+		local say = IndexTabRules.COSMETIC_SAY[look.kind] or look.kind
+		table.insert(items, {
+			id = `{look.kind}:{look.id}`,
+			name = if found then look.name else "???",
+			rarity = picked,
+			found = found,
+			isNew = false,
+			chance = look.chance or "Not random: you choose it",
+			where = look.where,
+			status = `{say} • {if found then "owned" else "not found yet"}`,
+			icon = look.icon,
+		})
+	end
+	local isEvent = picked == IndexTabRules.EVENT
+	return {
+		tab = IndexTabRules.COSMETICS,
+		have = have,
+		total = total,
+		chip = picked,
+		chips = chips,
+		sections = {
+			{
+				title = if isEvent and eventTitle then eventTitle else picked,
+				event = isEvent,
+				items = items,
+			},
+		},
+	}
+end
+
+-- The side panel for a pet or a cosmetic: the chance and where lines its page worked out.
+function IndexTabRules.itemDetail(item: Item, kind: string): Detail
+	return {
+		title = item.name,
+		status = item.status
+			or `{item.rarity} {kind} • {if item.found then "found" else "not found yet"}`,
+		chance = item.chance or "",
+		where = item.where or "",
 	}
 end
 

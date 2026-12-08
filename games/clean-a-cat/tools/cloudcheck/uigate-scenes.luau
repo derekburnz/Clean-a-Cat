@@ -4,7 +4,8 @@
 
 	setup() starts the real UI the way Controllers/UIController does. Give it a player chosen to stress the
 	layout once the game has state (the longest numbers and names, full lists). Each scene then opens one window
-	through the same call the game uses. A new window goes in SCENES; the gate builds it at every screen size.
+	through the same call the game uses. A new window gets a scene file in uigate-scenes/ (issue 2246, see Scenes.add);
+	the gate builds it at every screen size.
 	close() puts everything back between scenes.
 ]]
 
@@ -503,6 +504,7 @@ local SCENES = {
 				lessShake = true,
 				lessSparkle = false,
 				hudSize = "normal",
+				rareShouts = true,
 			})
 			UI.open("Settings")
 		end,
@@ -1104,6 +1106,58 @@ local SCENES = {
 				return key == "DoubleCoins"
 			end, function(name: string): boolean
 				return name == "coinLadder" or name == "passes"
+			end))
+			UI.open("Shop")
+		end,
+	},
+	-- coinSideBySide (issue 2181): 2x and 3x Coins side by side, 3x greyed with a lock and the 2x picture until 2x is
+	-- owned (first scene), then unlocked (second).
+	{
+		"ShopSideBySide",
+		function()
+			flag("passes", true)
+			flag("coinLadder", true)
+			flag("coinSideBySide", true)
+			local ShopViewRules = UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
+			local prices: { [string]: number } = {
+				DoubleCoins = 50,
+				TripleCoins = 100,
+				SecondBuilder = 299,
+				GoldenSponge = 99,
+				Lou = 249,
+				SecondPetSlot = 249,
+			}
+			UI.setShop(ShopViewRules.cards(function(key: string): unknown
+				return prices[key]
+			end, function(_key: string): boolean
+				return false
+			end, function(name: string): boolean
+				return name == "coinLadder" or name == "passes" or name == "coinSideBySide"
+			end))
+			UI.open("Shop")
+		end,
+	},
+	{
+		"ShopSideBySideOwned",
+		function()
+			flag("passes", true)
+			flag("coinLadder", true)
+			flag("coinSideBySide", true)
+			local ShopViewRules = UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
+			local prices: { [string]: number } = {
+				DoubleCoins = 50,
+				TripleCoins = 100,
+				SecondBuilder = 299,
+				GoldenSponge = 99,
+				Lou = 249,
+				SecondPetSlot = 249,
+			}
+			UI.setShop(ShopViewRules.cards(function(key: string): unknown
+				return prices[key]
+			end, function(key: string): boolean
+				return key == "DoubleCoins"
+			end, function(name: string): boolean
+				return name == "coinLadder" or name == "passes" or name == "coinSideBySide"
 			end))
 			UI.open("Shop")
 		end,
@@ -2351,6 +2405,7 @@ local SCENES = {
 				lessShake = false,
 				lessSparkle = false,
 				hudSize = "large",
+				rareShouts = true,
 			})
 			UI.open("Settings")
 		end,
@@ -4931,6 +4986,63 @@ local SCENES = {
 	},
 }
 
+-- (issue 2246) A new scene is a file of its own in uigate-scenes/ (next to this file), so two pull requests that each
+-- add a scene never edit this file: GitHub's merge ignores the union rule and every append here re-broke the other
+-- armed pull requests. uigate.mjs loads each file in name order once this whole file has run and calls Scenes.add
+-- with what it returns, so its scenes come after every scene here (the switches they turn on reach no older scene)
+-- and get none of the variant loops below. A file is called with the helpers table `h` and returns
+--   { scenes = { { "Name", function() ... end }, ... }, close = function() ... end }
+-- `close` is optional: it puts back what its scenes changed, after the Scenes.close below. Read the UI as h.UI inside
+-- a scene (it exists once setup has run). Copy uigate-scenes/Example.luau.
+local addedCloses = {}
+function Scenes.helpers()
+	return setmetatable({
+		UIShim = UIShim,
+		flag = flag,
+		hud = hud,
+		indexEntries = indexEntries,
+		indexMilestoneEntries = indexMilestoneEntries,
+		indexMilestoneRows = indexMilestoneRows,
+		recap = recap,
+		allButtons = allButtons,
+		storeTabsState = storeTabsState,
+		hotelPetsState = hotelPetsState,
+	}, {
+		__index = function(_, key)
+			if key == "UI" then
+				return UI
+			end
+			error("uigate scene file: no helper " .. tostring(key))
+		end,
+	})
+end
+function Scenes.add(file, entry)
+	if type(entry) ~= "table" or type(entry.scenes) ~= "table" then
+		error("uigate: " .. tostring(file) .. " must return { scenes = { { name, open }, ... } }")
+	end
+	for _, scene in entry.scenes do
+		for _, other in SCENES do
+			if other[1] == scene[1] then
+				error("uigate: " .. tostring(file) .. " names scene " .. tostring(scene[1]) .. " a second time")
+			end
+		end
+		table.insert(SCENES, scene)
+		table.insert(Scenes.names, scene[1])
+	end
+	if entry.close then
+		if #addedCloses == 0 then
+			local base = Scenes.close
+			Scenes.close = function()
+				base()
+				for _, close in addedCloses do
+					close()
+				end
+			end
+		end
+		table.insert(addedCloses, entry.close)
+	end
+end
+
 -- The menus with their stronger card edges (issue 928, switch menuContrast): the same scenes, the switch on.
 -- Queue (#1460): its "Up next" chip took the card edge's ink round its letters.
 for _, name in { "Shop", "Build", "Quests", "Helpers", "Pets", "Crate", "Queue" } do
@@ -6701,6 +6813,51 @@ table.insert(SCENES, {
 	end,
 })
 
+-- (profile, issue 2192) The Profile card over the full HUD: the player's face and name, the All time tab with long
+-- numbers in every tile; then the This week tab.
+local function profileCard(tab)
+	flag("profile", true)
+	allButtons(true)
+	local week = {
+		seconds = 844,
+		washes = 12,
+		coins = 2072,
+		bestStars = 4,
+		legendary = 1,
+		pets = 3,
+		builds = 2,
+		friendWashes = 5,
+	}
+	UI.setProfile({
+		name = "Longdisplaynamehere",
+		all = {
+			seconds = 987654,
+			washes = 123456,
+			coins = 98765432,
+			bestStars = 5,
+			legendary = 1234,
+			pets = 456,
+			builds = 78,
+			friendWashes = 9999,
+		},
+		week = week,
+	})
+	UI.open("Profile")
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ProfileCard").showTab(tab)
+end
+table.insert(SCENES, {
+	"ProfileCard",
+	function()
+		profileCard("all")
+	end,
+})
+table.insert(SCENES, {
+	"ProfileWeek",
+	function()
+		profileCard("week")
+	end,
+})
+
 -- (firstCalm, issue 2005) The HUD before the first cat is washed: of the side buttons only Settings shows, with no
 -- More button or badge and no goal card, under the opening's tip line.
 table.insert(SCENES, {
@@ -6711,6 +6868,45 @@ table.insert(SCENES, {
 		flag("tutorialTip", true)
 		UI.setTip({ step = 2, total = 3, say = "Carry him to the tub" })
 		UI.setFirstCalm(true)
+	end,
+})
+
+-- stuckPointer (issue 2211): the hand over the Next goal's HUD button with the goal card beside it, and the card alone
+-- for a goal with no button (a wash goal). It sits in its own layer (StuckPointer), not in the HUD.
+local function stuckShow(withButton)
+	flag("stuckPointer", true)
+	local StuckPointer = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.StuckPointer")
+	local GuideViewRules = UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
+	local SideButtons = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+	StuckPointer.build(game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"), function() end)
+	local line, button = nil, nil
+	for at = 1, 60 do
+		local candidate = GuideViewRules.line(at, 0, false, false)
+		local window = candidate and GuideViewRules.go(candidate.id).window
+		if candidate and ((window ~= nil) == withButton) then
+			local found = window and SideButtons.find(window)
+			if not withButton or (found and found.Visible) then
+				line, button = candidate, found
+				break
+			end
+		end
+	end
+	if line then
+		StuckPointer.show(button, { text = line.text, picture = GuideViewRules.pictureOf(line, function()
+			return true
+		end) })
+	end
+end
+table.insert(SCENES, {
+	"StuckPointer",
+	function()
+		stuckShow(true)
+	end,
+})
+table.insert(SCENES, {
+	"StuckPointerCardOnly",
+	function()
+		stuckShow(false)
 	end,
 })
 
@@ -6815,6 +7011,56 @@ table.insert(SCENES, {
 	end,
 })
 
+-- indexTabs (issue 2189): the Pets tab, with a few pets owned, then during the Winter Bells event on its Event chip.
+table.insert(SCENES, {
+	"IndexTabsPets",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("pets", true)
+		UI.setIndex(indexEntries(), {}, 2)
+		UI.setPets({
+			{ id = 1, kind = "Clover", star = 1 },
+			{ id = 2, kind = "Angler", star = 2 },
+			{ id = 3, kind = "Midas", star = 1 },
+		}, {}, false)
+		UI.open("CatIndex")
+		UI.showIndexTab("Pets", "Common", "Clover")
+	end,
+})
+table.insert(SCENES, {
+	"IndexTabsPetsEvent",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("pets", true)
+		workspace:SetAttribute("ChristmasOn", true)
+		UI.setIndex(indexEntries(), {}, 2)
+		UI.setPets({ { id = 1, kind = "Clover", star = 1 } }, {}, false)
+		UI.open("CatIndex")
+		UI.showIndexTab("Pets", nil, nil)
+	end,
+})
+-- indexTabs (issue 2189): the Cosmetics tab with two CatPass looks owned, during the Winter Bells event.
+table.insert(SCENES, {
+	"IndexTabsCosmetics",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		workspace:SetAttribute("ChristmasOn", true)
+		UI.setIndex(indexEntries(), {}, 2)
+		UI.setPassWear({ owned = { outfit = { "BowTie", "SantaHat" }, theme = { "Mint" } }, wear = {} })
+		UI.open("CatIndex")
+		UI.showIndexTab("Cosmetics", "Outfits", "outfit:BowTie")
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -6832,6 +7078,9 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	local stuck = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.StuckPointer")
+	stuck.hide()
+	flag("stuckPointer", false)
 	flag("indexTabs", false) -- (indexTabs) the Index button opens the old Cat Index in every other scene
 	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
 	UI.setTownHome(false) -- (townMap) the Home button, the red dot and the carried look only in their own scenes
@@ -6840,6 +7089,9 @@ function Scenes.close()
 	game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", nil)
 	flag("townMap", false)
 	flag("townRing", false)
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ProfileCard").showTab("all") -- (profile)
+	UI.setProfile(nil)
+	flag("profile", false)
 	UI.setFirstCalm(false) -- (firstCalm) the held-back HUD shows only in its own scene
 	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petCard") then
 		UI.closePop() -- (petCard) the pet card stays until tapped, so it goes here
@@ -7032,6 +7284,7 @@ function Scenes.close()
 		lessShake = false,
 		lessSparkle = false,
 		hudSize = "normal",
+		rareShouts = true,
 	})
 	flag("hudSize", false)
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HudSize").set("normal")

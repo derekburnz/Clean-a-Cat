@@ -18,6 +18,8 @@
 --
 -- "HUD size" (issue 2216, switch hudSize, shown with hudQuick): three picture buttons, the HUD's Shop picture small,
 -- middling and big, for Small, Normal and Large; the picked one is green. UI/HudSize applies it to the quick menu.
+-- "Rare finds" (issue 2057, switch rareShout) hides the gold banner shown when someone on any server gets a Legendary;
+-- the row shows only while the switch is on.
 --
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
 local UserInputService = game:GetService("UserInputService")
@@ -64,6 +66,13 @@ local ROWS: { RowSpec } = {
 		say = "HUD size", -- no detail line: the three pictures say it, and the row stays narrow beside them
 	},
 	{
+		key = "rareShouts", -- (rareShout, issue 2057) hidden while the switch is off
+		kind = "toggle",
+		icon = "Crown",
+		say = "Rare finds",
+		detail = "Others' Legendary finds",
+	},
+	{
 		key = "visitors",
 		kind = "toggle",
 		icon = "Helper",
@@ -78,9 +87,10 @@ local ROWS: { RowSpec } = {
 		detail = "Always shown, for every cat",
 	},
 }
+local RARE_FLAG = "rareShout" -- RareShoutRules.FLAG: the Rare finds row (issue 2057)
 local ROW_CARDS_FLAG = "menuContrast3" -- each row on a white card (issue 1096, UI/ButtonInk)
 local SHORT_FIRST_COLUMN = 3 -- rows in the left column on a short screen
-local SHORT_TIGHT_ROW = 62 -- design px: a short screen's row when a column holds four (CHOICE 60 plus 2)
+local TIGHT_ROW = 59 -- design px: the least a row gets when a short screen's column holds more (44 real px to tap at 0.75)
 -- switch settingsGrid (issue 1220, Derek 2026-11-29: "clean up the menu so you can see more at once maybe some stuff
 -- can go side by side"): two columns on every screen wide enough, the rows split evenly with a small gap between their
 -- cards, and Send feedback beside Reset my game in one row along the bottom, the way simulator settings menus lay out a
@@ -100,7 +110,7 @@ local SLIDER_TOUCH = 60 -- design px tall: the slider's touch area, 45 real px a
 local TRACK_HEIGHT = 18
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local QUICK_FLAG = "hudQuick" -- (hudSize) the size scales the quick menu, so the row shows only with it
-local CHOICE = 60 -- design px: one HUD size button, 45 real px at the smallest scale (44 needed)
+local CHOICE = 59 -- design px: one HUD size button, 44 real px at the smallest scale, as tall as TIGHT_ROW
 local CHOICE_GAP = 8 -- design px between the size buttons
 local CHOICE_PICTURE: { [string]: number } = { small = 0.5, normal = 0.68, large = 0.86 } -- of a size button's side
 
@@ -211,15 +221,23 @@ local function toggleOn(key: string): boolean
 	if key == "visitors" then
 		return visitors == true
 	end
+	if key == "rareShouts" then
+		return current.rareShouts
+	end
 	return if key == "lessShake" then current.lessShake else current.lessSparkle
 end
 
--- Whether a row shows: visitors needs the server's answer, HUD size its switch and the quick menu.
+-- A row shows unless its feature is off: the visitors row while the server says nothing, Rare finds while the
+-- switch rareShout is off, HUD size while hudSize or the quick menu it scales is off.
 local function rowShown(key: string): boolean
 	if key == "visitors" then
 		return visitors ~= nil
-	elseif key == "hudSize" then
+	end
+	if key == "hudSize" then
 		return HudSize.ON() and LiveFlags.isOn(QUICK_FLAG)
+	end
+	if key == "rareShouts" then
+		return LiveFlags.isOn(RARE_FLAG)
 	end
 	return true
 end
@@ -546,10 +564,12 @@ redraw = function()
 		end
 	end
 	local firstColumn = if grid and two then math.ceil(rowCount / 2) else SHORT_FIRST_COLUMN
-	-- (hudSize) a short screen with four rows in a column tightens them to the tap size plus a little, so the buttons
-	-- under them stay on a small phone
+	-- (rareShout, issue 2057) a fourth row in a column on a short screen pushed Reset and Send feedback off a phone:
+	-- the rows tighten to fit what three took
 	local tallest = if two then math.max(firstColumn, rowCount - firstColumn) else rowCount
-	local rowHeight = if short and tallest > SHORT_FIRST_COLUMN then SHORT_TIGHT_ROW else s.row
+	local rowHeight = if short and tallest > SHORT_FIRST_COLUMN
+		then math.max(TIGHT_ROW, math.floor(s.row * SHORT_FIRST_COLUMN / tallest))
+		else s.row
 
 	local inColumn = { 0, 0 }
 	local shown = 0
@@ -827,6 +847,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. QUICK_FLAG)
 		:Connect(redraw)
 	HudSize.onChanged(redraw) -- (hudSize) the switch
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RARE_FLAG)
+		:Connect(redraw)
 	redraw()
 	return window.layer
 end

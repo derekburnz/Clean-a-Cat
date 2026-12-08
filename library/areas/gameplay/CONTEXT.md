@@ -43,7 +43,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **Weak tables with Instance keys** are not reliably collected: a strong table cleared on `Destroying`.
 - **Telemetry fields** are small fixed sets; measures go in the event's value.
 - **`flags.yml` runs one at a time;** follow with `action show` to confirm.
-- **A UI gate scene that needs a switch** turns it on in `tools/cloudcheck/uigate-scenes.luau`. Text widths are per font (PR 1681).
+- **A UI gate scene that needs a switch** turns it on in its own scene file in `tools/cloudcheck/uigate-scenes/` (`h.flag`; issue 2246). Text widths are per font (PR 1681).
 - **Read the PR's last comment after every push;** review comments do not always wake the thread.
 - **Products and Passes pick ids per experience** (`Products.currentGame`).
 - **A posed cat is not a cat at rest:** copy, measure or attach to a cat with `CatMotion.atRest` (hovering eyes 1516, floating bow 1605).

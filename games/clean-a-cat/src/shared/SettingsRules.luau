@@ -10,6 +10,7 @@ export type Settings = {
 	lessShake: boolean, -- calmer cat motion and bursts (with Roblox's Reduced Motion, through UI/Comfort)
 	lessSparkle: boolean, -- fewer flashes and particles (through UI/Comfort)
 	hudSize: HudSize, -- (switch hudSize, issue 2216) how big the HUD's quick menu pictures are (through UI/HudSize)
+	rareShouts: boolean, -- (rareShout, issue 2057) the banner when someone on any server gets a Legendary
 }
 
 export type HudSize = "small" | "normal" | "large"
@@ -20,6 +21,7 @@ SettingsRules.DEFAULTS = table.freeze({
 	lessShake = false,
 	lessSparkle = false,
 	hudSize = "normal" :: HudSize,
+	rareShouts = true,
 }) :: Settings
 
 -- (switch hudSize, issue 2216) the three HUD sizes, smallest first, and how much each scales the HUD's buttons.

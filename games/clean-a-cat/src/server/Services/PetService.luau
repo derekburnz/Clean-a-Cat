@@ -26,6 +26,7 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
+local RareShoutService = require(script.Parent:WaitForChild("RareShoutService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
@@ -270,6 +271,7 @@ local function onOpen(player: Player, rawKind: unknown)
 		)
 	end
 	PetService.show(player)
+	RareShoutService.found(player, pet.kind, "pet") -- (rareShout, issue 2057) a Legendary: a banner on every server
 	LikeAskService.moment(player, "crate")
 end
 

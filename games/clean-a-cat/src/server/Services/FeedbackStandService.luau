@@ -14,7 +14,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local FeedbackStandService = {}
 
 local function on(): boolean
-	return LiveFlags.isOn(FeedbackRules.FLAG) and LiveFlags.isOn(FeedbackRules.STAND_FLAG)
+	return FeedbackRules.standOn(LiveFlags.isOn)
 end
 
 local function refresh()
@@ -55,7 +55,7 @@ end
 function FeedbackStandService.Init(_services: { [string]: any }) end
 
 function FeedbackStandService.Start()
-	for _, flag in { FeedbackRules.FLAG, FeedbackRules.STAND_FLAG } do
+	for _, flag in { FeedbackRules.FLAG, FeedbackRules.STAND_FLAG, FeedbackRules.MAILBOX_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

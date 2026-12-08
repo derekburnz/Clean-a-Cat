@@ -14,7 +14,7 @@
 -- tests/specs/TownPropRules.spec.luau covers it.
 local TownPropRules = {}
 
-export type Prop = { station: string, asset: string, flag: string }
+export type Prop = { station: string, asset: string, flag: string, needs: string? }
 
 TownPropRules.FOLDER = "Stations" -- Workspace.SpaPlots.Town.Stations
 TownPropRules.NAME_PREFIX = "Town" -- each prop is named Town<station>, so nothing that finds a stand by its
@@ -35,7 +35,18 @@ TownPropRules.PROPS = table.freeze({
 	table.freeze({ station = "Codes", asset = "CleanACat_Prop_CodeStall", flag = "codeStall" }),
 	table.freeze({ station = "Board", asset = "CleanACat_Prop_IdeasBoard", flag = "streetBoard" }),
 	table.freeze({ station = "Gift", asset = "CleanACat_Prop_GiftStand", flag = "townGift" }), -- issue 2175
+	-- (issues 2185 and 2232) Model-Agent's red feedback mailbox at the town's Spot_Feedback
+	table.freeze({
+		station = "Feedback",
+		asset = "CleanACat_Prop_FeedbackMailbox",
+		flag = "feedbackMailbox",
+		needs = "feedback",
+	}),
 }) :: { Prop }
+-- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
+function TownPropRules.spotFrame(station: string, find: (string) -> CFrame?): CFrame?
+	return find(TownPropRules.SPOT_PREFIX .. station)
+end
 
 -- The props that stand now: none off the ring, else each whose switch is on.
 function TownPropRules.wanted(ring: boolean, isOn: (string) -> boolean): { Prop }
@@ -44,7 +55,7 @@ function TownPropRules.wanted(ring: boolean, isOn: (string) -> boolean): { Prop 
 		return out
 	end
 	for _, prop in TownPropRules.PROPS do
-		if isOn(prop.flag) then
+		if isOn(prop.flag) and (prop.needs == nil or isOn(prop.needs)) then
 			table.insert(out, prop)
 		end
 	end

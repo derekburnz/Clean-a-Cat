@@ -224,14 +224,16 @@ function ChristmasRules.cleanOwned(raw: unknown): { string }
 end
 
 -- (issue 2235) Where each owned item came from, kept in the save's bellsSource by item id: "bells" (the bells shop or
--- a bells roll), "present" (a day 7, 14 or 21 present), "shards" (bought with shards from bells rolls) or "robux" (a
--- Robux snow globe roll, or shards that came from Robux rolls). Only the server writes it; the client never sends one.
+-- a bells roll), "present" (a day 7, 14 or 21 present), "shards" (bought with shards from bells rolls), "pass" (the
+-- Christmas Pass's free track, issue 2207) or "robux" (a Robux snow globe roll, shards that came from Robux rolls, or
+-- the Christmas Pass's paid track). Only the server writes it; the client never sends one.
 -- An owned item with no entry counts as "bells": every item owned before this field existed came from bells or a
 -- present, as Robux rolls had not started. An item from Robux keeps its look but adds nothing to the collection luck
 -- (CollectionRules.count), so that luck is never sold. Getting it again from a non-Robux source (a bells roll landing
 -- on it) changes the source to that one (`upgraded`); a Robux source never replaces another one.
 export type Source = string
-ChristmasRules.SOURCES = table.freeze({ "bells", "present", "shards", "robux" }) :: { Source }
+ChristmasRules.SOURCES =
+	table.freeze({ "bells", "present", "shards", "pass", "robux" }) :: { Source }
 ChristmasRules.PAID = "robux"
 
 -- A clean source map: known item ids to known sources. Anything else is dropped, so it reads as "bells".

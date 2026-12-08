@@ -1,0 +1,1 @@
+- `townWinter` (issue 2232): needs `townRing` and `christmasEvent` (the event's dates). The snowy town circle and big tree over the fountain while Winter Bells runs, bubbles off; gone after. Live with or after `christmasEvent` once Derek has seen it on dev with the event clock past the start; the look is for the event only.

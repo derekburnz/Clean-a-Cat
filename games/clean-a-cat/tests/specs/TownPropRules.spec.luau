@@ -14,6 +14,32 @@ return function()
 			expect(#TownPropRules.PROPS).to.equal(#TownMapRules.STATIONS)
 		end)
 
+		it(
+			"stands the feedback mailbox only with feedback on too, beside the Stall's spot until the model has its own",
+			function()
+				local function mailboxOnly(key: string): boolean
+					return key == "feedbackMailbox"
+				end
+				local function both(key: string): boolean
+					return key == "feedbackMailbox" or key == "feedback"
+				end
+				expect(#TownPropRules.wanted(true, mailboxOnly)).to.equal(0)
+				local some = TownPropRules.wanted(true, both)
+				expect(#some).to.equal(1)
+				expect(some[1].station).to.equal("Feedback")
+				-- (CFrame is not in the test runner, so the frames here are stand-ins; the move itself is one line)
+				local own: any = { name = "own" }
+				expect(TownPropRules.spotFrame("Feedback", function(name: string): CFrame?
+					return if name == "Spot_Feedback" then own else nil
+				end)).to.equal(own)
+				expect(some[1].asset).to.equal("CleanACat_Prop_FeedbackMailbox")
+				expect((TownPropRules :: any).FALLBACK).to.equal(nil)
+				expect(TownPropRules.spotFrame("Feedback", function(name: string): CFrame?
+					return if name == "Spot_Stall" then own else nil
+				end)).to.equal(nil)
+			end
+		)
+
 		it("stands nothing off the ring and only the props whose switch is on", function()
 			local function all(_key: string): boolean
 				return true

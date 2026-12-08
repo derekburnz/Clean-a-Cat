@@ -67,6 +67,9 @@ function CatPassViewRules.words(reward: CatPassRules.Reward, isOn: IsOn?): strin
 	local count = reward.count or 1
 	if kind == "coins" then
 		return tostring(reward.coins or 0)
+	elseif kind == "bells" then
+		-- (passChristmas, issue 2207) the number beside the gold bell picture, as coins are
+		return tostring(count)
 	elseif kind == "supply" then
 		return `{count} {SUPPLY_WORDS[reward.item or ""] or "supplies"}`
 	elseif kind == "crate" then
@@ -155,6 +158,7 @@ CatPassViewRules.WEAR_BOTTOM = "Spa"
 CatPassViewRules.WEAR_OPEN = "Outfits and themes" -- what the page's button says to a screen reader
 CatPassViewRules.WEAR_BACK = "Back to the rewards"
 local WEAR_ICONS = table.freeze({ outfit = "Pets", theme = "Build" }) :: { [string]: string }
+local KEPT_ICON = "Star"
 
 export type WearColumn = {
 	top: Cell?, -- an outfit
@@ -163,9 +167,13 @@ export type WearColumn = {
 
 -- The picture a reward of this item has on a track, so the page and the track show the same one.
 -- (christmasEvent, issue 2149) a Winter Bells item has the Christmas Shop's picture.
+-- (adventStar, issue 2225) a kept look has the advent card's own picture (AdventRules.iconOf: the star).
 local function iconOf(kind: string, item: string): string
 	if PassWearRules.isChristmas(kind, item) then
 		return BellViewRules.icon(item)
+	end
+	if PassWearRules.isKept(kind, item) then
+		return KEPT_ICON
 	end
 	for _, season in CatPassRules.SEASONS do
 		for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
@@ -197,12 +205,13 @@ local function wearCell(kind: string, item: string?, wear: PassWearRules.State):
 end
 
 -- The items of `kind` the page shows: every CatPass one, and (christmasEvent, issue 2149) a Winter Bells one only once
--- owned, so the page never shows a shut Christmas tile.
+-- owned, so the page never shows a shut Christmas tile; (adventStar) the same for a kept look.
 local function shown(kind: string, wear: PassWearRules.State): { string }
 	local out: { string } = {}
 	local owned = wear.owned[kind] or {}
 	for _, item in PassWearRules.ITEMS[kind] do
-		if not PassWearRules.isChristmas(kind, item) or table.find(owned, item) then
+		local hidden = PassWearRules.isChristmas(kind, item) or PassWearRules.isKept(kind, item)
+		if not hidden or table.find(owned, item) then
 			table.insert(out, item)
 		end
 	end
