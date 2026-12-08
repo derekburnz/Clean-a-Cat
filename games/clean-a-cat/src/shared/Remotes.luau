@@ -200,6 +200,10 @@ Remotes.ClientToServer = {
 	-- the table, true: it was picked up. catId must be the player's cat in the tub with its hand work still on the
 	-- clock. The server measures the wait itself and takes it off the wash's seconds, at most
 	-- PickToolRules.CREDIT_MAX a pick and MAX_PICKS picks a wash; a wait with work reported inside it earns nothing
+	-- Spa hearts (SpaHeartService, behind spaHearts, issue 2187).
+	"LikeSpa", -- (slot: int 1..SpaLayout.PLOT_COUNT)  1 a second, bursts of 2; switch on, plots placed, another player's
+	-- spa with their save loaded, both with real user ids, the character within SpaHeartRules.REACH studs of that spa's
+	-- heart sign, not liked before (SpaHeartRules.canLike): one heart more in the owner's save; no reward
 }
 
 -- Server -> client.
@@ -246,6 +250,8 @@ Remotes.ServerToClient = {
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view
 	-- after every spa report, so a client whose step was refused falls back to it instead of getting stuck
+	"SpaHeartLiked", -- (slots: { number })  (spaHearts, issue 2187) the plot slots whose current owner this player has
+	-- liked, to that player alone, whenever it changes; no names or ids
 }
 
 function Remotes.folder(): Folder

@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
@@ -132,8 +133,9 @@ end
 -- bonus alone: the pets' own tips are playerBoost, as before. All 0 with the switches off.
 -- (christmasEvent, issue 2051) What the Winter Bells items the player owns add, by perk; empty with the switch off.
 -- Owned items keep their buffs after the event ends (spec), while the switch stays on.
+-- (collectionBonus, issue 2191) With that switch on no item has a buff of its own: the collection bonus counts them.
 local function christmasBuffs(save: any): { [string]: number }
-	if not LiveFlags.isOn(ChristmasRules.FLAG) then
+	if not LiveFlags.isOn(ChristmasRules.FLAG) or LiveFlags.isOn(CollectionRules.FLAG) then
 		return {}
 	end
 	return ChristmasRules.buffs(ChristmasRules.cleanOwned(save.bellsItems))
@@ -164,6 +166,16 @@ function PetService.perks(player: Player): PerkRules.Perks
 		end
 		more.tips += xmas.tips or 0
 		index = more
+	end
+	-- (collectionBonus, issue 2191) every cosmetic that counts adds luck, under the same caps, whatever
+	-- christmasEvent says: the bonus stays after the event
+	if LiveFlags.isOn(CollectionRules.FLAG) then
+		local share = CollectionRules.share(CollectionRules.count(save.bellsItems, save.catPass))
+		if share > 0 then
+			local more = table.clone(index or PerkRules.none())
+			more.rarer += share
+			index = more
+		end
 	end
 	if not petsOn and index == nil then
 		return PerkRules.none()

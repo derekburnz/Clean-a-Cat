@@ -21,6 +21,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
+local SpaTierRules = require(Shared:WaitForChild("SpaTierRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -65,8 +66,12 @@ local function count(map: unknown, skip: string?): number
 	return n
 end
 
--- The spa's tier 1 to 3, without rareMore's offset (it moves the same thresholds to MORE_TIERS' numbers).
-local function plainTier(stars: number): number
+-- The spa's tier 1 to 3. (issue 2182) With spaTiers on it is the tier ups built, the tier the Build window and the plot
+-- show; else the star tier without rareMore's offset (it moves the same thresholds to MORE_TIERS' numbers).
+local function plainTier(stars: number, stations: { [string]: boolean }): number
+	if LiveFlags.isOn(SpaTierRules.FLAG) then
+		return SpaTierRules.tier(stations)
+	end
 	return CatRules.tierFor(stars, function(flag: string): boolean
 		return flag ~= CatRules.RARE_MORE_FLAG and LiveFlags.isOn(flag)
 	end)
@@ -79,7 +84,7 @@ local function factsOf(player: Player, save: any, record: { [string]: any }): Ba
 	return {
 		washes = record.washes,
 		openingWashed = save.suds == SudsRules.DONE,
-		tier = plainTier(stars),
+		tier = plainTier(stars, stations),
 		builds = count(save.stations),
 		helpers = count(save.workers, PAID_HELPER),
 		pets = if type(save.pets) == "table" then #save.pets else 0,
