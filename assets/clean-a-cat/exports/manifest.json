@@ -134059,5 +134059,77 @@
     "qa_warn": "no qa warning outside the accepted kinds"
    }
   }
+ },
+ {
+  "name": "CleanACat_Prop_AdventBoard",
+  "category": "Prop",
+  "module": "advent",
+  "objects": [
+   "CleanACat_Prop_AdventBoard",
+   "CleanACat_Prop_AdventBoard_Star_Glow",
+   "CleanACat_Prop_AdventBoard_Bulbs_Glow",
+   "CleanACat_Prop_AdventBoard_Door_1",
+   "CleanACat_Prop_AdventBoard_Door_2",
+   "CleanACat_Prop_AdventBoard_Door_3",
+   "CleanACat_Prop_AdventBoard_Door_4",
+   "CleanACat_Prop_AdventBoard_Door_5",
+   "CleanACat_Prop_AdventBoard_Door_6",
+   "CleanACat_Prop_AdventBoard_Door_7",
+   "CleanACat_Prop_AdventBoard_Door_8",
+   "CleanACat_Prop_AdventBoard_Door_9",
+   "CleanACat_Prop_AdventBoard_Door_10",
+   "CleanACat_Prop_AdventBoard_Door_11",
+   "CleanACat_Prop_AdventBoard_Door_12",
+   "CleanACat_Prop_AdventBoard_Door_13",
+   "CleanACat_Prop_AdventBoard_Door_14",
+   "CleanACat_Prop_AdventBoard_Door_15",
+   "CleanACat_Prop_AdventBoard_Door_16",
+   "CleanACat_Prop_AdventBoard_Door_17",
+   "CleanACat_Prop_AdventBoard_Door_18",
+   "CleanACat_Prop_AdventBoard_Door_19",
+   "CleanACat_Prop_AdventBoard_Door_20",
+   "CleanACat_Prop_AdventBoard_Door_21",
+   "CleanACat_Prop_AdventBoard_Door_22",
+   "CleanACat_Prop_AdventBoard_Door_23",
+   "CleanACat_Prop_AdventBoard_Door_24"
+  ],
+  "triangles": 5964,
+  "budget": 9000,
+  "parts": 503,
+  "size_studs": {
+   "x": 11.19,
+   "y": 4.15,
+   "z": 18.04
+  },
+  "size_roblox": [
+   11.19,
+   18.04,
+   4.15
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 25,
+    "back to back": 20
+   },
+   "checks": {
+    "budget": "5964/9000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "3068 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.03 y=-1.07",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_AdventBoard.png"
  }
 ]
