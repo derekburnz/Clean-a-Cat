@@ -41,6 +41,8 @@ CatPassRules.POINTS = table.freeze({
 	goal = table.freeze({ points = 10, limit = 3, weekly = false }), -- a Next goal paid
 	wash = table.freeze({ points = 2, limit = 20, weekly = false }), -- a cat washed by hand
 	weekly = table.freeze({ points = 60, limit = 5, weekly = true }), -- a weekly quest done
+	-- (switch achievements, issue 2184) an achievement tier claimed: one a day counts, so the pass's pace barely moves
+	achieve = table.freeze({ points = 20, limit = 1, weekly = false }),
 }) :: { [string]: Source }
 
 export type Season = {
