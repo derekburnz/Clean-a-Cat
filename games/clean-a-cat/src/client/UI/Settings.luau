@@ -81,6 +81,7 @@ local ROWS: { RowSpec } = {
 local RARE_FLAG = "rareShout" -- RareShoutRules.FLAG: the Rare finds row (issue 2057)
 local ROW_CARDS_FLAG = "menuContrast3" -- each row on a white card (issue 1096, UI/ButtonInk)
 local SHORT_FIRST_COLUMN = 3 -- rows in the left column on a short screen
+local TIGHT_ROW = 54 -- design px: the least a row gets when a short screen's column holds more (switch 44, words 47)
 -- switch settingsGrid (issue 1220, Derek 2026-11-29: "clean up the menu so you can see more at once maybe some stuff
 -- can go side by side"): two columns on every screen wide enough, the rows split evenly with a small gap between their
 -- cards, and Send feedback beside Reset my game in one row along the bottom, the way simulator settings menus lay out a
@@ -515,6 +516,12 @@ redraw = function()
 		end
 	end
 	local firstColumn = if grid and two then math.ceil(rowCount / 2) else SHORT_FIRST_COLUMN
+	-- (rareShout, issue 2057) a fourth row in a column on a short screen pushed Reset and Send feedback off a phone:
+	-- the rows tighten to fit what three took
+	local tallest = if two then math.max(firstColumn, rowCount - firstColumn) else rowCount
+	local rowHeight = if short and tallest > SHORT_FIRST_COLUMN
+		then math.max(TIGHT_ROW, math.floor(s.row * SHORT_FIRST_COLUMN / tallest))
+		else s.row
 
 	local inColumn = { 0, 0 }
 	local shown = 0
@@ -531,7 +538,7 @@ redraw = function()
 		local cards = LiveFlags.isOn(ROW_CARDS_FLAG)
 		row.card.Visible = cards
 		row.line.Visible = not cards and inColumn[columnIndex] > 1
-		row.frame.Size = UDim2.new(1, 0, 0, s.row)
+		row.frame.Size = UDim2.new(1, 0, 0, rowHeight)
 		row.iconBox.Size = UDim2.fromOffset(s.icon, s.icon)
 		row.iconBox.Position = UDim2.new(0, 2, 0.5, 0)
 		row.words.Position = UDim2.new(0, s.icon + 14, 0.5, 0)
