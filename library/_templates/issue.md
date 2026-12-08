@@ -26,7 +26,7 @@ Task:
 <what Derek or Review-QA does in the dev game to see it work; "not visible" for tools work>
 
 ### Simple
-<Yes: small, clear, one file or two; runs on Sonnet 5.5 | No>
+<Yes: small, clear, one file or two; runs on Sonnet 5.5 | No: normal, runs on Opus 5.5 medium>
 
 ### Needs a live switch
 <switch key, or "no"; anything in the first session always needs one>
@@ -34,11 +34,16 @@ Task:
 ### Owner's words
 "<Derek's words>" (Derek, <date ET>)
 
-### Skills to load
-<skill names, or "the area CONTEXT's list">
+### Read first
+<exact files and skills the thread reads, from the area CONTEXT: its CONTEXT.md, skill names, extra files>
+
+### Related issues
+<numbers, or none>
 ```
 
-Bug: `### What happened`, `### What should happen`, `### Where in the game`, `### Area`, `### How to check it is fixed`, `### Files, if known`, `### Screenshot, clip or console error`, `### Simple`. Research: `### Question`, `### What the answer is for`, `### Area`, `### Done means`, `### Sources to start from`; its result is a doc or a file in the shared folder linked on the issue, then follow-up Task issues.
+Bug: `### What happened`, `### What should happen`, `### Where in the game`, `### Area`, `### How to check it is fixed`, `### Files`, `### Screenshot, clip or console error`, `### Simple`, `### Read first`, `### Steps`, `### Done means`, `### Related issues`. Research: `### Question`, `### What the answer is for`, `### Area`, `### Done means`, `### Sources to start from`, `### Read first`, `### Related issues`; its result is a doc or a file in the shared folder linked on the issue, then follow-up Task issues.
+
+The triager (Sync-Agent) fills every field, so the task thread never decides what to read: it looks up the exact files in the repo, picks the area CONTEXT, skills and extra files for the kind of work, sets type (the form), size (Simple) and related issues.
 
 Title: a verb and the thing in Derek's words ("Fix bubble button on small phones"). Extra labels: `launch-blocker` when it blocks launch, `needs-owner` only when it truly waits on Derek.
 
