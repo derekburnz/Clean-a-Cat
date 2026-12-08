@@ -13,7 +13,7 @@ Do NOT load: other areas' folders unless a PR touches them.
 `docs/reviews/`, `docs/playtests/`, `.github/upload-allow.txt` lines (the image gate), `status.md` here.
 
 ## Process per PR
-1. Launch blockers first, then oldest. Skip `on-hold` and `needs-owner`.
+1. Launch blockers first, then oldest. Skip `on-hold`.
 2. `git fetch origin main pull/N/head:prN`; `git diff --stat $(git merge-base origin/main prN) prN` first (a formatter from the wrong folder adds hundreds of lines), then the diff. `git merge-tree --write-tree origin/main prN` for conflicts.
 3. A head that only merged main in: compare the `+`/`-` lines against the head you passed; nothing else differs means SAME_CODE. Docs PRs: a word diff (python difflib on split words).
 4. Run the gate pieces and the tests for what the PR touches; CI is the judge. Never run the heaviest test suite twice at once (out of memory). Since PR 2098 pull requests run only the quick set: a UI, effects or customer motion PR must show a `prepush.sh --full` pass (UI gate, line checks, map check) in its body or thread note, else CHANGES NEEDED. A red nightly full check files a `qa` issue for this thread.
