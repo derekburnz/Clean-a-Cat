@@ -131133,5 +131133,63 @@
     "qa_warn": "no qa warning outside the accepted kinds"
    }
   }
+ },
+ {
+  "name": "CleanACat_Area_TownRing",
+  "category": "Area",
+  "module": "town",
+  "objects": [
+   "CleanACat_Area_TownRing",
+   "CleanACat_Area_TownRing_Square",
+   "CleanACat_Area_TownRing_Hills",
+   "CleanACat_Area_TownRing_Fountain",
+   "CleanACat_Area_TownRing_Tub_Water",
+   "CleanACat_Area_TownRing_Tub_Stream",
+   "CleanACat_Area_TownRing_Pool",
+   "CleanACat_Area_TownRing_Pool_Water",
+   "CleanACat_Area_TownRing_Foam",
+   "CleanACat_Area_TownRing_Bubbles",
+   "CleanACat_Area_TownRing_Greenery",
+   "CleanACat_Area_TownRing_Flowers",
+   "CleanACat_Area_TownRing_Glow",
+   "CleanACat_Area_TownRing_Barrier"
+  ],
+  "triangles": 32352,
+  "budget": 40000,
+  "parts": 1041,
+  "size_studs": {
+   "x": 720.0,
+   "y": 720.0,
+   "z": 59.9
+  },
+  "size_roblox": [
+   720.0,
+   59.9,
+   720.0
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "back to back": 5,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "32352/40000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "19312 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-20.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  }
 ]
