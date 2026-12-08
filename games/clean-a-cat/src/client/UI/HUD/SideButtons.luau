@@ -14,9 +14,9 @@
 -- A button shows only while the game HUD (gameHud) and its own window's switch are on, so a switched-off window
 -- never has a way in. While any button shows, the starter Menu hides (UI/init). With a gamepad the row is reached
 -- with Roblox's UI navigation (the Select button); the buttons are linked left and right in order.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
@@ -361,7 +361,6 @@ local function drawIcon(box: Frame, icon: string)
 	Icons.draw(icon, pic)
 end
 
-
 local function tidy(): boolean
 	return LiveFlags.isOn(TIDY_FLAG)
 end
@@ -508,7 +507,9 @@ local function dress(entry: Button, look: string, size: number)
 	local button = entry.button
 	local spec = entry.spec
 	local quick = look ~= "tile"
-	local word = if quick and spec.quickCaption ~= nil then spec.quickCaption :: string else spec.caption
+	local word = if quick and spec.quickCaption ~= nil
+		then spec.quickCaption :: string
+		else spec.caption
 	local icon = if quick and spec.quickIcon ~= nil then spec.quickIcon :: string else spec.icon
 	if icon ~= entry.drawn and icon ~= "" then
 		entry.drawn = icon
@@ -536,7 +537,9 @@ local function dress(entry: Button, look: string, size: number)
 	end
 	entry.dot.Visible = quick and noteOn and not entry.alert.Visible
 	if look == "pill" then
-		local text = if word == "" then 0 else TextService:GetTextSize(word, PILL_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
+		local text = if word == ""
+			then 0
+			else TextService:GetTextSize(word, PILL_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
 		local width = if word == "" then PILL_H else PILL_PAD + PILL_ICON + 6 + math.ceil(text) + 14
 		button.Size = UDim2.fromOffset(width, PILL_H)
 		button.BackgroundColor3 = PILL_FILL
@@ -546,7 +549,9 @@ local function dress(entry: Button, look: string, size: number)
 		end
 		local iconBox = entry.iconBox
 		iconBox.AnchorPoint = if word == "" then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5)
-		iconBox.Position = if word == "" then UDim2.fromScale(0.5, 0.5) else UDim2.new(0, PILL_PAD, 0.5, 0)
+		iconBox.Position = if word == ""
+			then UDim2.fromScale(0.5, 0.5)
+			else UDim2.new(0, PILL_PAD, 0.5, 0)
 		iconBox.Size = UDim2.fromOffset(PILL_ICON, PILL_ICON)
 		caption.AnchorPoint = Vector2.new(0, 0.5)
 		caption.Position = UDim2.new(0, PILL_PAD + PILL_ICON + 6, 0.5, 0)

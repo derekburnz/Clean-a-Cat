@@ -2237,7 +2237,8 @@ local SCENES = {
 			flag("hudQuick", true)
 			flag("playGifts", true)
 			flag("spaSupplies", true)
-			local side = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+			local side =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
 			side.setOffered("PlayGifts", true)
 			side.setAlert("PlayGifts", true)
 			side.setNote("Checkin", "Day 3")

@@ -25,8 +25,8 @@ local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
-local SideButtons = require(script.Parent:WaitForChild("HUD"):WaitForChild("SideButtons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local SideButtons = require(script.Parent:WaitForChild("HUD"):WaitForChild("SideButtons"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local PlayGiftLadder = {}

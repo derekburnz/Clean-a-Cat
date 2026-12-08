@@ -147,13 +147,20 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	local titleBox = title :: GuiObject
 	-- the window's own scale (UI/Window: its UIScale, shrunk further on a short screen), read from the band
 	local high = bandBox.Size.Y.Offset
-	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0 then bandBox.AbsoluteSize.Y / high else Kit.screenScale()
+	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0
+		then bandBox.AbsoluteSize.Y / high
+		else Kit.screenScale()
 	local side = math.max(high - 8, math.ceil(MIN_TAP / scale))
 	local holder = Instance.new("Frame")
 	holder.Name = "Tabs"
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0, 0.5)
-	holder.Position = UDim2.new(0, titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE, 0.5, 0)
+	holder.Position = UDim2.new(
+		0,
+		titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE,
+		0.5,
+		0
+	)
 	holder.AutomaticSize = Enum.AutomaticSize.XY
 	holder.Size = UDim2.fromOffset(0, 0)
 	holder.ZIndex = 20
@@ -177,11 +184,12 @@ end
 
 function WindowTabs.build(open: (window: string) -> ())
 	openFn = open
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WindowTabs.FLAG):Connect(function()
-		if not LiveFlags.isOn(WindowTabs.FLAG) then
-			hide()
-		end
-	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WindowTabs.FLAG)
+		:Connect(function()
+			if not LiveFlags.isOn(WindowTabs.FLAG) then
+				hide()
+			end
+		end)
 end
 
 return WindowTabs
