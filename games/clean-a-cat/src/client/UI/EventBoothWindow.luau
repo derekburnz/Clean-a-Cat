@@ -15,6 +15,10 @@
 --   EventBoothWindow.onBuy(fn)       fn(id) on a confirmed buy
 --   EventBoothWindow.onPresent(fn)   fn(id) on a present's pick
 --   EventBoothWindow.arm(id)         shows a price as tapped once (the UI gate's scene)
+--   EventBoothWindow.setAdvent(shown, ready)  (switch advent, issue 2178) the advent calendar's button in the day row,
+--                                    with a glowing rim while today's door waits; onAdvent(fn) gets fn() on a tap
+--   EventBoothWindow.setGacha(on)    (eventGacha, issue 2194) the Snow Globe button takes the shop's place
+--   EventBoothWindow.onGlobe(fn)     fn() on the Snow Globe button
 -- UI never fires remotes: BellController does.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -94,6 +98,10 @@ local armedAt = 0
 local giftListeners: { () -> () } = {}
 local buyListeners: { (id: string) -> () } = {}
 local presentListeners: { (id: string) -> () } = {}
+local adventListeners: { () -> () } = {}
+local advent = { shown = false, ready = false }
+local gachaOn = false
+local globeListeners: { () -> () } = {}
 
 local function fire(list: { any }, ...: any)
 	for _, fn in list do
@@ -331,6 +339,25 @@ local function dayRow(s: Sizes, parent: Instance)
 	row(ends, true, 6, true)
 	icon(BellViewRules.CALENDAR_ICON, s.icon, ends, 1)
 	words(ChristmasRules.FINISH_TEXT, s.small, ends, 2).TextColor3 = Kit.WHITE
+	if advent.shown then
+		-- (advent) the advent calendar: a calendar button, with a glowing rim while today's door waits
+		local b = picButton("Advent", BellViewRules.CALENDAR_ICON, "", s, r, RED_TOP, RED_BOTTOM)
+		b.LayoutOrder = 4
+		b:SetAttribute(
+			"Says",
+			if advent.ready then "Advent calendar: today's door waits" else "Advent calendar"
+		)
+		if advent.ready then
+			local glow = b:FindFirstChildOfClass("UIStroke") :: UIStroke?
+			if glow then
+				glow.Color = GOLD_TOP
+				glow.Thickness = 6
+			end
+		end
+		b.Activated:Connect(function()
+			fire(adventListeners)
+		end)
+	end
 end
 
 local function grid(name: string, s: Sizes, parent: Instance, order: number): Frame
@@ -406,10 +433,32 @@ function EventBoothWindow.refresh()
 			tile(r, s, presents, index, true)
 		end
 	end
+	if gachaOn then
+		-- (eventGacha, issue 2194) the items come from the snow globe rolls: one big button opens them
+		local globe = picButton("SnowGlobe", "GachaGlobe", "", s, inside, GOLD_TOP, GOLD_BOTTOM)
+		globe.LayoutOrder = 3
+		globe.Size = UDim2.fromOffset(s.pic + 24, s.pic + 24)
+		globe:SetAttribute("Says", "Snow globe rolls")
+		globe.Activated:Connect(function()
+			fire(globeListeners)
+		end)
+		return
+	end
 	local shop = grid("Items", s, inside, 3)
 	for index, r in state.rows do
 		tile(r, s, shop, index, false)
 	end
+end
+
+function EventBoothWindow.setGacha(on: boolean)
+	if on ~= gachaOn then
+		gachaOn = on
+		EventBoothWindow.refresh()
+	end
+end
+
+function EventBoothWindow.onGlobe(fn: () -> ())
+	table.insert(globeListeners, fn)
 end
 
 function EventBoothWindow.set(new: State)
@@ -421,6 +470,19 @@ end
 function EventBoothWindow.arm(id: string)
 	armed, armedAt = id, os.clock()
 	EventBoothWindow.refresh()
+end
+
+-- (advent) Shows the advent calendar's button, and its glow while today's door waits.
+function EventBoothWindow.setAdvent(shown: boolean, ready: boolean)
+	if advent.shown == shown and advent.ready == ready then
+		return
+	end
+	advent = { shown = shown, ready = ready }
+	EventBoothWindow.refresh()
+end
+
+function EventBoothWindow.onAdvent(fn: () -> ())
+	table.insert(adventListeners, fn)
 end
 
 function EventBoothWindow.onGift(fn: () -> ())

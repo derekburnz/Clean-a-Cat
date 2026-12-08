@@ -138,7 +138,11 @@ local function christmasBuffs(save: any): { [string]: number }
 	if not LiveFlags.isOn(ChristmasRules.FLAG) or LiveFlags.isOn(CollectionRules.FLAG) then
 		return {}
 	end
-	return ChristmasRules.buffs(ChristmasRules.cleanOwned(save.bellsItems))
+	-- (issue 2235) an item from a Robux roll gives no buff either: luck is never sold
+	local owned = ChristmasRules.cleanOwned(save.bellsItems)
+	return ChristmasRules.buffs(
+		ChristmasRules.earnedOwned(owned, ChristmasRules.cleanSources(save.bellsSource))
+	)
 end
 
 -- (achievementTitles with achievements, issue 2184) What the achievement titles the player owns add, by perk: a
@@ -190,7 +194,9 @@ function PetService.perks(player: Player): PerkRules.Perks
 	-- (collectionBonus, issue 2191) every cosmetic that counts adds luck, under the same caps, whatever
 	-- christmasEvent says: the bonus stays after the event
 	if LiveFlags.isOn(CollectionRules.FLAG) then
-		local share = CollectionRules.share(CollectionRules.count(save.bellsItems, save.catPass))
+		local share = CollectionRules.share(
+			CollectionRules.count(save.bellsItems, save.catPass, save.bellsSource)
+		)
 		if share > 0 then
 			local more = table.clone(index or PerkRules.none())
 			more.rarer += share
