@@ -1103,6 +1103,58 @@ local SCENES = {
 			UI.open("Shop")
 		end,
 	},
+	-- coinSideBySide (issue 2181): 2x and 3x Coins side by side, 3x greyed with a lock and the 2x picture until 2x is
+	-- owned (first scene), then unlocked (second).
+	{
+		"ShopSideBySide",
+		function()
+			flag("passes", true)
+			flag("coinLadder", true)
+			flag("coinSideBySide", true)
+			local ShopViewRules = UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
+			local prices: { [string]: number } = {
+				DoubleCoins = 50,
+				TripleCoins = 100,
+				SecondBuilder = 299,
+				GoldenSponge = 99,
+				Lou = 249,
+				SecondPetSlot = 249,
+			}
+			UI.setShop(ShopViewRules.cards(function(key: string): unknown
+				return prices[key]
+			end, function(_key: string): boolean
+				return false
+			end, function(name: string): boolean
+				return name == "coinLadder" or name == "passes" or name == "coinSideBySide"
+			end))
+			UI.open("Shop")
+		end,
+	},
+	{
+		"ShopSideBySideOwned",
+		function()
+			flag("passes", true)
+			flag("coinLadder", true)
+			flag("coinSideBySide", true)
+			local ShopViewRules = UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
+			local prices: { [string]: number } = {
+				DoubleCoins = 50,
+				TripleCoins = 100,
+				SecondBuilder = 299,
+				GoldenSponge = 99,
+				Lou = 249,
+				SecondPetSlot = 249,
+			}
+			UI.setShop(ShopViewRules.cards(function(key: string): unknown
+				return prices[key]
+			end, function(key: string): boolean
+				return key == "DoubleCoins"
+			end, function(name: string): boolean
+				return name == "coinLadder" or name == "passes" or name == "coinSideBySide"
+			end))
+			UI.open("Shop")
+		end,
+	},
 	{
 		"ShopEmpty",
 		function()

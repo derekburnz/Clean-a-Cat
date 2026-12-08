@@ -57,6 +57,7 @@ export type Entry = {
 	was: number?,
 	owned: boolean,
 	wide: boolean,
+	locked: boolean?, -- coinSideBySide: greyed, needs 2x first (ShopViewRules.NEEDS)
 }
 
 export type Input = {
@@ -103,6 +104,7 @@ local function passEntry(card: ShopViewRules.Card): Entry
 		was = card.was,
 		owned = card.owned,
 		wide = false,
+		locked = card.locked,
 	}
 end
 
@@ -136,7 +138,7 @@ local function featured(input: Input): { Entry }
 		})
 	end
 	for _, card in input.passes do
-		if card.was ~= nil and not card.owned then
+		if card.was ~= nil and not card.owned and not card.locked then
 			table.insert(out, passEntry(card))
 			taken[card.key] = true
 		end
@@ -147,6 +149,7 @@ local function featured(input: Input): { Entry }
 			if
 				card.key == key
 				and not card.owned
+				and not card.locked
 				and not taken[key]
 				and best < StoreTabRules.FEATURED_PASSES
 			then
@@ -158,7 +161,12 @@ local function featured(input: Input): { Entry }
 	end
 	-- with the best ones owned, the next passes not owned fill the two places
 	for _, card in input.passes do
-		if not card.owned and not taken[card.key] and best < StoreTabRules.FEATURED_PASSES then
+		if
+			not card.owned
+			and not card.locked
+			and not taken[card.key]
+			and best < StoreTabRules.FEATURED_PASSES
+		then
 			table.insert(out, passEntry(card))
 			taken[card.key] = true
 			best += 1
