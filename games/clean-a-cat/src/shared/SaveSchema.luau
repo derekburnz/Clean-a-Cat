@@ -169,6 +169,9 @@ export type Save = {
 	playGifts: { day: number, seconds: number, got: number }?, -- (switch playGifts, issue 2060) today's playtime
 	-- gift ladder: the player's calendar day (SaveSchema.day), seconds played that day and gifts taken that day. Not in
 	-- a new save; nil until the switch is first on for it. Read with PlayGiftRules.clean.
+	stall: { window: number, bought: { string } }?, -- (switch townStall, issue 2050) the Travelling Stall's restock
+	-- window last bought in and the slots ("pet", "supply", "decor") bought in it; an older window is a restock. Not in
+	-- a new save; nil until the first buy. Read with TownStallRules.clean.
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.
