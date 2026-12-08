@@ -4,12 +4,16 @@
 -- out each door's state from the server's clock, and feeds the Event Booth window's calendar button and the card
 -- (UI/AdventCard). A tap on today's door sends OpenAdventDoor(door); the server checks the day and pays, and the card
 -- changes only when its answer comes back. The next door's time shows as a clock time in the player's own clock.
+-- (issue 2337) The calendar is offered (its ways in show) whenever both switches are on and the event has not ended,
+-- also before the start, when every door is closed and the card says when it opens (AdventViewRules.offered).
+-- AdventController.view() gives the board on the square (AdventBoardController) the same state.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventRules = require(Shared:WaitForChild("AdventRules"))
+local AdventViewRules = require(Shared:WaitForChild("AdventViewRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -36,24 +40,61 @@ local function running(at: number): boolean
 		)
 end
 
--- "7:00 PM" in the player's own clock and language.
-local function clock(at: number): string
+-- "7:00 PM" in the player's own clock and language; with `day`, "Sat 10:00 AM".
+local function clock(at: number, day: boolean?): string
 	local ok, text = pcall(function()
-		return DateTime.fromUnixTimestamp(at):FormatLocalTime("LT", "en-us")
+		local time = DateTime.fromUnixTimestamp(at)
+		local hours = time:FormatLocalTime("LT", "en-us")
+		return if day then `{time:FormatLocalTime("ddd", "en-us")} {hours}` else hours
 	end)
-	return if ok then text else os.date("%H:%M", at)
+	return if ok then text else os.date(if day then "%a %H:%M" else "%H:%M", at)
+end
+
+export type View = {
+	offered: boolean, -- a way in shows: both switches on and the event not over
+	running: boolean, -- doors can open: the event runs and the server has sent the opened list
+	opened: { number },
+	today: number?, -- the door to tap now
+}
+
+-- The calendar's state now, for the card and the board on the square.
+function AdventController.view(): View
+	local at = now()
+	local on = running(at)
+	local opened = if on then AdventRules.decode(player:GetAttribute(AdventRules.OPENED_ATTRIBUTE)) else {}
+	return {
+		offered = AdventViewRules.offered(
+			LiveFlags.isOn(AdventRules.FLAG),
+			LiveFlags.isOn(AdventRules.EVENT_FLAG),
+			at
+		),
+		running = on,
+		opened = opened,
+		today = if on then AdventRules.today(opened, at, on) else nil,
+	}
+end
+
+local changedListeners: { () -> () } = {}
+
+-- fn() each time the calendar's state may have changed (a door opened, a switch, a new day).
+function AdventController.onChanged(fn: () -> ())
+	table.insert(changedListeners, fn)
 end
 
 local function refresh()
 	local at = now()
-	local on = running(at)
-	local opened = AdventRules.decode(player:GetAttribute(AdventRules.OPENED_ATTRIBUTE))
-	local today = if on then AdventRules.today(opened, at, on) else nil
-	local nextAt = if on and today == nil then AdventRules.nextAt(at) else nil
-	UI.setAdvent(on, today ~= nil, {
-		doors = if on then AdventRules.doors(opened, at, on) else {},
+	local view = AdventController.view()
+	local nextAt = if view.running and view.today == nil then AdventRules.nextAt(at) else nil
+	UI.setAdvent(view.offered, view.today ~= nil, {
+		doors = if view.offered then AdventRules.doors(view.opened, at, view.running) else {},
 		nextText = if nextAt then clock(nextAt) else nil,
+		startText = if view.offered and AdventViewRules.early(at)
+			then clock(ChristmasRules.START, true)
+			else nil,
 	})
+	for _, fn in changedListeners do
+		task.spawn(fn)
+	end
 end
 
 function AdventController.Init(_controllers: { [string]: any }) end
