@@ -36,8 +36,8 @@ local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
-local WashView = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashView"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local WashView = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashView"))
 
 local CHECK_SECONDS = 0.5
 local SETTLE_SECONDS = 1.5 -- the screen stays free this long before an ask shows
@@ -130,7 +130,10 @@ function AskController.want(id: string, show: () -> (), hide: (() -> ())?): bool
 		return false
 	end
 	-- (popupHold) no menu opens by itself in the first session
-	if holdOn() and not PopupHoldRules.mayAsk(id, player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)) then
+	if
+		holdOn()
+		and not PopupHoldRules.mayAsk(id, player:GetAttribute(StarterRules.VISITS_ATTRIBUTE))
+	then
 		return false
 	end
 	if not AskRules.want(queue, id, os.clock()) then
