@@ -14,7 +14,6 @@ export type Settings = {
 
 export type HudSize = "small" | "normal" | "large"
 
-
 SettingsRules.DEFAULTS = table.freeze({
 	music = 1,
 	sounds = 1,
@@ -27,7 +26,8 @@ SettingsRules.DEFAULTS = table.freeze({
 -- A size never takes a picture under the 44 px tap: UI/HUD/SideButtons floors it (SettingsRules.quickSize).
 local HUD_SIZES: { HudSize } = { "small", "normal", "large" }
 SettingsRules.HUD_SIZES = table.freeze(HUD_SIZES)
-SettingsRules.HUD_SCALE = table.freeze({ small = 0.85, normal = 1, large = 1.2 }) :: { [string]: number }
+SettingsRules.HUD_SCALE =
+	table.freeze({ small = 0.85, normal = 1, large = 1.2 }) :: { [string]: number }
 SettingsRules.MIN_TAP = 44 -- real px
 
 -- One press of a slider with a gamepad moves it this far. It goes down from full to 0 and then back up a step at a

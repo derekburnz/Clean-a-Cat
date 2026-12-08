@@ -36,7 +36,7 @@ function HudSize.get(): SettingsRules.HudSize
 end
 
 function HudSize.set(size: unknown)
-	local next = SettingsRules.hudSize(size)
+	local next: SettingsRules.HudSize = SettingsRules.hudSize(size)
 	if next == picked then
 		return
 	end
@@ -48,6 +48,7 @@ function HudSize.onChanged(fn: () -> ())
 	table.insert(listeners, fn)
 end
 
-ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HudSize.FLAG):Connect(tell)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HudSize.FLAG)
+	:Connect(tell)
 
 return HudSize

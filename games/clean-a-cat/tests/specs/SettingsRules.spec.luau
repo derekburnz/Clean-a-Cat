@@ -80,7 +80,9 @@ return function()
 			expect(SettingsRules.hudSize(2)).to.equal("normal")
 		end)
 		it("scales smallest to largest", function()
-			expect(SettingsRules.hudScale("small") < SettingsRules.hudScale("normal")).to.equal(true)
+			expect(SettingsRules.hudScale("small") < SettingsRules.hudScale("normal")).to.equal(
+				true
+			)
 			expect(SettingsRules.hudScale("normal")).to.equal(1)
 			expect(SettingsRules.hudScale("large") > 1).to.equal(true)
 		end)

@@ -21,12 +21,13 @@ local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local SettingsRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 local SettledRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettledRules"))
-local SettingsRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
-local Icons = require(script.Parent:WaitForChild("Icons"))
 local HudSize = require(script.Parent.Parent:WaitForChild("HudSize"))
+local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
@@ -660,7 +661,8 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	-- (hudSize) Small, Normal or Large; a picture never under the 44 px tap
 	local hudSize = HudSize.get()
 	hudFactor = SettingsRules.hudScale(hudSize)
-	local size = SettingsRules.quickSize(if short then QUICK_SHORT else QUICK_FULL, hudSize, screenScale)
+	local size =
+		SettingsRules.quickSize(if short then QUICK_SHORT else QUICK_FULL, hudSize, screenScale)
 	local across = if short then 3 else 2 -- a short screen's 3 by 2 stays above the thumbstick
 	for _, line in lines do
 		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?

@@ -6993,7 +6993,13 @@ function Scenes.close()
 	UI.clearPointer()
 	UI.setQueue({}, "", {})
 	UI.showIndexDetail(nil)
-	UI.showSettings({ music = 1, sounds = 1, lessShake = false, lessSparkle = false, hudSize = "normal" })
+	UI.showSettings({
+		music = 1,
+		sounds = 1,
+		lessShake = false,
+		lessSparkle = false,
+		hudSize = "normal",
+	})
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HudSize").set("normal")
 	flag("storeTabs", false)
 	flag("codes", false)
