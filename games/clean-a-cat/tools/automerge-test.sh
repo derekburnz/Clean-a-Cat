@@ -78,6 +78,15 @@ expect() {
 		echo "automerge-test: \"$name\" started a publish for an upload gate merge" >&2
 		wrong=$((wrong + 1))
 	fi
+	# PUBLISH=yes|no: whether a merge with the label should start the dev publish (a documents-only one does not)
+	if [ -n "${PUBLISH:-}" ]; then
+		local published=no
+		if grep -q 'workflow run publish' "$M/calls.log"; then published=yes; fi
+		if [ "$published" != "$PUBLISH" ]; then
+			echo "automerge-test: \"$name\" published=$published, wanted $PUBLISH" >&2
+			wrong=$((wrong + 1))
+		fi
+	fi
 }
 
 fresh
@@ -147,7 +156,20 @@ expect no "already merged"
 fresh
 sed -i 's/"labels":\[\]/"labels":[{"name":"automerge"}]/' "$M/pr.json"
 echo '[{"filename":"x.luau","status":"modified","deletions":3}]' >"$M/files.json"
-LABELED=yes expect yes "the automerge label on any pull request"
+LABELED=yes PUBLISH=yes expect yes "the automerge label on any pull request"
+# Documents only (.github/scripts/docs-paths.sh): merges, but starts no dev publish.
+fresh
+sed -i 's/"labels":\[\]/"labels":[{"name":"automerge"}]/' "$M/pr.json"
+echo '[{"filename":"library/areas/ui/CONTEXT.md","status":"modified","deletions":1},{"filename":"docs/a.md","status":"added","deletions":0},{"filename":"AGENTS.md","status":"modified","deletions":2},{"filename":".claude/skills/x/SKILL.md","status":"modified","deletions":0}]' >"$M/files.json"
+LABELED=yes PUBLISH=no expect yes "a documents-only pull request with the label"
+fresh
+sed -i 's/"labels":\[\]/"labels":[{"name":"automerge"}]/' "$M/pr.json"
+echo '[{"filename":"library/areas/ui/CONTEXT.md","status":"modified","deletions":1},{"filename":".github/workflows/check.yml","status":"modified","deletions":0}]' >"$M/files.json"
+LABELED=yes PUBLISH=yes expect yes "documents plus one file outside them"
+fresh
+sed -i 's/"labels":\[\]/"labels":[{"name":"automerge"}]/' "$M/pr.json"
+echo '[{"filename":"games/clean-a-cat/src/x.luau","status":"renamed","previous_filename":"docs/x.luau","deletions":0}]' >"$M/files.json"
+LABELED=yes PUBLISH=yes expect yes "a file renamed out of docs into the game"
 fresh
 echo '[{"filename":"x.luau","status":"modified","deletions":3}]' >"$M/files.json"
 expect no "no label and not an upload gate pull request"

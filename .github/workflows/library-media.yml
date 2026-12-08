@@ -1,0 +1,68 @@
+# One-time job (issue 2084, 2026-12-08): copies the old library repo's videos and big pictures onto the release
+# library-media of this repo, one zip per folder (library/MEDIA.md), before the owner deletes
+# derekburnz/Clean-a-Cat-Library. Cloud threads may not create releases, so a workflow does it.
+#
+# Started by hand only (Actions > library-media > Run workflow). Safe to run again: each zip is replaced. It reads the
+# old repo at its last commit (public, no key needed); once that repo is gone this job can no longer run, and the
+# release keeps what it uploaded. A prerelease that is never "latest", like selene-std, so it never reads as a game
+# release. Nothing here touches the game, checks or publishing.
+name: library-media
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: library-media
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Zip the library media onto the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: library
+      - name: Get the old library repo at its last commit
+        uses: actions/checkout@v5
+        with:
+          repository: derekburnz/Clean-a-Cat-Library
+          ref: d3679f732f2d808f53bdc8e113ba287e62c56c4d
+          path: old-library
+          persist-credentials: false
+      - name: Zip each folder's files that are not in git
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/zips"
+          while read -r folder; do
+            [ -n "$folder" ] || continue
+            zip="$RUNNER_TEMP/zips/${folder//\//__}.zip"
+            files=()
+            for f in "old-library/$folder"/*; do
+              [ -f "$f" ] || continue
+              name=$(basename "$f")
+              [ -e "library/$folder/$name" ] || files+=("$name")
+            done
+            if [ "${#files[@]}" = 0 ]; then
+              echo "::error::$folder has no files missing from git"
+              exit 1
+            fi
+            (cd "old-library/$folder" && zip -0 -q "$zip" "${files[@]}")
+            echo "$folder: ${#files[@]} files, $(du -h "$zip" | cut -f1)"
+          done < library/_tools/media-folders.txt
+      - name: Upload the zips to the release library-media
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view library-media --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create library-media --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --target "$GITHUB_SHA" --title "Library videos and big pictures (not a game release)" \
+              --notes "Videos, other games' reference pictures and files over 2 MB from the old Clean-a-Cat-Library repo, one zip per folder. Index: library/MEDIA.md. Get one back with: bash library/_tools/media.sh get <folder>"
+          gh release upload library-media --repo "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP"/zips/*.zip
+          gh release view library-media --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"' |
+            tee -a "$GITHUB_STEP_SUMMARY"

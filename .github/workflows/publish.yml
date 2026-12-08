@@ -3,7 +3,8 @@
 # Dev first, then live on the owner's word (Derek, 2026-11-24: "everything can always get uploaded to dev then when I
 # confirm its good then we send that to live"):
 # - Automatic: when the repo variable AUTO_PUBLISH is "true", the tip of main is published to the DEV copy after every
-#   check run on main that passes. Automatic runs never touch the live place.
+#   check run on main that passes. Automatic runs never touch the live place. One that finds only documents changed
+#   since the last dev publish (docs/, library/, .claude/, root *.md) ends green without publishing (hold job).
 # - Promote to live: only when the owner says so in their own words. Actions > publish > Run workflow with target
 #   "live", commit set to the full sha the owner tested on dev (each dev publish prints it in its summary), and
 #   owner_go_ahead set to the owner's words (issue 1438). A live run with no commit or no go-ahead stops before building.
@@ -85,6 +86,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       held: ${{ steps.look.outputs.held }}
+      docs_only: ${{ steps.docs.outputs.docs_only }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -106,11 +108,29 @@ jobs:
             echo "held=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Automatic runs only (issue 2084, 2026-12-08): a merge that changed only documents (docs/, library/, .claude/,
+      # root *.md; the list is .github/scripts/docs-paths.sh) since the last dev publish has nothing new to build, so
+      # the run ends green without publishing or restarting anything. Any doubt (no record of the last publish,
+      # GitHub not answering) publishes as before. A run by hand always publishes.
+      - name: Skip the automatic publish when only documents changed
+        id: docs
+        if: github.event_name == 'workflow_run' && steps.look.outputs.held != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if out=$(bash .github/scripts/docs-only-since-publish.sh); then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            { echo "### No publish: only documents changed"; echo; echo "$out"; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "$out"
+
   publish:
     name: Build with Rojo and upload
     needs: hold
     if: >-
-      needs.hold.outputs.held != 'true' && (
+      needs.hold.outputs.held != 'true' && needs.hold.outputs.docs_only != 'true' && (
       github.event_name == 'workflow_dispatch' ||
       (vars.AUTO_PUBLISH == 'true' && github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push'))

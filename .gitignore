@@ -35,3 +35,11 @@ games/clean-a-cat/tools/cloudcheck/node_modules
 
 # Library tooling (library/)
 .venv/
+
+# Library videos and big pictures, kept on the release library-media instead of git (library/MEDIA.md). Restored
+# copies (library/_tools/media.sh get) stay untracked, so prepush.sh's clean tree check does not trip on them.
+library/**/*.mp4
+library/**/*.mp4.part*
+library/coordinator/references/**/*.png
+library/coordinator/references/**/*.jpg
+library/areas/model/store-art/set-2/store-art-set-2-pick-sheet.png
