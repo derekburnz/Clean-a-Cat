@@ -417,13 +417,18 @@ local function spotAt(spot: Spot): Vector3
 	return at
 end
 
+-- Still wanted, and the cat it rides is still here.
+local function live(spot: Spot): boolean
+	return spot.shown and spot.slab.Parent ~= nil
+end
+
 local function show(spot: Spot, delay: number)
 	if spot.shown then
 		return
 	end
 	spot.shown = true
 	local function pop()
-		if not spot.shown or spot.slab.Parent == nil then
+		if not live(spot) then
 			return
 		end
 		local holder = folder()
