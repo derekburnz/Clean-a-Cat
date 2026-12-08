@@ -52,6 +52,7 @@ local CLAIM_TOP, CLAIM_BOTTOM = Color3.fromHex("5BD68A"), Kit.TICK_STRONG
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local TAP = 46 -- real px: every button stays at least 44 px tall on a phone, with a little to spare
 local GAP = 8
+local GOAL_MIN = 200 -- design px: a goal pill narrower than this shows alone (one goal on a narrow screen)
 local BAR = 8 -- a chip's bar
 local SCROLL_BAR = 6
 
@@ -637,12 +638,24 @@ redraw = function()
 	local goalsW = inner - tabsW - GAP
 	p.goals.Size = UDim2.fromOffset(goalsW, rowH)
 	if LiveFlags.isOn(IndexMilestones.FLAG) and tab == IndexTabRules.CATS then
-		local special = shown.chip == CatRules.SPECIAL
+		local chipGoal = shown.chip ~= CatRules.SPECIAL or IndexMilestones.specialOn()
 		local pillW = math.floor((goalsW - GAP) / 2)
-		if not special or IndexMilestones.specialOn() then
-			drawGoal(shown.chip, shown.chip, milestoneRows, 1, s, pillW)
+		if pillW >= GOAL_MIN then
+			if chipGoal then
+				drawGoal(shown.chip, shown.chip, milestoneRows, 1, s, pillW)
+			end
+			drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, pillW)
+		else
+			-- a narrow screen has room for one goal: the chip's while it has a step to claim, else the whole Index's
+			local banner = if chipGoal
+				then IndexMilestones.banner(milestoneRows, shown.chip)
+				else nil
+			if banner and banner.ready then
+				drawGoal(shown.chip, shown.chip, milestoneRows, 1, s, goalsW)
+			else
+				drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, goalsW)
+			end
 		end
-		drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, pillW)
 	end
 
 	-- Chips
