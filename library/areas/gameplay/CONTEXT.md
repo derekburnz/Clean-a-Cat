@@ -27,7 +27,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 `publish.yml`, `flags.yml` (dev or studio, to turn something off, bring the Studio store in step, or `new-on` after a hand publish), `watch.yml`, `upload-asset.yml` (one run at a time; a queued dispatch behind a pending one is cancelled). Never a live target or `restart-servers.yml` without Derek's own words.
 
 ## Check
-`prepush.sh` passes, Review-QA PASS at the head, publish upload job ran, Derek's look on dev for anything a player sees.
+`prepush.sh` passes (`--full` for customer motion, effects or anything on screen: the map check, line checks and UI gate run only nightly on GitHub, issue 2095), Review-QA PASS at the head, publish upload job ran, Derek's look on dev for anything a player sees.
 
 ## Known traps
 - **200 local limit** also hits client modules (a server check does not catch it). Hang new state on a table, require inside functions. `ScrubController.luau` is near the limit.
