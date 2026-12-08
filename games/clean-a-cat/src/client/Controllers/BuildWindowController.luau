@@ -13,6 +13,8 @@
 -- the Builds board had. This controller asks Roblox once whether the player can be asked at all, tells the pill
 -- which slot wears the bell, opens Roblox's opt-in prompt only on the player's own press (once a build) and sends
 -- the same ReportOptIn reports as the board did.
+-- With helperTabs on (issue 2218): the Helpers window's Your tub tab is drawn from the same rows (HelperTabRules.view),
+-- so its button always agrees with the Build window's Tub look row, and its press takes the same path as a Build press.
 local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +27,8 @@ local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
+local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
+local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
@@ -63,7 +67,8 @@ local function owns(id: string): boolean
 	return player:GetAttribute(ToolRules.ATTRIBUTE_PREFIX .. id) == true
 end
 
-local busyIds: { [string]: boolean } = {} -- (busyRows) the build rows whose tap offers the second builder
+local busyIds: { [string]: boolean } = {}
+local haveState = false -- (helperTabs) the server's Builds state came at least once -- (busyRows) the build rows whose tap offers the second builder
 
 -- (busyOffer, busyBuy) The Second Builder offer: the pass's own purchase prompt, or the Shop at its card.
 local function offerBuilder()
@@ -105,9 +110,23 @@ local function draw()
 		end
 	end
 	UI.setBuildOffer(BuildViewRules.busyOffer(rows, builders, LiveFlags.isOn))
+	-- (helperTabs) the Your tub tab, from the same rows once they know the coins; nil until the server's state came
+	local shortRows = BuildViewRules.markShort(rows, coins)
+	UI.setHelperTub(
+		if HelperTabRules.shows(LiveFlags.isOn) and haveState
+			then HelperTabRules.view(
+				shortRows,
+				built,
+				builds,
+				readyNow,
+				os.time() + clockOffset,
+				LiveFlags.isOn
+			)
+			else nil
+	)
 	UI.setBuildOld(BuildViewRules.oldBuilds(built, LiveFlags.isOn))
 	UI.setBuild(
-		BuildViewRules.markShort(rows, coins),
+		shortRows,
 		BuildViewRules.markShort(
 			BuildViewRules.upgrades(
 				LiveFlags.isOn,
@@ -196,7 +215,9 @@ local function tick()
 	end
 	ticking = true
 	task.spawn(function()
-		while UI.isOpen(BuildViewRules.WINDOW) and anyRunning() do
+		while
+			(UI.isOpen(BuildViewRules.WINDOW) or UI.isOpen(HelperViewRules.WINDOW)) and anyRunning()
+		do
 			draw()
 			task.wait(1)
 		end
@@ -212,6 +233,7 @@ local function onBuilds(
 	rawReady: unknown
 )
 	builds = BuildRules.cleanBuilds(rawBuilds)
+	haveState = true
 	credits = FinishRules.cleanCredits(rawCredits)
 	table.clear(built)
 	if type(rawBuilt) == "table" then
@@ -281,7 +303,7 @@ function BuildWindowController.Start()
 			Remotes.event("ReportOptIn"):FireServer("closed")
 		end
 	end)
-	UI.onBuildPress(function(kind: string, id: string)
+	local function press(kind: string, id: string)
 		if not LiveFlags.isOn(BuildViewRules.FLAG) then
 			return
 		end
@@ -296,6 +318,13 @@ function BuildWindowController.Start()
 		elseif kind == "bow" then
 			Remotes.event("RequestBuyBow"):FireServer(id)
 		end
+	end
+	UI.onBuildPress(press)
+	-- (helperTabs) the Your tub tab's button: a Tub look step, the same path as its Build press
+	UI.onHelperTubPress(function(id: string)
+		if LiveFlags.isOn(HelperTabRules.FLAG) and table.find(HelperTabRules.IDS, id) then
+			press("build", id)
+		end
 	end)
 	-- (busyOffer, issue 1741) See opens the Shop at the Second Builder pass; the Shop sells it, nothing is bought here
 	UI.onBuildOffer(function()
@@ -308,6 +337,10 @@ function BuildWindowController.Start()
 		offerBuilder()
 	end)
 	UI.onOpened(function(name: string)
+		if name == HelperViewRules.WINDOW and LiveFlags.isOn(HelperTabRules.FLAG) then
+			draw()
+			tick()
+		end
 		if name == BuildViewRules.WINDOW then
 			order = nil -- (buildOrder) sorted again on each open
 			draw()
@@ -331,6 +364,7 @@ function BuildWindowController.Start()
 		"toolsBoard",
 		"builds",
 		"buildPark", -- BuildLineRules.PARK_FLAG: the parked builds leave the menu, and their one line shows
+		HelperTabRules.FLAG, -- (helperTabs) the Your tub tab comes and goes with its switch
 	}
 	for _, flag in BuildRules.itemFlags() do
 		table.insert(flags, flag)
