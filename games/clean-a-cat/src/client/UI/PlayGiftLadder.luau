@@ -47,8 +47,36 @@ local NEXT_EDGE, NEXT_FILL = Color3.fromHex("9B6BE0"), Color3.fromHex("EADDFB")
 local GOT_FILL = Color3.fromHex("E9E4DC")
 
 local SIZES = {
-	full = { width = 760, band = 72, title = 38, badge = 96, pad = 20, gap = 12, tileH = 170, icon = 72, n = 22, foot = 60, claimW = 260, claimText = 26, note = 19 },
-	short = { width = 680, band = 56, title = 32, badge = 80, pad = 12, gap = 8, tileH = 140, icon = 54, n = 19, foot = 56, claimW = 230, claimText = 24, note = 19 },
+	full = {
+		width = 760,
+		band = 72,
+		title = 38,
+		badge = 96,
+		pad = 20,
+		gap = 12,
+		tileH = 170,
+		icon = 72,
+		n = 22,
+		foot = 60,
+		claimW = 260,
+		claimText = 26,
+		note = 19,
+	},
+	short = {
+		width = 680,
+		band = 56,
+		title = 32,
+		badge = 80,
+		pad = 12,
+		gap = 8,
+		tileH = 140,
+		icon = 54,
+		n = 19,
+		foot = 56,
+		claimW = 230,
+		claimText = 24,
+		note = 19,
+	},
 }
 type Sizes = typeof(SIZES.full)
 
@@ -164,7 +192,7 @@ local function place(p: Parts)
 	end
 end
 
-local function drawTile(index: number, state: PlayGiftRules.TileState, s: Sizes, width: number, parent: Instance)
+local function drawTile(index: number, state: string, s: Sizes, width: number, parent: Instance)
 	local step = PlayGiftRules.STEPS[index]
 	local tile = frame(`Gift{index}`, parent)
 	tile.LayoutOrder = index
@@ -177,7 +205,10 @@ local function drawTile(index: number, state: PlayGiftRules.TileState, s: Sizes,
 		else Kit.WHITE
 	Kit.corner(tile, UDim.new(0, 16))
 	local edge = Kit.stroke(tile, if state == "ready" or state == "next" then 4 else 2)
-	edge.Color = if state == "ready" then READY_EDGE elseif state == "next" then NEXT_EDGE else Kit.line()
+	edge.Color = if state == "ready"
+		then READY_EDGE
+		elseif state == "next" then NEXT_EDGE
+		else Kit.line()
 
 	local pic = frame("Pic", tile)
 	pic.AnchorPoint = Vector2.new(0.5, 0)
@@ -223,7 +254,8 @@ local function drawCard(p: Parts)
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	local pad = UDim.new(0, s.pad)
-	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom = pad, pad, pad, pad
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		pad, pad, pad, pad
 
 	for _, child in p.tiles:GetChildren() do
 		if child:IsA("GuiObject") then

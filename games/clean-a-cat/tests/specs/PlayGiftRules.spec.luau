@@ -50,7 +50,9 @@ return function()
 
 		it("adds play time, capping a long gap and never going back", function()
 			expect(PlayGiftRules.add(record(1, 100, 0), 5).seconds).to.equal(105)
-			expect(PlayGiftRules.add(record(1, 100, 0), 600).seconds).to.equal(100 + PlayGiftRules.MAX_TICK)
+			expect(PlayGiftRules.add(record(1, 100, 0), 600).seconds).to.equal(
+				100 + PlayGiftRules.MAX_TICK
+			)
 			expect(PlayGiftRules.add(record(1, 100, 0), -50).seconds).to.equal(100)
 			expect(PlayGiftRules.add(record(1, 100, 0), 0 / 0).seconds).to.equal(100)
 		end)

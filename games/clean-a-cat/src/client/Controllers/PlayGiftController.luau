@@ -61,7 +61,10 @@ function PlayGiftController.Start()
 				player:GetAttribute(PlayGiftRules.START_ATTRIBUTE),
 				Workspace:GetServerTimeNow()
 			) or 0
-			PlayGiftLadder.set(seconds, PlayGiftRules.gotFrom(player:GetAttribute(PlayGiftRules.GOT_ATTRIBUTE)))
+			PlayGiftLadder.set(
+				seconds,
+				PlayGiftRules.gotFrom(player:GetAttribute(PlayGiftRules.GOT_ATTRIBUTE))
+			)
 		end
 		task.wait(CHECK_SECONDS)
 	end

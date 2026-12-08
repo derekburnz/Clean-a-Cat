@@ -24,7 +24,10 @@ export type Step = { at: number, reward: CheckinRules.Reward }
 
 -- Design numbers (issue 2060). `at` is seconds played today.
 PlayGiftRules.STEPS = table.freeze({
-	table.freeze({ at = 2 * 60, reward = table.freeze({ coins = 50, text = "50 coins" }) :: CheckinRules.Reward }),
+	table.freeze({
+		at = 2 * 60,
+		reward = table.freeze({ coins = 50, text = "50 coins" }) :: CheckinRules.Reward,
+	}),
 	table.freeze({
 		at = 5 * 60,
 		reward = table.freeze({
@@ -36,7 +39,10 @@ PlayGiftRules.STEPS = table.freeze({
 			short = "6 supplies",
 		}) :: CheckinRules.Reward,
 	}),
-	table.freeze({ at = 10 * 60, reward = table.freeze({ coins = 150, text = "150 coins" }) :: CheckinRules.Reward }),
+	table.freeze({
+		at = 10 * 60,
+		reward = table.freeze({ coins = 150, text = "150 coins" }) :: CheckinRules.Reward,
+	}),
 	-- a saved Finish now that covers a build with up to an hour left (FinishRules.TIERS[2]); its worth with finishNow off
 	table.freeze({
 		at = 20 * 60,

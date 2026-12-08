@@ -109,11 +109,12 @@ function PlayGiftService.Start()
 		tick(player, os.clock())
 		lastTick[player] = nil
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PlayGiftRules.FLAG):Connect(function()
-		for _, player in Players:GetPlayers() do
-			show(player)
-		end
-	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PlayGiftRules.FLAG)
+		:Connect(function()
+			for _, player in Players:GetPlayers() do
+				show(player)
+			end
+		end)
 	task.spawn(function()
 		while true do
 			task.wait(TICK_SECONDS)
