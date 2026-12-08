@@ -123053,7 +123053,7 @@
    "CleanACat_NPC_Staff_Jo_LegR"
   ],
   "triangles": 1508,
-  "budget": 1600,
+  "budget": 1800,
   "parts": 67,
   "size_studs": {
    "x": 2.27,
@@ -123075,7 +123075,7 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1508/1600 tris",
+    "budget": "1508/1800 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
     "uv": "858 faces on swatch centers",
@@ -123085,8 +123085,7 @@
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Staff_Jo.png"
+  }
  },
  {
   "name": "CleanACat_NPC_Staff_Lou",
@@ -123101,7 +123100,7 @@
    "CleanACat_NPC_Staff_Lou_LegR"
   ],
   "triangles": 1504,
-  "budget": 1600,
+  "budget": 1800,
   "parts": 68,
   "size_studs": {
    "x": 2.23,
@@ -123125,7 +123124,7 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1504/1600 tris",
+    "budget": "1504/1800 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
     "uv": "848 faces on swatch centers",
@@ -123135,8 +123134,7 @@
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Staff_Lou.png"
+  }
  },
  {
   "name": "CleanACat_NPC_Staff_Sam",
@@ -123151,7 +123149,7 @@
    "CleanACat_NPC_Staff_Sam_LegR"
   ],
   "triangles": 1420,
-  "budget": 1600,
+  "budget": 1800,
   "parts": 65,
   "size_studs": {
    "x": 2.29,
@@ -123173,7 +123171,7 @@
     "back to back": 4
    },
    "checks": {
-    "budget": "1420/1600 tris",
+    "budget": "1420/1800 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
     "uv": "798 faces on swatch centers",
@@ -123183,8 +123181,7 @@
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Staff_Sam.png"
+  }
  },
  {
   "name": "CleanACat_NPC_StarBeret",
@@ -130559,5 +130556,397 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Tweezers.png"
+ },
+ {
+  "name": "CleanACat_NPC_Staff_Ash",
+  "category": "NPC",
+  "module": "spa_staff",
+  "objects": [
+   "CleanACat_NPC_Staff_Ash_Body",
+   "CleanACat_NPC_Staff_Ash_Head",
+   "CleanACat_NPC_Staff_Ash_ArmL",
+   "CleanACat_NPC_Staff_Ash_ArmR",
+   "CleanACat_NPC_Staff_Ash_LegL",
+   "CleanACat_NPC_Staff_Ash_LegR"
+  ],
+  "triangles": 1508,
+  "budget": 1800,
+  "parts": 67,
+  "size_studs": {
+   "x": 2.29,
+   "y": 1.66,
+   "z": 5.3
+  },
+  "size_roblox": [
+   2.29,
+   5.3,
+   1.66
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1508/1800 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "858 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_NPC_Staff_Max",
+  "category": "NPC",
+  "module": "spa_staff",
+  "objects": [
+   "CleanACat_NPC_Staff_Max_Body",
+   "CleanACat_NPC_Staff_Max_Head",
+   "CleanACat_NPC_Staff_Max_ArmL",
+   "CleanACat_NPC_Staff_Max_ArmR",
+   "CleanACat_NPC_Staff_Max_LegL",
+   "CleanACat_NPC_Staff_Max_LegR"
+  ],
+  "triangles": 1768,
+  "budget": 1800,
+  "parts": 71,
+  "size_studs": {
+   "x": 2.29,
+   "y": 1.65,
+   "z": 5.7
+  },
+  "size_roblox": [
+   2.29,
+   5.7,
+   1.65
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1768/1800 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1016 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_NPC_Staff_Noor",
+  "category": "NPC",
+  "module": "spa_staff",
+  "objects": [
+   "CleanACat_NPC_Staff_Noor_Body",
+   "CleanACat_NPC_Staff_Noor_Head",
+   "CleanACat_NPC_Staff_Noor_ArmL",
+   "CleanACat_NPC_Staff_Noor_ArmR",
+   "CleanACat_NPC_Staff_Noor_LegL",
+   "CleanACat_NPC_Staff_Noor_LegR"
+  ],
+  "triangles": 1648,
+  "budget": 1800,
+  "parts": 68,
+  "size_studs": {
+   "x": 2.27,
+   "y": 1.68,
+   "z": 5.5
+  },
+  "size_roblox": [
+   2.27,
+   5.5,
+   1.68
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1648/1800 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "936 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_NPC_Staff_Remy",
+  "category": "NPC",
+  "module": "spa_staff",
+  "objects": [
+   "CleanACat_NPC_Staff_Remy_Body",
+   "CleanACat_NPC_Staff_Remy_Head",
+   "CleanACat_NPC_Staff_Remy_ArmL",
+   "CleanACat_NPC_Staff_Remy_ArmR",
+   "CleanACat_NPC_Staff_Remy_LegL",
+   "CleanACat_NPC_Staff_Remy_LegR"
+  ],
+  "triangles": 1396,
+  "budget": 1800,
+  "parts": 63,
+  "size_studs": {
+   "x": 2.23,
+   "y": 1.69,
+   "z": 4.8
+  },
+  "size_roblox": [
+   2.23,
+   4.8,
+   1.69
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1396/1800 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "786 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_NPC_Staff_Robin",
+  "category": "NPC",
+  "module": "spa_staff",
+  "objects": [
+   "CleanACat_NPC_Staff_Robin_Body",
+   "CleanACat_NPC_Staff_Robin_Head",
+   "CleanACat_NPC_Staff_Robin_ArmL",
+   "CleanACat_NPC_Staff_Robin_ArmR",
+   "CleanACat_NPC_Staff_Robin_LegL",
+   "CleanACat_NPC_Staff_Robin_LegR"
+  ],
+  "triangles": 1480,
+  "budget": 1800,
+  "parts": 66,
+  "size_studs": {
+   "x": 2.27,
+   "y": 1.87,
+   "z": 5.02
+  },
+  "size_roblox": [
+   2.27,
+   5.02,
+   1.87
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1480/1800 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "836 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.08",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_NPC_Staff_Wren",
+  "category": "NPC",
+  "module": "spa_staff",
+  "objects": [
+   "CleanACat_NPC_Staff_Wren_Body",
+   "CleanACat_NPC_Staff_Wren_Head",
+   "CleanACat_NPC_Staff_Wren_ArmL",
+   "CleanACat_NPC_Staff_Wren_ArmR",
+   "CleanACat_NPC_Staff_Wren_LegL",
+   "CleanACat_NPC_Staff_Wren_LegR"
+  ],
+  "triangles": 1520,
+  "budget": 1800,
+  "parts": 66,
+  "size_studs": {
+   "x": 2.23,
+   "y": 1.89,
+   "z": 5.09
+  },
+  "size_roblox": [
+   2.23,
+   5.09,
+   1.89
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 4
+   },
+   "checks": {
+    "budget": "1520/1800 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "858 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.09",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_CodeStall",
+  "category": "Prop",
+  "module": "boards",
+  "objects": [
+   "CleanACat_Prop_CodeStall",
+   "CleanACat_Prop_CodeStall_Screen",
+   "CleanACat_Prop_CodeStall_CodesCircle"
+  ],
+  "triangles": 324,
+  "budget": 500,
+  "parts": 28,
+  "size_studs": {
+   "x": 4.0,
+   "y": 5.95,
+   "z": 5.34
+  },
+  "size_roblox": [
+   4.0,
+   5.34,
+   5.95
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "324/500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "180 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-1.33",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_TreatsBoard",
+  "category": "Prop",
+  "module": "boards",
+  "objects": [
+   "CleanACat_Prop_TreatsBoard",
+   "CleanACat_Prop_TreatsBoard_Card1",
+   "CleanACat_Prop_TreatsBoard_Stamp1",
+   "CleanACat_Prop_TreatsBoard_Card2",
+   "CleanACat_Prop_TreatsBoard_Stamp2",
+   "CleanACat_Prop_TreatsBoard_Card3",
+   "CleanACat_Prop_TreatsBoard_Stamp3",
+   "CleanACat_Prop_TreatsBoard_Card4",
+   "CleanACat_Prop_TreatsBoard_Stamp4",
+   "CleanACat_Prop_TreatsBoard_Card5",
+   "CleanACat_Prop_TreatsBoard_Stamp5",
+   "CleanACat_Prop_TreatsBoard_Card6",
+   "CleanACat_Prop_TreatsBoard_Stamp6",
+   "CleanACat_Prop_TreatsBoard_Card7",
+   "CleanACat_Prop_TreatsBoard_Stamp7"
+  ],
+  "triangles": 312,
+  "budget": 400,
+  "parts": 26,
+  "size_studs": {
+   "x": 6.0,
+   "y": 0.36,
+   "z": 4.0
+  },
+  "size_roblox": [
+   6.0,
+   4.0,
+   0.36
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 7,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "312/400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "156 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-2.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.13",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  }
 ]

@@ -855,6 +855,38 @@
      }
     },
     {
+     "name": "TreatsBoardSpot",
+     "className": "Attachment",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -13.5,
+         7.65,
+         -16.0
+        ],
+        "orientation": [
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          -1.0
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
      "name": "SpotWorkerJo",
      "className": "Attachment",
      "properties": {

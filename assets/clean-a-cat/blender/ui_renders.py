@@ -212,6 +212,16 @@ def staff_portrait(name, mat, out):
     return path
 
 
+def smock_picture(colour, mat, out):
+    """The staff uniform in one smock colour (#1747), for the colour row of the helper look screen."""
+    objs = staff_busts.build_smock(colour, mat)
+    bpy.context.view_layer.update()
+    path = os.path.join(out, f"portrait_StaffSmock_{colour}.png")
+    shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, focus=(Vector((-1.5, -1.0, -1.05)), Vector((1.5, 1.0, 0.95))), pad=1.04)
+    _clear()
+    return path
+
+
 SHOP_SHOTS = {**shop_art.SHOTS, **buy_art.SHOTS}       # buy_art's two coin pictures replace the heaps
 
 
@@ -312,6 +322,9 @@ def main(argv):
     for name in staff_busts.LOOKS:
         if want("portrait_Staff_" + name):
             print("ui:", staff_portrait(name, mat, out))
+    for colour in staff_busts.SMOCK_LOOKS:
+        if want("portrait_StaffSmock_" + colour):
+            print("ui:", smock_picture(colour, mat, out))
     for key in SHOP_SHOTS:
         if want(key):
             print("ui:", shop_picture(key, mat, out, makers))

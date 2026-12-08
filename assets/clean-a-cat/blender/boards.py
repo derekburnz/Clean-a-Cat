@@ -171,5 +171,108 @@ def build_board_rbx_extras():
             "attributes": {"Rows": {"Float64": float(len(CARD_Z))}}}
 
 
-ASSETS = {TOOLS: (build_tools_board, 1800), BUILD: (build_build_board, 900)}
-EXTRAS = {TOOLS: tools_board_rbx_extras, BUILD: build_board_rbx_extras}
+# The daily treats board (#1772, Derek 2026-12-04: "the daily treats board from the game is an interested concept").
+# A cork board in a wooden frame that hangs on a wall, 6 by 4 studs, the pivot at its middle on the wall, the front at
+# -Y here. Seven pinned cards, each its own child Model with one part named Card1 to Card7 (the front face takes a
+# SurfaceGui with the day's reward picture); day 7 is twice as wide. Each card carries a small pink plate, part
+# Stamp1 to Stamp7, low at its right: the game shows it once the day is taken. No writing is baked in.
+TREATS = "CleanACat_Prop_TreatsBoard"
+TREATS_W, TREATS_H = 6.0, 4.0
+CARD_W, CARD_TALL, CARD_GAP = 1.2, 1.5, 0.14
+# card: (middle x, middle z, width), +x to the right of a player facing the board; days 1 to 4 on the top row, 5, 6 and the wide 7 under them
+_ROW = CARD_TALL / 2 + CARD_GAP / 2
+TREAT_CARDS = tuple((-(1.5 - i) * (CARD_W + CARD_GAP), _ROW, CARD_W) for i in range(4)) + (
+    (-1.5 * (CARD_W + CARD_GAP), -_ROW, CARD_W), (-0.5 * (CARD_W + CARD_GAP), -_ROW, CARD_W),
+    (CARD_W + CARD_GAP, -_ROW, 2 * CARD_W + CARD_GAP))
+rbx_export.MODEL_PROPS["_TreatsBoard"] = {"ModelStreamingMode": "Atomic"}
+for _i in range(1, 8):
+    rbx_export.PART_NAMES["_Card%d" % _i] = "Card%d" % _i
+    rbx_export.PART_NAMES["_Stamp%d" % _i] = "Stamp%d" % _i
+
+
+def build_treats_board(mat):
+    b = Builder()
+    w, h = TREATS_W, TREATS_H
+    b.box((0, -0.06, 0), (w - 0.3, 0.16, h - 0.3), "treat_tan", bevel=False)                # the cork, its back in the wall
+    for z in (h / 2 - 0.16, -h / 2 + 0.16):                                                 # the frame's rails
+        b.box((0, -0.1, z), (w, 0.3, 0.32), "caramel_wood", bevel=False)
+    for sx in (1, -1):
+        b.box((sx * (w / 2 - 0.16), -0.11, 0), (0.32, 0.3, h - 0.66), "caramel_wood", bevel=False)
+    for i, (x, z, cw) in enumerate(TREAT_CARDS):                                            # a pin at each card's top
+        b.box((x, -0.26, z + CARD_TALL / 2 - 0.14), (0.14, 0.1, 0.14), "shirt_red" if i == 6 else "spa_sky",
+              bevel=False, rot=(math.radians(45), "Y"))
+    objs = [_tris(b.finalize(TREATS, mat, bevel=0))]
+    for i, (x, z, cw) in enumerate(TREAT_CARDS):
+        c = Builder()
+        c.box((x, -0.18, z), (cw, 0.08, CARD_TALL), "offwhite", bevel=False)
+        objs.append(_tris(c.finalize(TREATS + "_Card%d" % (i + 1), mat, bevel=0)))
+        s = Builder()
+        s.box((x + cw / 2 - 0.3, -0.235, z - CARD_TALL / 2 + 0.3), (0.42, 0.05, 0.42), "spa_bubblegum", bevel=False)
+        objs.append(_tris(s.finalize(TREATS + "_Stamp%d" % (i + 1), mat, bevel=0)))
+    return objs
+
+
+def treats_board_rbx_extras():
+    cards = [(TREATS, f"Card{i + 1}", Matrix.Translation((x, -0.5, z))) for i, (x, z, _) in enumerate(TREAT_CARDS)]
+    return {"attachments": cards + [(TREATS, "Prompt", Matrix.Translation((0.0, -0.6, 0.0)))],
+            "attributes": {"Cards": {"Float64": 7.0}}}
+
+
+# The codes stall (#1769): a small striped booth on the street with a gift tag for a sign and a cat behind the
+# counter. A tap there opens the store on Codes; stepping in alone opens nothing. 3.4 wide, the pivot on the ground at
+# the middle, the front at -Y here. `_Screen` is the tag's cream face (part Screen) and `_CodesCircle` the soft ring
+# on the pavement in front (see-through, the exporter's walk-in circle). The keeper is a few blocks, part of the stall.
+STALL = "CleanACat_Prop_CodeStall"
+rbx_export.MODEL_PROPS["_CodeStall"] = {"ModelStreamingMode": "Atomic"}
+STALL_W, STALL_D, STALL_TOP = 3.4, 1.6, 2.4
+RING_Y, RING_R = -2.6, 1.7
+
+
+def build_code_stall(mat):
+    b = Builder()
+    w, d = STALL_W, STALL_D
+    b.box_base((0, 0, 0), (w, d, STALL_TOP - 0.2), "spa_bubblegum", bevel=False)            # the counter's body
+    b.box_base((0, -0.05, STALL_TOP - 0.21), (w + 0.3, d + 0.3, 0.22), "offwhite", bevel=False)   # its top
+    b.box_base((0, -d / 2 - 0.02, 0.5), (w - 0.6, 0.06, 1.2), "spa_cream", bevel=False)     # a cream panel
+    for sx in (1, -1):                                                                      # two posts for the roof
+        b.box_base((sx * (w / 2 - 0.12), d / 2 - 0.14, STALL_TOP - 0.02), (0.2, 0.2, 2.7), "caramel_wood", bevel=False)
+    n = 5                                                                                   # the striped roof, front low
+    sw = (w + 0.6) / n
+    for i in range(n):
+        b.box((-(w + 0.6) / 2 + sw * (i + 0.5), -0.1, STALL_TOP + 2.55 + 0.004 * (i % 2)),
+              (sw + 0.004 * (i % 2), d + 1.0, 0.2 + 0.03 * (i % 2)), "spa_mint" if i % 2 else "offwhite", bevel=False,
+              rot=(math.radians(12), "X"))
+    # the keeper cat behind the counter: chest, head, ears, eyes and nose, looking out over the top
+    kz, ky = STALL_TOP + 0.0, d / 2 + 0.5             # it stands on the ground behind the counter, looking over it
+    b.box_base((0.5, ky, 0.0), (0.9, 0.7, kz + 0.5), "fur_marmalade", bevel=False)
+    b.box_base((0.5, ky - 0.1, kz + 0.45), (1.1, 0.9, 0.85), "fur_marmalade", bevel=False)
+    for sx in (1, -1):
+        b.pyramid((0.5 + sx * 0.36, ky - 0.05, kz + 1.28), 0.36, 0.34, "fur_marmalade")
+        b.box((0.5 + sx * 0.25, ky - 0.56, kz + 0.95), (0.13, 0.04, 0.2), "fur_ink", bevel=False)
+    b.box((0.5, ky - 0.56, kz + 0.76), (0.12, 0.05, 0.08), "nose_bubblegum", bevel=False)
+    for sx in (1, -1):                                                                      # its paws on the counter
+        b.box_base((0.5 + sx * 0.25, d / 2 - 0.1, STALL_TOP + 0.01), (0.26, 0.5, 0.16), "fur_marmalade", bevel=False)
+    # the gift tag: a butter tag on a string from the roof's front, a hole at its top and a bow on it
+    tz = STALL_TOP + 1.55
+    b.box((-0.85, -d / 2 - 0.2, tz + 0.75), (0.05, 0.05, 0.6), "fur_ink", bevel=False)      # the string
+    b.box((-0.85, -d / 2 - 0.2, tz), (1.3, 0.12, 1.0), "pastel_butter", bevel=False)        # the tag
+    b.box((-0.85, -d / 2 - 0.27, tz + 0.36), (0.16, 0.04, 0.16), "fur_ink", bevel=False)    # its hole
+    main = _tris(b.finalize(STALL, mat, bevel=0))
+    s = Builder()
+    s.box((-0.85, -d / 2 - 0.275, tz - 0.08), (1.06, 0.04, 0.6), "offwhite", bevel=False)
+    screen = s.finalize(STALL + "_Screen", mat, bevel=0)
+    r = Builder()
+    r.cyl_base((0, RING_Y, 0.0), RING_R, 0.08, "pastel_butter", segments=16, bevel=False)
+    ring = _tris(r.finalize(STALL + "_CodesCircle", mat, bevel=0))
+    return [main, screen, ring]
+
+
+def code_stall_rbx_extras():
+    return {"attachments": [(STALL, "Prompt", Matrix.Translation((0.0, -STALL_D / 2 - 0.4, STALL_TOP + 0.3))),
+                            (STALL, "Stand", Matrix.Translation((0.0, RING_Y, 0.0)))]}
+
+
+ASSETS = {TOOLS: (build_tools_board, 1800), BUILD: (build_build_board, 900), TREATS: (build_treats_board, 400),
+          STALL: (build_code_stall, 500)}
+EXTRAS = {TOOLS: tools_board_rbx_extras, BUILD: build_board_rbx_extras, TREATS: treats_board_rbx_extras,
+          STALL: code_stall_rbx_extras}

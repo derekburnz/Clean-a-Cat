@@ -122,6 +122,9 @@ SPOTS = {
     "SpotBox": (0.0, -30.6, 0.0, 0.0),
     "SpotBump": (7.5, -37.6, -0.28, 90.0),
     "SpotBoard": (13.5, ROOM_Y[0] + 1.4, 0.0, 180.0),
+    # the daily treats board (#1772): on the front wall's inner face right of the door, its middle 7.4 up, so its
+    # bottom (5.4) clears the tools board standing in front of it; facing into the room
+    "TreatsBoardSpot": (13.5, ROOM_Y[0], 7.4, 180.0),
     # The workers' wash stands (#527). Grown to 5.4 wide (#878), two fill the 12 studs of back wall between the doors
     # (BACK_DOOR's end to VIP_DOOR's start) and Jo, the first hire, stands alone right of the VIP door, so each hire
     # pad reads as its own spot (Design-Agent: pad centres at least 5 studs apart).
@@ -907,6 +910,7 @@ def _big_spots():
     s["SpotBoard"] = (BIG_ROOM_X[1] - 0.9, -3.5, 0.0, 270.0)
     d0, d1 = BIG_DISPLAY
     s["SpotSign"] = ((d0 + d1) / 2, ROOM_Y[0] - WALL_T, 8.2, 0.0)     # on the wall over the display window
+    s["TreatsBoardSpot"] = ((d0 + d1) / 2, ROOM_Y[0], 9.2, 180.0)     # inside, over the display window (#1772)
     # the Build menu's outside builds (builds.py, 2026-11-30): the Front Garden on the ground under the display window,
     # the Spa Sign over the entrance on the wall's outside face, and the counter tiers over the counter window's
     # counter (the middle of the window on the wall's inner face, on the floor)
@@ -1021,7 +1025,7 @@ INSIDE_PLACE_X1 = -0.6
 INSIDE_STAYS = ("SpotQueue1", "SpotQueue2", "SpotQueue3", "SpotOpening", "SpotBox", "SpotBump", "SpotSign",
                 "SpotFrontGarden", "SpotDoorSign", "SpotWindow1", "SpotWindow2", "SpotWindow3", "SpotWindow4",
                 "SpotGift", "SpotBoard", "SpotMascot", "SpotCafe", "SpotCafeSeat", "SpotCafeCat", "SpotSunDeck",
-                "SpotWallpaper")
+                "SpotWallpaper", "TreatsBoardSpot")
 
 
 def _inside_spots():
