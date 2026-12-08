@@ -1,0 +1,283 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
+
+return function()
+	describe("tabs", function()
+		it("shows only Today and This week with the switch off", function()
+			local tabs = QuestTabsViewRules.tabs(false, true, true, true)
+			expect(#tabs).to.equal(2)
+			expect(tabs[1]).to.equal("today")
+			expect(tabs[2]).to.equal("week")
+		end)
+
+		it("adds Awards and Pass in that order with the switch on", function()
+			local tabs = QuestTabsViewRules.tabs(true, true, true, true)
+			expect(#tabs).to.equal(4)
+			expect(tabs[3]).to.equal("awards")
+			expect(tabs[4]).to.equal("pass")
+		end)
+
+		it("leaves out Awards with no tracks and Pass between seasons", function()
+			local tabs = QuestTabsViewRules.tabs(true, false, false, true)
+			expect(#tabs).to.equal(2)
+			expect(tabs[1]).to.equal("today")
+			expect(tabs[2]).to.equal("pass")
+			expect(#QuestTabsViewRules.tabs(true, true, false, false)).to.equal(2)
+		end)
+
+		it("falls back to the first tab when the one picked is gone", function()
+			local tabs = QuestTabsViewRules.tabs(true, true, false, false)
+			expect(QuestTabsViewRules.pick(tabs, "pass")).to.equal("today")
+			expect(QuestTabsViewRules.pick(tabs, "week")).to.equal("week")
+		end)
+	end)
+
+	describe("clean", function()
+		it("keeps good tracks and titles and drops bad ones", function()
+			local awards = QuestTabsViewRules.clean({
+				tracks = {
+					{
+						id = "wash",
+						name = "Cat Washer",
+						icon = "Paw",
+						count = 12,
+						target = 50,
+						stars = 1,
+						tiers = 4,
+						reward = "200 coins",
+						title = "Rookie Washer",
+					},
+					{ id = "bad", name = "No tiers", count = 1, target = 2, stars = 0, tiers = 0 },
+					{ name = "No id", tiers = 3 },
+					"not a table",
+					{
+						id = "huge",
+						name = "Huge",
+						count = -5,
+						target = 0,
+						stars = 99,
+						tiers = 40,
+						ready = true,
+					},
+				},
+				titles = {
+					{
+						id = "rookie",
+						name = "Rookie Washer",
+						owned = true,
+						worn = true,
+						bonus = "+5% tips",
+					},
+					{
+						id = "pro",
+						name = "Pro Washer",
+						owned = false,
+						worn = true,
+						from = "Cat Washer",
+					},
+					{ id = 7, name = "Bad" },
+				},
+			})
+			expect(#awards.tracks).to.equal(2)
+			local wash = awards.tracks[1]
+			expect(wash.icon).to.equal("Paw")
+			expect(wash.ready).to.equal(false)
+			local huge = awards.tracks[2]
+			expect(huge.tiers).to.equal(QuestTabsViewRules.MAX_STARS)
+			expect(huge.stars).to.equal(QuestTabsViewRules.MAX_STARS)
+			expect(huge.count).to.equal(0)
+			expect(huge.target).to.equal(1)
+			expect(huge.icon).to.equal("Star")
+			expect(#awards.titles).to.equal(2)
+			expect(awards.titles[1].worn).to.equal(true)
+			-- a title not owned is never worn
+			expect(awards.titles[2].worn).to.equal(false)
+			expect(awards.titles[2].icon).to.equal("Crown")
+		end)
+
+		it("reads the achievements remote's rows and titles (issue 2184)", function()
+			local awards = QuestTabsViewRules.clean({
+				rows = {
+					{
+						key = "wash",
+						icon = "Paw",
+						text = "Wash cats",
+						tier = 7,
+						count = 130,
+						target = 200,
+						from = 100,
+						ready = false,
+						done = false,
+						coins = 500,
+						crate = true,
+					},
+					{
+						key = "stars",
+						icon = "Star",
+						text = "Five star washes",
+						tier = 2,
+						count = 50,
+						target = 50,
+						from = 10,
+						ready = true,
+						done = false,
+						coins = 120,
+					},
+					{
+						key = "max",
+						icon = "Coins",
+						text = "Earn coins",
+						tier = 20,
+						count = 9,
+						target = 9,
+						from = 9,
+						done = true,
+					},
+					{ text = "No key" },
+				},
+				titleEntries = {
+					{
+						key = "t1",
+						name = "Rookie",
+						icon = "Bolt",
+						trackIcon = "Paw",
+						tier = 1,
+						owned = true,
+						worn = false,
+						owns = 2,
+						wears = 5,
+					},
+					{ key = "t2", name = "Pro", trackIcon = "Paw", tier = 2, owned = false },
+				},
+			})
+			expect(#awards.tracks).to.equal(3)
+			local wash = awards.tracks[1]
+			expect(wash.id).to.equal("wash")
+			expect(wash.name).to.equal("Wash cats")
+			expect(wash.stars).to.equal(2) -- 7 claimed: a full round of five and two
+			expect(wash.tiers).to.equal(QuestTabsViewRules.ROUND)
+			expect(QuestTabsViewRules.fill(wash)).to.be.near(0.3)
+			expect(QuestTabsViewRules.nextLine(wash)).to.equal("Next star: 500 coins + crate")
+			expect(awards.tracks[2].ready).to.equal(true)
+			expect(QuestTabsViewRules.full(awards.tracks[3])).to.equal(true)
+			expect(awards.tracks[3].stars).to.equal(QuestTabsViewRules.ROUND)
+			expect(#awards.titles).to.equal(2)
+			expect(awards.titles[1].icon).to.equal("Bolt")
+			expect(QuestTabsViewRules.titleLine(awards.titles[1])).to.equal("+2% owned, +5% worn")
+			expect(awards.titles[2].icon).to.equal("Paw")
+			expect(QuestTabsViewRules.titleLine(awards.titles[2])).to.equal("Win more stars")
+		end)
+
+		it("reads nil or junk as no awards", function()
+			expect(#QuestTabsViewRules.clean(nil).tracks).to.equal(0)
+			expect(#QuestTabsViewRules.clean({ tracks = 5 }).tracks).to.equal(0)
+		end)
+	end)
+
+	describe("track words", function()
+		local function track(overrides: { [string]: any }): QuestTabsViewRules.Track
+			local t: { [string]: any } = {
+				id = "wash",
+				name = "Cat Washer",
+				icon = "Paw",
+				count = 12,
+				target = 50,
+				stars = 1,
+				tiers = 4,
+				reward = "200 coins",
+				title = "Rookie Washer",
+				ready = false,
+				start = 0,
+				done = false,
+			}
+			for key, value in overrides do
+				t[key] = value
+			end
+			return t :: any
+		end
+
+		it("says the next star's reward and title", function()
+			local t = track({})
+			expect(QuestTabsViewRules.nextLine(t)).to.equal(
+				'Next star: 200 coins + title "Rookie Washer"'
+			)
+			expect(QuestTabsViewRules.countText(t)).to.equal("12 / 50")
+			expect(QuestTabsViewRules.fill(t)).to.be.near(12 / 50)
+		end)
+
+		it("leaves out what the next star does not give", function()
+			expect(QuestTabsViewRules.nextLine(track({ title = false }))).to.equal(
+				"Next star: 200 coins"
+			)
+		end)
+
+		it("fills the bar while a star waits and when every star is won", function()
+			expect(QuestTabsViewRules.fill(track({ ready = true, count = 60 }))).to.equal(1)
+			local full = track({ stars = 4, count = 900, target = 1000 })
+			expect(QuestTabsViewRules.full(full)).to.equal(true)
+			expect(QuestTabsViewRules.fill(full)).to.equal(1)
+			expect(QuestTabsViewRules.countText(full)).to.equal("1000 / 1000")
+			expect(QuestTabsViewRules.nextLine(full)).to.equal("Every star won!")
+		end)
+
+		it("counts the stars waiting", function()
+			local awards = {
+				tracks = { track({ ready = true }), track({}), track({ ready = true }) },
+				titles = {},
+			}
+			expect(QuestTabsViewRules.waiting(awards)).to.equal(2)
+		end)
+	end)
+
+	describe("titles", function()
+		it("says the bonus when owned and the track when not", function()
+			local owned: QuestTabsViewRules.Title = {
+				id = "a",
+				name = "A",
+				icon = "Paw",
+				owned = true,
+				worn = false,
+				bonus = "+5% tips",
+			}
+			local shut: QuestTabsViewRules.Title = {
+				id = "b",
+				name = "B",
+				icon = "Paw",
+				owned = false,
+				worn = false,
+				from = "Cat Washer",
+			}
+			expect(QuestTabsViewRules.titleLine(owned)).to.equal("+5% tips")
+			expect(QuestTabsViewRules.titleLine(shut)).to.equal("From Cat Washer")
+			shut.from = nil
+			expect(QuestTabsViewRules.titleLine(shut)).to.equal("Win more stars")
+		end)
+	end)
+
+	describe("pass card", function()
+		it("shows the level, bar, days and the next level", function()
+			local season = CatPassRules.SEASONS[1]
+			local now = season.startsAt + 3600
+			local pass = CatPassRules.clean(nil)
+			CatPassRules.roll(pass, now)
+			pass.points = CatPassRules.LEVEL_POINTS * 2 + 40
+			local state = CatPassRules.state(pass, season, now, true)
+			local card = QuestTabsViewRules.passCard(state)
+			expect(card.level).to.equal("Level 2")
+			expect(card.points).to.equal("40 / 100")
+			expect(card.next).to.equal(state.level + 1)
+			expect(card.free).to.be.ok()
+			expect(card.paid).to.be.ok()
+			expect(card.waiting).to.equal(2) -- the two free rewards reached and not claimed; the paid row is not bought
+		end)
+
+		it("caps the dot at 9+", function()
+			expect(QuestTabsViewRules.dotText(3)).to.equal("3")
+			expect(QuestTabsViewRules.dotText(12)).to.equal("9+")
+		end)
+	end)
+end

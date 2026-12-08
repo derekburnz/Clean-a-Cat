@@ -12,6 +12,8 @@
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
+--   UI.setAdvent(shown, ready, card) / UI.onAdventOpen(fn)  the advent calendar from the Event Booth window
+--                             (UI/AdventCard, switch advent, issue 2178)
 --   UI.setWashStage(stage)    the HUD wash step bar and tool tray for a ScrubController stage; nil hides them
 --   UI.setWashMeter(f, step) the bar that fills while the player works an area step (UI/HUD/WashMeter, switch
 --                             washMeter); f from 0 to 1, nil hides it
@@ -430,17 +432,29 @@ function UI.init()
 	windows.Checkin = CheckinCard.build(root) -- the seven day check in card (switch checkinCard, issue 517)
 	windows.Quests = QuestBook.build(root) -- the quest book (switch quests, issue 516)
 	windows.CatPass = CatPassWindow.build(root) -- the CatPass (switch catPass, issue 1883)
+	-- (questPassAwards, issue 2215) the Quests window's Pass tab opens the CatPass window
+	QuestBook.onOpenPass(function()
+		if windows.CatPass then
+			UI.open("CatPass")
+		end
+	end)
 	windows.Shop = ShopWindow.build(root) -- the shop's game passes (switch passes, issues 518 and 526)
 	windows.Starter = StarterWindow.build(root) -- the Spa Starter Pack (switch starterPack with passes, issue 519)
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	-- the play gifts card from its HUD button (switch playGifts, issue 2157; PlayGiftController opens it)
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
+	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
+	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
 	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
+	-- (indexTabs, issue 2189) the tabbed Index; UI.open sends "CatIndex" here while the switch is on
+	windows.IndexTabs = require(script:WaitForChild("IndexTabs")).build(root)
 	-- (helperLooks, issue 1747) a hired helper's look and smock colour, from their row in Helpers
 	windows.HelperLook = require(script:WaitForChild("HelperLookCard")).build(root)
+	-- (townStall, issue 2050) the Travelling Stall's card, from the stall's hand prompt
+	windows.Stall = require(script:WaitForChild("StallCard")).build(root)
 	-- (townMap, issue 2047) the town map from the Map button, and the Home button while away; required here to spare a
 	-- local
 	windows.TownMap = require(script:WaitForChild("TownMapCard")).build(root, playerGui)
@@ -462,6 +476,18 @@ function UI.init()
 	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).onPress(function()
 		UI.open("EventBooth")
 	end)
+	-- (advent, issue 2178) the advent calendar, opened only from its button in the Event Booth window
+	windows.Advent = require(script:WaitForChild("AdventCard")).build(root)
+	require(script:WaitForChild("EventBoothWindow")).onAdvent(function()
+		UI.open("Advent")
+	end)
+	-- (eventGacha, issue 2194) the snow globe rolls, opened only from the booth's Snow Globe button
+	windows.SnowGlobe = require(script:WaitForChild("GachaWindow")).build(root)
+	require(script:WaitForChild("EventBoothWindow")).onGlobe(function()
+		UI.open("SnowGlobe")
+	end)
+	-- (cosmeticsMenu, issue 2195) the Looks window, from its own HUD button; required here to spare a local
+	windows.Cosmetics = require(script:WaitForChild("CosmeticsWindow")).build(root)
 	SupplyWindow.onEmpty(function()
 		UI.toast("Out of stock", "warning") -- (supplyShop, issue 1884) Use pressed with none left
 	end)
@@ -622,6 +648,32 @@ function UI.setBells(pill: any, booth: any)
 	end
 end
 
+-- (advent, issue 2178) The advent calendar: `shown` puts its button in the Event Booth window, `ready` makes it glow
+-- while today's door waits, and `card` is the AdventCard.State. The card closes by itself if the calendar stops.
+function UI.setAdvent(shown: boolean, ready: boolean, card: any)
+	require(script:WaitForChild("EventBoothWindow")).setAdvent(shown, ready)
+	require(script:WaitForChild("AdventCard")).set(card)
+	local frame = windows.Advent
+	if frame and frame.Visible and not shown then
+		frame.Visible = false
+	end
+end
+
+-- (advent) fn(door) on a tap on today's door.
+function UI.onAdventOpen(fn: (door: number) -> ())
+	require(script:WaitForChild("AdventCard")).onOpen(fn)
+end
+
+-- (cosmeticsMenu, issue 2195) the Looks window's state (a CosmeticsWindow.State), and fn(kind, item) on a tap that
+-- asks to wear something (item "none" takes it off).
+function UI.setCosmetics(looks: any)
+	require(script:WaitForChild("CosmeticsWindow")).set(looks)
+end
+
+function UI.onCosmeticsWear(fn: (kind: string, item: string) -> ())
+	require(script:WaitForChild("CosmeticsWindow")).onWear(fn)
+end
+
 -- (christmasEvent) fn() on the booth's gift, fn(id) on a confirmed buy, fn(id) on a present's pick.
 function UI.onBellGift(fn: () -> ())
 	require(script:WaitForChild("EventBoothWindow")).onGift(fn)
@@ -633,6 +685,30 @@ end
 
 function UI.onBellPresent(fn: (id: string) -> ())
 	require(script:WaitForChild("EventBoothWindow")).onPresent(fn)
+end
+
+-- (eventGacha, issue 2194) The snow globe rolls: whether they are open (the switch, the event running and the server's
+-- state) and the window's state (a GachaWindow.State). The window closes by itself when they stop.
+function UI.setGacha(open: boolean, globe: any)
+	require(script:WaitForChild("EventBoothWindow")).setGacha(open)
+	require(script:WaitForChild("GachaWindow")).set(globe)
+	local frame = windows.SnowGlobe
+	if frame and frame.Visible and not open then
+		frame.Visible = false
+	end
+end
+
+-- (eventGacha) fn(size) on a confirmed bells roll, fn(size) on a Robux price, fn(id) on a confirmed shard buy.
+function UI.onGachaRoll(fn: (size: number) -> ())
+	require(script:WaitForChild("GachaWindow")).onRoll(fn)
+end
+
+function UI.onGachaRobux(fn: (size: number) -> ())
+	require(script:WaitForChild("GachaWindow")).onRobux(fn)
+end
+
+function UI.onGachaShardBuy(fn: (id: string) -> ())
+	require(script:WaitForChild("GachaWindow")).onShardBuy(fn)
 end
 
 -- (switch awayCoins, issue 1568) "+1,240 while away" under the coin pill, or nil; `seen` fades it out (0 to 1).
@@ -760,21 +836,25 @@ function UI.setIndex(
 	rarer: number?
 )
 	CatIndex.set(entries, newCats, tier, rarer)
+	require(script:WaitForChild("IndexTabs")).set(entries, newCats, tier, rarer) -- (indexTabs, issue 2189)
 end
 
 -- (indexMilestones, issue 1505) The Index milestones (IndexMilestones.rows) and the permanent bonuses won.
 function UI.setIndexMilestones(rows: { any }, bonus: { string })
 	CatIndex.setMilestones(rows, bonus)
+	require(script:WaitForChild("IndexTabs")).setMilestones(rows, bonus)
 end
 
 -- fn(key) when a reached Index milestone's Claim pill is tapped.
 function UI.onIndexClaim(fn: (key: string) -> ())
 	CatIndex.onClaim(fn)
+	require(script:WaitForChild("IndexTabs")).onClaim(fn)
 end
 
 -- fn() each time the Cat Index window closes.
 function UI.onIndexClosed(fn: () -> ())
 	CatIndex.onClosed(fn)
+	require(script:WaitForChild("IndexTabs")).onClosed(fn)
 end
 
 -- For the UI gate: the Cat Index detail for `cat`, or the grid for nil.
@@ -790,6 +870,11 @@ end
 -- For the UI gate: the Cat Index page `name` ("All", a rarity or "Special").
 function UI.showIndexPage(name: string)
 	CatIndex.showPage(name)
+end
+
+-- For the UI gate (indexTabs, issue 2189): the tabbed Index's tab `name`, chip `chip` and picked card `id`.
+function UI.showIndexTab(name: string, chip: string?, id: string?)
+	require(script:WaitForChild("IndexTabs")).show(name, chip, id)
 end
 
 -- The customers at the door for "Who's next?" and the waiting faces (QueueWindowController).
@@ -1176,6 +1261,7 @@ end
 -- taps; CatPassController sends them on.
 function UI.setCatPass(state: any, price: number?, chances: boolean)
 	CatPassWindow.set(state, price, chances)
+	QuestBook.setPass(state) -- (questPassAwards, issue 2215) the Quests window's Pass tab
 end
 
 -- (switch passWear) The outfits and themes the player owns and has on (PassWearRules.State; nil with the switch
@@ -1236,6 +1322,22 @@ function UI.onQuestChances(fn: (kind: string) -> ())
 	QuestBook.onChances(fn)
 end
 
+-- (questPassAwards, issue 2215) The Quests window's Awards tab: the achievement tracks and the titles they give
+-- ({ tracks, titles }, read by QuestTabsViewRules.clean; nil for none), from the achievements controller.
+function UI.setAwards(awards: any)
+	QuestBook.setAwards(awards)
+end
+
+-- (questPassAwards) fn(trackId) on a track's Claim, fn(titleId) on a title's Wear; the controller sends them on and
+-- the server checks each.
+function UI.onAwardClaim(fn: (id: string) -> ())
+	QuestBook.onAwardClaim(fn)
+end
+
+function UI.onTitleWear(fn: (id: string) -> ())
+	QuestBook.onTitleWear(fn)
+end
+
 -- The shop's pass cards (ShopController, ShopViewRules.cards).
 function UI.setShop(cards: { ShopViewRules.Card })
 	ShopWindow.set(cards)
@@ -1274,6 +1376,16 @@ end
 -- (streetBoard, issue 1767) the street board's words for its window (BoardController).
 function UI.setBoard(board: any)
 	require(script:WaitForChild("BoardWindow")).set(board)
+end
+
+-- (townStall, issue 2050) the Travelling Stall card's state (a StallCard.State, TownStallController).
+function UI.setStall(stall: any)
+	require(script:WaitForChild("StallCard")).set(stall)
+end
+
+-- (townStall) fn(slot) when a stall slot's buy is confirmed.
+function UI.onStallBuy(fn: (slot: string) -> ())
+	require(script:WaitForChild("StallCard")).onBuy(fn)
 end
 
 -- (codes, issue 1769) fn(text) when the Codes tab's Redeem is pressed.
@@ -1374,8 +1486,8 @@ function UI.onPetCrateOpen(fn: (kind: string) -> ())
 	PetsWindow.onCrateOpen(fn)
 end
 
--- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week".
-function UI.questTab(key: "today" | "week")
+-- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week" (questPassAwards: also "awards" or "pass").
+function UI.questTab(key: "today" | "week" | "awards" | "pass")
 	QuestBook.pickTab(key)
 end
 
@@ -1419,6 +1531,11 @@ function UI.open(name: string)
 	end
 	for _, other in windows do
 		other.Visible = false
+	end
+	-- (indexTabs, issue 2189) the Index button opens the tabbed Index while its switch is on
+	local tabbed: Frame? = windows.IndexTabs
+	if name == "CatIndex" and tabbed and LiveFlags.isOn("indexTabs") then
+		name = "IndexTabs"
 	end
 	local frame: Frame? = windows[name]
 	assert(frame ~= nil, `UI.open: no window {name}`)

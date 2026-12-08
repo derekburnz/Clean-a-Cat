@@ -1999,6 +1999,64 @@ local SCENES = {
 			UI.open("Gift")
 		end,
 	},
+	-- The town stand's card (issues 2175 and 2176, switch townGift): 1 Like the game, 2 Join the group, Claim. Before
+	-- any tap; then after a Claim without the group (like and join, then claim again).
+	{
+		"GiftTown",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			flag("giftCrate", true)
+			flag("townGift", true)
+			UI.setGift({
+				lit = false,
+				favourite = false,
+				group = false,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 600,
+					playClaimed = false,
+				},
+				verify = "",
+				coinsPaid = false,
+				town = true,
+			})
+			UI.open("Gift")
+		end,
+	},
+	{
+		"GiftTownNotYet",
+		function()
+			flag("giftStand", true)
+			flag("pets", true)
+			flag("freeRewards", true)
+			flag("groupVerify", true)
+			flag("giftCrate", true)
+			flag("townGift", true)
+			UI.setGift({
+				lit = false,
+				favourite = false,
+				group = false,
+				claimed = false,
+				free = {
+					likeAsked = false,
+					likeIn = 0,
+					likeClaimed = false,
+					played = 600,
+					playClaimed = false,
+				},
+				verify = "notYet",
+				coinsPaid = false,
+				town = true,
+			})
+			UI.open("Gift")
+		end,
+	},
 	-- The gift stand's card giving the gift crate (switch giftCrate, issue 859), with the free rewards rows.
 	{
 		"GiftCrate",
@@ -2410,7 +2468,8 @@ local SCENES = {
 				station = { item = "ThirdTub", endsAt = os.time() + 130 },
 				room = { item = "VipRoom", endsAt = os.time() + 5400 },
 			}, 0)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 		end,
@@ -2419,7 +2478,8 @@ local SCENES = {
 		"PlayGiftsCard",
 		function()
 			allButtons(true)
-			local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+			local ladder =
+				UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 			ladder.setShown(true)
 			ladder.set(400, 0)
 			UI.open("PlayGifts")
@@ -5357,6 +5417,57 @@ table.insert(SCENES, {
 		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow").showWear(true)
 	end,
 })
+-- (christmasEvent, issue 2177) The CatPass in its Christmas look while the event runs: the winter scene with the level
+-- badge, the days and the next big reward, the numbers' line between the Free and Paid rows, and Claim all with its
+-- count. Then the paid track bought with the laid out cards, the outfits page in the look, and the event over (switch
+-- on, ChristmasOn false): the plain look again.
+local function catPassXmas(running: boolean)
+	flag("catPass", true)
+	flag("catPassPaid", true)
+	flag("christmasEvent", true)
+	workspace:SetAttribute("ChristmasOn", running)
+	flag("passWear", false) -- the wear scene sets its own
+	UI.setPassWear(nil)
+end
+table.insert(SCENES, {
+	"CatPassXmas",
+	function()
+		catPassXmas(true)
+		UI.setCatPass(catPassState(340, false, true), 199, true)
+		UI.open("CatPass")
+	end,
+})
+table.insert(SCENES, {
+	"CatPassXmasPaid",
+	function()
+		catPassXmas(true)
+		flag("passLayout", true)
+		UI.setCatPass(catPassState(1270, true, true), nil, true)
+		UI.open("CatPass")
+	end,
+})
+table.insert(SCENES, {
+	"CatPassXmasWear",
+	function()
+		catPassXmas(true)
+		flag("passWear", true)
+		UI.setPassWear({
+			owned = { outfit = { "BowTie" }, theme = {} },
+			wear = { outfit = "BowTie" },
+		})
+		UI.setCatPass(catPassState(1050, true, true), nil, true)
+		UI.open("CatPass")
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow").showWear(true)
+	end,
+})
+table.insert(SCENES, {
+	"CatPassXmasOver",
+	function()
+		catPassXmas(false)
+		UI.setCatPass(catPassState(340, false, true), 199, true)
+		UI.open("CatPass")
+	end,
+})
 -- Between seasons: the window says a new CatPass starts soon.
 table.insert(SCENES, {
 	"CatPassNone",
@@ -5526,6 +5637,104 @@ for _, scene in table.clone(SCENES) do
 					flag("crateRow", true)
 					open()
 					UI.questTab(which :: any)
+				end,
+			})
+		end
+	end
+end
+
+-- questPassAwards (issue 2215): Awards and Pass tabs after Today and This week. Awards: five tracks (one star waiting,
+-- one full) and four titles (one worn, one owned, two locked) so the list scrolls; Pass: level 3 of the CatPass with
+-- two rewards waiting. Each tab, then the Pass tab alone (no tracks sent yet).
+local QUEST_AWARDS = {
+	tracks = {
+		{
+			id = "wash",
+			name = "Cat Washer",
+			icon = "Paw",
+			count = 12,
+			target = 50,
+			stars = 1,
+			tiers = 4,
+			reward = "200 coins",
+			title = "Rookie Washer",
+		},
+		{
+			id = "fiveStar",
+			name = "Perfectionist",
+			icon = "Star",
+			count = 10,
+			target = 10,
+			stars = 0,
+			tiers = 4,
+			reward = "100 coins",
+			ready = true,
+		},
+		{
+			id = "bows",
+			name = "Bow Master",
+			icon = "Bow",
+			count = 3,
+			target = 10,
+			stars = 0,
+			tiers = 4,
+			reward = "100 coins",
+		},
+		{
+			id = "coins",
+			name = "Big Earner",
+			icon = "Coins",
+			count = 25000,
+			target = 100000,
+			stars = 2,
+			tiers = 5,
+			reward = "Crate",
+			title = "Rich Spa",
+		},
+		{
+			id = "pets",
+			name = "Pet Finder",
+			icon = "Gift",
+			count = 40,
+			target = 40,
+			stars = 4,
+			tiers = 4,
+		},
+	},
+	titles = {
+		{
+			id = "rookie",
+			name = "Rookie Washer",
+			icon = "Paw",
+			owned = true,
+			worn = true,
+			bonus = "Faster scrub",
+		},
+		{ id = "petPal", name = "Pet Pal", icon = "Gift", owned = true, bonus = "More pet luck" },
+		{ id = "pro", name = "Pro Washer", icon = "Paw", owned = false, from = "Cat Washer" },
+		{ id = "rich", name = "Rich Spa", icon = "Coins", owned = false, from = "Big Earner" },
+	},
+}
+for _, scene in table.clone(SCENES) do
+	if scene[1] == "Quests" then
+		local open = scene[2]
+		for _, which in { "today", "week", "awards", "pass", "passOnly" } do
+			table.insert(SCENES, {
+				`QuestsPassAwards_{which}`,
+				function()
+					flag("menuContrast2", true)
+					flag("menuContrast3", true)
+					flag("questTabs", true)
+					flag("dailyThree", true)
+					flag("crateBanner", true)
+					flag("crateWeek", true)
+					flag("crateRow", true)
+					flag("catPass", true)
+					flag("questPassAwards", true)
+					UI.setCatPass(catPassState(340, false, true), 199, true)
+					UI.setAwards(if which == "passOnly" then nil else QUEST_AWARDS)
+					open()
+					UI.questTab((if which == "passOnly" then "pass" else which) :: any)
 				end,
 			})
 		end
@@ -6037,6 +6246,126 @@ table.insert(SCENES, {
 		bells(true, false, false)
 	end,
 })
+-- (advent, issue 2178) the advent calendar on 15 December: the doors before the event missed, 12 and 13 opened,
+-- 14 missed, today's 15 glowing, the rest to come with the big star on 24. Then the booth with its calendar button.
+local function advent(card)
+	flag("christmasEvent", true)
+	flag("advent", true)
+	allButtons(true)
+	UI.setWashStage(nil)
+	local AdventRules = UIShim.require("ReplicatedStorage.Shared.AdventRules")
+	local at = AdventRules.DECEMBER_1 + 14 * 86400 + 9 * 3600
+	UI.setAdvent(true, true, {
+		doors = AdventRules.doors({ 12, 13 }, at, true),
+		nextText = if card then nil else "7:00 PM",
+	})
+	if card then
+		UI.open("Advent")
+	else
+		local BellViewRules = UIShim.require("ReplicatedStorage.Shared.BellViewRules")
+		local pill = BellViewRules.pill(true, true, 12345, 350, true, false)
+		UI.setBells(pill, {
+			bells = pill.text,
+			gift = true,
+			rows = BellViewRules.rows({}, 1000),
+			presents = {},
+		})
+		UI.open("EventBooth")
+	end
+end
+table.insert(SCENES, {
+	"Advent",
+	function()
+		advent(true)
+	end,
+})
+table.insert(SCENES, {
+	"AdventBooth",
+	function()
+		advent(false)
+	end,
+})
+-- (cosmeticsMenu, issue 2195) the Looks window: the collection bonus line with its next milestone, both tabs, a
+-- worn outfit, owned ones and locked ones from the CatPass and the Winter Bells shop (with prices).
+local function looks(kind)
+	flag("cosmeticsMenu", true)
+	flag("passWear", true)
+	flag("collectionBonus", true)
+	allButtons(true)
+	UI.setCoins(1234567)
+	UI.setWashStage(nil)
+	local CosmeticsViewRules = UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
+	local wear = {
+		owned = {
+			outfit = { "BowTie", "SantaHat", "ReindeerAntlers" },
+			theme = { "Mint", "SnowyRoof" },
+		},
+		wear = { outfit = "SantaHat", theme = "Mint" },
+	}
+	local tiles = {}
+	for _, tab in CosmeticsViewRules.TABS do
+		tiles[tab.kind] = CosmeticsViewRules.tiles(tab.kind, wear, true)
+	end
+	UI.setCosmetics({ top = CosmeticsViewRules.top(true, 5, wear), tiles = tiles })
+	UI.open("Cosmetics")
+	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow").showTab(kind)
+end
+table.insert(SCENES, {
+	"LooksOutfits",
+	function()
+		looks("outfit")
+	end,
+})
+table.insert(SCENES, {
+	"LooksSpa",
+	function()
+		looks("theme")
+	end,
+})
+-- (townStall, issue 2050) the Travelling Stall's card: the next restock as a clock time, then three slots: the pet
+-- bought this window (a tick), a supply bundle the coins cover (price in gold) and a decor piece already in the spa
+-- (a tick, no button).
+table.insert(SCENES, {
+	"Stall",
+	function()
+		flag("townStall", true)
+		allButtons(true)
+		UI.setCoins(4000)
+		UI.setWashStage(nil)
+		local TownStallRules = UIShim.require("ReplicatedStorage.Shared.TownStallRules")
+		UI.setStall({
+			next = "Next 15:00",
+			tiles = {
+				{
+					slot = "pet",
+					pet = "Clover",
+					rarity = "Common",
+					priceText = "2,000",
+					say = "Clover, a Common pet",
+					done = true,
+					afford = true,
+				},
+				{
+					slot = "supply",
+					icon = (TownStallRules.BUNDLES[1] :: any).icon,
+					priceText = "1,500",
+					say = "Wash Kit: 20 Bubble Shampoo, 20 Speedy Soap",
+					done = false,
+					afford = true,
+				},
+				{
+					slot = "decor",
+					icon = "ShopBuildChandelier",
+					priceText = "8,000",
+					say = "Chandelier, built at once",
+					done = true,
+					afford = false,
+				},
+			},
+		})
+		UI.open("Stall")
+	end,
+})
 -- the favourite ask's bubble with "Favorite" in its line and on its button
 table.insert(SCENES, {
 	"FavouriteAskPlain",
@@ -6277,6 +6606,107 @@ table.insert(SCENES, {
 	end,
 })
 
+-- (eventGacha, issue 2194) the snow globe rolls: the card with its chances, the three rolls with Robux prices, x1 tapped
+-- once, sure in 7, shards and the featured items, and the last x10's results; then the full odds page.
+local function snowGlobe(odds)
+	flag("christmasEvent", true)
+	flag("eventGacha", true)
+	allButtons(true)
+	UI.setWashStage(nil)
+	local GachaViewRules = UIShim.require("ReplicatedStorage.Shared.GachaViewRules")
+	local raw = {}
+	for i, id in
+		{
+			"SantaHat",
+			"KnitScarf",
+			"Wreath",
+			"ElfHat",
+			"SantaHat",
+			"StringLights",
+			"LitTree",
+			"Wreath",
+			"Jingle",
+			"SnowyRoof",
+		}
+	do
+		table.insert(
+			raw,
+			{ id = id, new = i ~= 5 and i ~= 8, shards = if i == 5 or i == 8 then 10 else 0 }
+		)
+	end
+	UI.setGacha(true, {
+		bells = "1,240",
+		sure = GachaViewRules.sureText(7),
+		shards = "145",
+		rolls = GachaViewRules.rolls(500, { [1] = 49, [5] = 229, [10] = 449 }),
+		featured = GachaViewRules.featured({ "LitTree" }, 145),
+		results = GachaViewRules.results(raw),
+	})
+	UI.open("SnowGlobe")
+	local window = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GachaWindow")
+	window.showOdds(odds)
+end
+table.insert(SCENES, {
+	"SnowGlobe",
+	function()
+		snowGlobe(false)
+	end,
+})
+table.insert(SCENES, {
+	"SnowGlobeOdds",
+	function()
+		snowGlobe(true)
+	end,
+})
+
+-- (indexTabs, issue 2189) the tabbed Index; at the end so the switches these scenes turn on reach no older scene.
+-- indexTabs (issue 2189): the tabbed Index on the Cats tab. The Common chip with a New! cat, "?" cards and both
+-- milestone goals (one to claim), then the Rare chip with a "?" card picked so the side panel shows its chance, then
+-- the 24 variants of catVariants on one chip with the HUD's coin pill behind.
+table.insert(SCENES, {
+	"IndexTabsCats",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("indexMilestones", true)
+		flag("indexNext", true)
+		local entries = indexMilestoneEntries(4)
+		UI.setIndex(entries, { Muffin = true }, 2)
+		UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+		UI.open("CatIndex")
+	end,
+})
+table.insert(SCENES, {
+	"IndexTabsUnknown",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		UI.setIndex(indexEntries(), {}, 2)
+		UI.open("CatIndex")
+		local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
+		UI.showIndexTab("Cats", "Rare", CatRules.roster().Rare[1])
+	end,
+})
+table.insert(SCENES, {
+	"IndexTabsVariants",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("moreCats", true)
+		flag("newCoats", true)
+		flag("catVariants", true)
+		flag("specialVisitors", true)
+		UI.setIndex(indexMilestoneEntries(30), {}, 2)
+		UI.open("CatIndex")
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -6294,6 +6724,7 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	flag("indexTabs", false) -- (indexTabs) the Index button opens the old Cat Index in every other scene
 	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
 	UI.setTownHome(false) -- (townMap) the Home button, the red dot and the carried look only in their own scenes
 	UI.setTownNew("Stall", false)
@@ -6312,12 +6743,17 @@ function Scenes.close()
 	flag("spaTiers", false) -- (BuildSpaTiers) the tier row and tier locks show only in their own scene
 	flag("waitSeats", false)
 	flag("buildTabs", false)
+	do -- (advent) the calendar shows only in its own scenes
+		UI.setAdvent(false, false, { doors = {}, nextText = nil })
+		flag("advent", false)
+	end
 	do -- (christmasEvent) the bell pill and the booth show only in their own scenes
 		UI.setBells(
 			{ shown = false, text = "0", fill = 0, full = false, ready = false },
 			{ bells = "0", gift = false, rows = {}, presents = {} }
 		)
 		flag("christmasEvent", false)
+		workspace:SetAttribute("ChristmasOn", nil) -- (CatPassXmas) the event's look only in its own scenes
 	end
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	UI.setWashStage(nil)

@@ -89,6 +89,12 @@ Remotes.ClientToServer = {
 	-- Playtime gift ladder (PlayGiftService, behind playGifts, issue 2060).
 	"RequestPlayGift", -- ()  1 a second; switch on, save loaded, the next of today's five gifts reached on the server's
 	-- own clock of today's play (PlayGiftRules.ready): pays it once, in order
+	-- Tiered achievements (AchievementService, behind achievements, issue 2184).
+	"RequestAchievementClaim", -- (key: one of AchievementRules.TRACKS' keys)  3 a second (burst 6); switch on, save
+	-- loaded, the card open (AchievementsOpen), the track shown and its next tier reached and not claimed: pays that
+	-- one tier once
+	"RequestWearTitle", -- (key: a TitleRules title key, or "" for none)  2 a second (burst 4); switches achievements and
+	-- achievementTitles on, save loaded, the card open, the title owned (its tier claimed): wears it, or none
 	-- Game passes (PassService, behind passes).
 	"RequestPass", -- (key: one of Passes.KEYS)  1 a second; switch on, save loaded, the pass created and priced, not
 	-- owned yet: opens Roblox's purchase prompt for it (the only way one opens)
@@ -144,10 +150,21 @@ Remotes.ClientToServer = {
 	-- Town ring (TownMapService, behind townMap, issue 2047).
 	"TownTravel", -- (spot: a TownMapRules station, "Home" or "Spa1" to "Spa6")  one each 2 s; switch and ring on, no cat
 	-- carried: the server moves the character there
+	-- Travelling Stall (TownStallService, behind townStall with the ring placed, issue 2050).
+	"BuyStallItem", -- (slot: one of TownStallRules.SLOTS, window: int, the restock window the card shows)  1 a second
+	-- (burst 2); switch and ring on, save loaded, within TownStallRules.REACH of Spot_Stall, the window running now,
+	-- the slot not bought this window, a decor piece not already built and coins enough: the coins go, the item comes
 	-- Winter Bells (BellService, behind christmasEvent and inside its dates, issue 2051).
 	"ClaimBellGift", -- ()  1 a second: today's booth gift, once a UTC day
 	"BuyBellItem", -- (id: a ChristmasRules item id)  1 a second (burst 3): bells enough and not owned yet
 	"ClaimBellPresent", -- (id: one of ChristmasRules.presentChoices)  1 a second: a waiting day 7, 14 or 21 present
+	-- Advent calendar (AdventService, behind advent with christmasEvent and inside its dates, issue 2178).
+	"OpenAdventDoor", -- (door: whole number 1 to 24)  1 a second (burst 2): only on that door's own UTC day, once
+	-- Snow globe rolls (EventGachaService, behind eventGacha and the running event, issue 2194).
+	"RollEventGacha", -- (size: 1 | 5 | 10)  1 a second (burst 2): at the booth, bells enough (EventGachaRules.BELLS)
+	"BuyGachaShardItem", -- (id: an EventGachaRules.FEATURED id)  1 a second (burst 2): not owned, shards enough
+	"RequestBuyGachaRoll", -- (size: 1 | 5 | 10)  1 a second (burst 2): eventGachaRobux on and PolicyService allows
+	-- paid random items for this player; opens Roblox's prompt for that roll's product
 	-- Funnel (FunnelService, behind onboardingFunnel).
 	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS, CLIENT_STEPS_V2 or CLIENT_STEPS_TABS) or ("shop", one of TelemetryRules.SHOP_REPORTS) or ("wash_v2", one of TelemetryRules.WASH_V2_REPORTS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side
@@ -225,13 +242,20 @@ Remotes.ServerToClient = {
 	"BuildFinished", -- (id: string)  a build just finished, or finished while the player was away: celebrate (switch builds)
 	"Hotel", -- (state: { open: boolean, rooms: number, stays: { [room string]: HotelRules.Stay }, guest: HotelRules.Guest?, now: number })
 	-- the Cat Hotel as it is now, after every change (catHotel)
+	"EventGacha", -- (state: { open, rolls, sureIn, shards, robux, results: { EventGachaRules.Result }? }?)  (eventGacha,
+	-- issue 2194) the player's snow globe rolls after a roll, a shard buy, a policy read and on join; nil while off
 	"BellItems", -- (owned: { string })  (christmasEvent, issue 2051) the Winter Bells items the player owns, after a
 	-- buy or a present and on join
+	"StallStock", -- (stock: TownStallRules.Stock)  (townStall, issue 2050) the Travelling Stall for this player: the
+	-- window, the next restock's os.time() and each slot's offer, bought and open; on join, after a buy, at a restock
 	"HotelPaid", -- (room: number, coins: number, gift: "coins" | "bow" | "crate", giftText: string, kind: string)  a stay
 	-- checked out: its coins (the bonus included) and its thank-you gift, for the reward popup (catHotel)
 	"PhotoPaid", -- (catId: number, coins: number, total: number, recap: RecapRules.Recap?)  the photo paid; total is the save's coins; recap for a customer, or the kitten's score card (mascot), while recapCard is on
 	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean)  the open
 	-- quests, today's daily ones first, and whether this week's crate is taken (switch quests)
+	"Achievements", -- (rows: { AchievementRules.Row }, titles: { TitleRules.Entry }?)  the Trophies card's tracks: tier
+	-- claimed, count, next target, ready, reward (switch achievements; sent once the card is open); and with
+	-- achievementTitles the titles, owned or not, and the one worn
 	"CatPass", -- (state: CatPassRules.State?)  the player's CatPass: season, days left, points, level, the levels
 	-- claimed on each track, whether the paid track is owned and sells; nil with the switch off or between seasons
 	"PassWear", -- (state: PassWearRules.State?)  the outfits and themes the save owns and the one of each that is on; nil
