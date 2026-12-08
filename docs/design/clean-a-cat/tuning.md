@@ -465,9 +465,22 @@ The one-page specs are in `features/`. Nothing here changes pay, a price or a ch
 | `mark.far` | hidden beyond 32 studs (`CounterCardRules.FAR`), during a wash and for a carried cat | the same rule as the heart bar |
 | `mark.pulse` | Rare and better: once on arrival, to 1.15 times and back in 0.3 s; none with Reduced Motion | a good cat is noticed with no pop-up and no sound |
 
-## 22. Specs of 2026-12-08 (each behind its own switch, off by default)
+## 22. Cosmetics collection bonus (issue 2191, switch `collectionBonus`, off by default; `CollectionRules.luau`)
 
-### 22a. Helpers window tabs (issue 2214, switch `helperTabs`, needs `helpersWindow` and `workers`; the Your tub tab needs `tubLook`; UI builds; `features/helper-tabs.md`)
+Derek, 2026-12-08: cosmetics are looks only; owning many of them gives a permanent bonus, as the Cat Index does.
+
+| key | value | why |
+|---|---|---|
+| `collection.perk` | luck (`rarer`: a share of customer rolls moved one rarity up) | the reference's "every skin you own: + luck"; coins and tips stay out so the economy's guard rails (section 7) do not move |
+| `collection.each` | +0.4% for every cosmetic that counts | a few tenths of a percent each, so one item is a small step and a full set is felt |
+| `collection.milestones` | +1% at 3 owned, +1% at 7, +2% at 12 | permanent steps like the Index's; worked out from the count, so nothing to claim and no save change |
+| `collection.cap` | +10% at most by itself (14 items today give 9.6%) | the Index's full luck (8%, 20% with bigSteps) plus 10% stays inside the `rarer` cap (20%, 30%); `PerkRules.total` still caps pets, Index and collection together |
+| `collection.counts` | Winter Bells outfits and spa looks (10), CatPass free track outfits and looks (4 in season 1) | nothing anyone can pay Robux for: the paid track's outfits, looks and gold frame are looks only, so luck is never sold; Jingle is a pet |
+| `collection.items` | no item has a buff of its own while the switch is on | the old Winter Bells buffs (`ChristmasRules.buffs`) come back only if the switch is turned off |
+
+## 23. Specs of 2026-12-08 (each behind its own switch, off by default)
+
+### 23a. Helpers window tabs (issue 2214, switch `helperTabs`, needs `helpersWindow` and `workers`; the Your tub tab needs `tubLook`; UI builds; `features/helper-tabs.md`)
 
 No new economy number: prices, times, tiers and bonuses are the Tub look line's (`BuildRules` `TubLook1` to `4`, `CatalogueRules.PERKS`, `BuildLineRules`).
 

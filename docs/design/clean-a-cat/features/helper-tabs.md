@@ -1,6 +1,6 @@
 # Helpers window tabs: Helpers and Your tub  (2026-12-08, design task thread, status: draft, not built)
 
-Issue 2214. Switch **`helperTabs`**, off by default (the Helpers button shows in the first session, so rule 16 holds). Needs `helpersWindow` and `workers`; the Your tub tab also needs `tubLook`, `buildCatalogue` and `buildLines`. Numbers are in `tuning.md` section 22.
+Issue 2214. Switch **`helperTabs`**, off by default (the Helpers button shows in the first session, so rule 16 holds). Needs `helpersWindow` and `workers`; the Your tub tab also needs `tubLook`, `buildCatalogue` and `buildLines`. Numbers are in `tuning.md` section 23.
 
 Where it comes from: the HUD reference review (issue 2193, shared folder `work/2193-hud/barber-takeaways.md` point 5, pictures `barber-refs/b05.png` and `b06.png`). A staff window there has tabs, and one tab is the player's own station with its steps side by side, the later ones locked with the reason shown. We take the tab idea and that row of steps. We do not take the look (colours, stripes, art), the random "Retrain" traits, the XP bars or the per hour numbers.
 
