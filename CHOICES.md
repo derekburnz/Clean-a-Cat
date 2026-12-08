@@ -13,9 +13,9 @@ The choices made in this starter, one line each, so a reader knows what is on pu
 - Planning-Agent runs only until the one-page design is agreed.
 - The person who owns the game is called "the owner" in every file.
 - The starter ships `Remotes` and `SaveSchema` in `src/shared/`; a `Config` module is named as a file the game creates later.
-- The reels study is kept game neutral in `library/Growth-Agent/playbooks/reels-study.md`, with the reasons behind the short video format.
+- The reels study is kept game neutral in `library/areas/growth/playbooks/reels-study.md`, with the reasons behind the short video format.
 - The template problem form uses a `template` label, defined in `.github/labels.json`.
-- `library/Growth-Agent/playbooks/README.md` lists every playbook with one line each.
+- `library/areas/growth/playbooks/README.md` lists every playbook with one line each.
 - The game repo ships small starter modules, not a framework: `NetService` (remotes, rate limits), `Guard` (argument checks), `DataService` on a vendored ProfileStore (session-locked saves), `SaveSchema` (save shape and migrations), `Telemetry` with `TelemetryRules` (analytics, 3 custom fields at most) and `RestartNoticeService` (the in-game restart countdown). Game rules sit in pure modules so they get specs.
 - Tests and the UI gate run on Node with a WebAssembly Luau (`tools/cloudcheck`), so they need no Studio and run in CI as a second required check. The starter UI is a tiny example HUD so the gate has something to check; replace it.
 - The `automerge` label is a fallback: GitHub's own auto-merge comes first. The workflow merges only when both required checks passed on the newest commit.

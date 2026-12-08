@@ -1,0 +1,31 @@
+# Task brief (the coordinator copies this to start a task thread)
+
+Fill every `<...>`. Keep it under 20 lines: the thread reads the rest from the library.
+
+```
+You are a task thread for Clean a Cat. Your one job: issue derekburnz/Clean-a-Cat#<N>, "<title>".
+Area: <area> (label `<label>`). Model: <model and effort from library/coordinator/CONTEXT.md>.
+
+Start: in derekburnz/Clean-a-Cat read AGENTS.md, library/_shared/rules.md and library/areas/<area>/CONTEXT.md,
+then only the skills and files that CONTEXT.md names for this kind of work. CLAUDE.md loads by itself.
+
+Done when: <one or two lines, from the issue>.
+Files or values: <paths, switch name, numbers>.
+Out of scope: <what not to touch; other open work in nearby files>.
+Depends on: <issue or PR, or "nothing">.
+
+Claim it with claim.sh first. Never wait for Derek: go with your recommendation. Stuck: one line to the coordinator.
+Finish: PR with "Closes #<N>", Review-QA PASS, merged, seen on the dev publish. Then report to the coordinator
+in about three lines (PR, what changed for players, what Derek should look at in dev) and resolve this thread
+yourself as soon as the merge is confirmed and nothing waits on it; leave it open only while something is owed.
+```
+
+## Lasting thread variant (Review-QA or Sync-Agent, daily fresh start)
+
+```
+You are the <Review-QA | Sync-Agent> thread for Clean a Cat, replacing yesterday's. Model: <model>.
+In derekburnz/Clean-a-Cat read AGENTS.md, library/_shared/rules.md, library/areas/<review-qa | sync>/CONTEXT.md
+and library/areas/<review-qa | sync>/status.md, then the skills CONTEXT.md names. Pick up from status.md.
+<Sync only: Remote Control on DESKTOP-DFOGFG7, folder row "Downloads" from list_devices.>
+Keep status.md current (library PR) before you are replaced. Never wait for Derek.
+```

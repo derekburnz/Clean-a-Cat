@@ -1,0 +1,47 @@
+Clean a Cat store page video takes, 2026-12-08 (issue 1798)
+
+Build: main at 77bec4d, built locally with Rojo and played in Studio (local file, never saved or published; live never opened).
+Switches: the dev set from publish run 47999182240, 493 of 513 on. On for these takes: spaInside, toolAuto, firstCalm, tubLook.
+Off (the dev hold list): boardNext, exampleFeature, streetLoadTest, strays, spaVisitors, benchGrow, recapSide, bubbleBath, pawdicure,
+proBrush, liveEvents, toolCursor, starterNoClock, splitStarterClock, openingReplay, splitTests, holdout, splitStarterLook, splitShowHow, coinOffer.
+Save: a fresh test save from the save template (not Derek's), seeded with 60,000 coins, 40 stars, Suds stage 2, two extra tubs, counter and
+the Marble tub look. The five star take used the same save with stars set to 0, so the spa counts as brand new.
+Format: 1920x1080 MP4, 30 fps, H.264, no audio. Captured at 1504x800 from the Studio play window, center cropped to 16:9 and scaled up,
+so it is a little soft; the crop cuts the edge of the Roblox menu button on the left.
+
+Files
+- raw1_walkin.mp4 (40 s): 0 to 3 s a customer walks in through the spa door with a crate. About 3 s a Drop button shows, then the bubble
+  wipe into the wash HUD.
+- raw2_wash.mp4 (170 s): main wash, Jellybean (Rare), Marble tub. Muddy cat, scrub with mud coming off, foam, rinse, claw close-up and tapping
+  each claw, start of brushing. Includes a few popups (see below) and a slow stretch while brushing.
+- raw3_brush_bow_photo.mp4 (150 s): same wash. Brush with sparkle, bow drag onto the outline, tap the camera, photo bubble wipe, recap card
+  (2 of 5 stars), then Next cat.
+- fivestar_wash_photo.mp4 (78 s): Noodle (Common), brand new spa. Muddy cat, scrub, brush, bow, photo, recap card with 5 of 5 stars and
+  "Happy owner tip, doubled". Best take for the photo and five stars shot, and also good for the first 3 s of mud coming off.
+- counter_cats_waiting.mp4 (8 s): three customers at the counter with their cats and heart bars, tub in the foreground. No popups.
+- montage1_wash.mp4 (180 s): Djinn (Special), 7 steps incl. perfume, crate reward at the end.
+- montage2_wash.mp4 (120 s): Peaches (Uncommon), 5 steps.
+- montage3_wash.mp4 (120 s): Peacock (Rare), 4 steps.
+- montage4_wash.mp4 (120 s): Biscuit (Common), 4 steps.
+- montage5_wash.mp4 (120 s): Maple (Epic), 7 steps incl. claws and perfume, Bow Day line on the card.
+- tublook_build_tap.mp4 (8 s): Build window, tap Build on "Tub look upgrade" (Porcelain Tubs, 4,000 coins); coins drop and the build
+  timer shows. Second Studio session, same 77bec4d local build, fresh test save with Wood Tubs already built.
+- tublook_change.mp4 (30 s): the wood tub in the room, then Build window, tap "Porcelain Tubs, Tap to finish", close. The tub in the
+  room stays wood (see below).
+- tublook_porcelain_next_wash.mp4 (20 s): the next cat goes in and the wash shows the new blue Porcelain tub. Cut the wood tub from
+  tublook_change against this for the before and after.
+  The build ran its real timer (Speedy Build Day made it about 3 minutes); nothing was skipped. Marble (1 hour) and Gold (6 hours)
+  were too long to wait for, so this take is Wood to Porcelain.
+Each montage file runs from the cat going into the tub to the recap card; the tail end can be idle.
+Tools reach the hand by themselves (toolAuto) and there is no tool row in any take.
+
+Things that looked wrong
+- In the tub every cat looks darker and duller than on its recap card (Jellybean navy vs lavender, Peaches and Biscuit grey vs peach and
+  cream, Maple brown vs orange, Noodle tan vs cream). Worth a look before the video is cut.
+- Popups cover the screen during play: "Bring the cat to the tub", "Want a reminder?", "A gift for you!", "Buy the Bubble Soap",
+  "A special visitor!". Avoid those frames.
+- The order in the brief (brush, foam, rinse) differs from the game: scrub, foam (rinse is part of it), claws, brush, bow, perfume, photo.
+- Washes done at normal speed gave 1 or 2 stars; only a brand new spa's first customers always get 5 of 5.
+- After a tub look build is finished, the tub standing in the room keeps its old look. Only the wash view shows the new tub, from the
+  next cat on. A player who just paid may think nothing happened.
+- The lobby tub and the wash tub look different even before an upgrade (wood in the room, white or blue in the wash view).

@@ -134,6 +134,20 @@ if [ "$(jq -r .mergeable <<<"$pr")" = CONFLICTING ]; then
 	exit 0
 fi
 
+# True when every file the pull request changes is a document (.github/scripts/docs-paths.sh).
+pr_docs_only() {
+	local names="" page out
+	for page in $(seq 1 30); do
+		out=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100&page=$page") || return 1
+		names+=$(jq -r '.[] | .filename, (.previous_filename // empty)' <<<"$out")$'\n'
+		[ "$(jq -r length <<<"$out")" = 100 ] || break
+		[ "$page" != 30 ] || return 1
+	done
+	# shellcheck source=docs-paths.sh
+	source "$(dirname "$0")/docs-paths.sh"
+	docs_only <<<"$names"
+}
+
 head=$(jq -r .headRefOid <<<"$pr")
 runs=$(gh api "repos/$REPO/commits/$head/check-runs?per_page=100" --paginate --jq '.check_runs[]' | jq -s .)
 for name in "${REQUIRED[@]}"; do
@@ -158,6 +172,12 @@ if gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$he
 ---
 _Posted by the automerge workflow (.github/scripts/automerge.sh)_" >/dev/null || true
 		# The allow list is not part of the game, so there is nothing to publish.
+		exit 0
+	fi
+	# A pull request that changed only documents (docs-paths.sh: docs/, library/, .claude/, root *.md) has nothing
+	# for the game, so no publish either. Any doubt (the file list unreadable or 3000 files or more) publishes.
+	if [ "${AUTO_PUBLISH:-}" = true ] && pr_docs_only; then
+		echo "Only documents changed; no publish."
 		exit 0
 	fi
 	if [ "${AUTO_PUBLISH:-}" = true ]; then

@@ -58,6 +58,21 @@ if [ "$MERGE" = 1 ]; then
 	fi
 fi
 
+# Documents only (issue 2084, 2026-12-08): when every file that differs from main is a document (docs/, library/,
+# .claude/, root *.md; the list is .github/scripts/docs-paths.sh), no check reads the change, and CI skips its game
+# checks the same way (check-inputs.sh). Only the library link check runs, as a warning.
+# shellcheck source=../../../.github/scripts/docs-paths.sh
+source "$ROOT/.github/scripts/docs-paths.sh"
+if git rev-parse -q --verify origin/main >/dev/null && git diff --name-only origin/main HEAD | docs_only; then
+	echo "== documents only: $(git diff --name-only origin/main HEAD | wc -l | tr -d ' ') files differ from main, none the game checks read"
+	if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/library/_tools/links.py" ]; then
+		python3 -I "$ROOT/library/_tools/links.py" "$ROOT" --skip docs games assets ||
+			echo "WARNING: broken library links above. Fix them before pushing if they are yours."
+	fi
+	echo "Pre-push check passed (documents only). Push now, before main moves again."
+	exit 0
+fi
+
 # 2. The pinned tools
 pinned() { grep -E "^$1 *=" "$ROOT/rokit.toml" | sed -E 's/.*@([0-9.]+)".*/\1/'; }
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/cleanacat-tools"

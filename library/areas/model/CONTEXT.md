@@ -1,0 +1,51 @@
+# Model: Blender models, areas, icons and store pictures
+
+One job: build or fix one `model` or `store-art` picture issue with the Python generators, pass the four checks and the image gate, merged and seen on dev.
+
+## Inputs
+- Working: the issue, `docs/art/style-guide.md` (the state of every model), the generator for that family in `assets/clean-a-cat/blender/`.
+- Reference, always: skills `asset-pipeline`, `blender-core` (routes to the other Blender skills), `blender-asset-qa`.
+- Reference, by kind of work: export to Roblox `blender-to-roblox`; too heavy `blender-game-optimization`; UVs `blender-retopology-uv`; rough concepts `concept-visuals`; free assets `find-resources` and `roblox-creator-store-security-audit`; store pictures `roblox-publishing-discovery` and `library/areas/growth/playbooks/home-recommendations.md`; any picture for upload `library/areas/review-qa/image-gate.md`. Check derekburnz/Roblox-Asset-Library first (`asset-library-reuse.md` here).
+
+Do NOT load: Luau beyond the code that places the model, other areas' folders.
+
+## Owns
+`assets/clean-a-cat/{blender,exports,rbx}/`, `docs/concepts/clean-a-cat/`, `docs/art/style-guide.md`.
+
+## How the pipeline works
+- Models are Part-built `assets/clean-a-cat/rbx/*.model.json` written by Python generators (no mesh uploads); Rojo makes them `ReplicatedStorage.Assets`. Names `CleanACat_<Category>_<Name>`.
+- Blender in a cloud thread: no app; Python 3.13 venv with `pip install bpy==5.2.4 numpy pillow`. Run generators from `assets/clean-a-cat/blender`: `python build_all.py --only <Fragment> [--render] [--no-fbx]` (a full build takes about 11 minutes).
+- A partial build leaves `exports/manifest.json` and `exports/gates.md` alone: add the manifest rows by script (1 space indent) and rewrite the report with `gates.write_report('../exports/gates.md', manifest, ROOT)` after `import bpy`.
+- Reading a model file: the root has no `name` (the file name is the name); a part's place is `properties.CFrame.CFrame.{position,orientation}`; attributes are typed (`{"Vector3":[x,y,z]}`, `{"Float64": n}`).
+- In-game pictures go through Review-QA's image gate, then `upload-asset.yml` under the group. Store art is Derek's to upload (files to drag in: `store-art/`, newest `picked-` folder). Studio looks go through Sync-Agent.
+
+## Check
+Four checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `rbx_zfight.py` prints only clean lines, `rbx_bowfit.py` ends "every bow clears"; flat figures also `flat_gate.py`. A render sheet with a character for scale, saved as a file. Then Review-QA (it runs `library/areas/review-qa/tools/pr_qa.sh`). A set change that moves a gameplay spot needs a paired gameplay PR.
+
+## Art rules
+- Style: Bubble Pastel colours on blocky chibi shapes, flat colours, no textures. Original IP only; no placeholder characters in any render.
+- Every render shows scale with one of our characters. Models solid from every reachable side; areas roomy (tight gaps trap players and cameras).
+- Key subject big: check pictures at about 150 px wide and icons at 48 px. Never crop the main character. Pictures promise only what the first minutes show. Three words at most on a picture; never "free".
+- Derek's eye: round cheeks, no bars beside the eyes, nothing small standing out past a cat's outline, bows on the head's top corner at the cat's left, tipped (smaller for head-piece cats, spot per cat in `props.BOW_OWN`). No big bow where he did not ask.
+
+## Known traps
+- **The image gate is stricter than "no hands":** no upright rounded body with a knob on top, no large pink or skin-toned field (an upright pink pump bottle failed, a squat mint tub passed). Pick low, wide or boxy silhouettes; check the black silhouette.
+- **User-owned uploads do not load in a group-owned game,** and fallback art hides it. Upload under the group, check the id loads on dev.
+- **Uploaded pictures do not follow the models.** After a face or colour change, render and upload every picture that shows it again.
+- **A posed cat is not a cat at rest.** A "model looks wrong" report is often code that measured a posed cat (`CatMotion.atRest`). Measure the model files first.
+- **Walking figures are flat** (issue 1579): one Model of loose anchored parts with `Piece` attributes and `Joint<Piece>` Vector3 points on the root; no child Models, welds or motors (`rbx_export.flatten`).
+- **A round shape is the dearest:** a Ball about 430 triangles, a Cylinder 90, a Block 12. Blocks for thin poles, cords, bulbs, far trunks; wrong for tree crowns and flower heads (PR 1695 read badly).
+- **Instance counts cost phone load time.** A tapered shape or ring can export as several parts; keep server-only pieces out of client downloads.
+- **A new asset family registers in several places** (checks, collision list, build); miss one and the checks pass against nothing.
+- **Moving a set piece moves a gameplay spot** (`plot.py` `TUBS_BACK` with `SpaLayout.luau` `BIG_SPOTS` in one PR). Renames or pivot changes break animations: tell the motion-fx issue.
+- **A Blender look is not a Roblox look.** Measure fits on the exported Part models; get a Studio look before calling a fit good.
+- **A client prop under Workspace with `CanQuery` off** is invisible to part queries, so a view that hides clutter by query keeps it.
+- **Generated files clash on merge** (manifest, gate report): merge main, take main's header, put your rows back. Revert files that only changed by timestamp.
+- **Coplanar faces render black** in a path tracer; a squashed sphere may collide as a box; transparent parts may not show in a cut-out render.
+- **Roblox asset names have a length limit:** pass a short name on upload.
+- **The scratch disk fills** with worktrees and renders; a removal with a shell variable target is blocked, use literal paths.
+
+## Files here
+- `tools/`: one-off sheet, search and check scripts from past issues (sheets: `sheet.py`, `petsheet.py`, `tubsheet.py`; z-fight finders `zf*.py`). The real generators and checks live in the game repo.
+- `store-art/`: store picture picks Derek uploads. `group-brand-2026-11-30/`: group icon and banner options.
+- `image-gate-audit.md`, `asset-library-reuse.md`: standing references. `step-icons/`, `reference/`, dated issue folders (`cat-ideas-1770/`, `town-map-1768/`, ...): past deliverables.

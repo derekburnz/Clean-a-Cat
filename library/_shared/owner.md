@@ -1,0 +1,27 @@
+# Derek: how he works
+
+Derek owns the game (GitHub `derekburnz`, Eastern time). His dated standing calls are in project memory `derek-calls` (copy: `library/memory/derek-calls.md`). This page is the lasting part, each line with its reason.
+
+## Talking to him
+1. **Answer first, in plain short words.** He reads on a phone between other things.
+2. **Only the coordinator talks to him,** in the project chat, in very short bullets written for an impatient reader. Threads send the coordinator one line per thing he must see or decide, with a recommended pick.
+3. **No emojis, no dashes, no Oxford commas.** One house style.
+4. **No decision cards in the project chat.** Plain text with options and a pick; a card press can open a stray thread.
+5. **A post that says "here is" a picture carries the file.**
+6. **Explain a Roblox concept the first time** it comes up; he may be new to Luau and Studio.
+7. **After a dev publish,** one line on what is new and that he should rejoin dev on a new server.
+
+## What he does himself
+- Studio playtests (2026-12-07, to save usage), and the judging of every change in the published dev game, on a phone too.
+- Uploads of store media and videos, store settings, prices in Creator Hub, keys and GitHub secrets, ad budgets, social post go-aheads.
+- The go-ahead, in his own words, for anything on live and any restart.
+- Pressing Allow on the PC for screen control.
+
+## What he likes
+- Little kids play: every UI, reward and action must work from pictures alone (2026-12-03).
+- Cats: round cheeks, no bars beside the eyes, nothing small standing out past a cat's outline, bows on the head's top corner.
+- Calm screens: no menu opens by itself, no pop-ups over play, detail behind a tap.
+- He wants the board clear: close issues and PRs as soon as their work merges.
+
+## Asked once at a new project
+Time zone (ET), the PC's name and game folder for Remote Control (DESKTOP-DFOGFG7, `C:\Users\Derek\Downloads\roblox\Clean-a-Cat`), and that the group Creampuff Games owns the game.

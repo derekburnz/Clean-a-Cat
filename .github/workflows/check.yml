@@ -18,9 +18,9 @@
 # scene can read what the scenes before it left behind (uigate.mjs, --shard).
 #
 # Work that already passed is not done twice. Each required job keeps a small marker in the Actions cache once
-# everything passed, named after a hash of the files the checks read (everything in the repo but docs/, .claude/, the
-# root *.md files and LICENSE: see tools/check-inputs.sh). A later run over the very same files skips the work and
-# reports green in under a minute: arming auto-merge (auto_merge_enabled starts a second run), a re-run, and a pull
+# everything passed, named after a hash of the files the checks read (everything in the repo but docs/, library/,
+# .claude/, the root *.md files and LICENSE: see tools/check-inputs.sh and .github/scripts/docs-paths.sh). A later
+# run over the very same files skips the work and reports green in under a minute: arming auto-merge (auto_merge_enabled starts a second run), a re-run, and a pull
 # request or a merge that only changes documents. Any change to a file the checks read gives a new hash, no marker,
 # and a full run. A marker kept by a run on main is seen by every pull request; one kept by a pull request only by
 # that pull request (GitHub's cache rule). If the cache cannot be read or written the jobs run in full.
@@ -187,6 +187,7 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             games/clean-a-cat/tools/check-inputs.sh
+            .github/scripts/docs-paths.sh
           sparse-checkout-cone-mode: false
 
       - name: Hash the files the checks read
