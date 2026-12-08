@@ -214,6 +214,16 @@ function Telemetry.returnedDay2(player: Player, longBuildRunning: boolean)
 	)
 end
 
+-- (badges, issue 2054) Functions told of every custom event, so a feature can count something the game already
+-- logs (BadgeService counts wash_done and wash_stars) without a hook in the code that logs it. Each runs in its own
+-- thread, so an error there never stops the event.
+type Listener = (player: Player, name: string, value: number?) -> ()
+local listeners: { Listener } = {}
+
+function Telemetry.onEvent(fn: Listener)
+	table.insert(listeners, fn)
+end
+
 -- A custom event with a number value (a count, seconds, an amount) and up to 3 short fields.
 function Telemetry.event(player: Player, name: string, value: number?, fields: { string }?)
 	if not TelemetryRules.validName(name) then
@@ -224,6 +234,9 @@ function Telemetry.event(player: Player, name: string, value: number?, fields: {
 	if custom == nil then
 		warn(`Telemetry: {name}: {reason}`)
 		return
+	end
+	for _, fn in listeners do
+		task.spawn(fn, player, name, value)
 	end
 	remember(`event {name} {value or 1}`)
 	send(`event {name}`, function()

@@ -26,6 +26,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 - Crates and odds: `shared/CrateRules.luau`, `shared/CrateViewRules.luau`, `server/Services/CrateShopService.luau`, `client/UI/CrateWindow.luau`, `client/Controllers/CrateController.luau`.
 - Gifts, check in, return gift: `server/Services/GiftService.luau`, `shared/GiftRules.luau`, `server/Services/CheckinService.luau`, `shared/CheckinRules.luau`, `server/Services/ReturnGiftService.luau`, `shared/ReturnGiftRules.luau`.
 - Pets and the Cat Index: `server/Services/PetService.luau`, `server/Services/IndexService.luau`, `shared/IndexRules.luau`, `client/UI/PetsWindow.luau`, `client/UI/CatIndex.luau`.
+- Badges (profile badges earned by playing, switch `badges`, issue 2054): `shared/Badges.luau` (keys, ids, rules), `server/Services/BadgeService.luau` (awards from the save; counts washes through `Telemetry.onEvent`); pictures in `assets/clean-a-cat/ui/icons/badges/`.
 - CatPass and the starter pack: `server/Services/CatPassService.luau`, `shared/CatPassRules.luau`, `server/Services/StarterService.luau`, `shared/StarterRules.luau`.
 
 ## People and places in the spa

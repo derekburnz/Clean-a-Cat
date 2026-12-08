@@ -41,6 +41,8 @@ An issue that spans areas goes to its first pipeline step (design, then build, t
 
 **Code map.** `library/_shared/code-map.md` lists the real files for each feature. The issue's Files field comes from it. A task thread that finds the issue's files were wrong corrects the map in its PR (one line, same PR).
 
+**Closing issues.** Every PR body says `Closes #N` for the issue it finishes, so GitHub closes it on merge. A PR that finishes only part says `Part of #N` and leaves the rest written under Where it stands. Sync-Agent sweeps for open issues whose work has merged and closes them.
+
 ## Where things live
 
 | Folder | What it holds |

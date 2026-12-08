@@ -1,0 +1,16 @@
+# The 10 badges (issue 2054, 2088) that badges.sh makes on Roblox, in the order a player reaches them (Derek,
+# 2026-12-08: about 10 useful milestones in order, so the badge page reads as a funnel). They are made in this order,
+# so Roblox lists them top to bottom; each description starts with its step number.
+# key (also the picture CleanACat_UI_Badge_<key>.png and the key in src/shared/Badges.luau), name on Roblox (must match
+# Badges.LIST), description on Roblox. Tab separated. Roblox only takes a badge picture when the badge is made, so a
+# changed picture means a new badge.
+FirstWash	First Wash	Step 1 of 10: Wash your first cat.
+TutorialDone	Tutorial Done	Step 2 of 10: Finish the tutorial and open your spa.
+FirstHelper	First Helper	Step 3 of 10: Hire your first helper.
+FiveStarWash	Five Star Wash	Step 4 of 10: Give a cat a five star wash.
+FirstBuild	First Build	Step 5 of 10: Build your first spa station.
+FirstPet	First Pet	Step 6 of 10: Get your first pet.
+HotelOpen	Cat Hotel Open	Step 7 of 10: Open the Cat Hotel.
+SpaTier2	Spa Tier 2	Step 8 of 10: Grow your spa to tier 2.
+Washed100	100 Cats Washed	Step 9 of 10: Wash 100 cats.
+SpaTier3	Spa Tier 3	Step 10 of 10: Grow your spa to tier 3.

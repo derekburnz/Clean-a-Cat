@@ -40,6 +40,17 @@
 -- steps reach it through moveTo with shot(), so they match. The switch
 -- counts only once LiveFlags lists it as off by default: until then a missing key would read as on.
 --   Each onDone fires exactly once, deferred, also when exit is called twice or the handle is destroyed first.
+--
+-- The fill light (issue 2063): every cat looked darker and greyer in the tub than on his card (Peaches grey instead of
+-- peach, Jellybean navy instead of lavender; Sync-Agent's takes on 77bec4d). The cause is the light, not the models:
+-- the shot looks at the cat's face from the side the sun does not reach, so the faces the camera sees get only the
+-- sky's lilac ambient (Effects/Sky) under its lower exposure, which turns a pale warm coat into a dull grey (Peaches'
+-- face measured 155, 139, 139 against his 237, 187, 161). The card pictures are lit from the front. So while the view
+-- is up a soft warm light sits at the camera, with no shadows, and reaches just past the cat: it lights what the
+-- camera sees the way the card's front light does, for every cat and every station, and fades with each ease. The
+-- room behind the cat is past its range, so the scene keeps its look. FILL holds its numbers. Behind the switch
+-- `tubFill` (FILL_FLAG), off by default, like `washScene` listed in LiveFlags before it counts.
+--   WashCamera.fillBrightness(k) -> number  the fill light's brightness `k` (0 to 1) of the way into the view; pure
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -82,23 +93,37 @@ WashCamera.SCENE = table.freeze({
 	focusRadius = 3, -- studs around the cat kept sharp
 })
 WashCamera.FLAG = "washScene"
+WashCamera.FILL_FLAG = "tubFill" -- the fill light below (issue 2063); off by default
+
+-- The fill light (issue 2063): a PointLight at the camera. The shots sit 6.5 to 9 studs from the cat (the scene's
+-- distance for a 3 to 3.5 stud box, the old close-up 7.5), so `range` reaches the whole cat and his tub and stops
+-- before the room's back wall. `color` is the sun's own warm tint (Sky's ColorShift_Top), so a coat keeps its hue.
+WashCamera.FILL = table.freeze({
+	brightness = 1.6,
+	range = 13,
+	color = Color3.fromRGB(255, 236, 214),
+})
 
 local BIND_NAME = "CleanACat_WashCamera"
 local BLUR_NAME = "CleanACat_WashSceneBlur"
+local FILL_NAME = "CleanACat_WashFill"
 
-local function sceneOn(): boolean
+local function flagOn(key: string): boolean
 	local shared = ReplicatedStorage:FindFirstChild("Shared")
 	local module = shared and shared:FindFirstChild("LiveFlags")
 	if module and module:IsA("ModuleScript") then
 		local ok, result = pcall(function(): boolean
 			local flags = require(module) :: any
 			-- a key LiveFlags doesn't list as off by default reads as on, so it must be listed first
-			return flags.OFF_BY_DEFAULT[WashCamera.FLAG] == true
-				and flags.isOn(WashCamera.FLAG) == true
+			return flags.OFF_BY_DEFAULT[key] == true and flags.isOn(key) == true
 		end)
 		return ok and result == true
 	end
 	return false
+end
+
+local function sceneOn(): boolean
+	return flagOn(WashCamera.FLAG)
 end
 
 function WashCamera.sceneFill(height: number, distance: number): number
@@ -157,6 +182,10 @@ function WashCamera.retarget(move: Move, from: CFrame, shot: CFrame, now: number
 		return nil
 	end
 	return { from = from, to = shot, start = now, leaving = false }
+end
+
+function WashCamera.fillBrightness(k: number): number
+	return WashCamera.FILL.brightness * math.clamp(k, 0, 1)
 end
 
 -- Ease in and out (a sine curve), so the move starts and ends softly. 0 to 1.
@@ -252,6 +281,30 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 		blurFrom, blurTo = if b then b.FarIntensity else 0, toBlur
 	end
 
+	-- the fill light (issue 2063): at the camera, made on this device only, brightening with the way in and dimming
+	-- with the way out; a move between stations keeps it full
+	local fillHolder: Attachment? = nil
+	local fill: PointLight? = nil
+	if flagOn(WashCamera.FILL_FLAG) then
+		local at = Instance.new("Attachment")
+		at.Name = FILL_NAME
+		at.WorldPosition = cam.CFrame.Position
+		local light = Instance.new("PointLight")
+		light.Brightness = 0
+		light.Range = WashCamera.FILL.range
+		light.Color = WashCamera.FILL.color
+		light.Shadows = false
+		light.Parent = at
+		at.Parent = Workspace.Terrain
+		fillHolder, fill = at, light
+	end
+	local fillFrom, fillTo = 0, 1
+	-- the fill's share (0 to 1) now, so a new move eases on from it
+	local function fillShare(): number
+		local light = fill
+		return if light then light.Brightness / WashCamera.FILL.brightness else 0
+	end
+
 	local function unbind()
 		if bound then
 			bound = false
@@ -272,11 +325,22 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 		if b then
 			b:Destroy()
 		end
+		local f = fillHolder
+		fillHolder = nil
+		fill = nil
+		if f then
+			f:Destroy()
+		end
 	end
 
 	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, function()
 		local k = WashCamera.progress(os.clock() - move.start, moveCut)
 		cam.CFrame = move.from:Lerp(move.to, k)
+		local at, light = fillHolder, fill
+		if at and light then
+			at.WorldPosition = cam.CFrame.Position
+			light.Brightness = WashCamera.fillBrightness(fillFrom + (fillTo - fillFrom) * k)
+		end
 		if scene then
 			cam.FieldOfView = fovFrom + (fovTo - fovFrom) * k
 			local b = blur
@@ -306,6 +370,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 			move = { from = cam.CFrame, to = home, start = os.clock(), leaving = true }
 			moveCut = reduced
 			aim(homeFov, 0)
+			fillFrom, fillTo = fillShare(), 0
 		end,
 		destroy = function()
 			if done then
@@ -324,6 +389,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 				move = onward
 				moveCut = if glide == true then Effects.reducedMotion() else reduced
 				aim(fovTo, blurTo)
+				fillFrom, fillTo = fillShare(), 1
 			end
 		end,
 	}

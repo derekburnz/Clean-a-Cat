@@ -111,6 +111,7 @@ LiveFlags.KEYS = {
 	"toolOnCat", -- the wash step's real 3D tool (sponge, brush, clipper) on the cat's fur where the player rubs, following the finger (Spa/ToolOnCat); off by default
 	"customerCarry", -- the player takes a customer's cat from them at the door and carries it to the tub; the wash starts once it is in (SpaService, CarryController, CarryRules); off by default
 	"carryShared", -- a cat in someone's arms shows for every other player too, arms and all (Effects, Motion-FX; the server marks the character, CarryRules); off by default
+	"tubFill", -- a soft warm fill light at the wash camera, so a cat in the tub matches its card instead of reading grey in the shade (Effects/WashCamera, issue 2063); client only; off by default
 	"washScene", -- the wash's close-up as its own scene: a tighter shot, a narrower view and the room softly blurred (Effects/WashCamera, Motion-FX #407); off by default
 	"washScreen", -- the wash minigame on its own screen: a clean room around the shot, no Walk button, prompt pills, player list or regular HUD, a bubbly wipe in and out (WashScreenController, issue 856); off by default
 	"smallPrompts", -- every tap prompt (pick him up, open the box, the boards) drawn as a small pill beside its thing instead of Roblox's big black button (Controllers/PromptController); off by default
@@ -484,6 +485,7 @@ LiveFlags.KEYS = {
 	"busyRows", -- (issue 1934, Derek 2026-12-06: "no need to put the wait for wood spa sign to finish on each one just have it bring them to the second builder store page if they try to start something while there worker is already working") with one builder, a build row that only waits on the busy builder keeps its price and Build button in place of "Wait for the ... to finish", and a tap on it gives the Second Builder offer (the purchase prompt with busyBuy, else the Shop card) and asks for no build; a player with two builders still reads the wait line (BuildViewRules.builds, BuildWindowController); client only, the server still refuses a build while the builder is busy; off by default
 	"crateOpenNow", -- (with crateMenu; issue 1941, Derek 2026-12-06) with a crate held the Pets window crates row button says Open and opens one crate at once, and the chance list moves to a round "i" beside it; with no crate held the row is unchanged so chances show before any buy (UI/PetsWindow, CrateController); client only; off by default
 	"fingerHint", -- (with showHand; issue 1925, Derek 2026-12-06) the wash and task hint is one small pointing finger with its tip on the spot in place of the paw and its tool, and a ring opens under the tip while it presses so a tap, a hold and a rub read apart (UI/HUD/ShowHow); client only; off by default
+	"hintOnCat", -- (issue 2105, Derek 2026-12-08) the wash hint finger sits on the part of the cat each step works on and stays there as he turns and the camera moves: the scrub on the mud left that faces the camera, the lather on his middle, the rinse on the foam left, the brush over his back, never on his face (WashScreenRules.hintAnchor, ScrubController.hintSpot, UI/HUD/ShowHow); client only; off by default
 	"specialGoal", -- (with specialVisitors and the goals; issue 1940, Derek 2026-12-06) while the current goal is Wash a special visitor's cat a special visitor is due within 30 seconds of play, not 8 to 15 minutes, so the goal never sits with nobody to wash (SpecialRules.soon, SpaService); server; off by default
 	"rarityRing", -- (with rarityMark; issue 1923, Derek 2026-12-06: the coloured circle or the symbol, not both) the tag over a counter cat is the cat's face in its rarity's coloured ring and no gem; where cats are close on screen a smaller face shows (RarityMarkRules.ring, UI/RarityTag); client; off by default
 	"spongeBig", -- (with passes; issue 1938, Derek 2026-12-06) the Golden Sponge adds 200% of a hand wash's coins, not 20%, and the pay passes' shares add and never multiply: the sponge alone 3 times, with 2x Coins 4 times, with 3x Coins 5 times; the shop, info and Starter Pack cards say +200% (Passes.handExtra, Passes.spongeText, SpaService); the pass's store page text is the owner's to change with it; server and client; off by default
@@ -554,6 +556,7 @@ LiveFlags.KEYS = {
 	"townStall", -- (with townRing; issue 2127, town-map spec) the travelling stall's model (Model-Agent's CleanACat_Prop_TravelStall) stands at the town's Spot_Stall on Bubble Square; looks only, its stock comes with issue 2050 (TownPropRules, TownMapService); server only; off by default
 	"eventBooth", -- (with townRing; issue 2127, town-map spec) the event booth's model (Model-Agent's CleanACat_Prop_EventBooth) stands at the town's Spot_EventBooth on Bubble Square, where BellService's booth reach already is; looks only, its window comes with issue 2051 (TownPropRules, TownMapService); server only; off by default
 	"popupHold", -- (with askQueue; issue 2064, Sync-Agent on dev 2026-12-08: the reminder, the gift, the Bubble Soap offer and the special visitor kept covering washes) one hold for every pop-up: nothing pops while the wash is on screen or for 4 s after it (asks wait in the line, notices and Suds's bubble wait, a special visitor's glow and star wait, a helper's +coins is skipped), no ask starts while the big reward popup is up or for 3 s after, the reward popup waits while Suds's bubble is up, and in the first session no ask opens a menu by itself (PopupHoldRules, AskController, UI.setWashFocus); client only; first session, so off by default
+	"badges", -- free Roblox badges earned by playing (issue 2054): 15 profile badges for the first wash, customer, build, helper and pet, the tutorial, spa tiers 2 and 3, a five star wash, a Legendary customer, 100 and 1,000 washes, half and all of the Cat Index and CatPass level 30; never sold, never taken back; awards nothing until issue 2088 fills the ids in Badges.luau (Badges, BadgeService); server only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -635,6 +638,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	toolOnCat = true,
 	customerCarry = true,
 	washScene = true,
+	tubFill = true,
 	washScreen = true,
 	carryShared = true,
 	openingReplay = true,
@@ -1009,6 +1013,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	busyRows = true,
 	crateOpenNow = true,
 	fingerHint = true,
+	hintOnCat = true,
 	specialGoal = true,
 	rarityRing = true,
 	spongeBig = true,
@@ -1079,6 +1084,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	townStall = true,
 	eventBooth = true,
 	popupHold = true,
+	badges = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).
