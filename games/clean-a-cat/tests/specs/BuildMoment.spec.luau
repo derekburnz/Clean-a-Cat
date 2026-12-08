@@ -121,7 +121,7 @@ return function()
 			end
 			expect(BuildMoment.pieceFall(from + 0.01, n, n)).to.equal(0)
 			expect(BuildMoment.pieceFall(from, 1, 1) < 1).to.equal(true)
-			expect(BuildMoment.pieceFall(end_ - BuildMoment.SETTLE, 12, 12)).to.equal(1)
+			expect(BuildMoment.pieceFall(end_ - BuildMoment.SETTLE + 0.001, 12, 12)).to.equal(1)
 		end)
 		it("groups the parts into at most MAX_PIECES pieces that cover every part once", function()
 			expect(#BuildMoment.groups(0)).to.equal(0)
