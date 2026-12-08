@@ -90,7 +90,7 @@ function CosmeticsViewRules.tiles(
 				else nil,
 		})
 	end
-	local rank = { on = 0, owned = 1, locked = 2 }
+	local rank: { [string]: number } = { on = 0, owned = 1, locked = 2 }
 	local order: { [string]: number } = {}
 	for index, tile in out do
 		order[tile.id] = index
