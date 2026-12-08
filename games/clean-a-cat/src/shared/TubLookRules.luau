@@ -50,4 +50,11 @@ function TubLookRules.asset(look: unknown, has: (name: string) -> boolean): stri
 	return if has(name) then name else TubLookRules.BASE_ASSET
 end
 
+-- Whether the wash tub in the room is swapped for `want` now (issue 2069): when the model it was built from is
+-- not the wanted one and no cat sits in it. With a cat in it the swap waits until the cat leaves, so a tub never
+-- changes under a cat.
+function TubLookRules.swapNow(current: string?, want: string, catInTub: boolean): boolean
+	return current ~= nil and current ~= want and not catInTub
+end
+
 return TubLookRules
