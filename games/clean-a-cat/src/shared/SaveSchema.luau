@@ -103,6 +103,9 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
+	-- (switch eventGacha, issue 2194; EventGachaRules) the snow globe rolls: { rolls, pity (rolls since the last
+	-- Legendary), shards }. Nil in a save that never rolled; an old server keeps it untouched.
+	bellsGacha: { [string]: any }?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)

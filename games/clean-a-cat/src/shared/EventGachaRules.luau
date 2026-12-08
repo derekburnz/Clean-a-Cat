@@ -1,0 +1,195 @@
+--!strict
+-- EventGachaRules: the Winter Bells snow globe rolls (issue 2194, spec docs/design/clean-a-cat/features/event-gacha.md).
+-- One roll gives one of the 11 Winter Bells items (ChristmasRules.ITEMS) with the chances in POOL, shown in full
+-- before any roll. Bells and Robux rolls use the very same `rollOne`; the payment never reaches it, so the odds are
+-- equal. Pity: a Legendary is sure at least once each PITY rolls, counted on the server in the save. An item already
+-- owned becomes SHARDS[rarity] shards, and shards buy the FEATURED items. Items are look only here: no buffs.
+-- Behind the switch eventGacha (with christmasEvent); Robux rolls behind eventGachaRobux too. Pure, so
+-- tests/specs/EventGachaRules.spec.luau covers it.
+local EventGachaRules = {}
+
+EventGachaRules.FLAG = "eventGacha"
+EventGachaRules.ROBUX_FLAG = "eventGachaRobux"
+
+export type Rarity = "Rare" | "Epic" | "Legendary"
+EventGachaRules.RARITIES = table.freeze({ "Rare", "Epic", "Legendary" }) :: { Rarity }
+-- Each rarity's whole chance, in percent; each item in it gets an even share.
+EventGachaRules.RARITY_CHANCE = table.freeze({ Rare = 75, Epic = 20, Legendary = 5 }) :: { [string]: number }
+
+-- Item id (a ChristmasRules item) to its rarity.
+EventGachaRules.POOL = table.freeze({
+	SantaHat = "Rare",
+	KnitScarf = "Rare",
+	Wreath = "Rare",
+	StringLights = "Rare",
+	ReindeerAntlers = "Rare",
+	SnowyRoof = "Rare",
+	ElfHat = "Epic",
+	SnowflakeCollar = "Epic",
+	LitTree = "Epic",
+	GingerbreadCounter = "Legendary",
+	Jingle = "Legendary",
+}) :: { [string]: Rarity }
+
+-- The pool in a fixed order (the order of ChristmasRules.ITEMS is not used: rarity first, then this list).
+EventGachaRules.ORDER = table.freeze({
+	"SantaHat",
+	"KnitScarf",
+	"Wreath",
+	"StringLights",
+	"ReindeerAntlers",
+	"SnowyRoof",
+	"ElfHat",
+	"SnowflakeCollar",
+	"LitTree",
+	"GingerbreadCounter",
+	"Jingle",
+}) :: { string }
+
+EventGachaRules.SIZES = table.freeze({ 1, 5, 10 }) :: { number }
+EventGachaRules.BELLS = table.freeze({ [1] = 100, [5] = 475, [10] = 900 }) :: { [number]: number }
+-- Developer product keys (Products.IDS) for the Robux rolls, by size.
+EventGachaRules.PRODUCTS = table.freeze({ [1] = "GachaOne", [5] = "GachaFive", [10] = "GachaTen" }) :: { [number]: string }
+
+EventGachaRules.PITY = 20 -- a Legendary is sure on the roll that would make this many without one
+EventGachaRules.SHARDS = table.freeze({ Rare = 10, Epic = 25, Legendary = 60 }) :: { [string]: number }
+-- Items shards buy at the booth, with their price in shards, in their order on the card.
+EventGachaRules.FEATURED = table.freeze({
+	{ id = "Jingle", shards = 300 },
+	{ id = "GingerbreadCounter", shards = 300 },
+	{ id = "LitTree", shards = 120 },
+}) :: { { id: string, shards: number } }
+
+-- What the save keeps (save.bellsGacha): rolls made, rolls since the last Legendary and shards held.
+export type State = { rolls: number, pity: number, shards: number }
+
+export type Odds = { id: string, rarity: Rarity, percent: number }
+
+-- A result of one roll: the item, its rarity, whether it was new and the shards it gave as a duplicate.
+export type Result = { id: string, rarity: Rarity, new: boolean, shards: number, sure: boolean }
+
+local function count(raw: unknown): number
+	return if type(raw) == "number" and raw == raw then math.max(0, math.floor(raw)) else 0
+end
+
+-- A save's gacha state, cleaned.
+function EventGachaRules.clean(raw: unknown): State
+	local old: { [string]: unknown } = if type(raw) == "table" then raw :: any else {}
+	return {
+		rolls = count(old.rolls),
+		pity = math.min(count(old.pity), EventGachaRules.PITY - 1),
+		shards = count(old.shards),
+	}
+end
+
+-- Roll size `raw` when it is 1, 5 or 10, else nil.
+function EventGachaRules.size(raw: unknown): number?
+	if type(raw) == "number" and table.find(EventGachaRules.SIZES, raw) then
+		return raw
+	end
+	return nil
+end
+
+-- The ids of rarity `rarity`, in ORDER.
+function EventGachaRules.idsOf(rarity: string): { string }
+	local out = {}
+	for _, id in EventGachaRules.ORDER do
+		if EventGachaRules.POOL[id] == rarity then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- Every item with its chance in percent, Rare first and Legendary last. The roll reads this same list.
+function EventGachaRules.odds(): { Odds }
+	local out = {}
+	for _, rarity in EventGachaRules.RARITIES do
+		local ids = EventGachaRules.idsOf(rarity)
+		for _, id in ids do
+			table.insert(
+				out,
+				{ id = id, rarity = rarity, percent = EventGachaRules.RARITY_CHANCE[rarity] / #ids }
+			)
+		end
+	end
+	return out
+end
+
+-- A chance as the card shows it: up to 4 decimals, no trailing zeros ("12.5%", "6.6667%").
+function EventGachaRules.percentText(percent: number): string
+	local text = string.format("%.4f", percent):gsub("0+$", ""):gsub("%.$", "")
+	return text .. "%"
+end
+
+-- Rolls left until the sure Legendary, counting the sure one (20 on a fresh save, 1 when the next roll is sure).
+function EventGachaRules.sureIn(state: State): number
+	return EventGachaRules.PITY - state.pity
+end
+
+-- One roll. `random()` returns a number in [0, 1). Changes `state` (rolls, pity, shards) and `owned` (adds a new id),
+-- and returns what came out.
+function EventGachaRules.rollOne(state: State, owned: { string }, random: () -> number): Result
+	local sure = state.pity + 1 >= EventGachaRules.PITY
+	local id: string
+	if sure then
+		local ids = EventGachaRules.idsOf("Legendary")
+		id = ids[math.clamp(math.floor(random() * #ids) + 1, 1, #ids)]
+	else
+		local list = EventGachaRules.odds()
+		local pick = random() * 100
+		local total = 0
+		id = list[#list].id
+		for _, entry in list do
+			total += entry.percent
+			if pick < total then
+				id = entry.id
+				break
+			end
+		end
+	end
+	local rarity = EventGachaRules.POOL[id]
+	state.rolls += 1
+	state.pity = if rarity == "Legendary" then 0 else state.pity + 1
+	local new = not table.find(owned, id)
+	local shards = 0
+	if new then
+		table.insert(owned, id)
+	else
+		shards = EventGachaRules.SHARDS[rarity]
+		state.shards += shards
+	end
+	return { id = id, rarity = rarity, new = new, shards = shards, sure = sure }
+end
+
+-- `size` rolls, one by one, so the pity counts inside a x10 too.
+function EventGachaRules.roll(
+	state: State,
+	owned: { string },
+	size: number,
+	random: () -> number
+): { Result }
+	local out = {}
+	for _ = 1, size do
+		table.insert(out, EventGachaRules.rollOne(state, owned, random))
+	end
+	return out
+end
+
+-- The shard price of featured item `id`, or nil when it is not featured.
+function EventGachaRules.featuredPrice(id: unknown): number?
+	for _, entry in EventGachaRules.FEATURED do
+		if entry.id == id then
+			return entry.shards
+		end
+	end
+	return nil
+end
+
+-- Whether a shard buy of `id` may go ahead: featured, not owned and shards enough.
+function EventGachaRules.canBuyWithShards(id: unknown, owned: { string }, state: State): boolean
+	local price = EventGachaRules.featuredPrice(id)
+	return price ~= nil and not table.find(owned, id :: string) and state.shards >= price
+end
+
+return table.freeze(EventGachaRules)

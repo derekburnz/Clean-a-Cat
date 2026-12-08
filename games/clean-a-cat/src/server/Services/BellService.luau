@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
@@ -158,6 +159,11 @@ local function onBuy(player: Player, rawId: unknown)
 	if save == nil then
 		return
 	end
+	-- (eventGacha, issue 2194) while the snow globe rolls run, the fixed price shop is closed: the items come from
+	-- rolls, presents and shards (EventGachaService), so no item is both rolled and bought outright
+	if LiveFlags.isOn(EventGachaRules.FLAG) then
+		return
+	end
 	local owned = ChristmasRules.cleanOwned(save.bellsItems)
 	local bells = bellsOf(save)
 	if not ChristmasRules.canBuy(running(), rawId, owned, bells) or not atBooth(player) then
@@ -229,6 +235,13 @@ local function onLoaded(player: Player, save: any)
 		NetService.fire(player, "BellItems", ChristmasRules.cleanOwned(save.bellsItems))
 	end
 end
+
+-- For EventGachaService (issue 2194): the same booth, clock, bells, give and attributes as the shop.
+BellService.atBooth = atBooth
+BellService.running = running
+BellService.bellsOf = bellsOf
+BellService.give = give
+BellService.show = show
 
 function BellService.Init(_services: { [string]: any }) end
 
