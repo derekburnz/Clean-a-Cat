@@ -2286,11 +2286,7 @@ local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, tra
 	local full = if v.split
 		then WashDraft.FOAM_TRAVEL
 		else WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
-	local want = math.clamp(
-		math.floor(v.swirl / full * LATHER.count),
-		0,
-		LATHER.count
-	)
+	local want = math.clamp(math.floor(v.swirl / full * LATHER.count), 0, LATHER.count)
 	if #v.suds < want then
 		local size = cat.model:GetExtentsSize()
 		local reach = math.max(size.X, size.Z) * LATHER.size

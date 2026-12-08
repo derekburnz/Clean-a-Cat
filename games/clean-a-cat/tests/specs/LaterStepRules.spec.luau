@@ -199,7 +199,9 @@ return function()
 	describe("LaterStepRules.split (foamSplit, issue 2074)", function()
 		it("puts the bath first for every customer, once", function()
 			expect(table.concat(LaterStepRules.split({}, true), ",")).to.equal("smell")
-			expect(table.concat(LaterStepRules.split({ "claws" }, true), ",")).to.equal("smell,claws")
+			expect(table.concat(LaterStepRules.split({ "claws" }, true), ",")).to.equal(
+				"smell,claws"
+			)
 			expect(table.concat(LaterStepRules.split({ "smell", "claws" }, true), ",")).to.equal(
 				"smell,claws"
 			)

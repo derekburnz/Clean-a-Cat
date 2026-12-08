@@ -234,13 +234,16 @@ return function()
 	end)
 
 	describe("DirtRules.timedSteps (foamSplit, issue 2074)", function()
-		it("counts Foam up as a hand step for a cat with no smell when the foam is split", function()
-			local plain = { "mud", "tangles" }
-			expect(DirtRules.timedSteps(plain, false)).to.equal(2)
-			expect(DirtRules.timedSteps(plain, true)).to.equal(3)
-			local smelly = { "mud", "tangles", "smell" }
-			expect(DirtRules.timedSteps(smelly, false)).to.equal(3)
-			expect(DirtRules.timedSteps(smelly, true)).to.equal(3)
-		end)
+		it(
+			"counts Foam up as a hand step for a cat with no smell when the foam is split",
+			function()
+				local plain = { "mud", "tangles" }
+				expect(DirtRules.timedSteps(plain, false)).to.equal(2)
+				expect(DirtRules.timedSteps(plain, true)).to.equal(3)
+				local smelly = { "mud", "tangles", "smell" }
+				expect(DirtRules.timedSteps(smelly, false)).to.equal(3)
+				expect(DirtRules.timedSteps(smelly, true)).to.equal(3)
+			end
+		)
 	end)
 end

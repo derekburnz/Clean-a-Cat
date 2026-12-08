@@ -378,7 +378,10 @@ local function redraw()
 	local bowStep = stage == BOW_STAGE and LiveFlags.isOn(BOW_CLEAR_FLAG)
 	if washing and not bowStep then
 		for _, index in shown do
-			table.insert(listSteps, { icon = iconOf(HUD.STEPS[index]), say = sayOf(HUD.STEPS[index]) })
+			table.insert(
+				listSteps,
+				{ icon = iconOf(HUD.STEPS[index]), say = sayOf(HUD.STEPS[index]) }
+			)
 		end
 	end
 	StepList.set(listSteps, current or 0)
