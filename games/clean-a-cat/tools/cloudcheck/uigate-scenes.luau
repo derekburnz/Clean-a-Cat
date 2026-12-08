@@ -6620,6 +6620,54 @@ table.insert(SCENES, {
 	end,
 })
 
+-- (indexTabs, issue 2189) the tabbed Index; at the end so the switches these scenes turn on reach no older scene.
+-- indexTabs (issue 2189): the tabbed Index on the Cats tab. The Common chip with a New! cat, "?" cards and both
+-- milestone goals (one to claim), then the Rare chip with a "?" card picked so the side panel shows its chance, then
+-- the 24 variants of catVariants on one chip with the HUD's coin pill behind.
+table.insert(SCENES, {
+	"IndexTabsCats",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("indexMilestones", true)
+		flag("indexNext", true)
+		local entries = indexMilestoneEntries(4)
+		UI.setIndex(entries, { Muffin = true }, 2)
+		UI.setIndexMilestones(indexMilestoneRows(entries, {}), {})
+		UI.open("CatIndex")
+	end,
+})
+table.insert(SCENES, {
+	"IndexTabsUnknown",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		UI.setIndex(indexEntries(), {}, 2)
+		UI.open("CatIndex")
+		local CatRules = UIShim.require("ReplicatedStorage.Shared.CatRules")
+		UI.showIndexTab("Cats", "Rare", CatRules.roster().Rare[1])
+	end,
+})
+table.insert(SCENES, {
+	"IndexTabsVariants",
+	function()
+		hud(true)
+		UI.setCoins(999999)
+		flag("catIndexWindow", true)
+		flag("indexTabs", true)
+		flag("moreCats", true)
+		flag("newCoats", true)
+		flag("catVariants", true)
+		flag("specialVisitors", true)
+		UI.setIndex(indexMilestoneEntries(30), {}, 2)
+		UI.open("CatIndex")
+	end,
+})
+
 Scenes.names = {}
 for _, scene in SCENES do
 	table.insert(Scenes.names, scene[1])
@@ -6637,6 +6685,7 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	flag("indexTabs", false) -- (indexTabs) the Index button opens the old Cat Index in every other scene
 	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
 	UI.setTownHome(false) -- (townMap) the Home button, the red dot and the carried look only in their own scenes
 	UI.setTownNew("Stall", false)
