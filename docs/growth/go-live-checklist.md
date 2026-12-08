@@ -36,6 +36,8 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 | Game links (group, socials), no secrets in any text | Derek | |
 
 ## 3. Switches on live: order and guards
+**Adding a switch line:** append your one line last in this section, under "Switch lines" just above section 4, one line per switch, never in the middle or in a table. `.gitattributes` merges this file with `merge=union`, so two PRs that each append a line merge without a conflict.
+
 Run `flags.yml` one run at a time, `target` live, then `action: show` to confirm. Every live run that changes something needs `owner_go_ahead` set to Derek's own words; `show` needs none. The `key` input takes several names split by commas, so one run can set a whole group. After each group, a Review-QA smoke on live (join, one wash, rejoin) and a look at the console. Log the UTC minute of every switch in `docs/devlog.md` and tell Growth-Agent. The off switch of every one stays for rollback.
 
 Live already holds switches from earlier live builds: on 2026-12-08 `show` on live listed 178 on, 1 off (`catIdles`) and 323 never set (off by default). Run `show` on live first, skip what is already on, and never turn an old one off by accident while setting a group.
@@ -78,6 +80,9 @@ Order, and why:
 Never on: `toolCursor`, `stinkEffects` (deleted). `gradeStars` is set once, before public release, and is never a rollback switch: stars saved under one setting count differently under the other.
 
 Dependencies to respect: `notifyAsk`, `longBuildOffer` and `pillBell` need the live notification string; `checkinCard` only with `pets`; `likeAskPurchase` after `crateShop`; `helperPets` after `pets`.
+
+### Switch lines
+(One line per switch, newest last: key, what it needs, when it may go live.)
 
 ## 4. After each group and at the end
 - Growth-Agent reads first-session drops, funnel steps and the like percentage with its vote count (a small count is a direction only), by device. Day 1 return comes a day later. Thresholds are written before the first read (`library/areas/growth/benchmark-sheet.md`).
