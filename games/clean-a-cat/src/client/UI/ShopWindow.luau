@@ -1212,7 +1212,8 @@ redraw = function()
 		drawInfo(p, s, width)
 		return
 	end
-	if LiveFlags.isOn(ShopViewRules.REVAMP_FLAG) and #cards > 0 then
+	-- six cards (coinSideBySide) always take the revamp grid: two rows of three fit a short screen, six in one row do not
+	if (LiveFlags.isOn(ShopViewRules.REVAMP_FLAG) or #cards > Passes.SHOP_CARDS) and #cards > 0 then
 		local r: Revamp = if short then REVAMP.short else REVAMP.full
 		drawRevamp(p, r, s, width - 2 * s.pad)
 		p.grid.Visible = true
@@ -1220,15 +1221,10 @@ redraw = function()
 		drawInfo(p, s, width)
 		return
 	end
-	-- 2x and 3x Coins show together only with coinSideBySide (a sixth card, so two rows of three), else never
-	-- (Passes.offered, issue 1031)
-	local six = #cards > Passes.SHOP_CARDS
-	local columns = if six then 3 else Passes.SHOP_CARDS
+	local columns = Passes.SHOP_CARDS -- 2x and 3x Coins show together only in the revamp grid (coinSideBySide)
 	local cardW = math.floor((width - 2 * s.pad - (columns - 1) * s.gap) / columns)
 	p.gridLayout.Padding = UDim.new(0, s.gap)
-	p.gridLayout.Wraps = six
-	local rows = if six then 2 else 1
-	p.grid.Size = UDim2.new(1, 0, 0, rows * s.cardH + (rows - 1) * s.gap + 10) -- the tags hang 8 px out of the pictures
+	p.grid.Size = UDim2.new(1, 0, 0, s.cardH + 10) -- the tags hang 8 px out of the pictures
 	for index, card in cards do
 		drawCard(card, index, s, cardW, p.grid)
 	end
