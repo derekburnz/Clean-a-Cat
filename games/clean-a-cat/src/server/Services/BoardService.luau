@@ -1,7 +1,7 @@
 --!strict
 -- BoardService: the street board (BoardRules, issue 1767), behind the switch streetBoard, off by default.
 -- With the switch on and the street placed, it puts one CleanACat_Prop_IdeasBoard at the street model's IdeasBoardSpot
--- (Model-Agent's part; with no spot nothing is placed) and reads the board's words from the DataStore entry
+-- (Model-Agent's Attachment; with no spot nothing is placed) and reads the board's words from the DataStore entry
 -- BoardRules.STORE / KEY when it starts and each READ_SECONDS. The cleaned board goes to every device as JSON in the
 -- ReplicatedStorage attribute BoardRules.ATTRIBUTE; BoardController draws it. No remote: devices only read.
 -- The entry is written only by tools/opencloud/board.sh (the team's own words and our own icon names).
@@ -50,7 +50,7 @@ local function place()
 	local spot = folder:FindFirstChild(BoardRules.SPOT, true)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local asset = if assets then assets:FindFirstChild(BoardRules.ASSET) else nil
-	if not (spot and spot:IsA("BasePart") and asset and asset:IsA("Model")) then
+	if not (spot and spot:IsA("Attachment") and asset and asset:IsA("Model")) then
 		if not warned then
 			warned = true
 			warn(
@@ -61,7 +61,7 @@ local function place()
 	end
 	local board = (asset :: Model):Clone()
 	board.Name = BoardRules.MODEL_NAME
-	board:PivotTo((spot :: BasePart).CFrame)
+	board:PivotTo((spot :: Attachment).WorldCFrame)
 	for _, part in board:GetDescendants() do
 		if part:IsA("BasePart") then
 			(part :: BasePart).Anchored = true
