@@ -374,6 +374,14 @@ function EffectsController.Start()
 			return LiveFlags.isOn(flag)
 		end)
 	end
+	-- (switch winterFx, issue 2053) snowfall, twinkling lights and bell sparkles while the Winter Bells event runs
+	do
+		local WinterFx =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WinterFx")) :: any
+		WinterFx.start(function(): boolean
+			return LiveFlags.isOn(WinterFx.FLAG)
+		end)
+	end
 	-- (switch jarFullFx, issue 1870) a full tip jar wobbles and sparkles until it is collected
 	do
 		local JarFull =
