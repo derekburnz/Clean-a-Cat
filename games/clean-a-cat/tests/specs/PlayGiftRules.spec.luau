@@ -1,0 +1,102 @@
+--!strict
+return function()
+	local PlayGiftRules = require(game:GetService("ReplicatedStorage").Shared.PlayGiftRules)
+	local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
+
+	local function record(day: number, seconds: number, got: number): any
+		return { day = day, seconds = seconds, got = got }
+	end
+
+	describe("PlayGiftRules", function()
+		it("has five gifts at 2, 5, 10, 20 and 30 minutes", function()
+			expect(#PlayGiftRules.STEPS).to.equal(5)
+			local minutes = { 2, 5, 10, 20, 30 }
+			for index, step in PlayGiftRules.STEPS do
+				expect(step.at).to.equal(minutes[index] * 60)
+			end
+		end)
+
+		it("pays coins, supplies, coins, a Finish now and a crate that exists", function()
+			local steps = PlayGiftRules.STEPS
+			expect(steps[1].reward.coins).to.be.ok()
+			expect(steps[2].reward.supplies).to.be.ok()
+			expect(steps[3].reward.coins).to.be.ok()
+			expect(steps[4].reward.credit).to.be.ok()
+			expect(CrateRules.cleanKind(steps[5].reward.crate)).to.equal(steps[5].reward.crate)
+		end)
+
+		it("reads a missing or broken record as a fresh one", function()
+			local clean = PlayGiftRules.clean(nil)
+			expect(clean.day).to.equal(0)
+			expect(clean.seconds).to.equal(0)
+			expect(clean.got).to.equal(0)
+			local broken = PlayGiftRules.clean({ day = "x", seconds = -5, got = 99 })
+			expect(broken.day).to.equal(0)
+			expect(broken.seconds).to.equal(0)
+			expect(broken.got).to.equal(5)
+			local nan = PlayGiftRules.clean({ day = 3, seconds = 0 / 0, got = 1.7 })
+			expect(nan.seconds).to.equal(0)
+			expect(nan.got).to.equal(1)
+		end)
+
+		it("starts again on a new day and keeps the same day", function()
+			local today = record(10, 400, 2)
+			expect(PlayGiftRules.forDay(today, 10)).to.equal(today)
+			local fresh = PlayGiftRules.forDay(today, 11)
+			expect(fresh.day).to.equal(11)
+			expect(fresh.seconds).to.equal(0)
+			expect(fresh.got).to.equal(0)
+		end)
+
+		it("adds play time, capping a long gap and never going back", function()
+			expect(PlayGiftRules.add(record(1, 100, 0), 5).seconds).to.equal(105)
+			expect(PlayGiftRules.add(record(1, 100, 0), 600).seconds).to.equal(100 + PlayGiftRules.MAX_TICK)
+			expect(PlayGiftRules.add(record(1, 100, 0), -50).seconds).to.equal(100)
+			expect(PlayGiftRules.add(record(1, 100, 0), 0 / 0).seconds).to.equal(100)
+		end)
+
+		it("gives gifts in order, only once their time has come", function()
+			expect(PlayGiftRules.ready(record(1, 119, 0))).to.equal(nil)
+			expect(PlayGiftRules.ready(record(1, 120, 0))).to.equal(1)
+			expect(PlayGiftRules.ready(record(1, 120, 1))).to.equal(nil)
+			expect(PlayGiftRules.ready(record(1, 1800, 1))).to.equal(2)
+			expect(PlayGiftRules.ready(record(1, 1800, 4))).to.equal(5)
+			expect(PlayGiftRules.ready(record(1, 5000, 5))).to.equal(nil)
+		end)
+
+		it("counts the gifts that wait", function()
+			expect(PlayGiftRules.waiting(0, 0)).to.equal(0)
+			expect(PlayGiftRules.waiting(300, 0)).to.equal(2)
+			expect(PlayGiftRules.waiting(300, 1)).to.equal(1)
+			expect(PlayGiftRules.waiting(1800, 5)).to.equal(0)
+		end)
+
+		it("fills the ring toward the next gift", function()
+			expect(PlayGiftRules.ringFill(0, 0)).to.equal(0)
+			expect(PlayGiftRules.ringFill(60, 0)).to.equal(0.5)
+			expect(PlayGiftRules.ringFill(120, 0)).to.equal(1)
+			expect(PlayGiftRules.ringFill(210, 1)).to.equal(0.5)
+			expect(PlayGiftRules.ringFill(9999, 5)).to.equal(1)
+		end)
+
+		it("marks each tile taken, waiting, next or later", function()
+			local tiles = PlayGiftRules.tiles(310, 1)
+			expect(tiles[1]).to.equal("got")
+			expect(tiles[2]).to.equal("ready")
+			expect(tiles[3]).to.equal("next")
+			expect(tiles[4]).to.equal("later")
+			expect(tiles[5]).to.equal("later")
+		end)
+
+		it("reads the client attributes safely", function()
+			expect(PlayGiftRules.secondsFrom(nil, 100)).to.equal(nil)
+			expect(PlayGiftRules.secondsFrom(40, 100)).to.equal(60)
+			expect(PlayGiftRules.secondsFrom(200, 100)).to.equal(0)
+			expect(PlayGiftRules.gotFrom("2")).to.equal(0)
+			expect(PlayGiftRules.gotFrom(3)).to.equal(3)
+			expect(PlayGiftRules.clock(65)).to.equal("1:05")
+			expect(PlayGiftRules.clock(0)).to.equal("")
+			expect(PlayGiftRules.minutesText(1)).to.equal("2 min")
+		end)
+	end)
+end
