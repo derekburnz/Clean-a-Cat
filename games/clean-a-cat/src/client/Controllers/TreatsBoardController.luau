@@ -19,11 +19,11 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TreatsBoardRules = require(Shared:WaitForChild("TreatsBoardRules"))
 
-local UIFolder = ((script.Parent :: Instance).Parent :: Instance):WaitForChild("UI")
-local Comfort = require(UIFolder:WaitForChild("Comfort"))
-local Icons = require(UIFolder:WaitForChild("HUD"):WaitForChild("Icons"))
-local Kit = require(UIFolder:WaitForChild("Kit"))
-local UI = require(UIFolder)
+local Client = script.Parent.Parent
+local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
+local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(Client:WaitForChild("UI"):WaitForChild("Kit"))
+local UI = require(Client:WaitForChild("UI"))
 
 local TreatsBoardController = {}
 
@@ -109,7 +109,7 @@ local function bob(target: GuiObject, rise: number)
 	end)
 end
 
-local function drawCard(part: BasePart, tile: CheckinViewRules.Tile, look: TreatsBoardRules.Look)
+local function drawCard(part: BasePart, tile: CheckinViewRules.Tile, look: string)
 	local old = part:FindFirstChild("DayGui")
 	if old then
 		old:Destroy()
