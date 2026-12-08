@@ -45,6 +45,7 @@ import { fileURLToPath } from 'node:url';
 import { Lua } from '@luau-rs/luau';
 import { buildTree, jsonToLuau } from './rojo-tree.mjs';
 import { DEVICE_PROFILES, DEVSTATE_PROFILES, PROFILES, TABLET_PROFILES, checkScene, compareBaseline, writeReport } from './uigate-checks.mjs';
+import { switchKeys } from './switch-list.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameRoot = path.resolve(here, '..', '..');
@@ -364,10 +365,7 @@ function parseShard(text) {
 // The switches dev has on (issue 1465): every key in LiveFlags.KEYS but the ones dev-switch-hold.txt keeps off. Since
 // issue 1436 the dev publish turns on each new switch by itself unless it is held, so this is dev's state.
 function devSwitches() {
-  const flagsFile = fs.readFileSync(path.join(gameRoot, 'src', 'shared', 'LiveFlags.luau'), 'utf8');
-  const list = /\nLiveFlags\.KEYS = \{\n([\s\S]*?)\n\}/.exec(flagsFile);
-  if (!list) throw new Error('UI gate --devstate: LiveFlags.KEYS not found');
-  const keys = [...list[1].matchAll(/^\s*"([A-Za-z0-9]+)"/gm)].map((m) => m[1]);
+  const keys = switchKeys(gameRoot, 'UI gate --devstate');
   const held = new Set(
     fs
       .readFileSync(path.join(gameRoot, 'tools', 'opencloud', 'dev-switch-hold.txt'), 'utf8')

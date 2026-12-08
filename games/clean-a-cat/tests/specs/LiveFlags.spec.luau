@@ -60,6 +60,24 @@ return function()
 			end
 		end)
 
+		-- (issue 2246) a switch added since then is a file of its own in src/shared/LiveFlagSwitches/
+		it("loads every switch file in the switch folder with its default", function()
+			local shared = game:GetService("ReplicatedStorage"):FindFirstChild("Shared") :: Instance
+			local folder = shared:FindFirstChild(LiveFlags.SWITCH_FOLDER)
+			expect(folder).to.be.ok()
+			local count = 0
+			for _, entry in (folder :: Instance):GetChildren() do
+				expect(entry:IsA("ModuleScript")).to.equal(true)
+				local spec: any = (require :: any)(entry)
+				expect(type(spec)).to.equal("table")
+				expect(spec.default == "off" or spec.default == "on").to.equal(true)
+				expect(table.find(LiveFlags.KEYS, entry.Name) ~= nil).to.equal(true)
+				expect(LiveFlags.OFF_BY_DEFAULT[entry.Name] == (spec.default == "off")).to.equal(true)
+				count += 1
+			end
+			expect(count > 0).to.equal(true)
+		end)
+
 		-- .gitattributes merges this file with "union" (both sides' lines are kept), so a line two pull requests
 		-- both changed would arrive twice
 		it("lists no switch twice in KEYS", function()

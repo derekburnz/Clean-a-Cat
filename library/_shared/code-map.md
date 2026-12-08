@@ -37,7 +37,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 - First session and tutorial: `client/Controllers/OpeningController.luau`, `client/Effects/OpeningScene.luau`, `server/Services/GuideService.luau`, `shared/GuideRules.luau`, `shared/FirstTaskRules.luau`, `server/Services/QuestService.luau`, `shared/QuestRules.luau`.
 
 ## Shared plumbing
-- Save fields and saving: `shared/SaveSchema.luau`, `server/Services/DataService.luau`. Remotes: `shared/Remotes.luau`, `server/Services/NetService.luau`. Live switches: `shared/LiveFlags.luau`, `server/Services/LiveFlagService.luau`, `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt`.
+- Save fields and saving: `shared/SaveSchema.luau`, `server/Services/DataService.luau`. Remotes: `shared/Remotes.luau`, `server/Services/NetService.luau`. Live switches: `shared/LiveFlags.luau` (closed lists) and one file per new switch in `shared/LiveFlagSwitches/` (issue 2246; `tools/opencloud/switch-list.sh` lists all), `server/Services/LiveFlagService.luau`, `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt`.
 - Funnels and feedback: `server/Services/FunnelService.luau`, `client/Controllers/FunnelController.luau`, `server/Services/FeedbackService.luau`, `client/UI/FeedbackCard.luau`.
 - Models and pictures are not code: see `assets/clean-a-cat/{blender,exports,rbx,ui}/`; badge and icon pictures are made with Pillow scripts, not Blender (check the folder for the script).
 - Travelling Stall (townStall, issue 2050): `server/Services/TownStallService.luau`, `shared/TownStallRules.luau`, `client/Controllers/TownStallController.luau`, `client/UI/StallCard.luau`; decor built at once by `BuildService.giveBuilt`.

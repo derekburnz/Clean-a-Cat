@@ -36,7 +36,7 @@ Rules behind it (CLAUDE.md rules 16 to 18): dev first, then live on his word; a 
 | Game links (group, socials), no secrets in any text | Derek | |
 
 ## 3. Switches on live: order and guards
-**Adding a switch line:** append your one line last in this section, under "Switch lines" just above section 4, one line per switch, never in the middle or in a table. `.gitattributes` merges this file with `merge=union`, so two PRs that each append a line merge without a conflict.
+**Adding a switch line (since issue 2246):** a new switch's go-live line is a file of its own, `docs/growth/go-live/<key>.md`, holding that one line (copy `exampleFeature.md`). Read section 3 as the lines below plus every file in that folder. Never add a line to this file: GitHub's merge ignores `merge=union`, so two pull requests that each appended here conflicted every time one merged.
 
 Run `flags.yml` one run at a time, `target` live, then `action: show` to confirm. Every live run that changes something needs `owner_go_ahead` set to Derek's own words; `show` needs none. The `key` input takes several names split by commas, so one run can set a whole group. After each group, a Review-QA smoke on live (join, one wash, rejoin) and a look at the console. Log the UTC minute of every switch in `docs/devlog.md` and tell Growth-Agent. The off switch of every one stays for rollback.
 
@@ -83,7 +83,7 @@ Never on: `toolCursor`, `stinkEffects` (deleted). `gradeStars` is set once, befo
 Dependencies to respect: `notifyAsk`, `longBuildOffer` and `pillBell` need the live notification string; `checkinCard` only with `pets`; `likeAskPurchase` after `crateShop`; `helperPets` after `pets`.
 
 ### Switch lines
-(One line per switch, newest last: key, what it needs, when it may go live.)
+(Closed list, kept as it was on 2026-12-08: one line per switch. Newer switches: one file each in `go-live/`.)
 - `townStall` (issue 2050): needs `townRing`, and `pets`, `spaSupplies` and `buildCatalogue` for its three slots; the stall now sells a pet, a supply bundle and a decor piece built at once, each once per player per 3 hour restock, coins only. Live after Derek has bought one of each on dev and seen the restock time on the card.
 - `townBoards` (issue 2049, update of the issue 2127 line): needs `townRing`. The boards now show real top 10s (Washers, Collectors, Best spa; all time and this week) from OrderedDataStores, the player's own place at the foot and a gold crown on each all time leader. Live may go on with or after `townRing`, once Derek has seen the boards fill on dev. Washers counts hand washes from the day the switch is on, so turn it on live early rather than late.
 - `advent` (issue 2178): needs `christmasEvent` (and its dates: doors open only from `ChristmasRules.START`; the doors before that day are grey for everyone, 1 to 9 with the Dec 10 start). Advent calendar in the Event Booth window: one door a UTC day, a missed day stays missed, door 24 the big star; coins, supplies and one Bubble Crate, no bells, nothing for Robux. New save field `adventOpened`: an old server keeps it but has no calendar, so live may go on only after a server restart that Derek OKs (no old servers left), with or right after `christmasEvent`, once Derek has opened a door on dev; the later it goes on, the more doors are grey.
