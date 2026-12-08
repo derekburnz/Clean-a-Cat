@@ -204,7 +204,7 @@ local function drawTab(
 	have: number,
 	total: number,
 	order: number,
-	_s: Sizes,
+	s: Sizes,
 	row: Frame
 )
 	local on = name == tab
@@ -300,7 +300,7 @@ local function drawGoal(
 	say: string,
 	rows: { IndexMilestones.Row },
 	order: number,
-	s: Sizes,
+	_s: Sizes,
 	room: number
 )
 	local p = parts
