@@ -48,7 +48,7 @@ When the overall funnel shows a big drop, add a detail funnel of about twenty st
 - **Leave broken hours out.** If a build was broken for an hour, drop that hour from both sides of a comparison and say so.
 
 ## The launch funnel tabs (issue 2153)
-Four more tabs, each behind its own switch (off by default, on in dev by itself). All are sent by `FunnelService` and `Telemetry` (`tabTry` for the tabs that run again, `tabOnce` for the ones logged once per save); steps and names are in `TelemetryRules`. No names or ids go out: a try's session id is a count and the clock, and every field is a fixed short word (the device, `first_session` or `later_session`). A step logs only if it is later than the last step of its try, so a late step is dropped, never counted twice. In Creator Hub the tab is under Analytics > Funnels, about a day late; View Events shows raw events sooner, so check the first day there.
+Four more tabs, each behind its own switch (off by default, on in dev by itself). All are sent by `FunnelService` and `Telemetry` (`tabTry` for the tabs that run again, `tabOnce` for the ones logged once per save); steps and names are in `TelemetryRules`. No names or ids go out: a try's session id is a random GUID, and every field is a fixed short word (the device, `first_session` or `later_session`). A step logs only if it is later than the last step of its try, so a late step is dropped, never counted twice. In Creator Hub the tab is under Analytics > Funnels, about a day late; View Events shows raw events sooner, so check the first day there.
 
 | Tab | Switch | Runs | Steps in order | Fields | How to read it |
 |---|---|---|---|---|---|

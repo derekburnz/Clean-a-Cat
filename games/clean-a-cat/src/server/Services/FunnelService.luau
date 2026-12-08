@@ -30,6 +30,7 @@
 -- could not see: SpaService and BuildService call Telemetry.hook where they already check a step (scrubbed, brushed,
 -- bow_tied, photo_taken, build_collected) and the client reports foamed, rinsed and recap_closed (ReportStep "wash_v2")
 -- and starter_info (starter_v1's info_viewed). wash_v1 and return_v1 are left as they are.
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -82,17 +83,14 @@ local function deviceOf(player: Player): string
 end
 
 -- (issue 2153) the launch funnel tabs: one try per cat (wash_v1) or per Shop visit (shop_v1); a try is its session id
--- (the user id is never in it: a count and the clock only) and the last step it logged.
+-- (a random GUID: the user id is never in it) and the last step it logged.
 type Try = { id: string, step: number }
 local washes: { [Player]: Try } = {}
 local shops: { [Player]: Try } = {}
-local tries: { [Player]: number } = {} -- tries started this session, for the session ids
 local newSaves: { [Player]: boolean } = {} -- a brand new save as it loaded (return_v1's cohort)
 
-local function newTry(player: Player): Try
-	local count = (tries[player] or 0) + 1
-	tries[player] = count
-	return { id = `{player.UserId}-{os.time()}-{count}`, step = 0 }
+local function newTry(): Try
+	return { id = HttpService:GenerateGUID(false), step = 0 }
 end
 
 -- Logs `step` for the try when it is later than the last one it logged.
@@ -126,7 +124,7 @@ local function washStep(player: Player, name: string)
 		if step ~= 1 then
 			return -- a cat taken before the switch went on: no try to put the step in
 		end
-		attempt = newTry(player)
+		attempt = newTry()
 		washes[player] = attempt
 	end
 	local watch = watches[player]
@@ -196,7 +194,7 @@ local function shopStep(player: Player, name: string)
 	end
 	local attempt = shops[player]
 	if step == 1 then
-		attempt = newTry(player)
+		attempt = newTry()
 		shops[player] = attempt
 	elseif attempt == nil then
 		return -- not in a visit: a prompt from the Starter Pack's own window, a gift and the like
@@ -791,7 +789,6 @@ function FunnelService.Start()
 		washes[player] = nil
 		washesV2[player] = nil
 		shops[player] = nil
-		tries[player] = nil
 		newSaves[player] = nil
 		pending[player] = nil
 		playtimes[player] = nil
